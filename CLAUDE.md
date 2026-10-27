@@ -12,3 +12,4 @@ Read `docs/spec.md` first. It is the source of truth; if code and spec disagree,
 - The designer's contact details do not belong in this repository until she approves the README credit text.
 - Do not run `docker volume prune` or delete volumes you did not create.
 - One commit per task, grouped history; pull requests to `main`, squash merge.
+- Never clone, fetch or read `sotream/paneloom-acceptance` (hidden acceptance suite) or ask for its test text; the factory reports only counts and group names.
