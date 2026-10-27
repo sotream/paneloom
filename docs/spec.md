@@ -108,23 +108,29 @@ Assembling progressively, ambiguous request, failed widget, empty or partial dat
 
 Groups 1 to 4 do not depend on the designer's finished components. Group 5 does.
 
-### Progress (updated 2026-10-27)
+### Progress (updated 2026-10-27, end of the first build session)
 
-Pause agreed: work stops after group 4 and resumes in about four days (around 2026-10-31).
+Pause agreed by the owner after group 4, to resume around 2026-10-31 (token budget). Groups 1 to 4 are done and merged.
 
 | Group | State | Where |
 | --- | --- | --- |
-| 1 Skeleton, image, deploy, CI | done, merged | PR #2; OpenSpec changes `add-skeleton-and-container`, `finish-skeleton-and-container` |
+| 1 Skeleton, image, deploy, CI | done, merged | PR #2; changes `add-skeleton-and-container`, `finish-skeleton-and-container` |
 | 2 Catalog and validator | done, merged | PR #7; change `add-catalog-and-validator` |
-| 3 Data layer | spec merged (PR #8); implementation in PR #9, hidden suite being fixed | change `add-data-layer`, package `packages/data` |
-| 4 Model layer | planned, next | OpenSpec change not written yet |
-| 5 Design-system package | waits for the designer's Figma components and token decision (D5) | not started |
-| 6 App | not started | depends on 3, 4, 5 |
-| 7 Hardening and docs | not started | depends on the owner: licence (D4), publication, designer credit text and contacts |
+| 3 Data layer | done, merged | PRs #8 (spec), #9; change `add-data-layer`, package `packages/data` |
+| 4 Model layer and evals | done, merged | PRs #11 (spec), #12; change `add-model-layer`, packages `packages/model`, `packages/evals` |
+| 5 Design-system package | NEXT, but waits for the designer's Figma components and the token decision (D5) | not started |
+| 6 App | not started | needs 5; groups 3 and 4 are ready |
+| 7 Hardening and docs | not started | needs the owner: licence (D4), publication, designer credit text and contacts |
 
-How a group is run (no factory since group 2): the agent session writes the OpenSpec change, the orchestrator reviews and merges it, the hidden black-box suite is written from the spec only in the private `paneloom-acceptance` repo, the agent implements, the orchestrator runs the full suite and CI, then squash-merges.
+Hidden acceptance suite (private repo `sotream/paneloom-acceptance`): 1192 tests, all passing on the group 4 head except one test (H-2769) that had a bug in the test itself; it was corrected after the last full run and not run again (owner asked to save tokens). First thing in the next session: run the full suite once on a fresh clone of `main` and confirm 1192 of 1192.
 
-Decisions taken during the build: image size limit is 250 MB uncompressed (distroless arm64 base is about 211 MB), `min`/`max` accept number, date and timestamp, new package `@paneloom/data` (six packages), job `data` in CI.
+Where to start next session:
+1. Pull `main` of `sotream/paneloom` and `sotream/paneloom-acceptance`; run the full suite (`scripts/run.sh <fresh clone>`, about one hour; do not edit the clone while it runs).
+2. Ask the owner for the designer's state: are the Figma components and tokens ready, and what was decided for D5 (dash or slash token names)? Group 5 needs them. If they are not ready, start group 6 against the catalog contract instead (the app needs only groups 2 to 4), and leave the components for group 5.
+3. Per group, the same loop: the agent session writes the OpenSpec change, the orchestrator reviews and merges it, a subagent writes the hidden tests from the spec only, the agent implements, the orchestrator runs the suite and CI and squash-merges. No factory since group 2.
+4. Dependabot PRs #3 (node 26 image) and #4 (`@types/node` 26) stay open on purpose: the runtime is Node 24.
+
+Decisions taken during the build: image size limit is 250 MB uncompressed (distroless arm64 base is about 211 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (seven workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
 
 Still open for the owner: D4 licence, D5 token separator (designer), repository visibility, domains, README credit text for the designer, Dependabot Node 26 bumps (#3, #4 are kept open on purpose: runtime is Node 24).
 
