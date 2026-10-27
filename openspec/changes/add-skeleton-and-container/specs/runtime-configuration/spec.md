@@ -1,0 +1,120 @@
+## ADDED Requirements
+
+### Requirement: Environment variables
+
+The application SHALL read its configuration only from environment variables. In this group it SHALL read exactly these:
+
+| Variable | Required | Default | Valid values |
+| --- | --- | --- | --- |
+| `DATABASE_URL` (secret) | yes, for `serve` and `migrate` | none | a URL whose scheme is `postgres` or `postgresql` and that has a non-empty host or a non-empty `host` query parameter |
+| `PORT` | no | `8080` | integer 1 to 65535, decimal digits only |
+| `SHUTDOWN_TIMEOUT` | no | `30` | integer number of seconds, 1 to 600, decimal digits only |
+| `LOG_LEVEL` | no | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` |
+| `AUTO_MIGRATE` | no | `false` | exactly `true` or `false` |
+
+A variable that is set to the empty string SHALL be treated as not set. Unknown variables SHALL be ignored. Each command SHALL validate only the variables it uses: `serve` all of them, `migrate` `DATABASE_URL` and `LOG_LEVEL`, `healthcheck` only `PORT`.
+
+#### Scenario: Defaults
+
+- **GIVEN** only `DATABASE_URL` is set to a reachable, migrated database
+- **WHEN** `paneloom serve` is started
+- **THEN** it listens on port `8080`, logs at level `info`, and `AUTO_MIGRATE` behaves as `false`
+
+#### Scenario: Port from environment
+
+- **GIVEN** `PORT=9090`
+- **WHEN** the service is started
+- **THEN** `GET http://127.0.0.1:9090/livez` returns `200` and nothing listens on `8080`
+
+#### Scenario: Empty means unset
+
+- **GIVEN** `PORT=` (empty) and `LOG_LEVEL=` (empty)
+- **WHEN** the service is started
+- **THEN** it listens on `8080` and logs at `info`
+
+#### Scenario: Other commands ignore unrelated variables
+
+- **GIVEN** `PORT=abc` and a valid `DATABASE_URL`
+- **WHEN** `paneloom migrate` is run
+- **THEN** the configuration is accepted (the command does not fail because of `PORT`)
+
+### Requirement: Fail-fast validation
+
+Before opening any listener or database connection, a command SHALL validate its variables. On any problem it SHALL exit with code `1`, write nothing to stdout, and write to stderr a first line `paneloom: invalid configuration` followed by one line per problem, each starting with two spaces, the variable name and `: ` and a reason. All problems SHALL be reported in one run, not one at a time. The message SHALL NOT contain the value of a secret variable or the contents of a secret file.
+
+#### Scenario: Missing required variable
+
+- **GIVEN** `DATABASE_URL` and `DATABASE_URL_FILE` are both unset
+- **WHEN** `paneloom serve` is run
+- **THEN** it exits `1` within 2 seconds, stdout is empty, stderr starts with `paneloom: invalid configuration` and contains a line starting with `  DATABASE_URL: `, and no listener was opened
+
+#### Scenario: Invalid values
+
+- **WHEN** `paneloom serve` is run with, one case each, `PORT` set to `abc`, `0`, `65536`, `-1`, `8080.5`, `0x50`; `SHUTDOWN_TIMEOUT` set to `0`, `601`, `abc`; `LOG_LEVEL=loud`; `AUTO_MIGRATE` set to `yes`, `1`, `TRUE`; `DATABASE_URL` set to `mysql://u:p@h/db`, `not a url`, `postgres://`
+- **THEN** every case exits `1` with stderr naming the offending variable on a line of the form `  NAME: reason`
+
+#### Scenario: Boundary values are accepted
+
+- **WHEN** `PORT` is `1` or `65535`, or `SHUTDOWN_TIMEOUT` is `1` or `600`, with the other variables valid
+- **THEN** configuration validation passes
+
+#### Scenario: Unix socket URL
+
+- **GIVEN** `DATABASE_URL=postgres:///paneloom?host=/var/run/postgresql`
+- **WHEN** configuration is validated
+- **THEN** it is accepted
+
+#### Scenario: All problems at once
+
+- **GIVEN** `PORT=abc`, `LOG_LEVEL=loud` and no database variable
+- **WHEN** `paneloom serve` is run
+- **THEN** stderr contains three lines, one starting with `  PORT: `, one with `  LOG_LEVEL: ` and one with `  DATABASE_URL: `
+
+#### Scenario: No secret in the error
+
+- **GIVEN** `DATABASE_URL=mysql://user:s3cr3t-canary@host/db`
+- **WHEN** `paneloom serve` is run
+- **THEN** neither stdout nor stderr contains `s3cr3t-canary`
+
+### Requirement: Secrets from files
+
+Every secret variable (in this group `DATABASE_URL`) SHALL also be accepted as `<NAME>_FILE`, the path of a file whose contents are the value. Leading and trailing whitespace of the file contents SHALL be removed. Setting both `<NAME>` and `<NAME>_FILE` (both non-empty) SHALL be a configuration error. A file that does not exist, is not readable, is a directory or is empty after trimming SHALL be a configuration error that names the variable and the path, never the contents.
+
+#### Scenario: Value from file
+
+- **GIVEN** `DATABASE_URL_FILE` points to a file containing a valid URL and a trailing newline, and `DATABASE_URL` is unset
+- **WHEN** the service is started against that database
+- **THEN** `GET /readyz` returns `200`
+
+#### Scenario: CRLF file
+
+- **GIVEN** the file ends with `\r\n`
+- **WHEN** the service is started
+- **THEN** the same URL is used (no `\r` in the host or database name) and `GET /readyz` returns `200`
+
+#### Scenario: Both set
+
+- **GIVEN** `DATABASE_URL` and `DATABASE_URL_FILE` are both set
+- **WHEN** `paneloom serve` is run
+- **THEN** it exits `1` and stderr contains a line starting with `  DATABASE_URL: ` that mentions `DATABASE_URL_FILE`
+
+#### Scenario: Unreadable file
+
+- **GIVEN** `DATABASE_URL_FILE=/nonexistent/db-url`
+- **WHEN** `paneloom serve` is run
+- **THEN** it exits `1` and stderr contains `/nonexistent/db-url`
+
+#### Scenario: Secret file contents never printed
+
+- **GIVEN** `DATABASE_URL_FILE` points to a file containing `mysql://user:file-canary@h/db`
+- **WHEN** `paneloom serve` is run
+- **THEN** it exits `1` and neither stdout nor stderr contains `file-canary`
+
+### Requirement: Configuration reference
+
+`docs/configuration.md` SHALL document every variable in the table above with its default, valid values, whether it is a secret, and the `_FILE` form for secrets.
+
+#### Scenario: Documented
+
+- **WHEN** `docs/configuration.md` is read
+- **THEN** it contains each of `DATABASE_URL`, `DATABASE_URL_FILE`, `PORT`, `SHUTDOWN_TIMEOUT`, `LOG_LEVEL`, `AUTO_MIGRATE`, and every variable name the configuration schema in the backend defines appears in it
