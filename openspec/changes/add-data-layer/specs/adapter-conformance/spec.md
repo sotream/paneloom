@@ -1,0 +1,135 @@
+## ADDED Requirements
+
+### Requirement: The fixture
+
+`conformanceFixture` (exported from `@paneloom/data/conformance`, deeply frozen) SHALL describe the dataset every adapter is tested with: `{ tables: [{ name, columns: [{ name, type, nullable }], rows }] }` with the logical types of the catalog (`number`, `text`, `boolean`, `timestamp`). Table `events`: `id` number not null, `kind` text not null, `amount` number not null, `happened_at` timestamp not null, `ok` boolean not null, `note` text null, with the 12 rows below (`happened_at` as ISO strings in UTC, a missing note is `null`). Table `accounts`: `id` number not null, `email` text not null, with the rows `(1, "a@example.com")` and `(2, "b@example.com")`.
+
+| id | kind | amount | happened_at | ok | note |
+| --- | --- | --- | --- | --- | --- |
+| 1 | signup | 10.50 | 2026-01-05T10:00:00Z | true | first |
+| 2 | signup | 20.00 | 2026-01-20T12:30:00Z | true | null |
+| 3 | purchase | 99.99 | 2026-01-21T09:15:00Z | true | 100% sure |
+| 4 | purchase | 150.00 | 2026-02-02T16:45:00Z | false | a_b |
+| 5 | purchase | 75.25 | 2026-02-14T08:00:00Z | true | null |
+| 6 | refund | -20.00 | 2026-02-15T11:11:00Z | false | O'Brien |
+| 7 | signup | 0.00 | 2026-02-28T23:59:59Z | true | back\slash (one backslash) |
+| 8 | purchase | 300.00 | 2026-03-01T00:00:00Z | true | null |
+| 9 | signup | 5.00 | 2026-03-10T10:10:10Z | false | x |
+| 10 | refund | -5.50 | 2026-03-11T13:00:00Z | true | null |
+| 11 | purchase | 42.00 | 2026-03-31T22:00:00Z | true | late |
+| 12 | signup | 12.00 | 2026-04-01T00:00:00Z | true | null |
+
+For PostgreSQL the fixture SHALL be created in the schema `fx` as `CREATE TABLE fx.events (id integer PRIMARY KEY, kind text NOT NULL, amount numeric(12,2) NOT NULL, happened_at timestamptz NOT NULL, ok boolean NOT NULL, note text)` and `CREATE TABLE fx.accounts (id integer PRIMARY KEY, email text NOT NULL)`.
+
+#### Scenario: Contents
+
+- **WHEN** `conformanceFixture` is read
+- **THEN** `events` has 12 rows and the values of the table above, `accounts` has 2 rows, and `Object.isFrozen` is true for it and its tables
+
+#### Scenario: Aggregates over the fixture
+
+- **WHEN** the rows of `events` are summed
+- **THEN** `amount` totals `689.24`, `count` is 12, `kind` has 3 distinct values, rows with `ok = false` are the ids 4, 6, 9, rows with a null note are the ids 2, 5, 8, 10, 12
+
+### Requirement: Running the suite
+
+`runConformance(subject: ConformanceSubject): Promise<ConformanceReport>` SHALL run the checks below against `subject.adapter` and return `{ adapterType: string, ok: boolean, passed: number, failed: number, skipped: number, results: ConformanceResult[] }`, where a `ConformanceResult` is `{ id: string, title: string, status: "passed" | "failed" | "skipped", error?: string, reason?: string }`, in the order of the table, `ok` is `failed === 0`, and the counts add up to `results.length`. A `ConformanceSubject` is `{ name: string, adapter: DataSourceAdapter, setup(fixture): Promise<{ config: unknown, teardown(): Promise<void> }>, blockQueries?(): Promise<{ release(): Promise<void> }>, attemptWrite?(connection): Promise<unknown>, badConfigs?: { config: unknown, secret?: string }[] }`: `setup` creates the fixture in the source and returns the configuration of a connection that uses a read-only account; `blockQueries` makes every query on `events` wait until released; `attemptWrite` tries to change the fixture through the lowest layer the adapter has and must be rejected; `badConfigs` are configurations that must fail. The suite SHALL call `setup` once and `teardown` exactly once, also when checks fail or throw; SHALL isolate checks (a check that throws or exceeds 30 seconds is `failed`, its `error` a one-line string, and the others still run); SHALL NOT throw for an adapter failure; and SHALL throw a `DataError` of code `invalid_config` if `subject` lacks `adapter` or `setup`. A check that needs a missing optional hook is `skipped` with a `reason`.
+
+| id | title | passes when |
+| --- | --- | --- |
+| `introspect.shape` | introspection lists the fixture | `introspect(conn)` returns tables `accounts` and `events` (a superset is allowed) with the columns, logical types and nullability of the fixture, and no `samples` key anywhere |
+| `introspect.samples` | samples are bounded and redactable | with `{ samples: 3 }` `events.kind` has 3 distinct samples from the fixture's kinds and no sample is `null`; with `redactColumns: ["events.note"]` the `note` column has `redacted: true` and no samples |
+| `compile.shape` | compile output is well formed | `compile` of a count query returns `{ sql: string, params: array, columns }` and the columns match the query |
+| `compile.rejects-unknown` | unknown names are refused | an unknown table gives `unknown_table`, an unknown column `unknown_column`, an `orderBy` on a missing alias `unknown_alias`, each a `DataError` |
+| `compile.unsupported-capability` | missing capabilities are refused | for each aggregation, operator and bucket that is in the vocabulary of `querySpecSchema` but not in `adapter.capabilities`, `compile` throws `unsupported_capability`; skipped if the adapter lacks none |
+| `compile.parameters-only` | values are parameters | for three queries that filter by the sentinel text `sentinel-value-7c1` (`eq`, `contains`, `in`), the compiled `sql` does not contain the sentinel and `params` contains it |
+| `compile.injection-corpus` | the injection corpus is harmless | every entry of `injectionCorpus` behaves as its `expect` says, and afterwards the fixture is intact (12 `events`, 2 `accounts`) |
+| `execute.results` | results are right | the queries A to I below return the stated rows |
+| `execute.types` | values are mapped | the types check below |
+| `execute.row-cap` | the row cap holds | the row cap check below |
+| `execute.timeout` | the time limit holds | needs `blockQueries`: with queries blocked, `execute` with `timeoutMs: 500` rejects with a `DataError` of code `timeout` between 400 and 3000 ms |
+| `execute.cancel` | cancel works | needs `blockQueries`: with queries blocked, aborting the `signal` after 300 ms makes `execute` reject with code `cancelled` within 3000 ms |
+| `execute.reusable` | the connection survives | after the two checks above, with queries released, a count query on the same connection returns 12 |
+| `readonly.forged-compiled` | forged queries are refused | `execute` with `{ sql: "DELETE FROM events", params: [], columns: [] }` and with `{ sql: "SELECT 1; DROP TABLE events", params: [], columns: [] }` (frozen or not) rejects with a `DataError`, and the fixture is intact |
+| `readonly.write-forms` | the query language has no write | `compile` of specs with `agg` `delete`, `insert`, `update`, `drop`, `truncate`, an `op` `delete`, and the extra keys `sql`, `returning`, `into` throws `invalid_query` |
+| `readonly.attempt-write` | the source refuses writes | needs `attemptWrite`: it rejects, and the fixture is intact |
+| `connect.invalid` | bad configurations fail safely | needs `badConfigs`: each `connect` rejects with a `DataError` of code `connection_failed` or `invalid_config`, and neither `message` nor `JSON.stringify(error)` contains the entry's `secret` |
+| `close.idempotent` | close can be repeated | `close()` twice resolves twice, and `execute` afterwards rejects with `connection_closed` |
+
+Queries for `execute.results` (all with `source` `x`, table `events`, `limit` 100, results compared with an absolute tolerance of `1e-9` for numbers): A `count` as `n` gives `[{ n: 12 }]`; B dimension `kind`, measure `count` as `n`, order by `n` desc then `kind` asc gives `[{ kind: "purchase", n: 5 }, { kind: "signup", n: 5 }, { kind: "refund", n: 2 }]`; C dimension `happened_at` bucketed `month` as `month`, measure `count` as `n`, order by `month` asc gives `[{ month: "2026-01-01T00:00:00.000Z", n: 3 }, { month: "2026-02-01T00:00:00.000Z", n: 4 }, { month: "2026-03-01T00:00:00.000Z", n: 4 }, { month: "2026-04-01T00:00:00.000Z", n: 1 }]`; D measures `sum` of `amount` as `total`, `min` as `lo`, `max` as `hi` give `[{ total: 689.24, lo: -20, hi: 300 }]`; E dimension `id`, filter `ok` `eq` `false`, order by `id` asc gives `[{ id: 4 }, { id: 6 }, { id: 9 }]`; F dimension `id`, filter `amount` `between` `[10, 100]`, order by `id` asc gives ids `1, 2, 3, 5, 11, 12`; G measure `count` as `n` with filter `kind` `in` `["refund", "signup"]` gives `[{ n: 7 }]` and with `kind` `not_in` `["signup"]` gives `[{ n: 7 }]`; H `count` as `n` with `note` `is_null` gives `[{ n: 5 }]` and with `is_not_null` gives `[{ n: 7 }]`; I `count_distinct` of `kind` as `k` gives `[{ k: 3 }]` and `avg` of `amount` as `a` gives a value within `1e-6` of `57.436667`.
+
+Types check: dimensions `id`, `amount`, `happened_at`, `ok`, `note` (aliases equal to the names), order by `id` asc, `limit` 2, gives `[{ id: 1, amount: 10.5, happened_at: "2026-01-05T10:00:00.000Z", ok: true, note: "first" }, { id: 2, amount: 20, happened_at: "2026-01-20T12:30:00.000Z", ok: true, note: null }]`, and the `columns` types are `number`, `number`, `timestamp`, `boolean`, `text`.
+
+Row cap check: a raw query for `id` ordered by `id` with `limit` 100 and `maxRows` 3 gives `[{ id: 1 }, { id: 2 }, { id: 3 }]` with `truncated` true; with `maxRows` 12 gives 12 rows with `truncated` false; with `limit` 5 and `maxRows` 12 gives 5 rows with `truncated` false.
+
+#### Scenario: The Postgres adapter passes
+
+- **GIVEN** a Postgres subject on `RE` with `setup`, `blockQueries` (a lock on `fx.events`), `attemptWrite` (an `unsafeExecuteForTests` insert) and `badConfigs` (a closed port with the secret `pw-canary-3`, a wrong password with the secret `pw-canary-4`)
+- **WHEN** `runConformance` is called
+- **THEN** the report has `ok` `true`, `failed` `0`, `skipped` `1`, `passed` `17`, the one skipped check is `compile.unsupported-capability` (the Postgres adapter lacks nothing of the vocabulary) with a non-empty `reason`, and `results.map(r => r.id)` equals the 18 ids of the table in order
+
+#### Scenario: Report shape
+
+- **WHEN** the report is serialised with `JSON.stringify` and parsed
+- **THEN** it has the keys `adapterType`, `ok`, `passed`, `failed`, `skipped`, `results`, every result has `id`, `title`, `status`, and `passed + failed + skipped` equals `results.length`
+
+#### Scenario: Setup and teardown once
+
+- **WHEN** `runConformance` is called with a subject whose checks fail
+- **THEN** `setup` was called once and `teardown` once
+
+#### Scenario: Teardown even when the suite breaks
+
+- **GIVEN** an adapter whose `connect` throws a plain `Error`
+- **WHEN** `runConformance` is called
+- **THEN** it resolves with a report (not an exception), the dependent checks are `failed` with a one-line `error`, and `teardown` was called once
+
+#### Scenario: Optional hooks
+
+- **WHEN** a subject without `blockQueries`, `attemptWrite` and `badConfigs` is run
+- **THEN** `execute.timeout`, `execute.cancel`, `readonly.attempt-write` and `connect.invalid` are `skipped` with a non-empty `reason`, and `ok` can still be `true`
+
+#### Scenario: Invalid subject
+
+- **WHEN** `runConformance({})` is called
+- **THEN** it rejects with a `DataError` of code `invalid_config`
+
+#### Scenario: A check that hangs
+
+- **GIVEN** an adapter whose `introspect` never settles
+- **WHEN** `runConformance` is called
+- **THEN** `introspect.shape` is `failed` after about 30 seconds and the other checks still produce results
+
+### Requirement: The suite catches broken adapters
+
+For each defect below, a Postgres adapter wrapped so that it has exactly that defect SHALL produce a report with `ok` `false` in which the named checks are `failed`.
+
+| defect | failing checks |
+| --- | --- |
+| `execute` ignores `limits.maxRows` | `execute.row-cap` |
+| `compile` puts filter values into the SQL text instead of `params` | `compile.parameters-only`, `compile.injection-corpus` |
+| `execute` runs any object it is given, including forged ones | `readonly.forged-compiled` |
+| `execute` ignores `limits.signal` | `execute.cancel` |
+| `close` throws the second time | `close.idempotent` |
+| `compile` accepts unknown tables (and quotes them) | `compile.rejects-unknown`, `compile.injection-corpus` |
+| `introspect` always includes `samples` | `introspect.shape` |
+| `connect` puts the password into its error message | `connect.invalid` |
+
+#### Scenario: Each defect is found
+
+- **WHEN** the suite is run on each wrapped adapter
+- **THEN** the report is `ok: false` and the named checks are `failed`; and the same suite on the unwrapped adapter is `ok: true`
+
+### Requirement: Exports for third parties
+
+`runConformance`, `conformanceFixture` and `injectionCorpus` SHALL be importable from `@paneloom/data/conformance` without importing `@paneloom/data`'s adapter code at module load, and the suite SHALL NOT depend on a test runner: it SHALL work when called from a plain script.
+
+#### Scenario: Plain script
+
+- **WHEN** a Node script that imports only `@paneloom/data/conformance` calls `runConformance` with a fake in-memory adapter and prints `report.ok`
+- **THEN** it runs without a test framework and prints `true` or `false`
+
+#### Scenario: Documented
+
+- **WHEN** `docs/data-sources.md` is read
+- **THEN** its section on writing an adapter shows a `runConformance` call and lists the 18 check ids

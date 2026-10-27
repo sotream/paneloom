@@ -1,0 +1,118 @@
+## ADDED Requirements
+
+### Requirement: The workspace package
+
+The repository SHALL contain `packages/data`, a pnpm workspace package named `@paneloom/data` with `"private": true` and `"type": "module"`. Its `dependencies` SHALL be exactly `@paneloom/catalog` (`workspace:*`) and `pg` (exact version); `@types/pg` is a dev dependency. It SHALL define the scripts `lint`, `typecheck`, `test`, `test:integration` and `build`, and `pnpm check` SHALL run its unit tests without Docker or PostgreSQL. Its `exports` map SHALL have exactly three entries: `.`, `./conformance` and `./testing`.
+
+This requirement amends `monorepo-skeleton` of the group 1 change: the workspace has six packages (the five of group 1 plus `data`), and the declared workspace dependency edges are those of group 1 plus `data -> catalog`. All other group 1 requirements apply to the new package unchanged (strict TypeScript, exact versions, scripts, no `node:` restriction applies to it).
+
+#### Scenario: Packages
+
+- **WHEN** `pnpm -r list --depth -1 --json` is run in a fresh clone after install
+- **THEN** the workspace packages are `@paneloom/catalog`, `@paneloom/design-system`, `@paneloom/backend`, `@paneloom/frontend`, `@paneloom/evals` and `@paneloom/data` (plus the root)
+
+#### Scenario: Declared edges
+
+- **WHEN** the `workspace:*` dependencies of the six packages are listed
+- **THEN** they are `design-system -> catalog`, `frontend -> design-system`, `evals -> catalog` and `data -> catalog`
+
+#### Scenario: Dependencies
+
+- **WHEN** `packages/data/package.json` is read
+- **THEN** `dependencies` has exactly the keys `@paneloom/catalog` and `pg`, `pg` has an exact version, and `exports` has exactly the keys `.`, `./conformance`, `./testing`
+
+#### Scenario: Check needs no services
+
+- **WHEN** `pnpm check` is run with no Docker daemon and no PostgreSQL reachable
+- **THEN** it exits `0`, and the unit tests of `@paneloom/data` ran
+
+### Requirement: Public API
+
+The entry `@paneloom/data` SHALL export these values: `createPostgresAdapter`, `postgresCapabilities`, `createAdapterRegistry`, `DataError`, `dataErrorCodes`, `defaultLimits`, `assertSingleSelect`, `toSourceSchema`, `analyzeCsv`, `loadCsv`, `dropDataset`, `sanitizeIdentifier`, `csvDefaultLimits`; and these types: `DataSourceAdapter`, `Connection`, `PostgresConnection`, `Capabilities`, `Schema`, `SchemaTable`, `SchemaColumn`, `Compiled`, `CompiledColumn`, `Limits`, `QueryResult`, `ResultColumn`, `JsonValue`, `DataErrorCode`, `IntrospectOptions`, `PostgresConfig`, `SessionInfo`, `CsvAnalysis`, `CsvColumn`, `CsvLimits`, `LoadCsvOptions`, `LoadCsvResult`. The entry `@paneloom/data/conformance` SHALL export `runConformance`, `conformanceFixture`, `injectionCorpus` and the types `ConformanceSubject`, `ConformanceReport`, `ConformanceResult`. The entry `@paneloom/data/testing` SHALL export `unsafeExecuteForTests`. No other entry SHALL export a function that accepts an SQL string, except `assertSingleSelect`, which only inspects its argument.
+
+#### Scenario: Values exist
+
+- **WHEN** the three entries are imported
+- **THEN** every value named above is defined, and the functions among them are of type `function`
+
+#### Scenario: No raw SQL in the main entry
+
+- **WHEN** the value exports of `@paneloom/data` are listed
+- **THEN** none of them other than `assertSingleSelect` takes an SQL string, and `unsafeExecuteForTests` is not among them
+
+### Requirement: The adapter interface
+
+`DataSourceAdapter<Config>` SHALL be an object with: `type` (string matching `^[a-z][a-z0-9_-]{0,31}$`), `capabilities` (`Capabilities`), `connect(config: Config): Promise<Connection>`, `introspect(connection, options?): Promise<Schema>`, `compile(spec: QuerySpec, schema: Schema): Compiled`, `execute(connection, compiled, limits): Promise<QueryResult>`. A `Connection` SHALL have `adapterType` (string) and `close(): Promise<void>`; `close` SHALL be idempotent. `Capabilities` SHALL be `{ aggregations: string[], operators: string[], buckets: string[], features: { ilike: boolean, percentile: boolean, windowFunctions: boolean } }`. `Schema` is defined in `schema-introspection`, `Compiled` in `query-compiler`, `Limits` and `QueryResult` below.
+
+#### Scenario: The Postgres adapter has the shape
+
+- **WHEN** `createPostgresAdapter()` is called
+- **THEN** the result has `type` equal to `"postgres"`, `capabilities` equal to `postgresCapabilities`, and the functions `connect`, `introspect`, `compile`, `execute`
+
+#### Scenario: Capabilities of the Postgres adapter
+
+- **WHEN** `postgresCapabilities` is read
+- **THEN** it equals `{ aggregations: ["count", "count_distinct", "sum", "avg", "min", "max"], operators: ["eq", "neq", "gt", "gte", "lt", "lte", "contains", "starts_with", "in", "not_in", "between", "is_null", "is_not_null"], buckets: ["hour", "day", "week", "month", "quarter", "year"], features: { ilike: true, percentile: true, windowFunctions: true } }` and is deeply frozen
+
+#### Scenario: Close is idempotent
+
+- **GIVEN** an open connection
+- **WHEN** `close()` is called twice
+- **THEN** both calls resolve, and `execute` on that connection then rejects with a `DataError` of code `connection_closed`
+
+### Requirement: Limits and results
+
+`Limits` SHALL be `{ timeoutMs: number, maxRows: number, signal?: AbortSignal }` with `timeoutMs` an integer from 1 to 600000 and `maxRows` an integer from 1 to 100000. `defaultLimits` SHALL equal `{ timeoutMs: 15000, maxRows: 10000 }`. Values outside the ranges, non-integers and missing fields SHALL be rejected by `execute` with a `DataError` of code `invalid_limits` before anything reaches the database. `QueryResult` SHALL be `{ columns: ResultColumn[], rows: Record<string, JsonValue>[], rowCount: number, truncated: boolean, durationMs: number }`, where `ResultColumn` is `{ alias: string, kind: "dimension" | "measure", type: "number" | "text" | "boolean" | "date" | "timestamp" | "other" }`, `rowCount` equals `rows.length`, and `JsonValue` is `null`, a string, a finite number or a boolean.
+
+#### Scenario: Defaults
+
+- **WHEN** `defaultLimits` is read
+- **THEN** it equals `{ timeoutMs: 15000, maxRows: 10000 }`
+
+#### Scenario: Invalid limits
+
+- **WHEN** `execute` is called with `maxRows` `0`, `100001`, `1.5`, `"10"`, or `timeoutMs` `0`, `600001`, or with `limits` `{}` or `undefined`
+- **THEN** each call rejects with a `DataError` of code `invalid_limits`
+
+### Requirement: DataError
+
+`DataError` SHALL extend `Error` with `name` `"DataError"`, `code` (one of `dataErrorCodes`), `message` (a single line of at most 300 characters), and optional `path` (string, a JSON Pointer), `sqlState` (a five-character PostgreSQL code) and `details` (a plain object of strings and numbers). `toJSON()` SHALL return `{ code, message }` plus `path` and `sqlState` when set. `dataErrorCodes` SHALL contain exactly: `invalid_config`, `connection_failed`, `connection_closed`, `invalid_limits`, `invalid_query`, `unknown_table`, `unknown_column`, `unknown_alias`, `duplicate_alias`, `type_mismatch`, `unsupported_capability`, `invalid_compiled`, `not_a_select`, `timeout`, `cancelled`, `permission_denied`, `read_only_violation`, `execution_failed`, `csv_empty`, `csv_too_large`, `csv_too_many_rows`, `csv_too_many_columns`, `csv_cell_too_large`, `csv_malformed`, `csv_invalid_encoding`, `invalid_dataset_id`, `dataset_exists`, `dataset_not_found`, `sandbox_is_internal_store`. A `DataError` message SHALL NOT contain a password, a connection string, a host name, SQL text or a data value.
+
+#### Scenario: Shape
+
+- **WHEN** a `DataError` is produced by any function (for example `compile` with an unknown table)
+- **THEN** `error instanceof Error` and `error instanceof DataError` are `true`, `error.name` is `"DataError"`, `error.code` is in `dataErrorCodes`, `error.message` matches `^[^\n]{1,300}$`, and `JSON.parse(JSON.stringify(error))` has `code` and `message`
+
+#### Scenario: Code list
+
+- **WHEN** `dataErrorCodes` is read
+- **THEN** it contains exactly the 29 codes above
+
+### Requirement: Adapter registry
+
+`createAdapterRegistry()` SHALL return a registry `{ register(adapter), get(type), types() }` that starts with the Postgres adapter registered. `register` SHALL throw a `DataError` of code `invalid_config` when the adapter has no valid `type`, lacks any of the five interface members, or its `type` is already registered. `get` SHALL return `undefined` for an unknown type. `types()` SHALL return the registered types in registration order.
+
+#### Scenario: Default registry
+
+- **WHEN** `createAdapterRegistry()` is called
+- **THEN** `types()` is `["postgres"]` and `get("postgres").type` is `"postgres"`
+
+#### Scenario: Third-party adapter
+
+- **GIVEN** an object with `type` `"fake"`, the capabilities, and the five members
+- **WHEN** it is registered
+- **THEN** `types()` is `["postgres", "fake"]` and `get("fake")` returns that object
+
+#### Scenario: Rejected registrations
+
+- **WHEN** an adapter with `type` `"postgres"`, with `type` `"Bad Type"`, or without `execute` is registered
+- **THEN** each call throws a `DataError` of code `invalid_config`, and `types()` is unchanged
+
+### Requirement: Documentation
+
+`docs/data-sources.md` SHALL document: how to create a read-only PostgreSQL role (the statements of `postgres-adapter`), the limits and their defaults, the value mapping, CSV rules and limits, every code of `dataErrorCodes`, and how to write an adapter and run `runConformance`.
+
+#### Scenario: Complete
+
+- **WHEN** `docs/data-sources.md` is read
+- **THEN** it contains every value of `dataErrorCodes`, the text `runConformance`, and the words `CREATE ROLE`
