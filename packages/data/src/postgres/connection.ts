@@ -1,0 +1,225 @@
+import pg from "pg";
+import { assertSingleSelect } from "../check-sql.js";
+import { isCompiled } from "../compile.js";
+import { DataError, type DataErrorCode } from "../errors.js";
+import type { Compiled, Connection, JsonValue, Limits, QueryResult } from "../types.js";
+import { types } from "./values.js";
+
+export type PostgresConfig = { url: string; schema?: string };
+export type SessionInfo = {
+  defaultTransactionReadOnly: boolean;
+  transactionReadOnly: boolean;
+  timezone: string;
+  searchPath: string;
+  applicationName: string;
+  role: string;
+  roleWritable: boolean;
+  serverVersion: string;
+};
+
+const STARTUP_OPTIONS =
+  "-c default_transaction_read_only=on -c timezone=UTC -c search_path=pg_catalog -c idle_in_transaction_session_timeout=60000";
+const KEPT_PARAMS = ["sslmode", "host"];
+
+export type PgClientConfig = pg.ClientConfig;
+
+/** Pool/client settings from the URL: only host, credentials, database, `sslmode` and `host` are taken from it. */
+export function clientConfig(url: string): PgClientConfig {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    throw new DataError("invalid_config", "The url is not a valid URL.");
+  }
+  if (u.protocol !== "postgres:" && u.protocol !== "postgresql:")
+    throw new DataError("invalid_config", "The url must use the postgres or postgresql scheme.");
+  for (const k of [...u.searchParams.keys()]) if (!KEPT_PARAMS.includes(k)) u.searchParams.delete(k);
+  return {
+    connectionString: u.toString(),
+    application_name: "paneloom-source",
+    options: STARTUP_OPTIONS,
+    connectionTimeoutMillis: 10_000,
+    types,
+  };
+}
+
+export function mapPgError(err: unknown, fallback: DataErrorCode = "execution_failed"): DataError {
+  if (err instanceof DataError) return err;
+  const code = (err as { code?: unknown } | null)?.code;
+  if (typeof code === "string" && /^(?=.*[0-9])[0-9A-Z]{5}$/.test(code)) {
+    const message = String((err as { message?: unknown }).message ?? "");
+    if (code === "25006" || (code === "25001" && /read-write/.test(message))) return new DataError("read_only_violation", "The statement would write in a read-only transaction.", { sqlState: code });
+    if (code === "42501") return new DataError("permission_denied", "The role has no permission for this.", { sqlState: code });
+    if (code === "57014") return new DataError("timeout", "The query was cancelled.", { sqlState: code });
+    if (code.startsWith("08") || code === "57P01" || code === "57P02" || code === "57P03" || code.startsWith("28"))
+      return new DataError("connection_failed", "The data source connection failed.", { sqlState: code });
+    return new DataError(fallback, "The data source rejected the statement.", { sqlState: code });
+  }
+  return new DataError("connection_failed", "The data source connection failed.");
+}
+
+function validateLimits(limits: unknown): Limits {
+  const l = limits as Partial<Limits> | null | undefined;
+  const int = (v: unknown, lo: number, hi: number) => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
+  if (typeof l !== "object" || l === null || !int(l.timeoutMs, 1, 600_000) || !int(l.maxRows, 1, 100_000))
+    throw new DataError("invalid_limits", "The limits are not valid.");
+  return l as Limits;
+}
+
+type State = { pool: pg.Pool; namespace: string; cancelConfig: PgClientConfig; closed: boolean };
+const states = new WeakMap<object, State>();
+
+const stateOf = (conn: unknown): State => {
+  const st = typeof conn === "object" && conn !== null ? states.get(conn) : undefined;
+  if (!st) throw new DataError("invalid_config", "The connection is not a Postgres connection.");
+  return st;
+};
+
+export class PostgresConnection implements Connection {
+  readonly adapterType = "postgres";
+
+  constructor(pool: pg.Pool, namespace: string, cancelConfig: PgClientConfig) {
+    states.set(this, { pool, namespace, cancelConfig, closed: false });
+  }
+
+  async close(): Promise<void> {
+    const st = stateOf(this);
+    if (st.closed) return;
+    st.closed = true;
+    await st.pool.end().catch(() => undefined);
+  }
+
+  describeSession(): Promise<SessionInfo> {
+    return describeSession(this);
+  }
+}
+
+export const isPostgresConnection = (conn: unknown): conn is PostgresConnection => typeof conn === "object" && conn !== null && states.has(conn);
+export const namespaceOf = (conn: unknown): string => stateOf(conn).namespace;
+export function assertOpen(conn: unknown): void {
+  if (stateOf(conn).closed) throw new DataError("connection_closed", "The connection is closed.");
+}
+
+/** Runs `fn` in a transaction on a pooled session; always rolls back (unless `commit`), always releases. Internal. */
+export async function withTransaction<T>(
+  conn: unknown,
+  mode: "READ ONLY" | "READ WRITE",
+  fn: (client: pg.PoolClient) => Promise<T>,
+  commit = false,
+): Promise<T> {
+  assertOpen(conn);
+  const st = stateOf(conn);
+  let client: pg.PoolClient;
+  try {
+    client = await st.pool.connect();
+  } catch (err) {
+    throw st.closed ? new DataError("connection_closed", "The connection is closed.") : mapPgError(err, "connection_failed");
+  }
+  let broken = false;
+  try {
+    await client.query(`BEGIN ${mode}`);
+    // After any query the transaction mode can no longer be changed (SET TRANSACTION READ WRITE is refused).
+    await client.query("SELECT 1");
+    const result = await fn(client);
+    if (commit) await client.query("COMMIT");
+    return result;
+  } finally {
+    await client.query("ROLLBACK").catch(() => {
+      broken = true;
+    });
+    client.release(broken ? new Error("broken") : undefined);
+  }
+}
+
+async function cancelBackend(st: State, pid: number): Promise<void> {
+  const c = new pg.Client(st.cancelConfig);
+  c.on("error", () => undefined);
+  try {
+    await c.connect();
+    await c.query("SELECT pg_cancel_backend($1)", [pid]);
+  } catch {
+    // best effort: the statement timeout still applies
+  } finally {
+    await c.end().catch(() => undefined);
+  }
+}
+
+export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Limits): Promise<QueryResult> {
+  const limits = validateLimits(limitsIn);
+  assertOpen(conn);
+  const st = stateOf(conn);
+  const signal = limits.signal;
+  if (signal?.aborted) throw new DataError("cancelled", "The query was cancelled.");
+  if (!isCompiled(compiled)) throw new DataError("invalid_compiled", "The query was not produced by compile.");
+  assertSingleSelect(compiled.sql);
+
+  const started = performance.now();
+  let aborted = false;
+  return withTransaction(conn, "READ ONLY", async (client) => {
+    const pid = (client as unknown as { processID: number }).processID;
+    const onAbort = () => {
+      aborted = true;
+      void cancelBackend(st, pid);
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
+    const backstop = setTimeout(() => void cancelBackend(st, pid), limits.timeoutMs + 3000);
+    try {
+      await client.query("SELECT set_config('statement_timeout', $1, true)", [String(limits.timeoutMs)]);
+      await client.query(`DECLARE paneloom_cursor NO SCROLL CURSOR FOR ${compiled.sql}`, [...compiled.params]);
+      const res = await client.query(`FETCH FORWARD ${limits.maxRows + 1} FROM paneloom_cursor`);
+      const all = res.rows as Record<string, JsonValue>[];
+      const rows = all.slice(0, limits.maxRows).map((r) => {
+        const o: Record<string, JsonValue> = {};
+        for (const c of compiled.columns) o[c.alias] = r[c.alias] ?? null;
+        return o;
+      });
+      return {
+        columns: compiled.columns.map((c) => ({ ...c })),
+        rows,
+        rowCount: rows.length,
+        truncated: all.length > limits.maxRows,
+        durationMs: Math.max(0, performance.now() - started),
+      };
+    } catch (err) {
+      if (aborted) throw new DataError("cancelled", "The query was cancelled.", { sqlState: "57014" });
+      throw mapPgError(err);
+    } finally {
+      clearTimeout(backstop);
+      signal?.removeEventListener("abort", onAbort);
+    }
+  });
+}
+
+async function describeSession(conn: unknown): Promise<SessionInfo> {
+  const namespace = stateOf(conn).namespace;
+  try {
+    return await withTransaction(conn, "READ ONLY", async (client) => {
+      const { rows } = await client.query(
+        `SELECT current_setting('default_transaction_read_only') AS d, current_setting('transaction_read_only') AS t,
+                current_setting('TimeZone') AS tz, current_setting('search_path') AS sp, current_setting('application_name') AS an,
+                current_user AS role, current_setting('server_version') AS v,
+                (EXISTS (SELECT 1 FROM pg_roles WHERE rolname = current_user AND rolsuper)
+                 OR has_schema_privilege(current_user, $1, 'CREATE')
+                 OR has_database_privilege(current_user, current_database(), 'CREATE')
+                 OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                            WHERE n.nspname = $1 AND c.relkind IN ('r', 'p')
+                              AND (has_table_privilege(c.oid, 'INSERT') OR has_table_privilege(c.oid, 'UPDATE')
+                                   OR has_table_privilege(c.oid, 'DELETE') OR has_table_privilege(c.oid, 'TRUNCATE')))) AS w`,
+        [namespace],
+      );
+      const r = rows[0] as Record<string, string | boolean>;
+      return {
+        defaultTransactionReadOnly: r["d"] === "on",
+        transactionReadOnly: r["t"] === "on",
+        timezone: String(r["tz"]),
+        searchPath: String(r["sp"]),
+        applicationName: String(r["an"]),
+        role: String(r["role"]),
+        roleWritable: r["w"] === true,
+        serverVersion: String(r["v"]),
+      };
+    });
+  } catch (err) {
+    throw mapPgError(err);
+  }
+}

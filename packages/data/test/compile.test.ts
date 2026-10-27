@@ -1,0 +1,217 @@
+import { describe, expect, it } from "vitest";
+import { DataError, assertSingleSelect, createPostgresAdapter, postgresCapabilities } from "../src/index.js";
+import { injectionCorpus } from "../src/conformance/index.js";
+import { FX_SCHEMA, Q_COUNT, Q_RAW, clone, withQuery } from "./fixtures.js";
+
+const adapter = createPostgresAdapter();
+const compile = (spec: unknown, schema = FX_SCHEMA) => adapter.compile(spec, schema);
+const fails = (spec: unknown, schema = FX_SCHEMA): DataError => {
+  try {
+    compile(spec, schema);
+  } catch (e) {
+    expect(e).toBeInstanceOf(DataError);
+    return e as DataError;
+  }
+  throw new Error("expected compile to throw");
+};
+const deepFrozen = (v: unknown): boolean => typeof v !== "object" || v === null || (Object.isFrozen(v) && Object.values(v).every(deepFrozen));
+
+describe("compile contract", () => {
+  it("shape", () => {
+    const c = compile(Q_COUNT);
+    expect(c).toEqual({ sql: 'SELECT count(*) AS "n" FROM "fx"."events" LIMIT $1', params: [1], columns: [{ alias: "n", kind: "measure", type: "number" }] });
+    expect(deepFrozen(c)).toBe(true);
+  });
+  it("is pure and deterministic", () => {
+    const spec = deepFreeze(clone(Q_COUNT));
+    const schema = deepFreeze(clone(FX_SCHEMA));
+    expect(compile(spec, schema)).toEqual(compile(spec, schema));
+  });
+  it("only throws DataError", () => {
+    let deep: unknown[] = [];
+    for (let i = 0; i < 100000; i++) deep = [deep];
+    const thrower = { get table(): string { throw new Error("boom"); } };
+    for (const input of [undefined, null, 0, "SELECT 1", [], Symbol("x"), () => 1, thrower, deep]) {
+      const e = fails(input);
+      expect(e.code).toBe("invalid_query");
+      expect(e.path).toBe("");
+    }
+  });
+  it("bad schema", () => {
+    for (const schema of [null, {}]) expect(() => compile(Q_COUNT, schema as never)).toThrowError(expect.objectContaining({ code: "invalid_config" }));
+  });
+  it("error order", () => {
+    const spec = {
+      ...clone(Q_RAW), table: "nope", dimensions: [{ field: "nope", alias: "a" }, { field: "id", alias: "a" }],
+    };
+    expect(fails(spec)).toMatchObject({ code: "unknown_table", path: "/table" });
+    expect(fails({ ...spec, table: "events" })).toMatchObject({ code: "unknown_column" });
+    expect(fails({ ...spec, table: "events", dimensions: [{ field: "id", alias: "a" }, { field: "kind", alias: "a" }], orderBy: [] })).toMatchObject({ code: "duplicate_alias", path: "/dimensions/1/alias" });
+  });
+  it("empty query", () => {
+    expect(fails(withQuery(Q_COUNT, { measures: [] }))).toMatchObject({ code: "invalid_query", path: "" });
+  });
+  it("restricted capabilities", () => {
+    const limited = createPostgresAdapter({
+      capabilities: { aggregations: ["count"], operators: ["eq"], buckets: ["day"], features: { ilike: false, percentile: false, windowFunctions: false } },
+    });
+    const run = (spec: unknown) => () => limited.compile(spec, FX_SCHEMA);
+    expect(run(withQuery(Q_COUNT, { measures: [{ agg: "sum", field: "amount", alias: "m" }] }))).toThrowError(expect.objectContaining({ code: "unsupported_capability", path: "/measures/0/agg" }));
+    expect(run(withQuery(Q_COUNT, { filters: [{ field: "note", op: "contains", value: "a" }] }))).toThrowError(expect.objectContaining({ path: "/filters/0/op" }));
+    expect(run(withQuery(Q_COUNT, { dimensions: [{ field: "happened_at", alias: "m", bucket: "month" }] }))).toThrowError(expect.objectContaining({ path: "/dimensions/0/bucket" }));
+    expect(run(withQuery(Q_COUNT, { filters: [{ field: "kind", op: "eq", value: "a" }], dimensions: [{ field: "happened_at", alias: "d", bucket: "day" }] }))).not.toThrow();
+  });
+  it("invalid capability options", () => {
+    expect(() => createPostgresAdapter({ capabilities: { ...postgresCapabilities, aggregations: ["count", "median"] } })).toThrowError(expect.objectContaining({ code: "invalid_config" }));
+    expect(() => createPostgresAdapter({ capabilities: 5 as never })).toThrowError(expect.objectContaining({ code: "invalid_config" }));
+  });
+});
+
+describe("generated SQL", () => {
+  it("time bucket", () => {
+    const spec = { ...clone(Q_COUNT), dimensions: [{ field: "happened_at", bucket: "month", alias: "month" }], orderBy: [{ by: "month", dir: "asc" }], limit: 120 };
+    expect(compile(spec)).toEqual({
+      sql: 'SELECT date_trunc($1::text, "happened_at") AS "month", count(*) AS "n" FROM "fx"."events" GROUP BY 1 ORDER BY "month" ASC NULLS LAST LIMIT $2',
+      params: ["month", 120],
+      columns: [{ alias: "month", kind: "dimension", type: "timestamp" }, { alias: "n", kind: "measure", type: "number" }],
+    });
+  });
+  it("group, filters and order", () => {
+    const spec = {
+      source: "x", table: "events", dimensions: [{ field: "kind", alias: "kind" }], measures: [{ agg: "sum", field: "amount", alias: "total" }],
+      filters: [{ field: "happened_at", op: "gte", value: "2026-02-01" }, { field: "ok", op: "eq", value: true }],
+      orderBy: [{ by: "total", dir: "desc" }], limit: 20,
+    };
+    const c = compile(spec);
+    expect(c.sql).toBe('SELECT "kind" AS "kind", sum("amount") AS "total" FROM "fx"."events" WHERE "happened_at" >= $1 AND "ok" = $2 GROUP BY 1 ORDER BY "total" DESC NULLS LAST LIMIT $3');
+    expect(c.params).toEqual(["2026-02-01", true, 20]);
+  });
+  it("plain rows", () => {
+    expect(compile(Q_RAW)).toMatchObject({ sql: 'SELECT "id" AS "id" FROM "fx"."events" ORDER BY "id" ASC NULLS LAST LIMIT $1', params: [100] });
+  });
+  it("measure forms", () => {
+    const measures = [
+      { agg: "count", field: "note", alias: "a" }, { agg: "count_distinct", field: "kind", alias: "b" }, { agg: "avg", field: "amount", alias: "c" },
+      { agg: "min", field: "amount", alias: "d" }, { agg: "max", field: "happened_at", alias: "e" },
+    ];
+    const c = compile(withQuery(Q_COUNT, { measures }));
+    expect(c.sql).toBe('SELECT count("note") AS "a", count(DISTINCT "kind") AS "b", avg("amount") AS "c", min("amount") AS "d", max("happened_at") AS "e" FROM "fx"."events" LIMIT $1');
+    expect(c.columns.map((x) => x.type)).toEqual(["number", "number", "number", "number", "timestamp"]);
+  });
+  it("operators", () => {
+    const filters = [
+      { field: "kind", op: "in", value: ["signup", "refund"] }, { field: "kind", op: "not_in", value: ["refund"] }, { field: "amount", op: "between", value: [10, 100] },
+      { field: "note", op: "is_null" }, { field: "note", op: "is_not_null" }, { field: "note", op: "contains", value: "50%_\\" },
+      { field: "note", op: "starts_with", value: "a_b" }, { field: "id", op: "neq", value: 3 },
+    ];
+    const c = compile(withQuery(Q_RAW, { filters }));
+    expect(c.sql).toContain('WHERE "kind" = ANY($1) AND "kind" <> ALL($2) AND "amount" BETWEEN $3 AND $4 AND "note" IS NULL AND "note" IS NOT NULL AND "note" ILIKE $5 AND "note" ILIKE $6 AND "id" <> $7');
+    expect(c.params).toEqual([["signup", "refund"], ["refund"], 10, 100, "%50\\%\\_\\\\%", "a\\_b%", 3, 100]);
+  });
+  it("comparison operators", () => {
+    const filters = ["gt", "gte", "lt", "lte", "eq"].map((op, i) => ({ field: "amount", op, value: i + 1 }));
+    expect(compile(withQuery(Q_RAW, { filters })).sql).toContain('"amount" > $1 AND "amount" >= $2 AND "amount" < $3 AND "amount" <= $4 AND "amount" = $5');
+  });
+  it("values never appear in the SQL", () => {
+    const c = compile(withQuery(Q_RAW, { filters: [{ field: "kind", op: "eq", value: "sentinel-value-7c1" }] }));
+    expect(c.sql).not.toContain("sentinel-value-7c1");
+    expect(c.params).toContain("sentinel-value-7c1");
+  });
+  it("identifiers are quoted from the schema", () => {
+    const schema = { namespace: 'na"me', truncated: false, tables: [{ name: 'we"ird; name', kind: "table" as const, columns: [{ name: 'col"; DROP TABLE x; --', type: "text" as const, nativeType: "text", nullable: true }] }] };
+    const spec = { source: "x", table: 'we"ird; name', measures: [], dimensions: [{ field: 'col"; DROP TABLE x; --', alias: "c" }], filters: [], orderBy: [], limit: 5 };
+    const c = compile(spec, schema);
+    expect(c.sql).toContain('"na""me"."we""ird; name"');
+    expect(c.sql).toContain('"col""; DROP TABLE x; --"');
+    expect(() => assertSingleSelect(c.sql)).not.toThrow();
+  });
+  it("case-sensitive names", () => {
+    expect(fails(withQuery(Q_COUNT, { table: "EVENTS" }))).toMatchObject({ code: "unknown_table", path: "/table" });
+    expect(fails(withQuery(Q_RAW, { dimensions: [{ field: "Kind", alias: "k" }], orderBy: [] })).code).toBe("unknown_column");
+  });
+  it("aliases that look like keywords", () => {
+    const c = compile({ ...clone(Q_COUNT), measures: [{ agg: "count", alias: "select" }], dimensions: [{ field: "kind", alias: "from" }] });
+    expect(c.sql).toContain('AS "select"');
+    expect(c.sql).toContain('AS "from"');
+  });
+  it("type mismatches", () => {
+    const cases: [object, string][] = [
+      [{ measures: [{ agg: "sum", field: "kind", alias: "a" }] }, "/measures/0/field"],
+      [{ dimensions: [{ field: "kind", alias: "a", bucket: "month" }] }, "/dimensions/0/field"],
+      [{ filters: [{ field: "kind", op: "gte", value: "a" }] }, "/filters/0/op"],
+      [{ filters: [{ field: "amount", op: "contains", value: "a" }] }, "/filters/0/op"],
+      [{ filters: [{ field: "amount", op: "eq", value: "abc" }] }, "/filters/0/value"],
+      [{ filters: [{ field: "kind", op: "eq", value: true }] }, "/filters/0/value"],
+      [{ filters: [{ field: "happened_at", op: "eq", value: "yesterday" }] }, "/filters/0/value"],
+      [{ filters: [{ field: "amount", op: "between", value: [1, "x"] }] }, "/filters/0/value/1"],
+    ];
+    for (const [patch, path] of cases) expect(fails(withQuery(Q_RAW, { orderBy: [], ...patch }))).toMatchObject({ code: "type_mismatch", path });
+  });
+  it("unknown alias and duplicate alias", () => {
+    expect(fails(withQuery(Q_RAW, { orderBy: [{ by: "amount", dir: "asc" }] }))).toMatchObject({ code: "unknown_alias", path: "/orderBy/0/by" });
+    expect(fails(withQuery(Q_COUNT, { measures: [{ agg: "count", alias: "a" }, { agg: "count", alias: "a" }] }))).toMatchObject({ code: "duplicate_alias", path: "/measures/1/alias" });
+  });
+  it("every compiled example passes the checker", () => {
+    for (const spec of [Q_COUNT, Q_RAW]) expect(() => assertSingleSelect(compile(spec).sql)).not.toThrow();
+  });
+});
+
+describe("assertSingleSelect", () => {
+  it("accepts", () => {
+    for (const sql of [
+      "SELECT 1", '  select count(*) from "fx"."events"  ', `SELECT "a;b'--" FROM "x"`,
+      'SELECT "a" FROM "b" WHERE "a" = ANY($1) AND "c" <> ALL($2) GROUP BY 1 ORDER BY "a" DESC NULLS LAST LIMIT $3',
+    ]) expect(() => assertSingleSelect(sql), sql).not.toThrow();
+  });
+  it("rejects", () => {
+    const bad: unknown[] = [
+      "SELECT 1; DROP TABLE events", "DROP TABLE events", 'INSERT INTO "fx"."events" VALUES (1)', 'UPDATE "fx"."events" SET "kind" = $1',
+      'DELETE FROM "fx"."events"', 'SELECT "id" FROM "fx"."events" -- x', 'SELECT /* x */ "id" FROM "fx"."events"',
+      'WITH d AS (DELETE FROM "fx"."events" RETURNING *) SELECT * FROM d', 'SELECT * INTO "fx"."t2" FROM "fx"."events"',
+      "SELECT pg_sleep(10)", "SELECT lo_import($1)", "SELECT nextval($1)", 'SELECT "id" FROM "fx"."events" FOR UPDATE', "SELECT 'a'",
+      "SELECT $$a$$", 'COPY "fx"."events" TO STDOUT', "SELECT 1 UNION SELECT 2", 'select count(*) from "fx"."events"; select 1',
+      "SELECT current_setting($1)", "SELECT set_config($1, $2, false)", "SELECT version()", "VALUES (1)", "TABLE events",
+      "EXPLAIN ANALYZE SELECT 1", 'SELECT "id" FROM "fx"."events" LIMIT 1 OFFSET 2', "SELECT 1 \0", "", "   ", undefined, 42,
+      'SELECT "x" FROM "t"; SELECT 1', 'SELECT "x', '"x" FROM y',
+    ];
+    for (const sql of bad) {
+      try {
+        assertSingleSelect(sql);
+      } catch (e) {
+        expect(e, String(sql)).toMatchObject({ code: "not_a_select" });
+        expect((e as Error).message).not.toContain("events");
+        continue;
+      }
+      throw new Error(`accepted: ${String(sql)}`);
+    }
+  });
+});
+
+describe("injection corpus", () => {
+  const ids = injectionCorpus.map((e) => e.id);
+  it("ids are present and unique", () => {
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ["v-quote-or", "t-semicolon", "f-from", "a-from", "o-column", "p-proto", "g-function", "b-text", "l-huge", "k-proto", "w-agg-truncate", "s-number", "v-nul", "v-between-text"])
+      expect(ids).toContain(id);
+  });
+  it("entries with a code are rejected by compile alone", () => {
+    for (const e of injectionCorpus) {
+      if (!("code" in e.expect)) continue;
+      const err = fails(e.spec);
+      expect({ id: e.id, code: err.code, path: err.path }).toEqual({ id: e.id, code: e.expect.code, path: e.expect.path });
+    }
+  });
+  it("value entries compile with the payload only in params", () => {
+    for (const e of injectionCorpus) {
+      if (!("rows" in e.expect)) continue;
+      const c = compile(e.spec);
+      expect(() => assertSingleSelect(c.sql)).not.toThrow();
+      expect(c.sql).not.toMatch(/DROP|OR '1'|OR 1=1/);
+    }
+  });
+});
+
+function deepFreeze<T>(v: T): T {
+  if (typeof v === "object" && v !== null) for (const x of Object.values(v)) deepFreeze(x);
+  return Object.freeze(v);
+}

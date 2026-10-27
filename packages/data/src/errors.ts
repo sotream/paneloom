@@ -1,0 +1,62 @@
+export const dataErrorCodes = [
+  "invalid_config",
+  "connection_failed",
+  "connection_closed",
+  "invalid_limits",
+  "invalid_query",
+  "unknown_table",
+  "unknown_column",
+  "unknown_alias",
+  "duplicate_alias",
+  "type_mismatch",
+  "unsupported_capability",
+  "invalid_compiled",
+  "not_a_select",
+  "timeout",
+  "cancelled",
+  "permission_denied",
+  "read_only_violation",
+  "execution_failed",
+  "csv_empty",
+  "csv_too_large",
+  "csv_too_many_rows",
+  "csv_too_many_columns",
+  "csv_cell_too_large",
+  "csv_malformed",
+  "csv_invalid_encoding",
+  "invalid_dataset_id",
+  "dataset_exists",
+  "dataset_not_found",
+  "sandbox_is_internal_store",
+] as const;
+export type DataErrorCode = (typeof dataErrorCodes)[number];
+
+type Extra = { path?: string; sqlState?: string; details?: Record<string, string | number> };
+
+export class DataError extends Error {
+  readonly code: DataErrorCode;
+  readonly path?: string;
+  readonly sqlState?: string;
+  readonly details?: Record<string, string | number>;
+
+  constructor(code: DataErrorCode, message: string, extra: Extra = {}) {
+    // messages are for logs and screens: one short line
+    // eslint-disable-next-line no-control-regex
+    super(message.replace(new RegExp("[\\u0000-\\u001F\\u007F\\u2028\\u2029]","g")," ").slice(0,300));
+    this.name = "DataError";
+    this.code = code;
+    if (extra.path !== undefined) this.path = extra.path;
+    if (extra.sqlState !== undefined) this.sqlState = extra.sqlState;
+    if (extra.details !== undefined) this.details = extra.details;
+  }
+
+  toJSON(): { code: DataErrorCode; message: string; path?: string; sqlState?: string } {
+    const out: { code: DataErrorCode; message: string; path?: string; sqlState?: string } = {
+      code: this.code,
+      message: this.message,
+    };
+    if (this.path !== undefined) out.path = this.path;
+    if (this.sqlState !== undefined) out.sqlState = this.sqlState;
+    return out;
+  }
+}

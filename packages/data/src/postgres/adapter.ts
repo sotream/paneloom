@@ -1,0 +1,81 @@
+import pg from "pg";
+import { compileQuery } from "../compile.js";
+import { DataError } from "../errors.js";
+import type { Capabilities, Compiled, Connection, DataSourceAdapter, IntrospectOptions, Limits, QueryResult, Schema } from "../types.js";
+import { clientConfig, executeOn, isPostgresConnection, mapPgError, PostgresConnection, type PostgresConfig } from "./connection.js";
+import { introspect } from "./introspect.js";
+
+export const postgresCapabilities: Capabilities = Object.freeze({
+  aggregations: Object.freeze(["count", "count_distinct", "sum", "avg", "min", "max"]) as unknown as string[],
+  operators: Object.freeze([
+    "eq", "neq", "gt", "gte", "lt", "lte", "contains", "starts_with", "in", "not_in", "between", "is_null", "is_not_null",
+  ]) as unknown as string[],
+  buckets: Object.freeze(["hour", "day", "week", "month", "quarter", "year"]) as unknown as string[],
+  features: Object.freeze({ ilike: true, percentile: true, windowFunctions: true }),
+}) as Capabilities;
+
+function validConfig(config: unknown): { url: string; schema: string } {
+  const bad = (m: string) => new DataError("invalid_config", m);
+  if (typeof config !== "object" || config === null || Array.isArray(config)) throw bad("The configuration must be an object.");
+  const c = config as Record<string, unknown>;
+  for (const k of Object.keys(c)) if (k !== "url" && k !== "schema") throw bad(`Unknown configuration key ${k}.`);
+  if (typeof c["url"] !== "string") throw bad("The url must be a string.");
+  const schema = c["schema"] ?? "public";
+  if (typeof schema !== "string" || schema.length < 1 || schema.length > 63 || schema.includes("\0"))
+    throw bad("The schema must be a string of 1 to 63 characters.");
+  return { url: c["url"], schema };
+}
+
+function subset(requested: unknown): Capabilities {
+  const bad = () => new DataError("invalid_config", "The capabilities must be a subset of those of the Postgres adapter.");
+  if (typeof requested !== "object" || requested === null) throw bad();
+  const r = requested as Capabilities;
+  const list = (v: unknown, all: readonly string[]) => {
+    if (!Array.isArray(v) || !v.every((x) => typeof x === "string" && all.includes(x))) throw bad();
+    return [...v] as string[];
+  };
+  const f = r.features as Capabilities["features"] | undefined;
+  if (typeof f !== "object" || f === null) throw bad();
+  const feat = (k: keyof Capabilities["features"]) => {
+    if (typeof f[k] !== "boolean" || (f[k] && !postgresCapabilities.features[k])) throw bad();
+    return f[k];
+  };
+  return Object.freeze({
+    aggregations: list(r.aggregations, postgresCapabilities.aggregations),
+    operators: list(r.operators, postgresCapabilities.operators),
+    buckets: list(r.buckets, postgresCapabilities.buckets),
+    features: Object.freeze({ ilike: feat("ilike"), percentile: feat("percentile"), windowFunctions: feat("windowFunctions") }),
+  }) as Capabilities;
+}
+
+export function createPostgresAdapter(options?: { capabilities?: Capabilities }): DataSourceAdapter<PostgresConfig> {
+  const capabilities = options?.capabilities === undefined ? postgresCapabilities : subset(options.capabilities);
+  const own = (conn: Connection): PostgresConnection => {
+    if (!isPostgresConnection(conn)) throw new DataError("invalid_config", "The connection is not a Postgres connection.");
+    return conn;
+  };
+  return {
+    type: "postgres",
+    capabilities,
+    async connect(config: PostgresConfig): Promise<Connection> {
+      const { url, schema } = validConfig(config);
+      const cfg = clientConfig(url);
+      const pool = new pg.Pool({ ...cfg, max: 4 });
+      pool.on("error", () => undefined);
+      try {
+        const { rows } = await pool.query("SELECT 1 FROM pg_namespace WHERE nspname = $1 AND has_schema_privilege(oid, 'USAGE')", [schema]);
+        if (rows.length === 0) {
+          await pool.end().catch(() => undefined);
+          throw new DataError("invalid_config", "The schema does not exist or the role has no USAGE on it.");
+        }
+      } catch (err) {
+        await pool.end().catch(() => undefined);
+        throw err instanceof DataError ? err : mapPgError(err, "connection_failed");
+      }
+      return new PostgresConnection(pool, schema, cfg);
+    },
+    introspect: (conn: Connection, opts?: IntrospectOptions): Promise<Schema> => introspect(own(conn), opts),
+    compile: (spec: unknown, schema: Schema): Compiled => compileQuery(spec, schema, capabilities),
+    execute: (conn: Connection, compiled: Compiled, limits: Limits): Promise<QueryResult> => executeOn(own(conn), compiled, limits),
+  };
+}

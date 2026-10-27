@@ -1,0 +1,115 @@
+import type pg from "pg";
+import { DataError } from "../errors.js";
+import type { IntrospectOptions, LogicalType, Schema, SchemaColumn, SchemaTable } from "../types.js";
+import { assertOpen, mapPgError, namespaceOf, withTransaction, type PostgresConnection } from "./connection.js";
+
+const MAX_TABLES = 500;
+const MAX_COLUMNS = 200;
+const SENSITIVE = /pass(word)?|passwd|secret|token|api[_-]?key|ssn|card|cvv|iban|private[_-]?key/i;
+const NUMBERS = new Set(["int2", "int4", "int8", "float4", "float8", "numeric"]);
+const TEXTS = new Set(["text", "varchar", "bpchar", "name", "uuid"]);
+
+function logicalType(typname: string, typtype: string): LogicalType {
+  if (NUMBERS.has(typname)) return "number";
+  if (TEXTS.has(typname) || typtype === "e") return "text";
+  if (typname === "bool") return "boolean";
+  if (typname === "date") return "date";
+  if (typname === "timestamp" || typname === "timestamptz") return "timestamp";
+  return "other";
+}
+
+type Resolved = { samples: number; redactColumns: string[]; redactDefaults: boolean };
+
+function resolve(options: unknown): Resolved {
+  const bad = () => new DataError("invalid_config", "The introspection options are not valid.");
+  if (options === undefined) return { samples: 0, redactColumns: [], redactDefaults: true };
+  if (typeof options !== "object" || options === null || Array.isArray(options)) throw bad();
+  const o = options as Record<string, unknown>;
+  for (const k of Object.keys(o)) if (!["samples", "redactColumns", "redactDefaults"].includes(k)) throw bad();
+  const samples = o["samples"] ?? 0;
+  if (typeof samples !== "number" || !Number.isInteger(samples) || samples < 0 || samples > 10) throw bad();
+  const rc = o["redactColumns"] ?? [];
+  if (!Array.isArray(rc) || !rc.every((x) => typeof x === "string")) throw bad();
+  const rd = o["redactDefaults"] ?? true;
+  if (typeof rd !== "boolean") throw bad();
+  return { samples, redactColumns: rc as string[], redactDefaults: rd };
+}
+
+const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
+
+export async function introspect(conn: PostgresConnection, options?: IntrospectOptions): Promise<Schema> {
+  const opts = resolve(options);
+  assertOpen(conn);
+  try {
+    return await withTransaction(conn, "READ ONLY", async (client) => {
+      await client.query("SELECT set_config('statement_timeout', '10000', true)");
+      const tables = await client.query<{ oid: string; relname: string; relkind: string }>(
+        `SELECT c.oid::text AS oid, c.relname, c.relkind::text AS relkind
+         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+         WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm') AND has_any_column_privilege(c.oid, 'SELECT')
+         ORDER BY c.relname COLLATE "C" LIMIT ${MAX_TABLES + 1}`,
+        [namespaceOf(conn)],
+      );
+      let truncated = tables.rows.length > MAX_TABLES;
+      const listed = tables.rows.slice(0, MAX_TABLES);
+      const cols = listed.length === 0 ? { rows: [] } : await client.query<{
+        attrelid: string; attname: string; attnotnull: boolean; native: string; typname: string; typtype: string;
+      }>(
+        `SELECT a.attrelid::text AS attrelid, a.attname, a.attnotnull, format_type(a.atttypid, a.atttypmod) AS native,
+                bt.typname, bt.typtype::text AS typtype
+         FROM pg_attribute a
+         JOIN pg_type t ON t.oid = a.atttypid
+         JOIN pg_type bt ON bt.oid = CASE WHEN t.typtype = 'd' THEN t.typbasetype ELSE t.oid END
+         WHERE a.attrelid = ANY($1::oid[]) AND a.attnum > 0 AND NOT a.attisdropped AND has_column_privilege(a.attrelid, a.attnum, 'SELECT')
+         ORDER BY a.attrelid, a.attnum`,
+        [listed.map((t) => t.oid)],
+      );
+      const out: SchemaTable[] = listed.map((t) => ({
+        name: t.relname,
+        kind: t.relkind === "v" ? "view" : t.relkind === "m" ? "materialized_view" : "table",
+        columns: [],
+      }));
+      const byOid = new Map(listed.map((t, i) => [t.oid, out[i]!]));
+      for (const c of cols.rows) {
+        const table = byOid.get(c.attrelid)!;
+        if (table.columns.length >= MAX_COLUMNS) {
+          truncated = true;
+          continue;
+        }
+        const col: SchemaColumn = {
+          name: c.attname,
+          type: logicalType(c.typname, c.typtype),
+          nativeType: c.native,
+          nullable: !c.attnotnull,
+        };
+        table.columns.push(col);
+      }
+      if (opts.samples > 0) await sample(client, namespaceOf(conn), out, opts);
+      return { namespace: namespaceOf(conn), tables: out, truncated };
+    });
+  } catch (err) {
+    throw mapPgError(err);
+  }
+}
+
+async function sample(client: pg.PoolClient, namespace: string, tables: SchemaTable[], opts: Resolved): Promise<void> {
+  for (const t of tables) {
+    for (const c of t.columns) {
+      if (c.type === "other") continue;
+      const listed = opts.redactColumns.includes(`${t.name}.${c.name}`) || opts.redactColumns.includes(`*.${c.name}`);
+      if (listed || (opts.redactDefaults && SENSITIVE.test(c.name))) {
+        c.redacted = true;
+        continue;
+      }
+      const col = quote(c.name);
+      const res = await client.query(
+        `SELECT DISTINCT ${col} AS v FROM (SELECT ${col} FROM ${quote(namespace)}.${quote(t.name)} WHERE ${col} IS NOT NULL LIMIT 1000) AS s LIMIT $1`,
+        [opts.samples],
+      );
+      const values = (res.rows as { v: string | number | boolean | null }[])
+        .filter((r): r is { v: string | number | boolean } => r.v !== null) // a NaN maps to null
+        .map((r) => (typeof r.v === "string" ? r.v.slice(0, 100) : r.v));
+      if (values.length > 0) c.samples = values;
+    }
+  }
+}

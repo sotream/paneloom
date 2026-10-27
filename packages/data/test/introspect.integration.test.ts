@@ -1,0 +1,209 @@
+import { validateDashboard } from "@paneloom/catalog";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createPostgresAdapter, toSourceSchema, type Connection, type Schema } from "../src/index.js";
+import { DATA_DB, READER_URL, port } from "./env.js";
+import { adminQuery, lockEvents } from "./pg.js";
+
+const adapter = createPostgresAdapter();
+let conn: Connection;
+const open = (u = READER_URL(), schema = "fx") => adapter.connect({ url: u, schema });
+const table = (s: Schema, name: string) => s.tables.find((t) => t.name === name)!;
+const col = (s: Schema, t: string, c: string) => table(s, t).columns.find((x) => x.name === c)!;
+
+beforeAll(async () => {
+  conn = await open();
+});
+afterAll(async () => {
+  await conn.close();
+});
+
+describe("schema shape", () => {
+  it("the fixture", async () => {
+    const s = await adapter.introspect(conn);
+    const events = table(s, "events");
+    expect(s.namespace).toBe("fx");
+    expect(s.truncated).toBe(false);
+    expect(table(s, "accounts")).toEqual({
+      name: "accounts", kind: "table",
+      columns: [{ name: "id", type: "number", nativeType: "integer", nullable: false }, { name: "email", type: "text", nativeType: "text", nullable: false }],
+    });
+    expect(events.columns).toEqual([
+      { name: "id", type: "number", nativeType: "integer", nullable: false }, { name: "kind", type: "text", nativeType: "text", nullable: false },
+      { name: "amount", type: "number", nativeType: "numeric(12,2)", nullable: false },
+      { name: "happened_at", type: "timestamp", nativeType: "timestamp with time zone", nullable: false },
+      { name: "ok", type: "boolean", nativeType: "boolean", nullable: false }, { name: "note", type: "text", nativeType: "text", nullable: true },
+    ]);
+  });
+  it("sorted in byte order, views included", async () => {
+    const s = await adapter.introspect(conn);
+    const names = s.tables.map((t) => t.name);
+    expect(names).toEqual([...names].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+    expect(table(s, "recent_events")).toMatchObject({ kind: "view", columns: [{ name: "id" }, { name: "kind" }] });
+    expect(table(s, "kind_counts")).toMatchObject({ kind: "materialized_view" });
+    expect(col(s, "kind_counts", "kind").type).toBe("text");
+    expect(col(s, "kind_counts", "n")).toMatchObject({ type: "number", nativeType: "bigint" });
+  });
+  it("respects privileges", async () => {
+    await adminQuery("CREATE ROLE fx_cols LOGIN PASSWORD 'test-only-cols'");
+    try {
+      await adminQuery("GRANT USAGE ON SCHEMA fx TO fx_cols; GRANT SELECT (id, kind) ON fx.events TO fx_cols");
+      const c = await adapter.connect({ url: `postgres://fx_cols:test-only-cols@127.0.0.1:${port()}/${DATA_DB}`, schema: "fx" });
+      const s = await adapter.introspect(c);
+      expect(s.tables.map((t) => t.name)).toEqual(["events"]);
+      expect(table(s, "events").columns.map((x) => x.name)).toEqual(["id", "kind"]);
+      await c.close();
+    } finally {
+      await adminQuery("DROP OWNED BY fx_cols; DROP ROLE fx_cols");
+    }
+  });
+  it("other namespaces and foreign tables are not listed", async () => {
+    await adminQuery("CREATE SCHEMA other; CREATE TABLE other.t (a int); GRANT USAGE ON SCHEMA other TO fx_reader; GRANT SELECT ON other.t TO fx_reader");
+    await adminQuery("CREATE EXTENSION IF NOT EXISTS postgres_fdw; CREATE SERVER pa_srv FOREIGN DATA WRAPPER postgres_fdw OPTIONS (host '127.0.0.1', dbname 'x'); CREATE FOREIGN TABLE fx.ft (a int) SERVER pa_srv; GRANT SELECT ON fx.ft TO fx_reader").catch(() => undefined);
+    try {
+      const s = await adapter.introspect(conn);
+      expect(s.tables.map((t) => t.name)).not.toContain("t");
+      expect(s.tables.map((t) => t.name)).not.toContain("ft");
+    } finally {
+      await adminQuery("DROP SCHEMA other CASCADE; DROP FOREIGN TABLE IF EXISTS fx.ft; DROP SERVER IF EXISTS pa_srv CASCADE");
+    }
+  });
+  it("large schemas are cut", async () => {
+    await adminQuery("CREATE SCHEMA big");
+    try {
+      await adminQuery("DO $$ BEGIN FOR i IN 1..501 LOOP EXECUTE format('CREATE TABLE big.t%s (a int)', i); END LOOP; END $$");
+      await adminQuery(`CREATE TABLE big.wide (${Array.from({ length: 201 }, (_, i) => `c${i} int`).join(", ")})`);
+      await adminQuery("GRANT USAGE ON SCHEMA big TO fx_reader; GRANT SELECT ON ALL TABLES IN SCHEMA big TO fx_reader");
+      const c = await open(READER_URL(), "big");
+      const s = await adapter.introspect(c);
+      expect(s.tables).toHaveLength(500);
+      expect(s.truncated).toBe(true);
+      expect(Math.max(...s.tables.map((t) => t.columns.length))).toBeLessThanOrEqual(200);
+      await c.close();
+    } finally {
+      await adminQuery("DROP SCHEMA big CASCADE");
+    }
+  });
+  it("is read-only and does not touch user tables unless sampling", async () => {
+    const lock = await lockEvents();
+    try {
+      const t0 = Date.now();
+      const s = await adapter.introspect(conn);
+      expect(Date.now() - t0).toBeLessThan(10000);
+      expect(s.tables.length).toBeGreaterThan(0);
+    } finally {
+      await lock.release();
+    }
+  });
+});
+
+describe("type mapping", () => {
+  it("the table of types", async () => {
+    const s = await adapter.introspect(conn);
+    const got = table(s, "kitchen_sink").columns;
+    expect(got.map((c) => c.type)).toEqual([
+      "number", "number", "number", "number", "number", "other", "text", "text", "text", "date", "timestamp", "timestamp", "other", "other",
+      "boolean", "other", "other", "other", "other", "other", "text", "number",
+    ]);
+    const native = (n: string) => got.find((c) => c.name === n)!.nativeType;
+    expect([native("c_varchar"), native("c_char"), native("c_tstz")]).toEqual(["character varying(20)", "character(3)", "timestamp with time zone"]);
+  });
+});
+
+describe("samples", () => {
+  it("off by default", async () => {
+    for (const o of [undefined, { samples: 0 }]) expect(JSON.stringify(await adapter.introspect(conn, o))).not.toContain('"samples"');
+  });
+  it("bounded samples", async () => {
+    const s = await adapter.introspect(conn, { samples: 3 });
+    const kind = col(s, "events", "kind").samples!;
+    expect(kind).toHaveLength(3);
+    expect(new Set(kind).size).toBe(3);
+    expect(kind.every((v) => ["signup", "purchase", "refund"].includes(String(v)))).toBe(true);
+    expect(col(s, "events", "ok").samples).toHaveLength(2);
+    expect(new Set(col(s, "events", "amount").samples).size).toBe(3);
+    expect(col(s, "events", "happened_at").samples!.every((v) => /^\d{4}-\d\d-\d\dT.*Z$/.test(String(v)))).toBe(true);
+    expect(col(s, "events", "note").samples!.length).toBeLessThanOrEqual(3);
+    expect(col(s, "events", "note").samples).not.toContain(null);
+    expect(col(s, "accounts", "email").samples).toHaveLength(2);
+    for (const c of table(s, "kitchen_sink").columns.filter((x) => x.type === "other")) expect(c).not.toHaveProperty("samples");
+  });
+  it("only the first thousand rows are read", async () => {
+    await adminQuery("CREATE TABLE fx.big (v integer); INSERT INTO fx.big SELECT g FROM generate_series(1, 5000) g; GRANT SELECT ON fx.big TO fx_reader");
+    try {
+      const s = await adapter.introspect(conn, { samples: 10 });
+      const v = col(s, "big", "v").samples!;
+      expect(v.length).toBeGreaterThan(0);
+      expect(v.every((x) => typeof x === "number" && x <= 1000)).toBe(true);
+    } finally {
+      await adminQuery("DROP TABLE fx.big");
+    }
+  });
+  it("long strings are cut", async () => {
+    await adminQuery("CREATE TABLE fx.longtext (t text); INSERT INTO fx.longtext VALUES (repeat('x', 500)); GRANT SELECT ON fx.longtext TO fx_reader");
+    try {
+      const s = await adapter.introspect(conn, { samples: 1 });
+      expect(String(col(s, "longtext", "t").samples![0])).toHaveLength(100);
+    } finally {
+      await adminQuery("DROP TABLE fx.longtext");
+    }
+  });
+  it("explicit redaction", async () => {
+    const s = await adapter.introspect(conn, { samples: 3, redactColumns: ["events.note", "*.email"] });
+    for (const [t, c] of [["events", "note"], ["accounts", "email"]] as const) expect(col(s, t, c)).toMatchObject({ redacted: true });
+    expect(col(s, "events", "note")).not.toHaveProperty("samples");
+    expect(col(s, "accounts", "email")).not.toHaveProperty("samples");
+    expect(col(s, "events", "kind").samples).toBeDefined();
+  });
+  it("default redaction", async () => {
+    await adminQuery(`CREATE TABLE fx.creds (password text, api_token text, "Secret_Key" text, card_no text, name text); INSERT INTO fx.creds VALUES ('p', 't', 's', 'c', 'n'); GRANT SELECT ON fx.creds TO fx_reader`);
+    try {
+      const s = await adapter.introspect(conn, { samples: 3 });
+      for (const c of ["password", "api_token", "Secret_Key", "card_no"]) {
+        expect(col(s, "creds", c)).toMatchObject({ redacted: true });
+        expect(col(s, "creds", c)).not.toHaveProperty("samples");
+      }
+      expect(col(s, "creds", "name").samples).toEqual(["n"]);
+      const off = await adapter.introspect(conn, { samples: 3, redactDefaults: false });
+      for (const c of ["password", "api_token", "Secret_Key", "card_no"]) {
+        expect(col(off, "creds", c).samples).toHaveLength(1);
+        expect(col(off, "creds", c)).not.toHaveProperty("redacted");
+      }
+    } finally {
+      await adminQuery("DROP TABLE fx.creds");
+    }
+  });
+  it("invalid options", async () => {
+    for (const o of [{ samples: 11 }, { samples: -1 }, { samples: 1.5 }, { extra: true }, { redactColumns: "events.note" }]) {
+      await expect(adapter.introspect(conn, o as never)).rejects.toMatchObject({ code: "invalid_config" });
+    }
+  });
+  it("a closed connection", async () => {
+    const c = await open();
+    await c.close();
+    await expect(adapter.introspect(c)).rejects.toMatchObject({ code: "connection_closed" });
+  });
+});
+
+describe("toSourceSchema", () => {
+  it("maps the fixture and works with the catalog validator", async () => {
+    const schema = await adapter.introspect(conn, { samples: 2 });
+    const source = toSourceSchema("crm", schema);
+    expect(source.sources["crm"]!.tables.find((t) => t.name === "events")!.columns).toEqual([
+      { name: "id", type: "number" }, { name: "kind", type: "text" }, { name: "amount", type: "number" },
+      { name: "happened_at", type: "timestamp" }, { name: "ok", type: "boolean" }, { name: "note", type: "text" },
+    ]);
+    expect(JSON.stringify(source)).not.toMatch(/samples|nativeType|nullable|redacted/);
+    const kpi = (field: string) => ({
+      version: 1, title: "t",
+      widgets: [{ id: "w", component: "KpiCard", props: { title: "T" }, query: { source: "crm", table: "events", measures: [{ agg: "sum", field, alias: "total" }], dimensions: [], filters: [], orderBy: [], limit: 1 }, layout: { col: 0, row: 0, w: 3, h: 2 }, confidence: 0.9 }],
+    });
+    expect(validateDashboard(kpi("amount"), { schema: source }).ok).toBe(true);
+    const bad = validateDashboard(kpi("nope"), { schema: source });
+    expect(bad.ok === false && bad.errors.map((e) => e.code)).toContain("unknown_column");
+  });
+  it("is pure", async () => {
+    const schema = Object.freeze(await adapter.introspect(conn, { samples: 2 }));
+    expect(() => toSourceSchema("x", schema)).not.toThrow();
+  });
+});
+

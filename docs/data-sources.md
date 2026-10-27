@@ -1,0 +1,86 @@
+# Data sources
+
+Reference for `@paneloom/data` (`packages/data`): how Paneloom reads a data source without being able to change it, how a `QuerySpec` becomes SQL, how a CSV file is loaded, and how to write a new adapter.
+
+## Read-only role (PostgreSQL)
+
+Create a login role for Paneloom that can only read. Replace the placeholders; run the script as the owner of the data or a superuser.
+
+```sql
+CREATE ROLE paneloom_ro LOGIN PASSWORD '<password>' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION;
+GRANT CONNECT ON DATABASE <database> TO paneloom_ro;
+GRANT USAGE ON SCHEMA <schema> TO paneloom_ro;
+GRANT SELECT ON ALL TABLES IN SCHEMA <schema> TO paneloom_ro;
+ALTER DEFAULT PRIVILEGES IN SCHEMA <schema> GRANT SELECT ON TABLES TO paneloom_ro;
+ALTER ROLE paneloom_ro SET default_transaction_read_only = on;
+ALTER ROLE paneloom_ro SET statement_timeout = '30s';
+```
+
+`ALTER DEFAULT PRIVILEGES` applies to tables created later by the role that runs it; add `FOR ROLE <owner>` if another role creates the tables. The adapter does not rely on the role being read-only: it opens read-only sessions and read-only transactions itself, and `describeSession()` reports `roleWritable` so the application can warn when the role could write.
+
+## Read-only enforcement
+
+Five layers, each tested on its own:
+
+1. The query language has no write form: `QuerySpec` allows a closed set of aggregations, operators and buckets, nothing else.
+2. `execute` runs only a `Compiled` object that `compile` produced; copies and hand-made objects are refused (`invalid_compiled`).
+3. `assertSingleSelect` checks the SQL text against the small token set the compiler writes (`not_a_select`).
+4. Every session has `default_transaction_read_only = on`, and every query runs in an explicit `BEGIN READ ONLY` transaction that is always rolled back.
+5. The database role, ideally the one above, which refuses writes on its own.
+
+`unsafeExecuteForTests` (entry `@paneloom/data/testing`) runs one SQL statement through the real session setup so the lower layers can be tested without the upper ones. It is for tests only and is not part of the main entry.
+
+## Limits
+
+| Limit | Default | Range |
+| --- | --- | --- |
+| `timeoutMs` (statement time) | 15000 | 1 to 600000 |
+| `maxRows` (rows returned) | 10000 | 1 to 100000 |
+
+`QuerySpec.limit` (1 to 10000) and `maxRows` both apply; `truncated` is `true` only when rows were dropped by `maxRows`. A query that is still running when the time passes, or when the `AbortSignal` fires, is cancelled on the server. Connections use a pool of at most 4 sessions, a connect timeout of 10 seconds, and the session settings `timezone = UTC`, `search_path = pg_catalog`, `application_name = paneloom-source`.
+
+## Values
+
+Results are JSON values: integers, floats, `bigint` and `numeric` become numbers (values beyond 2^53 lose precision; non-finite values become `null`); `boolean` stays boolean; `date` is `YYYY-MM-DD`; `timestamp` (read as UTC) and `timestamptz` are ISO 8601 UTC strings with milliseconds and `Z`; every other type is its PostgreSQL text form; `NULL` is `null`.
+
+`contains` and `starts_with` are case-insensitive and match `%`, `_` and backslash literally. `not_in` does not return rows where the column is `NULL`. `NULL` values sort last in both directions.
+
+## Schema introspection
+
+`introspect(connection, { samples, redactColumns, redactDefaults })` lists the tables, views and materialized views of one schema (default `public`) that the role may read, with logical types (`number`, `text`, `boolean`, `date`, `timestamp`, `other`). Sample values are off by default, limited to 10, never collected for `other` columns, and never for columns whose name looks sensitive (password, secret, token, key, card ...) unless `redactDefaults: false`. `toSourceSchema(sourceId, schema)` gives the group 2 `SourceSchema` for `validateDashboard`.
+
+## CSV
+
+`loadCsv` loads a CSV file into a sandbox schema `csv_<datasetId>` of a separate PostgreSQL database, using a writer role that only the loader uses; the adapter then reads it with a read-only role, like any other source. The loader refuses the internal store database (`sandbox_is_internal_store`).
+
+- Limits (override with `limits`): 50 MiB, 1,000,000 data rows, 200 columns, 65,536 bytes per cell.
+- Encodings: UTF-8 (BOM optional), UTF-16 with BOM, windows-1252 as the fallback. Delimiters: comma, semicolon, tab, pipe (detected, or `delimiter`). The first row is the header.
+- Column names are ASCII `[a-z0-9_]` (accents removed, other scripts become `column`, `column_2`); the original header is kept as `label`.
+- Types are inferred from the whole file: `boolean`, `bigint`, `numeric`, `date`, `timestamptz`, else `text`. An empty cell is `NULL`. No cell is ever evaluated; a cell such as `=1+1` is stored as text.
+- Loading is one transaction; a failure leaves nothing behind. `dropDataset` removes only schemas that carry the sandbox marker comment.
+
+## Errors
+
+Every function rejects with a `DataError` (`code`, a one-line `message`, optional `path` and `sqlState`). Messages never contain passwords, host names, SQL text or data values. Codes:
+
+`invalid_config`, `connection_failed`, `connection_closed`, `invalid_limits`, `invalid_query`, `unknown_table`, `unknown_column`, `unknown_alias`, `duplicate_alias`, `type_mismatch`, `unsupported_capability`, `invalid_compiled`, `not_a_select`, `timeout`, `cancelled`, `permission_denied`, `read_only_violation`, `execution_failed`, `csv_empty`, `csv_too_large`, `csv_too_many_rows`, `csv_too_many_columns`, `csv_cell_too_large`, `csv_malformed`, `csv_invalid_encoding`, `invalid_dataset_id`, `dataset_exists`, `dataset_not_found`, `sandbox_is_internal_store`.
+
+## Writing an adapter
+
+Implement `DataSourceAdapter`: `type`, `capabilities`, `connect`, `introspect`, `compile(spec, schema)`, `execute`. Register it with `createAdapterRegistry().register(adapter)`. Prove it with the conformance suite:
+
+```ts
+import { runConformance } from "@paneloom/data/conformance";
+
+const report = await runConformance({
+  name: "my-adapter",
+  adapter,
+  setup: async (fixture) => ({ config: await seed(fixture), teardown: async () => drop() }), // config of a READ-ONLY connection
+  blockQueries: async () => ({ release: async () => unlock() }), // optional: makes queries on `events` wait
+  attemptWrite: async (connection) => tryToWrite(connection),     // optional: must reject
+  badConfigs: [{ config: { url: "..." }, secret: "pw" }],          // optional
+});
+console.log(report.ok, report.results);
+```
+
+The suite does not need a test runner. The 18 checks, in order: `introspect.shape`, `introspect.samples`, `compile.shape`, `compile.rejects-unknown`, `compile.unsupported-capability`, `compile.parameters-only`, `compile.injection-corpus`, `execute.results`, `execute.types`, `execute.row-cap`, `execute.timeout`, `execute.cancel`, `execute.reusable`, `readonly.forged-compiled`, `readonly.write-forms`, `readonly.attempt-write`, `connect.invalid`, `close.idempotent`. A check that needs a missing optional hook is reported as skipped.

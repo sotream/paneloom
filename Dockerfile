@@ -10,6 +10,7 @@ COPY packages/design-system/package.json packages/design-system/package.json
 COPY packages/backend/package.json packages/backend/package.json
 COPY packages/frontend/package.json packages/frontend/package.json
 COPY packages/evals/package.json packages/evals/package.json
+COPY packages/data/package.json packages/data/package.json
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --frozen-lockfile
 
 FROM deps AS build

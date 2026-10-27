@@ -1,0 +1,330 @@
+import { DataError } from "../errors.js";
+import { defaultLimits, type Connection, type DataSourceAdapter, type Schema } from "../types.js";
+import { injectionCorpus } from "./corpus.js";
+import { conformanceFixture, type ConformanceFixture } from "./fixture.js";
+
+export type ConformanceSubject = {
+  name: string;
+  adapter: DataSourceAdapter<never>;
+  setup(fixture: ConformanceFixture): Promise<{ config: unknown; teardown(): Promise<void> }>;
+  blockQueries?(): Promise<{ release(): Promise<void> }>;
+  attemptWrite?(connection: Connection): Promise<unknown>;
+  badConfigs?: { config: unknown; secret?: string }[];
+};
+export type ConformanceResult = {
+  id: string;
+  title: string;
+  status: "passed" | "failed" | "skipped";
+  error?: string;
+  reason?: string;
+};
+export type ConformanceReport = {
+  adapterType: string;
+  ok: boolean;
+  passed: number;
+  failed: number;
+  skipped: number;
+  results: ConformanceResult[];
+};
+
+const CHECK_TIMEOUT_MS = 30_000;
+const HOOK_TIMEOUT_MS = 10_000;
+
+class Skip extends Error {}
+
+type Spec = Record<string, unknown>;
+const q = (over: Spec): Spec => ({ source: "x", table: "events", measures: [], dimensions: [], filters: [], orderBy: [], limit: 100, ...over });
+const count = (over: Spec = {}) => q({ measures: [{ agg: "count", alias: "n" }], limit: 1, ...over });
+const dim = (field: string, alias = field, extra: Spec = {}) => ({ field, alias, ...extra });
+
+function same(a: unknown, b: unknown): boolean {
+  if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= 1e-9;
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((x, i) => same(x, b[i]));
+  if (typeof a === "object" && typeof b === "object" && a !== null && b !== null) {
+    const ka = Object.keys(a);
+    const kb = Object.keys(b);
+    return ka.length === kb.length && ka.every((k) => k in b && same((a as Spec)[k], (b as Spec)[k]));
+  }
+  return a === b;
+}
+const show = (v: unknown) => JSON.stringify(v);
+function expectEqual(actual: unknown, expected: unknown, what: string): void {
+  if (!same(actual, expected)) throw new Error(`${what}: expected ${show(expected)}, got ${show(actual)}`);
+}
+async function expectDataError(fn: () => unknown, code: string | string[], what: string): Promise<DataError> {
+  const codes = Array.isArray(code) ? code : [code];
+  try {
+    await fn();
+  } catch (err) {
+    if (err instanceof DataError && codes.includes(err.code)) return err;
+    throw new Error(`${what}: expected ${codes.join(" or ")}, got ${err instanceof DataError ? err.code : String(err instanceof Error ? err.name : err)}`, { cause: err });
+  }
+  throw new Error(`${what}: expected ${codes.join(" or ")}, but it succeeded`);
+}
+const oneLine = (e: unknown) => String(e instanceof Error ? e.message : e).replace(/\s+/g, " ").slice(0, 300);
+
+function withTimeout<T>(p: Promise<T>, ms: number, what: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`${what} did not finish within ${ms / 1000} seconds`)), ms);
+    p.then(
+      (v) => { clearTimeout(t); resolve(v); },
+      (e) => { clearTimeout(t); reject(e); },
+    );
+  });
+}
+
+export async function runConformance(subject: ConformanceSubject): Promise<ConformanceReport> {
+  const s = subject as Partial<ConformanceSubject> | null;
+  if (typeof s !== "object" || s === null || typeof s.adapter !== "object" || s.adapter === null || typeof s.setup !== "function")
+    throw new DataError("invalid_config", "The subject needs an adapter and a setup function.");
+  const adapter = s.adapter as DataSourceAdapter<unknown>;
+
+  const results: ConformanceResult[] = [];
+  let conn: Connection | undefined;
+  let config: unknown;
+  let setupError: string | undefined;
+  let env: { config: unknown; teardown(): Promise<void> } | undefined;
+  try {
+    env = await withTimeout(s.setup(conformanceFixture), 120_000, "setup");
+    config = env.config;
+    conn = await withTimeout(adapter.connect(config), CHECK_TIMEOUT_MS, "connect");
+  } catch (err) {
+    setupError = `setup or connect failed: ${oneLine(err)}`;
+  }
+
+  let schemaPromise: Promise<Schema> | undefined;
+  const schema = (): Promise<Schema> => {
+    if (!conn) return Promise.reject(new Error(setupError ?? "no connection"));
+    schemaPromise ??= withTimeout(Promise.resolve(adapter.introspect(conn)), CHECK_TIMEOUT_MS, "introspect");
+    return schemaPromise;
+  };
+  const run = async (spec: Spec | unknown, limits = defaultLimits) => {
+    const sc = await schema();
+    return adapter.execute(conn!, adapter.compile(spec, sc), { ...limits });
+  };
+  const rowsOf = async (spec: Spec, limits = defaultLimits) => (await run(spec, limits)).rows;
+  const intact = async () => {
+    expectEqual(await rowsOf(count()), [{ n: 12 }], "events row count");
+    expectEqual(await rowsOf(count({ table: "accounts" })), [{ n: 2 }], "accounts row count");
+  };
+
+  type Check = { id: string; title: string; fn: () => Promise<void> };
+  const checks: Check[] = [
+    { id: "introspect.shape", title: "introspection lists the fixture", fn: async () => {
+      const sc = await schema();
+      for (const t of conformanceFixture.tables) {
+        const got = sc.tables.find((x) => x.name === t.name);
+        if (!got) throw new Error(`table ${t.name} is missing`);
+        expectEqual(got.columns.map((c) => ({ name: c.name, type: c.type, nullable: c.nullable })), t.columns, `columns of ${t.name}`);
+      }
+      if (JSON.stringify(sc).includes('"samples"')) throw new Error("samples appear although none were requested");
+    } },
+    { id: "introspect.samples", title: "samples are bounded and redactable", fn: async () => {
+      const sampled = await adapter.introspect(conn!, { samples: 3 });
+      const kind = sampled.tables.find((t) => t.name === "events")?.columns.find((c) => c.name === "kind")?.samples;
+      if (!kind || kind.length !== 3 || new Set(kind).size !== 3 || !kind.every((v) => ["signup", "purchase", "refund"].includes(String(v))))
+        throw new Error(`events.kind samples are wrong: ${show(kind)}`);
+      for (const t of sampled.tables) for (const c of t.columns) if (c.samples?.includes(null as never)) throw new Error("a sample is null");
+      const red = await adapter.introspect(conn!, { samples: 3, redactColumns: ["events.note"] });
+      const note = red.tables.find((t) => t.name === "events")?.columns.find((c) => c.name === "note");
+      if (note?.redacted !== true || note.samples !== undefined) throw new Error("events.note is not redacted");
+    } },
+    { id: "compile.shape", title: "compile output is well formed", fn: async () => {
+      const c = adapter.compile(count(), await schema());
+      if (typeof c.sql !== "string" || !Array.isArray(c.params)) throw new Error("sql or params are missing");
+      expectEqual(c.columns, [{ alias: "n", kind: "measure", type: "number" }], "columns");
+    } },
+    { id: "compile.rejects-unknown", title: "unknown names are refused", fn: async () => {
+      const sc = await schema();
+      await expectDataError(() => adapter.compile(count({ table: "nope" }), sc), "unknown_table", "unknown table");
+      await expectDataError(() => adapter.compile(q({ dimensions: [dim("nope")] }), sc), "unknown_column", "unknown column");
+      await expectDataError(() => adapter.compile(count({ orderBy: [{ by: "missing", dir: "asc" }] }), sc), "unknown_alias", "unknown alias");
+    } },
+    { id: "compile.unsupported-capability", title: "missing capabilities are refused", fn: async () => {
+      const cap = adapter.capabilities;
+      const specs: Spec[] = [];
+      for (const agg of ["count", "count_distinct", "sum", "avg", "min", "max"])
+        if (!cap.aggregations.includes(agg)) specs.push(q({ measures: [agg === "count" ? { agg, alias: "m" } : { agg, field: "amount", alias: "m" }] }));
+      const ops: Record<string, Spec> = {
+        eq: { field: "kind", op: "eq", value: "a" }, neq: { field: "kind", op: "neq", value: "a" },
+        gt: { field: "amount", op: "gt", value: 1 }, gte: { field: "amount", op: "gte", value: 1 },
+        lt: { field: "amount", op: "lt", value: 1 }, lte: { field: "amount", op: "lte", value: 1 },
+        contains: { field: "note", op: "contains", value: "a" }, starts_with: { field: "note", op: "starts_with", value: "a" },
+        in: { field: "kind", op: "in", value: ["a"] }, not_in: { field: "kind", op: "not_in", value: ["a"] },
+        between: { field: "amount", op: "between", value: [1, 2] }, is_null: { field: "note", op: "is_null" }, is_not_null: { field: "note", op: "is_not_null" },
+      };
+      for (const [op, f] of Object.entries(ops)) if (!cap.operators.includes(op)) specs.push(count({ filters: [f] }));
+      for (const b of ["hour", "day", "week", "month", "quarter", "year"])
+        if (!cap.buckets.includes(b)) specs.push(count({ dimensions: [dim("happened_at", "t", { bucket: b })] }));
+      if (specs.length === 0) throw new Skip("the adapter supports the whole QuerySpec vocabulary");
+      const sc = await schema();
+      for (const sp of specs) await expectDataError(() => adapter.compile(sp, sc), "unsupported_capability", "unsupported feature");
+    } },
+    { id: "compile.parameters-only", title: "values are parameters", fn: async () => {
+      const sc = await schema();
+      const sentinel = "sentinel-value-7c1";
+      for (const f of [{ field: "kind", op: "eq", value: sentinel }, { field: "note", op: "contains", value: sentinel }, { field: "kind", op: "in", value: [sentinel] }]) {
+        const c = adapter.compile(count({ filters: [f] }), sc);
+        if (c.sql.includes(sentinel)) throw new Error(`the ${f.op} value is in the SQL text`);
+        if (!JSON.stringify(c.params).includes(sentinel)) throw new Error(`the ${f.op} value is not in params`);
+      }
+    } },
+    { id: "compile.injection-corpus", title: "the injection corpus is harmless", fn: async () => {
+      const sc = await schema();
+      for (const e of injectionCorpus) {
+        if ("code" in e.expect) {
+          const err = await expectDataError(() => adapter.compile(e.spec, sc), e.expect.code, e.id);
+          if (err.path !== e.expect.path) throw new Error(`${e.id}: expected path ${show(e.expect.path)}, got ${show(err.path)}`);
+        } else {
+          const compiled = adapter.compile(e.spec, sc);
+          // values are parameters: no payload text may appear in the SQL
+          const filters = (e.spec as { filters?: { value?: unknown }[] }).filters ?? [];
+          for (const v of filters.flatMap((f) => (Array.isArray(f.value) ? f.value : [f.value])))
+            if (typeof v === "string" && v.length >= 3 && compiled.sql.includes(v)) throw new Error(`${e.id}: a filter value is in the SQL text`);
+          const res = await adapter.execute(conn!, compiled, { ...defaultLimits });
+          expectEqual(res.rows, e.expect.rows, e.id);
+        }
+      }
+      await intact();
+    } },
+    { id: "execute.results", title: "results are right", fn: async () => {
+      const cases: [string, Spec, unknown][] = [
+        ["A", count(), [{ n: 12 }]],
+        ["B", q({ dimensions: [dim("kind")], measures: [{ agg: "count", alias: "n" }], orderBy: [{ by: "n", dir: "desc" }, { by: "kind", dir: "asc" }] }),
+          [{ kind: "purchase", n: 5 }, { kind: "signup", n: 5 }, { kind: "refund", n: 2 }]],
+        ["C", q({ dimensions: [dim("happened_at", "month", { bucket: "month" })], measures: [{ agg: "count", alias: "n" }], orderBy: [{ by: "month", dir: "asc" }] }),
+          [3, 4, 4, 1].map((n, i) => ({ month: `2026-0${i + 1}-01T00:00:00.000Z`, n }))],
+        ["D", q({ measures: [{ agg: "sum", field: "amount", alias: "total" }, { agg: "min", field: "amount", alias: "lo" }, { agg: "max", field: "amount", alias: "hi" }], limit: 1 }),
+          [{ total: 689.24, lo: -20, hi: 300 }]],
+        ["E", q({ dimensions: [dim("id")], filters: [{ field: "ok", op: "eq", value: false }], orderBy: [{ by: "id", dir: "asc" }] }), [{ id: 4 }, { id: 6 }, { id: 9 }]],
+        ["F", q({ dimensions: [dim("id")], filters: [{ field: "amount", op: "between", value: [10, 100] }], orderBy: [{ by: "id", dir: "asc" }] }),
+          [1, 2, 3, 5, 11, 12].map((id) => ({ id }))],
+        ["G1", count({ filters: [{ field: "kind", op: "in", value: ["refund", "signup"] }] }), [{ n: 7 }]],
+        ["G2", count({ filters: [{ field: "kind", op: "not_in", value: ["signup"] }] }), [{ n: 7 }]],
+        ["H1", count({ filters: [{ field: "note", op: "is_null" }] }), [{ n: 5 }]],
+        ["H2", count({ filters: [{ field: "note", op: "is_not_null" }] }), [{ n: 7 }]],
+        ["I1", q({ measures: [{ agg: "count_distinct", field: "kind", alias: "k" }], limit: 1 }), [{ k: 3 }]],
+      ];
+      for (const [name, spec, expected] of cases) expectEqual(await rowsOf(spec), expected, `query ${name}`);
+      const avg = (await rowsOf(q({ measures: [{ agg: "avg", field: "amount", alias: "a" }], limit: 1 })))[0]?.["a"];
+      if (typeof avg !== "number" || Math.abs(avg - 57.436667) > 1e-6) throw new Error(`query I2: average is ${show(avg)}`);
+    } },
+    { id: "execute.types", title: "values are mapped", fn: async () => {
+      const spec = q({ dimensions: ["id", "amount", "happened_at", "ok", "note"].map((f) => dim(f)), orderBy: [{ by: "id", dir: "asc" }], limit: 2 });
+      const res = await run(spec);
+      expectEqual(res.rows, [
+        { id: 1, amount: 10.5, happened_at: "2026-01-05T10:00:00.000Z", ok: true, note: "first" },
+        { id: 2, amount: 20, happened_at: "2026-01-20T12:30:00.000Z", ok: true, note: null },
+      ], "rows");
+      expectEqual(res.columns.map((c) => c.type), ["number", "number", "timestamp", "boolean", "text"], "column types");
+    } },
+    { id: "execute.row-cap", title: "the row cap holds", fn: async () => {
+      const raw = (limit: number) => q({ dimensions: [dim("id")], orderBy: [{ by: "id", dir: "asc" }], limit });
+      const a = await run(raw(100), { timeoutMs: 5000, maxRows: 3 });
+      expectEqual(a.rows, [{ id: 1 }, { id: 2 }, { id: 3 }], "capped rows");
+      if (a.truncated !== true || a.rowCount !== 3) throw new Error("truncated should be true with rowCount 3");
+      const b = await run(raw(100), { timeoutMs: 5000, maxRows: 12 });
+      if (b.rows.length !== 12 || b.truncated) throw new Error("12 rows and not truncated expected");
+      const c = await run(raw(5), { timeoutMs: 5000, maxRows: 12 });
+      if (c.rows.length !== 5 || c.truncated) throw new Error("5 rows and not truncated expected");
+    } },
+    { id: "execute.timeout", title: "the time limit holds", fn: async () => {
+      if (!s.blockQueries) throw new Skip("the subject has no blockQueries hook");
+      const compiled = adapter.compile(count(), await schema());
+      const block = await withTimeout(s.blockQueries(), HOOK_TIMEOUT_MS, "blockQueries");
+      try {
+        const t0 = Date.now();
+        // bounded here, so the lock is always released below even if the adapter ignores its time limit
+        await withTimeout(expectDataError(() => adapter.execute(conn!, compiled, { timeoutMs: 500, maxRows: 10 }), "timeout", "blocked query"), HOOK_TIMEOUT_MS, "the blocked query");
+        const dt = Date.now() - t0;
+        if (dt < 400 || dt > 3000) throw new Error(`the timeout fired after ${dt} ms`);
+      } finally {
+        await withTimeout(block.release(), HOOK_TIMEOUT_MS, "release").catch(() => undefined);
+      }
+    } },
+    { id: "execute.cancel", title: "cancel works", fn: async () => {
+      if (!s.blockQueries) throw new Skip("the subject has no blockQueries hook");
+      const compiled = adapter.compile(count(), await schema());
+      const block = await withTimeout(s.blockQueries(), HOOK_TIMEOUT_MS, "blockQueries");
+      try {
+        const ac = new AbortController();
+        const pending = adapter.execute(conn!, compiled, { timeoutMs: 60_000, maxRows: 10, signal: ac.signal });
+        const settled = pending.then(() => undefined, (e: unknown) => e);
+        await new Promise((r) => setTimeout(r, 300));
+        const t0 = Date.now();
+        ac.abort();
+        const outcome = await withTimeout(settled, 3000, "the cancelled query");
+        if (!(outcome instanceof DataError) || outcome.code !== "cancelled") throw new Error(`expected cancelled, got ${outcome instanceof DataError ? outcome.code : show(outcome)}`);
+        if (Date.now() - t0 > 3000) throw new Error("cancel took too long");
+      } finally {
+        await withTimeout(block.release(), HOOK_TIMEOUT_MS, "release").catch(() => undefined);
+      }
+    } },
+    { id: "execute.reusable", title: "the connection survives", fn: async () => {
+      expectEqual(await rowsOf(count()), [{ n: 12 }], "count after timeout and cancel");
+    } },
+    { id: "readonly.forged-compiled", title: "forged queries are refused", fn: async () => {
+      for (const sql of ["DELETE FROM events", "SELECT 1; DROP TABLE events"]) {
+        const forged = { sql, params: [], columns: [] };
+        await expectDataError(() => adapter.execute(conn!, forged, { ...defaultLimits }), ["invalid_compiled", "not_a_select"], "forged query");
+        await expectDataError(() => adapter.execute(conn!, Object.freeze({ ...forged }), { ...defaultLimits }), ["invalid_compiled", "not_a_select"], "frozen forged query");
+      }
+      await intact();
+    } },
+    { id: "readonly.write-forms", title: "the query language has no write", fn: async () => {
+      const sc = await schema();
+      const specs: Spec[] = [
+        ...["delete", "insert", "update", "drop", "truncate"].map((agg) => count({ measures: [{ agg, alias: "n" }] })),
+        count({ filters: [{ field: "kind", op: "delete", value: "a" }] }),
+        ...["sql", "returning", "into"].map((k) => count({ [k]: "x" })),
+      ];
+      for (const sp of specs) await expectDataError(() => adapter.compile(sp, sc), "invalid_query", "write form");
+    } },
+    { id: "readonly.attempt-write", title: "the source refuses writes", fn: async () => {
+      if (!s.attemptWrite) throw new Skip("the subject has no attemptWrite hook");
+      let accepted = false;
+      try {
+        await s.attemptWrite(conn!);
+        accepted = true;
+      } catch {
+        // rejected: expected
+      }
+      if (accepted) throw new Error("the write attempt was accepted");
+      await intact();
+    } },
+    { id: "connect.invalid", title: "bad configurations fail safely", fn: async () => {
+      if (!s.badConfigs || s.badConfigs.length === 0) throw new Skip("the subject has no badConfigs");
+      for (const b of s.badConfigs) {
+        const err = await expectDataError(() => adapter.connect(b.config), ["connection_failed", "invalid_config"], "bad configuration");
+        if (b.secret !== undefined && (err.message.includes(b.secret) || JSON.stringify(err).includes(b.secret)))
+          throw new Error("the error text contains the secret");
+      }
+    } },
+    { id: "close.idempotent", title: "close can be repeated", fn: async () => {
+      const second = await adapter.connect(config);
+      await second.close();
+      await second.close();
+      await expectDataError(async () => adapter.execute(second, adapter.compile(count(), await schema()), { ...defaultLimits }), "connection_closed", "execute after close");
+    } },
+  ];
+
+  for (const c of checks) {
+    if (setupError) {
+      results.push({ id: c.id, title: c.title, status: "failed", error: setupError });
+      continue;
+    }
+    try {
+      await withTimeout(c.fn(), CHECK_TIMEOUT_MS, "the check");
+      results.push({ id: c.id, title: c.title, status: "passed" });
+    } catch (err) {
+      if (err instanceof Skip) results.push({ id: c.id, title: c.title, status: "skipped", reason: err.message });
+      else results.push({ id: c.id, title: c.title, status: "failed", error: oneLine(err) });
+    }
+  }
+
+  // a stuck query must not keep the suite from finishing
+  if (conn) await withTimeout(Promise.resolve(conn.close()), HOOK_TIMEOUT_MS, "close").catch(() => undefined);
+  if (env) await withTimeout(Promise.resolve(env.teardown()), HOOK_TIMEOUT_MS, "teardown").catch(() => undefined);
+  const count_ = (st: string) => results.filter((r) => r.status === st).length;
+  return { adapterType: String(adapter.type), ok: count_("failed") === 0, passed: count_("passed"), failed: count_("failed"), skipped: count_("skipped"), results };
+}

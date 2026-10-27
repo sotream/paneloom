@@ -1,0 +1,274 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { DataError, createPostgresAdapter, defaultLimits, type Connection, type PostgresConnection, type Schema } from "../src/index.js";
+import { OWNER_URL, READER_URL, DATA_DB, PASSWORDS, port, url } from "./env.js";
+import { FX_SCHEMA, Q_COUNT, Q_RAW, clone } from "./fixtures.js";
+import { adminQuery, lockEvents, sessions, sleep, until } from "./pg.js";
+import { readFileSync } from "node:fs";
+import pg from "pg";
+
+const adapter = createPostgresAdapter();
+let conn: PostgresConnection;
+let schema: Schema;
+const open = (u = READER_URL()) => adapter.connect({ url: u, schema: "fx" }) as Promise<PostgresConnection>;
+const run = (c: Connection, spec: unknown, limits: Parameters<typeof adapter.execute>[2] = defaultLimits, s: Schema = schema) =>
+  adapter.execute(c, adapter.compile(spec, s), limits);
+const rejects = async (p: Promise<unknown>): Promise<DataError> => {
+  try {
+    await p;
+  } catch (e) {
+    expect(e).toBeInstanceOf(DataError);
+    return e as DataError;
+  }
+  throw new Error("expected a rejection");
+};
+
+beforeAll(async () => {
+  conn = await open();
+  schema = await adapter.introspect(conn);
+});
+afterAll(async () => {
+  await conn.close();
+});
+
+describe("connect", () => {
+  it("connects", async () => {
+    const c = await open();
+    expect(c.adapterType).toBe("postgres");
+    await c.close();
+  });
+  it("invalid configuration", async () => {
+    const bad: unknown[] = [{}, { url: "mysql://u:p@h/db" }, { url: "not a url" }, { url: READER_URL(), schema: "" }, { url: READER_URL(), schema: "a".repeat(64) }, { url: READER_URL(), extra: 1 }, { url: 5 }, null, { url: READER_URL(), schema: "fx", writerUrl: "x" }];
+    for (const c of bad) expect((await rejects(adapter.connect(c as never))).code, JSON.stringify(c)).toBe("invalid_config");
+  });
+  it("unknown schema", async () => {
+    expect((await rejects(adapter.connect({ url: READER_URL(), schema: "nope" }))).code).toBe("invalid_config");
+  });
+  it("nothing listens", async () => {
+    const t0 = Date.now();
+    const e = await rejects(adapter.connect({ url: "postgres://u:pw-canary-1@127.0.0.1:1/db" }));
+    expect(e.code).toBe("connection_failed");
+    expect(Date.now() - t0).toBeLessThan(15000);
+    for (const text of [e.message, JSON.stringify(e)]) for (const s of ["pw-canary-1", "127.0.0.1", "postgres://"]) expect(text).not.toContain(s);
+  });
+  it("wrong password", async () => {
+    const e = await rejects(adapter.connect({ url: `postgres://fx_reader:pw-canary-2@127.0.0.1:${port()}/${DATA_DB}`, schema: "fx" }));
+    expect(e.code).toBe("connection_failed");
+    expect(JSON.stringify(e) + e.message).not.toContain("pw-canary-2");
+  });
+  it("four concurrent queries", async () => {
+    const results = await Promise.all([1, 2, 3, 4].map(() => run(conn, Q_COUNT)));
+    for (const r of results) expect(r.rows).toEqual([{ n: 12 }]);
+  });
+});
+
+describe("read-only session", () => {
+  it("session settings", async () => {
+    const s = await conn.describeSession();
+    expect(s).toMatchObject({ defaultTransactionReadOnly: true, transactionReadOnly: true, timezone: "UTC", searchPath: "pg_catalog", applicationName: "paneloom-source", role: "fx_reader", roleWritable: false });
+    expect(s.serverVersion.startsWith("17")).toBe(true);
+  });
+  it("owner is reported as writable", async () => {
+    const c = await open(OWNER_URL());
+    const s = await c.describeSession();
+    expect(s).toMatchObject({ roleWritable: true, defaultTransactionReadOnly: true, transactionReadOnly: true });
+    await c.close();
+  });
+  it("server sees the application name and close releases sessions", async () => {
+    const c = await open();
+    await run(c, Q_COUNT, defaultLimits, FX_SCHEMA);
+    const names = await adminQuery<{ application_name: string }>("SELECT DISTINCT application_name FROM pg_stat_activity WHERE datname = $1", [DATA_DB]);
+    expect(names.map((r) => r.application_name)).toContain("paneloom-source");
+    await c.close();
+    await conn.close();
+    expect(await until(async () => (await sessions("paneloom-source")).length === 0)).toBe(true);
+    conn = await open();
+  });
+});
+
+describe("execute", () => {
+  it("a simple query", async () => {
+    const r = await run(conn, Q_COUNT);
+    expect(r).toMatchObject({ columns: [{ alias: "n", kind: "measure", type: "number" }], rows: [{ n: 12 }], rowCount: 1, truncated: false });
+    expect(r.durationMs).toBeGreaterThanOrEqual(0);
+  });
+  it("row cap", async () => {
+    const r = await run(conn, Q_RAW, { timeoutMs: 5000, maxRows: 3 });
+    expect(r).toMatchObject({ rows: [{ id: 1 }, { id: 2 }, { id: 3 }], rowCount: 3, truncated: true });
+  });
+  it("cap not reached", async () => {
+    const a = await run(conn, Q_RAW, { timeoutMs: 5000, maxRows: 12 });
+    expect([a.rows.length, a.truncated]).toEqual([12, false]);
+    const b = await run(conn, { ...clone(Q_RAW), limit: 5 }, { timeoutMs: 5000, maxRows: 12 });
+    expect([b.rows.length, b.truncated]).toEqual([5, false]);
+  });
+  it("invalid limits", async () => {
+    const c = adapter.compile(Q_COUNT, schema);
+    const bad: unknown[] = [{ timeoutMs: 5000, maxRows: 0 }, { timeoutMs: 5000, maxRows: 100001 }, { timeoutMs: 5000, maxRows: 1.5 }, { timeoutMs: 5000, maxRows: "10" }, { timeoutMs: 0, maxRows: 10 }, { timeoutMs: 600001, maxRows: 10 }, {}, undefined];
+    for (const l of bad) expect((await rejects(adapter.execute(conn, c, l as never))).code, JSON.stringify(l)).toBe("invalid_limits");
+  });
+  it("statement timeout", async () => {
+    const lock = await lockEvents();
+    try {
+      const t0 = Date.now();
+      const e = await rejects(run(conn, Q_COUNT, { timeoutMs: 500, maxRows: 10 }));
+      const dt = Date.now() - t0;
+      expect(e).toMatchObject({ code: "timeout", sqlState: "57014" });
+      expect(dt).toBeGreaterThanOrEqual(400);
+      expect(dt).toBeLessThan(3000);
+    } finally {
+      await lock.release();
+    }
+  });
+  it("cancel, already aborted, usable afterwards", async () => {
+    const lock = await lockEvents();
+    try {
+      const ac = new AbortController();
+      const p = rejects(run(conn, Q_COUNT, { timeoutMs: 60000, maxRows: 10, signal: ac.signal }));
+      await sleep(300);
+      const t0 = Date.now();
+      ac.abort();
+      expect((await p).code).toBe("cancelled");
+      expect(Date.now() - t0).toBeLessThan(3000);
+      await sleep(2000);
+      const active = (await sessions("paneloom-source")).filter((s) => s.state === "active" && s.query.startsWith("DECLARE"));
+      expect(active).toEqual([]);
+      const done = AbortSignal.abort();
+      expect((await rejects(run(conn, Q_COUNT, { ...defaultLimits, signal: done }))).code).toBe("cancelled");
+    } finally {
+      await lock.release();
+    }
+    expect((await run(conn, Q_COUNT)).rows).toEqual([{ n: 12 }]);
+  });
+  it("a cancel is isolated", async () => {
+    const lock = await lockEvents();
+    const ac = new AbortController();
+    const first = rejects(run(conn, Q_COUNT, { timeoutMs: 60000, maxRows: 10, signal: ac.signal }));
+    const second = run(conn, Q_COUNT, { timeoutMs: 30000, maxRows: 10 });
+    await sleep(400);
+    ac.abort();
+    expect((await first).code).toBe("cancelled");
+    await lock.release();
+    expect((await second).rows).toEqual([{ n: 12 }]);
+  });
+  it("permission", async () => {
+    await adminQuery("CREATE ROLE fx_noacc LOGIN PASSWORD 'test-only-noacc'");
+    try {
+      await adminQuery("GRANT USAGE ON SCHEMA fx TO fx_noacc; GRANT SELECT ON fx.events TO fx_noacc");
+      const owner = await open(OWNER_URL());
+      const full = await adapter.introspect(owner);
+      await owner.close();
+      expect(full.tables.map((t) => t.name)).toContain("accounts");
+      const c = await adapter.connect({ url: url("fx_reader", DATA_DB).replace("fx_reader:" + PASSWORDS.fx_reader, "fx_noacc:test-only-noacc"), schema: "fx" });
+      const e = await rejects(run(c, { ...clone(Q_COUNT), table: "accounts" }, defaultLimits, full));
+      expect(e).toMatchObject({ code: "permission_denied", sqlState: "42501" });
+      await c.close();
+    } finally {
+      await adminQuery("DROP OWNED BY fx_noacc; DROP ROLE fx_noacc");
+    }
+  });
+  it("other database errors", async () => {
+    const spec = { ...clone(Q_COUNT), filters: [{ field: "id", op: "eq", value: 1.5 }] };
+    const e = await rejects(run(conn, spec));
+    expect(e.code).toBe("execution_failed");
+    expect(e.sqlState).toMatch(/^[0-9A-Z]{5}$/);
+    expect(e.message).not.toContain("1.5");
+    expect(e.message).not.toContain("events");
+  });
+  it("forged and foreign queries", async () => {
+    const compiled = adapter.compile(Q_COUNT, schema);
+    expect((await rejects(adapter.execute(conn, { sql: "SELECT 1", params: [], columns: [] }, defaultLimits))).code).toBe("invalid_compiled");
+    expect((await rejects(adapter.execute(conn, { ...compiled }, defaultLimits))).code).toBe("invalid_compiled");
+    const other = createPostgresAdapter().compile(Q_COUNT, schema);
+    expect((await adapter.execute(conn, other, defaultLimits)).rows).toEqual([{ n: 12 }]);
+  });
+  it("transactions never stay open", async () => {
+    const lock = await lockEvents();
+    const jobs: Promise<unknown>[] = [];
+    for (let i = 0; i < 6; i++) jobs.push(run(conn, Q_COUNT, { timeoutMs: 300, maxRows: 5 }).catch(() => undefined));
+    await Promise.all(jobs);
+    await lock.release();
+    for (let i = 0; i < 44; i++) await run(conn, i % 5 === 0 ? { ...clone(Q_COUNT), filters: [{ field: "id", op: "eq", value: 1.5 }] } : Q_COUNT).catch(() => undefined);
+    const s = await sessions("paneloom-source");
+    expect(s.filter((x) => x.state === "idle in transaction")).toEqual([]);
+    expect(s.length).toBeLessThanOrEqual(4);
+  });
+});
+
+describe("value mapping", () => {
+  it("a fixture row", async () => {
+    const dims = ["id", "amount", "happened_at", "ok", "note"].map((f) => ({ field: f, alias: f }));
+    const r = await run(conn, { ...clone(Q_RAW), dimensions: dims, limit: 2 });
+    expect(r.rows).toEqual([
+      { id: 1, amount: 10.5, happened_at: "2026-01-05T10:00:00.000Z", ok: true, note: "first" },
+      { id: 2, amount: 20, happened_at: "2026-01-20T12:30:00.000Z", ok: true, note: null },
+    ]);
+  });
+  it("a wide table", async () => {
+    const sink = schema.tables.find((t) => t.name === "kitchen_sink")!;
+    const names = sink.columns.map((c) => c.name);
+    const rows = [];
+    for (const part of [names.slice(0, 11), names.slice(11)]) {
+      const spec = { source: "x", table: "kitchen_sink", measures: [], dimensions: part.map((n) => ({ field: n, alias: n })), filters: [], orderBy: [], limit: 1 };
+      rows.push((await run(conn, spec)).rows[0]!);
+    }
+    const row = Object.assign({}, ...rows) as Record<string, unknown>;
+    expect(row).toMatchObject({
+      c_smallint: 7, c_numeric: 1.25, c_real: null, c_double: 1.5, c_date: "2026-02-03", c_ts: "2026-02-03T04:05:06.789Z",
+      c_tstz: "2026-02-03T02:05:06.000Z", c_uuid: "123e4567-e89b-12d3-a456-426614174000", c_jsonb: '{"a": 1}', c_arr: "{a,b}",
+      c_bytea: "\\xdeadbeef", c_bool: true, c_mood: "ok", c_posint: 5,
+    });
+    expect(typeof row["c_bigint"]).toBe("number");
+  });
+  it("the role's time zone does not leak", async () => {
+    await adminQuery("ALTER ROLE fx_reader SET timezone = 'Asia/Tokyo'");
+    try {
+      const c = await open();
+      const r = await run(c, { ...clone(Q_RAW), dimensions: [{ field: "happened_at", alias: "t" }], orderBy: [], limit: 1 });
+      expect(r.rows[0]).toEqual({ t: "2026-01-05T10:00:00.000Z" });
+      await c.close();
+    } finally {
+      await adminQuery("ALTER ROLE fx_reader RESET timezone");
+    }
+  });
+});
+
+describe("role guidance", () => {
+  const script = (/```sql\n([\s\S]*?)```/.exec(readFileSync(new URL("../../../docs/data-sources.md", import.meta.url), "utf8")) ?? [])[1]!;
+  it("the documented script gives a read-only role", async () => {
+    const sql = script.replaceAll("paneloom_ro", "fx_doc_reader").replace("<password>", "test-only-doc").replaceAll("<database>", DATA_DB).replaceAll("<schema>", "fx");
+    const a = new pg.Client({ connectionString: url("fx_owner", DATA_DB).replace(/\/\/[^@]*@/, `//postgres:${process.env["PA_DATA_ADMIN_PASSWORD"]}@`) });
+    await a.connect();
+    try {
+      await a.query(sql);
+      const c = await adapter.connect({ url: `postgres://fx_doc_reader:test-only-doc@127.0.0.1:${port()}/${DATA_DB}`, schema: "fx" });
+      const s = await adapter.introspect(c);
+      expect((await (c as PostgresConnection).describeSession()).roleWritable).toBe(false);
+      expect((await run(c, Q_COUNT, defaultLimits, s)).rows).toEqual([{ n: 12 }]);
+      await c.close();
+      const w = new pg.Client({ connectionString: `postgres://fx_doc_reader:test-only-doc@127.0.0.1:${port()}/${DATA_DB}` });
+      await w.connect();
+      await expect(w.query("INSERT INTO fx.accounts VALUES (3, 'c@example.com')")).rejects.toThrow(/read-only|permission denied/);
+      await expect(w.query("CREATE TABLE fx.t (a int)")).rejects.toThrow(/read-only|permission denied/);
+      await w.end();
+    } finally {
+      await a.query("DROP OWNED BY fx_doc_reader").catch(() => undefined);
+      await a.query("DROP ROLE IF EXISTS fx_doc_reader");
+      await a.end();
+    }
+  });
+});
+
+describe("silence", () => {
+  it("writes nothing to stdout or stderr", async () => {
+    const out = vi.spyOn(process.stdout, "write");
+    const err = vi.spyOn(process.stderr, "write");
+    const c = await open();
+    await run(c, Q_COUNT, defaultLimits, schema);
+    await adapter.connect({ url: "postgres://u:p@127.0.0.1:1/db" }).catch(() => undefined);
+    await c.close();
+    expect(out).not.toHaveBeenCalled();
+    expect(err).not.toHaveBeenCalled();
+    out.mockRestore();
+    err.mockRestore();
+  });
+});

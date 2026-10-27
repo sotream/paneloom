@@ -1,0 +1,21 @@
+import { createAdapterRegistry as makeDefault } from "./registry-default.js";
+
+export { createPostgresAdapter, postgresCapabilities } from "./postgres/adapter.js";
+export type { PostgresConnection } from "./postgres/connection.js";
+export type { PostgresConfig, SessionInfo } from "./postgres/connection.js";
+export { DataError, dataErrorCodes } from "./errors.js";
+export type { DataErrorCode } from "./errors.js";
+export { defaultLimits } from "./types.js";
+export type {
+  DataSourceAdapter, Connection, Capabilities, Schema, SchemaTable, SchemaColumn, Compiled, Limits, QueryResult,
+  ResultColumn, JsonValue, IntrospectOptions,
+} from "./types.js";
+export { assertSingleSelect } from "./check-sql.js";
+export { toSourceSchema } from "./toSourceSchema.js";
+export { analyzeCsv, csvDefaultLimits } from "./csv/analyze.js";
+export type { CsvAnalysis, CsvColumn, CsvLimits } from "./csv/analyze.js";
+export { loadCsv, dropDataset } from "./csv/load.js";
+export type { LoadCsvOptions, LoadCsvResult } from "./csv/load.js";
+export { sanitizeIdentifier } from "./csv/sanitize.js";
+export const createAdapterRegistry = makeDefault;
+export type CompiledColumn = import("./types.js").ResultColumn;
