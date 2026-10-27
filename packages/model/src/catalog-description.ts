@@ -1,0 +1,62 @@
+import catalogFile from "@paneloom/catalog/schema/catalog.v1.json" with { type: "json" };
+import type { Capabilities } from "./types.js";
+
+export const DEFAULT_CAPABILITIES: Capabilities = {
+  aggregations: ["count", "count_distinct", "sum", "avg", "min", "max"],
+  operators: ["eq", "neq", "gt", "gte", "lt", "lte", "contains", "starts_with", "in", "not_in", "between", "is_null", "is_not_null"],
+  buckets: ["hour", "day", "week", "month", "quarter", "year"],
+};
+
+type Json = Record<string, unknown>;
+const KIND_TEXT: Record<string, string> = {
+  time: "every dimension needs a bucket",
+  any: "a bucket is optional",
+  plain: "no bucket",
+};
+
+function typeText(schema: Json): string {
+  if (Array.isArray(schema["enum"])) return `one of ${(schema["enum"] as string[]).join("|")}`;
+  switch (schema["type"]) {
+    case "string":
+      return `string ${schema["minLength"] ?? 0}..${schema["maxLength"]}`;
+    case "integer":
+      return `integer ${schema["minimum"]}..${schema["maximum"]}`;
+    case "number":
+      return `number ${schema["minimum"]}..${schema["maximum"]}`;
+    case "boolean":
+      return "boolean";
+    case "array": {
+      const item = schema["items"] as Json;
+      const itemText = item["type"] === "string" ? "string" : typeText(item);
+      return `array of ${itemText} ${schema["minItems"] ?? 0}..${schema["maxItems"]}`;
+    }
+    default:
+      return String(schema["type"]);
+  }
+}
+
+/** The catalog as text for the model, derived from the generated catalog.v1.json (so it cannot drift from the validator). */
+export function describeCatalog(capabilities: Capabilities = DEFAULT_CAPABILITIES): string {
+  const file = catalogFile as unknown as { layout: { columns: number; maxRows: number; maxWidgets: number }; components: Json[] };
+  const l = file.layout;
+  const blocks = file.components.map((c) => {
+    const size = c["size"] as { min: { w: number; h: number }; max: { w: number; h: number } };
+    const data = c["data"] as { measures: { min: number; max: number }; dimensions: { min: number; max: number; kind: string }; maxTotal: number };
+    const props = c["propsSchema"] as { properties: Record<string, Json>; required?: string[] };
+    const required = new Set(props.required ?? []);
+    const propText = Object.entries(props.properties).map(([name, s]) => `${name} (${typeText(s)}${required.has(name) ? ", required" : ""})`);
+    return [
+      `Component ${c["name"]}`,
+      `  usage: ${c["usage"]}`,
+      `  variants: ${(c["variants"] as string[]).join(", ")}`,
+      `  size (columns x rows): min ${size.min.w}x${size.min.h}, max ${size.max.w}x${size.max.h}`,
+      `  data: measures ${data.measures.min} to ${data.measures.max}; dimensions ${data.dimensions.min} to ${data.dimensions.max} (${KIND_TEXT[data.dimensions.kind]}); at most ${data.maxTotal} columns`,
+      `  props: ${propText.join(", ")}`,
+    ].join("\n");
+  });
+  return [
+    `Layout: ${l.columns} columns, rows 0..${l.maxRows - 1}, widgets must not overlap, at most ${l.maxWidgets} widgets.`,
+    ...blocks,
+    [`Aggregations: ${capabilities.aggregations.join(", ")}.`, `Operators: ${capabilities.operators.join(", ")}.`, `Buckets: ${capabilities.buckets.join(", ")}.`].join("\n"),
+  ].join("\n\n");
+}

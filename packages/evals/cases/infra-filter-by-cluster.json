@@ -1,0 +1,30 @@
+{
+  "id": "infra-filter-by-cluster",
+  "dataset": "infra",
+  "title": "CPU per host with a cluster filter",
+  "prompt": "Show the average CPU per host and let me filter by cluster.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "has_component",
+      "component": "Filter"
+    },
+    {
+      "type": "has_filter_widget_on",
+      "field": "cluster"
+    },
+    {
+      "type": "filter_on",
+      "field": "metric",
+      "op": "eq",
+      "value": "cpu_percent"
+    }
+  ]
+}

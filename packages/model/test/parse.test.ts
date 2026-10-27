@@ -1,0 +1,74 @@
+import { describe, expect, it } from "vitest";
+import { parseModelOutput } from "../src/index.js";
+
+const codeOf = (x: unknown) => {
+  const r = parseModelOutput(x);
+  return r.ok ? "ok" : r.error.code;
+};
+const FENCE = "```";
+
+describe("extraction", () => {
+  it("plain", () => {
+    for (const t of ['{"a":1}', '  \n{"a": 1}\n ']) expect(parseModelOutput(t)).toEqual({ ok: true, kind: "json", value: { a: 1 }, extractedFrom: "plain" });
+  });
+  it("fenced", () => {
+    for (const t of [`${FENCE}json\n{"a":1}\n${FENCE}`, `${FENCE}\n{"a":1}\n${FENCE}`, `\n\n${FENCE}json\n{"a":1}\n${FENCE}\n\n`])
+      expect(parseModelOutput(t)).toEqual({ ok: true, kind: "json", value: { a: 1 }, extractedFrom: "fence" });
+  });
+  it("prose is rejected", () => {
+    for (const t of ['Here is your dashboard: {"a":1}', '{"a":1} Hope this helps!', `Sure!\n${FENCE}json\n{"a":1}\n${FENCE}\nLet me know.`, `${FENCE}json\n{"a":1}\n${FENCE} done`])
+      expect(codeOf(t)).toBe("prose_around_json");
+  });
+  it("other failures", () => {
+    const f = `${FENCE}json\n{"a":1}\n${FENCE}`;
+    const codes = ["", "   ", undefined, 42, null, "I cannot do that.", '{"a":', '{"a":1} {"b":2}', `${f}\n${f}`, "[1,2]", '"text"', "42", "true", "null", `${FENCE}\nnot json\n${FENCE}`].map(codeOf);
+    expect(codes).toEqual(["empty_output", "empty_output", "empty_output", "empty_output", "empty_output", "not_json", "invalid_json", "multiple_json", "multiple_json", "not_json", "not_json", "not_json", "not_json", "not_json", "invalid_json"]);
+  });
+  it("size and depth", () => {
+    expect(codeOf("x".repeat(1_048_577))).toBe("json_too_large");
+    expect(codeOf('{"a":' + "[".repeat(33) + "]".repeat(33) + "}")).toBe("json_too_deep");
+    expect(codeOf("[".repeat(31) + "]".repeat(31).replace(/^\]/, "")).length).toBeGreaterThan(0);
+    const t0 = Date.now();
+    expect(codeOf("[".repeat(100000))).toBe("json_too_deep");
+    expect(Date.now() - t0).toBeLessThan(1000);
+    const ok = '{"a":' + "[".repeat(31) + "]".repeat(31) + "}";
+    expect(codeOf(ok)).toBe("ok");
+  });
+  it("prototype keys", () => {
+    const r = parseModelOutput('{"__proto__":{"polluted":true},"a":1}');
+    expect(r.ok).toBe(true);
+    if (r.ok && r.kind === "json") expect(Object.hasOwn(r.value, "__proto__")).toBe(true);
+    expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
+  });
+  it("a BOM is ignored", () => {
+    expect(parseModelOutput(String.fromCharCode(0xfeff) + '{"a":1}')).toMatchObject({ ok: true, value: { a: 1 } });
+  });
+  it("does not echo", () => {
+    const r = parseModelOutput("CANARY-9a2 not json");
+    expect(r.ok === false && r.error.message).not.toContain("CANARY-9a2");
+    expect(r.ok === false && r.error.message).toMatch(/^[^\n]{1,200}$/);
+  });
+});
+
+describe("clarifications", () => {
+  const c = (q: unknown, o: unknown, extra: Record<string, unknown> = {}) => JSON.stringify({ clarification: { question: q, options: o, ...extra } });
+  it("valid", () => {
+    expect(parseModelOutput(c(" Which period? ", ["Last 30 days", "This year", " All time"]))).toEqual({
+      ok: true, kind: "clarification", clarification: { question: "Which period?", options: ["Last 30 days", "This year", "All time"] },
+    });
+  });
+  it("bounds", () => {
+    expect(codeOf(c("Q?", ["a", "b"]))).toBe("ok");
+    expect(codeOf(c("Q?", ["a", "b", "c", "d"]))).toBe("ok");
+    const bad = [c("Q?", ["a"]), c("Q?", ["a", "b", "c", "d", "e"]), c("Q?", []), JSON.stringify({ clarification: { question: "Q?" } }), c("Q?", "ab"), c("Q?", ["a", 5]), c("Q?", ["a", " "]), c("Q?", ["a", "b".repeat(81)]), c("Q".repeat(201), ["a", "b"]), c("", ["a", "b"]), c("Q?", ["A", " A "]), c("Q?", ["a", "b"], { extra: 1 }), c("Q?", ["a", "b\nc"])];
+    for (const t of bad) expect(codeOf(t), t).toBe("invalid_clarification");
+  });
+  it("not a clarification", () => {
+    expect(parseModelOutput('{"clarification":{"question":"Which?","options":["A","B"]},"version":1}')).toMatchObject({ ok: true, kind: "json" });
+    expect(parseModelOutput('{"clarification":5,"version":1}')).toMatchObject({ ok: true, kind: "json" });
+    expect(codeOf('{"clarification":5}')).toBe("invalid_clarification");
+  });
+  it("fenced", () => {
+    expect(parseModelOutput(`${FENCE}json\n${c("Q?", ["a", "b"])}\n${FENCE}`)).toMatchObject({ ok: true, kind: "clarification" });
+  });
+});

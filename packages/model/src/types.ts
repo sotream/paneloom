@@ -1,0 +1,88 @@
+import type { Dashboard, ValidationIssue } from "@paneloom/catalog";
+
+export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+export type ChatRequest = {
+  messages: ChatMessage[];
+  format: "json" | "text";
+  temperature?: number;
+  maxOutputTokens?: number;
+  seed?: number;
+};
+export type FinishReason = "stop" | "length" | "other";
+export type Usage = { inputTokens?: number; outputTokens?: number };
+export type ChatResponse = { text: string; model: string; finishReason: FinishReason; usage?: Usage };
+export type StreamEvent =
+  | { type: "delta"; text: string }
+  | { type: "done"; model: string; finishReason: FinishReason; usage?: Usage };
+export type CallOptions = { signal?: AbortSignal; timeoutMs?: number };
+export type ProviderCapabilities = { streaming: boolean; jsonMode: boolean };
+export type Egress = { location: "local" | "remote"; target: string };
+
+export interface ModelProvider {
+  readonly id: string;
+  readonly capabilities: ProviderCapabilities;
+  readonly egress: Egress;
+  chat(request: ChatRequest, options?: CallOptions): Promise<ChatResponse>;
+  chatStream?(request: ChatRequest, options?: CallOptions): AsyncIterable<StreamEvent>;
+}
+
+export type SchemaColumnInput = {
+  name: string;
+  type: "number" | "text" | "boolean" | "date" | "timestamp" | "other";
+  nativeType?: string;
+  nullable?: boolean;
+  samples?: (string | number | boolean)[];
+  redacted?: boolean;
+};
+export type SchemaTableInput = { name: string; kind?: string; columns: SchemaColumnInput[] };
+export type SchemaInput = { namespace?: string; tables: SchemaTableInput[]; truncated?: boolean };
+
+export type Clarification = { question: string; options: string[] };
+export type Capabilities = { aggregations: string[]; operators: string[]; buckets: string[] };
+
+export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1";
+
+export type WidgetOutcome = {
+  index: number;
+  id?: string;
+  component?: string;
+  status: "ok" | "error";
+  issues?: ValidationIssue[];
+};
+export type TraceAttempt = {
+  n: number;
+  promptId: PromptId;
+  durationMs: number;
+  promptChars: number;
+  outcome: "valid" | "invalid" | "parse_error" | "clarification" | "provider_error";
+  errorCode?: string;
+  issueCount?: number;
+  finishReason?: FinishReason;
+  usage?: Usage;
+};
+export type Trace = {
+  flow: "generate" | "edit";
+  provider: string;
+  model: string;
+  promptIds: PromptId[];
+  attempts: TraceAttempt[];
+  totalMs: number;
+  promptTruncated: boolean;
+};
+export type GenerationEvent =
+  | { type: "attempt_started"; n: number; promptId: PromptId }
+  | { type: "attempt_finished"; n: number; outcome: TraceAttempt["outcome"] }
+  | { type: "clarification"; clarification: Clarification }
+  | { type: "widget"; index: number; status: "ok" | "error" }
+  | { type: "done"; status: string };
+
+export type FailureError = { code: string; message: string; issues?: ValidationIssue[] };
+export type GenerationResult =
+  | { status: "ok"; dashboard: Dashboard; widgets: WidgetOutcome[]; trace: Trace }
+  | { status: "partial"; dashboard: Dashboard; widgets: WidgetOutcome[]; trace: Trace }
+  | { status: "clarification"; clarification: Clarification; trace: Trace }
+  | { status: "failed"; error: FailureError; trace: Trace };
+export type EditResult =
+  | { status: "ok"; widget: Dashboard["widgets"][number]; dashboard: Dashboard; trace: Trace }
+  | { status: "clarification"; clarification: Clarification; trace: Trace }
+  | { status: "failed"; error: FailureError; trace: Trace };

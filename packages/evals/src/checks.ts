@@ -1,0 +1,112 @@
+import type { Dashboard } from "@paneloom/catalog";
+import type { Check } from "./cases.js";
+
+export type CheckResult = { type: string; status: "passed" | "failed" | "skipped"; detail?: string };
+export type EvalOutcome = {
+  status: "ok" | "partial" | "clarification" | "failed";
+  dashboard?: Dashboard;
+  widgets?: { status: "ok" | "error" }[];
+  clarification?: { options: string[] };
+};
+export type Executed = { columns: { alias: string }[]; rows: Record<string, unknown>[] };
+export type ChecksContext = { execute?: (widget: Dashboard["widgets"][number]) => Promise<Executed> };
+
+const pass = (type: string): CheckResult => ({ type, status: "passed" });
+const fail = (type: string, detail: string): CheckResult => ({ type, status: "failed", detail: detail.replace(/\s+/g, " ").slice(0, 200) });
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+function near(a: unknown, b: unknown, tolerance: number): boolean {
+  if (typeof a === "number" && typeof b === "number") return Math.abs(a - b) <= tolerance;
+  return a === b;
+}
+
+type W = Dashboard["widgets"][number];
+const queryFields = (w: W): string[] => [...w.query.measures.flatMap((m) => (m.field ? [m.field] : [])), ...w.query.dimensions.map((d) => d.field), ...w.query.filters.map((f) => f.field)];
+
+export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksContext): Promise<CheckResult> {
+  const type = String(check.type);
+  const widgets: W[] = o.dashboard?.widgets ?? [];
+  const needDashboard = () => (o.dashboard ? undefined : fail(type, "the result has no dashboard"));
+  switch (type) {
+    case "status":
+      return o.status === check["equals"] ? pass(type) : fail(type, `the status is ${o.status}, expected ${String(check["equals"])}`);
+    case "clarification": {
+      if (o.status !== "clarification" || !o.clarification) return fail(type, "the result is not a clarification");
+      const n = o.clarification.options.length;
+      const lo = (check["minOptions"] as number | undefined) ?? 2;
+      const hi = (check["maxOptions"] as number | undefined) ?? 4;
+      return n >= lo && n <= hi ? pass(type) : fail(type, `${n} options, expected ${lo} to ${hi}`);
+    }
+    case "no_error_widgets":
+      if (!o.widgets) return fail(type, "the result has no widgets");
+      return o.widgets.every((w) => w.status === "ok") ? pass(type) : fail(type, "a widget is in the error state");
+  }
+  const none = needDashboard();
+  if (none) return none;
+  switch (type) {
+    case "has_component": {
+      const min = (check["min"] as number | undefined) ?? 1;
+      const n = widgets.filter((w) => w.component === check["component"]).length;
+      return n >= min ? pass(type) : fail(type, `${n} ${String(check["component"])} widgets, expected at least ${min}`);
+    }
+    case "widget_count": {
+      const n = widgets.length;
+      const lo = check["min"] as number | undefined;
+      const hi = check["max"] as number | undefined;
+      return (lo === undefined || n >= lo) && (hi === undefined || n <= hi) ? pass(type) : fail(type, `${n} widgets`);
+    }
+    case "uses_table":
+      return widgets.length > 0 && widgets.every((w) => w.query.table === check["table"]) ? pass(type) : fail(type, `not every widget uses the table ${String(check["table"])}`);
+    case "uses_column":
+      return widgets.some((w) => queryFields(w).includes(String(check["column"]))) ? pass(type) : fail(type, `no query uses the column ${String(check["column"])}`);
+    case "uses_aggregation":
+      return widgets.some((w) => w.query.measures.some((m) => m.agg === check["agg"] && (check["field"] === undefined || m.field === check["field"])))
+        ? pass(type) : fail(type, `no measure uses ${String(check["agg"])}${check["field"] ? ` on ${String(check["field"])}` : ""}`);
+    case "uses_bucket":
+      return widgets.some((w) => w.query.dimensions.some((d) => d.bucket === check["bucket"] && (check["field"] === undefined || d.field === check["field"])))
+        ? pass(type) : fail(type, `no dimension uses the bucket ${String(check["bucket"])}`);
+    case "filter_on":
+      return widgets.some((w) => w.query.filters.some((f) => f.field === check["field"] && (check["op"] === undefined || f.op === check["op"]) && (check["value"] === undefined || ("value" in f && same(f.value, check["value"])))))
+        ? pass(type) : fail(type, `no filter on ${String(check["field"])} as required`);
+    case "has_filter_widget_on":
+      return widgets.some((w) => w.component === "Filter" && w.query.dimensions[0]?.field === check["field"]) ? pass(type) : fail(type, `no Filter widget on ${String(check["field"])}`);
+    case "limit_at_most": {
+      const ws = widgets.filter((w) => w.component === check["component"]);
+      const n = check["n"] as number;
+      return ws.length > 0 && ws.every((w) => w.query.limit <= n) ? pass(type) : fail(type, `a ${String(check["component"])} is missing or has a limit above ${n}`);
+    }
+    case "ordered_by":
+      return widgets.some((w) =>
+        w.query.orderBy.some((ob) => ob.dir === check["dir"] && (w.query.dimensions.some((d) => d.alias === ob.by && d.field === check["field"] && d.bucket === undefined) || w.query.measures.some((m) => m.alias === ob.by && m.field === check["field"]))),
+      ) ? pass(type) : fail(type, `no query is ordered ${String(check["dir"])} by ${String(check["field"])}`);
+    case "result_scalar":
+    case "result_values": {
+      if (!ctx.execute) return { type, status: "skipped" };
+      const widget = widgets.find((w) => w.component === check["component"]);
+      if (!widget) return fail(type, `no ${String(check["component"])} widget`);
+      let res: Executed;
+      try {
+        res = await ctx.execute(widget);
+      } catch {
+        return fail(type, "the widget query could not be executed");
+      }
+      const tolerance = (check["tolerance"] as number | undefined) ?? 1e-6;
+      if (type === "result_scalar") {
+        const cell = res.rows[0]?.[widget.query.dimensions.length === 0 ? (res.columns[0]?.alias ?? "") : (res.columns[widget.query.dimensions.length]?.alias ?? "")];
+        return near(cell, check["value"], tolerance) ? pass(type) : fail(type, `the first value is ${String(cell)}, expected ${String(check["value"])}`);
+      }
+      const actual = res.rows.map((r) => res.columns.map((c) => r[c.alias]));
+      const expected = check["values"] as unknown[][];
+      if (actual.length !== expected.length) return fail(type, `${actual.length} rows, expected ${expected.length}`);
+      const left = [...expected];
+      for (const row of actual) {
+        const i = left.findIndex((e) => e.length === row.length && e.every((v, k) => near(row[k], v, tolerance)));
+        if (i < 0) return fail(type, "the rows differ from the expected values");
+        left.splice(i, 1);
+      }
+      return pass(type);
+    }
+    default:
+      return fail(type, "unknown check type");
+  }
+}

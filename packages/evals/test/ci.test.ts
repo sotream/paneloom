@@ -1,0 +1,27 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const wf = readFileSync(new URL("../../../.github/workflows/ci.yaml", import.meta.url), "utf8");
+const section = (name: string) => {
+  const start = wf.search(new RegExp(`^ {2}${name}:`, "m"));
+  const rest = wf.slice(start + 1);
+  const next = rest.search(/^ {2}[a-z]+:/m);
+  return next < 0 ? rest : rest.slice(0, next);
+};
+
+describe("the workflow", () => {
+  it("has the evals job and the scripted evaluation", () => {
+    const jobs = [...wf.matchAll(/^ {2}([a-z]+):/gm)].map((m) => m[1]).filter((n) => !["push", "env"].includes(n!));
+    for (const j of ["check", "integration", "audit", "image", "manifests", "data", "evals"]) expect(jobs).toContain(j);
+    expect(section("evals")).toContain("pnpm --filter @paneloom/evals test:integration");
+    expect(section("check")).toContain("node packages/evals/dist/cli.js run --provider scripted");
+  });
+  it("keeps the rules", () => {
+    expect(section("evals")).not.toMatch(/continue-on-error|\|\| true|docker login|login-action|--push|push: true/);
+    expect(wf).not.toMatch(/id-token|continue-on-error|\|\| true/);
+    expect(wf).not.toMatch(/secrets\.(?!GITHUB_TOKEN)/);
+  });
+  it("the Dockerfile copies the new manifest", () => {
+    expect(readFileSync(new URL("../../../Dockerfile", import.meta.url), "utf8")).toContain("COPY packages/model/package.json packages/model/package.json");
+  });
+});

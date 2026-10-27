@@ -1,0 +1,17 @@
+{
+  "id": "crm-ambiguous",
+  "dataset": "crm",
+  "title": "An ambiguous request",
+  "prompt": "Show me the best ones.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "clarification"
+    },
+    {
+      "type": "clarification",
+      "minOptions": 2,
+      "maxOptions": 4
+    }
+  ]
+}

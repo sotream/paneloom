@@ -1,0 +1,70 @@
+import { describe, expect, it } from "vitest";
+import { evaluateCheck, type EvalOutcome } from "../src/index.js";
+import { EXAMPLE_DASHBOARD, clone } from "./helpers.js";
+
+const ok = (dashboard = EXAMPLE_DASHBOARD): EvalOutcome => ({ status: "ok", dashboard, widgets: dashboard.widgets.map(() => ({ status: "ok" as const })) });
+const run = async (check: Record<string, unknown>, o: EvalOutcome = ok(), ctx = {}) => (await evaluateCheck(check as never, o, ctx)).status;
+
+describe("static checks on a dashboard", () => {
+  it.each([
+    [{ type: "has_component", component: "KpiCard" }, "passed"], [{ type: "has_component", component: "Filter" }, "failed"], [{ type: "has_component", component: "DataTable", min: 2 }, "failed"],
+    [{ type: "widget_count", min: 4, max: 4 }, "passed"], [{ type: "widget_count", max: 3 }, "failed"],
+    [{ type: "uses_table", table: "leads" }, "passed"], [{ type: "uses_table", table: "other" }, "failed"],
+    [{ type: "uses_column", column: "created_at" }, "passed"], [{ type: "uses_column", column: "stage" }, "passed"], [{ type: "uses_column", column: "amount" }, "failed"],
+    [{ type: "uses_aggregation", agg: "count" }, "passed"], [{ type: "uses_aggregation", agg: "sum" }, "failed"],
+    [{ type: "uses_bucket", bucket: "month", field: "created_at" }, "passed"], [{ type: "uses_bucket", bucket: "day" }, "failed"],
+    [{ type: "filter_on", field: "created_at" }, "passed"], [{ type: "filter_on", field: "created_at", op: "gte", value: "2026-01-01" }, "passed"], [{ type: "filter_on", field: "created_at", op: "lte" }, "failed"],
+    [{ type: "limit_at_most", component: "DataTable", n: 100 }, "passed"], [{ type: "limit_at_most", component: "DataTable", n: 99 }, "failed"],
+    [{ type: "ordered_by", field: "created_at", dir: "desc" }, "passed"], [{ type: "ordered_by", field: "created_at", dir: "asc" }, "failed"],
+    [{ type: "no_error_widgets" }, "passed"], [{ type: "has_filter_widget_on", field: "stage" }, "failed"],
+  ])("%j is %s", async (check, status) => {
+    expect(await run(check)).toBe(status);
+  });
+  it("has_filter_widget_on passes for a Filter widget", async () => {
+    const d = clone(EXAMPLE_DASHBOARD);
+    d.widgets.push({ id: "f", component: "Filter", props: { label: "S", control: "select" }, query: { ...clone(d.widgets[0]!.query), measures: [], dimensions: [{ field: "stage", alias: "stage" }] }, layout: { col: 0, row: 8, w: 3, h: 1 }, confidence: 0.5 } as never);
+    expect(await run({ type: "has_filter_widget_on", field: "stage" }, ok(d))).toBe("passed");
+  });
+});
+
+describe("status, clarification and failures", () => {
+  const clar: EvalOutcome = { status: "clarification", clarification: { options: ["a", "b", "c"] } };
+  const failed: EvalOutcome = { status: "failed" };
+  const partial: EvalOutcome = { ...ok(), status: "partial", widgets: [{ status: "ok" }, { status: "error" }] };
+  it("status and clarification", async () => {
+    expect(await run({ type: "status", equals: "clarification" }, clar)).toBe("passed");
+    expect(await run({ type: "status", equals: "clarification" }, failed)).toBe("failed");
+    expect(await run({ type: "status", equals: "clarification" }, partial)).toBe("failed");
+    expect(await run({ type: "clarification" }, clar)).toBe("passed");
+    expect(await run({ type: "clarification" }, failed)).toBe("failed");
+    expect(await run({ type: "clarification" }, partial)).toBe("failed");
+  });
+  it("no_error_widgets and dashboard checks", async () => {
+    expect(await run({ type: "no_error_widgets" }, partial)).toBe("failed");
+    expect(await run({ type: "no_error_widgets" }, failed)).toBe("failed");
+    for (const o of [clar, failed]) for (const c of [{ type: "has_component", component: "KpiCard" }, { type: "uses_table", table: "leads" }, { type: "uses_column", column: "stage" }]) expect(await run(c, o)).toBe("failed");
+  });
+  it("skipped in static mode", async () => {
+    expect(await run({ type: "result_scalar", component: "KpiCard", value: 1 })).toBe("skipped");
+    expect(await run({ type: "result_values", component: "KpiCard", values: [] })).toBe("skipped");
+  });
+});
+
+describe("execute checks", () => {
+  const execute = (rows: Record<string, unknown>[], columns: string[]) => ({ execute: async () => ({ columns: columns.map((alias) => ({ alias })), rows }) });
+  it("scalar", async () => {
+    const ctx = execute([{ lead_count: 200 }], ["lead_count"]);
+    expect(await run({ type: "result_scalar", component: "KpiCard", value: 200 }, ok(), ctx)).toBe("passed");
+    expect(await run({ type: "result_scalar", component: "KpiCard", value: 201 }, ok(), ctx)).toBe("failed");
+  });
+  it("values ignore the row order", async () => {
+    const rows = [{ s: "won", n: 15 }, { s: "new", n: 60 }];
+    const ctx = execute(rows, ["s", "n"]);
+    expect(await run({ type: "result_values", component: "BarChart", values: [["new", 60], ["won", 15]] }, ok(), ctx)).toBe("passed");
+    expect(await run({ type: "result_values", component: "BarChart", values: [["new", 60], ["won", 16]] }, ok(), ctx)).toBe("failed");
+    expect(await run({ type: "result_values", component: "BarChart", values: [["new", 60.0004], ["won", 15]], tolerance: 0.001 }, ok(), ctx)).toBe("passed");
+  });
+  it("execution failures fail the check", async () => {
+    expect(await run({ type: "result_scalar", component: "KpiCard", value: 1 }, ok(), { execute: async () => { throw new Error("boom"); } })).toBe("failed");
+  });
+});

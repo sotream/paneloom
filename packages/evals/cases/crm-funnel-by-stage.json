@@ -1,0 +1,54 @@
+{
+  "id": "crm-funnel-by-stage",
+  "dataset": "crm",
+  "title": "Funnel by stage",
+  "prompt": "Show the sales funnel: how many leads are in each stage.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "uses_column",
+      "column": "stage"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "count"
+    },
+    {
+      "type": "result_values",
+      "component": "BarChart",
+      "values": [
+        [
+          "new",
+          60
+        ],
+        [
+          "contacted",
+          50
+        ],
+        [
+          "qualified",
+          40
+        ],
+        [
+          "proposal",
+          25
+        ],
+        [
+          "won",
+          15
+        ],
+        [
+          "lost",
+          10
+        ]
+      ]
+    }
+  ]
+}

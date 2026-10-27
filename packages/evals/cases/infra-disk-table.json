@@ -1,0 +1,62 @@
+{
+  "id": "infra-disk-table",
+  "dataset": "infra",
+  "title": "Average disk usage per host",
+  "prompt": "Show average disk usage per host as a table.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "DataTable"
+    },
+    {
+      "type": "uses_column",
+      "column": "host"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "avg",
+      "field": "value"
+    },
+    {
+      "type": "filter_on",
+      "field": "metric",
+      "op": "eq",
+      "value": "disk_percent"
+    },
+    {
+      "type": "result_values",
+      "component": "DataTable",
+      "values": [
+        [
+          "batch-1",
+          66.5
+        ],
+        [
+          "db-1",
+          56.5
+        ],
+        [
+          "db-2",
+          61.5
+        ],
+        [
+          "web-1",
+          41.5
+        ],
+        [
+          "web-2",
+          46.5
+        ],
+        [
+          "web-3",
+          51.5909
+        ]
+      ],
+      "tolerance": 0.001
+    }
+  ]
+}

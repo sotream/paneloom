@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\": 1, \"title\": \"CPU per host\", \"widgets\": [{\"id\": \"cluster-filter\", \"component\": \"Filter\", \"props\": {\"label\": \"Cluster\", \"control\": \"select\"}, \"query\": {\"source\": \"infra\", \"table\": \"metrics\", \"measures\": [], \"dimensions\": [{\"field\": \"cluster\", \"alias\": \"cluster\"}], \"filters\": [], \"orderBy\": [], \"limit\": 20}, \"layout\": {\"col\": 0, \"row\": 0, \"w\": 3, \"h\": 1}, \"confidence\": 0.8}, {\"id\": \"avg-cpu\", \"component\": \"BarChart\", \"props\": {\"title\": \"Average CPU per host\"}, \"query\": {\"source\": \"infra\", \"table\": \"metrics\", \"measures\": [{\"agg\": \"avg\", \"field\": \"value\", \"alias\": \"avg_cpu\"}], \"dimensions\": [{\"field\": \"host\", \"alias\": \"host\"}], \"filters\": [{\"field\": \"metric\", \"op\": \"eq\", \"value\": \"cpu_percent\"}], \"orderBy\": [{\"by\": \"host\", \"dir\": \"asc\"}], \"limit\": 20}, \"layout\": {\"col\": 0, \"row\": 1, \"w\": 6, \"h\": 4}, \"confidence\": 0.9}]}"
+  ]
+}

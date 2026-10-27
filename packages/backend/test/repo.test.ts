@@ -11,10 +11,10 @@ const yaml = (p: string) => parse(read(p));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-const PACKAGES = ["catalog", "design-system", "backend", "frontend", "evals", "data"];
+const PACKAGES = ["catalog", "design-system", "backend", "frontend", "evals", "data", "model"];
 
 describe("workspace", () => {
-  it("has exactly the six packages, correctly named", () => {
+  it("has exactly the seven packages, correctly named", () => {
     expect(readdirSync(join(root, "packages")).sort()).toEqual([...PACKAGES].sort());
     for (const p of PACKAGES) {
       const pkg = json(`packages/${p}/package.json`);
@@ -64,7 +64,10 @@ describe("workspace", () => {
       "@paneloom/data -> @paneloom/catalog",
       "@paneloom/design-system -> @paneloom/catalog",
       "@paneloom/evals -> @paneloom/catalog",
+      "@paneloom/evals -> @paneloom/data",
+      "@paneloom/evals -> @paneloom/model",
       "@paneloom/frontend -> @paneloom/design-system",
+      "@paneloom/model -> @paneloom/catalog",
     ]);
   });
 
@@ -299,8 +302,8 @@ describe("ci", () => {
     expect(text).not.toContain("continue-on-error");
     expect(text).not.toContain("|| true");
   });
-  it("has the six jobs and both architectures", () => {
-    expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "data", "image", "integration", "manifests"]);
+  it("has the seven jobs and both architectures", () => {
+    expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "data", "evals", "image", "integration", "manifests"]);
     expect(text).toContain("--platform linux/amd64,linux/arm64");
     expect(text).toContain("pnpm audit --audit-level=high");
     expect(text).toContain("--ignore-unfixed --severity HIGH,CRITICAL --exit-code 1");

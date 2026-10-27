@@ -1,0 +1,38 @@
+{
+  "id": "infra-readings-per-cluster",
+  "dataset": "infra",
+  "title": "Readings per cluster",
+  "prompt": "How many readings do we have per cluster?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "uses_column",
+      "column": "cluster"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "count"
+    },
+    {
+      "type": "result_values",
+      "component": "BarChart",
+      "values": [
+        [
+          "prod-eu",
+          709
+        ],
+        [
+          "prod-us",
+          144
+        ]
+      ]
+    }
+  ]
+}

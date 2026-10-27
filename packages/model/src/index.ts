@@ -1,0 +1,15 @@
+export { ModelError, modelErrorCodes, type ModelErrorCode } from "./errors.js";
+export { createProviderRegistry, type ProviderRegistry } from "./registry.js";
+export { createScriptedProvider, type ScriptedOptions, type ScriptedProvider } from "./scripted.js";
+export { describeEgress, type EgressDescription } from "./egress.js";
+export { createOllamaProvider, type OllamaProvider, type OllamaProviderConfig, type OllamaHealth } from "./ollama.js";
+export { loadModelConfig, formatConfigErrors, type ModelConfig, type OllamaConfig, type ConfigIssue } from "./config.js";
+export { buildPrompt, promptVersions, promptLimits, type BuildPromptInput, type BuiltPrompt } from "./prompt.js";
+export { describeCatalog } from "./catalog-description.js";
+export { parseModelOutput, type ParseResult } from "./parse.js";
+export { generateDashboard, type GenerateInput } from "./generate.js";
+export { editWidget, type EditInput } from "./edit.js";
+export type {
+  ChatMessage, ChatRequest, ChatResponse, StreamEvent, CallOptions, ProviderCapabilities, Egress, ModelProvider, SchemaInput, Clarification,
+  PromptId, GenerationResult, EditResult, WidgetOutcome, Trace, TraceAttempt, GenerationEvent, Capabilities,
+} from "./types.js";

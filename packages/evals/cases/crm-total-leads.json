@@ -1,0 +1,32 @@
+{
+  "id": "crm-total-leads",
+  "dataset": "crm",
+  "title": "Total number of leads",
+  "prompt": "How many leads do we have?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "uses_table",
+      "table": "leads"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "count"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 200
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+import { validateDashboard, validateWidget, type Dashboard, type ValidationIssue, type Widget } from "@paneloom/catalog";
+import { ModelError } from "./errors.js";
+import { checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, type FlowOptions } from "./flow.js";
+import { buildPrompt, type BuiltPrompt } from "./prompt.js";
+import { sourceSchemaOf } from "./source-schema.js";
+import type { Capabilities, EditResult, ModelProvider, SchemaInput } from "./types.js";
+
+export type EditInput = {
+  dashboard: Dashboard;
+  widgetId: string;
+  instruction: string;
+  schema: SchemaInput;
+  source: string;
+  provider: ModelProvider;
+  options?: Partial<Omit<FlowOptions, "capabilities">> & { capabilities?: Capabilities };
+};
+
+/** Replaces one widget of a dashboard by the model's answer; the model sees only that widget. */
+export async function editWidget(input: EditInput): Promise<EditResult> {
+  if (typeof input !== "object" || input === null) throw new ModelError("invalid_input", "The input must be an object.");
+  const provider = checkProvider(input.provider);
+  const opts = normalizeOptions(input.options);
+  const check = validateDashboard(input.dashboard);
+  if (!check.ok) throw new ModelError("invalid_input", "The dashboard is not a valid dashboard.");
+  const dashboard = check.value;
+  const index = dashboard.widgets.findIndex((w) => w.id === input.widgetId);
+  if (index < 0) throw new ModelError("invalid_input", "No widget of the dashboard has this id.");
+  const target = dashboard.widgets[index] as Widget;
+  const others = dashboard.widgets.filter((_, i) => i !== index);
+  const common = {
+    instruction: input.instruction, widget: target, others: others.map((w) => ({ id: w.id, component: w.component, layout: w.layout })),
+    schema: input.schema, source: input.source, includeSamples: opts.includeSamples, priorClarifications: opts.priorClarifications,
+    ...(opts.capabilities ? { capabilities: opts.capabilities } : {}),
+  };
+  const emit = makeEmit(opts);
+  let first: BuiltPrompt;
+  try {
+    first = buildPrompt({ kind: "edit", ...common });
+  } catch (err) {
+    if (err instanceof ModelError && err.code === "prompt_too_large") {
+      emit({ type: "done", status: "failed" });
+      return { status: "failed", error: { code: err.code, message: err.message }, trace: emptyTrace("edit", provider) };
+    }
+    throw err;
+  }
+  if (provider.egress.location === "remote" && !opts.allowRemote) {
+    emit({ type: "done", status: "failed" });
+    return { status: "failed", error: { code: "remote_not_allowed", message: "This provider is remote; set allowRemote to use it." }, trace: emptyTrace("edit", provider) };
+  }
+
+  const schema = sourceSchemaOf(input.schema, input.source);
+  const { ended, trace } = await runEngine({
+    flow: "edit", provider, opts, first, emit,
+    repair: (previousOutput, issues) => buildPrompt({ kind: "edit-repair", ...common, previousOutput, issues }),
+    evaluate: (candidate) => {
+      const issues: ValidationIssue[] = [];
+      if (candidate["id"] !== input.widgetId)
+        issues.push({ code: "invalid_value", path: "/id", message: "The widget id must stay the same.", expected: input.widgetId, received: candidate["id"] as string });
+      const w = validateWidget(candidate, { schema, others });
+      if (!w.ok) issues.push(...w.errors);
+      if (issues.length > 0) return { issues: issues.slice(0, 50) };
+      const widget = (w as { ok: true; value: Widget }).value;
+      const next: Dashboard = { ...dashboard, widgets: dashboard.widgets.map((x, i) => (i === index ? widget : x)) };
+      const v = validateDashboard(next, { schema });
+      if (!v.ok) return { issues: v.errors };
+      return { issues: [], success: v.value };
+    },
+  });
+
+  const done = (r: EditResult): EditResult => {
+    if (r.status === "ok") emit({ type: "widget", index, status: "ok" });
+    emit({ type: "done", status: r.status });
+    return r;
+  };
+  switch (ended.type) {
+    case "success":
+      return done({ status: "ok", widget: ended.value.widgets[index] as Widget, dashboard: ended.value, trace });
+    case "clarification":
+      return done({ status: "clarification", clarification: ended.clarification, trace });
+    case "failed":
+      return done({ status: "failed", error: ended.error, trace });
+    case "exhausted":
+      return done({ status: "failed", error: { code: "invalid_widget", message: "The replacement widget is not valid.", issues: ended.issues }, trace });
+  }
+}

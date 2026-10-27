@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\": 1, \"title\": \"Recent leads\", \"widgets\": [{\"id\": \"recent-leads\", \"component\": \"DataTable\", \"props\": {\"title\": \"Recent leads\", \"pageSize\": 10}, \"query\": {\"source\": \"crm\", \"table\": \"leads\", \"measures\": [], \"dimensions\": [{\"field\": \"name\", \"alias\": \"name\"}, {\"field\": \"stage\", \"alias\": \"stage\"}, {\"field\": \"created_at\", \"alias\": \"created\"}], \"filters\": [], \"orderBy\": [{\"by\": \"created\", \"dir\": \"desc\"}], \"limit\": 10}, \"layout\": {\"col\": 0, \"row\": 0, \"w\": 8, \"h\": 5}, \"confidence\": 0.9}]}"
+  ]
+}

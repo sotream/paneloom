@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\": 1, \"title\": \"Sales funnel\", \"widgets\": [{\"id\": \"funnel\", \"component\": \"BarChart\", \"props\": {\"title\": \"Leads per stage\", \"variant\": \"horizontal\"}, \"query\": {\"source\": \"crm\", \"table\": \"leads\", \"measures\": [{\"agg\": \"count\", \"alias\": \"n\"}], \"dimensions\": [{\"field\": \"stage\", \"alias\": \"stage\"}], \"filters\": [], \"orderBy\": [], \"limit\": 20}, \"layout\": {\"col\": 0, \"row\": 0, \"w\": 6, \"h\": 4}, \"confidence\": 0.9}]}"
+  ]
+}

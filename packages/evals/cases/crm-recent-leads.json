@@ -1,0 +1,38 @@
+{
+  "id": "crm-recent-leads",
+  "dataset": "crm",
+  "title": "Most recent leads",
+  "prompt": "List the ten most recent leads with name, stage and creation date.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "DataTable"
+    },
+    {
+      "type": "uses_column",
+      "column": "name"
+    },
+    {
+      "type": "uses_column",
+      "column": "stage"
+    },
+    {
+      "type": "uses_column",
+      "column": "created_at"
+    },
+    {
+      "type": "ordered_by",
+      "field": "created_at",
+      "dir": "desc"
+    },
+    {
+      "type": "limit_at_most",
+      "component": "DataTable",
+      "n": 10
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "crm-won-amount",
+  "dataset": "crm",
+  "title": "Total amount of won deals",
+  "prompt": "What is the total amount of won deals?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "sum",
+      "field": "amount"
+    },
+    {
+      "type": "filter_on",
+      "field": "stage",
+      "op": "eq",
+      "value": "won"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 70000
+    }
+  ]
+}

@@ -1,5 +1,13 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "noEmit": true },
-  "include": ["src", "test"]
+  "compilerOptions": {
+    "noEmit": true,
+    "paths": {
+      "@paneloom/catalog": ["../catalog/src/index.ts"],
+      "@paneloom/data": ["../data/src/index.ts"],
+      "@paneloom/model": ["../model/src/index.ts"],
+      "@paneloom/model/testing": ["../model/src/testing/index.ts"]
+    }
+  },
+  "include": ["src", "test", "vitest.config.ts", "vitest.integration.config.ts"]
 }

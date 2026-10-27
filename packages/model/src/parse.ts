@@ -1,0 +1,142 @@
+import type { Clarification } from "./types.js";
+
+export type ParseErrorCode =
+  | "empty_output"
+  | "not_json"
+  | "invalid_json"
+  | "prose_around_json"
+  | "multiple_json"
+  | "json_too_large"
+  | "json_too_deep"
+  | "invalid_clarification";
+export type ParseResult =
+  | { ok: true; kind: "json"; value: Record<string, unknown>; extractedFrom: "plain" | "fence" }
+  | { ok: true; kind: "clarification"; clarification: Clarification }
+  | { ok: false; error: { code: ParseErrorCode; message: string } };
+
+const MAX_CHARS = 1_048_576;
+const BOM = new RegExp("^\\uFEFF");
+const MAX_DEPTH = 32;
+// eslint-disable-next-line no-control-regex
+const BAD_TEXT = new RegExp("[\\u0000-\\u001F\\u007F\\u200B-\\u200D\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]");
+const MESSAGES: Record<ParseErrorCode, string> = {
+  empty_output: "The answer is empty.",
+  not_json: "The answer is not a JSON object.",
+  invalid_json: "The answer contains JSON that cannot be parsed.",
+  prose_around_json: "The answer has text around the JSON; reply with the JSON only.",
+  multiple_json: "The answer has more than one JSON value; reply with exactly one.",
+  json_too_large: "The answer is larger than the limit.",
+  json_too_deep: "The answer is nested too deeply.",
+  invalid_clarification: "The clarification does not have the required shape.",
+};
+const fail = (code: ParseErrorCode): ParseResult => ({ ok: false, error: { code, message: MESSAGES[code] } });
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** Deepest nesting of braces and brackets outside strings; stops as soon as the limit is passed. */
+function exceedsDepth(text: string): boolean {
+  let depth = 0;
+  let inString = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === "{" || c === "[") {
+      if (++depth > MAX_DEPTH) return true;
+    } else if ((c === "}" || c === "]") && depth > 0) depth--;
+  }
+  return false;
+}
+
+function tryParse(s: string): { ok: true; value: unknown } | { ok: false } {
+  try {
+    return { ok: true, value: JSON.parse(s) };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/** The end index (exclusive) of the balanced object that starts at `start`, or -1. */
+function balancedEnd(text: string, start: number): number {
+  let depth = 0;
+  let inString = false;
+  for (let i = start; i < text.length; i++) {
+    const c = text[i]!;
+    if (inString) {
+      if (c === "\\") i++;
+      else if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === "{") depth++;
+    else if (c === "}" && --depth === 0) return i + 1;
+  }
+  return -1;
+}
+
+function clarificationOf(obj: Record<string, unknown>): ParseResult | undefined {
+  const keys = Object.keys(obj);
+  if (keys.length !== 1 || keys[0] !== "clarification") return undefined;
+  const c = obj["clarification"];
+  const bad = fail("invalid_clarification");
+  if (!isObject(c)) return bad;
+  const ck = Object.keys(c);
+  if (ck.length !== 2 || !ck.includes("question") || !ck.includes("options")) return bad;
+  const q = c["question"];
+  const o = c["options"];
+  if (typeof q !== "string" || !Array.isArray(o)) return bad;
+  const question = q.trim();
+  if (question.length < 1 || question.length > 200 || BAD_TEXT.test(question)) return bad;
+  if (o.length < 2 || o.length > 4) return bad;
+  const options: string[] = [];
+  for (const x of o) {
+    if (typeof x !== "string") return bad;
+    const t = x.trim();
+    if (t.length < 1 || t.length > 80 || BAD_TEXT.test(t) || options.includes(t)) return bad;
+    options.push(t);
+  }
+  return { ok: true, kind: "clarification", clarification: { question, options } };
+}
+
+function classify(value: unknown, from: "plain" | "fence"): ParseResult {
+  if (!isObject(value)) return fail("not_json");
+  return clarificationOf(value) ?? { ok: true, kind: "json", value, extractedFrom: from };
+}
+
+/** Takes the answer of a model and returns one JSON object (or a clarification). Never throws. */
+export function parseModelOutput(input: unknown): ParseResult {
+  try {
+    if (typeof input !== "string") return fail("empty_output");
+    const text = input.replace(BOM, "").trim();
+    if (text === "") return fail("empty_output");
+    if (text.length > MAX_CHARS) return fail("json_too_large");
+    if (exceedsDepth(text)) return fail("json_too_deep");
+
+    const whole = tryParse(text);
+    if (whole.ok) return classify(whole.value, "plain");
+
+    const fences = [...text.matchAll(/```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n?```/g)];
+    if (fences.length >= 2) return fail("multiple_json");
+    if (fences.length === 1) {
+      const f = fences[0]!;
+      const inner = tryParse(f[1] ?? "");
+      if (f[0].length === text.length) return inner.ok ? classify(inner.value, "fence") : fail("invalid_json");
+      return inner.ok ? fail("prose_around_json") : fail("invalid_json");
+    }
+
+    const objects: { start: number; end: number }[] = [];
+    let sawBrace = false;
+    for (let i = 0; i < text.length; i++) {
+      if (text[i] !== "{") continue;
+      sawBrace = true;
+      const end = balancedEnd(text, i);
+      if (end < 0) break;
+      if (tryParse(text.slice(i, end)).ok) objects.push({ start: i, end });
+      i = end - 1;
+    }
+    if (objects.length === 0) return sawBrace ? fail("invalid_json") : fail("not_json");
+    if (objects.length >= 2) return fail("multiple_json");
+    return fail("prose_around_json");
+  } catch {
+    return fail("invalid_json");
+  }
+}

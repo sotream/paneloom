@@ -1,0 +1,32 @@
+{
+  "id": "infra-cpu-over-time",
+  "dataset": "infra",
+  "title": "CPU over time",
+  "prompt": "Show CPU usage over time, hour by hour.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "hour",
+      "field": "ts"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "avg",
+      "field": "value"
+    },
+    {
+      "type": "filter_on",
+      "field": "metric",
+      "op": "eq",
+      "value": "cpu_percent"
+    }
+  ]
+}

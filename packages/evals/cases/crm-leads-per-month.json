@@ -1,0 +1,43 @@
+{
+  "id": "crm-leads-per-month",
+  "dataset": "crm",
+  "title": "Leads per month",
+  "prompt": "How many leads were created each month?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "month",
+      "field": "created_at"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "count"
+    },
+    {
+      "type": "result_values",
+      "component": "LineChart",
+      "values": [
+        [
+          "2026-01-01T00:00:00.000Z",
+          83
+        ],
+        [
+          "2026-02-01T00:00:00.000Z",
+          48
+        ],
+        [
+          "2026-03-01T00:00:00.000Z",
+          69
+        ]
+      ]
+    }
+  ]
+}

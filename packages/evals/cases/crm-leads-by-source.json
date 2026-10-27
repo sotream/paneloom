@@ -1,0 +1,46 @@
+{
+  "id": "crm-leads-by-source",
+  "dataset": "crm",
+  "title": "Leads per source as a table",
+  "prompt": "Show the number of leads per source in a table.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "DataTable"
+    },
+    {
+      "type": "uses_column",
+      "column": "source"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "count"
+    },
+    {
+      "type": "result_values",
+      "component": "DataTable",
+      "values": [
+        [
+          "ads",
+          50
+        ],
+        [
+          "event",
+          50
+        ],
+        [
+          "referral",
+          50
+        ],
+        [
+          "web",
+          50
+        ]
+      ]
+    }
+  ]
+}
