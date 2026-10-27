@@ -1,0 +1,407 @@
+## ADDED Requirements
+
+### Requirement: Validator API and result shapes
+
+`validateDashboard(input: unknown, options?: { schema?: SourceSchema }): ValidationResult` and `validateWidget(input: unknown, options?: { schema?: SourceSchema, others?: readonly Widget[] }): WidgetValidationResult` SHALL be exported by `@paneloom/catalog`. A result SHALL be `{ ok: true, value }` or `{ ok: false, errors: ValidationIssue[], truncated: boolean }`. On success `value` SHALL be a deep copy of the input (equal in content, not the same object) typed as `Dashboard` or `Widget`; the input SHALL NOT be modified (it may be deeply frozen). The functions SHALL NOT throw for any `input` (including `undefined`, `null`, numbers, strings, arrays, objects with the key `__proto__`, very deep or very large values, and values that are not JSON). Without `options.schema` no schema-aware check runs. `issueCodes` SHALL be exported and list every code in the table of this spec.
+
+A `ValidationIssue` SHALL be `{ code, path, message, widgetIndex?, widgetId?, expected?, received?, allowed? }`:
+
+- `code`: one of `issueCodes`.
+- `path`: an RFC 6901 JSON Pointer to the offending value (the root is the empty string; `~` is written `~0` and `/` is written `~1` in keys). For `validateWidget` the root is the widget itself (`/props/title`).
+- `message`: a non-empty single-line English sentence, at most 300 characters, free of stack traces.
+- `widgetIndex`: the index in `widgets`, present for issues inside a widget of `validateDashboard`. `widgetId`: the widget's `id`, present when that widget has an `id` that is a string of at most 40 characters.
+- `expected`, `received`, `allowed`: only where the table says. `allowed` has at most 50 strings. A string in `received` is cut at 100 characters.
+
+| code | meaning | path points to | `expected` / `received` / `allowed` |
+| --- | --- | --- | --- |
+| `invalid_type` | wrong JSON type | the value | `expected` type name (`object`, `array`, `string`, `number`, `integer`, `boolean`); `received` type name (`null`, `array`, `object`, `string`, `number`, `boolean`, `undefined`) |
+| `required` | a required key is missing | the missing key | none |
+| `unknown_key` | a key that is not allowed | the unknown key | none |
+| `invalid_value` | value outside an enum, pattern or text-safety rule | the value | enums: `allowed` and `received`; others: `received` (omitted for text-safety violations) |
+| `too_small` | below a minimum | the value | `expected` the minimum; `received` the length (strings, arrays) or the value (numbers) |
+| `too_big` | above a maximum | the value | `expected` the maximum; `received` as for `too_small` |
+| `unknown_component` | `component` is a string that is not in `componentNames` | `<widget>/component` | `allowed` the names; `received` the string |
+| `unsupported_version` | `version` is an integer other than `1` | `/version` | `expected` `1`; `received` the integer |
+| `duplicate_id` | a widget `id` already used by an earlier widget | `<widget>/id` | `received` the id |
+| `duplicate_alias` | an alias already used in the same query by an earlier measure or dimension (measures first, then dimensions) | `<query>/measures/<k>/alias` or `.../dimensions/<k>/alias` | `received` the alias |
+| `duplicate_value` | a repeated item in `props.columns` or `props.targets` | the repeated item (the later one) | `received` the item |
+| `unknown_alias` | `orderBy[k].by` or `props.columns[k]` names no alias of the query | `.../by` or `.../columns/<k>` | `allowed` the aliases, measures first then dimensions; `received` |
+| `unknown_source` | `query.source` not in `schema.sources` | `<query>/source` | `allowed` the source ids; `received` |
+| `unknown_table` | `query.table` not in that source | `<query>/table` | `allowed` the table names; `received` |
+| `unknown_column` | a `field` not a column of the table | the `field` value | `allowed` the column names; `received` |
+| `type_mismatch` | a column type that does not fit the use | see the schema-aware requirement | see there |
+| `data_requirement` | the query does not meet the component's data requirements | see the data requirement | `expected` and `received` as stated there |
+| `invalid_target` | a `Filter` target that is unknown, is the Filter itself, or is another Filter | `<widget>/props/targets/<k>` | `allowed` ids of the other non-Filter widgets; `received` the id |
+| `layout_out_of_bounds`, `layout_too_small`, `layout_too_large`, `layout_overlap`, `pairing` | layout rules | see `layout-rules` | see there |
+
+#### Scenario: Success
+
+- **WHEN** `validateDashboard(EXAMPLE_DASHBOARD)` is called
+- **THEN** the result is `{ ok: true, value }`, `value` deep-equals `EXAMPLE_DASHBOARD`, and `value !== EXAMPLE_DASHBOARD`
+
+#### Scenario: Copy is independent
+
+- **GIVEN** the result of the previous scenario
+- **WHEN** `value.widgets[0].props.title` is changed
+- **THEN** `EXAMPLE_DASHBOARD.widgets[0].props.title` is still `"Leads"`
+
+#### Scenario: Frozen input
+
+- **WHEN** `validateDashboard` is called with `EXAMPLE_DASHBOARD` deeply frozen
+- **THEN** it returns `ok` and does not throw
+
+#### Scenario: Never throws
+
+- **WHEN** `validateDashboard` and `validateWidget` are called with each of `undefined`, `null`, `0`, `""`, `[]`, `[[]]`, `{}`, `{ "widgets": 5 }`, `Symbol("x")`, `() => 1`, a `BigInt`, an object with a getter that throws, a 100000-level nested array, and a cyclic object
+- **THEN** each call returns `{ ok: false, errors, truncated }` with at least one issue and none throws
+
+#### Scenario: Not an object
+
+- **WHEN** `validateDashboard(null)` is called
+- **THEN** `errors` equals `[{ code: "invalid_type", path: "", message: <string>, expected: "object", received: "null" }]`
+
+#### Scenario: Prototype key
+
+- **GIVEN** `input = JSON.parse('{"version":1,"title":"t","widgets":[],"__proto__":{"polluted":true}}')`
+- **WHEN** `validateDashboard(input)` is called
+- **THEN** the result has an issue `{ code: "unknown_key", path: "/__proto__" }` and `({}).polluted` is `undefined`
+
+#### Scenario: Pointer escaping
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with the key `"a/b~c"` added to `/widgets/0/props`
+- **WHEN** `validateDashboard` is called
+- **THEN** there is an issue `{ code: "unknown_key", path: "/widgets/0/props/a~1b~0c" }`
+
+#### Scenario: Issue fields
+
+- **GIVEN** any invalid dashboard
+- **WHEN** `validateDashboard` is called
+- **THEN** every issue has a `code` in `issueCodes`, a string `path` that is `""` or starts with `/`, a non-empty single-line `message` of at most 300 characters, and no key other than the eight listed
+
+### Requirement: Structural issues
+
+Structural problems SHALL be reported with these codes and paths. When a widget has a structural issue, no semantic issue (data requirement, alias, schema-aware, layout bounds, size, overlap, pairing, target) SHALL be reported for that widget, and the widget SHALL NOT take part in dashboard-wide checks; other widgets are checked normally.
+
+#### Scenario: Empty object
+
+- **WHEN** `validateDashboard({})` is called
+- **THEN** `errors` has exactly three issues, in this order: `{ code: "required", path: "/title" }`, `{ code: "required", path: "/version" }`, `{ code: "required", path: "/widgets" }`
+
+#### Scenario: Version problems
+
+- **WHEN** `version` is `2`, `0`, `-1`, `"1"`, `1.5`
+- **THEN** the issues are, in order: `{ code: "unsupported_version", path: "/version", expected: 1, received: 2 }`, the same with `received: 0`, with `received: -1`, `{ code: "invalid_type", path: "/version", expected: "integer", received: "string" }`, `{ code: "invalid_type", path: "/version", expected: "integer", received: "number" }`
+
+#### Scenario: A wrong version stops widget checks
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `version` `2` and an unknown key added to `/widgets/0`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly the single `unsupported_version` issue
+
+#### Scenario: Too many widgets
+
+- **GIVEN** a dashboard with 25 widgets, each of them invalid
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly `[{ code: "too_big", path: "/widgets", expected: 24, received: 25, ... }]`
+
+#### Scenario: Unknown component
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/0/component` set to `"Gauge"`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly one issue: `{ code: "unknown_component", path: "/widgets/0/component", allowed: ["KpiCard", "LineChart", "BarChart", "DataTable", "Filter"], received: "Gauge", widgetIndex: 0, widgetId: "leads-total" }` (the props of that widget are not checked)
+
+#### Scenario: Component of the wrong type or missing
+
+- **WHEN** `/widgets/0/component` is `7`, and when it is removed
+- **THEN** the issues are `{ code: "invalid_type", path: "/widgets/0/component", expected: "string", received: "number" }` and `{ code: "required", path: "/widgets/0/component" }`
+
+#### Scenario: Enum value
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/0/props/format` set to `"euro"`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly `[{ code: "invalid_value", path: "/widgets/0/props/format", allowed: ["number", "percent", "currency"], received: "euro", widgetIndex: 0, widgetId: "leads-total" }]`
+
+#### Scenario: Missing required prop and unknown prop
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/0/props/title` removed and `"colour": "red"` added to `/widgets/0/props`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` contains `{ code: "required", path: "/widgets/0/props/title" }` and `{ code: "unknown_key", path: "/widgets/0/props/colour" }` and nothing else
+
+#### Scenario: Numeric ranges
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/0/layout/col` set to `12` and `/widgets/1/confidence` set to `1.5`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` contains `{ code: "too_big", path: "/widgets/0/layout/col", expected: 11, received: 12 }` and `{ code: "too_big", path: "/widgets/1/confidence", expected: 1, received: 1.5 }`
+
+#### Scenario: Wrong id
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/0/id` set to `"Bad Id"`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly one issue `{ code: "invalid_value", path: "/widgets/0/id", received: "Bad Id", widgetIndex: 0, widgetId: "Bad Id", message: <string> }` (`widgetId` is present because the id is a string of at most 40 characters)
+
+#### Scenario: Measure without field
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/0/query/measures/0` set to `{ "agg": "sum", "alias": "lead_count" }`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly `[{ code: "required", path: "/widgets/0/query/measures/0/field", ... }]`
+
+#### Scenario: Filter condition errors
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/2/query/filters` set to `[{ "field": "amount", "op": "like", "value": "a" }]`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly one issue `{ code: "invalid_value", path: "/widgets/2/query/filters/0/op", allowed: ["eq", "neq", "gt", "gte", "lt", "lte", "contains", "starts_with", "in", "not_in", "between", "is_null", "is_not_null"], received: "like", ... }`
+
+#### Scenario: Between needs two values
+
+- **GIVEN** a filter `{ "field": "amount", "op": "between", "value": [1, 2, 3] }` in `/widgets/2/query/filters`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` contains `{ code: "too_big", path: "/widgets/2/query/filters/0/value", expected: 2, received: 3 }`
+
+#### Scenario: Control character in text
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/title` set to `"A\nB"`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly one issue `{ code: "invalid_value", path: "/title" }` without `received`
+
+#### Scenario: Structural error isolates the widget
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with an unknown key added to `/widgets/0` and `/widgets/2/layout` set to `{ "col": 0, "row": 3, "w": 6, "h": 3 }` (which overlaps `leads-per-month`)
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` contains the `unknown_key` issue for widget 0 and the `layout_overlap` issue for widget 2
+
+### Requirement: Dashboard-wide and widget-level semantic rules
+
+After structure, the validator SHALL apply these rules to each structurally valid widget.
+
+Duplicate ids: a widget whose `id` equals that of an earlier widget gets `duplicate_id` at `<widget>/id`.
+
+Data requirements (from `catalog[component].data`): the number of measures outside `[measures.min, measures.max]` gives `data_requirement` at `<widget>/query/measures` with `expected` `{ "min": n, "max": n }` and `received` the count; the same for `dimensions` at `<widget>/query/dimensions`; measures plus dimensions above `maxTotal` gives `data_requirement` at `<widget>/query` with `expected` `{ "max": n }` and `received` the total; with `kind` `time`, a dimension without `bucket` gives `data_requirement` at `<widget>/query/dimensions/<k>` with `expected` `"bucket"`; with `kind` `plain`, a dimension with a `bucket` gives `data_requirement` at `<widget>/query/dimensions/<k>/bucket` with `expected` `"no bucket"`. A query with no measure and no dimension is a `data_requirement` at `<widget>/query` with `expected` `{ "min": 1 }` and `received` `0`.
+
+Aliases: `duplicate_alias` and `unknown_alias` as in the table. `props.columns` and `props.targets` repeats give `duplicate_value`.
+
+Filter targets: for a `Filter`, each item of `props.targets` that is the Filter's own `id`, the `id` of another `Filter`, or (when the other widgets are known) not the `id` of any other widget, gives `invalid_target`. In `validateDashboard` the other widgets are those of the dashboard. In `validateWidget` they are `options.others`; when `options.others` is absent, only the self-target check runs.
+
+Layout: the rules of `layout-rules`. In `validateWidget`, overlap, duplicate id and pairing are checked against `options.others` (paths relative to the widget, for example `/layout`, `/id`, `/layout/row`); when it is absent they are skipped.
+
+#### Scenario: Duplicate id
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/1/id` set to `"leads-total"`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly `[{ code: "duplicate_id", path: "/widgets/1/id", received: "leads-total", widgetIndex: 1, widgetId: "leads-total", message: <string> }]`
+
+#### Scenario: Too few dimensions for a line chart
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/1/query/dimensions` set to `[]` and `/widgets/1/query/orderBy` set to `[]`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly `[{ code: "data_requirement", path: "/widgets/1/query/dimensions", expected: { min: 1, max: 1 }, received: 0, ... }]`
+
+#### Scenario: Line chart needs a time bucket
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `bucket` removed from `/widgets/1/query/dimensions/0`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly `[{ code: "data_requirement", path: "/widgets/1/query/dimensions/0", expected: "bucket", ... }]`
+
+#### Scenario: Too many measures for a KPI
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with a second measure `{ "agg": "sum", "field": "amount", "alias": "total" }` added to `/widgets/0/query/measures`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly `[{ code: "data_requirement", path: "/widgets/0/query/measures", expected: { min: 1, max: 1 }, received: 2, ... }]`
+
+#### Scenario: Too many columns
+
+- **GIVEN** a `DataTable` with 7 measures and 6 dimensions (13 together)
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` contains `{ code: "data_requirement", path: "/widgets/<i>/query", expected: { max: 12 }, received: 13 }`
+
+#### Scenario: Empty query
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/3/query/dimensions` set to `[]` and `/widgets/3/query/orderBy` set to `[]`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly `[{ code: "data_requirement", path: "/widgets/3/query", expected: { min: 1 }, received: 0, ... }]`
+
+#### Scenario: Duplicate alias
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/3/query/dimensions/1/alias` set to `"name"`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly `[{ code: "duplicate_alias", path: "/widgets/3/query/dimensions/1/alias", received: "name", ... }]`
+
+#### Scenario: orderBy names no alias
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/1/query/orderBy/0/by` set to `"nope"`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly `[{ code: "unknown_alias", path: "/widgets/1/query/orderBy/0/by", allowed: ["lead_count", "month"], received: "nope", ... }]`
+
+#### Scenario: Table columns
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/3/props/columns` set to `["name", "nope", "name"]`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` is exactly `{ code: "unknown_alias", path: "/widgets/3/props/columns/1", allowed: ["name", "stage", "created"], received: "nope" }` and `{ code: "duplicate_value", path: "/widgets/3/props/columns/2", received: "name" }`, in that order
+
+#### Scenario: Filter targets
+
+- **GIVEN** `EXAMPLE_DASHBOARD` plus `stage-filter` (as defined in `layout-rules`, at `{ "col": 0, "row": 0, "w": 3, "h": 1 }` with `leads-total` moved to row 1) whose `props.targets` is `["stage-filter", "nope", "leads-by-stage"]`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` has exactly two issues: `{ code: "invalid_target", path: "/widgets/4/props/targets/0", allowed: ["leads-total", "leads-per-month", "leads-by-stage", "recent-leads"], received: "stage-filter" }` and the same with path `.../1` and `received: "nope"`
+
+#### Scenario: Targeting another filter
+
+- **GIVEN** two `Filter` widgets `f1` and `f2` where `f1` has `props.targets` `["f2"]`
+- **WHEN** `validateDashboard` is called
+- **THEN** there is an `invalid_target` issue at `/widgets/<index of f1>/props/targets/0`
+
+#### Scenario: Filter query shape
+
+- **GIVEN** a `Filter` whose dimension has `"bucket": "day"`
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors` contains `{ code: "data_requirement", path: "/widgets/<i>/query/dimensions/0/bucket", expected: "no bucket" }`
+
+### Requirement: Schema-aware checks
+
+With `options.schema`, for each structurally valid widget the validator SHALL check the query against the schema, in this order, stopping at the first level that fails for that widget (a failed level suppresses the deeper ones for the widget): source (`unknown_source`), table (`unknown_table`), then every `field` of measures, dimensions, filters and, for `Filter` widgets, nothing else (`unknown_column`, checked in the order measures, dimensions, filters). Names are compared exactly and case-sensitively. Then, for fields that exist, `type_mismatch` SHALL be reported as follows (logical column types `number`, `text`, `boolean`, `date`, `timestamp`, `other`):
+
+- `sum`, `avg` need `number`; `min`, `max` need `number`, `date` or `timestamp`; `count`, `count_distinct` fit any. Path: `<query>/measures/<k>/field`; `allowed` the fitting types; `received` the column type.
+- A dimension with a `bucket` needs `date` or `timestamp`. Path: `<query>/dimensions/<k>/field`; `allowed` `["date", "timestamp"]`; `received` the column type.
+- A `Filter` widget with `props.control` `date_range` needs its dimension to be `date` or `timestamp`. Same path and `allowed`.
+- A condition's `op` must fit the column type: `number`: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `not_in`, `between`; `text`: `eq`, `neq`, `in`, `not_in`, `contains`, `starts_with`; `boolean`: `eq`, `neq`, `in`, `not_in`; `date` and `timestamp`: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `not_in`, `between`; `other`: none. `is_null` and `is_not_null` fit every type. A misfit gives `type_mismatch` at `<query>/filters/<k>/op` with `allowed` the column types that support that `op` (in the order `number`, `text`, `boolean`, `date`, `timestamp`) and `received` the column type; the value of that condition is then not checked.
+- Each condition value (each element for `in`, `not_in`, `between`) must fit the column type: `number` a number, `text` a string, `boolean` a boolean, `date` or `timestamp` a string that is an ISO 8601 date or date-time (`YYYY-MM-DD`, optionally `THH:MM`, `:SS`, `.fraction`, and `Z` or `+HH:MM`/`-HH:MM`) denoting a real calendar date. A misfit gives `type_mismatch` at `<query>/filters/<k>/value` (or `/value/<i>`) with `expected` the column type and `received` the JSON type name of the value.
+
+#### Scenario: Unknown source
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/0/query/source` set to `"erp"`
+- **WHEN** `validateDashboard(..., { schema: EXAMPLE_SCHEMA })` is called
+- **THEN** `errors` is exactly `[{ code: "unknown_source", path: "/widgets/0/query/source", allowed: ["crm"], received: "erp", ... }]`
+
+#### Scenario: Unknown table
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/0/query/table` set to `"leadz"`
+- **WHEN** `validateDashboard(..., { schema: EXAMPLE_SCHEMA })` is called
+- **THEN** `errors` is exactly `[{ code: "unknown_table", path: "/widgets/0/query/table", allowed: ["leads"], received: "leadz", ... }]`
+
+#### Scenario: Unknown column
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/1/query/dimensions/0/field` set to `"createdat"`
+- **WHEN** `validateDashboard(..., { schema: EXAMPLE_SCHEMA })` is called
+- **THEN** `errors` is exactly `[{ code: "unknown_column", path: "/widgets/1/query/dimensions/0/field", allowed: ["id", "name", "stage", "amount", "created_at", "closed"], received: "createdat", ... }]`
+
+#### Scenario: Column names are not interpreted
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/1/query/dimensions/0/field` set to `"created_at; DROP TABLE leads"`
+- **WHEN** `validateDashboard` is called without a schema, and again with `{ schema: EXAMPLE_SCHEMA }`
+- **THEN** the first call is `ok`; the second has exactly one `unknown_column` issue
+
+#### Scenario: Without a schema the checks are skipped
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/0/query/table` set to `"leadz"`
+- **WHEN** `validateDashboard(...)` is called without `options.schema`
+- **THEN** the result is `ok`
+
+#### Scenario: Sum of text
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/0/query/measures/0` set to `{ "agg": "sum", "field": "stage", "alias": "lead_count" }`
+- **WHEN** `validateDashboard(..., { schema: EXAMPLE_SCHEMA })` is called
+- **THEN** `errors` is exactly `[{ code: "type_mismatch", path: "/widgets/0/query/measures/0/field", allowed: ["number"], received: "text", ... }]`
+
+#### Scenario: Bucket on text
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/1/query/dimensions/0/field` set to `"stage"`
+- **WHEN** `validateDashboard(..., { schema: EXAMPLE_SCHEMA })` is called
+- **THEN** `errors` is exactly `[{ code: "type_mismatch", path: "/widgets/1/query/dimensions/0/field", allowed: ["date", "timestamp"], received: "text", ... }]`
+
+#### Scenario: Operator does not fit
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/2/query/filters` set to `[{ "field": "stage", "op": "gte", "value": "a" }]`
+- **WHEN** `validateDashboard(..., { schema: EXAMPLE_SCHEMA })` is called
+- **THEN** `errors` is exactly `[{ code: "type_mismatch", path: "/widgets/2/query/filters/0/op", allowed: ["number", "date", "timestamp"], received: "text", ... }]`
+
+#### Scenario: Value does not fit
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/2/query/filters` set to `[{ "field": "amount", "op": "eq", "value": "abc" }]`
+- **WHEN** `validateDashboard(..., { schema: EXAMPLE_SCHEMA })` is called
+- **THEN** `errors` is exactly `[{ code: "type_mismatch", path: "/widgets/2/query/filters/0/value", expected: "number", received: "string", ... }]`
+
+#### Scenario: Dates
+
+- **GIVEN** `/widgets/2/query/filters` set to one condition `{ "field": "created_at", "op": "gte", "value": V }`
+- **WHEN** `validateDashboard(..., { schema: EXAMPLE_SCHEMA })` is called for each `V` in `"2026-01-31"`, `"2026-01-31T10:30:00Z"`, `"2026-01-31T10:30:00.123+02:00"`, `"2026-02-30"`, `"yesterday"`, `"2026-1-1"`
+- **THEN** the first three give `ok`; the last three each give one `type_mismatch` at `/widgets/2/query/filters/0/value` with `expected` `"timestamp"` and `received` `"string"`
+
+#### Scenario: List and range values
+
+- **GIVEN** `/widgets/2/query/filters` set to `[{ "field": "amount", "op": "between", "value": [1, "x"] }]`
+- **WHEN** `validateDashboard(..., { schema: EXAMPLE_SCHEMA })` is called
+- **THEN** `errors` is exactly `[{ code: "type_mismatch", path: "/widgets/2/query/filters/0/value/1", expected: "number", received: "string", ... }]`
+
+#### Scenario: Date range control
+
+- **WHEN** `validateWidget` is called with a `Filter` widget with `props` `{ "label": "Created", "control": "date_range" }` and dimension field `stage`, with `{ schema: EXAMPLE_SCHEMA }`
+- **THEN** `errors` is exactly `[{ code: "type_mismatch", path: "/query/dimensions/0/field", allowed: ["date", "timestamp"], received: "text" }]` (plus `widgetId`)
+
+#### Scenario: A failed level hides deeper ones
+
+- **GIVEN** a widget with an unknown table and a field that does not exist
+- **WHEN** `validateDashboard(..., { schema: EXAMPLE_SCHEMA })` is called
+- **THEN** only `unknown_table` is reported for it
+
+### Requirement: Ordering, truncation and determinism
+
+`errors` SHALL be sorted by `widgetIndex` ascending (issues without `widgetIndex` first), then by `path` (plain string comparison), then by `code`. There SHALL be at most one issue per (`path`, `code`) pair and at most 50 issues; `truncated` SHALL be `true` if more than 50 would have been reported, `false` otherwise. The same input SHALL always give the same `errors`. Validation work SHALL be bounded: inputs with 100000 widgets, or a title of 10 million characters, SHALL be answered within 2 seconds.
+
+#### Scenario: Order
+
+- **GIVEN** `EXAMPLE_DASHBOARD` with `/widgets/2/query/orderBy/0/by` set to `"nope"` and `/widgets/0/props/format` set to `"euro"` and `/title` set to `""`
+- **WHEN** `validateDashboard` is called
+- **THEN** the issues come in this order: `/title` (no `widgetIndex`), `/widgets/0/props/format`, `/widgets/2/query/orderBy/0/by`
+
+#### Scenario: Truncation
+
+- **GIVEN** a dashboard with 24 widgets that each have three structural errors
+- **WHEN** `validateDashboard` is called
+- **THEN** `errors.length` is `50` and `truncated` is `true`
+
+#### Scenario: Not truncated
+
+- **WHEN** `validateDashboard` is called on a dashboard with exactly 50 issues
+- **THEN** `errors.length` is `50` and `truncated` is `false`
+
+#### Scenario: Determinism
+
+- **WHEN** the same invalid input is validated twice
+- **THEN** the two `errors` arrays are deeply equal
+
+#### Scenario: Bounded work
+
+- **WHEN** `validateDashboard` is called with `{ version: 1, title: "t", widgets: <100000 empty objects> }` and with a `title` of 10 million characters
+- **THEN** both calls return within 2 seconds, the first with a single `too_big` issue at `/widgets`
+
+### Requirement: Validating one widget
+
+`validateWidget` SHALL apply the structural and semantic rules to a single widget, with paths relative to the widget (`/props/title`, `/layout`), no `widgetIndex`, and `widgetId` when applicable. It is meant for point edits: the caller passes the replacement widget and `options.others` (the other widgets of the dashboard, without the one being replaced).
+
+#### Scenario: Valid replacement
+
+- **GIVEN** `leads-by-stage` of `EXAMPLE_DASHBOARD` with `/props/title` changed to `"Stages"` and `others` the other three widgets
+- **WHEN** `validateWidget(widget, { schema: EXAMPLE_SCHEMA, others })` is called
+- **THEN** the result is `{ ok: true, value }` with `value` deep-equal to the widget
+
+#### Scenario: Overlapping replacement
+
+- **GIVEN** the same widget with `/layout` set to `{ "col": 0, "row": 3, "w": 6, "h": 3 }`
+- **WHEN** `validateWidget(widget, { others })` is called
+- **THEN** `errors` is exactly `[{ code: "layout_overlap", path: "/layout", received: { overlapsWith: "leads-per-month" }, widgetId: "leads-by-stage", message: <string> }]`
+
+#### Scenario: Id clash
+
+- **GIVEN** the widget with `id` `"leads-total"` and `others` containing `leads-total`
+- **WHEN** `validateWidget(widget, { others })` is called
+- **THEN** `errors` contains `{ code: "duplicate_id", path: "/id", received: "leads-total" }`
+
+#### Scenario: Others omitted
+
+- **WHEN** `validateWidget` is called with a valid widget and no `options.others`
+- **THEN** the result is `ok` (overlap, duplicate id and pairing are not checked)
+
+#### Scenario: Structural error path
+
+- **GIVEN** a widget with `/props/title` set to `""`
+- **WHEN** `validateWidget(widget)` is called
+- **THEN** `errors` is exactly `[{ code: "too_small", path: "/props/title", expected: 1, received: 0, widgetId: <the id>, message: <string> }]` (no `widgetIndex`)
