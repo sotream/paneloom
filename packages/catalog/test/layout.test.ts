@@ -1,0 +1,102 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { layoutRules, validateDashboard, type ValidationIssue } from "../src/index.js";
+import { EXAMPLE, STAGE_FILTER, clone, mutate, withWidgets } from "./helpers.js";
+
+const errorsOf = (doc: unknown): ValidationIssue[] => {
+  const r = validateDashboard(doc);
+  return r.ok ? [] : r.errors;
+};
+
+describe("layout constants", () => {
+  it("values, tokens and frozen", () => {
+    expect(layoutRules).toMatchObject({ columns: 12, rowUnitPx: 72, gutterPx: 16, widgetPaddingPx: 20, maxRows: 200, maxWidgets: 24 });
+    const tokens = JSON.parse(readFileSync(new URL("../tokens/tokens.json", import.meta.url), "utf8")).layout;
+    expect(layoutRules.columns).toBe(tokens.columns.$value);
+    expect(`${layoutRules.rowUnitPx}px`).toBe(tokens["row-unit"].$value);
+    expect(`${layoutRules.gutterPx}px`).toBe(tokens.gutter.$value);
+    expect(`${layoutRules.widgetPaddingPx}px`).toBe(tokens["widget-padding"].$value);
+    expect(Object.isFrozen(layoutRules)).toBe(true);
+    expect(Object.isFrozen(layoutRules.pairings)).toBe(true);
+    expect(layoutRules.pairings.find((p) => p.name === "filter-above-targets")?.description).toBeTruthy();
+  });
+});
+
+describe("grid bounds", () => {
+  it("right edge", () => {
+    expect(errorsOf(mutate(["/widgets/1/layout/col", 4]))).toMatchObject([
+      { code: "layout_out_of_bounds", path: "/widgets/1/layout", expected: 12, received: 13, widgetIndex: 1, widgetId: "leads-per-month" },
+    ]);
+  });
+  it("exactly at the edge", () => {
+    expect(validateDashboard(mutate(["/widgets/1/layout/col", 3])).ok).toBe(true);
+  });
+  it("bottom edge", () => {
+    const doc = mutate(["/widgets/3/layout/row", 199], ["/widgets/3/layout/h", 4]);
+    expect(errorsOf(doc)).toContainEqual(expect.objectContaining({ code: "layout_out_of_bounds", path: "/widgets/3/layout", expected: 200, received: 203 }));
+  });
+});
+
+describe("sizes", () => {
+  it("too narrow", () => {
+    expect(errorsOf(mutate(["/widgets/0/layout/w", 1]))).toMatchObject([
+      { code: "layout_too_small", path: "/widgets/0/layout", expected: { minW: 2, minH: 2 }, received: { w: 1, h: 2 } },
+    ]);
+  });
+  it("too large", () => {
+    expect(errorsOf(mutate(["/widgets/0/layout/h", 4]))).toContainEqual(
+      expect.objectContaining({ code: "layout_too_large", path: "/widgets/0/layout", expected: { maxW: 4, maxH: 3 }, received: { w: 3, h: 4 } }),
+    );
+  });
+  it("both", () => {
+    const codes = errorsOf(mutate(["/widgets/0/layout", { col: 0, row: 0, w: 1, h: 5 }])).map((e) => e.code);
+    expect(codes).toContain("layout_too_small");
+    expect(codes).toContain("layout_too_large");
+  });
+  it("filters at the limits", () => {
+    const f = (layout: object) => ({ ...clone(STAGE_FILTER), layout, props: { label: "S", control: "select", targets: ["recent-leads"] } });
+    for (const layout of [{ col: 0, row: 3, w: 2, h: 1 }]) {
+      const r = validateDashboard(withWidgets(f(layout)));
+      expect(r.ok, JSON.stringify(r)).toBe(true);
+    }
+    const big = withWidgets({ ...f({ col: 6, row: 8, w: 6, h: 2 }), props: { label: "S", control: "select" } });
+    expect((validateDashboard(big) as { errors: ValidationIssue[] }).errors.filter((e) => e.code.startsWith("layout_"))).toEqual([]);
+  });
+});
+
+describe("overlap", () => {
+  const overlapping = { col: 0, row: 3, w: 6, h: 3 };
+  it("reports the later widget", () => {
+    expect(errorsOf(mutate(["/widgets/2/layout", overlapping]))).toMatchObject([
+      { code: "layout_overlap", path: "/widgets/2/layout", received: { overlapsWith: "leads-per-month" } },
+    ]);
+  });
+  it("edge contact is fine", () => {
+    expect(errorsOf(EXAMPLE).some((e) => e.code === "layout_overlap")).toBe(false);
+  });
+  it("one issue per earlier widget", () => {
+    const doc = mutate(["/widgets/2/layout", { col: 0, row: 0, w: 4, h: 4 }]);
+    const ov = errorsOf(doc).filter((e) => e.code === "layout_overlap");
+    expect(ov.map((e) => (e.received as { overlapsWith: string }).overlapsWith)).toEqual(["leads-total", "leads-per-month"]);
+    expect(new Set(ov.map((e) => e.path))).toEqual(new Set(["/widgets/2/layout"]));
+  });
+});
+
+describe("pairings", () => {
+  it("filter below its targets", () => {
+    expect(errorsOf(withWidgets(STAGE_FILTER))).toMatchObject([
+      { code: "pairing", path: "/widgets/4/layout/row", expected: 0, received: 8 },
+    ]);
+  });
+  it("filter above its targets", () => {
+    const doc = withWidgets({ ...STAGE_FILTER, layout: { col: 0, row: 0, w: 3, h: 1 } });
+    doc.widgets[0]!.layout = { col: 0, row: 1, w: 3, h: 2 };
+    expect(validateDashboard(doc).ok).toBe(true);
+  });
+  it("explicit targets limit the comparison", () => {
+    const base = { ...STAGE_FILTER, layout: { col: 0, row: 3, w: 3, h: 1 } };
+    const explicit = { ...base, props: { ...base.props, targets: ["recent-leads"] } };
+    expect(validateDashboard(withWidgets(explicit)).ok).toBe(true);
+    expect(errorsOf(withWidgets(base))).toMatchObject([{ code: "pairing", path: "/widgets/4/layout/row", expected: 0, received: 3 }]);
+  });
+});

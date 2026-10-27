@@ -1,0 +1,90 @@
+import { z } from "zod";
+import {
+  ALIAS,
+  WIDGET_ID,
+  barChartProps,
+  dataTableProps,
+  filterProps,
+  kpiCardProps,
+  lineChartProps,
+  text,
+} from "./props.js";
+
+export const AGGS = ["count", "count_distinct", "sum", "avg", "min", "max"] as const;
+export const BUCKETS = ["hour", "day", "week", "month", "quarter", "year"] as const;
+export const SCALAR_OPS = ["eq", "neq", "gt", "gte", "lt", "lte", "contains", "starts_with"] as const;
+export const LIST_OPS = ["in", "not_in"] as const;
+export const NULL_OPS = ["is_null", "is_not_null"] as const;
+export const OPS = [...SCALAR_OPS, ...LIST_OPS, "between", ...NULL_OPS] as const;
+
+const name = text(1, 128);
+const alias = z.string().regex(ALIAS);
+const scalar = z.union([text(0, 200), z.number(), z.boolean()]);
+
+const measureSchema = z.discriminatedUnion("agg", [
+  z.strictObject({ agg: z.literal("count"), field: name.optional(), alias }),
+  z.strictObject({ agg: z.enum(["count_distinct", "sum", "avg", "min", "max"]), field: name, alias }),
+]);
+
+const dimensionSchema = z.strictObject({ field: name, alias, bucket: z.enum(BUCKETS).optional() });
+
+const conditionSchema = z.discriminatedUnion("op", [
+  z.strictObject({ field: name, op: z.enum(SCALAR_OPS), value: scalar }),
+  z.strictObject({ field: name, op: z.enum(LIST_OPS), value: z.array(scalar).min(1).max(100) }),
+  z.strictObject({ field: name, op: z.literal("between"), value: z.array(scalar).min(2).max(2) }),
+  z.strictObject({ field: name, op: z.enum(NULL_OPS) }),
+]);
+
+const orderBySchema = z.strictObject({ by: alias, dir: z.enum(["asc", "desc"]) });
+
+export const querySpecSchema = z.strictObject({
+  source: name,
+  table: name,
+  measures: z.array(measureSchema).max(12),
+  dimensions: z.array(dimensionSchema).max(12),
+  filters: z.array(conditionSchema).max(20),
+  orderBy: z.array(orderBySchema).max(4),
+  limit: z.number().int().min(1).max(10000),
+});
+
+const layoutSchema = z.strictObject({
+  col: z.number().int().min(0).max(11),
+  row: z.number().int().min(0).max(199),
+  w: z.number().int().min(1).max(12),
+  h: z.number().int().min(1).max(40),
+});
+
+const widgetOf = <C extends string, P extends z.ZodType>(component: C, props: P) =>
+  z.strictObject({
+    id: z.string().regex(WIDGET_ID),
+    component: z.literal(component),
+    props,
+    query: querySpecSchema,
+    layout: layoutSchema,
+    confidence: z.number().min(0).max(1),
+  });
+
+export const widgetSchema = z.discriminatedUnion("component", [
+  widgetOf("KpiCard", kpiCardProps),
+  widgetOf("LineChart", lineChartProps),
+  widgetOf("BarChart", barChartProps),
+  widgetOf("DataTable", dataTableProps),
+  widgetOf("Filter", filterProps),
+]);
+
+export const dashboardSchema = z.strictObject({
+  version: z.literal(1),
+  title: text(1, 120),
+  widgets: z.array(widgetSchema).max(24),
+});
+
+export type QuerySpec = z.infer<typeof querySpecSchema>;
+export type Widget = z.infer<typeof widgetSchema>;
+export type Dashboard = z.infer<typeof dashboardSchema>;
+export type ComponentName = Widget["component"];
+
+/** Logical column types of a source; adapters map their native types to these. */
+export type ColumnType = "number" | "text" | "boolean" | "date" | "timestamp" | "other";
+export type SourceSchema = {
+  sources: Record<string, { tables: { name: string; columns: { name: string; type: ColumnType }[] }[] }>;
+};

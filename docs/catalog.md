@@ -1,0 +1,95 @@
+# Catalog and dashboard description
+
+Reference for `@paneloom/catalog` (`packages/catalog`): the contract between designer, renderer and model. Nothing renders that is not in the catalog. Sizes, variants, props and the pairing rule below are **draft values**; the designer owns them and confirms them with the design-system work (task group 5).
+
+## Dashboard description
+
+```
+Dashboard { version: 1, title, widgets: Widget[0..24] }
+Widget    { id, component, props, query, layout: {col, row, w, h}, confidence }
+QuerySpec { source, table, measures[], dimensions[], filters[], orderBy[], limit }
+```
+
+- All objects are strict: an unknown key is an error. No default is ever applied; every array and `limit` is required, even when empty.
+- Every string rejects control characters, line separators, zero-width characters, the byte-order mark and bidirectional controls.
+- A query is plain data. Nothing in it is SQL; a `field` is only a name, checked against a source schema when one is supplied.
+- `layout` is 0-based on a 12-column grid (`col` 0 to 11, `row` 0 to 199, `w` 1 to 12, `h` 1 to 40). `confidence` is a number from 0 to 1.
+- Aggregations: `count`, `count_distinct`, `sum`, `avg`, `min`, `max`; `field` is optional for `count` only. Time buckets: `hour`, `day`, `week`, `month`, `quarter`, `year`. Condition operators: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `contains`, `starts_with`, `in`, `not_in`, `between`, `is_null`, `is_not_null`.
+
+## Components
+
+| Component | Variants | Size min | Size max | Measures | Dimensions | Props |
+| --- | --- | --- | --- | --- | --- | --- |
+| `KpiCard` | `default`, `compact` | 2 x 2 | 4 x 3 | 1 | 0 to 1, with a bucket | `title` (required), `format`, `unit`, `decimals`, `variant` |
+| `LineChart` | `default`, `area` | 4 x 3 | 12 x 8 | 1 to 4 | exactly 1, with a bucket | `title`, `yFormat`, `showLegend`, `variant` |
+| `BarChart` | `default`, `horizontal`, `stacked` | 4 x 3 | 12 x 8 | 1 to 4 | exactly 1 | `title`, `yFormat`, `showLegend`, `variant` |
+| `DataTable` | `default`, `compact` | 4 x 3 | 12 x 12 | 0 to 12 | 0 to 12 (at most 12 columns together) | `title`, `columns`, `pageSize`, `variant` |
+| `Filter` | `default` | 2 x 1 | 6 x 2 | 0 | exactly 1, without a bucket | `label` (required), `control` (required), `targets`, `variant` |
+
+The usage note of each component, meant for the model, is `catalog[name].usage`.
+
+## Layout rules
+
+12 columns, row unit 72 px, gutter 16 px, widget padding 20 px (the `layout.*` tokens), at most 200 rows and 24 widgets. Widgets must stay inside the grid, respect the size limits of their component and must not overlap. One pairing rule: a `Filter` sits on a row that is not below the row of any widget it targets.
+
+## Validating
+
+```ts
+import { validateDashboard, validateWidget } from "@paneloom/catalog";
+
+const result = validateDashboard(modelOutput, { schema }); // schema is optional
+if (result.ok) use(result.value);
+else repair(result.errors); // at most 50 issues; result.truncated says if there were more
+```
+
+`validateWidget(widget, { schema, others })` checks one replacement widget for a point edit; `others` are the other widgets of the dashboard (without the one being replaced).
+
+An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received?, allowed? }`. `path` is a JSON Pointer. Issues are sorted by widget, then path, then code. New codes may be added without a version bump: treat an unknown code as a generic failure.
+
+| Code | Meaning |
+| --- | --- |
+| `invalid_type` | wrong JSON type; `expected` and `received` are type names |
+| `required` | a required key is missing |
+| `unknown_key` | a key that is not allowed |
+| `invalid_value` | value outside an enum, pattern or the text-safety rule; `allowed` for enums |
+| `too_small` | below a minimum; `expected` the minimum, `received` the length or value |
+| `too_big` | above a maximum |
+| `unknown_component` | `component` is not in the catalog; `allowed` lists the names |
+| `unsupported_version` | `version` is an integer other than the supported one |
+| `duplicate_id` | a widget id used by an earlier widget |
+| `duplicate_alias` | an alias used twice in one query |
+| `duplicate_value` | a repeated item in `props.columns` or `props.targets` |
+| `unknown_alias` | `orderBy` or `props.columns` names no alias of the query |
+| `unknown_source` | the source is not in the supplied schema |
+| `unknown_table` | the table is not in that source |
+| `unknown_column` | a field is not a column of the table |
+| `type_mismatch` | a column type that does not fit an aggregation, bucket, operator or value |
+| `data_requirement` | the query does not fit the component (measure or dimension count, bucket) |
+| `invalid_target` | a Filter target that is unknown, itself, or another Filter |
+| `layout_out_of_bounds` | the widget leaves the grid |
+| `layout_too_small` | below the component's minimum size |
+| `layout_too_large` | above the component's maximum size |
+| `layout_overlap` | the widget overlaps an earlier widget |
+| `pairing` | a pairing rule is broken |
+
+Source schemas are plain data: `{ sources: { [id]: { tables: { name, columns: { name, type }[] }[] } } }` with column types `number`, `text`, `boolean`, `date`, `timestamp`, `other`. Without one, only structure, layout and data requirements are checked.
+
+## Generated files
+
+`packages/catalog/schema/dashboard.v1.schema.json` is the JSON Schema of the description (draft 2020-12). It carries the structural rules only; layout, data-requirement, alias, filter-target and schema-aware rules need `validateDashboard`. `packages/catalog/schema/catalog.v1.json` lists the components and layout constants as data. Both are generated from the zod schemas and committed; a test fails when they are stale. Regenerate with:
+
+```
+pnpm --filter @paneloom/catalog build:schemas
+```
+
+## Versioning
+
+A dashboard carries `version`, a positive integer, currently `1`. `validateDashboard` accepts only the current version. `migrateDashboard(input, { migrations, target })` brings a stored dashboard forward through a chain of `{ from, to: from + 1, up }` steps and does not validate; the shipped list is `dashboardMigrations` (empty for version 1).
+
+- A change that makes a previously valid description invalid, or changes what a valid one means, bumps `version`, adds a `Migration` from the previous version, adds a new `fixtures/vN/` directory and keeps the old one while migrations from it exist.
+- An additive change does not bump the version: a new optional prop, a new variant, a new component, a new issue code.
+- The files in `packages/catalog/fixtures/v1/` must stay valid for as long as version 1 is supported.
+
+## Adding a component
+
+Add its props schema in `src/props.ts`, its widget variant in `src/schema.ts`, its entry in `src/catalog.ts`, run `pnpm --filter @paneloom/catalog build:schemas`, add tests, and list it here.

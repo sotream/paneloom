@@ -1,0 +1,343 @@
+{
+  "version": 1,
+  "layout": {
+    "columns": 12,
+    "rowUnitPx": 72,
+    "gutterPx": 16,
+    "widgetPaddingPx": 20,
+    "maxRows": 200,
+    "maxWidgets": 24,
+    "pairings": [
+      {
+        "name": "filter-above-targets",
+        "description": "A Filter widget sits on a row that is not below the row of any widget it targets (props.targets, or every other non-Filter widget when omitted)."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "KpiCard",
+      "usage": "A single headline number, such as a total or an average. Use it for one measure; add one time dimension only to show a trend next to the number.",
+      "variants": [
+        "default",
+        "compact"
+      ],
+      "size": {
+        "min": {
+          "w": 2,
+          "h": 2
+        },
+        "max": {
+          "w": 4,
+          "h": 3
+        }
+      },
+      "data": {
+        "measures": {
+          "min": 1,
+          "max": 1
+        },
+        "dimensions": {
+          "min": 0,
+          "max": 1,
+          "kind": "time"
+        },
+        "maxTotal": 2
+      },
+      "propsSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "number",
+              "percent",
+              "currency"
+            ]
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 16,
+            "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+          },
+          "decimals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "default",
+              "compact"
+            ]
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "LineChart",
+      "usage": "A trend over time. Use it for one to four measures over exactly one time dimension that has a bucket, such as per day or per month.",
+      "variants": [
+        "default",
+        "area"
+      ],
+      "size": {
+        "min": {
+          "w": 4,
+          "h": 3
+        },
+        "max": {
+          "w": 12,
+          "h": 8
+        }
+      },
+      "data": {
+        "measures": {
+          "min": 1,
+          "max": 4
+        },
+        "dimensions": {
+          "min": 1,
+          "max": 1,
+          "kind": "time"
+        },
+        "maxTotal": 5
+      },
+      "propsSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+          },
+          "yFormat": {
+            "type": "string",
+            "enum": [
+              "number",
+              "percent",
+              "currency"
+            ]
+          },
+          "showLegend": {
+            "type": "boolean"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "default",
+              "area"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "BarChart",
+      "usage": "A comparison between categories. Use it for one to four measures over exactly one dimension, for example leads per stage; the dimension may be bucketed time.",
+      "variants": [
+        "default",
+        "horizontal",
+        "stacked"
+      ],
+      "size": {
+        "min": {
+          "w": 4,
+          "h": 3
+        },
+        "max": {
+          "w": 12,
+          "h": 8
+        }
+      },
+      "data": {
+        "measures": {
+          "min": 1,
+          "max": 4
+        },
+        "dimensions": {
+          "min": 1,
+          "max": 1,
+          "kind": "any"
+        },
+        "maxTotal": 5
+      },
+      "propsSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+          },
+          "yFormat": {
+            "type": "string",
+            "enum": [
+              "number",
+              "percent",
+              "currency"
+            ]
+          },
+          "showLegend": {
+            "type": "boolean"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "default",
+              "horizontal",
+              "stacked"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "DataTable",
+      "usage": "Rows and columns for detail. Use it when the user wants to see records or many fields at once; up to twelve columns made of dimensions and measures together.",
+      "variants": [
+        "default",
+        "compact"
+      ],
+      "size": {
+        "min": {
+          "w": 4,
+          "h": 3
+        },
+        "max": {
+          "w": 12,
+          "h": 12
+        }
+      },
+      "data": {
+        "measures": {
+          "min": 0,
+          "max": 12
+        },
+        "dimensions": {
+          "min": 0,
+          "max": 12,
+          "kind": "any"
+        },
+        "maxTotal": 12
+      },
+      "propsSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+          },
+          "columns": {
+            "minItems": 1,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,62}$"
+            }
+          },
+          "pageSize": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 100
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "default",
+              "compact"
+            ]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "Filter",
+      "usage": "A control that lets the viewer narrow other widgets. It lists the values of exactly one plain column and has no measures; place it above the widgets it controls.",
+      "variants": [
+        "default"
+      ],
+      "size": {
+        "min": {
+          "w": 2,
+          "h": 1
+        },
+        "max": {
+          "w": 6,
+          "h": 2
+        }
+      },
+      "data": {
+        "measures": {
+          "min": 0,
+          "max": 0
+        },
+        "dimensions": {
+          "min": 1,
+          "max": 1,
+          "kind": "plain"
+        },
+        "maxTotal": 1
+      },
+      "propsSchema": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80,
+            "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+          },
+          "control": {
+            "type": "string",
+            "enum": [
+              "select",
+              "multiselect",
+              "date_range"
+            ]
+          },
+          "targets": {
+            "minItems": 1,
+            "maxItems": 23,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
+            }
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "default"
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "control"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

@@ -1,0 +1,335 @@
+import { z } from "zod";
+import { catalog } from "./catalog.js";
+import { issue, jsonType, mapZodIssue, type ValidationIssue } from "./issues.js";
+import { layoutRules } from "./layout-rules.js";
+import { widgetSchema, type ColumnType, type Dashboard, type SourceSchema, type Widget } from "./schema.js";
+import { text } from "./props.js";
+
+export type ValidationResult =
+  | { ok: true; value: Dashboard }
+  | { ok: false; errors: ValidationIssue[]; truncated: boolean };
+export type WidgetValidationResult =
+  | { ok: true; value: Widget }
+  | { ok: false; errors: ValidationIssue[]; truncated: boolean };
+
+const MAX_ISSUES = 50;
+const TYPES: ColumnType[] = ["number", "text", "boolean", "date", "timestamp"];
+const ORDERED: ColumnType[] = ["number", "date", "timestamp"];
+const MEASURE_TYPES: Record<string, ColumnType[]> = {
+  sum: ["number"],
+  avg: ["number"],
+  min: ORDERED,
+  max: ORDERED,
+};
+const OP_TYPES: Record<string, ColumnType[]> = {
+  eq: TYPES, neq: TYPES, in: TYPES, not_in: TYPES,
+  gt: ORDERED, gte: ORDERED, lt: ORDERED, lte: ORDERED, between: ORDERED,
+  contains: ["text"], starts_with: ["text"],
+};
+
+// ---------------------------------------------------------------- helpers
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function finish(found: ValidationIssue[]): { errors: ValidationIssue[]; truncated: boolean } {
+  const seen = new Set<string>();
+  const unique = found.filter((i) => {
+    const key = JSON.stringify([i.code, i.path, i.widgetIndex, i.expected, i.received]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  unique.sort(
+    (a, b) =>
+      (a.widgetIndex ?? -1) - (b.widgetIndex ?? -1) ||
+      (a.path < b.path ? -1 : a.path > b.path ? 1 : 0) ||
+      (a.code < b.code ? -1 : a.code > b.code ? 1 : 0),
+  );
+  return { errors: unique.slice(0, MAX_ISSUES), truncated: unique.length > MAX_ISSUES };
+}
+
+function widgetTag(raw: unknown): { widgetId?: string } {
+  const id = isRecord(raw) ? raw["id"] : undefined;
+  return typeof id === "string" && id.length <= 40 ? { widgetId: id } : {};
+}
+
+function isIsoDate(s: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(Z|[+-](\d{2}):(\d{2}))?)?$/.exec(s);
+  if (!m) return false;
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+  if (days === undefined || d < 1 || d > days) return false;
+  if (m[4] !== undefined && (Number(m[4]) > 23 || Number(m[5]) > 59)) return false;
+  if (m[6] !== undefined && Number(m[6]) > 59) return false;
+  if (m[8] !== undefined && (Number(m[8]) > 23 || Number(m[9]) > 59)) return false;
+  return true;
+}
+
+function intersects(a: Widget["layout"], b: Widget["layout"]): boolean {
+  return a.col < b.col + b.w && b.col < a.col + a.w && a.row < b.row + b.h && b.row < a.row + a.h;
+}
+
+// ---------------------------------------------------------------- semantic rules
+
+type Env = {
+  schema?: SourceSchema | undefined;
+  prefix: string; // "/widgets/3" or ""
+  tag: { widgetIndex?: number; widgetId?: string };
+  earlier: readonly Widget[]; // widgets checked for duplicate id and overlap
+  others?: readonly Widget[] | undefined; // every other widget, when known (targets, pairing)
+};
+
+function semantic(w: Widget, env: Env): ValidationIssue[] {
+  const out: ValidationIssue[] = [];
+  const add = (code: ValidationIssue["code"], rel: string, message: string, extra = {}) =>
+    out.push({ ...issue(code, env.prefix + rel, message, extra), ...env.tag });
+  const q = w.query;
+  const entry = catalog[w.component];
+  const d = entry.data;
+
+  if (env.earlier.some((e) => e.id === w.id)) add("duplicate_id", "/id", `Another widget already uses the id "${w.id}".`, { received: w.id });
+
+  // data requirements
+  const nm = q.measures.length;
+  const nd = q.dimensions.length;
+  const mOk = nm >= d.measures.min && nm <= d.measures.max;
+  const dOk = nd >= d.dimensions.min && nd <= d.dimensions.max;
+  if (!mOk)
+    add("data_requirement", "/query/measures", `${w.component} needs ${d.measures.min} to ${d.measures.max} measures.`, {
+      expected: { min: d.measures.min, max: d.measures.max }, received: nm,
+    });
+  if (!dOk)
+    add("data_requirement", "/query/dimensions", `${w.component} needs ${d.dimensions.min} to ${d.dimensions.max} dimensions.`, {
+      expected: { min: d.dimensions.min, max: d.dimensions.max }, received: nd,
+    });
+  if (mOk && dOk) {
+    if (nm + nd < 1) add("data_requirement", "/query", "The query needs at least one measure or dimension.", { expected: { min: 1 }, received: 0 });
+    if (nm + nd > d.maxTotal)
+      add("data_requirement", "/query", `${w.component} allows at most ${d.maxTotal} columns.`, { expected: { max: d.maxTotal }, received: nm + nd });
+  }
+  q.dimensions.forEach((dim, k) => {
+    if (d.dimensions.kind === "time" && dim.bucket === undefined)
+      add("data_requirement", `/query/dimensions/${k}`, `${w.component} needs a time dimension with a bucket.`, { expected: "bucket" });
+    if (d.dimensions.kind === "plain" && dim.bucket !== undefined)
+      add("data_requirement", `/query/dimensions/${k}/bucket`, `${w.component} needs a plain dimension without a bucket.`, { expected: "no bucket" });
+  });
+
+  // aliases
+  const aliases: string[] = [];
+  const seen = new Set<string>();
+  const note = (alias: string, rel: string) => {
+    if (seen.has(alias)) add("duplicate_alias", rel, `The alias "${alias}" is already used in this query.`, { received: alias });
+    else {
+      seen.add(alias);
+      aliases.push(alias);
+    }
+  };
+  q.measures.forEach((m, k) => note(m.alias, `/query/measures/${k}/alias`));
+  q.dimensions.forEach((dim, k) => note(dim.alias, `/query/dimensions/${k}/alias`));
+  q.orderBy.forEach((o, k) => {
+    if (!seen.has(o.by)) add("unknown_alias", `/query/orderBy/${k}/by`, `"${o.by}" is not an alias of this query.`, { allowed: aliases, received: o.by });
+  });
+
+  if (w.component === "DataTable" && w.props.columns) {
+    const cols = new Set<string>();
+    w.props.columns.forEach((c, k) => {
+      if (!seen.has(c)) add("unknown_alias", `/props/columns/${k}`, `"${c}" is not an alias of this query.`, { allowed: aliases, received: c });
+      if (cols.has(c)) add("duplicate_value", `/props/columns/${k}`, `"${c}" is listed twice.`, { received: c });
+      cols.add(c);
+    });
+  }
+
+  if (w.component === "Filter") {
+    const others = env.others;
+    const allowed = others?.filter((o) => o.component !== "Filter" && o.id !== w.id).map((o) => o.id) ?? [];
+    const explicit = w.props.targets;
+    const listed = new Set<string>();
+    explicit?.forEach((t, k) => {
+      const rel = `/props/targets/${k}`;
+      if (listed.has(t)) add("duplicate_value", rel, `"${t}" is listed twice.`, { received: t });
+      listed.add(t);
+      if (t === w.id) add("invalid_target", rel, "A filter cannot target itself.", { allowed, received: t });
+      else if (others) {
+        const target = others.find((o) => o.id === t);
+        if (!target) add("invalid_target", rel, `No widget has the id "${t}".`, { allowed, received: t });
+        else if (target.component === "Filter") add("invalid_target", rel, "A filter cannot target another filter.", { allowed, received: t });
+      }
+    });
+    if (others) {
+      const targets = explicit
+        ? others.filter((o) => o.component !== "Filter" && explicit.includes(o.id))
+        : others.filter((o) => o.component !== "Filter");
+      if (targets.length > 0) {
+        const minRow = Math.min(...targets.map((t) => t.layout.row));
+        if (w.layout.row > minRow)
+          add("pairing", "/layout/row", "A filter must sit on a row that is not below the widgets it targets.", { expected: minRow, received: w.layout.row });
+      }
+    }
+  }
+
+  // layout
+  const l = w.layout;
+  if (l.col + l.w > layoutRules.columns)
+    add("layout_out_of_bounds", "/layout", `The widget ends at column ${l.col + l.w}, past the ${layoutRules.columns} columns.`, { expected: layoutRules.columns, received: l.col + l.w });
+  if (l.row + l.h > layoutRules.maxRows)
+    add("layout_out_of_bounds", "/layout", `The widget ends at row ${l.row + l.h}, past the ${layoutRules.maxRows} rows.`, { expected: layoutRules.maxRows, received: l.row + l.h });
+  const { min, max } = entry.size;
+  if (l.w < min.w || l.h < min.h)
+    add("layout_too_small", "/layout", `${w.component} needs at least ${min.w} x ${min.h} cells.`, { expected: { minW: min.w, minH: min.h }, received: { w: l.w, h: l.h } });
+  if (l.w > max.w || l.h > max.h)
+    add("layout_too_large", "/layout", `${w.component} allows at most ${max.w} x ${max.h} cells.`, { expected: { maxW: max.w, maxH: max.h }, received: { w: l.w, h: l.h } });
+  for (const e of env.earlier)
+    if (intersects(l, e.layout)) add("layout_overlap", "/layout", `The widget overlaps "${e.id}".`, { received: { overlapsWith: e.id } });
+
+  if (env.schema) out.push(...schemaAware(w, env));
+  return out;
+}
+
+function schemaAware(w: Widget, env: Env): ValidationIssue[] {
+  const out: ValidationIssue[] = [];
+  const add = (code: ValidationIssue["code"], rel: string, message: string, extra = {}) =>
+    out.push({ ...issue(code, env.prefix + rel, message, extra), ...env.tag });
+  const sources = env.schema!.sources;
+  const q = w.query;
+
+  if (!Object.hasOwn(sources, q.source)) {
+    add("unknown_source", "/query/source", `Unknown source "${q.source}".`, { allowed: Object.keys(sources), received: q.source });
+    return out;
+  }
+  const tables = sources[q.source]!.tables;
+  const table = tables.find((t) => t.name === q.table);
+  if (!table) {
+    add("unknown_table", "/query/table", `Unknown table "${q.table}".`, { allowed: tables.map((t) => t.name), received: q.table });
+    return out;
+  }
+  const cols = new Map(table.columns.map((c) => [c.name, c.type]));
+  const names = table.columns.map((c) => c.name);
+  const column = (field: string, rel: string): ColumnType | undefined => {
+    const t = cols.get(field);
+    if (t === undefined) add("unknown_column", rel, `Unknown column "${field}".`, { allowed: names, received: field });
+    return t;
+  };
+  const mismatch = (rel: string, allowed: readonly string[], got: string) =>
+    add("type_mismatch", rel, `A ${got} column does not fit here; expected ${allowed.join(", ")}.`, { allowed, received: got });
+
+  q.measures.forEach((m, k) => {
+    if (m.field === undefined) return;
+    const rel = `/query/measures/${k}/field`;
+    const t = column(m.field, rel);
+    const need = MEASURE_TYPES[m.agg];
+    if (t !== undefined && need && !need.includes(t)) mismatch(rel, need, t);
+  });
+  q.dimensions.forEach((dim, k) => {
+    const rel = `/query/dimensions/${k}/field`;
+    const t = column(dim.field, rel);
+    if (t === undefined) return;
+    const timed = dim.bucket !== undefined || (w.component === "Filter" && w.props.control === "date_range");
+    if (timed && t !== "date" && t !== "timestamp") mismatch(rel, ["date", "timestamp"], t);
+  });
+  q.filters.forEach((f, k) => {
+    const t = column(f.field, `/query/filters/${k}/field`);
+    if (t === undefined || f.op === "is_null" || f.op === "is_not_null") return;
+    const fits = OP_TYPES[f.op] ?? [];
+    if (!fits.includes(t)) return mismatch(`/query/filters/${k}/op`, fits, t);
+    const check = (v: unknown, rel: string) => {
+      const ok =
+        t === "number" ? typeof v === "number"
+        : t === "text" ? typeof v === "string"
+        : t === "boolean" ? typeof v === "boolean"
+        : typeof v === "string" && isIsoDate(v);
+      if (!ok) add("type_mismatch", rel, `The value does not fit a ${t} column.`, { expected: t, received: jsonType(v) });
+    };
+    const base = `/query/filters/${k}/value`;
+    if (!("value" in f)) return;
+    if (Array.isArray(f.value)) f.value.forEach((v, i) => check(v, `${base}/${i}`));
+    else check(f.value, base);
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------- public API
+
+const shell = z.strictObject({
+  version: z.unknown(),
+  title: text(1, 120),
+  widgets: z.array(z.unknown()).max(layoutRules.maxWidgets),
+});
+
+const crash = (): { ok: false; errors: ValidationIssue[]; truncated: boolean } => ({
+  ok: false,
+  truncated: false,
+  errors: [issue("invalid_type", "", "The input could not be examined.", { expected: "object" })],
+});
+
+export function validateDashboard(input: unknown, options: { schema?: SourceSchema } = {}): ValidationResult {
+  try {
+    const found: ValidationIssue[] = [];
+    const top = shell.safeParse(input);
+    if (!top.success) for (const i of top.error.issues) found.push(...mapZodIssue(i, input, []));
+    if (!isRecord(input)) return { ok: false, ...finish(found) };
+
+    let versionOk = false;
+    const v = input["version"];
+    if (!Object.hasOwn(input, "version")) found.push(issue("required", "/version", "This value is required."));
+    else if (!Number.isInteger(v))
+      found.push(issue("invalid_type", "/version", `Expected integer, got ${jsonType(v)}.`, { expected: "integer", received: jsonType(v) }));
+    else if (v !== 1) found.push(issue("unsupported_version", "/version", `Version ${String(v)} is not supported; expected 1.`, { expected: 1, received: v }));
+    else versionOk = true;
+
+    const raw = input["widgets"];
+    const valid: { index: number; widget: Widget }[] = [];
+    if (versionOk && Array.isArray(raw) && raw.length <= layoutRules.maxWidgets) {
+      raw.forEach((item, index) => {
+        const parsed = widgetSchema.safeParse(item);
+        if (parsed.success) valid.push({ index, widget: parsed.data });
+        else
+          for (const i of parsed.error.issues)
+            for (const m of mapZodIssue(i, item, ["widgets", index])) found.push({ ...m, widgetIndex: index, ...widgetTag(item) });
+      });
+      for (const { index, widget } of valid) {
+        found.push(
+          ...semantic(widget, {
+            schema: options.schema,
+            prefix: `/widgets/${index}`,
+            tag: { widgetIndex: index, widgetId: widget.id },
+            earlier: valid.filter((o) => o.index < index).map((o) => o.widget),
+            others: valid.filter((o) => o.index !== index).map((o) => o.widget),
+          }),
+        );
+      }
+    }
+    const { errors, truncated } = finish(found);
+    if (errors.length > 0) return { ok: false, errors, truncated };
+    return { ok: true, value: { version: 1, title: top.success ? top.data.title : "", widgets: valid.map((x) => x.widget) } };
+  } catch {
+    return crash();
+  }
+}
+
+export function validateWidget(
+  input: unknown,
+  options: { schema?: SourceSchema; others?: readonly Widget[] } = {},
+): WidgetValidationResult {
+  try {
+    const parsed = widgetSchema.safeParse(input);
+    if (!parsed.success) {
+      const found = parsed.error.issues.flatMap((i) => mapZodIssue(i, input, []).map((m) => ({ ...m, ...widgetTag(input) })));
+      return { ok: false, ...finish(found) };
+    }
+    const widget = parsed.data;
+    const found = semantic(widget, {
+      schema: options.schema,
+      prefix: "",
+      tag: { widgetId: widget.id },
+      earlier: options.others ?? [],
+      others: options.others,
+    });
+    const { errors, truncated } = finish(found);
+    return errors.length > 0 ? { ok: false, errors, truncated } : { ok: true, value: widget };
+  } catch {
+    return crash();
+  }
+}

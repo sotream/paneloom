@@ -1,1 +1,16 @@
 export { tokensToCss, TokenError } from "./tokens.js";
+export { catalog, componentNames, type CatalogEntry } from "./catalog.js";
+export { layoutRules } from "./layout-rules.js";
+export {
+  dashboardSchema,
+  widgetSchema,
+  querySpecSchema,
+  type Dashboard,
+  type Widget,
+  type QuerySpec,
+  type ComponentName,
+  type SourceSchema,
+} from "./schema.js";
+export { issueCodes, type IssueCode, type ValidationIssue } from "./issues.js";
+export { validateDashboard, validateWidget, type ValidationResult, type WidgetValidationResult } from "./validate.js";
+export { DASHBOARD_VERSION, dashboardMigrations, migrateDashboard, type Migration, type MigrationResult } from "./migrate.js";
