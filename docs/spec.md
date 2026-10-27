@@ -1,0 +1,192 @@
+# Paneloom: technical spec (draft 1)
+
+Name: Paneloom (chosen 2026-10-27; npm, PyPI and the GitHub handle were free, domains not registered yet). Status: draft for the owner; no implementation until he says go.
+Source: the designer brief of 2026-10-25 and the designer chat of the same day. The repository is private for now and opens later if the result is strong.
+Goal (owner, 2026-10-27): a complete open-source project that others can integrate and run in production, not a demo. Section 11 turns that into requirements.
+
+## 1. What it is
+
+A self-hosted app. The user connects Postgres or uploads a CSV, describes a dashboard in words, and an AI model assembles it from a fixed catalog of design-system components. The model never draws UI: it emits a structured dashboard description that a validator checks against the catalog before anything reaches the canvas.
+
+The wedge against "yet another BI": a dashboard built by conversation in minutes, every number explainable down to its query, and a look that is guaranteed to match the design system.
+
+## 2. Principles that decide trade-offs
+
+1. The component catalog is the contract between designer, renderer and model. Nothing renders that is not in it.
+2. Read-only toward the data source, enforced in more than one place (section 6).
+3. Every number is traceable to a query the user can read.
+4. A bad model answer never reaches the screen: validate, repair once, then show a per-widget error.
+5. Conversation edits one widget, not the whole dashboard.
+6. Works with a weak local model (Ollama) by keeping the catalog small and the output schema strict.
+
+## 3. Architecture (proposal, to confirm)
+
+- Monorepo, `docker compose up` runs everything. Packages: `catalog` (schemas and tokens, shared), `design-system` (React components), `backend`, `frontend`, `evals`.
+- Backend: Node + TypeScript, Fastify (same family as the owner's other projects). Internal store: PostgreSQL (decision D6, settled) for projects, dashboards, conversation and run history. It is a separate database from any user data source, with its own role.
+- Frontend: React + Vite SPA, Tailwind with shadcn-style primitives, tokens from the designer's Figma Variables exported as CSS custom properties.
+- CSV: parsed and loaded into a dedicated sandbox schema of a separate PostgreSQL database (not the internal store), then queried through the same Postgres adapter as any other source. This removes a second engine from the stack. The user never gets a writable connection to anything.
+- Model provider: an interface with Ollama first; remote providers behind an explicit opt-in that states what leaves the machine.
+- Dashboards live as versioned JSON in the internal store, so undo/redo and "revert the last AI change" are plain version operations.
+
+Decision D1 (default, changes only on the owner's word): CSV goes into Postgres. DuckDB is the alternative if large CSV analytics turn out slow.
+
+### 3.1 Data sources as a strategy
+
+Data sources are a strategy pattern: the core never speaks a database dialect. Each source type is an adapter behind one interface, selected by the connection's `type`.
+
+```
+interface DataSourceAdapter {
+  type: string                       // "postgres", later "mysql", "clickhouse", ...
+  capabilities: Capabilities         // date bucketing, ilike, percentile, window functions, ...
+  connect(config): Connection        // always opened read-only (section 6)
+  introspect(conn): Schema           // tables, columns, types, sample values (redactable)
+  compile(spec: QuerySpec): Compiled // QuerySpec -> dialect SQL + params, rejects what the dialect lacks
+  execute(conn, compiled, limits): Rows  // timeout, row cap, cancel
+}
+```
+
+Rules: the catalog and the validator depend only on `Schema` and `Capabilities`, never on a dialect; the model is told the capabilities of the active source; adapters are registered through a plugin point so third parties can add one. Every adapter must pass a shared conformance suite (read-only enforcement, timeout, row cap, injection cases, type mapping) before it is accepted. MVP ships exactly one adapter: Postgres.
+
+## 4. Catalog and the dashboard description
+
+Catalog entry = component name, typed props (zod), allowed variants, min and max grid size, data requirements (for example "one numeric measure, optional time dimension"), and a short plain-language usage note that is also fed to the model.
+
+MVP components: `KpiCard`, `LineChart`, `BarChart`, `DataTable`, `Filter`.
+
+Dashboard description (sketch):
+
+```
+Dashboard { version, title, widgets: Widget[] }
+Widget    { id, component, props, query: QuerySpec, layout: {col, row, w, h}, confidence }
+QuerySpec { source, measures[], dimensions[], filters[], orderBy[], limit }
+```
+
+Open decision D2 (the most important one): should the model emit raw SQL or a structured `QuerySpec` that the backend compiles to SQL?
+Recommendation: `QuerySpec`. It makes read-only enforcement structural (the model cannot express a write), validation exact, and the "explain this number" view reliable. For analysts, show the compiled SQL read-only, and add an advanced raw-SQL mode later behind a single-SELECT parser check. Cost: less expressive queries in the MVP.
+
+Layout rules (owned by the designer, enforced by the validator): 12 columns, row unit 72 px, gutter 16, widget padding 20 (from the draft tokens), minimum sizes per component, allowed pairings.
+
+## 5. Generation flow
+
+1. Schema pass: tables, columns, types, a small number of sample values per column (redactable; see section 6).
+2. Plan: the model returns a dashboard description, one widget per query.
+3. Validate: zod against the catalog, layout rules, QuerySpec against the real schema (columns exist, types fit the component).
+4. One repair retry with the validation error; after that the widget is shown in the error state while the rest renders.
+5. Execute queries read-only with timeout and row limit; stream widgets to the canvas as they finish.
+6. Point edit: the model receives the one widget plus the instruction and returns a replacement for that widget only.
+7. Ambiguity: the model may return a clarifying question with 2-4 answer options instead of a dashboard.
+
+## 6. Security and trust
+
+- Database credentials: the UI asks for a read-only role and explains how to create one; the connection runs with `default_transaction_read_only = on`, a statement timeout and a row cap regardless of what the role allows. Credentials are stored encrypted at rest with a key from the environment.
+- No writes are expressible: `QuerySpec` has no write forms; compiled SQL is checked to be a single SELECT as a second layer.
+- Sample values sent to a model are the only data that leaves the database. Local Ollama is the default; a remote provider needs an explicit switch, and the settings screen shows where each category of data is processed. A "schema only, no sample values" mode is available.
+- CSV upload: size limit, encoding and delimiter detection, no formulas executed, stored locally.
+- Model output is untrusted input: validated, never rendered as HTML, never used to build a query string.
+- Docker: non-root, read-only filesystem, dropped capabilities, same hardening as the owner's other projects.
+- Self-host auth: a single-user token or password in the first version (open decision D3).
+
+## 7. States to implement (from the brief)
+
+Assembling progressively, ambiguous request, failed widget, empty or partial data, slow query with cancel, large data (truncation and "show more"), low confidence, responsive (tablet, phone), first run. Each is a catalog-level state with a designer-owned mock, so the model and the renderer share one vocabulary.
+
+## 8. Quality: how we know the numbers are right
+
+- `evals` package: a fixed set of natural-language requests with expected `QuerySpec`s on seeded datasets; run against several models; report pass rate. This answers the "model quality" risk with data.
+- Seed datasets (messy on purpose: gaps, outliers, duplicates). From the designer chat, preferred cases: CRM metrics (leads, funnels) and infrastructure metrics (CPU, memory, disk, cluster); product analytics and ads are candidates later.
+- Golden tests for the renderer: each component in each state, light and dark.
+
+## 9. Task groups (implementation starts only on the owner's go)
+
+1. Monorepo skeleton, the production Dockerfile and deploy examples (section 12), internal-store migrations, CI (lint, typecheck, tests, audit, Trivy, hadolint, kubeconform), tokens package fed by an exported token file.
+2. Catalog schemas and dashboard description, validator, layout rules, unit tests.
+3. Data layer: `DataSourceAdapter` interface with its conformance suite, Postgres adapter (read-only), CSV loader into the sandbox schema, schema introspection, `QuerySpec` compiler, read-only enforcement tests.
+4. Model layer: provider interface, Ollama client, prompts, repair retry, clarification flow, eval harness and seed datasets.
+5. Design-system package: the five components and their states, Storybook, token wiring (after the designer's Figma components exist).
+6. App: connect source, data overview, chat plus canvas, widget editing with query view, settings.
+7. Hardening and docs: threat model, README, `docker compose up` smoke test, open-source readiness checklist.
+
+Groups 1 to 4 do not depend on the designer's finished components. Group 5 does.
+
+## 10. Open decisions
+
+- D1 CSV engine (default: Postgres sandbox schema, see 3.1). D2 `QuerySpec` vs raw SQL. D3 self-host auth (settled in section 11).
+- D4 Licence (owner and designer, agreed separately). The name is settled: Paneloom. Still to do: register domains, claim the npm scope and GitHub handle when the repository is created.
+- D5 Token naming: the owner asked for dashes instead of slashes. In code the CSS variable form is `--color-surface-canvas`, so the dash form maps one to one. In Figma, variable groups are built with slashes; dashes would drop the folder grouping. Decision for the designer, ideally before components are built, because renames break references.
+
+## 11. Open source and production readiness
+
+The project is built to be opened and to be used by others in production. That raises the bar on everything above.
+
+Integration surface
+- Two ways to use it: the standalone app, and embedding. Embedding means a versioned React package (`design-system` plus a `<DashboardCanvas>` that takes a dashboard description) and a documented HTTP API (OpenAPI) for connections, generation, dashboards and runs.
+- The catalog and the dashboard description are public, versioned schemas (JSON Schema generated from zod). Breaking changes bump the major version and ship with a migration for stored dashboards.
+- Extension points that are stable on purpose: model providers, data connectors, and extra catalog components. Everything else is internal.
+
+Production requirements
+- Real authentication: OIDC or SSO and API tokens, not only the single-user token (resolves D3: the single-user token stays as the zero-config default, OIDC is first-class). Roles for who may connect sources and who may only view.
+- Configuration entirely through environment variables with a documented reference and fail-fast validation at start; secrets via file or env, never baked into images.
+- Internal store (PostgreSQL) migrations, backup and restore guidance. The app is stateless, so any number of replicas can run behind a load balancer.
+- Observability: structured logs, health and readiness endpoints, metrics, tracing hooks; query and model-call audit log (who asked what, which SQL ran).
+- Limits and cost control: per-user rate limits, per-source query budgets, model token budgets.
+- No telemetry by default; any opt-in telemetry is documented.
+- Upgrade path: semantic versioning, a changelog, published signed container images with an SBOM, a documented support policy.
+- Accessibility (WCAG 2.2 AA) and light/dark are release criteria for the design system, checked in CI.
+- Documentation: install, configuration, security model, threat model, upgrade guide, embedding guide, writing a custom component or provider.
+
+Open-source hygiene
+- Licence chosen before the first public commit (D4). SECURITY.md with private reporting, CONTRIBUTING, code of conduct, issue and PR templates, Dependabot, pinned CI actions, secret scanning, Trivy and dependency audit in CI, as in the owner's other public repos.
+- Fonts and assets self-hosted, only freely licensed assets; the Figma-derived tokens and components are published with the designer's consent (D4).
+
+Designer credit
+- The README carries a clearly visible credit section for the designer, Nina: she designed the design system and the Figma file, with a short description of her work and the contact details she chooses to publish, plus a link to the Figma file if she makes it public. Her contacts are not stored in this spec; the README gets them from her directly and she approves the wording before the repository opens.
+- The same credit appears in the docs site footer, the Storybook intro and the `AUTHORS` file. The equal-authorship proposal from the brief stays as agreed.
+
+Settled: D6, the internal store is PostgreSQL (the owner, 2026-10-27). Additional open decisions: D7 docs site tooling, D8 one image serving API and SPA (default) vs separate images.
+
+Release checklist before opening the repository: licence, designer credit approved, threat model reviewed, secrets history scan, README with a screenshot or GIF, `docker compose up` verified from a fresh clone, security policy link working, branch protection on.
+
+## 12. Container and deployment
+
+The image must run unchanged on Kubernetes, ECS (Fargate and EC2), Nomad, Cloud Run, plain Docker and Compose. That sets the following requirements; group 1 delivers them first, so every later group is built and tested inside the real image.
+
+Dockerfile
+- Multi-stage build: dependency stage, build stage, and a minimal runtime stage on a distroless Node image, non-root numeric user (65532), no shell and no package manager in the runtime image. Base images pinned by digest and kept current by Dependabot.
+- Compatible with `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, `capabilities: drop [ALL]` and the Kubernetes `restricted` Pod Security Standard. The only writable path is `/tmp` (an `emptyDir` or tmpfs).
+- Layer caching with BuildKit cache mounts, a strict `.dockerignore`, reproducible builds from a lockfile (`pnpm install --frozen-lockfile`), production dependencies only in the runtime image.
+- Multi-arch: `linux/amd64` and `linux/arm64` (Graviton). OCI labels (`org.opencontainers.image.*`), version build arg, SBOM and provenance attestations, keyless cosign signature, Trivy and hadolint gates in CI. Target runtime image under 200 MB.
+- Exec-form `CMD` so Node is PID 1 and receives SIGTERM; explicit `STOPSIGNAL SIGTERM`; compatible with `init: true` and ECS `initProcessEnabled`.
+- Non-privileged port (8080), `EXPOSE`, no `localhost` assumptions.
+
+Runtime contract
+- Twelve-factor configuration from environment variables; every secret also accepted as `NAME_FILE` (a path), which fits Kubernetes Secret mounts and ECS secrets. Validation at start, fail fast with a clear message.
+- Endpoints: `/livez`, `/readyz` (checks the internal store, and reports degraded but ready when only a user data source is down) and `/startupz`. Kubernetes probes use HTTP. ECS and plain Docker have no HTTP probe, so the binary also exposes `paneloom healthcheck` (exit code 0 or 1) for `HEALTHCHECK` and the ECS container health check, with no curl in the image.
+- Graceful shutdown: on SIGTERM stop accepting connections, let in-flight requests and generation runs finish within `SHUTDOWN_TIMEOUT`, cancel running source queries, then exit 0.
+- Logs as JSON on stdout, metrics on a separate port or path, trace headers propagated; no log files.
+- Stateless: all state is in the internal PostgreSQL, so horizontal scaling and rolling updates are safe. Long generations are resumable from the stored run.
+- Migrations are a separate command (`paneloom migrate`) meant to run as a Kubernetes Job or init container, or an ECS one-off task, never racing between replicas. `AUTO_MIGRATE=true` exists only for the Compose quick start.
+- Proxy awareness: trusted-proxy settings, `X-Forwarded-*`, base path support, CORS allowlist.
+
+Shipped under `deploy/` and verified in CI
+- `compose.yaml` for the quick start (app, internal Postgres, optional Ollama, sample source), hardened the same way as the production image.
+- Kubernetes manifests with kustomize: Deployment (restricted security context, resource requests and limits, topology spread), Service, Ingress, HPA, PodDisruptionBudget, NetworkPolicy (egress only to the internal store, allowed sources and the model endpoint), migration Job, ConfigMap and Secret examples. A Helm chart can follow after the first release.
+- ECS: a Fargate task definition and service example (JSON), with secrets from Secrets Manager, the container health check, and an exec-based migration task.
+- CI checks: `hadolint`, `docker build` for both architectures, a smoke test that runs the image with `--read-only --cap-drop=ALL --user 65532` and calls the health endpoints, `kubeconform` and `kube-linter` on the manifests, Trivy on the image.
+
+## 13. How it is built: the agent factory
+
+Paneloom is built with the owner's `dark-factory-lab`, an unattended builder and reviewer loop with human gates. It is the second real product built that way, after `shortlink-lab`, so the process is part of what the project demonstrates.
+
+Flow per task group (section 9):
+1. An OpenSpec change is written for the group, with requirements and scenarios. The owner reads it and approves (`factory approve-spec`). Nothing is built from an unapproved change.
+2. The builder agent implements it; the factory runs the mechanical gates (branch, author, no attribution trailers, invisible characters, forbidden files, diff scope, the check command).
+3. A hidden acceptance suite, kept in a separate private repository (`paneloom-acceptance`) and written from the spec only, is run; the builder never sees its tests, only counts and group names of failures.
+4. A reviewer agent reads the cumulative diff. Up to 5 rounds and 12 USD per run, then stop.
+5. The factory opens a pull request and stops. The owner reads and merges. The factory never merges by default.
+
+Rules for the factory runs
+- Group 1 (skeleton and container) goes first and is the template for the rest, including the Dockerfile and deploy checks from section 12.
+- The acceptance suite for each group covers behaviour and security cases that matter here: a write attempt through every adapter must fail, `QuerySpec` injection cases, schema validation of model output, graceful shutdown, readiness behaviour.
+- Group 5 (design system) depends on the designer's Figma components and tokens; it runs only after she delivers them, and agents implement against the exported tokens and component specs.
+- Model output evals (section 8) are a separate harness, not a factory gate, because they depend on the model being measured.
+- Honest limit: the builder and reviewer are one model family and can share blind spots; the owner's reading of each spec and each pull request is the real control.
