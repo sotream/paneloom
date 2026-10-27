@@ -108,6 +108,26 @@ Assembling progressively, ambiguous request, failed widget, empty or partial dat
 
 Groups 1 to 4 do not depend on the designer's finished components. Group 5 does.
 
+### Progress (updated 2026-10-27)
+
+Pause agreed: work stops after group 4 and resumes in about four days (around 2026-10-31).
+
+| Group | State | Where |
+| --- | --- | --- |
+| 1 Skeleton, image, deploy, CI | done, merged | PR #2; OpenSpec changes `add-skeleton-and-container`, `finish-skeleton-and-container` |
+| 2 Catalog and validator | done, merged | PR #7; change `add-catalog-and-validator` |
+| 3 Data layer | spec merged (PR #8); implementation in PR #9, hidden suite being fixed | change `add-data-layer`, package `packages/data` |
+| 4 Model layer | planned, next | OpenSpec change not written yet |
+| 5 Design-system package | waits for the designer's Figma components and token decision (D5) | not started |
+| 6 App | not started | depends on 3, 4, 5 |
+| 7 Hardening and docs | not started | depends on the owner: licence (D4), publication, designer credit text and contacts |
+
+How a group is run (no factory since group 2): the agent session writes the OpenSpec change, the orchestrator reviews and merges it, the hidden black-box suite is written from the spec only in the private `paneloom-acceptance` repo, the agent implements, the orchestrator runs the full suite and CI, then squash-merges.
+
+Decisions taken during the build: image size limit is 250 MB uncompressed (distroless arm64 base is about 211 MB), `min`/`max` accept number, date and timestamp, new package `@paneloom/data` (six packages), job `data` in CI.
+
+Still open for the owner: D4 licence, D5 token separator (designer), repository visibility, domains, README credit text for the designer, Dependabot Node 26 bumps (#3, #4 are kept open on purpose: runtime is Node 24).
+
 ## 10. Open decisions
 
 - D1 CSV engine (default: Postgres sandbox schema, see 3.1). D2 `QuerySpec` vs raw SQL. D3 self-host auth (settled in section 11).
