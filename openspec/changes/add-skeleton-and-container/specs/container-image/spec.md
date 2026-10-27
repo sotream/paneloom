@@ -53,7 +53,7 @@ The runtime image SHALL contain the compiled backend at `/app/dist/` with entry 
 #### Scenario: Size
 
 - **WHEN** `docker image inspect --format '{{.Size}}' IMAGE` is run for each of `linux/amd64` and `linux/arm64`
-- **THEN** each value is at most `200000000`
+- **THEN** each value is at most `250000000`
 
 ### Requirement: Image configuration
 

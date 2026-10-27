@@ -154,7 +154,7 @@ Dockerfile
 - Multi-stage build: dependency stage, build stage, and a minimal runtime stage on a distroless Node image, non-root numeric user (65532), no shell and no package manager in the runtime image. Base images pinned by digest and kept current by Dependabot.
 - Compatible with `readOnlyRootFilesystem`, `allowPrivilegeEscalation: false`, `capabilities: drop [ALL]` and the Kubernetes `restricted` Pod Security Standard. The only writable path is `/tmp` (an `emptyDir` or tmpfs).
 - Layer caching with BuildKit cache mounts, a strict `.dockerignore`, reproducible builds from a lockfile (`pnpm install --frozen-lockfile`), production dependencies only in the runtime image.
-- Multi-arch: `linux/amd64` and `linux/arm64` (Graviton). OCI labels (`org.opencontainers.image.*`), version build arg, SBOM and provenance attestations, keyless cosign signature, Trivy and hadolint gates in CI. Target runtime image under 200 MB.
+- Multi-arch: `linux/amd64` and `linux/arm64` (Graviton). OCI labels (`org.opencontainers.image.*`), version build arg, SBOM and provenance attestations, keyless cosign signature, Trivy and hadolint gates in CI. Target under 250 MB (uncompressed, docker inspect; about 55 MB compressed).
 - Exec-form `CMD` so Node is PID 1 and receives SIGTERM; explicit `STOPSIGNAL SIGTERM`; compatible with `init: true` and ECS `initProcessEnabled`.
 - Non-privileged port (8080), `EXPOSE`, no `localhost` assumptions.
 

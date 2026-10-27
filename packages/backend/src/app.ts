@@ -1,0 +1,115 @@
+import { randomUUID } from "node:crypto";
+import Fastify, { LogController, type FastifyBaseLogger, type FastifyReply } from "fastify";
+import { readinessBody, type ReadinessCheck } from "./health.js";
+import type { Log } from "./logger.js";
+
+export interface AppState {
+  started: boolean;
+  shuttingDown: boolean;
+  inflight: number;
+  /** Called whenever a request finishes; lifecycle uses it to finish a pending shutdown. */
+  onIdle?: () => void;
+}
+
+export const createState = (): AppState => ({ started: false, shuttingDown: false, inflight: 0 });
+
+const PROBES = ["/livez", "/readyz", "/startupz"];
+const pathOf = (url: string): string => url.split("?")[0] ?? url;
+
+export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: AppState }) {
+  const { log, readiness, state } = opts;
+  const app = Fastify({
+    loggerInstance: log as unknown as FastifyBaseLogger,
+    logController: new LogController({ disableRequestLogging: true }),
+    return503OnClosing: false,
+    genReqId: () => randomUUID(),
+    requestIdHeader: false,
+    // Raised before the hooks run (malformed URL and similar): add what the hooks would have added.
+    frameworkErrors: (_err, req, reply) => {
+      const res = reply as unknown as FastifyReply;
+      const path = pathOf(req.url ?? "");
+      void res
+        .code(400)
+        .header("x-request-id", req.id)
+        .header("cache-control", "no-store")
+        .send({ error: "bad_request" });
+      log.info(
+        { reqId: req.id, method: req.method, path, statusCode: 400, durationMs: 0 },
+        "request completed",
+      );
+    },
+  });
+
+  app.addHook("onRequest", (req, reply, done) => {
+    state.inflight++;
+    let counted = true;
+    reply.raw.once("close", () => {
+      if (!counted) return;
+      counted = false;
+      state.inflight--;
+      state.onIdle?.();
+    });
+    reply.header("x-request-id", req.id);
+    reply.header("cache-control", "no-store");
+    done();
+  });
+
+  app.addHook("onSend", (_req, reply, payload, done) => {
+    if (state.shuttingDown) reply.header("connection", "close");
+    done(null, payload);
+  });
+
+  app.addHook("onResponse", (req, reply, done) => {
+    const path = pathOf(req.url);
+    const statusCode = reply.statusCode;
+    const level = PROBES.includes(path) ? "debug" : statusCode >= 500 ? "error" : "info";
+    log[level](
+      {
+        reqId: req.id,
+        method: req.method,
+        path,
+        statusCode,
+        durationMs: Math.round(reply.elapsedTime * 1000) / 1000,
+      },
+      "request completed",
+    );
+    done();
+  });
+
+  const methodNotAllowed = async (_req: unknown, reply: FastifyReply) =>
+    reply.code(405).header("allow", "GET, HEAD").send({ error: "method_not_allowed" });
+  for (const url of PROBES) {
+    app.route({
+      method: ["DELETE", "OPTIONS", "PATCH", "POST", "PUT"],
+      url,
+      handler: methodNotAllowed,
+    });
+  }
+
+  app.get("/livez", async () => ({ status: "ok" }));
+
+  app.get("/startupz", async (_req, reply) =>
+    state.started
+      ? { status: "started" }
+      : reply.code(503).send({ status: "starting" }),
+  );
+
+  app.get("/readyz", async (_req, reply) => {
+    if (state.shuttingDown) return reply.code(503).send({ status: "shutting_down" });
+    const { status, body } = readinessBody(await readiness());
+    return reply.code(status).send(body);
+  });
+
+  app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: "not_found" }));
+
+  app.setErrorHandler((err: Error, req, reply) => {
+    const code = (err as { statusCode?: number }).statusCode;
+    if (code !== undefined && code >= 400 && code < 500) {
+      return reply.code(code).send({ error: "bad_request" });
+    }
+    req.log.error({ reqId: req.id, err: { name: err.name } }, "unhandled error");
+    return reply.code(500).send({ error: "internal_error" });
+  });
+
+  return app;
+}

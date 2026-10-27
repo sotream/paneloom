@@ -1,0 +1,54 @@
+# Fixed name: on upgrade delete the old Job first (or run it as a pre-upgrade hook).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: paneloom-migrate
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: paneloom-migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: ghcr.io/sotream/paneloom@sha256:0000000000000000000000000000000000000000000000000000000000000000
+          args: ["migrate"]
+          env:
+            - name: DATABASE_URL_FILE
+              value: /var/run/secrets/paneloom/database-url
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: database
+              mountPath: /var/run/secrets/paneloom
+              readOnly: true
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: database
+          secret:
+            secretName: paneloom-database

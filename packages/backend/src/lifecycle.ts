@@ -1,0 +1,110 @@
+import net from "node:net";
+import { buildApp, createState } from "./app.js";
+import type { Config } from "./config.js";
+import { createReadinessCheck, withTransitionLog } from "./health.js";
+import { createLogger, redact, type Log } from "./logger.js";
+import { defaultMigrationsDir, loadMigrations, migrate } from "./store/migrate.js";
+import { createPool } from "./store/pool.js";
+
+const RETRY_MS = 3000;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+function installFatalHandlers(log: Log): void {
+  const fatal = (err: unknown) => {
+    log.fatal({ err: err instanceof Error ? { name: err.name } : { value: "non-error" } }, "fatal error");
+    process.exit(1);
+  };
+  process.on("uncaughtException", fatal);
+  process.on("unhandledRejection", fatal);
+}
+
+/** Runs the service until a signal arrives. Resolves never; exits the process. */
+export async function serve(config: Config): Promise<void> {
+  const log = createLogger(config.logLevel);
+  installFatalHandlers(log);
+  const secret = (s: string) => redact(s, config.databaseUrl);
+
+  const migrationsDir = defaultMigrationsDir();
+  const shipped = loadMigrations(migrationsDir).map((m) => m.version);
+  const pool = createPool(config.databaseUrl);
+  pool.on("error", (err) => log.warn({ reason: secret(err.message) },"store connection error"));
+
+  const state = createState();
+  const readiness = withTransitionLog(createReadinessCheck(pool, shipped), log);
+  const app = buildApp({ log, readiness, state });
+
+  try {
+    // Listen on the raw server: app.listen() adds its own "Server listening at" log lines, and the only
+    // line this service writes for it is `listening` below.
+    await app.ready();
+    await new Promise<void>((resolve, reject) => {
+      app.server.once("error", reject);
+      app.server.listen({ host: "0.0.0.0", port: config.port }, () => {
+        app.server.off("error", reject);
+        resolve();
+      });
+    });
+  } catch (err) {
+    log.fatal({ err: { name: (err as Error).name, code: (err as { code?: string }).code } }, "cannot listen");
+    process.exit(1);
+  }
+  log.info({ port: config.port }, "listening");
+
+  // Start-up in the background: connect, optionally migrate, then mark started.
+  void (async () => {
+    while (!state.shuttingDown) {
+      try {
+        await pool.query("SELECT 1");
+        if (config.autoMigrate) {
+          await migrate({ databaseUrl: config.databaseUrl, dir: migrationsDir, log });
+        }
+        state.started = true;
+        log.info("started");
+        return;
+      } catch (err) {
+        log.error({ reason: secret((err as Error).message) },"start-up step failed, retrying");
+        await sleep(RETRY_MS);
+      }
+    }
+  })();
+
+  let stopping = false;
+  const server = app.server;
+  const shutdown = (signal: string) => {
+    if (stopping) return;
+    stopping = true;
+    state.shuttingDown = true;
+    log.info({ signal }, "shutdown started");
+    // Stop listening only; keep already open connections so they can still be answered.
+    net.Server.prototype.close.call(server);
+
+    const timer = setTimeout(() => {
+      log.error("shutdown timeout");
+      server.closeAllConnections();
+      process.exit(1);
+    }, config.shutdownTimeout * 1000);
+    timer.unref();
+
+    // Only idle connections are closed. A connection that has been accepted but is still sending its
+    // request is not idle and is left alone, so it gets answered. We finish once no connection is left.
+    let finishing = false;
+    const finish = () => {
+      if (finishing || state.inflight > 0) return;
+      server.closeIdleConnections();
+      server.getConnections((_err, open) => {
+        if (finishing || state.inflight > 0 || open > 0) return;
+        finishing = true;
+        void (async () => {
+          await Promise.race([pool.end().catch(() => {}), sleep(1000)]);
+          log.info("shutdown complete");
+          process.exit(0);
+        })();
+      });
+    };
+    state.onIdle = finish;
+    setInterval(finish, 100);
+    finish();
+  };
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
+}

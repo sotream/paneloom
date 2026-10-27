@@ -1,0 +1,89 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import { once } from "node:events";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import net from "node:net";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import pg from "pg";
+
+export const DATABASE_URL = process.env.TEST_DATABASE_URL ?? "";
+const CLI = resolve(import.meta.dirname, "../dist/cli.js");
+
+export async function withClient<T>(fn: (c: pg.Client) => Promise<T>): Promise<T> {
+  const c = new pg.Client({ connectionString: DATABASE_URL });
+  await c.connect();
+  try {
+    return await fn(c);
+  } finally {
+    await c.end();
+  }
+}
+
+export const resetDatabase = () =>
+  withClient((c) => c.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;"));
+
+export const freePort = async (): Promise<number> => {
+  const s = net.createServer();
+  s.listen(0, "127.0.0.1");
+  await once(s, "listening");
+  const { port } = s.address() as net.AddressInfo;
+  s.close();
+  await once(s, "close");
+  return port;
+};
+
+export interface Proc {
+  child: ChildProcess;
+  stdout: () => string;
+  stderr: () => string;
+  exit: Promise<number | null>;
+  startedAt: number;
+}
+
+/** A copy of the compiled backend with its own migrations directory. Returns the cli path. */
+export function appWithMigrations(files: Record<string, string>): string {
+  const base = resolve(import.meta.dirname, "..");
+  const dir = mkdtempSync(join(tmpdir(), "paneloom-app-"));
+  cpSync(join(base, "dist"), join(dir, "dist"), { recursive: true });
+  cpSync(join(base, "package.json"), join(dir, "package.json"));
+  symlinkSync(join(base, "node_modules"), join(dir, "node_modules"));
+  mkdirSync(join(dir, "migrations"));
+  for (const [name, sql] of Object.entries(files)) writeFileSync(join(dir, "migrations", name), sql);
+  return join(dir, "dist/cli.js");
+}
+
+export const baselineSql = () => readFileSync(resolve(import.meta.dirname, "../migrations/0001_baseline.sql"), "utf8");
+
+export function spawnCli(args: string[], env: Record<string, string>, cli = CLI): Proc {
+  const child = spawn("node", [cli, ...args], {
+    env: { PATH: process.env.PATH ?? "", ...env },
+  });
+  let out = "";
+  let err = "";
+  child.stdout.on("data", (d) => (out += d));
+  child.stderr.on("data", (d) => (err += d));
+  const exit = new Promise<number | null>((r) => child.on("exit", (code) => r(code)));
+  return { child, stdout: () => out, stderr: () => err, exit, startedAt: Date.now() };
+}
+
+export const lines = (p: Proc) =>
+  p
+    .stdout()
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => JSON.parse(l) as Record<string, unknown>);
+
+export async function waitFor<T>(fn: () => Promise<T | undefined | false>, ms = 15000): Promise<T> {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = await fn().catch(() => undefined);
+    if (v) return v;
+    if (Date.now() > end) throw new Error("timed out");
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
+export const get = async (port: number, path: string) => {
+  const res = await fetch(`http://127.0.0.1:${port}${path}`);
+  return { status: res.status, body: await res.json().catch(() => null), headers: res.headers };
+};

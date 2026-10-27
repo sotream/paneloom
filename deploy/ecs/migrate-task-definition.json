@@ -1,0 +1,38 @@
+{
+  "family": "paneloom-migrate",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "256",
+  "memory": "512",
+  "runtimePlatform": { "cpuArchitecture": "X86_64", "operatingSystemFamily": "LINUX" },
+  "executionRoleArn": "arn:aws:iam::123456789012:role/paneloomTaskExecution",
+  "taskRoleArn": "arn:aws:iam::123456789012:role/paneloomTask",
+  "containerDefinitions": [
+    {
+      "name": "paneloom-migrate",
+      "image": "ghcr.io/sotream/paneloom@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+      "essential": true,
+      "user": "65532",
+      "readonlyRootFilesystem": true,
+      "command": ["migrate"],
+      "secrets": [
+        {
+          "name": "DATABASE_URL",
+          "valueFrom": "arn:aws:secretsmanager:eu-west-1:123456789012:secret:paneloom/database-url-AbCdEf"
+        }
+      ],
+      "linuxParameters": {
+        "initProcessEnabled": true,
+        "capabilities": { "drop": ["ALL"] }
+      },
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/paneloom",
+          "awslogs-region": "eu-west-1",
+          "awslogs-stream-prefix": "migrate"
+        }
+      }
+    }
+  ]
+}

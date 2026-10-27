@@ -1,0 +1,17 @@
+# libssl3 3.0.18-1~deb12u2 comes from the pinned distroless base image, which has no newer digest yet
+# (gcr.io/distroless/nodejs24-debian12:nonroot is still at the pinned digest). The Node.js binary in
+# that image bundles its own OpenSSL and does not load the system libssl3. Remove these lines when
+# Dependabot bumps the base digest to one that ships libssl3 3.0.22-1~deb12u2 or newer.
+CVE-2026-31789
+# Same reason as above.
+CVE-2026-28387
+# Same reason as above.
+CVE-2026-28388
+# Same reason as above.
+CVE-2026-28389
+# Same reason as above.
+CVE-2026-28390
+# Same reason as above.
+CVE-2026-45447
+# Same reason as above.
+CVE-2026-84782

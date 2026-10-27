@@ -1,0 +1,5 @@
+# Default kube-linter checks stay on, including no-read-only-root-fs, run-as-non-root,
+# unset-cpu-requirements and unset-memory-requirements. Do not list them under exclude.
+checks:
+  addAllBuiltIn: false
+  exclude: []

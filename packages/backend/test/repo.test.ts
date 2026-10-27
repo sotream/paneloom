@@ -1,0 +1,313 @@
+import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { parse, parseAllDocuments } from "yaml";
+import { ENV_VARS } from "../src/config.js";
+
+const root = resolve(import.meta.dirname, "../../..");
+const read = (p: string) => readFileSync(join(root, p), "utf8");
+const json = (p: string) => JSON.parse(read(p));
+const yaml = (p: string) => parse(read(p));
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+
+const PACKAGES = ["catalog", "design-system", "backend", "frontend", "evals"];
+
+describe("workspace", () => {
+  it("has exactly the five packages, correctly named", () => {
+    expect(readdirSync(join(root, "packages")).sort()).toEqual([...PACKAGES].sort());
+    for (const p of PACKAGES) {
+      const pkg = json(`packages/${p}/package.json`);
+      expect(pkg).toMatchObject({ name: `@paneloom/${p}`, private: true, type: "module" });
+      for (const s of ["lint", "typecheck", "test", "build"]) expect(pkg.scripts[s], `${p}:${s}`).toBeTruthy();
+      expect(json(`packages/${p}/tsconfig.json`).extends).toBe("../../tsconfig.base.json");
+    }
+  });
+
+  it("integration tests compile the CLI first, so they run on a fresh checkout", () => {
+    expect(json("packages/backend/package.json").scripts["test:integration"]).toMatch(/^tsc -p tsconfig\.build\.json && /);
+  });
+
+  it("root manifest", () => {
+    const pkg = json("package.json");
+    expect(pkg.private).toBe(true);
+    expect(pkg.packageManager).toMatch(/^pnpm@\d+\.\d+\.\d+/);
+    expect(pkg.engines.node).toBe(">=24");
+    for (const s of ["lint", "typecheck", "test", "test:integration", "build", "check"]) {
+      expect(pkg.scripts[s], s).toBeTruthy();
+    }
+    expect(read(".nvmrc").trim()).toBe("24");
+    expect(read(".npmrc")).toContain("engine-strict=true");
+    expect(read(".npmrc")).toContain("save-exact=true");
+    expect(read("pnpm-workspace.yaml")).toContain("packages/*");
+    expect(existsSync(join(root, "pnpm-lock.yaml"))).toBe(true);
+  });
+
+  it("tsconfig base is strict", () => {
+    const base = json("tsconfig.base.json").compilerOptions;
+    expect(base.strict).toBe(true);
+    expect(base.noUncheckedIndexedAccess).toBe(true);
+  });
+
+  it("uses exact versions and only the specified workspace edges", () => {
+    const edges: string[] = [];
+    for (const dir of ["", ...PACKAGES.map((p) => `packages/${p}/`)]) {
+      const pkg = json(`${dir}package.json`);
+      for (const field of ["dependencies", "devDependencies", "optionalDependencies"]) {
+        for (const [name, v] of Object.entries<string>(pkg[field] ?? {})) {
+          if (v === "workspace:*") edges.push(`${pkg.name} -> ${name}`);
+          else expect(v, `${pkg.name}:${name}`).toMatch(/^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$/);
+        }
+      }
+    }
+    expect(edges.sort()).toEqual([
+      "@paneloom/design-system -> @paneloom/catalog",
+      "@paneloom/evals -> @paneloom/catalog",
+      "@paneloom/frontend -> @paneloom/design-system",
+    ]);
+  });
+
+  it("does not bypass the release-age policy", () => {
+    expect(read("pnpm-workspace.yaml")).not.toContain("minimumReleaseAgeExclude");
+  });
+});
+
+describe("configuration docs", () => {
+  it("documents every variable of the schema", () => {
+    const doc = read("docs/configuration.md");
+    for (const v of ENV_VARS) expect(doc).toContain(v);
+  });
+});
+
+describe("Dockerfile", () => {
+  const df = read("Dockerfile");
+  it("pins every base image by digest and has the three stages", () => {
+    const froms = [...df.matchAll(/^FROM\s+(\S+)(?:\s+AS\s+(\S+))?/gim)];
+    expect(froms.map((m) => m[2])).toEqual(["deps", "build", "runtime"]);
+    for (const m of froms) {
+      if (m[1] !== "deps") expect(m[1]).toMatch(/@sha256:[0-9a-f]{64}$/);
+    }
+    expect(df).toContain("distroless/nodejs24");
+    expect(df).toContain("nonroot");
+    expect(df).toContain("pnpm install --frozen-lockfile");
+    expect(df).toContain("--mount=type=cache");
+  });
+  it("declares the image contract in exec form", () => {
+    expect(df).toContain('ENTRYPOINT ["/nodejs/bin/node", "/app/dist/cli.js"]');
+    expect(df).toContain('CMD ["serve"]');
+    expect(df).toContain("USER 65532:65532");
+    expect(df).toContain("STOPSIGNAL SIGTERM");
+    expect(df).toMatch(/HEALTHCHECK .*CMD \["\/nodejs\/bin\/node", "\/app\/dist\/cli.js", "healthcheck"\]/);
+    for (const a of ["VERSION=0.0.0-dev", "REVISION=unknown", "CREATED=1970-01-01T00:00:00Z"]) {
+      expect(df).toContain(`ARG ${a}`);
+    }
+  });
+  it(".dockerignore excludes the required paths", () => {
+    const lines = read(".dockerignore").split("\n");
+    for (const p of [".git", "node_modules", ".env", ".env.*", "!.env.example", ".factory", "coverage", "dist", "deploy"]) {
+      expect(lines).toContain(p);
+    }
+  });
+});
+
+describe("compose", () => {
+  const c = yaml("deploy/compose.yaml");
+  it("app is hardened, postgres is not published", () => {
+    expect(c.services.app).toMatchObject({
+      read_only: true,
+      cap_drop: ["ALL"],
+      security_opt: ["no-new-privileges:true"],
+      user: "65532:65532",
+      init: true,
+      ports: ["127.0.0.1:8080:8080"],
+    });
+    expect(c.services.app.environment.AUTO_MIGRATE).toBe("true");
+    expect(c.services.app.depends_on.postgres.condition).toBe("service_healthy");
+    expect(parseInt(c.services.app.stop_grace_period)).toBeGreaterThan(Number(c.services.app.environment.SHUTDOWN_TIMEOUT));
+    expect(c.services.postgres.ports).toBeUndefined();
+    expect(c.services.postgres.image).toMatch(/@sha256:[0-9a-f]{64}$/);
+    expect(c.services.postgres.cap_drop).toEqual(["ALL"]);
+    expect(c.services.postgres.healthcheck).toBeTruthy();
+    expect(read("deploy/compose.yaml")).toContain("PANELOOM_DB_PASSWORD");
+  });
+});
+
+describe("kubernetes", () => {
+  const dir = "deploy/k8s";
+  const kust = yaml(`${dir}/kustomization.yaml`);
+  const docs: Any[] = (kust.resources as string[]).flatMap((f) =>
+    parseAllDocuments(read(`${dir}/${f}`)).map((d) => d.toJSON()),
+  );
+  const kind = (k: string): Any => docs.find((d) => d.kind === k);
+
+  it("renders every required kind once and no Secret", () => {
+    for (const k of ["Deployment", "Service", "Ingress", "HorizontalPodAutoscaler", "PodDisruptionBudget", "NetworkPolicy", "Job", "ConfigMap"]) {
+      expect(docs.filter((d) => d.kind === k), k).toHaveLength(1);
+    }
+    expect(docs.some((d) => d.kind === "Secret")).toBe(false);
+    expect(kust.resources).not.toContain("secret.example.yaml");
+    expect(yaml(`${dir}/secret.example.yaml`).kind).toBe("Secret");
+  });
+
+  it("deployment and job follow the restricted profile", () => {
+    for (const d of [kind("Deployment"), kind("Job")]) {
+      const spec = d.spec.template.spec;
+      expect(spec.securityContext).toMatchObject({
+        runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, fsGroup: 65532,
+        seccompProfile: { type: "RuntimeDefault" },
+      });
+      expect(spec.automountServiceAccountToken).toBe(false);
+      expect(spec.hostNetwork).toBeUndefined();
+      expect(spec.volumes.some((v: Any) => v.hostPath)).toBe(false);
+      for (const c of spec.containers) {
+        expect(c.securityContext).toMatchObject({
+          allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: { drop: ["ALL"] },
+        });
+        expect(c.securityContext.privileged).toBeUndefined();
+        expect(c.image).toBe(`ghcr.io/sotream/paneloom@sha256:${"0".repeat(64)}`);
+        for (const r of ["requests", "limits"]) expect(Object.keys(c.resources[r]).sort()).toEqual(["cpu", "memory"]);
+      }
+    }
+  });
+
+  it("deployment: replicas, probes, timing, secret file", () => {
+    const d = kind("Deployment");
+    const spec = d.spec.template.spec;
+    const c = spec.containers[0];
+    expect(d.spec.replicas).toBeGreaterThanOrEqual(2);
+    expect(d.spec.strategy.rollingUpdate.maxUnavailable).toBe(0);
+    expect(spec.topologySpreadConstraints.map((t: Any) => t.topologyKey).sort()).toEqual([
+      "kubernetes.io/hostname", "topology.kubernetes.io/zone",
+    ]);
+    expect(c.startupProbe.httpGet).toEqual({ path: "/startupz", port: 8080 });
+    expect(c.livenessProbe.httpGet).toEqual({ path: "/livez", port: 8080 });
+    expect(c.readinessProbe.httpGet).toEqual({ path: "/readyz", port: 8080 });
+    expect(c.startupProbe.failureThreshold * c.startupProbe.periodSeconds).toBeGreaterThanOrEqual(60);
+    const cm = kind("ConfigMap").data;
+    expect(spec.terminationGracePeriodSeconds).toBeGreaterThanOrEqual(Number(cm.SHUTDOWN_TIMEOUT) + 10);
+    expect(["false", undefined]).toContain(cm.AUTO_MIGRATE);
+    expect(c.env.some((e: Any) => e.name === "DATABASE_URL")).toBe(false);
+    const file = c.env.find((e: Any) => e.name === "DATABASE_URL_FILE").value as string;
+    const mount = c.volumeMounts.find((m: Any) => file.startsWith(`${m.mountPath}/`));
+    expect(spec.volumes.find((v: Any) => v.name === mount.name).secret).toBeTruthy();
+    expect(c.volumeMounts.some((m: Any) => m.mountPath === "/tmp")).toBe(true);
+  });
+
+  it("job migrates", () => {
+    const j = kind("Job");
+    expect(j.spec.template.spec.containers[0].args).toEqual(["migrate"]);
+    expect(["Never", "OnFailure"]).toContain(j.spec.template.spec.restartPolicy);
+    expect(j.spec.backoffLimit).toBeDefined();
+    expect(j.spec.ttlSecondsAfterFinished).toBeDefined();
+  });
+
+  it("network policy closes egress", () => {
+    const np = kind("NetworkPolicy").spec;
+    expect(np.policyTypes).toEqual(expect.arrayContaining(["Ingress", "Egress"]));
+    for (const rule of np.egress) {
+      for (const p of rule.ports) expect([53, 5432]).toContain(p.port);
+    }
+    expect(np.ingress.flatMap((r: Any) => r.ports.map((p: Any) => p.port))).toEqual([8080]);
+  });
+});
+
+describe("ecs", () => {
+  const task = json("deploy/ecs/task-definition.json");
+  const c = task.containerDefinitions[0];
+  it("service container", () => {
+    expect(task).toMatchObject({ requiresCompatibilities: ["FARGATE"], networkMode: "awsvpc" });
+    expect(c).toMatchObject({ essential: true, user: "65532", readonlyRootFilesystem: true });
+    expect(c.linuxParameters).toMatchObject({ initProcessEnabled: true, capabilities: { drop: ["ALL"] } });
+    expect(c.portMappings.map((p: Any) => p.containerPort)).toContain(8080);
+    expect(c.secrets.find((s: Any) => s.name === "DATABASE_URL").valueFrom).toMatch(/^arn:aws:secretsmanager:/);
+    expect(c.healthCheck.command).toEqual(["CMD", "/nodejs/bin/node", "/app/dist/cli.js", "healthcheck"]);
+    expect(c.logConfiguration.logDriver).toBe("awslogs");
+    const t = Number(c.environment.find((e: Any) => e.name === "SHUTDOWN_TIMEOUT").value);
+    expect(c.stopTimeout).toBeGreaterThan(t);
+    expect(c.stopTimeout).toBeLessThanOrEqual(120);
+  });
+  it("migration task and service", () => {
+    const m = json("deploy/ecs/migrate-task-definition.json").containerDefinitions[0];
+    expect(m.command).toEqual(["migrate"]);
+    expect(m.portMappings).toBeUndefined();
+    expect(m.healthCheck).toBeUndefined();
+    expect(m.image).toBe(c.image);
+    const s = json("deploy/ecs/service.json");
+    expect(s.deploymentConfiguration).toMatchObject({
+      deploymentCircuitBreaker: { enable: true, rollback: true }, minimumHealthyPercent: 100, maximumPercent: 200,
+    });
+    expect(s.healthCheckGracePeriodSeconds).toBeGreaterThanOrEqual(60);
+  });
+});
+
+describe("deploy docs and credentials", () => {
+  it("README topics", () => {
+    const r = read("deploy/README.md");
+    for (const t of ["paneloom migrate", "AUTO_MIGRATE", "SHUTDOWN_TIMEOUT", "terminationGracePeriodSeconds"]) {
+      expect(r).toContain(t);
+    }
+  });
+  it("contains no key material or AWS key ids", () => {
+    const walk = (d: string): string[] =>
+      readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
+    for (const f of walk(join(root, "deploy"))) {
+      const t = readFileSync(f, "utf8");
+      expect(t, f).not.toMatch(/AKIA[0-9A-Z]{16}|BEGIN [A-Z ]*PRIVATE KEY/);
+    }
+  });
+  it(".kube-linter.yaml keeps the security checks", () => {
+    const excluded = (yaml(".kube-linter.yaml").checks.exclude ?? []) as string[];
+    for (const c of ["no-read-only-root-fs", "run-as-non-root", "unset-cpu-requirements", "unset-memory-requirements",
+      "no-anti-affinity", "drop-net-raw-capability"]) {
+      expect(excluded).not.toContain(c);
+    }
+  });
+  it(".trivyignore explains every suppression and the CI scan uses it", () => {
+    const lines = read(".trivyignore").split("\n");
+    const ids = lines.map((l, i) => [l, i] as const).filter(([l]) => /^CVE-\d+-\d+$/.test(l.trim()));
+    expect(ids.length).toBeGreaterThan(0);
+    for (const [, i] of ids) expect(lines[i - 1]?.trim().startsWith("#"), `line ${i + 1}`).toBe(true);
+    const ci = read(".github/workflows/ci.yaml");
+    expect(ci).toContain("--ignorefile /.trivyignore");
+    expect(ci).toContain("--ignore-unfixed --severity HIGH,CRITICAL --exit-code 1");
+  });
+  it("deployment has preferred pod anti-affinity on hostname and keeps topology spread", () => {
+    const spec = yaml("deploy/k8s/deployment.yaml").spec.template.spec;
+    const prefs = spec.affinity.podAntiAffinity.preferredDuringSchedulingIgnoredDuringExecution;
+    expect(prefs.some((p: Any) => p.podAffinityTerm.topologyKey === "kubernetes.io/hostname")).toBe(true);
+    expect(spec.topologySpreadConstraints.length).toBeGreaterThan(0);
+  });
+});
+
+describe("ci", () => {
+  const text = read(".github/workflows/ci.yaml");
+  const wf = yaml(".github/workflows/ci.yaml");
+  it("triggers, permissions, concurrency", () => {
+    expect(wf.on.pull_request).toBeDefined();
+    expect(wf.on.push.branches).toEqual(["main"]);
+    expect(wf.permissions).toEqual({ contents: "read" });
+    expect(wf.concurrency["cancel-in-progress"]).toBe(true);
+    for (const j of Object.values<Any>(wf.jobs)) expect(j.permissions).toBeUndefined();
+  });
+  it("pins third-party actions and publishes nothing", () => {
+    for (const m of text.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) {
+      if (!m[1]?.startsWith("./")) expect(m[1]).toMatch(/@[0-9a-f]{40}/);
+    }
+    for (const bad of ["docker/login-action", "push: true", "--push", "id-token"]) expect(text).not.toContain(bad);
+    for (const m of text.matchAll(/secrets\.([A-Za-z_]+)/g)) expect(m[1]).toBe("GITHUB_TOKEN");
+    expect(text).not.toContain("continue-on-error");
+    expect(text).not.toContain("|| true");
+  });
+  it("has the five jobs and both architectures", () => {
+    expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "image", "integration", "manifests"]);
+    expect(text).toContain("--platform linux/amd64,linux/arm64");
+    expect(text).toContain("pnpm audit --audit-level=high");
+    expect(text).toContain("--ignore-unfixed --severity HIGH,CRITICAL --exit-code 1");
+    expect(wf.jobs.integration.env.TEST_DATABASE_URL).toBeTruthy();
+  });
+  it("dependabot ecosystems", () => {
+    const d = yaml(".github/dependabot.yml");
+    const eco = d.updates.map((u: Any) => [u["package-ecosystem"], u.schedule.interval]);
+    for (const e of ["npm", "docker", "docker-compose", "github-actions"]) expect(eco).toContainEqual([e, "weekly"]);
+  });
+});

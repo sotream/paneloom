@@ -1,0 +1,27 @@
+{
+  "cluster": "paneloom",
+  "serviceName": "paneloom",
+  "taskDefinition": "paneloom",
+  "desiredCount": 2,
+  "launchType": "FARGATE",
+  "deploymentConfiguration": {
+    "deploymentCircuitBreaker": { "enable": true, "rollback": true },
+    "minimumHealthyPercent": 100,
+    "maximumPercent": 200
+  },
+  "healthCheckGracePeriodSeconds": 60,
+  "networkConfiguration": {
+    "awsvpcConfiguration": {
+      "subnets": ["subnet-0123456789abcdef0", "subnet-0fedcba9876543210"],
+      "securityGroups": ["sg-0123456789abcdef0"],
+      "assignPublicIp": "DISABLED"
+    }
+  },
+  "loadBalancers": [
+    {
+      "targetGroupArn": "arn:aws:elasticloadbalancing:eu-west-1:123456789012:targetgroup/paneloom/0123456789abcdef",
+      "containerName": "paneloom",
+      "containerPort": 8080
+    }
+  ]
+}
