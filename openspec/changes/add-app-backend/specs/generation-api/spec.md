@@ -1,0 +1,85 @@
+## ADDED Requirements
+
+Scenarios use the fake Ollama server of `@paneloom/model/testing` (`startFakeOllama`) as `OLLAMA_HOST`, scripted to answer with the JSON text of `D` (`packages/catalog/fixtures/v1/crm-overview.json`) unless stated; `SRC`, `T`, `D` as in `dashboards-api`; `REQUEST` is `"Show leads per month and per stage"`. `fake.requests` are the chat requests the fake received.
+
+### Requirement: Generate
+
+`POST /api/v1/generate` with `{ sourceId, request, priorClarifications? }` (no other key; `request` as `generateDashboard` accepts it; `priorClarifications` an integer 0 to 2, default 0) SHALL introspect the source (`redactDefaults: true`, the stored `redactColumns`, `samples` 5 when the stored `includeSamples` is true and 0 otherwise), call `generateDashboard` with the configured provider, `source` the source's `key`, `includeSamples` and `allowRemote` from the stored setting and `MODEL_ALLOW_REMOTE`, and answer `200` with the result: `{ status: "ok" | "partial", dashboardId, version, dashboard, widgets, trace }` (the dashboard being stored as version 1 with the reason `generate`), `{ status: "clarification", clarification, trace }` or `{ status: "failed", error, trace }` (nothing stored for the last two). Errors of the request: `400` `invalid_request`, `404` `source_not_found`, `502` `source_unreachable`. A model failure is never an HTTP error (`failed` inside a `200`). The request closing early SHALL cancel the model call. No call of the model layer SHALL be made with data other than the request text, the schema of the source and (only when the setting allows) sample values.
+
+#### Scenario: Generate
+
+- **WHEN** `POST /api/v1/generate` is sent with `{ sourceId: SRC, request: REQUEST }`
+- **THEN** the status is `200`, `status` is `"ok"`, `dashboard` deep-equals `D`, `version` is `1`, `GET /api/v1/dashboards/<dashboardId>` returns the same document, and `fake.requests` has length 1
+
+#### Scenario: No samples by default
+
+- **GIVEN** `leads.name` contains the value `CANARY-SAMPLE`
+- **WHEN** the generation above ran
+- **THEN** no text sent to the fake contains `CANARY-SAMPLE`; and after `PUT /api/v1/settings` with `includeSamples` `true`, a new generation sends a request that contains it, and with `redactColumns` `["name"]` too it does not
+
+#### Scenario: Partial
+
+- **GIVEN** the fake answers twice with `D` whose `/widgets/1/query/dimensions/0/field` is `"createdat"`
+- **WHEN** a generation is made
+- **THEN** `status` is `"partial"`, the stored dashboard has no widget `leads-per-month`, `widgets[1].status` is `"error"`, and `fake.requests` has length 2 (one repair)
+
+#### Scenario: Clarification
+
+- **GIVEN** the fake answers `{"clarification":{"question":"Which period?","options":["Week","Month"]}}`
+- **WHEN** a generation is made
+- **THEN** the body is `status` `"clarification"` with that clarification, and `GET /api/v1/dashboards` is empty
+
+#### Scenario: Model down
+
+- **GIVEN** `OLLAMA_HOST` points to a closed port
+- **WHEN** a generation is made
+- **THEN** the status is `200`, `status` is `"failed"`, `error.code` is `"provider_unreachable"`, nothing is stored
+
+#### Scenario: Remote needs the switch
+
+- **GIVEN** a service started with `OLLAMA_HOST` `https://models.example.com` and no `MODEL_ALLOW_REMOTE`
+- **WHEN** a generation is made
+- **THEN** `status` is `"failed"`, `error.code` is `"remote_not_allowed"`, and no connection to that host was attempted
+
+#### Scenario: Invalid request
+
+- **WHEN** the bodies `{ sourceId: SRC }`, `{ sourceId: SRC, request: "" }` and `{ sourceId: SRC, request: REQUEST, priorClarifications: 3 }` are sent, and then `{ sourceId: "00000000-0000-4000-8000-000000000000", request: REQUEST }`
+- **THEN** the first three are `400` `invalid_request`, the last is `404` `source_not_found`, and the fake received no request
+
+#### Scenario: Cancel
+
+- **GIVEN** the fake holds the answer for 10 seconds
+- **WHEN** the client destroys the socket after 200 ms
+- **THEN** the fake sees its connection closed within 2 seconds
+
+### Requirement: Point edit
+
+`POST /api/v1/dashboards/:id/widgets/:widgetId/edit` with `{ instruction, priorClarifications? }` SHALL load the stored dashboard and call `editWidget` with the same schema, source key and options as generation. On `ok` it SHALL store the returned dashboard as a new version (current plus 1, reason `edit`) and answer `200` `{ status: "ok", widget, version, dashboard, trace }`; on `clarification` and `failed` it answers `200` with the result and stores nothing. Errors: `404` `dashboard_not_found`, `widget_not_found`, `400` `invalid_request`, `502` `source_unreachable`. Edits SHALL NOT change any widget but the one named.
+
+#### Scenario: Edit
+
+- **GIVEN** a dashboard of `D` at version 1 and the fake answering with the widget `leads-total` whose `props.title` is `"Total leads"`
+- **WHEN** the edit is sent with `{ instruction: "Rename it to Total leads" }`
+- **THEN** `status` is `"ok"`, `version` is `2`, `dashboard.widgets[0].props.title` is `"Total leads"`, the other widgets equal those of `D`, and `GET .../versions` lists `edit` first
+
+#### Scenario: Revert the AI change
+
+- **WHEN** `POST .../revert` with `{ toVersion: 1 }` follows
+- **THEN** the dashboard equals `D` again at version 3
+
+#### Scenario: Other widgets stay out of the prompt
+
+- **GIVEN** `D` with the title `CANARY-OTHER` in the props of `leads-by-stage`, stored through `POST /api/v1/dashboards`
+- **WHEN** an edit of `leads-total` is made
+- **THEN** no text sent to the fake contains `CANARY-OTHER`
+
+#### Scenario: Edit failure leaves the version
+
+- **GIVEN** the fake answers twice with a widget with another `id`
+- **WHEN** the edit is sent
+- **THEN** `status` is `"failed"` and the dashboard is still at the same version
+
+#### Scenario: Unknown ids and bad body
+
+- **WHEN** an edit is sent for an unknown dashboard, for widget `nope`, and with `{ instruction: "" }`
+- **THEN** the statuses are `404` `dashboard_not_found`, `404` `widget_not_found`, `400` `invalid_request`
