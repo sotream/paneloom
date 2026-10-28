@@ -1,6 +1,9 @@
 import net from "node:net";
 import { buildApp, createState } from "./app.js";
 import type { Config } from "./config.js";
+import { createOllamaProvider } from "@paneloom/model";
+import { createPostgresAdapter } from "@paneloom/data";
+import { packageVersion } from "./api/index.js";
 import { createReadinessCheck, withTransitionLog } from "./health.js";
 import { createLogger, redact, type Log } from "./logger.js";
 import { defaultMigrationsDir, loadMigrations, migrate } from "./store/migrate.js";
@@ -31,7 +34,15 @@ export async function serve(config: Config): Promise<void> {
 
   const state = createState();
   const readiness = withTransitionLog(createReadinessCheck(pool, shipped), log);
-  const app = buildApp({ log, readiness, state });
+  const provider = createOllamaProvider({
+    host: config.model.ollama.host,
+    model: config.model.ollama.model,
+    timeoutMs: config.model.ollama.timeoutMs,
+    numCtx: config.model.ollama.numCtx,
+    ...(config.model.ollama.apiKey ? { apiKey: config.model.ollama.apiKey } : {}),
+  });
+  const api = { pool, config, log, provider, adapter: createPostgresAdapter(), version: packageVersion() };
+  const app = buildApp({ log, readiness, state, api });
 
   try {
     // Listen on the raw server: app.listen() adds its own "Server listening at" log lines, and the only

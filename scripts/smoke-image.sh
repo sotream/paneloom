@@ -39,7 +39,9 @@ docker run --rm --name "$app-migrate" --network "$net" "${hardening[@]}" \
   -e DATABASE_URL="$db_url" "$image" migrate >/dev/null || fail "migrate"
 
 docker run -d --name "$app" --network "$net" "${hardening[@]}" \
-  -e DATABASE_URL="$db_url" -p 127.0.0.1::8080 "$image" serve >/dev/null || fail "start serve"
+  -e DATABASE_URL="$db_url" -e AUTH_TOKEN=smoke-test-token-0123456789 \
+  -e SECRET_KEY=0000000000000000000000000000000000000000000000000000000000000000 \
+  -p 127.0.0.1::8080 "$image" serve >/dev/null || fail "start serve"
 port="$(docker port "$app" 8080/tcp | head -n1 | sed 's/.*://')"
 [ -n "$port" ] || fail "published port"
 

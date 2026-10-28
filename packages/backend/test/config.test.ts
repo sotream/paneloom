@@ -5,6 +5,9 @@ import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../src/config.js";
 
 const URL_OK = "postgres://u:p@db.example/paneloom";
+const TOKEN = "t".repeat(32);
+const KEY = "a".repeat(64);
+const SECRETS = { AUTH_TOKEN: TOKEN, SECRET_KEY: KEY };
 
 function problems(env: Record<string, string>, cmd: "serve" | "migrate" | "healthcheck" = "serve") {
   try {
@@ -18,7 +21,7 @@ function problems(env: Record<string, string>, cmd: "serve" | "migrate" | "healt
 
 describe("defaults", () => {
   it("applies defaults and treats empty as unset", () => {
-    const c = loadConfig({ DATABASE_URL: URL_OK, PORT: "", LOG_LEVEL: "" }, "serve");
+    const c = loadConfig({ DATABASE_URL: URL_OK, ...SECRETS, PORT: "", LOG_LEVEL: "" }, "serve");
     expect(c).toMatchObject({ port: 8080, shutdownTimeout: 30, logLevel: "info", autoMigrate: false });
   });
 });
@@ -31,7 +34,7 @@ describe("validation", () => {
     ["AUTO_MIGRATE", "yes"], ["AUTO_MIGRATE", "1"], ["AUTO_MIGRATE", "TRUE"],
     ["DATABASE_URL", "mysql://u:p@h/db"], ["DATABASE_URL", "not a url"], ["DATABASE_URL", "postgres://"],
   ])("rejects %s=%s", (name, value) => {
-    const env: Record<string, string> = { DATABASE_URL: URL_OK, [name]: value };
+    const env: Record<string, string> = { DATABASE_URL: URL_OK, ...SECRETS, [name]: value };
     const e = problems(env);
     expect(e.format().startsWith("paneloom: invalid configuration\n")).toBe(true);
     expect(e.format()).toMatch(new RegExp(`^  ${name}: `, "m"));
@@ -40,20 +43,20 @@ describe("validation", () => {
   it.each([["PORT", "1"], ["PORT", "65535"], ["SHUTDOWN_TIMEOUT", "1"], ["SHUTDOWN_TIMEOUT", "600"]])(
     "accepts boundary %s=%s",
     (name, value) => {
-      expect(() => loadConfig({ DATABASE_URL: URL_OK, [name]: value }, "serve")).not.toThrow();
+      expect(() => loadConfig({ DATABASE_URL: URL_OK, ...SECRETS, [name]: value }, "serve")).not.toThrow();
     },
   );
 
   it("accepts a unix socket URL", () => {
     expect(() =>
-      loadConfig({ DATABASE_URL: "postgres:///paneloom?host=/var/run/postgresql" }, "serve"),
+      loadConfig({ DATABASE_URL: "postgres:///paneloom?host=/var/run/postgresql", ...SECRETS }, "serve"),
     ).not.toThrow();
   });
 
   it("reports all problems at once", () => {
     const lines = problems({ PORT: "abc", LOG_LEVEL: "loud" }).format().trim().split("\n");
-    expect(lines).toHaveLength(4);
-    expect(lines.slice(1).map((l) => l.split(":")[0])).toEqual(["  PORT", "  LOG_LEVEL", "  DATABASE_URL"]);
+    expect(lines).toHaveLength(6);
+    expect(lines.slice(1).map((l) => l.split(":")[0])).toEqual(["  PORT", "  LOG_LEVEL", "  DATABASE_URL", "  AUTH_TOKEN", "  SECRET_KEY"]);
   });
 
   it("never prints the secret", () => {
@@ -77,7 +80,7 @@ describe("secrets from files", () => {
 
   it("reads and trims, including CRLF", () => {
     for (const tail of ["\n", "\r\n", "  \n"]) {
-      const c = loadConfig({ DATABASE_URL_FILE: file("a", URL_OK + tail) }, "serve");
+      const c = loadConfig({ DATABASE_URL_FILE: file("a", URL_OK + tail), ...SECRETS }, "serve");
       expect(c.databaseUrl).toBe(URL_OK);
     }
   });
@@ -97,5 +100,59 @@ describe("secrets from files", () => {
   it("never prints file contents", () => {
     const p = file("d", "mysql://user:file-canary@h/db");
     expect(problems({ DATABASE_URL_FILE: p }).format()).not.toContain("file-canary");
+  });
+});
+
+describe("app variables (serve only)", () => {
+  const base = { DATABASE_URL: URL_OK, ...SECRETS };
+  const W = "postgres://w:pw@sb.example/sandbox";
+  const R = "postgres://r:pr@sb.example/sandbox";
+
+  it("requires the two secrets and reports no value", () => {
+    const e = problems({ DATABASE_URL: URL_OK }).format();
+    expect(e).toMatch(/^ {2}AUTH_TOKEN: /m);
+    expect(e).toMatch(/^ {2}SECRET_KEY: /m);
+  });
+
+  it("reports all bad values at once without echoing them", () => {
+    const e = problems({
+      ...base, AUTH_TOKEN: "short", SECRET_KEY: "a".repeat(63), QUERY_TIMEOUT: "0", QUERY_MAX_ROWS: "100001",
+      SANDBOX_WRITER_URL: W, OLLAMA_TIMEOUT: "x",
+    }).format();
+    for (const name of ["AUTH_TOKEN", "SECRET_KEY", "QUERY_TIMEOUT", "QUERY_MAX_ROWS", "SANDBOX_READER_URL", "OLLAMA_TIMEOUT"])
+      expect(e).toMatch(new RegExp(`^ {2}${name}: `, "m"));
+    for (const v of ["short", "a".repeat(63)]) expect(e).not.toContain(v);
+  });
+
+  it("accepts the key as hex and as padded or unpadded base64", () => {
+    const raw = Buffer.alloc(32, 9);
+    for (const k of ["b".repeat(64), raw.toString("base64"), raw.toString("base64url"), raw.toString("base64").replace(/\+/g, "-").replace(/\//g, "_")])
+      expect(loadConfig({ ...base, SECRET_KEY: k }, "serve").secretKey).toHaveLength(32);
+    expect(() => loadConfig({ ...base, SECRET_KEY: Buffer.alloc(31).toString("base64") }, "serve")).toThrow();
+  });
+
+  it("limits the token to printable ASCII without whitespace", () => {
+    for (const t of ["a b".padEnd(20, "x"), "x".repeat(257), "tøken".padEnd(20, "x"), "x".repeat(15)])
+      expect(() => loadConfig({ ...base, AUTH_TOKEN: t }, "serve"), t).toThrow();
+    expect(loadConfig({ ...base, AUTH_TOKEN: "x".repeat(256) }, "serve").authToken).toHaveLength(256);
+  });
+
+  it("takes the sandbox as a pair of different users and not the store", () => {
+    expect(loadConfig({ ...base, SANDBOX_WRITER_URL: W, SANDBOX_READER_URL: R }, "serve").sandbox).toEqual({ writerUrl: W, readerUrl: R });
+    expect(loadConfig(base, "serve").sandbox).toBeUndefined();
+    expect(() => loadConfig({ ...base, SANDBOX_WRITER_URL: W, SANDBOX_READER_URL: W }, "serve")).toThrow(/SANDBOX_READER_URL/);
+    expect(problems({ ...base, SANDBOX_WRITER_URL: "postgres://w:p@db.example/paneloom", SANDBOX_READER_URL: "postgres://r:p@db.example/paneloom" }).format()).toMatch(/SANDBOX_WRITER_URL/);
+  });
+
+  it("has defaults and limits for the query variables", () => {
+    expect(loadConfig(base, "serve")).toMatchObject({ queryTimeoutMs: 15000, queryMaxRows: 10000 });
+    expect(loadConfig({ ...base, QUERY_TIMEOUT: "300", QUERY_MAX_ROWS: "100000" }, "serve")).toMatchObject({ queryTimeoutMs: 300000, queryMaxRows: 100000 });
+  });
+
+  it("reads secrets from files and ignores the variables for other commands", () => {
+    const dir = mkdtempSync(join(tmpdir(), "cfg2-"));
+    writeFileSync(join(dir, "t"), `${TOKEN}\n`);
+    expect(loadConfig({ DATABASE_URL: URL_OK, SECRET_KEY: KEY, AUTH_TOKEN_FILE: join(dir, "t") }, "serve").authToken).toBe(TOKEN);
+    expect(() => loadConfig({ DATABASE_URL: URL_OK, AUTH_TOKEN: "x" }, "migrate")).not.toThrow();
   });
 });

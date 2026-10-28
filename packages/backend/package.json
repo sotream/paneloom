@@ -2,8 +2,13 @@
   "name": "@paneloom/backend",
   "private": true,
   "type": "module",
-  "bin": { "paneloom": "dist/cli.js" },
-  "files": ["dist", "migrations"],
+  "bin": {
+    "paneloom": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "migrations"
+  ],
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
@@ -12,6 +17,9 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
+    "@paneloom/catalog": "workspace:*",
+    "@paneloom/data": "workspace:*",
+    "@paneloom/model": "workspace:*",
     "fastify": "5.12.7",
     "pg": "8.23.1",
     "pino": "10.4.0"

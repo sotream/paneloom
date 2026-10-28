@@ -1,0 +1,110 @@
+import type { FastifyInstance, FastifyReply } from "fastify";
+import { editWidget, generateDashboard, ModelError } from "@paneloom/model";
+import { audit, introspect } from "./access.js";
+import type { ApiDeps } from "./context.js";
+import type { Route } from "./sources.js";
+import { addVersion, findDashboard, findSource, getSettings, insertDashboard } from "./store.js";
+import { ApiError, bodyObject, invalid, isUuid, type Issue } from "./util.js";
+
+type Params = { id: string; widgetId: string };
+
+function abortOnClose(reply: FastifyReply): AbortSignal {
+  const ac = new AbortController();
+  reply.raw.once("close", () => {
+    if (!reply.raw.writableFinished) ac.abort();
+  });
+  return ac.signal;
+}
+
+function priorOf(body: Record<string, unknown>): number {
+  const v = body["priorClarifications"];
+  if (v === undefined) return 0;
+  if (typeof v !== "number" || !Number.isInteger(v) || v < 0 || v > 2) throw invalid([{ path: "/priorClarifications", message: "Must be an integer from 0 to 2." }]);
+  return v;
+}
+
+const asInvalid = (err: unknown): never => {
+  if (err instanceof ModelError && err.code === "invalid_input") throw invalid([{ path: "", message: err.message }]);
+  throw err;
+};
+
+export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
+  const pool = deps.pool;
+  const modelOptions = (includeSamples: boolean, prior: number, signal: AbortSignal) => ({
+    includeSamples,
+    allowRemote: deps.config.model.allowRemote,
+    priorClarifications: prior,
+    signal,
+  });
+
+  route("/api/v1/generate", {
+    POST: async (req, reply) => {
+      const body = bodyObject(req.body, ["sourceId", "request", "priorClarifications"], ["sourceId", "request"]);
+      const issues: Issue[] = [];
+      if (!isUuid(body["sourceId"])) issues.push({ path: "/sourceId", message: "Must be a source id." });
+      if (typeof body["request"] !== "string" || body["request"].trim() === "") issues.push({ path: "/request", message: "Must be a non-empty string." });
+      const prior = priorOf(body);
+      if (issues.length > 0) throw invalid(issues);
+      const source = await findSource(pool, body["sourceId"] as string);
+      const settings = await getSettings(pool);
+      const started = performance.now();
+      const signal = abortOnClose(reply);
+      const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, redactColumns: settings.redactColumns });
+      const result = await generateDashboard({
+        request: body["request"] as string,
+        schema,
+        source: source.key,
+        provider: deps.provider,
+        options: modelOptions(settings.includeSamples, prior, signal),
+      }).catch(asInvalid);
+      let stored: { dashboardId: string; version: number } | undefined;
+      if (result.status === "ok" || result.status === "partial") {
+        const row = await insertDashboard(pool, source.id, result.dashboard, "generate");
+        stored = { dashboardId: row.id, version: row.current_version };
+      }
+      await audit(deps, {
+        kind: "generate", status: result.status, durationMs: performance.now() - started, sourceId: source.id,
+        dashboardId: stored?.dashboardId ?? null, text: body["request"] as string, model: result.trace.model, promptIds: result.trace.promptIds,
+      });
+      return stored ? { ...result, ...stored } : result;
+    },
+  });
+
+  route("/api/v1/dashboards/:id/widgets/:widgetId/edit", {
+    POST: async (req, reply) => {
+      const p = req.params as Params;
+      const body = bodyObject(req.body, ["instruction", "priorClarifications"], ["instruction"]);
+      if (typeof body["instruction"] !== "string" || body["instruction"].trim() === "") throw invalid([{ path: "/instruction", message: "Must be a non-empty string." }]);
+      const prior = priorOf(body);
+      const d = await findDashboard(pool, p.id);
+      if (!d.document.widgets.some((w) => w.id === p.widgetId)) throw new ApiError(404, "widget_not_found", "No such widget.");
+      const source = await findSource(pool, d.source_id);
+      const settings = await getSettings(pool);
+      const started = performance.now();
+      const signal = abortOnClose(reply);
+      const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, redactColumns: settings.redactColumns });
+      const result = await editWidget({
+        dashboard: d.document,
+        widgetId: p.widgetId,
+        instruction: body["instruction"],
+        schema,
+        source: source.key,
+        provider: deps.provider,
+        options: modelOptions(settings.includeSamples, prior, signal),
+      }).catch(asInvalid);
+      let version: number | undefined;
+      if (result.status === "ok") {
+        if (!(await addVersion(pool, d.id, d.current_version, result.dashboard, "edit", result.dashboard.title)))
+          throw new ApiError(409, "version_conflict", "The dashboard changed during the edit.", { currentVersion: (await findDashboard(pool, d.id)).current_version });
+        version = d.current_version + 1;
+      }
+      await audit(deps, {
+        kind: "edit", status: result.status, durationMs: performance.now() - started, sourceId: source.id, dashboardId: d.id,
+        widgetId: p.widgetId, text: body["instruction"], model: result.trace.model, promptIds: result.trace.promptIds,
+      });
+      if (result.status === "ok") return { status: "ok", widget: result.widget, version, dashboard: result.dashboard, trace: result.trace };
+      return result;
+    },
+  });
+}
+

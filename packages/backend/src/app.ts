@@ -1,6 +1,9 @@
 import { randomUUID } from "node:crypto";
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyReply } from "fastify";
 import { readinessBody, type ReadinessCheck } from "./health.js";
+import { registerApi } from "./api/index.js";
+import type { ApiDeps } from "./api/context.js";
+import { ApiError, SecretError } from "./api/util.js";
 import type { Log } from "./logger.js";
 
 export interface AppState {
@@ -16,7 +19,7 @@ export const createState = (): AppState => ({ started: false, shuttingDown: fals
 const PROBES = ["/livez", "/readyz", "/startupz"];
 const pathOf = (url: string): string => url.split("?")[0] ?? url;
 
-export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: AppState }) {
+export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: AppState; api?: ApiDeps }) {
   const { log, readiness, state } = opts;
   const app = Fastify({
     loggerInstance: log as unknown as FastifyBaseLogger,
@@ -39,6 +42,9 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
       );
     },
   });
+
+  // the API speaks JSON only: no text/plain body parser (415 instead)
+  app.removeContentTypeParser("text/plain");
 
   app.addHook("onRequest", (req, reply, done) => {
     state.inflight++;
@@ -100,12 +106,25 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
     return reply.code(status).send(body);
   });
 
+  if (opts.api) registerApi(app, opts.api);
+
   app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: "not_found" }));
 
   app.setErrorHandler((err: Error, req, reply) => {
+    if (err instanceof ApiError) {
+      const { message } = err;
+      return reply.code(err.status).send({ error: err.code, ...(message !== err.code ? { message } : {}), ...err.extra });
+    }
+    if (err instanceof SecretError) {
+      req.log.error({ reqId: req.id, sourceId: err.sourceId }, "secret_decrypt_failed");
+      return reply.code(500).send({ error: "internal_error" });
+    }
     const code = (err as { statusCode?: number }).statusCode;
     if (code !== undefined && code >= 400 && code < 500) {
-      return reply.code(code).send({ error: "bad_request" });
+      if (!pathOf(req.url).startsWith("/api/")) return reply.code(code).send({ error: "bad_request" });
+      if (code === 413) return reply.code(413).send({ error: "payload_too_large" });
+      if (code === 415) return reply.code(415).send({ error: "unsupported_media_type" });
+      return reply.code(400).send({ error: "invalid_request" });
     }
     req.log.error({ reqId: req.id, err: { name: err.name } }, "unhandled error");
     return reply.code(500).send({ error: "internal_error" });

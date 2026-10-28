@@ -1,0 +1,52 @@
+export type Issue = { path: string; message: string };
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message?: string,
+    readonly extra: Record<string, unknown> = {},
+  ) {
+    super(message ?? code);
+  }
+}
+
+/** The stored secret of a source does not decrypt: logged with the source id, answered as internal_error. */
+export class SecretError extends Error {
+  constructor(readonly sourceId: string) {
+    super("secret_decrypt_failed");
+  }
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+
+export const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+export const invalid = (issues: Issue[]): ApiError =>
+  new ApiError(400, "invalid_request", "The request is not valid.", { issues });
+
+/** The JSON object of a request body, or a 400. Only the listed keys are allowed. */
+export function bodyObject(body: unknown, allowed: string[], required: string[]): Record<string, unknown> {
+  if (!isRecord(body)) throw invalid([{ path: "", message: "The body must be a JSON object." }]);
+  const issues: Issue[] = [];
+  for (const k of Object.keys(body)) if (!allowed.includes(k)) issues.push({ path: `/${k}`, message: "Unknown key." });
+  for (const k of required) if (body[k] === undefined) issues.push({ path: `/${k}`, message: "Required." });
+  if (issues.length > 0) throw invalid(issues);
+  return body;
+}
+
+// eslint-disable-next-line no-control-regex
+const CONTROL = new RegExp("[\\u0000-\\u001F\\u007F]");
+
+export function textField(body: Record<string, unknown>, key: string, min: number, max: number, issues: Issue[]): string {
+  const v = body[key];
+  if (typeof v !== "string" || v.length < min || v.length > max || CONTROL.test(v)) {
+    issues.push({ path: `/${key}`, message: `Must be a string of ${min} to ${max} characters without control characters.` });
+    return "";
+  }
+  return v;
+}
+
+export const SOURCE_KEY = /^[a-z][a-z0-9_]{0,31}$/;

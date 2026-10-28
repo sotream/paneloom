@@ -56,7 +56,7 @@ export const baselineSql = () => readFileSync(resolve(import.meta.dirname, "../m
 
 export function spawnCli(args: string[], env: Record<string, string>, cli = CLI): Proc {
   const child = spawn("node", [cli, ...args], {
-    env: { PATH: process.env.PATH ?? "", ...env },
+    env: { PATH: process.env.PATH ?? "", AUTH_TOKEN: "helper-token-0123456789abcdef", SECRET_KEY: "0123456789abcdef".repeat(4), ...env },
   });
   let out = "";
   let err = "";

@@ -1,0 +1,114 @@
+import { randomUUID } from "node:crypto";
+import type pg from "pg";
+import type { Dashboard } from "@paneloom/catalog";
+import { ApiError, isUuid } from "./util.js";
+import type { SettingsRow, SourceRow } from "./context.js";
+
+type Db = pg.Pool | pg.PoolClient;
+
+export const sourceView = (r: SourceRow) => ({
+  id: r.id,
+  key: r.key,
+  name: r.name,
+  type: r.type,
+  createdAt: r.created_at.toISOString(),
+  ...(r.type === "csv" && r.dataset ? { dataset: r.dataset } : {}),
+});
+
+export async function findSource(db: Db, id: string): Promise<SourceRow> {
+  if (!isUuid(id)) throw new ApiError(404, "source_not_found", "No such source.");
+  const { rows } = await db.query<SourceRow>("SELECT * FROM sources WHERE id = $1", [id]);
+  if (!rows[0]) throw new ApiError(404, "source_not_found", "No such source.");
+  return rows[0];
+}
+
+export async function getSettings(db: Db): Promise<SettingsRow> {
+  const { rows } = await db.query<{ include_samples: boolean; redact_columns: string[] }>(
+    "SELECT include_samples, redact_columns FROM settings WHERE id = 1",
+  );
+  return { includeSamples: rows[0]?.include_samples ?? false, redactColumns: rows[0]?.redact_columns ?? [] };
+}
+
+export type DashboardRow = {
+  id: string;
+  source_id: string;
+  title: string;
+  current_version: number;
+  updated_at: Date;
+  document: Dashboard;
+};
+
+export async function findDashboard(db: Db, id: string): Promise<DashboardRow> {
+  if (!isUuid(id)) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
+  const { rows } = await db.query<DashboardRow>(
+    `SELECT d.id, d.source_id, d.title, d.current_version, d.updated_at, v.document
+       FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
+      WHERE d.id = $1`,
+    [id],
+  );
+  if (!rows[0]) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
+  return rows[0];
+}
+
+export const dashboardView = (r: DashboardRow) => ({
+  id: r.id,
+  sourceId: r.source_id,
+  title: r.title,
+  version: r.current_version,
+  updatedAt: r.updated_at.toISOString(),
+  dashboard: r.document,
+});
+
+/** Stores a new dashboard at version 1. */
+export async function insertDashboard(pool: pg.Pool, sourceId: string, doc: Dashboard, reason: "create" | "generate"): Promise<DashboardRow> {
+  const id = randomUUID();
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    await c.query("INSERT INTO dashboards (id, source_id, title, current_version) VALUES ($1, $2, $3, 1)", [id, sourceId, doc.title]);
+    await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document) VALUES ($1, 1, $2, $3)", [id, reason, JSON.stringify(doc)]);
+    await c.query("COMMIT");
+  } catch (err) {
+    await c.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    c.release();
+  }
+  return findDashboard(pool, id);
+}
+
+/** Adds a version if the current one is still `base`; false when it is not. */
+export async function addVersion(
+  pool: pg.Pool,
+  id: string,
+  base: number,
+  doc: unknown,
+  reason: "save" | "edit" | "revert",
+  title: string,
+): Promise<boolean> {
+  const c = await pool.connect();
+  try {
+    await c.query("BEGIN");
+    const r = await c.query(
+      "UPDATE dashboards SET current_version = current_version + 1, title = $3, updated_at = now() WHERE id = $1 AND current_version = $2",
+      [id, base, title],
+    );
+    if (r.rowCount !== 1) {
+      await c.query("ROLLBACK");
+      return false;
+    }
+    await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document) VALUES ($1, $2, $3, $4)", [
+      id,
+      base + 1,
+      reason,
+      JSON.stringify(doc),
+    ]);
+    await c.query("COMMIT");
+    return true;
+  } catch (err) {
+    await c.query("ROLLBACK").catch(() => undefined);
+    throw err;
+  } finally {
+    c.release();
+  }
+}

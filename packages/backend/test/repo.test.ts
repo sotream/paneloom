@@ -61,6 +61,9 @@ describe("workspace", () => {
       }
     }
     expect(edges.sort()).toEqual([
+      "@paneloom/backend -> @paneloom/catalog",
+      "@paneloom/backend -> @paneloom/data",
+      "@paneloom/backend -> @paneloom/model",
       "@paneloom/data -> @paneloom/catalog",
       "@paneloom/design-system -> @paneloom/catalog",
       "@paneloom/evals -> @paneloom/catalog",

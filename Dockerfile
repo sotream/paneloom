@@ -16,8 +16,11 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store pnpm install --froze
 
 FROM deps AS build
 COPY tsconfig.base.json ./
+COPY packages/catalog packages/catalog
+COPY packages/data packages/data
+COPY packages/model packages/model
 COPY packages/backend packages/backend
-RUN pnpm --filter @paneloom/backend build \
+RUN pnpm --filter "@paneloom/backend..." build \
  && pnpm --filter @paneloom/backend deploy --prod /out \
  && chmod -R a+rX /out
 

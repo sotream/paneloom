@@ -1,0 +1,194 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { describeEgress } from "@paneloom/model";
+import { DataError, dropDataset, loadCsv } from "@paneloom/data";
+import { encryptSecret } from "../crypto.js";
+import { introspect } from "./access.js";
+import type { ApiDeps, SourceRow } from "./context.js";
+import { findSource, getSettings, sourceView } from "./store.js";
+import { ApiError, bodyObject, invalid, SOURCE_KEY, textField, type Issue } from "./util.js";
+
+const isUniqueViolation = (err: unknown): boolean => (err as { code?: string }).code === "23505";
+
+function validUrl(v: unknown): v is string {
+  if (typeof v !== "string") return false;
+  try {
+    const u = new URL(v);
+    return (u.protocol === "postgres:" || u.protocol === "postgresql:") && (u.hostname !== "" || (u.searchParams.get("host") ?? "") !== "");
+  } catch {
+    return false;
+  }
+}
+
+async function keyTaken(deps: ApiDeps, key: string): Promise<boolean> {
+  const { rowCount } = await deps.pool.query("SELECT 1 FROM sources WHERE key = $1", [key]);
+  return (rowCount ?? 0) > 0;
+}
+
+export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route): void {
+  route("/api/v1/sources", {
+    GET: async () => {
+      const { rows } = await deps.pool.query<SourceRow>("SELECT * FROM sources ORDER BY created_at, id");
+      return { sources: rows.map(sourceView) };
+    },
+    POST: async (req, reply) => {
+      const body = bodyObject(req.body, ["key", "name", "type", "url", "schema"], ["key", "name", "type", "url"]);
+      const issues: Issue[] = [];
+      const key = textField(body, "key", 1, 32, issues);
+      if (key !== "" && !SOURCE_KEY.test(key)) issues.push({ path: "/key", message: "Must match ^[a-z][a-z0-9_]{0,31}$." });
+      const name = textField(body, "name", 1, 80, issues);
+      if (body["type"] !== "postgres") issues.push({ path: "/type", message: 'Must be "postgres".' });
+      if (!validUrl(body["url"])) issues.push({ path: "/url", message: "Must be a postgres:// or postgresql:// URL." });
+      let schema = "public";
+      if (body["schema"] !== undefined) {
+        const s = body["schema"];
+        if (typeof s !== "string" || s.length < 1 || s.length > 63 || s.includes("\0")) issues.push({ path: "/schema", message: "Must be a string of 1 to 63 characters." });
+        else schema = s;
+      }
+      if (issues.length > 0) throw invalid(issues);
+      if (await keyTaken(deps, key)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
+      const id = randomUUID();
+      const url = body["url"] as string;
+      const row = {
+        id, key, name, type: "postgres", config_ciphertext: encryptSecret(deps.config.secretKey, id, url), pg_schema: schema,
+        dataset_id: null, dataset: null, created_at: new Date(),
+      } satisfies SourceRow;
+      // proves the connection and the schema before anything is stored
+      await introspect(deps, row, {}, () => new ApiError(422, "source_unreachable", "The data source could not be reached."));
+      try {
+        await deps.pool.query(
+          "INSERT INTO sources (id, key, name, type, config_ciphertext, pg_schema) VALUES ($1, $2, $3, 'postgres', $4, $5)",
+          [id, key, name, row.config_ciphertext, schema],
+        );
+      } catch (err) {
+        if (isUniqueViolation(err)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
+        throw err;
+      }
+      return reply.code(201).send(sourceView(await findSource(deps.pool, id)));
+    },
+  });
+
+  route("/api/v1/sources/:id", {
+    GET: async (req) => sourceView(await findSource(deps.pool, (req.params as { id: string }).id)),
+    DELETE: async (req, reply) => {
+      const source = await findSource(deps.pool, (req.params as { id: string }).id);
+      const used = await deps.pool.query("SELECT 1 FROM dashboards WHERE source_id = $1 LIMIT 1", [source.id]);
+      if ((used.rowCount ?? 0) > 0) throw new ApiError(409, "source_in_use", "Dashboards use this source.");
+      if (source.type === "csv" && source.dataset_id && deps.config.sandbox) {
+        await dropDataset(deps.config.sandbox.writerUrl, source.dataset_id).catch((err: unknown) => {
+          if (!(err instanceof DataError && err.code === "dataset_not_found")) throw err;
+        });
+      }
+      await deps.pool.query("DELETE FROM sources WHERE id = $1", [source.id]);
+      return reply.code(204).send();
+    },
+  });
+
+  route("/api/v1/sources/:id/schema", {
+    GET: async (req) => {
+      const source = await findSource(deps.pool, (req.params as { id: string }).id);
+      const raw = (req.query as Record<string, unknown>)["samples"];
+      let samples = 0;
+      if (raw !== undefined) {
+        if (typeof raw !== "string" || !/^[0-9]$/.test(raw) || Number(raw) > 5) throw invalid([{ path: "/samples", message: "Must be an integer from 0 to 5." }]);
+        samples = Number(raw);
+      }
+      const settings = await getSettings(deps.pool);
+      return introspect(deps, source, { samples, redactColumns: settings.redactColumns });
+    },
+  });
+
+  route("/api/v1/settings", {
+    GET: async () => settingsBody(deps),
+    PUT: async (req) => {
+      const body = bodyObject(req.body, ["includeSamples", "redactColumns"], ["includeSamples", "redactColumns"]);
+      const issues: Issue[] = [];
+      if (typeof body["includeSamples"] !== "boolean") issues.push({ path: "/includeSamples", message: "Must be a boolean." });
+      const cols = body["redactColumns"];
+      // eslint-disable-next-line no-control-regex
+      const bad = new RegExp("[\\u0000-\\u001F\\u007F]");
+      if (!Array.isArray(cols) || cols.length > 100 || cols.some((c) => typeof c !== "string" || c.length < 1 || c.length > 128 || bad.test(c)))
+        issues.push({ path: "/redactColumns", message: "Must be at most 100 strings of 1 to 128 characters without control characters." });
+      if (issues.length > 0) throw invalid(issues);
+      await deps.pool.query("UPDATE settings SET include_samples = $1, redact_columns = $2 WHERE id = 1", [body["includeSamples"], JSON.stringify(cols)]);
+      return settingsBody(deps);
+    },
+  });
+}
+
+async function settingsBody(deps: ApiDeps) {
+  const s = await getSettings(deps.pool);
+  const egress = describeEgress(deps.provider, { includeSamples: s.includeSamples });
+  return {
+    includeSamples: s.includeSamples,
+    redactColumns: s.redactColumns,
+    model: {
+      provider: egress.provider,
+      location: egress.location,
+      target: egress.target,
+      categories: egress.categories,
+      allowRemote: deps.config.model.allowRemote,
+      model: deps.config.model.ollama.model,
+    },
+  };
+}
+
+export type Handler = (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
+export type Route = (path: string, handlers: Partial<Record<"GET" | "POST" | "PUT" | "DELETE", Handler>>) => void;
+
+/** `POST /api/v1/sources/csv`: the raw body is the file. */
+export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
+  void app.register(async (csv) => {
+    csv.removeAllContentTypeParsers();
+    csv.addContentTypeParser("text/csv", (_req, payload, done) => done(null, payload));
+    csv.route({
+      method: "POST",
+      url: "/api/v1/sources/csv",
+      handler: async (req, reply) => {
+        const { sandbox } = deps.config;
+        if (!sandbox) throw new ApiError(503, "csv_disabled", "CSV upload is not configured.");
+        const q = req.query as Record<string, unknown>;
+        const issues: Issue[] = [];
+        const key = typeof q["key"] === "string" ? q["key"] : "";
+        const name = typeof q["name"] === "string" ? q["name"] : "";
+        if (!SOURCE_KEY.test(key)) issues.push({ path: "/key", message: "Must match ^[a-z][a-z0-9_]{0,31}$." });
+        // eslint-disable-next-line no-control-regex
+        if (name.length < 1 || name.length > 80 || new RegExp("[\\u0000-\\u001F\\u007F]").test(name)) issues.push({ path: "/name", message: "Must be a string of 1 to 80 characters without control characters." });
+        if (issues.length > 0) throw invalid(issues);
+        if (await keyTaken(deps, key)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
+        const filename = req.headers["x-paneloom-filename"];
+        const datasetId = `d${randomBytes(8).toString("hex")}`;
+        let loaded;
+        try {
+          loaded = await loadCsv({
+            writerUrl: sandbox.writerUrl,
+            datasetId,
+            input: req.body as AsyncIterable<Uint8Array>,
+            ...(typeof filename === "string" ? { filename } : {}),
+            grantTo: decodeURIComponent(new URL(sandbox.readerUrl).username),
+          });
+        } catch (err) {
+          if (err instanceof DataError) {
+            if (err.code === "csv_too_large") throw new ApiError(413, "payload_too_large", "The file is too large.");
+            if (err.code === "connection_failed") throw new ApiError(503, "csv_disabled", "The sandbox database is not available.");
+            throw new ApiError(422, "csv_invalid", `The file was rejected (${err.code}).`);
+          }
+          throw err;
+        }
+        const id = randomUUID();
+        const dataset = { table: loaded.table, rowCount: loaded.rowCount, columns: loaded.columns.map((c) => ({ name: c.name, type: c.logicalType })) };
+        try {
+          await deps.pool.query(
+            "INSERT INTO sources (id, key, name, type, dataset_id, dataset) VALUES ($1, $2, $3, 'csv', $4, $5)",
+            [id, key, name, datasetId, JSON.stringify(dataset)],
+          );
+        } catch (err) {
+          await dropDataset(sandbox.writerUrl, datasetId).catch(() => undefined);
+          if ((err as { code?: string }).code === "23505") throw new ApiError(409, "source_key_taken", "A source with this key exists.");
+          throw err;
+        }
+        return reply.code(201).send(sourceView(await findSource(deps.pool, id)));
+      },
+    });
+  });
+}

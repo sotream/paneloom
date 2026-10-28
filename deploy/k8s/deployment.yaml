@@ -63,6 +63,13 @@ spec:
           env:
             - name: DATABASE_URL_FILE
               value: /var/run/secrets/paneloom/database-url
+            - name: AUTH_TOKEN_FILE
+              value: /var/run/secrets/paneloom/auth-token
+            - name: SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: paneloom-database
+                  key: secret-key
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true

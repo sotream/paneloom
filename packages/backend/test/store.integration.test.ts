@@ -30,7 +30,8 @@ afterEach(async () => {
 
 describe("migrate with custom migration directories", () => {
   it("applies only pending migrations", async () => {
-    expect(await spawnCli(["migrate"], { DATABASE_URL }).exit).toBe(0);
+    const first = appWithMigrations({ "0001_baseline.sql": baselineSql() });
+    expect(await spawnCli(["migrate"], { DATABASE_URL }, first).exit).toBe(0);
     const cli = appWithMigrations({ "0001_baseline.sql": baselineSql(), "0002_add_demo.sql": "CREATE TABLE demo (id int);" });
     const p = spawnCli(["migrate"], { DATABASE_URL }, cli);
     expect(await p.exit).toBe(0);
@@ -90,7 +91,7 @@ describe("AUTO_MIGRATE", () => {
   it("three replicas migrate once", async () => {
     const ports = await Promise.all([serve({ AUTO_MIGRATE: "true" }), serve({ AUTO_MIGRATE: "true" }), serve({ AUTO_MIGRATE: "true" })]);
     for (const { port } of ports) await waitFor(async () => (await get(port, "/readyz")).status === 200, 30000);
-    expect(await versions()).toEqual([1]);
+    expect(await versions()).toEqual([1, 2]);
   });
 });
 

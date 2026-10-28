@@ -13,6 +13,9 @@ services:
     environment:
       DATABASE_URL: postgres://paneloom:${PANELOOM_DB_PASSWORD:-paneloom-dev-only}@postgres:5432/paneloom
       AUTO_MIGRATE: "true"
+      # dev-only defaults for the quick start; set both for anything shared (openssl rand -hex 32)
+      AUTH_TOKEN: ${PANELOOM_AUTH_TOKEN:-paneloom-dev-only-token}
+      SECRET_KEY: ${PANELOOM_SECRET_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
       SHUTDOWN_TIMEOUT: "20"
     ports:
       - "127.0.0.1:8080:8080"

@@ -1,0 +1,34 @@
+# HTTP API
+
+Everything below `/api/v1` needs `Authorization: Bearer <AUTH_TOKEN>`, except the OpenAPI document. Bodies are
+JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Errors are
+`{ "error": "<code>", "message"?, "issues"? }`. The machine-readable description is served at
+`GET /api/v1/openapi.json`.
+
+| Route | What it does |
+| --- | --- |
+| `GET /api/v1/session` | checks the token, returns the version |
+| `GET /api/v1/sources` | lists sources |
+| `POST /api/v1/sources` | registers a PostgreSQL source (`key`, `name`, `type: "postgres"`, `url`, `schema?`); the URL is stored encrypted and never returned |
+| `POST /api/v1/sources/csv?key=&name=` | uploads a CSV (`Content-Type: text/csv`, raw body, up to 50 MiB) into the sandbox database; needs `SANDBOX_WRITER_URL` and `SANDBOX_READER_URL` |
+| `GET /api/v1/sources/{id}` | one source |
+| `DELETE /api/v1/sources/{id}` | deletes a source that no dashboard uses (drops the dataset of a CSV source) |
+| `GET /api/v1/sources/{id}/schema?samples=0..5` | tables and columns; samples only on request, never for redacted columns |
+| `GET /api/v1/settings` | `includeSamples`, `redactColumns`, and where the model call sends data |
+| `PUT /api/v1/settings` | changes `includeSamples` and `redactColumns` (a bare column name, or `table.column`; remote models are enabled only by `MODEL_ALLOW_REMOTE`) |
+| `GET /api/v1/dashboards` | lists dashboards |
+| `POST /api/v1/dashboards` | stores a validated dashboard (`sourceId`, `dashboard`) as version 1 |
+| `GET /api/v1/dashboards/{id}` | the dashboard at its current version |
+| `PUT /api/v1/dashboards/{id}` | saves a new version (`baseVersion`, `dashboard`); `409 version_conflict` when `baseVersion` is not current |
+| `DELETE /api/v1/dashboards/{id}` | deletes a dashboard and its versions |
+| `GET /api/v1/dashboards/{id}/versions` | version list, newest first |
+| `GET /api/v1/dashboards/{id}/versions/{version}` | one version |
+| `POST /api/v1/dashboards/{id}/revert` | `{ toVersion }`: stores the old content as a new version |
+| `POST /api/v1/dashboards/{id}/widgets/{widgetId}/run` | runs the widget query read-only; returns rows and the executed `sql` and `params` |
+| `POST /api/v1/dashboards/{id}/widgets/{widgetId}/edit` | `{ instruction }`: the model replaces that one widget; a good result is a new version |
+| `POST /api/v1/generate` | `{ sourceId, request }`: the model builds a dashboard; a good result is stored; the model can answer with a clarification instead |
+| `GET /api/v1/runs` | audit log (`limit`, `before`, `dashboardId`, `kind`), newest first |
+| `GET /api/v1/openapi.json` | OpenAPI 3.1 document, no token needed |
+
+A failed or partial model answer is a `200` with `status` `failed`, `partial` or `clarification`, not an HTTP
+error. The audit log holds the request text and the executed SQL, never sample values, rows or model output.

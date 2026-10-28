@@ -1,0 +1,94 @@
+type Op = { summary: string; body?: string[]; query?: string[]; codes: number[]; csv?: boolean };
+type Doc = Record<string, Record<string, Op>>;
+
+const err = [401];
+/** One entry per route, method in lower case. The same table drives the test that compares document and routes. */
+export const operations: Doc = {
+  "/api/v1/session": { get: { summary: "Check the token", codes: [200, ...err] } },
+  "/api/v1/sources": {
+    get: { summary: "List sources", codes: [200, ...err] },
+    post: { summary: "Register a PostgreSQL source", body: ["key", "name", "type", "url", "schema?"], codes: [201, 400, 409, 413, 415, 422, ...err] },
+  },
+  "/api/v1/sources/csv": {
+    post: { summary: "Upload a CSV file as a source (raw text/csv body)", query: ["key", "name"], csv: true, codes: [201, 400, 409, 413, 415, 422, 503, ...err] },
+  },
+  "/api/v1/sources/{id}": {
+    get: { summary: "Get a source", codes: [200, 404, ...err] },
+    delete: { summary: "Delete a source", codes: [204, 404, 409, ...err] },
+  },
+  "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source", query: ["samples?"], codes: [200, 400, 404, 502, ...err] } },
+  "/api/v1/settings": {
+    get: { summary: "Read settings and where data goes", codes: [200, ...err] },
+    put: { summary: "Change settings", body: ["includeSamples", "redactColumns"], codes: [200, 400, 413, 415, ...err] },
+  },
+  "/api/v1/dashboards": {
+    get: { summary: "List dashboards", codes: [200, ...err] },
+    post: { summary: "Store a dashboard", body: ["sourceId", "dashboard"], codes: [201, 400, 404, 413, 415, 422, 502, ...err] },
+  },
+  "/api/v1/dashboards/{id}": {
+    get: { summary: "Get a dashboard", codes: [200, 404, ...err] },
+    put: { summary: "Save a new version", body: ["baseVersion", "dashboard"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
+    delete: { summary: "Delete a dashboard", codes: [204, 404, ...err] },
+  },
+  "/api/v1/dashboards/{id}/versions": { get: { summary: "List versions", codes: [200, 404, ...err] } },
+  "/api/v1/dashboards/{id}/versions/{version}": { get: { summary: "Get one version", codes: [200, 404, ...err] } },
+  "/api/v1/dashboards/{id}/revert": {
+    post: { summary: "Revert to an earlier version (as a new version)", body: ["toVersion"], codes: [200, 400, 404, 409, 413, 415, ...err] },
+  },
+  "/api/v1/dashboards/{id}/widgets/{widgetId}/run": {
+    post: { summary: "Run the query of a widget, read-only", codes: [200, 404, 422, 502, 504, ...err] },
+  },
+  "/api/v1/dashboards/{id}/widgets/{widgetId}/edit": {
+    post: { summary: "Edit one widget with the model", body: ["instruction", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
+  },
+  "/api/v1/generate": {
+    post: { summary: "Generate a dashboard from a request", body: ["sourceId", "request", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
+  },
+  "/api/v1/runs": { get: { summary: "Read the audit log", query: ["limit?", "before?", "dashboardId?", "kind?"], codes: [200, 400, ...err] } },
+  "/api/v1/openapi.json": { get: { summary: "This document", codes: [200] } },
+};
+
+export function openapi(version: string): object {
+  const paths: Record<string, Record<string, unknown>> = {};
+  for (const [path, methods] of Object.entries(operations)) {
+    paths[path] = {};
+    for (const [method, op] of Object.entries(methods)) {
+      const parameters = [
+        ...[...path.matchAll(/\{(\w+)\}/g)].map((m) => ({ name: m[1], in: "path", required: true, schema: { type: "string" } })),
+        ...(op.query ?? []).map((q) => ({ name: q.replace("?", ""), in: "query", required: !q.endsWith("?"), schema: { type: "string" } })),
+      ];
+      paths[path][method] = {
+        summary: op.summary,
+        ...(path === "/api/v1/openapi.json" ? { security: [] } : { security: [{ bearerAuth: [] }] }),
+        ...(parameters.length ? { parameters } : {}),
+        ...(op.csv
+          ? { requestBody: { required: true, content: { "text/csv": { schema: { type: "string", format: "binary" } } } } }
+          : op.body
+            ? {
+                requestBody: {
+                  required: true,
+                  content: {
+                    "application/json": {
+                      schema: {
+                        type: "object",
+                        additionalProperties: false,
+                        required: op.body.filter((k) => !k.endsWith("?")),
+                        properties: Object.fromEntries(op.body.map((k) => [k.replace("?", ""), {}])),
+                      },
+                    },
+                  },
+                },
+              }
+            : {}),
+        responses: Object.fromEntries(op.codes.map((c) => [String(c), { description: c < 300 ? "Success" : "Error, body { error, message?, issues? }" }])),
+      };
+    }
+  }
+  return {
+    openapi: "3.1.0",
+    info: { title: "Paneloom API", version },
+    servers: [],
+    components: { securitySchemes: { bearerAuth: { type: "http", scheme: "bearer" } } },
+    paths,
+  };
+}

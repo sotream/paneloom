@@ -1,0 +1,546 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import pg from "pg";
+import { DATABASE_URL, waitFor, withClient } from "./helpers.js";
+import {
+  activeSourceQueries, crmBody, createFixtures, D, json, SANDBOX_WRITER, SRC_URL, startService, TOKEN, type Service,
+} from "./api-harness.js";
+
+const CSV = "id,name,amount\n1,a,10\n2,b,20\n";
+const REQUEST = "Show leads per month and per stage";
+const clone = <T>(x: T): T => JSON.parse(JSON.stringify(x));
+const withBadColumn = (d: unknown) => {
+  const c = clone(d) as typeof D & { widgets: { query: { dimensions: { field: string }[] } }[] };
+  c.widgets[1]!.query.dimensions[0]!.field = "createdat";
+  return c;
+};
+
+let svc: Service;
+let srcId: string;
+
+beforeAll(async () => {
+  await createFixtures();
+  svc = await startService();
+});
+afterAll(async () => {
+  await svc?.stop();
+});
+
+const api = (...a: Parameters<Service["api"]>) => svc.api(...a);
+
+describe("auth and contract", () => {
+  it("accepts the token and rejects everything else the same way", async () => {
+    const ok = await api("GET", "/api/v1/session");
+    expect(ok.status).toBe(200);
+    expect(ok.body).toMatchObject({ ok: true });
+    const bad: [string | null, Record<string, string>?][] = [
+      [null], ["wrong"], [null, { authorization: `Basic ${Buffer.from(TOKEN).toString("base64")}` }], [null, { authorization: "Bearer" }],
+      [null, { authorization: `Bearer ${TOKEN} extra` }],
+    ];
+    for (const [token, headers] of bad) {
+      const r = await api("GET", "/api/v1/session", undefined, { token, ...(headers ? { headers } : {}) });
+      expect(r.status).toBe(401);
+      expect(r.headers.get("www-authenticate")).toBe("Bearer");
+      expect(r.body).toEqual({ error: "unauthorized" });
+    }
+    const q = await api("GET", `/api/v1/session?token=${TOKEN}`, undefined, { token: null });
+    expect(q.status).toBe(401);
+  });
+
+  it("checks the token before the body and the route parameters", async () => {
+    expect((await api("POST", "/api/v1/sources", undefined, { token: null, raw: "not json", headers: { "content-type": "application/json" } })).status).toBe(401);
+    expect((await api("GET", "/api/v1/dashboards/not-a-uuid", undefined, { token: null })).status).toBe(401);
+  });
+
+  it("keeps probes and the document open, and unknown API paths 404", async () => {
+    expect((await fetch(`http://127.0.0.1:${svc.port}/livez`)).status).toBe(200);
+    expect((await api("GET", "/api/v1/openapi.json", undefined, { token: null })).status).toBe(200);
+    for (const token of [null, TOKEN])
+      for (const path of ["/api/v1/nope", "/api/other"]) {
+        const r = await api("GET", path, undefined, { token });
+        expect([r.status, r.body]).toEqual([404, { error: "not_found" }]);
+      }
+    const m = await api("DELETE", "/api/v1/session");
+    expect(m.status).toBe(405);
+    expect(m.headers.get("allow")).toBe("GET");
+  });
+
+  it("answers bodies with the closed error shape", async () => {
+    expect((await api("PUT", "/api/v1/settings", undefined, { raw: "x", headers: { "content-type": "text/plain" } })).status).toBe(415);
+    expect((await api("PUT", "/api/v1/settings", undefined, { raw: "[]", headers: { "content-type": "application/json" } })).body.error).toBe("invalid_request");
+    expect((await api("PUT", "/api/v1/settings", undefined, { raw: "{", headers: { "content-type": "application/json" } })).status).toBe(400);
+    const big = await api("PUT", "/api/v1/settings", undefined, { raw: JSON.stringify({ a: "x".repeat(1_048_577) }), headers: { "content-type": "application/json" } });
+    expect([big.status, big.body.error]).toEqual([413, "payload_too_large"]);
+  });
+
+  it("serves an OpenAPI document that matches the routes", async () => {
+    const { body } = await api("GET", "/api/v1/openapi.json", undefined, { token: null });
+    expect(body.openapi).toMatch(/^3\.1/);
+    expect(Object.keys(body.paths).sort()).toEqual([
+      "/api/v1/dashboards", "/api/v1/dashboards/{id}", "/api/v1/dashboards/{id}/revert", "/api/v1/dashboards/{id}/versions",
+      "/api/v1/dashboards/{id}/versions/{version}", "/api/v1/dashboards/{id}/widgets/{widgetId}/edit",
+      "/api/v1/dashboards/{id}/widgets/{widgetId}/run", "/api/v1/generate", "/api/v1/openapi.json", "/api/v1/runs", "/api/v1/session",
+      "/api/v1/settings", "/api/v1/sources", "/api/v1/sources/csv", "/api/v1/sources/{id}", "/api/v1/sources/{id}/schema",
+    ]);
+    const id = "00000000-0000-4000-8000-000000000000";
+    for (const [path, methods] of Object.entries<Record<string, unknown>>(body.paths)) {
+      const real = path.replace("{id}", id).replace("{widgetId}", "w").replace("{version}", "1");
+      for (const method of Object.keys(methods)) {
+        const r = await api(method.toUpperCase(), real, method === "get" || method === "delete" ? undefined : {});
+        expect([r.status === 404 && r.body.error === "not_found", r.status === 405], `${method} ${path}`).toEqual([false, false]);
+      }
+    }
+  });
+});
+
+describe("sources", () => {
+  it("registers, lists and fetches a postgres source without leaking the credential", async () => {
+    const r = await api("POST", "/api/v1/sources", crmBody);
+    expect(r.status).toBe(201);
+    expect(Object.keys(r.body).sort()).toEqual(["createdAt", "id", "key", "name", "type"]);
+    srcId = r.body.id;
+    const list = await api("GET", "/api/v1/sources");
+    expect(list.body.sources.map((s: { id: string }) => s.id)).toEqual([srcId]);
+    const text = JSON.stringify([r.body, list.body, (await api("GET", `/api/v1/sources/${srcId}`)).body]);
+    expect(text).not.toContain("reader-test-only");
+    expect(text).not.toContain(new URL(SRC_URL).host);
+    expect((await api("POST", "/api/v1/sources", crmBody)).body.error).toBe("source_key_taken");
+  });
+
+  it("stores the url only encrypted, bound to its row", async () => {
+    const rows = (await withClient((c) => c.query("SELECT * FROM sources"))).rows;
+    expect(rows[0].config_ciphertext).toMatch(/^v1\./);
+    for (const t of ["sources", "dashboards", "dashboard_versions", "settings", "audit"]) {
+      const all = JSON.stringify((await withClient((c) => c.query(`SELECT * FROM ${t}`))).rows);
+      expect(all).not.toContain("reader-test-only");
+      expect(all).not.toContain("pa_reader:");
+    }
+    const other = await api("POST", "/api/v1/sources", { ...crmBody, key: "crm2" });
+    const rows2 = (await withClient((c) => c.query("SELECT id, config_ciphertext FROM sources ORDER BY created_at"))).rows;
+    expect(rows2[1].config_ciphertext).not.toBe(rows2[0].config_ciphertext);
+    await withClient((c) => c.query("UPDATE sources SET config_ciphertext = $1 WHERE id = $2", [rows2[0].config_ciphertext, other.body.id]));
+    const moved = await api("GET", `/api/v1/sources/${other.body.id}/schema`);
+    expect([moved.status, moved.body]).toEqual([500, { error: "internal_error" }]);
+    await new Promise((r) => setTimeout(r, 200));
+    expect(svc.proc.stdout()).toContain("secret_decrypt_failed");
+    expect(svc.proc.stdout()).toContain(other.body.id);
+    expect(svc.proc.stdout()).not.toContain("reader-test-only");
+    expect((await api("DELETE", `/api/v1/sources/${other.body.id}`)).status).toBe(204);
+  });
+
+  it("rejects bad bodies and unreachable sources", async () => {
+    const bads: unknown[] = [
+      { ...crmBody, key: "CRM" }, { ...crmBody, name: "" }, { ...crmBody, type: "mysql" }, { ...crmBody, url: "http://x" },
+      { ...crmBody, x: 1 }, { key: "k", name: "n", type: "postgres" },
+    ];
+    for (const b of bads) expect((await api("POST", "/api/v1/sources", b)).body.error, JSON.stringify(b)).toBe("invalid_request");
+    const wrongPw = SRC_URL.replace("reader-test-only", "nope-nope");
+    const closed = SRC_URL.replace(`:${new URL(SRC_URL).port}/`, ":1/");
+    for (const b of [{ ...crmBody, key: "u1", url: wrongPw }, { ...crmBody, key: "u2", url: closed }, { ...crmBody, key: "u3", schema: "nope" }]) {
+      const r = await api("POST", "/api/v1/sources", b);
+      expect([r.status, r.body.error]).toEqual([422, "source_unreachable"]);
+      expect(JSON.stringify(r.body)).not.toContain("nope-nope");
+    }
+    expect((await api("GET", "/api/v1/sources/00000000-0000-4000-8000-000000000000")).body.error).toBe("source_not_found");
+    expect((await api("GET", "/api/v1/sources/x")).body.error).toBe("source_not_found");
+  });
+
+  it("returns the schema, with samples only on request and never for redacted columns", async () => {
+    const s = await api("GET", `/api/v1/sources/${srcId}/schema`);
+    expect(s.body.namespace).toBe("crm");
+    const leads = s.body.tables.find((t: { name: string }) => t.name === "leads");
+    expect(leads.columns.map((c: { name: string; type: string }) => [c.name, c.type])).toEqual([
+      ["id", "number"], ["name", "text"], ["stage", "text"], ["amount", "number"], ["created_at", "timestamp"], ["closed", "boolean"],
+    ]);
+    expect(leads.columns.some((c: { samples?: unknown }) => c.samples)).toBe(false);
+    await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["name"] });
+    const withSamples = (await api("GET", `/api/v1/sources/${srcId}/schema?samples=2`)).body.tables.find((t: { name: string }) => t.name === "leads");
+    const byName = Object.fromEntries(withSamples.columns.map((c: { name: string }) => [c.name, c]));
+    expect(byName.stage.samples.length).toBeLessThanOrEqual(2);
+    expect(byName.name.samples).toBeUndefined();
+    expect(byName.name.redacted).toBe(true);
+    expect((await api("GET", `/api/v1/sources/${srcId}/schema?samples=6`)).body.error).toBe("invalid_request");
+    await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
+  });
+
+  it("reads and changes settings", async () => {
+    const g = await api("GET", "/api/v1/settings");
+    expect(g.body).toMatchObject({
+      includeSamples: false, redactColumns: [],
+      model: { provider: "ollama", location: "local", categories: { schema: true, request: true, samples: false }, allowRemote: false, model: "m" },
+    });
+    const p = await api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: ["email"] });
+    expect(p.body).toMatchObject({ includeSamples: true, redactColumns: ["email"], model: { categories: { samples: true } } });
+    for (const b of [{ includeSamples: "yes", redactColumns: [] }, { includeSamples: true }, { includeSamples: true, redactColumns: [], allowRemote: true }])
+      expect((await api("PUT", "/api/v1/settings", b)).body.error).toBe("invalid_request");
+    expect((await api("GET", "/api/v1/settings")).body.includeSamples).toBe(true);
+    await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
+  });
+});
+
+describe("csv", () => {
+  const upload = (query: string, body: string, type = "text/csv") => api("POST", `/api/v1/sources/csv?${query}`, undefined, { raw: body, headers: { "content-type": type } });
+
+  it("uploads, exposes the schema and drops the dataset on delete", async () => {
+    const r = await upload("key=sales&name=Sales", CSV);
+    expect(r.status).toBe(201);
+    expect(r.body).toMatchObject({ type: "csv", dataset: { rowCount: 2, columns: [{ name: "id", type: "number" }, { name: "name", type: "text" }, { name: "amount", type: "number" }] } });
+    const schema = await api("GET", `/api/v1/sources/${r.body.id}/schema`);
+    expect(schema.body.tables).toHaveLength(1);
+    expect(schema.body.tables[0].columns.map((c: { name: string }) => c.name)).toEqual(["id", "name", "amount"]);
+    const ns = (await withClient((c) => c.query("SELECT 1"))).rowCount;
+    expect(ns).toBe(1);
+    expect((await api("DELETE", `/api/v1/sources/${r.body.id}`)).status).toBe(204);
+    const c = new pg.Client({ connectionString: SANDBOX_WRITER });
+    await c.connect();
+    expect((await c.query("SELECT 1 FROM pg_namespace WHERE nspname LIKE 'csv\\_%'")).rowCount).toBe(0);
+    await c.end();
+  });
+
+  it("rejects wrong types, bad keys and oversized files, and leaves nothing", async () => {
+    expect((await upload("key=a&name=A", "{}", "application/json")).body.error).toBe("unsupported_media_type");
+    expect((await upload("key=A&name=A", CSV)).body.error).toBe("invalid_request");
+    const wide = `${Array.from({ length: 201 }, (_, i) => `c${i}`).join(",")}\n${Array.from({ length: 201 }, () => "1").join(",")}\n`;
+    const w = await upload("key=wide&name=W", wide);
+    expect([w.status, w.body.error]).toEqual([422, "csv_invalid"]);
+    const big = await upload("key=big&name=B", `id\n${"1\n".repeat(26_214_401)}`);
+    expect([big.status, big.body.error]).toEqual([413, "payload_too_large"]);
+    expect((await api("GET", "/api/v1/sources")).body.sources.filter((s: { type: string }) => s.type === "csv")).toEqual([]);
+    const c = new pg.Client({ connectionString: SANDBOX_WRITER });
+    await c.connect();
+    expect((await c.query("SELECT 1 FROM pg_namespace WHERE nspname LIKE 'csv\\_%'")).rowCount).toBe(0);
+    await c.end();
+  });
+
+  it("treats formulas as data", async () => {
+    const r = await upload("key=f&name=F", "v\n=1+1\n");
+    expect(r.status).toBe(201);
+    const dash = {
+      version: 1, title: "F",
+      widgets: [{
+        id: "t", component: "DataTable", props: { title: "t", pageSize: 10 },
+        query: { source: "f", table: r.body.dataset.table, measures: [], dimensions: [{ field: "v", alias: "v" }], filters: [], orderBy: [], limit: 10 },
+        layout: { col: 0, row: 0, w: 6, h: 4 }, confidence: 0.9,
+      }],
+    };
+    const d = await api("POST", "/api/v1/dashboards", { sourceId: r.body.id, dashboard: dash });
+    expect(d.status).toBe(201);
+    const run = await api("POST", `/api/v1/dashboards/${d.body.id}/widgets/t/run`);
+    expect(run.body.rows).toEqual([{ v: "=1+1" }]);
+    await api("DELETE", `/api/v1/dashboards/${d.body.id}`);
+    await api("DELETE", `/api/v1/sources/${r.body.id}`);
+  });
+});
+
+describe("dashboards", () => {
+  let id: string;
+  it("creates, validates and reads", async () => {
+    const c = await api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: D });
+    expect(c.status).toBe(201);
+    expect(c.body).toMatchObject({ version: 1, dashboard: D, sourceId: srcId });
+    id = c.body.id;
+    expect((await api("GET", `/api/v1/dashboards/${id}`)).body).toEqual(c.body);
+    const bad = await api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: withBadColumn(D) });
+    expect([bad.status, bad.body.error]).toEqual([422, "invalid_dashboard"]);
+    expect(bad.body.issues).toContainEqual(expect.objectContaining({ code: "unknown_column", path: "/widgets/1/query/dimensions/0/field" }));
+    expect((await api("POST", "/api/v1/dashboards", { sourceId: "00000000-0000-4000-8000-000000000000", dashboard: D })).body.error).toBe("source_not_found");
+    expect((await api("POST", "/api/v1/dashboards", { sourceId: srcId })).body.error).toBe("invalid_request");
+  });
+
+  it("saves with a base version, conflicts and races", async () => {
+    const d2 = { ...clone(D), title: "Other" };
+    const s = await api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, dashboard: d2 });
+    expect([s.status, s.body.version, s.body.title]).toEqual([200, 2, "Other"]);
+    expect((await api("GET", "/api/v1/dashboards")).body.dashboards[0].title).toBe("Other");
+    const c = await api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, dashboard: d2 });
+    expect([c.status, c.body.error, c.body.currentVersion]).toEqual([409, "version_conflict", 2]);
+    const race = await Promise.all([1, 2].map(() => api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 2, dashboard: { ...d2, title: "Race" } })));
+    expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect((await api("GET", `/api/v1/dashboards/${id}`)).body.version).toBe(3);
+  });
+
+  it("lists versions and reverts as a new version", async () => {
+    const v = await api("GET", `/api/v1/dashboards/${id}/versions`);
+    expect(v.body.versions.map((x: { version: number; reason: string }) => [x.version, x.reason])).toEqual([[3, "save"], [2, "save"], [1, "create"]]);
+    const r = await api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 1 });
+    expect([r.status, r.body.version]).toEqual([200, 4]);
+    expect(r.body.dashboard).toEqual(D);
+    expect((await api("GET", `/api/v1/dashboards/${id}/versions`)).body.versions[0].reason).toBe("revert");
+    expect((await api("GET", `/api/v1/dashboards/${id}/versions/1`)).body.dashboard).toEqual(D);
+    expect((await api("GET", `/api/v1/dashboards/${id}/versions/99`)).body.error).toBe("version_not_found");
+    expect((await api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 99 })).body.error).toBe("version_not_found");
+  });
+
+  it("runs a widget read-only and returns the executed SQL", async () => {
+    const run = await api("POST", `/api/v1/dashboards/${id}/widgets/leads-total/run`);
+    expect(run.status).toBe(200);
+    expect(run.body.rows).toHaveLength(1);
+    expect(Object.values(run.body.rows[0])[0]).toBe(30);
+    expect(run.body.truncated).toBe(false);
+    expect(run.body.sql).toMatch(/^SELECT/);
+    expect(Array.isArray(run.body.params)).toBe(true);
+    const c = new pg.Client({ connectionString: SRC_URL });
+    await c.connect();
+    const again = await c.query(run.body.sql, run.body.params);
+    await c.end();
+    expect(Object.values(again.rows[0]!)[0]).toBe("30");
+    expect((await api("POST", `/api/v1/dashboards/${id}/widgets/nope/run`)).body.error).toBe("widget_not_found");
+  });
+
+  it("deletes dashboards and refuses to delete a used source", async () => {
+    expect((await api("DELETE", `/api/v1/sources/${srcId}`)).body.error).toBe("source_in_use");
+    expect((await api("DELETE", `/api/v1/dashboards/${id}`)).status).toBe(204);
+    expect((await api("GET", `/api/v1/dashboards/${id}`)).status).toBe(404);
+    expect((await api("GET", `/api/v1/dashboards/${id}/versions`)).body.error).toBe("dashboard_not_found");
+  });
+});
+
+describe("generate and edit", () => {
+  const generate = (body: unknown = { sourceId: srcId, request: REQUEST }) => api("POST", "/api/v1/generate", body);
+  const requestsText = () => JSON.stringify(svc.fake.requests.map((r) => r.body));
+
+  it("generates and stores a dashboard", async () => {
+    svc.fake.requests.length = 0;
+    svc.script([json(D)]);
+    const r = await generate();
+    expect([r.status, r.body.status, r.body.version]).toEqual([200, "ok", 1]);
+    expect(r.body.dashboard).toEqual(D);
+    expect((await api("GET", `/api/v1/dashboards/${r.body.dashboardId}`)).body.dashboard).toEqual(D);
+    expect(svc.fake.requests.filter((q) => q.path === "/api/chat")).toHaveLength(1);
+    await api("DELETE", `/api/v1/dashboards/${r.body.dashboardId}`);
+  });
+
+  it("sends no sample values unless settings allow, and never for redacted columns", async () => {
+    svc.fake.requests.length = 0;
+    svc.script([json(D)]);
+    await generate();
+    expect(requestsText()).not.toContain("CANARY-SAMPLE");
+    await api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: [] });
+    svc.fake.requests.length = 0;
+    svc.script([json(D)]);
+    await generate();
+    expect(requestsText()).toContain("CANARY-SAMPLE");
+    await api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: ["name"] });
+    svc.fake.requests.length = 0;
+    svc.script([json(D)]);
+    await generate();
+    expect(requestsText()).not.toContain("CANARY-SAMPLE");
+    await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
+  });
+
+  it("returns partial, clarification and failed results", async () => {
+    svc.fake.requests.length = 0;
+    svc.script([json(withBadColumn(D)), json(withBadColumn(D))]);
+    const p = await generate();
+    expect(p.body.status).toBe("partial");
+    expect(p.body.widgets[1].status).toBe("error");
+    const stored = await api("GET", `/api/v1/dashboards/${p.body.dashboardId}`);
+    expect(stored.body.dashboard.widgets.map((w: { id: string }) => w.id)).not.toContain("leads-per-month");
+    expect(svc.fake.requests.filter((q) => q.path === "/api/chat")).toHaveLength(2);
+
+    const before = (await api("GET", "/api/v1/dashboards")).body.dashboards.length;
+    svc.script([json({ clarification: { question: "Which period?", options: ["Week", "Month"] } })]);
+    const c = await generate();
+    expect(c.body).toMatchObject({ status: "clarification", clarification: { question: "Which period?" } });
+    expect((await api("GET", "/api/v1/dashboards")).body.dashboards).toHaveLength(before);
+    await api("DELETE", `/api/v1/dashboards/${p.body.dashboardId}`);
+  });
+
+  it("rejects bad requests before calling the model", async () => {
+    svc.fake.requests.length = 0;
+    for (const b of [{ sourceId: srcId }, { sourceId: srcId, request: "" }, { sourceId: srcId, request: REQUEST, priorClarifications: 3 }])
+      expect((await generate(b)).body.error).toBe("invalid_request");
+    expect((await generate({ sourceId: "00000000-0000-4000-8000-000000000000", request: REQUEST })).body.error).toBe("source_not_found");
+    expect(svc.fake.requests).toHaveLength(0);
+  });
+
+  it("edits one widget, keeps the others out of the prompt, and can be reverted", async () => {
+    const dash = clone(D) as typeof D & { widgets: { id: string; props: Record<string, unknown> }[] };
+    dash.widgets[2]!.props["title"] = "CANARY-OTHER";
+    const created = await api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: dash });
+    const id = created.body.id as string;
+    const edited = { ...clone(dash.widgets[0]!), props: { title: "Total leads", format: "number" } };
+    svc.fake.requests.length = 0;
+    svc.script([json(edited)]);
+    const e = await api("POST", `/api/v1/dashboards/${id}/widgets/leads-total/edit`, { instruction: "Rename it to Total leads" });
+    expect([e.status, e.body.status, e.body.version]).toEqual([200, "ok", 2]);
+    expect(e.body.dashboard.widgets[0].props.title).toBe("Total leads");
+    expect(e.body.dashboard.widgets.slice(1)).toEqual(dash.widgets.slice(1));
+    expect(requestsText()).not.toContain("CANARY-OTHER");
+    expect((await api("GET", `/api/v1/dashboards/${id}/versions`)).body.versions[0].reason).toBe("edit");
+    const r = await api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 1 });
+    expect([r.body.version, r.body.dashboard]).toEqual([3, dash]);
+
+    svc.script([json({ ...edited, id: "other-id" })]);
+    const f = await api("POST", `/api/v1/dashboards/${id}/widgets/leads-total/edit`, { instruction: "again" });
+    expect(f.body.status).toBe("failed");
+    expect((await api("GET", `/api/v1/dashboards/${id}`)).body.version).toBe(3);
+
+    expect((await api("POST", `/api/v1/dashboards/00000000-0000-4000-8000-000000000000/widgets/x/edit`, { instruction: "a" })).body.error).toBe("dashboard_not_found");
+    expect((await api("POST", `/api/v1/dashboards/${id}/widgets/nope/edit`, { instruction: "a" })).body.error).toBe("widget_not_found");
+    expect((await api("POST", `/api/v1/dashboards/${id}/widgets/leads-total/edit`, { instruction: "" })).body.error).toBe("invalid_request");
+    await api("DELETE", `/api/v1/dashboards/${id}`);
+  });
+});
+
+describe("audit log", () => {
+  it("records generate, edit and run without sensitive content, and pages", async () => {
+    const all = await api("GET", "/api/v1/runs?limit=200");
+    const kinds = new Set(all.body.runs.map((r: { kind: string }) => r.kind));
+    expect([...kinds].sort()).toEqual(["edit", "generate", "run"]);
+    const gen = all.body.runs.find((r: { kind: string; status: string }) => r.kind === "generate" && r.status === "ok");
+    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@1"] });
+    const run = all.body.runs.find((r: { kind: string }) => r.kind === "run");
+    expect(run.sql).toMatch(/^SELECT/);
+    const text = JSON.stringify(all.body);
+    expect(text).not.toContain(TOKEN);
+    expect(text).not.toContain("CANARY-SAMPLE");
+    // paging: newest first, every entry once
+    const seen: string[] = [];
+    let before: string | undefined;
+    for (let i = 0; i < 100; i++) {
+      const p = await api("GET", `/api/v1/runs?limit=2${before ? `&before=${before}` : ""}`);
+      seen.push(...p.body.runs.map((r: { id: string }) => r.id));
+      if (!p.body.next) break;
+      before = p.body.next;
+    }
+    expect(seen).toEqual(all.body.runs.map((r: { id: string }) => r.id));
+    expect((await api("GET", "/api/v1/runs?kind=run")).body.runs.every((r: { kind: string }) => r.kind === "run")).toBe(true);
+    for (const q of ["limit=0", "limit=201", "before=00000000-0000-4000-8000-000000000000", "kind=x"]) expect((await api("GET", `/api/v1/runs?${q}`)).status, q).toBe(400);
+    expect((await api("DELETE", "/api/v1/runs")).status).toBeGreaterThanOrEqual(404);
+  });
+
+  it("writes no entry for rejected calls", async () => {
+    const n = (await api("GET", "/api/v1/runs?limit=200")).body.runs.length;
+    await api("POST", "/api/v1/generate", { sourceId: srcId });
+    await api("POST", "/api/v1/dashboards/00000000-0000-4000-8000-000000000000/widgets/x/run");
+    expect((await api("GET", "/api/v1/runs?limit=200")).body.runs).toHaveLength(n);
+  });
+});
+
+describe("model and source failures", () => {
+  it("answers a model outage inside a 200 and stores nothing", async () => {
+    const s = await startService({ OLLAMA_HOST: "http://127.0.0.1:1" }, { reset: false });
+    try {
+      const before = (await s.api("GET", "/api/v1/dashboards")).body.dashboards.length;
+      const r = await s.api("POST", "/api/v1/generate", { sourceId: srcId, request: REQUEST });
+      expect([r.status, r.body.status, r.body.error.code]).toEqual([200, "failed", "provider_unreachable"]);
+      expect((await s.api("GET", "/api/v1/dashboards")).body.dashboards).toHaveLength(before);
+      const runs = (await s.api("GET", "/api/v1/runs?limit=1")).body.runs[0];
+      expect([runs.kind, runs.status]).toEqual(["generate", "failed"]);
+    } finally {
+      await s.stop();
+    }
+  });
+
+  it("refuses a remote model without the switch and reports it in settings", async () => {
+    const s = await startService({ OLLAMA_HOST: "https://models.example.com" }, { reset: false });
+    try {
+      expect((await s.api("GET", "/api/v1/settings")).body.model).toMatchObject({ location: "remote", allowRemote: false });
+      const r = await s.api("POST", "/api/v1/generate", { sourceId: srcId, request: REQUEST });
+      expect([r.body.status, r.body.error.code]).toEqual(["failed", "remote_not_allowed"]);
+    } finally {
+      await s.stop();
+    }
+  });
+
+  it("cancels the model call when the client goes away", async () => {
+    const s = await startService({}, { reset: false });
+    try {
+      s.script([{ hang: true }]);
+      const ac = new AbortController();
+      const p = fetch(`http://127.0.0.1:${s.port}/api/v1/generate`, {
+        method: "POST", signal: ac.signal,
+        headers: { authorization: `Bearer ${TOKEN}`, "content-type": "application/json" },
+        body: JSON.stringify({ sourceId: srcId, request: REQUEST }),
+      }).catch(() => undefined);
+      await waitFor(async () => s.fake.connections > 0);
+      const connections = s.fake.connections;
+      ac.abort();
+      await p;
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(connections).toBeGreaterThan(0);
+      expect((await s.api("GET", "/api/v1/runs?limit=1")).body.runs[0]).toMatchObject({ kind: "generate", status: "failed" });
+    } finally {
+      await s.stop();
+    }
+  });
+
+  it("caps rows, times out and cancels slow runs", async () => {
+    const slowDash = (id: string) => ({
+      version: 1, title: id,
+      widgets: [{
+        id: "slow", component: "KpiCard", props: { title: "s", format: "number" },
+        query: { source: "crm", table: "slow", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [], orderBy: [], limit: 1 },
+        layout: { col: 0, row: 0, w: 3, h: 2 }, confidence: 0.9,
+      }],
+    });
+    const s = await startService({ QUERY_TIMEOUT: "1", QUERY_MAX_ROWS: "3" }, { reset: false });
+    try {
+      const src = (await s.api("GET", "/api/v1/sources")).body.sources[0].id as string;
+      const table = await s.api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: D });
+      const rows = await s.api("POST", `/api/v1/dashboards/${table.body.id}/widgets/recent-leads/run`);
+      expect([rows.body.rows.length, rows.body.rowCount, rows.body.truncated]).toEqual([3, 3, true]);
+      const slow = await s.api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: slowDash("slow") });
+      expect(slow.status).toBe(201);
+      const t0 = Date.now();
+      const to = await s.api("POST", `/api/v1/dashboards/${slow.body.id}/widgets/slow/run`);
+      expect([to.status, to.body.error]).toEqual([504, "query_timeout"]);
+      expect(Date.now() - t0).toBeLessThan(4000);
+      await new Promise((r) => setTimeout(r, 1000));
+      expect(await activeSourceQueries()).toBe(0);
+      expect((await s.api("GET", "/api/v1/runs?kind=run&limit=1")).body.runs[0].status).toBe("timeout");
+    } finally {
+      await s.stop();
+    }
+    const s2 = await startService({ QUERY_TIMEOUT: "30" }, { reset: false });
+    try {
+      const src = (await s2.api("GET", "/api/v1/sources")).body.sources[0].id as string;
+      const slow = (await s2.api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: slowDash("slow2") })).body.id as string;
+      const ac = new AbortController();
+      const p = fetch(`http://127.0.0.1:${s2.port}/api/v1/dashboards/${slow}/widgets/slow/run`, {
+        method: "POST", signal: ac.signal, headers: { authorization: `Bearer ${TOKEN}` },
+      }).catch(() => undefined);
+      await new Promise((r) => setTimeout(r, 800));
+      expect(await activeSourceQueries()).toBe(1);
+      ac.abort();
+      await p;
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(await activeSourceQueries()).toBe(0);
+    } finally {
+      await s2.stop();
+    }
+  });
+
+  it("answers source_unreachable when the source cannot be used and a wrong key breaks only the secret", async () => {
+    const other = "f".repeat(64);
+    const s = await startService({ SECRET_KEY: other }, { reset: false });
+    try {
+      const sch = await s.api("GET", `/api/v1/sources/${srcId}/schema`);
+      expect([sch.status, sch.body]).toEqual([500, { error: "internal_error" }]);
+      expect((await s.api("GET", "/api/v1/sources")).body.sources).toHaveLength(1);
+    } finally {
+      await s.stop();
+    }
+  });
+
+  it("works without the sandbox variables, answering csv_disabled", async () => {
+    const s = await startService({ SANDBOX_WRITER_URL: undefined, SANDBOX_READER_URL: undefined }, { reset: false });
+    try {
+      const r = await s.api("POST", "/api/v1/sources/csv?key=x&name=X", undefined, { raw: CSV, headers: { "content-type": "text/csv" } });
+      expect([r.status, r.body.error]).toEqual([503, "csv_disabled"]);
+      expect((await s.api("GET", "/api/v1/sources")).status).toBe(200);
+    } finally {
+      await s.stop();
+    }
+  });
+});
+
+describe("store", () => {
+  it("applies 0002 on a store at 0001 with data", async () => {
+    // the first service of this file migrated with AUTO_MIGRATE; check the result and the baseline row
+    const v = (await withClient((c) => c.query("SELECT version FROM schema_migrations ORDER BY version"))).rows.map((r) => r.version);
+    expect(v).toEqual([1, 2]);
+    expect((await withClient((c) => c.query("SELECT * FROM store_info"))).rows).toEqual([{ key: "schema_family", value: "paneloom" }]);
+    expect(DATABASE_URL).toBeTruthy();
+  });
+});

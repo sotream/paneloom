@@ -190,6 +190,15 @@ importers:
 
   packages/backend:
     dependencies:
+      '@paneloom/catalog':
+        specifier: workspace:*
+        version: link:../catalog
+      '@paneloom/data':
+        specifier: workspace:*
+        version: link:../data
+      '@paneloom/model':
+        specifier: workspace:*
+        version: link:../model
       fastify:
         specifier: 5.12.7
         version: 5.12.7
