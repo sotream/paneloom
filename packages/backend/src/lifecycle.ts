@@ -42,7 +42,7 @@ export async function serve(config: Config): Promise<void> {
     ...(config.model.ollama.apiKey ? { apiKey: config.model.ollama.apiKey } : {}),
   });
   const api = { pool, config, log, provider, adapter: createPostgresAdapter(), version: packageVersion() };
-  const app = buildApp({ log, readiness, state, api });
+  const app = buildApp({ log, readiness, state, api, ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
 
   try {
     // Listen on the raw server: app.listen() adds its own "Server listening at" log lines, and the only

@@ -69,6 +69,7 @@ describe("workspace", () => {
       "@paneloom/evals -> @paneloom/catalog",
       "@paneloom/evals -> @paneloom/data",
       "@paneloom/evals -> @paneloom/model",
+      "@paneloom/frontend -> @paneloom/catalog",
       "@paneloom/frontend -> @paneloom/design-system",
       "@paneloom/model -> @paneloom/catalog",
     ]);
@@ -98,6 +99,10 @@ describe("Dockerfile", () => {
     expect(df).toContain("nonroot");
     expect(df).toContain("pnpm install --frozen-lockfile");
     expect(df).toContain("--mount=type=cache");
+  });
+  it("builds the frontend into /app/public", () => {
+    expect(df).toContain("pnpm --filter @paneloom/frontend build");
+    expect(df).toContain("/out/public");
   });
   it("declares the image contract in exec form", () => {
     expect(df).toContain('ENTRYPOINT ["/nodejs/bin/node", "/app/dist/cli.js"]');

@@ -1,0 +1,65 @@
+import { render } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import type { Dashboard } from "@paneloom/catalog";
+import { createApi } from "../src/api.js";
+import { DashboardCanvas } from "../src/canvas/index.js";
+import { EnvContext } from "../src/env.js";
+import type { RunResult } from "../src/types.js";
+import { D, fakeApi, memoryStorage, T, type Answer } from "./helpers.js";
+
+export const MONTHS = [1, 2, 3, 4, 5, 6].map((n) => ({ month: `2026-0${n}-01T00:00:00.000Z`, lead_count: n * 10 }));
+export const STAGES = ["new", "qualified", "won", "lost"].map((stage, i) => ({ stage, lead_count: (i + 1) * 5 }));
+export const LEADS = Array.from({ length: 25 }, (_, i) => ({
+  name: `Lead ${i + 1}`,
+  stage: i % 2 ? "won" : "new",
+  created: `2026-01-${String((i % 28) + 1).padStart(2, "0")}T10:00:00.000Z`,
+}));
+
+const result = (columns: RunResult["columns"], rows: Record<string, unknown>[], sql: string, extra: Partial<RunResult> = {}): RunResult => ({
+  columns, rows, rowCount: rows.length, truncated: false, durationMs: 4, sql, params: [], ...extra,
+});
+const m = (alias: string) => ({ alias, kind: "measure" as const, type: "number" });
+const d = (alias: string, type = "text") => ({ alias, kind: "dimension" as const, type });
+
+export const RUN: Record<string, RunResult> = {
+  "leads-total": result([m("lead_count")], [{ lead_count: 30 }], "SELECT count(*) AS lead_count FROM crm.leads"),
+  "leads-per-month": result([d("month", "timestamp"), m("lead_count")], MONTHS, "SELECT 1"),
+  "leads-by-stage": result([d("stage"), m("lead_count")], STAGES, "SELECT 2"),
+  "recent-leads": result([d("name"), d("stage"), d("created", "timestamp")], LEADS, "SELECT 3"),
+};
+
+export const ok = (id: string): Answer => ({ body: RUN[id] });
+
+export function answerAll(api: ReturnType<typeof fakeApi>, dashboardId = "d1", ids = Object.keys(RUN)) {
+  for (const id of ids) api.on("POST", `/api/v1/dashboards/${dashboardId}/widgets/${id}/run`, () => ok(id));
+}
+
+/** matchMedia that answers min/max-width queries for a viewport of `width` px. */
+export function viewport(width: number) {
+  window.matchMedia = ((q: string) => {
+    const min = /min-width:\s*(\d+)px/.exec(q);
+    const max = /max-width:\s*(\d+)px/.exec(q);
+    const matches = (min ? width >= Number(min[1]) : true) && (max ? width <= Number(max[1]) : true);
+    return { matches, media: q, addEventListener: () => {}, removeEventListener: () => {} };
+  }) as unknown as typeof window.matchMedia;
+}
+
+export function renderCanvas(
+  api: ReturnType<typeof fakeApi>,
+  o: { dashboard?: Dashboard; version?: number; now?: () => number; onRecord?: (r: unknown) => void; id?: string } = {},
+) {
+  const env = {
+    api: createApi({ fetch: api.fetch, storage: memoryStorage({ "paneloom.token": T }), onUnauthorized: () => {} }),
+    now: o.now ?? (() => Date.now()),
+    navigate: () => {},
+    replace: () => {},
+  };
+  const user = userEvent.setup();
+  const rec = { id: o.id ?? "d1", version: o.version ?? 3, dashboard: o.dashboard ?? D };
+  const view = render(
+    <EnvContext.Provider value={env}>
+      <DashboardCanvas record={rec} onRecord={o.onRecord} />
+    </EnvContext.Provider>,
+  );
+  return { user, ...view };
+}

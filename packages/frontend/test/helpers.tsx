@@ -1,0 +1,86 @@
+import { render } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { App } from "../src/index.js";
+import type { Dashboard } from "@paneloom/catalog";
+import type { SourceView } from "../src/types.js";
+
+export const T = "tok-secret-1";
+export const SRC: SourceView = { id: "s1", key: "crm", name: "CRM", type: "postgres", createdAt: "2026-10-01T10:00:00.000Z" };
+export const D = JSON.parse(
+  readFileSync(resolve(import.meta.dirname, "../../catalog/fixtures/v1/crm-overview.json"), "utf8"),
+) as Dashboard;
+
+export interface Call {
+  method: string;
+  path: string;
+  query: URLSearchParams;
+  headers: Record<string, string>;
+  /** Parsed JSON body, or the raw body (a File) for uploads. */
+  body: unknown;
+  signal?: AbortSignal | null;
+}
+export type Answer = { status?: number; body?: unknown };
+export type Handler = Answer | ((call: Call) => Answer | Promise<Answer>);
+
+/** A fake `fetch`: answers from a `{ method, path } -> handler` table, records every call, 404 for the rest. */
+export function fakeApi() {
+  const table = new Map<string, Handler>();
+  const calls: Call[] = [];
+  const on = (method: string, path: string, h: Handler) => {
+    table.set(`${method} ${path}`, h);
+  };
+  const fetchFn = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), "http://localhost");
+    if (!url.pathname.startsWith("/api/v1/")) throw new Error(`request outside /api/v1/: ${url.pathname}`);
+    const headers = Object.fromEntries(Object.entries((init?.headers ?? {}) as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]));
+    let body: unknown = init?.body;
+    if (typeof body === "string") {
+      try {
+        body = JSON.parse(body);
+      } catch {
+        // keep the text
+      }
+    }
+    const call: Call = { method: init?.method ?? "GET", path: url.pathname, query: url.searchParams, headers, body, signal: init?.signal };
+    calls.push(call);
+    const h = table.get(`${call.method} ${call.path}`);
+    const run = async (): Promise<Answer> => (h === undefined ? { status: 404, body: { error: "not_found" } } : typeof h === "function" ? h(call) : h);
+    const answer = await new Promise<Answer>((resolve, reject) => {
+      const sig = init?.signal;
+      if (sig?.aborted) return reject(new DOMException("Aborted", "AbortError"));
+      sig?.addEventListener("abort", () => reject(new DOMException("Aborted", "AbortError")), { once: true });
+      run().then(resolve, reject);
+    });
+    const status = answer.status ?? 200;
+    return new Response(status === 204 ? null : JSON.stringify(answer.body ?? {}), { status, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  return { fetch: fetchFn, calls, on, callsTo: (method: string, path: string) => calls.filter((c) => c.method === method && c.path === path) };
+}
+
+/** A promise-returning handler that never answers (until its call is aborted). */
+export const never: Handler = () => new Promise<Answer>(() => {});
+
+export function memoryStorage(initial?: Record<string, string>): Storage {
+  const m = new Map(Object.entries(initial ?? {}));
+  return {
+    get length() {
+      return m.size;
+    },
+    clear: () => m.clear(),
+    getItem: (k) => m.get(k) ?? null,
+    key: (i) => [...m.keys()][i] ?? null,
+    removeItem: (k) => void m.delete(k),
+    setItem: (k, v) => void m.set(k, String(v)),
+  };
+}
+
+/** Renders `App` signed in (a token in the store) at `hash`; `session` is answered 200 unless set. */
+export function renderApp(api: ReturnType<typeof fakeApi>, o: { hash?: string; signedIn?: boolean; now?: () => number } = {}) {
+  const store = memoryStorage(o.signedIn === false ? {} : { "paneloom.token": T });
+  window.location.hash = o.hash ?? "#/build";
+  const user = userEvent.setup();
+  const view = render(<App fetch={api.fetch} storage={store} now={o.now} />);
+  return { store, user, ...view };
+}

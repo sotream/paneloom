@@ -1,0 +1,10 @@
+import { fileURLToPath } from "node:url";
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vitest/config";
+
+const src = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+export default defineConfig({
+  plugins: [react()],
+  resolve: { alias: [{ find: /^@paneloom\/catalog$/, replacement: src("../catalog/src/index.ts") }] },
+  test: { include: ["test/**/*.test.{ts,tsx}"], environment: "jsdom", setupFiles: ["test/setup.ts"] },
+});

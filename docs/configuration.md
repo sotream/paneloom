@@ -18,6 +18,7 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `SANDBOX_READER_URL` | yes | no | none | same database, another role that only reads; also as `SANDBOX_READER_URL_FILE` |
 | `QUERY_TIMEOUT` | no | no | `15` | integer seconds, 1 to 300; limit of one widget query |
 | `QUERY_MAX_ROWS` | no | no | `10000` | integer, 1 to 100000; rows returned by one widget query |
+| `STATIC_DIR` | no | no | `<install>/public` when it exists (`/app/public` in the image) | path of the built app to serve at `/`; must be an existing directory |
 
 ## Secrets from files
 

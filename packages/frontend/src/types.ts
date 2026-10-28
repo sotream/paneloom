@@ -1,0 +1,93 @@
+import type { Dashboard } from "@paneloom/catalog";
+
+export type { Dashboard };
+
+export interface SourceView {
+  id: string;
+  key: string;
+  name: string;
+  type: "postgres" | "csv";
+  createdAt: string;
+  dataset?: { table: string; rowCount: number; columns: unknown[] };
+}
+
+export interface SchemaColumn {
+  name: string;
+  type: "number" | "text" | "boolean" | "date" | "timestamp" | "other";
+  nativeType: string;
+  nullable: boolean;
+  redacted?: boolean;
+  samples?: unknown[];
+}
+
+export interface SchemaView {
+  namespace: string;
+  truncated: boolean;
+  tables: { name: string; kind: string; columns: SchemaColumn[] }[];
+}
+
+export interface SettingsView {
+  includeSamples: boolean;
+  redactColumns: string[];
+  model: {
+    provider: string;
+    location: "local" | "remote";
+    target: string;
+    categories: { schema: boolean; request: boolean; samples: boolean };
+    allowRemote: boolean;
+    model: string;
+  };
+}
+
+export interface DashboardRecord {
+  id: string;
+  sourceId: string;
+  title: string;
+  version: number;
+  updatedAt: string;
+  dashboard: Dashboard;
+}
+
+export interface RunColumn {
+  alias: string;
+  kind: "dimension" | "measure";
+  type: string;
+}
+
+export interface RunResult {
+  columns: RunColumn[];
+  rows: Record<string, unknown>[];
+  rowCount: number;
+  truncated: boolean;
+  durationMs: number;
+  sql: string;
+  params: unknown[];
+}
+
+export interface Clarification {
+  question: string;
+  options: string[];
+}
+
+export interface Outcome {
+  index: number;
+  id?: string;
+  component?: string;
+  status: "ok" | "error";
+  issues?: unknown[];
+}
+
+export interface Trace {
+  model: string;
+  promptIds: string[];
+}
+
+export type GenerateResponse =
+  | { status: "ok" | "partial"; dashboardId: string; version: number; dashboard: Dashboard; widgets: Outcome[]; trace: Trace }
+  | { status: "clarification"; clarification: Clarification; trace: Trace }
+  | { status: "failed"; error: { code: string; message?: string; issues?: unknown[] }; trace: Trace };
+
+export type EditResponse =
+  | { status: "ok"; widget: Dashboard["widgets"][number]; version: number; dashboard: Dashboard; trace: Trace }
+  | { status: "clarification"; clarification: Clarification; trace: Trace }
+  | { status: "failed"; error: { code: string; message?: string; issues?: unknown[] }; trace: Trace };

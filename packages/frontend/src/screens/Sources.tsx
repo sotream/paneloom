@@ -1,0 +1,258 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { ApiError, isAbort } from "../api.js";
+import { useEnv } from "../env.js";
+import { useLoad } from "../hooks.js";
+import { errorText, KEY_HELP, KEY_PATTERN } from "../messages.js";
+import type { SourceView } from "../types.js";
+import { Badge, Button, ConfirmDelete, Dialog, Notice, Screen, TextInput } from "../ui/index.js";
+
+const KEY_TAKEN = "That key is already used.";
+
+export function Sources() {
+  const { api } = useEnv();
+  const [load, reload, set] = useLoad((signal) => api.listSources(signal), []);
+  const [dialog, setDialog] = useState<"pg" | "csv" | SourceView | null>(null);
+  const [focusId, setFocusId] = useState<string>();
+  const items = useRef(new Map<string, HTMLLIElement>());
+  const sources = load.state === "ok" ? load.data.sources : [];
+
+  useEffect(() => {
+    if (focusId) items.current.get(focusId)?.focus();
+  }, [focusId, sources.length]);
+
+  const added = (s: SourceView) => {
+    set({ sources: [...sources, s] });
+    setFocusId(s.id);
+    setDialog(null);
+  };
+
+  return (
+    <Screen
+      title="Sources"
+      actions={
+        load.state === "ok" && (
+          <div className="actions">
+            <Button variant="primary" onClick={() => setDialog("pg")}>
+              Connect PostgreSQL
+            </Button>
+            <Button onClick={() => setDialog("csv")}>Upload CSV</Button>
+          </div>
+        )
+      }
+    >
+      {load.state === "loading" && <Notice>Loading sources...</Notice>}
+      {load.state === "error" && (
+        <>
+          <Notice tone="danger">The sources could not be loaded.</Notice>
+          <Button onClick={reload}>Try again</Button>
+        </>
+      )}
+      {load.state === "ok" && sources.length === 0 && (
+        <p>No data source yet. Connect a PostgreSQL database or upload a CSV file to start.</p>
+      )}
+      {sources.length > 0 && (
+        <ul className="list">
+          {sources.map((s) => (
+            <li
+              key={s.id}
+              tabIndex={-1}
+              className="list-item"
+              ref={(el) => {
+                if (el) items.current.set(s.id, el);
+                else items.current.delete(s.id);
+              }}
+            >
+              <span className="grow">
+                <strong>{s.name}</strong>
+                {s.dataset && <span className="help">{`${s.dataset.rowCount} rows, ${s.dataset.columns.length} columns`}</span>}
+              </span>
+              <Badge>{s.type === "csv" ? "CSV" : "PostgreSQL"}</Badge>
+              <a href={`#/sources/${encodeURIComponent(s.id)}`} aria-label={`View data of ${s.name}`}>
+                View data
+              </a>
+              <Button variant="danger" aria-label={`Delete ${s.name}`} onClick={() => setDialog(s)}>
+                Delete
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {dialog === "pg" && <ConnectForm onDone={added} onCancel={() => setDialog(null)} />}
+      {dialog === "csv" && <UploadForm onDone={added} onCancel={() => setDialog(null)} />}
+      {dialog && typeof dialog === "object" && (
+        <DeleteSource
+          source={dialog}
+          onCancel={() => setDialog(null)}
+          onDeleted={() => {
+            set({ sources: sources.filter((x) => x.id !== dialog.id) });
+            setDialog(null);
+          }}
+        />
+      )}
+    </Screen>
+  );
+}
+
+function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onCancel: () => void }) {
+  const { api } = useEnv();
+  const [key, setKey] = useState("");
+  const [name, setName] = useState("");
+  const [url, setUrl] = useState("");
+  const [schema, setSchema] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const keyBad = key !== "" && !KEY_PATTERN.test(key);
+  const ok = KEY_PATTERN.test(key) && name.trim() !== "" && url !== "";
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!ok || busy) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      onDone(await api.createSource({ key, name, type: "postgres", url, ...(schema ? { schema } : {}) }));
+    } catch (err) {
+      setUrl("");
+      setError(
+        errorText(err, {
+          source_key_taken: KEY_TAKEN,
+          "409": KEY_TAKEN,
+          source_unreachable: "Could not connect with these details. Check the URL, the role and the schema.",
+          "422": "Could not connect with these details. Check the URL, the role and the schema.",
+          "400": "Some details are not valid.",
+        }),
+      );
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Dialog title="Connect PostgreSQL" onClose={onCancel}>
+      <form onSubmit={(e) => void submit(e)}>
+        {error && <Notice tone="danger">{error}</Notice>}
+        <TextInput
+          label="Key"
+          help="Lowercase letters, digits, underscore, up to 32."
+          error={keyBad ? KEY_HELP : undefined}
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          maxLength={64}
+        />
+        <TextInput label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+        <TextInput
+          label="Connection URL"
+          type="password"
+          autoComplete="off"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+        />
+        <TextInput label="Schema" help="Defaults to public" value={schema} onChange={(e) => setSchema(e.target.value)} />
+        <p className="help">Use a read-only role. Adapt this statement:</p>
+        <pre>
+          {"CREATE ROLE paneloom_reader LOGIN PASSWORD '...'; GRANT USAGE ON SCHEMA public TO paneloom_reader; GRANT SELECT ON ALL TABLES IN SCHEMA public TO paneloom_reader;"}
+        </pre>
+        <div className="actions">
+          <Button type="submit" variant="primary" disabled={!ok || busy}>
+            Connect
+          </Button>
+          <Button onClick={onCancel}>Cancel</Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onCancel: () => void }) {
+  const { api } = useEnv();
+  const [file, setFile] = useState<File>();
+  const [key, setKey] = useState("");
+  const [name, setName] = useState("");
+  const [busy, setBusy] = useState<AbortController>();
+  const [error, setError] = useState<string>();
+  const keyBad = key !== "" && !KEY_PATTERN.test(key);
+  const ok = !!file && KEY_PATTERN.test(key) && name.trim() !== "";
+
+  function pick(f: File | undefined) {
+    setFile(f);
+    if (!f) return;
+    const base = f.name.replace(/\.[^.]*$/, "");
+    setName(base);
+    setKey(KEY_PATTERN.test(base.toLowerCase()) ? base.toLowerCase() : "");
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (!ok || busy || !file) return;
+    const ctl = new AbortController();
+    setBusy(ctl);
+    setError(undefined);
+    try {
+      onDone(await api.uploadCsv(file, key, name, ctl.signal));
+    } catch (err) {
+      setBusy(undefined);
+      if (isAbort(err)) return;
+      setError(
+        errorText(err, {
+          "409": KEY_TAKEN,
+          source_key_taken: KEY_TAKEN,
+          "413": "That file is too large. The limit is 50 MB.",
+          "415": "Only CSV files can be uploaded.",
+          csv_invalid: "That file could not be read as CSV.",
+          csv_disabled: "CSV upload is not set up on this server.",
+        }),
+      );
+    }
+  }
+
+  return (
+    <Dialog title="Upload CSV" onClose={onCancel}>
+      <form onSubmit={(e) => void submit(e)}>
+        {error && <Notice tone="danger">{error}</Notice>}
+        <TextInput label="CSV file" type="file" accept=".csv,text/csv" onChange={(e) => pick(e.target.files?.[0])} />
+        <TextInput label="Key" error={keyBad ? KEY_HELP : undefined} value={key} onChange={(e) => setKey(e.target.value)} />
+        <TextInput label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+        <p className="help">The file is stored in this server's sandbox database. Formulas are not run.</p>
+        {busy && (
+          <Notice>
+            Uploading...
+            <Button onClick={() => busy.abort()}>Cancel upload</Button>
+          </Notice>
+        )}
+        <div className="actions">
+          <Button type="submit" variant="primary" disabled={!ok || !!busy}>
+            Upload
+          </Button>
+          <Button onClick={onCancel}>Cancel</Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
+
+function DeleteSource({ source, onCancel, onDeleted }: { source: SourceView; onCancel: () => void; onDeleted: () => void }) {
+  const { api } = useEnv();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  async function remove() {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.deleteSource(source.id);
+      onDeleted();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) return onDeleted();
+      setBusy(false);
+      setError(errorText(err, { source_in_use: "This source has dashboards. Delete them first.", "409": "This source has dashboards. Delete them first." }));
+    }
+  }
+  return (
+    <ConfirmDelete
+      title={`Delete ${source.name}?`}
+      text="This removes the connection. Dashboards that use it must be deleted first."
+      busy={busy}
+      error={error}
+      onConfirm={() => void remove()}
+      onCancel={onCancel}
+    />
+  );
+}

@@ -1,1 +1,1 @@
-export const name = "@paneloom/frontend";
+export { App, type AppProps } from "./App.js";

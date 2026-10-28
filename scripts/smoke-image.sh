@@ -56,6 +56,11 @@ for p in livez startupz readyz; do
   [ "$(code "$p")" = "200" ] || fail "/$p did not return 200"
 done
 
+# the app is served from /app/public with its security headers
+headers="$(curl -s -D - -o /dev/null --max-time 3 "http://127.0.0.1:$port/" || true)"
+echo "$headers" | head -n1 | grep -q " 200" || fail "GET / did not return 200"
+echo "$headers" | grep -qi '^content-security-policy:' || fail "GET / has no content-security-policy"
+
 docker exec "$app" /nodejs/bin/node /app/dist/cli.js healthcheck || fail "healthcheck inside the container"
 
 docker stop --time 20 "$app" >/dev/null || fail "docker stop"

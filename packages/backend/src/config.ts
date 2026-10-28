@@ -1,4 +1,5 @@
 import { readFileSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { loadModelConfig, type ModelConfig } from "@paneloom/model";
 
 export type Command = "serve" | "migrate" | "healthcheck";
@@ -23,6 +24,7 @@ export const ENV_VARS = [
   "SANDBOX_READER_URL_FILE",
   "QUERY_TIMEOUT",
   "QUERY_MAX_ROWS",
+  "STATIC_DIR",
 ] as const;
 
 export interface Config {
@@ -38,6 +40,8 @@ export interface Config {
   queryTimeoutMs: number;
   queryMaxRows: number;
   model: ModelConfig;
+  /** Built app to serve; unset when there is none. */
+  staticDir?: string;
 }
 
 export class ConfigError extends Error {
@@ -104,6 +108,14 @@ function secret(env: Env, name: string, problems: string[], optional = false): s
     problems.push(`${name}: required (set ${name} or ${name}_FILE)`);
   }
   return direct;
+}
+
+function isDir(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
 }
 
 function parseKey(raw: string): Buffer | undefined {
@@ -220,6 +232,19 @@ export function loadConfig(env: Env, command: Command): Config {
     else for (const e of m.errors) problems.push(`${e.variable}: ${e.message}`);
   }
 
+  let staticDir: string | undefined;
+  if (command === "serve") {
+    const raw = get(env, "STATIC_DIR");
+    if (raw !== undefined) {
+      if (isDir(raw)) staticDir = raw;
+      else problems.push(`STATIC_DIR: ${raw} is not an existing directory`);
+    } else {
+      // `public` next to `dist` (the installed layout), when it exists
+      const installed = fileURLToPath(new URL("../public", import.meta.url));
+      if (isDir(installed)) staticDir = installed;
+    }
+  }
+
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, model };
+  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, model, ...(staticDir ? { staticDir } : {}) };
 }

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyReply } from "fastify";
 import { readinessBody, type ReadinessCheck } from "./health.js";
 import { registerApi } from "./api/index.js";
+import { registerStatic } from "./static.js";
 import type { ApiDeps } from "./api/context.js";
 import { ApiError, SecretError } from "./api/util.js";
 import type { Log } from "./logger.js";
@@ -19,7 +20,7 @@ export const createState = (): AppState => ({ started: false, shuttingDown: fals
 const PROBES = ["/livez", "/readyz", "/startupz"];
 const pathOf = (url: string): string => url.split("?")[0] ?? url;
 
-export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: AppState; api?: ApiDeps }) {
+export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: AppState; api?: ApiDeps; staticDir?: string }) {
   const { log, readiness, state } = opts;
   const app = Fastify({
     loggerInstance: log as unknown as FastifyBaseLogger,
@@ -107,6 +108,7 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
   });
 
   if (opts.api) registerApi(app, opts.api);
+  if (opts.staticDir) registerStatic(app, opts.staticDir);
 
   app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: "not_found" }));
 

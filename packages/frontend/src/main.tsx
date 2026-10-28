@@ -1,11 +1,16 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import "virtual:paneloom-tokens.css";
+import "./theme.css";
+import "./ui/ui.css";
+import "./canvas/canvas.css";
+import { App } from "./App.js";
 
 const root = document.getElementById("root");
 if (root) {
   createRoot(root).render(
     <StrictMode>
-      <h1>Paneloom</h1>
+      <App />
     </StrictMode>,
   );
 }

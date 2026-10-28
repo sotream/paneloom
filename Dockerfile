@@ -20,8 +20,11 @@ COPY packages/catalog packages/catalog
 COPY packages/data packages/data
 COPY packages/model packages/model
 COPY packages/backend packages/backend
+COPY packages/frontend packages/frontend
 RUN pnpm --filter "@paneloom/backend..." build \
+ && pnpm --filter @paneloom/frontend build \
  && pnpm --filter @paneloom/backend deploy --prod /out \
+ && cp -r packages/frontend/dist /out/public \
  && chmod -R a+rX /out
 
 FROM gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a753667a74fcc96266e137e8125006b87b0c32d0a AS runtime

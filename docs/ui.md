@@ -1,0 +1,69 @@
+# The app (frontend)
+
+`packages/frontend` is a React 19 single-page app. The backend serves the built files at `/` (see
+`STATIC_DIR` in `docs/configuration.md`) and the app talks to `/api/v1` only (`docs/api.md`). There is no
+router library: routes are hash links, so the server needs no fallback route.
+
+## Screens
+
+| Route | Screen |
+| --- | --- |
+| (sign-in) | token field; the token lives in `sessionStorage` under `paneloom.token`, per tab |
+| `#/build` | pick a source, describe the dashboard, build; first run says "Your dashboard will appear here." |
+| `#/build/<id>` | a stored dashboard on the canvas |
+| `#/dashboards` | list and delete dashboards |
+| `#/sources` | list, connect PostgreSQL, upload CSV, delete |
+| `#/sources/<id>` | tables and columns; sample values only when asked |
+| `#/settings` | where your data goes, sample values, columns to hide |
+
+Every screen has one `main`, one `h1` (it takes focus after a route change), the `nav` "Main" and a
+"Skip to content" link. Under 640 px the navigation collapses behind a "Menu" button.
+
+## States of the canvas
+
+Each widget shows its own state: loading (skeleton), ready, empty, truncated ("Showing the first N rows"),
+error with "Retry", slow ("Still running..." with "Cancel"), cancelled, low confidence (confidence below
+0.6). The build screen adds: building (with "Cancel"), clarification (a question with 2 to 4 options, at
+most twice), partial ("Some widgets could not be built") and failed. Widgets run one request each, at most 4
+at a time, in layout order. Filters narrow rows in the browser, only in targets that have a column with the
+filter's alias. "Show query" shows the SQL of the last successful run; "Edit with AI" changes one widget and
+"Undo last change" reverts to the version before it (kept until you leave the screen).
+
+Charts are plain SVG with a "Show as table" toggle. Text from the model or the data is always rendered as
+text, never as HTML. Failures show fixed sentences (`src/messages.ts`); raw server text, URLs and SQL never
+reach the screen except the SQL of a successful run in the query view.
+
+## Theme and contrast
+
+`src/theme.css` is an interim theme (light and dark by `prefers-color-scheme`) that group 5 replaces. Layout
+values (`--layout-columns`, `--layout-row-unit`, `--layout-gutter`, `--layout-widget-padding`) come from the
+catalog tokens at build time. `test/theme.test.ts` checks that these pairs have at least 4.5:1 contrast in
+both modes:
+
+`text`/`bg`, `text`/`surface`, `muted`/`bg`, `muted`/`surface`, `accent`/`bg`, `accent`/`surface`,
+`onaccent`/`accent`, `danger`/`bg`, `danger`/`surface`, `ok`/`bg`, `warn`/`bg`.
+
+Chart series use `--series-1` to `--series-5` and are also told apart by pattern and legend, so colour never
+carries meaning alone.
+
+## Security rules for the build
+
+- No request leaves the origin. The built files hold no URL except XML namespace constants and React's
+  error-decoder text (strings, never requested); `test/build.test.ts` enforces this.
+- The page is served with a strict CSP: `default-src 'none'; script-src 'self'; style-src 'self'; img-src
+  'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors
+  'none'`. So: no inline `<style>`, no inline script, no `style` attribute written as HTML (React sets styles
+  through the CSSOM, which the CSP allows). Anything added later, including group 5, keeps to it.
+- The access token and connection URLs are never written to the DOM, the URL or `localStorage`.
+
+## The swap in group 5
+
+Screens import only from `src/ui/` (`Screen`, `Button`, `TextInput`, `TextArea`, `SelectInput`, `Checkbox`,
+`Notice`, `Badge`, `Skeleton`, `Table`, `Dialog`, `ConfirmDelete`) and never style anything themselves. Group
+5 replaces `src/ui/*` and `src/theme.css` with the design-system components and tokens; the screens and the
+tests that find things by role and name do not change.
+
+## Tests
+
+`pnpm --filter @paneloom/frontend test` runs in jsdom with an injected `fetch` (`App({ fetch, storage, now })`),
+no server or network. `test/helpers.tsx` has the fake API; it fails any request outside `/api/v1/`.

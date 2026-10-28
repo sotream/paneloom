@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { Widget } from "@paneloom/catalog";
+import { ApiError, isAbort } from "../api.js";
+import { useEnv } from "../env.js";
+import type { RunResult } from "../types.js";
+
+export const MAX_RUNS = 4;
+export const SLOW_MS = 3000;
+
+export interface WState {
+  status: "loading" | "ready" | "error" | "cancelled";
+  /** Set when the call started; queued widgets have none. */
+  startedAt?: number;
+  slow?: boolean;
+  result?: RunResult;
+  code?: string;
+}
+
+/** What a run depends on; a layout or confidence change does not run the widget again. */
+const keyOf = (w: Widget) => JSON.stringify([w.component, w.props, w.query]);
+
+/**
+ * Runs the widgets of a dashboard, at most MAX_RUNS at a time in the order given, each with its own state.
+ * A widget whose definition is unchanged keeps its state when the widget list changes; a new id aborts all.
+ */
+export function useRuns(dashboardId: string, widgets: Widget[]) {
+  const { api, now } = useEnv();
+  const [states, setStates] = useState<Record<string, WState>>({});
+  const live = useRef(new Map<string, { key: string; ctl?: AbortController }>());
+  const queue = useRef<string[]>([]);
+  const active = useRef(0);
+  const gen = useRef(0);
+  const latest = useRef({ dashboardId, widgets, api, now });
+  latest.current = { dashboardId, widgets, api, now };
+
+  const patch = useCallback((id: string, p: WState | ((s: WState | undefined) => WState)) => {
+    setStates((s) => ({ ...s, [id]: typeof p === "function" ? p(s[id]) : p }));
+  }, []);
+
+  const pump = useCallback(() => {
+    while (active.current < MAX_RUNS) {
+      const id = queue.current.shift();
+      if (id === undefined) return;
+      const entry = live.current.get(id);
+      if (!entry || entry.ctl) continue;
+      const ctl = new AbortController();
+      entry.ctl = ctl;
+      const g = gen.current;
+      active.current++;
+      patch(id, { status: "loading", startedAt: latest.current.now() });
+      latest.current.api
+        .runWidget(latest.current.dashboardId, id, ctl.signal)
+        .then(
+          (result) => {
+            if (g === gen.current && live.current.get(id)?.ctl === ctl) patch(id, { status: "ready", result });
+          },
+          (e: unknown) => {
+            if (g !== gen.current || live.current.get(id)?.ctl !== ctl || isAbort(e)) return;
+            patch(id, { status: "error", code: e instanceof ApiError ? e.code : undefined });
+          },
+        )
+        .finally(() => {
+          if (g !== gen.current) return;
+          active.current--;
+          pump();
+        });
+    }
+  }, [patch]);
+
+  const enqueue = useCallback(
+    (id: string, key: string) => {
+      live.current.get(id)?.ctl?.abort();
+      live.current.set(id, { key });
+      patch(id, { status: "loading" });
+      queue.current.push(id);
+    },
+    [patch],
+  );
+
+  // A different dashboard: abort everything and forget it.
+  useEffect(
+    () => () => {
+      gen.current++;
+      for (const e of live.current.values()) e.ctl?.abort();
+      live.current.clear();
+      queue.current = [];
+      active.current = 0;
+      setStates({});
+    },
+    [dashboardId],
+  );
+
+  const signature = widgets.map((w) => `${w.id}:${keyOf(w)}`).join("|");
+  useEffect(() => {
+    const ids = new Set(widgets.map((w) => w.id));
+    for (const [id, e] of live.current) {
+      if (!ids.has(id)) {
+        e.ctl?.abort();
+        live.current.delete(id);
+        setStates((s) => Object.fromEntries(Object.entries(s).filter(([k]) => k !== id)));
+      }
+    }
+    for (const w of widgets) {
+      const e = live.current.get(w.id);
+      if (!e || e.key !== keyOf(w)) enqueue(w.id, keyOf(w));
+    }
+    queue.current = queue.current.filter((id) => ids.has(id));
+    pump();
+  }, [dashboardId, signature]);
+
+  const waiting = Object.values(states).some((s) => s.status === "loading" && s.startedAt !== undefined && !s.slow);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setInterval(() => {
+      const at = now();
+      setStates((s) => {
+        let changed = false;
+        const next = Object.fromEntries(
+          Object.entries(s).map(([id, w]) => {
+            if (w.status === "loading" && w.startedAt !== undefined && !w.slow && at - w.startedAt >= SLOW_MS) {
+              changed = true;
+              return [id, { ...w, slow: true }];
+            }
+            return [id, w];
+          }),
+        );
+        return changed ? next : s;
+      });
+    }, 250);
+    return () => clearInterval(t);
+  }, [waiting, now]);
+
+  const retry = useCallback(
+    (id: string) => {
+      const w = latest.current.widgets.find((x) => x.id === id);
+      if (!w) return;
+      enqueue(id, keyOf(w));
+      pump();
+    },
+    [enqueue, pump],
+  );
+
+  const cancel = useCallback(
+    (id: string) => {
+      live.current.get(id)?.ctl?.abort();
+      patch(id, { status: "cancelled" });
+    },
+    [patch],
+  );
+
+  return { states, retry, cancel };
+}

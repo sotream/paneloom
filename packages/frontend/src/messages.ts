@@ -1,0 +1,28 @@
+import { ApiError } from "./api.js";
+
+export const GENERIC = "Something went wrong. Try again.";
+
+/**
+ * Fixed English sentences for failures. Raw server text never reaches the screen, so no URL or SQL leaks.
+ * `map` keys are an API error code ("source_key_taken") or an HTTP status ("413"); the code wins.
+ */
+export function errorText(e: unknown, map: Record<string, string> = {}): string {
+  if (e instanceof ApiError) return (e.code && map[e.code]) || map[String(e.status)] || GENERIC;
+  return GENERIC;
+}
+
+/** Sentences for a model failure code, shared by the build screen and the point edit. */
+export const modelFailure: Record<string, string> = {
+  provider_unreachable: "The model could not be reached. Check that Ollama is running.",
+  provider_timeout: "The model took too long to answer.",
+  remote_not_allowed: "This server is set to use a remote model, which is not allowed. See Settings.",
+};
+export const modelFailureDefault = "The model could not build a valid dashboard. Try rephrasing your request.";
+
+export const sourceErrors: Record<string, string> = {
+  source_not_found: "That data source no longer exists.",
+  source_unreachable: "The data source could not be reached.",
+};
+
+export const KEY_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
+export const KEY_HELP = "Use lowercase letters, digits and underscore, starting with a letter.";

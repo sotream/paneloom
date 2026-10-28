@@ -12,21 +12,30 @@ function walk(dir: string): string[] {
   );
 }
 
+// XML namespace constants and React's error-decoder text are strings in the bundle, never requested
+// (the CSP would refuse a request anyway); see docs/ui.md.
+const STRINGS = /^https?:\/\/(www\.w3\.org\/|react\.dev\/errors\/)/;
+
 describe("built output", () => {
-  it("is self-contained and contains Paneloom", () => {
-    execFileSync("pnpm", ["exec", "vite", "build"], { cwd: pkg, stdio: "pipe" });
+  it("is self-contained", () => {
+    execFileSync("pnpm", ["exec", "vite", "build"], { cwd: pkg, stdio: "pipe", env: { ...process.env, NODE_ENV: "production" } });
     const files = walk(dist);
     const html = readFileSync(join(dist, "index.html"), "utf8");
-    const js = files.filter((f) => f.endsWith(".js")).map((f) => readFileSync(f, "utf8"));
-    expect(html.includes("Paneloom") || js.some((s) => s.includes("Paneloom"))).toBe(true);
-    for (const f of files.filter((f) => /\.(html|css)$/.test(f))) {
+    expect(html).toContain('<div id="root">');
+    const refs = [...html.matchAll(/(?:src|href)=["']([^"']+)["']/g)].map((m) => m[1] ?? "");
+    expect(refs.length).toBeGreaterThan(0);
+    for (const r of refs) expect(r).toMatch(/^\/(assets\/[^/]+|favicon\.svg)$/);
+    for (const f of files.filter((f) => /\.(html|css|js)$/.test(f))) {
       const text = readFileSync(f, "utf8");
-      const targets = [
-        ...text.matchAll(/(?:src|href)=["']([^"']+)["']/g),
-        ...text.matchAll(/@import\s+(?:url\()?["']?([^"')\s;]+)/g),
-        ...text.matchAll(/url\(\s*["']?([^"')]+)/g),
-      ].map((m) => m[1] ?? "");
-      for (const t of targets) expect(t, f).not.toMatch(/^(https?:)?\/\//);
+      for (const m of text.matchAll(/(?:https?:)?\/\/[A-Za-z0-9][^\s"'`)\\]*/g)) {
+        const url = m[0];
+        if (!/^https?:/.test(url)) {
+          // protocol-relative URLs; `//` in comments and regexes is not one
+          expect(text.slice(Math.max(0, (m.index ?? 0) - 1), m.index), `${f}: ${url}`).not.toMatch(/["'(=]/);
+          continue;
+        }
+        expect(url, f).toMatch(STRINGS);
+      }
     }
   });
 });
