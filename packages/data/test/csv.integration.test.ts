@@ -125,6 +125,18 @@ describe("loading", () => {
   });
 });
 
+describe("loading, more failures", () => {
+  it("an invalid grantTo is invalid_config before any connection", async () => {
+    const e = await rejects(loadCsv({ writerUrl: "postgres://u:p@127.0.0.1:1/db", datasetId: "g1", input: enc("a\n1\n"), grantTo: "Bad Role" } as never));
+    expect(e.code).toBe("invalid_config");
+  });
+  it("an unreachable writer gives connection_failed without the password", async () => {
+    const e = await rejects(loadCsv({ writerUrl: "postgres://u:pw-canary-9f2@127.0.0.1:1/db", datasetId: "unreach", input: enc("a\n1\n") } as never));
+    expect(e.code).toBe("connection_failed");
+    expect(JSON.stringify(e) + e.message).not.toContain("pw-canary-9f2");
+  });
+});
+
 describe("dropping", () => {
   it("drops a dataset", async () => {
     await load("people", enc("a\n1\n"));

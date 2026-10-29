@@ -157,6 +157,108 @@ describe("generated SQL", () => {
   });
 });
 
+describe("compile contract, more cases", () => {
+  const specs = (): [string, unknown][] => [
+    ["Q_COUNT", Q_COUNT],
+    ["Q_RAW", Q_RAW],
+    ["grouped", { source: "x", table: "events", dimensions: [{ field: "kind", alias: "kind" }], measures: [{ agg: "sum", field: "amount", alias: "total" }], filters: [{ field: "happened_at", op: "gte", value: "2026-02-01" }, { field: "ok", op: "eq", value: true }], orderBy: [{ by: "total", dir: "desc" }], limit: 20 }],
+    ["time bucket", { ...clone(Q_COUNT), dimensions: [{ field: "happened_at", bucket: "month", alias: "month" }], orderBy: [{ by: "month", dir: "asc" }], limit: 120 }],
+    ["operators", withQuery(Q_RAW, { filters: [{ field: "kind", op: "in", value: ["signup", "refund"] }, { field: "kind", op: "not_in", value: ["refund"] }, { field: "amount", op: "between", value: [10, 100] }, { field: "note", op: "is_null" }, { field: "note", op: "contains", value: "50%_\\" }, { field: "id", op: "neq", value: 3 }] })],
+  ];
+  it("does not mutate unfrozen inputs", () => {
+    for (const [name, spec] of specs()) {
+      const s = clone(spec);
+      const sc = clone(FX_SCHEMA);
+      compile(s, sc);
+      expect(s, `${name}: spec`).toEqual(spec);
+      expect(sc, `${name}: schema`).toEqual(FX_SCHEMA);
+    }
+  });
+  it("is synchronous", () => {
+    expect(compile(Q_COUNT)).not.toBeInstanceOf(Promise);
+  });
+  it("only throws DataError for __proto__ keys and hostile nested values", () => {
+    const deepObj: Record<string, unknown> = {};
+    let cur = deepObj;
+    for (let i = 0; i < 10000; i++) cur = cur["x"] = {};
+    const boom = () => {
+      throw new Error("trap");
+    };
+    for (const v of [
+      JSON.parse('{"__proto__": {"table": "events"}}'),
+      { ...clone(Q_COUNT), measures: [deepObj] },
+      { ...clone(Q_COUNT), filters: [{ field: "kind", op: "eq", value: deepObj }] },
+      new Proxy({}, { get: boom, ownKeys: boom }),
+    ])
+      expect(fails(v)).toBeInstanceOf(DataError);
+  });
+  it("ignores spec.source", () => {
+    expect(compile({ ...clone(Q_COUNT), source: "x" })).toEqual(compile({ ...clone(Q_COUNT), source: "another_source" }));
+  });
+  it("checks the structure before everything else", () => {
+    expect(fails({ ...clone(Q_COUNT), table: "nope", limit: 0 })).toMatchObject({ code: "invalid_query", path: "/limit" });
+  });
+  it("reports unknown columns in measures, dimensions, filters order", () => {
+    const spec = {
+      ...clone(Q_RAW), measures: [{ agg: "sum", field: "amount", alias: "n" }], dimensions: [{ field: "nope_d", alias: "kind" }],
+      filters: [{ field: "nope_f", op: "eq", value: "x" }], orderBy: [],
+    };
+    expect(fails(spec)).toMatchObject({ code: "unknown_column", path: "/dimensions/0/field" });
+    spec.dimensions[0]!.field = "kind";
+    expect(fails(spec)).toMatchObject({ code: "unknown_column", path: "/filters/0/field" });
+  });
+  it("a dimension alias equal to a measure alias is duplicate_alias at the dimension", () => {
+    expect(fails({ ...clone(Q_COUNT), dimensions: [{ field: "kind", alias: "n" }], orderBy: [] })).toMatchObject({ code: "duplicate_alias", path: "/dimensions/0/alias" });
+  });
+  it("the SQL is one statement with single spaces, no semicolon and parameters numbered in order", () => {
+    for (const [name, spec] of specs()) {
+      const c = compile(spec);
+      expect(c.sql.replace(/"(?:[^"]|"")*"/g, '""'), name).not.toMatch(/;|\s{2,}|[\t\n\r]|^\s|\s$/);
+      const nums = [...c.sql.matchAll(/\$(\d+)/g)].map((m) => Number(m[1]));
+      expect(nums, name).toEqual(nums.map((_, i) => i + 1));
+      expect(nums.length, name).toBe(c.params.length);
+    }
+  });
+});
+
+describe("assertSingleSelect, more cases", () => {
+  const rejected = (sql: unknown) => {
+    try {
+      assertSingleSelect(sql);
+    } catch (e) {
+      expect(e, String(sql)).toMatchObject({ code: "not_a_select" });
+      return;
+    }
+    throw new Error(`accepted: ${String(sql)}`);
+  };
+  it("returns nothing for accepted SQL", () => {
+    expect(assertSingleSelect("SELECT 1")).toBeUndefined();
+  });
+  it("accepts every SQL example of the spec", () => {
+    for (const sql of [
+      'SELECT count(*) AS "n" FROM "fx"."events" LIMIT $1',
+      'SELECT date_trunc($1::text, "happened_at") AS "month", count(*) AS "n" FROM "fx"."events" GROUP BY 1 ORDER BY "month" ASC NULLS LAST LIMIT $2',
+      'SELECT "kind" AS "kind", sum("amount") AS "total" FROM "fx"."events" WHERE "happened_at" >= $1 AND "ok" = $2 GROUP BY 1 ORDER BY "total" DESC NULLS LAST LIMIT $3',
+      'SELECT "id" AS "id" FROM "fx"."events" ORDER BY "id" ASC NULLS LAST LIMIT $1',
+      'SELECT count("note") AS "a", count(DISTINCT "kind") AS "b", avg("amount") AS "c", min("amount") AS "d", max("happened_at") AS "e" FROM "fx"."events" LIMIT $1',
+      'SELECT "id" AS "id" FROM "fx"."events" WHERE "kind" = ANY($1) AND "kind" <> ALL($2) AND "amount" BETWEEN $3 AND $4 AND "note" IS NULL AND "note" IS NOT NULL AND "note" ILIKE $5 AND "note" ILIKE $6 AND "id" <> $7 ORDER BY "id" ASC NULLS LAST LIMIT $8',
+    ])
+      expect(() => assertSingleSelect(sql), sql).not.toThrow();
+  });
+  it("allows at most 100000 characters", () => {
+    expect(() => assertSingleSelect("SELECT 1".padEnd(100000, " "))).not.toThrow();
+    rejected("SELECT 1".padEnd(100001, " "));
+  });
+  it("rejects other words, backslashes, dollar tags, other punctuation and non-SELECT starts", () => {
+    for (const sql of [
+      'SELECT sum FROM "t"', 'SELECT "a" FROM "t" HAVING 1', 'SELECT "a" FROM "t" WHERE "a" = E\\x', "SELECT $tag$a$tag$",
+      'SELECT "a" FROM "t" WHERE "a" ~ $1', 'SELECT "a" FROM "t" WHERE "a" || $1', 'SELECT "a" FROM "t" WHERE "a" = $1 OR "a" = $2',
+      'FROM "t" SELECT "a"', 'SELECT "a"::regclass FROM "t"', "SELECT [1]", "SELECT 1 ;",
+    ])
+      rejected(sql);
+  });
+});
+
 describe("assertSingleSelect", () => {
   it("accepts", () => {
     for (const sql of [

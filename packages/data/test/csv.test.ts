@@ -125,6 +125,29 @@ describe("delimiters", () => {
   });
 });
 
+describe("analysis, more cases", () => {
+  it("skipped empty lines do not count against maxRows", () => {
+    expect(analyzeCsv(enc("a\n1\n\n\n2\n"), { limits: { maxRows: 2 } }).rowCount).toBe(2);
+  });
+  it("cell size counts UTF-8 bytes", () => {
+    expect(fails(() => analyzeCsv(enc("a\n" + "é".repeat(32769) + "\n"))).code).toBe("csv_cell_too_large");
+    expect(analyzeCsv(enc("a\n" + "é".repeat(32768) + "\n")).rowCount).toBe(1);
+  });
+  it("the malformed row number skips empty lines", () => {
+    expect(fails(() => analyzeCsv(enc("a,b\n\n1,2\n\n3,4,5\n")))).toMatchObject({ code: "csv_malformed", details: { row: 3, reason: "too_many_fields" } });
+  });
+  it("windows-1252 maps 0x80 to the euro sign", () => {
+    const a = analyzeCsv(bytes(0x61, 0x0a, 0x80, 0x0a));
+    expect([a.encoding, a.rows]).toEqual(["windows-1252", [["€"]]]);
+  });
+  it("is synchronous", () => {
+    expect(analyzeCsv(enc("a\n1\n"))).not.toBeInstanceOf(Promise);
+  });
+  it("a delimiter tie goes to the earlier candidate", () => {
+    expect(analyzeCsv(enc("a,b;c\n1,2;3\n")).delimiter).toBe(",");
+  });
+});
+
 describe("sanitizeIdentifier", () => {
   it("examples", () => {
     const got = ["Order ID", "ORDER-ID", "1st", "select", "", "xmin", "Ünïcode", "売上", "  a  b  ", 'x"; DROP TABLE y; --', "a".repeat(80)].map((l) => sanitizeIdentifier(l));
@@ -134,6 +157,14 @@ describe("sanitizeIdentifier", () => {
     const used = new Set<string>();
     const got = ["Order ID", "order id", "ORDER-ID", "", "売上", "a".repeat(70), "a".repeat(70)].map((l) => sanitizeIdentifier(l, used));
     expect(got).toEqual(["order_id", "order_id_2", "order_id_3", "column", "column_2", "a".repeat(63), "a".repeat(61) + "_2"]);
+  });
+  it("every system column name gets a trailing underscore", () => {
+    for (const n of ["tableoid", "cmax", "xmax", "cmin", "xmin", "ctid"]) expect(sanitizeIdentifier(n)).toBe(`${n}_`);
+  });
+  it("labels: control characters become spaces, are trimmed and cut to 200 characters", () => {
+    const a = analyzeCsv(enc(`"  x\u0001y  ",${"L".repeat(250)}\n1,2\n`));
+    expect(a.columns[0]!.label).toBe("x y");
+    expect(a.columns[1]!.label).toBe("L".repeat(200));
   });
   it("names in the analysis", () => {
     const a = analyzeCsv(enc('Order ID,order id,1st,"x""; DROP TABLE y; --",\n1,2,3,4,5\n'));
@@ -156,8 +187,13 @@ describe("type inference", () => {
     [["1", "0"], "bigint"], [["2026-02-30"], "text"], [["2026-02-28T23:59:60"], "text"], [["1", "2.5", "3"], "numeric"], [["1", "x"], "text"],
     [["2026-01-05", "2026-01-06"], "date"], [["2026-01-05", "2026-01-06 07:08"], "timestamptz"], [["2026-01-05T07:08:09.123456Z", "2026-01-05T07:08+02:00"], "timestamptz"],
     [["=1+1", "@SUM(A1)", "-2+3", "+cmd|' /C calc'!A0"], "text"],
+    [["Yes", "NO", "true"], "boolean"], [["2024-02-29"], "date"], [["2026-02-29"], "text"], [["1".repeat(101) + ".5"], "text"],
+    [["2026-01-05T07:08:09.1234567Z"], "text"],
   ])("%j is %s", (cells, type) => {
     expect(typeOf(cells)).toBe(type);
+  });
+  it("a column with no non-null cell is text", () => {
+    expect(analyzeCsv(enc("a,b\n1,\n2,\n")).columns[1]!.type).toBe("text");
   });
   it("formulas are kept verbatim", () => {
     const cells = ["=1+1", "@SUM(A1)", "-2+3"];

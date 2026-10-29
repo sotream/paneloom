@@ -17,6 +17,9 @@ describe("package", () => {
     expect(Object.keys(pkg.exports)).toEqual([".", "./conformance", "./testing"]);
     for (const s of ["lint", "typecheck", "test", "test:integration", "build"]) expect(pkg.scripts[s]).toBeTruthy();
   });
+  it("@types/pg is a dev dependency with an exact version", () => {
+    expect(pkg.devDependencies["@types/pg"]).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/);
+  });
   it("workspace edges and package list", () => {
     expect(JSON.parse(read("../../catalog/package.json")).dependencies?.["@paneloom/data"]).toBeUndefined();
     expect(pkg.name).toBe("@paneloom/data");
@@ -84,6 +87,10 @@ describe("registry", () => {
     expect(r.types()).toEqual(["postgres", "fake"]);
     expect(r.get("fake")).toBe(f);
   });
+  it("registries are independent of each other", () => {
+    createAdapterRegistry().register(fake("fake") as never);
+    expect(createAdapterRegistry().types()).toEqual(["postgres"]);
+  });
   it("rejections", () => {
     const r = createAdapterRegistry();
     const { execute: _e, ...noExecute } = fake("noexec");
@@ -102,6 +109,26 @@ describe("documentation", () => {
     expect(doc).toContain("CREATE ROLE");
     expect(doc).toMatch(/read-only enforcement/i);
     expect(doc).toContain("unsafeExecuteForTests");
+  });
+  it("documents the limits, their defaults, the value mapping and roleWritable", () => {
+    const compact = doc.replace(/[ ,_]/g, "");
+    for (const w of ["timeoutMs", "maxRows", "15000", "10000"]) expect(compact, w).toContain(w);
+    expect(doc).toMatch(/bigint/i);
+    expect(doc).toMatch(/numeric/i);
+    expect(doc).toMatch(/timestamp/i);
+    expect(doc).toContain("roleWritable");
+  });
+  it("has a read-only section that names the layers and calls unsafeExecuteForTests tests-only", () => {
+    const parts = doc.split(/^(?=#{1,6} )/m);
+    const at = parts.findIndex((p) => /^#{1,6} .*read.?only/im.test(p.split("\n")[0] ?? ""));
+    expect(at, "no heading about read-only enforcement").toBeGreaterThanOrEqual(0);
+    const all = parts.slice(at).join("");
+    expect(all).toMatch(/unsafeExecuteForTests/);
+    expect(all).toMatch(/tests? only|only (for|in) tests/i);
+    expect(all).toMatch(/assertSingleSelect/);
+    expect(all).toMatch(/role/i);
+    expect(all).toMatch(/READ ONLY|read-only transaction|default_transaction_read_only/i);
+    expect(all).toMatch(/compile/i);
   });
   it("lists the 18 check ids", () => {
     const ids = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "execute.results", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];

@@ -83,6 +83,15 @@ describe("schema shape", () => {
       await adminQuery("DROP SCHEMA big CASCADE");
     }
   });
+  it("returns a fresh result on each call", async () => {
+    const first = await adapter.introspect(conn);
+    try {
+      (first.tables as unknown[]).length = 0;
+    } catch {
+      // a frozen result is fine
+    }
+    expect((await adapter.introspect(conn)).tables.length).toBeGreaterThan(0);
+  });
   it("is read-only and does not touch user tables unless sampling", async () => {
     const lock = await lockEvents();
     try {
@@ -112,6 +121,10 @@ describe("type mapping", () => {
 describe("samples", () => {
   it("off by default", async () => {
     for (const o of [undefined, { samples: 0 }]) expect(JSON.stringify(await adapter.introspect(conn, o))).not.toContain('"samples"');
+  });
+  it("columns of type other never get samples", async () => {
+    const ks = table(await adapter.introspect(conn, { samples: 3 }), "kitchen_sink");
+    for (const c of ks.columns) if (c.type === "other") expect(c, c.name).not.toHaveProperty("samples");
   });
   it("bounded samples", async () => {
     const s = await adapter.introspect(conn, { samples: 3 });

@@ -91,6 +91,15 @@ describe("layer 4: session and transaction", () => {
     expect(Number((await adminQuery("SELECT count(*)::int AS n FROM fx.scratch"))[0]!["n"])).toBe(1);
     await adminQuery("DELETE FROM fx.scratch");
   });
+  it("returns rows and rowCount for a plain read", async () => {
+    const r = await unsafeExecuteForTests(reader, "SELECT count(*)::int AS n FROM fx.events WHERE id > $1", [6]);
+    expect(r.rowCount).toBe(1);
+    expect(Number(r.rows[0]!["n"])).toBe(6);
+  });
+  it("a read-write transaction without commit is rolled back", async () => {
+    await expect(unsafeExecuteForTests(owner, "INSERT INTO fx.scratch VALUES (1)", [], { readOnlyTransaction: false })).resolves.toMatchObject({ rowCount: 1 });
+    expect(Number((await adminQuery("SELECT count(*)::int AS n FROM fx.scratch"))[0]!["n"])).toBe(0);
+  });
   it("a writer account does not make the adapter write", async () => {
     const sandbox = await adapter.connect({ url: WRITER_URL(), schema: "public" }) as PostgresConnection;
     for (const c of [owner, sandbox]) {

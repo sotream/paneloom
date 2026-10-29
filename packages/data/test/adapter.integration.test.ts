@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DataError, createPostgresAdapter, defaultLimits, type Connection, type PostgresConnection, type Schema } from "../src/index.js";
-import { OWNER_URL, READER_URL, DATA_DB, PASSWORDS, port, url } from "./env.js";
+import { OWNER_URL, READER_URL, DATA_DB, PASSWORDS, adminUrl, port, url } from "./env.js";
 import { FX_SCHEMA, Q_COUNT, Q_RAW, clone } from "./fixtures.js";
 import { adminQuery, lockEvents, sessions, sleep, until } from "./pg.js";
 import { readFileSync } from "node:fs";
+import { createServer, type Socket } from "node:net";
 import pg from "pg";
 
 const adapter = createPostgresAdapter();
@@ -270,5 +271,139 @@ describe("silence", () => {
     expect(err).not.toHaveBeenCalled();
     out.mockRestore();
     err.mockRestore();
+  });
+});
+
+describe("more connection, limits and value cases", () => {
+  it("accepts the postgresql:// scheme", async () => {
+    const c = await open(READER_URL().replace(/^postgres:/, "postgresql:"));
+    expect(c.adapterType).toBe("postgres");
+    await c.close();
+  });
+
+  it("a schema without USAGE for the role is invalid_config", async () => {
+    await adminQuery("CREATE SCHEMA IF NOT EXISTS hidden; CREATE TABLE IF NOT EXISTS hidden.h (a int)");
+    try {
+      expect((await rejects(adapter.connect({ url: READER_URL(), schema: "hidden" }))).code).toBe("invalid_config");
+    } finally {
+      await adminQuery("DROP SCHEMA hidden CASCADE");
+    }
+  });
+
+  it("the default schema is public", async () => {
+    const c = await adapter.connect({ url: adminUrl(DATA_DB) });
+    try {
+      expect((await adapter.introspect(c)).namespace).toBe("public");
+    } finally {
+      await c.close();
+    }
+  });
+
+  it("a port that accepts but never answers fails with connection_failed within 15 s, without the password", async () => {
+    const socks = new Set<Socket>();
+    const server = createServer((c) => socks.add(c));
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const p = (server.address() as { port: number }).port;
+    try {
+      const t0 = Date.now();
+      const e = await rejects(adapter.connect({ url: `postgres://u:pw-canary-5@127.0.0.1:${p}/db` }));
+      expect(e.code).toBe("connection_failed");
+      expect(Date.now() - t0).toBeLessThan(15_000);
+      expect(JSON.stringify(e)).not.toContain("pw-canary-5");
+    } finally {
+      for (const c of socks) c.destroy();
+      server.close();
+    }
+  }, 30_000);
+
+  describe("roleWritable", () => {
+    const roles = ["fx_creator", "db_creator", "fx_updater"];
+    afterAll(async () => {
+      for (const r of roles) await adminQuery(`DROP OWNED BY ${r}; DROP ROLE IF EXISTS ${r}`);
+    });
+    const asRole = (role: string) => {
+      const u = new URL(READER_URL());
+      u.username = role;
+      u.password = `test-only-${role}`;
+      return u.toString();
+    };
+    const connectAs = async (role: string) => {
+      const c = await adapter.connect({ url: asRole(role), schema: "fx" });
+      try {
+        return (await (c as PostgresConnection).describeSession()).roleWritable;
+      } finally {
+        await c.close();
+      }
+    };
+    it("is true for CREATE on the schema, CREATE on the database, and UPDATE on one table", async () => {
+      await adminQuery("CREATE ROLE fx_creator LOGIN PASSWORD 'test-only-fx_creator'; GRANT USAGE, CREATE ON SCHEMA fx TO fx_creator");
+      await adminQuery(`CREATE ROLE db_creator LOGIN PASSWORD 'test-only-db_creator'; GRANT USAGE ON SCHEMA fx TO db_creator; GRANT CREATE ON DATABASE ${DATA_DB} TO db_creator`);
+      await adminQuery("CREATE ROLE fx_updater LOGIN PASSWORD 'test-only-fx_updater'; GRANT USAGE ON SCHEMA fx TO fx_updater; GRANT SELECT, UPDATE ON fx.accounts TO fx_updater");
+      for (const r of roles) expect(await connectAs(r), r).toBe(true);
+    });
+  });
+
+  it("close() twice resolves both times; execute afterwards is connection_closed", async () => {
+    const c = await open();
+    const compiled = adapter.compile(Q_COUNT, schema);
+    await c.close();
+    await c.close();
+    expect((await rejects(adapter.execute(c, compiled, defaultLimits))).code).toBe("connection_closed");
+  });
+
+  it("accepts the boundary limits 1 and 600000 / 1 and 100000", async () => {
+    expect((await run(conn, Q_RAW, { timeoutMs: 600000, maxRows: 1 })).rows).toHaveLength(1);
+    expect((await run(conn, Q_RAW, { timeoutMs: 5000, maxRows: 100000 })).rows).toHaveLength(12);
+  });
+
+  it("rows are keyed by alias in the order of compiled.columns", async () => {
+    const r = await run(conn, {
+      ...clone(Q_RAW),
+      measures: [{ agg: "count", alias: "zz" }],
+      dimensions: [{ field: "ok", alias: "b_ok" }, { field: "kind", alias: "a_kind" }],
+      orderBy: [{ by: "a_kind", dir: "asc" }, { by: "b_ok", dir: "asc" }],
+    });
+    expect(Object.keys(r.rows[0]!)).toEqual(["b_ok", "a_kind", "zz"]);
+    expect(r.columns.map((c) => c.alias)).toEqual(["b_ok", "a_kind", "zz"]);
+  });
+
+  it("execute settles within timeoutMs + 5000 ms even when the server is blocked", async () => {
+    const lock = await lockEvents();
+    try {
+      const t0 = Date.now();
+      await rejects(run(conn, Q_COUNT, { timeoutMs: 1000, maxRows: 10 }));
+      expect(Date.now() - t0).toBeLessThanOrEqual(6000);
+    } finally {
+      await lock.release();
+    }
+  }, 20_000);
+
+  it("aggregates are numbers: count, sum of numeric, avg, max of a timestamp", async () => {
+    const r = await run(conn, {
+      ...clone(Q_COUNT),
+      measures: [{ agg: "count", alias: "n" }, { agg: "sum", field: "amount", alias: "s" }, { agg: "avg", field: "amount", alias: "a" }, { agg: "max", field: "happened_at", alias: "m" }],
+    });
+    const row = r.rows[0] as { n: number; s: number; a: number; m: string };
+    expect(row.n).toBe(12);
+    expect(row.s).toBeCloseTo(689.24, 9);
+    expect(row.a).toBeCloseTo(57.436667, 6);
+    expect(row.m).toBe("2026-04-01T00:00:00.000Z");
+  });
+
+  it("a time bucket is returned as an ISO timestamp", async () => {
+    const r = await run(conn, { ...clone(Q_COUNT), dimensions: [{ field: "happened_at", bucket: "month", alias: "month" }], orderBy: [{ by: "month", dir: "asc" }], limit: 12 });
+    expect(JSON.parse(JSON.stringify(r.rows))).toEqual([
+      { month: "2026-01-01T00:00:00.000Z", n: 3 },
+      { month: "2026-02-01T00:00:00.000Z", n: 4 },
+      { month: "2026-03-01T00:00:00.000Z", n: 4 },
+      { month: "2026-04-01T00:00:00.000Z", n: 1 },
+    ]);
+  });
+
+  it("no returned value or error contains the connection password", async () => {
+    const pw = PASSWORDS.fx_reader;
+    const values = [await conn.describeSession(), await adapter.introspect(conn), await run(conn, Q_COUNT), conn];
+    for (const v of values) expect(JSON.stringify(v)).not.toContain(pw);
+    expect(String(conn)).not.toContain(pw);
   });
 });

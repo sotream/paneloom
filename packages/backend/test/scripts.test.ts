@@ -60,3 +60,14 @@ describe("scripts/check-ecs.sh", () => {
     expect(r.stderr).toMatch(/^ECS check failed: /);
   });
 });
+
+describe("pnpm test:integration", () => {
+  it("fails naming TEST_DATABASE_URL when it is missing, and starts nothing", () => {
+    const { TEST_DATABASE_URL: _unset, ...env } = process.env;
+    void _unset;
+    const r = spawnSync("node", [join(root, "scripts/integration.mjs")], { encoding: "utf8", env, timeout: 60_000 });
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("TEST_DATABASE_URL");
+    expect(r.stdout).toBe("");
+  });
+});
