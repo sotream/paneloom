@@ -4,10 +4,18 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Types follow the Node major the project runs on (engines, CI, image).
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # The build stage stays on the runtime image's Node major.
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker-compose
     directory: /deploy
     schedule:
