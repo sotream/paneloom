@@ -355,3 +355,87 @@ describe("output is never executed", () => {
     expect(r.trace.promptTruncated).toBe(true);
   });
 });
+
+describe("more options, provider failures and cancellation", () => {
+  const handProvider = (answer: (req: never, opts: { signal?: AbortSignal } | undefined) => unknown): ModelProvider => ({
+    id: "hand",
+    capabilities: { streaming: false, jsonMode: true },
+    egress: { location: "local", target: "hand" },
+    chat: async (req, opts) => {
+      const a = await answer(req as never, opts);
+      return typeof a === "string" ? { text: a, model: "hand-model", finishReason: "stop" } : (a as ChatResponse);
+    },
+  });
+  const bigCapabilities = { aggregations: Array.from({ length: 3000 }, (_, i) => `agg_${i}`), operators: ["eq"], buckets: ["month"] };
+
+  it("includeSamples, priorClarifications and capabilities reach the prompt", async () => {
+    const capabilities = { aggregations: ["count"], operators: ["eq"], buckets: ["month"] };
+    const p = scripted(json(D));
+    await run(p, { includeSamples: true, priorClarifications: 1, capabilities });
+    expect(p.calls[0]!.messages).toEqual(buildPrompt({ kind: "generate", request: REQUEST, schema: SCHEMA, source: SOURCE, includeSamples: true, priorClarifications: 1, capabilities }).messages);
+  });
+  it.each([{ temperature: 0 }, { temperature: 2 }, { maxOutputTokens: 1 }, { maxOutputTokens: 32768 }, { callTimeoutMs: 3600000 }])("accepts the boundary option %j", async (o) => {
+    expect((await run(scripted(json(D)), o)).status).toBe("ok");
+  });
+  it("a provider that throws something other than a ModelError, or returns garbage, ends in a failed result", async () => {
+    expect((await run(handProvider(() => { throw new TypeError("boom"); }))).status).toBe("failed");
+    expect((await run(handProvider(() => ({ nope: true })))).status).toBe("failed");
+  });
+  it("an answer that is JSON but not an object is repaired", async () => {
+    const p = scripted("[1,2]", json(D));
+    const r = await run(p);
+    expect(p.calls).toHaveLength(2);
+    expect(JSON.parse(blockOf(p.calls[1]!.messages[3]!.content, "issues"))[0].code).toBe("not_json");
+    expect(r.status).toBe("ok");
+  });
+  it("an id of more than 40 characters is not copied into the outcome", async () => {
+    const d = clone(D);
+    d.widgets[0]!.id = "a".repeat(41);
+    const r = await run(scripted(json(d), json(d)));
+    expect(r.status).toBe("partial");
+    const outcome = (r as unknown as { widgets: { status: string }[] }).widgets[0];
+    expect(outcome?.status).toBe("error");
+    expect(outcome).not.toHaveProperty("id");
+  });
+  it("a question on the repair call is a clarification result too", async () => {
+    const clarification = { question: "Which period?", options: ["Last 30 days", "This year"] };
+    const r = await run(scripted("nonsense", json({ clarification })));
+    expect(r).toMatchObject({ status: "clarification", clarification });
+  });
+  it.each(["provider_timeout", "provider_http_error", "model_not_found", "provider_bad_response", "response_too_large"])("provider error %s ends the flow without a repair", async (code) => {
+    const p = scripted(new ModelError(code as never, "x"), json(D));
+    const r = await run(p);
+    expect(failedCode(r)).toBe(code);
+    expect(p.calls).toHaveLength(1);
+  });
+  it("provider_cancelled from the provider becomes cancelled", async () => {
+    expect(failedCode(await run(scripted(new ModelError("provider_cancelled", "x"))))).toBe("cancelled");
+  });
+  it("a cancel ends the flow even if the provider ignores the signal", async () => {
+    const ac = new AbortController();
+    setTimeout(() => ac.abort(), 100);
+    const t0 = Date.now();
+    const r = await run(handProvider(() => new Promise(() => undefined)), { signal: ac.signal });
+    expect(failedCode(r)).toBe("cancelled");
+    expect(Date.now() - t0).toBeLessThanOrEqual(1500);
+  });
+  it("the call signal aborts when the caller's signal aborts", async () => {
+    const ac = new AbortController();
+    let callSignal: AbortSignal | undefined;
+    await run(
+      handProvider((_r, o) => {
+        callSignal = o?.signal;
+        setTimeout(() => ac.abort(), 50);
+        return new Promise((res) => setTimeout(() => res(json(D)), 400));
+      }),
+      { signal: ac.signal },
+    );
+    expect(callSignal?.aborted).toBe(true);
+  });
+  it("a prompt that is too large is failed prompt_too_large and the provider is not called", async () => {
+    expect(() => buildPrompt({ kind: "generate", request: REQUEST, schema: SCHEMA, source: SOURCE, capabilities: bigCapabilities })).toThrowError(expect.objectContaining({ code: "prompt_too_large" }));
+    const p = scripted(json(D));
+    expect(failedCode(await run(p, { capabilities: bigCapabilities }))).toBe("prompt_too_large");
+    expect(p.calls).toHaveLength(0);
+  });
+});

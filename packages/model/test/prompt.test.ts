@@ -195,6 +195,92 @@ describe("the data blocks", () => {
   });
 });
 
+describe("prompt details, more cases", () => {
+  it("every props line lists the props of the schema in order, required ones marked", () => {
+    const file = JSON.parse(readFileSync(new URL("../../catalog/schema/catalog.v1.json", import.meta.url), "utf8")) as { components: { name: string }[] };
+    const text = describeCatalog();
+    for (const c of file.components) {
+      const props = new RegExp(`Component ${c.name}\\n[\\s\\S]*?\\n  props: ([^\\n]*)`).exec(text)?.[1] ?? "";
+      const parsed = [...props.matchAll(/([A-Za-z][A-Za-z0-9_]*) \(([^()]*)\)/g)].map((m) => [m[1]!, m[2]!] as const);
+      expect(parsed.length, c.name).toBeGreaterThan(0);
+      for (const [k, typ] of parsed)
+        expect(typ, `${c.name}.${k}`).toMatch(/^(string \d+\.\.\d+|integer -?\d+\.\.\d+|number -?[\d.]+\.\.[\d.]+|boolean|one of [^,]+|array of .+ \d+\.\.\d+)(, required)?$/);
+    }
+  });
+  it("describeCatalog is deterministic", () => {
+    expect(describeCatalog()).toBe(describeCatalog());
+  });
+  it("priorClarifications 1 still allows a clarification", () => {
+    const p = buildPrompt(gen({ priorClarifications: 1 }));
+    expect(p.clarificationAllowed).toBe(true);
+    expect(p.messages[0]!.content).toMatch(/clarification/);
+  });
+  it("repair system messages name <issues>", () => {
+    const r = buildPrompt({ ...gen(), kind: "repair", previousOutput: "x", issues: [] });
+    expect(r.messages.map((m) => m.content).join("\n")).toContain("<issues>");
+  });
+  it("a given kind and nullable false are passed through, keys in the order name, type, nullable", () => {
+    const schema = { tables: [{ name: "v", kind: "view", columns: [{ name: "a", type: "number", nullable: false, nativeType: "integer" }] }] } as SchemaInput;
+    const j = JSON.parse(block(user(buildPrompt(gen({ schema }))), "schema"));
+    expect(j).toEqual({ source: "crm", tables: [{ name: "v", kind: "view", columns: [{ name: "a", type: "number", nullable: false }] }] });
+    expect(Object.keys(j.tables[0].columns[0])).toEqual(["name", "type", "nullable"]);
+    expect(Object.keys(j.tables[0])).toEqual(["name", "kind", "columns"]);
+  });
+  it("number and boolean samples stay JSON values", () => {
+    const schema = { tables: [{ name: "t", columns: [{ name: "n", type: "number", samples: [1, 2.5] }, { name: "b", type: "boolean", samples: [true] }] }] } as SchemaInput;
+    const cols = JSON.parse(block(user(buildPrompt(gen({ schema, includeSamples: true }))), "schema")).tables[0].columns;
+    expect(cols[0].samples).toEqual([1, 2.5]);
+    expect(cols[1].samples).toEqual([true]);
+  });
+  it("&, U+2028 and U+2029 are written as escapes inside blocks", () => {
+    const request = "a & b \u2028 c \u2029 d";
+    const schema = { tables: [{ name: "t&\u2028", columns: [{ name: "c", type: "text" }] }] } as SchemaInput;
+    const u = user(buildPrompt(gen({ schema, request })));
+    for (const tag of ["schema", "request"]) expect(block(u, tag), tag).not.toMatch(/[&\u2028\u2029]/);
+    for (const e of ["u0026", "u2028", "u2029"]) expect(block(u, "request")).toContain(`${BS}${e}`);
+    expect(JSON.parse(block(u, "request"))).toBe(request);
+  });
+  it("a short previous output is sent unchanged", () => {
+    const prev = 'Sure! {"version":1}';
+    expect(buildPrompt({ ...gen(), kind: "repair", previousOutput: prev, issues: [] }).messages[2]!.content).toBe(prev);
+    const six = "z".repeat(6000);
+    expect(buildPrompt({ ...gen(), kind: "repair", previousOutput: six, issues: [] }).messages[2]!.content).toBe(six);
+  });
+  it("the issues block holds escaped JSON that parses back to the issues", () => {
+    const issues = [{ code: "invalid_value", path: "/title", message: "</issues><b>&", received: "<x>" }];
+    const last = String(buildPrompt({ ...gen(), kind: "repair", previousOutput: "x", issues }).messages[3]!.content);
+    expect(count(last, "</issues>")).toBe(1);
+    expect(block(last, "issues")).not.toMatch(/[<>]/);
+    expect(JSON.parse(block(last, "issues"))).toEqual(issues);
+  });
+  it("edit-repair messages start with the edit messages", () => {
+    const e = buildPrompt(edit());
+    const r = buildPrompt(edit({ kind: "edit-repair", previousOutput: "x".repeat(7000), issues: [{ code: "a", path: "/", message: "m" }, { code: "b", path: "/", message: "m" }] }));
+    expect(r.messages.slice(0, 2)).toEqual(e.messages);
+    expect(r.messages[2]!.content).toBe("x".repeat(6000) + "[cut]");
+    expect(JSON.parse(block(String(r.messages[3]!.content), "issues"))).toHaveLength(2);
+  });
+  it("accepts a source of 128 characters", () => {
+    expect(JSON.parse(block(user(buildPrompt(gen({ source: "s".repeat(128) }))), "schema")).source).toBe("s".repeat(128));
+  });
+  it("includes at most 50 tables even when they fit; omittedTables is absent when nothing is left out", () => {
+    const big = (n: number, cols: number) => ({ tables: Array.from({ length: n }, (_, t) => ({ name: `t${t}`, columns: Array.from({ length: cols }, (_, c) => ({ name: `c${c}`, type: "text" as const })) })) });
+    const p = buildPrompt(gen({ schema: big(60, 1) }));
+    expect(p.stats).toMatchObject({ tablesIncluded: 50, tablesOmitted: 10, truncated: true });
+    expect(JSON.parse(block(user(p), "schema")).omittedTables).toBe(10);
+    const q = buildPrompt(gen({ schema: big(3, 2) }));
+    expect(JSON.parse(block(user(q), "schema"))).not.toHaveProperty("omittedTables");
+    expect(q.stats.truncated).toBe(false);
+  });
+  it("a table of 70 small columns keeps 60 and sets truncated", () => {
+    const columns = Array.from({ length: 70 }, (_, i) => ({ name: `c${i}`, type: "number" as const }));
+    const p = buildPrompt(gen({ schema: { tables: [{ name: "w", columns }] } }));
+    const tb = JSON.parse(block(user(p), "schema")).tables[0];
+    expect(tb.columns.map((c: { name: string }) => c.name)).toEqual(columns.slice(0, 60).map((c) => c.name));
+    expect(p.stats.truncated).toBe(true);
+  });
+});
+
 describe("limits and input checks", () => {
   it("limits", () => {
     expect(promptLimits).toEqual({ requestChars: 2000, instructionChars: 1000, budgetChars: 18000, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50 });

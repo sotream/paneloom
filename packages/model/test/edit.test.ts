@@ -129,3 +129,72 @@ describe("repair, clarification and failures", () => {
     for (const s of ["Change it", "createdat", "leads-per-month"]) expect(text).not.toContain(s);
   });
 });
+
+describe("more edit cases", () => {
+  const others = (id: string) => D.widgets.filter((w) => w.id !== id).map((w) => ({ id: w.id, component: w.component, layout: w.layout }));
+  const instruction = "Change it";
+  const issuesOf = (messages: { content: string }[]) => JSON.parse(blockOf(messages[3]!.content, "issues")) as { code: string }[];
+  const bigCapabilities = { aggregations: Array.from({ length: 3000 }, (_, i) => `agg_${i}`), operators: ["eq"], buckets: ["month"] };
+  const hang = (): ModelProvider => ({ id: "hand", capabilities: { streaming: false, jsonMode: true }, egress: { location: "local", target: "hand" }, chat: () => new Promise(() => undefined) });
+
+  it("the provider receives the edit prompt with the ids, components and layouts of the others", async () => {
+    const p = scripted(json(W0));
+    await run(p, "leads-total");
+    expect(p.calls[0]!.messages).toEqual(buildPrompt({ kind: "edit", instruction, widget: W0, others: others("leads-total"), schema: SCHEMA, source: SOURCE }).messages);
+    expect(p.calls[0]!.format).toBe("json");
+  });
+  it("options reach the edit prompt and the request", async () => {
+    const capabilities = { aggregations: ["count"], operators: ["eq", "gte"], buckets: ["month"] };
+    const p = scripted(json(W0));
+    await run(p, "leads-total", { temperature: 0.3, includeSamples: true, capabilities, seed: 4 });
+    expect(p.calls[0]).toMatchObject({ temperature: 0.3, seed: 4 });
+    expect(p.calls[0]!.messages).toEqual(buildPrompt({ kind: "edit", instruction, widget: W0, others: others("leads-total"), schema: SCHEMA, source: SOURCE, includeSamples: true, capabilities }).messages);
+  });
+  it("the repair call uses the edit-repair prompt with the previous output and the issues", async () => {
+    const first = json(edited(W0, { id: "other-id" }));
+    const p = scripted(first, json(W0));
+    await run(p, "leads-total");
+    expect(p.calls[1]!.messages).toEqual(
+      buildPrompt({ kind: "edit-repair", instruction, widget: W0, others: others("leads-total"), schema: SCHEMA, source: SOURCE, previousOutput: first, issues: issuesOf(p.calls[1]!.messages) } as never).messages,
+    );
+  });
+  it("a JSON value that is not an object is a not_json issue; twice fails with not_json", async () => {
+    const p = scripted("[1,2]", json(W0));
+    const r = await run(p, "leads-total");
+    expect(issuesOf(p.calls[1]!.messages)[0]!.code).toBe("not_json");
+    expect(r.status).toBe("ok");
+    expect(code(await run(scripted("[1]", "nonsense"), "leads-total"))).toBe("not_json");
+  });
+  it("with priorClarifications 2 a question is repaired as clarification_not_allowed", async () => {
+    const q = json({ clarification: { question: "Which stage?", options: ["won", "lost"] } });
+    const p = scripted(q, json(W0));
+    const r = await run(p, "leads-total", { priorClarifications: 2 });
+    expect(issuesOf(p.calls[1]!.messages)[0]!.code).toBe("clarification_not_allowed");
+    expect(r.status).toBe("ok");
+    const p2 = scripted(q, q);
+    expect((await run(p2, "leads-total", { priorClarifications: 2 })).status).toBe("failed");
+    expect(p2.calls).toHaveLength(2);
+  });
+  it("a cancel at the start and the total time limit behave as in generation", async () => {
+    const ac = new AbortController();
+    ac.abort();
+    const p = scripted(json(W0));
+    expect(code(await run(p, "leads-total", { signal: ac.signal }))).toBe("cancelled");
+    expect(p.calls).toHaveLength(0);
+    const t0 = Date.now();
+    expect(code(await run(hang(), "leads-total", { totalTimeoutMs: 200 }))).toBe("provider_timeout");
+    expect(Date.now() - t0).toBeLessThanOrEqual(2000);
+  });
+  it("a prompt that is too large is prompt_too_large without a call", async () => {
+    const p = scripted(json(W0));
+    expect(code(await run(p, "leads-total", { capabilities: bigCapabilities }))).toBe("prompt_too_large");
+    expect(p.calls).toHaveLength(0);
+  });
+  it("a failed edit leaves the input dashboard unchanged and returns no dashboard", async () => {
+    const d = clone(D);
+    const r = await editWidget({ dashboard: d, widgetId: "leads-total", instruction, schema: SCHEMA, source: SOURCE, provider: scripted("x", "y") });
+    expect(r.status).toBe("failed");
+    expect(d).toEqual(D);
+    expect(r).not.toHaveProperty("dashboard");
+  });
+});

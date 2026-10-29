@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import * as main from "../src/index.js";
 import * as testing from "../src/testing/index.js";
-import { ModelError, createProviderRegistry, createScriptedProvider, describeEgress, modelErrorCodes } from "../src/index.js";
+import { buildPrompt, createOllamaProvider, ModelError, createProviderRegistry, createScriptedProvider, describeEgress, modelErrorCodes } from "../src/index.js";
 
 const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
 
@@ -60,12 +60,70 @@ describe("registry", () => {
       expect(f).toThrowError(expect.objectContaining({ code: "invalid_config" }));
     expect(r.ids()).toEqual(["ollama"]);
   });
+  it("create('ollama', config) builds the Ollama provider and checks the config", () => {
+    const p = createProviderRegistry().create("ollama", { host: "http://127.0.0.1:11434", model: "m" });
+    expect(p.id).toBe("ollama");
+    expect(typeof p.chat).toBe("function");
+    expect(() => createProviderRegistry().create("ollama", { extra: 1 })).toThrowError(expect.objectContaining({ code: "invalid_config" }));
+  });
+  it("accepts an id of 32 characters and ids with _ and -", () => {
+    const r = createProviderRegistry();
+    const id = "a" + "b_-".repeat(10) + "c";
+    expect(id).toHaveLength(32);
+    r.register(id, () => createScriptedProvider({ id, responses: [] }));
+    expect(r.ids()).toEqual(["ollama", id]);
+  });
+  it("registries are independent of each other", () => {
+    createProviderRegistry().register("fake", factory);
+    expect(createProviderRegistry().ids()).toEqual(["ollama"]);
+  });
+  it("create throws invalid_config when the factory returns no valid ModelProvider", () => {
+    const ok = createScriptedProvider({ id: "p", responses: [] });
+    const bad: [string, unknown][] = [
+      ["not an object", 5],
+      ["no chat", { ...ok, chat: undefined }],
+      ["bad id", { ...ok, id: "Bad Id" }],
+      ["bad egress", { ...ok, egress: { location: "mars", target: "x" } }],
+      ["no capabilities", { ...ok, capabilities: undefined }],
+    ];
+    for (const [what, v] of bad) {
+      const r = createProviderRegistry();
+      r.register("p", () => v as never);
+      expect(() => r.create("p", {}), what).toThrowError(expect.objectContaining({ code: "invalid_config" }));
+    }
+  });
   it("streaming flag must match chatStream", () => {
     const r = createProviderRegistry();
     r.register("a", () => ({ id: "a", capabilities: { streaming: true, jsonMode: true }, egress: { location: "local", target: "t" }, chat: async () => ({ text: "", model: "m", finishReason: "stop" }) }));
     r.register("b", () => ({ id: "b", capabilities: { streaming: false, jsonMode: true }, egress: { location: "local", target: "t" }, chat: async () => ({ text: "", model: "m", finishReason: "stop" }), chatStream: async function* () {} }) as never);
     expect(() => r.create("a", {})).toThrowError(expect.objectContaining({ code: "invalid_config" }));
     expect(() => r.create("b", {})).toThrowError(expect.objectContaining({ code: "invalid_config" }));
+  });
+});
+
+describe("errors produced by the package", () => {
+  it("all have the shape of the spec", async () => {
+    const errs: unknown[] = [];
+    const grab = (fn: () => unknown) => {
+      try {
+        fn();
+      } catch (e) {
+        errs.push(e);
+      }
+    };
+    grab(() => buildPrompt({ kind: "other" } as never));
+    grab(() => createOllamaProvider({} as never));
+    grab(() => createProviderRegistry().create("nope", {}));
+    grab(() => createScriptedProvider({ responses: 5 as never }));
+    await createScriptedProvider({ responses: [] }).chat({ messages: [], format: "json" }).catch((e: unknown) => errs.push(e));
+    await createOllamaProvider({ host: "http://127.0.0.1:1", model: "m" }).chat({ messages: [{ role: "user", content: "x" }], format: "json" }).catch((e: unknown) => errs.push(e));
+    expect(errs).toHaveLength(6);
+    for (const e of errs) {
+      expect(e).toBeInstanceOf(ModelError);
+      expect((e as ModelError).name).toBe("ModelError");
+      expect(modelErrorCodes).toContain((e as ModelError).code);
+      expect((e as ModelError).message).toMatch(/^[^\n]{1,300}$/);
+    }
   });
 });
 
@@ -81,6 +139,23 @@ describe("scripted provider", () => {
     const p = createScriptedProvider({ responses: ["a"], onExhausted: "repeat-last" });
     expect((await p.chat(req)).text).toBe("a");
     expect((await p.chat(req)).text).toBe("a");
+  });
+  it("uses the id and model options, and an explicit onExhausted error", async () => {
+    const p = createScriptedProvider({ id: "s2", model: "mm", responses: ["a"], onExhausted: "error" });
+    expect(p.id).toBe("s2");
+    expect((await p.chat(req)).model).toBe("mm");
+    await expect(p.chat(req)).rejects.toMatchObject({ code: "provider_bad_response" });
+  });
+  it("a function entry gets the CallOptions and may return a ChatResponse or a promise", async () => {
+    let seen: { signal?: AbortSignal; timeoutMs?: number } | undefined;
+    const resp = { text: "t", model: "own", finishReason: "length" as const, usage: { inputTokens: 3, outputTokens: 4 } };
+    const p = createScriptedProvider({ responses: [(_r, o) => ((seen = o), "x"), () => resp, async () => "later"] });
+    const ac = new AbortController();
+    await p.chat(req, { signal: ac.signal, timeoutMs: 1234 });
+    expect(seen?.timeoutMs).toBe(1234);
+    expect(seen?.signal).toBe(ac.signal);
+    expect(await p.chat(req)).toEqual(resp);
+    expect(await p.chat(req)).toMatchObject({ text: "later", model: "scripted-model" });
   });
   it("functions and errors", async () => {
     const err = new ModelError("provider_unreachable", "down");
@@ -142,5 +217,8 @@ describe("documentation", () => {
     for (const v of ["MODEL_PROVIDER", "MODEL_ALLOW_REMOTE", "OLLAMA_HOST", "OLLAMA_MODEL", "OLLAMA_TIMEOUT", "OLLAMA_NUM_CTX", "OLLAMA_API_KEY"]) expect(doc, v).toContain(v);
     expect(doc).toContain("allowRemote");
     expect(doc).toContain("paneloom-eval");
+    for (const w of ["llama3.1:8b", "127.0.0.1:11434", "8192", "120", "ModelProvider", "chat"]) expect(doc, w).toContain(w);
+    expect(doc).toMatch(/egress/i);
+    expect(doc).toMatch(/injection/i);
   });
 });

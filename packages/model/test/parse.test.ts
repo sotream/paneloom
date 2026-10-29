@@ -7,6 +7,34 @@ const codeOf = (x: unknown) => {
 };
 const FENCE = "```";
 
+describe("more extraction cases", () => {
+  it("more non-string values are empty_output and never throw", () => {
+    for (const v of [{}, [], true, Symbol("s"), () => 1, 10n, new String("{}")]) expect(codeOf(v), typeof v).toBe("empty_output");
+  });
+  it("a fence whose content is not an object is not_json; a lone brace that never closes is invalid_json", () => {
+    expect(codeOf(`${FENCE}json\n[1]\n${FENCE}`)).toBe("not_json");
+    expect(codeOf('Here: {"a": ')).toBe("invalid_json");
+    expect(codeOf("text {not json} text")).toBe("invalid_json");
+  });
+  it("an object of exactly 1048576 characters is accepted; one more is json_too_large", () => {
+    const s = '{"a":"' + "x".repeat(1048576 - 8) + '"}';
+    expect(s).toHaveLength(1048576);
+    expect(codeOf(s)).toBe("ok");
+    expect(codeOf('{"a":"' + "x".repeat(1048576 - 7) + '"}')).toBe("json_too_large");
+  });
+  it("nesting of objects counts too: 33 nested objects are json_too_deep, 32 are fine", () => {
+    expect(codeOf('{"a":'.repeat(33) + "1" + "}".repeat(33))).toBe("json_too_deep");
+    expect(codeOf('{"a":'.repeat(32) + "1" + "}".repeat(32))).toBe("ok");
+  });
+  it("is pure: the same text gives equal results", () => {
+    for (const s of ['{"a":[1,{"b":2}]}', '{"clarification":{"question":" Which period? ","options":["Last 30 days","This year"," All time"]}}', "nope"])
+      expect(parseModelOutput(s)).toEqual(parseModelOutput(s));
+  });
+  it("a clarification with prose around it is prose_around_json", () => {
+    expect(codeOf('Let me ask: {"clarification":{"question":"Which period?","options":["a","b"]}}')).toBe("prose_around_json");
+  });
+});
+
 describe("extraction", () => {
   it("plain", () => {
     for (const t of ['{"a":1}', '  \n{"a": 1}\n ']) expect(parseModelOutput(t)).toEqual({ ok: true, kind: "json", value: { a: 1 }, extractedFrom: "plain" });

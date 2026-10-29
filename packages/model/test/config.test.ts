@@ -1,3 +1,6 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createOllamaProvider, formatConfigErrors, loadModelConfig } from "../src/index.js";
 
@@ -23,13 +26,53 @@ describe("loadModelConfig", () => {
     [{ OLLAMA_HOST: "ftp://h" }, "OLLAMA_HOST"], [{ OLLAMA_HOST: "not a url" }, "OLLAMA_HOST"], [{ OLLAMA_HOST: "http://u:p@h:1" }, "OLLAMA_HOST"],
     [{ OLLAMA_HOST: "http://h/?x=1" }, "OLLAMA_HOST"], [{ OLLAMA_HOST: "http://h/#f" }, "OLLAMA_HOST"], [{ OLLAMA_MODEL: "a b" }, "OLLAMA_MODEL"],
     [{ OLLAMA_TIMEOUT: "0" }, "OLLAMA_TIMEOUT"], [{ OLLAMA_TIMEOUT: "1801" }, "OLLAMA_TIMEOUT"], [{ OLLAMA_TIMEOUT: "abc" }, "OLLAMA_TIMEOUT"], [{ OLLAMA_TIMEOUT: "1.5" }, "OLLAMA_TIMEOUT"],
+    [{ MODEL_ALLOW_REMOTE: "TRUE" }, "MODEL_ALLOW_REMOTE"], [{ OLLAMA_MODEL: "a\u0001b" }, "OLLAMA_MODEL"], [{ OLLAMA_MODEL: "m".repeat(201) }, "OLLAMA_MODEL"],
+    [{ OLLAMA_TIMEOUT: "-5" }, "OLLAMA_TIMEOUT"], [{ OLLAMA_TIMEOUT: "1e2" }, "OLLAMA_TIMEOUT"], [{ OLLAMA_NUM_CTX: "4096.0" }, "OLLAMA_NUM_CTX"],
+    [{ OLLAMA_API_KEY: "k".repeat(4097) }, "OLLAMA_API_KEY"],
     [{ OLLAMA_NUM_CTX: "1023" }, "OLLAMA_NUM_CTX"], [{ OLLAMA_NUM_CTX: "131073" }, "OLLAMA_NUM_CTX"], [{ OLLAMA_API_KEY: "has space" }, "OLLAMA_API_KEY"],
   ])("invalid %j", (env, variable) => {
     expect(errs(env).map((e) => e.variable)).toEqual([variable]);
   });
   it("boundaries", () => {
-    const envs: Record<string, string>[] = [{ OLLAMA_TIMEOUT: "1" }, { OLLAMA_TIMEOUT: "1800" }, { OLLAMA_NUM_CTX: "1024" }, { OLLAMA_NUM_CTX: "131072" }];
+    const envs: Record<string, string>[] = [
+      { OLLAMA_TIMEOUT: "1" }, { OLLAMA_TIMEOUT: "1800" }, { OLLAMA_NUM_CTX: "1024" }, { OLLAMA_NUM_CTX: "131072" },
+      { OLLAMA_MODEL: "m".repeat(200) }, { OLLAMA_API_KEY: "k".repeat(4096) },
+    ];
     for (const env of envs) expect(load(env).ok).toBe(true);
+    expect(load({ OLLAMA_TIMEOUT: "1" })).toMatchObject({ config: { ollama: { timeoutMs: 1000 } } });
+    expect(load({ OLLAMA_TIMEOUT: "1800" })).toMatchObject({ config: { ollama: { timeoutMs: 1800000 } } });
+  });
+  it("accepts explicit defaults and removes one trailing slash", () => {
+    const r = load({ MODEL_PROVIDER: "ollama", MODEL_ALLOW_REMOTE: "false", OLLAMA_HOST: "http://h:1/" });
+    expect(r).toMatchObject({ ok: true, config: { allowRemote: false, ollama: { host: "http://h:1" } } });
+  });
+  it("ignores unknown variables", () => {
+    expect(load({ FOO: "bar", OLLAMA_SOMETHING: "x", PATH: "/bin" }).ok).toBe(true);
+  });
+  it("is pure: a frozen env is not changed", () => {
+    const env = Object.freeze({ OLLAMA_MODEL: "m:1", OLLAMA_TIMEOUT: "5" });
+    expect(load(env).ok).toBe(true);
+    expect({ ...env }).toEqual({ OLLAMA_MODEL: "m:1", OLLAMA_TIMEOUT: "5" });
+  });
+  it("reads process.env when no env is given", () => {
+    const old = process.env["OLLAMA_MODEL"];
+    process.env["OLLAMA_MODEL"] = "probe-model:1";
+    try {
+      expect(loadModelConfig()).toMatchObject({ ok: true, config: { ollama: { model: "probe-model:1" } } });
+    } finally {
+      if (old === undefined) delete process.env["OLLAMA_MODEL"];
+      else process.env["OLLAMA_MODEL"] = old;
+    }
+  });
+  it("reads a secret from a real file with the default readFile", () => {
+    const dir = mkdtempSync(join(tmpdir(), "model-secret-"));
+    const f = join(dir, "key");
+    writeFileSync(f, "  k-real-file\n");
+    expect(loadModelConfig({ OLLAMA_API_KEY_FILE: f })).toMatchObject({ ok: true, config: { ollama: { apiKey: "k-real-file" } } });
+    const missing = loadModelConfig({ OLLAMA_API_KEY_FILE: join(dir, "nope") });
+    expect(missing.ok === false && missing.errors.some((e) => e.variable === "OLLAMA_API_KEY" && e.message.includes(join(dir, "nope")))).toBe(true);
+    const asDir = loadModelConfig({ OLLAMA_API_KEY_FILE: dir });
+    expect(asDir.ok === false && asDir.errors.some((e) => e.variable === "OLLAMA_API_KEY")).toBe(true);
   });
   it("all problems at once", () => {
     const e = errs({ MODEL_PROVIDER: "x", OLLAMA_TIMEOUT: "0", OLLAMA_NUM_CTX: "5" });
@@ -76,6 +119,13 @@ describe("createOllamaProvider validation and egress", () => {
       { location: "local", target: "localhost:11434" }, { location: "local", target: "127.0.0.5:80" }, { location: "local", target: "[::1]:11434" },
       { location: "local", target: "ollama:11434" }, { location: "remote", target: "10.0.0.5:11434" }, { location: "remote", target: "ollama.example.com:443" }, { location: "remote", target: "192.168.1.2:80" },
     ]);
+  });
+  it("accepts boundary provider configurations", () => {
+    for (const c of [{ timeoutMs: 1000 }, { timeoutMs: 1800000 }, { numCtx: 1024 }, { numCtx: 131072 }, { apiKey: "k" }])
+      expect(() => createOllamaProvider({ host: "http://127.0.0.1:1", model: "m", ...c })).not.toThrow();
+  });
+  it("a path in the host does not change the egress target", () => {
+    expect({ ...createOllamaProvider({ host: "http://ollama:11434/base", model: "m" }).egress }).toEqual({ location: "local", target: "ollama:11434" });
   });
   it("shape", () => {
     const p = createOllamaProvider({ host: "http://127.0.0.1:11434", model: "m" });
