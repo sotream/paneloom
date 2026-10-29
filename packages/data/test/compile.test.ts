@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { DataError, assertSingleSelect, createPostgresAdapter, postgresCapabilities } from "../src/index.js";
 import { injectionCorpus } from "../src/conformance/index.js";
 import { FX_SCHEMA, Q_COUNT, Q_RAW, clone, withQuery } from "./fixtures.js";
+import { specCorpus } from "./spec-corpus.js";
 
 const adapter = createPostgresAdapter();
 const compile = (spec: unknown, schema = FX_SCHEMA) => adapter.compile(spec, schema);
@@ -207,6 +208,61 @@ describe("injection corpus", () => {
       const c = compile(e.spec);
       expect(() => assertSingleSelect(c.sql)).not.toThrow();
       expect(c.sql).not.toMatch(/DROP|OR '1'|OR 1=1/);
+    }
+  });
+});
+
+describe("injection corpus against the spec", () => {
+  const spec = specCorpus();
+  const byId = new Map(injectionCorpus.map((e) => [e.id, e]));
+  it("contains every id of the spec", () => {
+    expect([...spec.keys()].filter((id) => !byId.has(id))).toEqual([]);
+  });
+  it("entries have id, description, spec and a code-and-path or rows expectation", () => {
+    for (const e of injectionCorpus) {
+      expect(typeof e.id).toBe("string");
+      expect(e.description.length, e.id).toBeGreaterThan(0);
+      expect("spec" in e, e.id).toBe(true);
+      const x = e.expect;
+      expect("code" in x ? typeof x.code === "string" && typeof x.path === "string" : Array.isArray(x.rows), e.id).toBe(true);
+    }
+  });
+  it("entries state the expectation of the spec", () => {
+    for (const [id, [, want]] of spec) {
+      const e = byId.get(id);
+      if (e) expect({ id, expect: JSON.parse(JSON.stringify(e.expect)) }).toEqual({ id, expect: want });
+    }
+  });
+  it.each([
+    ["table payloads", /^t-/],
+    ["field payloads", /^f-/],
+    ["alias payloads", /^a-/],
+    ["orderBy payloads", /^o-/],
+    ["operator payloads", /^p-/],
+    ["aggregation payloads", /^g-/],
+    ["bucket payloads", /^b-/],
+    ["limit payloads", /^l-/],
+    ["extra keys", /^k-/],
+    ["write forms", /^w-/],
+    ["whole-spec payloads", /^s-/],
+    ["rejected value payloads", /^v-/],
+  ])("spec-built %s throw the stated code and path", (_name, re) => {
+    let n = 0;
+    for (const [id, [s, want]] of spec) {
+      if (!re.test(id) || !("code" in want)) continue;
+      n++;
+      const err = fails(s);
+      expect({ id, code: err.code, path: err.path }).toEqual({ id, ...want });
+    }
+    expect(n).toBeGreaterThan(0);
+  });
+  it("spec-built value entries keep the payload out of the SQL", () => {
+    for (const [id, [s, want]] of spec) {
+      if (!("rows" in want)) continue;
+      const c = compile(s);
+      const v = (s as { filters: { value: unknown }[] }).filters[0]!.value;
+      for (const x of Array.isArray(v) ? v : [v])
+        if (String(x).length >= 3 && !/^\$\d+$/.test(String(x))) expect(c.sql.includes(String(x)), id).toBe(false);
     }
   });
 });

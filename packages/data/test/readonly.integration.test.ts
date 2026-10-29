@@ -4,6 +4,7 @@ import { unsafeExecuteForTests } from "../src/testing/index.js";
 import { DATA_DB, OWNER_URL, READER_URL, WRITER_URL, SANDBOX_DB, port, adminPassword } from "./env.js";
 import { FX_SCHEMA, Q_COUNT } from "./fixtures.js";
 import { adminQuery, sessions } from "./pg.js";
+import { specCorpus } from "./spec-corpus.js";
 import pg from "pg";
 
 const adapter = createPostgresAdapter();
@@ -139,5 +140,19 @@ describe("the surface", () => {
     expect(Object.keys(c)).toEqual(["adapterType"]);
     await c.close();
     void [SANDBOX_DB, pg];
+  });
+});
+
+describe("the injection corpus of the spec, run against the database", () => {
+  const valueEntries = [...specCorpus()].filter(([, [, want]]) => "rows" in want);
+  it.each([
+    ["reader", () => reader],
+    ["owner", () => owner],
+  ])("value entries return exactly their rows as the %s role and change nothing", async (_role, conn) => {
+    for (const [id, [spec, want]] of valueEntries) {
+      const r = await adapter.execute(conn(), adapter.compile(spec, schema), defaultLimits);
+      expect({ id, rows: JSON.parse(JSON.stringify(r.rows)) }).toEqual({ id, rows: (want as { rows: unknown[] }).rows });
+    }
+    await intact();
   });
 });
