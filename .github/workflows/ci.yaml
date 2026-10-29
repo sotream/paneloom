@@ -149,8 +149,12 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro"
           aquasec/trivy@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
           image --ignorefile /.trivyignore --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 paneloom:ci
+      - name: Image checks (configuration, labels, contents, size)
+        run: bash scripts/check-image.sh paneloom:ci
       - name: Read-only smoke test
         run: bash scripts/smoke-image.sh paneloom:ci
+      - name: Smoke test of the smoke test (it must fail on a bad image and clean up)
+        run: bash scripts/test-smoke-image.sh paneloom:ci
 
   manifests:
     runs-on: ubuntu-24.04

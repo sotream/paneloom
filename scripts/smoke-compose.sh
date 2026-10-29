@@ -68,4 +68,40 @@ for role in "paneloom_sandbox_writer $sandbox_writer_pw" "paneloom_sandbox_reade
 done
 pass "neither sandbox role reaches the application database"
 
+# the running application container is hardened and only published on loopback; the database is not published
+app_id="$("${compose[@]}" ps -q app)"
+pg_id="$("${compose[@]}" ps -q postgres)"
+inspect() { docker inspect --format "$2" "$1"; }
+[ "$(inspect "$app_id" '{{.HostConfig.ReadonlyRootfs}}')" = "true" ] || fail "the app root filesystem is not read-only"
+[ "$(inspect "$app_id" '{{json .HostConfig.CapDrop}}')" = '["ALL"]' ] || fail "the app does not drop all capabilities"
+inspect "$app_id" '{{json .HostConfig.SecurityOpt}}' | grep -q 'no-new-privileges' || fail "the app lacks no-new-privileges"
+[ "$(inspect "$app_id" '{{.Config.User}}')" = "65532:65532" ] || fail "the app does not run as 65532:65532"
+[ "$(inspect "$app_id" '{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostIp}} {{end}}{{end}}')" = "127.0.0.1 " ] || fail "the app is published on something other than 127.0.0.1"
+[ "$(inspect "$pg_id" '{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}x{{end}}{{end}}')" = "" ] || fail "postgres is published on the host"
+pass "the app is hardened and published on loopback only; postgres is not published"
+
+# data survives down and up (without -v)
+printf 'name,amount\ngamma,3\n' > "$tmp/keep.csv"
+expect "$(req -X POST -H "Authorization: Bearer $token" -H 'Content-Type: text/csv' -H 'x-paneloom-filename: keep.csv' \
+  --data-binary "@$tmp/keep.csv" "$base/api/v1/sources/csv?key=keep&name=keep")" 201 "CSV upload before down"
+keep_id="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$tmp/b" | head -n1)"
+[ -n "$keep_id" ] || fail "no source id in the upload answer"
+"${compose[@]}" down >/dev/null || fail "docker compose down"
+"${compose[@]}" up -d --wait >/dev/null || fail "docker compose up after down"
+addr="$("${compose[@]}" port app 8080)"
+base="http://127.0.0.1:${addr##*:}"
+expect "$(req -H "Authorization: Bearer $token" "$base/api/v1/sources")" 200 "list sources after down and up"
+grep -q "$keep_id" "$tmp/b" || fail "the source did not survive down and up"
+pass "data survives down and up"
+expect "$(req -X DELETE -H "Authorization: Bearer $token" "$base/api/v1/sources/$keep_id")" 204 "delete the kept source"
+
+# compose stop returns within stop_grace_period and the app exits 0
+grace="$(docker compose -p "$project" -f deploy/compose.yaml config --format json | jq -r '.services.app.stop_grace_period' | sed 's/s$//')"
+start="$(date +%s)"
+"${compose[@]}" stop app >/dev/null || fail "docker compose stop"
+elapsed=$(( $(date +%s) - start ))
+[ "$elapsed" -le $(( grace + 5 )) ] || fail "stop took ${elapsed}s, the grace period is ${grace}s"
+[ "$(inspect "$("${compose[@]}" ps -aq app)" '{{.State.ExitCode}}')" = "0" ] || fail "the app did not exit 0 on stop"
+pass "compose stop returns within the grace period and the app exits 0"
+
 echo "compose smoke test passed"

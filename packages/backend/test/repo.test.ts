@@ -377,6 +377,12 @@ describe("ci", () => {
     for (const n of ["--read-only", "--cap-drop=ALL", "no-new-privileges", "65532", "livez", "startupz", "readyz", "healthcheck", "docker stop", "migrate"])
       expect(sh, n).toContain(n);
   });
+  it("the image job runs the image checks, the smoke test and the test of the smoke test", () => {
+    for (const f of ["check-image.sh", "smoke-image.sh", "test-smoke-image.sh"]) {
+      expect(statSync(join(root, "scripts", f)).mode & 0o111, f).not.toBe(0);
+      expect(JSON.stringify(wf.jobs.image.steps), f).toContain(`scripts/${f}`);
+    }
+  });
   it("has the eight jobs and both architectures", () => {
     expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "compose", "data", "evals", "image", "integration", "manifests"]);
     expect(text).toContain("--platform linux/amd64,linux/arm64");
