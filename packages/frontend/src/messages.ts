@@ -1,12 +1,14 @@
 import { ApiError } from "./api.js";
 
 export const GENERIC = "Something went wrong. Try again.";
+export const RATE_LIMITED = "Too many requests. Wait a moment and try again.";
 
 /**
  * Fixed English sentences for failures. Raw server text never reaches the screen, so no URL or SQL leaks.
  * `map` keys are an API error code ("source_key_taken") or an HTTP status ("413"); the code wins.
  */
 export function errorText(e: unknown, map: Record<string, string> = {}): string {
+  if (e instanceof ApiError && e.status === 429) return RATE_LIMITED;
   if (e instanceof ApiError) return (e.code && map[e.code]) || map[String(e.status)] || GENERIC;
   return GENERIC;
 }

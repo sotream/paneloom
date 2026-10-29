@@ -41,6 +41,15 @@ describe("the chat request", () => {
     expect(f.requests[0]!.body).toEqual({ model: "m", messages: req.messages, stream: false, options: { num_ctx: 8192 } });
     expect(f.requests[0]!.headers["authorization"]).toBeUndefined();
   });
+  it("sends a traceparent only when given", async () => {
+    const f = await fake({ reply: { content: "{}" } });
+    const tp = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+    await provider(f.url).chat(req);
+    await provider(f.url).chat(req, { traceparent: tp });
+    expect(f.requests[0]!.headers["traceparent"]).toBeUndefined();
+    expect(f.requests[1]!.headers["traceparent"]).toBe(tp);
+  });
+
   it("path prefix", async () => {
     const f = await fake();
     await provider(f.url + "/base").chat(req);

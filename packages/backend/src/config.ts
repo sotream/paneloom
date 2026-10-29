@@ -1,6 +1,8 @@
 import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import type { BlockList } from "node:net";
 import { loadModelConfig, type ModelConfig } from "@paneloom/model";
+import { parseTrustProxy } from "./limits/address.js";
 
 export type Command = "serve" | "migrate" | "healthcheck";
 export const LOG_LEVELS = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
@@ -25,6 +27,13 @@ export const ENV_VARS = [
   "QUERY_TIMEOUT",
   "QUERY_MAX_ROWS",
   "STATIC_DIR",
+  "RATE_LIMIT_REQUESTS",
+  "RATE_LIMIT_MODEL",
+  "RATE_LIMIT_AUTH_FAILURES",
+  "TRUST_PROXY",
+  "SOURCE_QUERY_BUDGET",
+  "MODEL_TOKEN_BUDGET",
+  "METRICS_PORT",
 ] as const;
 
 export interface Config {
@@ -42,6 +51,12 @@ export interface Config {
   model: ModelConfig;
   /** Built app to serve; unset when there is none. */
   staticDir?: string;
+  /** Per minute; 0 is off. `trust` lists the proxies whose `x-forwarded-for` is believed. */
+  limits: { requests: number; model: number; authFailures: number; trust: BlockList | undefined };
+  /** Units per rolling window; 0 is off. */
+  budgets: { sourceQueries: number; modelTokens: number };
+  /** Second listener for `/metrics`; unset is off. */
+  metricsPort?: number;
 }
 
 export class ConfigError extends Error {
@@ -232,6 +247,37 @@ export function loadConfig(env: Env, command: Command): Config {
     else for (const e of m.errors) problems.push(`${e.variable}: ${e.message}`);
   }
 
+  const limits: Config["limits"] = { requests: 600, model: 20, authFailures: 10, trust: undefined };
+  const budgets: Config["budgets"] = { sourceQueries: 0, modelTokens: 0 };
+  let metricsPort: number | undefined;
+  if (command === "serve") {
+    const num = (name: string, max: number): number | undefined => {
+      const raw = get(env, name);
+      if (raw === undefined) return undefined;
+      const n = intInRange(raw, 0, max);
+      if (n === undefined) problems.push(`${name}: must be an integer from 0 to ${max} (0 is off)`);
+      return n;
+    };
+    limits.requests = num("RATE_LIMIT_REQUESTS", 100_000) ?? limits.requests;
+    limits.model = num("RATE_LIMIT_MODEL", 100_000) ?? limits.model;
+    limits.authFailures = num("RATE_LIMIT_AUTH_FAILURES", 100_000) ?? limits.authFailures;
+    budgets.sourceQueries = num("SOURCE_QUERY_BUDGET", 10_000_000) ?? 0;
+    budgets.modelTokens = num("MODEL_TOKEN_BUDGET", 10_000_000) ?? 0;
+    const proxies = get(env, "TRUST_PROXY");
+    if (proxies !== undefined) {
+      const r = parseTrustProxy(proxies);
+      if (r.ok) limits.trust = r.list;
+      else problems.push(`TRUST_PROXY: ${r.message}`);
+    }
+    const rawMetrics = get(env, "METRICS_PORT");
+    if (rawMetrics !== undefined) {
+      const n = intInRange(rawMetrics, 1, 65535);
+      if (n === undefined) problems.push("METRICS_PORT: must be an integer from 1 to 65535");
+      else if (n === port) problems.push("METRICS_PORT: must differ from PORT");
+      else metricsPort = n;
+    }
+  }
+
   let staticDir: string | undefined;
   if (command === "serve") {
     const raw = get(env, "STATIC_DIR");
@@ -246,5 +292,5 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, model, ...(staticDir ? { staticDir } : {}) };
+  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, model, ...(staticDir ? { staticDir } : {}), limits, budgets, ...(metricsPort ? { metricsPort } : {}) };
 }

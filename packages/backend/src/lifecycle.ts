@@ -5,7 +5,9 @@ import { createOllamaProvider } from "@paneloom/model";
 import { createPostgresAdapter } from "@paneloom/data";
 import { packageVersion } from "./api/index.js";
 import { createReadinessCheck, withTransitionLog } from "./health.js";
+import { createLimits } from "./limits/index.js";
 import { createLogger, redact, type Log } from "./logger.js";
+import { Metrics, metricsServer } from "./metrics.js";
 import { defaultMigrationsDir, loadMigrations, migrate } from "./store/migrate.js";
 import { createPool } from "./store/pool.js";
 
@@ -41,8 +43,11 @@ export async function serve(config: Config): Promise<void> {
     numCtx: config.model.ollama.numCtx,
     ...(config.model.ollama.apiKey ? { apiKey: config.model.ollama.apiKey } : {}),
   });
-  const api = { pool, config, log, provider, adapter: createPostgresAdapter(), version: packageVersion() };
-  const app = buildApp({ log, readiness, state, api, ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
+  const version = packageVersion();
+  const metrics = new Metrics(version);
+  const api = { pool, config, log, provider, adapter: createPostgresAdapter(), version, limits: createLimits(config, pool, log), metrics };
+  const app = buildApp({ log, readiness, state, api, metrics, ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
+  const metricsListener = config.metricsPort ? metricsServer(metrics, pool) : undefined;
 
   try {
     // Listen on the raw server: app.listen() adds its own "Server listening at" log lines, and the only
@@ -60,6 +65,16 @@ export async function serve(config: Config): Promise<void> {
     process.exit(1);
   }
   log.info({ port: config.port }, "listening");
+  if (metricsListener && config.metricsPort) {
+    await new Promise<void>((resolve) => {
+      metricsListener.once("error", (err) => {
+        log.fatal({ err: { name: err.name, code: (err as { code?: string }).code } }, "cannot listen on the metrics port");
+        process.exit(1);
+      });
+      metricsListener.listen({ host: "0.0.0.0", port: config.metricsPort }, resolve);
+    });
+    log.info({ port: config.metricsPort }, "metrics listening");
+  }
 
   // Start-up in the background: connect, optionally migrate, then mark started.
   void (async () => {
@@ -88,6 +103,7 @@ export async function serve(config: Config): Promise<void> {
     log.info({ signal }, "shutdown started");
     // Stop listening only; keep already open connections so they can still be answered.
     net.Server.prototype.close.call(server);
+    metricsListener?.close();
 
     const timer = setTimeout(() => {
       log.error("shutdown timeout");

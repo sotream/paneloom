@@ -81,6 +81,8 @@ export async function startService(env: Record<string, string | undefined> = {},
   const full: Record<string, string> = {
     DATABASE_URL, PORT: String(port), AUTO_MIGRATE: "true", AUTH_TOKEN: TOKEN, SECRET_KEY: KEY,
     SANDBOX_WRITER_URL: SANDBOX_WRITER, SANDBOX_READER_URL: SANDBOX_READER, OLLAMA_HOST: fake.url, OLLAMA_MODEL: "m", LOG_LEVEL: "info",
+    // the shared suites send many requests and bad tokens from one address: only the limits tests turn these on
+    RATE_LIMIT_REQUESTS: "0", RATE_LIMIT_MODEL: "0", RATE_LIMIT_AUTH_FAILURES: "0",
   };
   for (const [k, v] of Object.entries(env)) {
     if (v === undefined) delete full[k];
@@ -121,6 +123,8 @@ export async function startService(env: Record<string, string | undefined> = {},
     },
   };
 }
+
+export const freePortFor = freePort;
 
 export const crmBody = { key: "crm", name: "CRM", type: "postgres", url: SRC_URL, schema: "crm" };
 

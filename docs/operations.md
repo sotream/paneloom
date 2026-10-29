@@ -25,7 +25,31 @@ The service is stateless, so any number of replicas can run behind a load balanc
 
 ## Limits
 
-`QUERY_TIMEOUT` (default 15 s) cancels one widget query on the server; `QUERY_MAX_ROWS` (default 10000) caps the rows one query returns, and the app says when a widget shows only the first rows. A source connection uses a small pool. Model calls are limited by `OLLAMA_TIMEOUT`. There is no per-user rate limit or budget yet.
+`QUERY_TIMEOUT` (default 15 s) cancels one widget query on the server; `QUERY_MAX_ROWS` (default 10000) caps the rows one query returns, and the app says when a widget shows only the first rows. A source connection uses a small pool. Model calls are limited by `OLLAMA_TIMEOUT`.
+
+### Rate limits
+
+Each replica counts requests per minute: `RATE_LIMIT_REQUESTS` (default 600) for all of `/api/v1` and `RATE_LIMIT_MODEL` (default 20) for generation and widget edits. Failed sign-ins are counted per client address: after `RATE_LIMIT_AUTH_FAILURES` (default 10) in a minute, every request from that address gets `429` until the window moves, even with the right token. `0` turns a limit off. A refusal is `429` `{"error":"rate_limited"}` with `retry-after`. The probes, the app files and the metrics port are never limited.
+
+The counters live in each process, so with N replicas the real limit is up to N times the setting; put a limit in your proxy when you need an exact number. Behind a proxy or load balancer set `TRUST_PROXY` to its network (`TRUST_PROXY=10.0.0.0/8`, or `private`); without it every client looks like the proxy and shares one failed-sign-in window. Do not set it wider than your proxies: a client could then choose its own address.
+
+### Budgets
+
+`SOURCE_QUERY_BUDGET` bounds widget runs against one source per rolling hour, and `MODEL_TOKEN_BUDGET` bounds model tokens (input plus output, as the provider reports them) per rolling 24 hours. Both are off by default because a sensible number depends on your data and model. They are counted in the internal store, so all replicas share them, in one-minute steps. An exhausted budget answers `429` `{"error":"budget_exceeded","budget":"source_queries"|"model_tokens"}` with `retry-after` and writes an audit entry with status `rejected`. A model call that starts under the budget may end over it, and a provider that reports no usage is not counted (the log says so once).
+
+## Metrics and tracing
+
+Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second port; the main port never serves it. The port has no authentication: keep it inside your network (the Kubernetes manifests and Compose do not publish it). Series: `paneloom_http_requests_total`, `paneloom_http_request_duration_seconds`, `paneloom_runs_total`, `paneloom_run_duration_seconds`, `paneloom_model_tokens_total`, `paneloom_source_queries_total`, `paneloom_rate_limited_total`, `paneloom_budget_rejected_total`, `paneloom_store_pool`, `paneloom_build_info`, event loop lag and resident memory. Labels come from fixed sets (route templates, status classes, kinds); no id, text, SQL or address is ever a label.
+
+A sample alert, for a service refusing many requests:
+
+```yaml
+- alert: PaneloomRateLimited
+  expr: sum(rate(paneloom_rate_limited_total[5m])) > 1
+  for: 10m
+```
+
+The service accepts a W3C `traceparent` header. Its trace id appears as `traceId` in the log lines of that request and in the audit entry, and in the response `traceparent`. The same trace id is sent to the model host with a new span id, and not to data sources. There is no tracing SDK or exporter.
 
 ## Rotating secrets
 

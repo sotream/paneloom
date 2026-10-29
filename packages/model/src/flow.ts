@@ -18,6 +18,8 @@ export type FlowOptions = {
   callTimeoutMs?: number;
   totalTimeoutMs: number;
   signal?: AbortSignal;
+  /** W3C trace context sent to the model host with each call. */
+  traceparent?: string;
   now: () => number;
   onEvent?: (event: GenerationEvent) => void;
 };
@@ -49,6 +51,7 @@ export function normalizeOptions(raw: unknown): FlowOptions {
   if (!intIn(prior, 0, Number.MAX_SAFE_INTEGER)) throw invalid("priorClarifications must be a non-negative integer.");
   if (o["callTimeoutMs"] !== undefined && !intIn(o["callTimeoutMs"], 1, 3_600_000)) throw invalid("callTimeoutMs must be an integer from 1 to 3600000.");
   if (o["seed"] !== undefined && typeof o["seed"] !== "number") throw invalid("seed must be a number.");
+  if (o["traceparent"] !== undefined && (typeof o["traceparent"] !== "string" || !/^00-[0-9a-f]{32}-[0-9a-f]{16}-[0-9a-f]{2}$/.test(o["traceparent"]))) throw invalid("traceparent must be a W3C traceparent value.");
   if (o["onEvent"] !== undefined && typeof o["onEvent"] !== "function") throw invalid("onEvent must be a function.");
   if (o["now"] !== undefined && typeof o["now"] !== "function") throw invalid("now must be a function.");
   if (o["signal"] !== undefined && !(o["signal"] instanceof AbortSignal)) throw invalid("signal must be an AbortSignal.");
@@ -65,6 +68,7 @@ export function normalizeOptions(raw: unknown): FlowOptions {
   if (o["seed"] !== undefined) out.seed = o["seed"] as number;
   if (o["callTimeoutMs"] !== undefined) out.callTimeoutMs = o["callTimeoutMs"] as number;
   if (o["signal"] !== undefined) out.signal = o["signal"] as AbortSignal;
+  if (o["traceparent"] !== undefined) out.traceparent = o["traceparent"] as string;
   if (o["onEvent"] !== undefined) out.onEvent = o["onEvent"] as (event: GenerationEvent) => void;
   return out;
 }
@@ -142,8 +146,9 @@ export async function runEngine<T>(cfg: EngineConfig<T>): Promise<{ ended: Ended
 
       let response: ChatResponse;
       try {
-        const call: { signal: AbortSignal; timeoutMs?: number } = { signal: ctl.signal };
+        const call: { signal: AbortSignal; timeoutMs?: number; traceparent?: string } = { signal: ctl.signal };
         if (opts.callTimeoutMs !== undefined) call.timeoutMs = opts.callTimeoutMs;
+        if (opts.traceparent !== undefined) call.traceparent = opts.traceparent;
         const request: { messages: typeof prompt.messages; format: "json"; temperature: number; maxOutputTokens: number; seed?: number } = {
           messages: prompt.messages, format: "json", temperature: opts.temperature, maxOutputTokens: opts.maxOutputTokens,
         };

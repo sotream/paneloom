@@ -16,6 +16,7 @@ A model that is not local is refused unless `MODEL_ALLOW_REMOTE=true`. The Setti
 
 - Source connection URLs are encrypted with AES-256-GCM (`SECRET_KEY`, the row id as associated data) and are never returned by the API, shown in the app or written to logs. Losing or changing `SECRET_KEY` makes stored sources unreadable: you must connect them again.
 - `AUTH_TOKEN` is compared in constant time. It is shared by everyone who signs in: there are no users or roles yet. Anyone with the token can connect sources, read the data those sources expose and edit every dashboard. Treat it like a password and put the service behind your own access control if more than one person must be kept apart.
+- Failed sign-ins are limited per client address (10 a minute by default) and requests per actor; see `docs/operations.md`. Behind a proxy set `TRUST_PROXY`.
 - The audit log (`GET /api/v1/runs`) holds request text and executed SQL, never sample values, rows or model output.
 - Secrets can be passed as files (`NAME_FILE`) for Kubernetes and ECS. Never put them in an image.
 
@@ -25,7 +26,7 @@ The backend serves the app with a strict Content Security Policy (no inline scri
 
 ## What is not here yet
 
-One shared token, no roles, no per-user limits, no rate limit on sign-in attempts, no TLS in the service itself, no published signed image. Run it on a trusted network or behind a proxy that adds these. They are listed in [release-checklist.md](release-checklist.md).
+One shared token, no roles, no TLS in the service itself, no published signed image. Run it on a trusted network or behind a proxy that adds these. They are listed in [release-checklist.md](release-checklist.md).
 
 ## Reporting a vulnerability
 

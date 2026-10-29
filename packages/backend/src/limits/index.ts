@@ -1,0 +1,34 @@
+import type { BlockList } from "node:net";
+import type { Config } from "../config.js";
+import type { Log } from "../logger.js";
+import type pg from "pg";
+import { Budgets } from "./budget.js";
+import { SlidingWindow } from "./window.js";
+
+export type LimitConfig = Pick<Config, "limits" | "budgets">;
+
+/** Everything the request path needs to throttle: windows are per process, budgets shared. */
+export interface Limits {
+  requests: SlidingWindow | undefined;
+  model: SlidingWindow | undefined;
+  authFailures: SlidingWindow | undefined;
+  trust: BlockList | undefined;
+  budgets: Budgets;
+  sourceQueryBudget: number;
+  modelTokenBudget: number;
+}
+
+const MINUTE = 60_000;
+const make = (limit: number, now: () => number) => (limit > 0 ? new SlidingWindow(limit, MINUTE, now) : undefined);
+
+export function createLimits(config: LimitConfig, pool: pg.Pool, log: Log, now: () => number = Date.now): Limits {
+  return {
+    requests: make(config.limits.requests, now),
+    model: make(config.limits.model, now),
+    authFailures: make(config.limits.authFailures, now),
+    trust: config.limits.trust,
+    budgets: new Budgets(pool, log, now),
+    sourceQueryBudget: config.budgets.sourceQueries,
+    modelTokenBudget: config.budgets.modelTokens,
+  };
+}

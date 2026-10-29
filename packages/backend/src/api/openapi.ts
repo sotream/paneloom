@@ -80,7 +80,10 @@ export function openapi(version: string): object {
                 },
               }
             : {}),
-        responses: Object.fromEntries(op.codes.map((c) => [String(c), { description: c < 300 ? "Success" : "Error, body { error, message?, issues? }" }])),
+        responses: {
+          ...Object.fromEntries(op.codes.map((c) => [String(c), { description: c < 300 ? "Success" : "Error, body { error, message?, issues? }" }])),
+          ...(path === "/api/v1/openapi.json" ? {} : { "429": { description: "Rate limited or budget spent, body { error, budget? }; header retry-after in seconds" } }),
+        },
       };
     }
   }

@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { editWidget, generateDashboard, ModelError } from "@paneloom/model";
 import { audit, introspect } from "./access.js";
+import { checkModelBudget, modelTraceparent, recordTokens } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, findDashboard, findSource, getSettings, insertDashboard } from "./store.js";
@@ -30,11 +31,12 @@ const asInvalid = (err: unknown): never => {
 
 export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
   const pool = deps.pool;
-  const modelOptions = (includeSamples: boolean, prior: number, signal: AbortSignal) => ({
+  const modelOptions = (includeSamples: boolean, prior: number, signal: AbortSignal, traceparent: string) => ({
     includeSamples,
     allowRemote: deps.config.model.allowRemote,
     priorClarifications: prior,
     signal,
+    traceparent,
   });
 
   route("/api/v1/generate", {
@@ -46,6 +48,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       const prior = priorOf(body);
       if (issues.length > 0) throw invalid(issues);
       const source = await findSource(pool, body["sourceId"] as string);
+      await checkModelBudget(deps, { kind: "generate", sourceId: source.id, dashboardId: null, text: body["request"] as string, traceId: req.traceId });
       const settings = await getSettings(pool);
       const started = performance.now();
       const signal = abortOnClose(reply);
@@ -55,8 +58,9 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
         schema,
         source: source.key,
         provider: deps.provider,
-        options: modelOptions(settings.includeSamples, prior, signal),
+        options: modelOptions(settings.includeSamples, prior, signal, modelTraceparent(req)),
       }).catch(asInvalid);
+      await recordTokens(deps, result.trace);
       let stored: { dashboardId: string; version: number } | undefined;
       if (result.status === "ok" || result.status === "partial") {
         const row = await insertDashboard(pool, source.id, result.dashboard, "generate");
@@ -64,7 +68,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       }
       await audit(deps, {
         kind: "generate", status: result.status, durationMs: performance.now() - started, sourceId: source.id,
-        dashboardId: stored?.dashboardId ?? null, text: body["request"] as string, model: result.trace.model, promptIds: result.trace.promptIds,
+        dashboardId: stored?.dashboardId ?? null, text: body["request"] as string, model: result.trace.model, promptIds: result.trace.promptIds, traceId: req.traceId,
       });
       return stored ? { ...result, ...stored } : result;
     },
@@ -79,6 +83,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       const d = await findDashboard(pool, p.id);
       if (!d.document.widgets.some((w) => w.id === p.widgetId)) throw new ApiError(404, "widget_not_found", "No such widget.");
       const source = await findSource(pool, d.source_id);
+      await checkModelBudget(deps, { kind: "edit", sourceId: source.id, dashboardId: d.id, widgetId: p.widgetId, text: body["instruction"], traceId: req.traceId });
       const settings = await getSettings(pool);
       const started = performance.now();
       const signal = abortOnClose(reply);
@@ -90,8 +95,9 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
         schema,
         source: source.key,
         provider: deps.provider,
-        options: modelOptions(settings.includeSamples, prior, signal),
+        options: modelOptions(settings.includeSamples, prior, signal, modelTraceparent(req)),
       }).catch(asInvalid);
+      await recordTokens(deps, result.trace);
       let version: number | undefined;
       if (result.status === "ok") {
         if (!(await addVersion(pool, d.id, d.current_version, result.dashboard, "edit", result.dashboard.title)))
@@ -100,7 +106,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       }
       await audit(deps, {
         kind: "edit", status: result.status, durationMs: performance.now() - started, sourceId: source.id, dashboardId: d.id,
-        widgetId: p.widgetId, text: body["instruction"], model: result.trace.model, promptIds: result.trace.promptIds,
+        widgetId: p.widgetId, text: body["instruction"], model: result.trace.model, promptIds: result.trace.promptIds, traceId: req.traceId,
       });
       if (result.status === "ok") return { status: "ok", widget: result.widget, version, dashboard: result.dashboard, trace: result.trace };
       return result;

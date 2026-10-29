@@ -3,10 +3,14 @@ import type { DataSourceAdapter, Schema } from "@paneloom/data";
 import type { ModelProvider } from "@paneloom/model";
 import type { Config } from "../config.js";
 import type { Log } from "../logger.js";
+import type { Limits } from "../limits/index.js";
+import type { Metrics } from "../metrics.js";
 
 export interface ApiDeps {
   pool: pg.Pool;
   config: Pick<Config, "authToken" | "secretKey" | "sandbox" | "queryTimeoutMs" | "queryMaxRows" | "model">;
+  limits: Limits;
+  metrics: Metrics;
   log: Log;
   provider: ModelProvider;
   adapter: DataSourceAdapter<{ url: string; schema?: string }>;

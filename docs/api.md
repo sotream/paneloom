@@ -30,5 +30,11 @@ JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Err
 | `GET /api/v1/runs` | audit log (`limit`, `before`, `dashboardId`, `kind`), newest first |
 | `GET /api/v1/openapi.json` | OpenAPI 3.1 document, no token needed |
 
+Every response carries a `traceparent` header (W3C trace context); send one to keep your trace id, which then
+appears as `traceId` in the log and in the audit entry. Limits answer `429` with `retry-after` (whole seconds):
+`{"error":"rate_limited"}` for a request limit or too many failed sign-ins from one address, and
+`{"error":"budget_exceeded","budget":"source_queries"|"model_tokens"}` for a spent budget (see
+`docs/operations.md`). `GET /api/v1/runs` entries have `traceId` (`null` for entries written before it existed).
+
 A failed or partial model answer is a `200` with `status` `failed`, `partial` or `clarification`, not an HTTP
 error. The audit log holds the request text and the executed SQL, never sample values, rows or model output.

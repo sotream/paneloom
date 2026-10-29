@@ -14,7 +14,7 @@ export type ChatResponse = { text: string; model: string; finishReason: FinishRe
 export type StreamEvent =
   | { type: "delta"; text: string }
   | { type: "done"; model: string; finishReason: FinishReason; usage?: Usage };
-export type CallOptions = { signal?: AbortSignal; timeoutMs?: number };
+export type CallOptions = { signal?: AbortSignal; timeoutMs?: number; traceparent?: string };
 export type ProviderCapabilities = { streaming: boolean; jsonMode: boolean };
 export type Egress = { location: "local" | "remote"; target: string };
 

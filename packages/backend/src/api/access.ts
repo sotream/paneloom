@@ -88,18 +88,20 @@ export type AuditEntry = {
   params?: unknown;
   model?: string;
   promptIds?: string[];
+  traceId?: string;
 };
 
 /** One audit row; a failure is logged without content and never changes the answer. */
 export async function audit(deps: ApiDeps, e: AuditEntry): Promise<void> {
+  deps.metrics.run(e.kind, e.status, e.durationMs / 1000);
   try {
     await deps.pool.query(
-      `INSERT INTO audit (id, kind, status, duration_ms, source_id, dashboard_id, widget_id, text, sql, params, model, prompt_ids)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+      `INSERT INTO audit (id, kind, status, duration_ms, source_id, dashboard_id, widget_id, text, sql, params, model, prompt_ids, trace_id)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
       [
         randomUUID(), e.kind, e.status, Math.round(e.durationMs), e.sourceId, e.dashboardId, e.widgetId ?? null, e.text ?? null,
         e.sql ?? null, e.params === undefined ? null : JSON.stringify(e.params), e.model ?? null,
-        e.promptIds ? JSON.stringify(e.promptIds) : null,
+        e.promptIds ? JSON.stringify(e.promptIds) : null, e.traceId ?? null,
       ],
     );
   } catch (err) {

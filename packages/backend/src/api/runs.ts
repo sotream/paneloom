@@ -55,6 +55,7 @@ export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): v
           ...(r.params !== null ? { params: r.params } : {}),
           ...(r.model !== null ? { model: r.model } : {}),
           ...(r.prompt_ids !== null ? { promptIds: r.prompt_ids } : {}),
+          traceId: r.trace_id,
         })),
         next: rows.length > limit ? page[page.length - 1]!.id : null,
       };

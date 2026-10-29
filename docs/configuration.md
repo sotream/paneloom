@@ -18,6 +18,13 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `SANDBOX_READER_URL` | yes | no | none | same database, another role that only reads; also as `SANDBOX_READER_URL_FILE` |
 | `QUERY_TIMEOUT` | no | no | `15` | integer seconds, 1 to 300; limit of one widget query |
 | `QUERY_MAX_ROWS` | no | no | `10000` | integer, 1 to 100000; rows returned by one widget query |
+| `RATE_LIMIT_REQUESTS` | no | no | `600` | integer requests per minute per actor, 0 to 100000; 0 is off. Per replica |
+| `RATE_LIMIT_MODEL` | no | no | `20` | integer per minute per actor for generation and widget edits, 0 to 100000; 0 is off. Per replica |
+| `RATE_LIMIT_AUTH_FAILURES` | no | no | `10` | integer failed sign-ins per minute per client address, 0 to 100000; 0 is off |
+| `TRUST_PROXY` | no | no | empty | comma list of CIDR ranges, addresses, `loopback` and `private`: the proxies whose `x-forwarded-for` is believed |
+| `SOURCE_QUERY_BUDGET` | no | no | `0` | integer widget runs per source per rolling hour, 0 to 10000000; 0 is off. Shared by replicas |
+| `MODEL_TOKEN_BUDGET` | no | no | `0` | integer model tokens per rolling 24 hours, 0 to 10000000; 0 is off. Shared by replicas |
+| `METRICS_PORT` | no | no | unset (off) | integer 1 to 65535, not `PORT`; serves `GET /metrics` on its own port |
 | `STATIC_DIR` | no | no | `<install>/public` when it exists (`/app/public` in the image) | path of the built app to serve at `/`; must be an existing directory |
 
 ## Secrets from files

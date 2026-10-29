@@ -5,6 +5,8 @@ import { registerApi } from "./api/index.js";
 import { registerStatic } from "./static.js";
 import type { ApiDeps } from "./api/context.js";
 import { ApiError, SecretError } from "./api/util.js";
+import type { Metrics } from "./metrics.js";
+import { formatTraceparent, newSpanId, newTraceId, parseTraceparent } from "./trace.js";
 import type { Log } from "./logger.js";
 
 export interface AppState {
@@ -15,12 +17,20 @@ export interface AppState {
   onIdle?: () => void;
 }
 
+declare module "fastify" {
+  interface FastifyRequest {
+    /** W3C trace id of the request: the caller's when its `traceparent` is valid, else a new one. */
+    traceId: string;
+    traceFlags: string;
+  }
+}
+
 export const createState = (): AppState => ({ started: false, shuttingDown: false, inflight: 0 });
 
 const PROBES = ["/livez", "/readyz", "/startupz"];
 const pathOf = (url: string): string => url.split("?")[0] ?? url;
 
-export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: AppState; api?: ApiDeps; staticDir?: string }) {
+export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: AppState; api?: ApiDeps; staticDir?: string; metrics?: Metrics }) {
   const { log, readiness, state } = opts;
   const app = Fastify({
     loggerInstance: log as unknown as FastifyBaseLogger,
@@ -47,7 +57,15 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
   // the API speaks JSON only: no text/plain body parser (415 instead)
   app.removeContentTypeParser("text/plain");
 
+  app.decorateRequest("traceId", "");
+  app.decorateRequest("traceFlags", "");
+
   app.addHook("onRequest", (req, reply, done) => {
+    const incoming = parseTraceparent(req.headers["traceparent"]);
+    req.traceId = incoming?.traceId ?? newTraceId();
+    req.traceFlags = incoming?.flags ?? "01";
+    reply.header("traceparent", formatTraceparent(req.traceId, newSpanId(), req.traceFlags));
+    req.log = req.log.child({ traceId: req.traceId });
     state.inflight++;
     let counted = true;
     reply.raw.once("close", () => {
@@ -73,6 +91,7 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
     log[level](
       {
         reqId: req.id,
+        traceId: req.traceId,
         method: req.method,
         path,
         statusCode,
@@ -80,6 +99,7 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
       },
       "request completed",
     );
+    opts.metrics?.http(req.method, req.routeOptions?.url ?? "unmatched", statusCode, reply.elapsedTime / 1000);
     done();
   });
 
@@ -115,6 +135,7 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
   app.setErrorHandler((err: Error, req, reply) => {
     if (err instanceof ApiError) {
       const { message } = err;
+      for (const [k, v] of Object.entries(err.headers)) reply.header(k, v);
       return reply.code(err.status).send({ error: err.code, ...(message !== err.code ? { message } : {}), ...err.extra });
     }
     if (err instanceof SecretError) {

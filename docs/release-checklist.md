@@ -48,9 +48,9 @@ take) and `open: later` (needs its own change). Nothing here is `done` unless th
 | Install, security model, threat model, upgrade, extension guides | done | `docs/install.md`, `docs/security.md`, `docs/threat-model.md`, `docs/upgrade.md`, `docs/extending.md`. |
 | Embedding guide and published `<DashboardCanvas>` package | open: later | The canvas lives in `packages/frontend`; publishing it is a later change. |
 | OIDC or SSO, API tokens, roles | open: later | Only the single shared `AUTH_TOKEN` exists; needs its own OpenSpec change. |
-| Per-user rate limits | open: later | Not built. |
-| Per-source query budgets, model token budgets | open: later | Only a per-query timeout and row limit exist (`QUERY_TIMEOUT`, `QUERY_MAX_ROWS` in `docs/configuration.md`). |
-| Metrics and tracing hooks | open: later | Not built. |
+| Rate limits | done | `packages/backend/test/limits.test.ts`, `docs/operations.md`. Per replica; there are no per-user identities until access control. |
+| Per-source query budgets, model token budgets | done | `packages/backend/test/budgets.integration.test.ts`, `docs/operations.md`. Off by default. |
+| Metrics and tracing hooks | done | `packages/backend/test/metrics.test.ts`, `docs/operations.md`. Prometheus text and `traceparent`; no tracing SDK. |
 | Signed container images with an SBOM, published | open: later | Nothing is published yet; needs a release pipeline and the owner's registry. |
 | Support policy | open: later | `SECURITY.md` says only the latest commit of `main` is supported until the first release. |
 | WCAG 2.2 AA and light and dark checked in CI for the design system | open: later | Group 5. The interim app theme has a contrast test (`packages/frontend/test/theme.test.ts`). |

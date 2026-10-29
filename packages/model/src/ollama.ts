@@ -42,8 +42,9 @@ export function createOllamaProvider(config: OllamaProviderConfig): OllamaProvid
   const model = config.model;
   const apiKey = config.apiKey;
 
-  const headers = (json: boolean): Record<string, string> => {
+  const headers = (json: boolean, traceparent?: string): Record<string, string> => {
     const h: Record<string, string> = { accept: "application/json", "user-agent": USER_AGENT };
+    if (traceparent !== undefined) h["traceparent"] = traceparent;
     if (json) h["content-type"] = "application/json";
     if (apiKey !== undefined) h["authorization"] = `Bearer ${apiKey}`;
     return h;
@@ -85,7 +86,7 @@ export function createOllamaProvider(config: OllamaProviderConfig): OllamaProvid
     try {
       let res: Response;
       try {
-        const fetchInit: RequestInit = { method: init.method, headers: headers(init.body !== undefined), redirect: "manual", signal: controller.signal };
+        const fetchInit: RequestInit = { method: init.method, headers: headers(init.body !== undefined, call.traceparent), redirect: "manual", signal: controller.signal };
         if (init.body !== undefined) fetchInit.body = init.body;
         res = await fetch(host + path, fetchInit);
       } catch (err) {
@@ -200,7 +201,7 @@ export function createOllamaProvider(config: OllamaProviderConfig): OllamaProvid
       try {
         let res: Response;
         try {
-          res = await fetch(host + "/api/chat", { method: "POST", headers: headers(true), body: requestBody(request, true), redirect: "manual", signal: controller.signal });
+          res = await fetch(host + "/api/chat", { method: "POST", headers: headers(true, call.traceparent), body: requestBody(request, true), redirect: "manual", signal: controller.signal });
         } catch (err) {
           throw mapFailure(err, timedOut, cancelled);
         }

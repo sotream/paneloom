@@ -37,6 +37,17 @@ describe("dashboards list", () => {
     expect(screen.getByRole("link", { name: "Pipeline" })).toBeTruthy();
   });
 
+  it("shows a fixed sentence for 429 and never server text", async () => {
+    const api = setup();
+    api.on("DELETE", "/api/v1/dashboards/d1", { status: 429, body: { error: "rate_limited", message: "CANARY" } });
+    const { user } = renderApp(api, { hash: "#/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Delete CRM overview" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    expect(await screen.findByText("Too many requests. Wait a moment and try again.")).toBeTruthy();
+    expect(screen.queryByText(/CANARY/)).toBeNull();
+    expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1);
+  });
+
   it("empty", async () => {
     renderApp(setup([]), { hash: "#/dashboards" });
     expect(await screen.findByText("No dashboards yet.")).toBeTruthy();

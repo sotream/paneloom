@@ -36,6 +36,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - The app: sign-in, sources and data overview, build with clarification, dashboard canvas with every state, query view, point edit with undo, dashboards list, settings.
 - The backend serves the built app (`STATIC_DIR`) with a strict Content Security Policy; the image builds the frontend into `/app/public`. Interim theme until the design system arrives.
 
+### Limits and metrics
+
+- Rate limits per actor (`RATE_LIMIT_REQUESTS`, `RATE_LIMIT_MODEL`), a failed sign-in limit per client address (`RATE_LIMIT_AUTH_FAILURES`, `TRUST_PROXY`), budgets for source queries and model tokens shared through the store (`SOURCE_QUERY_BUDGET`, `MODEL_TOKEN_BUDGET`), a Prometheus endpoint on its own port (`METRICS_PORT`) and `traceparent` propagation. Migration `0003_usage`. Audit entries gain `traceId`.
+
 ### Group 7: hardening and docs
 
 - Threat model, security model, install, operations, upgrade and extending guides, a rewritten README, community files, release checklist and a secrets scan.
