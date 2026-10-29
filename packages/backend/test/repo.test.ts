@@ -306,12 +306,12 @@ describe("ci", () => {
       if (!m[1]?.startsWith("./")) expect(m[1]).toMatch(/@[0-9a-f]{40}/);
     }
     for (const bad of ["docker/login-action", "push: true", "--push", "id-token"]) expect(text).not.toContain(bad);
-    for (const m of text.matchAll(/secrets\.([A-Za-z_]+)/g)) expect(m[1]).toBe("GITHUB_TOKEN");
+    for (const m of text.matchAll(/(?<![-\w])secrets\.([A-Za-z_]+)/g)) expect(m[1]).toBe("GITHUB_TOKEN");
     expect(text).not.toContain("continue-on-error");
     expect(text).not.toContain("|| true");
   });
-  it("has the seven jobs and both architectures", () => {
-    expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "data", "evals", "image", "integration", "manifests"]);
+  it("has the eight jobs and both architectures", () => {
+    expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "compose", "data", "evals", "image", "integration", "manifests"]);
     expect(text).toContain("--platform linux/amd64,linux/arm64");
     expect(text).toContain("pnpm audit --audit-level=high");
     expect(text).toContain("--ignore-unfixed --severity HIGH,CRITICAL --exit-code 1");

@@ -1,0 +1,159 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = resolve(import.meta.dirname, "../../..");
+const read = (p: string) => readFileSync(join(root, p), "utf8");
+const docs = readdirSync(join(root, "docs")).filter((f) => f.endsWith(".md"));
+
+/** The rows of the first Markdown table under `## <heading>`, as cell arrays. */
+function table(md: string, heading: string): string[][] {
+  const start = md.indexOf(`## ${heading}`);
+  expect(start, heading).toBeGreaterThanOrEqual(0);
+  const rest = md.slice(start + heading.length + 3);
+  const end = rest.search(/\n## /);
+  const lines = (end < 0 ? rest : rest.slice(0, end)).split("\n").filter((l) => l.startsWith("|"));
+  return lines.slice(2).map((l) => l.split("|").slice(1, -1).map((c) => c.trim()));
+}
+
+const paths = (cell: string) => [...cell.matchAll(/`([^`\s]+\/[^`\s]+|[A-Za-z0-9_.-]+\.(?:md|ya?ml|sh|ts|json))`/g)].map((m) => m[1] as string);
+
+describe("threat model", () => {
+  const md = read("docs/threat-model.md");
+  const rows = table(md, "Threats");
+  const REQUIRED = [
+    /model output/i,
+    /prompt injection/i,
+    /write through a data source/i,
+    /SQL injection/i,
+    /credentials/i,
+    /cross-site scripting/i,
+    /request forgery/i,
+    /CSV/,
+    /token/i,
+    /remote model/i,
+    /large results|slow queries/i,
+    /supply chain/i,
+  ];
+
+  it("has a row for each threat, with a control and evidence", () => {
+    for (const re of REQUIRED) expect(rows.some((r) => re.test(r[0] ?? "")), String(re)).toBe(true);
+    for (const r of rows) {
+      expect(r).toHaveLength(3);
+      expect((r[1] ?? "").length, r[0]).toBeGreaterThan(10);
+      expect((r[2] ?? "").length, r[0]).toBeGreaterThan(3);
+    }
+  });
+
+  it("names only paths that exist", () => {
+    for (const r of rows) {
+      const found = paths(r[2] ?? "");
+      expect(found.length, r[0]).toBeGreaterThan(0);
+      for (const p of found) expect(existsSync(join(root, p)), `${r[0]}: ${p}`).toBe(true);
+    }
+  });
+
+  it("states the gaps", () => {
+    const not = md.slice(md.indexOf("## Not covered"));
+    expect(not).toMatch(/roles/);
+    expect(not).toMatch(/per-user limits/);
+    expect(not).toMatch(/shared token/);
+    expect(not).toMatch(/rate limit/);
+    expect(not).toContain("docs/release-checklist.md");
+  });
+});
+
+describe("documents", () => {
+  const files = ["README.md", ...docs.map((d) => `docs/${d}`)];
+
+  it("have relative links that resolve", () => {
+    for (const f of files) {
+      for (const m of read(f).matchAll(/\]\((?!https?:|mailto:|#)([^)#\s]+)(?:#[^)]*)?\)/g)) {
+        const target = resolve(root, dirname(f), m[1] as string);
+        expect(existsSync(target), `${f} -> ${m[1]}`).toBe(true);
+      }
+    }
+  });
+
+  it("are all indexed in docs/README.md", () => {
+    const index = read("docs/README.md");
+    for (const d of docs.filter((d) => d !== "README.md")) expect(index, d).toContain(d);
+  });
+
+  it("the README links the guides", () => {
+    const readme = read("README.md");
+    for (const g of ["install", "security", "operations", "upgrade", "extending", "threat-model", "configuration", "api"]) {
+      expect(readme, g).toContain(`docs/${g}.md`);
+    }
+  });
+
+  it("the README's first run is short and honest", () => {
+    const md = read("README.md");
+    const start = md.search(/^## Run it/m);
+    expect(start).toBeGreaterThanOrEqual(0);
+    const rest = md.slice(start + 3);
+    const section = rest.slice(0, Math.max(0, rest.search(/\n## /)) || undefined);
+    const commands = [...section.matchAll(/```[a-z]*\n([\s\S]*?)```/g)].flatMap((m) => (m[1] as string).split("\n").filter((l) => l.trim() && !l.trim().startsWith("#")));
+    expect(commands.length).toBeGreaterThan(0);
+    expect(commands.length).toBeLessThanOrEqual(5);
+    expect(section).toContain("PANELOOM_AUTH_TOKEN");
+    expect(md).toMatch(/not (yet )?(decided|licen[sc]ed)|licen[sc]e is not decided|To be decided/i);
+    expect(md).toMatch(/no [a-z ]*image is published|not published|nothing is published/i);
+  });
+
+  it("the changelog lists the groups and claims no version", () => {
+    const md = read("CHANGELOG.md");
+    expect(md).toContain("## [Unreleased]");
+    for (const g of ["Group 1", "Group 2", "Group 3", "Group 4", "Group 6a", "Group 6b", "Group 7"]) expect(md, g).toContain(g);
+    expect(md).not.toMatch(/^## \[\d+\.\d+\.\d+\]/m);
+  });
+});
+
+describe("repository files", () => {
+  const tracked = [
+    "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md",
+    ...readdirSync(join(root, "docs")).map((d) => `docs/${d}`),
+  ].filter((f) => existsSync(join(root, f)));
+
+  it("hold no email address, private key header or cloud key shape", () => {
+    for (const f of tracked) {
+      const text = read(f);
+      expect(text, f).not.toMatch(/[\w.+-]+@[\w-]+\.[\w.-]+/);
+      expect(text, f).not.toMatch(/-----BEGIN [A-Z ]*PRIVATE KEY-----/);
+      expect(text, f).not.toMatch(/\b(AKIA|ASIA)[0-9A-Z]{16}\b|\bghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}/);
+    }
+  });
+});
+
+describe("release checklist", () => {
+  const md = read("docs/release-checklist.md");
+  const rows = [...table(md, "Before opening the repository (spec section 11)"), ...table(md, "Open-source hygiene")];
+
+  it("gives every row a state and a reason", () => {
+    expect(rows.length).toBeGreaterThan(10);
+    for (const r of rows) {
+      expect(r[1], r[0]).toMatch(/^(done|open: owner|open: later)$/);
+      expect((r[2] ?? "").length, r[0]).toBeGreaterThan(5);
+    }
+  });
+
+  it("cites existing paths for every done row", () => {
+    for (const r of rows.filter((r) => r[1] === "done")) {
+      const found = paths(r[2] ?? "");
+      expect(found.length, r[0]).toBeGreaterThan(0);
+      for (const p of found) expect(existsSync(join(root, p)), `${r[0]}: ${p}`).toBe(true);
+    }
+  });
+
+  it("does not claim the owner's items", () => {
+    for (const name of [/licen[sc]e/i, /designer credit/i, /visibility/i, /branch protection/i]) {
+      const row = rows.find((r) => name.test(r[0] ?? ""));
+      expect(row, String(name)).toBeTruthy();
+      expect(row?.[1]).not.toBe("done");
+    }
+  });
+});

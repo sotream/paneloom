@@ -1,0 +1,57 @@
+# Release checklist
+
+What stands between this repository and opening it, and what is only a promise in `docs/spec.md` section 11.
+States: `done` (with the path or CI job that shows it), `open: owner` (a decision or an action only the owner can
+take) and `open: later` (needs its own change). Nothing here is `done` unless the evidence is in the repository.
+
+## Before opening the repository (spec section 11)
+
+| Item | State | Evidence or reason |
+| --- | --- | --- |
+| Licence chosen (D4) | open: owner | The owner decides; the README says it is undecided. |
+| Designer credit approved | open: owner | Needs her approved wording and contacts; the README keeps a placeholder and no contact details are in the repository. |
+| Threat model reviewed | open: owner | Written in `docs/threat-model.md` and kept honest by `packages/backend/test/docs.test.ts`; a review by the owner is still needed. |
+| Secrets history scan | done | `scripts/scan-secrets.sh` (tree and history, test in `packages/backend/test/scan-secrets.test.ts`), run by the CI job `audit`. It knows only a few shapes: a floor, not a guarantee. |
+| README with a screenshot or GIF | open: later | Needs the designed look (group 5); `README.md` is written without one. |
+| `docker compose up` verified from a fresh clone | done | `scripts/smoke-compose.sh`, run by the CI job `compose`. |
+| Security policy link working | open: owner | `SECURITY.md` exists; the link and private reporting can only be checked once the repository is public. |
+| Branch protection on | open: owner | A repository setting. |
+| Repository visibility | open: owner | The repository stays private until the owner opens it. |
+
+## Open-source hygiene
+
+| Item | State | Evidence or reason |
+| --- | --- | --- |
+| Dependabot | done | `.github/dependabot.yml` (npm, docker, docker-compose, github-actions). |
+| CI actions pinned | done | `.github/workflows/ci.yaml` uses no third-party action; tool images are pinned by digest. |
+| Trivy, hadolint and dependency audit in CI | done | `.github/workflows/ci.yaml` jobs `image` (Trivy, hadolint) and `audit`. |
+| Secret scanning by the host | open: owner | A GitHub repository setting; `scripts/scan-secrets.sh` is the check that runs in CI meanwhile. |
+| SECURITY, CONTRIBUTING, code of conduct | done | `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`. |
+| Issue and pull request templates | done | `.github/ISSUE_TEMPLATE/bug.yml`, `.github/ISSUE_TEMPLATE/feature.yml`, `.github/pull_request_template.md`. |
+| Changelog | done | `CHANGELOG.md`. |
+| Fonts and assets self-hosted | done | `packages/frontend/test/build.test.ts` fails on any external URL in the built app. |
+| Figma-derived tokens and components published with the designer's consent | open: owner | Consent is hers to give (D4); nothing derived from the Figma file is in the repository yet. |
+
+## Production requirements (spec section 11)
+
+| Item | State | Evidence or reason |
+| --- | --- | --- |
+| Public versioned schemas of the catalog and the dashboard | done | `packages/catalog/schema/dashboard.v1.schema.json`, `packages/catalog/schema/catalog.v1.json`, `docs/catalog.md`. |
+| Documented HTTP API (OpenAPI) | done | `docs/api.md`, `packages/backend/src/api/openapi.ts`. |
+| Configuration by environment, documented, fail-fast | done | `docs/configuration.md`. |
+| Internal store migrations | done | `packages/backend/migrations/`. |
+| Backup and restore guidance | done | `docs/operations.md`. |
+| Stateless, any number of replicas | done | `deploy/k8s/deployment.yaml`, `deploy/README.md`. |
+| Structured logs, health and readiness | done | `deploy/README.md` (probes), `docs/operations.md`. |
+| Query and model-call audit log | done | `packages/backend/src/api/runs.ts`, `docs/api.md` (`GET /api/v1/runs`). |
+| No telemetry by default | done | `CONTRIBUTING.md`, `docs/security.md`. |
+| Install, security model, threat model, upgrade, extension guides | done | `docs/install.md`, `docs/security.md`, `docs/threat-model.md`, `docs/upgrade.md`, `docs/extending.md`. |
+| Embedding guide and published `<DashboardCanvas>` package | open: later | The canvas lives in `packages/frontend`; publishing it is a later change. |
+| OIDC or SSO, API tokens, roles | open: later | Only the single shared `AUTH_TOKEN` exists; needs its own OpenSpec change. |
+| Per-user rate limits | open: later | Not built. |
+| Per-source query budgets, model token budgets | open: later | Only a per-query timeout and row limit exist (`QUERY_TIMEOUT`, `QUERY_MAX_ROWS` in `docs/configuration.md`). |
+| Metrics and tracing hooks | open: later | Not built. |
+| Signed container images with an SBOM, published | open: later | Nothing is published yet; needs a release pipeline and the owner's registry. |
+| Support policy | open: later | `SECURITY.md` says only the latest commit of `main` is supported until the first release. |
+| WCAG 2.2 AA and light and dark checked in CI for the design system | open: later | Group 5. The interim app theme has a contrast test (`packages/frontend/test/theme.test.ts`). |
+| Docs site (D7) | open: later | Tooling not chosen. |

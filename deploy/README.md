@@ -5,9 +5,34 @@ All examples use the same image. The image reference in `k8s/` and `ecs/` is a p
 
 - `compose.yaml`: quick start. `docker compose -f deploy/compose.yaml up -d --build --wait`. The
   database password comes from `PANELOOM_DB_PASSWORD`; the default `paneloom-dev-only` is for local use only.
+  The defaults are for local use only (the token `paneloom-dev-only-token`, the all-zero `SECRET_KEY`, and the
+  three dev-only passwords): for anything shared set `PANELOOM_AUTH_TOKEN`, `PANELOOM_SECRET_KEY`,
+  `PANELOOM_DB_PASSWORD`, `PANELOOM_SANDBOX_WRITER_PASSWORD` and `PANELOOM_SANDBOX_READER_PASSWORD`.
 - `k8s/`: kustomize (`kubectl kustomize deploy/k8s`). `secret.example.yaml` is not part of the
   kustomization; create the Secret yourself.
 - `ecs/`: Fargate task definition, one-off migration task and service.
+
+## First run with Compose
+
+The app needs a model to build dashboards. Either:
+
+- **A model in Compose** (the `ollama` profile):
+  `docker compose -f deploy/compose.yaml --profile ollama up -d --build --wait`, then pull a model once:
+  `docker compose -f deploy/compose.yaml --profile ollama exec ollama ollama pull llama3.1:8b`.
+  Models live in the `ollama` volume. The Ollama service is not published on the host.
+- **An Ollama of your own** (no profile): set `PANELOOM_OLLAMA_HOST`, for example
+  `http://host.docker.internal:11434` for an Ollama on the host. A name with dots counts as a remote host
+  (docs/model.md), so also set `PANELOOM_MODEL_ALLOW_REMOTE=true`; that only says "yes, my Ollama is this one".
+  `PANELOOM_OLLAMA_MODEL` picks the model (default `llama3.1:8b`).
+
+Then open `http://127.0.0.1:8080` and sign in with the token. CSV upload works out of the box: the PostgreSQL
+service creates a separate sandbox database `paneloom_sandbox` with a writer role (used only by the CSV loader)
+and a read-only role, neither able to connect to the application database. This happens once, on a fresh
+`pgdata` volume (`postgres-init/01-sandbox.sh`). Started before, with an old volume? The roles do not exist
+and CSV upload fails: remove the volume (`docker compose -f deploy/compose.yaml down -v`, which deletes the data)
+or create the roles by hand from the script.
+
+`scripts/smoke-compose.sh` runs this stack as the Compose project `paneloom-smoke` and removes only that project.
 
 ## Migrations
 

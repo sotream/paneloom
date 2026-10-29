@@ -1,23 +1,42 @@
 # Paneloom
 
-Prompt-to-dashboard for your own data. Connect Postgres or upload a CSV, describe the dashboard you want in words, and an AI model assembles it from a fixed catalog of design-system components. The model never draws UI: it emits a structured description, and a validator lets only catalog-conformant output reach the canvas.
+Prompt-to-dashboard for your own data. Connect PostgreSQL or upload a CSV, describe the dashboard you want in words, and an AI model assembles it from a fixed catalog of components. The model never draws UI: it answers with a structured description, a validator lets only catalog-conformant output through, and the app renders it. Every number can be traced to the query behind it, and Paneloom only ever reads your data.
 
-Status: private, early implementation. Group 1 (monorepo, backend service with health endpoints, hardened container image, deploy examples) is in place; the rest is not built yet. The technical spec is in [`docs/spec.md`](docs/spec.md).
+**Status: private, early version.** It is not licensed yet (the decision is open), no container image is published (you build it from this repository), and it has one shared access token, not user accounts or roles. The look is an interim theme; the designed components come later. See [`docs/release-checklist.md`](docs/release-checklist.md) for what is done and what is open.
 
 ## Run it
 
-- Checks: `pnpm install && pnpm check` (lint, typecheck, unit tests; no Docker or PostgreSQL needed).
-- Integration tests: `TEST_DATABASE_URL=postgres://... pnpm test:integration` (PostgreSQL 16+).
-- Quick start with Docker: `docker compose -f deploy/compose.yaml up -d --build --wait`, then `http://127.0.0.1:8080/readyz`.
-- Configuration reference: [`docs/configuration.md`](docs/configuration.md). Deployment notes: [`deploy/README.md`](deploy/README.md).
+You need Docker and a model that [Ollama](https://ollama.com) can serve. Use the token below only on your own machine.
 
-## Why it is different
+```sh
+git clone https://github.com/sotream/paneloom.git && cd paneloom
+docker compose -f deploy/compose.yaml --profile ollama up -d --build --wait
+docker compose -f deploy/compose.yaml exec ollama ollama pull llama3.1:8b
+# then open http://127.0.0.1:8080 in a browser
+```
 
-- Dashboards are built by conversation, in minutes, and edited one widget at a time.
-- Every number is traceable to the query behind it.
-- The look is guaranteed to match the design system, because the model can only choose and configure catalog components.
-- Read-only toward your data, by construction.
-- Production-ready: one hardened container image that runs on Kubernetes, ECS or plain Docker.
+Sign in with the token from `PANELOOM_AUTH_TOKEN` (the local default is in [`deploy/README.md`](deploy/README.md), for local use only). Then connect a source, describe a dashboard and build it. Without the `ollama` profile, point `PANELOOM_OLLAMA_HOST` at an Ollama you already run. More options (Kubernetes, ECS, the bare image): [`docs/install.md`](docs/install.md).
+
+For development: `pnpm install && pnpm check` (lint, typecheck, unit tests; no Docker or database needed). Integration tests need `TEST_DATABASE_URL`; see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## What it does
+
+- Builds dashboards by conversation and edits them one widget at a time; asks a question when the request is ambiguous.
+- Shows the SQL behind every widget and lets you undo an AI change.
+- Reads PostgreSQL through a read-only path, or a CSV you upload into a separate sandbox database.
+- Shows what leaves your machine: only the request text and table and column names go to the model, sample values only if you turn them on, query results never. See [`docs/security.md`](docs/security.md).
+- Runs as one hardened container (non-root, read-only filesystem) that fits Kubernetes, ECS and plain Docker.
+
+## Documentation
+
+Everything is indexed in [`docs/README.md`](docs/README.md). Start with:
+
+- [Install](docs/install.md), [Configuration](docs/configuration.md), [Operations](docs/operations.md), [Upgrade](docs/upgrade.md)
+- [Security model](docs/security.md) and [threat model](docs/threat-model.md)
+- [HTTP API](docs/api.md), [The app](docs/ui.md), [Extending](docs/extending.md)
+- [Changelog](CHANGELOG.md), [Security policy](SECURITY.md), [Contributing](CONTRIBUTING.md)
+
+The technical specification is [`docs/spec.md`](docs/spec.md).
 
 ## Design
 

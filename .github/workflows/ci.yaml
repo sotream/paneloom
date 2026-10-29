@@ -118,6 +118,7 @@ jobs:
           git checkout --detach FETCH_HEAD
       - run: npm install --global pnpm@12.15.0
       - run: pnpm audit --audit-level=high
+      - run: bash scripts/scan-secrets.sh
 
   image:
     runs-on: ubuntu-24.04
@@ -175,3 +176,26 @@ jobs:
           ghcr.io/stackrox/kube-linter@sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9
           lint --config /w/.kube-linter.yaml /rendered.yaml
       - run: bash scripts/check-ecs.sh
+
+  # The Compose quick start end to end (scripts/smoke-compose.sh). On main always; on a pull request only when
+  # it changes deploy/, the Dockerfile, scripts/ or packages/.
+  compose:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
+          git fetch --no-tags origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - name: Decide whether it applies
+        run: |
+          run=true
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch --no-tags origin "${{ github.event.pull_request.base.sha }}"
+            git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD | grep -qE '^(deploy/|Dockerfile|scripts/|packages/)' || run=false
+          fi
+          echo "RUN_COMPOSE=$run" >> "$GITHUB_ENV"
+      - name: Compose smoke test
+        if: env.RUN_COMPOSE == 'true'
+        run: bash scripts/smoke-compose.sh

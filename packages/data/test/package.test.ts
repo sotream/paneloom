@@ -126,7 +126,7 @@ describe("workflow and compose", () => {
   it("keeps the rules", () => {
     const section = wf.slice(wf.search(/^ {2}data:/m));
     expect(section).not.toMatch(/continue-on-error|\|\| true|docker login|login-action|--push|push: true/);
-    expect(wf).not.toMatch(/secrets\.(?!GITHUB_TOKEN)/);
+    expect(wf).not.toMatch(/(?<![-\w])secrets\.(?!GITHUB_TOKEN)/);
   });
   it("test image is the compose image", () => {
     const compose = read("../../../deploy/compose.yaml");

@@ -1,5 +1,6 @@
 # Quick start: docker compose -f deploy/compose.yaml up -d --build --wait
-# PANELOOM_DB_PASSWORD defaults to the dev-only value "paneloom-dev-only". Override it for anything shared.
+# PANELOOM_DB_PASSWORD, PANELOOM_SANDBOX_WRITER_PASSWORD and PANELOOM_SANDBOX_READER_PASSWORD default to dev-only values.
+# Override all three for anything shared. With a model in Compose: docker compose -f deploy/compose.yaml --profile ollama up -d --build --wait
 name: paneloom
 
 services:
@@ -17,6 +18,13 @@ services:
       AUTH_TOKEN: ${PANELOOM_AUTH_TOKEN:-paneloom-dev-only-token}
       SECRET_KEY: ${PANELOOM_SECRET_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
       SHUTDOWN_TIMEOUT: "20"
+      # the model: the `ollama` profile below, or an Ollama of your own (see deploy/README.md)
+      OLLAMA_HOST: ${PANELOOM_OLLAMA_HOST:-http://ollama:11434}
+      OLLAMA_MODEL: ${PANELOOM_OLLAMA_MODEL:-llama3.1:8b}
+      MODEL_ALLOW_REMOTE: ${PANELOOM_MODEL_ALLOW_REMOTE:-false}
+      # CSV upload: the sandbox database made by postgres-init, two roles, neither is the application's
+      SANDBOX_WRITER_URL: postgres://paneloom_sandbox_writer:${PANELOOM_SANDBOX_WRITER_PASSWORD:-sandbox-writer-dev-only}@postgres:5432/paneloom_sandbox
+      SANDBOX_READER_URL: postgres://paneloom_sandbox_reader:${PANELOOM_SANDBOX_READER_PASSWORD:-sandbox-reader-dev-only}@postgres:5432/paneloom_sandbox
     ports:
       - "127.0.0.1:8080:8080"
     read_only: true
@@ -39,8 +47,12 @@ services:
       POSTGRES_USER: paneloom
       POSTGRES_DB: paneloom
       POSTGRES_PASSWORD: ${PANELOOM_DB_PASSWORD:-paneloom-dev-only}
+      SANDBOX_WRITER_PASSWORD: ${PANELOOM_SANDBOX_WRITER_PASSWORD:-sandbox-writer-dev-only}
+      SANDBOX_READER_PASSWORD: ${PANELOOM_SANDBOX_READER_PASSWORD:-sandbox-reader-dev-only}
     volumes:
       - pgdata:/var/lib/postgresql/data
+      # runs only on a fresh volume: an existing pgdata keeps its roles (see deploy/README.md)
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
@@ -51,5 +63,21 @@ services:
       timeout: 5s
       retries: 20
 
+  # Optional model server: docker compose --profile ollama up. Not published on the host.
+  ollama:
+    profiles: [ollama]
+    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    volumes:
+      - ollama:/root/.ollama
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
 volumes:
   pgdata:
+  ollama:

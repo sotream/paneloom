@@ -1,0 +1,52 @@
+# Threat model
+
+What Paneloom protects, where the trust boundaries are, and which control and test stands behind each
+threat. A test (`packages/backend/test/docs.test.ts`) fails if a path named under "Evidence" does not
+exist, so the table cannot point at files that were deleted. A control is only as good as its test:
+read the cited file before relying on it. Gaps are listed at the end, honestly.
+
+## Assets
+
+| Asset | Why it matters |
+| --- | --- |
+| Source credentials (connection URLs) | They open the person's own databases. Stored encrypted, never returned. |
+| Source data (rows, sample values) | The reason the product exists; leaves the machine only by the person's choice. |
+| The access token (`AUTH_TOKEN`) | The only credential for the API in this version. |
+| `SECRET_KEY` | Decrypts the stored source credentials. |
+| Stored dashboards and the audit log | Dashboard descriptions are not secret; the audit log holds request text and executed SQL, never sample values, rows or model output. |
+
+## Trust boundaries
+
+1. Browser to service: everything from the browser is untrusted input; the service answers only to a valid bearer token.
+2. Service to the model host: the model is untrusted. Its output is data until the validator accepts it. What goes to it is limited to the schema, the request text and, only on opt-in, sample values.
+3. Service to a data source: a source is read through a read-only role and compiled queries only.
+4. Service to the internal store (PostgreSQL): trusted, holds configuration, encrypted credentials, dashboards and the audit log.
+5. The CSV sandbox: a separate database with a writer role used only by the loader and a reader role used for queries.
+
+## Threats
+
+| Threat | Control | Evidence |
+| --- | --- | --- |
+| Hostile or invalid model output | The answer is parsed as JSON only (prose around it is rejected), validated against the catalog schema and layout rules, never evaluated or rendered as markup; invalid widgets are dropped one by one (`partial`), at most one repair call. | `packages/catalog/test/validation.test.ts`, `packages/model/test/parse.test.ts`, `packages/model/test/generate.test.ts` |
+| Prompt injection through data, schema or the request | Everything from the database, the user or an earlier answer goes into fenced data blocks as JSON with `<`, `>` and `&` escaped; the system message does not depend on data and says the blocks are data. The model cannot call tools or run anything; the worst case is a wrong dashboard that the validator still has to accept. | `packages/model/test/prompt.test.ts`, `openspec/changes/add-model-layer/specs/prompt-builder/spec.md` |
+| A write through a data source | A source is reached with a read-only role (the person supplies it); the adapter accepts only a compiled `QuerySpec`, never SQL text; the conformance suite tries forged compiled queries and write forms and requires `read_only_violation`. There is no write path in the code. | `packages/data/test/readonly.integration.test.ts`, `packages/data/test/inline-mutant.integration.test.ts`, `packages/data/test/conformance.test.ts` |
+| SQL injection through widget queries | Identifiers are checked against the introspected schema, values are parameters only (`$1`, `$2`, ...), an injection corpus runs in the conformance suite. | `packages/data/test/compile.test.ts`, `packages/data/test/conformance.integration.test.ts` |
+| Exposure of source credentials (storage, logs, DOM, errors) | AES-256-GCM with the row id as associated data, key from `SECRET_KEY`; the URL is never returned by any route; logs carry the path without its query and no credential; the UI shows fixed sentences, never raw server text, and clears the URL field after a submit. | `packages/backend/test/crypto.test.ts`, `packages/backend/test/api.integration.test.ts`, `packages/frontend/test/sources.test.tsx` |
+| Cross-site scripting through widget text | Widget text and data are rendered as text by React, never as HTML; the page is served with a strict CSP (`default-src 'none'`, `script-src 'self'`, no inline script or style) and `nosniff`. | `packages/frontend/test/canvas.test.tsx`, `packages/backend/test/static.test.ts`, `openspec/changes/add-app-frontend/specs/static-serving/spec.md` |
+| Server-side request forgery through the model host | Only an Ollama host that is loopback, `localhost` or a single-label name counts as local; anything else is remote and refused unless `MODEL_ALLOW_REMOTE=true`; redirects are not followed; the host cannot carry credentials, a query or a fragment. A source URL is a separate case: see "Not covered". | `packages/model/test/ollama.test.ts`, `packages/model/test/config.test.ts` |
+| A hostile CSV | The file goes into a sandbox database, never the internal store (the loader refuses it); formulas are not run; upload size is capped (50 MiB); only `text/csv` is accepted; queries use the reader role. | `packages/data/test/csv.test.ts`, `packages/data/test/csv.integration.test.ts`, `packages/backend/test/api.integration.test.ts` |
+| Guessing or timing attacks on the access token | The token has 16 to 256 characters and is compared in constant time; a missing or wrong token is a `401` before any route logic. There is no rate limit (see "Not covered"). | `packages/backend/test/crypto.test.ts`, `packages/backend/test/api.integration.test.ts` |
+| Use of a remote model without consent | The default is a local model; a remote provider is refused by the model layer and the settings screen shows where data goes, with an alert when a remote model is configured without permission. | `packages/model/test/generate.test.ts`, `packages/frontend/test/settings.test.tsx` |
+| Denial through large results or slow queries | Per-query timeout (`QUERY_TIMEOUT`), row cap (`QUERY_MAX_ROWS`), JSON bodies at most 1 MiB, an abortable run, the UI runs at most 4 widgets at a time. | `packages/data/test/runner.test.ts`, `packages/backend/test/api.integration.test.ts`, `packages/frontend/test/canvas.test.tsx` |
+| Supply chain | Exact dependency versions, a release-age policy for new versions, `pnpm audit` in CI, an image pinned by digest and scanned by Trivy, no third-party CI actions, Dependabot. | `packages/backend/test/repo.test.ts`, `.github/workflows/ci.yaml`, `.github/dependabot.yml` |
+
+## Not covered
+
+These are known gaps, not decisions to ignore them. They are tracked in `docs/release-checklist.md`.
+
+- No roles: whoever has the access token can connect sources, change settings and see every dashboard. There is one shared token and no per-user identity.
+- No per-user limits and no rate limit: a client that holds the token, or a client that guesses at it, is not throttled. Put a rate limiting proxy in front for anything exposed to a network you do not control.
+- A source URL is not restricted: the service connects to any PostgreSQL host it can reach with the details the signed-in person gives, so a person with the token can use it to probe the network the service runs in. Run the service in a network that limits what it can reach.
+- The token lives in the browser tab's `sessionStorage`, so a script that runs in the page could read it. The CSP and text-only rendering are what prevent such a script.
+- Sample values and request text go to the model when a remote model is allowed; the person decides, the service does not redact them further than the hidden-columns setting.
+- The audit log records request text and SQL; anyone who can read the internal store can read it.

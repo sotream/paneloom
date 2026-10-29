@@ -1,0 +1,42 @@
+# Changelog
+
+All notable changes are listed here, in the layout of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). There is no release yet; from the first release versions follow [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Group 1: skeleton and container
+
+- Monorepo with seven packages, strict TypeScript, ESLint, Vitest, exact dependency pins and a release-age policy.
+- Backend service with health endpoints (`/startupz`, `/livez`, `/readyz`), configuration from variables with fail-fast validation, internal-store migrations and graceful shutdown.
+- Hardened container image (non-root, read-only filesystem, digest-pinned base) and deploy examples for Compose, Kubernetes and ECS.
+- CI: lint, typecheck, tests, integration tests, audit, image build and smoke test, manifest checks.
+
+### Group 2: catalog and dashboard description
+
+- The dashboard description, the five components, the validator with machine-readable issues, layout rules and versioned JSON Schemas generated from zod.
+- Layout tokens exported as CSS variables.
+
+### Group 3: data layer
+
+- `DataSourceAdapter` with a conformance suite, a read-only PostgreSQL adapter, schema introspection with sample values off by default, the `QuerySpec` compiler and read-only enforcement in layers.
+- CSV loader into a sandbox database with size, row and column limits; no cell is ever evaluated.
+
+### Group 4: model layer
+
+- Provider interface and an Ollama client, versioned prompts, repair retry, clarification flow, egress description and the remote-model opt-in.
+- Eval harness with seed datasets.
+
+### Group 6a: app backend
+
+- HTTP API under `/api/v1` with bearer-token authentication, sources (PostgreSQL and CSV upload), settings, versioned dashboards with revert, generation, point edit, widget runs, audit log and an OpenAPI document.
+- Source credentials encrypted with `SECRET_KEY`. New variables: `AUTH_TOKEN`, `SECRET_KEY`, `SANDBOX_WRITER_URL`, `SANDBOX_READER_URL`, `QUERY_TIMEOUT`, `QUERY_MAX_ROWS`. Migration `0002_app`.
+
+### Group 6b: app frontend
+
+- The app: sign-in, sources and data overview, build with clarification, dashboard canvas with every state, query view, point edit with undo, dashboards list, settings.
+- The backend serves the built app (`STATIC_DIR`) with a strict Content Security Policy; the image builds the frontend into `/app/public`. Interim theme until the design system arrives.
+
+### Group 7: hardening and docs
+
+- Threat model, security model, install, operations, upgrade and extending guides, a rewritten README, community files, release checklist and a secrets scan.
+- A complete Compose quick start with an optional Ollama service and the CSV sandbox, and a smoke test for it in CI.

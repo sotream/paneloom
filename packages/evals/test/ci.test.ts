@@ -19,7 +19,7 @@ describe("the workflow", () => {
   it("keeps the rules", () => {
     expect(section("evals")).not.toMatch(/continue-on-error|\|\| true|docker login|login-action|--push|push: true/);
     expect(wf).not.toMatch(/id-token|continue-on-error|\|\| true/);
-    expect(wf).not.toMatch(/secrets\.(?!GITHUB_TOKEN)/);
+    expect(wf).not.toMatch(/(?<![-\w])secrets\.(?!GITHUB_TOKEN)/);
   });
   it("the Dockerfile copies the new manifest", () => {
     expect(readFileSync(new URL("../../../Dockerfile", import.meta.url), "utf8")).toContain("COPY packages/model/package.json packages/model/package.json");

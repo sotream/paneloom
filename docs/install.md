@@ -1,0 +1,49 @@
+# Install
+
+## What you need
+
+- Docker (or a Kubernetes or ECS cluster) to run the image. No image is published yet: build it from this repository with the `Dockerfile` at the root.
+- PostgreSQL 16 or newer for the internal store (dashboards, source records, settings, audit log). Compose starts one for you. Use a database of its own: Paneloom creates its tables in it.
+- A model. The only provider today is Ollama, on this machine or reachable from the service. Use a model that follows JSON instructions well (7B to 8B and up); see [model.md](model.md).
+- For CSV upload: a second database (the sandbox) with two roles, one that may create schemas and one that only reads. It must not be the internal store. See [configuration.md](configuration.md) (`SANDBOX_WRITER_URL`, `SANDBOX_READER_URL`). Without them CSV upload is off.
+- Two secrets: `AUTH_TOKEN` (the access token) and `SECRET_KEY` (encrypts stored source credentials). Generate both with `openssl rand -hex 32`.
+
+## Docker Compose (local)
+
+```sh
+docker compose -f deploy/compose.yaml --profile ollama up -d --build --wait
+docker compose -f deploy/compose.yaml exec ollama ollama pull llama3.1:8b
+```
+
+The Compose file starts the service, PostgreSQL and (with the profile) Ollama, applies migrations at start (`AUTO_MIGRATE`), and publishes the app on `127.0.0.1:8080` only. Its defaults for the token, the database password and the key are for local use only; set your own before sharing the machine. Details and variables: [../deploy/README.md](../deploy/README.md).
+
+If Ollama already runs on your machine, skip the profile and set `PANELOOM_OLLAMA_HOST` (and `PANELOOM_OLLAMA_MODEL` if you use another model).
+
+## Kubernetes and ECS
+
+`deploy/k8s` (kustomize) and `deploy/ecs` (Fargate task definitions and service) are examples that use the same image. The image reference in them is a placeholder: build and push your own image and pin it by digest. Create the Secret yourself (`deploy/k8s/secret.example.yaml` shows the keys). Run `paneloom migrate` before a new version takes traffic and do not use `AUTO_MIGRATE` with several replicas. See [operations.md](operations.md) and [../deploy/README.md](../deploy/README.md).
+
+## The bare image
+
+```sh
+docker build -t paneloom:local .
+docker run --rm -p 127.0.0.1:8080:8080 \
+  -e DATABASE_URL=... -e AUTH_TOKEN=... -e SECRET_KEY=... -e AUTO_MIGRATE=true \
+  --read-only --cap-drop ALL paneloom:local
+```
+
+The image runs as a non-root user, needs no writable path, and serves the app and the API on port 8080 (`PORT`). Put TLS and any outer authentication in front of it: the service speaks plain HTTP.
+
+## First sign-in
+
+Open the address, sign in with `AUTH_TOKEN`. The token is kept in the browser tab only and is gone when the tab closes. The first screen is Sources.
+
+## Connect a source
+
+Create a read-only role first; the script is in [data-sources.md](data-sources.md). Then in Sources choose "Connect PostgreSQL", give a key (lowercase letters, digits, underscore), a name, the connection URL and, if needed, a schema. The URL is stored encrypted and is never shown again. Paneloom works read-only even with a writable role, but the role is the last layer of defence, so use a read-only one.
+
+Or choose "Upload CSV": the file goes to the sandbox database. Formulas are not run.
+
+## Settings
+
+"Settings" shows where your data goes. By default the model sees the request text and table and column names. Sample values are off; turn them on only if the model is yours or you accept that they leave the machine. "Columns to hide" removes columns everywhere. A model that is not local needs `MODEL_ALLOW_REMOTE=true` on the server. See [security.md](security.md).

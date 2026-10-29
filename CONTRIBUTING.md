@@ -1,0 +1,50 @@
+# Contributing
+
+Thank you for helping. Please read this page and the [code of conduct](CODE_OF_CONDUCT.md) first.
+
+## Set up
+
+You need Node.js 24 and pnpm 12.
+
+```
+pnpm install
+pnpm check
+```
+
+`pnpm check` runs lint, typecheck and the unit tests of every package. It needs no Docker, PostgreSQL, Ollama or
+network. Integration tests need a PostgreSQL 16 or newer and its URL:
+
+```
+TEST_DATABASE_URL=postgres://... pnpm test:integration
+```
+
+Use a throwaway database; the tests create and drop objects. The container image and the Compose quick start are
+described in [`deploy/README.md`](deploy/README.md).
+
+## How changes are made
+
+- Read [`docs/spec.md`](docs/spec.md). It is the source of truth. If code and spec disagree, say so in an issue.
+- Any change of behaviour starts with an OpenSpec change under `openspec/changes/` (proposal, design, tasks and
+  specs with scenarios). A maintainer reads and approves it before the code is written. Fixes that make the code do
+  what an approved spec already says, and documentation fixes, do not need one.
+- Pull requests go to `main` and are squash merged. Keep one commit per task, with a short message that says what
+  changed. Do not add `Co-Authored-By` or "Generated with" lines to commits or pull request text.
+- Add tests for what you change. Scenarios in the specs are the checklist.
+- Update the documentation that your change makes wrong, and `CHANGELOG.md` for anything a user would notice.
+
+## Rules that hold everywhere
+
+- **Read-only toward data.** Paneloom never writes to a user's data source. Do not add a write path, in any adapter.
+- **No telemetry.** Nothing is sent anywhere that the user did not configure.
+- **Self-hosted assets.** Fonts and assets are part of the build. No CDN, no external script or stylesheet.
+- **Exact dependency pins.** Versions in `package.json` are exact, and a new dependency needs a reason in the pull
+  request. The lockfile must pass `pnpm audit --audit-level=high`.
+- **No secrets.** Do not commit real credentials, tokens or connection URLs. Use the documented dev values. Never
+  read or print `.env` files in tests or scripts. `scripts/scan-secrets.sh` checks the tree and the history.
+- **Container.** The image stays non-root, compatible with a read-only filesystem and pinned by digest.
+- **Model output is data.** Everything the model returns is validated before it is shown and is never evaluated.
+
+## Reporting problems
+
+Bugs and ideas go in issues, using the forms. Vulnerabilities go through the private channel in
+[`SECURITY.md`](SECURITY.md), never in a public issue.
