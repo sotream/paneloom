@@ -1,7 +1,7 @@
 import net from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  DATABASE_URL, appWithMigrations, baselineSql, freePort, get, lines, resetDatabase, spawnCli, waitFor,
+  DATABASE_URL, appWithMigrations, baselineSql, dbProxy, freePort, get, lines, resetDatabase, spawnCli, waitFor,
   withClient, type Proc,
 } from "./helpers.js";
 
@@ -194,5 +194,134 @@ describe("shutdown", () => {
         expect(Date.now() - t0).toBeGreaterThan(1500);
       });
     });
+  });
+});
+
+const BAD = "CREATE TABLE half_done (id int); SELECT * FROM does_not_exist;";
+const migrateWith = (files: Record<string, string>, env: Record<string, string> = {}) =>
+  spawnCli(["migrate"], { DATABASE_URL, ...env }, appWithMigrations(files));
+
+describe("migrate, more cases", () => {
+  it("sets application_name paneloom", async () => {
+    await withClient(async (holder) => {
+      await holder.query(`SELECT pg_advisory_lock(${LOCK})`);
+      const p = spawnCli(["migrate"], { DATABASE_URL });
+      const seen = await waitFor(async () => {
+        const r = await withClient((c) => c.query("SELECT DISTINCT application_name FROM pg_stat_activity WHERE datname = current_database()"));
+        return r.rows.some((x) => x.application_name === "paneloom");
+      });
+      expect(seen).toBe(true);
+      await holder.query(`SELECT pg_advisory_unlock(${LOCK})`);
+      expect(await p.exit).toBe(0);
+    });
+  });
+
+  it("honours sslmode: require fails against a server without TLS and applies nothing, disable connects", async () => {
+    expect(await spawnCli(["migrate"], { DATABASE_URL: `${DATABASE_URL}?sslmode=require` }).exit).toBe(1);
+    expect((await withClient((c) => c.query("SELECT 1 FROM information_schema.tables WHERE table_schema = 'public'"))).rowCount).toBe(0);
+    expect(await spawnCli(["migrate"], { DATABASE_URL: `${DATABASE_URL}?sslmode=disable` }).exit).toBe(0);
+  });
+
+  it("schema_migrations has the specified columns and a primary key", async () => {
+    expect(await spawnCli(["migrate"], { DATABASE_URL }).exit).toBe(0);
+    const cols = await withClient((c) =>
+      c.query("SELECT column_name || ':' || data_type || ':' || is_nullable || ':' || coalesce(column_default, '') AS d FROM information_schema.columns WHERE table_name = 'schema_migrations' ORDER BY ordinal_position"),
+    );
+    expect(cols.rows.map((r) => r.d)).toEqual(["version:integer:NO:", "name:text:NO:", "checksum:text:NO:", "applied_at:timestamp with time zone:NO:now()"]);
+    const pk = await withClient((c) => c.query("SELECT 1 FROM pg_index i JOIN pg_class c ON c.oid = i.indrelid WHERE c.relname = 'schema_migrations' AND i.indisprimary"));
+    expect(pk.rowCount).toBe(1);
+  });
+
+  it("a failing migration stops the run: later migrations are not applied", async () => {
+    const p = migrateWith({ "0001_baseline.sql": baselineSql(), "0002_bad.sql": BAD, "0003_after.sql": "CREATE TABLE after_bad (id int);" });
+    expect(await p.exit).toBe(1);
+    expect((await withClient((c) => c.query("SELECT to_regclass('public.after_bad') AS t"))).rows[0].t).toBeNull();
+    expect(await versions()).toEqual([1]);
+  });
+
+  it("a checksum mismatch applies nothing, not even a pending later migration", async () => {
+    expect(await spawnCli(["migrate"], { DATABASE_URL }).exit).toBe(0);
+    await withClient((c) => c.query("DELETE FROM schema_migrations WHERE version > 1; UPDATE schema_migrations SET checksum = 'x' WHERE version = 1"));
+    const p = migrateWith({ "0001_baseline.sql": baselineSql(), "0002_add_demo.sql": "CREATE TABLE demo (id int);" });
+    expect(await p.exit).toBe(1);
+    expect(p.stderr()).toMatch(/0001|version 1/);
+    expect((await withClient((c) => c.query("SELECT to_regclass('public.demo') AS t"))).rows[0].t).toBeNull();
+    expect(await versions()).toEqual([1]);
+  });
+});
+
+describe("AUTO_MIGRATE, more cases", () => {
+  it("retries succeed once the failing migration is fixed", async () => {
+    const cli = appWithMigrations({ "0001_baseline.sql": baselineSql(), "0002_bad.sql": BAD });
+    const { port } = await serve({ AUTO_MIGRATE: "true" }, cli);
+    await new Promise((r) => setTimeout(r, 3000));
+    expect((await get(port, "/startupz")).status).toBe(503);
+    // the cause is fixed from the database side: the table the bad migration selects from now exists
+    await withClient((c) => c.query("CREATE TABLE does_not_exist (id int)"));
+    await waitFor(async () => (await get(port, "/startupz")).status === 200, 30000);
+  }, 60_000);
+
+  it("waits for the migrate advisory lock: /startupz stays 503 until it is released", async () => {
+    await withClient(async (holder) => {
+      await holder.query(`SELECT pg_advisory_lock(${LOCK})`);
+      const { port } = await serve({ AUTO_MIGRATE: "true" });
+      await new Promise((r) => setTimeout(r, 4000));
+      expect((await get(port, "/startupz")).status).toBe(503);
+      expect((await withClient((c) => c.query("SELECT 1 FROM information_schema.tables WHERE table_schema = 'public'"))).rowCount).toBe(0);
+      await holder.query(`SELECT pg_advisory_unlock(${LOCK})`);
+      await waitFor(async () => (await get(port, "/startupz")).status === 200, 30000);
+    });
+  }, 60_000);
+});
+
+describe("the store goes away and comes back", () => {
+  const withProxy = async (env: Record<string, string> = {}) => {
+    const proxyPort = await freePort();
+    const proxy = dbProxy(proxyPort);
+    await proxy.start();
+    await spawnCli(["migrate"], { DATABASE_URL }).exit;
+    const { p, port } = await serve({ DATABASE_URL: proxy.url(), ...env });
+    await waitFor(async () => (await get(port, "/readyz")).status === 200);
+    return { p, port, proxy };
+  };
+
+  it("livez stays 200, readyz is 503 within 3 s, readiness recovers in the same process, startupz stays 200", async () => {
+    const { p, port, proxy } = await withProxy();
+    await proxy.stop();
+    const t0 = Date.now();
+    const r = await get(port, "/readyz");
+    expect(Date.now() - t0).toBeLessThan(3000);
+    expect(r).toMatchObject({ status: 503, body: { status: "not_ready", checks: { store: "fail" } } });
+    expect(await get(port, "/livez")).toMatchObject({ status: 200, body: { status: "ok" } });
+    expect(await get(port, "/startupz")).toMatchObject({ status: 200, body: { status: "started" } });
+    await proxy.start();
+    await waitFor(async () => (await get(port, "/readyz")).status === 200, 30000);
+    expect(p.child.exitCode).toBeNull();
+    await proxy.stop();
+  }, 90_000);
+
+  it("startupz turns 200 when the store becomes reachable later, without a restart", async () => {
+    const proxyPort = await freePort();
+    const proxy = dbProxy(proxyPort);
+    await spawnCli(["migrate"], { DATABASE_URL }).exit;
+    const { p, port } = await serve({ DATABASE_URL: proxy.url() });
+    expect(await get(port, "/startupz")).toMatchObject({ status: 503, body: { status: "starting" } });
+    await proxy.start();
+    await waitFor(async () => (await get(port, "/startupz")).status === 200, 30000);
+    expect((await get(port, "/startupz")).body).toEqual({ status: "started" });
+    expect(p.child.exitCode).toBeNull();
+    await proxy.stop();
+  }, 90_000);
+
+  it("readyz is 200 again after a lock on schema_migrations is released", async () => {
+    await spawnCli(["migrate"], { DATABASE_URL }).exit;
+    const { port } = await serve();
+    await waitFor(async () => (await get(port, "/readyz")).status === 200);
+    await withClient(async (locker) => {
+      await locker.query("BEGIN; LOCK TABLE schema_migrations IN ACCESS EXCLUSIVE MODE");
+      expect((await get(port, "/readyz")).status).toBe(503);
+      await locker.query("ROLLBACK");
+    });
+    expect(await waitFor(async () => (await get(port, "/readyz")).status === 200, 15000)).toBe(true);
   });
 });

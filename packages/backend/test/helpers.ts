@@ -54,8 +54,9 @@ export function appWithMigrations(files: Record<string, string>): string {
 
 export const baselineSql = () => readFileSync(resolve(import.meta.dirname, "../migrations/0001_baseline.sql"), "utf8");
 
-export function spawnCli(args: string[], env: Record<string, string>, cli = CLI): Proc {
+export function spawnCli(args: string[], env: Record<string, string>, cli = CLI, cwd?: string): Proc {
   const child = spawn("node", [cli, ...args], {
+    cwd,
     env: { PATH: process.env.PATH ?? "", AUTH_TOKEN: "helper-token-0123456789abcdef", SECRET_KEY: "0123456789abcdef".repeat(4), ...env },
   });
   let out = "";
@@ -87,3 +88,40 @@ export const get = async (port: number, path: string) => {
   const res = await fetch(`http://127.0.0.1:${port}${path}`);
   return { status: res.status, body: await res.json().catch(() => null), headers: res.headers };
 };
+
+/** A TCP forwarder to the test database: `stop()` drops every connection and refuses new ones, `start()` accepts again. */
+export function dbProxy(port: number) {
+  const target = new URL(DATABASE_URL);
+  const sockets = new Set<net.Socket>();
+  let server: net.Server | undefined;
+  return {
+    start: async () => {
+      server = net.createServer((client) => {
+        const upstream = net.connect(Number(target.port || 5432), target.hostname);
+        for (const s of [client, upstream]) {
+          sockets.add(s);
+          s.on("close", () => sockets.delete(s));
+          s.on("error", () => s.destroy());
+        }
+        client.pipe(upstream);
+        upstream.pipe(client);
+      });
+      server.listen(port, "127.0.0.1");
+      await once(server, "listening");
+    },
+    stop: async () => {
+      sockets.forEach((s) => s.destroy());
+      const closed = server && once(server, "close");
+      server?.close();
+      await closed;
+      server = undefined;
+    },
+    /** DATABASE_URL of the test database, reached through the proxy. */
+    url: () => {
+      const u = new URL(DATABASE_URL);
+      u.hostname = "127.0.0.1";
+      u.port = String(port);
+      return u.toString();
+    },
+  };
+}

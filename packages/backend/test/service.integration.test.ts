@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import net from "node:net";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -205,4 +205,118 @@ describe("healthcheck", () => {
     expect(await spawnCli(["healthcheck", "readyz"], { PORT: String(port) }).exit).toBe(1);
     expect(await spawnCli(["healthcheck"], { PORT: String(await freePort()) }).exit).toBe(1);
   });
+});
+
+describe("listening and probes", () => {
+  it("listens on all interfaces, not only on loopback", async () => {
+    const ip = Object.values(networkInterfaces()).flat().find((a) => a?.family === "IPv4" && !a.internal)?.address;
+    if (!ip) return; // no external IPv4 address on this host
+    const { port } = await serve();
+    expect((await fetch(`http://${ip}:${port}/livez`)).status).toBe(200);
+  });
+
+  it("probes answer within 3 s of the start while the store is down", async () => {
+    const port = await freePort();
+    const p = spawnCli(["serve"], { DATABASE_URL: `postgres://u:p@127.0.0.1:${await freePort()}/db`, PORT: String(port) });
+    running.push(p);
+    await waitFor(async () => (await get(port, "/livez")).status === 200, 3000);
+    expect(Date.now() - p.startedAt).toBeLessThan(3500);
+  });
+});
+
+describe("logging of a whole run", () => {
+  const emptyDir = () => mkdtempSync(join(tmpdir(), "cwd-"));
+  const stopped = async (p: Proc) => {
+    p.child.kill("SIGTERM");
+    return p.exit;
+  };
+
+  it("every stdout line is a valid log line at LOG_LEVEL=trace, requests and shutdown included", async () => {
+    const { p, port } = await serve({ LOG_LEVEL: "trace" });
+    for (const path of ["/livez", "/readyz", "/startupz", "/nope", "/%zz"]) await get(port, path).catch(() => undefined);
+    expect(await stopped(p)).toBe(0);
+    const all = lines(p);
+    expect(all.length).toBeGreaterThanOrEqual(5);
+    for (const l of all) {
+      expect(["trace", "debug", "info", "warn", "error", "fatal"]).toContain(l.level);
+      expect(String(l.time)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
+      expect(typeof l.msg).toBe("string");
+    }
+    expect(all.filter((l) => l.msg === "shutdown complete")).toHaveLength(1);
+  });
+
+  it("writes no log files and no files at all in its working directory", async () => {
+    const cwd = emptyDir();
+    const port = await freePort();
+    const p = spawnCli(["serve"], { DATABASE_URL, PORT: String(port), LOG_LEVEL: "debug" }, undefined, cwd);
+    running.push(p);
+    await waitFor(async () => (await get(port, "/livez")).status === 200);
+    await get(port, "/nope");
+    await stopped(p);
+    expect(readdirSync(cwd)).toEqual([]);
+  });
+
+  it("LOG_LEVEL=silent: stdout is empty after start, a request and shutdown", async () => {
+    const { p, port } = await serve({ LOG_LEVEL: "silent" });
+    await get(port, "/livez");
+    await get(port, "/nope");
+    expect(await stopped(p)).toBe(0);
+    expect(p.stdout()).toBe("");
+  });
+});
+
+describe("no password in any output", () => {
+  const CANARY = "pw-canary-9f2";
+  const CANARY_URL = `postgres://paneloom:${CANARY}@127.0.0.1:1/paneloom`;
+  const everything = (p: Proc) => p.stdout() + p.stderr();
+
+  it("serve at trace with a failing connection, for several seconds", async () => {
+    const { p } = await serve({ DATABASE_URL: CANARY_URL, LOG_LEVEL: "trace" });
+    await new Promise((r) => setTimeout(r, 4000));
+    p.child.kill("SIGTERM");
+    await p.exit;
+    expect(everything(p)).not.toContain(CANARY);
+    expect(everything(p)).not.toContain(CANARY_URL);
+    expect(lines(p).length).toBeGreaterThan(0);
+  }, 30_000);
+
+  it("a rejected password never appears, in serve or migrate", async () => {
+    const bad = DATABASE_URL.replace(/:[^:@/]*@/, ":wrong-pw-canary-4x8@");
+    const { p } = await serve({ DATABASE_URL: bad, LOG_LEVEL: "trace" });
+    await new Promise((r) => setTimeout(r, 2000));
+    p.child.kill("SIGTERM");
+    await p.exit;
+    expect(everything(p)).not.toContain("wrong-pw-canary-4x8");
+    const m = spawnCli(["migrate"], { DATABASE_URL: bad, LOG_LEVEL: "trace" });
+    expect(await m.exit).not.toBe(0);
+    expect(everything(m)).not.toContain("wrong-pw-canary-4x8");
+  }, 30_000);
+
+  it("a working connection prints neither the password nor the URL", async () => {
+    const password = new URL(DATABASE_URL).password;
+    const m = spawnCli(["migrate"], { DATABASE_URL, LOG_LEVEL: "trace" });
+    expect(await m.exit).toBe(0);
+    const { p, port } = await serve({ LOG_LEVEL: "trace", AUTO_MIGRATE: "true" });
+    await waitFor(async () => (await get(port, "/readyz")).status === 200);
+    await get(port, "/nope");
+    p.child.kill("SIGTERM");
+    await p.exit;
+    for (const proc of [m, p]) {
+      expect(everything(proc)).not.toContain(password);
+      expect(everything(proc)).not.toContain(DATABASE_URL);
+    }
+  });
+
+  it("the password from DATABASE_URL_FILE is not printed when the connection fails", async () => {
+    const file = join(mkdtempSync(join(tmpdir(), "db-")), "url");
+    writeFileSync(file, `${CANARY_URL}\n`);
+    const { p } = await serve({ DATABASE_URL_FILE: file, DATABASE_URL: "", LOG_LEVEL: "trace" });
+    await new Promise((r) => setTimeout(r, 2000));
+    p.child.kill("SIGTERM");
+    await p.exit;
+    const m = spawnCli(["migrate"], { DATABASE_URL_FILE: file, LOG_LEVEL: "trace" });
+    await m.exit;
+    expect(everything(p)).not.toContain(CANARY);
+    expect(everything(m)).not.toContain(CANARY);
+  }, 30_000);
 });

@@ -16,6 +16,18 @@ describe("migration files", () => {
     expect(files[0]).toBe("0001_baseline.sql");
   });
 
+  it("there are no down migrations", () => {
+    for (const f of readdirSync(dir)) expect(f).not.toMatch(/down|rollback|revert/i);
+  });
+
+  it("no migration contains a statement that cannot run inside a transaction", () => {
+    for (const f of readdirSync(dir)) {
+      const text = readFileSync(`${dir}/${f}`, "utf8").replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const re of [/\bconcurrently\b/i, /\bvacuum\b/i, /\balter\s+system\b/i, /\bcreate\s+database\b/i, /\bdrop\s+database\b/i, /\b(create|drop)\s+tablespace\b/i])
+        expect(text, `${f} matches ${re}`).not.toMatch(re);
+    }
+  });
+
   it("checksum is sha256 of the file bytes", () => {
     const m = loadMigrations(dir)[0];
     expect(m?.name).toBe("baseline");
