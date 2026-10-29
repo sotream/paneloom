@@ -30,6 +30,8 @@ jobs:
           git fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - run: npm install --global pnpm@12.15.0
+      # jq: packages/backend/test/scripts.test.ts runs scripts/check-ecs.sh
+      - run: apt-get update && apt-get install -y --no-install-recommends jq
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm build

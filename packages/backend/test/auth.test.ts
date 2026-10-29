@@ -24,7 +24,9 @@ describe("sealed values", () => {
     expect(unseal(key, "login", s)).toBeUndefined();
     expect(unseal(deriveKey(Buffer.alloc(32, 8), "session"), "session", s)).toBeUndefined();
     expect(unseal(deriveKey(Buffer.alloc(32, 7), "csrf"), "session", s)).toBeUndefined();
-    const flipped = s.slice(0, -2) + (s.endsWith("A") ? "B" : "A") + s.slice(-1);
+    // change a character in the middle: the last characters of base64url can hold unused bits, so flipping them is not always a change
+    const mid = Math.floor(s.length / 2);
+    const flipped = s.slice(0, mid) + (s[mid] === "A" ? "B" : "A") + s.slice(mid + 1);
     expect(unseal(key, "session", flipped)).toBeUndefined();
     for (const junk of ["", "s1", "s1..", "x.y.z", `${s}.extra`]) expect(unseal(key, "session", junk)).toBeUndefined();
   });

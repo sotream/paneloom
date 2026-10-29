@@ -12,7 +12,7 @@ pnpm check
 ```
 
 `pnpm check` runs lint, typecheck and the unit tests of every package. It needs no Docker, PostgreSQL, Ollama or
-network. Integration tests need a PostgreSQL 16 or newer and its URL:
+network, but `jq` must be installed (the tests of `scripts/check-ecs.sh` use it). Integration tests need a PostgreSQL 16 or newer and its URL:
 
 ```
 TEST_DATABASE_URL=postgres://... pnpm test:integration

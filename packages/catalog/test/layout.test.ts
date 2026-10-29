@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { layoutRules, validateDashboard, type ValidationIssue } from "../src/index.js";
+import { catalog, componentNames, layoutRules, validateDashboard, validateWidget, type ValidationIssue } from "../src/index.js";
 import { EXAMPLE, STAGE_FILTER, clone, mutate, withWidgets } from "./helpers.js";
 
 const errorsOf = (doc: unknown): ValidationIssue[] => {
@@ -34,6 +34,57 @@ describe("grid bounds", () => {
   it("bottom edge", () => {
     const doc = mutate(["/widgets/3/layout/row", 199], ["/widgets/3/layout/h", 4]);
     expect(errorsOf(doc)).toContainEqual(expect.objectContaining({ code: "layout_out_of_bounds", path: "/widgets/3/layout", expected: 200, received: 203 }));
+  });
+});
+
+describe("grid bounds, widget level", () => {
+  it("exactly at the bottom edge (row + h = 200) is ok", () => {
+    expect(validateDashboard(mutate(["/widgets/3/layout/row", 196])).ok).toBe(true);
+  });
+  it("validateWidget checks bounds without others, at /layout", () => {
+    const w = { ...clone(EXAMPLE.widgets[0]!), layout: { col: 10, row: 0, w: 3, h: 2 } };
+    const r = validateWidget(w);
+    expect(r.ok ? [] : r.errors).toMatchObject([{ code: "layout_out_of_bounds", path: "/layout", expected: 12, received: 13 }]);
+  });
+  it("validateWidget checks pairing against others, at /layout/row", () => {
+    const r = validateWidget({ ...clone(STAGE_FILTER), layout: { col: 0, row: 8, w: 3, h: 1 } } as never, { others: clone(EXAMPLE.widgets) });
+    const errors = r.ok ? [] : r.errors;
+    expect(errors).toContainEqual(expect.objectContaining({ code: "pairing", path: "/layout/row", expected: 0, received: 8 }));
+    for (const e of errors) expect(e).not.toHaveProperty("widgetIndex");
+  });
+});
+
+describe("size limits of every component", () => {
+  // a valid widget of each component at the given layout
+  const widgetOf = (name: (typeof componentNames)[number], layout: object) => {
+    const n = [{ agg: "count", alias: "n" }];
+    const q = (measures: unknown[], dimensions: unknown[]) => ({ source: "crm", table: "leads", measures, dimensions, filters: [], orderBy: [], limit: 50 });
+    const by = {
+      KpiCard: [{ title: "K" }, q(n, [])],
+      LineChart: [{}, q(n, [{ field: "created_at", bucket: "month", alias: "month" }])],
+      BarChart: [{}, q(n, [{ field: "stage", alias: "stage" }])],
+      DataTable: [{}, q([], [{ field: "name", alias: "name" }])],
+      Filter: [{ label: "Stage", control: "select" }, q([], [{ field: "stage", alias: "stage" }])],
+    }[name];
+    return { id: `w-${name.toLowerCase()}`, component: name, props: by[0], query: by[1], layout, confidence: 0.5 } as never;
+  };
+  const issues = (w: never) => {
+    const r = validateWidget(w);
+    return r.ok ? [] : r.errors;
+  };
+  it.each(componentNames)("%s: minimum and maximum pass, one step outside fails", (name) => {
+    const { min, max } = catalog[name].size;
+    const at = (w: number, h: number) => widgetOf(name, { col: 0, row: 0, w, h });
+    expect(issues(at(min.w, min.h)), "min").toEqual([]);
+    expect(issues(at(max.w, max.h)), "max").toEqual([]);
+    expect(issues(at(min.w - 1, min.h))).toContainEqual(
+      expect.objectContaining({ code: "layout_too_small", path: "/layout", expected: { minW: min.w, minH: min.h }, received: { w: min.w - 1, h: min.h } }),
+    );
+    if (min.h > 1) expect(issues(at(min.w, min.h - 1))).toContainEqual(expect.objectContaining({ code: "layout_too_small", path: "/layout" }));
+    if (max.w < 12) expect(issues(at(max.w + 1, max.h))).toContainEqual(expect.objectContaining({ code: "layout_too_large", path: "/layout" }));
+    expect(issues(at(max.w, max.h + 1))).toContainEqual(
+      expect.objectContaining({ code: "layout_too_large", path: "/layout", expected: { maxW: max.w, maxH: max.h }, received: { w: max.w, h: max.h + 1 } }),
+    );
   });
 });
 

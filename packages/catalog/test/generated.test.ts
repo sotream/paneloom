@@ -25,6 +25,25 @@ describe("generated files", () => {
     for (const [rel, content] of generatedFiles())
       expect(readFileSync(new URL(rel, root), "utf8"), `${rel} is stale: run pnpm --filter @paneloom/catalog build:schemas`).toBe(content);
   });
+  it("the schema description points to validateDashboard for the non-structural rules", () => {
+    expect(typeof dashboardSchemaFile["description"]).toBe("string");
+    expect(dashboardSchemaFile["description"]).toMatch(/validateDashboard/);
+  });
+  it("are UTF-8 with 2-space indentation and a trailing newline", () => {
+    for (const rel of ["schema/dashboard.v1.schema.json", "schema/catalog.v1.json"]) {
+      const text = readFileSync(new URL(rel, root), "utf8");
+      expect(text.endsWith("\n"), rel).toBe(true);
+      expect(text.startsWith("\uFEFF"), rel).toBe(false);
+      expect(text.split("\n").filter((l) => /^\t/.test(l) || ((/^ +/.exec(l)?.[0].length ?? 0) % 2) === 1).slice(0, 3), rel).toEqual([]);
+      expect(text, rel).toMatch(/^\{\n {2}"/);
+    }
+  });
+  it("the package build regenerates the schema files", () => {
+    const scripts = (read("package.json") as { scripts: Record<string, string> }).scripts;
+    expect(scripts["build"]).toContain("build:schemas");
+    expect(scripts["build:schemas"]).toContain("tsc -p tsconfig.build.json");
+    expect(scripts["build:schemas"]).toContain("schema-cli.js");
+  });
   it("catalog file matches the code", () => {
     expect(catalogFile.layout).toEqual(JSON.parse(JSON.stringify(layoutRules)));
     for (const c of catalogFile.components) {

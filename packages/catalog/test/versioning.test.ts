@@ -58,6 +58,15 @@ describe("version and migration", () => {
     const codes = [null, [], "x", {}, { version: 0 }, { version: -1 }, { version: 1.5 }, { version: "1" }, { version: null }].map((i) => failure(migrateDashboard(i)).code);
     expect(codes).toEqual(["not_an_object", "not_an_object", "not_an_object", "missing_version", ...Array(5).fill("invalid_version")]);
   });
+  it("never throws for hostile inputs", () => {
+    const cyclic: Record<string, unknown> = { version: 1, title: "t", widgets: [] };
+    cyclic["self"] = cyclic;
+    const getter = Object.defineProperty({}, "version", { enumerable: true, get: () => { throw new Error("getter boom"); } });
+    let deep: unknown[] = [];
+    for (let i = 0; i < 100_000; i++) deep = [deep];
+    for (const i of [undefined, Symbol("x"), () => 1, 10n, 0, cyclic, getter, deep, { version: 1, deep }])
+      expect(typeof (migrateDashboard(i) as { ok: unknown }).ok).toBe("boolean");
+  });
   it("programming errors throw", () => {
     expect(() => migrateDashboard(EXAMPLE, { migrations: [{ from: 1, to: 3, up: (d) => d }] })).toThrow(TypeError);
     const m = { from: 1, to: 2, up: (d: Record<string, unknown>) => d };
@@ -86,6 +95,7 @@ describe("frozen fixtures", () => {
   it("all-components covers the five components once", () => {
     const doc = read("fixtures/v1/all-components.json") as typeof EXAMPLE;
     expect(doc.widgets.map((w) => w.component).sort()).toEqual(["BarChart", "DataTable", "Filter", "KpiCard", "LineChart"]);
+    expect(doc.widgets.find((w) => w.component === "Filter")?.layout.row).toBe(0);
   });
   it("empty is the specified document", () => {
     expect(read("fixtures/v1/empty.json")).toEqual({ version: 1, title: "Empty", widgets: [] });
