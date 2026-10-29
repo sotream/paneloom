@@ -1,0 +1,41 @@
+## ADDED Requirements
+
+### Requirement: Release checklist
+
+`docs/release-checklist.md` SHALL list every item of the release checklist of `docs/spec.md` section 11 ("licence, designer credit approved, threat model reviewed, secrets history scan, README with a screenshot or GIF, `docker compose up` verified from a fresh clone, security policy link working, branch protection on"), and the other open-source hygiene items (Dependabot, CI actions, Trivy and audit in CI, SECURITY, CONTRIBUTING, conduct, templates, changelog), each with a state `done`, `open: owner` (a decision or an action only the owner can take) or `open: later` (a later change), a one-line evidence or reason, and where it is `done`, the path or CI job that shows it. Items that this change makes true SHALL be `done`; licence, designer credit, a README screenshot (needs the designed look), repository visibility and branch protection SHALL be `open: owner` or `open: later` with the reason. It SHALL also list the production requirements of section 11 that are not built (OIDC and roles, rate limits and budgets, metrics and tracing, signed images and SBOM, support policy) as `open: later`.
+
+#### Scenario: Every item has a state
+
+- **WHEN** the checklist table is parsed
+- **THEN** every row has one of the three states, a non-empty reason, and a path or job for each `done`
+
+#### Scenario: Evidence exists
+
+- **WHEN** every path named in a `done` row is resolved
+- **THEN** each exists
+
+#### Scenario: Owner items are not claimed
+
+- **WHEN** the rows for licence, designer credit, visibility and branch protection are read
+- **THEN** none is `done`
+
+### Requirement: Secrets scan
+
+`scripts/scan-secrets.sh` SHALL scan the tracked files and the whole git history for: private key headers (`-----BEGIN ... PRIVATE KEY-----`), cloud access key shapes (AWS `AKIA`/`ASIA` followed by 16 characters, GitHub tokens `ghp_`, `github_pat_`, Slack `xox`), and database or broker URLs that carry a password, except the documented dev values (`paneloom-dev-only`, `pw`, `ro`, `sbr`, and the values in `docs/` and test fixtures marked as such in an allow list file `scripts/scan-secrets.allow` with one line per entry and a reason). It SHALL print the kind of shape, the file and the commit, never the matched text, and exit `1` on any finding and `0` otherwise. The CI job `audit` SHALL run it. A test SHALL show that a planted private key header in a temporary repository is found, that an allow-listed value is not, and that the output does not contain the planted secret.
+
+#### Scenario: Clean repository
+
+- **WHEN** the script runs on this repository
+- **THEN** it exits `0`
+
+#### Scenario: Planted secret
+
+- **GIVEN** a temporary git repository whose history has a file with a private key header
+- **WHEN** the script runs there
+- **THEN** it exits `1`, names the shape, the file and the commit, and its output does not contain the key text
+
+#### Scenario: Allow list
+
+- **GIVEN** a temporary repository with a URL whose password is an allow-listed value
+- **WHEN** the script runs there
+- **THEN** it exits `0`
