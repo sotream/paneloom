@@ -1,13 +1,16 @@
 # HTTP API
 
-Everything below `/api/v1` needs `Authorization: Bearer <AUTH_TOKEN>`, except the OpenAPI document. Bodies are
+Everything below `/api/v1` needs a credential, except the OpenAPI document: `Authorization: Bearer <AUTH_TOKEN>`, a bearer API token (`pnl_...`), in `oidc` mode a bearer JWT of the issuer, or the session cookie of the app (which also needs the `x-paneloom-csrf` header on `POST`, `PUT`, `PATCH` and `DELETE`). Every route has a minimum role (`viewer`, `editor`, `admin`; see `docs/security.md`); a lower role gets `403` `{"error":"forbidden"}`, a missing CSRF value `403` `{"error":"csrf"}`. Bodies are
 JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Errors are
 `{ "error": "<code>", "message"?, "issues"? }`. The machine-readable description is served at
 `GET /api/v1/openapi.json`.
 
 | Route | What it does |
 | --- | --- |
-| `GET /api/v1/session` | checks the token, returns the version |
+| `GET /api/v1/session` | checks the credential; returns the version, `actor` (`kind`, `role`, `label`) and, for a cookie session, `csrf` |
+| `GET /api/v1/tokens` | admin: lists API tokens (never the token itself) |
+| `POST /api/v1/tokens` | admin: `{ name, role, expiresInDays? }` creates a token; the answer holds `token`, shown only this once |
+| `DELETE /api/v1/tokens/{id}` | admin: revokes a token (`204`) |
 | `GET /api/v1/sources` | lists sources |
 | `POST /api/v1/sources` | registers a PostgreSQL source (`key`, `name`, `type: "postgres"`, `url`, `schema?`); the URL is stored encrypted and never returned |
 | `POST /api/v1/sources/csv?key=&name=` | uploads a CSV (`Content-Type: text/csv`, raw body, up to 50 MiB) into the sandbox database; needs `SANDBOX_WRITER_URL` and `SANDBOX_READER_URL` |
@@ -27,14 +30,16 @@ JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Err
 | `POST /api/v1/dashboards/{id}/widgets/{widgetId}/run` | runs the widget query read-only; returns rows and the executed `sql` and `params` |
 | `POST /api/v1/dashboards/{id}/widgets/{widgetId}/edit` | `{ instruction }`: the model replaces that one widget; a good result is a new version |
 | `POST /api/v1/generate` | `{ sourceId, request }`: the model builds a dashboard; a good result is stored; the model can answer with a clarification instead |
-| `GET /api/v1/runs` | audit log (`limit`, `before`, `dashboardId`, `kind`), newest first |
+| `GET /api/v1/runs` | admin: audit log (`limit`, `before`, `dashboardId`, `kind`), newest first |
 | `GET /api/v1/openapi.json` | OpenAPI 3.1 document, no token needed |
 
 Every response carries a `traceparent` header (W3C trace context); send one to keep your trace id, which then
 appears as `traceId` in the log and in the audit entry. Limits answer `429` with `retry-after` (whole seconds):
 `{"error":"rate_limited"}` for a request limit or too many failed sign-ins from one address, and
 `{"error":"budget_exceeded","budget":"source_queries"|"model_tokens"}` for a spent budget (see
-`docs/operations.md`). `GET /api/v1/runs` entries have `traceId` (`null` for entries written before it existed).
+`docs/operations.md`). `GET /api/v1/runs` entries have `traceId` and `actor` (`null` for entries written before they existed).
+
+Outside `/api/v1`: `GET /auth/config` (open) returns `{ "mode": "token" }` or `{ "mode": "oidc", "providerName" }`; in `oidc` mode `GET /auth/login`, `GET /auth/callback` and `GET` or `POST /auth/logout` run the sign-in (they answer `404` in `token` mode).
 
 A failed or partial model answer is a `200` with `status` `failed`, `partial` or `clarification`, not an HTTP
 error. The audit log holds the request text and the executed SQL, never sample values, rows or model output.

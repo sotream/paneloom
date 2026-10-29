@@ -5,6 +5,7 @@ import { createOllamaProvider } from "@paneloom/model";
 import { createPostgresAdapter } from "@paneloom/data";
 import { packageVersion } from "./api/index.js";
 import { createReadinessCheck, withTransitionLog } from "./health.js";
+import { OidcRuntime } from "./auth/oidc.js";
 import { createLimits } from "./limits/index.js";
 import { createLogger, redact, type Log } from "./logger.js";
 import { Metrics, metricsServer } from "./metrics.js";
@@ -45,7 +46,19 @@ export async function serve(config: Config): Promise<void> {
   });
   const version = packageVersion();
   const metrics = new Metrics(version);
-  const api = { pool, config, log, provider, adapter: createPostgresAdapter(), version, limits: createLimits(config, pool, log), metrics };
+  let oidc: OidcRuntime | undefined;
+  if (config.oidc) {
+    try {
+      oidc = await OidcRuntime.discover(config.oidc, config.secretKey);
+    } catch (err) {
+      process.stderr.write(`paneloom: invalid configuration\n  OIDC_ISSUER: discovery failed (${(err as Error).message})\n`);
+      process.exit(1);
+    }
+    log.info({ issuer: config.oidc.issuer }, "oidc sign-in enabled");
+    if (config.authToken !== "") log.warn("the static AUTH_TOKEN stays enabled as an admin credential");
+  }
+  const auth = { mode: config.authMode, staticToken: config.authToken, oidc, pool };
+  const api = { pool, config, log, provider, adapter: createPostgresAdapter(), version, limits: createLimits(config, pool, log), metrics, auth };
   const app = buildApp({ log, readiness, state, api, metrics, ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
   const metricsListener = config.metricsPort ? metricsServer(metrics, pool) : undefined;
 

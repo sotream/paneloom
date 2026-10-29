@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { ApiError } from "../api.js";
-import { useEnv } from "../env.js";
+import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { errorText } from "../messages.js";
 import { Button, ConfirmDelete, Notice, Screen, Skeleton } from "../ui/index.js";
 
 export function Dashboards() {
   const { api } = useEnv();
+  const editor = useCan("editor");
   const [load, reload, set] = useLoad(async (s) => {
     const [d, src] = await Promise.all([api.listDashboards(s), api.listSources(s)]);
     return { dashboards: d.dashboards, names: new Map(src.sources.map((x) => [x.id, x.name])) };
@@ -44,7 +45,7 @@ export function Dashboards() {
       {load.state === "ok" &&
         (load.data.dashboards.length === 0 ? (
           <p>
-            No dashboards yet. <a href="#/build">Build one</a>
+            No dashboards yet. {editor && <a href="#/build">Build one</a>}
           </p>
         ) : (
           <ul className="list">
@@ -55,9 +56,11 @@ export function Dashboards() {
                   <span className="help">{load.data.names.get(d.sourceId) ?? ""}</span>
                   <span className="help">{`Updated ${new Date(d.updatedAt).toLocaleString("en-US")}`}</span>
                 </span>
-                <Button variant="danger" aria-label={`Delete ${d.title}`} onClick={() => setTarget({ id: d.id, title: d.title })}>
-                  Delete
-                </Button>
+                {editor && (
+                  <Button variant="danger" aria-label={`Delete ${d.title}`} onClick={() => setTarget({ id: d.id, title: d.title })}>
+                    Delete
+                  </Button>
+                )}
               </li>
             ))}
           </ul>

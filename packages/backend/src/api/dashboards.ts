@@ -105,7 +105,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       reply.raw.once("close", () => {
         if (!reply.raw.writableFinished) ac.abort();
       });
-      const entry = { kind: "run" as const, sourceId: source.id, dashboardId: d.id, widgetId: widget.id, traceId: req.traceId };
+      const entry = { kind: "run" as const, sourceId: source.id, dashboardId: d.id, widgetId: widget.id, traceId: req.traceId, actor: req.actor };
       await takeSourceQuery(deps, entry);
       const done = (status: string, extra: { sql?: string; params?: unknown } = {}) =>
         audit(deps, { ...entry, status, durationMs: performance.now() - started, ...extra });

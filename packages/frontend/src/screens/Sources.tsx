@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, isAbort } from "../api.js";
-import { useEnv } from "../env.js";
+import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { errorText, KEY_HELP, KEY_PATTERN } from "../messages.js";
 import type { SourceView } from "../types.js";
@@ -10,6 +10,7 @@ const KEY_TAKEN = "That key is already used.";
 
 export function Sources() {
   const { api } = useEnv();
+  const admin = useCan("admin");
   const [load, reload, set] = useLoad((signal) => api.listSources(signal), []);
   const [dialog, setDialog] = useState<"pg" | "csv" | SourceView | null>(null);
   const [focusId, setFocusId] = useState<string>();
@@ -30,7 +31,7 @@ export function Sources() {
     <Screen
       title="Sources"
       actions={
-        load.state === "ok" && (
+        load.state === "ok" && admin && (
           <div className="actions">
             <Button variant="primary" onClick={() => setDialog("pg")}>
               Connect PostgreSQL
@@ -48,7 +49,7 @@ export function Sources() {
         </>
       )}
       {load.state === "ok" && sources.length === 0 && (
-        <p>No data source yet. Connect a PostgreSQL database or upload a CSV file to start.</p>
+        <p>{admin ? "No data source yet. Connect a PostgreSQL database or upload a CSV file to start." : "No data source yet. Ask an admin to connect one."}</p>
       )}
       {sources.length > 0 && (
         <ul className="list">
@@ -70,9 +71,11 @@ export function Sources() {
               <a href={`#/sources/${encodeURIComponent(s.id)}`} aria-label={`View data of ${s.name}`}>
                 View data
               </a>
-              <Button variant="danger" aria-label={`Delete ${s.name}`} onClick={() => setDialog(s)}>
-                Delete
-              </Button>
+              {admin && (
+                <Button variant="danger" aria-label={`Delete ${s.name}`} onClick={() => setDialog(s)}>
+                  Delete
+                </Button>
+              )}
             </li>
           ))}
         </ul>

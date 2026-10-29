@@ -35,7 +35,7 @@ authentication bypass; a vulnerability in the image or the deploy examples that 
 
 Out of scope: findings that need a malicious administrator (they hold the access token and the secret key);
 denial of service by sending a very large amount of traffic; missing features that are listed as known gaps in
-[`docs/threat-model.md`](docs/threat-model.md) (no roles, a single shared token, no rate limit); problems in
+[`docs/threat-model.md`](docs/threat-model.md) (for example roles that are global and a single shared token in `token` mode); problems in
 third-party software that is not part of this repository, which you should report to its authors.
 
 How Paneloom protects your data is described in [`docs/security.md`](docs/security.md).

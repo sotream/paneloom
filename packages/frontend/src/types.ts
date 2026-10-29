@@ -91,3 +91,23 @@ export type EditResponse =
   | { status: "ok"; widget: Dashboard["widgets"][number]; version: number; dashboard: Dashboard; trace: Trace }
   | { status: "clarification"; clarification: Clarification; trace: Trace }
   | { status: "failed"; error: { code: string; message?: string; issues?: unknown[] }; trace: Trace };
+
+export type Role = "viewer" | "editor" | "admin";
+export const ROLE_ORDER: Role[] = ["viewer", "editor", "admin"];
+
+/** Who is signed in, from `GET /api/v1/session`. */
+export interface Me {
+  kind: "static" | "token" | "user";
+  role: Role;
+  label: string;
+}
+
+export interface TokenView {
+  id: string;
+  name: string;
+  role: Role;
+  createdAt: string;
+  expiresAt: string | null;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}

@@ -7,10 +7,12 @@ import { Build } from "./screens/Build.js";
 import { Dashboards } from "./screens/Dashboards.js";
 import { NotFound } from "./screens/NotFound.js";
 import { Settings } from "./screens/Settings.js";
-import { SignIn } from "./screens/SignIn.js";
+import { Access } from "./screens/Access.js";
+import { SignIn, type SignInMode } from "./screens/SignIn.js";
 import { SourceOverview } from "./screens/SourceOverview.js";
 import { Sources } from "./screens/Sources.js";
 import { Button, NavigatedContext, Screen, Skeleton } from "./ui/index.js";
+import { ROLE_ORDER, type Me, type Role } from "./types.js";
 
 export interface AppProps {
   fetch?: typeof fetch;
@@ -18,16 +20,22 @@ export interface AppProps {
   now?: () => number | Date;
 }
 
-const LINKS = [
-  ["Build", "#/build", "build"],
-  ["Dashboards", "#/dashboards", "dashboards"],
-  ["Sources", "#/sources", "sources"],
-  ["Settings", "#/settings", "settings"],
-] as const;
+/** Label, hash, route name and the lowest role that sees the link. */
+const LINKS: readonly (readonly [string, string, string, Role])[] = [
+  ["Build", "#/build", "build", "editor"],
+  ["Dashboards", "#/dashboards", "dashboards", "viewer"],
+  ["Sources", "#/sources", "sources", "viewer"],
+  ["Settings", "#/settings", "settings", "viewer"],
+  ["Access", "#/access", "access", "admin"],
+];
 
 export function App(props: AppProps) {
   const storage = props.storage ?? window.sessionStorage;
-  const [signedIn, setSignedIn] = useState(() => !!storage.getItem(TOKEN_KEY));
+  // a typed token is signed in at once; with none, ask how people sign in here (and whether a cookie session exists)
+  const [phase, setPhase] = useState<"discover" | "out" | "in">(() => (storage.getItem(TOKEN_KEY) ? "in" : "discover"));
+  const [how, setHow] = useState<SignInMode>({ mode: "loading" });
+  const [me, setMe] = useState<Me>();
+  const [cookieSession, setCookieSession] = useState(false);
   const [ended, setEnded] = useState(false);
   const [hash, setHash] = useState(() => window.location.hash);
   const navigated = useRef(false);
@@ -37,12 +45,16 @@ export function App(props: AppProps) {
 
   const signOut = useCallback(() => {
     storage.removeItem(TOKEN_KEY);
-    setSignedIn(false);
+    setMe(undefined);
+    setCookieSession(false);
+    setHow({ mode: "loading" });
+    setPhase("discover");
   }, [storage]);
 
-  const env = useMemo<Env>(
-    () => ({
-      api: createApi({
+  // One api for the life of the app: it keeps the CSRF value of a cookie session.
+  const api = useMemo(
+    () =>
+      createApi({
         fetch: fetchFn ?? ((...a) => globalThis.fetch(...a)),
         storage,
         onUnauthorized: () => {
@@ -50,6 +62,12 @@ export function App(props: AppProps) {
           setEnded(true);
         },
       }),
+    [fetchFn, storage, signOut],
+  );
+
+  const env = useMemo<Env>(
+    () => ({
+      api,
       now: () => Number(clock.current?.() ?? Date.now()),
       navigate: (h) => {
         window.location.hash = h;
@@ -58,8 +76,9 @@ export function App(props: AppProps) {
         window.history.replaceState(null, "", h);
         setHash(h);
       },
+      ...(me ? { me } : {}),
     }),
-    [fetchFn, storage, signOut],
+    [api, me],
   );
 
   useEffect(() => {
@@ -71,16 +90,59 @@ export function App(props: AppProps) {
     return () => window.removeEventListener("hashchange", on);
   }, []);
 
-  if (!signedIn) {
+  // Not signed in: how do people sign in here, and is there a cookie session already?
+  useEffect(() => {
+    if (phase !== "discover") return;
+    let live = true;
+    void (async () => {
+      const cfg = await env.api.authConfig();
+      if (!live) return;
+      if (cfg.mode === "oidc") {
+        try {
+          const r = await env.api.session();
+          if (!live) return;
+          setMe(r.me);
+          setCookieSession(true);
+          setPhase("in");
+          return;
+        } catch {
+          // no session yet
+        }
+        if (!live) return;
+        setHow({ mode: "oidc", ...(cfg.providerName ? { providerName: cfg.providerName } : {}) });
+      } else setHow({ mode: "token" });
+      setPhase("out");
+    })();
+    return () => {
+      live = false;
+    };
+  }, [phase, env.api]);
+
+  // A token that was already stored: learn the role (the server decides what is allowed).
+  useEffect(() => {
+    if (phase !== "in" || me !== undefined || cookieSession) return;
+    let live = true;
+    env.api.session().then(
+      (r) => live && r.me && setMe(r.me),
+      () => undefined,
+    );
+    return () => {
+      live = false;
+    };
+  }, [phase, me, cookieSession, env.api]);
+
+  if (phase !== "in") {
     return (
       <SignIn
         key={ended ? "ended" : "fresh"}
+        how={how}
         notice={ended ? "Your session ended. Sign in again." : undefined}
         onSubmit={async (token) => {
-          await env.api.session(token);
+          const r = await env.api.session(token);
           storage.setItem(TOKEN_KEY, token);
+          setMe(r.me);
           setEnded(false);
-          setSignedIn(true);
+          setPhase("in");
         }}
       />
     );
@@ -91,10 +153,17 @@ export function App(props: AppProps) {
       <NavigatedContext.Provider value={navigated}>
       <Shell
         hash={hash}
+        role={me?.role}
+        who={me?.label}
         onNavigate={() => {
           navigated.current = true;
         }}
         onSignOut={() => {
+          if (cookieSession) {
+            // the server clears the cookie and sends the person back to the app
+            window.location.assign("/auth/logout");
+            return;
+          }
           signOut();
           setEnded(false);
         }}
@@ -104,7 +173,7 @@ export function App(props: AppProps) {
   );
 }
 
-function Shell({ hash, onSignOut, onNavigate }: { hash: string; onSignOut: () => void; onNavigate: () => void }) {
+function Shell({ hash, role, who, onSignOut, onNavigate }: { hash: string; role?: Role; who?: string; onSignOut: () => void; onNavigate: () => void }) {
   const route = parseHash(hash);
   const narrow = useMedia("(max-width: 639px)");
   const [open, setOpen] = useState(false);
@@ -134,7 +203,7 @@ function Shell({ hash, onSignOut, onNavigate }: { hash: string; onSignOut: () =>
         <nav id="main-nav" aria-label="Main" className={narrow ? "narrow" : undefined}>
           {showLinks && (
             <>
-              {LINKS.map(([label, href, name]) => (
+              {LINKS.filter(([, , , min]) => role === undefined || ROLE_ORDER.indexOf(role) >= ROLE_ORDER.indexOf(min)).map(([label, href, name]) => (
                 <a
                   key={name}
                   href={href}
@@ -146,6 +215,7 @@ function Shell({ hash, onSignOut, onNavigate }: { hash: string; onSignOut: () =>
                   {label}
                 </a>
               ))}
+              {who && <span className="who">{who}</span>}
               <Button onClick={onSignOut}>Sign out</Button>
             </>
           )}
@@ -170,6 +240,8 @@ function Screens({ route }: { route: ReturnType<typeof parseHash> }) {
       return <Dashboards />;
     case "settings":
       return <Settings />;
+    case "access":
+      return <Access />;
     default:
       return <NotFound />;
   }

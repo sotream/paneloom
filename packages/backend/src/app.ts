@@ -2,10 +2,12 @@ import { randomUUID } from "node:crypto";
 import Fastify, { LogController, type FastifyBaseLogger, type FastifyReply } from "fastify";
 import { readinessBody, type ReadinessCheck } from "./health.js";
 import { registerApi } from "./api/index.js";
+import { registerAuthRoutes } from "./auth/routes.js";
 import { registerStatic } from "./static.js";
 import type { ApiDeps } from "./api/context.js";
 import { ApiError, SecretError } from "./api/util.js";
 import type { Metrics } from "./metrics.js";
+import type { Actor } from "./auth/roles.js";
 import { formatTraceparent, newSpanId, newTraceId, parseTraceparent } from "./trace.js";
 import type { Log } from "./logger.js";
 
@@ -22,6 +24,8 @@ declare module "fastify" {
     /** W3C trace id of the request: the caller's when its `traceparent` is valid, else a new one. */
     traceId: string;
     traceFlags: string;
+    /** Who made the request; set once the API has authenticated it. */
+    actor: Actor | null;
   }
 }
 
@@ -59,6 +63,7 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
 
   app.decorateRequest("traceId", "");
   app.decorateRequest("traceFlags", "");
+  app.decorateRequest("actor", null);
 
   app.addHook("onRequest", (req, reply, done) => {
     const incoming = parseTraceparent(req.headers["traceparent"]);
@@ -127,7 +132,8 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
     return reply.code(status).send(body);
   });
 
-  if (opts.api) registerApi(app, opts.api);
+  const routes = opts.api ? registerApi(app, opts.api) : [];
+  if (opts.api) registerAuthRoutes(app, opts.api);
   if (opts.staticDir) registerStatic(app, opts.staticDir);
 
   app.setNotFoundHandler((_req, reply) => reply.code(404).send({ error: "not_found" }));
@@ -153,5 +159,5 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
     return reply.code(500).send({ error: "internal_error" });
   });
 
-  return app;
+  return Object.assign(app, { apiRoutes: routes });
 }

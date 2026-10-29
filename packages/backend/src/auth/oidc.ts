@@ -1,0 +1,171 @@
+import { createHash, randomBytes } from "node:crypto";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { OidcConfig } from "../config.js";
+import type { Log } from "../logger.js";
+import { JwksKeys, verifyJwt, type Claims, type Keys } from "./jwt.js";
+import { isRole, rank, type Actor, type Role } from "./roles.js";
+import { cookie, deriveKey, hmac, parseCookies, seal, sha256hex, unseal } from "./seal.js";
+
+export const SESSION_COOKIE = "paneloom_session";
+export const LOGIN_COOKIE = "paneloom_login";
+const LOGIN_TTL_S = 600;
+const ISSUER_TIMEOUT_MS = 10_000;
+const MAX_ISSUER_BODY = 1 << 20;
+
+export interface Endpoints {
+  authorization: string;
+  token: string;
+  jwks: string;
+}
+
+type Session = { uid: string; label: string; role: Role; exp: number; sid: string };
+type Login = { state: string; nonce: string; verifier: string; exp: number };
+
+const loopback = (h: string): boolean => h === "localhost" || h === "127.0.0.1" || h === "[::1]";
+const endpointOk = (v: unknown): v is string => {
+  if (typeof v !== "string") return false;
+  try {
+    const u = new URL(v);
+    return u.protocol === "https:" || (u.protocol === "http:" && loopback(u.hostname));
+  } catch {
+    return false;
+  }
+};
+
+/** A request to the issuer: no redirects, a time limit, a size limit. The text is never logged. */
+async function issuerRequest(fetchFn: typeof fetch, url: string, init: RequestInit = {}): Promise<unknown> {
+  const res = await fetchFn(url, { ...init, redirect: "manual", signal: AbortSignal.timeout(ISSUER_TIMEOUT_MS) });
+  if (res.status < 200 || res.status > 299) throw new Error(`the issuer answered ${res.status}`);
+  const text = await res.text();
+  if (text.length > MAX_ISSUER_BODY) throw new Error("the issuer answer is too large");
+  return JSON.parse(text);
+}
+
+export class OidcRuntime {
+  readonly keys: Keys;
+  private readonly sessionKey: Buffer;
+  private readonly csrfKey: Buffer;
+
+  constructor(
+    readonly config: OidcConfig,
+    readonly endpoints: Endpoints,
+    secretKey: Buffer,
+    private readonly fetchFn: typeof fetch,
+    private readonly now: () => number = Date.now,
+  ) {
+    this.keys = new JwksKeys(() => issuerRequest(fetchFn, endpoints.jwks) as Promise<{ keys?: unknown }>, now);
+    this.sessionKey = deriveKey(secretKey, "session");
+    this.csrfKey = deriveKey(secretKey, "csrf");
+  }
+
+  /** Fetches the discovery document; throws when it is unusable (the start then fails). */
+  static async discover(config: OidcConfig, secretKey: Buffer, fetchFn: typeof fetch = fetch): Promise<OidcRuntime> {
+    const doc = (await issuerRequest(fetchFn, `${config.issuer.replace(/\/$/, "")}/.well-known/openid-configuration`)) as Record<string, unknown>;
+    if (doc["issuer"] !== config.issuer) throw new Error("the issuer in the discovery document is not OIDC_ISSUER");
+    const [authorization, token, jwks] = [doc["authorization_endpoint"], doc["token_endpoint"], doc["jwks_uri"]];
+    if (!endpointOk(authorization) || !endpointOk(token) || !endpointOk(jwks)) throw new Error("the discovery document lacks a usable authorization, token or jwks endpoint");
+    return new OidcRuntime(config, { authorization, token, jwks }, secretKey, fetchFn);
+  }
+
+  private secure = (): boolean => this.config.publicUrl.startsWith("https:");
+  private nowS = (): number => Math.floor(this.now() / 1000);
+
+  /** The highest role the claims map to, `none` when nothing matches and the default is `none`. */
+  roleOf(claims: Claims): Role | "none" {
+    const raw = claims[this.config.roleClaim];
+    const groups = typeof raw === "string" ? [raw] : Array.isArray(raw) ? raw.filter((g): g is string => typeof g === "string") : [];
+    let best: Role | undefined;
+    for (const [role, group] of this.config.roleMap) if (groups.includes(group) && (best === undefined || rank(role) > rank(best))) best = role;
+    return best ?? this.config.defaultRole;
+  }
+
+  /** The display name: never a full email address. */
+  labelOf(claims: Claims): string {
+    const pick = (k: string): string | undefined => (typeof claims[k] === "string" && claims[k] !== "" ? (claims[k] as string) : undefined);
+    const name = pick("name") ?? pick("preferred_username") ?? pick("email")?.split("@")[0] ?? "user";
+    // eslint-disable-next-line no-control-regex
+    return name.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 80) || "user";
+  }
+
+  userId(claims: Claims): string {
+    return `u_${sha256hex(`${this.config.issuer}\n${String(claims["sub"])}`).slice(0, 32)}`;
+  }
+
+  /** The actor of a bearer JWT from this issuer, or undefined. */
+  async actorOfJwt(token: string): Promise<Actor | undefined> {
+    const claims = await verifyJwt(token, this.keys, { issuer: this.config.issuer, audience: this.config.clientId, now: this.nowS() });
+    if (!claims) return undefined;
+    const role = this.roleOf(claims);
+    if (role === "none") return undefined;
+    return { id: this.userId(claims), kind: "user", role, label: this.labelOf(claims) };
+  }
+
+  /** The actor of the session cookie, or undefined when it is missing, altered or expired. */
+  actorOfSession(value: string): Actor | undefined {
+    const s = unseal<Session>(this.sessionKey, "session", value);
+    if (!s || typeof s.exp !== "number" || s.exp <= this.nowS() || !isRole(s.role) || typeof s.sid !== "string") return undefined;
+    return { id: s.uid, kind: "user", role: s.role, label: s.label, session: { csrf: hmac(this.csrfKey, s.sid) } };
+  }
+
+  private sessionCookie(claims: Claims, role: Role): string {
+    const s: Session = { uid: this.userId(claims), label: this.labelOf(claims), role, exp: this.nowS() + this.config.sessionTtl, sid: randomBytes(16).toString("base64url") };
+    return cookie(SESSION_COOKIE, seal(this.sessionKey, "session", s), { maxAge: this.config.sessionTtl, path: "/", secure: this.secure() });
+  }
+
+  /** Routes of the sign-in flow. They exist only in `oidc` mode. */
+  register(app: FastifyInstance, log: Log): void {
+    const cfg = this.config;
+    const page = (reply: FastifyReply, status: number, text: string) =>
+      reply
+        .code(status)
+        .header("content-security-policy", "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
+        .type("text/html; charset=utf-8")
+        .send(`<!doctype html><meta charset="utf-8"><title>Sign-in</title><p>${text} <a href="/auth/login">Sign in again</a></p>`);
+    const clearLogin = (reply: FastifyReply) => reply.header("set-cookie", cookie(LOGIN_COOKIE, "", { maxAge: 0, path: "/auth", secure: this.secure() }));
+
+    app.get("/auth/login", async (_req, reply) => {
+      const login: Login = { state: randomBytes(16).toString("base64url"), nonce: randomBytes(16).toString("base64url"), verifier: randomBytes(32).toString("base64url"), exp: this.nowS() + LOGIN_TTL_S };
+      const url = new URL(this.endpoints.authorization);
+      for (const [k, v] of Object.entries({
+        response_type: "code", client_id: cfg.clientId, redirect_uri: `${cfg.publicUrl}/auth/callback`, scope: cfg.scopes,
+        state: login.state, nonce: login.nonce, code_challenge: createHash("sha256").update(login.verifier).digest("base64url"), code_challenge_method: "S256",
+      })) url.searchParams.set(k, v);
+      return reply
+        .header("set-cookie", cookie(LOGIN_COOKIE, seal(this.sessionKey, "login", login), { maxAge: LOGIN_TTL_S, path: "/auth", secure: this.secure() }))
+        .redirect(url.toString(), 302);
+    });
+
+    app.get("/auth/callback", async (req, reply) => {
+      const q = req.query as Record<string, unknown>;
+      const raw = parseCookies(req.headers.cookie).get(LOGIN_COOKIE);
+      const login = raw ? unseal<Login>(this.sessionKey, "login", raw) : undefined;
+      clearLogin(reply);
+      if (!login || login.exp <= this.nowS() || typeof q["error"] === "string" || typeof q["state"] !== "string" || q["state"] !== login.state || typeof q["code"] !== "string" || q["code"] === "")
+        return page(reply, 400, "Sign-in failed.");
+      let claims: Claims | undefined;
+      try {
+        const body = new URLSearchParams({ grant_type: "authorization_code", code: q["code"], redirect_uri: `${cfg.publicUrl}/auth/callback`, client_id: cfg.clientId, code_verifier: login.verifier });
+        if (cfg.clientSecret !== undefined) body.set("client_secret", cfg.clientSecret);
+        const answer = (await issuerRequest(this.fetchFn, this.endpoints.token, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" }, body })) as Record<string, unknown>;
+        if (typeof answer["id_token"] === "string") claims = await verifyJwt(answer["id_token"], this.keys, { issuer: cfg.issuer, audience: cfg.clientId, now: this.nowS() });
+      } catch {
+        claims = undefined;
+      }
+      if (!claims || claims["nonce"] !== login.nonce) {
+        log.warn("sign-in refused: the issuer's answer was not accepted");
+        return page(reply, 401, "Sign-in failed.");
+      }
+      const role = this.roleOf(claims);
+      if (role === "none") {
+        log.warn({ actor: this.userId(claims) }, "sign-in refused: no role");
+        return page(reply, 403, "Your account has no access to this service.");
+      }
+      return reply.header("set-cookie", this.sessionCookie(claims, role)).redirect("/", 302);
+    });
+
+    const logout = async (_req: FastifyRequest, reply: FastifyReply) =>
+      reply.header("set-cookie", cookie(SESSION_COOKIE, "", { maxAge: 0, path: "/", secure: this.secure() })).redirect("/", 302);
+    app.get("/auth/logout", logout);
+    app.post("/auth/logout", logout);
+  }
+}

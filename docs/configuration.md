@@ -12,7 +12,18 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `SHUTDOWN_TIMEOUT` | no | no | `30` | integer seconds, 1 to 600 |
 | `LOG_LEVEL` | no | no | `info` | `fatal`, `error`, `warn`, `info`, `debug`, `trace`, `silent` |
 | `AUTO_MIGRATE` | no | no | `false` | exactly `true` or `false` |
-| `AUTH_TOKEN` | yes | for `serve` | none | 16 to 256 printable ASCII characters, no whitespace; also as `AUTH_TOKEN_FILE`; generate with `openssl rand -hex 32` |
+| `AUTH_MODE` | no | no | `token` | `token` (the shared `AUTH_TOKEN`, the default) or `oidc` (sign-in through your identity provider; see `docs/security.md`) |
+| `AUTH_TOKEN` | yes | for `serve` in `token` mode; optional in `oidc` mode (then an admin break-glass credential) | none | 16 to 256 printable ASCII characters, no whitespace; also as `AUTH_TOKEN_FILE`; generate with `openssl rand -hex 32` |
+| `OIDC_ISSUER` | no | `oidc` mode | none | `https://` URL of the issuer (`http://` only for `localhost` or `127.0.0.1`); its discovery document is fetched at start |
+| `OIDC_CLIENT_ID` | no | `oidc` mode | none | client id registered with the issuer |
+| `OIDC_CLIENT_SECRET` | yes | no | none | client secret (omit for a public client); also as `OIDC_CLIENT_SECRET_FILE` |
+| `PUBLIC_URL` | no | `oidc` mode | none | origin the browser uses, without a path; the redirect URI is `<PUBLIC_URL>/auth/callback` |
+| `OIDC_SCOPES` | no | no | `openid profile` | space separated, must include `openid` |
+| `OIDC_ROLE_CLAIM` | no | no | `groups` | name of the claim with the person's groups (a string or a list of strings) |
+| `OIDC_ROLE_MAP` | no | no | empty | `viewer=eng,editor=analytics,admin=platform`: role and group pairs; the highest match wins |
+| `OIDC_DEFAULT_ROLE` | no | no | `viewer` | role when no group matches: `viewer`, `editor`, `admin` or `none` (refuse sign-in) |
+| `OIDC_PROVIDER_NAME` | no | no | `your identity provider` | label of the sign-in button, at most 40 characters |
+| `SESSION_TTL` | no | no | `28800` | integer seconds, 300 to 604800; life of a sign-in session |
 | `SECRET_KEY` | yes | for `serve` | none | 64 hex characters, or base64 of exactly 32 bytes; also as `SECRET_KEY_FILE`; encrypts stored source credentials, so keep it and do not change it while sources exist |
 | `SANDBOX_WRITER_URL` | yes | no | none | `postgres://` URL of the sandbox database, a role that may create schemas; also as `SANDBOX_WRITER_URL_FILE`; set together with the reader URL or not at all (CSV upload is off without them); not the internal store |
 | `SANDBOX_READER_URL` | yes | no | none | same database, another role that only reads; also as `SANDBOX_READER_URL_FILE` |

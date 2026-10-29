@@ -13,13 +13,13 @@ function signedInApi() {
 }
 
 describe("sign-in and session", () => {
-  it("shows sign-in without a token and makes no request", () => {
+  it("shows sign-in without a token and makes no API request", async () => {
     const api = fakeApi();
     renderApp(api, { signedIn: false });
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
     expect(screen.getByRole("main")).toBeTruthy();
+    expect((await screen.findByLabelText("Access token") as HTMLInputElement).type).toBe("password");
     expect(api.calls).toHaveLength(0);
-    expect((screen.getByLabelText("Access token") as HTMLInputElement).type).toBe("password");
   });
 
   it("good token is stored and sent; first run goes to Sources", async () => {
@@ -27,7 +27,7 @@ describe("sign-in and session", () => {
     api.on("GET", "/api/v1/session", { body: { version: "1" } });
     api.on("GET", "/api/v1/sources", { body: { sources: [] } });
     const { store, user } = renderApp(api, { signedIn: false, hash: "" });
-    await user.type(screen.getByLabelText("Access token"), T);
+    await user.type(await screen.findByLabelText("Access token"), T);
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Sources" })).toBeTruthy();
     expect(api.callsTo("GET", "/api/v1/session")[0]?.headers["authorization"]).toBe(`Bearer ${T}`);
@@ -40,7 +40,7 @@ describe("sign-in and session", () => {
   it("with sources, sign-in lands on Build", async () => {
     const api = signedInApi();
     const { user } = renderApp(api, { signedIn: false, hash: "" });
-    await user.type(screen.getByLabelText("Access token"), T);
+    await user.type(await screen.findByLabelText("Access token"), T);
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Build" })).toBeTruthy();
   });
@@ -49,7 +49,7 @@ describe("sign-in and session", () => {
     const api = fakeApi();
     api.on("GET", "/api/v1/session", { status: 401, body: { error: "unauthorized" } });
     const { store, user } = renderApp(api, { signedIn: false });
-    await user.type(screen.getByLabelText("Access token"), "x");
+    await user.type(await screen.findByLabelText("Access token"), "x");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect((await screen.findByRole("alert")).textContent).toBe("That token was not accepted.");
     expect(store.length).toBe(0);
@@ -59,7 +59,7 @@ describe("sign-in and session", () => {
     const store = memoryStorage();
     const user = userEvent.setup();
     render(<App fetch={(() => Promise.reject(new TypeError("x"))) as typeof fetch} storage={store} />);
-    await user.type(screen.getByLabelText("Access token"), "x");
+    await user.type(await screen.findByLabelText("Access token"), "x");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The server could not be reached.");
   });

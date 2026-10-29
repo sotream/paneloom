@@ -5,6 +5,7 @@ import {
   useEffect,
   useId,
   useRef,
+  type AnchorHTMLAttributes,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -39,6 +40,11 @@ export function Button({
   ...p
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "link" }) {
   return <button type="button" {...p} className={`btn btn-${variant}${p.className ? ` ${p.className}` : ""}`} />;
+}
+
+/** A link that looks like a button, for navigation that leaves the app (the sign-in). */
+export function LinkButton({ variant = "primary", ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: "primary" | "secondary" }) {
+  return <a {...p} className={`btn btn-${variant}${p.className ? ` ${p.className}` : ""}`} />;
 }
 
 interface FieldProps {

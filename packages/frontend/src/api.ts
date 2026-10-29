@@ -6,6 +6,8 @@ import type {
   SchemaView,
   SettingsView,
   SourceView,
+  Me,
+  TokenView,
 } from "./types.js";
 
 export const TOKEN_KEY = "paneloom.token";
@@ -33,12 +35,15 @@ interface Options {
 }
 
 export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauthorized: () => void }) {
+  /** The CSRF value of a cookie session; unset for a token. Kept in memory only. */
+  let csrf: string | undefined;
   async function request<T>(method: string, path: string, o: Options = {}): Promise<T> {
     const qs = Object.entries(o.query ?? {}).filter((e): e is [string, string | number] => e[1] !== undefined);
     const url = `/api/v1${path}${qs.length ? `?${qs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")}` : ""}`;
     const headers: Record<string, string> = { ...o.headers };
     const token = o.token ?? env.storage.getItem(TOKEN_KEY);
     if (token) headers["authorization"] = `Bearer ${token}`;
+    else if (csrf && method !== "GET") headers["x-paneloom-csrf"] = csrf;
     let body: BodyInit | undefined;
     if (o.body !== undefined) {
       if (o.raw) body = o.body as BodyInit;
@@ -77,7 +82,26 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
   const enc = encodeURIComponent;
   return {
     request,
-    session: (token: string) => request<{ version?: string }>("GET", "/session", { token }),
+    /** Checks the credential (a token, or the cookie when none is given) and returns who it is. */
+    session: async (token?: string): Promise<{ version?: string; me?: Me }> => {
+      const r = await request<{ version?: string; actor?: Me; csrf?: string }>("GET", "/session", token === undefined ? {} : { token });
+      csrf = token === undefined ? r.csrf : undefined;
+      return { ...(r.version !== undefined ? { version: r.version } : {}), ...(r.actor ? { me: r.actor } : {}) };
+    },
+    /** How people sign in here. Any failure counts as the token form. */
+    authConfig: async (): Promise<{ mode: "token" | "oidc"; providerName?: string }> => {
+      try {
+        const res = await env.fetch("/auth/config");
+        const j = (await res.json()) as { mode?: unknown; providerName?: unknown };
+        if (res.ok && j.mode === "oidc") return { mode: "oidc", ...(typeof j.providerName === "string" ? { providerName: j.providerName } : {}) };
+      } catch {
+        // not reachable or not JSON: the token form
+      }
+      return { mode: "token" };
+    },
+    listTokens: (signal?: AbortSignal) => request<{ tokens: TokenView[] }>("GET", "/tokens", { signal }),
+    createToken: (body: { name: string; role: string; expiresInDays?: number }) => request<TokenView & { token: string }>("POST", "/tokens", { body }),
+    revokeToken: (id: string) => request<void>("DELETE", `/tokens/${enc(id)}`),
     listSources: (signal?: AbortSignal) => request<{ sources: SourceView[] }>("GET", "/sources", { signal }),
     getSource: (id: string, signal?: AbortSignal) => request<SourceView>("GET", `/sources/${enc(id)}`, { signal }),
     createSource: (body: { key: string; name: string; type: "postgres"; url: string; schema?: string }) =>

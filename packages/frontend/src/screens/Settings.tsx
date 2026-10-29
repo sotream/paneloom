@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useEnv } from "../env.js";
+import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { errorText } from "../messages.js";
 import type { SettingsView } from "../types.js";
@@ -26,6 +26,7 @@ export function Settings() {
 
 function SettingsBody({ initial }: { initial: SettingsView }) {
   const { api } = useEnv();
+  const admin = useCan("admin");
   const [shown, setShown] = useState(initial);
   const [samples, setSamples] = useState(initial.includeSamples);
   const [hide, setHide] = useState(initial.redactColumns.join("\n"));
@@ -70,6 +71,17 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
             </Notice>
           ))}
       </section>
+      {!admin && (
+        <section aria-labelledby="yours">
+          <h2 id="yours">Your settings</h2>
+          <p>Only an admin can change these.</p>
+          <ul>
+            <li>{`Sample values to the model: ${shown.includeSamples ? "on" : "off"}`}</li>
+            <li>{`Hidden columns: ${shown.redactColumns.length === 0 ? "none" : shown.redactColumns.join(", ")}`}</li>
+          </ul>
+        </section>
+      )}
+      {admin && (
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -95,6 +107,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
         {status === "saved" && <Notice tone="success">Settings saved.</Notice>}
         {status && status !== "saved" && <Notice tone="danger">{status}</Notice>}
       </form>
+      )}
     </>
   );
 }

@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import type { BlockList } from "node:net";
 import { loadModelConfig, type ModelConfig } from "@paneloom/model";
 import { parseTrustProxy } from "./limits/address.js";
+import { isRole, ROLES, type Role } from "./auth/roles.js";
 
 export type Command = "serve" | "migrate" | "healthcheck";
 export const LOG_LEVELS = ["fatal", "error", "warn", "info", "debug", "trace", "silent"] as const;
@@ -18,6 +19,18 @@ export const ENV_VARS = [
   "AUTO_MIGRATE",
   "AUTH_TOKEN",
   "AUTH_TOKEN_FILE",
+  "AUTH_MODE",
+  "OIDC_ISSUER",
+  "OIDC_CLIENT_ID",
+  "OIDC_CLIENT_SECRET",
+  "OIDC_CLIENT_SECRET_FILE",
+  "OIDC_SCOPES",
+  "OIDC_ROLE_CLAIM",
+  "OIDC_ROLE_MAP",
+  "OIDC_DEFAULT_ROLE",
+  "OIDC_PROVIDER_NAME",
+  "PUBLIC_URL",
+  "SESSION_TTL",
   "SECRET_KEY",
   "SECRET_KEY_FILE",
   "SANDBOX_WRITER_URL",
@@ -36,12 +49,31 @@ export const ENV_VARS = [
   "METRICS_PORT",
 ] as const;
 
+export interface OidcConfig {
+  issuer: string;
+  clientId: string;
+  clientSecret?: string;
+  /** The origin the browser uses; the redirect URI is `<publicUrl>/auth/callback`. */
+  publicUrl: string;
+  scopes: string;
+  roleClaim: string;
+  /** Pairs of role and group, in the order written. */
+  roleMap: [Role, string][];
+  defaultRole: Role | "none";
+  providerName: string;
+  /** Seconds. */
+  sessionTtl: number;
+}
+
 export interface Config {
+  authMode: "token" | "oidc";
+  oidc?: OidcConfig;
   databaseUrl: string;
   port: number;
   shutdownTimeout: number;
   logLevel: LogLevel;
   autoMigrate: boolean;
+  /** Empty when no static token is set, which is only allowed in `oidc` mode. */
   authToken: string;
   /** 32 bytes. */
   secretKey: Buffer;
@@ -148,6 +180,80 @@ const dbOf = (url: string): string => {
 };
 const sameDatabase = (a: string, b: string): boolean => dbOf(a) === dbOf(b);
 
+const isLoopbackHost = (h: string): boolean => h === "localhost" || h === "127.0.0.1" || h === "[::1]";
+
+/** Only https, or http on a loopback host (development). */
+function originOk(url: URL): boolean {
+  return url.protocol === "https:" || (url.protocol === "http:" && isLoopbackHost(url.hostname));
+}
+
+function oidcConfig(env: Env, problems: string[]): OidcConfig | undefined {
+  const before = problems.length;
+  const issuerRaw = get(env, "OIDC_ISSUER");
+  let issuer = "";
+  if (issuerRaw === undefined) problems.push("OIDC_ISSUER: required with AUTH_MODE=oidc");
+  else {
+    let u: URL | undefined;
+    try {
+      u = new URL(issuerRaw);
+    } catch {
+      /* reported below */
+    }
+    if (!u || !originOk(u) || u.search !== "" || u.hash !== "" || u.username !== "") problems.push("OIDC_ISSUER: must be an https:// URL (http:// only for localhost or 127.0.0.1) without a query, fragment or credentials");
+    else issuer = issuerRaw;
+  }
+  const clientId = get(env, "OIDC_CLIENT_ID");
+  if (clientId === undefined) problems.push("OIDC_CLIENT_ID: required with AUTH_MODE=oidc");
+  const clientSecret = secret(env, "OIDC_CLIENT_SECRET", problems, true);
+  const publicRaw = get(env, "PUBLIC_URL");
+  let publicUrl = "";
+  if (publicRaw === undefined) problems.push("PUBLIC_URL: required with AUTH_MODE=oidc");
+  else {
+    let u: URL | undefined;
+    try {
+      u = new URL(publicRaw);
+    } catch {
+      /* reported below */
+    }
+    if (!u || !originOk(u) || u.pathname !== "/" || u.search !== "" || u.hash !== "" || u.username !== "") problems.push("PUBLIC_URL: must be the origin of the app, https:// (http:// only for localhost or 127.0.0.1), with no path");
+    else publicUrl = u.origin;
+  }
+  const scopes = get(env, "OIDC_SCOPES") ?? "openid profile";
+  if (!scopes.split(/\s+/).includes("openid") || !/^[\x21-\x7e ]+$/.test(scopes)) problems.push("OIDC_SCOPES: must be space separated scopes and include openid");
+  const roleClaim = get(env, "OIDC_ROLE_CLAIM") ?? "groups";
+  if (!/^[A-Za-z0-9_:./-]{1,100}$/.test(roleClaim)) problems.push("OIDC_ROLE_CLAIM: must be a claim name of 1 to 100 characters");
+  const roleMap: [Role, string][] = [];
+  const rawMap = get(env, "OIDC_ROLE_MAP");
+  if (rawMap !== undefined) {
+    for (const entry of rawMap.split(",").map((e) => e.trim()).filter((e) => e !== "")) {
+      const eq = entry.indexOf("=");
+      const role = entry.slice(0, eq);
+      const group = entry.slice(eq + 1).trim();
+      if (eq < 1 || !isRole(role) || group === "") {
+        problems.push(`OIDC_ROLE_MAP: each entry must be <role>=<group> with role ${ROLES.join(", ")}`);
+        break;
+      }
+      roleMap.push([role, group]);
+    }
+  }
+  const rawDefault = get(env, "OIDC_DEFAULT_ROLE") ?? "viewer";
+  let defaultRole: Role | "none" = "viewer";
+  if (isRole(rawDefault) || rawDefault === "none") defaultRole = rawDefault;
+  else problems.push(`OIDC_DEFAULT_ROLE: must be ${ROLES.join(", ")} or none`);
+  const providerName = get(env, "OIDC_PROVIDER_NAME") ?? "your identity provider";
+  // eslint-disable-next-line no-control-regex
+  if (providerName.length > 40 || /[\u0000-\u001f\u007f]/.test(providerName)) problems.push("OIDC_PROVIDER_NAME: must be at most 40 characters without control characters");
+  let sessionTtl = 28_800;
+  const rawTtl = get(env, "SESSION_TTL");
+  if (rawTtl !== undefined) {
+    const n = intInRange(rawTtl, 300, 604_800);
+    if (n === undefined) problems.push("SESSION_TTL: must be an integer from 300 to 604800");
+    else sessionTtl = n;
+  }
+  if (problems.length > before) return undefined;
+  return { issuer, clientId: clientId as string, ...(clientSecret !== undefined ? { clientSecret } : {}), publicUrl, scopes, roleClaim, roleMap, defaultRole, providerName, sessionTtl };
+}
+
 export function loadConfig(env: Env, command: Command): Config {
   const problems: string[] = [];
   const uses = {
@@ -202,16 +308,29 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   let authToken = "";
+  let authMode: Config["authMode"] = "token";
+  let oidc: OidcConfig | undefined;
   let secretKey: Buffer = Buffer.alloc(0);
   let sandbox: Config["sandbox"];
   let queryTimeoutMs = 15_000;
   let queryMaxRows = 10_000;
   let model: ModelConfig = { provider: "ollama", allowRemote: false, ollama: { host: "", model: "", timeoutMs: 0, numCtx: 0 } };
   if (command === "serve") {
-    const token = secret(env, "AUTH_TOKEN", problems);
+    const rawMode = get(env, "AUTH_MODE");
+    if (rawMode !== undefined) {
+      if (rawMode === "token" || rawMode === "oidc") authMode = rawMode;
+      else problems.push("AUTH_MODE: must be token or oidc");
+    }
+    const token = secret(env, "AUTH_TOKEN", problems, authMode === "oidc");
     if (token !== undefined) {
       if (/^[\x21-\x7e]{16,256}$/.test(token)) authToken = token;
       else problems.push("AUTH_TOKEN: must be 16 to 256 printable ASCII characters without whitespace (value not shown)");
+    }
+    const OIDC_ONLY = ["OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_CLIENT_SECRET_FILE", "OIDC_SCOPES", "OIDC_ROLE_CLAIM", "OIDC_ROLE_MAP", "OIDC_DEFAULT_ROLE", "OIDC_PROVIDER_NAME", "PUBLIC_URL", "SESSION_TTL"];
+    if (authMode === "token") {
+      for (const name of OIDC_ONLY) if (get(env, name) !== undefined) problems.push(`${name}: only valid with AUTH_MODE=oidc`);
+    } else {
+      oidc = oidcConfig(env, problems);
     }
     const rawKey = secret(env, "SECRET_KEY", problems);
     if (rawKey !== undefined) {
@@ -292,5 +411,5 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, model, ...(staticDir ? { staticDir } : {}), limits, budgets, ...(metricsPort ? { metricsPort } : {}) };
+  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, ...(oidc ? { oidc } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, model, ...(staticDir ? { staticDir } : {}), limits, budgets, ...(metricsPort ? { metricsPort } : {}) };
 }

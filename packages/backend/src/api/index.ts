@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { sameSecret } from "../crypto.js";
 import type { ApiDeps } from "./context.js";
 import { clientAddress } from "../limits/address.js";
+import { authenticate, csrfOk } from "../auth/index.js";
+import { requiredRole, rank } from "../auth/roles.js";
+import { tokenRoutes } from "./tokens.js";
 import { csvRoute, sourceRoutes, type Handler, type Route } from "./sources.js";
 import { dashboardRoutes } from "./dashboards.js";
 import { generateRoutes } from "./generate.js";
@@ -19,14 +21,10 @@ const headerOf = (req: FastifyRequest, name: string): string | undefined => {
   return typeof v === "string" ? v : undefined;
 };
 
-function authorized(req: FastifyRequest, token: string): boolean {
-  const h = req.headers.authorization;
-  const m = typeof h === "string" ? /^bearer ([^\s]+)$/i.exec(h) : null;
-  return m !== null && sameSecret(m[1]!, token);
-}
-
 /** Registers every `/api/v1` route. The token check runs on the request, before the body is read. */
-export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
+/** Registers the API and returns the `METHOD url` of every route it registered (filled once the app is ready). */
+export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
+  const registered: string[] = [];
   const version = deps.version;
 
   // The document is the one open API route.
@@ -38,6 +36,9 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
   });
 
   void app.register(async (api) => {
+    api.addHook("onRoute", (r) => {
+      for (const m of Array.isArray(r.method) ? r.method : [r.method]) registered.push(`${m} ${r.url}`);
+    });
     const { limits, metrics, log } = deps;
     const refuse = (reply: FastifyReply, name: string, window: { retryAfter(key: string): number }, key: string, actor: string) => {
       metrics.rateLimited(name);
@@ -52,13 +53,18 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       const address = clientAddress(req.socket.remoteAddress ?? "", headerOf(req, "x-forwarded-for"), limits.trust);
       const failures = limits.authFailures;
       if (failures && failures.count(address) >= failures.limit) return refuse(reply, "auth_failures", failures, address, "unknown");
-      if (!authorized(req, deps.config.authToken)) {
+      const who = await authenticate(req, deps.auth);
+      if (!who) {
         failures?.add(address);
         return reply.code(401).header("www-authenticate", "Bearer").send({ error: "unauthorized" });
       }
-      const actor = "static";
+      req.actor = who;
+      const actor = who.id;
       if (limits.requests && !limits.requests.take(actor)) return refuse(reply, "requests", limits.requests, actor, actor);
       if (limits.model && isModelCall(req) && !limits.model.take(actor)) return refuse(reply, "model", limits.model, actor, actor);
+      if (!csrfOk(req, who, deps.auth)) return reply.code(403).send({ error: "csrf" });
+      const needed = requiredRole(req.method, req.routeOptions.url ?? "");
+      if (needed !== undefined && rank(who.role) < rank(needed)) return reply.code(403).send({ error: "forbidden" });
     });
 
     const route: Route = (path, handlers) => {
@@ -75,7 +81,13 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
       }
     };
 
-    route("/api/v1/session", { GET: async () => ({ ok: true, version }) });
+    route("/api/v1/session", {
+      GET: async (req) => {
+        const a = req.actor!;
+        return { ok: true, version, actor: { kind: a.kind, role: a.role, label: a.label }, ...(a.session ? { csrf: a.session.csrf } : {}) };
+      },
+    });
+    tokenRoutes(api, deps, route);
     sourceRoutes(api, deps, route);
     dashboardRoutes(api, deps, route);
     generateRoutes(api, deps, route);
@@ -83,4 +95,5 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): void {
     // /sources/csv takes the raw body, so it has its own encapsulated plugin; other methods answer 405.
     csvRoute(api, deps);
   });
+  return registered;
 }

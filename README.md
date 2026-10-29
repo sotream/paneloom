@@ -2,7 +2,7 @@
 
 Prompt-to-dashboard for your own data. Connect PostgreSQL or upload a CSV, describe the dashboard you want in words, and an AI model assembles it from a fixed catalog of components. The model never draws UI: it answers with a structured description, a validator lets only catalog-conformant output through, and the app renders it. Every number can be traced to the query behind it, and Paneloom only ever reads your data.
 
-**Status: private, early version.** It is not licensed yet (the decision is open), no container image is published (you build it from this repository), and it has one shared access token, not user accounts or roles. The look is an interim theme; the designed components come later. See [`docs/release-checklist.md`](docs/release-checklist.md) for what is done and what is open.
+**Status: private, early version.** It is not licensed yet (the decision is open), no container image is published (you build it from this repository), and by default it has one shared access token. Sign-in through an OpenID Connect provider with roles is built (`AUTH_MODE=oidc`, see [`docs/security.md`](docs/security.md)) but has not been tried with a real provider yet. The look is an interim theme; the designed components come later. See [`docs/release-checklist.md`](docs/release-checklist.md) for what is done and what is open.
 
 ## Run it
 

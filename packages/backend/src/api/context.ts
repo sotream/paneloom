@@ -5,11 +5,13 @@ import type { Config } from "../config.js";
 import type { Log } from "../logger.js";
 import type { Limits } from "../limits/index.js";
 import type { Metrics } from "../metrics.js";
+import type { Auth } from "../auth/index.js";
 
 export interface ApiDeps {
   pool: pg.Pool;
-  config: Pick<Config, "authToken" | "secretKey" | "sandbox" | "queryTimeoutMs" | "queryMaxRows" | "model">;
+  config: Pick<Config, "authMode" | "authToken" | "secretKey" | "sandbox" | "queryTimeoutMs" | "queryMaxRows" | "model">;
   limits: Limits;
+  auth: Auth;
   metrics: Metrics;
   log: Log;
   provider: ModelProvider;

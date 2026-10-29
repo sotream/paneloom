@@ -67,3 +67,4 @@ pre { font-family: var(--font-mono); white-space: pre-wrap; overflow-wrap: anywh
 code { font-family: var(--font-mono); }
 
 .notice li span + span::before { content: " \2014  "; }
+.btn:is(a) { display: inline-block; text-decoration: none; }

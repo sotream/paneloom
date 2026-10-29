@@ -21,7 +21,7 @@ A restored database works only with the same `SECRET_KEY`; keep that key with th
 
 ## Replicas
 
-The service is stateless, so any number of replicas can run behind a load balancer. The sign-in token is checked per request, with no session on the server. Each replica holds its own connection pools; size PostgreSQL connections accordingly. Stop timeout of the orchestrator must stay above `SHUTDOWN_TIMEOUT`.
+The service is stateless, so any number of replicas can run behind a load balancer. Credentials are checked per request and a sign-in session is a sealed cookie, so replicas share no session store (they need the same `SECRET_KEY`). Each replica holds its own connection pools; size PostgreSQL connections accordingly. Stop timeout of the orchestrator must stay above `SHUTDOWN_TIMEOUT`.
 
 ## Limits
 

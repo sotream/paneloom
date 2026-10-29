@@ -86,7 +86,7 @@ export async function startService(env: Record<string, string | undefined> = {},
   };
   for (const [k, v] of Object.entries(env)) {
     if (v === undefined) delete full[k];
-    else full[k] = v;
+    else full[k] = v.replaceAll("{port}", String(port));
   }
   const proc = spawnCli(["serve"], full);
   await waitFor(async () => (await get(port, "/readyz")).status === 200);

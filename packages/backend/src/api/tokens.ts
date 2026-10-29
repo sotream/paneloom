@@ -1,0 +1,54 @@
+import type { FastifyInstance } from "fastify";
+import { isRole, rank } from "../auth/roles.js";
+import { newApiToken } from "../auth/tokens.js";
+import type { ApiDeps } from "./context.js";
+import type { Route } from "./sources.js";
+import { ApiError, bodyObject, invalid, isUuid, textField, type Issue } from "./util.js";
+
+const DAY_MS = 86_400_000;
+const view = (r: Record<string, unknown>) => ({
+  id: r["id"], name: r["name"], role: r["role"], createdBy: r["created_by"],
+  createdAt: (r["created_at"] as Date).toISOString(),
+  expiresAt: r["expires_at"] === null ? null : (r["expires_at"] as Date).toISOString(),
+  lastUsedAt: r["last_used_at"] === null ? null : (r["last_used_at"] as Date).toISOString(),
+  revokedAt: r["revoked_at"] === null ? null : (r["revoked_at"] as Date).toISOString(),
+});
+
+export function tokenRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
+  const pool = deps.pool;
+
+  route("/api/v1/tokens", {
+    GET: async () => {
+      const { rows } = await pool.query("SELECT * FROM api_tokens ORDER BY created_at DESC, id");
+      return { tokens: rows.map(view) };
+    },
+    POST: async (req, reply) => {
+      const body = bodyObject(req.body, ["name", "role", "expiresInDays"], ["name", "role"]);
+      const issues: Issue[] = [];
+      const name = textField(body, "name", 1, 80, issues);
+      const role = body["role"];
+      if (!isRole(role)) issues.push({ path: "/role", message: "Must be viewer, editor or admin." });
+      const days = body["expiresInDays"];
+      if (days !== undefined && (typeof days !== "number" || !Number.isInteger(days) || days < 1 || days > 365)) issues.push({ path: "/expiresInDays", message: "Must be an integer from 1 to 365." });
+      if (issues.length > 0 || !isRole(role)) throw invalid(issues);
+      const actor = req.actor!;
+      if (rank(role) > rank(actor.role)) throw new ApiError(403, "forbidden");
+      const { token, hash } = newApiToken();
+      const expires = typeof days === "number" ? new Date(Date.now() + days * DAY_MS) : null;
+      const { rows } = await pool.query("INSERT INTO api_tokens (name, role, token_hash, created_by, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *", [name, role, hash, actor.id, expires]);
+      deps.log.info({ tokenId: rows[0].id, actor: actor.id }, "api token created");
+      return reply.code(201).send({ ...view(rows[0]), token });
+    },
+  });
+
+  route("/api/v1/tokens/:id", {
+    DELETE: async (req, reply) => {
+      const id = (req.params as { id: string }).id;
+      if (!isUuid(id)) throw new ApiError(404, "token_not_found", "No such token.");
+      const { rowCount } = await pool.query("UPDATE api_tokens SET revoked_at = COALESCE(revoked_at, now()) WHERE id = $1", [id]);
+      if (rowCount === 0) throw new ApiError(404, "token_not_found", "No such token.");
+      deps.log.info({ tokenId: id, actor: req.actor!.id }, "api token revoked");
+      return reply.code(204).send();
+    },
+  });
+}

@@ -1,0 +1,395 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { freePort, spawnCli, waitFor, withClient, DATABASE_URL } from "./helpers.js";
+import { crmBody, createFixtures, D, json, startService, TOKEN, type Service } from "./api-harness.js";
+import { newRsa, startFakeIssuer, type FakeIssuer } from "./fake-issuer.js";
+
+let issuer: FakeIssuer;
+let svc: Service;
+let srcId: string;
+let dashId: string;
+const ENV = (extra: Record<string, string | undefined> = {}) => ({
+  AUTH_MODE: "oidc", OIDC_ISSUER: issuer.url, OIDC_CLIENT_ID: issuer.clientId, PUBLIC_URL: "http://127.0.0.1:{port}",
+  OIDC_ROLE_MAP: "viewer=eng,editor=analytics,admin=platform", OIDC_PROVIDER_NAME: "Acme", ...extra,
+});
+
+type Session = { cookie: string; csrf: string };
+const origin = () => `http://127.0.0.1:${svc.port}`;
+const url = (path: string) => `${origin()}${path}`;
+const cookiesOf = (res: Response): string[] => res.headers.getSetCookie();
+
+/** The whole sign-in against the fake issuer, driven by hand: login, authorize, callback. */
+async function signIn(user: Record<string, unknown>, s: Service = svc): Promise<{ res: Response; session?: Session }> {
+  issuer.user = { sub: "user-1", name: "Ada Lovelace", email: "ada@example.com", ...user };
+  const base = `http://127.0.0.1:${s.port}`;
+  const login = await fetch(`${base}/auth/login`, { redirect: "manual" });
+  const loginCookie = cookiesOf(login).find((c) => c.startsWith("paneloom_login="))!.split(";")[0]!;
+  const authorize = await fetch(login.headers.get("location")!, { redirect: "manual" });
+  const res = await fetch(authorize.headers.get("location")!, { redirect: "manual", headers: { cookie: loginCookie } });
+  const set = cookiesOf(res).find((c) => c.startsWith("paneloom_session=") && !c.includes("Max-Age=0"));
+  if (!set) return { res };
+  const cookie = set.split(";")[0]!;
+  const me = await fetch(`${base}/api/v1/session`, { headers: { cookie } });
+  return { res, session: { cookie, csrf: ((await me.json()) as { csrf: string }).csrf } };
+}
+
+const asUser = (s: Session, method: string, path: string, body?: unknown, extra: Record<string, string> = {}) =>
+  fetch(url(path), {
+    method,
+    headers: { cookie: s.cookie, ...(method === "GET" ? {} : { "x-paneloom-csrf": s.csrf }), ...(body !== undefined ? { "content-type": "application/json" } : {}), ...extra },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+const bearer = (token: string, method: string, path: string, body?: unknown) =>
+  fetch(url(path), { method, headers: { authorization: `Bearer ${token}`, ...(body !== undefined ? { "content-type": "application/json" } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
+const admin = (method: string, path: string, body?: unknown) => svc.api(method, path, body);
+
+beforeAll(async () => {
+  issuer = await startFakeIssuer();
+  await createFixtures();
+  svc = await startService(ENV());
+  svc.script([json(D)]);
+  srcId = (await admin("POST", "/api/v1/sources", crmBody)).body.id;
+  dashId = (await admin("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: D })).body.id;
+});
+afterAll(async () => {
+  await svc?.stop();
+  await issuer?.close();
+});
+
+describe("sign-in flow", () => {
+  it("serves the provider name and redirects to the issuer with PKCE", async () => {
+    const cfg = await (await fetch(url("/auth/config"))).json();
+    expect(cfg).toEqual({ mode: "oidc", providerName: "Acme" });
+    const login = await fetch(url("/auth/login"), { redirect: "manual" });
+    expect(login.status).toBe(302);
+    const loc = new URL(login.headers.get("location")!);
+    expect(loc.origin).toBe(issuer.url);
+    expect(Object.fromEntries(loc.searchParams)).toMatchObject({
+      response_type: "code", client_id: issuer.clientId, redirect_uri: `http://127.0.0.1:${svc.port}/auth/callback`, scope: "openid profile", code_challenge_method: "S256",
+    });
+    for (const k of ["state", "nonce", "code_challenge"]) expect(loc.searchParams.get(k)).toMatch(/^[A-Za-z0-9_-]{20,}$/);
+    const c = cookiesOf(login)[0]!;
+    expect(c).toMatch(/^paneloom_login=/);
+    expect(c).toContain("HttpOnly");
+    expect(c).toContain("Max-Age=600");
+    expect(c).toContain("Path=/auth");
+  });
+
+  it("signs in, sets a cookie with the right flags, and names the person without an email address", async () => {
+    const { res, session } = await signIn({ groups: ["platform"] });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/");
+    const set = cookiesOf(res).find((c) => c.startsWith("paneloom_session="))!;
+    for (const part of ["HttpOnly", "SameSite=Lax", "Path=/", "Max-Age=28800"]) expect(set).toContain(part);
+    expect(set).not.toContain("Secure"); // http://127.0.0.1
+    expect(set).not.toContain("ada@");
+    const me = await (await fetch(url("/api/v1/session"), { headers: { cookie: session!.cookie } })).json();
+    expect(me).toMatchObject({ ok: true, actor: { kind: "user", role: "admin", label: "Ada Lovelace" } });
+    expect(me.csrf).toBeTruthy();
+    expect(JSON.stringify(me)).not.toContain("ada@example.com");
+  });
+
+  it("refuses forged, replayed and altered callbacks without a session or an echo of the input", async () => {
+    const attempt = async (query: string, cookie?: string) => {
+      const r = await fetch(url(`/auth/callback${query}`), { redirect: "manual", ...(cookie ? { headers: { cookie } } : {}) });
+      expect(cookiesOf(r).some((c) => c.startsWith("paneloom_session=") && !c.includes("Max-Age=0"))).toBe(false);
+      expect(await r.text()).not.toContain("CANARY");
+      return r.status;
+    };
+    expect(await attempt("?code=CANARY&state=CANARY")).toBe(400); // no login cookie
+    const login = await fetch(url("/auth/login"), { redirect: "manual" });
+    const lc = cookiesOf(login)[0]!.split(";")[0]!;
+    expect(await attempt("?code=CANARY&state=CANARY", lc)).toBe(400); // wrong state
+    expect(await attempt("?error=CANARY", lc)).toBe(400);
+    expect(await attempt("?state=" + new URL(login.headers.get("location")!).searchParams.get("state") + "&code=CANARY", lc)).toBe(401); // the issuer rejects the code
+
+    for (const [name, tamper] of [
+      ["wrong nonce", (c: Record<string, unknown>) => ({ ...c, nonce: "other" })],
+      ["wrong audience", (c: Record<string, unknown>) => ({ ...c, aud: "someone" })],
+      ["expired", (c: Record<string, unknown>) => ({ ...c, exp: 1 })],
+    ] as const) {
+      issuer.tamper = tamper;
+      const r = await signIn({ groups: ["platform"] });
+      expect(r.session, name).toBeUndefined();
+      expect(r.res.status, name).toBe(401);
+    }
+    issuer.tamper = undefined;
+  });
+
+  it("logs out by clearing the cookie", async () => {
+    const r = await fetch(url("/auth/logout"), { method: "POST", redirect: "manual" });
+    expect(r.status).toBe(302);
+    expect(cookiesOf(r)[0]).toMatch(/^paneloom_session=; Max-Age=0/);
+  });
+
+  it("answers 404 for the flow in token mode and says so in the config", async () => {
+    const tokenSvc = await startService({ AUTH_MODE: undefined }, { reset: false });
+    try {
+      expect((await fetch(`http://127.0.0.1:${tokenSvc.port}/auth/config`).then((r) => r.json()))).toEqual({ mode: "token" });
+      for (const p of ["/auth/login", "/auth/callback", "/auth/logout"]) expect((await fetch(`http://127.0.0.1:${tokenSvc.port}${p}`, { redirect: "manual" })).status).toBe(404);
+    } finally {
+      await tokenSvc.stop();
+    }
+  });
+});
+
+describe("a person without a role", () => {
+  it("is refused when nothing maps and the default is none", async () => {
+    await createFixtures();
+    const strict = await startService(ENV({ OIDC_DEFAULT_ROLE: "none" }));
+    try {
+      const r = await signIn({ groups: ["other"] }, strict);
+      expect(r.res.status).toBe(403);
+      expect(r.session).toBeUndefined();
+      expect((await signIn({ groups: ["eng"] }, strict)).session).toBeDefined();
+      expect((await fetch(`http://127.0.0.1:${strict.port}/api/v1/session`, { headers: { authorization: `Bearer ${issuer.token({ groups: ["other"] })}` } })).status).toBe(401);
+    } finally {
+      await strict.stop();
+    }
+    svc = await restart();
+  });
+});
+
+async function restart(): Promise<Service> {
+  // the service above reset the store: start the main one again with its source and dashboard
+  await svc.stop();
+  await createFixtures();
+  const s = await startService(ENV());
+  s.script([json(D)]);
+  srcId = (await s.api("POST", "/api/v1/sources", crmBody)).body.id;
+  dashId = (await s.api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: D })).body.id;
+  return s;
+}
+
+describe("roles", () => {
+  it("lets a viewer read and run, and refuses the rest before the body is read", async () => {
+    const { session } = await signIn({ groups: ["eng"] });
+    const v = session!;
+    expect((await asUser(v, "GET", "/api/v1/dashboards")).status).toBe(200);
+    expect((await asUser(v, "GET", `/api/v1/sources/${srcId}`)).status).toBe(200);
+    expect((await asUser(v, "POST", `/api/v1/dashboards/${dashId}/widgets/${D.widgets[0]!.id}/run`, {})).status).toBe(200);
+    const denied = [
+      ["POST", "/api/v1/generate", { sourceId: srcId, request: "x" }], ["POST", "/api/v1/sources", crmBody], ["PUT", "/api/v1/settings", { includeSamples: true }],
+      ["GET", "/api/v1/runs"], ["DELETE", `/api/v1/dashboards/${dashId}`], ["GET", "/api/v1/tokens"], ["POST", "/api/v1/tokens", { name: "n", role: "viewer" }],
+    ] as const;
+    for (const [m, p, b] of denied) {
+      const r = await asUser(v, m, p, b);
+      expect([m, p, r.status, await r.json()]).toEqual([m, p, 403, { error: "forbidden" }]);
+    }
+    expect((await fetch(url("/api/v1/runs"), { method: "HEAD", headers: { cookie: v.cookie } })).status).toBe(403);
+    const raw = await fetch(url("/api/v1/generate"), { method: "POST", headers: { cookie: v.cookie, "x-paneloom-csrf": v.csrf, "content-type": "application/json" }, body: "not json" });
+    expect(raw.status).toBe(403);
+    const other = await asUser(v, "PATCH", "/api/v1/dashboards");
+    expect(other.status).toBe(405);
+  });
+
+  it("lets an editor build and delete dashboards but not connect sources", async () => {
+    const { session } = await signIn({ groups: ["analytics"] });
+    const e = session!;
+    const g = await asUser(e, "POST", "/api/v1/generate", { sourceId: srcId, request: "x" });
+    expect(g.status).toBe(200);
+    const made = (await g.json()) as { dashboardId: string };
+    expect((await asUser(e, "DELETE", `/api/v1/dashboards/${made.dashboardId}`)).status).toBe(204);
+    for (const [m, p, b] of [["POST", "/api/v1/sources", crmBody], ["DELETE", `/api/v1/sources/${srcId}`], ["POST", "/api/v1/tokens", { name: "n", role: "viewer" }]] as const)
+      expect((await asUser(e, m, p, b)).status).toBe(403);
+  });
+
+  it("lets an admin do everything, and the highest matching group wins", async () => {
+    const { session } = await signIn({ groups: ["eng", "platform", "analytics"] });
+    expect((await asUser(session!, "GET", "/api/v1/runs")).status).toBe(200);
+    expect((await asUser(session!, "PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] })).status).toBe(200);
+  });
+});
+
+describe("cookie sessions and CSRF", () => {
+  it("refuses a state change without the CSRF value or from another origin, and accepts it with both", async () => {
+    const { session } = await signIn({ groups: ["analytics"] });
+    const s = session!;
+    const noHeader = await fetch(url(`/api/v1/dashboards/${dashId}`), { method: "DELETE", headers: { cookie: s.cookie, origin: "https://evil.example" } });
+    expect([noHeader.status, await noHeader.json()]).toEqual([403, { error: "csrf" }]);
+    const wrongOrigin = await asUser(s, "DELETE", `/api/v1/dashboards/${dashId}`, undefined, { origin: "https://evil.example" });
+    expect(wrongOrigin.status).toBe(403);
+    expect(await wrongOrigin.json()).toEqual({ error: "csrf" });
+    const wrongValue = await fetch(url(`/api/v1/dashboards/${dashId}`), { method: "DELETE", headers: { cookie: s.cookie, "x-paneloom-csrf": "nope" } });
+    expect(wrongValue.status).toBe(403);
+    // nothing was deleted by any of them
+    expect((await admin("GET", `/api/v1/dashboards/${dashId}`)).status).toBe(200);
+    // with the value and the right origin the role decides: an editor may delete a dashboard
+    const made = await asUser(s, "POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: D }, { origin: origin() });
+    expect(made.status).toBe(201);
+    const id = ((await made.json()) as { id: string }).id;
+    expect((await asUser(s, "DELETE", `/api/v1/dashboards/${id}`, undefined, { origin: origin() })).status).toBe(204);
+  });
+
+  it("refuses a tampered cookie, and a bad cookie is not retried as a bearer", async () => {
+    const { session } = await signIn({ groups: ["eng"] });
+    const c = session!.cookie;
+    const tampered = c.slice(0, -3) + (c.endsWith("AAA") ? "BBB" : "AAA");
+    const r = await fetch(url("/api/v1/session"), { headers: { cookie: tampered } });
+    expect([r.status, await r.json()]).toEqual([401, { error: "unauthorized" }]);
+    const both = await fetch(url("/api/v1/session"), { headers: { cookie: tampered, authorization: `Bearer ${TOKEN}` } });
+    expect(both.status).toBe(401);
+    // the session cookie is evaluated first
+    const good = await fetch(url("/api/v1/session"), { headers: { cookie: c, authorization: "Bearer wrong" } });
+    expect(good.status).toBe(200);
+    expect(((await good.json()) as { actor: { kind: string } }).actor.kind).toBe("user");
+  });
+
+  it("does not hold any token of the issuer in the cookie", async () => {
+    const { session } = await signIn({ groups: ["eng"] });
+    expect(session!.cookie).not.toContain("eyJ");
+  });
+});
+
+describe("bearer tokens from the issuer and the static token", () => {
+  it("accepts a JWT of the issuer with the mapped role, and refuses forgeries", async () => {
+    const ok = await bearer(issuer.token({ groups: ["platform"], sub: "machine-1" }), "GET", "/api/v1/session");
+    expect(ok.status).toBe(200);
+    expect(((await ok.json()) as { actor: { kind: string; role: string } }).actor).toMatchObject({ kind: "user", role: "admin" });
+    const other = newRsa("k1");
+    const forged = [
+      issuer.token({}, { alg: "none" }), issuer.token({}, { alg: "HS256" }), issuer.token({ iss: "https://evil.example" }), issuer.token({ aud: "other" }),
+      issuer.token({ exp: 1 }), issuer.token({}, { kid: "nope" }), issuer.token({}, { key: other }), `${issuer.token().slice(0, -8)}AAAAAAAA`,
+    ];
+    for (const t of forged) {
+      const r = await bearer(t, "GET", "/api/v1/session");
+      expect([r.status, await r.json()]).toEqual([401, { error: "unauthorized" }]);
+    }
+  });
+
+  it("does not fetch the issuer's keys again for every unknown kid", async () => {
+    // the rotation itself, with a clock, is in auth.test.ts
+    const before = issuer.jwksRequests;
+    for (let i = 0; i < 5; i++) expect((await bearer(issuer.token({}, { kid: `unknown-${i}` }), "GET", "/api/v1/session")).status).toBe(401);
+    expect(issuer.jwksRequests - before).toBeLessThanOrEqual(1);
+  });
+
+  it("keeps the static token as an admin break-glass credential", async () => {
+    const r = await admin("GET", "/api/v1/session");
+    expect(r.body).toMatchObject({ ok: true, actor: { kind: "static", role: "admin" } });
+    expect(svc.proc.stdout()).toContain("static AUTH_TOKEN stays enabled");
+  });
+
+  it("switches the static token off when it is not set", async () => {
+    await createFixtures();
+    const noToken = await startService(ENV({ AUTH_TOKEN: undefined }));
+    try {
+      expect((await noToken.api("GET", "/api/v1/session")).status).toBe(401);
+      expect((await signIn({ groups: ["eng"] }, noToken)).session).toBeDefined();
+    } finally {
+      await noToken.stop();
+    }
+    svc = await restart();
+  });
+});
+
+describe("API tokens", () => {
+  it("are created once, stored as a hash, used, listed without a secret and revoked at once", async () => {
+    const { session } = await signIn({ groups: ["platform"] });
+    const created = await asUser(session!, "POST", "/api/v1/tokens", { name: "ci", role: "editor" });
+    expect(created.status).toBe(201);
+    const t = (await created.json()) as { id: string; token: string; role: string; expiresAt: null };
+    expect(t.token).toMatch(/^pnl_[A-Za-z0-9_-]{43}$/);
+    expect(t).toMatchObject({ role: "editor", expiresAt: null });
+
+    const stored = await withClient((c) => c.query("SELECT * FROM api_tokens WHERE id = $1", [t.id]));
+    expect(JSON.stringify(stored.rows[0])).not.toContain(t.token.slice(4));
+    const list = await asUser(session!, "GET", "/api/v1/tokens");
+    expect(JSON.stringify(await list.json())).not.toContain(t.token.slice(4));
+
+    const use = await bearer(t.token, "POST", "/api/v1/generate", { sourceId: srcId, request: "x" });
+    expect(use.status).toBe(200);
+    expect((await bearer(t.token, "GET", "/api/v1/tokens")).status).toBe(403);
+    await waitFor(async () => (await withClient((c) => c.query("SELECT last_used_at FROM api_tokens WHERE id = $1", [t.id]))).rows[0].last_used_at !== null);
+
+    expect((await asUser(session!, "DELETE", `/api/v1/tokens/${t.id}`)).status).toBe(204);
+    expect((await asUser(session!, "DELETE", `/api/v1/tokens/${t.id}`)).status).toBe(204);
+    const after = await bearer(t.token, "POST", "/api/v1/generate", { sourceId: srcId, request: "x" });
+    expect([after.status, await after.json()]).toEqual([401, { error: "unauthorized" }]);
+    const row = ((await (await asUser(session!, "GET", "/api/v1/tokens")).json()) as { tokens: { id: string; revokedAt: string | null }[] }).tokens.find((x) => x.id === t.id);
+    expect(row?.revokedAt).toBeTruthy();
+  });
+
+  it("expire, and validate their input", async () => {
+    const { session } = await signIn({ groups: ["platform"] });
+    const c = await asUser(session!, "POST", "/api/v1/tokens", { name: "short", role: "viewer", expiresInDays: 1 });
+    const t = (await c.json()) as { id: string; token: string; expiresAt: string };
+    expect(Date.parse(t.expiresAt) - Date.now()).toBeGreaterThan(23 * 3600_000);
+    expect((await bearer(t.token, "GET", "/api/v1/session")).status).toBe(200);
+    await withClient((x) => x.query("UPDATE api_tokens SET expires_at = now() - interval '1 second' WHERE id = $1", [t.id]));
+    expect((await bearer(t.token, "GET", "/api/v1/session")).status).toBe(401);
+
+    for (const body of [{ name: "n", role: "owner" }, { name: "", role: "viewer" }, { name: "n", role: "viewer", expiresInDays: 0 }, { name: "n", role: "viewer", expiresInDays: 366 }, { name: "n" }, { name: "n", role: "viewer", extra: 1 }])
+      expect((await asUser(session!, "POST", "/api/v1/tokens", body)).status).toBe(400);
+    expect((await asUser(session!, "DELETE", "/api/v1/tokens/not-a-uuid")).status).toBe(404);
+    expect((await asUser(session!, "DELETE", "/api/v1/tokens/11111111-1111-4111-8111-111111111111")).status).toBe(404);
+  });
+
+  it("also work in token mode, where the static token creates them", async () => {
+    await createFixtures();
+    const tokenSvc = await startService({ AUTH_MODE: undefined });
+    try {
+      const c = await tokenSvc.api("POST", "/api/v1/tokens", { name: "script", role: "viewer" });
+      expect(c.status).toBe(201);
+      const r = await fetch(`http://127.0.0.1:${tokenSvc.port}/api/v1/session`, { headers: { authorization: `Bearer ${c.body.token}` } });
+      expect(((await r.json()) as { actor: { kind: string; role: string } }).actor).toMatchObject({ kind: "token", role: "viewer" });
+      expect((await tokenSvc.api("GET", "/api/v1/session", undefined, { token: "pnl_" + "A".repeat(43) })).status).toBe(401);
+    } finally {
+      await tokenSvc.stop();
+    }
+    svc = await restart();
+  });
+});
+
+describe("the audit log names who acted", () => {
+  it("records the actor of a user, a token and the static token", async () => {
+    const { session } = await signIn({ groups: ["analytics"], name: "Grace Hopper" });
+    await asUser(session!, "POST", "/api/v1/generate", { sourceId: srcId, request: "by a person" });
+    const adminSession = (await signIn({ groups: ["platform"] })).session!;
+    const t = (await (await asUser(adminSession, "POST", "/api/v1/tokens", { name: "nightly", role: "editor" })).json()) as { token: string };
+    await bearer(t.token, "POST", "/api/v1/generate", { sourceId: srcId, request: "by a token" });
+    await svc.api("POST", "/api/v1/generate", { sourceId: srcId, request: "by static" });
+    const runs = ((await svc.api("GET", "/api/v1/runs?kind=generate&limit=50")).body.runs as { text: string; actor: { id: string; kind: string; label: string } }[]);
+    const by = (text: string) => runs.find((r) => r.text === text)!.actor;
+    expect(by("by a person")).toMatchObject({ kind: "user", label: "Grace Hopper" });
+    expect(by("by a token")).toMatchObject({ kind: "token", label: "nightly" });
+    expect(by("by static")).toMatchObject({ id: "static", kind: "static" });
+    expect(new Set([by("by a person").id, by("by a token").id, by("by static").id]).size).toBe(3);
+    expect(by("by a person").id).not.toContain("user-1");
+    expect(JSON.stringify(runs)).not.toContain("example.com");
+  });
+
+  it("never writes a credential to the log", async () => {
+    const { session } = await signIn({ groups: ["platform"] });
+    const c = (await (await asUser(session!, "POST", "/api/v1/tokens", { name: "x", role: "viewer" })).json()) as { token: string };
+    await bearer(c.token, "GET", "/api/v1/session");
+    const out = svc.proc.stdout() + svc.proc.stderr();
+    for (const secret of [TOKEN, c.token, session!.cookie.split("=")[1]!, session!.csrf, issuer.token()]) expect(out).not.toContain(secret);
+  });
+});
+
+describe("start-up", () => {
+  const run = async (env: Record<string, string>) => {
+    const p = spawnCli(["serve"], { DATABASE_URL, SECRET_KEY: "0123456789abcdef".repeat(4), OLLAMA_HOST: "http://127.0.0.1:1", OLLAMA_MODEL: "m", PORT: String(await freePort()), ...env });
+    const code = await Promise.race([p.exit, new Promise<"running">((r) => setTimeout(() => r("running"), 8000))]);
+    if (code === "running") p.child.kill("SIGKILL");
+    return { code, err: p.stderr() };
+  };
+
+  it("fails when the issuer's document names another issuer", async () => {
+    const r = await run({ AUTH_MODE: "oidc", OIDC_ISSUER: issuer.url.replace("127.0.0.1", "localhost"), OIDC_CLIENT_ID: "c", PUBLIC_URL: "http://localhost:8080", AUTH_TOKEN: TOKEN });
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("OIDC_ISSUER");
+  });
+
+  it("fails when the issuer cannot be reached", async () => {
+    const r = await run({ AUTH_MODE: "oidc", OIDC_ISSUER: "http://127.0.0.1:1", OIDC_CLIENT_ID: "c", PUBLIC_URL: "http://localhost:8080" });
+    expect(r.code).toBe(1);
+    expect(r.err).toContain("OIDC_ISSUER");
+  });
+
+  it("fails on a half configuration, naming the variable", async () => {
+    const r = await run({ AUTH_MODE: "oidc", OIDC_CLIENT_ID: "c", PUBLIC_URL: "http://localhost:8080" });
+    expect(r.code).toBe(1);
+    expect(r.err).toMatch(/OIDC_ISSUER: required/);
+  });
+});

@@ -1,23 +1,28 @@
 # The app (frontend)
 
 `packages/frontend` is a React 19 single-page app. The backend serves the built files at `/` (see
-`STATIC_DIR` in `docs/configuration.md`) and the app talks to `/api/v1` only (`docs/api.md`). There is no
+`STATIC_DIR` in `docs/configuration.md`) and the app talks to `/api/v1` and, to learn how people sign in, `/auth/config` (`docs/api.md`). There is no
 router library: routes are hash links, so the server needs no fallback route.
 
 ## Screens
 
 | Route | Screen |
 | --- | --- |
-| (sign-in) | token field; the token lives in `sessionStorage` under `paneloom.token`, per tab |
+| (sign-in) | in `token` mode a token field (the token lives in `sessionStorage` under `paneloom.token`, per tab); in `oidc` mode one button, "Sign in with <provider>", a link to `/auth/login` |
 | `#/build` | pick a source, describe the dashboard, build; first run says "Your dashboard will appear here." |
 | `#/build/<id>` | a stored dashboard on the canvas |
 | `#/dashboards` | list and delete dashboards |
 | `#/sources` | list, connect PostgreSQL, upload CSV, delete |
 | `#/sources/<id>` | tables and columns; sample values only when asked |
-| `#/settings` | where your data goes, sample values, columns to hide |
+| `#/settings` | where your data goes, sample values, columns to hide (an admin changes them; others see them) |
+| `#/access` | admin only: API tokens, created with a role and an optional expiry; the value is shown once in a dialog |
 
 Every screen has one `main`, one `h1` (it takes focus after a route change), the `nav` "Main" and a
 "Skip to content" link. Under 640 px the navigation collapses behind a "Menu" button.
+
+## Roles
+
+The app reads the role from `GET /api/v1/session` and hides what the role would be refused (the server decides in any case; a `403` shows a fixed sentence). A `viewer` has no Build link and no way to build, edit with AI, delete, connect or change anything; an `editor` also builds, edits and deletes dashboards; an `admin` also manages sources, settings and tokens, and sees the Access link. Until the session has answered, the role is unknown and nothing is hidden, except the Access screen, which asks for nothing before the role is known to be admin. With a cookie session (`oidc` mode) the app sends `x-paneloom-csrf` on changes, keeps that value in memory only, and Sign out goes to `/auth/logout`.
 
 ## States of the canvas
 
@@ -54,7 +59,7 @@ carries meaning alone.
   'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors
   'none'`. So: no inline `<style>`, no inline script, no `style` attribute written as HTML (React sets styles
   through the CSSOM, which the CSP allows). Anything added later, including group 5, keeps to it.
-- The access token and connection URLs are never written to the DOM, the URL or `localStorage`.
+- The access token, the CSRF value, new API tokens (after their dialog is closed) and connection URLs are never written to the DOM, the URL or `localStorage`.
 
 ## The swap in group 5
 

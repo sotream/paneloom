@@ -8,9 +8,6 @@ import { ApiError } from "./util.js";
 const HOUR_MS = 3_600_000;
 const DAY_MS = 24 * HOUR_MS;
 
-/** Who is charged for model tokens. One actor until access control lands. */
-export const ACTOR = "static";
-
 function refused(deps: ApiDeps, budget: "source_queries" | "model_tokens", retryAfter: number): ApiError {
   deps.metrics.budgetRejected(budget);
   deps.log.warn({ budget }, "budget exceeded");
@@ -18,7 +15,7 @@ function refused(deps: ApiDeps, budget: "source_queries" | "model_tokens", retry
 }
 
 /** Counts a widget run against its source's hourly budget, or writes a `rejected` entry and throws a 429. */
-export async function takeSourceQuery(deps: ApiDeps, entry: Pick<AuditEntry, "sourceId" | "dashboardId" | "widgetId" | "traceId">): Promise<void> {
+export async function takeSourceQuery(deps: ApiDeps, entry: Pick<AuditEntry, "sourceId" | "dashboardId" | "widgetId" | "traceId" | "actor">): Promise<void> {
   const v = await deps.limits.budgets.consume("source_queries", entry.sourceId, deps.limits.sourceQueryBudget, HOUR_MS);
   if (v.ok) return;
   await audit(deps, { ...entry, kind: "run", status: "rejected", durationMs: 0 });
@@ -26,8 +23,8 @@ export async function takeSourceQuery(deps: ApiDeps, entry: Pick<AuditEntry, "so
 }
 
 /** Refuses a model call when the actor's daily token budget is spent (the entry is written first). */
-export async function checkModelBudget(deps: ApiDeps, entry: Pick<AuditEntry, "kind" | "sourceId" | "dashboardId" | "widgetId" | "text" | "traceId">): Promise<void> {
-  const v = await deps.limits.budgets.exhausted("model_tokens", ACTOR, deps.limits.modelTokenBudget, DAY_MS);
+export async function checkModelBudget(deps: ApiDeps, entry: Pick<AuditEntry, "kind" | "sourceId" | "dashboardId" | "widgetId" | "text" | "traceId" | "actor">): Promise<void> {
+  const v = await deps.limits.budgets.exhausted("model_tokens", entry.actor?.id ?? "static", deps.limits.modelTokenBudget, DAY_MS);
   if (v.ok) return;
   await audit(deps, { ...entry, status: "rejected", durationMs: 0 });
   throw refused(deps, "model_tokens", v.retryAfter);
@@ -36,7 +33,7 @@ export async function checkModelBudget(deps: ApiDeps, entry: Pick<AuditEntry, "k
 const warned = new Set<string>();
 
 /** Adds the tokens the provider reported for a finished model flow to the budget and to the metrics. */
-export async function recordTokens(deps: ApiDeps, trace: Trace): Promise<void> {
+export async function recordTokens(deps: ApiDeps, trace: Trace, actorId: string): Promise<void> {
   let input = 0;
   let output = 0;
   let reported = false;
@@ -50,7 +47,7 @@ export async function recordTokens(deps: ApiDeps, trace: Trace): Promise<void> {
     deps.log.info({ model: trace.model }, "the model provider reports no token usage; tokens are not counted");
   }
   deps.metrics.modelTokens(input, output);
-  await deps.limits.budgets.record("model_tokens", ACTOR, input + output);
+  await deps.limits.budgets.record("model_tokens", actorId, input + output);
 }
 
 /** A `traceparent` for calls to the model host: the request's trace id with a new span id. */

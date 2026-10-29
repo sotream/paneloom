@@ -1,7 +1,7 @@
 import { useState, useId, type CSSProperties } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { BarChart, LineChart } from "../charts/Charts.js";
-import { useEnv } from "../env.js";
+import { useCan, useEnv } from "../env.js";
 import { useMedia } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
 import { Badge, Button, Notice, Skeleton } from "../ui/index.js";
@@ -191,6 +191,7 @@ function WidgetFrame({
   const title = titleOf(widget);
   const [query, setQuery] = useState(false);
   const [edit, setEdit] = useState(false);
+  const editor = useCan("editor");
   const result = state?.status === "ready" ? state.result : undefined;
   const low = widget.confidence !== undefined && widget.confidence < 0.6;
   return (
@@ -202,9 +203,11 @@ function WidgetFrame({
           <Button variant="link" aria-label={`Show query of ${title}`} aria-expanded={query && !!result} disabled={!result} onClick={() => setQuery(!query)}>
             Show query
           </Button>
-          <Button variant="link" aria-label={`Edit ${title} with AI`} aria-expanded={edit} onClick={() => setEdit(!edit)}>
-            Edit with AI
-          </Button>
+          {editor && (
+            <Button variant="link" aria-label={`Edit ${title} with AI`} aria-expanded={edit} onClick={() => setEdit(!edit)}>
+              Edit with AI
+            </Button>
+          )}
         </div>
       </header>
       {edit && (

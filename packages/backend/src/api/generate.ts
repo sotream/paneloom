@@ -48,7 +48,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       const prior = priorOf(body);
       if (issues.length > 0) throw invalid(issues);
       const source = await findSource(pool, body["sourceId"] as string);
-      await checkModelBudget(deps, { kind: "generate", sourceId: source.id, dashboardId: null, text: body["request"] as string, traceId: req.traceId });
+      await checkModelBudget(deps, { kind: "generate", sourceId: source.id, dashboardId: null, text: body["request"] as string, traceId: req.traceId, actor: req.actor });
       const settings = await getSettings(pool);
       const started = performance.now();
       const signal = abortOnClose(reply);
@@ -60,7 +60,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
         provider: deps.provider,
         options: modelOptions(settings.includeSamples, prior, signal, modelTraceparent(req)),
       }).catch(asInvalid);
-      await recordTokens(deps, result.trace);
+      await recordTokens(deps, result.trace, req.actor!.id);
       let stored: { dashboardId: string; version: number } | undefined;
       if (result.status === "ok" || result.status === "partial") {
         const row = await insertDashboard(pool, source.id, result.dashboard, "generate");
@@ -68,7 +68,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       }
       await audit(deps, {
         kind: "generate", status: result.status, durationMs: performance.now() - started, sourceId: source.id,
-        dashboardId: stored?.dashboardId ?? null, text: body["request"] as string, model: result.trace.model, promptIds: result.trace.promptIds, traceId: req.traceId,
+        dashboardId: stored?.dashboardId ?? null, text: body["request"] as string, model: result.trace.model, promptIds: result.trace.promptIds, traceId: req.traceId, actor: req.actor,
       });
       return stored ? { ...result, ...stored } : result;
     },
@@ -83,7 +83,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       const d = await findDashboard(pool, p.id);
       if (!d.document.widgets.some((w) => w.id === p.widgetId)) throw new ApiError(404, "widget_not_found", "No such widget.");
       const source = await findSource(pool, d.source_id);
-      await checkModelBudget(deps, { kind: "edit", sourceId: source.id, dashboardId: d.id, widgetId: p.widgetId, text: body["instruction"], traceId: req.traceId });
+      await checkModelBudget(deps, { kind: "edit", sourceId: source.id, dashboardId: d.id, widgetId: p.widgetId, text: body["instruction"], traceId: req.traceId, actor: req.actor });
       const settings = await getSettings(pool);
       const started = performance.now();
       const signal = abortOnClose(reply);
@@ -97,7 +97,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
         provider: deps.provider,
         options: modelOptions(settings.includeSamples, prior, signal, modelTraceparent(req)),
       }).catch(asInvalid);
-      await recordTokens(deps, result.trace);
+      await recordTokens(deps, result.trace, req.actor!.id);
       let version: number | undefined;
       if (result.status === "ok") {
         if (!(await addVersion(pool, d.id, d.current_version, result.dashboard, "edit", result.dashboard.title)))
@@ -106,7 +106,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       }
       await audit(deps, {
         kind: "edit", status: result.status, durationMs: performance.now() - started, sourceId: source.id, dashboardId: d.id,
-        widgetId: p.widgetId, text: body["instruction"], model: result.trace.model, promptIds: result.trace.promptIds, traceId: req.traceId,
+        widgetId: p.widgetId, text: body["instruction"], model: result.trace.model, promptIds: result.trace.promptIds, traceId: req.traceId, actor: req.actor,
       });
       if (result.status === "ok") return { status: "ok", widget: result.widget, version, dashboard: result.dashboard, trace: result.trace };
       return result;

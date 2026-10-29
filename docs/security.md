@@ -15,7 +15,15 @@ A model that is not local is refused unless `MODEL_ALLOW_REMOTE=true`. The Setti
 ## Secrets
 
 - Source connection URLs are encrypted with AES-256-GCM (`SECRET_KEY`, the row id as associated data) and are never returned by the API, shown in the app or written to logs. Losing or changing `SECRET_KEY` makes stored sources unreadable: you must connect them again.
-- `AUTH_TOKEN` is compared in constant time. It is shared by everyone who signs in: there are no users or roles yet. Anyone with the token can connect sources, read the data those sources expose and edit every dashboard. Treat it like a password and put the service behind your own access control if more than one person must be kept apart.
+- `AUTH_TOKEN` is compared in constant time. In the default `token` mode it is shared by everyone who signs in and acts as `admin`: anyone with it can connect sources, read the data those sources expose and edit every dashboard. Treat it like a password. For more than one person use `AUTH_MODE=oidc` (below).
+
+## Sign-in and roles
+
+`AUTH_MODE=oidc` signs people in through an OpenID Connect provider. The service runs the authorization code flow with PKCE itself (`/auth/login`, `/auth/callback`), checks the ID token (signature with the issuer's keys, `iss`, `aud`, `exp`, `nonce`; only RS256, ES256 and PS256) and sets a sealed cookie (`HttpOnly`, `SameSite=Lax`, `Secure` over https) that holds the person's role, display name and an expiry, never a token of the provider. The cookie is encrypted with a key derived from `SECRET_KEY`, so replicas need no shared session store. A request that changes state with a cookie must also send `x-paneloom-csrf` (the app does) and, when the browser sends `Origin`, it must be `PUBLIC_URL`. There is no way to end a session on the server before it expires (`SESSION_TTL`, 8 hours by default); remove the group at the provider and the person loses access at the next sign-in.
+
+Roles are global: `viewer` reads dashboards and runs widgets; `editor` also generates, edits, saves, reverts and deletes dashboards; `admin` also connects and deletes sources, uploads CSV, changes settings, reads the audit log and manages API tokens. The role comes from a claim of the ID token (`OIDC_ROLE_CLAIM`, `OIDC_ROLE_MAP`, `OIDC_DEFAULT_ROLE`). Everyone who can sign in sees every dashboard; there is no per-dashboard sharing.
+
+API tokens are for scripts and other services (both modes): an admin creates one with a name, a role and an optional expiry (`POST /api/v1/tokens`), the value is shown once, only its SHA-256 is stored, and revoking takes effect at once. A bearer JWT from the same issuer also works on the API in `oidc` mode. The audit log names who acted (`actor`). The static `AUTH_TOKEN` stays an admin credential if set; unset it in `oidc` mode to switch it off.
 - Failed sign-ins are limited per client address (10 a minute by default) and requests per actor; see `docs/operations.md`. Behind a proxy set `TRUST_PROXY`.
 - The audit log (`GET /api/v1/runs`) holds request text and executed SQL, never sample values, rows or model output.
 - Secrets can be passed as files (`NAME_FILE`) for Kubernetes and ECS. Never put them in an image.
@@ -26,7 +34,7 @@ The backend serves the app with a strict Content Security Policy (no inline scri
 
 ## What is not here yet
 
-One shared token, no roles, no TLS in the service itself, no published signed image. Run it on a trusted network or behind a proxy that adds these. They are listed in [release-checklist.md](release-checklist.md).
+In `token` mode one shared token and no roles; no TLS in the service itself, no published signed image. Run it on a trusted network or behind a proxy that adds these. They are listed in [release-checklist.md](release-checklist.md).
 
 ## Reporting a vulnerability
 

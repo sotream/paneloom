@@ -36,6 +36,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - The app: sign-in, sources and data overview, build with clarification, dashboard canvas with every state, query view, point edit with undo, dashboards list, settings.
 - The backend serves the built app (`STATIC_DIR`) with a strict Content Security Policy; the image builds the frontend into `/app/public`. Interim theme until the design system arrives.
 
+### Access control
+
+- `AUTH_MODE=oidc`: sign-in through an OpenID Connect provider (code flow with PKCE, sealed cookie session, CSRF protection), roles `viewer`, `editor` and `admin`, API tokens stored as hashes, and the audit log names who acted. `token` mode is unchanged. New variables: `AUTH_MODE`, `OIDC_*`, `PUBLIC_URL`, `SESSION_TTL`. Migration `0004_access`.
+
 ### Limits and metrics
 
 - Rate limits per actor (`RATE_LIMIT_REQUESTS`, `RATE_LIMIT_MODEL`), a failed sign-in limit per client address (`RATE_LIMIT_AUTH_FAILURES`, `TRUST_PROXY`), budgets for source queries and model tokens shared through the store (`SOURCE_QUERY_BUDGET`, `MODEL_TOKEN_BUDGET`), a Prometheus endpoint on its own port (`METRICS_PORT`) and `traceparent` propagation. Migration `0003_usage`. Audit entries gain `traceId`.

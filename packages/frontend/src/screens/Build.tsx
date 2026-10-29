@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, isAbort } from "../api.js";
 import { DashboardCanvas } from "../canvas/index.js";
-import { useEnv } from "../env.js";
+import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { errorText, modelFailure, modelFailureDefault, sourceErrors } from "../messages.js";
 import type { Clarification, DashboardRecord, GenerateResponse, Outcome } from "../types.js";
@@ -24,6 +24,7 @@ const plural = (n: number) => `${n} ${n === 1 ? "issue" : "issues"}`;
 
 export function Build({ id }: { id?: string }) {
   const { api, replace } = useEnv();
+  const editor = useCan("editor");
   const [sources, reloadSources] = useLoad((s) => api.listSources(s), []);
   const [sourceId, setSourceId] = useState("");
   const [text, setText] = useState("");
@@ -137,12 +138,17 @@ export function Build({ id }: { id?: string }) {
           <Button onClick={reloadSources}>Try again</Button>
         </>
       )}
-      {sources.state === "ok" && list.length === 0 && (
+      {!editor && !id && (
+        <p>
+          Your role can view dashboards but not build them. <a href="#/dashboards">Go to Dashboards</a>
+        </p>
+      )}
+      {editor && sources.state === "ok" && list.length === 0 && (
         <p>
           Connect a data source first. <a href="#/sources">Go to Sources</a>
         </p>
       )}
-      {sources.state === "ok" && list.length > 0 && (
+      {editor && sources.state === "ok" && list.length > 0 && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -239,7 +245,7 @@ export function Build({ id }: { id?: string }) {
           />
         </div>
       ) : (
-        !loadError && !id && !busy && sources.state === "ok" && list.length > 0 && <p>Your dashboard will appear here.</p>
+        editor && !loadError && !id && !busy && sources.state === "ok" && list.length > 0 && <p>Your dashboard will appear here.</p>
       )}
     </Screen>
   );

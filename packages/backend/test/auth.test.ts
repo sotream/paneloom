@@ -1,0 +1,192 @@
+import { createPublicKey } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { ConfigError, loadConfig, type OidcConfig } from "../src/config.js";
+import { JwksKeys, verifyJwt } from "../src/auth/jwt.js";
+import { OidcRuntime } from "../src/auth/oidc.js";
+import { cookie, deriveKey, parseCookies, seal, unseal } from "../src/auth/seal.js";
+import { newApiToken, TOKEN_PREFIX } from "../src/auth/tokens.js";
+import { jwkOf, newEc, newRsa, signJwt } from "./fake-issuer.js";
+
+const ISS = "https://idp.example.com";
+const AUD = "paneloom";
+const NOW = 1_800_000_000;
+const rsa = newRsa();
+const ec = newEc();
+const base = { iss: ISS, aud: AUD, sub: "u1", exp: NOW + 600 };
+const keysOf = (...k: ReturnType<typeof newRsa>[]) => new JwksKeys(async () => ({ keys: k.map(jwkOf) }), () => NOW * 1000);
+const check = (token: string, keys = keysOf(rsa, ec)) => verifyJwt(token, keys, { issuer: ISS, audience: AUD, now: NOW });
+
+describe("sealed values", () => {
+  const key = deriveKey(Buffer.alloc(32, 7), "session");
+  it("round-trips and refuses another purpose, key, or any change", () => {
+    const s = seal(key, "session", { a: 1 });
+    expect(unseal(key, "session", s)).toEqual({ a: 1 });
+    expect(unseal(key, "login", s)).toBeUndefined();
+    expect(unseal(deriveKey(Buffer.alloc(32, 8), "session"), "session", s)).toBeUndefined();
+    expect(unseal(deriveKey(Buffer.alloc(32, 7), "csrf"), "session", s)).toBeUndefined();
+    const flipped = s.slice(0, -2) + (s.endsWith("A") ? "B" : "A") + s.slice(-1);
+    expect(unseal(key, "session", flipped)).toBeUndefined();
+    for (const junk of ["", "s1", "s1..", "x.y.z", `${s}.extra`]) expect(unseal(key, "session", junk)).toBeUndefined();
+  });
+  it("parses cookies and writes the flags", () => {
+    expect([...parseCookies("a=1; b=2; a=3; bad").entries()]).toEqual([["a", "1"], ["b", "2"]]);
+    expect(cookie("n", "v", { maxAge: 60, path: "/", secure: true })).toBe("n=v; Max-Age=60; Path=/; HttpOnly; SameSite=Lax; Secure");
+    expect(cookie("n", "v", { maxAge: 60, path: "/", secure: false })).not.toContain("Secure");
+  });
+});
+
+describe("token validation: the forgery corpus", () => {
+  it("accepts a good RS256, ES256 and PS256 token", async () => {
+    expect((await check(signJwt(base, { key: rsa })))?.["sub"]).toBe("u1");
+    expect((await check(signJwt(base, { key: ec })))?.["sub"]).toBe("u1");
+    expect((await check(signJwt(base, { key: rsa, alg: "PS256" })))?.["sub"]).toBe("u1");
+    expect(await check(signJwt({ ...base, aud: ["other", AUD] }, { key: rsa }))).toBeDefined();
+  });
+
+  it.each<[string, () => string]>([
+    ["alg none", () => signJwt(base, { key: rsa, alg: "none" })],
+    ["HS256 with the public key as the secret", () => signJwt(base, { key: rsa, alg: "HS256" })],
+    ["wrong issuer", () => signJwt({ ...base, iss: "https://evil.example" }, { key: rsa })],
+    ["wrong audience", () => signJwt({ ...base, aud: "someone-else" }, { key: rsa })],
+    ["audience list without the client", () => signJwt({ ...base, aud: ["a", "b"] }, { key: rsa })],
+    ["expired", () => signJwt({ ...base, exp: NOW - 61 }, { key: rsa })],
+    ["no exp", () => signJwt({ ...base, exp: undefined }, { key: rsa })],
+    ["not yet valid", () => signJwt({ ...base, nbf: NOW + 61 }, { key: rsa })],
+    ["unknown kid", () => signJwt(base, { key: rsa, kid: "nope" })],
+    ["no sub", () => signJwt({ ...base, sub: "" }, { key: rsa })],
+    ["signed by another key", () => signJwt(base, { key: { ...newRsa("k1") } })],
+    ["alg RS256 header over an EC key", () => signJwt(base, { key: ec, alg: "RS256" })],
+    ["tampered payload", () => { const t = signJwt(base, { key: rsa }).split("."); t[1] = Buffer.from(JSON.stringify({ ...base, sub: "admin" })).toString("base64url"); return t.join("."); }],
+    ["truncated signature", () => signJwt(base, { key: rsa }).slice(0, -12)],
+    ["two parts", () => signJwt(base, { key: rsa }).split(".").slice(0, 2).join(".")],
+    ["not a token", () => "not-a-token"],
+  ])("refuses %s", async (_name, make) => {
+    expect(await check(make())).toBeUndefined();
+  });
+
+  it("allows 60 seconds of clock skew", async () => {
+    expect(await check(signJwt({ ...base, exp: NOW - 30 }, { key: rsa }))).toBeDefined();
+    expect(await check(signJwt({ ...base, nbf: NOW + 30 }, { key: rsa }))).toBeDefined();
+  });
+
+  it("refreshes the keys once for a new kid, and not again within a minute", async () => {
+    let fetches = 0;
+    let t = NOW * 1000;
+    let published = [rsa];
+    const keys = new JwksKeys(async () => { fetches++; return { keys: published.map(jwkOf) }; }, () => t);
+    const verify = (tok: string) => verifyJwt(tok, keys, { issuer: ISS, audience: AUD, now: NOW });
+    expect(await verify(signJwt(base, { key: rsa }))).toBeDefined();
+    expect(fetches).toBe(1);
+    const rotated = newRsa("k2");
+    published = [rsa, rotated];
+    t += 61_000;
+    expect(await verify(signJwt(base, { key: rotated }))).toBeDefined();
+    expect(fetches).toBe(2);
+    const third = newRsa("k3");
+    for (let i = 0; i < 3; i++) expect(await verify(signJwt(base, { key: third }))).toBeUndefined();
+    expect(fetches).toBe(2);
+  });
+
+  it("reads a key whose jwk cannot be parsed as absent, not as a crash", async () => {
+    const keys = new JwksKeys(async () => ({ keys: [{ kty: "RSA", kid: "k1" }, { ...jwkOf(rsa), kid: "good" }] }), () => NOW * 1000);
+    expect(await keys.find("k1")).toBeUndefined();
+    expect(await keys.find("good")).toBeDefined();
+    expect(createPublicKey).toBeDefined();
+  });
+});
+
+describe("OIDC runtime: roles and names", () => {
+  const cfg = (over: Partial<OidcConfig> = {}): OidcConfig => ({
+    issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid profile", roleClaim: "groups",
+    roleMap: [["viewer", "eng"], ["editor", "analytics"], ["admin", "platform"]], defaultRole: "viewer", providerName: "Acme", sessionTtl: 3600, ...over,
+  });
+  const rt = (over?: Partial<OidcConfig>) => new OidcRuntime(cfg(over), { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j` }, Buffer.alloc(32, 1), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
+
+  it("maps the highest matching group, with the default when nothing matches", () => {
+    expect(rt().roleOf({ groups: ["eng", "platform"] })).toBe("admin");
+    expect(rt().roleOf({ groups: ["analytics", "eng"] })).toBe("editor");
+    expect(rt().roleOf({ groups: "platform" })).toBe("admin");
+    expect(rt().roleOf({ groups: ["other"] })).toBe("viewer");
+    expect(rt().roleOf({})).toBe("viewer");
+    expect(rt({ defaultRole: "none" }).roleOf({ groups: ["other"] })).toBe("none");
+    expect(rt({ roleClaim: "roles" }).roleOf({ roles: ["admin-group"], groups: ["platform"] })).toBe("viewer");
+  });
+
+  it("names people without exposing an email address", () => {
+    const r = rt();
+    expect(r.labelOf({ name: "Ada" })).toBe("Ada");
+    expect(r.labelOf({ email: "ada@example.com" })).toBe("ada");
+    expect(r.labelOf({ preferred_username: "ada1", email: "x@y" })).toBe("ada1");
+    expect(r.labelOf({})).toBe("user");
+    expect(r.labelOf({ name: "a\u0000b" + "x".repeat(200) }).length).toBeLessThanOrEqual(80);
+    expect(r.userId({ sub: "u1" })).toMatch(/^u_[0-9a-f]{32}$/);
+    expect(r.userId({ sub: "u1" })).not.toBe(r.userId({ sub: "u2" }));
+    expect(r.userId({ sub: "u1" })).not.toContain("u1");
+  });
+});
+
+describe("API tokens", () => {
+  it("have a prefix, 32 random bytes, and only the hash is stored", () => {
+    const a = newApiToken();
+    const b = newApiToken();
+    expect(a.token).toMatch(new RegExp(`^${TOKEN_PREFIX}[A-Za-z0-9_-]{43}$`));
+    expect(a.token).not.toBe(b.token);
+    expect(a.hash).toMatch(/^[0-9a-f]{64}$/);
+    expect(a.hash).not.toContain(a.token.slice(4));
+  });
+});
+
+describe("configuration of the sign-in", () => {
+  const baseEnv = { DATABASE_URL: "postgres://u:p@db.example/paneloom", SECRET_KEY: "a".repeat(64), OLLAMA_HOST: "http://127.0.0.1:11434", OLLAMA_MODEL: "m" };
+  const oidcEnv = { ...baseEnv, AUTH_MODE: "oidc", OIDC_ISSUER: "https://idp.example.com", OIDC_CLIENT_ID: "paneloom", PUBLIC_URL: "https://app.example.com" };
+  const problems = (env: Record<string, string>): string => {
+    try {
+      loadConfig(env, "serve");
+    } catch (e) {
+      if (e instanceof ConfigError) return e.format();
+      throw e;
+    }
+    throw new Error("expected ConfigError");
+  };
+
+  it("token mode is the default and needs the token", () => {
+    expect(problems(baseEnv)).toMatch(/AUTH_TOKEN: required/);
+    const c = loadConfig({ ...baseEnv, AUTH_TOKEN: "t".repeat(32) }, "serve");
+    expect([c.authMode, c.oidc]).toEqual(["token", undefined]);
+  });
+
+  it("oidc mode needs no static token and reads the settings", () => {
+    const c = loadConfig({ ...oidcEnv, OIDC_ROLE_MAP: "viewer=eng, admin=platform", OIDC_DEFAULT_ROLE: "none", SESSION_TTL: "600", OIDC_PROVIDER_NAME: "Acme" }, "serve");
+    expect(c.authMode).toBe("oidc");
+    expect(c.authToken).toBe("");
+    expect(c.oidc).toMatchObject({ issuer: "https://idp.example.com", publicUrl: "https://app.example.com", scopes: "openid profile", roleClaim: "groups", defaultRole: "none", sessionTtl: 600, providerName: "Acme" });
+    expect(c.oidc?.roleMap).toEqual([["viewer", "eng"], ["admin", "platform"]]);
+    expect(loadConfig({ ...oidcEnv, AUTH_TOKEN: "t".repeat(32) }, "serve").authToken).toHaveLength(32);
+  });
+
+  it.each([
+    ["AUTH_MODE", "saml"], ["OIDC_ISSUER", "http://idp.example.com"], ["OIDC_ISSUER", "not a url"], ["OIDC_ISSUER", "https://idp.example.com?x=1"],
+    ["PUBLIC_URL", "http://app.example.com"], ["PUBLIC_URL", "https://app.example.com/path"], ["OIDC_SCOPES", "profile"], ["OIDC_ROLE_MAP", "boss=eng"], ["OIDC_ROLE_MAP", "viewer"],
+    ["OIDC_DEFAULT_ROLE", "owner"], ["SESSION_TTL", "299"], ["SESSION_TTL", "604801"], ["OIDC_PROVIDER_NAME", "x".repeat(41)],
+  ])("rejects %s=%s", (name, value) => {
+    expect(problems({ ...oidcEnv, [name]: value })).toMatch(new RegExp(`^  ${name}: `, "m"));
+  });
+
+  it("requires the issuer, the client id and the public url in oidc mode", () => {
+    for (const name of ["OIDC_ISSUER", "OIDC_CLIENT_ID", "PUBLIC_URL"]) {
+      const env: Record<string, string> = { ...oidcEnv };
+      delete env[name];
+      expect(problems(env)).toMatch(new RegExp(`^  ${name}: required`, "m"));
+    }
+  });
+
+  it("allows http only for a loopback host", () => {
+    expect(loadConfig({ ...oidcEnv, OIDC_ISSUER: "http://127.0.0.1:9000", PUBLIC_URL: "http://localhost:8080" }, "serve").oidc?.publicUrl).toBe("http://localhost:8080");
+  });
+
+  it("refuses the sign-in variables in token mode, naming the variable", () => {
+    const env = { ...baseEnv, AUTH_TOKEN: "t".repeat(32), OIDC_ISSUER: "https://idp.example.com" };
+    expect(problems(env)).toMatch(/^ {2}OIDC_ISSUER: only valid with AUTH_MODE=oidc/m);
+    expect(problems({ ...baseEnv, AUTH_TOKEN: "t".repeat(32), SESSION_TTL: "600" })).toMatch(/^ {2}SESSION_TTL: only valid/m);
+  });
+});

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { validateDashboard, type ValidationIssue } from "@paneloom/catalog";
 import { DataError, toSourceSchema, type Connection, type Schema } from "@paneloom/data";
 import { decryptSecret } from "../crypto.js";
+import type { Actor } from "../auth/roles.js";
 import type { ApiDeps, SourceRow } from "./context.js";
 import { ApiError, SecretError } from "./util.js";
 
@@ -89,6 +90,7 @@ export type AuditEntry = {
   model?: string;
   promptIds?: string[];
   traceId?: string;
+  actor?: Actor | null;
 };
 
 /** One audit row; a failure is logged without content and never changes the answer. */
@@ -96,12 +98,13 @@ export async function audit(deps: ApiDeps, e: AuditEntry): Promise<void> {
   deps.metrics.run(e.kind, e.status, e.durationMs / 1000);
   try {
     await deps.pool.query(
-      `INSERT INTO audit (id, kind, status, duration_ms, source_id, dashboard_id, widget_id, text, sql, params, model, prompt_ids, trace_id)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+      `INSERT INTO audit (id, kind, status, duration_ms, source_id, dashboard_id, widget_id, text, sql, params, model, prompt_ids, trace_id, actor_id, actor_kind, actor_label)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
       [
         randomUUID(), e.kind, e.status, Math.round(e.durationMs), e.sourceId, e.dashboardId, e.widgetId ?? null, e.text ?? null,
         e.sql ?? null, e.params === undefined ? null : JSON.stringify(e.params), e.model ?? null,
         e.promptIds ? JSON.stringify(e.promptIds) : null, e.traceId ?? null,
+        e.actor?.id ?? null, e.actor?.kind ?? null, e.actor?.label ?? null,
       ],
     );
   } catch (err) {
