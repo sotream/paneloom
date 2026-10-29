@@ -1,0 +1,56 @@
+## ADDED Requirements
+
+### Requirement: Permission table
+
+Every route under `/api/v1` SHALL require the minimum role in this table, enforced by one guard that runs after authentication and before body parsing and any store or source access; a role below the minimum SHALL give `403` `{"error":"forbidden"}` with the same body for every route. Roles are ordered `viewer` < `editor` < `admin`.
+
+| Route | Minimum role |
+| --- | --- |
+| `GET /session`, `GET /sources`, `GET /sources/{id}`, `GET /sources/{id}/schema`, `GET /settings`, `GET /dashboards`, `GET /dashboards/{id}`, `GET /dashboards/{id}/versions`, `GET /dashboards/{id}/versions/{version}`, `POST /dashboards/{id}/widgets/{widgetId}/run` | `viewer` |
+| `POST /dashboards`, `PUT /dashboards/{id}`, `DELETE /dashboards/{id}`, `POST /dashboards/{id}/revert`, `POST /dashboards/{id}/widgets/{widgetId}/edit`, `POST /generate` | `editor` |
+| `POST /sources`, `POST /sources/csv`, `DELETE /sources/{id}`, `PUT /settings`, `GET /runs`, `GET/POST/DELETE /tokens` | `admin` |
+
+A test SHALL enumerate every registered route and fail if one is missing from the table, so a new route cannot ship unguarded. `token` mode (the static token is `admin`) SHALL behave exactly as before. A `403` SHALL happen before the body is read, so a `viewer` posting an invalid body to `POST /generate` gets `403`, not `400`.
+
+#### Scenario: Viewer is read-only
+
+- **WHEN** a `viewer` calls `GET /dashboards`, `POST /dashboards/{id}/widgets/{widgetId}/run`, `POST /sources`, `POST /generate` and `PUT /settings`
+- **THEN** the first two succeed and the last three are `403`
+
+#### Scenario: Editor cannot connect
+
+- **WHEN** an `editor` calls `POST /sources` and `DELETE /sources/{id}`
+- **THEN** both are `403`; the same `editor` can generate and delete a dashboard
+
+#### Scenario: Table is complete
+
+- **WHEN** the routes of the running application are listed
+- **THEN** every route has a row, and a route added without a row fails the test
+
+#### Scenario: Guard before body
+
+- **WHEN** a `viewer` sends `POST /generate` with a body that is not JSON
+- **THEN** the answer is `403`
+
+### Requirement: Audit actor
+
+Every audit entry SHALL carry `actor: { id, kind, label }` of the request that caused it (`kind` `static`, `token` or `user`; `label` the token name or the display name, never a full email address). Entries written before this change SHALL read `actor: null`. `GET /api/v1/runs` SHALL return the field. An actor SHALL NOT be accepted from the request body.
+
+#### Scenario: Who generated
+
+- **WHEN** a user and a token each generate a dashboard
+- **THEN** the two entries have the matching `actor.kind` and different `actor.id`
+
+### Requirement: The app follows the role
+
+The app SHALL read the role from `GET /api/v1/session` and not show controls the role cannot use: no source management or settings changes for `viewer` and `editor`, no generation or editing controls for `viewer`, no token screen below `admin`. A `403` from the API SHALL show a fixed sentence, never server text. In `oidc` mode the sign-in screen SHALL show one button, labelled with `OIDC_PROVIDER_NAME` as served by `GET /auth/config` (open, returns `{ mode, providerName }`), that goes to `/auth/login`; in `token` mode the screen is unchanged. The app SHALL send `x-paneloom-csrf` on state-changing requests of a cookie session. The access token and the CSRF value SHALL NOT be written to the URL or `localStorage`.
+
+#### Scenario: Viewer's screens
+
+- **WHEN** the app runs with a `viewer` session
+- **THEN** there is no "Build", no "Connect PostgreSQL", no "Upload CSV" and no delete control, and the dashboards are readable
+
+#### Scenario: Admin's tokens
+
+- **WHEN** an admin opens the tokens screen, creates a token and closes the dialog
+- **THEN** the plaintext was shown once in the dialog and is not in the DOM afterwards
