@@ -85,6 +85,18 @@ describe("configuration docs", () => {
     const doc = read("docs/configuration.md");
     for (const v of ENV_VARS) expect(doc).toContain(v);
   });
+  it("gives defaults, valid values and the _FILE form", () => {
+    const doc = read("docs/configuration.md");
+    const about = (name: string) => doc.split("\n").filter((l) => new RegExp(`(?<![A-Z_])${name}(?![A-Z_])`).test(l)).join("\n");
+    expect(about("PORT")).toMatch(/8080/);
+    expect(about("SHUTDOWN_TIMEOUT")).toMatch(/\b30\b/);
+    expect(about("SHUTDOWN_TIMEOUT")).toMatch(/\b600\b/);
+    expect(about("LOG_LEVEL")).toMatch(/\binfo\b/);
+    for (const l of ["fatal", "error", "warn", "info", "debug", "trace", "silent"]) expect(doc).toMatch(new RegExp(`\\b${l}\\b`));
+    expect(about("AUTO_MIGRATE")).toMatch(/\bfalse\b/);
+    expect(about("AUTO_MIGRATE")).toMatch(/\btrue\b/);
+    expect(about("DATABASE_URL_FILE")).toMatch(/file/i);
+  });
 });
 
 describe("Dockerfile", () => {

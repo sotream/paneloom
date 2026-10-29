@@ -14,6 +14,36 @@ describe("cli", () => {
     for (const w of ["serve", "healthcheck", "migrate"]) expect(c.io.out).toContain(w);
   });
 
+  it("-h prints the usage like --help", async () => {
+    const c = capture();
+    expect(await run(["-h"], {}, c.hooks)).toBe(0);
+    for (const w of ["serve", "healthcheck", "migrate"]) expect(c.io.out).toContain(w);
+  });
+
+  it.each([["serve", "extra"], ["migrate", "--bogus"], ["--frobnicate"], ["serve", "migrate"], ["healthcheck", "livez", "readyz"]])(
+    "unexpected arguments (%s) exit 2",
+    async (...args) => {
+      const c = capture();
+      expect(await run(args, { DATABASE_URL: "postgres://u:p@127.0.0.1:1/db" }, c.hooks)).toBe(2);
+      expect(c.io.out).toBe("");
+      expect(c.io.err).not.toBe("");
+    },
+  );
+
+  it("healthcheck with an invalid PORT exits 1 with nothing on stdout", async () => {
+    const c = capture();
+    expect(await run(["healthcheck"], { PORT: "abc" }, c.hooks)).toBe(1);
+    expect(c.io.out).toBe("");
+  });
+
+  it("migrate with an invalid configuration exits 1 and names the variables", async () => {
+    const c = capture();
+    expect(await run(["migrate"], { DATABASE_URL: "mysql://u:p@h/db", LOG_LEVEL: "loud" }, c.hooks)).toBe(1);
+    expect(c.io.out).toBe("");
+    expect(c.io.err).toMatch(/DATABASE_URL/);
+    expect(c.io.err).toMatch(/LOG_LEVEL/);
+  });
+
   it("unknown command is a usage error", async () => {
     const c = capture();
     expect(await run(["frobnicate"], {}, c.hooks)).toBe(2);
@@ -44,7 +74,9 @@ describe("cli", () => {
       const ok = capture();
       expect(await run(["healthcheck"], { PORT: port }, ok.hooks)).toBe(0);
       expect(ok.io).toEqual({ out: "", err: "" });
+      expect(await run(["healthcheck", "startupz"], { PORT: port }, capture().hooks)).toBe(0);
       status = 503;
+      expect(await run(["healthcheck", "startupz"], { PORT: port }, capture().hooks)).toBe(1);
       const bad = capture();
       expect(await run(["healthcheck", "readyz"], { PORT: port }, bad.hooks)).toBe(1);
       expect(bad.io.err.startsWith("healthcheck failed")).toBe(true);

@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -28,7 +28,8 @@ describe("defaults", () => {
 
 describe("validation", () => {
   it.each([
-    ["PORT", "abc"], ["PORT", "0"], ["PORT", "65536"], ["PORT", "-1"], ["PORT", "8080.5"], ["PORT", "0x50"],
+    ["PORT", "abc"], ["PORT", "0"], ["PORT", "65536"], ["PORT", "-1"], ["PORT", "8080.5"], ["PORT", "0x50"], ["PORT", "1e3"], ["PORT", " 80"], ["PORT", "+80"],
+    ["SHUTDOWN_TIMEOUT", "1.5"], ["SHUTDOWN_TIMEOUT", "-5"], ["LOG_LEVEL", "INFO"],
     ["SHUTDOWN_TIMEOUT", "0"], ["SHUTDOWN_TIMEOUT", "601"], ["SHUTDOWN_TIMEOUT", "abc"],
     ["LOG_LEVEL", "loud"],
     ["AUTO_MIGRATE", "yes"], ["AUTO_MIGRATE", "1"], ["AUTO_MIGRATE", "TRUE"],
@@ -40,12 +41,19 @@ describe("validation", () => {
     expect(e.format()).toMatch(new RegExp(`^  ${name}: `, "m"));
   });
 
-  it.each([["PORT", "1"], ["PORT", "65535"], ["SHUTDOWN_TIMEOUT", "1"], ["SHUTDOWN_TIMEOUT", "600"]])(
+  it.each([
+    ["PORT", "1"], ["PORT", "65535"], ["SHUTDOWN_TIMEOUT", "1"], ["SHUTDOWN_TIMEOUT", "600"],
+    ["LOG_LEVEL", "silent"], ["LOG_LEVEL", "trace"], ["AUTO_MIGRATE", "true"], ["AUTO_MIGRATE", "false"],
+  ])(
     "accepts boundary %s=%s",
     (name, value) => {
       expect(() => loadConfig({ DATABASE_URL: URL_OK, ...SECRETS, [name]: value }, "serve")).not.toThrow();
     },
   );
+
+  it("accepts the postgresql:// scheme", () => {
+    expect(() => loadConfig({ DATABASE_URL: "postgresql://u:p@127.0.0.1:1/db", ...SECRETS }, "serve")).not.toThrow();
+  });
 
   it("accepts a unix socket URL", () => {
     expect(() =>
@@ -61,6 +69,16 @@ describe("validation", () => {
 
   it("never prints the secret", () => {
     expect(problems({ DATABASE_URL: "mysql://user:s3cr3t-canary@host/db" }).format()).not.toContain("s3cr3t-canary");
+  });
+
+  it("does not leak a valid secret while another variable is invalid", () => {
+    expect(problems({ PORT: "abc", DATABASE_URL: "postgres://user:s3cr3t-canary@127.0.0.1:1/db", ...SECRETS }).format()).not.toContain("s3cr3t-canary");
+  });
+
+  it("migrate validates DATABASE_URL and LOG_LEVEL", () => {
+    const e = problems({ DATABASE_URL: "mysql://u:p@h/db", LOG_LEVEL: "loud" }, "migrate").format();
+    expect(e).toMatch(/^ {2}DATABASE_URL: /m);
+    expect(e).toMatch(/^ {2}LOG_LEVEL: /m);
   });
 
   it("validates only the variables a command uses", () => {
@@ -95,6 +113,22 @@ describe("secrets from files", () => {
     expect(problems({ DATABASE_URL_FILE: dir }).format()).toContain(dir);
     const empty = file("c", " \n");
     expect(problems({ DATABASE_URL_FILE: empty }).format()).toContain(empty);
+  });
+
+  it("treats an empty DATABASE_URL_FILE as unset", () => {
+    const e = problems({ DATABASE_URL_FILE: "", ...SECRETS }).format();
+    expect(e).toMatch(/^ {2}DATABASE_URL: /m);
+    expect(e).toMatch(/DATABASE_URL: required/);
+  });
+
+  it.skipIf(process.getuid?.() === 0)("names the path of a file without read permission", () => {
+    const p = file("noperm", URL_OK);
+    chmodSync(p, 0o000);
+    try {
+      expect(problems({ DATABASE_URL_FILE: p }).format()).toContain(p);
+    } finally {
+      chmodSync(p, 0o600);
+    }
   });
 
   it("never prints file contents", () => {

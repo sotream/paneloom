@@ -5,7 +5,7 @@ import { buildApp, createState } from "../src/app.js";
 import { withTransitionLog, type Readiness } from "../src/health.js";
 import { createLogger } from "../src/logger.js";
 
-function setup(level: "info" | "debug" | "silent" = "debug", r: Readiness = { store: "ok", migrations: "ok" }) {
+function setup(level: "fatal" | "error" | "warn" | "info" | "debug" | "silent" = "debug", r: Readiness = { store: "ok", migrations: "ok" }) {
   const lines: string[] = [];
   const sink = new Writable({
     write(chunk, _enc, cb) {
@@ -34,6 +34,32 @@ describe("probes", () => {
     expect(head.statusCode).toBe(200);
     expect(head.headers["content-type"]).toBe(JSON_CT);
     expect(head.body).toBe("");
+  });
+
+  it.each(["/livez", "/readyz", "/startupz"])("%s: headers, HEAD and a query string on every probe", async (url) => {
+    const { app, state } = setup();
+    state.started = true;
+    for (const u of [url, `${url}?x=1&y=2`]) {
+      const res = await app.inject(u);
+      expect(res.statusCode, u).toBe(200);
+      expect(res.headers["content-type"]).toBe(JSON_CT);
+      expect(res.headers["cache-control"]).toBe("no-store");
+    }
+    const head = await app.inject({ method: "HEAD", url });
+    expect(head.statusCode).toBe(200);
+    expect(head.headers["content-type"]).toBe(JSON_CT);
+    expect(head.headers["cache-control"]).toBe("no-store");
+    expect(head.body).toBe("");
+  });
+
+  it.each(["POST", "PUT", "DELETE", "PATCH", "OPTIONS"] as const)("%s on a probe path is 405 with Allow", async (method) => {
+    const { app } = setup();
+    for (const url of ["/livez", "/readyz", "/startupz"]) {
+      const res = await app.inject({ method, url });
+      expect(res.statusCode, `${method} ${url}`).toBe(405);
+      expect(res.json()).toEqual({ error: "method_not_allowed" });
+      expect(res.headers.allow).toBe("GET, HEAD");
+    }
   });
 
   it("405 on wrong method", async () => {
@@ -81,11 +107,28 @@ describe("probes", () => {
 });
 
 describe("errors", () => {
-  it.each(["/", "/healthz", "/livez/"])("404 for %s", async (url) => {
+  it.each(["/", "/healthz", "/livez/", "/readyz/", "/startupz/", "/LIVEZ", "/livez/x", "/health", "/robots.txt"])("404 for %s", async (url) => {
     const res = await setup().app.inject(url);
     expect(res.statusCode).toBe(404);
     expect(res.json()).toEqual({ error: "not_found" });
     expect(res.headers["content-type"]).toBe(JSON_CT);
+  });
+});
+
+describe("errors on unknown paths", () => {
+  it("POST to an unknown path is 404 not_found", async () => {
+    const res = await setup().app.inject({ method: "POST", url: "/nope", payload: "{}", headers: { "content-type": "application/json" } });
+    expect(res.statusCode).toBe(404);
+    expect(res.json()).toEqual({ error: "not_found" });
+  });
+
+  it("a malformed JSON body to an unknown path is a 4xx {error} without internals", async () => {
+    const res = await setup().app.inject({ method: "POST", url: "/nope", payload: "{not json", headers: { "content-type": "application/json" } });
+    expect(res.statusCode).toBeGreaterThanOrEqual(400);
+    expect(res.statusCode).toBeLessThan(500);
+    expect(res.headers["content-type"]).toBe(JSON_CT);
+    expect(Object.keys(res.json())).toEqual(["error"]);
+    expect(res.body).not.toMatch(/\n\s+at |node_modules|Unexpected token/);
   });
 });
 
@@ -114,6 +157,38 @@ describe("logging", () => {
     const dbg = setup("debug");
     await dbg.app.inject("/livez");
     expect(JSON.parse(dbg.lines[0] as string)).toMatchObject({ path: "/livez", statusCode: 200, level: "debug" });
+  });
+
+  it("probe line at debug has the path only, and HEAD is logged with method HEAD", async () => {
+    const { app, lines } = setup("debug");
+    await app.inject("/livez?x=1");
+    await app.inject({ method: "HEAD", url: "/livez" });
+    const logged = lines.map((l) => JSON.parse(l));
+    expect(logged[0]).toMatchObject({ method: "GET", path: "/livez" });
+    expect(lines[0]).not.toContain("x=1");
+    expect(logged[1]).toMatchObject({ method: "HEAD", path: "/livez", statusCode: 200 });
+  });
+
+  it("a 503 from /readyz is logged at debug, not error", async () => {
+    const { app, lines } = setup("debug", { store: "fail", migrations: "unknown" });
+    expect((await app.inject("/readyz")).statusCode).toBe(503);
+    const o = lines.map((l) => JSON.parse(l)).find((x) => x.msg === "request completed");
+    expect(o).toMatchObject({ level: "debug", statusCode: 503 });
+  });
+
+  it("every request id is unique, on probes and 405s too", async () => {
+    const { app } = setup("silent");
+    const ids = new Set<unknown>();
+    for (const r of [{ url: "/livez" }, { url: "/readyz" }, { url: "/nope" }, { method: "POST", url: "/livez" }, { url: "/livez" }] as const)
+      ids.add((await app.inject(r)).headers["x-request-id"]);
+    expect(ids.size).toBe(5);
+  });
+
+  it.each([["warn", 0], ["error", 0], ["fatal", 0]] as const)("LOG_LEVEL=%s hides request lines (404 is info)", async (level, n) => {
+    const { app, lines } = setup(level);
+    await app.inject("/nope");
+    await app.inject("/livez");
+    expect(lines).toHaveLength(n);
   });
 
   it("silent writes nothing", async () => {
