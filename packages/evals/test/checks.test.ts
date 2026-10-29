@@ -39,6 +39,24 @@ describe("status, clarification and failures", () => {
     expect(await run({ type: "clarification" }, failed)).toBe("failed");
     expect(await run({ type: "clarification" }, partial)).toBe("failed");
   });
+  it("the clarification check bounds: minOptions and maxOptions", async () => {
+    const four: EvalOutcome = { status: "clarification", clarification: { options: ["A", "B", "C", "D"] } };
+    expect(await run({ type: "clarification", minOptions: 2, maxOptions: 3 }, four)).toBe("failed");
+    expect(await run({ type: "clarification" }, four)).toBe("passed");
+  });
+  it("a CheckResult has only type, status and a one-line detail without data values", async () => {
+    const d = clone(EXAMPLE_DASHBOARD);
+    d.widgets[2]!.query.filters = [{ field: "stage", op: "eq", value: "SECRET-VAL-q9" }];
+    for (const check of [{ type: "filter_on", field: "stage", op: "eq", value: "other" }, { type: "uses_table", table: "nope" }]) {
+      const x = await evaluateCheck(check as never, ok(d), {});
+      for (const k of Object.keys(x)) expect(["type", "status", "detail"]).toContain(k);
+      expect(["passed", "failed", "skipped"]).toContain(x.status);
+      if (x.detail !== undefined) {
+        expect(x.detail).toMatch(/^[^\n]{0,200}$/);
+        expect(x.detail).not.toContain("SECRET-VAL-q9");
+      }
+    }
+  });
   it("no_error_widgets and dashboard checks", async () => {
     expect(await run({ type: "no_error_widgets" }, partial)).toBe("failed");
     expect(await run({ type: "no_error_widgets" }, failed)).toBe("failed");

@@ -16,6 +16,23 @@ describe("the runner", () => {
       expect(c).not.toHaveProperty("durationMs");
     }
   });
+  it("scriptedProviderForCase answers with the file's answer, then fails", async () => {
+    const c = evalCases[0]!;
+    const p = scriptedProviderForCase(c);
+    expect(p.id).toBe("scripted");
+    const req = { messages: [{ role: "user" as const, content: "x" }], format: "json" as const };
+    expect((await p.chat(req)).text).toBe(JSON.parse(read(`scripted/${c.id}.json`)).responses[0]);
+    await expect(p.chat(req)).rejects.toMatchObject({ code: "provider_bad_response" });
+  });
+  it("execute mode without databaseUrl is invalid_options", async () => {
+    await expect(runEvals({ cases: evalCases, provider: scriptedProviderForCase, mode: "execute" })).rejects.toMatchObject({ code: "invalid_options" });
+  });
+  it("a provider whose id is not scripted is not deterministic by default, and the model option is used", async () => {
+    const answer = JSON.parse(read("scripted/crm-total-leads.json")).responses[0] as string;
+    const r = await runEvals({ cases: [evalCases[0]!], provider: () => createScriptedProvider({ id: "other", responses: [answer] }), model: "my-model" });
+    expect(r).toMatchObject({ deterministic: false, provider: "other", model: "my-model" });
+    expect(typeof r.cases[0]!.durationMs).toBe("number");
+  });
   it("a wrong table fails the case", async () => {
     const c = evalCases.find((x) => x.id === "crm-total-leads")!;
     const text = JSON.parse(read("scripted/crm-total-leads.json")).responses[0].replace('"table": "leads"', '"table": "other"').replace('"table":"leads"', '"table":"other"');

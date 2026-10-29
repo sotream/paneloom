@@ -88,6 +88,21 @@ describe("scripts/run-integration.mjs", () => {
     for (const l of all.filter((x) => x.startsWith("docker rm"))) expect(l).toMatch(/^docker rm -f -v pa-evals-[0-9a-f]{8}$/);
     expect(all.some((l) => /prune|volume|network/.test(l))).toBe(false);
   });
+  it("starts the pinned PostgreSQL image of deploy/compose.yaml, and prints no URL with a password", async () => {
+    const { dir, log } = stubs();
+    let output = "";
+    const child = spawn(process.execPath, [script], { env: { ...process.env, PATH: `${dir}:${process.env["PATH"]}`, STUB_LOG: log, STUB_VITEST_EXIT: "0" }, stdio: ["ignore", "pipe", "pipe"] });
+    child.stdout.on("data", (d) => (output += d));
+    child.stderr.on("data", (d) => (output += d));
+    await new Promise((r) => child.once("exit", r));
+    const compose = readFileSync(fileURLToPath(new URL("../../../deploy/compose.yaml", import.meta.url)), "utf8");
+    const want = /image:\s*(postgres:\S+@sha256:[0-9a-f]{64})/.exec(compose)?.[1];
+    expect(want).toBeTruthy();
+    const created = calls(log).filter((l) => l.startsWith("docker run "));
+    expect(created).toHaveLength(1);
+    expect(created[0]!.split(" ").at(-1)).toBe(want);
+    expect(output).not.toMatch(/postgres(ql)?:\/\/[^\s:@/]+:[^\s@/]+@/);
+  });
   it("fails clearly without docker and creates nothing", async () => {
     const { dir, log } = stubs();
     // PATH with no docker at all: only node's own directory

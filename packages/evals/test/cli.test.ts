@@ -1,7 +1,7 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { startFakeOllama, type FakeOllama } from "@paneloom/model/testing";
 import { evalCases, runCli } from "../src/index.js";
 import { read } from "./helpers.js";
@@ -26,6 +26,22 @@ describe("paneloom-eval", () => {
     const report = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
     expect(report.summary.passed).toBe(13);
     expect(readFileSync(join(dir, "report.md"), "utf8").startsWith("# Paneloom eval report")).toBe(true);
+  });
+  it("defaults: provider scripted and --out eval-report in the working directory", async () => {
+    const dir = tmp();
+    vi.spyOn(process, "cwd").mockReturnValue(dir);
+    try {
+      const r = await cli(["run"]);
+      expect(r.code).toBe(0);
+    } finally {
+      vi.restoreAllMocks();
+    }
+    expect(JSON.parse(readFileSync(join(dir, "eval-report/report.json"), "utf8")).provider).toBe("scripted");
+    expect(existsSync(join(dir, "eval-report/report.md"))).toBe(true);
+  });
+  it("the bin paneloom-eval points to dist/cli.js", () => {
+    const pkg = JSON.parse(read("package.json")) as { bin: Record<string, string> };
+    expect(pkg.bin["paneloom-eval"]).toMatch(/^(\.\/)?dist\/cli\.js$/);
   });
   it("repeatable output", async () => {
     const [a, b] = [tmp(), tmp()];
