@@ -33,15 +33,34 @@ describe("tokensToCss", () => {
     expect(css.indexOf("surface")).toBeLessThan(css.indexOf("neutral-0: #"));
   });
 
+  it("resolves an alias to an alias as a var() chain", () => {
+    const css = tokensToCss({ a: { b: { $value: "{c.d}" } }, c: { d: { $value: "{e.f}" } }, e: { f: { $value: "4px" } } });
+    for (const l of ["--a-b: var(--c-d);", "--c-d: var(--e-f);", "--e-f: 4px;"]) expect(css).toContain(l);
+  });
+
+  it("joins deep and hyphenated names with dashes and keeps file order", () => {
+    const css = tokensToCss({
+      "font-size": { body: { "line-height": { $value: "1.5", $type: "number" } } },
+      z1: { $value: "1px" },
+      alpha: { one: { $value: "2px" } },
+    });
+    expect(css).toContain("--font-size-body-line-height: 1.5;");
+    expect(css).toContain("--z1: 1px;");
+    expect(css.indexOf("--z1")).toBeLessThan(css.indexOf("--alpha-one"));
+  });
+
   it("is deterministic", () => {
     const t = { a: { b: { $value: "1px", $type: "dimension" } } };
     expect(tokensToCss(t)).toBe(tokensToCss(t));
   });
 
-  it.each([
+  it.each<[string, unknown, string]>([
     ["missing $value", { a: { b: { $type: "color" } } }, "a.b"],
     ["unknown alias", { a: { $value: "{x.y}", $type: "color" } }, "a"],
     ["bad group name", { "Color/Surface": { a: { $value: "1", $type: "number" } } }, "Color/Surface"],
+    ...["Color", "color_surface", "color--x", "-color", "co lor"].map(
+      (g): [string, unknown, string] => [`group name ${JSON.stringify(g)}`, { [g]: { x: { $value: "1px" } } }, g],
+    ),
   ])("rejects %s", (_n, tokens, path) => {
     expect(() => tokensToCss(tokens)).toThrow(TokenError);
     expect(() => tokensToCss(tokens)).toThrow(path);

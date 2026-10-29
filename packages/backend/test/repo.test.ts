@@ -75,6 +75,14 @@ describe("workspace", () => {
     ]);
   });
 
+  it("no package depends on an analytics, tracking or error-reporting SDK", () => {
+    const sdk = /sentry|bugsnag|rollbar|datadog|dd-trace|newrelic|posthog|mixpanel|amplitude|segment|fullstory|logrocket|hotjar|google-analytics|gtag|plausible|applicationinsights|honeybadger|raygun|airbrake|elastic-apm|statsig|launchdarkly/i;
+    const manifests = ["package.json", ...PACKAGES.map((p) => `packages/${p}/package.json`)];
+    for (const f of manifests)
+      for (const k of ["dependencies", "devDependencies", "optionalDependencies"])
+        for (const name of Object.keys(json(f)[k] ?? {})) expect(name, `${f} ${k}`).not.toMatch(sdk);
+  });
+
   it("does not bypass the release-age policy", () => {
     expect(read("pnpm-workspace.yaml")).not.toContain("minimumReleaseAgeExclude");
   });
@@ -127,6 +135,23 @@ describe("Dockerfile", () => {
       expect(df).toContain(`ARG ${a}`);
     }
   });
+  it("the runtime stage installs production dependencies only", () => {
+    expect(df).toMatch(/--prod\b|--production\b/);
+  });
+  it("sets WORKDIR /app and EXPOSE 8080 in the runtime stage", () => {
+    const runtime = df.slice(df.lastIndexOf("FROM "));
+    expect(runtime).toMatch(/^WORKDIR \/app$/m);
+    expect(runtime).toMatch(/^EXPOSE 8080$/m);
+  });
+  it("keeps hadolint and trivy suppressions out of the Dockerfile and explains the ignored rules", () => {
+    expect(df).not.toMatch(/hadolint\s+ignore\s*=/i);
+    const lines = read(".hadolint.yaml").split("\n");
+    let ignored = false;
+    lines.forEach((l, i) => {
+      if (/^\S/.test(l)) ignored = /^ignored\s*:/.test(l);
+      if (ignored && /^\s*-\s*\S/.test(l)) expect(lines[i - 1], `.hadolint.yaml line ${i + 1}`).toMatch(/^\s*#\s*\S/);
+    });
+  });
   it(".dockerignore excludes the required paths", () => {
     const lines = read(".dockerignore").split("\n");
     for (const p of [".git", "node_modules", ".env", ".env.*", "!.env.example", ".factory", "coverage", "dist", "deploy"]) {
@@ -153,6 +178,12 @@ describe("compose", () => {
     expect(c.services.postgres.image).toMatch(/@sha256:[0-9a-f]{64}$/);
     expect(c.services.postgres.cap_drop).toEqual(["ALL"]);
     expect(c.services.postgres.healthcheck).toBeTruthy();
+    expect(c.services.postgres.security_opt).toContain("no-new-privileges:true");
+    expect(c.services.postgres.cap_add.length).toBeGreaterThanOrEqual(1);
+    expect(c.services.postgres.cap_add.length).toBeLessThanOrEqual(8);
+    expect(Number(/postgres:(\d+)/.exec(c.services.postgres.image)?.[1] ?? 16)).toBeGreaterThanOrEqual(16);
+    expect(c.services.postgres.volumes.some((v: string) => v.startsWith("pgdata:/var/lib/postgresql"))).toBe(true);
+    expect(Object.keys(c.volumes)).toContain("pgdata");
     expect(read("deploy/compose.yaml")).toContain("PANELOOM_DB_PASSWORD");
   });
 });
@@ -224,6 +255,23 @@ describe("kubernetes", () => {
     expect(["Never", "OnFailure"]).toContain(j.spec.template.spec.restartPolicy);
     expect(j.spec.backoffLimit).toBeDefined();
     expect(j.spec.ttlSecondsAfterFinished).toBeDefined();
+  });
+
+  it("service maps port 80 to the named container port http; HPA is autoscaling/v2 and PDB policy/v1", () => {
+    const port = kind("Service").spec.ports.find((x: Any) => x.port === 80);
+    expect(port.targetPort).toBe("http");
+    const container = kind("Deployment").spec.template.spec.containers[0];
+    expect(container.ports).toContainEqual(expect.objectContaining({ name: "http", containerPort: 8080 }));
+    expect(kind("HorizontalPodAutoscaler").apiVersion).toBe("autoscaling/v2");
+    expect(kind("PodDisruptionBudget").apiVersion).toBe("policy/v1");
+  });
+
+  it("network policy selects the pods of the Deployment and the Job", () => {
+    const sel = kind("NetworkPolicy").spec.podSelector.matchLabels ?? {};
+    for (const k of ["Deployment", "Job"]) {
+      const labels = kind(k).spec.template.metadata.labels as Record<string, string>;
+      for (const [a, b] of Object.entries(sel)) expect(labels[a], `${k} ${a}`).toBe(b);
+    }
   });
 
   it("network policy closes egress", () => {
@@ -323,6 +371,12 @@ describe("ci", () => {
     expect(text).not.toContain("continue-on-error");
     expect(text).not.toContain("|| true");
   });
+  it("scripts/smoke-image.sh is executable and runs the specified checks", () => {
+    expect(statSync(join(root, "scripts/smoke-image.sh")).mode & 0o111).not.toBe(0);
+    const sh = read("scripts/smoke-image.sh");
+    for (const n of ["--read-only", "--cap-drop=ALL", "no-new-privileges", "65532", "livez", "startupz", "readyz", "healthcheck", "docker stop", "migrate"])
+      expect(sh, n).toContain(n);
+  });
   it("has the eight jobs and both architectures", () => {
     expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "compose", "data", "evals", "image", "integration", "manifests"]);
     expect(text).toContain("--platform linux/amd64,linux/arm64");
@@ -334,5 +388,7 @@ describe("ci", () => {
     const d = yaml(".github/dependabot.yml");
     const eco = d.updates.map((u: Any) => [u["package-ecosystem"], u.schedule.interval]);
     for (const e of ["npm", "docker", "docker-compose", "github-actions"]) expect(eco).toContainEqual([e, "weekly"]);
+    const dir = (e: string) => d.updates.find((u: Any) => u["package-ecosystem"] === e).directory;
+    expect([dir("npm"), dir("docker"), dir("docker-compose")]).toEqual(["/", "/", "/deploy"]);
   });
 });
