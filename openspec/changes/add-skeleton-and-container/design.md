@@ -26,7 +26,7 @@ Greenfield repository, `docs/spec.md` accepted. Group 1 is built unattended by a
 14. **Tokens generator.** Input `packages/catalog/tokens/tokens.json` in the W3C design-tokens shape (nested groups, leaves `{ "$value", "$type" }`, aliases `{group.name}`), output `packages/catalog/dist/tokens.css`. The committed file is a placeholder with the draft layout tokens of spec section 4 (12 columns, row unit 72 px, gutter 16, widget padding 20). The designer's export replaces it later without code changes. Single mode only; light and dark come with group 5.
 15. **Frontend placeholder.** Vite + React, one page that renders the word "Paneloom". No Tailwind, no fonts, no network assets. It exists so `pnpm build` and the lockfile cover the real toolchain.
 16. **Manifests.** Image references in `deploy/` use the placeholder `ghcr.io/sotream/paneloom@sha256:` followed by 64 zeros; the registry name is a placeholder too (nothing is published). The builder pins real base-image digests in the `Dockerfile` and Compose Postgres image by resolving them at implementation time.
-17. **Testing.** Unit tests need nothing external (`pnpm check`). Integration tests need a PostgreSQL 16+ server at `TEST_DATABASE_URL`. Image tests and the smoke test need Docker with BuildKit. The acceptance suite must have both.
+17. **Testing.** Unit tests need nothing external (`pnpm check`). Integration tests need a PostgreSQL 16+ server at `TEST_DATABASE_URL`. Image tests and the smoke test need Docker with BuildKit. The acceptance tests (in this repository since PRs #26 to #34) need both.
 
 ## Risks / Trade-offs
 
@@ -55,7 +55,7 @@ Decisions the author had to make (D) and ambiguities (A). Each is a default that
 14. D: In-flight shutdown scenarios rely on blocking `/readyz` with a table lock instead of a test-only endpoint. The 2 s readiness query timeout is therefore part of the contract.
 15. D: Migration runner design (own runner, SQL only, forward-only, checksum, advisory lock, 60 s wait) and the content of the baseline migration (`store_info`).
 16. D: Toolchain (item 1 of Decisions), package scope `@paneloom` (the npm scope is not claimed yet, spec D4 note).
-17. D: `pnpm check` = lint + typecheck + unit tests, without Docker or PostgreSQL. The factory's check command must be set to `pnpm check`; integration and image tests run in CI and in the acceptance suite.
+17. D: `pnpm check` = lint + typecheck + unit tests, without Docker or PostgreSQL. The factory's check command must be set to `pnpm check`; integration and image tests run in CI (`pnpm test:integration`, `scripts/check-image.sh`, `scripts/smoke-image.sh`; they were also run by a separate acceptance suite until PRs #26 to #34).
 18. D: Token file format (W3C design-tokens JSON, dash-joined CSS names, single mode). Independent of D5, which is about Figma naming.
 19. D: Image size limit is 200,000,000 bytes (`docker image inspect` `.Size`, uncompressed, per architecture).
 20. D: Kubernetes manifests validated against Kubernetes 1.33; ECS example uses Fargate `X86_64`; the migration Job has a fixed name (so re-applying on upgrade needs a delete or a hook; documented).

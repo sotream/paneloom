@@ -61,4 +61,4 @@ Each is answered with a default; it changes on the owner's word.
 21. Dropping datasets. Answer: only schemas that carry the sandbox marker comment can be dropped.
 22. Container image for tests. Answer: the PostgreSQL 17 image pinned by digest already used in `deploy/compose.yaml`.
 23. CI. Answer: a new job `data` runs the integration tests of `@paneloom/data` on the runner's Docker; the existing jobs are unchanged.
-24. Group 1 acceptance scenarios amended by this change: "Packages" (five to six), "Declared edges" (add `data -> catalog`) and the matching package-count wording. Answer: the orchestrator updates the hidden group 1 suite; the fallback in question 1 avoids it.
+24. Group 1 acceptance scenarios amended by this change: "Packages" (five to six), "Declared edges" (add `data -> catalog`) and the matching package-count wording. Answer: the orchestrator updates the group 1 tests (then in a separate acceptance repository, now `packages/backend/test/repo.test.ts`); the fallback in question 1 avoids it.

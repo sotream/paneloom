@@ -16,7 +16,13 @@ network, but `jq` must be installed (the tests of `scripts/check-ecs.sh` use it)
 
 ```
 TEST_DATABASE_URL=postgres://... pnpm test:integration
+pnpm --filter @paneloom/data test:integration
+pnpm --filter @paneloom/evals test:integration
 ```
+
+The last two start their own PostgreSQL container and need Docker. The image and Compose checks are shell scripts that
+need Docker too: `scripts/check-image.sh IMAGE`, `scripts/smoke-image.sh IMAGE`, `scripts/test-smoke-image.sh IMAGE`
+and `scripts/smoke-compose.sh`. The acceptance tests written from the specs live in these places like all other tests.
 
 Use a throwaway database; the tests create and drop objects. The container image and the Compose quick start are
 described in [`deploy/README.md`](deploy/README.md).

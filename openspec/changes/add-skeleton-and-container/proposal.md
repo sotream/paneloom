@@ -53,4 +53,4 @@ Listed so nobody adds them silently.
 ## Honest limits
 
 - The builder, the reviewer and the author of the hidden acceptance suite are one model family and can share a misreading of this change. A green run is evidence, not proof.
-- Several checks here need Docker (image, smoke test) or a PostgreSQL server. The acceptance suite must have both; this is stated in `design.md` under Testing.
+- Several checks here need Docker (image, smoke test) or a PostgreSQL server. The acceptance tests, which live in this repository since PRs #26 to #34, need both; this is stated in `design.md` under Testing.

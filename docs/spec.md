@@ -122,12 +122,12 @@ Pause agreed by the owner after group 4, to resume around 2026-10-31 (token budg
 | 6 App | not started | needs 5; groups 3 and 4 are ready |
 | 7 Hardening and docs | not started | needs the owner: licence (D4), publication, designer credit text and contacts |
 
-Hidden acceptance suite (private repo `sotream/paneloom-acceptance`): 1192 tests, all passing on the group 4 head except one test (H-2769) that had a bug in the test itself; it was corrected after the last full run and not run again (owner asked to save tokens). First thing in the next session: run the full suite once on a fresh clone of `main` and confirm 1192 of 1192.
+Acceptance tests: until PRs #26 to #34 the acceptance suite (1192 black-box tests written from the specs) was kept in a separate private repository, `sotream/paneloom-acceptance`. Its tests are now part of this repository: about two thirds were already proven by the product's own tests, and the rest were moved as ordinary tests into `packages/*/test` and `scripts/` (the spec-built injection corpus in `packages/data/test/spec-corpus.ts`, the `check-ecs.sh` mutations in `packages/backend/test/scripts.test.ts`, the image and Compose checks in `scripts/check-image.sh`, `scripts/smoke-image.sh`, `scripts/test-smoke-image.sh` and `scripts/smoke-compose.sh`). They run in the CI jobs `check`, `integration`, `data`, `evals`, `image` and `compose`. The separate repository is no longer needed.
 
 Where to start next session:
-1. Pull `main` of `sotream/paneloom` and `sotream/paneloom-acceptance`; run the full suite (`scripts/run.sh <fresh clone>`, about one hour; do not edit the clone while it runs).
+1. Pull `main`; run `pnpm check` (no Docker or PostgreSQL), and with PostgreSQL 16+ and Docker `TEST_DATABASE_URL=... pnpm test:integration`, `pnpm --filter @paneloom/data test:integration` and `pnpm --filter @paneloom/evals test:integration`; the image and Compose scripts are in `scripts/` (see `CONTRIBUTING.md` and `deploy/README.md`).
 2. Ask the owner for the designer's state: are the Figma components and tokens ready, and what was decided for D5 (dash or slash token names)? Group 5 needs them. If they are not ready, start group 6 against the catalog contract instead (the app needs only groups 2 to 4), and leave the components for group 5.
-3. Per group, the same loop: the agent session writes the OpenSpec change, the orchestrator reviews and merges it, a subagent writes the hidden tests from the spec only, the agent implements, the orchestrator runs the suite and CI and squash-merges. No factory since group 2.
+3. Per group, the same loop: the agent session writes the OpenSpec change, the orchestrator reviews and merges it, a subagent writes the acceptance tests from the spec only and adds them to the repository like all tests, the agent implements, the orchestrator runs the tests and CI and squash-merges. No factory since group 2.
 4. Dependabot PRs #3 (node 26 image) and #4 (`@types/node` 26) stay open on purpose: the runtime is Node 24.
 
 Decisions taken during the build: image size limit is 250 MB uncompressed (distroless arm64 base is about 211 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (seven workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
@@ -206,13 +206,13 @@ Paneloom is built with the owner's `dark-factory-lab`, an unattended builder and
 Flow per task group (section 9):
 1. An OpenSpec change is written for the group, with requirements and scenarios. The owner reads it and approves (`factory approve-spec`). Nothing is built from an unapproved change.
 2. The builder agent implements it; the factory runs the mechanical gates (branch, author, no attribution trailers, invisible characters, forbidden files, diff scope, the check command).
-3. A hidden acceptance suite, kept in a separate private repository (`paneloom-acceptance`) and written from the spec only, is run; the builder never sees its tests, only counts and group names of failures.
+3. Acceptance tests written from the spec only are run. For groups 1 to 4 they were kept in a separate private repository (`paneloom-acceptance`) that the builder never saw, only counts and group names of failures; that repository was merged into this one in PRs #26 to #34, and later groups add their acceptance tests here, in `packages/*/test` and `scripts/`.
 4. A reviewer agent reads the cumulative diff. Up to 5 rounds and 12 USD per run, then stop.
 5. The factory opens a pull request and stops. The owner reads and merges. The factory never merges by default.
 
 Rules for the factory runs
 - Group 1 (skeleton and container) goes first and is the template for the rest, including the Dockerfile and deploy checks from section 12.
-- The acceptance suite for each group covers behaviour and security cases that matter here: a write attempt through every adapter must fail, `QuerySpec` injection cases, schema validation of model output, graceful shutdown, readiness behaviour.
+- The acceptance tests for each group cover behaviour and security cases that matter here: a write attempt through every adapter must fail, `QuerySpec` injection cases, schema validation of model output, graceful shutdown, readiness behaviour.
 - Group 5 (design system) depends on the designer's Figma components and tokens; it runs only after she delivers them, and agents implement against the exported tokens and component specs.
 - Model output evals (section 8) are a separate harness, not a factory gate, because they depend on the model being measured.
 - Honest limit: the builder and reviewer are one model family and can share blind spots; the owner's reading of each spec and each pull request is the real control.

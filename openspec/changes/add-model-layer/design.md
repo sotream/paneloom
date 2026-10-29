@@ -38,7 +38,7 @@ Spec section 5 defines the generation flow: schema pass, plan, validate, one rep
 Each is answered with a default; it changes on the owner's word.
 
 1. New package `packages/model` versus `packages/backend/src/model`. Answer: new package (decision 1). Fallback: backend subpath, nothing else moves. Amended group 1 scenarios: the package list (seven) and the edges.
-2. Edges added. Answer: `model -> catalog`, `evals -> model`, `evals -> data`; all earlier edges stay. The orchestrator updates the hidden group 1 suite as for group 3.
+2. Edges added. Answer: `model -> catalog`, `evals -> model`, `evals -> data`; all earlier edges stay. The orchestrator updates the group 1 tests as for group 3.
 3. Does `@paneloom/model` import `@paneloom/data`? Answer: no; `SchemaInput` is a structural subset of the data `Schema`.
 4. Default Ollama model. Answer: `llama3.1:8b`, overridable with `OLLAMA_MODEL`; the evals are how a better default is chosen later.
 5. Default host. Answer: `http://127.0.0.1:11434`.
