@@ -136,7 +136,7 @@ describe("logging", () => {
   it("logs one request line without query or headers, with generated request id", async () => {
     const { app, lines } = setup("info");
     const res = await app.inject({
-      url: "/nope?token=abc",
+      url: "/nope?token=query-canary",
       headers: { "x-request-id": "client-supplied", authorization: "Bearer header-canary", cookie: "c=cookie-canary" },
     });
     expect(res.headers["x-request-id"]).not.toBe("client-supplied");
@@ -147,7 +147,7 @@ describe("logging", () => {
     expect(o.reqId).toBe(res.headers["x-request-id"]);
     expect(o.time).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
     const all = lines.join("\n");
-    for (const s of ["token", "abc", "header-canary", "cookie-canary"]) expect(all).not.toContain(s);
+    for (const s of ["token", "query-canary", "header-canary", "cookie-canary"]) expect(all).not.toContain(s);
   });
 
   it("probe requests are debug level", async () => {

@@ -4,7 +4,7 @@ import { API_KEY, MODEL_NAME, intInRange, invalidConfig, normalizeHost } from ".
 
 export type OllamaProviderConfig = { host: string; model: string; timeoutMs?: number; numCtx?: number; apiKey?: string };
 export type OllamaHealth = { reachable: boolean; modelAvailable: boolean; models: string[] };
-export type OllamaProvider = ModelProvider & { checkHealth(options?: { timeoutMs?: number }): Promise<OllamaHealth> };
+export type OllamaProvider = ModelProvider & { checkHealth(options?: { timeoutMs?: number; signal?: AbortSignal }): Promise<OllamaHealth> };
 
 const MAX_BODY = 8 * 1024 * 1024;
 const MAX_ERROR_BODY = 64 * 1024;
@@ -269,7 +269,7 @@ export function createOllamaProvider(config: OllamaProviderConfig): OllamaProvid
 
     async checkHealth(options = {}): Promise<OllamaHealth> {
       try {
-        return await exchange("/api/tags", { method: "GET" }, {}, options.timeoutMs ?? 10_000, async (res) => {
+        return await exchange("/api/tags", { method: "GET" }, options.signal ? { signal: options.signal } : {}, options.timeoutMs ?? 10_000, async (res) => {
           if (!ok(res)) {
             await res.body?.cancel().catch(() => undefined);
             return { reachable: true, modelAvailable: false, models: [] };

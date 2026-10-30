@@ -168,6 +168,20 @@ describe("checkHealth", () => {
     expect(await p.checkHealth({ timeoutMs: 300 })).toEqual({ reachable: false, modelAvailable: false, models: [] });
     expect(Date.now() - t0).toBeLessThanOrEqual(2500);
   });
+  it("a cancel counts as unreachable and never rejects", async () => {
+    const p = createOllamaProvider({ host: await serve(() => undefined), model: "m" });
+    const controller = new AbortController();
+    const result = p.checkHealth({ signal: controller.signal });
+    setTimeout(() => controller.abort(), 100);
+    expect(await result).toEqual({ reachable: false, modelAvailable: false, models: [] });
+  });
+  it("an already aborted signal makes no request", async () => {
+    const f = await fake({ tags: ["m"] });
+    const controller = new AbortController();
+    controller.abort();
+    expect(await createOllamaProvider({ host: f.url, model: "m" }).checkHealth({ signal: controller.signal })).toEqual({ reachable: false, modelAvailable: false, models: [] });
+    expect(f.requests).toHaveLength(0);
+  });
 });
 
 describe("no other traffic", () => {
