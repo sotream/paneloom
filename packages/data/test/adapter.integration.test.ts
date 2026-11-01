@@ -66,7 +66,7 @@ describe("read-only session", () => {
   it("session settings", async () => {
     const s = await conn.describeSession();
     expect(s).toMatchObject({ defaultTransactionReadOnly: true, transactionReadOnly: true, timezone: "UTC", searchPath: "pg_catalog", applicationName: "paneloom-source", role: "fx_reader", roleWritable: false });
-    expect(s.serverVersion.startsWith("17")).toBe(true);
+    expect(s.serverVersion.startsWith("18")).toBe(true);
   });
   it("owner is reported as writable", async () => {
     const c = await open(OWNER_URL());

@@ -32,6 +32,21 @@ and a read-only role, neither able to connect to the application database. This 
 and CSV upload fails: remove the volume (`docker compose -f deploy/compose.yaml down -v`, which deletes the data)
 or create the roles by hand from the script.
 
+### Upgrading from PostgreSQL 17 to 18
+
+The stack runs PostgreSQL 18. Version 18 keeps its data in a versioned directory below `/var/lib/postgresql`, so the
+`pgdata` volume is mounted there and an existing PostgreSQL 17 volume is not read: the container would start
+empty (CSV upload fails, the application database is missing). Keep your data with a dump and restore:
+
+```
+docker compose -f deploy/compose.yaml exec postgres pg_dumpall -U paneloom > paneloom.sql   # on the old version
+docker compose -f deploy/compose.yaml down -v                                               # deletes the old volume
+docker compose -f deploy/compose.yaml up -d postgres                                        # new version, fresh volume
+docker compose -f deploy/compose.yaml exec -T postgres psql -U paneloom -d postgres < paneloom.sql
+```
+
+A throwaway development stack needs none of this: `down -v` and `up`.
+
 `scripts/smoke-compose.sh` runs this stack as the Compose project `paneloom-smoke` and removes only that project.
 
 ## Migrations
