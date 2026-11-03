@@ -10,7 +10,7 @@
 
 ## 3. Support policy
 
-- [ ] 3.1 `docs/support.md`, links from `SECURITY.md` and `docs/README.md`, docs test updated (spec `support-policy`)
+- [x] 3.1 `docs/support.md`, links from `SECURITY.md` and `docs/README.md`, docs test updated (spec `support-policy`)
 
 ## 4. Closing
 

@@ -14,6 +14,7 @@
 | [data-sources.md](data-sources.md) | Reading a source read-only, `QuerySpec`, CSV loading, writing an adapter |
 | [catalog.md](catalog.md) | The component catalog and the dashboard description |
 | [extending.md](extending.md) | The stable extension points: provider, connector, component |
+| [support.md](support.md) | What is supported, what is tested and what is not promised |
 | [release-checklist.md](release-checklist.md) | What is done and what is open before the repository is opened |
 | [spec.md](spec.md) | The technical specification and the task groups |
 

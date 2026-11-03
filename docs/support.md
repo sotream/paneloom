@@ -1,0 +1,32 @@
+# Support policy
+
+These are intentions of a project with one maintainer, not promises. Paneloom has no release yet.
+
+## What is supported
+
+Before the first release, only the latest commit of `main`. Older commits get no fixes. After a first release the maintainer will decide which versions are supported and say so here and in [SECURITY.md](../SECURITY.md); until then, nothing else is.
+
+## What is tested
+
+The tests and CI cover these versions, and nothing outside them is promised:
+
+- Node.js 24 (`.nvmrc`, the build image and the runtime image).
+- PostgreSQL 18 for the internal store, the CSV sandbox and the test data sources (`deploy/compose.yaml`, the CI file).
+- The container image on `linux/amd64` and `linux/arm64` (both build in CI; the amd64 image is scanned and smoke-tested).
+- OpenID Connect against the in-process test issuer. A real provider is not part of the tests yet; see [security.md](security.md).
+
+## What is not promised
+
+- Response times, a release cadence or long-term branches.
+- Support for a modified build, a changed image or a deployment that is not one of the examples in `deploy/`.
+- Identity providers other than the ones named in [security.md](security.md) as tested.
+- Model quality: the output of a model is validated, not guaranteed to be useful. See [model.md](model.md).
+
+## How a fix reaches you
+
+A fix is merged to `main` through a pull request. Dependency updates arrive the same way, after CI passes. Until a release exists, you take a fix by updating to the latest commit of `main` and following [upgrade.md](upgrade.md).
+
+## Where to ask and where to report
+
+- A question or a bug that is not a vulnerability: an issue in the repository, using the forms.
+- A vulnerability: never an issue; follow [SECURITY.md](../SECURITY.md).

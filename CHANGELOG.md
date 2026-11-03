@@ -48,3 +48,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - Threat model, security model, install, operations, upgrade and extending guides, a rewritten README, community files, release checklist and a secrets scan.
 - A complete Compose quick start with an optional Ollama service and the CSV sandbox, and a smoke test for it in CI.
+
+### Release hardening
+
+- `docs/support.md`: what is supported, what is tested, what is not promised.

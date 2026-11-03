@@ -80,6 +80,19 @@ describe("documents", () => {
     for (const d of docs.filter((d) => d !== "README.md")) expect(index, d).toContain(d);
   });
 
+  it("the support policy matches the repository", () => {
+    const md = read("docs/support.md");
+    const node = read(".nvmrc").trim().split(".")[0];
+    expect(md).toContain(`Node.js ${node}`);
+    const pg = /postgres:(\d+)-alpine/.exec(read("deploy/compose.yaml"))?.[1];
+    expect(pg).toBeDefined();
+    expect(md).toContain(`PostgreSQL ${pg}`);
+    expect(read(".github/workflows/ci.yaml")).toContain(`postgres:${pg}-alpine`);
+    for (const f of ["SECURITY.md", "docs/README.md"]) expect(read(f), f).toContain("support.md");
+    expect(md).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+    expect(md).not.toMatch(/\+?\d[\d\s().-]{8,}\d/);
+  });
+
   it("the README links the guides", () => {
     const readme = read("README.md");
     for (const g of ["install", "security", "operations", "upgrade", "extending", "threat-model", "configuration", "api"]) {

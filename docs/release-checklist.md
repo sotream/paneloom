@@ -52,6 +52,6 @@ take) and `open: later` (needs its own change). Nothing here is `done` unless th
 | Per-source query budgets, model token budgets | done | `packages/backend/test/budgets.integration.test.ts`, `docs/operations.md`. Off by default. |
 | Metrics and tracing hooks | done | `packages/backend/test/metrics.test.ts`, `docs/operations.md`. Prometheus text and `traceparent`; no tracing SDK. |
 | Signed container images with an SBOM, published | open: later | Nothing is published yet; needs a release pipeline and the owner's registry. |
-| Support policy | open: later | `SECURITY.md` says only the latest commit of `main` is supported until the first release. |
+| Support policy | done | `docs/support.md`, linked from `SECURITY.md`; a docs test keeps its Node and PostgreSQL versions true. It promises nothing beyond the latest commit of `main` until a first release. |
 | WCAG 2.2 AA and light and dark checked in CI for the design system | open: later | Group 5. The interim app theme has a contrast test (`packages/frontend/test/theme.test.ts`). |
 | Docs site (D7) | open: later | Tooling not chosen. |
