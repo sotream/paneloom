@@ -1,0 +1,17 @@
+## 1. Real provider
+
+- [ ] 1.1 Realm file with test values, secrets-scan allow list entry, and a README note next to it (spec `oidc-real-provider`)
+- [ ] 1.2 Integration test: sign-in, role mapping, logout, refused sign-in against Keycloak; skipped without `OIDC_TEST_ISSUER`
+- [ ] 1.3 CI job `oidc-provider` with the pinned Keycloak service
+
+## 2. SBOM
+
+- [ ] 2.1 SPDX step in the `image` job, artifact upload, and a check of the file (spec `image-sbom`)
+
+## 3. Support policy
+
+- [ ] 3.1 `docs/support.md`, links from `SECURITY.md` and `docs/README.md`, docs test updated (spec `support-policy`)
+
+## 4. Closing
+
+- [ ] 4.1 `docs/release-checklist.md`, `docs/security.md` and `CHANGELOG.md` match; `pnpm check` and the integration run pass; CI is green
