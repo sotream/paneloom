@@ -6,7 +6,7 @@
 
 ## 2. SBOM
 
-- [ ] 2.1 SPDX step in the `image` job, artifact upload, and a check of the file (spec `image-sbom`)
+- [x] 2.1 SPDX step in the `image` job, artifact upload, and a check of the file (spec `image-sbom`)
 
 ## 3. Support policy
 

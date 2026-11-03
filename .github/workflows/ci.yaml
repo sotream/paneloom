@@ -149,6 +149,20 @@ jobs:
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro"
           aquasec/trivy@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
           image --ignorefile /.trivyignore --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 paneloom:ci
+      - name: Software bill of materials (SPDX, kept as a build artifact, not signed or published)
+        run: |
+          mkdir -p sbom
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/sbom:/out" \
+            aquasec/trivy@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c \
+            image --format spdx-json --output /out/paneloom.spdx.json paneloom:ci
+          bash scripts/check-sbom.sh sbom/paneloom.spdx.json
+      - name: Keep the bill of materials
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sbom-spdx
+          path: sbom/paneloom.spdx.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Image checks (configuration, labels, contents, size)
         run: bash scripts/check-image.sh paneloom:ci
       - name: Read-only smoke test

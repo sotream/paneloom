@@ -383,6 +383,15 @@ describe("ci", () => {
       expect(JSON.stringify(wf.jobs.image.steps), f).toContain(`scripts/${f}`);
     }
   });
+  it("the image job makes an SPDX bill of materials, checks it and keeps it without publishing", () => {
+    expect(statSync(join(root, "scripts/check-sbom.sh")).mode & 0o111).not.toBe(0);
+    const steps = JSON.stringify(wf.jobs.image.steps);
+    expect(steps).toContain("--format spdx-json");
+    expect(steps).toContain("scripts/check-sbom.sh");
+    const upload = wf.jobs.image.steps.find((st: Any) => String(st.uses ?? "").startsWith("actions/upload-artifact@"));
+    expect(upload.with["if-no-files-found"]).toBe("error");
+    expect(upload.with.path).toBe("sbom/paneloom.spdx.json");
+  });
   it("has the eight jobs and both architectures", () => {
     expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "compose", "data", "evals", "image", "integration", "manifests"]);
     expect(text).toContain("--platform linux/amd64,linux/arm64");

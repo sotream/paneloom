@@ -52,3 +52,4 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Release hardening
 
 - `docs/support.md`: what is supported, what is tested, what is not promised.
+- The CI `image` job writes an SPDX software bill of materials for the scanned image and keeps it as a build artifact; nothing is signed or published.

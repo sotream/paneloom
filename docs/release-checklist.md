@@ -23,7 +23,7 @@ take) and `open: later` (needs its own change). Nothing here is `done` unless th
 | Item | State | Evidence or reason |
 | --- | --- | --- |
 | Dependabot | done | `.github/dependabot.yml` (npm, docker, docker-compose, github-actions). |
-| CI actions pinned | done | `.github/workflows/ci.yaml` uses no third-party action; tool images are pinned by digest. |
+| CI actions pinned | done | `.github/workflows/ci.yaml` uses no third-party action; its one action, actions/upload-artifact (GitHub's own), is pinned by commit SHA; tool images are pinned by digest. |
 | Trivy, hadolint and dependency audit in CI | done | `.github/workflows/ci.yaml` jobs `image` (Trivy, hadolint) and `audit`. |
 | Secret scanning by the host | open: owner | A GitHub repository setting; `scripts/scan-secrets.sh` is the check that runs in CI meanwhile. |
 | SECURITY, CONTRIBUTING, code of conduct | done | `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`. |
@@ -51,7 +51,8 @@ take) and `open: later` (needs its own change). Nothing here is `done` unless th
 | Rate limits | done | `packages/backend/test/limits.test.ts`, `docs/operations.md`. Per replica; there are no per-user identities until access control. |
 | Per-source query budgets, model token budgets | done | `packages/backend/test/budgets.integration.test.ts`, `docs/operations.md`. Off by default. |
 | Metrics and tracing hooks | done | `packages/backend/test/metrics.test.ts`, `docs/operations.md`. Prometheus text and `traceparent`; no tracing SDK. |
-| Signed container images with an SBOM, published | open: later | Nothing is published yet; needs a release pipeline and the owner's registry. |
+| SBOM for the image | done | The CI job `image` writes an SPDX document for the scanned amd64 image, `scripts/check-sbom.sh` checks it and it is kept as the build artifact `sbom-spdx` for 30 days. Not signed, not published. |
+| Signed container images, SBOM published with them | open: later | Needs a release pipeline and the owner's registry. |
 | Support policy | done | `docs/support.md`, linked from `SECURITY.md`; a docs test keeps its Node and PostgreSQL versions true. It promises nothing beyond the latest commit of `main` until a first release. |
 | WCAG 2.2 AA and light and dark checked in CI for the design system | open: later | Group 5. The interim app theme has a contrast test (`packages/frontend/test/theme.test.ts`). |
 | Docs site (D7) | open: later | Tooling not chosen. |

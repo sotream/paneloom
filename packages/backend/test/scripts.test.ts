@@ -71,3 +71,34 @@ describe("pnpm test:integration", () => {
     expect(r.stdout).toBe("");
   });
 });
+
+describe("scripts/check-sbom.sh", () => {
+  const run = (content: string | null) => {
+    const dir = mkdtempSync(join(tmpdir(), "sbom-"));
+    scratch.push(dir);
+    const file = join(dir, "sbom.json");
+    if (content !== null) writeFileSync(file, content);
+    return spawnSync("bash", [join(root, "scripts/check-sbom.sh"), file], { encoding: "utf8", timeout: 60_000 });
+  };
+  const doc = (over: Record<string, unknown> = {}) => JSON.stringify({ SPDXID: "SPDXRef-DOCUMENT", spdxVersion: "SPDX-2.3", packages: [{ name: "a" }], ...over });
+
+  it("accepts a document with packages", () => {
+    const r = run(doc());
+    expect({ status: r.status, out: r.stdout.trim() }).toEqual({ status: 0, out: "ok  SPDX-2.3, 1 packages" });
+  });
+  const bad: [string, string | null, RegExp][] = [
+    ["a missing file", null, /missing or empty/],
+    ["an empty file", "", /missing or empty/],
+    ["invalid JSON", "{", /not valid JSON/],
+    ["no document id", doc({ SPDXID: "x" }), /SPDXID/],
+    ["no version", doc({ spdxVersion: "2.3" }), /spdxVersion/],
+    ["no packages", doc({ packages: [] }), /no packages/],
+  ];
+  for (const [name, content, msg] of bad) {
+    it(`fails on ${name}`, () => {
+      const r = run(content);
+      expect(r.status).toBe(1);
+      expect(r.stderr).toMatch(msg);
+    });
+  }
+});
