@@ -68,7 +68,20 @@ describe("auth and contract", () => {
     expect((await api("PUT", "/api/v1/settings", undefined, { raw: "x", headers: { "content-type": "text/plain" } })).status).toBe(415);
     expect((await api("PUT", "/api/v1/settings", undefined, { raw: "[]", headers: { "content-type": "application/json" } })).body.error).toBe("invalid_request");
     expect((await api("PUT", "/api/v1/settings", undefined, { raw: "{", headers: { "content-type": "application/json" } })).status).toBe(400);
-    const big = await api("PUT", "/api/v1/settings", undefined, { raw: JSON.stringify({ a: "x".repeat(1_048_577) }), headers: { "content-type": "application/json" } });
+    // The server answers 413 and closes the socket as soon as it sees the size, so the client can fail to finish
+    // writing the 1 MiB body (EPIPE, ECONNRESET) before it reads the response. That race is the client's, not the
+    // server's: retry the call, and let any other error through.
+    const bigRaw = JSON.stringify({ a: "x".repeat(1_048_577) });
+    const putBig = async (attempt = 1): ReturnType<typeof api> => {
+      try {
+        return await api("PUT", "/api/v1/settings", undefined, { raw: bigRaw, headers: { "content-type": "application/json" } });
+      } catch (e) {
+        const code = (e as { cause?: { code?: string } }).cause?.code;
+        if (attempt < 5 && (code === "EPIPE" || code === "ECONNRESET")) return putBig(attempt + 1);
+        throw e;
+      }
+    };
+    const big = await putBig();
     expect([big.status, big.body.error]).toEqual([413, "payload_too_large"]);
   });
 
