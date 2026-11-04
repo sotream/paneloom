@@ -3,7 +3,22 @@ export class TokenError extends Error {}
 const SEGMENT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ALIAS = /^\{([^{}]+)\}$/;
 
-type Leaf = { path: string[]; value: string };
+type Kind = "simple" | "typography" | "shadow";
+type Leaf = { path: string[]; value: unknown; type: string | undefined; extensions: unknown };
+type Entry = { name: string; value: string };
+
+const CODE_SYNTAX = "com.figma.codeSyntax";
+const TYPOGRAPHY_KEYS = ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing"] as const;
+const SHADOW_KEYS = ["color", "offsetX", "offsetY", "blur", "spread", "inset"] as const;
+/** CSS variable suffixes of a typography token, in output order. */
+export const TYPOGRAPHY_SUFFIXES = [
+  "font-family",
+  "font-size",
+  "font-weight",
+  "line-height",
+  "letter-spacing",
+  "font-variant-numeric",
+] as const;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -18,10 +33,15 @@ function collect(node: Record<string, unknown>, path: string[], out: Leaf[]): vo
     if (!isRecord(child)) throw new TokenError(`${name}: expected an object`);
     if ("$value" in child) {
       const v = child["$value"];
-      if (typeof v !== "string" && typeof v !== "number") {
+      const type = typeof child["$type"] === "string" ? child["$type"] : undefined;
+      const composite = typeof v === "object" && v !== null;
+      if (typeof v !== "string" && typeof v !== "number" && !composite) {
         throw new TokenError(`${name}: $value must be a string or number`);
       }
-      out.push({ path: here, value: String(v) });
+      if (composite && type !== "typography" && type !== "shadow") {
+        throw new TokenError(`${name}: unsupported composite value of type ${type ?? "(none)"}`);
+      }
+      out.push({ path: here, value: v, type, extensions: child["$extensions"] });
     } else if (Object.keys(child).some((k) => !k.startsWith("$"))) {
       collect(child, here, out);
     } else {
@@ -42,14 +62,144 @@ function leavesOf(tokens: unknown, label: string): Leaf[] {
   return leaves;
 }
 
-function render(leaf: Leaf, known: Set<string>, label: string): string {
-  const m = ALIAS.exec(leaf.value);
-  if (!m) return leaf.value;
-  const target = m[1] as string;
-  if (!known.has(target)) {
-    throw new TokenError(`${label}${leaf.path.join(".")}: alias to unknown token ${target}`);
+function kindOf(leaf: Leaf, label: string): Kind {
+  const name = `${label}${leaf.path.join(".")}`;
+  if (leaf.type === "typography") {
+    if (!isRecord(leaf.value)) {
+      throw new TokenError(`${name}: a typography token needs an object value (an alias to another text style is not supported)`);
+    }
+    return "typography";
   }
+  if (leaf.type === "shadow") return "shadow";
+  return "simple";
+}
+
+/** A string in a composite or an extension must not be able to close a declaration or a block. */
+function clean(name: string, text: string): string {
+  if (/[;{}\n\r]|\/\*/.test(text)) throw new TokenError(`${name}: value contains a character that is not allowed in CSS here`);
+  return text;
+}
+
+type Ctx = { kinds: Map<string, Kind>; label: string };
+
+/** A field of a composite: a literal, or an alias that must point at a plain token. */
+function field(leaf: Leaf, ctx: Ctx, value: unknown, what: string): string {
+  const name = `${ctx.label}${leaf.path.join(".")}`;
+  if (typeof value !== "string" && typeof value !== "number") throw new TokenError(`${name}: ${what} must be a string or number`);
+  const raw = String(value);
+  const m = ALIAS.exec(raw);
+  if (!m) return clean(name, raw);
+  const target = m[1] as string;
+  clean(name, target);
+  const kind = ctx.kinds.get(target);
+  if (kind === undefined) throw new TokenError(`${name}: alias to unknown token ${target}`);
+  if (kind !== "simple") throw new TokenError(`${name}: ${what} aliases ${target}, which is not a plain token`);
   return `var(--${target.split(".").join("-")})`;
+}
+
+function family(leaf: Leaf, ctx: Ctx, value: unknown): string {
+  const list = Array.isArray(value) ? value : [value];
+  if (list.length === 0) throw new TokenError(`${ctx.label}${leaf.path.join(".")}: fontFamily must not be empty`);
+  return list
+    .map((f) => {
+      if (typeof f !== "string") throw new TokenError(`${ctx.label}${leaf.path.join(".")}: fontFamily must be a string or a list of strings`);
+      const text = field(leaf, ctx, f, "fontFamily");
+      if (text.startsWith("var(") || /^-?[A-Za-z_][A-Za-z0-9_-]*$/.test(text)) return text;
+      return `"${text.replace(/["\\]/g, "\\$&")}"`;
+    })
+    .join(", ");
+}
+
+function numericVariant(leaf: Leaf, ctx: Ctx): string | undefined {
+  const name = `${ctx.label}${leaf.path.join(".")}`;
+  if (!isRecord(leaf.extensions)) return undefined;
+  const found = new Set<string>();
+  for (const ns of Object.values(leaf.extensions)) {
+    if (!isRecord(ns) || !("fontVariantNumeric" in ns)) continue;
+    const v = ns["fontVariantNumeric"];
+    if (typeof v !== "string" || !/^[a-z]+(-[a-z]+)*( [a-z]+(-[a-z]+)*)*$/.test(v)) {
+      throw new TokenError(`${name}: fontVariantNumeric must be CSS keywords such as tabular-nums`);
+    }
+    found.add(v);
+  }
+  if (found.size > 1) throw new TokenError(`${name}: extensions disagree on fontVariantNumeric`);
+  return [...found][0];
+}
+
+function checkKeys(name: string, value: Record<string, unknown>, allowed: readonly string[], required: readonly string[]): void {
+  for (const k of Object.keys(value)) if (!allowed.includes(k)) throw new TokenError(`${name}: unknown property ${k}`);
+  for (const k of required) if (!(k in value)) throw new TokenError(`${name}: missing property ${k}`);
+}
+
+function codeSyntax(leaf: Leaf, label: string): void {
+  if (!isRecord(leaf.extensions)) return;
+  const syntax = leaf.extensions[CODE_SYNTAX];
+  if (!isRecord(syntax) || !("WEB" in syntax)) return;
+  const web = syntax["WEB"];
+  const css = `--${leaf.path.join("-")}`;
+  if (web !== `var(${css})`) {
+    throw new TokenError(`${label}${leaf.path.join(".")}: code syntax says ${String(web)} but the CSS name is ${css}`);
+  }
+}
+
+function render(leaf: Leaf, ctx: Ctx): Entry[] {
+  const path = leaf.path.join(".");
+  const name = `${ctx.label}${path}`;
+  const css = `--${leaf.path.join("-")}`;
+  const kind = ctx.kinds.get(path) as Kind;
+  codeSyntax(leaf, ctx.label);
+
+  if (kind === "typography") {
+    const v = leaf.value as Record<string, unknown>;
+    checkKeys(name, v, TYPOGRAPHY_KEYS, ["fontFamily", "fontSize", "fontWeight", "lineHeight"]);
+    const out: Entry[] = [
+      { name: `${css}-font-family`, value: family(leaf, ctx, v["fontFamily"]) },
+      { name: `${css}-font-size`, value: field(leaf, ctx, v["fontSize"], "fontSize") },
+      { name: `${css}-font-weight`, value: field(leaf, ctx, v["fontWeight"], "fontWeight") },
+      { name: `${css}-line-height`, value: field(leaf, ctx, v["lineHeight"], "lineHeight") },
+    ];
+    if ("letterSpacing" in v) out.push({ name: `${css}-letter-spacing`, value: field(leaf, ctx, v["letterSpacing"], "letterSpacing") });
+    const variant = numericVariant(leaf, ctx);
+    if (variant !== undefined) out.push({ name: `${css}-font-variant-numeric`, value: variant });
+    return out;
+  }
+
+  if (kind === "shadow") {
+    if (typeof leaf.value === "string") {
+      const m = ALIAS.exec(leaf.value);
+      if (!m) throw new TokenError(`${name}: a shadow token needs an object, a list of objects or an alias to a shadow`);
+      const target = m[1] as string;
+      if (!ctx.kinds.has(target)) throw new TokenError(`${name}: alias to unknown token ${target}`);
+      if (ctx.kinds.get(target) !== "shadow") throw new TokenError(`${name}: aliases ${target}, which is not a shadow token`);
+      return [{ name: css, value: `var(--${target.split(".").join("-")})` }];
+    }
+    const layers = Array.isArray(leaf.value) ? leaf.value : [leaf.value];
+    if (layers.length === 0) throw new TokenError(`${name}: a shadow needs at least one layer`);
+    const text = layers.map((layer) => {
+      if (!isRecord(layer)) throw new TokenError(`${name}: each shadow layer must be an object`);
+      checkKeys(name, layer, SHADOW_KEYS, ["color", "offsetX", "offsetY", "blur"]);
+      if ("inset" in layer && typeof layer["inset"] !== "boolean") throw new TokenError(`${name}: inset must be true or false`);
+      const parts = [
+        layer["inset"] === true ? "inset" : "",
+        field(leaf, ctx, layer["offsetX"], "offsetX"),
+        field(leaf, ctx, layer["offsetY"], "offsetY"),
+        field(leaf, ctx, layer["blur"], "blur"),
+        "spread" in layer ? field(leaf, ctx, layer["spread"], "spread") : "0px",
+        field(leaf, ctx, layer["color"], "color"),
+      ];
+      return parts.filter((p) => p !== "").join(" ");
+    });
+    return [{ name: css, value: text.join(", ") }];
+  }
+
+  const text = String(leaf.value);
+  const m = ALIAS.exec(text);
+  if (!m) return [{ name: css, value: text }];
+  const target = m[1] as string;
+  const targetKind = ctx.kinds.get(target);
+  if (targetKind === undefined) throw new TokenError(`${name}: alias to unknown token ${target}`);
+  if (targetKind !== "simple") throw new TokenError(`${name}: aliases ${target}, which is not a plain token`);
+  return [{ name: css, value: `var(--${target.split(".").join("-")})` }];
 }
 
 function block(selector: string, lines: string[], indent = ""): string {
@@ -59,28 +209,42 @@ function block(selector: string, lines: string[], indent = ""): string {
 
 /**
  * Converts a token tree to CSS custom properties. The first tree is the base and the light theme.
- * An optional second tree is the dark theme: only tokens whose value differs from the base are
+ * An optional second tree is the dark theme: only variables whose value differs from the base are
  * written, under `:root[data-theme="dark"]` and under `prefers-color-scheme: dark` for visitors who
  * have not chosen a theme. A dark token that the base does not have is an error.
  */
 export function tokensToCss(tokens: unknown, dark?: unknown): string {
   const leaves = leavesOf(tokens, "");
-  const known = new Set(leaves.map((l) => l.path.join(".")));
+  const kinds = new Map<string, Kind>();
+  for (const l of leaves) kinds.set(l.path.join("."), kindOf(l, ""));
+  const ctx: Ctx = { kinds, label: "" };
+
+  const owner = new Map<string, string>();
   const baseValue = new Map<string, string>();
-  const lines = leaves.map((l) => {
-    const value = render(l, known, "");
-    baseValue.set(l.path.join("."), value);
-    return `--${l.path.join("-")}: ${value};`;
-  });
+  const lines: string[] = [];
+  for (const l of leaves) {
+    for (const e of render(l, ctx)) {
+      const path = l.path.join(".");
+      const other = owner.get(e.name);
+      if (other !== undefined) throw new TokenError(`${other} and ${path} both produce ${e.name}`);
+      owner.set(e.name, path);
+      baseValue.set(e.name, e.value);
+      lines.push(`${e.name}: ${e.value};`);
+    }
+  }
   let css = block(":root", lines);
   if (dark === undefined) return css;
 
+  const darkCtx: Ctx = { kinds, label: "dark: " };
   const darkLines: string[] = [];
   for (const l of leavesOf(dark, "dark: ")) {
     const key = l.path.join(".");
-    if (!known.has(key)) throw new TokenError(`dark: ${key}: not in the base theme`);
-    const value = render(l, known, "dark: ");
-    if (value !== baseValue.get(key)) darkLines.push(`--${l.path.join("-")}: ${value};`);
+    if (!kinds.has(key)) throw new TokenError(`dark: ${key}: not in the base theme`);
+    if (kindOf(l, "dark: ") !== kinds.get(key)) throw new TokenError(`dark: ${key}: its kind differs from the base token`);
+    for (const e of render(l, darkCtx)) {
+      if (!baseValue.has(e.name)) throw new TokenError(`dark: ${key}: ${e.name} is not in the base theme`);
+      if (e.value !== baseValue.get(e.name)) darkLines.push(`${e.name}: ${e.value};`);
+    }
   }
   if (darkLines.length === 0) return css;
   css += block(':root[data-theme="dark"]', darkLines);
