@@ -1,4 +1,4 @@
-export { tokensToCss, mergeTokenTrees, TokenError, type TokenSource } from "./tokens.js";
+export { tokensToCss, mergeTokenTrees, TokenError, TYPOGRAPHY_SUFFIXES, type TokenSource } from "./tokens.js";
 export { groupTokenFiles, TOKEN_FILE_PATTERN } from "./token-files.js";
 export { catalog, componentNames, type CatalogEntry } from "./catalog.js";
 export { widgetStates, type WidgetState, type WidgetStateEntry } from "./widget-states.js";
