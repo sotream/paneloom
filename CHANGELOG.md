@@ -59,6 +59,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - The token command reads a directory and merges one file per collection and mode (`color.light.json`, `color.dark.json`, `dimension.json`, and so on); a duplicate token or a misspelt file name fails the build. Output for the committed tokens is unchanged.
 - Token naming decided: dashes, `{color.surface-canvas}` aliases, CSS name equal to the Figma name.
 
+### Typography and shadow tokens
+
+- Typography tokens become one CSS variable per property, shadows one `box-shadow` value (lists as layers, aliases inside); a Figma code syntax value that differs from the CSS name, or two tokens with the same CSS name, fail the build.
+
 ### Release hardening
 
 - `docs/support.md`: what is supported, what is tested, what is not promised.
