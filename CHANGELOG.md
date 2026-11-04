@@ -49,6 +49,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - Threat model, security model, install, operations, upgrade and extending guides, a rewritten README, community files, release checklist and a secrets scan.
 - A complete Compose quick start with an optional Ollama service and the CSV sandbox, and a smoke test for it in CI.
 
+### Dark theme tokens and widget states
+
+- The token command reads an optional dark theme file and writes the differences under `data-theme` and `prefers-color-scheme`; the light output is unchanged.
+- `widgetStates` (ready, loading, error) exported from the catalog package; the dashboard description and its version do not change.
+
 ### Release hardening
 
 - `docs/support.md`: what is supported, what is tested, what is not promised.

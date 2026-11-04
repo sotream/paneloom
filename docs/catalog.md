@@ -74,6 +74,24 @@ An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received
 
 Source schemas are plain data: `{ sources: { [id]: { tables: { name, columns: { name, type }[] }[] } } }` with column types `number`, `text`, `boolean`, `date`, `timestamp`, `other`. Without one, only structure, layout and data requirements are checked.
 
+## Widget states
+
+A widget is drawn inside a shell, a frame that the renderer adds around every widget. The model never emits the shell, so it is not a component and not part of the dashboard description; the version does not change. The states are exported as `widgetStates` from `@paneloom/catalog`, and the design system builds one shell around them.
+
+| State | Meaning | Shell props |
+| --- | --- | --- |
+| `ready` | The data arrived and the component shows it. | `title` |
+| `loading` | The query is running; the shell shows a placeholder of the final size. | `title` |
+| `error` | The widget could not be shown; the shell shows a short message and a code, never raw error text. | `title`, `errorCode` |
+
+The other states in the spec (empty or partial data, slow query, truncation, low confidence) are added as they are designed.
+
+## Tokens and themes
+
+`pnpm --filter @paneloom/catalog build:tokens` turns the token file `tokens/tokens.json` into CSS custom properties in `dist/tokens.css`. A group path joins with dashes, so `color.surface.canvas` becomes `--color-surface-canvas`, and an alias such as `{color.neutral.0}` becomes `var(--color-neutral-0)`. The format is one JSON file per theme in the DTCG shape (`$value`, `$type`).
+
+`tokens/tokens.json` is the base and the light theme. An optional `tokens/tokens.dark.json` (or a third argument to the command) holds the dark theme. It may be complete or partial; only values that differ from the base are written, under `:root[data-theme="dark"]` and under `prefers-color-scheme: dark` for a visitor who has not chosen a theme (an explicit `data-theme="light"` wins). A token that exists only in the dark file is an error, so a rename that reaches one file and not the other fails the build.
+
 ## Generated files
 
 `packages/catalog/schema/dashboard.v1.schema.json` is the JSON Schema of the description (draft 2020-12). It carries the structural rules only; layout, data-requirement, alias, filter-target and schema-aware rules need `validateDashboard`. `packages/catalog/schema/catalog.v1.json` lists the components and layout constants as data. Both are generated from the zod schemas and committed; a test fails when they are stale. Regenerate with:

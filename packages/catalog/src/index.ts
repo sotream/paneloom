@@ -1,5 +1,6 @@
 export { tokensToCss, TokenError } from "./tokens.js";
 export { catalog, componentNames, type CatalogEntry } from "./catalog.js";
+export { widgetStates, type WidgetState, type WidgetStateEntry } from "./widget-states.js";
 export { layoutRules } from "./layout-rules.js";
 export {
   dashboardSchema,

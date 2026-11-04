@@ -88,7 +88,7 @@ Layout rules (owned by the designer, enforced by the validator): 12 columns, row
 
 ## 7. States to implement (from the brief)
 
-Assembling progressively, ambiguous request, failed widget, empty or partial data, slow query with cancel, large data (truncation and "show more"), low confidence, responsive (tablet, phone), first run. Each is a catalog-level state with a designer-owned mock, so the model and the renderer share one vocabulary.
+Assembling progressively, ambiguous request, failed widget, empty or partial data, slow query with cancel, large data (truncation and "show more"), low confidence, responsive (tablet, phone), first run. Each is a catalog-level state with a designer-owned mock, so the model and the renderer share one vocabulary. The first three (ready, loading, error) are exported by the catalog package; see docs/catalog.md#widget-states.
 
 ## 8. Quality: how we know the numbers are right
 
