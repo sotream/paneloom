@@ -126,19 +126,19 @@ Acceptance tests: until PRs #26 to #34 the acceptance suite (1192 black-box test
 
 Where to start next session:
 1. Pull `main`; run `pnpm check` (no Docker or PostgreSQL), and with PostgreSQL 16+ and Docker `TEST_DATABASE_URL=... pnpm test:integration`, `pnpm --filter @paneloom/data test:integration` and `pnpm --filter @paneloom/evals test:integration`; the image and Compose scripts are in `scripts/` (see `CONTRIBUTING.md` and `deploy/README.md`).
-2. Ask the owner for the designer's state: are the Figma components and tokens ready, and what was decided for D5 (dash or slash token names)? Group 5 needs them. If they are not ready, start group 6 against the catalog contract instead (the app needs only groups 2 to 4), and leave the components for group 5.
+2. Ask the owner for the designer's state: are the Figma components and tokens ready, and and the typography and effect exports? D5 is decided (dashes). Group 5 needs them. If they are not ready, start group 6 against the catalog contract instead (the app needs only groups 2 to 4), and leave the components for group 5.
 3. Per group, the same loop: the agent session writes the OpenSpec change, the orchestrator reviews and merges it, a subagent writes the acceptance tests from the spec only and adds them to the repository like all tests, the agent implements, the orchestrator runs the tests and CI and squash-merges. No factory since group 2.
 4. Dependabot PRs #3 (node 26 image) and #4 (`@types/node` 26) stay open on purpose: the runtime is Node 24.
 
 Decisions taken during the build: image size limit is 250 MB uncompressed (distroless arm64 base is about 211 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (seven workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
 
-Still open for the owner: D4 licence, D5 token separator (designer), repository visibility, domains, README credit text for the designer, Dependabot Node 26 bumps (#3, #4 are kept open on purpose: runtime is Node 24).
+Still open for the owner: D4 licence, repository visibility, domains, README credit text for the designer, Dependabot Node 26 bumps (#3, #4 are kept open on purpose: runtime is Node 24).
 
 ## 10. Open decisions
 
 - D1 CSV engine (default: Postgres sandbox schema, see 3.1). D2 `QuerySpec` vs raw SQL. D3 self-host auth (settled in section 11).
 - D4 Licence (owner and designer, agreed separately). The name is settled: Paneloom. Still to do: register domains, claim the npm scope and GitHub handle when the repository is created.
-- D5 Token naming: the owner asked for dashes instead of slashes. In code the CSS variable form is `--color-surface-canvas`, so the dash form maps one to one. In Figma, variable groups are built with slashes; dashes would drop the folder grouping. Decision for the designer, ideally before components are built, because renames break references.
+- D5 Token naming: decided by the designer on 2026-11-04. Names use dashes in Figma as well, aliases read `{color.surface-canvas}` and the CSS variable is `--color-surface-canvas`, so the Figma name and the CSS name are the same. The export is DTCG JSON, one file per collection and mode (`color.light`, `color.dark`, `data.light`, `data.dark`, `dimension`). The component name `DataTable` is agreed too.
 
 ## 11. Open source and production readiness
 
