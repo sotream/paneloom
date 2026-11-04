@@ -93,6 +93,15 @@ describe("documents", () => {
     expect(md).not.toMatch(/\+?\d[\d\s().-]{8,}\d/);
   });
 
+  it("the security guide names the tested OIDC provider and the version that CI pins", () => {
+    const ci = read(".github/workflows/ci.yaml");
+    const version = /quay\.io\/keycloak\/keycloak:(\d+\.\d+\.\d+)@sha256/.exec(ci)?.[1];
+    expect(version).toBeDefined();
+    expect(read("docs/security.md")).toContain(`Keycloak ${version}`);
+    expect(read("docs/support.md")).toContain(`Keycloak ${version}`);
+    expect(read("docs/security.md")).toMatch(/Other providers .* are not tested/);
+  });
+
   it("the README links the guides", () => {
     const readme = read("README.md");
     for (const g of ["install", "security", "operations", "upgrade", "extending", "threat-model", "configuration", "api"]) {

@@ -22,7 +22,7 @@ The repository SHALL have an integration test that runs `AUTH_MODE=oidc` against
 #### Scenario: Logout
 
 - **WHEN** a signed-in test user signs out
-- **THEN** the session cookie no longer opens the API
+- **THEN** the service clears the session cookie, and the API refuses a request that no longer carries it (the sealed session cannot be ended on the server before it expires; `docs/security.md` says so)
 
 ### Requirement: The docs say what was tested
 

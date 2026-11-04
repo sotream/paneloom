@@ -86,6 +86,48 @@ jobs:
       - run: pnpm --filter @paneloom/catalog build
       - run: pnpm --filter @paneloom/data test:integration
 
+  # OIDC against a real provider: Keycloak, digest-pinned, with the realm file of the repository. The throwaway
+  # Keycloak and PostgreSQL run on the runner's Docker, bound to 127.0.0.1, and hold nothing but test values.
+  oidc-provider:
+    runs-on: ubuntu-24.04
+    env:
+      KEYCLOAK_IMAGE: quay.io/keycloak/keycloak:26.8.1@sha256:a78d6b79572168cb25886b80a8b5b8d4ed4390743e3eecb810538683e209dd6b
+      OIDC_TEST_ISSUER: http://127.0.0.1:18081/realms/paneloom-test
+      TEST_DATABASE_URL: postgres://paneloom:ci-test-password@127.0.0.1:55432/paneloom
+    steps:
+      - name: Checkout
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
+          git fetch --no-tags origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - name: Node 24
+        run: |
+          curl -fsSLO https://nodejs.org/dist/v24.21.0/node-v24.21.0-linux-x64.tar.xz
+          echo "fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6  node-v24.21.0-linux-x64.tar.xz" | sha256sum --check
+          tar -xJf node-v24.21.0-linux-x64.tar.xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/node-v24.21.0-linux-x64/bin" >> "$GITHUB_PATH"
+      - name: PostgreSQL
+        run: |
+          docker run -d --name ci-postgres -p 127.0.0.1:55432:5432 -e POSTGRES_USER=paneloom -e POSTGRES_PASSWORD=ci-test-password -e POSTGRES_DB=paneloom "$POSTGRES_IMAGE"
+          for i in $(seq 1 40); do docker exec ci-postgres pg_isready -U paneloom -d paneloom && exit 0; sleep 2; done
+          docker logs ci-postgres
+          exit 1
+      - name: Keycloak with the test realm
+        run: |
+          docker run -d --name ci-keycloak -p 127.0.0.1:18081:8080 \
+            -e KC_BOOTSTRAP_ADMIN_USERNAME=kc-test-admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=kc-test-only \
+            -v "$PWD/packages/backend/test/fixtures/keycloak/paneloom-test-realm.json:/opt/keycloak/data/import/realm.json:ro" \
+            "$KEYCLOAK_IMAGE" start-dev --import-realm
+          for i in $(seq 1 90); do curl -fsS "$OIDC_TEST_ISSUER/.well-known/openid-configuration" >/dev/null 2>&1 && exit 0; sleep 2; done
+          docker logs ci-keycloak
+          exit 1
+      - run: npm install --global pnpm@12.15.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Sign-in against Keycloak
+        run: pnpm --filter @paneloom/backend exec vitest run -c vitest.integration.config.ts test/oidc-provider.integration.test.ts --reporter=verbose
+
   evals:
     runs-on: ubuntu-24.04
     steps:

@@ -1,8 +1,8 @@
 ## 1. Real provider
 
-- [ ] 1.1 Realm file with test values, secrets-scan allow list entry, and a README note next to it (spec `oidc-real-provider`)
-- [ ] 1.2 Integration test: sign-in, role mapping, logout, refused sign-in against Keycloak; skipped without `OIDC_TEST_ISSUER`
-- [ ] 1.3 CI job `oidc-provider` with the pinned Keycloak service
+- [x] 1.1 Realm file with test values (the secrets scan needs no allow list entry) and a README note next to it (spec `oidc-real-provider`)
+- [x] 1.2 Integration test: sign-in, role mapping, logout, refused sign-in against Keycloak; skipped without `OIDC_TEST_ISSUER`
+- [x] 1.3 CI job `oidc-provider` with the pinned Keycloak service
 
 ## 2. SBOM
 
@@ -14,4 +14,4 @@
 
 ## 4. Closing
 
-- [ ] 4.1 `docs/release-checklist.md`, `docs/security.md` and `CHANGELOG.md` match; `pnpm check` and the integration run pass; CI is green
+- [x] 4.1 `docs/release-checklist.md`, `docs/security.md` and `CHANGELOG.md` match; `pnpm check` and the integration run pass; CI is green

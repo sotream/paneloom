@@ -53,3 +53,4 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - `docs/support.md`: what is supported, what is tested, what is not promised.
 - The CI `image` job writes an SPDX software bill of materials for the scanned image and keeps it as a build artifact; nothing is signed or published.
+- Sign-in is tested against a real provider: a CI job starts Keycloak (digest-pinned, test realm in the repository) and a test runs the code flow with PKCE, the role mapping, the default role, a refused sign-in and logout.

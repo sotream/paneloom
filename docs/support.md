@@ -13,7 +13,7 @@ The tests and CI cover these versions, and nothing outside them is promised:
 - Node.js 24 (`.nvmrc`, the build image and the runtime image).
 - PostgreSQL 18 for the internal store, the CSV sandbox and the test data sources (`deploy/compose.yaml`, the CI file).
 - The container image on `linux/amd64` and `linux/arm64` (both build in CI; the amd64 image is scanned and smoke-tested).
-- OpenID Connect against the in-process test issuer. A real provider is not part of the tests yet; see [security.md](security.md).
+- OpenID Connect against the in-process test issuer and against Keycloak 26.8.1 (see [security.md](security.md)). No other provider is tested.
 
 ## What is not promised
 

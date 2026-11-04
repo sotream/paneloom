@@ -392,12 +392,23 @@ describe("ci", () => {
     expect(upload.with["if-no-files-found"]).toBe("error");
     expect(upload.with.path).toBe("sbom/paneloom.spdx.json");
   });
-  it("has the eight jobs and both architectures", () => {
-    expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "compose", "data", "evals", "image", "integration", "manifests"]);
+  it("has the nine jobs and both architectures", () => {
+    expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "compose", "data", "evals", "image", "integration", "manifests", "oidc-provider"]);
     expect(text).toContain("--platform linux/amd64,linux/arm64");
     expect(text).toContain("pnpm audit --audit-level=high");
     expect(text).toContain("--ignore-unfixed --severity HIGH,CRITICAL --exit-code 1");
     expect(wf.jobs.integration.env.TEST_DATABASE_URL).toBeTruthy();
+  });
+  it("the oidc-provider job starts a digest-pinned Keycloak with the realm file and runs the real-provider test", () => {
+    const job = wf.jobs["oidc-provider"];
+    expect(job.env.KEYCLOAK_IMAGE).toMatch(/^quay\.io\/keycloak\/keycloak:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/);
+    expect(job.env.OIDC_TEST_ISSUER).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/realms\/paneloom-test$/);
+    const steps = JSON.stringify(job.steps);
+    expect(steps).toContain("paneloom-test-realm.json");
+    expect(steps).toContain("--import-realm");
+    expect(steps).toContain("test/oidc-provider.integration.test.ts");
+    expect(steps).not.toContain("0.0.0.0");
+    expect(existsSync(join(root, "packages/backend/test/fixtures/keycloak/paneloom-test-realm.json"))).toBe(true);
   });
   it("dependabot ecosystems", () => {
     const d = yaml(".github/dependabot.yml");
