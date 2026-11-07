@@ -18,13 +18,15 @@ The stylesheet needs the token CSS loaded first. The light theme is `:root`, the
 | `Button` | Text action. `variant`: `primary` (the one main action of a group), `secondary` (everything else with a frame), `ghost` (quiet, neutral). `size`: `m` 32 px (widget body, popovers) or `s` 28 px (widget header, filter bar, chart footers). Optional leading `icon`. Label: sentence case, verb first, three words at most. |
 | `IconButton` | Icon-only action, 28 x 28. `aria-label` is required. `pressed` renders `aria-pressed` for toggles such as Edit. |
 | `ShowQuery` | Opens the widget's query and source. `label` true: ghost Button with text; false: IconButton for narrow widgets (4 columns or fewer). |
-| `WidgetShell` | The frame around every widget: header, body, and in some states a footer. |
+| `WidgetShell` | The frame around every widget: header, body, and in some states a footer. It sets `--ring-offset` for the controls inside it. |
 
 Not a catalog entry: the model never emits these, so they are not part of the dashboard description.
 
 ### Interaction
 
-Hover and focus are CSS (`:hover`, `:focus-visible`), not props. Disabled is the native `disabled` attribute and changes colour only, never opacity. The focus ring is `var(--focus-ring, ...)`: `Button` falls back to the canvas ring, `IconButton` to the surface ring, and `WidgetShell` sets the surface ring for everything inside it. Application state is a prop (`pressed`, `selected`); a Figma variant that only describes interaction is CSS.
+Hover and focus are CSS (`:hover`, `:focus-visible`), not props, so no ring appears after a click. Disabled is the native `disabled` attribute, changes colour only, never opacity, and does not react to hover. Application state is a prop (`pressed`, `selected`); a Figma variant that only describes interaction is CSS.
+
+The focus ring is one shape: a 2 px gap in the colour of the surface behind the control, then a 4 px accent ring. The gap colour is the variable `--ring-offset`, which defaults to the canvas colour. A surface that is not the canvas sets it to its own fill: `WidgetShell` does (`--color-surface-default`), and a popover must set `--color-surface-popover`. Figma has two ring styles only because it cannot read the parent's fill.
 
 ### WidgetShell
 

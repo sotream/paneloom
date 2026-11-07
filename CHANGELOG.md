@@ -69,6 +69,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - `@paneloom/design-system` ships `Button`, `IconButton`, `ShowQuery` and `WidgetShell` (seven states and a selected form) as React components with one stylesheet, `styles.css`, that uses only the exported token variables. Hover and focus are CSS, disabled is a colour, motion respects `prefers-reduced-motion`.
 - `widgetStates` in `@paneloom/catalog` lists the seven states (`assembling`, `slow`, `empty` and `low_confidence` are new); the dashboard description and its version are unchanged.
 - A drift test fails when a stylesheet uses a variable that the token export does not have.
+- One focus ring for every surface: a 2 px gap in the colour of the surface behind the control (`--ring-offset`, canvas by default; `WidgetShell` sets its own fill), then a 4 px accent ring.
 
 ### Release hardening
 

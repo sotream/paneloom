@@ -1,6 +1,6 @@
 /* WidgetShell and its parts. */
 .pl-shell {
-  --focus-ring: var(--effect-focus-ring-surface);
+  --ring-offset: var(--color-surface-default);
   position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%;
   background: var(--color-surface-default); border: 1px solid var(--color-border-default);
   border-radius: var(--radius-widget); overflow: clip; color: var(--color-text-default);
