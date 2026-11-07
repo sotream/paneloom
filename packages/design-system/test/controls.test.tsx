@@ -1,0 +1,144 @@
+import { render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { Button, IconButton, ShowQuery } from "../src/index.js";
+import { readStyle } from "./helpers.js";
+
+const controls = readStyle("controls.css");
+const rule = (selector: string) => {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = new RegExp(`^${escaped} \\{`, "m").exec(controls);
+  expect(m, selector).not.toBeNull();
+  const i = (m as RegExpExecArray).index;
+  return controls.slice(i, controls.indexOf("}", i));
+};
+
+describe("Button", () => {
+  it("is a native button, secondary and m by default, type button", () => {
+    render(<Button>Apply</Button>);
+    const b = screen.getByRole("button", { name: "Apply" });
+    expect(b.tagName).toBe("BUTTON");
+    expect(b).toHaveProperty("type", "button");
+    expect(b.className).toContain("pl-button--secondary");
+    expect(b.className).toContain("pl-button--m");
+  });
+
+  it.each(["primary", "secondary", "ghost"] as const)("has the class of variant %s and of both sizes", (variant) => {
+    for (const size of ["m", "s"] as const) {
+      const { unmount } = render(<Button variant={variant} size={size}>Go</Button>);
+      const b = screen.getByRole("button");
+      expect(b.className).toContain(`pl-button--${variant}`);
+      expect(b.className).toContain(`pl-button--${size}`);
+      unmount();
+    }
+  });
+
+  it("sizes come from the control size and space variables", () => {
+    expect(rule(".pl-button--m")).toContain("height: var(--size-control-m)");
+    expect(rule(".pl-button--m")).toContain("var(--space-3)");
+    expect(rule(".pl-button--s")).toContain("height: var(--size-control-s)");
+    expect(rule(".pl-button--s")).toContain("var(--space-2)");
+  });
+
+  it("renders a leading icon before the label", () => {
+    render(<Button icon={<svg data-testid="i" />}>Retry</Button>);
+    const b = screen.getByRole("button");
+    expect(b.firstElementChild?.getAttribute("data-testid")).toBe("i");
+  });
+
+  it("disabled is the native attribute and does not fire", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<Button disabled onClick={onClick}>Apply</Button>);
+    const b = screen.getByRole("button");
+    expect(b).toHaveProperty("disabled", true);
+    expect(b.getAttribute("aria-disabled")).toBeNull();
+    await user.click(b);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it("disabled colours: subtle text (secondary, ghost), disabled surface (primary), no hover on disabled", () => {
+    expect(rule(".pl-button--secondary:disabled")).toContain("var(--color-text-subtle)");
+    expect(rule(".pl-button--ghost:disabled")).toContain("var(--color-text-subtle)");
+    expect(rule(".pl-button--primary:disabled")).toContain("var(--color-surface-inverse-disabled)");
+    expect(controls).toContain(":hover:not(:disabled)");
+  });
+
+  it("focus is :focus-visible with the contextual ring, falling back to the canvas ring", () => {
+    expect(rule(".pl-button--secondary:focus-visible")).toContain("var(--focus-ring, var(--effect-focus-ring-canvas))");
+    expect(rule(".pl-button--primary:focus-visible")).toContain("var(--focus-ring, var(--effect-focus-ring-canvas))");
+    expect(rule(".pl-button--ghost:focus-visible")).toContain("var(--color-surface-sunken)");
+    expect(controls).not.toMatch(/(^|[^-])\.pl-button:focus\s*\{/m);
+  });
+
+  it("calls onClick", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    render(<Button onClick={onClick}>Apply</Button>);
+    await user.click(screen.getByRole("button"));
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+});
+
+describe("IconButton", () => {
+  const icon = <svg />;
+
+  it("has its aria-label as the accessible name and no aria-pressed by default", () => {
+    render(<IconButton icon={icon} aria-label="Edit" />);
+    const b = screen.getByRole("button", { name: "Edit" });
+    expect(b.getAttribute("aria-pressed")).toBeNull();
+  });
+
+  it("throws without an aria-label in development", () => {
+    const spy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    // @ts-expect-error the label is required by the type
+    expect(() => render(<IconButton icon={icon} />)).toThrow("IconButton: aria-label is required");
+    spy.mockRestore();
+  });
+
+  it("pressed true and false set aria-pressed; pressed has the accent wash", () => {
+    const { rerender } = render(<IconButton icon={icon} aria-label="Edit" pressed />);
+    expect(screen.getByRole("button").getAttribute("aria-pressed")).toBe("true");
+    rerender(<IconButton icon={icon} aria-label="Edit" pressed={false} />);
+    expect(screen.getByRole("button").getAttribute("aria-pressed")).toBe("false");
+    expect(rule('.pl-icon-button[aria-pressed="true"]')).toContain("var(--color-accent-wash)");
+  });
+
+  it("is 28 px square from the control size and rings with the surface ring by default", () => {
+    expect(rule(".pl-icon-button")).toContain("var(--size-control-s)");
+    expect(rule(".pl-icon-button:focus-visible")).toContain("var(--focus-ring, var(--effect-focus-ring-surface))");
+  });
+
+  it("disabled is native and uses the subtle icon colour", () => {
+    render(<IconButton icon={icon} aria-label="Edit" disabled />);
+    expect(screen.getByRole("button")).toHaveProperty("disabled", true);
+    expect(rule(".pl-icon-button:disabled")).toContain("var(--color-icon-subtle)");
+  });
+});
+
+describe("ShowQuery", () => {
+  it("with a label: a ghost button with the visible text", () => {
+    render(<ShowQuery label />);
+    const b = screen.getByRole("button", { name: "Show query" });
+    expect(b.textContent).toBe("Show query");
+    expect(b.className).toContain("pl-button--ghost");
+  });
+
+  it("without a label: an icon button named Show query and no visible text", () => {
+    render(<ShowQuery label={false} />);
+    const b = screen.getByRole("button", { name: "Show query" });
+    expect(b.textContent).toBe("");
+    expect(b.className).toContain("pl-icon-button");
+  });
+
+  it("takes the size and calls onClick in both forms", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const { rerender } = render(<ShowQuery size="m" onClick={onClick} />);
+    expect(screen.getByRole("button").className).toContain("pl-button--m");
+    await user.click(screen.getByRole("button"));
+    rerender(<ShowQuery label={false} onClick={onClick} />);
+    await user.click(screen.getByRole("button"));
+    expect(onClick).toHaveBeenCalledTimes(2);
+  });
+});

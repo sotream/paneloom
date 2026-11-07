@@ -1,0 +1,180 @@
+import { CircleAlert, CircleDashed, Pencil, RotateCw } from "lucide-react";
+import type { ReactNode } from "react";
+import { Button } from "./Button.js";
+import { IconButton } from "./IconButton.js";
+import { ShowQuery } from "./ShowQuery.js";
+
+/** The seven states of the shell; the same list as `widgetStates` in @paneloom/catalog (a test keeps them equal). */
+export type ShellState = "ready" | "loading" | "assembling" | "error" | "slow" | "empty" | "low_confidence";
+
+export type WidgetShellProps = {
+  /** From the query lifecycle; the shell takes it as given. The model only ever sets low_confidence. */
+  state?: ShellState;
+  /** Combines with any state. */
+  selected?: boolean;
+  title: string;
+  period?: string;
+  /** Exactly one catalog component. Shown in ready and low_confidence. */
+  body?: ReactNode;
+  /** The widget width in grid columns; at 4 or fewer, Show query is icon-only. */
+  columns?: number;
+  hasQuery?: boolean;
+  canEdit?: boolean;
+  onShowQuery?: () => void;
+  onEdit?: () => void;
+  onRetry?: () => void;
+  onCancel?: () => void;
+  onWiden?: () => void;
+  /** error: a short code, printed as given. */
+  errorCode?: string;
+  /** error: one sentence, printed as given. */
+  errorMessage?: string;
+  /** empty: why nothing is shown, one sentence. */
+  emptyDetail?: string;
+  /** loading and slow: elapsed time as text, for example "14.2 s". */
+  elapsed?: string;
+  /** assembling: what is done, what is being chosen now, the step count. */
+  progress?: { status: string; current?: string; step?: string };
+  /** low_confidence: the assumption the model made. */
+  hint?: string;
+};
+
+const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" ");
+
+export function Skeleton({ shape = "bar" }: { shape?: "bar" | "block" }) {
+  return <div className={`pl-skeleton pl-skeleton--${shape}`} aria-hidden="true" />;
+}
+
+export function ProgressBar() {
+  return (
+    <div className="pl-progress" aria-hidden="true">
+      <div className="pl-progress__indicator" />
+    </div>
+  );
+}
+
+export function Hint({ children }: { children: ReactNode }) {
+  return (
+    <div className="pl-hint">
+      <CircleDashed className="pl-icon" size={16} aria-hidden="true" />
+      <p className="pl-hint__text pl-t-label">{children}</p>
+    </div>
+  );
+}
+
+export function WidgetShell(p: WidgetShellProps) {
+  const state = p.state ?? "ready";
+  const selected = p.selected ?? false;
+  const assembling = state === "assembling";
+  const hasQuery = p.hasQuery ?? true;
+  const iconOnlyQuery = (p.columns ?? 12) <= 4;
+  const centred = state === "loading" || state === "slow";
+  const hasFooter = state !== "ready" && state !== "loading";
+
+  return (
+    <section
+      className={cx("pl-shell", state === "low_confidence" && "pl-shell--low-confidence", selected && "pl-shell--selected")}
+      role="group"
+      aria-label={p.title}
+      aria-busy={state === "loading" || assembling || state === "slow" ? true : undefined}
+      data-state={state}
+      data-selected={selected}
+    >
+      {centred && <ProgressBar />}
+
+      <div className="pl-shell__header">
+        <div className="pl-shell__heading">
+          <p className="pl-shell__title pl-t-title">{p.title}</p>
+          {assembling ? (
+            <div className="pl-shell__period-slot">
+              <Skeleton shape="bar" />
+            </div>
+          ) : (
+            p.period !== undefined && <p className="pl-shell__period pl-t-axis">{p.period}</p>
+          )}
+        </div>
+        {!assembling && (
+          <div className="pl-shell__actions">
+            {hasQuery && <ShowQuery label={!iconOnlyQuery} size="s" onClick={p.onShowQuery} />}
+            {p.canEdit && <IconButton icon={<Pencil className="pl-icon" size={16} aria-hidden="true" />} aria-label="Edit" pressed={selected} onClick={p.onEdit} />}
+          </div>
+        )}
+      </div>
+
+      <div className={cx("pl-shell__body", centred && "pl-shell__body--centred", hasFooter && "pl-shell__body--with-footer")}>
+        {(state === "ready" || state === "low_confidence") && <div className="pl-shell__slot">{p.body}</div>}
+        {assembling && <Skeleton shape="block" />}
+        {state === "loading" && <CentredMessage message="Running query" meta={p.elapsed} />}
+        {state === "slow" && <CentredMessage message="Still running" meta={p.elapsed} />}
+        {state === "error" && (
+          <div className="pl-state pl-state--start">
+            <div className="pl-state__title-row">
+              <CircleAlert className="pl-icon pl-state__icon" size={16} aria-hidden="true" />
+              <p className="pl-state__title pl-t-body-strong">Query failed</p>
+            </div>
+            {p.errorCode !== undefined && <p className="pl-state__code pl-t-code">{p.errorCode}</p>}
+            {p.errorMessage !== undefined && <p className="pl-state__detail pl-t-label">{p.errorMessage}</p>}
+          </div>
+        )}
+        {state === "empty" && (
+          <div className="pl-state pl-state--start">
+            <p className="pl-state__title pl-t-body-strong">No rows for this period</p>
+            {p.emptyDetail !== undefined && <p className="pl-state__detail pl-t-label">{p.emptyDetail}</p>}
+          </div>
+        )}
+      </div>
+
+      {assembling && (
+        <div className="pl-shell__footer pl-shell__footer--progress pl-t-label">
+          <span className="pl-shell__progress-text">
+            {p.progress?.status}
+            {p.progress?.current !== undefined && (
+              <>
+                {" · "}
+                <span className="pl-shell__progress-now">{p.progress.current}</span>
+              </>
+            )}
+          </span>
+          {p.progress?.step !== undefined && <span className="pl-t-data">{p.progress.step}</span>}
+        </div>
+      )}
+      {state === "error" && (
+        <div className="pl-shell__footer">
+          <Button variant="secondary" size="m" icon={<RotateCw className="pl-icon" size={16} aria-hidden="true" />} onClick={p.onRetry}>
+            Retry
+          </Button>
+        </div>
+      )}
+      {state === "slow" && (
+        <div className="pl-shell__footer">
+          <Button variant="secondary" size="m" onClick={p.onCancel}>
+            Cancel query
+          </Button>
+        </div>
+      )}
+      {state === "empty" && (
+        <div className="pl-shell__footer">
+          <Button variant="secondary" size="m" onClick={p.onWiden}>
+            Widen to last 90 days
+          </Button>
+        </div>
+      )}
+      {state === "low_confidence" && p.hint !== undefined && (
+        <div className="pl-shell__footer pl-shell__footer--hint">
+          <Hint>{p.hint}</Hint>
+        </div>
+      )}
+
+      {selected && <div className="pl-shell__handle" aria-hidden="true" />}
+    </section>
+  );
+}
+
+function CentredMessage({ message, meta }: { message: string; meta?: string | undefined }) {
+  return (
+    <div className="pl-state pl-state--centred pl-t-label" role="status">
+      <p className="pl-state__message">{message}</p>
+      {meta !== undefined && <p className="pl-state__meta pl-t-data">{meta}</p>}
+    </div>
+  );
+}

@@ -64,6 +64,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - Typography tokens become one CSS variable per property, shadows one `box-shadow` value (lists as layers, aliases inside); a Figma code syntax value that differs from the CSS name, or two tokens with the same CSS name, fail the build.
 
+### Design system: controls and widget shell
+
+- `@paneloom/design-system` ships `Button`, `IconButton`, `ShowQuery` and `WidgetShell` (seven states and a selected form) as React components with one stylesheet, `styles.css`, that uses only the exported token variables. Hover and focus are CSS, disabled is a colour, motion respects `prefers-reduced-motion`.
+- `widgetStates` in `@paneloom/catalog` lists the seven states (`assembling`, `slow`, `empty` and `low_confidence` are new); the dashboard description and its version are unchanged.
+- A drift test fails when a stylesheet uses a variable that the token export does not have.
+
 ### Release hardening
 
 - `docs/support.md`: what is supported, what is tested, what is not promised.

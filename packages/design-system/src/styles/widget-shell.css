@@ -1,0 +1,64 @@
+/* WidgetShell and its parts. */
+.pl-shell {
+  --focus-ring: var(--effect-focus-ring-surface);
+  position: relative; display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%;
+  background: var(--color-surface-default); border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-widget); overflow: clip; color: var(--color-text-default);
+}
+.pl-shell--low-confidence { border-style: dashed; border-color: var(--color-border-strong); }
+.pl-shell--selected { border-color: var(--color-accent-fill); box-shadow: var(--effect-open-ring); }
+
+.pl-shell__header { flex: none; display: flex; gap: var(--space-2); align-items: flex-start; box-sizing: border-box; height: 56px; padding: var(--space-3) var(--space-3) 0 var(--layout-widget-padding); }
+.pl-shell__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); overflow: clip; }
+.pl-shell__title { margin: 0; color: var(--color-text-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-shell__period { margin: 0; color: var(--color-text-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-shell__period-slot { height: 14px; display: flex; align-items: center; }
+.pl-shell__actions { flex: none; display: flex; gap: var(--space-1); }
+
+.pl-shell__body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: flex-start; overflow: clip; box-sizing: border-box; padding: var(--space-2) var(--layout-widget-padding) var(--layout-widget-padding); }
+.pl-shell__body--with-footer { padding-bottom: var(--space-3); }
+.pl-shell__body--centred { align-items: center; justify-content: center; }
+.pl-shell__slot { flex: 1; min-height: 0; width: 100%; }
+
+.pl-shell__footer { flex: none; display: flex; align-items: center; gap: var(--space-2); justify-content: flex-end; box-sizing: border-box; min-height: 32px; padding: 0 var(--layout-widget-padding) var(--layout-widget-padding); }
+.pl-shell__footer--progress { justify-content: flex-start; color: var(--color-text-subtle); white-space: nowrap; }
+.pl-shell__progress-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pl-shell__progress-now { color: var(--color-text-default); }
+.pl-shell__footer--hint { justify-content: stretch; }
+
+.pl-state { display: flex; flex-direction: column; }
+.pl-state--centred { align-items: center; justify-content: center; gap: var(--space-1); white-space: nowrap; }
+.pl-state--centred .pl-state__message { color: var(--color-text-muted); margin: 0; }
+.pl-state--centred .pl-state__meta { color: var(--color-text-subtle); margin: 0; }
+.pl-state--start { align-items: flex-start; gap: var(--space-2); width: 100%; }
+.pl-state__title-row { display: flex; align-items: center; gap: var(--space-2); width: 100%; }
+.pl-state__title { margin: 0; color: var(--color-text-default); flex: 1; min-width: 0; }
+.pl-state__icon { color: var(--color-status-error); }
+.pl-state__code { box-sizing: border-box; width: 100%; margin: 0; padding: var(--space-2) var(--space-3); background: var(--color-surface-sunken); border-radius: var(--radius-control); color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-state__detail { margin: 0; width: 100%; color: var(--color-text-subtle); }
+
+.pl-hint { display: flex; flex: 1; min-width: 0; align-items: flex-start; gap: var(--space-2); box-sizing: border-box; padding: var(--space-2) var(--space-3); background: var(--color-surface-sunken); border-radius: var(--radius-control); color: var(--color-text-muted); }
+.pl-hint__text { margin: 0; flex: 1; min-width: 0; }
+
+.pl-skeleton { position: relative; overflow: clip; background: var(--color-surface-skeleton); border-radius: var(--radius-control); }
+.pl-skeleton--bar { width: 96px; height: 10px; }
+.pl-skeleton--block { width: 100%; height: 100%; flex: 1; min-height: 0; }
+/* The band is attached to the viewport, so every skeleton on screen shimmers in step. */
+.pl-skeleton::after {
+  content: ""; position: absolute; inset: 0;
+  background-image: linear-gradient(90deg, transparent, var(--color-surface-skeleton-strong), transparent);
+  background-repeat: no-repeat; background-size: 40vw 100%; background-attachment: fixed;
+  animation: pl-shimmer 1.5s linear infinite;
+}
+@keyframes pl-shimmer { from { background-position: -40vw 0; } to { background-position: 100vw 0; } }
+
+.pl-progress { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--color-border-default); overflow: clip; }
+.pl-progress__indicator { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: var(--color-accent-fill); animation: pl-progress 1.2s ease-in-out infinite; }
+@keyframes pl-progress { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+
+.pl-shell__handle { position: absolute; right: 3px; bottom: 3px; box-sizing: border-box; width: 8px; height: 8px; background: var(--color-surface-default); border: 1px solid var(--color-accent-fill); border-radius: var(--radius-mark); }
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-skeleton::after { animation: none; background-image: none; }
+  .pl-progress__indicator { animation: none; transform: translateX(93%); }
+}

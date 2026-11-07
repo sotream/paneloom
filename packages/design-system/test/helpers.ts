@@ -1,0 +1,54 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { tokensToCss } from "@paneloom/catalog/src/tokens.js";
+
+export const stylesDir = resolve(import.meta.dirname, "../src/styles");
+export const styleFiles = readdirSync(stylesDir).filter((f) => f.endsWith(".css"));
+export const readStyle = (file: string) => readFileSync(join(stylesDir, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+export const allStyles = () => styleFiles.map(readStyle).join("\n");
+
+/** Variable names a stylesheet uses but neither defines itself nor finds in `available`. */
+export function missingVariables(css: string, available: ReadonlySet<string>): string[] {
+  const defined = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1] as string));
+  const used = [...css.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1] as string);
+  return [...new Set(used)].filter((n) => !defined.has(n) && !available.has(n)).sort();
+}
+
+export const cssNames = (css: string) => new Set([...css.matchAll(/^\s+(--[a-z0-9-]+)\s*:/gm)].map((m) => m[1] as string));
+
+const NS = "com.example.styles"; // a neutral extension namespace; the code never depends on a name
+const color = (v: string) => ({ $type: "color", $value: v });
+const dim = (v: string) => ({ $type: "dimension", $value: v });
+const text = (extra = {}, ext?: unknown) => ({
+  $type: "typography",
+  $value: { fontFamily: "Example Sans", fontSize: "12px", fontWeight: 400, lineHeight: 1.3, letterSpacing: "0em", ...extra },
+  ...(ext === undefined ? {} : { $extensions: ext }),
+});
+const layer = (c: string, spread: string) => ({ color: c, offsetX: "0px", offsetY: "0px", blur: "0px", spread });
+
+/** Neutral values, the same names and shapes as the designer's export. Written by hand: not her file. */
+export function fixtureCss(): string {
+  const c = (names: string[]) => Object.fromEntries(names.map((n) => [n, color("#808080")]));
+  return tokensToCss({
+    color: c([
+      "text-default", "text-muted", "text-subtle", "text-inverse", "surface-default", "surface-canvas", "surface-sunken",
+      "surface-inverse", "surface-inverse-hover", "surface-inverse-disabled", "surface-skeleton", "surface-skeleton-strong",
+      "border-default", "border-strong", "accent-fill", "accent-wash", "status-error", "icon-default", "icon-muted", "icon-subtle",
+    ]),
+    dimension: Object.fromEntries(
+      ["space-1", "space-2", "space-3", "size-control-m", "size-control-s", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding"].map(
+        (n) => [n, dim("4px")],
+      ),
+    ),
+    typography: {
+      title: text(), "body-strong": text(), label: text(), control: text(), code: text({ fontFamily: "Example Mono" }),
+      data: text({}, { [NS]: { fontVariantNumeric: "tabular-nums" } }),
+      axis: text({}, { [NS]: { fontVariantNumeric: "tabular-nums" } }),
+    },
+    effect: {
+      "focus-ring-canvas": { $type: "shadow", $value: [layer("{color.surface-canvas}", "2px"), layer("{color.accent-fill}", "4px")] },
+      "focus-ring-surface": { $type: "shadow", $value: [layer("{color.surface-default}", "2px"), layer("{color.accent-fill}", "4px")] },
+      "open-ring": { $type: "shadow", $value: [layer("{color.accent-wash}", "2px")] },
+    },
+  });
+}

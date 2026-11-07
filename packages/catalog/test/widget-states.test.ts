@@ -6,8 +6,8 @@ import { DASHBOARD_VERSION, dashboardSchema, widgetStates } from "../src/index.j
 const docs = resolve(import.meta.dirname, "../../../docs");
 
 describe("widgetStates", () => {
-  it("is pinned: exactly ready, loading, error, in that order", () => {
-    expect(Object.keys(widgetStates)).toEqual(["ready", "loading", "error"]);
+  it("is pinned: the seven states of the shell, in that order", () => {
+    expect(Object.keys(widgetStates)).toEqual(["ready", "loading", "assembling", "error", "slow", "empty", "low_confidence"]);
   });
 
   it("is frozen all the way down", () => {
