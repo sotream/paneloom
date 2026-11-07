@@ -122,7 +122,7 @@ Groups 1 to 4 were done in the first build session (pause agreed by the owner af
 | 4 Model layer and evals | done, merged | PRs #11 (spec), #12; change `add-model-layer`, packages `packages/model`, `packages/evals` |
 | 5 Design-system package | in progress. Done: tokens (export of 2026-11-07 converts, both themes), `Button`, `IconButton`, `ShowQuery`, `WidgetShell` with seven states and selected, `KpiCard` with `Delta`, `Sparkline` and `ThresholdMeter`. Waiting for the designer: `DataTable`, `BarChart` (announced), `LineChart`, `Filter` (not announced), a tooltip, the font files (Geist, Geist Mono). Storybook is not started | PRs #2 to #7 (token pipeline), #9, #11 to #13; changes `add-token-export-sources`, `add-composite-tokens`, `add-dimension-export`, `add-design-system-foundations`, `change-focus-ring-offset`, `add-kpi-card` |
 | 6 App | done on an interim theme: backend (6a) with access control and limits, frontend (6b) with every widget state. The frontend does not use the design-system components yet; swapping them in follows group 5 | PR #15 (6a), #17 (6b), #24, #25; changes `add-app-backend`, `add-app-frontend`, `add-access-control`, `add-limits-and-metrics` |
-| 7 Hardening and docs | done except what needs the owner and the designer: licence (D4), publication, the README credit text (proposed by the designer, her approval of the final wording is pending), her contacts | PR #19, #41 to #45; changes `add-hardening-and-docs`, `add-release-hardening` |
+| 7 Hardening and docs | done except what needs the owner and the designer: licence (D4), publication, the copyright line with the licence (the credit wording is approved and in README, `AUTHORS` and `docs/README.md`; the Storybook intro waits for Storybook) | PR #19, #41 to #45; changes `add-hardening-and-docs`, `add-release-hardening` |
 
 The `tasks.md` files of the changes of groups 6 and 7 still show open boxes although the work is merged; the merged code and its CI are the record.
 
@@ -136,7 +136,7 @@ Where to start next session:
 
 Decisions taken during the build: image size limit is 250 MB uncompressed (distroless arm64 base is about 211 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (seven workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
 
-Still open for the owner: D4 licence, repository visibility, domains, the final README credit text for the designer (she proposed the wording on 2026-11-07), the runtime stays on Node 24.
+Still open for the owner: D4 licence, repository visibility, domains, the copyright line together with the licence, the runtime stays on Node 24.
 
 ## 10. Open decisions
 
