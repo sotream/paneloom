@@ -43,9 +43,11 @@ describe("WidgetShell frame", () => {
     expect(buttons()).toEqual([]);
   });
 
-  it("the stylesheet uses the frame tokens and sets the surface ring for the controls inside", () => {
+  it("the stylesheet uses the frame tokens and sets the ring offset for the controls inside", () => {
     const frame = css.slice(css.indexOf(".pl-shell {"), css.indexOf("}", css.indexOf(".pl-shell {")));
-    for (const v of ["--color-surface-default", "--color-border-default", "--radius-widget", "--effect-focus-ring-surface"]) expect(frame).toContain(v);
+    for (const v of ["--color-surface-default", "--color-border-default", "--radius-widget"]) expect(frame).toContain(v);
+    expect(frame).toContain("--ring-offset: var(--color-surface-default)");
+    expect(css).not.toContain("--focus-ring");
     expect(frame).toContain("overflow: clip");
     expect(css).toContain("padding: var(--space-2) var(--layout-widget-padding) var(--layout-widget-padding)");
   });
