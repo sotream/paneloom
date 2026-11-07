@@ -18,6 +18,7 @@ FROM deps AS build
 COPY tsconfig.base.json ./
 COPY packages/catalog packages/catalog
 COPY packages/data packages/data
+COPY packages/design-system packages/design-system
 COPY packages/model packages/model
 COPY packages/backend packages/backend
 COPY packages/frontend packages/frontend
