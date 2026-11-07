@@ -1,0 +1,296 @@
+import { render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { Delta, KpiCard, Sparkline, ThresholdMeter, WidgetShell, computeDelta, computeMeter, sparklineGeometry } from "../src/index.js";
+import { readStyle } from "./helpers.js";
+
+const css = readStyle("kpi-card.css");
+const rule = (selector: string) => {
+  const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = new RegExp(`^${escaped} \\{`, "m").exec(css);
+  expect(m, selector).not.toBeNull();
+  const i = (m as RegExpExecArray).index;
+  return css.slice(i, css.indexOf("}", i));
+};
+
+describe("computeDelta", () => {
+  it("is +4.2% for the example of the designer's card, favourable when higher is better", () => {
+    expect(computeDelta(184260, 176850, "higher_is_better")).toEqual({ change: "favourable", direction: "up", text: "+4.2%" });
+  });
+
+  it("follows the polarity for a rise of 10 %", () => {
+    expect(computeDelta(110, 100, "higher_is_better")).toEqual({ change: "favourable", direction: "up", text: "+10.0%" });
+    expect(computeDelta(110, 100, "lower_is_better")).toEqual({ change: "unfavourable", direction: "up", text: "+10.0%" });
+    expect(computeDelta(110, 100, "neutral")).toEqual({ change: "neutral", direction: "up", text: "+10.0%" });
+  });
+
+  it("a fall that is good: churn going down", () => {
+    expect(computeDelta(90, 100, "lower_is_better")).toEqual({ change: "favourable", direction: "down", text: "-10.0%" });
+    expect(computeDelta(90, 100, "higher_is_better")).toEqual({ change: "unfavourable", direction: "down", text: "-10.0%" });
+  });
+
+  it("defaults to neutral polarity", () => {
+    expect(computeDelta(110, 100).change).toBe("neutral");
+  });
+
+  it("is none without a usable previous period", () => {
+    for (const previous of [undefined, null, 0, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(computeDelta(100, previous, "higher_is_better"), String(previous)).toEqual({ change: "none", direction: "flat", text: "No comparison" });
+    }
+    expect(computeDelta(undefined, 100).change).toBe("none");
+    expect(computeDelta(Number.NaN, 100).change).toBe("none");
+  });
+
+  it("is neutral and flat when the change rounds to 0.0 %, with no sign and no minus zero", () => {
+    expect(computeDelta(100.02, 100, "higher_is_better")).toEqual({ change: "neutral", direction: "flat", text: "0.0%" });
+    expect(computeDelta(99.98, 100, "lower_is_better")).toEqual({ change: "neutral", direction: "flat", text: "0.0%" });
+    expect(computeDelta(100, 100).text).toBe("0.0%");
+  });
+
+  it("divides by the size of a negative previous value", () => {
+    expect(computeDelta(-50, -100, "higher_is_better")).toEqual({ change: "favourable", direction: "up", text: "+50.0%" });
+  });
+
+  it("rounds to one decimal", () => {
+    expect(computeDelta(101.26, 100).text).toBe("+1.3%");
+    expect(computeDelta(98.74, 100).text).toBe("-1.3%");
+  });
+});
+
+describe("computeMeter", () => {
+  it("97.4 against a limit of 85 is above, the fill 97.4 % and the marker at 85 %", () => {
+    const m = computeMeter(97.4, 85);
+    expect(m.state).toBe("above");
+    expect(m.fill).toBeCloseTo(0.974);
+    expect(m.marker).toBeCloseTo(0.85);
+  });
+
+  it("62 against 85 is below", () => {
+    expect(computeMeter(62, 85).state).toBe("below");
+  });
+
+  it("exactly at the limit is not above", () => {
+    expect(computeMeter(85, 85).state).toBe("below");
+  });
+
+  it("clamps the fill and the marker to the track, and scales by max", () => {
+    expect(computeMeter(140, 85, 100).fill).toBe(1);
+    expect(computeMeter(-5, 85).fill).toBe(0);
+    expect(computeMeter(50, 400, 200).marker).toBe(1);
+    expect(computeMeter(50, 100, 200)).toEqual({ state: "below", fill: 0.25, marker: 0.5 });
+    expect(computeMeter(Number.NaN, 85).fill).toBe(0);
+  });
+});
+
+describe("sparklineGeometry", () => {
+  it("one segment for a full series, ending in the last point", () => {
+    const g = sparklineGeometry([1, 2, 3]);
+    expect(g.segments).toHaveLength(1);
+    expect(g.segments[0]).toHaveLength(3);
+    expect(g.last).toEqual({ x: 100, y: 0 });
+    expect(g.segments[0]?.[0]).toEqual({ x: 0, y: 100 });
+  });
+
+  it("a missing value breaks the line: [1, 2, null, 4, 5] is two segments, and nothing bridges the gap", () => {
+    const g = sparklineGeometry([1, 2, null, 4, 5]);
+    expect(g.segments).toHaveLength(2);
+    expect(g.segments[0]?.map((p) => p.x)).toEqual([0, 25]);
+    expect(g.segments[1]?.map((p) => p.x)).toEqual([75, 100]);
+  });
+
+  it("a run of one present value draws no segment, but a later run does", () => {
+    const g = sparklineGeometry([1, null, 3, 4]);
+    expect(g.segments).toHaveLength(1);
+    expect(g.segments[0]).toHaveLength(2);
+  });
+
+  it("draws nothing for fewer than two present values", () => {
+    expect(sparklineGeometry([])).toEqual({ segments: [], last: null });
+    expect(sparklineGeometry([5])).toEqual({ segments: [], last: null });
+    expect(sparklineGeometry([5, null, null])).toEqual({ segments: [], last: null });
+  });
+
+  it("a flat series is a straight line in the middle", () => {
+    expect(sparklineGeometry([3, 3, 3]).segments[0]?.map((p) => p.y)).toEqual([50, 50, 50]);
+  });
+
+  it("the end dot sits on the last present value, not on a trailing gap", () => {
+    expect(sparklineGeometry([1, 5, null]).last).toEqual({ x: 50, y: 0 });
+  });
+});
+
+describe("Delta", () => {
+  it("shows the arrow, the signed number and the comparison", () => {
+    const { container } = render(<Delta current={184260} previous={176850} polarity="higher_is_better" comparison="vs Sep" />);
+    expect(screen.getByText("+4.2%")).toBeTruthy();
+    expect(screen.getByText("vs Sep")).toBeTruthy();
+    expect(container.querySelector(".pl-delta--favourable")).not.toBeNull();
+    expect(container.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("uses the arrow of the direction: up, down, right", () => {
+    const arrows = (cur: number) => {
+      const { container, unmount } = render(<Delta current={cur} previous={100} polarity="higher_is_better" />);
+      const cls = container.querySelector("svg")?.getAttribute("class") ?? "";
+      unmount();
+      return cls;
+    };
+    expect(arrows(110)).toContain("lucide-arrow-up");
+    expect(arrows(90)).toContain("lucide-arrow-down");
+    expect(arrows(100)).toContain("lucide-arrow-right");
+  });
+
+  it("none: the words and no arrow, no comparison text", () => {
+    const { container } = render(<Delta current={5} previous={null} comparison="vs Sep" />);
+    expect(screen.getByText("No comparison")).toBeTruthy();
+    expect(container.querySelector("svg")).toBeNull();
+    expect(screen.queryByText("vs Sep")).toBeNull();
+  });
+
+  it("showComparison false hides only the comparison text", () => {
+    render(<Delta current={110} previous={100} comparison="vs Sep" showComparison={false} />);
+    expect(screen.getByText("+10.0%")).toBeTruthy();
+    expect(screen.queryByText("vs Sep")).toBeNull();
+  });
+
+  it("colours come from the semantic data variables by result", () => {
+    expect(rule(".pl-delta--favourable .pl-delta__value")).toContain("var(--data-semantic-favourable)");
+    expect(rule(".pl-delta--unfavourable .pl-delta__value")).toContain("var(--data-semantic-unfavourable)");
+    expect(rule(".pl-delta--neutral .pl-delta__value")).toContain("var(--data-semantic-neutral)");
+    expect(rule(".pl-delta__comparison, .pl-delta__none")).toContain("var(--color-text-subtle)");
+  });
+});
+
+describe("Sparkline", () => {
+  it("renders one polyline per segment and an end dot, hidden from assistive technology", () => {
+    const { container } = render(<Sparkline values={[1, 2, null, 4, 5]} />);
+    expect(container.querySelectorAll("polyline")).toHaveLength(2);
+    expect(container.querySelectorAll(".pl-spark__dot")).toHaveLength(1);
+    expect(container.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("draws nothing for one value", () => {
+    const { container } = render(<Sparkline values={[1]} />);
+    expect(container.querySelector("svg")).toBeNull();
+    expect(container.querySelector(".pl-spark__dot")).toBeNull();
+  });
+
+  it("is neutral: muted line 1.5 wide that keeps its width, a 6 px dot with a surface ring", () => {
+    const line = rule(".pl-spark__line");
+    expect(line).toContain("var(--color-icon-muted)");
+    expect(line).toContain("stroke-width: 1.5");
+    expect(line).toContain("vector-effect: non-scaling-stroke");
+    expect(line).toContain("stroke-linecap: round");
+    const dot = rule(".pl-spark__dot");
+    expect(dot).toContain("width: 6px");
+    expect(dot).toContain("var(--color-icon-default)");
+    expect(dot).toContain("0 0 0 2px var(--color-surface-default)");
+  });
+});
+
+describe("ThresholdMeter", () => {
+  it("above: the warning icon, the words, the fill and the marker positions", () => {
+    const { container } = render(<ThresholdMeter current={97.4} limit={85} />);
+    expect(screen.getByText("Above threshold")).toBeTruthy();
+    expect(container.querySelector("svg")?.getAttribute("class")).toContain("lucide-triangle-alert");
+    expect((container.querySelector(".pl-meter__fill") as HTMLElement).style.width).toBe("97.4%");
+    expect((container.querySelector(".pl-meter__marker") as HTMLElement).style.left).toBe("85%");
+    expect(screen.getByText("limit 85%")).toBeTruthy();
+    expect(container.querySelector(".pl-meter--above")).not.toBeNull();
+  });
+
+  it("below: neutral, the words, no icon", () => {
+    const { container } = render(<ThresholdMeter current={62} limit={85} />);
+    expect(screen.getByText("Below threshold")).toBeTruthy();
+    expect(container.querySelector("svg")).toBeNull();
+    expect(container.querySelector(".pl-meter--below")).not.toBeNull();
+  });
+
+  it("clamps the fill to the track and takes the limit text as given", () => {
+    const { container } = render(<ThresholdMeter current={140} limit={85} max={100} limitText="limit 85 %" />);
+    expect((container.querySelector(".pl-meter__fill") as HTMLElement).style.width).toBe("100%");
+    expect(screen.getByText("limit 85 %")).toBeTruthy();
+  });
+
+  it("threshold colour only when crossed: neutral fill and subtle words otherwise", () => {
+    expect(rule(".pl-meter__fill")).toContain("var(--data-semantic-neutral)");
+    expect(rule(".pl-meter--above .pl-meter__fill")).toContain("var(--data-semantic-threshold)");
+    expect(rule(".pl-meter__status")).toContain("var(--color-text-subtle)");
+    expect(rule(".pl-meter--above .pl-meter__status")).toContain("var(--data-semantic-threshold)");
+    expect(rule(".pl-meter__rail, .pl-meter__fill")).toContain("var(--radius-mark)");
+    expect(rule(".pl-meter__rail")).toContain("var(--color-surface-sunken)");
+    expect(rule(".pl-meter__marker")).toContain("var(--color-icon-default)");
+  });
+});
+
+describe("KpiCard", () => {
+  const series = [1, 2, 3, 4];
+
+  it("default: the value in kpi-xl, the delta with its comparison, and a sparkline", () => {
+    const { container } = render(
+      <KpiCard value="$184,260" current={184260} previous={176850} polarity="higher_is_better" comparison="vs Sep" series={series} />,
+    );
+    expect(screen.getByText("$184,260").className).toContain("pl-t-kpi-xl");
+    expect(screen.getByText("+4.2%")).toBeTruthy();
+    expect(screen.getByText("vs Sep")).toBeTruthy();
+    expect(container.querySelector(".pl-spark")).not.toBeNull();
+    expect(container.querySelector(".pl-spark svg")).not.toBeNull();
+  });
+
+  it("compact: the value in kpi-m and no sparkline", () => {
+    const { container } = render(<KpiCard variant="compact" value="$184,260" current={2} previous={1} series={series} />);
+    expect(screen.getByText("$184,260").className).toContain("pl-t-kpi-m");
+    expect(container.querySelector(".pl-spark")).toBeNull();
+  });
+
+  it("threshold replaces the change row, whatever previous is", () => {
+    const { container } = render(<KpiCard value="97.4%" current={97.4} previous={50} threshold={{ limit: 85 }} comparison="vs Sep" />);
+    expect(container.querySelector(".pl-meter")).not.toBeNull();
+    expect(container.querySelector(".pl-delta")).toBeNull();
+    expect(screen.queryByText("vs Sep")).toBeNull();
+  });
+
+  it("a threshold without current is an error", () => {
+    expect(() => render(<KpiCard value="x" threshold={{ limit: 85 }} />)).toThrow("KpiCard: threshold needs current");
+  });
+
+  it("the note sits beside the delta, and a gap in the series breaks the line", () => {
+    const { container } = render(<KpiCard value="1" current={2} previous={1} note="no data Aug" series={[1, 2, null, 4, 5]} />);
+    const row = container.querySelector(".pl-kpi__row") as HTMLElement;
+    expect(within(row).getByText("no data Aug")).toBeTruthy();
+    expect(within(row).getByText("+100.0%")).toBeTruthy();
+    expect(container.querySelectorAll("polyline")).toHaveLength(2);
+  });
+
+  it("without any numbers it says there is no comparison and the value stays", () => {
+    render(<KpiCard value="1,204" />);
+    expect(screen.getByText("1,204")).toBeTruthy();
+    expect(screen.getByText("No comparison")).toBeTruthy();
+  });
+
+  it("the value is one line that truncates and is never coloured", () => {
+    const v = rule(".pl-kpi__value");
+    expect(v).toContain("text-overflow: ellipsis");
+    expect(v).toContain("white-space: nowrap");
+    expect(v).toContain("var(--color-text-default)");
+    expect(css).not.toMatch(/\.pl-kpi__value[^{]*\{[^}]*semantic/);
+  });
+
+  it("fills its container and puts space-2 between the parts", () => {
+    const k = rule(".pl-kpi");
+    expect(k).toContain("width: 100%");
+    expect(k).toContain("height: 100%");
+    expect(k).toContain("gap: var(--space-2)");
+  });
+});
+
+describe("KpiCard in a WidgetShell", () => {
+  it("is the one body of a ready shell, next to the shell's own title and actions", () => {
+    render(
+      <WidgetShell title="MRR" period="Oct 2026" body={<KpiCard value="$184,260" current={110} previous={100} polarity="higher_is_better" series={[1, 2, 3]} />} />,
+    );
+    const shell = screen.getByRole("group", { name: "MRR" });
+    expect(within(shell).getByText("$184,260")).toBeTruthy();
+    expect(within(shell).getByText("+10.0%")).toBeTruthy();
+    expect(within(shell).getAllByRole("button").map((b) => b.textContent)).toEqual(["Show query"]);
+  });
+});

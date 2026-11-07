@@ -3,3 +3,8 @@ export { Button, type ButtonProps } from "./Button.js";
 export { IconButton, type IconButtonProps } from "./IconButton.js";
 export { ShowQuery, type ShowQueryProps } from "./ShowQuery.js";
 export { WidgetShell, Hint, ProgressBar, Skeleton, type ShellState, type WidgetShellProps } from "./WidgetShell.js";
+export { KpiCard, type KpiCardProps } from "./KpiCard.js";
+export { Delta, type DeltaProps } from "./Delta.js";
+export { Sparkline, type SparklineProps } from "./Sparkline.js";
+export { ThresholdMeter, type ThresholdMeterProps } from "./ThresholdMeter.js";
+export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type DeltaResult, type MeterResult } from "./kpi.js";

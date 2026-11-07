@@ -36,11 +36,20 @@ export function fixtureCss(): string {
       "border-default", "border-strong", "accent-fill", "accent-wash", "status-error", "icon-default", "icon-muted", "icon-subtle",
     ]),
     dimension: Object.fromEntries(
-      ["space-1", "space-2", "space-3", "size-control-m", "size-control-s", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding"].map(
+      ["space-1", "space-2", "space-3", "size-control-m", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding"].map(
         (n) => [n, dim("4px")],
       ),
     ),
+    data: {
+      "semantic-favourable": color("#808080"),
+      "semantic-unfavourable": color("#808080"),
+      "semantic-neutral": { $type: "color", $value: "{color.text-subtle}" },
+      "semantic-threshold": color("#808080"),
+    },
     typography: {
+      caption: text(),
+      "kpi-xl": text({ fontSize: "44px", fontWeight: 500 }, { [NS]: { fontVariantNumeric: "proportional-nums" } }),
+      "kpi-m": text({ fontSize: "28px", fontWeight: 500 }, { [NS]: { fontVariantNumeric: "proportional-nums" } }),
       title: text(), "body-strong": text(), label: text(), control: text(), code: text({ fontFamily: "Example Mono" }),
       data: text({}, { [NS]: { fontVariantNumeric: "tabular-nums" } }),
       axis: text({}, { [NS]: { fontVariantNumeric: "tabular-nums" } }),
