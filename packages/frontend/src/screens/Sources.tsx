@@ -33,7 +33,7 @@ export function Sources() {
       actions={
         load.state === "ok" && admin && (
           <div className="actions">
-            <Button variant="primary" onClick={() => setDialog("pg")}>
+            <Button onClick={() => setDialog("pg")}>
               Connect PostgreSQL
             </Button>
             <Button onClick={() => setDialog("csv")}>Upload CSV</Button>

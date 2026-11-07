@@ -149,7 +149,7 @@ function NewToken({ onCreated }: { onCreated: (t: { name: string; token: string 
         <option value="90">In 90 days</option>
         <option value="365">In a year</option>
       </SelectInput>
-      <Button type="submit" variant="primary" disabled={busy || name.trim() === ""}>
+      <Button type="submit" disabled={busy || name.trim() === ""}>
         Create token
       </Button>
     </form>

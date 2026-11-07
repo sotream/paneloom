@@ -190,7 +190,7 @@ describe("generating", () => {
     const { user } = renderApp(api, { hash: "#/build" });
     await type(user);
     await user.click(screen.getByRole("button", { name: "Build dashboard" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("The model could not be reached. Check that Ollama is running.");
+    expect((await screen.findByRole("alert")).textContent).toBe("The model could not be reached. Check that the model server is running and its settings are correct.");
     expect(document.body.innerHTML).not.toContain("SELECT secret");
     expect(document.body.innerHTML).not.toContain("VALUE-CANARY");
     await user.click(screen.getByRole("button", { name: "Try again" }));
