@@ -44,4 +44,4 @@ Design — dokiart (dokiart.com) · Engineering — Andrii Prisniak
 
 ## Licence
 
-Apache License 2.0, the full text is in [`LICENSE`](LICENSE). The copyright line (how the authors are named in a `NOTICE` file) is still to be decided.
+Apache License 2.0, the full text is in [`LICENSE`](LICENSE). The copyright line and the credit for the authors are in [`NOTICE`](NOTICE).

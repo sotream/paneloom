@@ -8,8 +8,8 @@ take) and `open: later` (needs its own change). The CI jobs named below run on e
 
 | Item | State | Evidence or reason |
 | --- | --- | --- |
-| Licence chosen (D4) | done | Apache-2.0: `LICENSE` has the full text and the README names it (owner's decision, 2026-11-07). Still open: the copyright line, that is how the designer is named next to the owner (a `NOTICE` file); see D4 in `docs/spec.md`. |
-| Designer credit approved | open: owner | The wording is approved and in `README.md`, `AUTHORS` and `docs/README.md` (approved by her on 2026-11-07, no email, no Figma link). Still open: the Storybook intro, when Storybook exists; the copyright line, decided with the licence (D4). |
+| Licence chosen (D4) | done | Apache-2.0: `LICENSE` has the full text and the README names it (owner's decision, 2026-11-07). The copyright line and the designer's name next to the owner are in `NOTICE` (agreed by both, 2026-11-07); D4 in `docs/spec.md`. |
+| Designer credit approved | done | The wording is approved by her (2026-11-07, no email, no Figma link) and is in `README.md`, `AUTHORS`, `docs/README.md` and `NOTICE` (copyright line, agreed in writing). The Storybook intro gets it when Storybook exists. |
 | Threat model reviewed | open: owner | Written in `docs/threat-model.md` and kept honest by `packages/backend/test/docs.test.ts`; a review by the owner is still needed. |
 | Secrets history scan | done | `scripts/scan-secrets.sh` (tree and history, test in `packages/backend/test/scan-secrets.test.ts`), run by the CI job `audit`. It knows only a few shapes: a floor, not a guarantee. |
 | README with a screenshot or GIF | open: later | Needs the designed look (group 5); `README.md` is written without one. |
