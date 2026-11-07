@@ -38,6 +38,10 @@ described in [`deploy/README.md`](deploy/README.md).
 - Add tests for what you change. Scenarios in the specs are the checklist.
 - Update the documentation that your change makes wrong, and `CHANGELOG.md` for anything a user would notice.
 
+## What CI runs
+
+Every run does `check` (lint, types, tests, build, evals) and `audit` (dependency audit, secrets scan). The job `scope` decides the rest from the changed files, because each job pays its own minutes. On a pull request: `integration`, `data`, `oidc-provider` and `evals` run when the server packages (`backend`, `catalog`, `data`, `model`, `evals`), `scripts/` or the manifests and lockfile change; `image` when the Dockerfile, `deploy/`, `scripts/` or the manifests and lockfile change; `compose` for either of those; `manifests` when `deploy/` or `scripts/` change. A change to `ci.yaml` or the lockfile runs everything. On `main` everything runs unless the change is only documentation (`docs/`, `openspec/`, Markdown, `AUTHORS`, licence files), so the image is always built and scanned for code that reaches `main`. A newer push to a branch cancels its older run; a run on `main` is never cancelled.
+
 ## Rules that hold everywhere
 
 - **Read-only toward data.** Paneloom never writes to a user's data source. Do not add a write path, in any adapter.
