@@ -53,6 +53,8 @@ Catalog entry = component name, typed props (zod), allowed variants, min and max
 
 MVP components: `KpiCard`, `LineChart`, `BarChart`, `DataTable`, `Filter`.
 
+The design-system package also holds two primitives that are not catalog entries, because the model never emits them: `Button` (with `IconButton` and `ShowQuery`) for the app's controls, and `WidgetShell`, the frame the renderer puts around every widget (seven states and a selected state). They come first in group 5. `KpiCard` brings its parts `Delta`, `Sparkline` and `ThresholdMeter`.
+
 Dashboard description (sketch):
 
 ```
@@ -102,7 +104,7 @@ Assembling progressively, ambiguous request, failed widget, empty or partial dat
 2. Catalog schemas and dashboard description, validator, layout rules, unit tests.
 3. Data layer: `DataSourceAdapter` interface with its conformance suite, Postgres adapter (read-only), CSV loader into the sandbox schema, schema introspection, `QuerySpec` compiler, read-only enforcement tests.
 4. Model layer: provider interface, Ollama client, prompts, repair retry, clarification flow, eval harness and seed datasets.
-5. Design-system package: the five components and their states, Storybook, token wiring (after the designer's Figma components exist).
+5. Design-system package: `Button` and `WidgetShell` first, then the five catalog components and their states, Storybook, token wiring (each after the designer's Figma component exists).
 6. App: connect source, data overview, chat plus canvas, widget editing with query view, settings.
 7. Hardening and docs: threat model, README, `docker compose up` smoke test, open-source readiness checklist.
 
@@ -118,7 +120,7 @@ Pause agreed by the owner after group 4, to resume around 2026-10-31 (token budg
 | 2 Catalog and validator | done, merged | PR #7; change `add-catalog-and-validator` |
 | 3 Data layer | done, merged | PRs #8 (spec), #9; change `add-data-layer`, package `packages/data` |
 | 4 Model layer and evals | done, merged | PRs #11 (spec), #12; change `add-model-layer`, packages `packages/model`, `packages/evals` |
-| 5 Design-system package | NEXT, but waits for the designer's Figma components and the token decision (D5) | not started |
+| 5 Design-system package | NEXT. Tokens are done (export of 2026-11-07 converts). Figma components ready on 2026-11-07: `Button` (+ `IconButton`, `ShowQuery`), `WidgetShell`, `KpiCard` (+ `Delta`, `Sparkline`, `ThresholdMeter`); `DataTable` and `BarChart` next, `LineChart` and `Filter` not announced | not started |
 | 6 App | not started | needs 5; groups 3 and 4 are ready |
 | 7 Hardening and docs | not started | needs the owner: licence (D4), publication, designer credit text and contacts |
 
