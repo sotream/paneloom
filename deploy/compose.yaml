@@ -22,6 +22,14 @@ services:
       OLLAMA_HOST: ${PANELOOM_OLLAMA_HOST:-http://ollama:11434}
       OLLAMA_MODEL: ${PANELOOM_OLLAMA_MODEL:-llama3.1:8b}
       MODEL_ALLOW_REMOTE: ${PANELOOM_MODEL_ALLOW_REMOTE:-false}
+      # a hosted model instead (docs/model.md): MODEL_PROVIDER=openai-compatible plus the OPENAI_COMPAT_* variables.
+      # Put the key in deploy/.env (ignored by git) or a secret file, never in this file.
+      MODEL_PROVIDER: ${PANELOOM_MODEL_PROVIDER:-ollama}
+      OPENAI_COMPAT_BASE_URL: ${PANELOOM_OPENAI_COMPAT_BASE_URL:-}
+      OPENAI_COMPAT_MODEL: ${PANELOOM_OPENAI_COMPAT_MODEL:-}
+      OPENAI_COMPAT_API_KEY: ${PANELOOM_OPENAI_COMPAT_API_KEY:-}
+      OPENAI_COMPAT_TIMEOUT: ${PANELOOM_OPENAI_COMPAT_TIMEOUT:-}
+      OPENAI_COMPAT_MIN_INTERVAL_MS: ${PANELOOM_OPENAI_COMPAT_MIN_INTERVAL_MS:-}
       # CSV upload: the sandbox database made by postgres-init, two roles, neither is the application's
       SANDBOX_WRITER_URL: postgres://paneloom_sandbox_writer:${PANELOOM_SANDBOX_WRITER_PASSWORD:-sandbox-writer-dev-only}@postgres:5432/paneloom_sandbox
       SANDBOX_READER_URL: postgres://paneloom_sandbox_reader:${PANELOOM_SANDBOX_READER_PASSWORD:-sandbox-reader-dev-only}@postgres:5432/paneloom_sandbox

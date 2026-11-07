@@ -10,7 +10,7 @@ const MAX_BODY = 8 * 1024 * 1024;
 const MAX_ERROR_BODY = 64 * 1024;
 const USER_AGENT = "paneloom-model/1";
 
-function classify(host: string): { location: "local" | "remote"; target: string } {
+export function classify(host: string): { location: "local" | "remote"; target: string } {
   const u = new URL(host);
   const port = u.port === "" ? (u.protocol === "https:" ? "443" : "80") : u.port;
   const name = u.hostname.startsWith("[") ? u.hostname.slice(1, -1) : u.hostname;

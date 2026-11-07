@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { describeEgress } from "@paneloom/model";
+import { describeEgress, modelNameOf } from "@paneloom/model";
 import { DataError, dropDataset, loadCsv } from "@paneloom/data";
 import { encryptSecret } from "../crypto.js";
 import { introspect } from "./access.js";
@@ -128,7 +128,7 @@ async function settingsBody(deps: ApiDeps) {
       target: egress.target,
       categories: egress.categories,
       allowRemote: deps.config.model.allowRemote,
-      model: deps.config.model.ollama.model,
+      model: modelNameOf(deps.config.model),
     },
   };
 }
