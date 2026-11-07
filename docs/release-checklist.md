@@ -9,7 +9,7 @@ take) and `open: later` (needs its own change). Nothing here is `done` unless th
 | Item | State | Evidence or reason |
 | --- | --- | --- |
 | Licence chosen (D4) | open: owner | The owner decides; the README says it is undecided. |
-| Designer credit approved | done in README, `AUTHORS` and `docs/README.md` | She approved the wording on 2026-11-07 (no email, no Figma link). Still open: the Storybook intro, when Storybook exists; the copyright line, decided with the licence (D4). |
+| Designer credit approved | open: owner | The wording is approved and in `README.md`, `AUTHORS` and `docs/README.md` (approved by her on 2026-11-07, no email, no Figma link). Still open: the Storybook intro, when Storybook exists; the copyright line, decided with the licence (D4). |
 | Threat model reviewed | open: owner | Written in `docs/threat-model.md` and kept honest by `packages/backend/test/docs.test.ts`; a review by the owner is still needed. |
 | Secrets history scan | done | `scripts/scan-secrets.sh` (tree and history, test in `packages/backend/test/scan-secrets.test.ts`), run by the CI job `audit`. It knows only a few shapes: a floor, not a guarantee. |
 | README with a screenshot or GIF | open: later | Needs the designed look (group 5); `README.md` is written without one. |
