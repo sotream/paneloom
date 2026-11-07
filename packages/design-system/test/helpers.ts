@@ -32,7 +32,7 @@ export function fixtureCss(): string {
   return tokensToCss({
     color: c([
       "text-default", "text-muted", "text-subtle", "text-inverse", "surface-default", "surface-canvas", "surface-sunken",
-      "surface-inverse", "surface-inverse-hover", "surface-inverse-disabled", "surface-skeleton", "surface-skeleton-strong",
+      "surface-inverse", "surface-inverse-hover", "surface-inverse-disabled", "surface-skeleton", "surface-skeleton-strong", "surface-popover",
       "border-default", "border-strong", "accent-fill", "accent-wash", "status-error", "icon-default", "icon-muted", "icon-subtle",
     ]),
     dimension: Object.fromEntries(
@@ -57,6 +57,7 @@ export function fixtureCss(): string {
     effect: {
       "focus-ring-canvas": { $type: "shadow", $value: [layer("{color.surface-canvas}", "2px"), layer("{color.accent-fill}", "4px")] },
       "focus-ring-surface": { $type: "shadow", $value: [layer("{color.surface-default}", "2px"), layer("{color.accent-fill}", "4px")] },
+      "shadow-popover": { $type: "shadow", $value: [layer("{color.border-strong}", "0px")] },
       "open-ring": { $type: "shadow", $value: [layer("{color.accent-wash}", "2px")] },
     },
   });

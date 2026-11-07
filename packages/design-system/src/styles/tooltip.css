@@ -1,0 +1,9 @@
+/* Tooltip: above the trigger, no arrow. Only token variables. */
+.pl-tooltip-anchor { position: relative; display: inline-flex; flex: none; }
+.pl-tooltip {
+  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: var(--space-1); z-index: 1;
+  box-sizing: border-box; height: 24px; max-width: 240px; padding: 0 var(--space-2);
+  display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
+  background: var(--color-surface-popover); border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);
+  box-shadow: var(--effect-shadow-popover); color: var(--color-text-default);
+}

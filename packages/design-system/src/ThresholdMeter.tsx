@@ -1,17 +1,18 @@
 import { TriangleAlert } from "lucide-react";
 import { computeMeter } from "./kpi.js";
 
-export type ThresholdMeterProps = {
+type MeterBase = {
   current: number;
   limit: number;
-  /** The value at the right end of the track. Default 100, so a percentage works as it is. */
-  max?: number;
-  /** Default `limit <limit>%`. */
+  /** Default `limit <limit><unit>`. */
   limitText?: string;
 };
+export type ThresholdMeterProps =
+  | (MeterBase & { unit?: "%"; /** Default 100, so a percentage works as it is. */ max?: number })
+  | (MeterBase & { /** Any other unit needs its maximum. */ unit: string; max: number });
 
 /** A bar with a limit marker. Colour appears only when the limit is crossed, and the words say the same. */
-export function ThresholdMeter({ current, limit, max = 100, limitText }: ThresholdMeterProps) {
+export function ThresholdMeter({ current, limit, max = 100, unit = "%", limitText }: ThresholdMeterProps) {
   const m = computeMeter(current, limit, max);
   const above = m.state === "above";
   return (
@@ -26,7 +27,7 @@ export function ThresholdMeter({ current, limit, max = 100, limitText }: Thresho
           {above && <TriangleAlert className="pl-icon" aria-hidden="true" />}
           {above ? "Above threshold" : "Below threshold"}
         </span>
-        <span className="pl-meter__limit pl-t-data">{limitText ?? `limit ${limit}%`}</span>
+        <span className="pl-meter__limit pl-t-data">{limitText ?? `limit ${limit}${unit}`}</span>
       </div>
     </div>
   );
