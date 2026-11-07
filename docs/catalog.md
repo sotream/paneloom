@@ -123,6 +123,10 @@ A dashboard carries `version`, a positive integer, currently `1`. `validateDashb
 - An additive change does not bump the version: a new optional prop, a new variant, a new component, a new issue code.
 - The files in `packages/catalog/fixtures/v1/` must stay valid for as long as version 1 is supported.
 
+## Later: a dashboard inside a page
+
+Not built, and not part of the first release. A dashboard is a self-contained document (`version`, `title`, `widgets`) and nothing in it refers to its surroundings: the layout (`col`, `row`, `w`, `h`) and the filter `targets` only mean something inside the dashboard. A page of the app that holds dashboards, and navigation around them, can therefore be a new document type that contains or references a dashboard, without changing the dashboard description. Adding a document type is an additive change and does not bump `version`. What would need a look is the renderer, which today lays a dashboard out over the full width of 12 columns; a nested dashboard may need another width. Navigation components would follow the same rules as widgets (variants and limits) and are for the designer to propose.
+
 ## Adding a component
 
 Add its props schema in `src/props.ts`, its widget variant in `src/schema.ts`, its entry in `src/catalog.ts`, run `pnpm --filter @paneloom/catalog build:schemas`, add tests, and list it here.
