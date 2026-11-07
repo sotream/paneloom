@@ -1,7 +1,7 @@
 import net from "node:net";
 import { buildApp, createState } from "./app.js";
 import type { Config } from "./config.js";
-import { createOllamaProvider } from "@paneloom/model";
+import { createProviderFromConfig } from "@paneloom/model";
 import { createPostgresAdapter } from "@paneloom/data";
 import { packageVersion } from "./api/index.js";
 import { createReadinessCheck, withTransitionLog } from "./health.js";
@@ -37,13 +37,7 @@ export async function serve(config: Config): Promise<void> {
 
   const state = createState();
   const readiness = withTransitionLog(createReadinessCheck(pool, shipped), log);
-  const provider = createOllamaProvider({
-    host: config.model.ollama.host,
-    model: config.model.ollama.model,
-    timeoutMs: config.model.ollama.timeoutMs,
-    numCtx: config.model.ollama.numCtx,
-    ...(config.model.ollama.apiKey ? { apiKey: config.model.ollama.apiKey } : {}),
-  });
+  const provider = createProviderFromConfig(config.model);
   const version = packageVersion();
   const metrics = new Metrics(version);
   let oidc: OidcRuntime | undefined;

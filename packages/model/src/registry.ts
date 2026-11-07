@@ -1,5 +1,7 @@
 import { ModelError } from "./errors.js";
 import { createOllamaProvider } from "./ollama.js";
+import { createOpenAiCompatProvider } from "./openai-compat.js";
+import type { ModelConfig } from "./config.js";
 import { isValidProvider } from "./provider-check.js";
 import type { ModelProvider } from "./types.js";
 
@@ -29,5 +31,17 @@ export function createProviderRegistry(): ProviderRegistry {
     ids: () => [...factories.keys()],
   };
   registry.register("ollama", (config) => createOllamaProvider(config as never));
+  registry.register("openai-compatible", (config) => createOpenAiCompatProvider(config as never));
   return registry;
+}
+
+/** The provider chosen by a loaded configuration. */
+export function createProviderFromConfig(config: ModelConfig): ModelProvider {
+  if (config.provider === "openai-compatible") {
+    const c = config.openaiCompat;
+    if (c === undefined) throw new ModelError("invalid_config", "The openai-compatible settings are missing.");
+    return createOpenAiCompatProvider({ baseUrl: c.baseUrl, model: c.model, timeoutMs: c.timeoutMs, minIntervalMs: c.minIntervalMs, ...(c.apiKey ? { apiKey: c.apiKey } : {}) });
+  }
+  const o = config.ollama;
+  return createOllamaProvider({ host: o.host, model: o.model, timeoutMs: o.timeoutMs, numCtx: o.numCtx, ...(o.apiKey ? { apiKey: o.apiKey } : {}) });
 }

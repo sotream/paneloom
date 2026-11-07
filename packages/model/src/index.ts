@@ -1,9 +1,10 @@
 export { ModelError, modelErrorCodes, type ModelErrorCode } from "./errors.js";
-export { createProviderRegistry, type ProviderRegistry } from "./registry.js";
+export { createProviderRegistry, createProviderFromConfig, type ProviderRegistry } from "./registry.js";
 export { createScriptedProvider, type ScriptedOptions, type ScriptedProvider } from "./scripted.js";
 export { describeEgress, type EgressDescription } from "./egress.js";
 export { createOllamaProvider, type OllamaProvider, type OllamaProviderConfig, type OllamaHealth } from "./ollama.js";
-export { loadModelConfig, formatConfigErrors, type ModelConfig, type OllamaConfig, type ConfigIssue } from "./config.js";
+export { loadModelConfig, formatConfigErrors, modelNameOf, type ModelConfig, type OllamaConfig, type OpenAiCompatConfig, type ConfigIssue } from "./config.js";
+export { createOpenAiCompatProvider, isPlainHttpToRemote, type OpenAiCompatProviderConfig } from "./openai-compat.js";
 export { buildPrompt, promptVersions, promptLimits, type BuildPromptInput, type BuiltPrompt } from "./prompt.js";
 export { describeCatalog } from "./catalog-description.js";
 export { parseModelOutput, type ParseResult } from "./parse.js";
