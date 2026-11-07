@@ -5,7 +5,7 @@
     "jsx": "react-jsx",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client"],
-    "paths": { "@paneloom/catalog": ["../catalog/src/index.ts"] }
+    "paths": { "@paneloom/catalog": ["../catalog/src/index.ts"], "@paneloom/design-system": ["../design-system/src/index.ts"] }
   },
   "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
 }
