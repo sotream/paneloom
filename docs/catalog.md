@@ -92,7 +92,7 @@ The remaining cases in the spec (partial data, truncation) are added as they are
 
 ## Tokens and themes
 
-`pnpm --filter @paneloom/catalog build:tokens` turns the token file `tokens/tokens.json` into CSS custom properties in `dist/tokens.css`. A group path joins with dashes, so `color.surface.canvas` becomes `--color-surface-canvas`, and an alias such as `{color.neutral.0}` becomes `var(--color-neutral-0)`. The format is one JSON file per theme in the DTCG shape (`$value`, `$type`).
+`pnpm --filter @paneloom/catalog build:tokens` turns the token files in `tokens/export/` (the designer's export, unchanged) into CSS custom properties in `dist/tokens.css`. A group path joins with dashes, so `color.surface.canvas` becomes `--color-surface-canvas`, and an alias such as `{color.neutral.0}` becomes `var(--color-neutral-0)`. The format is one JSON file per theme in the DTCG shape (`$value`, `$type`).
 
 Token names use dashes, also in Figma, so a name needs no mapping: the alias `{color.surface-canvas}` points at the token whose CSS variable is `--color-surface-canvas`. A slash or an uppercase letter in a name is an error.
 
@@ -105,7 +105,7 @@ The command reads a directory (by default `packages/catalog/tokens`) and groups 
 - **Code syntax.** A token that carries `$extensions` with `com.figma.codeSyntax` and a `WEB` value must have exactly `var(--<name>)` there; a difference fails the build and names the token, the value in the file and the CSS name. This is the check that the name in Figma and the name in code are the same.
 - Two tokens that produce the same CSS variable name fail the build and name both.
 
-The dark theme may be complete or partial. `tokens/tokens.json` is the base and the light theme here, and an optional `tokens/tokens.dark.json` holds the dark theme. It may be complete or partial; only values that differ from the base are written, under `:root[data-theme="dark"]` and under `prefers-color-scheme: dark` for a visitor who has not chosen a theme (an explicit `data-theme="light"` wins). A token that exists only in the dark file is an error, so a rename that reaches one file and not the other fails the build.
+The dark theme may be complete or partial. The files `name.json` and `name.light.json` are the base and the light theme, `name.dark.json` the dark theme (the committed export has `color`, `data`, `dimension`, `typography` and `effect`). A dark file may be complete or partial; only values that differ from the base are written, under `:root[data-theme="dark"]` and under `prefers-color-scheme: dark` for a visitor who has not chosen a theme (an explicit `data-theme="light"` wins). A token that exists only in the dark file is an error, so a rename that reaches one file and not the other fails the build.
 
 ## Generated files
 

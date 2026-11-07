@@ -40,15 +40,11 @@ reach the screen except the SQL of a successful run in the query view.
 
 ## Theme and contrast
 
-`src/theme.css` is an interim theme (light and dark by `prefers-color-scheme`) that group 5 replaces. Layout
-values (`--layout-columns`, `--layout-row-unit`, `--layout-gutter`, `--layout-widget-padding`) come from the
-catalog tokens at build time. `test/theme.test.ts` checks that these pairs have at least 4.5:1 contrast in
-both modes:
+The colours, spacing, type and layout variables are the designer's tokens (`packages/catalog/tokens/export/`), turned into CSS at build time for the light theme and the dark theme (by `prefers-color-scheme`, or `data-theme`). The frontend defines no colour, type or space value of its own, and its stylesheets use only variables that exist in the export; `test/theme.test.ts` fails and names a variable that does not. The design-system stylesheet and the self-hosted Geist fonts are loaded once in `src/main.tsx`. The dialog scrim is the one literal colour, because the export has no token for it.
 
-`text`/`bg`, `text`/`surface`, `muted`/`bg`, `muted`/`surface`, `accent`/`bg`, `accent`/`surface`,
-`onaccent`/`accent`, `danger`/`bg`, `danger`/`surface`, `ok`/`bg`, `warn`/`bg`.
+`test/theme.test.ts` also checks that text on a surface has at least 4.5:1 contrast in both themes, for the pairs `text-default`, `text-muted` and `text-subtle` on the canvas and the default surface, `accent-text` on both, `text-on-accent` on `accent-fill`, `status-error` on both surfaces, and the favourable and threshold data colours on the default surface. A failing pair is reported by token names, to the designer, not fixed in code. Borders use `border-strong` on controls (1.9:1 on the canvas in the light theme, below the 3:1 that WCAG asks of a control boundary: reported to the designer) and `border-default` for dividers.
 
-Chart series use `--series-1` to `--series-5` and are also told apart by pattern and legend, so colour never
+Chart series use `--data-series-1` to `--data-series-5` and are also told apart by pattern and legend, so colour never
 carries meaning alone.
 
 ## Security rules for the build
@@ -64,8 +60,8 @@ carries meaning alone.
 ## The swap in group 5
 
 Screens import only from `src/ui/` (`Screen`, `Button`, `TextInput`, `TextArea`, `SelectInput`, `Checkbox`,
-`Notice`, `Badge`, `Skeleton`, `Table`, `Dialog`, `ConfirmDelete`) and never style anything themselves. Group
-5 replaces `src/ui/*` and `src/theme.css` with the design-system components and tokens; the screens and the
+`Notice`, `Badge`, `Skeleton`, `Table`, `Dialog`, `ConfirmDelete`) and never style anything themselves. The
+design-system components replace `src/ui/*` in a later change (part 2 of `swap-frontend-to-design-system`); the screens and the
 tests that find things by role and name do not change.
 
 ## Tests

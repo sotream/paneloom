@@ -1,0 +1,72 @@
+{
+  "effect": {
+    "shadow-popover": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": "#0000000f",
+          "offsetX": "0px",
+          "offsetY": "8px",
+          "blur": "24px",
+          "spread": "0px",
+          "inset": false
+        }
+      ]
+    },
+    "focus-ring-canvas": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": "{color.surface-canvas}",
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "blur": "0px",
+          "spread": "2px",
+          "inset": false
+        },
+        {
+          "color": "{color.accent-fill}",
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "blur": "0px",
+          "spread": "4px",
+          "inset": false
+        }
+      ]
+    },
+    "focus-ring-surface": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": "{color.surface-default}",
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "blur": "0px",
+          "spread": "2px",
+          "inset": false
+        },
+        {
+          "color": "{color.accent-fill}",
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "blur": "0px",
+          "spread": "4px",
+          "inset": false
+        }
+      ]
+    },
+    "open-ring": {
+      "$type": "shadow",
+      "$value": [
+        {
+          "color": "{color.accent-wash}",
+          "offsetX": "0px",
+          "offsetY": "0px",
+          "blur": "0px",
+          "spread": "2px",
+          "inset": false
+        }
+      ]
+    }
+  }
+}

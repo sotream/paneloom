@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { groupTokenFiles } from "../../catalog/src/token-files.js";
 import { tokensToCss } from "../../catalog/src/tokens.js";
 
 export const stylesDir = resolve(import.meta.dirname, "../src/styles");
@@ -61,4 +62,14 @@ export function fixtureCss(): string {
       "open-ring": { $type: "shadow", $value: [layer("{color.accent-wash}", "2px")] },
     },
   });
+}
+
+/** The designer's committed export, converted the way the build converts it. */
+export function exportCss(): string {
+  const dir = resolve(import.meta.dirname, "../../catalog/tokens/export");
+  const files = readdirSync(dir)
+    .filter((n) => n.endsWith(".json"))
+    .map((name) => ({ name, tree: JSON.parse(readFileSync(join(dir, name), "utf8")) as unknown }));
+  const { base, dark } = groupTokenFiles(files);
+  return tokensToCss(base, dark);
 }

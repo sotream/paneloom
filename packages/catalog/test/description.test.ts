@@ -141,7 +141,7 @@ describe("component-catalog", () => {
     for (const n of ["DASHBOARD_VERSION", "layoutRules", "catalog", "componentNames", "issueCodes", "dashboardMigrations", "dashboardSchema", "widgetSchema", "querySpecSchema", "validateDashboard", "validateWidget", "migrateDashboard", "tokensToCss", "TokenError"])
       expect(m, n).toHaveProperty(n);
     expect(m.DASHBOARD_VERSION).toBe(1);
-    expect(read("tokens/tokens.json")).toBeTruthy();
+    expect(read("tokens/export/dimension.json")).toBeTruthy();
   });
   it("is pure", () => {
     expect(validateDashboard(EXAMPLE)).toEqual(validateDashboard(EXAMPLE));

@@ -1,0 +1,130 @@
+{
+  "data": {
+    "series-1": {
+      "$type": "color",
+      "$value": "#5a8ff3",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-series-1)"
+        }
+      }
+    },
+    "series-2": {
+      "$type": "color",
+      "$value": "#b98410",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-series-2)"
+        }
+      }
+    },
+    "series-3": {
+      "$type": "color",
+      "$value": "#d065a6",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-series-3)"
+        }
+      }
+    },
+    "series-4": {
+      "$type": "color",
+      "$value": "#4e9e49",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-series-4)"
+        }
+      }
+    },
+    "series-5": {
+      "$type": "color",
+      "$value": "#7c54be",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-series-5)"
+        }
+      }
+    },
+    "series-6": {
+      "$type": "color",
+      "$value": "#0e9ca6",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-series-6)"
+        }
+      }
+    },
+    "semantic-favourable": {
+      "$type": "color",
+      "$value": "#4cb883",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-semantic-favourable)"
+        }
+      }
+    },
+    "semantic-unfavourable": {
+      "$type": "color",
+      "$value": "#f0708f",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-semantic-unfavourable)"
+        }
+      }
+    },
+    "semantic-neutral": {
+      "$type": "color",
+      "$value": "{color.text-subtle}",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-semantic-neutral)"
+        }
+      }
+    },
+    "semantic-threshold": {
+      "$type": "color",
+      "$value": "#f0a040",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-semantic-threshold)"
+        }
+      }
+    },
+    "threshold-wash": {
+      "$type": "color",
+      "$value": "#f0a04014",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-threshold-wash)"
+        }
+      }
+    },
+    "threshold-hatch": {
+      "$type": "color",
+      "$value": "#f0a0404c",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-threshold-hatch)"
+        }
+      }
+    },
+    "chart-grid": {
+      "$type": "color",
+      "$value": "#2a2b2f",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-chart-grid)"
+        }
+      }
+    },
+    "series-context": {
+      "$type": "color",
+      "$value": "#8f8c8566",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--data-series-context)"
+        }
+      }
+    }
+  }
+}

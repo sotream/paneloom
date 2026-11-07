@@ -1,19 +1,29 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { groupTokenFiles } from "../catalog/src/token-files.js";
 import { tokensToCss } from "../catalog/src/tokens.js";
 
 const TOKENS = "virtual:paneloom-tokens.css";
+const EXPORT_DIR = new URL("../catalog/tokens/export/", import.meta.url);
 
-// The catalog tokens become CSS variables at build time (--layout-columns, ...), so `pnpm check` needs no built catalog.
+// The designer's token export becomes CSS variables at build time, light and dark, so `pnpm check` needs no built catalog.
 const tokens: Plugin = {
   name: "paneloom-tokens",
   resolveId: (id) => (id === TOKENS ? TOKENS : undefined),
   load(id) {
     if (id !== TOKENS) return undefined;
-    const file = new URL("../catalog/tokens/tokens.json", import.meta.url);
-    return tokensToCss(JSON.parse(readFileSync(file, "utf8")));
+    const files = readdirSync(EXPORT_DIR)
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => ({ name, tree: JSON.parse(readFileSync(new URL(name, EXPORT_DIR), "utf8")) as unknown }));
+    const { base, dark } = groupTokenFiles(files);
+    return tokensToCss(base, dark);
   },
 };
 
-export default defineConfig({ plugins: [react(), tokens] });
+// The design-system stylesheet and its fonts come from the source, so a build does not need a built design-system.
+export default defineConfig({
+  plugins: [react(), tokens],
+  resolve: { alias: { "@paneloom/design-system/styles.css": fileURLToPath(new URL("../design-system/src/styles.css", import.meta.url)) } },
+});
