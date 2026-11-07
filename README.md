@@ -38,10 +38,9 @@ Everything is indexed in [`docs/README.md`](docs/README.md). Start with:
 
 The technical specification is [`docs/spec.md`](docs/spec.md).
 
-## Design
+## Credits
 
-<!-- Fill in before the repository is opened, with wording and contact details approved by the designer. -->
-Design system, tokens and Figma file by Nina. Credit section to be completed with her approved text and contacts.
+Design — dokiart (dokiart.com) · Engineering — Andrii Prisniak
 
 ## Licence
 
