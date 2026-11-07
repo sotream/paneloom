@@ -13,12 +13,22 @@ export type WidgetShellProps = {
   /** Combines with any state. */
   selected?: boolean;
   title: string;
+  /** The heading level of the title, 2 to 4. Default 2. */
+  titleLevel?: 2 | 3 | 4;
   period?: string;
   /** Exactly one catalog component. Shown in ready and low_confidence. */
   body?: ReactNode;
   /** The widget width in grid columns; at 4 or fewer, Show query is icon-only. */
   columns?: number;
   hasQuery?: boolean;
+  /** With hasQuery: show Show query disabled, for example before a result exists. */
+  queryDisabled?: boolean;
+  /** Sets aria-expanded on Show query; absent means no attribute. */
+  queryOpen?: boolean;
+  /** Accessible name of Show query, for example "Show query of Leads". Default "Show query". */
+  showQueryLabel?: string;
+  /** Accessible name of Edit. Default "Edit". */
+  editLabel?: string;
   canEdit?: boolean;
   onShowQuery?: () => void;
   onEdit?: () => void;
@@ -63,6 +73,7 @@ export function Hint({ children }: { children: ReactNode }) {
 }
 
 export function WidgetShell(p: WidgetShellProps) {
+  const Title = `h${p.titleLevel ?? 2}` as "h2" | "h3" | "h4";
   const state = p.state ?? "ready";
   const selected = p.selected ?? false;
   const assembling = state === "assembling";
@@ -84,7 +95,7 @@ export function WidgetShell(p: WidgetShellProps) {
 
       <div className="pl-shell__header">
         <div className="pl-shell__heading">
-          <p className="pl-shell__title pl-t-title">{p.title}</p>
+          <Title className="pl-shell__title pl-t-title">{p.title}</Title>
           {assembling ? (
             <div className="pl-shell__period-slot">
               <Skeleton shape="bar" />
@@ -95,8 +106,8 @@ export function WidgetShell(p: WidgetShellProps) {
         </div>
         {!assembling && (
           <div className="pl-shell__actions">
-            {hasQuery && <ShowQuery label={!iconOnlyQuery} size="s" onClick={p.onShowQuery} />}
-            {p.canEdit && <IconButton icon={<Pencil className="pl-icon" size={16} aria-hidden="true" />} aria-label="Edit" pressed={selected} onClick={p.onEdit} />}
+            {hasQuery && <ShowQuery label={!iconOnlyQuery} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} disabled={p.queryDisabled} />}
+            {p.canEdit && <IconButton icon={<Pencil className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.editLabel ?? "Edit"} pressed={selected} onClick={p.onEdit} />}
           </div>
         )}
       </div>
@@ -107,7 +118,7 @@ export function WidgetShell(p: WidgetShellProps) {
         {state === "loading" && <CentredMessage message="Running query" meta={p.elapsed} />}
         {state === "slow" && <CentredMessage message="Still running" meta={p.elapsed} />}
         {state === "error" && (
-          <div className="pl-state pl-state--start">
+          <div className="pl-state pl-state--start" role="alert">
             <div className="pl-state__title-row">
               <CircleAlert className="pl-icon pl-state__icon" size={16} aria-hidden="true" />
               <p className="pl-state__title pl-t-body-strong">Query failed</p>
