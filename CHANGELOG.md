@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Licence
+
+- Apache-2.0: `LICENSE` with the full text.
+
 ### Credits
 
 - Designer credit in the README, `AUTHORS` and `docs/README.md`, in the wording she approved.
