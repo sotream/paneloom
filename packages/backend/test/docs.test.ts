@@ -171,8 +171,18 @@ describe("release checklist", () => {
     }
   });
 
+  it("claims the licence only with the LICENSE file in place and the README naming it", () => {
+    const row = rows.find((r) => /licen[sc]e/i.test(r[0] ?? ""));
+    expect(row).toBeTruthy();
+    if (row?.[1] === "done") {
+      expect(read("LICENSE")).toContain("Apache License");
+      expect(read("LICENSE")).toContain("Version 2.0, January 2004");
+      expect(read("README.md")).toContain("Apache");
+    }
+  });
+
   it("does not claim the owner's items", () => {
-    for (const name of [/licen[sc]e/i, /designer credit/i, /visibility/i, /branch protection/i]) {
+    for (const name of [/designer credit/i, /visibility/i, /branch protection/i]) {
       const row = rows.find((r) => name.test(r[0] ?? ""));
       expect(row, String(name)).toBeTruthy();
       expect(row?.[1]).not.toBe("done");

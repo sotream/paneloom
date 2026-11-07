@@ -122,7 +122,7 @@ Groups 1 to 4 were done in the first build session (pause agreed by the owner af
 | 4 Model layer and evals | done, merged | PRs #11 (spec), #12; change `add-model-layer`, packages `packages/model`, `packages/evals` |
 | 5 Design-system package | in progress. Done: tokens (export of 2026-11-07 converts, both themes), `Button`, `IconButton`, `ShowQuery`, `WidgetShell` with seven states and selected, `KpiCard` with `Delta`, `Sparkline` and `ThresholdMeter`, `Tooltip`, the self-hosted fonts (Geist, Geist Mono). Waiting for the designer: `DataTable`, `BarChart` (announced), `LineChart`, `Filter` (not announced), Storybook is not started | PRs #2 to #7 (token pipeline), #9, #11 to #13; changes `add-token-export-sources`, `add-composite-tokens`, `add-dimension-export`, `add-design-system-foundations`, `change-focus-ring-offset`, `add-kpi-card`, `add-tooltip-and-polish`, `add-self-hosted-fonts` |
 | 6 App | done on an interim theme: backend (6a) with access control and limits, frontend (6b) with every widget state. The frontend does not use the design-system components yet; swapping them in follows group 5 | PR #15 (6a), #17 (6b), #24, #25; changes `add-app-backend`, `add-app-frontend`, `add-access-control`, `add-limits-and-metrics` |
-| 7 Hardening and docs | done except what needs the owner and the designer: licence (D4), publication, the copyright line with the licence (the credit wording is approved and in README, `AUTHORS` and `docs/README.md`; the Storybook intro waits for Storybook) | PR #19, #41 to #45; changes `add-hardening-and-docs`, `add-release-hardening` |
+| 7 Hardening and docs | done except what needs the owner and the designer: publication, the copyright line (the licence itself is chosen, Apache-2.0; the credit wording is approved and in README, `AUTHORS` and `docs/README.md`; the Storybook intro waits for Storybook) | PR #19, #41 to #45; changes `add-hardening-and-docs`, `add-release-hardening` |
 
 The `tasks.md` files of the changes of groups 6 and 7 still show open boxes although the work is merged; the merged code and its CI are the record.
 
@@ -136,12 +136,12 @@ Where to start next session:
 
 Decisions taken during the build: image size limit is 250 MB uncompressed (distroless arm64 base is about 211 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (seven workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
 
-Still open for the owner: D4 licence, repository visibility, domains, the copyright line together with the licence, the runtime stays on Node 24.
+Still open for the owner: repository visibility, domains, the copyright line (how the designer is named next to the owner), the runtime stays on Node 24.
 
 ## 10. Open decisions
 
 - D1 CSV engine (default: Postgres sandbox schema, see 3.1). D2 `QuerySpec` vs raw SQL. D3 self-host auth (settled in section 11).
-- D4 Licence (owner and designer, agreed separately). The name is settled: Paneloom. Still to do: register domains, claim the npm scope and GitHub handle when the repository is created.
+- D4 Licence: Apache-2.0, chosen by the owner on 2026-11-07 (`LICENSE`). Still open: the copyright line, whether and how the designer is named next to the owner (for example in a `NOTICE` file), to be agreed with her. The name is settled: Paneloom. Still to do: register domains, claim the npm scope and GitHub handle when the repository is created.
 - D5 Token naming: decided by the designer on 2026-11-04. Names use dashes in Figma as well, aliases read `{color.surface-canvas}` and the CSS variable is `--color-surface-canvas`, so the Figma name and the CSS name are the same. The export is DTCG JSON, one file per collection and mode (`color.light`, `color.dark`, `data.light`, `data.dark`, `dimension`). The component name `DataTable` is agreed too.
 
 ## 11. Open source and production readiness
@@ -165,7 +165,7 @@ Production requirements
 - Documentation: install, configuration, security model, threat model, upgrade guide, embedding guide, writing a custom component or provider.
 
 Open-source hygiene
-- Licence chosen before the first public commit (D4). SECURITY.md with private reporting, CONTRIBUTING, code of conduct, issue and PR templates, Dependabot, pinned CI actions, secret scanning, Trivy and dependency audit in CI, as in the owner's other public repos.
+- Licence chosen before the first public commit (D4): Apache-2.0, done. SECURITY.md with private reporting, CONTRIBUTING, code of conduct, issue and PR templates, Dependabot, pinned CI actions, secret scanning, Trivy and dependency audit in CI, as in the owner's other public repos.
 - Fonts and assets self-hosted, only freely licensed assets; the Figma-derived tokens and components are published with the designer's consent (D4).
 
 Designer credit
