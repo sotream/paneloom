@@ -1,0 +1,33 @@
+/* Button, IconButton. Colours, sizes and rings come only from the token variables. */
+.pl-button, .pl-icon-button {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none;
+  gap: var(--space-2); border-radius: var(--radius-control); border: 1px solid transparent;
+  overflow: clip; white-space: nowrap; cursor: pointer; background: transparent; margin: 0;
+}
+.pl-button:focus-visible, .pl-icon-button:focus-visible { outline: none; }
+.pl-button:disabled, .pl-icon-button:disabled { cursor: not-allowed; }
+.pl-icon { flex: none; display: block; }
+
+.pl-button--m { height: var(--size-control-m); padding: 0 var(--space-3); }
+.pl-button--s { height: var(--size-control-s); padding: 0 var(--space-2); }
+
+.pl-button--secondary { background: var(--color-surface-default); border-color: var(--color-border-strong); color: var(--color-text-default); }
+.pl-button--secondary:hover:not(:disabled) { background: var(--color-surface-sunken); }
+.pl-button--secondary:focus-visible { box-shadow: var(--focus-ring, var(--effect-focus-ring-canvas)); }
+.pl-button--secondary:disabled { background: transparent; border-color: var(--color-border-default); color: var(--color-text-subtle); }
+
+.pl-button--primary { background: var(--color-surface-inverse); border-color: transparent; color: var(--color-text-inverse); }
+.pl-button--primary:hover:not(:disabled) { background: var(--color-surface-inverse-hover); }
+.pl-button--primary:focus-visible { box-shadow: var(--focus-ring, var(--effect-focus-ring-canvas)); }
+.pl-button--primary:disabled { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); }
+
+.pl-button--ghost { background: transparent; color: var(--color-text-muted); }
+.pl-button--ghost:hover:not(:disabled) { background: var(--color-surface-sunken); color: var(--color-text-default); }
+.pl-button--ghost:focus-visible { background: var(--color-surface-sunken); color: var(--color-text-default); box-shadow: var(--focus-ring, var(--effect-focus-ring-canvas)); }
+.pl-button--ghost:disabled { color: var(--color-text-subtle); }
+
+.pl-icon-button { width: var(--size-control-s); height: var(--size-control-s); padding: 0; color: var(--color-icon-muted); }
+.pl-icon-button:hover:not(:disabled) { background: var(--color-surface-sunken); color: var(--color-icon-default); }
+.pl-icon-button:focus-visible { background: var(--color-surface-sunken); color: var(--color-icon-default); box-shadow: var(--focus-ring, var(--effect-focus-ring-surface)); }
+.pl-icon-button[aria-pressed="true"] { background: var(--color-accent-wash); color: var(--color-icon-default); }
+.pl-icon-button:disabled { color: var(--color-icon-subtle); }

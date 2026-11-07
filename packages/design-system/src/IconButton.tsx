@@ -1,0 +1,21 @@
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+
+export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label" | "aria-pressed"> & {
+  icon: ReactNode;
+  /** Required: an icon alone has no name. */
+  "aria-label": string;
+  /** A toggle action such as Edit: renders aria-pressed. Leave undefined for a plain action. */
+  pressed?: boolean;
+};
+
+export function IconButton({ icon, pressed, className, type = "button", ...rest }: IconButtonProps) {
+  if (process.env.NODE_ENV !== "production" && !rest["aria-label"]) {
+    throw new Error("IconButton: aria-label is required");
+  }
+  const cls = ["pl-icon-button", className].filter(Boolean).join(" ");
+  return (
+    <button {...rest} type={type} className={cls} aria-pressed={pressed}>
+      {icon}
+    </button>
+  );
+}

@@ -81,10 +81,14 @@ A widget is drawn inside a shell, a frame that the renderer adds around every wi
 | State | Meaning | Shell props |
 | --- | --- | --- |
 | `ready` | The data arrived and the component shows it. | `title` |
-| `loading` | The query is running; the shell shows a placeholder of the final size. | `title` |
+| `loading` | The query is running; the shell shows a progress bar and a short message. | `title` |
+| `assembling` | The model is still building the widget; the shell shows placeholders and what is done so far. | `title`, `progress` |
 | `error` | The widget could not be shown; the shell shows a short message and a code, never raw error text. | `title`, `errorCode` |
+| `slow` | The query runs longer than expected; the shell shows the elapsed time and offers to cancel. | `title`, `elapsed` |
+| `empty` | The query returned no rows; the shell says so and offers a wider period. | `title`, `emptyDetail` |
+| `low_confidence` | The model made an assumption it is unsure about; the shell shows the body and the assumption. | `title`, `hint` |
 
-The other states in the spec (empty or partial data, slow query, truncation, low confidence) are added as they are designed.
+The remaining cases in the spec (partial data, truncation) are added as they are designed. `selected` is not a state: it is a boolean that combines with any state.
 
 ## Tokens and themes
 
