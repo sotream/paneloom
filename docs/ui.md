@@ -38,6 +38,15 @@ Charts are plain SVG with a "Show as table" toggle. Text from the model or the d
 text, never as HTML. Failures show fixed sentences (`src/messages.ts`); raw server text, URLs and SQL never
 reach the screen except the SQL of a successful run in the query view.
 
+The widget frame is the design-system `WidgetShell` and the KPI body is the design-system `KpiCard`.
+State mapping: no result yet or loading is `loading`; loading for 3 s or more is `slow` ("Cancel query");
+error is `error` with the code and sentence below; ready with confidence below 0.6 is `low_confidence` (the
+shell hint carries the cue); ready otherwise is `ready`. The shell has no cancelled state, so a cancelled
+widget is `ready` with "Cancelled." and "Retry" as its body. "Show query of <title>" is disabled until a
+result exists and carries `aria-expanded`; "Edit <title> with AI" is shown to editors. The KPI card gets the
+last row as `current`, the row before it as `previous` and the numeric values as the sparkline series (two
+rows or more); polarity and comparison label are not set because the widget props carry neither.
+
 ## Widget error codes
 
 A widget that fails to run shows a short code beside a fixed sentence, never raw error text
