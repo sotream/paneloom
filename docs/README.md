@@ -20,3 +20,5 @@
 | [spec.md](spec.md) | The technical specification and the task groups |
 
 The root has [README.md](../README.md), [CHANGELOG.md](../CHANGELOG.md), [SECURITY.md](../SECURITY.md), [CONTRIBUTING.md](../CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md). Deployment examples are in [deploy/README.md](../deploy/README.md).
+
+Design — dokiart (dokiart.com) · Engineering — Andrii Prisniak

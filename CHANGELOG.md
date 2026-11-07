@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Credits
+
+- Designer credit in the README, `AUTHORS` and `docs/README.md`, in the wording she approved.
+
 ### Group 1: skeleton and container
 
 - Monorepo with seven packages, strict TypeScript, ESLint, Vitest, exact dependency pins and a release-age policy.
