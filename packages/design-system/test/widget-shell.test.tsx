@@ -235,3 +235,55 @@ describe("motion", () => {
     expect(block).toMatch(/\.pl-progress__indicator \{[^}]*animation: none/);
   });
 });
+
+describe("accessible header parts", () => {
+  it("two widgets: distinct button names and level 2 headings", () => {
+    render(
+      <>
+        <WidgetShell {...base} title="Leads" showQueryLabel="Show query of Leads" editLabel="Edit Leads with AI" />
+        <WidgetShell {...base} title="Revenue" showQueryLabel="Show query of Revenue" />
+      </>,
+    );
+    expect(screen.getByRole("button", { name: "Show query of Leads" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Show query of Revenue" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Edit Leads with AI" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Leads" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Revenue" })).toBeTruthy();
+  });
+
+  it("the title heading keeps its classes and takes titleLevel 3 and 4", () => {
+    const { rerender } = render(shell());
+    const h = screen.getByRole("heading", { level: 2, name: "Sample widget" });
+    expect(h.className).toBe("pl-shell__title pl-t-title");
+    rerender(shell({ titleLevel: 3 }));
+    expect(screen.getByRole("heading", { level: 3 })).toBeTruthy();
+    rerender(shell({ titleLevel: 4 }));
+    expect(screen.getByRole("heading", { level: 4 })).toBeTruthy();
+  });
+
+  it("queryOpen sets aria-expanded; absent without the prop", () => {
+    const { rerender } = render(shell({ queryOpen: true }));
+    const q = () => screen.getByRole("button", { name: "Show query" });
+    expect(q().getAttribute("aria-expanded")).toBe("true");
+    rerender(shell({ queryOpen: false }));
+    expect(q().getAttribute("aria-expanded")).toBe("false");
+    rerender(shell());
+    expect(q().hasAttribute("aria-expanded")).toBe(false);
+  });
+
+  it("queryDisabled renders a disabled Show query; hasQuery false has none", () => {
+    const { rerender } = render(shell({ queryDisabled: true }));
+    expect((screen.getByRole("button", { name: "Show query" }) as HTMLButtonElement).disabled).toBe(true);
+    rerender(shell({ queryDisabled: true, hasQuery: false }));
+    expect(screen.queryByRole("button", { name: "Show query" })).toBeNull();
+  });
+
+  it("only the error state has an alert, and it holds the message", () => {
+    const { rerender } = render(shell({ state: "error", errorCode: "E1", errorMessage: "It broke." }));
+    expect(within(screen.getByRole("alert")).getByText("It broke.")).toBeTruthy();
+    for (const state of STATES.filter((s) => s !== "error")) {
+      rerender(shell({ state }));
+      expect(screen.queryByRole("alert")).toBeNull();
+    }
+  });
+});

@@ -146,6 +146,34 @@ describe("ShowQuery", () => {
     expect(b.className).toContain("pl-icon-button");
   });
 
+  it("a distinct name: ariaLabel is the accessible name, the visible text stays", () => {
+    render(<ShowQuery label ariaLabel="Show query of Leads" />);
+    const b = screen.getByRole("button", { name: "Show query of Leads" });
+    expect(b.textContent).toBe("Show query");
+  });
+
+  it("a distinct name in the icon form", () => {
+    render(<ShowQuery label={false} ariaLabel="Show query of Leads" />);
+    expect(screen.getByRole("button", { name: "Show query of Leads" }).textContent).toBe("");
+  });
+
+  it("disabled and expanded in both forms; absent without the props", () => {
+    const { unmount } = render(<ShowQuery disabled expanded={false} />);
+    let b = screen.getByRole("button", { name: "Show query" }) as HTMLButtonElement;
+    expect(b.disabled).toBe(true);
+    expect(b.getAttribute("aria-expanded")).toBe("false");
+    unmount();
+    const r = render(<ShowQuery label={false} disabled expanded />);
+    b = screen.getByRole("button", { name: "Show query" }) as HTMLButtonElement;
+    expect(b.disabled).toBe(true);
+    expect(b.getAttribute("aria-expanded")).toBe("true");
+    r.unmount();
+    render(<ShowQuery />);
+    b = screen.getByRole("button", { name: "Show query" }) as HTMLButtonElement;
+    expect(b.disabled).toBe(false);
+    expect(b.hasAttribute("aria-expanded")).toBe(false);
+  });
+
   it("takes the size and calls onClick in both forms", async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();

@@ -86,6 +86,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - One focus ring for every surface: a 2 px gap in the colour of the surface behind the control (`--ring-offset`, canvas by default; `WidgetShell` sets its own fill), then a 4 px accent ring.
 - Frontend polish: the "model could not be reached" sentence names no provider, Sources and Access show no `primary` button behind a dialog (one per layer), and `widgetErrorCode` maps backend widget failures to `E_*` codes with fixed sentences (listed in `docs/ui.md`; not yet shown on the widget frame).
 
+### Design system: accessible shell parts
+
+- `WidgetShell` renders its title as a heading (`titleLevel` 2 to 4), takes `showQueryLabel`, `editLabel`, `queryOpen` and `queryDisabled`, and the error message is an alert. `ShowQuery` takes `ariaLabel`, `expanded` and `disabled`. No visual change.
+
 ### Release hardening
 
 - `docs/support.md`: what is supported, what is tested, what is not promised.
