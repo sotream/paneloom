@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { groupTokenFiles } from "@paneloom/catalog/src/token-files.js";
-import { tokensToCss } from "@paneloom/catalog/src/tokens.js";
+import { groupTokenFiles } from "../../catalog/src/token-files.js";
+import { tokensToCss } from "../../catalog/src/tokens.js";
 import { describe, expect, it } from "vitest";
 import { allStyles, cssNames, fixtureCss, missingVariables, styleFiles, readStyle } from "./helpers.js";
 

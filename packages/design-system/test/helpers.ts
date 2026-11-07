@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { tokensToCss } from "@paneloom/catalog/src/tokens.js";
+import { tokensToCss } from "../../catalog/src/tokens.js";
 
 export const stylesDir = resolve(import.meta.dirname, "../src/styles");
 export const styleFiles = readdirSync(stylesDir).filter((f) => f.endsWith(".css"));
