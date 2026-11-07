@@ -18,6 +18,7 @@ The stylesheet needs the token CSS loaded first. The light theme is `:root`, the
 | `Button` | Text action. `variant`: `primary` (the one main action of a group), `secondary` (everything else with a frame), `ghost` (quiet, neutral). `size`: `m` 32 px (widget body, popovers) or `s` 28 px (widget header, filter bar, chart footers). Optional leading `icon`. Label: sentence case, verb first, three words at most. |
 | `IconButton` | Icon-only action, 28 x 28. `aria-label` is required. `pressed` renders `aria-pressed` for toggles such as Edit. |
 | `ShowQuery` | Opens the widget's query and source. `label` true: ghost Button with text; false: IconButton for narrow widgets (4 columns or fewer). |
+| `KpiCard` | The body of a widget: one value, then the change against the previous period (`Delta`) or a `ThresholdMeter`, and in the default form a `Sparkline`. It fills the shell body and never formats or fetches. |
 | `WidgetShell` | The frame around every widget: header, body, and in some states a footer. It sets `--ring-offset` for the controls inside it. |
 
 Not a catalog entry: the model never emits these, so they are not part of the dashboard description.
@@ -27,6 +28,21 @@ Not a catalog entry: the model never emits these, so they are not part of the da
 Hover and focus are CSS (`:hover`, `:focus-visible`), not props, so no ring appears after a click. Disabled is the native `disabled` attribute, changes colour only, never opacity, and does not react to hover. Application state is a prop (`pressed`, `selected`); a Figma variant that only describes interaction is CSS.
 
 The focus ring is one shape: a 2 px gap in the colour of the surface behind the control, then a 4 px accent ring. The gap colour is the variable `--ring-offset`, which defaults to the canvas colour. A surface that is not the canvas sets it to its own fill: `WidgetShell` does (`--color-surface-default`), and a popover must set `--color-surface-popover`. Figma has two ring styles only because it cannot read the parent's fill.
+
+### KpiCard
+
+| Prop | Meaning |
+| --- | --- |
+| `value` | The number as text, formatted by the caller (`format`, `unit`, `decimals`). Never coloured, one line, truncates. |
+| `variant` | `default`: big value (`kpi-xl`) and a sparkline. `compact`: smaller value (`kpi-m`), no sparkline. |
+| `current`, `previous`, `polarity` | For the change. `polarity` is `higher_is_better`, `lower_is_better` or `neutral` (default): churn going down is favourable. |
+| `comparison` | Text for the previous period, for example "vs Sep". |
+| `threshold` | `{ limit, max?, limitText? }`: shows a `ThresholdMeter` instead of the change; needs `current`. The track runs from 0 to `max` (default 100). |
+| `series`, `note` | The sparkline's values (`null` is a missing value: the line breaks) and a note beside the change, for example "no data Aug". |
+
+The component computes everything it shows from these numbers. The change is `(current - previous) / |previous|`, one decimal, signed. No previous period, or a previous of 0, shows "No comparison". A change that rounds to 0.0 % is neutral with a right arrow. The colour follows the result, never the direction alone. The meter is above the limit only when `current` is greater than `limit`; the threshold colour appears only then, and the words say the same. `Delta`, `Sparkline` and `ThresholdMeter` are exported for other components (a table cell uses `Delta` with `showComparison={false}`).
+
+The pure rules are exported as `computeDelta`, `computeMeter` and `sparklineGeometry`.
 
 ### WidgetShell
 

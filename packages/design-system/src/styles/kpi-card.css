@@ -1,0 +1,31 @@
+/* KpiCard, Delta, Sparkline, ThresholdMeter. Token variables only. */
+.pl-kpi { display: flex; flex-direction: column; gap: var(--space-2); box-sizing: border-box; width: 100%; height: 100%; min-width: 0; }
+.pl-kpi__value { margin: 0; flex: none; color: var(--color-text-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-kpi__row { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); overflow: clip; }
+.pl-kpi__note { color: var(--color-text-subtle); white-space: nowrap; }
+
+.pl-delta { display: flex; align-items: center; gap: var(--space-2); }
+.pl-delta .pl-icon, .pl-meter .pl-icon { width: var(--size-icon); height: var(--size-icon); }
+.pl-delta__value { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.pl-delta--favourable .pl-delta__value { color: var(--data-semantic-favourable); }
+.pl-delta--unfavourable .pl-delta__value { color: var(--data-semantic-unfavourable); }
+.pl-delta--neutral .pl-delta__value { color: var(--data-semantic-neutral); }
+.pl-delta__comparison, .pl-delta__none { margin: 0; color: var(--color-text-subtle); white-space: nowrap; }
+
+.pl-spark { position: relative; flex: 1; min-height: 0; width: 100%; }
+.pl-spark__plot { position: absolute; inset: var(--space-1); }
+.pl-spark__svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.pl-spark__line { fill: none; stroke: var(--color-icon-muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pl-spark__dot { position: absolute; width: 6px; height: 6px; transform: translate(-50%, -50%); border-radius: 50%; background: var(--color-icon-default); box-shadow: 0 0 0 2px var(--color-surface-default); }
+
+.pl-meter { display: flex; flex-direction: column; gap: var(--space-1); width: 100%; flex: none; }
+.pl-meter__track { position: relative; height: 12px; }
+.pl-meter__rail, .pl-meter__fill { position: absolute; left: 0; top: 50%; height: 6px; transform: translateY(-50%); border-radius: var(--radius-mark); }
+.pl-meter__rail { right: 0; background: var(--color-surface-sunken); }
+.pl-meter__fill { background: var(--data-semantic-neutral); }
+.pl-meter--above .pl-meter__fill { background: var(--data-semantic-threshold); }
+.pl-meter__marker { position: absolute; top: 0; bottom: 0; width: 2px; transform: translateX(-50%); background: var(--color-icon-default); }
+.pl-meter__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); overflow: clip; }
+.pl-meter__status { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-text-subtle); white-space: nowrap; }
+.pl-meter--above .pl-meter__status { color: var(--data-semantic-threshold); }
+.pl-meter__limit { color: var(--color-text-subtle); white-space: nowrap; }
