@@ -8,7 +8,7 @@ const scriptedRun = () => runEvals({ cases: evalCases, provider: scriptedProvide
 describe("the runner", () => {
   it("all cases pass with scripted answers", async () => {
     const r = await scriptedRun();
-    expect(r.summary).toEqual({ total: 13, passed: 13, failed: 0, errored: 0, skippedChecks: 9, passRate: 1, byDataset: { crm: { total: 7, passed: 7 }, infra: { total: 6, passed: 6 } } });
+    expect(r.summary).toEqual({ runs: 13, passedRuns: 13, total: 13, passed: 13, failed: 0, errored: 0, skippedChecks: 9, passRate: 1, byDataset: { crm: { total: 7, passed: 7 }, infra: { total: 6, passed: 6 } } });
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
     for (const c of r.cases) {
       expect(c.outcome).toBe("passed");

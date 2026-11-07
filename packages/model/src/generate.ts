@@ -5,14 +5,14 @@ import { ModelError } from "./errors.js";
 import { checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, type FlowOptions } from "./flow.js";
 import { buildPrompt, type BuiltPrompt } from "./prompt.js";
 import { sourceSchemaOf } from "./source-schema.js";
-import type { Capabilities, GenerationResult, ModelProvider, SchemaInput, Trace, WidgetOutcome } from "./types.js";
+import type { Capabilities, GenerationEvent, GenerationResult, ModelProvider, SchemaInput, Trace, WidgetOutcome } from "./types.js";
 
 export type GenerateInput = {
   request: string;
   schema: SchemaInput;
   source: string;
   provider: ModelProvider;
-  options?: Partial<Omit<FlowOptions, "capabilities">> & { capabilities?: Capabilities };
+  options?: Partial<Omit<FlowOptions, "capabilities">> & { capabilities?: Capabilities; attempts?: number };
 };
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -75,7 +75,7 @@ function judge(
   return { status: "partial", dashboard, widgets };
 }
 
-export async function generateDashboard(input: GenerateInput): Promise<GenerationResult> {
+async function generateOnce(input: GenerateInput): Promise<GenerationResult> {
   if (typeof input !== "object" || input === null) throw new ModelError("invalid_input", "The input must be an object.");
   const provider = checkProvider(input.provider);
   const opts = normalizeOptions(input.options);
@@ -137,4 +137,65 @@ export async function generateDashboard(input: GenerateInput): Promise<Generatio
       return done({ status: anyError ? "partial" : "ok", dashboard: j.dashboard, widgets: j.widgets, trace } as GenerationResult);
     }
   }
+}
+
+/** Failures a new try can fix: the answer was unusable. A provider error, a cancel or a refusal is not one. */
+const RETRYABLE = new Set(["invalid_dashboard", "no_valid_widgets", "empty_dashboard"]);
+const validWidgets = (r: GenerationResult): number => ("widgets" in r ? r.widgets.filter((w) => w.status === "ok").length : 0);
+const allValid = (r: GenerationResult): boolean => r.status === "ok";
+
+function mergeTraces(traces: Trace[], chosen: Trace): Trace {
+  const attempts = traces.flatMap((t) => t.attempts);
+  const numbered = attempts.map((a, i) => ({ ...a, n: i + 1 }));
+  const promptIds = [...new Set(traces.flatMap((t) => t.promptIds))];
+  const model = [...traces].reverse().find((t) => t.model !== "unknown")?.model ?? chosen.model;
+  return { ...chosen, model, promptIds, attempts: numbered, totalMs: traces.reduce((sum, t) => sum + t.totalMs, 0), promptTruncated: traces.some((t) => t.promptTruncated) };
+}
+
+/**
+ * A generation, tried again (up to `options.attempts`, 1 to 5, default 1) while a widget does not validate. The
+ * attempt with the most valid widgets is returned, the earlier one on a tie. A provider error, a cancel and a
+ * clarification end the loop at once. Every attempt stays in the trace.
+ */
+export async function generateDashboard(input: GenerateInput): Promise<GenerationResult> {
+  if (typeof input !== "object" || input === null) throw new ModelError("invalid_input", "The input must be an object.");
+  const attempts = input.options?.attempts ?? 1;
+  if (typeof attempts !== "number" || !Number.isInteger(attempts) || attempts < 1 || attempts > 5) throw new ModelError("invalid_input", "attempts must be an integer from 1 to 5.");
+  if (attempts === 1) return generateOnce(input);
+
+  const outer = input.options?.onEvent;
+  const results: GenerationResult[] = [];
+  let buffered: GenerationEvent[] = [];
+  let offset = 0;
+  for (let k = 0; k < attempts; k++) {
+    buffered = [];
+    const base = offset;
+    const onEvent = (e: GenerationEvent) => {
+      if (e.type === "attempt_started" || e.type === "attempt_finished") outer?.({ ...e, n: e.n + base });
+      else if (e.type === "clarification") outer?.(e);
+      else buffered.push(e);
+    };
+    const r = await generateOnce({ ...input, options: { ...input.options, onEvent } });
+    results.push(r);
+    offset += r.trace.attempts.length;
+    if (allValid(r) || r.status === "clarification") break;
+    if (r.status === "failed" && !RETRYABLE.has(r.error.code)) break;
+  }
+  const last = results[results.length - 1] as GenerationResult;
+  // a later attempt that failed for a reason a retry cannot fix does not throw away an earlier usable answer
+  const usable = results.filter((r) => validWidgets(r) > 0 || r.status === "clarification");
+  let chosen: GenerationResult;
+  if (last.status === "failed" && !RETRYABLE.has(last.error.code) && results.length === 1) chosen = last;
+  else if (last.status === "failed" && !RETRYABLE.has(last.error.code) && last.error.code === "cancelled") chosen = last;
+  else {
+    const pool = usable.length > 0 ? usable : results;
+    chosen = pool.reduce((best, r) => (validWidgets(r) > validWidgets(best) ? r : best), pool[0] as GenerationResult);
+    if (usable.length === 0 && last.status === "failed" && !RETRYABLE.has(last.error.code)) chosen = last;
+  }
+  const merged = { ...chosen, trace: mergeTraces(results.map((r) => r.trace), chosen.trace) } as GenerationResult;
+  if (outer) {
+    if ("widgets" in merged) for (const w of merged.widgets) outer({ type: "widget", index: w.index, status: w.status });
+    outer({ type: "done", status: merged.status });
+  }
+  return merged;
 }

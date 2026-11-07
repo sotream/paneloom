@@ -30,6 +30,8 @@ services:
       OPENAI_COMPAT_API_KEY: ${PANELOOM_OPENAI_COMPAT_API_KEY:-}
       OPENAI_COMPAT_TIMEOUT: ${PANELOOM_OPENAI_COMPAT_TIMEOUT:-}
       OPENAI_COMPAT_MIN_INTERVAL_MS: ${PANELOOM_OPENAI_COMPAT_MIN_INTERVAL_MS:-}
+      # a whole generation is tried again while a widget does not validate (1 to 5, docs/model.md)
+      GENERATE_ATTEMPTS: ${PANELOOM_GENERATE_ATTEMPTS:-}
       # CSV upload: the sandbox database made by postgres-init, two roles, neither is the application's
       SANDBOX_WRITER_URL: postgres://paneloom_sandbox_writer:${PANELOOM_SANDBOX_WRITER_PASSWORD:-sandbox-writer-dev-only}@postgres:5432/paneloom_sandbox
       SANDBOX_READER_URL: postgres://paneloom_sandbox_reader:${PANELOOM_SANDBOX_READER_PASSWORD:-sandbox-reader-dev-only}@postgres:5432/paneloom_sandbox

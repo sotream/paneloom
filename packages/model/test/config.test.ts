@@ -12,11 +12,11 @@ const errs = (env: Record<string, string>) => {
 
 describe("loadModelConfig", () => {
   it("defaults", () => {
-    expect(load({})).toEqual({ ok: true, config: { provider: "ollama", allowRemote: false, ollama: { host: "http://127.0.0.1:11434", model: "llama3.1:8b", timeoutMs: 120000, numCtx: 8192 } } });
+    expect(load({})).toEqual({ ok: true, config: { provider: "ollama", allowRemote: false, generateAttempts: 2, ollama: { host: "http://127.0.0.1:11434", model: "llama3.1:8b", timeoutMs: 120000, numCtx: 8192 } } });
   });
   it("values", () => {
     const r = load({ OLLAMA_HOST: "https://ollama.example.com/base/", OLLAMA_MODEL: "qwen2.5:7b", OLLAMA_TIMEOUT: "30", OLLAMA_NUM_CTX: "4096", MODEL_ALLOW_REMOTE: "true", OLLAMA_API_KEY: "k-canary" });
-    expect(r).toEqual({ ok: true, config: { provider: "ollama", allowRemote: true, ollama: { host: "https://ollama.example.com/base", model: "qwen2.5:7b", timeoutMs: 30000, numCtx: 4096, apiKey: "k-canary" } } });
+    expect(r).toEqual({ ok: true, config: { provider: "ollama", allowRemote: true, generateAttempts: 2, ollama: { host: "https://ollama.example.com/base", model: "qwen2.5:7b", timeoutMs: 30000, numCtx: 4096, apiKey: "k-canary" } } });
   });
   it("empty means unset", () => {
     expect(load({ OLLAMA_HOST: "", OLLAMA_MODEL: "", OLLAMA_API_KEY: "" })).toEqual(load({}));

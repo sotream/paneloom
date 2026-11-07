@@ -20,7 +20,7 @@ Changing the prompt on the strength of one demo dataset would be tuning to that 
 ## Impact
 
 - `packages/evals` (CLI, runner, report), `packages/model` (generate flow, configuration), `packages/backend` (configuration pass-through), `docs/model.md`, `docs/configuration.md`, `deploy/compose.yaml`, tests, `CHANGELOG.md`.
-- Each retry costs another model call: a request can take `GENERATE_ATTEMPTS` times as long and use that many times the tokens. The token budget and the rate limit count every call.
+- Each retry costs another model call: a request can take `GENERATE_ATTEMPTS` times as long and use that many times the tokens. The token budget counts every call and the provider's spacing applies to every call; the request rate limit counts the request.
 
 ## Out of scope
 
