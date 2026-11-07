@@ -11,11 +11,11 @@ const errorsOf = (doc: unknown): ValidationIssue[] => {
 describe("layout constants", () => {
   it("values, tokens and frozen", () => {
     expect(layoutRules).toMatchObject({ columns: 12, rowUnitPx: 72, gutterPx: 16, widgetPaddingPx: 20, maxRows: 200, maxWidgets: 24 });
-    const tokens = JSON.parse(readFileSync(new URL("../tokens/tokens.json", import.meta.url), "utf8")).layout;
-    expect(layoutRules.columns).toBe(tokens.columns.$value);
-    expect(`${layoutRules.rowUnitPx}px`).toBe(tokens["row-unit"].$value);
-    expect(`${layoutRules.gutterPx}px`).toBe(tokens.gutter.$value);
-    expect(`${layoutRules.widgetPaddingPx}px`).toBe(tokens["widget-padding"].$value);
+    const tokens = JSON.parse(readFileSync(new URL("../tokens/export/dimension.json", import.meta.url), "utf8")).dimension;
+    expect(layoutRules.columns).toBe(tokens["layout-columns"].$value);
+    expect(`${layoutRules.rowUnitPx}px`).toBe(tokens["layout-row-unit"].$value);
+    expect(`${layoutRules.gutterPx}px`).toBe(tokens["layout-gutter"].$value);
+    expect(`${layoutRules.widgetPaddingPx}px`).toBe(tokens["layout-widget-padding"].$value);
     expect(Object.isFrozen(layoutRules)).toBe(true);
     expect(Object.isFrozen(layoutRules.pairings)).toBe(true);
     expect(layoutRules.pairings.find((p) => p.name === "filter-above-targets")?.description).toBeTruthy();

@@ -1,9 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
-import { groupTokenFiles } from "../../catalog/src/token-files.js";
-import { tokensToCss } from "../../catalog/src/tokens.js";
 import { describe, expect, it } from "vitest";
-import { allStyles, cssNames, fixtureCss, missingVariables, styleFiles, readStyle } from "./helpers.js";
+import { allStyles, cssNames, exportCss, fixtureCss, missingVariables, styleFiles, readStyle } from "./helpers.js";
 
 describe("token drift", () => {
   it("every variable the stylesheets use exists in the token CSS (neutral fixture of the designer's shape)", () => {
@@ -19,18 +15,8 @@ describe("token drift", () => {
     expect(missingVariables(".a { --focus-ring: 0 0 0 1px red; } .b { box-shadow: var(--focus-ring); }", new Set())).toEqual([]);
   });
 
-  // The designer's real export stays out of the repository (docs/spec.md D4); when it is in the local ignored folder, check against it too.
-  const exportsDir = resolve(import.meta.dirname, "../../../design-exports");
-  const dirs = existsSync(exportsDir)
-    ? readdirSync(exportsDir).filter((d) => existsSync(join(exportsDir, d, "color.light.json"))).sort()
-    : [];
-  it.skipIf(dirs.length === 0)("every variable exists in the newest local export", () => {
-    const dir = join(exportsDir, dirs[dirs.length - 1] as string);
-    const files = readdirSync(dir)
-      .filter((n) => n.endsWith(".json"))
-      .map((name) => ({ name, tree: JSON.parse(readFileSync(join(dir, name), "utf8")) as unknown }));
-    const { base, dark } = groupTokenFiles(files);
-    expect(missingVariables(allStyles(), cssNames(tokensToCss(base, dark)))).toEqual([]);
+  it("every variable exists in the committed export (both themes)", () => {
+    expect(missingVariables(allStyles(), cssNames(exportCss()))).toEqual([]);
   });
 
   // The ring is one shape in CSS (2 px gap, 4 px accent) because the effect tokens bake the gap colour in.
@@ -44,13 +30,8 @@ describe("token drift", () => {
     for (const n of ["--effect-focus-ring-canvas", "--effect-focus-ring-surface"]) expect(spreads(tokenValue(fixtureCss(), n))).toEqual(ringSpreads());
   });
 
-  it.skipIf(dirs.length === 0)("the ring geometry equals the focus-ring effect tokens (newest local export)", () => {
-    const dir = join(exportsDir, dirs[dirs.length - 1] as string);
-    const files = readdirSync(dir)
-      .filter((n) => n.endsWith(".json"))
-      .map((name) => ({ name, tree: JSON.parse(readFileSync(join(dir, name), "utf8")) as unknown }));
-    const { base, dark } = groupTokenFiles(files);
-    const css = tokensToCss(base, dark);
+  it("the ring geometry equals the focus-ring effect tokens (committed export)", () => {
+    const css = exportCss();
     for (const n of ["--effect-focus-ring-canvas", "--effect-focus-ring-surface"]) expect(spreads(tokenValue(css, n))).toEqual(ringSpreads());
   });
 

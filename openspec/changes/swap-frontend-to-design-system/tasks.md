@@ -1,9 +1,9 @@
 ## 1. Part 1: tokens in the repository
 
-- [ ] 1.1 Commit the current export under `packages/catalog/tokens/export/` with its README
-- [ ] 1.2 Frontend build generates the variables from it, both themes; remove the interim variables
-- [ ] 1.3 The design-system drift test and the font test run against the committed export
-- [ ] 1.4 Contrast test over the pairs the design system uses; `docs/ui.md`, `docs/design-system.md`, `.gitignore`, `CHANGELOG.md`
+- [x] 1.1 Commit the current export under `packages/catalog/tokens/export/` with its README
+- [x] 1.2 Frontend build generates the variables from it, both themes; remove the interim variables
+- [x] 1.3 The design-system drift test and the font test run against the committed export
+- [x] 1.4 Contrast test over the pairs the design system uses; `docs/ui.md`, `docs/design-system.md`, `.gitignore`, `CHANGELOG.md`
 
 ## 2. Part 2: components
 

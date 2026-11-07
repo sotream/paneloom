@@ -41,9 +41,9 @@ function Legend({ names, patterns }: { names: string[]; patterns?: boolean }) {
       {names.map((n, i) => (
         <li key={n}>
           <svg width="22" height="12" aria-hidden="true">
-            <rect width="22" height="12" fill={`var(--series-${(i % 5) + 1})`} opacity={patterns ? 0.8 : 0} />
+            <rect width="22" height="12" fill={`var(--data-series-${(i % 5) + 1})`} opacity={patterns ? 0.8 : 0} />
             {!patterns && (
-              <line x1="0" x2="22" y1="6" y2="6" stroke={`var(--series-${(i % 5) + 1})`} strokeWidth="3" strokeDasharray={DASH[i % 5]} />
+              <line x1="0" x2="22" y1="6" y2="6" stroke={`var(--data-series-${(i % 5) + 1})`} strokeWidth="3" strokeDasharray={DASH[i % 5]} />
             )}
           </svg>
           {n}
@@ -126,8 +126,8 @@ export function LineChart({ widget, result }: { widget: Line; result: RunResult 
             <g transform={`translate(${M.l} ${M.t})`}>
               <Axes ticks={ticks} yScale={scale(domain, [PH, 0])} fmt={fmt} labels={labels} xAt={xAt} />
               {paths.map((p, i) => (
-                <g key={i} stroke={`var(--series-${(i % 5) + 1})`} fill="none">
-                  {widget.props.variant === "area" && <polygon points={p.area} fill={`var(--series-${(i % 5) + 1})`} fillOpacity="0.15" stroke="none" />}
+                <g key={i} stroke={`var(--data-series-${(i % 5) + 1})`} fill="none">
+                  {widget.props.variant === "area" && <polygon points={p.area} fill={`var(--data-series-${(i % 5) + 1})`} fillOpacity="0.15" stroke="none" />}
                   <polyline points={p.points} strokeWidth="2.5" strokeDasharray={DASH[i % 5]} />
                 </g>
               ))}
@@ -155,7 +155,7 @@ export function BarChart({ widget, result }: { widget: Bar; result: RunResult })
   const n = labels.length;
   const band = (horizontal ? PH : PW) / (n || 1);
   const title = widget.props.title ?? "Bar chart";
-  const color = (i: number) => `var(--series-${(i % 5) + 1})`;
+  const color = (i: number) => `var(--data-series-${(i % 5) + 1})`;
   return (
     <Frame widget={widget} result={result}>
       {() => (
@@ -165,10 +165,10 @@ export function BarChart({ widget, result }: { widget: Bar; result: RunResult })
               {measures.map((_, i) => (
                 <pattern key={i} id={`${id}-p${i}`} width="8" height="8" patternUnits="userSpaceOnUse">
                   <rect width="8" height="8" fill={color(i)} />
-                  {i % 5 === 1 && <path d="M0 8L8 0" stroke="var(--color-bg)" strokeWidth="2" />}
-                  {i % 5 === 2 && <circle cx="4" cy="4" r="1.5" fill="var(--color-bg)" />}
-                  {i % 5 === 3 && <path d="M0 0L8 8M0 8L8 0" stroke="var(--color-bg)" strokeWidth="1.5" />}
-                  {i % 5 === 4 && <path d="M0 4H8" stroke="var(--color-bg)" strokeWidth="2" />}
+                  {i % 5 === 1 && <path d="M0 8L8 0" stroke="var(--color-surface-default)" strokeWidth="2" />}
+                  {i % 5 === 2 && <circle cx="4" cy="4" r="1.5" fill="var(--color-surface-default)" />}
+                  {i % 5 === 3 && <path d="M0 0L8 8M0 8L8 0" stroke="var(--color-surface-default)" strokeWidth="1.5" />}
+                  {i % 5 === 4 && <path d="M0 4H8" stroke="var(--color-surface-default)" strokeWidth="2" />}
                 </pattern>
               ))}
             </defs>

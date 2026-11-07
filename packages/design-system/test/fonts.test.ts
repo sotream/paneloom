@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { readStyle, styleFiles, stylesDir } from "./helpers.js";
 
-const fontsDir = resolve(import.meta.dirname, "../fonts");
+const fontsDir = resolve(import.meta.dirname, "../src/fonts");
 const fontsCss = readStyle("fonts.css");
 const files = [...fontsCss.matchAll(/url\("([^"]+)"\)/g)].map((m) => basename(m[1] as string));
 const families = [...fontsCss.matchAll(/font-family:\s*"([^"]+)"/g)].map((m) => m[1]);
@@ -14,11 +14,8 @@ describe("self-hosted fonts", () => {
     expect([...families].sort()).toEqual(["Geist", "Geist Mono"]);
   });
 
-  // The designer's export is not in the repository (docs/spec.md D4); check the family names against the newest local one.
-  const exportsDir = resolve(import.meta.dirname, "../../../design-exports");
-  const dirs = existsSync(exportsDir) ? readdirSync(exportsDir).filter((d) => existsSync(join(exportsDir, d, "typography.json"))).sort() : [];
-  it.skipIf(dirs.length === 0)("the families equal the family names in the newest local export", () => {
-    const tokens = readFileSync(join(exportsDir, dirs[dirs.length - 1] as string, "typography.json"), "utf8");
+  it("the families equal the family names in the committed token export", () => {
+    const tokens = readFileSync(resolve(import.meta.dirname, "../../catalog/tokens/export/typography.json"), "utf8");
     const named = new Set([...tokens.matchAll(/"fontFamily":\s*"([^"]+)"/g)].map((m) => m[1]));
     expect([...named].sort()).toEqual([...families].sort());
   });

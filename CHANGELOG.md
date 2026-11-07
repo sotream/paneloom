@@ -80,6 +80,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - `KpiCard` with `Delta`, `Sparkline` and `ThresholdMeter`: the card takes plain numbers and computes the change, its colour (by polarity) and the meter state itself; the sparkline breaks at missing values.
 - `Tooltip`, used by `IconButton` and `ShowQuery` without a label. `Delta`: neutral polarity shows up or down in grey, a change under 0.5 % is flat, a previous of 0 shows the absolute change. `ThresholdMeter` takes a `unit`; `max` is required unless it is `%`.
 - Self-hosted Geist and Geist Mono (variable `woff2`, OFL 1.1 licence and checksums beside them), declared in `fonts.css`; no CDN.
+- The designer's token export (2026-11-07) is committed in `packages/catalog/tokens/export/`; the frontend builds its variables from it for both themes, its interim `theme.css` is gone, and the fonts moved to `packages/design-system/src/fonts/`.
 - One focus ring for every surface: a 2 px gap in the colour of the surface behind the control (`--ring-offset`, canvas by default; `WidgetShell` sets its own fill), then a 4 px accent ring.
 
 ### Release hardening

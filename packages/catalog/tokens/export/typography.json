@@ -1,0 +1,134 @@
+{
+  "typography": {
+    "kpi-xl": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontWeight": 500,
+        "fontSize": "44px",
+        "lineHeight": 1.0909,
+        "letterSpacing": "-0.02em"
+      },
+      "$extensions": {
+        "com.dokiart.ptd": {
+          "fontVariantNumeric": "proportional-nums"
+        }
+      }
+    },
+    "kpi-m": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontWeight": 500,
+        "fontSize": "28px",
+        "lineHeight": 1.1429,
+        "letterSpacing": "-0.01em"
+      },
+      "$extensions": {
+        "com.dokiart.ptd": {
+          "fontVariantNumeric": "proportional-nums"
+        }
+      }
+    },
+    "title": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontWeight": 500,
+        "fontSize": "14px",
+        "lineHeight": 1.4286,
+        "letterSpacing": "0em"
+      }
+    },
+    "body": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontWeight": 400,
+        "fontSize": "13px",
+        "lineHeight": 1.5385,
+        "letterSpacing": "0em"
+      }
+    },
+    "label": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontWeight": 400,
+        "fontSize": "12px",
+        "lineHeight": 1.3333,
+        "letterSpacing": "0em"
+      }
+    },
+    "data": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontWeight": 400,
+        "fontSize": "12px",
+        "lineHeight": 1.3333,
+        "letterSpacing": "0em"
+      },
+      "$extensions": {
+        "com.dokiart.ptd": {
+          "fontVariantNumeric": "tabular-nums"
+        }
+      }
+    },
+    "axis": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontWeight": 400,
+        "fontSize": "11px",
+        "lineHeight": 1.2727,
+        "letterSpacing": "0em"
+      },
+      "$extensions": {
+        "com.dokiart.ptd": {
+          "fontVariantNumeric": "tabular-nums"
+        }
+      }
+    },
+    "code": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist Mono",
+        "fontWeight": 400,
+        "fontSize": "12px",
+        "lineHeight": 1.6667,
+        "letterSpacing": "0em"
+      }
+    },
+    "control": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontWeight": 500,
+        "fontSize": "12px",
+        "lineHeight": 1.3333,
+        "letterSpacing": "0em"
+      }
+    },
+    "body-strong": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontWeight": 500,
+        "fontSize": "13px",
+        "lineHeight": 1.5385,
+        "letterSpacing": "0em"
+      }
+    },
+    "caption": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontWeight": 400,
+        "fontSize": "11px",
+        "lineHeight": 1.2727,
+        "letterSpacing": "0em"
+      }
+    }
+  }
+}

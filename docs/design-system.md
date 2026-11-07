@@ -71,4 +71,4 @@ Motion: the progress bar slides left to right (1.2 s) and the skeleton shimmer m
 
 ## Fonts
 
-`styles.css` imports `fonts.css`, which declares Geist and Geist Mono (variable `woff2`, weights 100 to 900, `font-display: swap`) from the package's own `fonts/` folder; nothing is loaded from the network. The files come unchanged from the npm package `geist` 1.9.0 (SIL OFL 1.1); the licence text, the source and the SHA-256 of each file are in `packages/design-system/fonts/`. A test keeps the declared families equal to the family names in the typography tokens and the files equal to the recorded checksums.
+`styles.css` imports `fonts.css`, which declares Geist and Geist Mono (variable `woff2`, weights 100 to 900, `font-display: swap`) from the package's own `src/fonts/` folder; nothing is loaded from the network. The files come unchanged from the npm package `geist` 1.9.0 (SIL OFL 1.1); the licence text, the source and the SHA-256 of each file are in `packages/design-system/src/fonts/`. A test keeps the declared families equal to the family names in the typography tokens and the files equal to the recorded checksums.

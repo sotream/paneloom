@@ -176,12 +176,11 @@ describe("generator cli, directory mode", () => {
     expect(existsSync(output)).toBe(false);
   });
 
-  it("reads the committed tokens directory by default, with the same output as before", () => {
-    const { r, output } = runCli(["tokens", "OUT"]);
+  it("reads the committed export directory, with the layout tokens and both themes", () => {
+    const { r, output } = runCli(["tokens/export", "OUT"]);
     expect(r.status).toBe(0);
-    expect(readFileSync(output, "utf8")).toBe(
-      ":root {\n  --layout-columns: 12;\n  --layout-row-unit: 72px;\n  --layout-gutter: 16px;\n  --layout-widget-padding: 20px;\n}\n",
-    );
+    const css = readFileSync(output, "utf8");
+    for (const l of ["--layout-columns: 12;", "--layout-row-unit: 72px;", "--layout-gutter: 16px;", "--layout-widget-padding: 20px;", ':root[data-theme="dark"]']) expect(css).toContain(l);
     const scripts = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8")).scripts;
     expect(scripts["build:tokens"]).toContain("tokens-cli.js");
     mkdirSync(join(pkg, "dist"), { recursive: true });

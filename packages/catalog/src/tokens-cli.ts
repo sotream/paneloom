@@ -5,7 +5,7 @@ import { groupTokenFiles } from "./token-files.js";
 import { TokenError, tokensToCss } from "./tokens.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const input = process.argv[2] ?? resolve(root, "tokens");
+const input = process.argv[2] ?? resolve(root, "tokens/export");
 const output = process.argv[3] ?? resolve(root, "dist/tokens.css");
 
 // A failed run must leave no output behind, not even one from an earlier run.
