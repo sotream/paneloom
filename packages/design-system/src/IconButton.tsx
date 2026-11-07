@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { Tooltip } from "./Tooltip.js";
 
 export type IconButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "aria-label" | "aria-pressed"> & {
   icon: ReactNode;
@@ -14,8 +15,10 @@ export function IconButton({ icon, pressed, className, type = "button", ...rest 
   }
   const cls = ["pl-icon-button", className].filter(Boolean).join(" ");
   return (
-    <button {...rest} type={type} className={cls} aria-pressed={pressed}>
-      {icon}
-    </button>
+    <Tooltip text={rest["aria-label"]}>
+      <button {...rest} type={type} className={cls} aria-pressed={pressed}>
+        {icon}
+      </button>
+    </Tooltip>
   );
 }

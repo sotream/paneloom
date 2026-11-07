@@ -101,6 +101,12 @@ describe("states", () => {
     expect(footer()?.className).toContain("pl-shell__footer--progress");
   });
 
+  it("footer actions are secondary Buttons; there is no primary button in a shell", () => {
+    const { container } = render(shell({ state: "error", errorCode: "E_SAMPLE", errorMessage: "x", onRetry: vi.fn() }));
+    expect(screen.getByRole("button", { name: "Retry" }).className).toContain("pl-button--secondary");
+    expect(container.querySelector(".pl-button--primary")).toBeNull();
+  });
+
   it("error: title, the given code and message as given, one Retry action, no body", () => {
     const onRetry = vi.fn();
     render(shell({ state: "error", errorCode: "E_SAMPLE", errorMessage: "Nothing else is affected.", onRetry }));

@@ -1,6 +1,7 @@
 export const name = "@paneloom/design-system";
 export { Button, type ButtonProps } from "./Button.js";
 export { IconButton, type IconButtonProps } from "./IconButton.js";
+export { Tooltip, TOOLTIP_DELAY_MS, type TooltipProps } from "./Tooltip.js";
 export { ShowQuery, type ShowQueryProps } from "./ShowQuery.js";
 export { WidgetShell, Hint, ProgressBar, Skeleton, type ShellState, type WidgetShellProps } from "./WidgetShell.js";
 export { KpiCard, type KpiCardProps } from "./KpiCard.js";

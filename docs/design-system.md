@@ -16,7 +16,8 @@ The stylesheet needs the token CSS loaded first. The light theme is `:root`, the
 | Component | What it is |
 | --- | --- |
 | `Button` | Text action. `variant`: `primary` (the one main action of a group), `secondary` (everything else with a frame), `ghost` (quiet, neutral). `size`: `m` 32 px (widget body, popovers) or `s` 28 px (widget header, filter bar, chart footers). Optional leading `icon`. Label: sentence case, verb first, three words at most. |
-| `IconButton` | Icon-only action, 28 x 28. `aria-label` is required. `pressed` renders `aria-pressed` for toggles such as Edit. |
+| `IconButton` | Icon-only action, 28 x 28. `aria-label` is required and is shown in a `Tooltip`. `pressed` renders `aria-pressed` for toggles such as Edit. |
+| `Tooltip` | A short text above its one child: after 500 ms of hover, at once on keyboard focus, closed on leave, blur and Esc. `role="tooltip"`, `aria-describedby` on the child, no arrow, 24 px high, at most 240 px wide. Empty text renders nothing. |
 | `ShowQuery` | Opens the widget's query and source. `label` true: ghost Button with text; false: IconButton for narrow widgets (4 columns or fewer). |
 | `KpiCard` | The body of a widget: one value, then the change against the previous period (`Delta`) or a `ThresholdMeter`, and in the default form a `Sparkline`. It fills the shell body and never formats or fetches. |
 | `WidgetShell` | The frame around every widget: header, body, and in some states a footer. It sets `--ring-offset` for the controls inside it. |
@@ -37,10 +38,12 @@ The focus ring is one shape: a 2 px gap in the colour of the surface behind the 
 | `variant` | `default`: big value (`kpi-xl`) and a sparkline. `compact`: smaller value (`kpi-m`), no sparkline. |
 | `current`, `previous`, `polarity` | For the change. `polarity` is `higher_is_better`, `lower_is_better` or `neutral` (default): churn going down is favourable. |
 | `comparison` | Text for the previous period, for example "vs Sep". |
-| `threshold` | `{ limit, max?, limitText? }`: shows a `ThresholdMeter` instead of the change; needs `current`. The track runs from 0 to `max` (default 100). |
+| `threshold` | `{ limit, max?, unit?, limitText? }`: shows a `ThresholdMeter` instead of the change; needs `current`. The track runs from 0 to `max`: default 100 for the unit `%`; for any other `unit`, `max` is required. A value over `max` stops at 100 % and stays above. |
 | `series`, `note` | The sparkline's values (`null` is a missing value: the line breaks) and a note beside the change, for example "no data Aug". |
 
-The component computes everything it shows from these numbers. The change is `(current - previous) / |previous|`, one decimal, signed. No previous period, or a previous of 0, shows "No comparison". A change that rounds to 0.0 % is neutral with a right arrow. The colour follows the result, never the direction alone. The meter is above the limit only when `current` is greater than `limit`; the threshold colour appears only then, and the words say the same. `Delta`, `Sparkline` and `ThresholdMeter` are exported for other components (a table cell uses `Delta` with `showComparison={false}`).
+The component computes everything it shows from these numbers. The change is `(current - previous) / |previous|`, one decimal, signed. No previous period shows "No comparison". A previous of 0 has no percentage, so the signed absolute change is shown with `unit` (for example "+12 vs Sep"). A change under 0.5 % is flat: grey, a right arrow, still signed. Otherwise the colour says good or bad by `polarity` and the arrow says the direction; with polarity `neutral` the colour is grey and the arrow is up or down. The meter is above the limit only when `current` is greater than `limit`; the threshold colour appears only then, and the words say the same. `Delta`, `Sparkline` and `ThresholdMeter` are exported for other components (a table cell uses `Delta` with `showComparison={false}`).
+
+Sizes: the height gives the variant (2 rows `compact`, 3 rows `default`), the width is 3 or 4 columns and 4 is the same card, wider. There is no 2x2.
 
 The pure rules are exported as `computeDelta`, `computeMeter` and `sparklineGeometry`.
 
