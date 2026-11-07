@@ -14,6 +14,7 @@ The designer answered the review questions on the first components (2026-11-07).
 - `WidgetShell` footer actions are `secondary` Buttons.
 - `ThresholdMeter` gets `unit`; `max` is required when `unit` is not `%`.
 - `Delta`: neutral polarity shows up or down; the right arrow only below a flat threshold; a previous of 0 shows the absolute change.
+- `KpiCard` grid sizes are recorded: height gives the variant, width is 3 or 4 columns.
 - The footer text and the Skeleton shimmer are checked for literal colours (the shimmer already uses tokens only).
 
 ## Capabilities
@@ -34,6 +35,5 @@ The designer answered the review questions on the first components (2026-11-07).
 
 ## Out of scope
 
-- The form and grid sizes of KpiCard (the designer's answer is incomplete).
 - Real error codes for the shell (the backend has none for widget queries yet; the example uses a placeholder).
 - DataTable, BarChart, LineChart, Filter, fonts.
