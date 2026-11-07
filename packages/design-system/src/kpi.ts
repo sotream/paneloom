@@ -5,24 +5,37 @@ export type DeltaChange = "favourable" | "unfavourable" | "neutral" | "none";
 export type DeltaDirection = "up" | "down" | "flat";
 export type DeltaResult = { change: DeltaChange; direction: DeltaDirection; text: string };
 
+const FLAT_BELOW_PERCENT = 0.5;
+const absolute = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
+
+function direct(change: number, polarity: Polarity, text: string): DeltaResult {
+  const direction: DeltaDirection = change > 0 ? "up" : "down";
+  if (polarity === "neutral") return { change: "neutral", direction, text };
+  const good = (polarity === "higher_is_better") === change > 0;
+  return { change: good ? "favourable" : "unfavourable", direction, text };
+}
+
 /**
- * The change against the previous period. `(current - previous) / |previous|` as a percent with one
- * decimal and a sign. No usable previous period (missing, 0, not a number) is `none`. A change that
- * rounds to 0.0 % is `neutral` and flat. The direction is up or down; the result follows the polarity.
+ * The change against the previous period. No previous (missing, not a number) is `none`. A previous of 0
+ * has no percentage, so the signed absolute change is shown with the optional `unit`. Otherwise
+ * `(current - previous) / |previous|` as a percent with one decimal and a sign. A change under 0.5 % is
+ * flat: `neutral`, the right arrow, still signed. Else the direction is up or down and the colour follows
+ * the polarity (`neutral` is grey).
  */
-export function computeDelta(current: number | undefined, previous: number | null | undefined, polarity: Polarity = "neutral"): DeltaResult {
-  if (current === undefined || previous === undefined || previous === null || !Number.isFinite(current) || !Number.isFinite(previous) || previous === 0) {
+export function computeDelta(current: number | undefined, previous: number | null | undefined, polarity: Polarity = "neutral", unit = ""): DeltaResult {
+  if (current === undefined || previous === undefined || previous === null || !Number.isFinite(current) || !Number.isFinite(previous)) {
     return { change: "none", direction: "flat", text: "No comparison" };
+  }
+  if (previous === 0) {
+    const diff = current - previous;
+    if (diff === 0) return { change: "neutral", direction: "flat", text: `0${unit}` };
+    return direct(diff, polarity, `${diff > 0 ? "+" : "-"}${absolute.format(Math.abs(diff))}${unit}`);
   }
   const percent = ((current - previous) / Math.abs(previous)) * 100;
   const rounded = Math.round(percent * 10) / 10;
-  if (rounded === 0) return { change: "neutral", direction: "flat", text: "0.0%" };
-  const up = rounded > 0;
-  const text = `${up ? "+" : "-"}${Math.abs(rounded).toFixed(1)}%`;
-  const direction: DeltaDirection = up ? "up" : "down";
-  if (polarity === "neutral") return { change: "neutral", direction, text };
-  const good = (polarity === "higher_is_better") === up;
-  return { change: good ? "favourable" : "unfavourable", direction, text };
+  const text = rounded === 0 ? "0.0%" : `${rounded > 0 ? "+" : "-"}${Math.abs(rounded).toFixed(1)}%`;
+  if (Math.abs(percent) < FLAT_BELOW_PERCENT) return { change: "neutral", direction: "flat", text };
+  return direct(percent, polarity, text);
 }
 
 export type MeterResult = { state: "above" | "below"; fill: number; marker: number };

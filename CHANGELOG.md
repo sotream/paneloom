@@ -70,6 +70,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - `widgetStates` in `@paneloom/catalog` lists the seven states (`assembling`, `slow`, `empty` and `low_confidence` are new); the dashboard description and its version are unchanged.
 - A drift test fails when a stylesheet uses a variable that the token export does not have.
 - `KpiCard` with `Delta`, `Sparkline` and `ThresholdMeter`: the card takes plain numbers and computes the change, its colour (by polarity) and the meter state itself; the sparkline breaks at missing values.
+- `Tooltip`, used by `IconButton` and `ShowQuery` without a label. `Delta`: neutral polarity shows up or down in grey, a change under 0.5 % is flat, a previous of 0 shows the absolute change. `ThresholdMeter` takes a `unit`; `max` is required unless it is `%`.
 - One focus ring for every surface: a 2 px gap in the colour of the surface behind the control (`--ring-offset`, canvas by default; `WidgetShell` sets its own fill), then a 4 px accent ring.
 
 ### Release hardening

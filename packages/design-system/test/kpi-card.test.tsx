@@ -33,7 +33,7 @@ describe("computeDelta", () => {
   });
 
   it("is none without a usable previous period", () => {
-    for (const previous of [undefined, null, 0, Number.NaN, Number.POSITIVE_INFINITY]) {
+    for (const previous of [undefined, null, Number.NaN, Number.POSITIVE_INFINITY]) {
       expect(computeDelta(100, previous, "higher_is_better"), String(previous)).toEqual({ change: "none", direction: "flat", text: "No comparison" });
     }
     expect(computeDelta(undefined, 100).change).toBe("none");
@@ -53,6 +53,51 @@ describe("computeDelta", () => {
   it("rounds to one decimal", () => {
     expect(computeDelta(101.26, 100).text).toBe("+1.3%");
     expect(computeDelta(98.74, 100).text).toBe("-1.3%");
+  });
+});
+
+describe("computeDelta: designer answers", () => {
+  it("neutral polarity is grey with the arrow of the direction", () => {
+    expect(computeDelta(110, 100, "neutral")).toEqual({ change: "neutral", direction: "up", text: "+10.0%" });
+    expect(computeDelta(90, 100, "neutral")).toEqual({ change: "neutral", direction: "down", text: "-10.0%" });
+  });
+  it("a change under 0.5 % is flat, neutral and still signed", () => {
+    expect(computeDelta(100.3, 100, "higher_is_better")).toEqual({ change: "neutral", direction: "flat", text: "+0.3%" });
+    expect(computeDelta(99.7, 100, "lower_is_better")).toEqual({ change: "neutral", direction: "flat", text: "-0.3%" });
+    expect(computeDelta(100.5, 100, "higher_is_better").direction).toBe("up");
+  });
+  it("a previous of 0 shows the absolute change with the unit, direction and colour as usual", () => {
+    expect(computeDelta(12, 0, "higher_is_better")).toEqual({ change: "favourable", direction: "up", text: "+12" });
+    expect(computeDelta(12, 0, "lower_is_better", " users")).toEqual({ change: "unfavourable", direction: "up", text: "+12 users" });
+    expect(computeDelta(-3, 0, "neutral")).toEqual({ change: "neutral", direction: "down", text: "-3" });
+    expect(computeDelta(0, 0)).toEqual({ change: "neutral", direction: "flat", text: "0" });
+  });
+  it("renders the absolute change with the comparison text", () => {
+    render(<Delta current={12} previous={0} polarity="higher_is_better" comparison="vs Sep" />);
+    expect(screen.getByText("+12")).toBeTruthy();
+    expect(screen.getByText("vs Sep")).toBeTruthy();
+  });
+});
+
+describe("ThresholdMeter: unit and max", () => {
+  it("a percent metric needs no max; the limit text carries the unit", () => {
+    render(<ThresholdMeter current={97.4} limit={85} />);
+    expect(screen.getByText("limit 85%")).toBeTruthy();
+  });
+  it("another unit scales by its max", () => {
+    const { container } = render(<ThresholdMeter current={900} limit={800} unit="ms" max={1000} />);
+    expect(screen.getByText("limit 800ms")).toBeTruthy();
+    expect((container.querySelector(".pl-meter__marker") as HTMLElement).style.left).toBe("80%");
+  });
+  it("a value over max stops at 100 % and stays above", () => {
+    const { container } = render(<ThresholdMeter current={140} limit={85} />);
+    expect((container.querySelector(".pl-meter__fill") as HTMLElement).style.width).toBe("100%");
+    expect(screen.getByText("Above threshold")).toBeTruthy();
+  });
+  it("needs max for another unit (type level)", () => {
+    // @ts-expect-error unit other than % without max
+    const bad = <ThresholdMeter current={1} limit={2} unit="ms" />;
+    expect(bad).toBeTruthy();
   });
 });
 
