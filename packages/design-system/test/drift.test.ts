@@ -33,6 +33,27 @@ describe("token drift", () => {
     expect(missingVariables(allStyles(), cssNames(tokensToCss(base, dark)))).toEqual([]);
   });
 
+  // The ring is one shape in CSS (2 px gap, 4 px accent) because the effect tokens bake the gap colour in.
+  // The geometry must stay equal to those tokens.
+  const spreads = (v: string) => [...v.matchAll(/\b0(?:px)? 0(?:px)? 0(?:px)? (\d+px)/g)].map((m) => m[1]);
+  const ringSpreads = () => spreads(allStyles().match(/--pl-ring:([^;]+);/)?.[1] ?? "");
+  const tokenValue = (css: string, name: string) => css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1] ?? "";
+
+  it("the ring geometry equals the focus-ring effect tokens (fixture)", () => {
+    expect(ringSpreads()).toEqual(["2px", "4px"]);
+    for (const n of ["--effect-focus-ring-canvas", "--effect-focus-ring-surface"]) expect(spreads(tokenValue(fixtureCss(), n))).toEqual(ringSpreads());
+  });
+
+  it.skipIf(dirs.length === 0)("the ring geometry equals the focus-ring effect tokens (newest local export)", () => {
+    const dir = join(exportsDir, dirs[dirs.length - 1] as string);
+    const files = readdirSync(dir)
+      .filter((n) => n.endsWith(".json"))
+      .map((name) => ({ name, tree: JSON.parse(readFileSync(join(dir, name), "utf8")) as unknown }));
+    const { base, dark } = groupTokenFiles(files);
+    const css = tokensToCss(base, dark);
+    for (const n of ["--effect-focus-ring-canvas", "--effect-focus-ring-surface"]) expect(spreads(tokenValue(css, n))).toEqual(ringSpreads());
+  });
+
   it("uses no literal colour, and no opacity, in any stylesheet", () => {
     for (const f of styleFiles) {
       const css = readStyle(f);

@@ -64,9 +64,9 @@ describe("Button", () => {
     expect(controls).toContain(":hover:not(:disabled)");
   });
 
-  it("focus is :focus-visible with the contextual ring, falling back to the canvas ring", () => {
-    expect(rule(".pl-button--secondary:focus-visible")).toContain("var(--focus-ring, var(--effect-focus-ring-canvas))");
-    expect(rule(".pl-button--primary:focus-visible")).toContain("var(--focus-ring, var(--effect-focus-ring-canvas))");
+  it("focus is :focus-visible with the one ring, so a click shows none", () => {
+    expect(rule(".pl-button--secondary:focus-visible")).toContain("box-shadow: var(--pl-ring)");
+    expect(rule(".pl-button--primary:focus-visible")).toContain("box-shadow: var(--pl-ring)");
     expect(rule(".pl-button--ghost:focus-visible")).toContain("var(--color-surface-sunken)");
     expect(controls).not.toMatch(/(^|[^-])\.pl-button:focus\s*\{/m);
   });
@@ -77,6 +77,20 @@ describe("Button", () => {
     render(<Button onClick={onClick}>Apply</Button>);
     await user.click(screen.getByRole("button"));
     expect(onClick).toHaveBeenCalledOnce();
+  });
+});
+
+describe("focus ring", () => {
+  it("is one shape: a 2 px gap from --ring-offset (canvas by default), then a 4 px accent ring", () => {
+    expect(rule(".pl-button, .pl-icon-button")).toContain(
+      "--pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-canvas)), 0 0 0 4px var(--color-accent-fill)",
+    );
+    expect(controls).not.toContain("--focus-ring");
+    expect(controls).not.toContain("--effect-focus-ring");
+  });
+
+  it("is not shown by a click: no :focus rule without -visible", () => {
+    expect(controls).not.toMatch(/:focus(?!-visible)/);
   });
 });
 
@@ -104,9 +118,10 @@ describe("IconButton", () => {
     expect(rule('.pl-icon-button[aria-pressed="true"]')).toContain("var(--color-accent-wash)");
   });
 
-  it("is 28 px square from the control size and rings with the surface ring by default", () => {
+  it("is 28 px square from the control size and has the same ring as Button", () => {
     expect(rule(".pl-icon-button")).toContain("var(--size-control-s)");
-    expect(rule(".pl-icon-button:focus-visible")).toContain("var(--focus-ring, var(--effect-focus-ring-surface))");
+    expect(rule(".pl-icon-button:focus-visible")).toContain("box-shadow: var(--pl-ring)");
+    expect(rule(".pl-icon-button:focus-visible")).toContain("var(--color-surface-sunken)");
   });
 
   it("disabled is native and uses the subtle icon colour", () => {
