@@ -7,3 +7,6 @@ dist/
 .DS_Store
 *.log
 coverage/
+
+# The designer's Figma exports: kept locally, never committed (spec D4, her consent)
+/design-exports/
