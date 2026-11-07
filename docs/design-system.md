@@ -63,6 +63,8 @@ The pure rules are exported as `computeDelta`, `computeMeter` and `sparklineGeom
 
 The shell prints the error strings it is given and never builds them from an error. Size comes from the container; `columns` only chooses the Show query form. Show query is always in the header, never in the footer.
 
+Accessible parts: the title is a heading, level 2 by default and 2 to 4 through `titleLevel`, with the same look. `showQueryLabel` and `editLabel` set the accessible names of the two header buttons (defaults "Show query" and "Edit"), so several widgets on a page can be told apart; `queryOpen` sets `aria-expanded` on Show query (no attribute when not given); `queryDisabled` shows Show query disabled instead of leaving it out (`hasQuery` false still leaves it out). The error state's message block has `role="alert"`; no other state does. `ShowQuery` takes `ariaLabel`, `expanded` and `disabled` in both forms.
+
 Motion: the progress bar slides left to right (1.2 s) and the skeleton shimmer moves left to right (1.5 s, in step across the screen); with `prefers-reduced-motion` both stop.
 
 ## Tests
