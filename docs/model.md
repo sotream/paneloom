@@ -12,7 +12,7 @@ Run Ollama on the same machine (or in Compose) and pull a model, for example `ol
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `MODEL_PROVIDER` | `ollama` | the provider; only `ollama` exists |
+| `MODEL_PROVIDER` | `ollama` | the provider: `ollama` or `openai-compatible` |
 | `MODEL_ALLOW_REMOTE` | `false` | `true` allows a provider that is not local |
 | `OLLAMA_HOST` | `http://127.0.0.1:11434` | base URL, no credentials, query or fragment |
 | `OLLAMA_MODEL` | `llama3.1:8b` | model name |
@@ -21,6 +21,22 @@ Run Ollama on the same machine (or in Compose) and pull a model, for example `ol
 | `OLLAMA_API_KEY` | none | secret; also accepted as `OLLAMA_API_KEY_FILE`, a path |
 
 An empty variable counts as unset. Invalid values are all reported together by `loadModelConfig` and `formatConfigErrors`; a secret is never printed.
+
+## A hosted model: `openai-compatible`
+
+For any server that speaks `POST /chat/completions` (OpenAI's protocol), such as Google's OpenAI-compatible Gemini endpoint, set `MODEL_PROVIDER=openai-compatible`. A hosted server is a remote host, so `MODEL_ALLOW_REMOTE=true` is needed, and the URL must use `https` unless the host is local. The provider does not stream and does not follow redirects. A call sends `model`, the messages, `temperature`, `max_tokens` and, for JSON, `response_format` `json_object`; the key goes only as `Authorization: Bearer` to the configured URL.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `OPENAI_COMPAT_BASE_URL` | required | base URL without credentials, query or fragment, for example `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `OPENAI_COMPAT_MODEL` | required | model name, for example `gemini-3.5-flash-lite` |
+| `OPENAI_COMPAT_API_KEY` | none | secret; also accepted as `OPENAI_COMPAT_API_KEY_FILE`, a path (not both). Required for a host that is not local |
+| `OPENAI_COMPAT_TIMEOUT` | `120` | seconds per call, 1 to 1800 |
+| `OPENAI_COMPAT_MIN_INTERVAL_MS` | `0` | least time between the start of two calls of one process, 0 to 600000; for services with a low request rate. The wait counts against the timeout. It does not coordinate several instances |
+
+These variables are refused when `MODEL_PROVIDER` is not `openai-compatible`. Errors use the same codes as Ollama; a 401 or 403 is `provider_http_error` with the message "The model server refused the key." The key and the body of an error answer are never in a message, a log line or a trace. With Compose, put the key in `deploy/.env` (ignored by git) as `PANELOOM_OPENAI_COMPAT_API_KEY`, or use a secret file; never in a file of the repository.
+
+What goes to a hosted model is the schema (table and column names) and the request, and sample values only when the source has `includeSamples` on (see Egress below).
 
 ## Egress and the remote opt-in
 

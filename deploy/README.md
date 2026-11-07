@@ -20,6 +20,10 @@ The app needs a model to build dashboards. Either:
   `docker compose -f deploy/compose.yaml --profile ollama up -d --build --wait`, then pull a model once:
   `docker compose -f deploy/compose.yaml --profile ollama exec ollama ollama pull llama3.1:8b`.
   Models live in the `ollama` volume. The Ollama service is not published on the host.
+- **A hosted model** (no profile needed): set `PANELOOM_MODEL_PROVIDER=openai-compatible`,
+  `PANELOOM_MODEL_ALLOW_REMOTE=true`, `PANELOOM_OPENAI_COMPAT_BASE_URL`, `PANELOOM_OPENAI_COMPAT_MODEL` and the key
+  `PANELOOM_OPENAI_COMPAT_API_KEY` in `deploy/.env` (ignored by git; never commit a key). The schema and your request
+  leave the machine; see `docs/model.md`.
 - **An Ollama of your own** (no profile): set `PANELOOM_OLLAMA_HOST`, for example
   `http://host.docker.internal:11434` for an Ollama on the host. A name with dots counts as a remote host
   (docs/model.md), so also set `PANELOOM_MODEL_ALLOW_REMOTE=true`; that only says "yes, my Ollama is this one".

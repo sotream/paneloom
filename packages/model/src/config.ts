@@ -1,9 +1,23 @@
 import { readFileSync } from "node:fs";
+import { classify } from "./ollama.js";
 import { API_KEY, MODEL_NAME, normalizeHost } from "./validate.js";
 
 export type ConfigIssue = { variable: string; message: string };
 export type OllamaConfig = { host: string; model: string; timeoutMs: number; numCtx: number; apiKey?: string };
-export type ModelConfig = { provider: "ollama"; allowRemote: boolean; ollama: OllamaConfig };
+export type OpenAiCompatConfig = { baseUrl: string; model: string; timeoutMs: number; minIntervalMs: number; apiKey?: string };
+export type ModelConfig = {
+  provider: "ollama" | "openai-compatible";
+  allowRemote: boolean;
+  /** Always present: the defaults when another provider is chosen. */
+  ollama: OllamaConfig;
+  /** Present when `provider` is `openai-compatible`. */
+  openaiCompat?: OpenAiCompatConfig;
+};
+
+/** The model name of the chosen provider, for display. */
+export function modelNameOf(config: ModelConfig): string {
+  return config.provider === "openai-compatible" && config.openaiCompat ? config.openaiCompat.model : config.ollama.model;
+}
 
 export function formatConfigErrors(errors: ConfigIssue[]): string {
   return ["paneloom: invalid configuration", ...errors.map((e) => `  ${e.variable}: ${e.message}`)].join("\n");
@@ -31,8 +45,9 @@ export function loadModelConfig(
     return Number(v);
   };
 
-  const provider = get("MODEL_PROVIDER");
-  if (provider !== undefined && provider !== "ollama") bad("MODEL_PROVIDER", "must be ollama");
+  const rawProvider = get("MODEL_PROVIDER");
+  if (rawProvider !== undefined && rawProvider !== "ollama" && rawProvider !== "openai-compatible") bad("MODEL_PROVIDER", "must be ollama or openai-compatible");
+  const provider: ModelConfig["provider"] = rawProvider === "openai-compatible" ? "openai-compatible" : "ollama";
   const remote = get("MODEL_ALLOW_REMOTE");
   if (remote !== undefined && remote !== "true" && remote !== "false") bad("MODEL_ALLOW_REMOTE", "must be true or false");
 
@@ -52,29 +67,70 @@ export function loadModelConfig(
   const timeoutS = digits("OLLAMA_TIMEOUT", 1, 1800, 120);
   const numCtx = digits("OLLAMA_NUM_CTX", 1024, 131072, 8192);
 
-  let apiKey: string | undefined;
-  const inline = get("OLLAMA_API_KEY");
-  const file = get("OLLAMA_API_KEY_FILE");
-  if (inline !== undefined && file !== undefined) bad("OLLAMA_API_KEY", "set either OLLAMA_API_KEY or OLLAMA_API_KEY_FILE, not both");
-  else if (file !== undefined) {
-    let text: string | undefined;
-    try {
-      text = readFile(file).trim();
-    } catch {
-      bad("OLLAMA_API_KEY", `the file ${file} cannot be read`);
+  /** A key from NAME or NAME_FILE (not both), checked like the Ollama key; never printed. */
+  const readKey = (name: string): string | undefined => {
+    const inline = get(name);
+    const file = get(`${name}_FILE`);
+    if (inline !== undefined && file !== undefined) {
+      bad(name, `set either ${name} or ${name}_FILE, not both`);
+      return undefined;
     }
-    if (text !== undefined) {
-      if (text === "") bad("OLLAMA_API_KEY", `the file ${file} is empty`);
-      else if (!API_KEY.test(text)) bad("OLLAMA_API_KEY", `the contents of ${file} are not a valid key`);
-      else apiKey = text;
+    if (file !== undefined) {
+      let text: string | undefined;
+      try {
+        text = readFile(file).trim();
+      } catch {
+        bad(name, `the file ${file} cannot be read`);
+      }
+      if (text === undefined) return undefined;
+      if (text === "") bad(name, `the file ${file} is empty`);
+      else if (!API_KEY.test(text)) bad(name, `the contents of ${file} are not a valid key`);
+      else return text;
+      return undefined;
     }
-  } else if (inline !== undefined) {
-    if (!API_KEY.test(inline)) bad("OLLAMA_API_KEY", "must be 1 to 4096 characters without whitespace");
-    else apiKey = inline;
+    if (inline !== undefined) {
+      if (!API_KEY.test(inline)) bad(name, "must be 1 to 4096 characters without whitespace");
+      else return inline;
+    }
+    return undefined;
+  };
+  const apiKey = readKey("OLLAMA_API_KEY");
+
+  const COMPAT = ["OPENAI_COMPAT_BASE_URL", "OPENAI_COMPAT_MODEL", "OPENAI_COMPAT_API_KEY", "OPENAI_COMPAT_API_KEY_FILE", "OPENAI_COMPAT_TIMEOUT", "OPENAI_COMPAT_MIN_INTERVAL_MS"];
+  let compat: OpenAiCompatConfig | undefined;
+  if (provider !== "openai-compatible") {
+    for (const name of COMPAT) if (get(name) !== undefined) bad(name, "only valid with MODEL_PROVIDER=openai-compatible");
+  } else {
+    const rawBase = get("OPENAI_COMPAT_BASE_URL");
+    const rawCompatModel = get("OPENAI_COMPAT_MODEL");
+    let baseUrl: string | undefined;
+    if (rawBase === undefined) bad("OPENAI_COMPAT_BASE_URL", "is required with MODEL_PROVIDER=openai-compatible");
+    else {
+      baseUrl = normalizeHost(rawBase);
+      if (baseUrl === undefined) bad("OPENAI_COMPAT_BASE_URL", "must be an http or https URL without credentials, query or fragment");
+    }
+    if (rawCompatModel === undefined) bad("OPENAI_COMPAT_MODEL", "is required with MODEL_PROVIDER=openai-compatible");
+    else if (!MODEL_NAME.test(rawCompatModel)) bad("OPENAI_COMPAT_MODEL", "must be 1 to 200 characters without whitespace or control characters");
+    const compatTimeout = digits("OPENAI_COMPAT_TIMEOUT", 1, 1800, 120);
+    const interval = digits("OPENAI_COMPAT_MIN_INTERVAL_MS", 0, 600000, 0);
+    const key = readKey("OPENAI_COMPAT_API_KEY");
+    if (baseUrl !== undefined) {
+      const remote = classify(baseUrl).location === "remote";
+      if (remote && new URL(baseUrl).protocol === "http:") bad("OPENAI_COMPAT_BASE_URL", "must use https unless the host is local");
+      if (remote && key === undefined && get("OPENAI_COMPAT_API_KEY") === undefined && get("OPENAI_COMPAT_API_KEY_FILE") === undefined) {
+        bad("OPENAI_COMPAT_API_KEY", "is required for a host that is not local");
+      }
+    }
+    if (baseUrl !== undefined && rawCompatModel !== undefined && MODEL_NAME.test(rawCompatModel)) {
+      compat = { baseUrl, model: rawCompatModel, timeoutMs: compatTimeout * 1000, minIntervalMs: interval };
+      if (key !== undefined) compat.apiKey = key;
+    }
   }
 
   if (errors.length > 0) return { ok: false, errors };
   const ollama: OllamaConfig = { host, model, timeoutMs: timeoutS * 1000, numCtx };
   if (apiKey !== undefined) ollama.apiKey = apiKey;
-  return { ok: true, config: { provider: "ollama", allowRemote: remote === "true", ollama } };
+  const config: ModelConfig = { provider, allowRemote: remote === "true", ollama };
+  if (compat !== undefined) config.openaiCompat = compat;
+  return { ok: true, config };
 }
