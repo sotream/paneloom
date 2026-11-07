@@ -359,8 +359,16 @@ describe("ci", () => {
     expect(wf.on.pull_request).toBeDefined();
     expect(wf.on.push.branches).toEqual(["main"]);
     expect(wf.permissions).toEqual({ contents: "read" });
-    expect(wf.concurrency["cancel-in-progress"]).toBe(true);
+    // Cancel older runs of a branch, never a run on main.
+    expect(wf.concurrency["cancel-in-progress"]).toBe("${{ github.ref != 'refs/heads/main' }}");
     for (const j of Object.values<Any>(wf.jobs)) expect(j.permissions).toBeUndefined();
+  });
+  it("a skipped job costs nothing: every heavy job is gated by scope, check and audit always run", () => {
+    for (const j of ["integration", "data", "oidc-provider", "evals", "image", "manifests", "compose"]) {
+      expect(wf.jobs[j].needs, j).toBe("scope");
+      expect(wf.jobs[j].if, j).toMatch(/^needs\.scope\.outputs\.(server|image|manifests|compose) == 'true'$/);
+    }
+    for (const j of ["check", "audit"]) expect(wf.jobs[j].if, j).toBeUndefined();
   });
   it("pins third-party actions and publishes nothing", () => {
     for (const m of text.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) {
@@ -392,8 +400,8 @@ describe("ci", () => {
     expect(upload.with["if-no-files-found"]).toBe("error");
     expect(upload.with.path).toBe("sbom/paneloom.spdx.json");
   });
-  it("has the nine jobs and both architectures", () => {
-    expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "compose", "data", "evals", "image", "integration", "manifests", "oidc-provider"]);
+  it("has the ten jobs (the nine checks and the scope job) and both architectures", () => {
+    expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "compose", "data", "evals", "image", "integration", "manifests", "oidc-provider", "scope"]);
     expect(text).toContain("--platform linux/amd64,linux/arm64");
     expect(text).toContain("pnpm audit --audit-level=high");
     expect(text).toContain("--ignore-unfixed --severity HIGH,CRITICAL --exit-code 1");

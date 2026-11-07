@@ -2,7 +2,7 @@
 
 What stands between this repository and opening it, and what is only a promise in `docs/spec.md` section 11.
 States: `done` (with the path or CI job that shows it), `open: owner` (a decision or an action only the owner can
-take) and `open: later` (needs its own change). Nothing here is `done` unless the evidence is in the repository.
+take) and `open: later` (needs its own change). The CI jobs named below run on every code change that reaches `main` (see "What CI runs" in `CONTRIBUTING.md`); a pull request runs the ones its files can affect. Nothing here is `done` unless the evidence is in the repository.
 
 ## Before opening the repository (spec section 11)
 
