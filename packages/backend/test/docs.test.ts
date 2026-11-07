@@ -119,7 +119,7 @@ describe("documents", () => {
     expect(commands.length).toBeGreaterThan(0);
     expect(commands.length).toBeLessThanOrEqual(5);
     expect(section).toContain("PANELOOM_AUTH_TOKEN");
-    expect(md).toMatch(/not (yet )?(decided|licen[sc]ed)|licen[sc]e is not decided|To be decided/i);
+    expect(md).toMatch(/Apache-2\.0|not (yet )?(decided|licen[sc]ed)|licen[sc]e is not decided|To be decided/i);
     expect(md).toMatch(/no [a-z ]*image is published|not published|nothing is published/i);
   });
 
@@ -181,8 +181,20 @@ describe("release checklist", () => {
     }
   });
 
+  it("claims the designer credit only with the agreed NOTICE in place", () => {
+    const row = rows.find((r) => /designer credit/i.test(r[0] ?? ""));
+    expect(row).toBeTruthy();
+    if (row?.[1] === "done") {
+      const notice = read("NOTICE");
+      expect(notice).toContain("Copyright 2026 Andrii Prisniak and dokiart");
+      expect(notice).toContain("dokiart (dokiart.com)");
+      expect(notice).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+      expect(read("README.md")).toContain("dokiart");
+    }
+  });
+
   it("does not claim the owner's items", () => {
-    for (const name of [/designer credit/i, /visibility/i, /branch protection/i]) {
+    for (const name of [/visibility/i, /branch protection/i]) {
       const row = rows.find((r) => name.test(r[0] ?? ""));
       expect(row, String(name)).toBeTruthy();
       expect(row?.[1]).not.toBe("done");

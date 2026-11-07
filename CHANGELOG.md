@@ -6,7 +6,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ### Licence
 
-- Apache-2.0: `LICENSE` with the full text.
+- Apache-2.0: `LICENSE` with the full text, and `NOTICE` with the copyright line and the credit for design and engineering.
 
 ### Credits
 
