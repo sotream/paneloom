@@ -1,0 +1,23 @@
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+
+export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
+  /** primary: the one main action of a group. secondary: everything else with a frame. ghost: quiet, neutral. */
+  variant?: "primary" | "secondary" | "ghost";
+  /** m is 32 px (widget body, popovers); s is 28 px (widget header, filter bar, chart footers). */
+  size?: "m" | "s";
+  /** Leading icon, 16 px. */
+  icon?: ReactNode;
+  /** The label: sentence case, verb first, at most three words. */
+  children: ReactNode;
+};
+
+/** Hover and focus are CSS (:hover, :focus-visible); disabled is the native attribute and changes colour only. */
+export function Button({ variant = "secondary", size = "m", icon, children, className, type = "button", ...rest }: ButtonProps) {
+  const cls = ["pl-button", `pl-button--${variant}`, `pl-button--${size}`, "pl-t-control", className].filter(Boolean).join(" ");
+  return (
+    <button {...rest} type={type} className={cls}>
+      {icon}
+      {children}
+    </button>
+  );
+}

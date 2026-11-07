@@ -44,7 +44,7 @@ The shell SHALL support the states `ready`, `loading`, `assembling`, `error`, `s
 
 ### Requirement: Selection
 
-`selected` SHALL be a boolean prop that combines with every state: the border becomes `accent-fill` (dashed is kept in `low_confidence`), the `open-ring` effect is added, the Edit IconButton is `pressed`, and an 8 px resize handle with a 1 px `accent-fill` border and `radius-mark` appears at the bottom right. In the selected form the header SHALL show the full header, including in `assembling`.
+`selected` SHALL be a boolean prop that combines with every state: the border becomes `accent-fill` (dashed is kept in `low_confidence`), the `open-ring` effect is added, the Edit IconButton is `pressed`, and an 8 px resize handle with a 1 px `accent-fill` border and `radius-mark` appears at the bottom right. In `assembling` the header SHALL stay the skeleton header without actions, selected or not, because there is nothing to show or edit before the query is done.
 
 #### Scenario: Selected
 

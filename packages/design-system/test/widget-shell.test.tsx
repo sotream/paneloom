@@ -1,0 +1,229 @@
+import { render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { widgetStates } from "@paneloom/catalog";
+import { describe, expect, it, vi } from "vitest";
+import { WidgetShell, type ShellState, type WidgetShellProps } from "../src/index.js";
+import { readStyle } from "./helpers.js";
+
+const STATES: ShellState[] = ["ready", "loading", "assembling", "error", "slow", "empty", "low_confidence"];
+const css = readStyle("widget-shell.css");
+const BODY = <div data-testid="body">chart</div>;
+const base: WidgetShellProps = { title: "Sample widget", period: "Jan – Dec", body: BODY, canEdit: true };
+const shell = (props: Partial<WidgetShellProps> = {}) => <WidgetShell {...base} {...props} />;
+const root = () => screen.getByRole("group", { name: "Sample widget" });
+const footer = () => root().querySelector(".pl-shell__footer");
+const buttons = () => within(root()).queryAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent);
+
+describe("state list", () => {
+  it("is the same list as widgetStates in the catalog, in the same order", () => {
+    expect(STATES).toEqual(Object.keys(widgetStates));
+  });
+});
+
+describe("WidgetShell frame", () => {
+  it("ready: header, exactly the given body, no footer, no progress bar", () => {
+    render(shell());
+    expect(screen.getByText("Sample widget")).toBeTruthy();
+    expect(screen.getByText("Jan – Dec")).toBeTruthy();
+    expect(within(root()).getAllByTestId("body")).toHaveLength(1);
+    expect(footer()).toBeNull();
+    expect(root().querySelector(".pl-progress")).toBeNull();
+    expect(root().getAttribute("aria-busy")).toBeNull();
+    expect(buttons()).toEqual(["Show query", "Edit"]);
+  });
+
+  it("defaults to ready and not selected", () => {
+    render(<WidgetShell title="Sample widget" body={BODY} />);
+    expect(root().getAttribute("data-state")).toBe("ready");
+    expect(root().getAttribute("data-selected")).toBe("false");
+  });
+
+  it("shows Edit only for the owner and Show query only when there is a query", () => {
+    render(shell({ canEdit: false, hasQuery: false }));
+    expect(buttons()).toEqual([]);
+  });
+
+  it("the stylesheet uses the frame tokens and sets the surface ring for the controls inside", () => {
+    const frame = css.slice(css.indexOf(".pl-shell {"), css.indexOf("}", css.indexOf(".pl-shell {")));
+    for (const v of ["--color-surface-default", "--color-border-default", "--radius-widget", "--effect-focus-ring-surface"]) expect(frame).toContain(v);
+    expect(frame).toContain("overflow: clip");
+    expect(css).toContain("padding: var(--space-2) var(--layout-widget-padding) var(--layout-widget-padding)");
+  });
+});
+
+describe("header", () => {
+  it("at 4 columns or fewer Show query is icon-only, wider it has its text", () => {
+    const { rerender } = render(shell({ columns: 4 }));
+    const icon = screen.getByRole("button", { name: "Show query" });
+    expect(icon.textContent).toBe("");
+    rerender(shell({ columns: 5 }));
+    expect(screen.getByRole("button", { name: "Show query" }).textContent).toBe("Show query");
+  });
+
+  it("assembling: the title stays, the period is a skeleton bar, no buttons", () => {
+    render(shell({ state: "assembling", progress: { status: "Query done" } }));
+    expect(screen.getByText("Sample widget")).toBeTruthy();
+    expect(screen.queryByText("Jan – Dec")).toBeNull();
+    expect(root().querySelector(".pl-shell__period-slot .pl-skeleton--bar")).not.toBeNull();
+    expect(buttons()).toEqual([]);
+  });
+
+  it("calls the handlers", async () => {
+    const user = userEvent.setup();
+    const onShowQuery = vi.fn();
+    const onEdit = vi.fn();
+    render(shell({ onShowQuery, onEdit }));
+    await user.click(screen.getByRole("button", { name: "Show query" }));
+    await user.click(screen.getByRole("button", { name: "Edit" }));
+    expect(onShowQuery).toHaveBeenCalledOnce();
+    expect(onEdit).toHaveBeenCalledOnce();
+  });
+});
+
+describe("states", () => {
+  it("loading: progress bar, centred Running query with the elapsed time, no footer", () => {
+    render(shell({ state: "loading", elapsed: "0.8 s", body: undefined }));
+    expect(root().querySelector(".pl-progress")).not.toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("Running query");
+    expect(screen.getByText("0.8 s")).toBeTruthy();
+    expect(footer()).toBeNull();
+    expect(root().getAttribute("aria-busy")).toBe("true");
+  });
+
+  it("assembling: skeleton block as the body, footer with status, current step and count", () => {
+    render(shell({ state: "assembling", progress: { status: "Query done", current: "choosing chart", step: "2 / 3" } }));
+    expect(root().querySelector(".pl-shell__body .pl-skeleton--block")).not.toBeNull();
+    expect(screen.queryByTestId("body")).toBeNull();
+    expect(footer()?.textContent).toContain("Query done · choosing chart");
+    expect(footer()?.textContent).toContain("2 / 3");
+    expect(footer()?.className).toContain("pl-shell__footer--progress");
+  });
+
+  it("error: title, the given code and message as given, one Retry action, no body", () => {
+    const onRetry = vi.fn();
+    render(shell({ state: "error", errorCode: "E_SAMPLE", errorMessage: "Nothing else is affected.", onRetry }));
+    expect(screen.getByText("Query failed")).toBeTruthy();
+    expect(screen.getByText("E_SAMPLE").className).toContain("pl-t-code");
+    expect(screen.getByText("Nothing else is affected.")).toBeTruthy();
+    expect(screen.queryByTestId("body")).toBeNull();
+    expect(within(footer() as HTMLElement).getAllByRole("button")).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
+  it("error without a code prints no code line and derives nothing", () => {
+    render(shell({ state: "error" }));
+    expect(root().querySelector(".pl-state__code")).toBeNull();
+    expect(root().querySelector(".pl-state__detail")).toBeNull();
+  });
+
+  it("error: the Retry button calls onRetry", async () => {
+    const user = userEvent.setup();
+    const onRetry = vi.fn();
+    render(shell({ state: "error", onRetry }));
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+    expect(onRetry).toHaveBeenCalledOnce();
+  });
+
+  it("slow: progress bar, Still running with the elapsed time, one Cancel query action", async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    render(shell({ state: "slow", elapsed: "14.2 s", onCancel }));
+    expect(root().querySelector(".pl-progress")).not.toBeNull();
+    expect(screen.getByText("Still running")).toBeTruthy();
+    expect(screen.getByText("14.2 s")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Cancel query" }));
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  it("empty: the message, the detail and one Widen action", async () => {
+    const user = userEvent.setup();
+    const onWiden = vi.fn();
+    render(shell({ state: "empty", emptyDetail: "Nothing matched. Try a longer period.", onWiden }));
+    expect(screen.getByText("No rows for this period")).toBeTruthy();
+    expect(screen.getByText("Nothing matched. Try a longer period.")).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Widen to last 90 days" }));
+    expect(onWiden).toHaveBeenCalledOnce();
+  });
+
+  it("low_confidence: the body, a dashed frame and the hint in the footer", () => {
+    render(shell({ state: "low_confidence", hint: "Read active as paid accounts." }));
+    expect(screen.getByTestId("body")).toBeTruthy();
+    expect(root().className).toContain("pl-shell--low-confidence");
+    expect(footer()?.textContent).toContain("Read active as paid accounts.");
+    expect(css).toMatch(/\.pl-shell--low-confidence \{[^}]*border-style: dashed;[^}]*var\(--color-border-strong\)/);
+  });
+
+  it("Show query is never in the footer, in any state", () => {
+    for (const state of STATES) {
+      const { unmount } = render(shell({ state, hint: "h", progress: { status: "s" }, errorCode: "E" }));
+      const f = footer();
+      if (f) expect(within(f as HTMLElement).queryByRole("button", { name: "Show query" })).toBeNull();
+      unmount();
+    }
+  });
+
+  it("only error, slow and empty have a footer action, and exactly one", () => {
+    for (const state of STATES) {
+      const { unmount } = render(shell({ state }));
+      const f = footer();
+      const n = f ? within(f as HTMLElement).queryAllByRole("button").length : 0;
+      expect(n, state).toBe(["error", "slow", "empty"].includes(state) ? 1 : 0);
+      unmount();
+    }
+  });
+});
+
+describe("selected", () => {
+  it("ready: accent border and open ring classes, Edit pressed, resize handle", () => {
+    render(shell({ selected: true }));
+    expect(root().className).toContain("pl-shell--selected");
+    expect(screen.getByRole("button", { name: "Edit" }).getAttribute("aria-pressed")).toBe("true");
+    expect(root().querySelector(".pl-shell__handle")).not.toBeNull();
+    expect(css).toMatch(/\.pl-shell--selected \{[^}]*var\(--color-accent-fill\)[^}]*var\(--effect-open-ring\)/);
+  });
+
+  it("not selected: none of these, Edit not pressed", () => {
+    render(shell());
+    expect(root().className).not.toContain("pl-shell--selected");
+    expect(screen.getByRole("button", { name: "Edit" }).getAttribute("aria-pressed")).toBe("false");
+    expect(root().querySelector(".pl-shell__handle")).toBeNull();
+  });
+
+  it("combines with every state: the handle is drawn in all of them", () => {
+    for (const state of STATES) {
+      const { unmount } = render(shell({ state, selected: true }));
+      expect(root().getAttribute("data-selected"), state).toBe("true");
+      expect(root().querySelector(".pl-shell__handle"), state).not.toBeNull();
+      unmount();
+    }
+  });
+
+  it("assembling and selected keeps the skeleton header: nothing to show or edit yet", () => {
+    render(shell({ state: "assembling", selected: true }));
+    expect(buttons()).toEqual([]);
+    expect(root().querySelector(".pl-shell__period-slot .pl-skeleton--bar")).not.toBeNull();
+  });
+
+  it("low_confidence and selected keeps the dashed frame (both classes, accent border comes later in the sheet)", () => {
+    render(shell({ state: "low_confidence", selected: true }));
+    expect(root().className).toContain("pl-shell--low-confidence");
+    expect(root().className).toContain("pl-shell--selected");
+    expect(css.indexOf(".pl-shell--selected {")).toBeGreaterThan(css.indexOf(".pl-shell--low-confidence {"));
+    expect(css).not.toMatch(/\.pl-shell--selected \{[^}]*border-style: solid/);
+  });
+});
+
+describe("motion", () => {
+  it("progress bar: 2 px, 1.2 s ease-in-out infinite; skeleton shimmer: 1.5 s linear infinite", () => {
+    expect(css).toMatch(/\.pl-progress \{[^}]*height: 2px/);
+    expect(css).toContain("animation: pl-progress 1.2s ease-in-out infinite");
+    expect(css).toContain("animation: pl-shimmer 1.5s linear infinite");
+    expect(css).toContain("background-attachment: fixed");
+  });
+
+  it("under prefers-reduced-motion the indicator is static and the shimmer is off", () => {
+    const block = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(block).toMatch(/\.pl-skeleton::after \{[^}]*animation: none/);
+    expect(block).toMatch(/\.pl-progress__indicator \{[^}]*animation: none/);
+  });
+});

@@ -13,6 +13,7 @@
 | [model.md](model.md) | The model layer: providers, Ollama, prompts, generation, egress |
 | [data-sources.md](data-sources.md) | Reading a source read-only, `QuerySpec`, CSV loading, writing an adapter |
 | [catalog.md](catalog.md) | The component catalog and the dashboard description |
+| [design-system.md](design-system.md) | The React components: Button, IconButton, ShowQuery, WidgetShell |
 | [extending.md](extending.md) | The stable extension points: provider, connector, component |
 | [support.md](support.md) | What is supported, what is tested and what is not promised |
 | [release-checklist.md](release-checklist.md) | What is done and what is open before the repository is opened |
