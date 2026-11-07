@@ -15,6 +15,8 @@ export type RunOptions = {
   deterministic?: boolean;
   model?: string;
   generate?: Record<string, unknown>;
+  /** Runs per case, 1 to 20 (default 1). */
+  repeat?: number;
   signal?: AbortSignal;
   now?: () => number;
 };
@@ -26,6 +28,8 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
   for (const c of options.cases) {
     if ((c.dataset !== "crm" && c.dataset !== "infra") || !Array.isArray(c.checks) || c.checks.length === 0) throw new EvalError("invalid_case", `The case ${String(c.id)} is not valid.`);
   }
+  const repeat = options.repeat ?? 1;
+  if (!Number.isInteger(repeat) || repeat < 1 || repeat > 20) throw new EvalError("invalid_options", "repeat must be an integer from 1 to 20.");
   const now = options.now ?? (() => performance.now());
   const providerFor = (c: EvalCase) => (typeof options.provider === "function" ? options.provider(c) : options.provider);
   const adapter = createPostgresAdapter();
@@ -56,36 +60,63 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
       const provider = providerFor(c);
       providerId = provider.id;
       deterministic ??= provider.id === "scripted";
+      const runsOf: CaseResult[] = [];
+      const issueCodes: Record<string, number> = {};
+      const count = (code: string) => {
+        issueCodes[code] = (issueCodes[code] ?? 0) + 1;
+      };
       const started = now();
-      const ctx: ChecksContext = {};
-      if (mode === "execute")
-        ctx.execute = async (widget) => {
-          const { conn, schema } = await access(c.dataset);
-          const res = await adapter.execute(conn, adapter.compile(widget.query, schema), { ...defaultLimits });
-          return { columns: res.columns, rows: res.rows };
-        };
-      let result: CaseResult;
-      try {
-        const gen = await generateDashboard({
-          request: c.prompt, schema: seedSchemas[c.dataset], source: c.dataset, provider,
-          options: { ...(options.generate ?? {}), ...(options.signal ? { signal: options.signal } : {}) },
-        });
-        model ??= gen.trace.model;
-        const outcome: EvalOutcome = { status: gen.status };
-        if (gen.status === "ok" || gen.status === "partial") {
-          outcome.dashboard = gen.dashboard;
-          outcome.widgets = gen.widgets;
+      for (let run = 0; run < repeat; run++) {
+        if (options.signal?.aborted) {
+          aborted = true;
+          break;
         }
-        if (gen.status === "clarification") outcome.clarification = gen.clarification;
-        const checks: CheckResult[] = [];
-        for (const check of c.checks) checks.push(await evaluateCheck(check, outcome, ctx));
-        result = {
-          id: c.id, dataset: c.dataset, outcome: checks.some((k) => k.status === "failed") ? "failed" : "passed",
-          result: gen.status, attempts: gen.trace.attempts.length, checks,
-        };
-      } catch (err) {
-        result = { id: c.id, dataset: c.dataset, outcome: "error", result: null, attempts: 0, checks: [], error: { code: "run_failed", message: err instanceof Error ? err.message.slice(0, 200) : "The case could not run." } };
+        const ctx: ChecksContext = {};
+        if (mode === "execute")
+          ctx.execute = async (widget) => {
+            const { conn, schema } = await access(c.dataset);
+            const res = await adapter.execute(conn, adapter.compile(widget.query, schema), { ...defaultLimits });
+            return { columns: res.columns, rows: res.rows };
+          };
+        let one: CaseResult;
+        try {
+          const gen = await generateDashboard({
+            request: c.prompt, schema: seedSchemas[c.dataset], source: c.dataset, provider,
+            options: { ...(options.generate ?? {}), ...(options.signal ? { signal: options.signal } : {}) },
+          });
+          model ??= gen.trace.model;
+          const outcome: EvalOutcome = { status: gen.status };
+          if (gen.status === "ok" || gen.status === "partial") {
+            outcome.dashboard = gen.dashboard;
+            outcome.widgets = gen.widgets;
+          }
+          if (gen.status === "clarification") outcome.clarification = gen.clarification;
+          const checks: CheckResult[] = [];
+          for (const check of c.checks) checks.push(await evaluateCheck(check, outcome, ctx));
+          const failedRun = checks.some((k) => k.status === "failed");
+          one = {
+            id: c.id, dataset: c.dataset, outcome: failedRun ? "failed" : "passed",
+            result: gen.status, attempts: gen.trace.attempts.length, checks, runs: 1, passedRuns: failedRun ? 0 : 1, issueCodes: {},
+          };
+          if (failedRun) {
+            if (gen.status === "failed") {
+              count(gen.error.code);
+              for (const i of gen.error.issues ?? []) count(i.code);
+            } else if (gen.status === "partial") {
+              for (const w of gen.widgets) for (const i of w.issues ?? []) count(i.code);
+            }
+            for (const k of checks) if (k.status === "failed") count(`check:${k.type}`);
+          }
+        } catch (err) {
+          one = { id: c.id, dataset: c.dataset, outcome: "error", result: null, attempts: 0, checks: [], runs: 1, passedRuns: 0, issueCodes: {}, error: { code: "run_failed", message: err instanceof Error ? err.message.slice(0, 200) : "The case could not run." } };
+          count("run_failed");
+        }
+        runsOf.push(one);
       }
+      if (runsOf.length === 0) continue;
+      // one entry per case: the worst run stands for it (an error, then a failure, else the last pass)
+      const worst = runsOf.find((r) => r.outcome === "error") ?? runsOf.find((r) => r.outcome === "failed") ?? (runsOf[runsOf.length - 1] as CaseResult);
+      const result: CaseResult = { ...worst, runs: runsOf.length, passedRuns: runsOf.reduce((a, r) => a + r.passedRuns, 0), issueCodes };
       if (!deterministic) result.durationMs = Math.max(0, now() - started);
       cases.push(result);
     }
