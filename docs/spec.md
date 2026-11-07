@@ -110,9 +110,9 @@ Assembling progressively, ambiguous request, failed widget, empty or partial dat
 
 Groups 1 to 4 do not depend on the designer's finished components. Group 5 does.
 
-### Progress (updated 2026-10-27, end of the first build session)
+### Progress (updated 2026-11-07)
 
-Pause agreed by the owner after group 4, to resume around 2026-10-31 (token budget). Groups 1 to 4 are done and merged.
+Groups 1 to 4 were done in the first build session (pause agreed by the owner after group 4). Since then groups 6 and 7 were built against the catalog contract, the token pipeline was finished, and group 5 started when the designer delivered her first Figma components.
 
 | Group | State | Where |
 | --- | --- | --- |
@@ -120,21 +120,23 @@ Pause agreed by the owner after group 4, to resume around 2026-10-31 (token budg
 | 2 Catalog and validator | done, merged | PR #7; change `add-catalog-and-validator` |
 | 3 Data layer | done, merged | PRs #8 (spec), #9; change `add-data-layer`, package `packages/data` |
 | 4 Model layer and evals | done, merged | PRs #11 (spec), #12; change `add-model-layer`, packages `packages/model`, `packages/evals` |
-| 5 Design-system package | NEXT. Tokens are done (export of 2026-11-07 converts). Figma components ready on 2026-11-07: `Button` (+ `IconButton`, `ShowQuery`), `WidgetShell`, `KpiCard` (+ `Delta`, `Sparkline`, `ThresholdMeter`); `DataTable` and `BarChart` next, `LineChart` and `Filter` not announced | not started |
-| 6 App | not started | needs 5; groups 3 and 4 are ready |
-| 7 Hardening and docs | not started | needs the owner: licence (D4), publication, designer credit text and contacts |
+| 5 Design-system package | in progress. Done: tokens (export of 2026-11-07 converts, both themes), `Button`, `IconButton`, `ShowQuery`, `WidgetShell` with seven states and selected. Specified, not built: `KpiCard` with `Delta`, `Sparkline`, `ThresholdMeter` (`add-kpi-card`). Waiting for the designer: `DataTable`, `BarChart` (announced), `LineChart`, `Filter` (not announced), a tooltip, the font files (Geist, Geist Mono). Storybook is not started | PRs #2 to #7 (token pipeline), #9, #11 to #13; changes `add-token-export-sources`, `add-composite-tokens`, `add-dimension-export`, `add-design-system-foundations`, `change-focus-ring-offset` |
+| 6 App | done on an interim theme: backend (6a) with access control and limits, frontend (6b) with every widget state. The frontend does not use the design-system components yet; swapping them in follows group 5 | PR #15 (6a), #17 (6b), #24, #25; changes `add-app-backend`, `add-app-frontend`, `add-access-control`, `add-limits-and-metrics` |
+| 7 Hardening and docs | done except what needs the owner and the designer: licence (D4), publication, the README credit text (proposed by the designer, her approval of the final wording is pending), her contacts | PR #19, #41 to #45; changes `add-hardening-and-docs`, `add-release-hardening` |
+
+The `tasks.md` files of the changes of groups 6 and 7 still show open boxes although the work is merged; the merged code and its CI are the record.
 
 Acceptance tests: until PRs #26 to #34 the acceptance suite (1192 black-box tests written from the specs) was kept in a separate private repository, `sotream/paneloom-acceptance`. Its tests are now part of this repository: about two thirds were already proven by the product's own tests, and the rest were moved as ordinary tests into `packages/*/test` and `scripts/` (the spec-built injection corpus in `packages/data/test/spec-corpus.ts`, the `check-ecs.sh` mutations in `packages/backend/test/scripts.test.ts`, the image and Compose checks in `scripts/check-image.sh`, `scripts/smoke-image.sh`, `scripts/test-smoke-image.sh` and `scripts/smoke-compose.sh`). They run in the CI jobs `check`, `integration`, `data`, `evals`, `image` and `compose`. The separate repository is no longer needed.
 
 Where to start next session:
 1. Pull `main`; run `pnpm check` (no Docker or PostgreSQL), and with PostgreSQL 16+ and Docker `TEST_DATABASE_URL=... pnpm test:integration`, `pnpm --filter @paneloom/data test:integration` and `pnpm --filter @paneloom/evals test:integration`; the image and Compose scripts are in `scripts/` (see `CONTRIBUTING.md` and `deploy/README.md`).
-2. Ask the owner for the designer's state: are the Figma components and tokens ready, and and the typography and effect exports? D5 is decided (dashes). Group 5 needs them. If they are not ready, start group 6 against the catalog contract instead (the app needs only groups 2 to 4), and leave the components for group 5.
-3. Per group, the same loop: the agent session writes the OpenSpec change, the orchestrator reviews and merges it, a subagent writes the acceptance tests from the spec only and adds them to the repository like all tests, the agent implements, the orchestrator runs the tests and CI and squash-merges. No factory since group 2.
-4. Dependabot PRs #3 (node 26 image) and #4 (`@types/node` 26) stay open on purpose: the runtime is Node 24.
+2. Group 5: build `KpiCard` once `add-kpi-card` is approved (its open questions are in its `design.md`), then `DataTable` and `BarChart` as the designer delivers them. The designer's token exports live in the git-ignored `design-exports/` folder; the converter reads a folder: `node packages/catalog/dist/tokens-cli.js design-exports/<export> <out.css>`.
+3. Per group, the same loop: the agent session writes the OpenSpec change, the owner approves and merges it, the agent implements, CI runs, the owner merges. Commits and pull requests carry no AI attribution.
+4. Then swap the design-system components into the frontend and drop the interim theme (`packages/frontend/src/theme.css`).
 
 Decisions taken during the build: image size limit is 250 MB uncompressed (distroless arm64 base is about 211 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (seven workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
 
-Still open for the owner: D4 licence, repository visibility, domains, README credit text for the designer, Dependabot Node 26 bumps (#3, #4 are kept open on purpose: runtime is Node 24).
+Still open for the owner: D4 licence, repository visibility, domains, the final README credit text for the designer (she proposed the wording on 2026-11-07), the runtime stays on Node 24.
 
 ## 10. Open decisions
 
