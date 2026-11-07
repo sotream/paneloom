@@ -115,7 +115,7 @@ describe("groupTokenFiles", () => {
     const css = tokensToCss(base, dark);
     expect(css).toContain("--color-surface-canvas: var(--color-neutral-0);");
     expect(css).toContain("--data-series-1: var(--color-accent);");
-    expect(css).toContain("--dimension-space-4: 16px;");
+    expect(css).toContain("--space-4: 16px;");
     const darkBlock = css.slice(css.indexOf(':root[data-theme="dark"]'), css.indexOf("@media"));
     expect(darkBlock).toContain("--color-neutral-0: #0b0b0b;");
     expect(darkBlock).toContain("--color-surface-canvas: var(--color-neutral-900);");
