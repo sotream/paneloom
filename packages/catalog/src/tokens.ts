@@ -8,6 +8,15 @@ type Leaf = { path: string[]; value: unknown; type: string | undefined; extensio
 type Entry = { name: string; value: string };
 
 const CODE_SYNTAX = "com.figma.codeSyntax";
+
+// "dimension" is the name of a Figma collection, not part of the variable name Figma shows
+// (`--space-1`); every other root stays in the name (`--color-surface-canvas`).
+const COLLECTION_ONLY_ROOT = "dimension";
+
+function cssName(path: readonly string[]): string {
+  const parts = path[0] === COLLECTION_ONLY_ROOT && path.length > 1 ? path.slice(1) : path;
+  return `--${parts.join("-")}`;
+}
 const TYPOGRAPHY_KEYS = ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing"] as const;
 const SHADOW_KEYS = ["color", "offsetX", "offsetY", "blur", "spread", "inset"] as const;
 /** CSS variable suffixes of a typography token, in output order. */
@@ -94,7 +103,7 @@ function field(leaf: Leaf, ctx: Ctx, value: unknown, what: string): string {
   const kind = ctx.kinds.get(target);
   if (kind === undefined) throw new TokenError(`${name}: alias to unknown token ${target}`);
   if (kind !== "simple") throw new TokenError(`${name}: ${what} aliases ${target}, which is not a plain token`);
-  return `var(--${target.split(".").join("-")})`;
+  return `var(${cssName(target.split("."))})`;
 }
 
 function family(leaf: Leaf, ctx: Ctx, value: unknown): string {
@@ -136,7 +145,7 @@ function codeSyntax(leaf: Leaf, label: string): void {
   const syntax = leaf.extensions[CODE_SYNTAX];
   if (!isRecord(syntax) || !("WEB" in syntax)) return;
   const web = syntax["WEB"];
-  const css = `--${leaf.path.join("-")}`;
+  const css = cssName(leaf.path);
   if (web !== `var(${css})`) {
     throw new TokenError(`${label}${leaf.path.join(".")}: code syntax says ${String(web)} but the CSS name is ${css}`);
   }
@@ -145,7 +154,7 @@ function codeSyntax(leaf: Leaf, label: string): void {
 function render(leaf: Leaf, ctx: Ctx): Entry[] {
   const path = leaf.path.join(".");
   const name = `${ctx.label}${path}`;
-  const css = `--${leaf.path.join("-")}`;
+  const css = cssName(leaf.path);
   const kind = ctx.kinds.get(path) as Kind;
   codeSyntax(leaf, ctx.label);
 
@@ -171,7 +180,7 @@ function render(leaf: Leaf, ctx: Ctx): Entry[] {
       const target = m[1] as string;
       if (!ctx.kinds.has(target)) throw new TokenError(`${name}: alias to unknown token ${target}`);
       if (ctx.kinds.get(target) !== "shadow") throw new TokenError(`${name}: aliases ${target}, which is not a shadow token`);
-      return [{ name: css, value: `var(--${target.split(".").join("-")})` }];
+      return [{ name: css, value: `var(${cssName(target.split("."))})` }];
     }
     const layers = Array.isArray(leaf.value) ? leaf.value : [leaf.value];
     if (layers.length === 0) throw new TokenError(`${name}: a shadow needs at least one layer`);
@@ -199,7 +208,7 @@ function render(leaf: Leaf, ctx: Ctx): Entry[] {
   const targetKind = ctx.kinds.get(target);
   if (targetKind === undefined) throw new TokenError(`${name}: alias to unknown token ${target}`);
   if (targetKind !== "simple") throw new TokenError(`${name}: aliases ${target}, which is not a plain token`);
-  return [{ name: css, value: `var(--${target.split(".").join("-")})` }];
+  return [{ name: css, value: `var(${cssName(target.split("."))})` }];
 }
 
 function block(selector: string, lines: string[], indent = ""): string {

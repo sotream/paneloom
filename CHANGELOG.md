@@ -57,6 +57,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Token export files
 
 - The token command reads a directory and merges one file per collection and mode (`color.light.json`, `color.dark.json`, `dimension.json`, and so on); a duplicate token or a misspelt file name fails the build. Output for the committed tokens is unchanged.
+- Tokens under the root `dimension` get CSS names without it (`--space-1`), matching the code syntax Figma shows; other roots are unchanged.
 - Token naming decided: dashes, `{color.surface-canvas}` aliases, CSS name equal to the Figma name.
 
 ### Typography and shadow tokens
