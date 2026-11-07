@@ -8,7 +8,7 @@ take) and `open: later` (needs its own change). Nothing here is `done` unless th
 
 | Item | State | Evidence or reason |
 | --- | --- | --- |
-| Licence chosen (D4) | open: owner | The owner decides; the README says it is undecided. |
+| Licence chosen (D4) | done | Apache-2.0: `LICENSE` has the full text and the README names it (owner's decision, 2026-11-07). Still open: the copyright line, that is how the designer is named next to the owner (a `NOTICE` file); see D4 in `docs/spec.md`. |
 | Designer credit approved | open: owner | The wording is approved and in `README.md`, `AUTHORS` and `docs/README.md` (approved by her on 2026-11-07, no email, no Figma link). Still open: the Storybook intro, when Storybook exists; the copyright line, decided with the licence (D4). |
 | Threat model reviewed | open: owner | Written in `docs/threat-model.md` and kept honest by `packages/backend/test/docs.test.ts`; a review by the owner is still needed. |
 | Secrets history scan | done | `scripts/scan-secrets.sh` (tree and history, test in `packages/backend/test/scan-secrets.test.ts`), run by the CI job `audit`. It knows only a few shapes: a floor, not a guarantee. |
