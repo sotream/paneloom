@@ -15,7 +15,7 @@ export function errorText(e: unknown, map: Record<string, string> = {}): string 
 
 /** Sentences for a model failure code, shared by the build screen and the point edit. */
 export const modelFailure: Record<string, string> = {
-  provider_unreachable: "The model could not be reached. Check that Ollama is running.",
+  provider_unreachable: "The model could not be reached. Check that the model server is running and its settings are correct.",
   provider_timeout: "The model took too long to answer.",
   remote_not_allowed: "This server is set to use a remote model, which is not allowed. See Settings.",
 };

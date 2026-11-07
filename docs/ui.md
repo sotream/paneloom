@@ -38,6 +38,19 @@ Charts are plain SVG with a "Show as table" toggle. Text from the model or the d
 text, never as HTML. Failures show fixed sentences (`src/messages.ts`); raw server text, URLs and SQL never
 reach the screen except the SQL of a successful run in the query view.
 
+## Widget error codes
+
+A widget that fails to run shows a short code beside a fixed sentence, never raw error text
+(`widgetErrorCode` in `src/canvas/error-codes.ts`). Any code not in the list, or none, is `E_UNKNOWN`.
+
+| Code | Backend code | Sentence |
+| --- | --- | --- |
+| `E_QUERY_TIMEOUT` | `query_timeout` | The query took too long. |
+| `E_SOURCE_UNREACHABLE` | `source_unreachable` | The data source could not be reached. |
+| `E_QUERY_REJECTED` | `query_rejected` | This query can't be run on the source as it is. Try editing the widget. |
+| `E_RATE_LIMITED` | HTTP 429 | Too many requests. Wait a moment and try again. |
+| `E_UNKNOWN` | anything else | This widget could not load. |
+
 ## Theme and contrast
 
 The colours, spacing, type and layout variables are the designer's tokens (`packages/catalog/tokens/export/`), turned into CSS at build time for the light theme and the dark theme (by `prefers-color-scheme`, or `data-theme`). The frontend defines no colour, type or space value of its own, and its stylesheets use only variables that exist in the export; `test/theme.test.ts` fails and names a variable that does not. The design-system stylesheet and the self-hosted Geist fonts are loaded once in `src/main.tsx`. The dialog scrim is the one literal colour, because the export has no token for it.
