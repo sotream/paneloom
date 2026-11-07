@@ -16,7 +16,7 @@ The tokens name the families `Geist` and `Geist Mono`, and the designer confirme
 
 ## Impact
 
-- `packages/design-system/fonts/`, `packages/design-system/src/styles/fonts.css`, the copy script, tests, `docs/design-system.md`, `CHANGELOG.md`.
+- `packages/design-system/src/fonts/`, `packages/design-system/src/styles/fonts.css`, the copy script, tests, `docs/design-system.md`, `CHANGELOG.md`.
 - The files are taken once from the `geist` npm package at an exact, old enough version and committed; the package is not a dependency.
 
 ## Out of scope

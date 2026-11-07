@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "virtual:paneloom-tokens.css";
-import "./theme.css";
+import "@paneloom/design-system/styles.css";
 import "./ui/ui.css";
 import "./canvas/canvas.css";
 import { App } from "./App.js";

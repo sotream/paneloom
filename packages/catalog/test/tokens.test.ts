@@ -1,16 +1,24 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { groupTokenFiles } from "../src/token-files.js";
 import { TokenError, tokensToCss } from "../src/tokens.js";
 
 const pkg = resolve(import.meta.dirname, "..");
 
 describe("tokensToCss", () => {
-  it("names, values and one :root block for the committed file", () => {
-    const css = tokensToCss(JSON.parse(readFileSync(join(pkg, "tokens/tokens.json"), "utf8")));
-    expect(css.match(/:root \{/g)).toHaveLength(1);
+  it("names, values and one :root block for the committed export, with a dark theme", () => {
+    const dir = join(pkg, "tokens/export");
+    const files = readdirSync(dir)
+      .filter((n) => n.endsWith(".json"))
+      .map((name) => ({ name, tree: JSON.parse(readFileSync(join(dir, name), "utf8")) as unknown }));
+    const { base, dark } = groupTokenFiles(files);
+    const css = tokensToCss(base, dark);
+    expect(css.match(/^:root \{/gm)).toHaveLength(1);
+    expect(css).toContain(':root[data-theme="dark"]');
+    for (const l of ["--color-surface-canvas:", "--data-series-1:", "--space-2: 8px;", "--typography-body-font-family:"]) expect(css).toContain(l);
     for (const l of [
       "--layout-columns: 12;",
       "--layout-row-unit: 72px;",
@@ -140,8 +148,8 @@ describe("dark theme", () => {
     expect(tokensToCss(base, undefined)).toBe(plain);
     expect(tokensToCss(base, {})).toBe(plain);
     expect(tokensToCss(base, base)).toBe(plain);
-    const committed = JSON.parse(readFileSync(join(pkg, "tokens/tokens.json"), "utf8"));
-    expect(tokensToCss(committed)).toBe(
+    const layout = { layout: { columns: { $value: 12, $type: "number" }, "row-unit": { $value: "72px", $type: "dimension" }, gutter: { $value: "16px", $type: "dimension" }, "widget-padding": { $value: "20px", $type: "dimension" } } };
+    expect(tokensToCss(layout)).toBe(
       ":root {\n  --layout-columns: 12;\n  --layout-row-unit: 72px;\n  --layout-gutter: 16px;\n  --layout-widget-padding: 20px;\n}\n",
     );
   });

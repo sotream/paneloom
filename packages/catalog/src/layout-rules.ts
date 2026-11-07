@@ -1,6 +1,6 @@
 import { deepFreeze } from "./catalog.js";
 
-// Values equal the layout.* tokens in tokens/tokens.json (a test keeps them in step).
+// Values equal the layout-* tokens in tokens/export/dimension.json (a test keeps them in step).
 export const layoutRules = deepFreeze({
   columns: 12,
   rowUnitPx: 72,

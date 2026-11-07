@@ -12,7 +12,7 @@ The design-system package SHALL ship the Geist and Geist Mono variable `woff2` f
 #### Scenario: Every file exists
 
 - **WHEN** a `@font-face` rule names a file
-- **THEN** that file exists under `fonts/` and its SHA-256 equals the one recorded in `fonts/SOURCES.md`
+- **THEN** that file exists under `src/fonts/` and its SHA-256 equals the one recorded in `src/fonts/SOURCES.md`
 
 #### Scenario: No network reference
 
@@ -21,7 +21,7 @@ The design-system package SHALL ship the Geist and Geist Mono variable `woff2` f
 
 ### Requirement: Font licence
 
-The package SHALL ship `fonts/OFL.txt`, the SIL Open Font License 1.1 text of the upstream, next to the font files, and `fonts/SOURCES.md` SHALL record the upstream repository, the npm version and the checksums.
+The package SHALL ship `src/fonts/OFL.txt`, the SIL Open Font License 1.1 text of the upstream, next to the font files, and `src/fonts/SOURCES.md` SHALL record the upstream repository, the npm version and the checksums.
 
 #### Scenario: Licence next to the files
 
