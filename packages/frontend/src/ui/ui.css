@@ -22,11 +22,8 @@ a { color: var(--color-accent-text); }
 .screen h1:focus { outline: none; }
 .screen h2 { font-size: 1.2rem; }
 
-.btn { font: inherit; padding: var(--space-2) var(--space-4); border-radius: var(--radius-widget); border: 1px solid var(--color-border-strong); background: var(--color-surface-default); color: var(--color-text-default); cursor: pointer; }
-.btn:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-primary { background: var(--color-accent-fill); border-color: var(--color-accent-fill); color: var(--color-text-on-accent); }
-.btn-danger { border-color: var(--color-status-error); color: var(--color-status-error); }
-.btn-link { border-color: transparent; background: transparent; color: var(--color-accent-text); text-decoration: underline; padding: var(--space-1) var(--space-2); }
+.pl-button.btn-danger:not(:disabled) { border-color: var(--color-status-error); color: var(--color-status-error); }
+.btn-link-anchor { display: inline-flex; align-items: center; text-decoration: none; }
 .actions { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); }
 
 .field { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-3); }
@@ -67,4 +64,3 @@ pre { font-family: var(--typography-code-font-family); white-space: pre-wrap; ov
 code { font-family: var(--typography-code-font-family); }
 
 .notice li span + span::before { content: " \2014  "; }
-.btn:is(a) { display: inline-block; text-decoration: none; }

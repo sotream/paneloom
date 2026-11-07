@@ -6,12 +6,12 @@ import {
   useId,
   useRef,
   type AnchorHTMLAttributes,
-  type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { Button as DsButton, type ButtonProps } from "@paneloom/design-system";
 
 /** Set by the app once the person has navigated: the heading of a screen takes focus then, not on first load. */
 export const NavigatedContext = createContext<{ current: boolean }>({ current: false });
@@ -35,16 +35,20 @@ export function Screen({ title, children, actions }: { title: string; children: 
   );
 }
 
+/** Frontend variant -> design-system variant. The design system has no danger variant: danger is secondary plus the error colour (`btn-danger` in ui.css). */
+const VARIANT = { primary: "primary", secondary: "secondary", danger: "secondary", link: "ghost" } as const;
+
 export function Button({
   variant = "secondary",
+  className,
   ...p
-}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "danger" | "link" }) {
-  return <button type="button" {...p} className={`btn btn-${variant}${p.className ? ` ${p.className}` : ""}`} />;
+}: Omit<ButtonProps, "variant" | "size" | "icon"> & { variant?: keyof typeof VARIANT }) {
+  return <DsButton {...p} variant={VARIANT[variant]} className={[variant === "danger" ? "btn-danger" : "", className].filter(Boolean).join(" ") || undefined} />;
 }
 
-/** A link that looks like a button, for navigation that leaves the app (the sign-in). */
-export function LinkButton({ variant = "primary", ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: "primary" | "secondary" }) {
-  return <a {...p} className={`btn btn-${variant}${p.className ? ` ${p.className}` : ""}`} />;
+/** A link that looks like a button, for navigation that leaves the app (the sign-in). The design-system Button is a native button only, so the anchor carries its class names. */
+export function LinkButton({ variant = "primary", className, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: "primary" | "secondary" }) {
+  return <a {...p} className={["pl-button", `pl-button--${variant}`, "pl-button--m", "pl-t-control", "btn-link-anchor", className].filter(Boolean).join(" ")} />;
 }
 
 interface FieldProps {
