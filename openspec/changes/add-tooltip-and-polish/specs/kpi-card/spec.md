@@ -52,3 +52,14 @@
 
 - **WHEN** `unit` is "ms" and `max` is not given
 - **THEN** the type check fails
+
+## ADDED Requirements
+
+### Requirement: KpiCard grid sizes
+
+The variant of `KpiCard` SHALL follow the height of its widget: 2 rows is `compact` (no Sparkline), 3 rows is `default` (with Sparkline). The width SHALL be 3 or 4 columns; 4 columns is the same card, wider, with no other change. The sizes in use are 3x2, 4x2, 3x3 and 4x3. There is no 2x2, because the minimum size of the shell is 3x2 and the header does not fit in two columns.
+
+#### Scenario: Wider card
+
+- **WHEN** the same `default` card is rendered in 3 and in 4 columns
+- **THEN** both show the same parts and only the width differs
