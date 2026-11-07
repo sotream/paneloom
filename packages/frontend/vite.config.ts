@@ -22,8 +22,13 @@ const tokens: Plugin = {
   },
 };
 
-// The design-system stylesheet and its fonts come from the source, so a build does not need a built design-system.
+// The design-system stylesheet and its fonts and the components come from the source, so a build does not need a built design-system.
 export default defineConfig({
   plugins: [react(), tokens],
-  resolve: { alias: { "@paneloom/design-system/styles.css": fileURLToPath(new URL("../design-system/src/styles.css", import.meta.url)) } },
+  resolve: {
+    alias: [
+      { find: "@paneloom/design-system/styles.css", replacement: fileURLToPath(new URL("../design-system/src/styles.css", import.meta.url)) },
+      { find: /^@paneloom\/design-system$/, replacement: fileURLToPath(new URL("../design-system/src/index.ts", import.meta.url)) },
+    ],
+  },
 });
