@@ -14,6 +14,7 @@ Run Ollama on the same machine (or in Compose) and pull a model, for example `ol
 | --- | --- | --- |
 | `MODEL_PROVIDER` | `ollama` | the provider: `ollama` or `openai-compatible` |
 | `MODEL_ALLOW_REMOTE` | `false` | `true` allows a provider that is not local |
+| `GENERATE_ATTEMPTS` | `2` | attempts per generation, 1 to 5; see "Retrying a generation" |
 | `OLLAMA_HOST` | `http://127.0.0.1:11434` | base URL, no credentials, query or fragment |
 | `OLLAMA_MODEL` | `llama3.1:8b` | model name |
 | `OLLAMA_TIMEOUT` | `120` | seconds per call, 1 to 1800 |
@@ -54,6 +55,10 @@ Everything that comes from the database, the schema, the user or an earlier mode
 
 `invalid_config`, `provider_unreachable`, `provider_timeout`, `provider_cancelled`, `provider_http_error`, `model_not_found`, `provider_bad_response`, `response_too_large`, `remote_not_allowed`, `invalid_input`, `prompt_too_large`, `cancelled`.
 
+## Retrying a generation
+
+A model, especially a small or fast one, does not always follow the catalog rules: one run may give a valid dashboard and the next a dashboard with an invalid widget. `GENERATE_ATTEMPTS` (default 2) is the number of whole generations (each with its one repair call) that a request may use. Generation stops at the first attempt whose widgets all validate and returns the attempt with the most valid widgets, the earlier one on a tie. A provider error (timeout, refused key, unreachable server), a cancelled call and a clarification end it at once, and a later provider error does not throw away an earlier usable attempt. Every attempt is a model call: its tokens count against `MODEL_TOKEN_BUDGET`, the provider's `OPENAI_COMPAT_MIN_INTERVAL_MS` spacing applies to every call, and the trace lists the entries of all attempts. `RATE_LIMIT_MODEL` counts the request, not each attempt. A request can take up to `GENERATE_ATTEMPTS` times as long and use that many times the tokens; set it to 1 for the old behaviour.
+
 ## Running the evals
 
 `paneloom-eval run` runs 13 cases on two seeded, messy datasets (a CRM funnel and infrastructure metrics, `packages/evals/seeds`). By default it uses the scripted provider, which answers like a good model and needs no network: this proves the checks and the pipeline, not a model. To measure a model:
@@ -61,5 +66,13 @@ Everything that comes from the database, the schema, the user or an earlier mode
 ```
 OLLAMA_MODEL=qwen2.5:7b paneloom-eval run --provider ollama --out eval-report
 ```
+
+For a hosted model use `--provider openai-compatible`: the `OPENAI_COMPAT_*` variables are the configuration (`MODEL_ALLOW_REMOTE=true` is still needed for a remote host, and `GENERATE_ATTEMPTS` applies as in the app; set it to 1 to measure the model alone). `--repeat <n>` (1 to 20) runs every case n times, because one run says little about a model that is not deterministic: the report then shows, per case, the runs that passed and a count of the issue codes of the failures, and the pass rate over all runs. A run against a real model costs tokens and needs a key, so it is never part of CI; the key is never written to a report.
+
+```
+PANELOOM_OPENAI_COMPAT_BASE_URL=... paneloom-eval run --provider openai-compatible --repeat 5 --out eval-report
+```
+
+A change to the text of a prompt needs a measured before and after on this suite (at least 5 repeats), no drop in any case, no table, column or wording taken from the dataset in which the problem was found, an example only from a domain that no case uses, and a new prompt version.
 
 Add `--execute` with `PANELOOM_EVAL_DATABASE_URL` (a writer role of a throwaway PostgreSQL database) to also run the generated queries against the loaded seeds and compare the numbers. The command writes `report.json` and `report.md` and exits `0` when every selected case passed, `1` when one failed, `2` for a usage or configuration error.

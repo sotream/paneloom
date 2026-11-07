@@ -314,7 +314,7 @@ export function loadConfig(env: Env, command: Command): Config {
   let sandbox: Config["sandbox"];
   let queryTimeoutMs = 15_000;
   let queryMaxRows = 10_000;
-  let model: ModelConfig = { provider: "ollama", allowRemote: false, ollama: { host: "", model: "", timeoutMs: 0, numCtx: 0 } };
+  let model: ModelConfig = { provider: "ollama", allowRemote: false, generateAttempts: 2, ollama: { host: "", model: "", timeoutMs: 0, numCtx: 0 } };
   if (command === "serve") {
     const rawMode = get(env, "AUTH_MODE");
     if (rawMode !== undefined) {

@@ -58,7 +58,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
         schema,
         source: source.key,
         provider: deps.provider,
-        options: modelOptions(settings.includeSamples, prior, signal, modelTraceparent(req)),
+        options: { ...modelOptions(settings.includeSamples, prior, signal, modelTraceparent(req)), attempts: deps.config.model.generateAttempts },
       }).catch(asInvalid);
       await recordTokens(deps, result.trace, req.actor!.id);
       let stored: { dashboardId: string; version: number } | undefined;

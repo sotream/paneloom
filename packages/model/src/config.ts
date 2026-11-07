@@ -8,6 +8,8 @@ export type OpenAiCompatConfig = { baseUrl: string; model: string; timeoutMs: nu
 export type ModelConfig = {
   provider: "ollama" | "openai-compatible";
   allowRemote: boolean;
+  /** Attempts per generation (1 to 5): a whole generation is tried again while a widget does not validate. */
+  generateAttempts: number;
   /** Always present: the defaults when another provider is chosen. */
   ollama: OllamaConfig;
   /** Present when `provider` is `openai-compatible`. */
@@ -130,7 +132,9 @@ export function loadModelConfig(
   if (errors.length > 0) return { ok: false, errors };
   const ollama: OllamaConfig = { host, model, timeoutMs: timeoutS * 1000, numCtx };
   if (apiKey !== undefined) ollama.apiKey = apiKey;
-  const config: ModelConfig = { provider, allowRemote: remote === "true", ollama };
+  const generateAttempts = digits("GENERATE_ATTEMPTS", 1, 5, 2);
+  if (errors.length > 0) return { ok: false, errors };
+  const config: ModelConfig = { provider, allowRemote: remote === "true", generateAttempts, ollama };
   if (compat !== undefined) config.openaiCompat = compat;
   return { ok: true, config };
 }

@@ -2,7 +2,7 @@
 
 ### Requirement: Bounded retry of a generation
 
-Generation SHALL try again, up to `GENERATE_ATTEMPTS` attempts in total (an integer from 1 to 5, default 2), while the result of an attempt has at least one widget that does not validate, SHALL stop at the first attempt whose widgets all validate, and SHALL return the attempt with the most valid widgets, the earlier one on a tie. An attempt is a whole generation call with its one repair. Generation SHALL NOT retry after a provider error (timeout, refused key, unreachable server, cancelled call), after a clarification, or when every widget is valid. Every attempt SHALL count as model calls against the token budget and the model rate limit and SHALL appear in the trace.
+Generation SHALL try again, up to `GENERATE_ATTEMPTS` attempts in total (an integer from 1 to 5, default 2), while the result of an attempt has at least one widget that does not validate, SHALL stop at the first attempt whose widgets all validate, and SHALL return the attempt with the most valid widgets, the earlier one on a tie. An attempt is a whole generation call with its one repair. Generation SHALL NOT retry after a provider error (timeout, refused key, unreachable server, cancelled call), after a clarification, or when every widget is valid. Every attempt SHALL count against the token budget, SHALL be subject to the spacing of the provider and SHALL appear in the trace; the model rate limit counts the request, not each attempt.
 
 #### Scenario: A second try succeeds
 
