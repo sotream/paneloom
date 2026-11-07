@@ -1,0 +1,31 @@
+## Context
+
+Source: the designer's Figma file, read on 2026-11-07 through the Figma MCP server (read only). Everything below that says "Figma" comes from the component descriptions the designer wrote there. The tokens were checked against the converter output of her export of the same day: all 17 colour variables of Button, all variables of IconButton and WidgetShell, the focus rings, `open-ring`, the radii, spaces and the text styles exist, and light values equal the Figma values. The dark theme works through aliases (for example `surface-inverse` aliases `text-default`), so no component needs a dark rule.
+
+## Decisions
+
+1. **Plain CSS, no Tailwind, in this package.** Figma hands over `var(--token, fallback)` everywhere, so the stylesheet is a direct translation and cannot drift in value. One CSS file per component, class names prefixed `pl-`. The frontend may still use Tailwind around it. The fallback values after the comma are not copied: the token CSS is loaded first, and a missing variable fails the drift test instead of rendering a guess.
+2. **`state` is not a prop.** `hover` and `focus` in Figma are drawing variants; in code they are `:hover` and `:focus-visible`. `disabled` is the native attribute (Figma: not `aria-disabled`, unless a button must stay focusable to explain why; that case is not built here). Disabled changes colours only.
+3. **Focus ring by context, not by prop.** Figma: `focus-ring-canvas` on the canvas, `focus-ring-surface` on widgets and popovers. A control reads `var(--focus-ring, var(--effect-focus-ring-canvas))`; `WidgetShell` (and later popovers) set `--focus-ring: var(--effect-focus-ring-surface)` on themselves. No prop to forget.
+4. **Props.** `Button { variant = "secondary", size = "m", icon?, children (the label), ...button attributes }`. `IconButton { icon, "aria-label" (required), pressed?, ...button attributes }`, `pressed` renders `aria-pressed`. `ShowQuery { label = true, size?, onClick }` renders a ghost Button with the code icon and "Show query", or an IconButton labelled "Show query".
+5. **WidgetShell props.** `state`, `selected = false`, `title`, `period?`, `body` (exactly one catalog component), `columns` (the widget width, only to choose the ShowQuery form: icon-only at 4 columns or fewer), `hasQuery`, `canEdit`, `onShowQuery`, `onEdit`, `onRetry`, `onCancel`, `onWiden`, and state data: `errorCode?`, `errorMessage?`, `emptyDetail?`, `elapsed?`, `progress? { status, step }`, `hint?`. Per Figma the AI sets only `low_confidence`; the lifecycle states come from the query, so the shell takes them as given and never infers them.
+6. **Footer per state.** `error` has Retry, `slow` has Cancel query, `empty` has "Widen to last 90 days"; each is one primary action at the right (Figma: the main action rightmost, one per group). `assembling` shows progress text and a step count, `low_confidence` shows the Hint. `ready` and `loading` have no footer. Show query is always in the header, never in the footer.
+7. **Selected** is a boolean combined with any state: accent border (dashed is kept in `low_confidence`), `open-ring`, Edit shown pressed, a resize handle bottom right. The handle is drawn here; resizing behaviour is group 6.
+8. **Motion.** ProgressBar indicator slides left to right, 1.2 s, ease-in-out, infinite. Skeleton shimmer moves left to right, 1.5 s, linear, infinite, synchronised across skeletons on screen by attaching the gradient to the viewport. Under `prefers-reduced-motion` the bar is static and the shimmer is off.
+9. **Catalog states.** `widgetStates` gets `assembling`, `slow`, `empty` and `low_confidence` beside `ready`, `loading`, `error`, each with a meaning and shell props, so the shell and the renderer tests share one list.
+10. **Drift test.** The test generates the token CSS from a neutral fixture of the designer's shape (not her file) and from the committed tokens, collects every `var(--x)` in the package stylesheets and fails on any name missing from either. It is the guard that keeps Figma names, token names and component CSS equal.
+11. **Icons.** `lucide-react` pinned exactly; Figma's icons are Lucide 1.67.0 outlined to one filled layer. In code they are the Lucide components at size 16: Code, Pencil, CircleAlert, RotateCw, CircleDashed. The icon takes its colour from `currentColor`, set by the host variant, which matches Figma's glyph colour override.
+12. **Numbers.** Period text, elapsed time and step counts use the `data` or `axis` text style, which carries `tabular-nums` in the tokens.
+
+## Open questions (for the designer unless noted)
+
+1. **Focus ring by context.** Figma draws the canvas ring in every Button variant and says the surface ring applies on widgets and popovers. Is the context rule in decision 3 right?
+2. **Tooltip.** IconButton must show a tooltip with its label, but no tooltip is designed. Until it is, IconButton has `aria-label` and no tooltip.
+3. **Error text.** The error state shows a code line, drawn as a raw database message (`column "plan_tier" does not exist`). `docs/catalog.md` says the shell shows "a short message and a code, never raw error text". Which holds? (Also an owner decision: raw text can expose schema names.) Until answered, the shell prints only the `errorCode` and `errorMessage` it is given and never builds them.
+4. **Values not bound to a variable.** In the progress footer one text span carries the literal `#17181a` (it should be `text-default`), and the Skeleton shimmer ends use `rgba(223,217,205,0)`. Both would be wrong in the dark theme. Here they become `text-default` and a transparent-to-`surface-skeleton-strong` gradient; please bind them in Figma.
+5. **Sizes.** WidgetShell is min 3 x 2, max 12 x 8, and KpiCard is drawn at 3 x 3 and 3 x 2. The catalog's draft sizes (`docs/catalog.md`, KpiCard min 2 x 2, shell has none) differ. To settle in the KpiCard change; no size is enforced by the shell here.
+
+## Risks
+
+- The Figma file is read through an API that may change between now and group 5's end; the descriptions are copied into spec scenarios, so a later Figma edit is a visible spec change.
+- Without the font files the first renders fall back to a system font; layout may shift by a pixel or two until the fonts change lands.
