@@ -45,7 +45,7 @@ describe("scripts/scan-secrets.sh", () => {
     const r = spawnSync("bash", [script], { cwd: root, encoding: "utf8" });
     expect(r.stdout + r.stderr).toContain("no findings");
     expect(r.status).toBe(0);
-  }, 60_000); // the history scan grows with the repository
+  }, 300_000); // the history scan grows with the repository (about two minutes at 89 commits)
 
   it("finds a key committed once and removed later, names shape, file and commit, never the key", () => {
     const d = repo();
