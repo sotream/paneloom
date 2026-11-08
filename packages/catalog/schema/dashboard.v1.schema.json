@@ -435,6 +435,14 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "pinned": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                }
               }
             },
             "required": [
@@ -843,6 +851,14 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "pinned": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                }
               }
             },
             "required": [
@@ -1252,6 +1268,14 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "pinned": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                }
               }
             },
             "required": [
@@ -1663,6 +1687,14 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "pinned": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                }
               }
             },
             "required": [
@@ -2080,6 +2112,14 @@
                 "type": "number",
                 "minimum": 0,
                 "maximum": 1
+              },
+              "pinned": {
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                }
               }
             },
             "required": [
