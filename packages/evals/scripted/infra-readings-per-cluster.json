@@ -1,5 +1,5 @@
 {
   "responses": [
-    "{\"version\": 1, \"title\": \"Readings per cluster\", \"widgets\": [{\"id\": \"per-cluster\", \"component\": \"BarChart\", \"props\": {\"title\": \"Readings per cluster\"}, \"query\": {\"source\": \"infra\", \"table\": \"metrics\", \"measures\": [{\"agg\": \"count\", \"alias\": \"readings\"}], \"dimensions\": [{\"field\": \"cluster\", \"alias\": \"cluster\"}], \"filters\": [], \"orderBy\": [], \"limit\": 20}, \"layout\": {\"col\": 0, \"row\": 0, \"w\": 6, \"h\": 4}, \"confidence\": 0.9}]}"
+    "{\"version\":2,\"title\":\"Readings per cluster\",\"widgets\":[{\"id\":\"per-cluster\",\"component\":\"BarChart\",\"props\":{\"title\":\"Readings per cluster\",\"summable\":true},\"query\":{\"source\":\"infra\",\"table\":\"metrics\",\"measures\":[{\"agg\":\"count\",\"alias\":\"readings\"}],\"dimensions\":[{\"field\":\"cluster\",\"alias\":\"cluster\"}],\"filters\":[],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":6,\"h\":4},\"confidence\":0.9}]}"
   ]
 }

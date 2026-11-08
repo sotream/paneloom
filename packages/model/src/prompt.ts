@@ -2,7 +2,7 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-export const promptVersions = { generate: 1, repair: 1, edit: 1, "edit-repair": 1 } as const;
+export const promptVersions = { generate: 2, repair: 2, edit: 2, "edit-repair": 2 } as const;
 export const promptLimits = {
   requestChars: 2000,
   instructionChars: 1000,
@@ -80,7 +80,7 @@ function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities)
     "- Reply with exactly one JSON value and nothing else: no prose, no markdown, no code fences.",
     edit
       ? '- The answer is the replacement widget as one JSON object, with the same "id" as the widget you were given.'
-      : '- The answer is a dashboard description: { "version": 1, "title": <string>, "widgets": [ { "id", "component", "props", "query", "layout", "confidence" } ] }.',
+      : '- The answer is a dashboard description: { "version": 2, "title": <string>, "widgets": [ { "id", "component", "props", "query", "layout", "confidence" } ] }.',
     '- A widget id is lowercase letters, digits, "_" or "-". "component" is one of the components below, "props" follows that component, "layout" is { "col", "row", "w", "h" } with integers, "confidence" is a number from 0 to 1.',
     '- A query is { "source", "table", "measures": [ { "agg", "field", "alias" } ], "dimensions": [ { "field", "alias", "bucket" } ], "filters": [ { "field", "op", "value" } ], "orderBy": [ { "by", "dir" } ], "limit": <integer 1..10000> }. Use the "source" value of the data block and only tables and columns listed in the schema. "agg" without "field" is only allowed for count. An alias is lowercase letters, digits and "_", starting with a letter. "by" names an alias. "dir" is asc or desc. A bucket makes a dimension a time dimension.',
     "- Every array of a query is required, also when empty.",

@@ -1,4 +1,4 @@
-import catalogFile from "@paneloom/catalog/schema/catalog.v1.json" with { type: "json" };
+import catalogFile from "@paneloom/catalog/schema/catalog.v2.json" with { type: "json" };
 import type { Capabilities } from "./types.js";
 
 export const DEFAULT_CAPABILITIES: Capabilities = {
@@ -18,11 +18,11 @@ function typeText(schema: Json): string {
   if (Array.isArray(schema["enum"])) return `one of ${(schema["enum"] as string[]).join("|")}`;
   switch (schema["type"]) {
     case "string":
-      return `string ${schema["minLength"] ?? 0}..${schema["maxLength"]}`;
+      return schema["maxLength"] === undefined ? "string" : `string ${schema["minLength"] ?? 0}..${schema["maxLength"]}`;
     case "integer":
       return `integer ${schema["minimum"]}..${schema["maximum"]}`;
     case "number":
-      return `number ${schema["minimum"]}..${schema["maximum"]}`;
+      return schema["minimum"] === undefined ? "number" : `number ${schema["minimum"]}..${schema["maximum"]}`;
     case "boolean":
       return "boolean";
     case "array": {
@@ -30,12 +30,17 @@ function typeText(schema: Json): string {
       const itemText = item["type"] === "string" ? "string" : typeText(item);
       return `array of ${itemText} ${schema["minItems"] ?? 0}..${schema["maxItems"]}`;
     }
+    case "object": {
+      const props = (schema["properties"] ?? {}) as Record<string, Json>;
+      const required = new Set((schema["required"] as string[] | undefined) ?? []);
+      return `{ ${Object.entries(props).map(([k, v]) => `${k}${required.has(k) ? "" : "?"}: ${typeText(v)}`).join(", ")} }`;
+    }
     default:
       return String(schema["type"]);
   }
 }
 
-/** The catalog as text for the model, derived from the generated catalog.v1.json (so it cannot drift from the validator). */
+/** The catalog as text for the model, derived from the generated catalog.v2.json (so it cannot drift from the validator). */
 export function describeCatalog(capabilities: Capabilities = DEFAULT_CAPABILITIES): string {
   const file = catalogFile as unknown as { layout: { columns: number; maxRows: number; maxWidgets: number }; components: Json[] };
   const l = file.layout;

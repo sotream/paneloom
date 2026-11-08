@@ -43,8 +43,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@1", "repair@1", "edit@1", "edit-repair@1"]);
-    expect(promptVersions).toEqual({ generate: 1, repair: 1, edit: 1, "edit-repair": 1 });
+    expect(results.map((r) => r.id)).toEqual(["generate@2", "repair@2", "edit@2", "edit-repair@2"]);
+    expect(promptVersions).toEqual({ generate: 2, repair: 2, edit: 2, "edit-repair": 2 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -63,6 +63,13 @@ describe("the catalog description", () => {
   it("the KpiCard block", () => {
     expect(text).toContain("Component KpiCard\n  usage: A single headline number, such as a total or an average. Use it for one measure; add one time dimension only to show a trend next to the number.\n  variants: default, compact\n  size (columns x rows): min 2x2, max 4x3\n  data: measures 1 to 1; dimensions 0 to 1 (every dimension needs a bucket); at most 2 columns\n  props: title (string 1..80, required), format (one of number|percent|currency), unit (string 1..16), decimals (integer 0..6), variant (one of default|compact)");
   });
+  it("the BarChart and DataTable blocks describe the version 2 contract", () => {
+    expect(text).toContain("data: measures 1 to 1; dimensions 1 to 1 (no bucket); at most 2 columns");
+    expect(text).toContain("props: title (string 1..80), yFormat (one of number|percent|currency), categoryOrder (one of value_desc|natural), summable (boolean), top (integer 3..20)");
+    expect(text).toContain("columns (array of { field: string, label: string 1..24, type: one of text|number|currency|percent|date|delta, priority: integer 1..3, polarity?: one of higher_is_better|lower_is_better|neutral, previous?: string } 1..8, required)");
+    expect(text).toContain("threshold ({ field: string, value: number, direction: one of above|below })");
+    expect(text).not.toMatch(/pageSize|showLegend: |stacked/);
+  });
   it("the Filter block", () => {
     expect(text).toContain("props: label (string 1..80, required), control (one of select|multiselect|date_range, required), targets (array of string 1..23), variant (one of default)");
     expect(text).toContain("data: measures 0 to 0; dimensions 1 to 1 (no bucket); at most 1 columns");
@@ -73,7 +80,7 @@ describe("the catalog description", () => {
     expect(names).toEqual(["KpiCard", "LineChart", "BarChart", "DataTable", "Filter"]);
   });
   it("matches the generated file", () => {
-    const file = JSON.parse(readFileSync(new URL("../../catalog/schema/catalog.v1.json", import.meta.url), "utf8")) as { components: { name: string; usage: string; variants: string[]; size: { min: { w: number; h: number }; max: { w: number; h: number } } }[] };
+    const file = JSON.parse(readFileSync(new URL("../../catalog/schema/catalog.v2.json", import.meta.url), "utf8")) as { components: { name: string; usage: string; variants: string[]; size: { min: { w: number; h: number }; max: { w: number; h: number } } }[] };
     for (const c of file.components) {
       expect(text).toContain(c.usage);
       expect(text).toContain(`variants: ${c.variants.join(", ")}`);
@@ -197,14 +204,14 @@ describe("the data blocks", () => {
 
 describe("prompt details, more cases", () => {
   it("every props line lists the props of the schema in order, required ones marked", () => {
-    const file = JSON.parse(readFileSync(new URL("../../catalog/schema/catalog.v1.json", import.meta.url), "utf8")) as { components: { name: string }[] };
+    const file = JSON.parse(readFileSync(new URL("../../catalog/schema/catalog.v2.json", import.meta.url), "utf8")) as { components: { name: string }[] };
     const text = describeCatalog();
     for (const c of file.components) {
       const props = new RegExp(`Component ${c.name}\\n[\\s\\S]*?\\n  props: ([^\\n]*)`).exec(text)?.[1] ?? "";
       const parsed = [...props.matchAll(/([A-Za-z][A-Za-z0-9_]*) \(([^()]*)\)/g)].map((m) => [m[1]!, m[2]!] as const);
       expect(parsed.length, c.name).toBeGreaterThan(0);
       for (const [k, typ] of parsed)
-        expect(typ, `${c.name}.${k}`).toMatch(/^(string \d+\.\.\d+|integer -?\d+\.\.\d+|number -?[\d.]+\.\.[\d.]+|boolean|one of [^,]+|array of .+ \d+\.\.\d+)(, required)?$/);
+        expect(typ, `${c.name}.${k}`).toMatch(/^(string \d+\.\.\d+|integer -?\d+\.\.\d+|number -?[\d.]+\.\.[\d.]+|boolean|one of [^,]+|array of .+ \d+\.\.\d+|\{ .+ \})(, required)?$/);
     }
   });
   it("describeCatalog is deterministic", () => {

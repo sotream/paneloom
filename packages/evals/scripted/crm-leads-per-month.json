@@ -1,5 +1,5 @@
 {
   "responses": [
-    "{\"version\": 1, \"title\": \"Leads per month\", \"widgets\": [{\"id\": \"leads-per-month\", \"component\": \"LineChart\", \"props\": {\"title\": \"Leads per month\"}, \"query\": {\"source\": \"crm\", \"table\": \"leads\", \"measures\": [{\"agg\": \"count\", \"alias\": \"n\"}], \"dimensions\": [{\"field\": \"created_at\", \"alias\": \"month\", \"bucket\": \"month\"}], \"filters\": [], \"orderBy\": [{\"by\": \"month\", \"dir\": \"asc\"}], \"limit\": 120}, \"layout\": {\"col\": 0, \"row\": 0, \"w\": 9, \"h\": 4}, \"confidence\": 0.9}]}"
+    "{\"version\":2,\"title\":\"Leads per month\",\"widgets\":[{\"id\":\"leads-per-month\",\"component\":\"LineChart\",\"props\":{\"title\":\"Leads per month\"},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"created_at\",\"alias\":\"month\",\"bucket\":\"month\"}],\"filters\":[],\"orderBy\":[{\"by\":\"month\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9}]}"
   ]
 }
