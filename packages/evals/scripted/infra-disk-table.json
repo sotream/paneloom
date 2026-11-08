@@ -1,5 +1,5 @@
 {
   "responses": [
-    "{\"version\": 1, \"title\": \"Disk usage\", \"widgets\": [{\"id\": \"disk-table\", \"component\": \"DataTable\", \"props\": {\"title\": \"Average disk usage per host\"}, \"query\": {\"source\": \"infra\", \"table\": \"metrics\", \"measures\": [{\"agg\": \"avg\", \"field\": \"value\", \"alias\": \"avg_disk\"}], \"dimensions\": [{\"field\": \"host\", \"alias\": \"host\"}], \"filters\": [{\"field\": \"metric\", \"op\": \"eq\", \"value\": \"disk_percent\"}], \"orderBy\": [], \"limit\": 20}, \"layout\": {\"col\": 0, \"row\": 0, \"w\": 6, \"h\": 4}, \"confidence\": 0.9}]}"
+    "{\"version\":2,\"title\":\"Disk usage\",\"widgets\":[{\"id\":\"disk-table\",\"component\":\"DataTable\",\"props\":{\"title\":\"Average disk usage per host\",\"columns\":[{\"field\":\"host\",\"label\":\"Host\",\"type\":\"text\",\"priority\":1},{\"field\":\"avg_disk\",\"label\":\"Avg disk, %\",\"type\":\"number\",\"priority\":1}]},\"query\":{\"source\":\"infra\",\"table\":\"metrics\",\"measures\":[{\"agg\":\"avg\",\"field\":\"value\",\"alias\":\"avg_disk\"}],\"dimensions\":[{\"field\":\"host\",\"alias\":\"host\"}],\"filters\":[{\"field\":\"metric\",\"op\":\"eq\",\"value\":\"disk_percent\"}],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":6,\"h\":4},\"confidence\":0.9}]}"
   ]
 }

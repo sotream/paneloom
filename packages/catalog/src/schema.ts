@@ -9,6 +9,7 @@ import {
   lineChartProps,
   text,
 } from "./props.js";
+import { DASHBOARD_VERSION } from "./migrate.js";
 
 export const AGGS = ["count", "count_distinct", "sum", "avg", "min", "max"] as const;
 export const BUCKETS = ["hour", "day", "week", "month", "quarter", "year"] as const;
@@ -80,7 +81,7 @@ export const widgetSchema = z.discriminatedUnion("component", [
 ]);
 
 export const dashboardSchema = z.strictObject({
-  version: z.literal(1),
+  version: z.literal(DASHBOARD_VERSION),
   title: text(1, 120),
   widgets: z.array(widgetSchema).max(24),
 });

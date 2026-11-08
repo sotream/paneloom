@@ -1,4 +1,4 @@
-export const DASHBOARD_VERSION = 1;
+export const DASHBOARD_VERSION = 2;
 
 export type Migration = { from: number; to: number; up(document: Record<string, unknown>): Record<string, unknown> };
 export type MigrationResult =
@@ -12,8 +12,86 @@ export type MigrationResult =
       };
     };
 
-/** Migrations shipped with the package. Version 1 is the first version, so there are none yet. */
-export const dashboardMigrations: readonly Migration[] = Object.freeze([]);
+type Obj = Record<string, unknown>;
+
+// The props that version 2 accepts, frozen here so that a later change of the catalog cannot change this migration.
+const V2_PROPS: Record<string, readonly string[]> = {
+  BarChart: ["title", "yFormat", "categoryOrder", "summable", "top"],
+  LineChart: ["title", "yFormat", "showLegend", "variant"],
+  DataTable: ["title", "columns", "sort", "threshold", "variant"],
+};
+const V2_BAR_LIMIT = 50;
+const V2_TABLE_COLUMNS = 8;
+
+const isObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !Array.isArray(v);
+const list = (v: unknown): Obj[] => (Array.isArray(v) ? v.filter(isObj) : []);
+const pick = (o: Obj, keys: readonly string[]): Obj => Object.fromEntries(keys.filter((k) => o[k] !== undefined).map((k) => [k, o[k]]));
+
+function label(alias: string): string {
+  const spaced = alias.replace(/_/g, " ");
+  return (spaced.charAt(0).toUpperCase() + spaced.slice(1)).slice(0, 24);
+}
+
+function barChart(w: Obj, props: Obj, query: Obj): void {
+  const dimensions = list(query["dimensions"]);
+  if (dimensions.some((d) => d["bucket"] !== undefined)) {
+    w["component"] = "LineChart";
+    w["props"] = pick(props, ["title", "yFormat"]);
+    return;
+  }
+  w["props"] = pick(props, ["title", "yFormat"]);
+  const measures = Array.isArray(query["measures"]) ? query["measures"] : [];
+  if (measures.length > 1) {
+    const kept = measures.slice(0, 1);
+    const dropped = new Set(measures.slice(1).map((m) => (isObj(m) ? m["alias"] : undefined)));
+    query["measures"] = kept;
+    if (Array.isArray(query["orderBy"])) query["orderBy"] = query["orderBy"].filter((o) => !(isObj(o) && dropped.has(o["by"])));
+  }
+  if (typeof query["limit"] === "number" && query["limit"] > V2_BAR_LIMIT) query["limit"] = V2_BAR_LIMIT;
+}
+
+function dataTable(w: Obj, props: Obj, query: Obj): void {
+  const measures = list(query["measures"]);
+  const dimensions = list(query["dimensions"]);
+  const kind = new Map<string, "number" | "date" | "text">();
+  for (const d of dimensions) if (typeof d["alias"] === "string") kind.set(d["alias"], d["bucket"] !== undefined ? "date" : "text");
+  for (const m of measures) if (typeof m["alias"] === "string") kind.set(m["alias"], "number");
+  const aliases = Array.isArray(props["columns"])
+    ? props["columns"].filter((c): c is string => typeof c === "string")
+    : [...measures, ...dimensions].map((x) => x["alias"]).filter((a): a is string => typeof a === "string");
+  const kept = aliases.slice(0, V2_TABLE_COLUMNS);
+  const next = pick(props, ["title", "variant"]);
+  next["columns"] = kept.map((field, i) => ({ field, label: label(field), type: kind.get(field) ?? "text", priority: i < 3 ? 1 : i < 5 ? 2 : 3 }));
+  const orderBy = Array.isArray(query["orderBy"]) ? query["orderBy"] : [];
+  const first = orderBy.find((o) => isObj(o) && typeof o["by"] === "string" && kept.includes(o["by"]));
+  if (isObj(first)) next["sort"] = { field: first["by"], direction: first["dir"] };
+  w["props"] = next;
+}
+
+/** Version 1 to 2: the BarChart and DataTable contract. A migration never invents a delta, a threshold or a polarity. */
+function oneToTwo(document: Obj): Obj {
+  const widgets = Array.isArray(document["widgets"]) ? document["widgets"] : [];
+  document["widgets"] = widgets.map((item) => {
+    if (!isObj(item) || !isObj(item["props"]) || !isObj(item["query"])) return item;
+    const w = item;
+    const props = item["props"];
+    const query = item["query"];
+    if (w["component"] === "BarChart") barChart(w, props, query);
+    else if (w["component"] === "DataTable") dataTable(w, props, query);
+    else return w;
+    const allowed = V2_PROPS[String(w["component"])] ?? [];
+    if (Array.isArray(w["pinned"])) {
+      const pinned = w["pinned"].filter((p) => typeof p !== "string" || !p.startsWith("/props/") || allowed.includes(p.slice(7)));
+      if (pinned.length > 0) w["pinned"] = pinned;
+      else delete w["pinned"];
+    }
+    return w;
+  });
+  return document;
+}
+
+/** Migrations shipped with the package. */
+export const dashboardMigrations: readonly Migration[] = Object.freeze([{ from: 1, to: 2, up: oneToTwo }]);
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);

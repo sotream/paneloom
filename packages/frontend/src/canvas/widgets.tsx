@@ -37,8 +37,9 @@ export function KpiCard({ widget, result }: { widget: Of<"KpiCard">; result: Run
 }
 
 export function DataTable({ widget, result }: { widget: Of<"DataTable">; result: RunResult }) {
-  const size = widget.props.pageSize ?? 10;
-  const aliases = widget.props.columns ?? result.columns.map((c) => c.alias);
+  const size = 10;
+  const columns = widget.props.columns;
+  const aliases = columns.map((c) => c.field);
   const [page, setPage] = useState(0);
   const n = result.rows.length;
   const pages = Math.max(1, Math.ceil(n / size));
@@ -51,7 +52,7 @@ export function DataTable({ widget, result }: { widget: Of<"DataTable">; result:
   const bucket = (a: string) => widget.query.dimensions.find((d) => d.alias === a)?.bucket;
   return (
     <div className="data-table">
-      <Table head={aliases} rows={result.rows.slice(from, to).map((r) => aliases.map((a) => formatCell(r[a], bucket(a))))} />
+      <Table head={columns.map((c) => c.label)} rows={result.rows.slice(from, to).map((r) => aliases.map((a) => formatCell(r[a], bucket(a))))} />
       <div className="pager">
         <Button onClick={() => setPage(at - 1)} disabled={at === 0}>
           Previous page

@@ -3,7 +3,8 @@ import { catalog } from "./catalog.js";
 import { issue, jsonType, mapZodIssue, type ValidationIssue } from "./issues.js";
 import { layoutRules } from "./layout-rules.js";
 import { widgetSchema, type ColumnType, type Dashboard, type SourceSchema, type Widget } from "./schema.js";
-import { text } from "./props.js";
+import { NUMERIC_COLUMN_TYPES, text } from "./props.js";
+import { DASHBOARD_VERSION } from "./migrate.js";
 
 export type ValidationResult =
   | { ok: true; value: Dashboard }
@@ -13,6 +14,8 @@ export type WidgetValidationResult =
   | { ok: false; errors: ValidationIssue[]; truncated: boolean };
 
 const MAX_ISSUES = 50;
+/** Most rows a component's query may ask for, where the component is not made for more. */
+const MAX_LIMIT: Partial<Record<Widget["component"], number>> = { BarChart: 50 };
 const TYPES: ColumnType[] = ["number", "text", "boolean", "date", "timestamp"];
 const ORDERED: ColumnType[] = ["number", "date", "timestamp"];
 const MEASURE_TYPES: Record<string, ColumnType[]> = {
@@ -114,8 +117,18 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
     if (d.dimensions.kind === "time" && dim.bucket === undefined)
       add("data_requirement", `/query/dimensions/${k}`, `${w.component} needs a time dimension with a bucket.`, { expected: "bucket" });
     if (d.dimensions.kind === "plain" && dim.bucket !== undefined)
-      add("data_requirement", `/query/dimensions/${k}/bucket`, `${w.component} needs a plain dimension without a bucket.`, { expected: "no bucket" });
+      add(
+        "data_requirement",
+        `/query/dimensions/${k}/bucket`,
+        w.component === "BarChart"
+          ? "A BarChart compares categories and cannot group by time; use a LineChart."
+          : `${w.component} needs a plain dimension without a bucket.`,
+        { expected: "no bucket" },
+      );
   });
+  const maxLimit = MAX_LIMIT[w.component];
+  if (maxLimit !== undefined && q.limit > maxLimit)
+    add("data_requirement", "/query/limit", `${w.component} shows at most ${maxLimit} categories; use a DataTable for more.`, { expected: { max: maxLimit }, received: q.limit });
 
   // aliases
   const aliases: string[] = [];
@@ -133,13 +146,33 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
     if (!seen.has(o.by)) add("unknown_alias", `/query/orderBy/${k}/by`, `"${o.by}" is not an alias of this query.`, { allowed: aliases, received: o.by });
   });
 
-  if (w.component === "DataTable" && w.props.columns) {
-    const cols = new Set<string>();
-    w.props.columns.forEach((c, k) => {
-      if (!seen.has(c)) add("unknown_alias", `/props/columns/${k}`, `"${c}" is not an alias of this query.`, { allowed: aliases, received: c });
-      if (cols.has(c)) add("duplicate_value", `/props/columns/${k}`, `"${c}" is listed twice.`, { received: c });
-      cols.add(c);
+  if (w.component === "DataTable") {
+    const p = w.props;
+    const measureAliases = new Set(q.measures.map((m) => m.alias));
+    const fields = new Set<string>();
+    p.columns.forEach((c, k) => {
+      const rel = `/props/columns/${k}`;
+      if (!seen.has(c.field)) add("unknown_alias", `${rel}/field`, `"${c.field}" is not an alias of this query.`, { allowed: aliases, received: c.field });
+      if (fields.has(c.field)) add("duplicate_value", `${rel}/field`, `"${c.field}" is listed twice.`, { received: c.field });
+      fields.add(c.field);
+      if (c.type === "delta") {
+        if (c.previous === undefined) add("required", `${rel}/previous`, "A delta column needs previous, the alias of the measure it is compared with.", { allowed: [...measureAliases] });
+        else if (c.previous === c.field || !measureAliases.has(c.previous))
+          add("unknown_alias", `${rel}/previous`, `"${c.previous}" is not another measure of this query.`, { allowed: [...measureAliases].filter((a) => a !== c.field), received: c.previous });
+      } else {
+        if (c.previous !== undefined) add("invalid_value", `${rel}/previous`, "Only a delta column has previous.", { received: c.previous });
+        if (c.polarity !== undefined) add("invalid_value", `${rel}/polarity`, "Only a delta column has polarity.", { received: c.polarity });
+      }
     });
+    const byField = new Map(p.columns.map((c) => [c.field, c]));
+    if (p.sort && !byField.has(p.sort.field))
+      add("unknown_alias", "/props/sort/field", `"${p.sort.field}" is not the field of a column.`, { allowed: [...byField.keys()], received: p.sort.field });
+    if (p.threshold) {
+      const col = byField.get(p.threshold.field);
+      if (!col) add("unknown_alias", "/props/threshold/field", `"${p.threshold.field}" is not the field of a column.`, { allowed: [...byField.keys()], received: p.threshold.field });
+      else if (!NUMERIC_COLUMN_TYPES.includes(col.type))
+        add("invalid_value", "/props/threshold/field", "A threshold needs a number, currency or percent column.", { allowed: p.columns.filter((c) => NUMERIC_COLUMN_TYPES.includes(c.type)).map((c) => c.field), received: col.type });
+    }
   }
 
   if (w.component === "Filter") {
@@ -287,7 +320,8 @@ export function validateDashboard(input: unknown, options: { schema?: SourceSche
     if (!Object.hasOwn(input, "version")) found.push(issue("required", "/version", "This value is required."));
     else if (!Number.isInteger(v))
       found.push(issue("invalid_type", "/version", `Expected integer, got ${jsonType(v)}.`, { expected: "integer", received: jsonType(v) }));
-    else if (v !== 1) found.push(issue("unsupported_version", "/version", `Version ${String(v)} is not supported; expected 1.`, { expected: 1, received: v }));
+    else if (v !== DASHBOARD_VERSION)
+      found.push(issue("unsupported_version", "/version", `Version ${String(v)} is not supported; expected ${DASHBOARD_VERSION}.`, { expected: DASHBOARD_VERSION, received: v }));
     else versionOk = true;
 
     const raw = input["widgets"];
@@ -314,7 +348,7 @@ export function validateDashboard(input: unknown, options: { schema?: SourceSche
     }
     const { errors, truncated } = finish(found);
     if (errors.length > 0) return { ok: false, errors, truncated };
-    return { ok: true, value: { version: 1, title: top.success ? top.data.title : "", widgets: valid.map((x) => x.widget) } };
+    return { ok: true, value: { version: DASHBOARD_VERSION, title: top.success ? top.data.title : "", widgets: valid.map((x) => x.widget) } };
   } catch {
     return crash();
   }

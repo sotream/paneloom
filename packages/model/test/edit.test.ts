@@ -81,7 +81,7 @@ describe("validation of the replacement", () => {
   it("effects on other widgets are caught", async () => {
     const f = { id: "f", component: "Filter", props: { label: "Stage", control: "select", targets: ["b"] }, query: { source: "crm", table: "leads", measures: [], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 50 }, layout: { col: 0, row: 2, w: 3, h: 1 }, confidence: 0.8 };
     const b = { ...clone(W2), id: "b", layout: { col: 0, row: 3, w: 6, h: 3 } };
-    const d = { version: 1, title: "d", widgets: [f, b] };
+    const d = { version: 2, title: "d", widgets: [f, b] };
     const moved = json({ ...b, layout: { col: 6, row: 0, w: 6, h: 3 } });
     const r = await editWidget({ dashboard: d as never, widgetId: "b", instruction: "move it", schema: SCHEMA, source: SOURCE, provider: scripted(moved, moved) });
     expect(code(r)).toBe("invalid_widget");
@@ -97,7 +97,7 @@ describe("repair, clarification and failures", () => {
     expect(p.calls).toHaveLength(2);
     expect(code(r)).toBe("invalid_widget");
     expect(r.status === "failed" && r.error.issues).toContainEqual(expect.objectContaining({ code: "unknown_column" }));
-    expect(r.trace.promptIds).toEqual(["edit@1", "edit-repair@1"]);
+    expect(r.trace.promptIds).toEqual(["edit@2", "edit-repair@2"]);
   });
   it("prose is repaired", async () => {
     const p = scripted("Here you go: " + json(W0), json(W0));
@@ -123,7 +123,7 @@ describe("repair, clarification and failures", () => {
     expect(r.trace.flow).toBe("edit");
     expect(r.trace.attempts.map((a) => a.outcome)).toEqual(["invalid", "valid"]);
     expect(events.map((e) => (e.type === "attempt_started" ? `started ${e.n} ${e.promptId}` : e.type === "attempt_finished" ? `finished ${e.n} ${e.outcome}` : e.type === "widget" ? `widget ${e.index} ${e.status}` : e.type === "done" ? `done ${e.status}` : e.type))).toEqual([
-      "started 1 edit@1", "finished 1 invalid", "started 2 edit-repair@1", "finished 2 valid", "widget 1 ok", "done ok",
+      "started 1 edit@2", "finished 1 invalid", "started 2 edit-repair@2", "finished 2 valid", "widget 1 ok", "done ok",
     ]);
     const text = JSON.stringify(r.trace);
     for (const s of ["Change it", "createdat", "leads-per-month"]) expect(text).not.toContain(s);

@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### BarChart and DataTable contract, dashboard version 2
+
+- Dashboard version 2. `BarChart`: exactly one measure and one dimension without a bucket, `limit` at most 50; props `title`, `yFormat`, `categoryOrder` (`value_desc` or `natural`), `summable` and `top` (3 to 20); `variant` and `showLegend` are removed. `DataTable`: `columns` is a required list of 1 to 8 objects `{ field, label, type, priority, polarity?, previous? }`, with optional `sort` and `threshold`; `pageSize` is removed. `delta` columns need `previous`.
+- Migration 1 to 2 in `migrateDashboard`: a bar chart over time becomes a line chart, several measures keep the first, a table's alias list becomes column objects. The backend migrates a stored document when it reads it and never rewrites the row; a save or a revert writes version 2.
+- The generated files are `schema/dashboard.v2.schema.json` and `schema/catalog.v2.json`; the version 1 fixtures stay as migration inputs, `fixtures/v2/` is new.
+- The `usage` text of both components describes the new contract, so the prompts are `generate@2`, `repair@2`, `edit@2` and `edit-repair@2`. This change must not be merged before the measured before and after eval of `docs/model.md` (at least 5 repeats) shows no case that drops.
+- The app still draws its own bar chart and table (it ignores the removed props and shows the column labels); the swap to the design-system components is a later change.
+
 ### DataTable column widths
 
 - `DataTable` computes column widths from the content and the width it has, with the pure `columnWidths(columns, rows, width)`: number, currency, percent, date and delta columns take the width of their content (72 to 120 px), text columns share the rest (the first twice as much as the others, each at least 120 px), what does not fit is hidden by priority, and few columns stretch to fill the width. Without a `width` the table measures its container with `ResizeObserver`.

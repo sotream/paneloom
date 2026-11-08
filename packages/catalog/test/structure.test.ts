@@ -112,9 +112,9 @@ describe("widget and query keys", () => {
 });
 
 describe("dashboard keys", () => {
-  it("version 1 only, title 1..120 characters, widgets 0..24, all required", () => {
+  it("version 2 only, title 1..120 characters, widgets 0..24, all required", () => {
     verdict(dashboardSchema, { ...clone(EXAMPLE), widgets: [] }, true);
-    verdict(dashboardSchema, { ...clone(EXAMPLE), version: 2 }, false);
+    verdict(dashboardSchema, { ...clone(EXAMPLE), version: 1 }, false);
     verdict(dashboardSchema, { ...clone(EXAMPLE), title: "" }, false);
     verdict(dashboardSchema, { ...clone(EXAMPLE), title: "t".repeat(120) }, true);
     verdict(dashboardSchema, { ...clone(EXAMPLE), title: "t".repeat(121) }, false);
@@ -159,7 +159,8 @@ describe("component props", () => {
     props("KpiCard", { title: "t".repeat(80) }, true);
     props("KpiCard", { title: "t".repeat(81) }, false);
   });
-  it.each(["LineChart", "BarChart"])("%s: title, yFormat, showLegend, strict keys", (name) => {
+  it("LineChart: title, yFormat, showLegend, strict keys", () => {
+    const name = "LineChart";
     props(name, { title: "t", yFormat: "percent", showLegend: true }, true);
     props(name, { yFormat: "currency", showLegend: false }, true);
     props(name, { title: "" }, false);
@@ -168,13 +169,47 @@ describe("component props", () => {
     props(name, { showLegend: "yes" }, false);
     props(name, { format: "number" }, false);
   });
-  it("DataTable columns: 1 to 12 alias-pattern strings", () => {
-    props("DataTable", { columns: ["name"] }, true);
-    props("DataTable", { columns: repeat(12, (i) => `c${i}`) }, true);
+  it("BarChart: title, yFormat, categoryOrder, summable, top 3..20, strict keys", () => {
+    props("BarChart", {}, true);
+    props("BarChart", { title: "t", yFormat: "percent", categoryOrder: "natural", summable: true, top: 7 }, true);
+    for (const top of [3, 20]) props("BarChart", { top }, true);
+    for (const top of [2, 21, 5.5, "5"]) props("BarChart", { top }, false);
+    props("BarChart", { categoryOrder: "value_asc" }, false);
+    props("BarChart", { summable: "yes" }, false);
+    for (const removed of [{ variant: "stacked" }, { variant: "default" }, { showLegend: true }]) props("BarChart", removed, false);
+    props("BarChart", { title: "" }, false);
+    props("BarChart", { yFormat: "euro" }, false);
+  });
+  it("DataTable columns: 1 to 8 objects, label 1 to 24 characters, priority 1 to 3", () => {
+    const c = (i: number) => ({ field: `c${i}`, label: `C${i}`, type: "text", priority: 1 });
+    props("DataTable", { columns: [c(0)] }, true);
+    props("DataTable", { columns: repeat(8, c) }, true);
     props("DataTable", { columns: [] }, false);
-    props("DataTable", { columns: repeat(13, (i) => `c${i}`) }, false);
-    props("DataTable", { columns: ["Bad"] }, false);
-    props("DataTable", { columns: "name" }, false);
+    props("DataTable", { columns: repeat(9, c) }, false);
+    props("DataTable", {}, false);
+    props("DataTable", { columns: ["name"] }, false);
+    props("DataTable", { columns: [{ ...c(0), field: "Bad" }] }, false);
+    props("DataTable", { columns: [{ ...c(0), label: "" }] }, false);
+    props("DataTable", { columns: [{ ...c(0), label: "l".repeat(24) }] }, true);
+    props("DataTable", { columns: [{ ...c(0), label: "l".repeat(25) }] }, false);
+    props("DataTable", { columns: [{ ...c(0), label: "a\nb" }] }, false);
+    for (const type of ["text", "number", "currency", "percent", "date", "delta"]) props("DataTable", { columns: [{ ...c(0), type }] }, true);
+    props("DataTable", { columns: [{ ...c(0), type: "bar" }] }, false);
+    for (const priority of [1, 2, 3]) props("DataTable", { columns: [{ ...c(0), priority }] }, true);
+    for (const priority of [0, 4, 1.5]) props("DataTable", { columns: [{ ...c(0), priority }] }, false);
+    props("DataTable", { columns: [{ ...c(0), colour: "red" }] }, false);
+    props("DataTable", { columns: [c(0)], pageSize: 10 }, false);
+  });
+  it("DataTable sort and threshold", () => {
+    const columns = [{ field: "a", label: "A", type: "number", priority: 1 }];
+    props("DataTable", { columns, sort: { field: "a", direction: "desc" } }, true);
+    props("DataTable", { columns, sort: { field: "a", direction: "up" } }, false);
+    props("DataTable", { columns, sort: { field: "a" } }, false);
+    props("DataTable", { columns, threshold: { field: "a", value: 10.5, direction: "above" } }, true);
+    props("DataTable", { columns, threshold: { field: "a", value: -3, direction: "below" } }, true);
+    props("DataTable", { columns, threshold: { field: "a", value: "10", direction: "above" } }, false);
+    props("DataTable", { columns, threshold: { field: "a", value: null, direction: "above" } }, false);
+    props("DataTable", { columns, threshold: { field: "a", value: 1, direction: "over" } }, false);
   });
   it("Filter: control enum, label length, targets 1 to 23 widget ids, no title", () => {
     const f = { label: "Stage", control: "select" };

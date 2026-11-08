@@ -20,7 +20,7 @@ JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Err
 | `GET /api/v1/settings` | `includeSamples`, `redactColumns`, and where the model call sends data |
 | `PUT /api/v1/settings` | changes `includeSamples` and `redactColumns` (a bare column name, or `table.column`; remote models are enabled only by `MODEL_ALLOW_REMOTE`) |
 | `GET /api/v1/dashboards` | lists dashboards |
-| `POST /api/v1/dashboards` | stores a validated dashboard (`sourceId`, `dashboard`) as version 1 |
+| `POST /api/v1/dashboards` | stores a validated dashboard (`sourceId`, `dashboard`) as version 1 (the row version; the document is at dashboard version 2) |
 | `GET /api/v1/dashboards/{id}` | the dashboard at its current version |
 | `PUT /api/v1/dashboards/{id}` | saves a new version (`baseVersion`, `dashboard`); a widget may carry `pinned` (a hand edit sets or removes pins this way, and a revert brings back the pins of that version); `409 version_conflict` when `baseVersion` is not current |
 | `DELETE /api/v1/dashboards/{id}` | deletes a dashboard and its versions |

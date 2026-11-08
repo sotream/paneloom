@@ -289,7 +289,8 @@ describe("components", () => {
     expect(within(s).getByRole("img")).toBeTruthy();
   });
 
-  it("bar chart variants", async () => {
+  it("bar chart ignores the props it no longer has", async () => {
+    // the swap to the design-system BarChart is a later change; until then a removed prop changes nothing
     for (const variant of ["horizontal", "stacked", "default"]) {
       const api = fakeApi();
       answerAll(api);
@@ -302,8 +303,7 @@ describe("components", () => {
       const rects = [...svg.querySelectorAll("rect[data-series]")];
       expect(rects).toHaveLength(8);
       expect(new Set(rects.map((r) => r.getAttribute("fill"))).size).toBe(2);
-      if (variant === "stacked") expect(rects[0]?.getAttribute("x")).toBe(rects[1]?.getAttribute("x"));
-      else expect(rects[0]?.getAttribute("x") === rects[1]?.getAttribute("x") && variant === "default").toBe(false);
+      expect(rects[0]?.getAttribute("x")).not.toBe(rects[1]?.getAttribute("x"));
       expect(within(section("Leads by stage")).getByRole("list")).toBeTruthy();
       unmount();
     }
