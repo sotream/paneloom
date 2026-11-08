@@ -6,7 +6,7 @@ Reference for `@paneloom/catalog` (`packages/catalog`): the contract between des
 
 ```
 Dashboard { version: 2, title, widgets: Widget[0..24] }
-Widget    { id, component, props, query, layout: {col, row, w, h}, confidence, pinned?: string[0..8] }
+Widget    { id, component, props, query, layout: {col, row, w, h}, confidence, pinned?: string[0..8], assumptions?: string[0..6] }
 QuerySpec { source, table, measures[], dimensions[], filters[], orderBy[], limit }
 ```
 
@@ -15,6 +15,8 @@ QuerySpec { source, table, measures[], dimensions[], filters[], orderBy[], limit
 - A query is plain data. Nothing in it is SQL; a `field` is only a name, checked against a source schema when one is supplied.
 - `layout` is 0-based on a 12-column grid (`col` 0 to 11, `row` 0 to 199, `w` 1 to 12, `h` 1 to 40). `confidence` is a number from 0 to 1.
 - `pinned` is optional (a dashboard saved without it stays valid; adding it did not change the version). It lists the paths a person set by hand: at most 8, no duplicates, each `/query/orderBy` or `/props/<key>` where `<key>` is a prop the widget's component accepts (a pin on `/props/polarity` of a `LineChart` is an error at `/pinned/<index>`). Nothing else can be pinned: not `component`, `layout`, `id`, `confidence` or the rest of `query`. A pin is a path, not a value; a pinned path the widget does not have means "keep it absent". Only people set `pinned` (a dashboard save); the model neither sets nor changes it, see `docs/model.md`.
+- `assumptions` is optional (a dashboard saved without it stays valid at version 2; there is no migration): at most 6 sentences of 1 to 160 characters that pass the safe-text rule, for how the model read the request ("Latest month is Nov 2026", "Higher is better"). Only a model writes it; a person does not edit it and it cannot be pinned. The prompts do not ask for it yet, so a generated widget has none until a prompt change is measured (`docs/model.md`).
+- `describeQuery(query)` (pure, no model, no database) turns a query into plain lines: the table and source, each measure ("sum of mrr as total"), each dimension ("by month of created_at as month"), the period of a date `between`, each filter in words, the sort ("highest total first") and the limit. It states facts of the query only; what the model meant is in `assumptions`.
 - Aggregations: `count`, `count_distinct`, `sum`, `avg`, `min`, `max`; `field` is optional for `count` only. Time buckets: `hour`, `day`, `week`, `month`, `quarter`, `year`. Condition operators: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `contains`, `starts_with`, `in`, `not_in`, `between`, `is_null`, `is_not_null`.
 
 ## Components
