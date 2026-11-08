@@ -18,6 +18,7 @@ export const kpiCardProps = z.strictObject({
   unit: text(1, 16).optional(),
   decimals: z.number().int().min(0).max(6).optional(),
   variant: z.enum(["default", "compact"]).optional(),
+  polarity: z.enum(["higher_is_better", "lower_is_better", "neutral"]).optional(),
 });
 
 export const lineChartProps = z.strictObject({

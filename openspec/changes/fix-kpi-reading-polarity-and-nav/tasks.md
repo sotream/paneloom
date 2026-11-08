@@ -14,4 +14,4 @@
 
 ## 4. Closing
 
-- [ ] 4.1 `CHANGELOG.md`; `pnpm check` and `pnpm build` pass
+- [x] 4.1 `CHANGELOG.md`; `pnpm check` and `pnpm build` pass

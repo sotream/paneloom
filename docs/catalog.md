@@ -20,11 +20,13 @@ QuerySpec { source, table, measures[], dimensions[], filters[], orderBy[], limit
 
 | Component | Variants | Size min | Size max | Measures | Dimensions | Props |
 | --- | --- | --- | --- | --- | --- | --- |
-| `KpiCard` | `default`, `compact` | 2 x 2 | 4 x 3 | 1 | 0 to 1, with a bucket | `title` (required), `format`, `unit`, `decimals`, `variant` |
+| `KpiCard` | `default`, `compact` | 2 x 2 | 4 x 3 | 1 | 0 to 1, with a bucket | `title` (required), `format`, `unit`, `decimals`, `variant`, `polarity` |
 | `LineChart` | `default`, `area` | 4 x 3 | 12 x 8 | 1 to 4 | exactly 1, with a bucket | `title`, `yFormat`, `showLegend`, `variant` |
 | `BarChart` | `default`, `horizontal`, `stacked` | 4 x 3 | 12 x 8 | 1 to 4 | exactly 1 | `title`, `yFormat`, `showLegend`, `variant` |
 | `DataTable` | `default`, `compact` | 4 x 3 | 12 x 12 | 0 to 12 | 0 to 12 (at most 12 columns together) | `title`, `columns`, `pageSize`, `variant` |
 | `Filter` | `default` | 2 x 1 | 6 x 2 | 0 | exactly 1, without a bucket | `label` (required), `control` (required), `targets`, `variant` |
+
+`polarity` of a `KpiCard` is `higher_is_better`, `lower_is_better` or `neutral`; it tells the card whether a rise is favourable. It is optional, and without it the change is shown as neutral. A dashboard saved without it stays valid at version 1.
 
 The usage note of each component, meant for the model, is `catalog[name].usage`.
 

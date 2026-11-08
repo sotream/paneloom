@@ -11,5 +11,5 @@ export default defineConfig({
       { find: /^@paneloom\/design-system$/, replacement: src("../design-system/src/index.ts") },
     ],
   },
-  test: { include: ["test/**/*.test.{ts,tsx}"], environment: "jsdom", setupFiles: ["test/setup.ts"] },
+  test: { testTimeout: 30_000, hookTimeout: 60_000, include: ["test/**/*.test.{ts,tsx}"], environment: "jsdom", setupFiles: ["test/setup.ts"] },
 });

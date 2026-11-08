@@ -43,9 +43,10 @@ State mapping: no result yet or loading is `loading`; loading for 3 s or more is
 error is `error` with the code and sentence below; ready with confidence below 0.6 is `low_confidence` (the
 shell hint carries the cue); ready otherwise is `ready`. The shell has no cancelled state, so a cancelled
 widget is `ready` with "Cancelled." and "Retry" as its body. "Show query of <title>" is disabled until a
-result exists and carries `aria-expanded`; "Edit <title> with AI" is shown to editors. The KPI card gets the
+result exists and carries `aria-expanded`; "Edit <title> with AI" is shown to editors. The KPI card reads its rows in time
+order, oldest first, when the query has a dimension with a time bucket (whatever order the query returned them in; without one, in the order returned). It gets the
 last row as `current`, the row before it as `previous` and the numeric values as the sparkline series (two
-rows or more); polarity and comparison label are not set because the widget props carry neither.
+rows or more). `polarity` is the widget's and the change is neutral when it is unset; the comparison label is not set because the widget props do not carry one.
 
 ## Widget error codes
 
@@ -64,7 +65,7 @@ A widget that fails to run shows a short code beside a fixed sentence, never raw
 
 The colours, spacing, type and layout variables are the designer's tokens (`packages/catalog/tokens/export/`), turned into CSS at build time for the light theme and the dark theme (by `prefers-color-scheme`, or `data-theme`). The frontend defines no colour, type or space value of its own, and its stylesheets use only variables that exist in the export; `test/theme.test.ts` fails and names a variable that does not. The design-system stylesheet and the self-hosted Geist fonts are loaded once in `src/main.tsx`. The dialog scrim is the one literal colour, because the export has no token for it.
 
-`test/theme.test.ts` also checks that text on a surface has at least 4.5:1 contrast in both themes, for the pairs `text-default`, `text-muted` and `text-subtle` on the canvas and the default surface, `accent-text` on both, `text-on-accent` on `accent-fill`, `status-error` on both surfaces, and the favourable and threshold data colours on the default surface. A failing pair is reported by token names, to the designer, not fixed in code. Borders use `border-strong` on controls (1.9:1 on the canvas in the light theme, below the 3:1 that WCAG asks of a control boundary: reported to the designer) and `border-default` for dividers.
+`test/theme.test.ts` also checks that text on a surface has at least 4.5:1 contrast in both themes, for the pairs `text-default`, `text-muted` and `text-subtle` on the canvas and the default surface, `accent-text` on both, `text-on-accent` on `accent-fill`, `status-error` on both surfaces, and the favourable and threshold data colours on the default surface. Links in the main navigation use `text-default`; only the active tab has the accent fill. A failing pair is reported by token names, to the designer, not fixed in code. Borders use `border-strong` on controls (1.9:1 on the canvas in the light theme, below the 3:1 that WCAG asks of a control boundary: reported to the designer) and `border-default` for dividers.
 
 Chart series use `--data-series-1` to `--data-series-5` and are also told apart by pattern and legend, so colour never
 carries meaning alone.
