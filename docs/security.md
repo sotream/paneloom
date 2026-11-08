@@ -12,6 +12,10 @@ The model gets the request text, the table and column names and types, and, only
 
 A model that is not local is refused unless `MODEL_ALLOW_REMOTE=true`. The Settings screen shows the model, where it runs and what is sent.
 
+## What "Copy for AI" holds
+
+`POST /api/v1/dashboards/{id}/widgets/{widgetId}/copy` builds two texts for a person to paste into another AI tool. It compiles the stored query and runs nothing; the only thing read from the source is its schema. The text holds the widget's title and assumptions, its SQL with the parameters filled in (so a value that is in a filter, a name for example, is in the text), the source's name as stored, and the tables, columns and logical types without the columns Settings redact. It never holds a sample value or a result row, whatever `includeSamples` is. For a CSV source the technical schema name (`csv_<hex>`) is left out. The request that made the dashboard and the instructions of AI edits are kept with the version (the audit log has the same text for admins) and are part of the text only for `editor` and `admin`; a `viewer` gets the same text without them. The text is for another tool you choose: it leaves Paneloom when you paste it.
+
 ## Secrets
 
 - Source connection URLs are encrypted with AES-256-GCM (`SECRET_KEY`, the row id as associated data) and are never returned by the API, shown in the app or written to logs. Losing or changing `SECRET_KEY` makes stored sources unreadable: you must connect them again.

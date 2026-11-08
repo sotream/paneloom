@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import type { Schema } from "@paneloom/data";
+import { SQL_HEADER, buildForAi, fillParams, literal, sqlForReading, widgetTitle, type CopyInput } from "../src/copy.js";
+
+describe("literal", () => {
+  it("writes every parameter type", () => {
+    expect(literal("abc")).toBe("'abc'");
+    expect(literal("O'Neil")).toBe("'O''Neil'");
+    expect(literal("a''b")).toBe("'a''''b'");
+    expect(literal(42)).toBe("42");
+    expect(literal(-1.5)).toBe("-1.5");
+    expect(literal(true)).toBe("true");
+    expect(literal(false)).toBe("false");
+    expect(literal(null)).toBe("NULL");
+    expect(literal("2026-01-01")).toBe("'2026-01-01'");
+    expect(literal("2026-01-01T10:00:00Z")).toBe("'2026-01-01T10:00:00Z'");
+    expect(literal(["a", "b'c"])).toBe("('a', 'b''c')");
+    expect(literal([1, 2])).toBe("(1, 2)");
+    expect(literal([true, false])).toBe("(true, false)");
+  });
+});
+
+describe("fillParams", () => {
+  it("fills each placeholder, in order and out of order", () => {
+    expect(fillParams('SELECT 1 WHERE "a" = $2 AND "b" > $1', [5, "x"])).toBe("SELECT 1 WHERE \"a\" = 'x' AND \"b\" > 5");
+    expect(fillParams("LIMIT $1", [10])).toBe("LIMIT 10");
+    expect(fillParams("date_trunc($1::text, \"t\")", ["month"])).toBe("date_trunc('month'::text, \"t\")");
+  });
+  it("doubles quotes in strings", () => {
+    expect(fillParams('"name" = $1', ["O'Neil"])).toBe("\"name\" = 'O''Neil'");
+  });
+  it("reads lists as IN and NOT IN", () => {
+    expect(fillParams('"s" = ANY($1)', [["a", "b"]])).toBe('"s" IN (\'a\', \'b\')');
+    expect(fillParams('"s" <> ALL($1)', [[1, 2]])).toBe('"s" NOT IN (1, 2)');
+  });
+  it("leaves $n inside a quoted identifier alone", () => {
+    expect(fillParams('SELECT "cost $1" AS "x""$2" WHERE "a" = $1', [7])).toBe('SELECT "cost $1" AS "x""$2" WHERE "a" = 7');
+  });
+  it("does not fill again inside a filled value", () => {
+    expect(fillParams('"a" = $1 AND "b" = $2', ["$2", "z"])).toBe("\"a\" = '$2' AND \"b\" = 'z'");
+  });
+  it("leaves a placeholder without a parameter", () => {
+    expect(fillParams("LIMIT $3", [1])).toBe("LIMIT $3");
+  });
+});
+
+describe("sqlForReading", () => {
+  const compiled = { sql: 'SELECT count(*) AS "n" FROM "csv_ab12cd34"."leads" WHERE "name" = $1 LIMIT $2', params: ["O'Neil", 5] as const };
+  it("has the header and no technical qualifier for a CSV source", () => {
+    const sql = sqlForReading(compiled, "csv_ab12cd34");
+    expect(sql).toBe(`${SQL_HEADER}\nSELECT count(*) AS "n" FROM "leads" WHERE "name" = 'O''Neil' LIMIT 5`);
+    expect(sql).not.toContain("csv_ab12cd34");
+  });
+  it("keeps the qualifier when none is hidden", () => {
+    expect(sqlForReading({ sql: 'SELECT 1 FROM "crm"."leads" LIMIT $1', params: [1] })).toBe(`${SQL_HEADER}\nSELECT 1 FROM "crm"."leads" LIMIT 1`);
+  });
+  it("does not touch a column named like the qualifier", () => {
+    const sql = sqlForReading({ sql: 'SELECT "csv_x" AS "a" FROM "csv_x"."t" LIMIT $1', params: [1] }, "csv_x");
+    expect(sql).toBe(`${SQL_HEADER}\nSELECT "csv_x" AS "a" FROM "t" LIMIT 1`);
+  });
+});
+
+const schema: Schema = {
+  namespace: "crm",
+  truncated: false,
+  tables: [
+    {
+      name: "leads", kind: "table",
+      columns: [
+        { name: "id", type: "number", nativeType: "int4", nullable: false, samples: [111222333] },
+        { name: "email", type: "text", nativeType: "text", nullable: true, samples: ["CANARY-SAMPLE@example.com"] },
+        { name: "stage", type: "text", nativeType: "text", nullable: true },
+      ],
+    },
+    { name: "notes", kind: "table", columns: [{ name: "email", type: "text", nativeType: "text", nullable: true }, { name: "body", type: "text", nativeType: "text", nullable: true }] },
+  ],
+};
+
+const input = (over: Partial<CopyInput> = {}): CopyInput => ({
+  widget: { id: "w1", props: { title: "Leads by stage" }, assumptions: ["Latest month is Nov 2026", "Higher is better"] },
+  sql: `${SQL_HEADER}\nSELECT 1`,
+  sourceName: "My CRM",
+  schema,
+  redactColumns: [],
+  requests: [{ kind: "request", text: "Show leads per stage" }, { kind: "edit", text: "Make it a bar chart\nplease" }],
+  includeRequests: true,
+  ...over,
+});
+
+describe("buildForAi", () => {
+  it("is ordered: requests, title, assumptions, sql, source, schema", () => {
+    const t = buildForAi(input());
+    const at = (s: string) => t.indexOf(s);
+    const order = ["Request: Show leads per stage", "Edit instruction: Make it a bar chart please", "Widget: Leads by stage", "- Latest month is Nov 2026", "SELECT 1", "Source: My CRM", "table leads"];
+    order.forEach((s, i) => {
+      expect(at(s), s).toBeGreaterThanOrEqual(0);
+      if (i > 0) expect(at(s), s).toBeGreaterThan(at(order[i - 1]!));
+    });
+    expect(t).toContain("  id: number");
+  });
+  it("a viewer gets the same text without the request lines", () => {
+    const editor = buildForAi(input());
+    const viewer = buildForAi(input({ includeRequests: false }));
+    expect(viewer).not.toContain("Request:");
+    expect(viewer).not.toContain("Edit instruction:");
+    expect(viewer).not.toContain("Show leads per stage");
+    expect(editor.split("\n").filter((l) => !/^(Request|Edit instruction):/.test(l)).join("\n").replace(/^\n/, "")).toBe(viewer);
+  });
+  it("leaves out redacted columns, bare or per table", () => {
+    const t = buildForAi(input({ redactColumns: ["email", "leads.stage"] }));
+    expect(t).not.toContain("email");
+    expect(t).not.toContain("stage:");
+    expect(t).toContain("  body: text");
+    const one = buildForAi(input({ redactColumns: ["notes.email"] }));
+    expect(one).toContain("  email: text");
+    expect(one.match(/email/g)).toHaveLength(1);
+  });
+  it("holds no sample value, whatever the schema carries", () => {
+    const t = buildForAi(input());
+    expect(t).not.toContain("CANARY-SAMPLE");
+    expect(t).not.toContain("111222333");
+  });
+  it("without assumptions or requests has no empty sections", () => {
+    const t = buildForAi(input({ widget: { id: "w1", props: { title: "T" } }, requests: [] }));
+    expect(t.startsWith("Widget: T\n\nSQL:")).toBe(true);
+    expect(t).not.toContain("Assumptions");
+  });
+  it("shows a source name as stored", () => {
+    expect(buildForAi(input({ sourceName: "<b>${x}</b>" }))).toContain("Source: <b>${x}</b>");
+  });
+});
+
+describe("widgetTitle", () => {
+  it("is the title, then the label, then the id", () => {
+    expect(widgetTitle({ id: "a", props: { title: "T" } })).toBe("T");
+    expect(widgetTitle({ id: "a", props: { label: "L", control: "select" } })).toBe("L");
+    expect(widgetTitle({ id: "a", props: {} } as never)).toBe("a");
+  });
+});

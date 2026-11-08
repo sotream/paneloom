@@ -443,6 +443,16 @@
                   "type": "string",
                   "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
                 }
+              },
+              "assumptions": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+                }
               }
             },
             "required": [
@@ -858,6 +868,16 @@
                 "items": {
                   "type": "string",
                   "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                }
+              },
+              "assumptions": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
                 }
               }
             },
@@ -1279,6 +1299,16 @@
                 "items": {
                   "type": "string",
                   "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                }
+              },
+              "assumptions": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
                 }
               }
             },
@@ -1789,6 +1819,16 @@
                   "type": "string",
                   "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
                 }
+              },
+              "assumptions": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+                }
               }
             },
             "required": [
@@ -2213,6 +2253,16 @@
                 "items": {
                   "type": "string",
                   "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                }
+              },
+              "assumptions": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160,
+                  "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
                 }
               }
             },

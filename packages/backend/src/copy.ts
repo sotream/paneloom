@@ -1,0 +1,134 @@
+import type { Widget } from "@paneloom/catalog";
+import type { Compiled, Schema } from "@paneloom/data";
+
+type CompiledParam = Compiled["params"][number];
+
+export const SQL_HEADER = "-- for reading; not meant to be run";
+
+const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
+
+/** One parameter as a SQL literal, for reading: nothing here is ever sent to a database. */
+export function literal(v: unknown): string {
+  if (v === null || v === undefined) return "NULL";
+  if (Array.isArray(v)) return `(${v.map(literal).join(", ")})`;
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  return `'${String(v).replace(/'/g, "''")}'`;
+}
+
+const ANY = /^= ANY\(\$(\d+)\)/;
+const ALL = /^<> ALL\(\$(\d+)\)/;
+const REF = /^\$(\d+)/;
+
+/**
+ * The compiled SQL with each `$n` replaced by its literal. A `$n` inside a quoted identifier is left alone.
+ * `= ANY($n)` and `<> ALL($n)` read as `IN (...)` and `NOT IN (...)`.
+ */
+export function fillParams(sql: string, params: readonly CompiledParam[]): string {
+  const value = (n: string): { ok: true; text: string } | { ok: false } => {
+    const i = Number(n) - 1;
+    return i >= 0 && i < params.length ? { ok: true, text: literal(params[i]) } : { ok: false };
+  };
+  let out = "";
+  let i = 0;
+  while (i < sql.length) {
+    const ch = sql[i]!;
+    if (ch === '"') {
+      let j = i + 1;
+      while (j < sql.length && !(sql[j] === '"' && sql[j + 1] !== '"')) j += sql[j] === '"' ? 2 : 1;
+      out += sql.slice(i, j + 1);
+      i = j + 1;
+      continue;
+    }
+    const rest = sql.slice(i);
+    const list = ANY.exec(rest) ?? ALL.exec(rest);
+    if (list) {
+      const v = value(list[1]!);
+      if (v.ok) {
+        out += `${rest.startsWith("=") ? "IN" : "NOT IN"} ${Array.isArray(params[Number(list[1]) - 1]) ? v.text : `(${v.text})`}`;
+        i += list[0].length;
+        continue;
+      }
+    }
+    const ref = ch === "$" ? REF.exec(rest) : null;
+    if (ref) {
+      const v = value(ref[1]!);
+      if (v.ok) {
+        out += v.text;
+        i += ref[0].length;
+        continue;
+      }
+    }
+    out += ch;
+    i += 1;
+  }
+  return out;
+}
+
+/**
+ * The SQL of a widget for a person or another AI tool: parameters filled in, headed by a line that says
+ * it is not for running. `hideNamespace` drops the technical schema qualifier of the table (a CSV source's `csv_<hex>`).
+ */
+export function sqlForReading(compiled: { sql: string; params: readonly CompiledParam[] }, hideNamespace?: string): string {
+  let sql = compiled.sql;
+  if (hideNamespace !== undefined) {
+    const qualifier = `FROM ${quote(hideNamespace)}.`;
+    const at = sql.lastIndexOf(qualifier);
+    if (at >= 0) sql = `${sql.slice(0, at)}FROM ${sql.slice(at + qualifier.length)}`;
+  }
+  return `${SQL_HEADER}\n${fillParams(sql, compiled.params)}`;
+}
+
+const oneLine = (s: string) => s.replace(/\s*[\r\n]+\s*/g, " ").trim();
+
+/** The widget's title: its `title`, else its `label` (a filter), else its id. */
+export function widgetTitle(w: Pick<Widget, "id" | "props">): string {
+  const p = w.props as { title?: unknown; label?: unknown };
+  return typeof p.title === "string" ? p.title : typeof p.label === "string" ? p.label : w.id;
+}
+
+/** `redactColumns` as the settings store them: a bare `column` hides it in every table, `table.column` in one. */
+export function isRedacted(redact: readonly string[], table: string, column: string): boolean {
+  return redact.includes(column) || redact.includes(`${table}.${column}`);
+}
+
+export type RequestLine = { kind: "request" | "edit"; text: string };
+
+export type CopyInput = {
+  widget: Pick<Widget, "id" | "props"> & { assumptions?: string[] | undefined };
+  /** The widget's SQL as `sqlForReading` made it. */
+  sql: string;
+  /** The source's human name, as stored. */
+  sourceName: string;
+  schema: Schema;
+  redactColumns: readonly string[];
+  /** The generation request, then the instructions of AI edits of this widget, oldest first. */
+  requests: readonly RequestLine[];
+  /** True for the editor and admin roles only. */
+  includeRequests: boolean;
+};
+
+/** Schema lines: tables and columns with logical types, without redacted columns. Never a sample value. */
+export function schemaLines(schema: Schema, redact: readonly string[]): string[] {
+  const lines: string[] = [];
+  for (const t of schema.tables) {
+    const cols = t.columns.filter((c) => !isRedacted(redact, t.name, c.name));
+    lines.push(`table ${t.name}`);
+    for (const c of cols) lines.push(`  ${c.name}: ${c.type}`);
+  }
+  return lines;
+}
+
+/** The text for another AI tool: request lines (editors and admins), title, assumptions, SQL, source name, schema. No data. */
+export function buildForAi(i: CopyInput): string {
+  const out: string[] = [];
+  if (i.includeRequests)
+    for (const r of i.requests) out.push(r.kind === "request" ? `Request: ${oneLine(r.text)}` : `Edit instruction: ${oneLine(r.text)}`);
+  if (out.length > 0) out.push("");
+  out.push(`Widget: ${widgetTitle(i.widget)}`);
+  if (i.widget.assumptions && i.widget.assumptions.length > 0) {
+    out.push("Assumptions:");
+    for (const a of i.widget.assumptions) out.push(`- ${a}`);
+  }
+  out.push("", "SQL:", i.sql, "", `Source: ${i.sourceName}`, "", "Schema:", ...schemaLines(i.schema, i.redactColumns));
+  return out.join("\n");
+}

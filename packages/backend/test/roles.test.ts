@@ -53,6 +53,7 @@ describe("permission table", () => {
       "POST /api/v1/generate", "PUT /api/v1/dashboards/:id",
     ]);
     expect(by("viewer")).toContain("POST /api/v1/dashboards/:id/widgets/:widgetId/run");
+    expect(by("viewer")).toContain("POST /api/v1/dashboards/:id/widgets/:widgetId/copy");
     expect(rank("viewer")).toBeLessThan(rank("editor"));
     expect(rank("editor")).toBeLessThan(rank("admin"));
   });

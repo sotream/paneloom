@@ -1,10 +1,12 @@
 import type { FastifyInstance } from "fastify";
 import { DataError } from "@paneloom/data";
+import { rank } from "../auth/roles.js";
+import { buildForAi, sqlForReading, type RequestLine } from "../copy.js";
 import { audit, checkDocument, introspect, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, dashboardView, findDashboard, findSource, insertDashboard, readDocument } from "./store.js";
+import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, readDocument } from "./store.js";
 import { ApiError, bodyObject, invalid, isUuid } from "./util.js";
 
 type Params = { id: string; widgetId?: string; version?: string };
@@ -90,6 +92,37 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         if (attempt === 2) throw new ApiError(409, "version_conflict", "The dashboard changed during the revert.", { currentVersion: (await findDashboard(pool, id)).current_version });
       }
       return dashboardView(await findDashboard(pool, id));
+    },
+  });
+
+  // Text for a person or another AI tool. The query is compiled and never executed; only the schema is read from the source.
+  route("/api/v1/dashboards/:id/widgets/:widgetId/copy", {
+    POST: async (req) => {
+      const p = req.params as Params;
+      const d = await findDashboard(pool, p.id);
+      const widget = d.document.widgets.find((w) => w.id === p.widgetId);
+      if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
+      const source = await findSource(pool, d.source_id);
+      const settings = await getSettings(pool);
+      const schema = await introspect(deps, source);
+      let compiled;
+      try {
+        compiled = deps.adapter.compile(widget.query, schema);
+      } catch (err) {
+        if (err instanceof DataError) throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
+        throw err;
+      }
+      const { rows } = await pool.query<{ request: string; widget_id: string | null }>(
+        "SELECT request, widget_id FROM dashboard_versions WHERE dashboard_id = $1 AND version <= $2 AND request IS NOT NULL AND (widget_id IS NULL OR widget_id = $3) ORDER BY version",
+        [d.id, d.current_version, widget.id],
+      );
+      const requests: RequestLine[] = rows.map((r) => ({ kind: r.widget_id === null ? "request" : "edit", text: r.request }));
+      const sql = sqlForReading(compiled, source.type === "csv" ? schema.namespace : undefined);
+      const forAi = buildForAi({
+        widget, sql, sourceName: source.name, schema, redactColumns: settings.redactColumns, requests,
+        includeRequests: rank(req.actor!.role) >= rank("editor"),
+      });
+      return { forAi, sql };
     },
   });
 
