@@ -84,7 +84,8 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - Model provider `openai-compatible` for hosted models (Google's Gemini through its OpenAI-compatible endpoint, or any `POST /chat/completions` server): key from the environment or a file, remote needs `MODEL_ALLOW_REMOTE=true`, optional spacing between calls for low-rate plans.
 - The designer's token export (2026-11-07) is committed in `packages/catalog/tokens/export/`; the frontend builds its variables from it for both themes, its interim `theme.css` is gone, and the fonts moved to `packages/design-system/src/fonts/`.
 - One focus ring for every surface: a 2 px gap in the colour of the surface behind the control (`--ring-offset`, canvas by default; `WidgetShell` sets its own fill), then a 4 px accent ring.
-- Frontend polish: the "model could not be reached" sentence names no provider, Sources and Access show no `primary` button behind a dialog (one per layer), and `widgetErrorCode` maps backend widget failures to `E_*` codes with fixed sentences (listed in `docs/ui.md`; not yet shown on the widget frame).
+- Frontend polish: the "model could not be reached" sentence names no provider, Sources and Access show no `primary` button behind a dialog (one per layer), and `widgetErrorCode` maps backend widget failures to `E_*` codes with fixed sentences (listed in `docs/ui.md`).
+- The widget frame of the frontend is the design-system `WidgetShell` (with the `E_*` error code, the low-confidence hint and per-widget names for Show query and Edit) and the KPI body is the design-system `KpiCard`.
 
 ### Design system: accessible shell parts
 
