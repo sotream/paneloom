@@ -12,6 +12,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - Designer credit in the README, `AUTHORS` and `docs/README.md`, in the wording she approved.
 
+### Storybook
+
+- New development-only package `@paneloom/storybook` (`storybook` and `@storybook/react-vite` 10.6.5, no addons): `pnpm storybook` and `pnpm build-storybook`. One story file per exported design-system component, with every state, in light, dark or side by side. Telemetry, crash reports and update notices are off; fonts and tokens come from the repository, nothing from the network. Not part of the image, `pnpm build` or CI.
+
 ### KPI reading and navigation
 
 - A KPI reads its rows in time order (oldest first) when its query has a time dimension, so a query that returns the newest month first no longer shows the oldest month as current.

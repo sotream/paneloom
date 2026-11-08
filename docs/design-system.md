@@ -67,6 +67,15 @@ Accessible parts: the title is a heading, level 2 by default and 2 to 4 through 
 
 Motion: the progress bar slides left to right (1.2 s) and the skeleton shimmer moves left to right (1.5 s, in step across the screen); with `prefers-reduced-motion` both stop.
 
+## Storybook
+
+`pnpm storybook` starts the dev server on `http://127.0.0.1:6006` (loopback only, no browser opened); `pnpm build-storybook` writes a static site to `packages/storybook/storybook-static/` (git-ignored, not published). Both come from the development-only package `@paneloom/storybook`, which nothing depends on and the image does not contain; `pnpm build` skips it and CI does not run it.
+
+- Stories live in `packages/storybook/stories/`, one file per exported component, showing each state. A test fails when a component of `packages/design-system/src/index.ts` has no story file. `computeDelta`, `computeMeter` and `sparklineGeometry` have no story of their own.
+- Themes: the toolbar switches light, dark and side by side through the `data-theme` attribute; the first view follows `prefers-color-scheme`. The token CSS is built from `packages/catalog/tokens/export` in `packages/storybook/.storybook/main.ts`, and `styles.css` and the fonts come from the source of the design system. Stories use token variables only (a test rejects colour literals, `font-family` and URLs).
+- Each story has a `parameters.design.figma` field with the Figma frame name, shown as a caption. Frame links are not committed yet.
+- Offline and private: telemetry, crash reports and update notices are off in `.storybook/main.ts` and in both scripts (`STORYBOOK_DISABLE_TELEMETRY=1`, `--disable-telemetry`); no addon is installed; after `pnpm install` neither command needs the network.
+
 ## Tests
 
 `pnpm --filter @paneloom/design-system test` runs the component tests and the drift test. The drift test fails, naming the variable, when a stylesheet uses a variable that the token CSS does not define; it checks a neutral fixture of the designer's token shape, and the newest export in the local, git-ignored `design-exports/` folder when it is there.
