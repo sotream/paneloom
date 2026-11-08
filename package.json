@@ -10,6 +10,8 @@
     "test": "pnpm -r test",
     "test:integration": "node scripts/integration.mjs",
     "build": "pnpm -r build",
+    "storybook": "pnpm --filter @paneloom/storybook storybook",
+    "build-storybook": "pnpm --filter @paneloom/storybook build-storybook",
     "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "devDependencies": {

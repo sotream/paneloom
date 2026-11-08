@@ -1,0 +1,46 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import type { StorybookConfig } from "@storybook/react-vite";
+import type { Plugin } from "vite";
+import { groupTokenFiles } from "../../catalog/src/token-files.js";
+import { tokensToCss } from "../../catalog/src/tokens.js";
+
+const TOKENS = "virtual:paneloom-tokens.css";
+const EXPORT_DIR = new URL("../../catalog/tokens/export/", import.meta.url);
+const path = (p: string) => fileURLToPath(new URL(p, import.meta.url));
+
+// Same approach as packages/frontend/vite.config.ts (copied: that config is not importable as a module).
+const tokens: Plugin = {
+  name: "paneloom-tokens",
+  resolveId: (id) => (id === TOKENS ? TOKENS : undefined),
+  load(id) {
+    if (id !== TOKENS) return undefined;
+    const files = readdirSync(EXPORT_DIR)
+      .filter((name) => name.endsWith(".json"))
+      .map((name) => ({ name, tree: JSON.parse(readFileSync(new URL(name, EXPORT_DIR), "utf8")) as unknown }));
+    const { base, dark } = groupTokenFiles(files);
+    // The token CSS scopes its variables to `:root`. Widening only the selectors lets a container with its own
+    // data-theme (the side-by-side view) take the light or dark values; no value changes.
+    return tokensToCss(base, dark)
+      .replace(/^:root \{/m, ':root, [data-theme="light"] {')
+      .replace(':root[data-theme="dark"] {', ':root[data-theme="dark"], [data-theme="dark"] {');
+  },
+};
+
+const config: StorybookConfig = {
+  stories: ["../stories/*.stories.tsx"],
+  framework: "@storybook/react-vite",
+  addons: [],
+  core: { disableTelemetry: true, enableCrashReports: false, disableWhatsNewNotifications: true },
+  viteFinal(config) {
+    config.plugins = [...(config.plugins ?? []), tokens];
+    const alias = [
+      { find: "@paneloom/design-system/styles.css", replacement: path("../../design-system/src/styles.css") },
+      { find: /^@paneloom\/design-system$/, replacement: path("../../design-system/src/index.ts") },
+    ];
+    config.resolve = { ...config.resolve, alias: [...(Array.isArray(config.resolve?.alias) ? config.resolve.alias : []), ...alias] };
+    return config;
+  },
+};
+
+export default config;

@@ -1,0 +1,28 @@
+{
+  "name": "@paneloom/storybook",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook dev --port 6006 --host 127.0.0.1 --no-open --disable-telemetry --no-version-updates",
+    "build-storybook": "STORYBOOK_DISABLE_TELEMETRY=1 storybook build --disable-telemetry --output-dir storybook-static",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "devDependencies": {
+    "@paneloom/catalog": "workspace:*",
+    "@paneloom/design-system": "workspace:*",
+    "@storybook/react-vite": "10.6.5",
+    "@types/node": "24.19.2",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "lucide-react": "1.67.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "storybook": "10.6.5",
+    "typescript": "6.0.3",
+    "vite": "8.3.5",
+    "vitest": "5.0.5"
+  }
+}
