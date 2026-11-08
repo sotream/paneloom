@@ -17,7 +17,7 @@ const ratio = (a: string, b: string) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
-describe("text-subtle on the widget surface (the Other label, the note, the table header and muted cells)", () => {
+describe("text-subtle on the widget surface (the Other label, the note, the table header and missing cells)", () => {
   for (const theme of ["light", "dark"] as const) {
     it(`is at least 4.5:1 in the ${theme} theme`, () => {
       const fg = hex(theme, "text-subtle");
