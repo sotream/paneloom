@@ -63,7 +63,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       await recordTokens(deps, result.trace, req.actor!.id);
       let stored: { dashboardId: string; version: number } | undefined;
       if (result.status === "ok" || result.status === "partial") {
-        const row = await insertDashboard(pool, source.id, result.dashboard, "generate");
+        const row = await insertDashboard(pool, source.id, result.dashboard, "generate", { request: body["request"] as string });
         stored = { dashboardId: row.id, version: row.current_version };
       }
       await audit(deps, {
@@ -100,7 +100,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       await recordTokens(deps, result.trace, req.actor!.id);
       let version: number | undefined;
       if (result.status === "ok") {
-        if (!(await addVersion(pool, d.id, d.current_version, result.dashboard, "edit", result.dashboard.title)))
+        if (!(await addVersion(pool, d.id, d.current_version, result.dashboard, "edit", result.dashboard.title, { request: body["instruction"], widgetId: p.widgetId })))
           throw new ApiError(409, "version_conflict", "The dashboard changed during the edit.", { currentVersion: (await findDashboard(pool, d.id)).current_version });
         version = d.current_version + 1;
       }
