@@ -20,6 +20,9 @@ The stylesheet needs the token CSS loaded first. The light theme is `:root`, the
 | `Tooltip` | A short text above its one child: after 500 ms of hover, at once on keyboard focus, closed on leave, blur and Esc. `role="tooltip"`, `aria-describedby` on the child, no arrow, 24 px high, at most 240 px wide. Empty text renders nothing. |
 | `ShowQuery` | Opens the widget's query and source. `label` true: ghost Button with text; false: IconButton for narrow widgets (4 columns or fewer). |
 | `KpiCard` | The body of a widget: one value, then the change against the previous period (`Delta`) or a `ThresholdMeter`, and in the default form a `Sparkline`. It fills the shell body and never formats or fetches. |
+| `BarChart`, `BarRow` | The body of a widget: one series as horizontal bars, one `BarRow` per category, largest first, `Other` last. |
+| `DataTable`, `TableHeaderCell`, `TableCell` | The body of a widget: a header row and body rows, sortable headers, columns by priority, a note that is always shown. |
+| `DataNote` | The line under a chart or table: what was done with the data (folded, cut, sorted) and at most one action. |
 | `WidgetShell` | The frame around every widget: header, body, and in some states a footer. It sets `--ring-offset` for the controls inside it. |
 
 Not a catalog entry: the model never emits these, so they are not part of the dashboard description.
@@ -46,6 +49,28 @@ The component computes everything it shows from these numbers. The change is `(c
 Sizes: the height gives the variant (2 rows `compact`, 3 rows `default`), the width is 3 or 4 columns and 4 is the same card, wider. There is no 2x2.
 
 The pure rules are exported as `computeDelta`, `computeMeter` and `sparklineGeometry`.
+
+### BarChart
+
+Plain data in, like `KpiCard`: `rows` are `{ category, value, amount, kind? }`, already sorted largest first with the `other` row last. `value` is the text the caller formatted; `amount` is the number the bar is drawn from. `note` (a `DataNote` props object) is optional and sits 8 px below the rows, pinned to the bottom of the body.
+
+A row is 24 px: the label (112 px, right-aligned, one line, cut with an ellipsis and the full text in a `Tooltip`), a 1 px `border-strong` axis, the bar (`data-series-1`, rounded on the right only) and the value after the bar end (`data` text style, tabular figures; the label has none). An `other` row uses `data-series-context` and a `text-subtle` label. The bar is `aria-hidden`; each row is a list item with the text "category, value".
+
+The bar length is `value / max` of the shown values (`barRatios`; 0 for a value that is not finite or not above 0), set as the custom property `--pl-bar-ratio` on the row and drawn as that ratio times (track - 4 px gap - 64 px for the value). The scale starts at 0, with no ticks or gridlines. A chart whose values are all 0 or less draws no bars and keeps the labels.
+
+`foldOther(items, { top, summable })` sorts largest first and keeps the top N. For a summable measure the rest becomes one `other` row, "Other · M categories", last whatever its value; for any other measure nothing is folded and the caller offers "Show all" in the note. N or fewer categories fold nothing. The input is not changed.
+
+### DataTable
+
+`columns` are `{ field, label, type, priority, polarity? }`: `label` is the header text with the unit after a comma ("MRR, $"), `type` is `text`, `muted`, `number`, `currency`, `percent`, `date` or `delta`, `priority` is 1 to 3. `rows` are objects by field, already sorted, cut to the rows that fit and formatted: a string, `null` (shows "—"), `{ text, threshold: true }` (a number over its limit: `TriangleAlert` and `data-semantic-threshold`, no fill) or, in a `delta` column, `{ current, previous }` (the `Delta` without the comparison; no previous is the `none` delta). `sort` is the sort the data is in and `onSortChange` receives the next sort: the table never sorts by itself. `summary` and `action` make the `DataNote`, which is always shown, 8 px below the last row and pinned to the bottom; the number of hidden columns is appended ("3 of 3,412 · 4 columns hidden").
+
+Headers are `<th scope="col">` with a button inside; the sorted one has `aria-sort` and an arrow (`ArrowDown` for descending) after the label, and the label colour does not change. Hover and focus colour the whole header cell (`surface-sunken`, `text-default`). Header and body cells are 32 px with `space-2` padding, one line, cut with an ellipsis. Body cells show the full value in a `Tooltip` on hover. A 1 px `border-strong` line is under the header and a 1 px `border-default` line under each row; there is no row hover and no zebra. Number, currency, percent, date and delta columns are right-aligned with tabular figures; the unit lives in the header.
+
+Pure helpers: `visibleRowCount(bodyHeight)` is floor((height - 32 - 8 - 28) / 32), never below 0. `visibleColumns(columns, width)` keeps at most 8 columns, drops priority 3, then 2 (the rightmost first), never priority 1 for width, keeps the original order and returns the hidden count. `nextSort(current, field)` is `desc` for a new column and the opposite direction for the sorted one. `sortRows(rows, sort, get)` sorts a copy with missing values last in both directions.
+
+### DataNote
+
+One line of `summary` in `text-subtle`, truncated, and at most one `action`, a `ghost` `Button` of size `s`, right-aligned and always visible. 28 px high, no top border. It is plain text, not a live region.
 
 ### WidgetShell
 
@@ -75,6 +100,18 @@ Motion: the progress bar slides left to right (1.2 s) and the skeleton shimmer m
 - Themes: the toolbar switches light, dark and side by side through the `data-theme` attribute; the first view follows `prefers-color-scheme`. The token CSS is built from `packages/catalog/tokens/export` in `packages/storybook/.storybook/main.ts`, and `styles.css` and the fonts come from the source of the design system. Stories use token variables only (a test rejects colour literals, `font-family` and URLs).
 - Each story has a `parameters.design.figma` field with the Figma frame name, shown as a caption. Frame links are not committed yet.
 - Offline and private: telemetry, crash reports and update notices are off in `.storybook/main.ts` and in both scripts (`STORYBOOK_DISABLE_TELEMETRY=1`, `--disable-telemetry`); no addon is installed; after `pnpm install` neither command needs the network.
+
+## Open points for the designer
+
+Questions from the spec that her file does not settle. The code takes the simplest reading that matches her 8x5 example; none blocks the work, and each is one line to change.
+
+- A delta cell with no previous period: shows the `Delta`'s own `none` text, "No comparison" (the 8x5 example, row 5), not "new".
+- Column widths by type (px, padding included): text 200, muted 88, number 100, currency 100, percent 72 (the narrow number), date 96, delta 100. The table is as wide as its columns.
+- A third click on the sorted column toggles `asc` and `desc` again; it does not return to the order the data came in.
+- A value of 0 draws a bar of length 0, with no 1 px stub.
+- Body cells and bar labels show their Tooltip on hover only: the text is not a tab stop, to keep 40 cells out of the tab order. Header cells are buttons, so they show it on focus as well.
+- The spec says 8 rows fit "when the body height is 340 - 28 - 8 = 304 px", but its formula floor((height - 32 - 8 - 28) / 32) gives 7 for 304 and 8 from 324. The code follows the formula; if 304 should give 8, the height passed is the table area without the note.
+- More than 8 priority-1 columns: the cap of 8 wins and the rightmost are dropped.
 
 ## Tests
 

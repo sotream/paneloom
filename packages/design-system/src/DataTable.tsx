@@ -1,0 +1,159 @@
+import { ArrowDown, ArrowUp, TriangleAlert } from "lucide-react";
+import { DataNote, type DataNoteProps } from "./DataNote.js";
+import { Delta } from "./Delta.js";
+import { Tooltip } from "./Tooltip.js";
+import { COLUMN_WIDTH, columnAlign, nextSort, visibleColumns, type Sort, type SortDirection, type TableColumn } from "./table.js";
+
+export type TableHeaderCellProps = {
+  label: string;
+  align?: "start" | "end";
+  /** Set on the sorted column only. */
+  sorted?: SortDirection;
+  onSort?: () => void;
+};
+
+/** A column header: a button inside `<th scope="col">`; the sorted one carries `aria-sort` and an arrow. */
+export function TableHeaderCell({ label, align = "start", sorted, onSort }: TableHeaderCellProps) {
+  const Arrow = sorted === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <th scope="col" className={`pl-th pl-th--${align}`} {...(sorted && { "aria-sort": sorted === "asc" ? ("ascending" as const) : ("descending" as const) })}>
+      <button type="button" className="pl-th__button pl-t-label" onClick={onSort}>
+        <Tooltip text={label}>
+          <span className="pl-th__label">{label}</span>
+        </Tooltip>
+        {sorted && <Arrow className="pl-icon pl-th__sort" aria-hidden="true" />}
+      </button>
+    </th>
+  );
+}
+
+/** A delta cell value: no `previous` shows a `none` delta. */
+export type DeltaValue = { current?: number | undefined; previous?: number | null | undefined };
+export type CellValue = string | null | undefined | { text: string; threshold?: boolean } | DeltaValue;
+
+export type TableCellProps = {
+  type: "text" | "muted" | "number" | "threshold" | "missing" | "delta";
+  /** The text of the cell (not for `missing` and `delta`). */
+  children?: string;
+  /** For a `delta` cell. */
+  delta?: DeltaValue & { polarity?: TableColumn["polarity"] };
+};
+
+const cellText = (type: TableCellProps["type"], className: string, text: string) => (
+  <td className={`pl-td pl-td--${type}`}>
+    <div className="pl-td__inner">
+      <Tooltip text={text}>
+        <span className={`pl-td__text ${className}`}>{text}</span>
+      </Tooltip>
+    </div>
+  </td>
+);
+
+/** One body cell, 32 px, one line. Long text is cut and its full value is in a Tooltip. */
+export function TableCell({ type, children = "", delta }: TableCellProps) {
+  switch (type) {
+    case "missing":
+      return (
+        <td className="pl-td pl-td--missing">
+          <div className="pl-td__inner">
+            <span className="pl-td__text pl-t-label">—</span>
+          </div>
+        </td>
+      );
+    case "delta":
+      return (
+        <td className="pl-td pl-td--delta">
+          <div className="pl-td__inner">
+            <Delta current={delta?.current} previous={delta?.previous} {...(delta?.polarity !== undefined && { polarity: delta.polarity })} showComparison={false} />
+          </div>
+        </td>
+      );
+    case "threshold":
+      return (
+        <td className="pl-td pl-td--threshold">
+          <div className="pl-td__inner">
+            <TriangleAlert className="pl-icon pl-td__icon" aria-hidden="true" />
+            <Tooltip text={children}>
+              <span className="pl-td__text pl-t-data">{children}</span>
+            </Tooltip>
+          </div>
+        </td>
+      );
+    case "number":
+      return cellText(type, "pl-t-data", children);
+    default:
+      return cellText(type, "pl-t-label", children);
+  }
+}
+
+export type DataTableProps = {
+  columns: readonly TableColumn[];
+  /** Rows already sorted, cut to the rows that fit (see `visibleRowCount`) and formatted. */
+  rows: readonly Readonly<Record<string, CellValue>>[];
+  /** The sort the data is in; the table shows it and never sorts itself. */
+  sort?: Sort | null;
+  onSortChange?: (sort: Sort) => void;
+  /** The width in px the table has; columns that do not fit are dropped by priority. Default: all columns. */
+  width?: number;
+  /** What the table did with the data, for example "5 of 3,412". The hidden columns are added to it. */
+  summary: string;
+  /** For example "Show all". */
+  action?: DataNoteProps["action"];
+};
+
+const isDelta = (v: CellValue): v is DeltaValue => typeof v === "object" && v !== null && !("text" in v);
+
+/** The body of a WidgetShell: a header row, body rows and a note that is always there. */
+export function DataTable({ columns, rows, sort, onSortChange, width = Number.POSITIVE_INFINITY, summary, action }: DataTableProps) {
+  const { columns: shown, hidden } = visibleColumns(columns, width);
+  const note = hidden > 0 ? `${summary} · ${hidden} ${hidden === 1 ? "column" : "columns"} hidden` : summary;
+  const tableWidth = shown.reduce((s, c) => s + COLUMN_WIDTH[c.type], 0);
+  return (
+    <div className="pl-table">
+      <div className="pl-table__scroll">
+        <table className="pl-table__table" style={{ width: tableWidth }}>
+          <colgroup>
+            {shown.map((c) => (
+              <col key={c.field} style={{ width: COLUMN_WIDTH[c.type] }} />
+            ))}
+          </colgroup>
+          <thead>
+            <tr>
+              {shown.map((c) => (
+                <TableHeaderCell
+                  key={c.field}
+                  label={c.label}
+                  align={columnAlign(c.type)}
+                  {...(sort?.field === c.field && { sorted: sort.direction })}
+                  onSort={() => onSortChange?.(nextSort(sort, c.field))}
+                />
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, i) => (
+              <tr key={i}>
+                {shown.map((c) => {
+                  const v = row[c.field];
+                  if (c.type === "delta") return <TableCell key={c.field} type="delta" delta={{ ...(isDelta(v) ? v : {}), ...(c.polarity !== undefined && { polarity: c.polarity }) }} />;
+                  if (v === null || v === undefined || v === "") return <TableCell key={c.field} type="missing" />;
+                  const text = typeof v === "string" ? v : "text" in v ? v.text : "";
+                  if (typeof v === "object" && "text" in v && v.threshold) return <TableCell key={c.field} type="threshold">{text}</TableCell>;
+                  const type = c.type === "text" ? "text" : c.type === "muted" ? "muted" : "number";
+                  return (
+                    <TableCell key={c.field} type={type}>
+                      {text}
+                    </TableCell>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="pl-table__note">
+        <DataNote summary={note} {...(action !== undefined && { action })} />
+      </div>
+    </div>
+  );
+}
