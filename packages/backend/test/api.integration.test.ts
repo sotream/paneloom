@@ -366,6 +366,38 @@ describe("generate and edit", () => {
     expect(svc.fake.requests).toHaveLength(0);
   });
 
+  it("keeps pinned fields through an edit, and a revert brings the pin back", async () => {
+    const created = await api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: D });
+    const id = created.body.id as string;
+    const put = async (baseVersion: number, dashboard: unknown) => api("PUT", `/api/v1/dashboards/${id}`, { baseVersion, dashboard });
+    const w0 = clone(D.widgets[0]!) as unknown as Record<string, unknown>;
+    const bad = clone(D) as unknown as { widgets: Record<string, unknown>[] };
+    bad.widgets[0] = { ...w0, pinned: ["/layout"] };
+    expect((await put(1, bad)).body.error).toBe("invalid_dashboard");
+    bad.widgets[0] = { ...w0, pinned: ["/props/polarity", "/props/polarity"] };
+    expect((await put(1, bad)).status).toBe(422);
+
+    const pinnedDoc = clone(D) as unknown as { widgets: Record<string, unknown>[] };
+    pinnedDoc.widgets[0] = { ...w0, pinned: ["/props/title"] };
+    const saved = await put(1, pinnedDoc);
+    expect([saved.status, saved.body.version]).toEqual([200, 2]);
+    expect(saved.body.dashboard.widgets[0].pinned).toEqual(["/props/title"]);
+
+    svc.script([json({ ...w0, props: { title: "Total leads", format: "percent" } })]);
+    const e = await api("POST", `/api/v1/dashboards/${id}/widgets/leads-total/edit`, { instruction: "Rename it and show percent" });
+    expect([e.status, e.body.status, e.body.version]).toEqual([200, "ok", 3]);
+    expect(e.body.restored).toEqual(["/props/title"]);
+    expect(e.body.widget.props).toEqual({ title: "Leads", format: "percent" });
+    expect(e.body.widget.pinned).toEqual(["/props/title"]);
+    expect((await api("GET", `/api/v1/dashboards/${id}`)).body.dashboard.widgets[0].pinned).toEqual(["/props/title"]);
+
+    expect((await put(3, D)).body.version).toBe(4); // an unpin is a plain save
+    expect((await api("GET", `/api/v1/dashboards/${id}`)).body.dashboard.widgets[0].pinned).toBeUndefined();
+    const r = await api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 2 });
+    expect(r.body.dashboard.widgets[0].pinned).toEqual(["/props/title"]);
+    await api("DELETE", `/api/v1/dashboards/${id}`);
+  });
+
   it("edits one widget, keeps the others out of the prompt, and can be reverted", async () => {
     const dash = clone(D) as typeof D & { widgets: { id: string; props: Record<string, unknown> }[] };
     dash.widgets[2]!.props["title"] = "CANARY-OTHER";

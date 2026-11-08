@@ -108,7 +108,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
         kind: "edit", status: result.status, durationMs: performance.now() - started, sourceId: source.id, dashboardId: d.id,
         widgetId: p.widgetId, text: body["instruction"], model: result.trace.model, promptIds: result.trace.promptIds, traceId: req.traceId, actor: req.actor,
       });
-      if (result.status === "ok") return { status: "ok", widget: result.widget, version, dashboard: result.dashboard, trace: result.trace };
+      if (result.status === "ok") return { status: "ok", widget: result.widget, version, dashboard: result.dashboard, restored: result.restored, trace: result.trace };
       return result;
     },
   });
