@@ -90,7 +90,7 @@ function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities)
   ];
   if (allowed) {
     lines.push(
-      '- If the answer cannot be given without a choice from the user, reply instead with { "clarification": { "question": <string>, "options": [<2 to 4 strings>] } }. Ask only when needed.',
+      '- If the answer cannot be given without a choice from the user, reply instead with { "clarification": { "question": <string>, "options": [<2 to 4 strings>] } }. Ask when the request names no measure or criterion that the schema can answer (for example "the best ones" without saying best by what); otherwise do not ask.',
       "",
     );
   } else {
