@@ -43,9 +43,15 @@ describe("columnWidths", () => {
     const r = columnWidths([col("number", 1, "small", "S"), col("currency", 1, "big", "B"), col("percent", 1, "obj", "P")], rows, 72 + 120 + 72);
     expect(r.widths).toEqual([72, 120, 72]);
   });
-  it("a missing value counts as one character and a delta as 6", () => {
-    const r = columnWidths([col("number", 1, "a", "A"), col("delta", 1, "d", "D")], [{ a: null, d: { current: 1 } }], 144);
+  it("a missing value counts as one character and a delta with a previous value as 6", () => {
+    const r = columnWidths([col("number", 1, "a", "A"), col("delta", 1, "d", "D")], [{ a: null, d: { current: 1, previous: 1 } }], 144);
     expect(r.widths).toEqual([72, 72]);
+  });
+  it("a delta with nothing to compare counts as the 13 characters of No comparison", () => {
+    for (const d of [{ current: 1 }, { current: 1, previous: null }, { previous: 1 }]) {
+      const r = columnWidths([col("delta", 1, "d", "D")], [{ d: { current: 2, previous: 1 } }, { d }], 13 * 7 + 16);
+      expect(r.widths).toEqual([13 * 7 + 16]);
+    }
   });
   it("two text columns share 600 px 2:1", () => {
     const r = columnWidths([col("text", 1, "a"), col("text", 1, "b")], [], 600);
@@ -323,14 +329,14 @@ describe("DataTable", () => {
   it("without a width and without ResizeObserver every column is at its minimum width", () => {
     const { container } = render(<DataTable columns={columns} rows={rows} summary="x" />);
     const widths = [...container.querySelectorAll("col")].map((c) => (c as HTMLElement).style.width);
-    expect(widths).toEqual(["120px", "78px", "120px", "78px"]);
+    expect(widths).toEqual(["120px", "78px", "120px", "107px"]);
   });
 
   it("a given width fills the table: the columns add up to it", () => {
     const { container } = render(<DataTable columns={columns} rows={rows} width={700} summary="x" />);
     const widths = [...container.querySelectorAll("col")].map((c) => Number.parseInt((c as HTMLElement).style.width, 10));
     expect(widths.reduce((s, w) => s + w, 0)).toBe(700);
-    expect(widths).toEqual([363, 78, 181, 78]);
+    expect(widths).toEqual([344, 78, 171, 107]);
   });
 
   describe("measuring the container", () => {
