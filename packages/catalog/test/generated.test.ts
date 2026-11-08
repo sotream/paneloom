@@ -6,17 +6,17 @@ import { generatedFiles } from "../src/generate.js";
 import { EXAMPLE, clone, mutate, read, withWidgets } from "./helpers.js";
 
 const root = new URL("../", import.meta.url);
-const dashboardSchemaFile = read("schema/dashboard.v1.schema.json") as Record<string, unknown>;
-const catalogFile = read("schema/catalog.v1.json") as { version: number; layout: unknown; components: { name: string; usage: string; variants: string[]; size: unknown; data: unknown }[] };
+const dashboardSchemaFile = read("schema/dashboard.v2.schema.json") as Record<string, unknown>;
+const catalogFile = read("schema/catalog.v2.json") as { version: number; layout: unknown; components: { name: string; usage: string; variants: string[]; size: unknown; data: unknown }[] };
 
 describe("generated files", () => {
   it("exist and parse with the stated header", () => {
     expect(dashboardSchemaFile).toMatchObject({
       $schema: "https://json-schema.org/draft/2020-12/schema",
-      $id: "urn:paneloom:schema:dashboard:1",
-      title: "Paneloom dashboard description, version 1",
+      $id: "urn:paneloom:schema:dashboard:2",
+      title: "Paneloom dashboard description, version 2",
     });
-    expect(catalogFile.version).toBe(1);
+    expect(catalogFile.version).toBe(2);
     expect((catalogFile.layout as { columns: number }).columns).toBe(12);
     expect(catalogFile.components.map((c) => c.name)).toEqual([...componentNames]);
   });
@@ -30,7 +30,7 @@ describe("generated files", () => {
     expect(dashboardSchemaFile["description"]).toMatch(/validateDashboard/);
   });
   it("are UTF-8 with 2-space indentation and a trailing newline", () => {
-    for (const rel of ["schema/dashboard.v1.schema.json", "schema/catalog.v1.json"]) {
+    for (const rel of ["schema/dashboard.v2.schema.json", "schema/catalog.v2.json"]) {
       const text = readFileSync(new URL(rel, root), "utf8");
       expect(text.endsWith("\n"), rel).toBe(true);
       expect(text.startsWith("\uFEFF"), rel).toBe(false);
@@ -65,7 +65,7 @@ describe("JSON Schema agreement", () => {
     expect(JSON.stringify(dashboardSchemaFile).match(/"\$id"/g)).toHaveLength(1);
   });
 
-  const valid = [EXAMPLE, ...["crm-overview", "empty", "all-components"].map((n) => read(`fixtures/v1/${n}.json`))];
+  const valid = [EXAMPLE, ...["crm-overview", "empty", "all-components"].map((n) => read(`fixtures/v2/${n}.json`))];
   const invalid: [string, unknown][] = [
     ["unknown key", mutate(["/widgets/0/colour", "red"])],
     ["unknown component", mutate(["/widgets/0/component", "Gauge"])],
@@ -79,7 +79,7 @@ describe("JSON Schema agreement", () => {
     ["25 widgets", { ...clone(EXAMPLE), widgets: Array.from({ length: 25 }, (_, i) => ({ ...clone(EXAMPLE.widgets[0]!), id: `w${i}` })) }],
     ["null filter value", mutate(["/widgets/2/query/filters", [{ field: "a", op: "eq", value: null }]])],
     ["is_null with value", mutate(["/widgets/2/query/filters", [{ field: "a", op: "is_null", value: 1 }]])],
-    ["wrong version", mutate(["/version", 2])],
+    ["wrong version", mutate(["/version", 1])],
   ];
   it.each(valid.map((d, i) => [i, d] as const))("valid document %s", (_i, doc) => {
     expect(validate(doc)).toBe(true);

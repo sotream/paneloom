@@ -11,6 +11,7 @@ const run = (doc: unknown, schema?: typeof SCHEMA): Fail => {
   return r;
 };
 const errs = (doc: unknown, schema?: typeof SCHEMA) => run(doc, schema).errors;
+const col = (field: string) => ({ field, label: field, type: "text", priority: 1 });
 const deepFreeze = <T>(v: T): T => {
   if (typeof v === "object" && v !== null) for (const x of Object.values(v)) deepFreeze(x);
   return Object.freeze(v);
@@ -36,7 +37,7 @@ describe("API and result shapes", () => {
   it("never throws", () => {
     let deep: unknown[] = [];
     for (let i = 0; i < 100000; i++) deep = [deep];
-    const cyclic: Record<string, unknown> = { version: 1, title: "t", widgets: [] };
+    const cyclic: Record<string, unknown> = { version: 2, title: "t", widgets: [] };
     cyclic["self"] = cyclic;
     const thrower = { get version(): number { throw new Error("boom"); }, title: "t", widgets: [] };
     const inputs = [undefined, null, 0, "", [], [[]], {}, { widgets: 5 }, Symbol("x"), () => 1, BigInt(1), thrower, deep, cyclic];
@@ -51,7 +52,7 @@ describe("API and result shapes", () => {
     expect(run(null).errors).toEqual([expect.objectContaining({ code: "invalid_type", path: "", expected: "object", received: "null" })]);
   });
   it("prototype key", () => {
-    const input = JSON.parse('{"version":1,"title":"t","widgets":[],"__proto__":{"polluted":true}}');
+    const input = JSON.parse('{"version":2,"title":"t","widgets":[],"__proto__":{"polluted":true}}');
     expect(errs(input)).toMatchObject([{ code: "unknown_key", path: "/__proto__" }]);
     expect(({} as Record<string, unknown>)["polluted"]).toBeUndefined();
   });
@@ -88,9 +89,9 @@ describe("structural issues", () => {
     ]);
   });
   it("version problems", () => {
-    const got = [2, 0, -1, "1", 1.5].map((v) => errs(mutate(["/version", v]))[0]);
+    const got = [1, 0, -1, "1", 1.5].map((v) => errs(mutate(["/version", v]))[0]);
     expect(got).toMatchObject([
-      { code: "unsupported_version", path: "/version", expected: 1, received: 2 },
+      { code: "unsupported_version", path: "/version", expected: 2, received: 1 },
       { code: "unsupported_version", received: 0 },
       { code: "unsupported_version", received: -1 },
       { code: "invalid_type", path: "/version", expected: "integer", received: "string" },
@@ -98,12 +99,12 @@ describe("structural issues", () => {
     ]);
   });
   it("a wrong version stops widget checks", () => {
-    const doc = mutate(["/version", 2], ["/widgets/0/colour", 1]);
+    const doc = mutate(["/version", 1], ["/widgets/0/colour", 1]);
     expect(errs(doc)).toMatchObject([{ code: "unsupported_version" }]);
     expect(errs(doc)).toHaveLength(1);
   });
   it("too many widgets", () => {
-    const doc = { version: 1, title: "t", widgets: Array.from({ length: 25 }, () => ({})) };
+    const doc = { version: 2, title: "t", widgets: Array.from({ length: 25 }, () => ({})) };
     expect(errs(doc)).toMatchObject([{ code: "too_big", path: "/widgets", expected: 24, received: 25 }]);
     expect(errs(doc)).toHaveLength(1);
   });
@@ -212,14 +213,14 @@ describe("semantic rules", () => {
     );
   });
   it("empty query", () => {
-    expect(errs(mutate(["/widgets/3/query/dimensions", []], ["/widgets/3/query/orderBy", []]))).toMatchObject([
-      { code: "data_requirement", path: "/widgets/3/query", expected: { min: 1 }, received: 0 },
-    ]);
+    expect(errs(mutate(["/widgets/3/query/dimensions", []], ["/widgets/3/query/orderBy", []]))).toContainEqual(
+      expect.objectContaining({ code: "data_requirement", path: "/widgets/3/query", expected: { min: 1 }, received: 0 }),
+    );
   });
   it("duplicate alias", () => {
-    expect(errs(mutate(["/widgets/3/query/dimensions/1/alias", "name"]))).toMatchObject([
-      { code: "duplicate_alias", path: "/widgets/3/query/dimensions/1/alias", received: "name" },
-    ]);
+    expect(errs(mutate(["/widgets/3/query/dimensions/1/alias", "name"]))).toContainEqual(
+      expect.objectContaining({ code: "duplicate_alias", path: "/widgets/3/query/dimensions/1/alias", received: "name" }),
+    );
   });
   it("orderBy names no alias", () => {
     expect(errs(mutate(["/widgets/1/query/orderBy/0/by", "nope"]))).toMatchObject([
@@ -227,9 +228,9 @@ describe("semantic rules", () => {
     ]);
   });
   it("table columns", () => {
-    expect(errs(mutate(["/widgets/3/props/columns", ["name", "nope", "name"]])).map(({ code, path, allowed, received }) => ({ code, path, allowed, received }))).toEqual([
-      { code: "unknown_alias", path: "/widgets/3/props/columns/1", allowed: ["name", "stage", "created"], received: "nope" },
-      { code: "duplicate_value", path: "/widgets/3/props/columns/2", allowed: undefined, received: "name" },
+    expect(errs(mutate(["/widgets/3/props/columns", ["name", "nope", "name"].map((field) => col(field))], ["/widgets/3/props/sort", undefined])).map(({ code, path, allowed, received }) => ({ code, path, allowed, received }))).toEqual([
+      { code: "unknown_alias", path: "/widgets/3/props/columns/1/field", allowed: ["name", "stage", "created"], received: "nope" },
+      { code: "duplicate_value", path: "/widgets/3/props/columns/2/field", allowed: undefined, received: "name" },
     ]);
   });
   it("filter targets", () => {
@@ -244,7 +245,7 @@ describe("semantic rules", () => {
   it("targeting another filter", () => {
     const f1 = { ...clone(STAGE_FILTER), id: "f1", layout: { col: 0, row: 0, w: 3, h: 1 }, props: { label: "A", control: "select", targets: ["f2"] } };
     const f2 = { ...clone(STAGE_FILTER), id: "f2", layout: { col: 3, row: 0, w: 3, h: 1 } };
-    const doc = { version: 1, title: "t", widgets: [f1, f2] };
+    const doc = { version: 2, title: "t", widgets: [f1, f2] };
     expect(errs(doc)).toContainEqual(expect.objectContaining({ code: "invalid_target", path: "/widgets/0/props/targets/0" }));
   });
   it("filter query shape", () => {
@@ -339,7 +340,7 @@ describe("ordering, truncation, determinism", () => {
     expect(e[0]).not.toHaveProperty("widgetIndex");
   });
   const bad = (n: number) => ({
-    version: 1, title: "t",
+    version: 2, title: "t",
     widgets: Array.from({ length: n }, (_, i) => ({ ...clone(EXAMPLE.widgets[0]!), id: `w${i}`, a: 1, b: 1, c: 1 })),
   });
   it("truncation", () => {
@@ -363,8 +364,8 @@ describe("ordering, truncation, determinism", () => {
   });
   it("bounded work", () => {
     const t0 = Date.now();
-    const many = run({ version: 1, title: "t", widgets: Array.from({ length: 100000 }, () => ({})) });
-    const huge = run({ version: 1, title: "x".repeat(10_000_000), widgets: [] });
+    const many = run({ version: 2, title: "t", widgets: Array.from({ length: 100000 }, () => ({})) });
+    const huge = run({ version: 2, title: "x".repeat(10_000_000), widgets: [] });
     expect(Date.now() - t0).toBeLessThan(2000);
     expect(many.errors).toHaveLength(1);
     expect(huge.errors[0]).toMatchObject({ code: "too_big", path: "/title" });
@@ -375,7 +376,7 @@ describe("validateWidget", () => {
   const widget = () => clone(EXAMPLE.widgets[2]!);
   const others = () => EXAMPLE.widgets.filter((w) => w.id !== "leads-by-stage");
   it("valid replacement", () => {
-    const w = { ...widget(), props: { title: "Stages", variant: "horizontal" } };
+    const w = { ...widget(), props: { title: "Stages", categoryOrder: "natural" } };
     expect(validateWidget(w, { schema: SCHEMA, others: others() })).toEqual({ ok: true, value: w });
   });
   it("overlapping replacement", () => {
@@ -492,7 +493,7 @@ describe("more data requirements and aliases", () => {
     expect(errs(k)).toContainEqual(expect.objectContaining({ code: "data_requirement", path: "/widgets/0/query/measures", expected: { min: 1, max: 1 }, received: 0 }));
     const f = { ...clone(STAGE_FILTER), layout: { col: 0, row: 0, w: 3, h: 1 } };
     f.query.measures = [{ agg: "count", alias: "n" }] as never;
-    expect(errs({ version: 1, title: "t", widgets: [f] })).toContainEqual(
+    expect(errs({ version: 2, title: "t", widgets: [f] })).toContainEqual(
       expect.objectContaining({ code: "data_requirement", path: "/widgets/0/query/measures", expected: { min: 0, max: 0 }, received: 1 }),
     );
   });
@@ -576,7 +577,7 @@ describe("more schema-aware rules", () => {
 describe("issue uniqueness", () => {
   it("at most one issue per (path, code) outside layout_overlap", () => {
     const withKeys = (widgets: number, keys: number) => ({
-      version: 1,
+      version: 2,
       title: "t",
       widgets: Array.from({ length: widgets }, (_, k) => {
         const w = clone(EXAMPLE.widgets[0]!) as unknown as Record<string, unknown>;
@@ -595,5 +596,87 @@ describe("issue uniqueness", () => {
         seen.add(k);
       }
     }
+  });
+});
+
+describe("BarChart data rules", () => {
+  const bar = (edit: (w: Any) => void) => {
+    const doc = clone(EXAMPLE);
+    edit(doc.widgets[2]!);
+    return doc;
+  };
+  it("the fixture bar chart is valid, also with every prop", () => {
+    expect(validateDashboard(EXAMPLE, { schema: SCHEMA }).ok).toBe(true);
+    const doc = bar((w) => (w.props = { title: "t", yFormat: "number", categoryOrder: "natural", summable: true, top: 7 }));
+    expect(validateDashboard(doc, { schema: SCHEMA }).ok).toBe(true);
+  });
+  it("two measures", () => {
+    const doc = bar((w) => w.query.measures.push({ agg: "count", alias: "other" }));
+    expect(errs(doc)).toContainEqual(expect.objectContaining({ code: "data_requirement", path: "/widgets/2/query/measures", expected: { min: 1, max: 1 }, received: 2 }));
+  });
+  it("a time dimension says to use a LineChart", () => {
+    const doc = bar((w) => (w.query.dimensions[0].bucket = "month"));
+    const e = errs(doc).find((i) => i.path === "/widgets/2/query/dimensions/0/bucket");
+    expect(e).toMatchObject({ code: "data_requirement" });
+    expect(e?.message).toContain("LineChart");
+  });
+  it("limit at most 50", () => {
+    expect(errs(bar((w) => (w.query.limit = 200)))).toContainEqual(expect.objectContaining({ code: "data_requirement", path: "/widgets/2/query/limit", received: 200 }));
+    expect(validateDashboard(bar((w) => (w.query.limit = 50)), { schema: SCHEMA }).ok).toBe(true);
+  });
+  it("a removed prop is named", () => {
+    expect(errs(bar((w) => (w.props = { variant: "stacked" })))).toContainEqual(expect.objectContaining({ path: "/widgets/2/props/variant" }));
+  });
+  it("top out of range", () => {
+    for (const top of [2, 21]) expect(errs(bar((w) => (w.props = { top })))).not.toHaveLength(0);
+  });
+});
+
+describe("DataTable columns", () => {
+  const delta = { field: "lead_count", label: "Leads, vs before", type: "delta", priority: 1, polarity: "higher_is_better", previous: "prior_count" };
+  const table = (edit: (p: Any) => void) => {
+    const doc = clone(EXAMPLE);
+    const w = doc.widgets[3] as Any;
+    w.query.measures = [{ agg: "count", alias: "lead_count" }, { agg: "count", alias: "prior_count" }];
+    w.props.columns = [col("name"), { ...delta }];
+    delete w.props.sort;
+    edit(w.props);
+    return doc;
+  };
+  it("a valid table with a delta, a sort and a threshold", () => {
+    const ok = table((p) => {
+      p.columns.push({ field: "prior_count", label: "Before", type: "number", priority: 2 });
+      p.sort = { field: "lead_count", direction: "desc" };
+      p.threshold = { field: "prior_count", value: 3, direction: "below" };
+    });
+    expect(validateDashboard(ok).ok).toBe(true);
+  });
+  it("a threshold on a text column", () => {
+    const doc = table((p) => (p.threshold = { field: "name", value: 3, direction: "above" }));
+    expect(errs(doc)).toContainEqual(expect.objectContaining({ path: "/widgets/3/props/threshold/field" }));
+  });
+  it("a field that is not in the query", () => {
+    expect(errs(table((p) => p.columns.push(col("nope"))))).toContainEqual(expect.objectContaining({ code: "unknown_alias", path: "/widgets/3/props/columns/2/field" }));
+  });
+  it("duplicate fields", () => {
+    expect(errs(table((p) => p.columns.push(col("name"))))).toContainEqual(expect.objectContaining({ code: "duplicate_value", path: "/widgets/3/props/columns/2/field" }));
+  });
+  it("a delta without previous, with an unknown or own previous", () => {
+    expect(errs(table((p) => delete p.columns[1].previous))).toContainEqual(expect.objectContaining({ code: "required", path: "/widgets/3/props/columns/1/previous" }));
+    expect(errs(table((p) => (p.columns[1].previous = "name")))).toContainEqual(expect.objectContaining({ path: "/widgets/3/props/columns/1/previous" }));
+    expect(errs(table((p) => (p.columns[1].previous = "lead_count")))).toContainEqual(expect.objectContaining({ path: "/widgets/3/props/columns/1/previous" }));
+  });
+  it("a previous measure that no column shows is valid", () => {
+    expect(validateDashboard(table(() => undefined)).ok).toBe(true);
+  });
+  it("previous or polarity on another type", () => {
+    expect(errs(table((p) => (p.columns[0].polarity = "neutral")))).toContainEqual(expect.objectContaining({ path: "/widgets/3/props/columns/0/polarity" }));
+    expect(errs(table((p) => (p.columns[0].previous = "prior_count")))).toContainEqual(expect.objectContaining({ path: "/widgets/3/props/columns/0/previous" }));
+  });
+  it("sort by an unshown field", () => {
+    expect(errs(table((p) => (p.sort = { field: "stage", direction: "asc" })))).toContainEqual(expect.objectContaining({ code: "unknown_alias", path: "/widgets/3/props/sort/field" }));
+  });
+  it("a threshold on an unshown field", () => {
+    expect(errs(table((p) => (p.threshold = { field: "stage", value: 1, direction: "above" })))).toContainEqual(expect.objectContaining({ path: "/widgets/3/props/threshold/field" }));
   });
 });

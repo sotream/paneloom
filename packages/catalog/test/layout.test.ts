@@ -63,7 +63,7 @@ describe("size limits of every component", () => {
       KpiCard: [{ title: "K" }, q(n, [])],
       LineChart: [{}, q(n, [{ field: "created_at", bucket: "month", alias: "month" }])],
       BarChart: [{}, q(n, [{ field: "stage", alias: "stage" }])],
-      DataTable: [{}, q([], [{ field: "name", alias: "name" }])],
+      DataTable: [{ columns: [{ field: "name", label: "Name", type: "text", priority: 1 }] }, q([], [{ field: "name", alias: "name" }])],
       Filter: [{ label: "Stage", control: "select" }, q([], [{ field: "stage", alias: "stage" }])],
     }[name];
     return { id: `w-${name.toLowerCase()}`, component: name, props: by[0], query: by[1], layout, confidence: 0.5 } as never;
