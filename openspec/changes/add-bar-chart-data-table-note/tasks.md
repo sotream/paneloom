@@ -4,8 +4,8 @@
 
 ## 2. BarChart
 
-- [ ] 2.1 `barRatios`, `foldOther` and their tests (max, zero, empty, negative and non-finite values, summable rule, `Other` last)
-- [ ] 2.2 `BarRow` and `BarChart` and the stylesheet; tests (order, kinds, bar length from the ratio, label truncation, accessible text, note only when given)
+- [x] 2.1 `barRatios`, `foldOther` and their tests (max, zero, empty, negative and non-finite values, summable rule, `Other` last)
+- [x] 2.2 `BarRow` and `BarChart` and the stylesheet; tests (order, kinds, bar length from the ratio, label truncation, accessible text, note only when given)
 
 ## 3. DataTable
 

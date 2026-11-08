@@ -9,4 +9,6 @@ export { Delta, type DeltaProps } from "./Delta.js";
 export { Sparkline, type SparklineProps } from "./Sparkline.js";
 export { ThresholdMeter, type ThresholdMeterProps } from "./ThresholdMeter.js";
 export { DataNote, type DataNoteProps } from "./DataNote.js";
+export { BarChart, BarRow, type BarChartProps, type BarChartRow, type BarRowProps } from "./BarChart.js";
+export { barRatios, foldOther, type BarItem, type BarKind } from "./bars.js";
 export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type DeltaResult, type MeterResult } from "./kpi.js";
