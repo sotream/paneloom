@@ -54,6 +54,12 @@ const layoutSchema = z.strictObject({
   h: z.number().int().min(1).max(40),
 });
 
+/** Most paths a widget can pin. */
+export const MAX_PINNED = 8;
+/** The closed set of pinnable paths; a `/props/<key>` path is also checked against the component's props. */
+export const PINNED_PATH = /^\/(?:query\/orderBy|props\/[A-Za-z][A-Za-z0-9]*)$/;
+const pinnedSchema = z.array(z.string().regex(PINNED_PATH)).max(MAX_PINNED);
+
 const widgetOf = <C extends string, P extends z.ZodType>(component: C, props: P) =>
   z.strictObject({
     id: z.string().regex(WIDGET_ID),
@@ -62,6 +68,7 @@ const widgetOf = <C extends string, P extends z.ZodType>(component: C, props: P)
     query: querySpecSchema,
     layout: layoutSchema,
     confidence: z.number().min(0).max(1),
+    pinned: pinnedSchema.optional(),
   });
 
 export const widgetSchema = z.discriminatedUnion("component", [

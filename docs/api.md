@@ -22,13 +22,13 @@ JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Err
 | `GET /api/v1/dashboards` | lists dashboards |
 | `POST /api/v1/dashboards` | stores a validated dashboard (`sourceId`, `dashboard`) as version 1 |
 | `GET /api/v1/dashboards/{id}` | the dashboard at its current version |
-| `PUT /api/v1/dashboards/{id}` | saves a new version (`baseVersion`, `dashboard`); `409 version_conflict` when `baseVersion` is not current |
+| `PUT /api/v1/dashboards/{id}` | saves a new version (`baseVersion`, `dashboard`); a widget may carry `pinned` (a hand edit sets or removes pins this way, and a revert brings back the pins of that version); `409 version_conflict` when `baseVersion` is not current |
 | `DELETE /api/v1/dashboards/{id}` | deletes a dashboard and its versions |
 | `GET /api/v1/dashboards/{id}/versions` | version list, newest first |
 | `GET /api/v1/dashboards/{id}/versions/{version}` | one version |
 | `POST /api/v1/dashboards/{id}/revert` | `{ toVersion }`: stores the old content as a new version |
 | `POST /api/v1/dashboards/{id}/widgets/{widgetId}/run` | runs the widget query read-only; returns rows and the executed `sql` and `params` |
-| `POST /api/v1/dashboards/{id}/widgets/{widgetId}/edit` | `{ instruction }`: the model replaces that one widget; a good result is a new version |
+| `POST /api/v1/dashboards/{id}/widgets/{widgetId}/edit` | `{ instruction }`: the model replaces that one widget; a good result is a new version. Fields in the widget's `pinned` are put back before validation; the response lists in `restored` the pinned paths the answer tried to change (paths only, `[]` when none) |
 | `POST /api/v1/generate` | `{ sourceId, request }`: the model builds a dashboard; a good result is stored; the model can answer with a clarification instead |
 | `GET /api/v1/runs` | admin: audit log (`limit`, `before`, `dashboardId`, `kind`), newest first |
 | `GET /api/v1/openapi.json` | OpenAPI 3.1 document, no token needed |

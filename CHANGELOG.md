@@ -27,6 +27,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - `KpiCard` accepts an optional `polarity` (`higher_is_better`, `lower_is_better`, `neutral`); the app passes it to the card, and the change stays neutral without it. The model does not set it yet.
 - Links in the main navigation use the default text colour; only the active tab has the accent fill.
 
+### Pinned widget fields
+
+- A widget accepts an optional `pinned`: up to 8 paths a person set by hand (`/props/<key>` for a prop of its component, `/query/orderBy`). The dashboard version stays 1; older dashboards stay valid.
+- An AI edit puts pinned fields back to their old values before validating, keeps the old `pinned`, and returns `restored` (the pinned paths the answer had changed, paths only). A generation strips `pinned` from the model's widgets. The prompts are unchanged.
+- A hand edit and an unpin are an ordinary dashboard save, so they are versions and a revert restores them.
+
 ### Group 1: skeleton and container
 
 - Monorepo with seven packages, strict TypeScript, ESLint, Vitest, exact dependency pins and a release-age policy.
