@@ -1,0 +1,52 @@
+import type { ReactNode } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { KpiCard, WidgetShell } from "@paneloom/design-system";
+import { Frame, Row } from "./frame.js";
+
+const meta = { title: "KpiCard", component: KpiCard, parameters: { design: { figma: "KpiCard" } } } satisfies Meta<typeof KpiCard>;
+export default meta;
+type Story = StoryObj;
+
+const series = [40, 44, 43, 50, 52, 49, 58, 61];
+const card = (title: string, body: ReactNode, cols = 3, rows = 3) => (
+  <Frame key={title} cols={cols} rows={rows}>
+    <WidgetShell title={title} period="Last 8 months" body={body} columns={cols} />
+  </Frame>
+);
+
+/** Both variants in a widget shell. */
+export const Variants: Story = {
+  render: () => (
+    <Row>
+      {card("Leads", <KpiCard value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={series} />)}
+      {card("Leads (compact)", <KpiCard variant="compact" value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" />, 3, 2)}
+    </Row>
+  ),
+};
+
+/** The same change with each polarity: higher is better, lower is better, and neutral (the default). */
+export const Polarity: Story = {
+  render: () => (
+    <Row>
+      {(["higher_is_better", "lower_is_better", "neutral"] as const).map((polarity) =>
+        card(polarity, <KpiCard value="4.8%" current={4.8} previous={4.2} polarity={polarity} comparison="vs Sep" series={series} />),
+      )}
+      {card("polarity not set", <KpiCard value="4.8%" current={4.8} previous={4.2} comparison="vs Sep" series={series} />)}
+    </Row>
+  ),
+};
+
+export const WithNote: Story = {
+  render: () => card("Revenue", <KpiCard value="92k" current={92} previous={88} polarity="higher_is_better" comparison="vs Sep" note="no data Aug" series={[40, 44, null, 50, 52, 49, 58, 61]} />),
+};
+
+export const NoComparison: Story = { render: () => card("Revenue", <KpiCard value="92k" series={series} />) };
+
+export const WithThreshold: Story = {
+  render: () => (
+    <Row>
+      {card("Disk used (below)", <KpiCard value="62%" current={62} threshold={{ limit: 80 }} series={series} />)}
+      {card("Disk used (above)", <KpiCard value="91%" current={91} threshold={{ limit: 80 }} series={series} />)}
+    </Row>
+  ),
+};
