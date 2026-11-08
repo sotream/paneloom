@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### DataTable column widths
+
+- `DataTable` computes column widths from the content and the width it has, with the pure `columnWidths(columns, rows, width)`: number, currency, percent, date and delta columns take the width of their content (72 to 120 px), text columns share the rest (the first twice as much as the others, each at least 120 px), what does not fit is hidden by priority, and few columns stretch to fill the width. Without a `width` the table measures its container with `ResizeObserver`.
+- `columnWidths` replaces `visibleColumns` and the fixed `COLUMN_WIDTH` table. The `muted` column and cell type is removed; use `text`.
+- Storybook: the two table stories no longer cut a column or the note.
+
 ### Licence
 
 - Apache-2.0: `LICENSE` with the full text, and `NOTICE` with the copyright line and the credit for design and engineering.

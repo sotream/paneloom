@@ -9,7 +9,7 @@ type Story = StoryObj;
 
 const columns: TableColumn[] = [
   { field: "account", label: "Account", type: "text", priority: 1 },
-  { field: "plan", label: "Plan", type: "muted", priority: 3 },
+  { field: "plan", label: "Plan", type: "text", priority: 3 },
   { field: "country", label: "Country", type: "text", priority: 3 },
   { field: "mrr", label: "MRR, $", type: "number", priority: 1 },
   { field: "change", label: "Change", type: "delta", priority: 1, polarity: "higher_is_better" },
@@ -23,7 +23,7 @@ const data: Account[] = [
   { account: "Bluepeak Analytics", plan: "Enterprise", country: "United Kingdom", mrr: 4310, previous: 4530, seats: 41, renewal: "3 Mar" },
   { account: "Hollow Oak Studio", plan: "Pro", country: "Germany", mrr: 3960, previous: 3956, seats: 36, renewal: "28 Nov" },
   { account: "Kestrel Logistics Group International", plan: "Pro", country: "Canada", mrr: 3540, previous: 3457, seats: null, renewal: "15 Feb" },
-  { account: "Marlow & Finch", plan: "Pro", country: "Netherlands", mrr: 3120, previous: null, seats: 30, renewal: "9 Dec" },
+  { account: "Marlow & Finch", plan: "Pro", country: "Netherlands", mrr: 3120, previous: 2980, seats: 30, renewal: "9 Dec" },
 ];
 
 const num = (n: number | null) => (n === null ? null : n.toLocaleString("en-US"));
@@ -38,7 +38,7 @@ const asRows = (rows: Account[]) =>
     renewal: r.renewal,
   }));
 
-function Sortable({ width }: { width?: number }) {
+function Sortable({ summary }: { summary: string }) {
   const [sort, setSort] = useState<Sort | null>({ field: "mrr", direction: "desc" });
   const rows = sort ? sortRows(data, sort, (r, f) => (r as unknown as Record<string, number | string | null>)[f]) : data;
   return (
@@ -47,8 +47,7 @@ function Sortable({ width }: { width?: number }) {
       rows={asRows(rows)}
       sort={sort}
       onSortChange={(s) => setSort(nextSort(sort, s.field))}
-      {...(width !== undefined && { width })}
-      summary="Showing 5 of 3,412 accounts · sorted by MRR"
+      summary={summary}
       action={{ label: "Show 25 more", onClick: () => undefined }}
     />
   );
@@ -60,12 +59,12 @@ const shell = (title: string, body: ReactNode, cols: number, rows: number) => (
   </Frame>
 );
 
-/** The wide table with every column, and the narrow one that drops the low-priority columns and says so in its note. Click a header to sort. */
+/** The wide table with every column, and the narrow one that drops the low-priority columns and says so in its note. Both measure their widget. Click a header to sort. */
 export const Sizes: Story = {
   render: () => (
     <Row>
-      {shell("Top accounts", <Sortable width={776} />, 8, 6)}
-      {shell("Top accounts (narrow)", <Sortable width={360} />, 4, 4)}
+      {shell("Top accounts", <Sortable summary="Showing 5 of 3,412 accounts · sorted by MRR" />, 8, 6)}
+      {shell("Top accounts (narrow)", <Sortable summary="5 of 3,412 · by MRR" />, 4, 4)}
     </Row>
   ),
 };
@@ -89,7 +88,7 @@ export const Parts: Story = {
             <TableCell type="delta" delta={{ current: 4820, previous: 4540, polarity: "higher_is_better" }} />
           </tr>
           <tr>
-            <TableCell type="muted">Enterprise</TableCell>
+            <TableCell type="text">Enterprise</TableCell>
             <TableCell type="threshold">98.2</TableCell>
             <TableCell type="missing" />
           </tr>

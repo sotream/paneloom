@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DataTable, TOOLTIP_DELAY_MS, TableCell, TableHeaderCell, columnAlign, nextSort, sortRows, visibleColumns, visibleRowCount, type TableColumn } from "../src/index.js";
+import { DataTable, TOOLTIP_DELAY_MS, TableCell, TableHeaderCell, columnAlign, nextSort, columnWidths, sortRows, visibleRowCount, type TableColumn } from "../src/index.js";
 import { readStyle } from "./helpers.js";
 
 const css = readStyle("data-table.css");
@@ -26,33 +26,90 @@ describe("visibleRowCount", () => {
   });
 });
 
-describe("visibleColumns", () => {
-  const col = (type: TableColumn["type"], priority: TableColumn["priority"], field = `${type}${priority}`) => ({ field, label: field, type, priority });
-  const cols = [col("text", 1, "a"), col("number", 2, "b"), col("number", 3, "c"), col("date", 3, "d"), col("number", 1, "e")];
+describe("columnWidths", () => {
+  const col = (type: TableColumn["type"], priority: TableColumn["priority"], field = `${type}${priority}`, label = field) => ({ field, label, type, priority });
+  const fields = (r: { columns: { field: string }[] }) => r.columns.map((c) => c.field);
+  const sum = (r: { widths: number[] }) => r.widths.reduce((s, w) => s + w, 0);
 
-  it("keeps all columns that fit, in order", () => {
-    const r = visibleColumns(cols, 10_000);
-    expect(r.columns.map((c) => c.field)).toEqual(["a", "b", "c", "d", "e"]);
+  it("a content column is 7 px per character of the longer of header (+20) and values, plus 16", () => {
+    // header "MRR, $" = 6 * 7 + 20 = 62; the longest value "1,234,567" = 9 * 7 = 63; 63 + 16 = 79
+    const tight = columnWidths([col("number", 1, "mrr", "MRR, $"), col("number", 1, "b", "B")], [{ mrr: "9" }, { mrr: "1,234,567" }], 79 + 72);
+    expect(tight.widths).toEqual([79, 72]);
+    // header longer than the values: 8 * 7 + 20 + 16 = 92
+    expect(columnWidths([col("date", 1, "d", "Renewals"), col("date", 1, "e")], [{ d: "1 Jan" }], 92 + 72).widths).toEqual([92, 72]);
+  });
+  it("a content column is clamped to 72..120 px", () => {
+    const rows = [{ small: "1", big: "x".repeat(40), obj: { text: "12" } }];
+    const r = columnWidths([col("number", 1, "small", "S"), col("currency", 1, "big", "B"), col("percent", 1, "obj", "P")], rows, 72 + 120 + 72);
+    expect(r.widths).toEqual([72, 120, 72]);
+  });
+  it("a missing value counts as one character and a delta as 6", () => {
+    const r = columnWidths([col("number", 1, "a", "A"), col("delta", 1, "d", "D")], [{ a: null, d: { current: 1 } }], 144);
+    expect(r.widths).toEqual([72, 72]);
+  });
+  it("two text columns share 600 px 2:1", () => {
+    const r = columnWidths([col("text", 1, "a"), col("text", 1, "b")], [], 600);
+    expect(r.widths).toEqual([400, 200]);
     expect(r.hidden).toBe(0);
   });
-  it("drops priority 3 first (rightmost first), then 2, never 1", () => {
-    // widths: a 200, b 100, c 100, d 96, e 100 = 596
-    expect(visibleColumns(cols, 590).columns.map((c) => c.field)).toEqual(["a", "b", "c", "e"]);
-    expect(visibleColumns(cols, 400).columns.map((c) => c.field)).toEqual(["a", "b", "e"]);
-    expect(visibleColumns(cols, 380).columns.map((c) => c.field)).toEqual(["a", "e"]);
-    const narrow = visibleColumns(cols, 10);
-    expect(narrow.columns.map((c) => c.field)).toEqual(["a", "e"]);
+  it("text columns share what the content columns leave", () => {
+    const r = columnWidths([col("text", 1, "a"), col("number", 1, "n"), col("text", 1, "b")], [], 72 + 600);
+    expect(r.widths).toEqual([400, 72, 200]);
+    expect(sum(r)).toBe(672);
+  });
+  it("a text column share under 120 keeps 120 and the others share the rest", () => {
+    // 3 text columns in 400 px: plain shares 200 / 100 / 100; the 100s rise to 120, the first gets 160
+    const r = columnWidths([col("text", 1, "a"), col("text", 1, "b"), col("text", 1, "c")], [], 400);
+    expect(r.widths).toEqual([160, 120, 120]);
+  });
+  it("hides by priority when the 120 minimum does not fit: 3 first, 2 next, rightmost first, never 1", () => {
+    const cols = [col("text", 1, "a"), col("number", 2, "b"), col("number", 3, "c"), col("date", 3, "d"), col("number", 1, "e")];
+    // content 72 each: 120 + 72 * 4 = 408
+    expect(fields(columnWidths(cols, [], 408))).toEqual(["a", "b", "c", "d", "e"]);
+    expect(fields(columnWidths(cols, [], 407))).toEqual(["a", "b", "c", "e"]);
+    expect(fields(columnWidths(cols, [], 335))).toEqual(["a", "b", "e"]);
+    expect(fields(columnWidths(cols, [], 263))).toEqual(["a", "e"]);
+    const narrow = columnWidths(cols, [], 10);
+    expect(fields(narrow)).toEqual(["a", "e"]);
     expect(narrow.hidden).toBe(3);
+    expect(narrow.widths).toEqual([120, 72]);
+  });
+  it("hidden columns are not counted in the widths of the rest", () => {
+    const cols = [col("text", 1, "a"), col("number", 3, "b"), col("number", 1, "c")];
+    const r = columnWidths(cols, [], 250);
+    expect(fields(r)).toEqual(["a", "c"]);
+    expect(r.widths).toEqual([178, 72]);
+  });
+  it("few columns stretch to fill the width", () => {
+    const r = columnWidths([col("text", 1, "a"), col("number", 1, "n"), col("text", 2, "b")], [], 900);
+    expect(r.hidden).toBe(0);
+    expect(r.widths).toEqual([552, 72, 276]);
+    expect(sum(r)).toBe(900);
+  });
+  it("with no text column the first column takes the spare width", () => {
+    const r = columnWidths([col("number", 1, "a"), col("date", 1, "b")], [], 500);
+    expect(r.widths).toEqual([428, 72]);
   });
   it("keeps at most 8 columns", () => {
     const many = Array.from({ length: 10 }, (_, i) => col("number", i < 5 ? 1 : 2, `c${i}`));
-    const r = visibleColumns(many, 10_000);
-    expect(r.columns).toHaveLength(8);
-    expect(r.columns.map((c) => c.field)).toEqual(["c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7"]);
+    const r = columnWidths(many, [], 10_000);
+    expect(fields(r)).toEqual(["c0", "c1", "c2", "c3", "c4", "c5", "c6", "c7"]);
     expect(r.hidden).toBe(2);
   });
+  it("priority 1 is never dropped for width, only by the cap (the rightmost)", () => {
+    const ones = Array.from({ length: 10 }, (_, i) => col("number", 1, `c${i}`));
+    const r = columnWidths(ones, [], 100);
+    expect(fields(r)).toEqual(ones.slice(0, 8).map((c) => c.field));
+    expect(r.widths.every((w) => w === 72)).toBe(true);
+    expect(fields(columnWidths([col("text", 1, "a"), col("number", 1, "b")], [], 10))).toEqual(["a", "b"]);
+  });
+  it("an unknown width shows every column at its minimum", () => {
+    const r = columnWidths([col("text", 1, "a"), col("number", 3, "b")], [], Number.NaN);
+    expect(r.widths).toEqual([120, 72]);
+    expect(r.hidden).toBe(0);
+  });
   it("an empty list is empty", () => {
-    expect(visibleColumns([], 100)).toEqual({ columns: [], hidden: 0 });
+    expect(columnWidths([], [], 100)).toEqual({ columns: [], widths: [], hidden: 0 });
   });
 });
 
@@ -88,9 +145,8 @@ describe("sortRows", () => {
 });
 
 describe("columnAlign", () => {
-  it("is start for text and muted, end for the rest", () => {
+  it("is start for text, end for the rest", () => {
     expect(columnAlign("text")).toBe("start");
-    expect(columnAlign("muted")).toBe("start");
     for (const t of ["number", "currency", "percent", "date", "delta"] as const) expect(columnAlign(t)).toBe("end");
   });
 });
@@ -143,11 +199,11 @@ describe("TableCell", () => {
     expect(container.querySelector("td")?.className).toContain("pl-td--number");
     expect(rule(".pl-td--number .pl-td__inner, .pl-td--threshold .pl-td__inner, .pl-td--missing .pl-td__inner, .pl-td--delta .pl-td__inner")).toContain("flex-end");
   });
-  it("text is start-aligned in the label style; muted is subtle", () => {
-    const { container } = inTable(<TableCell type="muted">Mon</TableCell>);
-    expect(container.querySelector("td")?.className).toContain("pl-td--muted");
+  it("text is start-aligned in the label style, and there is no muted type", () => {
+    const { container } = inTable(<TableCell type="text">Mon</TableCell>);
     expect(container.querySelector(".pl-td__text")?.className).toContain("pl-t-label");
-    expect(rule(".pl-td--muted .pl-td__text, .pl-td--missing .pl-td__text")).toContain("var(--color-text-subtle)");
+    expect(css).not.toContain("muted");
+    expect(rule(".pl-td--missing .pl-td__text")).toContain("var(--color-text-subtle)");
   });
   it("a missing value shows an em dash", () => {
     const { container } = inTable(<TableCell type="missing" />);
@@ -187,7 +243,7 @@ describe("DataTable", () => {
   const columns: TableColumn[] = [
     { field: "name", label: "Customer", type: "text", priority: 1 },
     { field: "mrr", label: "MRR, $", type: "currency", priority: 1 },
-    { field: "plan", label: "Plan", type: "muted", priority: 2 },
+    { field: "plan", label: "Plan", type: "text", priority: 2 },
     { field: "change", label: "Change", type: "delta", priority: 3, polarity: "higher_is_better" },
   ];
   const rows = [
@@ -247,7 +303,8 @@ describe("DataTable", () => {
   });
 
   it("a narrow table drops priority 3, then 2, and the note says how many are hidden", () => {
-    const { container } = render(<DataTable columns={columns} rows={rows} width={450} summary="3 of 3,412" />);
+    // minimums: Customer 120, MRR 78, Plan 120, Change 78 = 396
+    const { container } = render(<DataTable columns={columns} rows={rows} width={389} summary="3 of 3,412" />);
     expect(screen.queryByRole("columnheader", { name: "Change" })).toBeNull();
     expect(screen.getByRole("columnheader", { name: "Plan" })).toBeTruthy();
     expect(container.querySelector(".pl-note")?.textContent).toBe("3 of 3,412 · 1 column hidden");
@@ -263,9 +320,59 @@ describe("DataTable", () => {
     expect(rule(".pl-table__table")).toContain("table-layout: fixed");
   });
 
-  it("fixes the column widths", () => {
+  it("without a width and without ResizeObserver every column is at its minimum width", () => {
     const { container } = render(<DataTable columns={columns} rows={rows} summary="x" />);
     const widths = [...container.querySelectorAll("col")].map((c) => (c as HTMLElement).style.width);
-    expect(widths).toEqual(["200px", "100px", "88px", "100px"]);
+    expect(widths).toEqual(["120px", "78px", "120px", "78px"]);
+  });
+
+  it("a given width fills the table: the columns add up to it", () => {
+    const { container } = render(<DataTable columns={columns} rows={rows} width={700} summary="x" />);
+    const widths = [...container.querySelectorAll("col")].map((c) => Number.parseInt((c as HTMLElement).style.width, 10));
+    expect(widths.reduce((s, w) => s + w, 0)).toBe(700);
+    expect(widths).toEqual([363, 78, 181, 78]);
+  });
+
+  describe("measuring the container", () => {
+    type Callback = (entries: { contentRect: { width: number } }[]) => void;
+    let callbacks: Callback[];
+    let disconnect: ReturnType<typeof vi.fn<() => void>>;
+    beforeEach(() => {
+      callbacks = [];
+      disconnect = vi.fn<() => void>();
+      const spy = disconnect;
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(cb: Callback) {
+            callbacks.push(cb);
+          }
+          observe() {}
+          disconnect() {
+            spy();
+          }
+        },
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+    const resize = (width: number) => act(() => callbacks[callbacks.length - 1]?.([{ contentRect: { width } }]));
+
+    it("lays out again when the container changes, and the hidden count follows", () => {
+      const { container } = render(<DataTable columns={columns} rows={rows} summary="3 of 3" />);
+      resize(700);
+      expect(container.querySelectorAll("col")).toHaveLength(4);
+      expect(container.querySelector(".pl-note")?.textContent).toBe("3 of 3");
+      resize(300);
+      expect(container.querySelectorAll("col")).toHaveLength(2);
+      expect(container.querySelector(".pl-note")?.textContent).toBe("3 of 3 · 2 columns hidden");
+    });
+    it("does not observe when a width is given, and disconnects on unmount", () => {
+      render(<DataTable columns={columns} rows={rows} width={700} summary="x" />);
+      expect(callbacks).toHaveLength(0);
+      const { unmount } = render(<DataTable columns={columns} rows={rows} summary="x" />);
+      expect(callbacks).toHaveLength(1);
+      unmount();
+      expect(disconnect).toHaveBeenCalled();
+    });
   });
 });
