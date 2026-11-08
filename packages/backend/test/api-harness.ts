@@ -8,7 +8,9 @@ export const TOKEN = "integration-token-0123456789abcdef";
 export const KEY = "0123456789abcdef".repeat(4);
 export const fixture = (name: string): Record<string, unknown> =>
   JSON.parse(readFileSync(resolve(import.meta.dirname, `../../catalog/fixtures/${name}`), "utf8"));
-export const D = fixture("v1/crm-overview.json") as { title: string; widgets: { id: string }[] };
+export const D = fixture("v2/crm-overview.json") as { title: string; widgets: { id: string }[] };
+/** The same dashboard as a version 1 document, as an older release stored it. */
+export const D_V1 = fixture("v1/crm-overview.json") as { version: number; title: string; widgets: { id: string }[] };
 
 const url = (user: string, password: string, db: string): string => {
   const u = new URL(DATABASE_URL);

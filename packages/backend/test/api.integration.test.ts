@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
 import { DATABASE_URL, waitFor, withClient } from "./helpers.js";
 import {
-  activeSourceQueries, crmBody, createFixtures, D, json, SANDBOX_WRITER, SRC_URL, startService, TOKEN, type Service,
+  activeSourceQueries, crmBody, createFixtures, D, D_V1, json, SANDBOX_WRITER, SRC_URL, startService, TOKEN, type Service,
 } from "./api-harness.js";
 
 const CSV = "id,name,amount\n1,a,10\n2,b,20\n";
@@ -228,9 +228,9 @@ describe("csv", () => {
     const r = await upload("key=f&name=F", "v\n=1+1\n");
     expect(r.status).toBe(201);
     const dash = {
-      version: 1, title: "F",
+      version: 2, title: "F",
       widgets: [{
-        id: "t", component: "DataTable", props: { title: "t", pageSize: 10 },
+        id: "t", component: "DataTable", props: { title: "t", columns: [{ field: "v", label: "Value", type: "text", priority: 1 }] },
         query: { source: "f", table: r.body.dataset.table, measures: [], dimensions: [{ field: "v", alias: "v" }], filters: [], orderBy: [], limit: 10 },
         layout: { col: 0, row: 0, w: 6, h: 4 }, confidence: 0.9,
       }],
@@ -281,6 +281,53 @@ describe("dashboards", () => {
     expect((await api("GET", `/api/v1/dashboards/${id}/versions/1`)).body.dashboard).toEqual(D);
     expect((await api("GET", `/api/v1/dashboards/${id}/versions/99`)).body.error).toBe("version_not_found");
     expect((await api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 99 })).body.error).toBe("version_not_found");
+  });
+
+  it("reads a stored version 1 by migrating it, leaves the row as written and saves version 2", async () => {
+    const oldId = "00000000-0000-4000-8000-0000000000a1";
+    const raw = JSON.stringify(D_V1);
+    await withClient(async (c) => {
+      await c.query("INSERT INTO dashboards (id, source_id, title, current_version) VALUES ($1, $2, $3, 1)", [oldId, srcId, D_V1.title]);
+      await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document) VALUES ($1, 1, 'create', $2)", [oldId, raw]);
+    });
+    const stored = async () =>
+      withClient(async (c) => (await c.query("SELECT version, document FROM dashboard_versions WHERE dashboard_id = $1 ORDER BY version", [oldId])).rows);
+
+    const read = await api("GET", `/api/v1/dashboards/${oldId}`);
+    expect(read.status).toBe(200);
+    expect(read.body.dashboard).toEqual(D);
+    expect(read.body.dashboard.version).toBe(2);
+    expect((await api("GET", `/api/v1/dashboards/${oldId}/versions/1`)).body.dashboard).toEqual(D);
+    // the table of the old document has become column objects, and the widgets still run
+    expect(read.body.dashboard.widgets[3].props.columns[0]).toMatchObject({ field: "name", label: "Name", priority: 1 });
+    expect((await api("POST", `/api/v1/dashboards/${oldId}/widgets/leads-total/run`)).status).toBe(200);
+    expect(await stored()).toEqual([{ version: 1, document: D_V1 }]);
+
+    // a save writes version 2 and leaves version 1 as it was
+    const saved = await api("PUT", `/api/v1/dashboards/${oldId}`, { baseVersion: 1, dashboard: { ...read.body.dashboard, title: "Saved" } });
+    expect([saved.status, saved.body.version, saved.body.dashboard.version]).toEqual([200, 2, 2]);
+    const rows = await stored();
+    expect(rows.map((r: { version: number; document: { version: number } }) => [r.version, r.document.version])).toEqual([[1, 1], [2, 2]]);
+    expect(rows[0]!.document).toEqual(D_V1);
+
+    // a revert to the old version writes a new version 2
+    const reverted = await api("POST", `/api/v1/dashboards/${oldId}/revert`, { toVersion: 1 });
+    expect([reverted.status, reverted.body.version]).toEqual([200, 3]);
+    expect(reverted.body.dashboard).toEqual(D);
+    expect((await stored()).map((r: { version: number; document: { version: number } }) => [r.version, r.document.version])).toEqual([[1, 1], [2, 2], [3, 2]]);
+    await api("DELETE", `/api/v1/dashboards/${oldId}`);
+  });
+
+  it("answers migration_failed for a stored document that does not migrate", async () => {
+    const badId = "00000000-0000-4000-8000-0000000000a2";
+    const broken = { ...D_V1, widgets: [{ id: "x", component: "BarChart", props: {}, query: { nope: 1 }, layout: { col: 0, row: 0, w: 4, h: 3 }, confidence: 0.5 }] };
+    await withClient(async (c) => {
+      await c.query("INSERT INTO dashboards (id, source_id, title, current_version) VALUES ($1, $2, 'broken', 1)", [badId, srcId]);
+      await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document) VALUES ($1, 1, 'create', $2)", [badId, JSON.stringify(broken)]);
+    });
+    const r = await api("GET", `/api/v1/dashboards/${badId}`);
+    expect([r.status, r.body.error]).toEqual([500, "migration_failed"]);
+    await api("DELETE", `/api/v1/dashboards/${badId}`);
   });
 
   it("runs a widget read-only and returns the executed SQL", async () => {
@@ -434,7 +481,7 @@ describe("audit log", () => {
     const kinds = new Set(all.body.runs.map((r: { kind: string }) => r.kind));
     expect([...kinds].sort()).toEqual(["edit", "generate", "run"]);
     const gen = all.body.runs.find((r: { kind: string; status: string }) => r.kind === "generate" && r.status === "ok");
-    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@1"] });
+    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@2"] });
     const run = all.body.runs.find((r: { kind: string }) => r.kind === "run");
     expect(run.sql).toMatch(/^SELECT/);
     const text = JSON.stringify(all.body);
@@ -513,7 +560,7 @@ describe("model and source failures", () => {
 
   it("caps rows, times out and cancels slow runs", async () => {
     const slowDash = (id: string) => ({
-      version: 1, title: id,
+      version: 2, title: id,
       widgets: [{
         id: "slow", component: "KpiCard", props: { title: "s", format: "number" },
         query: { source: "crm", table: "slow", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [], orderBy: [], limit: 1 },

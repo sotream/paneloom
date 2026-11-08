@@ -9,7 +9,7 @@ import type { SourceView } from "../src/types.js";
 export const T = "tok-secret-1";
 export const SRC: SourceView = { id: "s1", key: "crm", name: "CRM", type: "postgres", createdAt: "2026-10-01T10:00:00.000Z" };
 export const D = JSON.parse(
-  readFileSync(resolve(import.meta.dirname, "../../catalog/fixtures/v1/crm-overview.json"), "utf8"),
+  readFileSync(resolve(import.meta.dirname, "../../catalog/fixtures/v2/crm-overview.json"), "utf8"),
 ) as Dashboard;
 
 export interface Call {

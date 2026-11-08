@@ -1,11 +1,10 @@
 import type { FastifyInstance } from "fastify";
-import type { Dashboard } from "@paneloom/catalog";
 import { DataError } from "@paneloom/data";
 import { audit, checkDocument, introspect, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, dashboardView, findDashboard, findSource, insertDashboard } from "./store.js";
+import { addVersion, dashboardView, findDashboard, findSource, insertDashboard, readDocument } from "./store.js";
 import { ApiError, bodyObject, invalid, isUuid } from "./util.js";
 
 type Params = { id: string; widgetId?: string; version?: string };
@@ -72,7 +71,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const v = /^[0-9]+$/.test(p.version ?? "") ? Number(p.version) : 0;
       const { rows } = await pool.query("SELECT version, reason, created_at, document FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [d.id, v]);
       if (!rows[0]) throw new ApiError(404, "version_not_found", "No such version.");
-      return { version: rows[0].version, reason: rows[0].reason, createdAt: (rows[0].created_at as Date).toISOString(), dashboard: rows[0].document };
+      return { version: rows[0].version, reason: rows[0].reason, createdAt: (rows[0].created_at as Date).toISOString(), dashboard: readDocument(rows[0].document) };
     },
   });
 
@@ -84,9 +83,10 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (typeof to !== "number" || !Number.isInteger(to) || to < 1) throw invalid([{ path: "/toVersion", message: "Must be a positive integer." }]);
       for (let attempt = 0; attempt < 3; attempt++) {
         const d = await findDashboard(pool, id);
-        const { rows } = await pool.query<{ document: Dashboard }>("SELECT document FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, to]);
+        const { rows } = await pool.query<{ document: unknown }>("SELECT document FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, to]);
         if (!rows[0]) throw new ApiError(404, "version_not_found", "No such version.");
-        if (await addVersion(pool, id, d.current_version, rows[0].document, "revert", rows[0].document.title)) break;
+        const doc = readDocument(rows[0].document); // an old document is migrated, so the new version is written as version 2
+        if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title)) break;
         if (attempt === 2) throw new ApiError(409, "version_conflict", "The dashboard changed during the revert.", { currentVersion: (await findDashboard(pool, id)).current_version });
       }
       return dashboardView(await findDashboard(pool, id));
