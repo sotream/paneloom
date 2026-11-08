@@ -15,5 +15,5 @@
 
 ## 4. Tokens and docs
 
-- [ ] 4.1 Drift test and neutral fixture grow by the names these parts use; contrast check for `text-subtle` on the widget surface in both themes
-- [ ] 4.2 `docs/design-system.md`, `CHANGELOG.md`; `pnpm check` and `pnpm build` pass
+- [x] 4.1 Drift test and neutral fixture grow by the names these parts use; contrast check for `text-subtle` on the widget surface in both themes
+- [x] 4.2 `docs/design-system.md`, `CHANGELOG.md`; `pnpm check` and `pnpm build` pass
