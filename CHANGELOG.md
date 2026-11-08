@@ -16,6 +16,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - New development-only package `@paneloom/storybook` (`storybook` and `@storybook/react-vite` 10.6.5, no addons): `pnpm storybook` and `pnpm build-storybook`. One story file per exported design-system component, with every state, in light, dark or side by side. Telemetry, crash reports and update notices are off; fonts and tokens come from the repository, nothing from the network. Not part of the image, `pnpm build` or CI.
 
+### BarChart, DataTable and DataNote
+
+- Design system: `BarChart` with `BarRow`, `DataTable` with `TableHeaderCell` and `TableCell`, and `DataNote`, from the designer's Figma file. Horizontal bars with `Other` last, a sortable table with columns shown by priority, and a note under both that says what was folded, cut or sorted.
+- Pure helpers `foldOther`, `barRatios`, `visibleColumns`, `visibleRowCount`, `nextSort` and `sortRows`, tested without a browser. The app does not use the new parts yet.
+
 ### KPI reading and navigation
 
 - A KPI reads its rows in time order (oldest first) when its query has a time dimension, so a query that returns the newest month first no longer shows the oldest month as current.

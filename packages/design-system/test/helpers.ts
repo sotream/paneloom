@@ -46,6 +46,8 @@ export function fixtureCss(): string {
       "semantic-unfavourable": color("#808080"),
       "semantic-neutral": { $type: "color", $value: "{color.text-subtle}" },
       "semantic-threshold": color("#808080"),
+      "series-1": color("#808080"),
+      "series-context": color("#808080"),
     },
     typography: {
       caption: text(),
