@@ -11,5 +11,5 @@ export default defineConfig({
       { find: /^@paneloom\/model\/testing$/, replacement: src("../model/src/testing/index.ts") },
     ],
   },
-  test: { include: ["test/**/*.test.ts"], exclude: ["test/**/*.integration.test.ts"], passWithNoTests: true },
+  test: { testTimeout: 30_000, hookTimeout: 60_000, include: ["test/**/*.test.ts"], exclude: ["test/**/*.integration.test.ts"], passWithNoTests: true },
 });

@@ -10,12 +10,14 @@ type Of<C extends Widget["component"]> = Extract<Widget, { component: C }>;
 const num = (v: unknown) => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
 
 /**
- * The design-system KPI card. The widget props carry neither a polarity nor a comparison label, so both stay unset (neutral change, no label).
+ * The design-system KPI card. The comparison label is not set because the widget props do not carry one; `polarity` is the widget's, neutral when unset.
+ * Rows are read in time order, oldest first, when the query has a dimension with a time bucket, whatever order the query returned them in:
  * `current` is the last row's value and `previous` the row before it; the sparkline series needs at least two rows.
  */
 export function KpiCard({ widget, result }: { widget: Of<"KpiCard">; result: RunResult }) {
   const col = result.columns.find((c) => c.kind === "measure") ?? result.columns[0];
-  const rows = result.rows;
+  const timeAlias = widget.query.dimensions.find((d) => d.bucket)?.alias;
+  const rows = timeAlias ? [...result.rows].sort((a, b) => String(a[timeAlias] ?? "").localeCompare(String(b[timeAlias] ?? ""))) : result.rows;
   const p = widget.props;
   const values = col ? rows.map((r) => num(r[col.alias])) : [];
   const current = values[values.length - 1] ?? undefined;
@@ -26,6 +28,7 @@ export function KpiCard({ widget, result }: { widget: Of<"KpiCard">; result: Run
     <DsKpiCard
       value={value}
       variant={p.variant === "compact" ? "compact" : "default"}
+      {...(p.polarity !== undefined && { polarity: p.polarity })}
       {...(current !== undefined && { current })}
       {...(previous !== undefined && { previous })}
       {...(values.length >= 2 && { series: values })}

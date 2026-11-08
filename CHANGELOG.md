@@ -12,6 +12,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - Designer credit in the README, `AUTHORS` and `docs/README.md`, in the wording she approved.
 
+### KPI reading and navigation
+
+- A KPI reads its rows in time order (oldest first) when its query has a time dimension, so a query that returns the newest month first no longer shows the oldest month as current.
+- `KpiCard` accepts an optional `polarity` (`higher_is_better`, `lower_is_better`, `neutral`); the app passes it to the card, and the change stays neutral without it. The model does not set it yet.
+- Links in the main navigation use the default text colour; only the active tab has the accent fill.
+
 ### Group 1: skeleton and container
 
 - Monorepo with seven packages, strict TypeScript, ESLint, Vitest, exact dependency pins and a release-age policy.

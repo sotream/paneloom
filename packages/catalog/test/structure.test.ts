@@ -191,3 +191,16 @@ describe("component props", () => {
     props("Filter", { ...f, title: "x" }, false);
   });
 });
+
+describe("KpiCard polarity", () => {
+  const withProps = (props: Record<string, unknown>) => ({ ...widget0(), props: { ...(widget0() as { props: object }).props, ...props } });
+  it.each([
+    ["higher_is_better", true],
+    ["lower_is_better", true],
+    ["neutral", true],
+    ["good", false],
+    ["", false],
+    [1, false],
+  ])("polarity %j is accepted: %s", (polarity, accepted) => verdict(widgetSchema, withProps({ polarity }), accepted));
+  it("is optional", () => verdict(widgetSchema, withProps({}), true));
+});
