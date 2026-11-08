@@ -1,0 +1,16 @@
+## Decisions
+
+- **Details come from the query, not the model.** `describeQuery` reads the query spec (measures, dimensions with a bucket, filters, `orderBy`, `limit`) and writes one plain line each. It cannot know what the model meant by "latest month"; that is what `assumptions` is for. The two are shown apart in the inspector.
+- **Assumptions are data, not behaviour.** `assumptions` is an optional array of at most 6 sentences of 1 to 160 characters (the catalog's safe-text rule). Only the model writes it; a person does not edit it (a manual change is a pinned field, not an assumption). It is additive: version 1 stays and no migration is needed. It is not pinnable. Until the prompt asks for it the model leaves it out.
+- **The request is kept on the version.** A generation stores its request, an AI edit stores its instruction and the widget id it targeted. A manual save stores neither. The migration adds two nullable columns to `dashboard_versions`: `request text` and `widget_id text`. The audit log already holds the same text for admins; this makes it available to the dashboard's own editors.
+- **Who sees the request.** `forAi` contains the request lines only for the `editor` and `admin` roles. A `viewer` gets the same text without them, and no error. This keeps the viewer's view of a dashboard what it is today (it never included what was typed to build it).
+- **The copy is built on the server.** Both texts come from one route so the rules (filling parameters, hiding the technical name, leaving out redacted columns) live in one tested place, and a client cannot get them wrong. The route compiles the stored query with the data package and never executes it.
+- **Filling in parameters.** For reading, not running: a string becomes a single-quoted literal with its quotes doubled, a number or boolean as written, `null` as `NULL`, a date or timestamp as a quoted ISO string, a list as a parenthesised list of those. The text carries a first line `-- for reading; not meant to be run`.
+- **Human names.** The technical schema qualifier of a CSV source (`csv_<hex>`) is dropped from the SQL, the table shows under the name the dataset gives it, and the header names the source by its human name (`name`), as the person typed it. A name that is not safe text is shown as it is stored, never evaluated.
+- **No data.** `forAi` holds the request lines, the widget's title, its assumptions, the SQL, the source's name and the schema (tables, columns, logical types). Columns the settings redact are left out. No sample values and no result rows, whatever the `includeSamples` setting is. The text of a filter value is part of the SQL (it is in the query), so a person who put a personal value into a request will see it in the copy; that is already in the audit log and in "Show query".
+- **No frontend and no prompt in this change.**
+
+## Open questions
+
+- For the owner: should the request be visible to viewers? This change says no. If yes, one condition in the route.
+- For the designer: "Copy for AI" needs a closing instruction line (for example "Explain this query" or "Suggest an improvement")? The text this change builds ends with the SQL and the schema and says nothing about what to ask.
