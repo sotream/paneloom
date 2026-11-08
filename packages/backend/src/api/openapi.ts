@@ -38,6 +38,9 @@ export const operations: Doc = {
   "/api/v1/dashboards/{id}/widgets/{widgetId}/run": {
     post: { summary: "Run the query of a widget, read-only", codes: [200, 404, 422, 502, 504, ...err] },
   },
+  "/api/v1/dashboards/{id}/widgets/{widgetId}/copy": {
+    post: { summary: "Text for another AI tool and the SQL with parameters filled in; compiles the query, runs nothing", codes: [200, 404, 422, 502, ...err] },
+  },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/edit": {
     post: { summary: "Edit one widget with the model; pinned fields are kept and listed in restored", body: ["instruction", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
   },

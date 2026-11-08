@@ -70,14 +70,29 @@ export const dashboardView = (r: DashboardRow) => ({
   dashboard: r.document,
 });
 
+/** What was typed to make a version; only a generation and an AI edit have it. */
+export type VersionRequest = { request: string; widgetId?: string };
+
 /** Stores a new dashboard at version 1. */
-export async function insertDashboard(pool: pg.Pool, sourceId: string, doc: Dashboard, reason: "create" | "generate"): Promise<DashboardRow> {
+export async function insertDashboard(
+  pool: pg.Pool,
+  sourceId: string,
+  doc: Dashboard,
+  reason: "create" | "generate",
+  made?: VersionRequest,
+): Promise<DashboardRow> {
   const id = randomUUID();
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
     await c.query("INSERT INTO dashboards (id, source_id, title, current_version) VALUES ($1, $2, $3, 1)", [id, sourceId, doc.title]);
-    await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document) VALUES ($1, 1, $2, $3)", [id, reason, JSON.stringify(doc)]);
+    await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id) VALUES ($1, 1, $2, $3, $4, $5)", [
+      id,
+      reason,
+      JSON.stringify(doc),
+      made?.request ?? null,
+      made?.widgetId ?? null,
+    ]);
     await c.query("COMMIT");
   } catch (err) {
     await c.query("ROLLBACK").catch(() => undefined);
@@ -96,6 +111,7 @@ export async function addVersion(
   doc: unknown,
   reason: "save" | "edit" | "revert",
   title: string,
+  made?: VersionRequest,
 ): Promise<boolean> {
   const c = await pool.connect();
   try {
@@ -108,11 +124,13 @@ export async function addVersion(
       await c.query("ROLLBACK");
       return false;
     }
-    await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document) VALUES ($1, $2, $3, $4)", [
+    await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id) VALUES ($1, $2, $3, $4, $5, $6)", [
       id,
       base + 1,
       reason,
       JSON.stringify(doc),
+      made?.request ?? null,
+      made?.widgetId ?? null,
     ]);
     await c.query("COMMIT");
     return true;

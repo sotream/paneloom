@@ -12,6 +12,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - The `usage` text of both components describes the new contract, so the prompts are `generate@2`, `repair@2`, `edit@2` and `edit-repair@2`. This change must not be merged before the measured before and after eval of `docs/model.md` (at least 5 repeats) shows no case that drops.
 - The app still draws its own bar chart and table (it ignores the removed props and shows the column labels); the swap to the design-system components is a later change.
 
+### Query details and Copy for AI
+
+- `describeQuery` in the catalog package turns a widget's query into plain lines (measures, grouping with its bucket, filters, period, sort, limit), without a model or a database.
+- A widget accepts an optional `assumptions`: up to 6 sentences of 1 to 160 characters, written by the model only, not pinnable. It is additive: the dashboard version does not change and older dashboards stay valid. The prompts are unchanged, so the model does not write assumptions yet.
+- Migration `0005` keeps the request of a generation and the instruction and widget id of an AI edit with the dashboard version (`request`, `widget_id`). A manual save, a revert and earlier versions have neither.
+- `POST /api/v1/dashboards/{id}/widgets/{widgetId}/copy` (viewer) returns `forAi` and `sql` as text: the SQL with parameters filled in, the source's name instead of the technical `csv_<hex>` schema, the schema without redacted columns, never a sample value or a row. Nothing is executed on the source. Request lines are in `forAi` only for editor and admin.
+
 ### DataTable column widths
 
 - `DataTable` computes column widths from the content and the width it has, with the pure `columnWidths(columns, rows, width)`: number, currency, percent, date and delta columns take the width of their content (72 to 120 px), text columns share the rest (the first twice as much as the others, each at least 120 px), what does not fit is hidden by priority, and few columns stretch to fill the width. Without a `width` the table measures its container with `ResizeObserver`.
