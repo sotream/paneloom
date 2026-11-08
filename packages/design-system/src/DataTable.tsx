@@ -1,8 +1,9 @@
+import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, TriangleAlert } from "lucide-react";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { Delta } from "./Delta.js";
 import { Tooltip } from "./Tooltip.js";
-import { COLUMN_WIDTH, columnAlign, nextSort, visibleColumns, type Sort, type SortDirection, type TableColumn } from "./table.js";
+import { columnAlign, columnWidths, nextSort, type Sort, type SortDirection, type TableColumn } from "./table.js";
 
 export type TableHeaderCellProps = {
   label: string;
@@ -32,7 +33,7 @@ export type DeltaValue = { current?: number | undefined; previous?: number | nul
 export type CellValue = string | null | undefined | { text: string; threshold?: boolean } | DeltaValue;
 
 export type TableCellProps = {
-  type: "text" | "muted" | "number" | "threshold" | "missing" | "delta";
+  type: "text" | "number" | "threshold" | "missing" | "delta";
   /** The text of the cell (not for `missing` and `delta`). */
   children?: string;
   /** For a `delta` cell. */
@@ -93,7 +94,7 @@ export type DataTableProps = {
   /** The sort the data is in; the table shows it and never sorts itself. */
   sort?: Sort | null;
   onSortChange?: (sort: Sort) => void;
-  /** The width in px the table has; columns that do not fit are dropped by priority. Default: all columns. */
+  /** The width in px the table has; columns that do not fit are dropped by priority. Default: the width of the container, measured. */
   width?: number;
   /** What the table did with the data, for example "5 of 3,412". The hidden columns are added to it. */
   summary: string;
@@ -103,18 +104,36 @@ export type DataTableProps = {
 
 const isDelta = (v: CellValue): v is DeltaValue => typeof v === "object" && v !== null && !("text" in v);
 
+/** The width of the element in `ref`, measured with ResizeObserver; null while unknown or where it is missing. */
+function useMeasuredWidth(ref: React.RefObject<HTMLElement | null>, enabled: boolean): number | null {
+  const [measured, setMeasured] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      if (entry) setMeasured(entry.contentRect.width);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, enabled]);
+  return measured;
+}
+
 /** The body of a WidgetShell: a header row, body rows and a note that is always there. */
-export function DataTable({ columns, rows, sort, onSortChange, width = Number.POSITIVE_INFINITY, summary, action }: DataTableProps) {
-  const { columns: shown, hidden } = visibleColumns(columns, width);
+export function DataTable({ columns, rows, sort, onSortChange, width, summary, action }: DataTableProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const measured = useMeasuredWidth(ref, width === undefined);
+  const { columns: shown, widths, hidden } = columnWidths(columns, rows, width ?? measured ?? Number.NaN);
   const note = hidden > 0 ? `${summary} · ${hidden} ${hidden === 1 ? "column" : "columns"} hidden` : summary;
-  const tableWidth = shown.reduce((s, c) => s + COLUMN_WIDTH[c.type], 0);
+  const tableWidth = widths.reduce((s, w) => s + w, 0);
   return (
-    <div className="pl-table">
+    <div className="pl-table" ref={ref}>
       <div className="pl-table__scroll">
         <table className="pl-table__table" style={{ width: tableWidth }}>
           <colgroup>
-            {shown.map((c) => (
-              <col key={c.field} style={{ width: COLUMN_WIDTH[c.type] }} />
+            {shown.map((c, i) => (
+              <col key={c.field} style={{ width: widths[i] }} />
             ))}
           </colgroup>
           <thead>
@@ -139,7 +158,7 @@ export function DataTable({ columns, rows, sort, onSortChange, width = Number.PO
                   if (v === null || v === undefined || v === "") return <TableCell key={c.field} type="missing" />;
                   const text = typeof v === "string" ? v : "text" in v ? v.text : "";
                   if (typeof v === "object" && "text" in v && v.threshold) return <TableCell key={c.field} type="threshold">{text}</TableCell>;
-                  const type = c.type === "text" ? "text" : c.type === "muted" ? "muted" : "number";
+                  const type = c.type === "text" ? "text" : "number";
                   return (
                     <TableCell key={c.field} type={type}>
                       {text}
