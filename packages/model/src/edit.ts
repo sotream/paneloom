@@ -2,6 +2,7 @@ import { validateDashboard, validateWidget, type Dashboard, type ValidationIssue
 import { ModelError } from "./errors.js";
 import { checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, type FlowOptions } from "./flow.js";
 import { buildPrompt, type BuiltPrompt } from "./prompt.js";
+import { restorePinned } from "./pinned.js";
 import { sourceSchemaOf } from "./source-schema.js";
 import type { Capabilities, EditResult, ModelProvider, SchemaInput } from "./types.js";
 
@@ -49,10 +50,15 @@ export async function editWidget(input: EditInput): Promise<EditResult> {
   }
 
   const schema = sourceSchemaOf(input.schema, input.source);
+  let restored: string[] = [];
   const { ended, trace } = await runEngine({
     flow: "edit", provider, opts, first, emit,
     repair: (previousOutput, issues) => buildPrompt({ kind: "edit-repair", ...common, previousOutput, issues }),
-    evaluate: (candidate) => {
+    evaluate: (raw) => {
+      // pinned fields go back to their old values before anything is validated
+      const put = restorePinned(target, raw);
+      const candidate = put.widget;
+      restored = put.restored;
       const issues: ValidationIssue[] = [];
       if (candidate["id"] !== input.widgetId)
         issues.push({ code: "invalid_value", path: "/id", message: "The widget id must stay the same.", expected: input.widgetId, received: candidate["id"] as string });
@@ -74,7 +80,7 @@ export async function editWidget(input: EditInput): Promise<EditResult> {
   };
   switch (ended.type) {
     case "success":
-      return done({ status: "ok", widget: ended.value.widgets[index] as Widget, dashboard: ended.value, trace });
+      return done({ status: "ok", widget: ended.value.widgets[index] as Widget, dashboard: ended.value, restored, trace });
     case "clarification":
       return done({ status: "clarification", clarification: ended.clarification, trace });
     case "failed":
