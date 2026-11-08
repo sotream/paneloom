@@ -1,0 +1,86 @@
+import type { ReactNode } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Hint, KpiCard, ProgressBar, Skeleton, WidgetShell, type ShellState } from "@paneloom/design-system";
+import { Frame, Row, Stack } from "./frame.js";
+
+const meta = { title: "WidgetShell", component: WidgetShell, parameters: { design: { figma: "WidgetShell" } } } satisfies Meta<typeof WidgetShell>;
+export default meta;
+type Story = StoryObj;
+
+const body = <KpiCard value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={[40, 44, 43, 50, 52, 49, 58, 61]} />;
+
+const base = { title: "Leads", period: "Last 8 months", canEdit: true } as const;
+const states: Record<ShellState, ReactNode> = {
+  ready: <WidgetShell {...base} state="ready" body={body} />,
+  loading: <WidgetShell {...base} state="loading" elapsed="3.1 s" />,
+  assembling: <WidgetShell {...base} state="assembling" progress={{ status: "2 of 3 done", current: "choosing chart", step: "2/3" }} />,
+  error: <WidgetShell {...base} state="error" errorCode="E_QUERY_TIMEOUT" errorMessage="The query took longer than the limit." />,
+  slow: <WidgetShell {...base} state="slow" elapsed="14.2 s" />,
+  empty: <WidgetShell {...base} state="empty" emptyDetail="Nothing was recorded between these dates." />,
+  low_confidence: <WidgetShell {...base} state="low_confidence" body={body} hint="Assumed 'leads' means signups with a verified email." />,
+};
+
+const half = "calc(var(--layout-row-unit) * 4)";
+
+/** Every state of the shell, from the query lifecycle. */
+export const AllStates: Story = {
+  render: () => (
+    <Row>
+      {(Object.keys(states) as ShellState[]).map((s) => (
+        <Stack key={s}>
+          <p className="pl-t-caption">{s}</p>
+          <Frame cols={4} rows={4}>
+            {states[s]}
+          </Frame>
+        </Stack>
+      ))}
+    </Row>
+  ),
+};
+
+export const Selected: Story = {
+  render: () => (
+    <Frame cols={4} rows={4}>
+      <WidgetShell {...base} selected body={body} />
+    </Frame>
+  ),
+};
+
+/** At 4 columns or fewer, Show query is icon-only. */
+export const NarrowShowQueryIcon: Story = {
+  render: () => (
+    <Frame cols={4} rows={4}>
+      <WidgetShell {...base} columns={4} body={body} />
+    </Frame>
+  ),
+};
+
+export const QueryDisabledAndOpen: Story = {
+  render: () => (
+    <Row>
+      <Frame cols={4} rows={4}>
+        <WidgetShell {...base} state="loading" queryDisabled />
+      </Frame>
+      <Frame cols={4} rows={4}>
+        <WidgetShell {...base} body={body} queryOpen showQueryLabel="Show query of Leads" />
+      </Frame>
+    </Row>
+  ),
+};
+
+export const Parts: Story = {
+  render: () => (
+    <Stack>
+      <Hint>Assumed the fiscal year starts in April.</Hint>
+      <div style={{ width: half }}>
+        <ProgressBar />
+      </div>
+      <div style={{ width: half }}>
+        <Skeleton shape="bar" />
+      </div>
+      <div style={{ width: half, height: "calc(var(--layout-row-unit) * 2)" }}>
+        <Skeleton shape="block" />
+      </div>
+    </Stack>
+  ),
+};
