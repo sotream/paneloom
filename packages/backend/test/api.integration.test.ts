@@ -348,7 +348,8 @@ describe("generate and edit", () => {
     expect(p.body.widgets[1].status).toBe("error");
     const stored = await api("GET", `/api/v1/dashboards/${p.body.dashboardId}`);
     expect(stored.body.dashboard.widgets.map((w: { id: string }) => w.id)).not.toContain("leads-per-month");
-    expect(svc.fake.requests.filter((q) => q.path === "/api/chat")).toHaveLength(2);
+    // GENERATE_ATTEMPTS defaults to 2 and each attempt is a generate call and one repair call: 2 x 2 chat requests.
+    expect(svc.fake.requests.filter((q) => q.path === "/api/chat")).toHaveLength(4);
 
     const before = (await api("GET", "/api/v1/dashboards")).body.dashboards.length;
     svc.script([json({ clarification: { question: "Which period?", options: ["Week", "Month"] } })]);
