@@ -7,6 +7,8 @@ export {
   dashboardSchema,
   widgetSchema,
   querySpecSchema,
+  MAX_PINNED,
+  PINNED_PATH,
   type Dashboard,
   type Widget,
   type QuerySpec,

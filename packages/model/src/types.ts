@@ -83,6 +83,6 @@ export type GenerationResult =
   | { status: "clarification"; clarification: Clarification; trace: Trace }
   | { status: "failed"; error: FailureError; trace: Trace };
 export type EditResult =
-  | { status: "ok"; widget: Dashboard["widgets"][number]; dashboard: Dashboard; trace: Trace }
+  | { status: "ok"; widget: Dashboard["widgets"][number]; dashboard: Dashboard; restored: string[]; trace: Trace }
   | { status: "clarification"; clarification: Clarification; trace: Trace }
   | { status: "failed"; error: FailureError; trace: Trace };

@@ -170,6 +170,17 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
     }
   }
 
+  // pinned paths: the closed set is the schema's; a prop must be one the component accepts
+  const propKeys = Object.keys(entry.props.shape);
+  const pinned = new Set<string>();
+  w.pinned?.forEach((path, k) => {
+    const rel = `/pinned/${k}`;
+    if (pinned.has(path)) add("duplicate_value", rel, `"${path}" is pinned twice.`, { received: path });
+    pinned.add(path);
+    if (path.startsWith("/props/") && !propKeys.includes(path.slice(7)))
+      add("invalid_value", rel, `${w.component} has no prop "${path.slice(7)}" to pin.`, { allowed: propKeys.map((key) => `/props/${key}`), received: path });
+  });
+
   // layout
   const l = w.layout;
   if (l.col + l.w > layoutRules.columns)
