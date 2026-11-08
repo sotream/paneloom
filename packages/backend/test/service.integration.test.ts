@@ -52,7 +52,7 @@ describe("migrate", () => {
     const a = spawnCli(["migrate"], { DATABASE_URL });
     const b = spawnCli(["migrate"], { DATABASE_URL });
     expect([await a.exit, await b.exit]).toEqual([0, 0]);
-    expect((await withClient((c) => c.query("SELECT 1 FROM schema_migrations"))).rowCount).toBe(4);
+    expect((await withClient((c) => c.query("SELECT 1 FROM schema_migrations"))).rowCount).toBe(5);
   });
 
   it("waits for the advisory lock", async () => {
