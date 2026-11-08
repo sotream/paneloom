@@ -37,8 +37,17 @@ export const CELL_PADDING = 16;
 export const MIN_CONTENT_WIDTH = 72;
 export const MAX_CONTENT_WIDTH = 120;
 export const MIN_TEXT_WIDTH = 120;
-/** The text length a delta cell is estimated at. */
+/** The text length a delta cell is estimated at: an arrow and a change such as "+11.0%". */
 export const DELTA_CHARS = 6;
+/** A delta cell with no previous period shows "No comparison". */
+export const NO_COMPARISON_CHARS = 13;
+
+/** A delta cell value that has nothing to compare with: no current value or no previous one. */
+const hasNoComparison = (v: unknown): boolean => {
+  if (typeof v !== "object" || v === null || "text" in v) return false;
+  const d = v as { current?: unknown; previous?: unknown };
+  return d.current === undefined || d.previous === undefined || d.previous === null;
+};
 
 /** The formatted text of a cell value, for the width estimate. A missing value shows "—". */
 const valueChars = (v: unknown): number => {
@@ -50,7 +59,10 @@ const valueChars = (v: unknown): number => {
 
 const contentWidth = (column: Pick<TableColumn, "field" | "label" | "type">, rows: readonly Readonly<Record<string, unknown>>[]): number => {
   const header = CHAR_WIDTH * column.label.length + SORT_ARROW_WIDTH;
-  const values = column.type === "delta" ? CHAR_WIDTH * DELTA_CHARS : CHAR_WIDTH * Math.max(0, ...rows.map((r) => valueChars(r[column.field])));
+  const values =
+    column.type === "delta"
+      ? CHAR_WIDTH * (rows.some((r) => hasNoComparison(r[column.field])) ? NO_COMPARISON_CHARS : DELTA_CHARS)
+      : CHAR_WIDTH * Math.max(0, ...rows.map((r) => valueChars(r[column.field])));
   return Math.min(MAX_CONTENT_WIDTH, Math.max(MIN_CONTENT_WIDTH, Math.max(header, values) + CELL_PADDING));
 };
 
