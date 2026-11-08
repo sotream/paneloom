@@ -11,15 +11,16 @@ const yaml = (p: string) => parse(read(p));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 
-const PACKAGES = ["catalog", "design-system", "backend", "frontend", "evals", "data", "model"];
+const PACKAGES = ["catalog", "design-system", "backend", "frontend", "evals", "data", "model", "storybook"];
 
 describe("workspace", () => {
-  it("has exactly the seven packages, correctly named", () => {
+  it("has exactly the eight packages, correctly named", () => {
     expect(readdirSync(join(root, "packages")).sort()).toEqual([...PACKAGES].sort());
     for (const p of PACKAGES) {
       const pkg = json(`packages/${p}/package.json`);
       expect(pkg).toMatchObject({ name: `@paneloom/${p}`, private: true, type: "module" });
-      for (const s of ["lint", "typecheck", "test", "build"]) expect(pkg.scripts[s], `${p}:${s}`).toBeTruthy();
+      // storybook has no build script on purpose: `pnpm build` skips it; it has `build-storybook` instead.
+      for (const s of p === "storybook" ? ["lint", "typecheck", "test"] : ["lint", "typecheck", "test", "build"]) expect(pkg.scripts[s], `${p}:${s}`).toBeTruthy();
       expect(json(`packages/${p}/tsconfig.json`).extends).toBe("../../tsconfig.base.json");
     }
   });
@@ -72,6 +73,8 @@ describe("workspace", () => {
       "@paneloom/frontend -> @paneloom/catalog",
       "@paneloom/frontend -> @paneloom/design-system",
       "@paneloom/model -> @paneloom/catalog",
+      "@paneloom/storybook -> @paneloom/catalog",
+      "@paneloom/storybook -> @paneloom/design-system",
     ]);
   });
 
