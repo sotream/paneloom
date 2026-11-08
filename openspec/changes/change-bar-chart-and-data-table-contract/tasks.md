@@ -1,0 +1,16 @@
+## 1. Catalog
+
+- [ ] 1.1 `BarChart` rules and props (one measure, one dimension without a bucket, `limit` at most 50, `categoryOrder`, `summable`, `top`); tests
+- [ ] 1.2 `DataTable` props (`columns` objects, `sort`, `threshold`, rules for `polarity` and `previous`); tests
+- [ ] 1.3 `DASHBOARD_VERSION` 2 and the migration 1 to 2 with its tests (each rule of the design, a stored v1 fixture of each shape still reads)
+- [ ] 1.4 `usage` of both components; regenerate the JSON schemas; fixtures
+
+## 2. Model and evals
+
+- [ ] 2.1 The scripted provider and the cases that use a bar chart or a table follow the new shape; the cases' checks pass
+- [ ] 2.2 Measured eval before and after with the owner's key (at least 5 repeats, `GENERATE_ATTEMPTS=1`); the report is in the pull request; no case drops
+
+## 3. Backend and docs
+
+- [ ] 3.1 A stored version is migrated when read; a save writes version 2; integration test with a version 1 row
+- [ ] 3.2 `docs/catalog.md`, `docs/model.md`, `CHANGELOG.md`; `pnpm check` and `pnpm build` pass
