@@ -8,6 +8,7 @@ export {
   widgetSchema,
   querySpecSchema,
   MAX_PINNED,
+  MAX_ASSUMPTIONS,
   PINNED_PATH,
   type Dashboard,
   type Widget,
@@ -15,6 +16,7 @@ export {
   type ComponentName,
   type SourceSchema,
 } from "./schema.js";
+export { describeQuery } from "./describe-query.js";
 export { issueCodes, type IssueCode, type ValidationIssue } from "./issues.js";
 export { validateDashboard, validateWidget, type ValidationResult, type WidgetValidationResult } from "./validate.js";
 export { DASHBOARD_VERSION, dashboardMigrations, migrateDashboard, type Migration, type MigrationResult } from "./migrate.js";

@@ -61,6 +61,10 @@ export const MAX_PINNED = 8;
 export const PINNED_PATH = /^\/(?:query\/orderBy|props\/[A-Za-z][A-Za-z0-9]*)$/;
 const pinnedSchema = z.array(z.string().regex(PINNED_PATH)).max(MAX_PINNED);
 
+/** Most assumptions a widget can carry. Only a model writes them. */
+export const MAX_ASSUMPTIONS = 6;
+const assumptionsSchema = z.array(text(1, 160)).max(MAX_ASSUMPTIONS);
+
 const widgetOf = <C extends string, P extends z.ZodType>(component: C, props: P) =>
   z.strictObject({
     id: z.string().regex(WIDGET_ID),
@@ -70,6 +74,7 @@ const widgetOf = <C extends string, P extends z.ZodType>(component: C, props: P)
     layout: layoutSchema,
     confidence: z.number().min(0).max(1),
     pinned: pinnedSchema.optional(),
+    assumptions: assumptionsSchema.optional(),
   });
 
 export const widgetSchema = z.discriminatedUnion("component", [

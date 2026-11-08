@@ -1,7 +1,7 @@
 ## 1. Catalog
 
-- [ ] 1.1 `describeQuery` with tests (each measure kind, bucket dimensions, every filter operator, period from a date or bucket filter, no filters, sort, limit, an empty query)
-- [ ] 1.2 Optional `assumptions` in the widget schema; regenerate the JSON schemas; tests (count, length, safe-text rule, unknown values, old dashboards still valid at version 1)
+- [x] 1.1 `describeQuery` with tests (each measure kind, bucket dimensions, every filter operator, period from a date or bucket filter, no filters, sort, limit, an empty query)
+- [x] 1.2 Optional `assumptions` in the widget schema; regenerate the JSON schemas; tests (count, length, safe-text rule, unknown values, old dashboards still valid at version 1)
 
 ## 2. Backend
 
