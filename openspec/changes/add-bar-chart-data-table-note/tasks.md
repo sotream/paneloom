@@ -9,9 +9,9 @@
 
 ## 3. DataTable
 
-- [ ] 3.1 `visibleColumns`, `visibleRowCount`, `nextSort` and their tests
-- [ ] 3.2 `TableHeaderCell` and `TableCell` (types text, muted, number, threshold, missing, delta) and the stylesheet; tests
-- [ ] 3.3 `DataTable`; tests (`aria-sort`, sort callback, always a note, priority drop, hidden columns in the summary)
+- [x] 3.1 `visibleColumns`, `visibleRowCount`, `nextSort` and their tests
+- [x] 3.2 `TableHeaderCell` and `TableCell` (types text, muted, number, threshold, missing, delta) and the stylesheet; tests
+- [x] 3.3 `DataTable`; tests (`aria-sort`, sort callback, always a note, priority drop, hidden columns in the summary)
 
 ## 4. Tokens and docs
 

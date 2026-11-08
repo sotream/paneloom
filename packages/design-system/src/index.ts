@@ -11,4 +11,6 @@ export { ThresholdMeter, type ThresholdMeterProps } from "./ThresholdMeter.js";
 export { DataNote, type DataNoteProps } from "./DataNote.js";
 export { BarChart, BarRow, type BarChartProps, type BarChartRow, type BarRowProps } from "./BarChart.js";
 export { barRatios, foldOther, type BarItem, type BarKind } from "./bars.js";
+export { DataTable, TableCell, TableHeaderCell, type CellValue, type DataTableProps, type DeltaValue, type TableCellProps, type TableHeaderCellProps } from "./DataTable.js";
+export { COLUMN_WIDTH, MAX_COLUMNS, columnAlign, nextSort, sortRows, visibleColumns, visibleRowCount, type ColumnType, type Priority, type Sort, type SortDirection, type TableColumn } from "./table.js";
 export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type DeltaResult, type MeterResult } from "./kpi.js";
