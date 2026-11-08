@@ -1,10 +1,12 @@
-import { useState, useId, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { BarChart, LineChart } from "../charts/Charts.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
-import { Badge, Button, Notice, Skeleton } from "../ui/index.js";
+import { WidgetShell, type ShellState } from "@paneloom/design-system";
+import { Button, Notice } from "../ui/index.js";
+import { widgetErrorCode } from "./error-codes.js";
 import { DataTable, FilterControl, KpiCard, narrow, type FilterValue } from "./widgets.js";
 import { EditForm, QueryView } from "./tools.js";
 import { useRuns, type WState } from "./runs.js";
@@ -19,12 +21,6 @@ export interface DashboardCanvasProps {
 }
 
 const titleOf = (w: Widget) => ("label" in w.props ? w.props.label : w.props.title) ?? { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Data table", Filter: "Filter" }[w.component];
-
-const RUN_ERRORS: Record<string, string> = {
-  query_timeout: "The query took too long.",
-  source_unreachable: "The data source could not be reached.",
-  query_rejected: "This query can't be run on the source as it is. Try editing the widget.",
-};
 
 const byPosition = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
 
@@ -187,29 +183,50 @@ function WidgetFrame({
   onApplied: (version: number, dashboard: Rec["dashboard"]) => void;
   onGone: () => void;
 }) {
-  const id = useId();
   const title = titleOf(widget);
   const [query, setQuery] = useState(false);
   const [edit, setEdit] = useState(false);
   const editor = useCan("editor");
   const result = state?.status === "ready" ? state.result : undefined;
   const low = widget.confidence !== undefined && widget.confidence < 0.6;
+  const cancelled = state?.status === "cancelled";
+  const failure = state?.status === "error" ? widgetErrorCode(state.code, state.httpStatus) : undefined;
+  const shell: ShellState = !state || state.status === "loading" ? (state?.slow ? "slow" : "loading") : failure ? "error" : low && result ? "low_confidence" : "ready";
+  // The shell has no cancelled state: it is shown as ready, with the message and Retry as the body.
+  const body = cancelled ? (
+    <div className="actions">
+      <span>Cancelled.</span>
+      <Button onClick={onRetry}>Retry</Button>
+    </div>
+  ) : (
+    result && (
+      <>
+        {renderBody(result)}
+        {result.truncated && <p className="help">{`Showing the first ${result.rowCount} rows. The source has more.`}</p>}
+      </>
+    )
+  );
   return (
-    <section aria-labelledby={id} style={style} className="widget">
-      <header className="widget-head">
-        <h2 id={id}>{title}</h2>
-        {low && <Badge description="The model was unsure about this widget. Check the query before relying on it.">Low confidence</Badge>}
-        <div className="widget-tools">
-          <Button variant="link" aria-label={`Show query of ${title}`} aria-expanded={query && !!result} disabled={!result} onClick={() => setQuery(!query)}>
-            Show query
-          </Button>
-          {editor && (
-            <Button variant="link" aria-label={`Edit ${title} with AI`} aria-expanded={edit} onClick={() => setEdit(!edit)}>
-              Edit with AI
-            </Button>
-          )}
-        </div>
-      </header>
+    <section aria-label={title} style={style} className="widget">
+      <WidgetShell
+        state={shell}
+        title={title}
+        columns={widget.layout.w}
+        hasQuery
+        queryDisabled={!result}
+        queryOpen={query && !!result}
+        showQueryLabel={`Show query of ${title}`}
+        canEdit={editor}
+        editLabel={`Edit ${title} with AI`}
+        selected={edit}
+        onShowQuery={() => setQuery(!query)}
+        onEdit={() => setEdit(!edit)}
+        onRetry={onRetry}
+        onCancel={onCancel}
+        {...(failure && { errorCode: failure.code, errorMessage: failure.sentence })}
+        hint={LOW_CONFIDENCE_HINT}
+        body={body}
+      />
       {edit && (
         <EditForm
           dashboardId={dashboardId}
@@ -223,33 +240,8 @@ function WidgetFrame({
         />
       )}
       {query && result && <QueryView title={title} result={result} />}
-      <div className="widget-body">
-        {(!state || state.status === "loading") && (
-          <>
-            <Skeleton />
-            {state?.slow && (
-              <div className="actions">
-                <span>Still running...</span>
-                <Button onClick={onCancel}>Cancel</Button>
-              </div>
-            )}
-          </>
-        )}
-        {state?.status === "cancelled" && (
-          <div className="actions">
-            <span>Cancelled.</span>
-            <Button onClick={onRetry}>Retry</Button>
-          </div>
-        )}
-        {state?.status === "error" && (
-          <>
-            <Notice tone="danger">{(state.code && RUN_ERRORS[state.code]) || "This widget could not load."}</Notice>
-            <Button onClick={onRetry}>Retry</Button>
-          </>
-        )}
-        {result && renderBody(result)}
-        {result?.truncated && <p className="help">{`Showing the first ${result.rowCount} rows. The source has more.`}</p>}
-      </div>
     </section>
   );
 }
+
+const LOW_CONFIDENCE_HINT = "Low confidence. The model was unsure about this widget. Check the query before relying on it.";

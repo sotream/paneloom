@@ -59,7 +59,7 @@ describe("progressive loading", () => {
     for (const id of ["leads-per-month", "leads-by-stage", "recent-leads"]) api.on("POST", run(id), never);
     renderCanvas(api);
     expect(await within(section("Leads")).findByText("30")).toBeTruthy();
-    expect(screen.getAllByText("Loading...")).toHaveLength(3);
+    expect(screen.getAllByText("Running query")).toHaveLength(3);
     expect(section("Leads").querySelector("[aria-busy]")).toBeNull();
     expect(section("Leads by stage").querySelector('[aria-busy="true"]')).toBeTruthy();
   });
@@ -103,7 +103,9 @@ describe("progressive loading", () => {
     api.on("POST", run("leads-total"), () => (n++ ? ok("leads-total") : { status: 504, body: { error: "query_timeout" } }));
     const { user } = renderCanvas(api);
     const s = section("Leads");
-    expect((await within(s).findByRole("alert")).textContent).toBe("The query took too long.");
+    const alert = await within(s).findByRole("alert");
+    expect(alert.textContent).toContain("The query took too long.");
+    expect(alert.textContent).toContain("E_QUERY_TIMEOUT");
     expect(screen.getAllByRole("alert")).toHaveLength(1);
     await user.click(within(s).getByRole("button", { name: "Retry" }));
     expect(await within(s).findByText("30")).toBeTruthy();
@@ -111,15 +113,75 @@ describe("progressive loading", () => {
   });
 
   it.each([
-    ["source_unreachable", "The data source could not be reached."],
-    ["query_rejected", "This query can't be run on the source as it is. Try editing the widget."],
-    ["whatever", "This widget could not load."],
-  ])("error code %s", async (code, text) => {
+    ["source_unreachable", "The data source could not be reached.", "E_SOURCE_UNREACHABLE"],
+    ["query_rejected", "This query can't be run on the source as it is. Try editing the widget.", "E_QUERY_REJECTED"],
+    ["whatever", "This widget could not load.", "E_UNKNOWN"],
+  ])("error code %s", async (code, text, shown) => {
     const api = fakeApi();
     answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
     api.on("POST", run("leads-total"), { status: 500, body: { error: code } });
     renderCanvas(api);
-    expect((await screen.findByRole("alert")).textContent).toBe(text);
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(text);
+    expect(alert.textContent).toContain(shown);
+    // an unknown code is never printed as given
+    expect(alert.textContent).not.toContain("whatever");
+  });
+
+  it("an error never shows raw text, only a code and a sentence", async () => {
+    const api = fakeApi();
+    answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
+    api.on("POST", run("leads-total"), { status: 500, body: { error: "relation crm.secret does not exist: SELECT *", message: "boom secret" } });
+    renderCanvas(api);
+    const alert = await within(section("Leads")).findByRole("alert");
+    expect(alert.querySelector(".pl-state__code")?.textContent).toBe("E_UNKNOWN");
+    expect(section("Leads").textContent).not.toContain("secret");
+  });
+
+  it("a 429 shows the rate-limit code", async () => {
+    const api = fakeApi();
+    answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
+    api.on("POST", run("leads-total"), { status: 429, body: { error: "whatever" } });
+    renderCanvas(api);
+    const alert = await within(section("Leads")).findByRole("alert");
+    expect(alert.textContent).toContain("E_RATE_LIMITED");
+  });
+
+  it("maps the run state to the shell state", async () => {
+    const api = fakeApi();
+    answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
+    api.on("POST", run("leads-total"), () => new Promise(() => {}));
+    let t = 1000;
+    renderCanvas(api, { now: () => t });
+    const shellOf = (n: string) => section(n).querySelector("[data-state]")?.getAttribute("data-state");
+    await waitFor(() => expect(api.callsTo("POST", run("leads-total"))).toHaveLength(1));
+    expect(shellOf("Leads")).toBe("loading");
+    t += 3000;
+    await waitFor(() => expect(shellOf("Leads")).toBe("slow"));
+    await waitFor(() => expect(shellOf("Leads per month")).toBe("ready"));
+  });
+
+  it("maps an error to the error state and a low-confidence result to low_confidence", async () => {
+    const api = fakeApi();
+    answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
+    api.on("POST", run("leads-total"), { status: 504, body: { error: "query_timeout" } });
+    const widgets = clone(D.widgets);
+    widgets[1]!.confidence = 0.2;
+    renderCanvas(api, { dashboard: withWidgets(widgets) });
+    await within(section("Leads")).findByRole("alert");
+    expect(section("Leads").querySelector("[data-state]")?.getAttribute("data-state")).toBe("error");
+    await within(section("Leads per month")).findByRole("img");
+    expect(section("Leads per month").querySelector("[data-state]")?.getAttribute("data-state")).toBe("low_confidence");
+  });
+
+  it("keeps the grid placement on the outer element", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    renderCanvas(api);
+    const s = section("Leads per month");
+    expect(s.style.gridColumn).toBe("4 / span 9");
+    expect(s.querySelector("[data-state]")?.getAttribute("style")).toBeNull();
+    await screen.findByText("30");
   });
 
   it("slow, cancel, retry (injected clock)", async () => {
@@ -131,10 +193,10 @@ describe("progressive loading", () => {
     const { user } = renderCanvas(api, { now: () => t });
     const s = section("Leads");
     await waitFor(() => expect(api.callsTo("POST", run("leads-total"))).toHaveLength(1));
-    expect(within(s).queryByText("Still running...")).toBeNull();
+    expect(within(s).queryByText("Still running")).toBeNull();
     t += 3000;
-    expect(await within(s).findByText("Still running...")).toBeTruthy();
-    await user.click(within(s).getByRole("button", { name: "Cancel" }));
+    expect(await within(s).findByText("Still running")).toBeTruthy();
+    await user.click(within(s).getByRole("button", { name: "Cancel query" }));
     expect(api.calls.find((c) => c.path === run("leads-total"))?.signal?.aborted).toBe(true);
     expect(within(s).getByText("Cancelled.")).toBeTruthy();
     await user.click(within(s).getByRole("button", { name: "Retry" }));
@@ -148,8 +210,10 @@ describe("progressive loading", () => {
     widgets[0]!.confidence = 0.5;
     widgets[1]!.confidence = 0.6;
     renderCanvas(api, { dashboard: withWidgets(widgets) });
-    const badge = within(section("Leads")).getByText(/Low confidence/);
-    expect(badge.closest("[aria-describedby]")?.textContent).toContain("The model was unsure about this widget. Check the query before relying on it.");
+    const cue = await within(section("Leads")).findByText(/Low confidence/);
+    expect(cue.textContent).toContain("The model was unsure about this widget. Check the query before relying on it.");
+    expect(section("Leads").querySelector("[data-state]")?.getAttribute("data-state")).toBe("low_confidence");
+    expect(section("Leads per month").querySelector("[data-state]")?.getAttribute("data-state")).not.toBe("low_confidence");
     expect(within(section("Leads per month")).queryByText("Low confidence")).toBeNull();
     await screen.findByText("30");
   });
@@ -170,6 +234,29 @@ describe("components", () => {
     answerAll(api);
     renderCanvas(api);
     expect(await within(section("Leads")).findByText("30")).toBeTruthy();
+  });
+
+  it("KPI card gets current and previous from the last two rows and a series from at least two", async () => {
+    const api = fakeApi();
+    answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
+    api.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, rows: [{ lead_count: 10 }, { lead_count: 20 }, { lead_count: 30 }], rowCount: 3 } });
+    renderCanvas(api);
+    const s = section("Leads");
+    expect(await within(s).findByText("30")).toBeTruthy();
+    expect(s.querySelector(".pl-kpi")).toBeTruthy();
+    expect(s.querySelector('[data-change="neutral"][data-direction="up"]')).toBeTruthy();
+    expect(within(s).getByText("+50.0%")).toBeTruthy();
+    expect(s.querySelectorAll(".pl-spark__line")).toHaveLength(1);
+  });
+
+  it("KPI card with one row has no previous and no series", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    renderCanvas(api);
+    const s = section("Leads");
+    expect(await within(s).findByText("30")).toBeTruthy();
+    expect(s.querySelector('[data-change="none"]')).toBeTruthy();
+    expect(s.querySelectorAll(".pl-spark__line")).toHaveLength(0);
   });
 
   it("formats", async () => {

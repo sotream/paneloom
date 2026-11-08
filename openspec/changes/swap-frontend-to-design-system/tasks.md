@@ -9,7 +9,7 @@
 
 - [ ] 2.1 Load the design-system stylesheet and fonts at the app root; remove `theme.css` and its test
 - [ ] 2.2 `Button` and `LinkButton` use the design-system `Button`
-- [ ] 2.3 The widget frame is `WidgetShell` with its states; the KPI body is the design-system `KpiCard`
+- [x] 2.3 The widget frame is `WidgetShell` with its states; the KPI body is the design-system `KpiCard`
 - [ ] 2.4 Frontend tests (keyboard, labels, states) pass unchanged in meaning; `docs/ui.md` updated
 
 ## 3. Closing

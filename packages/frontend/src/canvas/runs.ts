@@ -14,6 +14,8 @@ export interface WState {
   slow?: boolean;
   result?: RunResult;
   code?: string;
+  /** The HTTP status of a failed run, so a 429 shows the rate-limit code. */
+  httpStatus?: number;
 }
 
 /** What a run depends on; a layout or confidence change does not run the widget again. */
@@ -56,7 +58,7 @@ export function useRuns(dashboardId: string, widgets: Widget[]) {
           },
           (e: unknown) => {
             if (g !== gen.current || live.current.get(id)?.ctl !== ctl || isAbort(e)) return;
-            patch(id, { status: "error", code: e instanceof ApiError ? e.code : undefined });
+            patch(id, { status: "error", code: e instanceof ApiError ? e.code : undefined, httpStatus: e instanceof ApiError ? e.status : undefined });
           },
         )
         .finally(() => {
