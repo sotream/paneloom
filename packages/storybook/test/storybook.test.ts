@@ -24,7 +24,14 @@ function exportedComponents(): string[] {
 }
 
 // Small parts shown in the story of the component they belong to, not in a file of their own.
-const SHOWN_IN: Record<string, string> = { Hint: "WidgetShell", ProgressBar: "WidgetShell", Skeleton: "WidgetShell" };
+const SHOWN_IN: Record<string, string> = {
+  Hint: "WidgetShell",
+  ProgressBar: "WidgetShell",
+  Skeleton: "WidgetShell",
+  BarRow: "BarChart",
+  TableCell: "DataTable",
+  TableHeaderCell: "DataTable",
+};
 
 describe("stories", () => {
   it("find the exported components", () => {

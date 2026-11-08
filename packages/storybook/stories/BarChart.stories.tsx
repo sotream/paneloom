@@ -1,0 +1,53 @@
+import type { ReactNode } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { BarChart, BarRow, WidgetShell, barRatios, foldOther } from "@paneloom/design-system";
+import { Frame, Row, Stack } from "./frame.js";
+
+const meta = { title: "BarChart", component: BarChart, parameters: { design: { figma: "BarChart" } } } satisfies Meta<typeof BarChart>;
+export default meta;
+type Story = StoryObj;
+
+const countries: [string, number][] = [
+  ["United States", 58420], ["United Kingdom", 26910], ["Germany", 19870], ["Canada", 13440], ["Netherlands", 12650], ["France", 9980], ["Sweden", 8730],
+  ["Spain", 6100], ["Italy", 5900], ["Poland", 5200], ["Ireland", 4800], ["Norway", 4300], ["Denmark", 3900], ["Austria", 3400], ["Belgium", 2900], ["Finland", 2400],
+];
+const money = (n: number) => `$${n.toLocaleString("en-US")}`;
+
+const toRows = (items: { category: string; value: number; kind?: "default" | "other" }[]) => {
+  const ratios = barRatios(items.map((i) => i.value));
+  return items.map((i, n) => ({ category: i.category, value: money(i.value), amount: ratios[n] ?? 0, ...(i.kind && { kind: i.kind }) }));
+};
+
+const folded = foldOther(countries.map(([category, value]) => ({ category, value })), { top: 7, summable: true });
+const top5 = countries.slice(0, 5).map(([category, value]) => ({ category, value }));
+
+const shell = (title: string, body: ReactNode, cols: number, rows: number) => (
+  <Frame key={title} cols={cols} rows={rows}>
+    <WidgetShell title={title} period="Nov 2026" body={body} columns={cols} />
+  </Frame>
+);
+
+const noop = () => undefined;
+
+/** Seven countries and Other with the note that says what was folded; and five countries with nothing to note. */
+export const Folded: Story = {
+  render: () => (
+    <Row>
+      {shell("MRR by country", <BarChart rows={toRows(folded)} note={{ summary: "Top 7 of 16 countries; the rest summed as Other", action: { label: "Show all", onClick: noop } }} />, 6, 4)}
+      {shell("MRR by country (top 5)", <BarChart rows={toRows(top5)} />, 6, 3)}
+    </Row>
+  ),
+};
+
+/** Rows alone: a default row, a category too long for its label, and the Other row. */
+export const Rows: Story = {
+  render: () => (
+    <Stack>
+      <div style={{ width: "calc(var(--layout-row-unit) * 1.5 * 4)", maxWidth: "100%" }}>
+        <BarRow category="United States" value="$58,420" ratio={1} />
+        <BarRow category="A category name that is far too long for its label" value="$26,910" ratio={0.46} />
+        <BarRow category="Other · 9 countries" value="$34,260" ratio={0.59} kind="other" />
+      </div>
+    </Stack>
+  ),
+};
