@@ -8,4 +8,5 @@ export { KpiCard, type KpiCardProps } from "./KpiCard.js";
 export { Delta, type DeltaProps } from "./Delta.js";
 export { Sparkline, type SparklineProps } from "./Sparkline.js";
 export { ThresholdMeter, type ThresholdMeterProps } from "./ThresholdMeter.js";
+export { DataNote, type DataNoteProps } from "./DataNote.js";
 export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type DeltaResult, type MeterResult } from "./kpi.js";

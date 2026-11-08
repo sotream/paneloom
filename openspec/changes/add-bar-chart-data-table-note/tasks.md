@@ -1,6 +1,6 @@
 ## 1. DataNote
 
-- [ ] 1.1 `DataNote` and its stylesheet; tests (summary truncates, action optional, action is a `ghost` size `s` Button)
+- [x] 1.1 `DataNote` and its stylesheet; tests (summary truncates, action optional, action is a `ghost` size `s` Button)
 
 ## 2. BarChart
 
