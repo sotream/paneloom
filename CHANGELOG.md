@@ -15,7 +15,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Query details and Copy for AI
 
 - `describeQuery` in the catalog package turns a widget's query into plain lines (measures, grouping with its bucket, filters, period, sort, limit), without a model or a database.
-- A widget accepts an optional `assumptions`: up to 6 sentences of 1 to 160 characters, written by the model only, not pinnable. The dashboard version stays 1; older dashboards stay valid. The prompts are unchanged, so the model does not write assumptions yet.
+- A widget accepts an optional `assumptions`: up to 6 sentences of 1 to 160 characters, written by the model only, not pinnable. It is additive: the dashboard version does not change and older dashboards stay valid. The prompts are unchanged, so the model does not write assumptions yet.
 - Migration `0005` keeps the request of a generation and the instruction and widget id of an AI edit with the dashboard version (`request`, `widget_id`). A manual save, a revert and earlier versions have neither.
 - `POST /api/v1/dashboards/{id}/widgets/{widgetId}/copy` (viewer) returns `forAi` and `sql` as text: the SQL with parameters filled in, the source's name instead of the technical `csv_<hex>` schema, the schema without redacted columns, never a sample value or a row. Nothing is executed on the source. Request lines are in `forAi` only for editor and admin.
 

@@ -166,7 +166,7 @@ describe("copy", () => {
     expect(up.status).toBe(201);
     const table = up.body.dataset.table as string;
     const doc = {
-      version: 1, title: "S",
+      version: 2, title: "S",
       widgets: [{
         id: "total", component: "KpiCard", props: { title: "Total" },
         query: { source: "sales", table, measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [], filters: [{ field: "name", op: "eq", value: "a" }], orderBy: [], limit: 1 },

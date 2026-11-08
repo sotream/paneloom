@@ -29,10 +29,10 @@ describe("assumptions", () => {
     expect(paths(withA("one"))).toEqual(["/widgets/0/assumptions"]);
     expect(paths(withA([3]))).toEqual(["/widgets/0/assumptions/0"]);
   });
-  it("an empty list is valid; an old dashboard stays valid at version 1", () => {
+  it("an empty list is valid; a dashboard without them stays valid at version 2", () => {
     expect(validateDashboard(withA([]), { schema: SCHEMA }).ok).toBe(true);
     const r = validateDashboard(EXAMPLE, { schema: SCHEMA });
-    expect(r.ok && r.value.version).toBe(1);
+    expect(r.ok && r.value.version).toBe(2);
     expect(r.ok && "assumptions" in r.value.widgets[0]!).toBe(false);
   });
   it("is not pinnable", () => {
