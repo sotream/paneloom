@@ -84,7 +84,7 @@ describe("component-catalog", () => {
     const rows = {
       KpiCard: [["default", "compact"], [2, 2], [4, 3], [1, 1], [0, 1, "time"], 2],
       LineChart: [["default", "area"], [4, 3], [12, 8], [1, 4], [1, 1, "time"], 5],
-      BarChart: [["default", "horizontal", "stacked"], [4, 3], [12, 8], [1, 4], [1, 1, "any"], 5],
+      BarChart: [["default"], [4, 3], [12, 8], [1, 1], [1, 1, "plain"], 2],
       DataTable: [["default", "compact"], [4, 3], [12, 12], [0, 12], [0, 12, "any"], 12],
       Filter: [["default"], [2, 1], [6, 2], [0, 0], [1, 1, "plain"], 1],
     } as const;
@@ -96,7 +96,7 @@ describe("component-catalog", () => {
       expect(e.size).toEqual({ min: { w: min[0], h: min[1] }, max: { w: max[0], h: max[1] } });
       expect(e.data).toEqual({ measures: { min: m[0], max: m[1] }, dimensions: { min: d[0], max: d[1], kind: d[2] }, maxTotal: total });
       expect(e.usage.length).toBeGreaterThanOrEqual(20);
-      expect(e.usage.length).toBeLessThanOrEqual(400);
+      expect(e.usage.length).toBeLessThanOrEqual(1200);
       expect(e.usage).not.toContain("\n");
     }
   });
@@ -111,7 +111,7 @@ describe("component-catalog", () => {
   });
   const props = (c: string, p: unknown) => widgetSchema.safeParse(widgetWith(c, p)).success;
   it.each([
-    ["KpiCard", { title: "Leads" }], ["LineChart", {}], ["BarChart", {}], ["DataTable", {}],
+    ["KpiCard", { title: "Leads" }], ["LineChart", {}], ["BarChart", {}], ["DataTable", { columns: [{ field: "a", label: "A", type: "text", priority: 1 }] }],
     ["Filter", { label: "Stage", control: "select" }],
   ])("minimal props of %s", (c, p) => expect(props(c, p)).toBe(true));
   it.each([
@@ -119,11 +119,11 @@ describe("component-catalog", () => {
     ["KpiCard", { title: "x", format: "euro" }], ["KpiCard", { title: "x", decimals: 7 }],
     ["KpiCard", { title: "x", variant: "area" }], ["KpiCard", { title: "" }],
     ["LineChart", { variant: "stacked" }], ["Filter", { label: "x", control: "select", variant: "compact" }],
-    ["DataTable", { pageSize: 4 }], ["DataTable", { pageSize: 101 }], ["DataTable", { pageSize: 10.5 }],
+    ["DataTable", {}], ["DataTable", { pageSize: 10 }], ["BarChart", { variant: "horizontal" }], ["BarChart", { showLegend: true }],
   ])("rejects props of %s: %j", (c, p) => expect(props(c, p)).toBe(false));
   it.each([
-    ["LineChart", { variant: "area" }], ["BarChart", { variant: "horizontal" }], ["DataTable", { variant: "compact" }],
-    ["DataTable", { pageSize: 5 }], ["DataTable", { pageSize: 100 }],
+    ["LineChart", { variant: "area" }], ["BarChart", { top: 5, summable: true }],
+    ["DataTable", { variant: "compact", columns: [{ field: "a", label: "A", type: "text", priority: 1 }] }],
   ])("accepts props of %s: %j", (c, p) => expect(props(c, p)).toBe(true));
   it("package boundary", async () => {
     const { readFileSync, readdirSync } = await import("node:fs");
@@ -140,7 +140,7 @@ describe("component-catalog", () => {
     const m = await import("../src/index.js");
     for (const n of ["DASHBOARD_VERSION", "layoutRules", "catalog", "componentNames", "issueCodes", "dashboardMigrations", "dashboardSchema", "widgetSchema", "querySpecSchema", "validateDashboard", "validateWidget", "migrateDashboard", "tokensToCss", "TokenError"])
       expect(m, n).toHaveProperty(n);
-    expect(m.DASHBOARD_VERSION).toBe(1);
+    expect(m.DASHBOARD_VERSION).toBe(2);
     expect(read("tokens/export/dimension.json")).toBeTruthy();
   });
   it("is pure", () => {

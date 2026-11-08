@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
-import type { Dashboard } from "@paneloom/catalog";
+import { migrateDashboard, validateDashboard, type Dashboard } from "@paneloom/catalog";
 import { ApiError, isUuid } from "./util.js";
 import type { SettingsRow, SourceRow } from "./context.js";
 
@@ -38,6 +38,17 @@ export type DashboardRow = {
   document: Dashboard;
 };
 
+/**
+ * A stored document at the current dashboard version. Older versions are migrated here, when read; the stored row is never
+ * rewritten. A document that does not migrate to a valid dashboard is `migration_failed`.
+ */
+export function readDocument(stored: unknown): Dashboard {
+  const m = migrateDashboard(stored);
+  const v = m.ok ? validateDashboard(m.value) : undefined;
+  if (!v?.ok) throw new ApiError(500, "migration_failed", "A stored version of this dashboard could not be read.");
+  return v.value;
+}
+
 export async function findDashboard(db: Db, id: string): Promise<DashboardRow> {
   if (!isUuid(id)) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
   const { rows } = await db.query<DashboardRow>(
@@ -47,7 +58,7 @@ export async function findDashboard(db: Db, id: string): Promise<DashboardRow> {
     [id],
   );
   if (!rows[0]) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
-  return rows[0];
+  return { ...rows[0], document: readDocument(rows[0].document) };
 }
 
 export const dashboardView = (r: DashboardRow) => ({

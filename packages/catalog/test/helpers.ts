@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import type { SourceSchema, Widget } from "../src/index.js";
 
 export const read = (rel: string): unknown => JSON.parse(readFileSync(new URL(`../${rel}`, import.meta.url), "utf8"));
-export const EXAMPLE = read("fixtures/v1/crm-overview.json") as { version: number; title: string; widgets: Widget[] };
+export const EXAMPLE = read("fixtures/v2/crm-overview.json") as { version: number; title: string; widgets: Widget[] };
 export const SCHEMA = read("fixtures/source-schema.crm.json") as SourceSchema;
 
 export const clone = <T>(v: T): T => structuredClone(v);

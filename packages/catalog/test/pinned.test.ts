@@ -15,10 +15,10 @@ describe("pinned", () => {
     w["pinned"] = ["/props/polarity"];
     expect(validateWidget(w, { schema: SCHEMA }).ok).toBe(true);
   });
-  it("an empty list is valid; a dashboard without pinned stays valid at version 1", () => {
+  it("an empty list is valid; a dashboard without pinned stays valid at version 2", () => {
     expect(validateDashboard(kpi([]), { schema: SCHEMA }).ok).toBe(true);
     const r = validateDashboard(EXAMPLE, { schema: SCHEMA });
-    expect(r.ok && r.value.version).toBe(1);
+    expect(r.ok && r.value.version).toBe(2);
     expect(r.ok && "pinned" in r.value.widgets[0]!).toBe(false);
   });
   it("the sort order can be pinned", () => {

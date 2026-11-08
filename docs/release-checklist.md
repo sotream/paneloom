@@ -36,7 +36,7 @@ take) and `open: later` (needs its own change). The CI jobs named below run on e
 
 | Item | State | Evidence or reason |
 | --- | --- | --- |
-| Public versioned schemas of the catalog and the dashboard | done | `packages/catalog/schema/dashboard.v1.schema.json`, `packages/catalog/schema/catalog.v1.json`, `docs/catalog.md`. |
+| Public versioned schemas of the catalog and the dashboard | done | `packages/catalog/schema/dashboard.v2.schema.json`, `packages/catalog/schema/catalog.v2.json`, `docs/catalog.md`. |
 | Documented HTTP API (OpenAPI) | done | `docs/api.md`, `packages/backend/src/api/openapi.ts`. |
 | Configuration by environment, documented, fail-fast | done | `docs/configuration.md`. |
 | Internal store migrations | done | `packages/backend/migrations/`. |

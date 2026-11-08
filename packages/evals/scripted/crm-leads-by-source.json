@@ -1,5 +1,5 @@
 {
   "responses": [
-    "{\"version\": 1, \"title\": \"Leads per source\", \"widgets\": [{\"id\": \"by-source\", \"component\": \"DataTable\", \"props\": {\"title\": \"Leads per source\"}, \"query\": {\"source\": \"crm\", \"table\": \"leads\", \"measures\": [{\"agg\": \"count\", \"alias\": \"n\"}], \"dimensions\": [{\"field\": \"source\", \"alias\": \"source\"}], \"filters\": [], \"orderBy\": [], \"limit\": 50}, \"layout\": {\"col\": 0, \"row\": 0, \"w\": 6, \"h\": 4}, \"confidence\": 0.9}]}"
+    "{\"version\":2,\"title\":\"Leads per source\",\"widgets\":[{\"id\":\"by-source\",\"component\":\"DataTable\",\"props\":{\"title\":\"Leads per source\",\"columns\":[{\"field\":\"source\",\"label\":\"Source\",\"type\":\"text\",\"priority\":1},{\"field\":\"n\",\"label\":\"Leads\",\"type\":\"number\",\"priority\":1}]},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"source\",\"alias\":\"source\"}],\"filters\":[],\"orderBy\":[],\"limit\":50},\"layout\":{\"col\":0,\"row\":0,\"w\":6,\"h\":4},\"confidence\":0.9}]}"
   ]
 }

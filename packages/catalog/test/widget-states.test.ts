@@ -28,9 +28,9 @@ describe("widgetStates", () => {
   });
 
   it("is not part of the dashboard description", () => {
-    expect(DASHBOARD_VERSION).toBe(1);
+    expect(DASHBOARD_VERSION).toBe(2);
     expect(JSON.stringify(dashboardSchema.shape)).not.toContain("loading");
-    expect(dashboardSchema.safeParse({ version: 1, title: "t", widgets: [{ component: "WidgetShell" }] }).success).toBe(false);
+    expect(dashboardSchema.safeParse({ version: 2, title: "t", widgets: [{ component: "WidgetShell" }] }).success).toBe(false);
   });
 
   it("is documented with the same names", () => {

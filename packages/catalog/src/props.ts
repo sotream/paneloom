@@ -31,14 +31,29 @@ export const lineChartProps = z.strictObject({
 export const barChartProps = z.strictObject({
   title: text(1, 80).optional(),
   yFormat: format.optional(),
-  showLegend: z.boolean().optional(),
-  variant: z.enum(["default", "horizontal", "stacked"]).optional(),
+  categoryOrder: z.enum(["value_desc", "natural"]).optional(),
+  summable: z.boolean().optional(),
+  top: z.number().int().min(3).max(20).optional(),
+});
+
+export const COLUMN_TYPES = ["text", "number", "currency", "percent", "date", "delta"] as const;
+export const NUMERIC_COLUMN_TYPES: readonly string[] = ["number", "currency", "percent"];
+export const MAX_TABLE_COLUMNS = 8;
+
+const tableColumn = z.strictObject({
+  field: alias,
+  label: text(1, 24),
+  type: z.enum(COLUMN_TYPES),
+  priority: z.number().int().min(1).max(3),
+  polarity: z.enum(["higher_is_better", "lower_is_better", "neutral"]).optional(),
+  previous: alias.optional(),
 });
 
 export const dataTableProps = z.strictObject({
   title: text(1, 80).optional(),
-  columns: z.array(alias).min(1).max(12).optional(),
-  pageSize: z.number().int().min(5).max(100).optional(),
+  columns: z.array(tableColumn).min(1).max(MAX_TABLE_COLUMNS),
+  sort: z.strictObject({ field: alias, direction: z.enum(["asc", "desc"]) }).optional(),
+  threshold: z.strictObject({ field: alias, value: z.number(), direction: z.enum(["above", "below"]) }).optional(),
   variant: z.enum(["default", "compact"]).optional(),
 });
 

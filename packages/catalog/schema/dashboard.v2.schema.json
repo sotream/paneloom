@@ -1,13 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:paneloom:schema:dashboard:1",
-  "title": "Paneloom dashboard description, version 1",
+  "$id": "urn:paneloom:schema:dashboard:2",
+  "title": "Paneloom dashboard description, version 2",
   "description": "Structural rules only. Layout, data-requirement, alias, filter-target and schema-aware rules need validateDashboard from @paneloom/catalog.",
   "type": "object",
   "properties": {
     "version": {
       "type": "number",
-      "const": 1
+      "const": 2
     },
     "title": {
       "type": "string",
@@ -899,16 +899,20 @@
                       "currency"
                     ]
                   },
-                  "showLegend": {
-                    "type": "boolean"
-                  },
-                  "variant": {
+                  "categoryOrder": {
                     "type": "string",
                     "enum": [
-                      "default",
-                      "horizontal",
-                      "stacked"
+                      "value_desc",
+                      "natural"
                     ]
+                  },
+                  "summable": {
+                    "type": "boolean"
+                  },
+                  "top": {
+                    "type": "integer",
+                    "minimum": 3,
+                    "maximum": 20
                   }
                 },
                 "additionalProperties": false
@@ -1310,17 +1314,104 @@
                   },
                   "columns": {
                     "minItems": 1,
-                    "maxItems": 12,
+                    "maxItems": 8,
                     "type": "array",
                     "items": {
-                      "type": "string",
-                      "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                      "type": "object",
+                      "properties": {
+                        "field": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 24,
+                          "pattern": "^[^\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]*$"
+                        },
+                        "type": {
+                          "type": "string",
+                          "enum": [
+                            "text",
+                            "number",
+                            "currency",
+                            "percent",
+                            "date",
+                            "delta"
+                          ]
+                        },
+                        "priority": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 3
+                        },
+                        "polarity": {
+                          "type": "string",
+                          "enum": [
+                            "higher_is_better",
+                            "lower_is_better",
+                            "neutral"
+                          ]
+                        },
+                        "previous": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                        }
+                      },
+                      "required": [
+                        "field",
+                        "label",
+                        "type",
+                        "priority"
+                      ],
+                      "additionalProperties": false
                     }
                   },
-                  "pageSize": {
-                    "type": "integer",
-                    "minimum": 5,
-                    "maximum": 100
+                  "sort": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "asc",
+                          "desc"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "direction"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "threshold": {
+                    "type": "object",
+                    "properties": {
+                      "field": {
+                        "type": "string",
+                        "pattern": "^[a-z][a-z0-9_]{0,62}$"
+                      },
+                      "value": {
+                        "type": "number"
+                      },
+                      "direction": {
+                        "type": "string",
+                        "enum": [
+                          "above",
+                          "below"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "field",
+                      "value",
+                      "direction"
+                    ],
+                    "additionalProperties": false
                   },
                   "variant": {
                     "type": "string",
@@ -1330,6 +1421,9 @@
                     ]
                   }
                 },
+                "required": [
+                  "columns"
+                ],
                 "additionalProperties": false
               },
               "query": {

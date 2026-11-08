@@ -3,7 +3,7 @@ import type { Dashboard, SourceSchema } from "@paneloom/catalog";
 import type { SchemaInput } from "../src/index.js";
 
 const read = (rel: string): unknown => JSON.parse(readFileSync(new URL(`../../catalog/fixtures/${rel}`, import.meta.url), "utf8"));
-export const EXAMPLE_DASHBOARD = read("v1/crm-overview.json") as Dashboard;
+export const EXAMPLE_DASHBOARD = read("v2/crm-overview.json") as Dashboard;
 export const EXAMPLE_SCHEMA = read("source-schema.crm.json") as SourceSchema;
 
 /** The SchemaInput of EXAMPLE_SCHEMA: namespace crm, table leads. */

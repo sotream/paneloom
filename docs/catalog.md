@@ -5,7 +5,7 @@ Reference for `@paneloom/catalog` (`packages/catalog`): the contract between des
 ## Dashboard description
 
 ```
-Dashboard { version: 1, title, widgets: Widget[0..24] }
+Dashboard { version: 2, title, widgets: Widget[0..24] }
 Widget    { id, component, props, query, layout: {col, row, w, h}, confidence, pinned?: string[0..8] }
 QuerySpec { source, table, measures[], dimensions[], filters[], orderBy[], limit }
 ```
@@ -14,7 +14,7 @@ QuerySpec { source, table, measures[], dimensions[], filters[], orderBy[], limit
 - Every string rejects control characters, line separators, zero-width characters, the byte-order mark and bidirectional controls.
 - A query is plain data. Nothing in it is SQL; a `field` is only a name, checked against a source schema when one is supplied.
 - `layout` is 0-based on a 12-column grid (`col` 0 to 11, `row` 0 to 199, `w` 1 to 12, `h` 1 to 40). `confidence` is a number from 0 to 1.
-- `pinned` is optional (a dashboard saved without it stays valid at version 1; there is no migration). It lists the paths a person set by hand: at most 8, no duplicates, each `/query/orderBy` or `/props/<key>` where `<key>` is a prop the widget's component accepts (a pin on `/props/polarity` of a `LineChart` is an error at `/pinned/<index>`). Nothing else can be pinned: not `component`, `layout`, `id`, `confidence` or the rest of `query`. A pin is a path, not a value; a pinned path the widget does not have means "keep it absent". Only people set `pinned` (a dashboard save); the model neither sets nor changes it, see `docs/model.md`.
+- `pinned` is optional (a dashboard saved without it stays valid; adding it did not change the version). It lists the paths a person set by hand: at most 8, no duplicates, each `/query/orderBy` or `/props/<key>` where `<key>` is a prop the widget's component accepts (a pin on `/props/polarity` of a `LineChart` is an error at `/pinned/<index>`). Nothing else can be pinned: not `component`, `layout`, `id`, `confidence` or the rest of `query`. A pin is a path, not a value; a pinned path the widget does not have means "keep it absent". Only people set `pinned` (a dashboard save); the model neither sets nor changes it, see `docs/model.md`.
 - Aggregations: `count`, `count_distinct`, `sum`, `avg`, `min`, `max`; `field` is optional for `count` only. Time buckets: `hour`, `day`, `week`, `month`, `quarter`, `year`. Condition operators: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `contains`, `starts_with`, `in`, `not_in`, `between`, `is_null`, `is_not_null`.
 
 ## Components
@@ -23,11 +23,30 @@ QuerySpec { source, table, measures[], dimensions[], filters[], orderBy[], limit
 | --- | --- | --- | --- | --- | --- | --- |
 | `KpiCard` | `default`, `compact` | 2 x 2 | 4 x 3 | 1 | 0 to 1, with a bucket | `title` (required), `format`, `unit`, `decimals`, `variant`, `polarity` |
 | `LineChart` | `default`, `area` | 4 x 3 | 12 x 8 | 1 to 4 | exactly 1, with a bucket | `title`, `yFormat`, `showLegend`, `variant` |
-| `BarChart` | `default`, `horizontal`, `stacked` | 4 x 3 | 12 x 8 | 1 to 4 | exactly 1 | `title`, `yFormat`, `showLegend`, `variant` |
-| `DataTable` | `default`, `compact` | 4 x 3 | 12 x 12 | 0 to 12 | 0 to 12 (at most 12 columns together) | `title`, `columns`, `pageSize`, `variant` |
+| `BarChart` | `default` | 4 x 3 | 12 x 8 | exactly 1 | exactly 1, without a bucket (`limit` at most 50) | `title`, `yFormat`, `categoryOrder`, `summable`, `top` |
+| `DataTable` | `default`, `compact` | 4 x 3 | 12 x 12 | 0 to 12 | 0 to 12 (at most 12 columns together) | `title`, `columns` (required), `sort`, `threshold`, `variant` |
 | `Filter` | `default` | 2 x 1 | 6 x 2 | 0 | exactly 1, without a bucket | `label` (required), `control` (required), `targets`, `variant` |
 
-`polarity` of a `KpiCard` is `higher_is_better`, `lower_is_better` or `neutral`; it tells the card whether a rise is favourable. It is optional, and without it the change is shown as neutral. A dashboard saved without it stays valid at version 1.
+`polarity` of a `KpiCard` is `higher_is_better`, `lower_is_better` or `neutral`; it tells the card whether a rise is favourable. It is optional, and without it the change is shown as neutral. A dashboard saved without it stays valid.
+
+### BarChart
+
+One series of bars over one category: one measure, one dimension without a bucket (a trend over time is a `LineChart`; a bucket is an error that says so) and a query `limit` of at most 50 (`/query/limit`; more categories belong in a table). `categoryOrder` is `value_desc` (the default, largest first) or `natural` (the order of the query). `top` is an integer from 3 to 20, the number of bars shown before the rest is folded or cut. `summable` (default false) says that the measure can be summed, a count or a total; with it the rest is folded into `Other`, without it the rest is cut at `top` and the note offers "Show all". Set it only for a count or a total, never for an average, a ratio or a percentage, and leave it off when unsure. `variant` and `showLegend` do not exist: each is an error at `/props/<name>`. The folding itself is code in the design system, not part of the description.
+
+### DataTable
+
+`columns` is required: 1 to 8 objects, in display order.
+
+| Key | Meaning |
+| --- | --- |
+| `field` | an alias of one of the query's measures or dimensions; distinct across the columns (`/props/columns/<i>/field`) |
+| `label` | the header text, 1 to 24 characters of safe text, with the unit after a comma ("MRR, $"); a raw field name is never a header |
+| `type` | `text`, `number`, `currency`, `percent`, `date` or `delta` |
+| `priority` | 1, 2 or 3; the columns that do not fit are hidden, 3 first |
+| `previous` | `delta` only, required: the alias of another measure of the query that `field` is compared with; that measure need not be shown as a column |
+| `polarity` | `delta` only, optional: `higher_is_better`, `lower_is_better` or `neutral` |
+
+`sort` is `{ field, direction }` (`asc` or `desc`) and `field` is the `field` of one of the columns (`/props/sort/field`). `threshold` is `{ field, value, direction }` (`above` or `below`), `value` a finite number and `field` a `number`, `currency` or `percent` column. `pageSize` does not exist. Which rows and columns fit is computed from the size, in the design system.
 
 The usage note of each component, meant for the model, is `catalog[name].usage`.
 
@@ -112,7 +131,7 @@ The dark theme may be complete or partial. The files `name.json` and `name.light
 
 ## Generated files
 
-`packages/catalog/schema/dashboard.v1.schema.json` is the JSON Schema of the description (draft 2020-12). It carries the structural rules only; layout, data-requirement, alias, filter-target and schema-aware rules need `validateDashboard`. `packages/catalog/schema/catalog.v1.json` lists the components and layout constants as data. Both are generated from the zod schemas and committed; a test fails when they are stale. Regenerate with:
+`packages/catalog/schema/dashboard.v2.schema.json` is the JSON Schema of the description (draft 2020-12). It carries the structural rules only; layout, data-requirement, alias, filter-target and schema-aware rules need `validateDashboard`. `packages/catalog/schema/catalog.v2.json` lists the components and layout constants as data. Both are generated from the zod schemas and committed; a test fails when they are stale. Regenerate with:
 
 ```
 pnpm --filter @paneloom/catalog build:schemas
@@ -120,11 +139,22 @@ pnpm --filter @paneloom/catalog build:schemas
 
 ## Versioning
 
-A dashboard carries `version`, a positive integer, currently `1`. `validateDashboard` accepts only the current version. `migrateDashboard(input, { migrations, target })` brings a stored dashboard forward through a chain of `{ from, to: from + 1, up }` steps and does not validate; the shipped list is `dashboardMigrations` (empty for version 1).
+A dashboard carries `version`, a positive integer, currently `2`. `validateDashboard` accepts only the current version. `migrateDashboard(input, { migrations, target })` brings a stored dashboard forward through a chain of `{ from, to: from + 1, up }` steps and does not validate or change its input; the shipped list is `dashboardMigrations` (one step, 1 to 2).
+
+The backend migrates a stored document when it reads it (a read of a dashboard, of a version, a revert) and validates the result; a document that does not migrate to a valid dashboard is answered as `migration_failed`. Stored rows are never rewritten: version 1 documents stay as written, and a save or a revert writes version 2.
+
+### Migration 1 to 2
+
+Version 2 is the BarChart and DataTable contract. The migration never invents a delta, a threshold or a polarity.
+
+- A `BarChart` over a dimension with a bucket becomes a `LineChart` with the same query and the props `title` and `yFormat` only.
+- A `BarChart` with several measures keeps the first and drops the `orderBy` entries that named a dropped alias. A `limit` above 50 is cut to 50. `variant` and `showLegend` are dropped.
+- A `DataTable` gets column objects from its alias list (when it has none, every measure then every dimension of the query): `type` is `number` for a measure, `date` for a dimension with a bucket and `text` otherwise; `label` is the alias with underscores as spaces and the first letter upper-cased, cut to 24 characters; `priority` is 1 for the first three columns, 2 for the next two and 3 for the rest; columns beyond the eighth are dropped. `sort` is the first `orderBy` entry whose alias is a kept column. `pageSize` is dropped.
+- A `pinned` path of a prop that was dropped is dropped with it.
 
 - A change that makes a previously valid description invalid, or changes what a valid one means, bumps `version`, adds a `Migration` from the previous version, adds a new `fixtures/vN/` directory and keeps the old one while migrations from it exist.
 - An additive change does not bump the version: a new optional prop, a new variant, a new component, a new issue code.
-- The files in `packages/catalog/fixtures/v1/` must stay valid for as long as version 1 is supported.
+- The files in `packages/catalog/fixtures/v1/` are inputs of the migration and must keep migrating to a valid dashboard for as long as version 1 is supported; `fixtures/v2/` holds the current version.
 
 ## Later: a dashboard inside a page
 

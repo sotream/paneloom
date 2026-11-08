@@ -143,8 +143,8 @@ export function LineChart({ widget, result }: { widget: Line; result: RunResult 
 export function BarChart({ widget, result }: { widget: Bar; result: RunResult }) {
   const { measures, labels, values } = useShape(widget, result);
   const id = useId().replace(/\W/g, "");
-  const horizontal = widget.props.variant === "horizontal";
-  const stacked = widget.props.variant === "stacked";
+  const horizontal = false;
+  const stacked = false;
   const fmt = (n: number) => formatValue(n, widget.props.yFormat as NumberFormat | undefined);
   const top = stacked ? Math.max(0, ...labels.map((_, c) => values.reduce((a, s) => a + Math.max(0, s[c] ?? 0), 0))) : Math.max(0, ...values.flat());
   const low = stacked ? Math.min(0, ...labels.map((_, c) => values.reduce((a, s) => a + Math.min(0, s[c] ?? 0), 0))) : Math.min(0, ...values.flat());
@@ -186,7 +186,7 @@ export function BarChart({ widget, result }: { widget: Bar; result: RunResult })
               ))}
             </g>
           </svg>
-          {(widget.props.showLegend || measures.length > 1) && <Legend names={measures.map((m) => m.alias)} patterns />}
+          {measures.length > 1 && <Legend names={measures.map((m) => m.alias)} patterns />}
         </>
       )}
     </Frame>

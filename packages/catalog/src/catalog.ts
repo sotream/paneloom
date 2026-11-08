@@ -45,16 +45,16 @@ const entries: Record<ComponentName, CatalogEntry> = {
   BarChart: {
     name: "BarChart",
     usage:
-      "A comparison between categories. Use it for one to four measures over exactly one dimension, for example leads per stage; the dimension may be bucketed time.",
-    variants: ["default", "horizontal", "stacked"],
+      "A comparison of one measure between categories. Use it for exactly one measure over exactly one dimension without a bucket (a trend over time is a LineChart) and at most 50 categories, so set the query limit to 50 or less. Bars are sorted by value, largest first; set categoryOrder to natural to keep the order of the query. top (3 to 20) is how many bars to show before the rest is folded into Other or cut. Set summable to true only for a measure that can be summed, such as a count or a total; leave it off for an average, a ratio or a percentage, and whenever unsure.",
+    variants: ["default"],
     size: { min: { w: 4, h: 3 }, max: { w: 12, h: 8 } },
-    data: { measures: { min: 1, max: 4 }, dimensions: { min: 1, max: 1, kind: "any" }, maxTotal: 5 },
+    data: { measures: { min: 1, max: 1 }, dimensions: { min: 1, max: 1, kind: "plain" }, maxTotal: 2 },
     props: barChartProps,
   },
   DataTable: {
     name: "DataTable",
     usage:
-      "Rows and columns for detail. Use it when the user wants to see records or many fields at once; up to twelve columns made of dimensions and measures together.",
+      'Rows and columns for detail. Use it when the user wants to see records or many fields at once. columns is required: 1 to 8 objects { field, label, type, priority }. field is an alias of the query. label is the header text, 1 to 24 characters, a readable name with the unit after a comma when it has one (for example "Amount, $"), never the raw field name. type is text, number, currency, percent, date or delta. priority is 1 for a column that must always show, 2 or 3 for columns to drop first when the widget is small. A delta column shows the change of field against another measure of the same query: it needs previous, the alias of that measure (which no column has to show), and may have polarity (higher_is_better, lower_is_better or neutral); a column of another type has neither. sort is { field, direction } with direction asc or desc and field one of the columns. threshold is { field, value, direction } with direction above or below and field a number, currency or percent column.',
     variants: ["default", "compact"],
     size: { min: { w: 4, h: 3 }, max: { w: 12, h: 12 } },
     data: { measures: { min: 0, max: 12 }, dimensions: { min: 0, max: 12, kind: "any" }, maxTotal: 12 },
