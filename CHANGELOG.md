@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Production readiness: required checks, restore, upgrade test, alerts
+
+- `docs/ci-gates.md`: the required checks (the job ids of `ci.yaml`) and the owner steps to protect `main` (0 approvals, up to date on). Nothing in the repository changes a GitHub setting; a test keeps the list equal to the workflow. `deploy/postgres-init/` is now a `server` path of `scope`, so a change to the init script runs `integration`.
+- `scripts/restore-test.sh` and the CI job `restore`: a dump of the store is restored into a new database, served with the same `SECRET_KEY` and checked, then served with another key to show the credential is refused without a leak; `scripts/test-restore-test.sh` shows it fails on a bad dump and cleans up. `docs/operations.md` describes what a backup holds (dump, key, sandbox roles) and a restore into a new database; `--clean` is not shown for a live one.
+- Upgrade test: a dump of a store written by the previous version (migrations to `0004`, dashboards at version 1) is restored, migrated and read by the current build; old rows stay byte for byte, a save and a revert write version 2 rows. A test requires a new fixture generation for every new migration or dashboard version. This changes no behaviour of the service.
+- `deploy/monitoring/paneloom.rules.yaml`: eleven alert rules on the metrics that exist (thresholds are starting values), checked by `promtool` in the job `manifests`, a test that every series exists, and a runbook per alert in `docs/operations.md` with the metrics listed from the code.
+- `docs/go-live.md`: the gates before production and the evidence each one needs. The eval pass rate, the real OIDC run, branch protection, the restore drill and the threat model review are open.
+
 ### BarChart and DataTable contract, dashboard version 2
 
 - Dashboard version 2. `BarChart`: exactly one measure and one dimension without a bucket, `limit` at most 50; props `title`, `yFormat`, `categoryOrder` (`value_desc` or `natural`), `summable` and `top` (3 to 20); `variant` and `showLegend` are removed. `DataTable`: `columns` is a required list of 1 to 8 objects `{ field, label, type, priority, polarity?, previous? }`, with optional `sort` and `threshold`; `pageSize` is removed. `delta` columns need `previous`.
