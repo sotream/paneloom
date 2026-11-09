@@ -1,0 +1,44 @@
+{
+  "id": "infra-three-kpis",
+  "dataset": "infra",
+  "category": "mixed_quantities",
+  "title": "One number each for CPU, memory and disk",
+  "prompt": "Give me the average CPU, memory and disk usage, one number each, in that order.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "widget_count",
+      "min": 3
+    },
+    {
+      "type": "filter_on",
+      "field": "metric",
+      "op": "eq",
+      "value": "cpu_percent"
+    },
+    {
+      "type": "filter_on",
+      "field": "metric",
+      "op": "eq",
+      "value": "memory_percent"
+    },
+    {
+      "type": "filter_on",
+      "field": "metric",
+      "op": "eq",
+      "value": "disk_percent"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 39.5544,
+      "tolerance": 0.001
+    }
+  ]
+}

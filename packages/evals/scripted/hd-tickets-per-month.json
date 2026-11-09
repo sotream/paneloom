@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Tickets per month\",\"widgets\":[{\"id\":\"per-month\",\"component\":\"LineChart\",\"props\":{\"title\":\"Tickets per month\"},\"query\":{\"source\":\"helpdesk\",\"table\":\"tickets\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"created_at\",\"alias\":\"month\",\"bucket\":\"month\"}],\"filters\":[],\"orderBy\":[{\"by\":\"month\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9}]}"
+  ]
+}

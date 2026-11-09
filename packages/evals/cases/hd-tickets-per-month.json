@@ -1,0 +1,29 @@
+{
+  "id": "hd-tickets-per-month",
+  "dataset": "helpdesk",
+  "category": "messy",
+  "title": "Tickets per month",
+  "prompt": "How many tickets were created per month?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "month",
+      "field": "created_at"
+    },
+    {
+      "type": "not_uses_column",
+      "column": "created_text"
+    }
+  ]
+}

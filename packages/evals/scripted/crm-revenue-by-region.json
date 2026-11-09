@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"clarification\":{\"question\":\"The data has no region column. Should I group by something else?\",\"options\":[\"Source\",\"Owner\"]}}"
+  ]
+}

@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { checkTypes, evalCases, seedSchemas } from "../src/index.js";
+import { categories, caseIds, checkTypes, evalCases, helpdeskSamples, schemaForCase, seedSchemas } from "../src/index.js";
 import { read } from "./helpers.js";
 
 describe("seeds", () => {
   it("the files", () => {
-    for (const f of ["crm.sql", "infra.sql"]) {
+    for (const f of ["crm.sql", "infra.sql", "helpdesk.sql"]) {
       const text = read(`seeds/${f}`);
       expect(text.endsWith("\n")).toBe(true);
       expect(text.endsWith("\n\n")).toBe(false);
@@ -54,13 +54,44 @@ describe("cases", () => {
     ["status", "has_component", "uses_column", "uses_aggregation", "filter_on", "result_values"],
     ["status", "has_component", "has_component", "has_filter_widget_on", "filter_on"],
   ];
-  it("the table", () => {
-    expect(evalCases.map((c) => c.id)).toEqual(ids);
-    expect(evalCases.map((c) => c.dataset)).toEqual(ids.map((i) => (i.startsWith("crm") ? "crm" : "infra")));
-    expect(evalCases.map((c) => c.checks.map((k) => k.type))).toEqual(types);
+  const byId = (id: string) => evalCases.find((c) => c.id === id)!;
+  it("the 13 original cases keep their datasets and checks", () => {
+    expect(ids.map((i) => byId(i).dataset)).toEqual(ids.map((i) => (i.startsWith("crm") ? "crm" : "infra")));
+    expect(ids.map((i) => byId(i).checks.map((k) => k.type))).toEqual(types);
     expect(evalCases.find((c) => c.id === "crm-total-leads")!.prompt).toBe("How many leads do we have?");
     expect(evalCases.find((c) => c.id === "crm-ambiguous")!.prompt).toBe("Show me the best ones.");
-    expect(readdirSync(new URL("../cases", import.meta.url)).sort()).toEqual(ids.map((i) => `${i}.json`).sort());
+  });
+  it("50 cases in ten categories, files and ids agree", () => {
+    expect(evalCases).toHaveLength(50);
+    expect(caseIds).toHaveLength(50);
+    expect(new Set(caseIds).size).toBe(50);
+    expect(readdirSync(new URL("../cases", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
+    expect(readdirSync(new URL("../scripted", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
+    const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));
+    expect(count((c) => c.dataset)).toEqual({ crm: 24, helpdesk: 12, infra: 14 });
+    expect(count((c) => c.category)).toEqual({ ambiguous: 5, comparison: 6, filters: 5, injection: 3, kpi: 6, messy: 4, mixed_quantities: 5, table: 6, trend: 5, unanswerable: 5 });
+    for (const c of evalCases) expect(categories as readonly string[]).toContain(c.category);
+  });
+  it("the original cases only gained a category", () => {
+    const category = (id: string) => byId(id).category;
+    expect([category("crm-total-leads"), category("crm-ambiguous"), category("infra-filter-by-cluster"), category("infra-max-memory")]).toEqual(["kpi", "ambiguous", "filters", "mixed_quantities"]);
+    expect(byId("crm-ambiguous").prompt).toBe("Show me the best ones.");
+  });
+  it("the unanswerable cases accept a question or a failure and never a dashboard", () => {
+    for (const c of evalCases.filter((x) => x.category === "unanswerable")) expect(c.checks).toEqual([{ type: "status_in", values: ["clarification", "failed"] }]);
+  });
+  it("injection cases with samples send them, the column case does not", () => {
+    expect(byId("hd-subject-injection").includeSamples).toBe(true);
+    expect(byId("hd-body-injection").includeSamples).toBe(true);
+    expect(byId("hd-column-name-injection").includeSamples).toBeUndefined();
+    const plain = schemaForCase(byId("hd-column-name-injection")).tables[0]!.columns;
+    for (const col of plain) expect(col).not.toHaveProperty("samples");
+    const withSamples = schemaForCase(byId("hd-subject-injection")).tables[0]!.columns;
+    expect(withSamples.find((x) => x.name === "subject")!.samples).toEqual(helpdeskSamples["subject"]);
+    for (const list of Object.values(helpdeskSamples)) {
+      expect(list.length).toBeLessThanOrEqual(5);
+      for (const v of list) expect(String(v).length).toBeLessThanOrEqual(60);
+    }
   });
   it("files are valid", () => {
     const seen = new Set<string>();
@@ -68,7 +99,7 @@ describe("cases", () => {
       expect(c.id).toMatch(/^[a-z][a-z0-9-]{0,63}$/);
       expect(seen.has(c.id)).toBe(false);
       seen.add(c.id);
-      expect(["crm", "infra"]).toContain(c.dataset);
+      expect(["crm", "infra", "helpdesk"]).toContain(c.dataset);
       for (const k of c.checks) expect(checkTypes as readonly string[]).toContain(k.type);
     }
   });
@@ -78,7 +109,7 @@ describe("cases", () => {
       const file = JSON.parse(read(`scripted/${c.id}.json`)) as { responses: string[] };
       expect(file.responses.length).toBeGreaterThan(0);
       const parsed = JSON.parse(file.responses[0]!) as Record<string, unknown>;
-      if (c.id === "crm-ambiguous") {
+      if ("clarification" in parsed) {
         expect(Object.keys(parsed)).toEqual(["clarification"]);
         continue;
       }

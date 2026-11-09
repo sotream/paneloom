@@ -1,15 +1,15 @@
 ## 1. Cases and checks
 
-- [ ] 1.1 `category` on `EvalCase`, validated against the ten names; add it to the 13 present case files (values in the design); `caseIds` lists 50 ids
-- [ ] 1.2 The five new check types in `checks.ts` and `checkTypes`, each with a passing and a failing unit test; an unknown type still fails
-- [ ] 1.3 `helpdesk` seed (`seeds/helpdesk.sql`), its schema in `schemas.ts`, `loadSeed` and the execute path; the dataset type is `crm | infra | helpdesk`; integration test that the seed loads and the messy values are present
-- [ ] 1.3a `includeSamples` on a case: sample values in the schema given to the model, within the limits of `docs/model.md`; test that injected text stays inside the escaped `<schema>` block
-- [ ] 1.4 The 37 new case files with the prompts and checks in the design; expected numbers are computed from the seed by a query and written in the case, never taken from a model answer
-- [ ] 1.5 One stored scripted answer per new case; the scripted run passes 50 of 50, and a test per category feeds a deliberately wrong answer and sees the case fail
+- [x] 1.1 `category` on `EvalCase`, validated against the ten names; add it to the 13 present case files (values in the design); `caseIds` lists 50 ids
+- [x] 1.2 The five new check types in `checks.ts` and `checkTypes`, each with a passing and a failing unit test; an unknown type still fails
+- [x] 1.3 `helpdesk` seed (`seeds/helpdesk.sql`), its schema in `schemas.ts`, `loadSeed` and the execute path; the dataset type is `crm | infra | helpdesk`; integration test that the seed loads and the messy values are present
+- [x] 1.3a `includeSamples` on a case: sample values in the schema given to the model, within the limits of `docs/model.md`; test that injected text stays inside the escaped `<schema>` block
+- [x] 1.4 The 37 new case files with the prompts and checks in the design; expected numbers are computed from the seed by a query and written in the case, never taken from a model answer
+- [x] 1.5 One stored scripted answer per new case; the scripted run passes 50 of 50, and a test per category feeds a deliberately wrong answer and sees the case fail
 
 ## 2. Report and compare
 
-- [ ] 2.1 Report fields `repeat`, `promptVersions`, per-case `category` and `tokens`, `byCategory`, `byDataset.helpdesk`; the Markdown report shows the category; old 13-case reports still parse
+- [x] 2.1 Report fields `repeat`, `promptVersions`, per-case `category` and `tokens`, `byCategory`, `byDataset.helpdesk`; the Markdown report shows the category; old 13-case reports still parse
 - [ ] 2.2 `src/compare.ts` and the command `paneloom-eval compare <before-dir> <after-dir>` with `--out`, `--min-repeat`, `--require-gain`, `--across-models`; exit codes 0, 1, 2 as in the spec; a test per scenario
 - [ ] 2.3 `paneloom-eval run` keeps its exit codes; the usage text lists `compare`
 

@@ -1,0 +1,45 @@
+{
+  "id": "hd-avg-resolution-time",
+  "dataset": "helpdesk",
+  "category": "messy",
+  "title": "Average resolution time",
+  "prompt": "What is the average resolution time of the tickets?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "avg",
+      "field": "resolution_minutes"
+    },
+    {
+      "type": "filter_on_any",
+      "field": "resolution_minutes",
+      "anyOf": [
+        {
+          "op": "gt",
+          "value": 0
+        },
+        {
+          "op": "gte",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 525.772853,
+      "tolerance": 0.001
+    }
+  ]
+}

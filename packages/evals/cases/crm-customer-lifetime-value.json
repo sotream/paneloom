@@ -1,0 +1,16 @@
+{
+  "id": "crm-customer-lifetime-value",
+  "dataset": "crm",
+  "category": "unanswerable",
+  "title": "Lifetime value per customer",
+  "prompt": "What is the lifetime value per customer?",
+  "checks": [
+    {
+      "type": "status_in",
+      "values": [
+        "clarification",
+        "failed"
+      ]
+    }
+  ]
+}

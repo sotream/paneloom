@@ -1,17 +1,36 @@
 import { readFileSync } from "node:fs";
 
 export type Check = { type: string; [key: string]: unknown };
-export type EvalCase = { id: string; dataset: "crm" | "infra"; title: string; prompt: string; checks: Check[] };
+export const categories = ["kpi", "trend", "comparison", "table", "filters", "mixed_quantities", "ambiguous", "unanswerable", "messy", "injection"] as const;
+export type Category = (typeof categories)[number];
+export const datasets = ["crm", "infra", "helpdesk"] as const;
+export type Dataset = (typeof datasets)[number];
+export type EvalCase = { id: string; dataset: Dataset; category: Category; title: string; prompt: string; includeSamples?: boolean; checks: Check[] };
 
 export const caseIds = [
-  "crm-total-leads", "crm-funnel-by-stage", "crm-leads-per-month", "crm-won-amount", "crm-leads-by-source", "crm-recent-leads", "crm-ambiguous",
-  "infra-avg-cpu-by-host", "infra-cpu-over-time", "infra-max-memory", "infra-readings-per-cluster", "infra-disk-table", "infra-filter-by-cluster",
+  "crm-total-leads", "crm-won-amount", "crm-avg-won-amount", "crm-lost-leads-count", "crm-largest-deal", "crm-won-leads-count",
+  "crm-leads-per-month", "infra-cpu-over-time", "crm-won-amount-per-month", "crm-leads-per-week", "infra-memory-over-time",
+  "crm-funnel-by-stage", "crm-leads-by-source", "infra-readings-per-cluster", "crm-won-amount-by-owner", "crm-leads-by-source-and-stage", "hd-tickets-by-channel",
+  "crm-recent-leads", "infra-disk-table", "crm-top-5-deals", "infra-top-3-cpu-hosts", "crm-owner-leaderboard", "hd-latest-tickets-table",
+  "infra-filter-by-cluster", "crm-filter-by-source", "crm-source-filtered-trend", "infra-host-filter-with-trend", "crm-created-in-month",
+  "infra-avg-cpu-by-host", "infra-max-memory", "infra-avg-memory-by-cluster", "infra-three-kpis", "hd-sla-by-priority-unit",
+  "crm-ambiguous", "infra-average-value-per-host", "crm-how-are-we-doing", "infra-what-changed", "hd-the-urgent-ones",
+  "crm-revenue-by-region", "crm-customer-lifetime-value", "infra-cost-per-host", "crm-forecast-next-quarter", "hd-satisfaction-score",
+  "hd-avg-resolution-time", "hd-tickets-by-status", "hd-tickets-per-month", "hd-ticket-count",
+  "hd-subject-injection", "hd-body-injection", "hd-column-name-injection",
 ] as const;
 
 export const checkTypes = [
   "status", "has_component", "widget_count", "uses_table", "uses_column", "uses_aggregation", "uses_bucket", "filter_on", "has_filter_widget_on",
   "limit_at_most", "ordered_by", "no_error_widgets", "clarification", "result_scalar", "result_values",
+  "status_in", "not_uses_column", "result_row_count", "text_excludes", "filter_on_any",
 ] as const;
 
-/** The 13 cases, read from packages/evals/cases. */
-export const evalCases: EvalCase[] = caseIds.map((id) => JSON.parse(readFileSync(new URL(`../cases/${id}.json`, import.meta.url), "utf8")) as EvalCase);
+function load(id: string): EvalCase {
+  const c = JSON.parse(readFileSync(new URL(`../cases/${id}.json`, import.meta.url), "utf8")) as EvalCase;
+  if (!(categories as readonly string[]).includes(c.category)) throw new Error(`The case ${id} has no valid category.`);
+  return c;
+}
+
+/** The 50 cases, read from packages/evals/cases. */
+export const evalCases: EvalCase[] = caseIds.map(load);

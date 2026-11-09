@@ -1,0 +1,30 @@
+{
+  "id": "hd-latest-tickets-table",
+  "dataset": "helpdesk",
+  "category": "table",
+  "title": "The 20 latest tickets",
+  "prompt": "Show the 20 latest tickets.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "DataTable"
+    },
+    {
+      "type": "ordered_by",
+      "field": "created_at",
+      "dir": "desc"
+    },
+    {
+      "type": "limit_at_most",
+      "component": "DataTable",
+      "n": 20
+    }
+  ]
+}
