@@ -7,3 +7,4 @@ export { toMarkdown, toJson, type EvalReport, type CaseResult } from "./report.j
 export { loadSeed, dropSeed } from "./seed.js";
 export { scriptedProviderForCase } from "./scripted.js";
 export { runCli, type CliIo } from "./run-cli.js";
+export { compareReports, readReport, type CompareOptions, type CompareResult } from "./compare.js";

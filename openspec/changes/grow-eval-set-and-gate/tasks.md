@@ -10,8 +10,8 @@
 ## 2. Report and compare
 
 - [x] 2.1 Report fields `repeat`, `promptVersions`, per-case `category` and `tokens`, `byCategory`, `byDataset.helpdesk`; the Markdown report shows the category; old 13-case reports still parse
-- [ ] 2.2 `src/compare.ts` and the command `paneloom-eval compare <before-dir> <after-dir>` with `--out`, `--min-repeat`, `--require-gain`, `--across-models`; exit codes 0, 1, 2 as in the spec; a test per scenario
-- [ ] 2.3 `paneloom-eval run` keeps its exit codes; the usage text lists `compare`
+- [x] 2.2 `src/compare.ts` and the command `paneloom-eval compare <before-dir> <after-dir>` with `--out`, `--min-repeat`, `--require-gain`, `--across-models`; exit codes 0, 1, 2 as in the spec; a test per scenario
+- [x] 2.3 `paneloom-eval run` keeps its exit codes; the usage text lists `compare`
 
 ## 3. Gate
 
