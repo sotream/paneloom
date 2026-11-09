@@ -4,6 +4,16 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Larger eval set, `paneloom-eval compare` and the eval gate
+
+- The eval set grows from 13 to 50 cases in ten categories (`kpi`, `trend`, `comparison`, `table`, `filters`, `mixed_quantities`, `ambiguous`, `unanswerable`, `messy`, `injection`); every case file has a `category`, and the 13 present cases keep their ids, prompts and checks. A case may set `includeSamples` to send the sample values of its seed under the limits of `docs/model.md`.
+- A third seed, `helpdesk` (`seeds/helpdesk.sql`, schema `eval_helpdesk`, 400 tickets), messy on purpose: mixed case and padded text, sentinel values, mixed SLA units, a text copy of the date, duplicated ticket numbers, instruction-like text and a column named as an instruction. The seeds `crm` and `infra` are unchanged.
+- Five check types: `status_in`, `not_uses_column`, `result_row_count`, `text_excludes`, `filter_on_any`. A partial answer with every widget in error now counts as `failed`.
+- The report adds `repeat`, `promptVersions`, per case `category` and `tokens`, and `byCategory` and `byDataset.helpdesk` in the summary; `reportVersion` stays 1 and older reports are still read.
+- `paneloom-eval compare <before-dir> <after-dir>` prints per case the passed runs before and after and exits 1 when a case drops (exact, so 5 and 10 repeats compare), 2 for a usage error or reports that cannot be compared. Options: `--out`, `--min-repeat`, `--require-gain`, `--current` (ties the after report to the prompt versions and case ids of the checkout), `--rerun` (the owner's decision: one re-run of only the dropped cases, a drop in it blocks) and `--across-models` (two models on the same cases, no verdict).
+- CI job `eval-gate`, only for a pull request that changes `packages/model/src/prompt.ts` or `catalog-description.ts`: it needs the ticked `Eval:` line in the description, a committed run record under `docs/eval-runs/` and a clean `compare --min-repeat 5 --require-gain --current`. It uses no secret and calls no model; the hosted run is a manual step of the owner. The pull request template carries the `Eval:` line.
+- `docs/model.md`: the run record layout, the manual steps, the model comparison procedure and the cost estimate. Support and ticketing is now a domain that cases use, so an example in a prompt must come from a fourth domain. The prompts are unchanged.
+
 ### BarChart and DataTable contract, dashboard version 2
 
 - Dashboard version 2. `BarChart`: exactly one measure and one dimension without a bucket, `limit` at most 50; props `title`, `yFormat`, `categoryOrder` (`value_desc` or `natural`), `summable` and `top` (3 to 20); `variant` and `showLegend` are removed. `DataTable`: `columns` is a required list of 1 to 8 objects `{ field, label, type, priority, polarity?, previous? }`, with optional `sort` and `threshold`; `pageSize` is removed. `delta` columns need `previous`.
