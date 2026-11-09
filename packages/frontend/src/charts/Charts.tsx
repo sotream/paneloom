@@ -1,12 +1,11 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { Button, Table } from "../ui/index.js";
 import type { RunResult } from "../types.js";
 import { formatCell, formatValue, type NumberFormat } from "./format.js";
-import { barRects, linePaths, niceTicks, scale } from "./math.js";
+import { linePaths, niceTicks, scale } from "./math.js";
 
 type Line = Extract<Widget, { component: "LineChart" }>;
-type Bar = Extract<Widget, { component: "BarChart" }>;
 
 const W = 600;
 const H = 300;
@@ -15,7 +14,7 @@ const PW = W - M.l - M.r;
 const PH = H - M.t - M.b;
 const DASH = ["", "6 3", "2 3", "8 3 2 3", "1 4"];
 
-function useShape(widget: Line | Bar, result: RunResult) {
+function useShape(widget: Line, result: RunResult) {
   const dim = result.columns.find((c) => c.kind === "dimension") ?? result.columns[0];
   const measures = result.columns.filter((c) => c.kind === "measure" && c !== dim);
   const bucket = widget.query.dimensions.find((d) => d.alias === dim?.alias)?.bucket;
@@ -24,7 +23,7 @@ function useShape(widget: Line | Bar, result: RunResult) {
   return { dim, measures, labels, values };
 }
 
-function ChartTable({ result, widget }: { result: RunResult; widget: Line | Bar }) {
+function ChartTable({ result, widget }: { result: RunResult; widget: Line }) {
   return (
     <Table
       head={result.columns.map((c) => c.alias)}
@@ -58,7 +57,7 @@ function Frame({
   result,
   children,
 }: {
-  widget: Line | Bar;
+  widget: Line;
   result: RunResult;
   children: (table: boolean) => React.ReactNode;
 }) {
@@ -140,55 +139,3 @@ export function LineChart({ widget, result }: { widget: Line; result: RunResult 
   );
 }
 
-export function BarChart({ widget, result }: { widget: Bar; result: RunResult }) {
-  const { measures, labels, values } = useShape(widget, result);
-  const id = useId().replace(/\W/g, "");
-  const horizontal = false;
-  const stacked = false;
-  const fmt = (n: number) => formatValue(n, widget.props.yFormat as NumberFormat | undefined);
-  const top = stacked ? Math.max(0, ...labels.map((_, c) => values.reduce((a, s) => a + Math.max(0, s[c] ?? 0), 0))) : Math.max(0, ...values.flat());
-  const low = stacked ? Math.min(0, ...labels.map((_, c) => values.reduce((a, s) => a + Math.min(0, s[c] ?? 0), 0))) : Math.min(0, ...values.flat());
-  const ticks = niceTicks(low, top);
-  const domain: [number, number] = [ticks[0] ?? 0, ticks[ticks.length - 1] ?? 1];
-  const box = { w: PW, h: PH };
-  const rects = barRects(values, box, domain, { horizontal, stacked });
-  const n = labels.length;
-  const band = (horizontal ? PH : PW) / (n || 1);
-  const title = widget.props.title ?? "Bar chart";
-  const color = (i: number) => `var(--data-series-${(i % 5) + 1})`;
-  return (
-    <Frame widget={widget} result={result}>
-      {() => (
-        <>
-          <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: ${n} bars`} className="chart-svg">
-            <defs>
-              {measures.map((_, i) => (
-                <pattern key={i} id={`${id}-p${i}`} width="8" height="8" patternUnits="userSpaceOnUse">
-                  <rect width="8" height="8" fill={color(i)} />
-                  {i % 5 === 1 && <path d="M0 8L8 0" stroke="var(--color-surface-default)" strokeWidth="2" />}
-                  {i % 5 === 2 && <circle cx="4" cy="4" r="1.5" fill="var(--color-surface-default)" />}
-                  {i % 5 === 3 && <path d="M0 0L8 8M0 8L8 0" stroke="var(--color-surface-default)" strokeWidth="1.5" />}
-                  {i % 5 === 4 && <path d="M0 4H8" stroke="var(--color-surface-default)" strokeWidth="2" />}
-                </pattern>
-              ))}
-            </defs>
-            <g transform={`translate(${M.l} ${M.t})`}>
-              <Axes
-                ticks={ticks}
-                yScale={horizontal ? scale(domain, [0, PW]) : scale(domain, [PH, 0])}
-                fmt={fmt}
-                labels={labels}
-                xAt={(i) => i * band + band / 2}
-                horizontal={horizontal}
-              />
-              {rects.map((r) => (
-                <rect key={`${r.series}-${r.cat}`} x={r.x} y={r.y} width={r.w} height={r.h} fill={`url(#${id}-p${r.series})`} data-series={r.series} />
-              ))}
-            </g>
-          </svg>
-          {measures.length > 1 && <Legend names={measures.map((m) => m.alias)} patterns />}
-        </>
-      )}
-    </Frame>
-  );
-}

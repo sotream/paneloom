@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatBucket, formatValue } from "../src/charts/format.js";
-import { barRects, linePaths, niceTicks, scale } from "../src/charts/math.js";
+import { linePaths, niceTicks, scale } from "../src/charts/math.js";
 
 describe("scale", () => {
   it("maps the domain to the range", () => {
@@ -36,29 +36,6 @@ describe("linePaths", () => {
   it("skips missing values and handles one point", () => {
     expect(linePaths([[null, 5, null]], { w: 100, h: 10 }, [0, 10])[0]?.points).toBe("50,5");
     expect(linePaths([[4]], { w: 100, h: 10 }, [0, 10])[0]?.points).toBe("50,6");
-  });
-});
-
-describe("barRects", () => {
-  it("vertical bars grow up from the bottom", () => {
-    const r = barRects([[5, 10]], { w: 100, h: 100 }, [0, 10]);
-    expect(r).toHaveLength(2);
-    expect(r[1]).toMatchObject({ y: 0, h: 100 });
-    expect(r[0]).toMatchObject({ y: 50, h: 50 });
-  });
-  it("horizontal bars grow right", () => {
-    const r = barRects([[5, 10]], { w: 100, h: 100 }, [0, 10], { horizontal: true });
-    expect(r[0]).toMatchObject({ x: 0, w: 50 });
-    expect(r[1]?.y).toBeGreaterThan(r[0]?.y ?? 0);
-  });
-  it("grouped series sit side by side, stacked ones on top", () => {
-    const v = [[4], [6]];
-    const g = barRects(v, { w: 100, h: 100 }, [0, 10]);
-    expect(g[0]?.x).not.toBe(g[1]?.x);
-    const s = barRects(v, { w: 100, h: 100 }, [0, 10], { stacked: true });
-    expect(s[0]?.x).toBe(s[1]?.x);
-    expect(s[1]?.y).toBeCloseTo(0);
-    expect(s[0]?.y).toBeCloseTo(60);
   });
 });
 
