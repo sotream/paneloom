@@ -1,0 +1,169 @@
+import { describe, expect, it } from "vitest";
+import type { Widget } from "@paneloom/catalog";
+import { barChartModel, dataTableModel } from "../src/canvas/data-widgets.js";
+import type { RunResult } from "../src/types.js";
+
+type Bar = Extract<Widget, { component: "BarChart" }>;
+type Tbl = Extract<Widget, { component: "DataTable" }>;
+
+const query = (dimensions: object[] = [{ field: "stage", alias: "stage" }]) => ({
+  source: "crm", table: "t", measures: [], dimensions, filters: [], orderBy: [], limit: 50,
+});
+const layout = { col: 0, row: 0, w: 6, h: 3 };
+const run = (columns: RunResult["columns"], rows: Record<string, unknown>[]): RunResult => ({
+  columns, rows, rowCount: rows.length, truncated: false, durationMs: 1, sql: "x", params: [],
+});
+
+const bar = (props: object = {}): Bar => ({ id: "b", component: "BarChart", props, query: query(), layout }) as unknown as Bar;
+const barRun = (values: unknown[]) =>
+  run(
+    [{ alias: "stage", kind: "dimension", type: "text" }, { alias: "n", kind: "measure", type: "number" }],
+    values.map((n, i) => ({ stage: `c${i + 1}`, n })),
+  );
+const sixteen = barRun(Array.from({ length: 16 }, (_, i) => i + 1));
+
+describe("barChartModel", () => {
+  it("summable: top rows, Other last, note", () => {
+    const m = barChartModel(bar({ summable: true, top: 7 }), sixteen, { showAll: false });
+    expect(m.rows).toHaveLength(8);
+    expect(m.rows[0]).toMatchObject({ category: "c16", value: "16", amount: 16 });
+    expect(m.rows[7]).toEqual({ category: "Other · 9 categories", value: "45", amount: 45, kind: "other" });
+    expect(m.note).toEqual({ summary: "Top 7 of 16 categories; the rest summed as Other", actionLabel: "Show all" });
+  });
+  it("not summable: cut, nothing summed", () => {
+    const m = barChartModel(bar({ top: 7 }), sixteen, { showAll: false });
+    expect(m.rows).toHaveLength(7);
+    expect(m.rows.some((r) => r.kind === "other")).toBe(false);
+    expect(m.note).toEqual({ summary: "Top 7 of 16 categories", actionLabel: "Show all" });
+  });
+  it("top defaults to 7", () => {
+    expect(barChartModel(bar(), sixteen, { showAll: false }).rows).toHaveLength(7);
+  });
+  it("no note when everything fits", () => {
+    const m = barChartModel(bar({ summable: true }), barRun([3, 9, 1]), { showAll: false });
+    expect(m.note).toBeUndefined();
+    expect(m.rows.map((r) => r.category)).toEqual(["c2", "c1", "c3"]);
+  });
+  it("natural order keeps the order and has no note", () => {
+    const m = barChartModel(bar({ categoryOrder: "natural", top: 3, summable: true }), sixteen, { showAll: false });
+    expect(m.rows.map((r) => r.category)).toEqual(sixteen.rows.map((r) => r.stage));
+    expect(m.note).toBeUndefined();
+  });
+  it("show all: every category, no Other row, note offers the top", () => {
+    const m = barChartModel(bar({ summable: true, top: 7 }), sixteen, { showAll: true });
+    expect(m.rows).toHaveLength(16);
+    expect(m.rows[0]?.category).toBe("c16");
+    expect(m.rows.some((r) => r.kind === "other")).toBe(false);
+    expect(m.note).toEqual({ summary: "All 16 categories, largest first", actionLabel: "Show top 7" });
+  });
+  it("formats values with yFormat; a missing value is a dash and sorts last", () => {
+    const m = barChartModel(bar({ yFormat: "percent" }), barRun([0.5, null, 0.25]), { showAll: false });
+    expect(m.rows.map((r) => r.value)).toEqual(["50%", "25%", "–"]);
+    expect(Number.isNaN(m.rows[2]?.amount)).toBe(true);
+  });
+  it("one other category is singular", () => {
+    const m = barChartModel(bar({ summable: true, top: 3 }), barRun([1, 2, 3, 4]), { showAll: false });
+    expect(m.rows[3]?.category).toBe("Other · 1 category");
+  });
+});
+
+const col = (field: string, type: string, extra: object = {}) => ({ field, label: field.toUpperCase(), type, priority: 1, ...extra });
+const tbl = (props: object, dimensions?: object[]): Tbl =>
+  ({ id: "t", component: "DataTable", props, query: query(dimensions), layout }) as unknown as Tbl;
+const cols = (...names: string[]) => names.map((n) => ({ alias: n, kind: "measure" as const, type: "number" }));
+const opts = { sort: null, height: null, showAll: false };
+
+describe("dataTableModel cells", () => {
+  it("formats by column type, a missing value is null", () => {
+    const w = tbl({ columns: [col("name", "text"), col("n", "number"), col("m", "currency"), col("p", "percent"), col("d", "date")] }, [{ field: "d", alias: "d", bucket: "month" }]);
+    const r = run(cols("name", "n", "m", "p", "d"), [
+      { name: "a", n: 1234567, m: 1200.5, p: 0.425, d: "2026-03-01T00:00:00.000Z" },
+      { name: "", n: null, m: undefined, p: "", d: null },
+    ]);
+    const m = dataTableModel(w, r, opts);
+    expect(m.rows[0]).toEqual({ name: "a", n: "1,234,567", m: "1,200.5", p: "42.5%", d: "2026-03-01" });
+    expect(m.rows[1]).toEqual({ name: null, n: null, m: null, p: null, d: null });
+    expect(m.columns[1]).toEqual({ field: "n", label: "N", type: "number", priority: 1 });
+  });
+  it("delta from previous; missing previous is null; missing current has no current", () => {
+    const w = tbl({ columns: [col("mrr", "delta", { previous: "prev", polarity: "higher_is_better" })] });
+    const r = run(cols("mrr", "prev"), [{ mrr: 110, prev: 100 }, { mrr: 110 }, { mrr: 110, prev: "x" }, { prev: 5 }]);
+    const m = dataTableModel(w, r, opts);
+    expect(m.rows[0]?.["mrr"]).toEqual({ current: 110, previous: 100 });
+    expect(m.rows[1]?.["mrr"]).toEqual({ current: 110, previous: null });
+    expect(m.rows[2]?.["mrr"]).toEqual({ current: 110, previous: null });
+    expect(m.rows[3]?.["mrr"]).toEqual({ previous: 5 });
+    expect(m.columns[0]).toEqual({ field: "mrr", label: "MRR", type: "delta", priority: 1, polarity: "higher_is_better" });
+  });
+  it("threshold above: strict, only that column, never a missing value", () => {
+    const w = tbl({ columns: [col("churn", "percent"), col("other", "number")], threshold: { field: "churn", value: 5, direction: "above" } });
+    const r = run(cols("churn", "other"), [{ churn: 6, other: 9 }, { churn: 5, other: 9 }, { churn: null, other: 9 }]);
+    const m = dataTableModel(w, r, opts);
+    expect(m.rows[0]).toEqual({ churn: { text: "600%", threshold: true }, other: "9" });
+    expect(m.rows[1]?.["churn"]).toBe("500%");
+    expect(m.rows[2]?.["churn"]).toBeNull();
+  });
+  it("threshold below", () => {
+    const w = tbl({ columns: [col("n", "number")], threshold: { field: "n", value: 5, direction: "below" } });
+    const m = dataTableModel(w, run(cols("n"), [{ n: 4 }, { n: 5 }, { n: 6 }]), opts);
+    expect(m.rows.map((r) => typeof r["n"])).toEqual(["object", "string", "string"]);
+  });
+});
+
+describe("dataTableModel sort, fit and note", () => {
+  const w = tbl({ columns: [col("name", "text"), col("n", "number"), col("mrr", "delta", { previous: "prev" })] });
+  const r = run(cols("name", "n", "mrr", "prev"), [
+    { name: "a", n: 2, mrr: 10, prev: 9 },
+    { name: "b", n: null, mrr: 10, prev: 1 },
+    { name: "c", n: 9, mrr: 3, prev: 4 },
+    { name: "d", n: 5 },
+  ]);
+  const names = (m: { rows: Record<string, unknown>[] }) => m.rows.map((x) => x["name"]);
+
+  it("keeps the query order with no sort", () => {
+    const m = dataTableModel(w, r, opts);
+    expect(names(m)).toEqual(["a", "b", "c", "d"]);
+    expect(m.summary).toBe("4 of 4 rows");
+    expect(m.actionLabel).toBeUndefined();
+  });
+  it("sorts numbers, missing last in both directions", () => {
+    const desc = dataTableModel(w, r, { ...opts, sort: { field: "n", direction: "desc" } });
+    expect(names(desc)).toEqual(["c", "d", "a", "b"]);
+    expect(desc.summary).toBe("4 of 4 rows · sorted by N, highest first");
+    const asc = dataTableModel(w, r, { ...opts, sort: { field: "n", direction: "asc" } });
+    expect(names(asc)).toEqual(["a", "d", "c", "b"]);
+    expect(asc.summary).toBe("4 of 4 rows · sorted by N, lowest first");
+  });
+  it("sorts a delta column by the change", () => {
+    const m = dataTableModel(w, r, { ...opts, sort: { field: "mrr", direction: "desc" } });
+    expect(names(m)).toEqual(["b", "a", "c", "d"]);
+  });
+  it("sorts text", () => {
+    expect(names(dataTableModel(w, r, { ...opts, sort: { field: "name", direction: "desc" } }))).toEqual(["d", "c", "b", "a"]);
+  });
+  it("sorts every fetched row before cutting", () => {
+    const rows = Array.from({ length: 25 }, (_, i) => ({ name: `r${i}`, n: i }));
+    const m = dataTableModel(w, run(cols("name", "n"), rows), { sort: { field: "n", direction: "desc" }, height: 32 + 8 + 28 + 7 * 32, showAll: false });
+    expect(names(m)).toEqual(["r24", "r23", "r22", "r21", "r20", "r19", "r18"]);
+  });
+  it("cuts to the rows that fit and offers Show all", () => {
+    const rows = Array.from({ length: 25 }, (_, i) => ({ name: `r${i}`, n: i }));
+    const rr = run(cols("name", "n"), rows);
+    const h = 32 + 8 + 28 + 7 * 32;
+    const cut = dataTableModel(w, rr, { sort: null, height: h, showAll: false });
+    expect(cut.rows).toHaveLength(7);
+    expect(cut.summary).toBe("7 of 25 rows");
+    expect(cut.actionLabel).toBe("Show all");
+    const all = dataTableModel(w, rr, { sort: null, height: h, showAll: true });
+    expect(all.rows).toHaveLength(25);
+    expect(all.summary).toBe("25 of 25 rows");
+    expect(all.actionLabel).toBe("Show fewer");
+  });
+  it("no action when every row fits, even after Show all", () => {
+    expect(dataTableModel(w, r, { sort: null, height: 1000, showAll: true }).actionLabel).toBeUndefined();
+  });
+  it("groups thousands in the note", () => {
+    const rows = Array.from({ length: 1234 }, (_, i) => ({ name: `r${i}` }));
+    expect(dataTableModel(w, run(cols("name"), rows), { sort: null, height: 200, showAll: false }).summary).toBe("4 of 1,234 rows");
+  });
+});

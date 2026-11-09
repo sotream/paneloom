@@ -1,0 +1,126 @@
+/**
+ * The mapping from a bar chart or table widget and its rows to the props of the design-system components
+ * and the text of their notes. Pure: no React, no DOM.
+ */
+import type { Widget } from "@paneloom/catalog";
+import { foldOther, sortRows, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
+import { formatCell, formatValue, type NumberFormat } from "../charts/format.js";
+import type { RunResult } from "../types.js";
+
+type Row = Record<string, unknown>;
+type Of<C extends Widget["component"]> = Extract<Widget, { component: C }>;
+
+/** How many categories a bar chart shows when the widget sets no `top`. */
+export const DEFAULT_TOP = 7;
+
+const num = (v: unknown): number | null => (v === null || v === undefined || v === "" || !Number.isFinite(Number(v)) ? null : Number(v));
+const missing = (v: unknown) => v === null || v === undefined || v === "";
+const grouped = (n: number) => n.toLocaleString("en-US");
+
+/** A note: what was done, and the label of its one action when there is more to show. */
+export type Note = { summary: string; actionLabel?: string };
+
+export type BarModel = { rows: BarChartRow[]; note?: Note };
+
+/** Rows and note of a bar chart. `showAll` is the view state: every category, largest first (or natural), no Other row. */
+export function barChartModel(widget: Of<"BarChart">, result: RunResult, options: { showAll: boolean }): BarModel {
+  const p = widget.props;
+  const dim = result.columns.find((c) => c.kind === "dimension");
+  const measure = result.columns.find((c) => c.kind === "measure");
+  const bucket = widget.query.dimensions.find((d) => d.alias === dim?.alias)?.bucket;
+  const fmt = (v: unknown) => formatValue(v, (p.yFormat as NumberFormat | undefined) ?? "number");
+  const items = result.rows.map((r, index) => ({
+    index,
+    category: dim ? formatCell(r[dim.alias], bucket) : "",
+    value: measure ? (num(r[measure.alias]) ?? Number.NaN) : Number.NaN,
+    text: fmt(measure ? r[measure.alias] : undefined),
+  }));
+  const n = items.length;
+  const top = p.top ?? DEFAULT_TOP;
+  if (p.categoryOrder === "natural") return { rows: items.map((i) => ({ category: i.category, value: i.text, amount: i.value })) };
+  // foldOther knows categories, not rows: keep the formatted text by position in a map keyed on the item itself
+  const keyed = items.map((i) => ({ category: `${i.index}`, value: i.value }));
+  const byKey = new Map(items.map((i) => [`${i.index}`, i]));
+  const rowsOf = (folded: ReturnType<typeof foldOther>): BarChartRow[] =>
+    folded.map((f) => {
+      const item = byKey.get(f.category);
+      if (f.kind === "other") return { category: f.category, value: fmt(f.value), amount: f.value, kind: "other" };
+      return { category: item?.category ?? "", value: item?.text ?? "–", amount: f.value };
+    });
+  if (options.showAll) {
+    const rows = rowsOf(foldOther(keyed, { top: n, summable: false }));
+    return n > top ? { rows, note: { summary: `All ${n} categories, largest first`, actionLabel: `Show top ${top}` } } : { rows };
+  }
+  const rows = rowsOf(foldOther(keyed, { top, summable: p.summable === true }));
+  if (n <= top) return { rows };
+  return {
+    rows,
+    note: { summary: p.summable ? `Top ${top} of ${n} categories; the rest summed as Other` : `Top ${top} of ${n} categories`, actionLabel: "Show all" },
+  };
+}
+
+type Column = Of<"DataTable">["props"]["columns"][number];
+
+/** The number a sort compares: the value, or for a delta column the change `current - previous`; text and dates as text. */
+function sortKey(columns: readonly Column[], row: Row, field: string): number | string | null {
+  const col = columns.find((c) => c.field === field);
+  if (!col) return null;
+  if (col.type === "number" || col.type === "currency" || col.type === "percent") return num(row[field]);
+  if (col.type === "delta") {
+    const cur = num(row[field]);
+    const prev = col.previous ? num(row[col.previous]) : null;
+    return cur === null || prev === null ? null : cur - prev;
+  }
+  return missing(row[field]) ? null : String(row[field]);
+}
+
+function cell(widget: Of<"DataTable">, col: Column, row: Row): CellValue {
+  const v = row[col.field];
+  if (col.type === "delta") {
+    const current = num(v);
+    const previous = col.previous ? num(row[col.previous]) : null;
+    return { ...(current !== null && { current }), previous };
+  }
+  if (missing(v)) return null;
+  let text: string;
+  if (col.type === "number" || col.type === "currency" || col.type === "percent") text = formatValue(v, col.type);
+  else if (col.type === "date") text = formatCell(v, widget.query.dimensions.find((d) => d.alias === col.field)?.bucket);
+  else text = String(v);
+  const t = widget.props.threshold;
+  if (t && t.field === col.field) {
+    const n = num(v);
+    if (n !== null && (t.direction === "above" ? n > t.value : n < t.value)) return { text, threshold: true };
+  }
+  return text;
+}
+
+export type TableModel = {
+  columns: TableColumn[];
+  rows: Record<string, CellValue>[];
+  summary: string;
+  actionLabel?: string;
+};
+
+/**
+ * `height` is the measured height of the body, or null while unknown (all rows show). `sort` is the view state
+ * (start it with `props.sort`). Sorting runs over every fetched row, before the rows are cut.
+ */
+export function dataTableModel(
+  widget: Of<"DataTable">,
+  result: RunResult,
+  options: { sort: Sort | null; height: number | null; showAll: boolean },
+): TableModel {
+  const cols = widget.props.columns;
+  const columns: TableColumn[] = cols.map((c) => ({ field: c.field, label: c.label, type: c.type, priority: c.priority as Priority, ...(c.polarity && { polarity: c.polarity }) }));
+  const n = result.rows.length;
+  const sorted = options.sort ? sortRows(result.rows as Row[], options.sort, (r, f) => sortKey(cols, r, f)) : (result.rows as Row[]);
+  const fit = options.height === null ? n : Math.min(n, visibleRowCount(options.height));
+  const shown = options.showAll ? n : fit;
+  const rows = sorted.slice(0, shown).map((r) => Object.fromEntries(cols.map((c) => [c.field, cell(widget, c, r)])));
+  const sort = options.sort;
+  const label = sort ? (cols.find((c) => c.field === sort.field)?.label ?? sort.field) : "";
+  const sortText = sort ? ` · sorted by ${label}, ${sort.direction === "desc" ? "highest" : "lowest"} first` : "";
+  const summary = `${grouped(shown)} of ${grouped(n)} rows${sortText}`;
+  if (fit >= n) return { columns, rows, summary };
+  return { columns, rows, summary, actionLabel: options.showAll ? "Show fewer" : "Show all" };
+}
