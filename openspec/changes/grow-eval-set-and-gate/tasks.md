@@ -15,11 +15,11 @@
 
 ## 3. Gate
 
-- [ ] 3.1 `.github/pull_request_template.md`: the eval checkbox
-- [ ] 3.2 CI job `eval-gate` as in the design; no secret, no network, no model; extend `packages/evals/test/ci.test.ts` so the job exists, calls `compare` and uses no `secrets.` other than `GITHUB_TOKEN`
-- [ ] 3.3 `docs/model.md`: the run record layout, the manual steps of the owner, the model comparison procedure and the cost estimate; update "Running the evals" (50 cases, three datasets)
+- [x] 3.1 `.github/pull_request_template.md`: the eval checkbox
+- [x] 3.2 CI job `eval-gate` as in the design; no secret, no network, no model; extend `packages/evals/test/ci.test.ts` so the job exists, calls `compare` and uses no `secrets.` other than `GITHUB_TOKEN`
+- [x] 3.3 `docs/model.md`: the run record layout, the manual steps of the owner, the model comparison procedure and the cost estimate; update "Running the evals" (50 cases, three datasets)
 
 ## 4. Measure and close
 
 - [ ] 4.1 Owner step (needs the key): run the 50 cases at `--repeat 5` on the hosted model at the commit before #56 and at #56, commit both under `docs/eval-runs/`, and read the `compare` output (see the design)
-- [ ] 4.2 `CHANGELOG.md`; `pnpm check` and `pnpm build` pass; the scripted run passes 50 of 50
+- [x] 4.2 `CHANGELOG.md`; `pnpm check` and `pnpm build` pass; the scripted run passes 50 of 50
