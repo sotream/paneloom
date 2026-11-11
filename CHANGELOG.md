@@ -14,13 +14,23 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - CI job `eval-gate`, only for a pull request that changes `packages/model/src/prompt.ts` or `catalog-description.ts`: it needs the ticked `Eval:` line in the description, a committed run record under `docs/eval-runs/` and a clean `compare --min-repeat 5 --require-gain --current`. It uses no secret and calls no model; the hosted run is a manual step of the owner. The pull request template carries the `Eval:` line.
 - `docs/model.md`: the run record layout, the manual steps, the model comparison procedure and the cost estimate. Support and ticketing is now a domain that cases use, so an example in a prompt must come from a fourth domain. The prompts are unchanged.
 
+### Dependency advisory: glob
+
+- `pnpm-workspace.yaml` overrides `glob` to `14.0.3` (fixes GHSA-3g3m-2fjr-6pw4, Dependabot alert 3) and raises the `minimatch` override to `11.0.5`, which `glob` 14 needs. `glob` came only through the Storybook docgen plugin (dev only, not in the image); `pnpm audit` is clean and `pnpm why glob -r --prod` is empty. No `minimumReleaseAgeExclude`.
+
 ### BarChart and DataTable contract, dashboard version 2
 
 - Dashboard version 2. `BarChart`: exactly one measure and one dimension without a bucket, `limit` at most 50; props `title`, `yFormat`, `categoryOrder` (`value_desc` or `natural`), `summable` and `top` (3 to 20); `variant` and `showLegend` are removed. `DataTable`: `columns` is a required list of 1 to 8 objects `{ field, label, type, priority, polarity?, previous? }`, with optional `sort` and `threshold`; `pageSize` is removed. `delta` columns need `previous`.
 - Migration 1 to 2 in `migrateDashboard`: a bar chart over time becomes a line chart, several measures keep the first, a table's alias list becomes column objects. The backend migrates a stored document when it reads it and never rewrites the row; a save or a revert writes version 2.
 - The generated files are `schema/dashboard.v2.schema.json` and `schema/catalog.v2.json`; the version 1 fixtures stay as migration inputs, `fixtures/v2/` is new.
 - The `usage` text of both components describes the new contract, so the prompts are `generate@2`, `repair@2`, `edit@2` and `edit-repair@2`. This change must not be merged before the measured before and after eval of `docs/model.md` (at least 5 repeats) shows no case that drops.
-- The app still draws its own bar chart and table (it ignores the removed props and shows the column labels); the swap to the design-system components is a later change.
+- The app draws the bar chart and the table with the design-system components (see "Frontend bar chart and table" below).
+
+### Frontend bar chart and table
+
+- The `BarChart` and `DataTable` widgets render the design-system `BarChart`, `DataTable` and `DataNote`. The mapping is the pure module `src/canvas/data-widgets.ts`: `foldOther` with `categoryOrder`, `summable` and `top` (7 when unset), `yFormat`, cells by column type, `delta` from `previous`, `threshold`, `sort`, and the note text.
+- The user's sort and "Show all" are view state only: not saved, not sent, not stored; lost on reload and when the widget's props change. The table shows the rows that fit its body (`visibleRowCount`) and "Show all" scrolls inside the widget.
+- Removed: the frontend's own SVG bar chart, its "Show as table" toggle, `barRects`, and the table pager ("Previous page", "Next page"). `LineChart` keeps its toggle.
 
 ### Query details and Copy for AI
 
