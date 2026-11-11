@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Schema } from "@paneloom/data";
-import { SQL_HEADER, buildForAi, fillParams, literal, sqlForReading, widgetTitle, type CopyInput } from "../src/copy.js";
+import { FOR_AI_OPENING, SQL_HEADER, buildForAi, fillParams, literal, sqlForReading, widgetTitle, type CopyInput } from "../src/copy.js";
 
 describe("literal", () => {
   it("writes every parameter type", () => {
@@ -88,6 +88,12 @@ const input = (over: Partial<CopyInput> = {}): CopyInput => ({
 });
 
 describe("buildForAi", () => {
+  it("starts with the fixed opening line, for an editor and for a viewer", () => {
+    const line = "Help me understand and check this dashboard widget. Its query and schema are below; no data is included.";
+    expect(FOR_AI_OPENING).toBe(line);
+    expect(buildForAi(input()).startsWith(`${line}\n\n`)).toBe(true);
+    expect(buildForAi(input({ includeRequests: false })).startsWith(`${line}\n\nWidget:`)).toBe(true);
+  });
   it("is ordered: requests, title, assumptions, sql, source, schema", () => {
     const t = buildForAi(input());
     const at = (s: string) => t.indexOf(s);
@@ -104,7 +110,7 @@ describe("buildForAi", () => {
     expect(viewer).not.toContain("Request:");
     expect(viewer).not.toContain("Edit instruction:");
     expect(viewer).not.toContain("Show leads per stage");
-    expect(editor.split("\n").filter((l) => !/^(Request|Edit instruction):/.test(l)).join("\n").replace(/^\n/, "")).toBe(viewer);
+    expect(editor.split("\n").filter((l) => !/^(Request|Edit instruction):/.test(l)).join("\n").replace("\n\n\n", "\n\n")).toBe(viewer);
   });
   it("leaves out redacted columns, bare or per table", () => {
     const t = buildForAi(input({ redactColumns: ["email", "leads.stage"] }));
@@ -122,7 +128,7 @@ describe("buildForAi", () => {
   });
   it("without assumptions or requests has no empty sections", () => {
     const t = buildForAi(input({ widget: { id: "w1", props: { title: "T" } }, requests: [] }));
-    expect(t.startsWith("Widget: T\n\nSQL:")).toBe(true);
+    expect(t.startsWith(`${FOR_AI_OPENING}\n\nWidget: T\n\nSQL:`)).toBe(true);
     expect(t).not.toContain("Assumptions");
   });
   it("shows a source name as stored", () => {
