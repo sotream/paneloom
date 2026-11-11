@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dependency advisory: glob
+
+- `pnpm-workspace.yaml` overrides `glob` to `14.0.3` (fixes GHSA-3g3m-2fjr-6pw4, Dependabot alert 3) and raises the `minimatch` override to `11.0.5`, which `glob` 14 needs. `glob` came only through the Storybook docgen plugin (dev only, not in the image); `pnpm audit` is clean and `pnpm why glob -r --prod` is empty. No `minimumReleaseAgeExclude`.
+
 ### BarChart and DataTable contract, dashboard version 2
 
 - Dashboard version 2. `BarChart`: exactly one measure and one dimension without a bucket, `limit` at most 50; props `title`, `yFormat`, `categoryOrder` (`value_desc` or `natural`), `summable` and `top` (3 to 20); `variant` and `showLegend` are removed. `DataTable`: `columns` is a required list of 1 to 8 objects `{ field, label, type, priority, polarity?, previous? }`, with optional `sort` and `threshold`; `pageSize` is removed. `delta` columns need `previous`.
