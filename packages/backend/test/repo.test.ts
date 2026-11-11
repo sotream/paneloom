@@ -404,7 +404,7 @@ describe("ci", () => {
     expect(upload.with.path).toBe("sbom/paneloom.spdx.json");
   });
   it("has the eleven jobs (the ten checks and the scope job) and both architectures", () => {
-    expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "compose", "data", "evals", "image", "integration", "manifests", "oidc-provider", "restore", "scope"]);
+    expect(Object.keys(wf.jobs).sort()).toEqual(["audit", "check", "compose", "data", "eval-gate", "evals", "image", "integration", "manifests", "oidc-provider", "restore", "scope"]);
     expect(text).toContain("--platform linux/amd64,linux/arm64");
     expect(text).toContain("pnpm audit --audit-level=high");
     expect(text).toContain("--ignore-unfixed --severity HIGH,CRITICAL --exit-code 1");

@@ -40,7 +40,7 @@ The checks SHALL include `status_in` (the status is one of `values`), `not_uses_
 
 ### Requirement: Compare two reports
 
-The command `paneloom-eval compare <before-dir> <after-dir>` SHALL read `report.json` from each directory and print, per case, its category and the passed runs over runs before and after. A case SHALL drop when its pass fraction after is lower than before, compared exactly (cross-multiplied). A case present before and absent after SHALL count as a drop. A case present only after SHALL be listed as new and SHALL NOT count as a drop. The command SHALL exit `0` when no case drops, `1` when a case drops or when `--require-gain` is given and the overall pass rate did not rise, and `2` for a usage error, an unreadable report, reports that differ in `mode` or in `deterministic`, or a report with fewer runs per case than `--min-repeat` (default 1). With `--out <dir>` it SHALL write `compare.md`. It SHALL read reports that lack the fields added by this change.
+The command `paneloom-eval compare <before-dir> <after-dir>` SHALL read `report.json` from each directory and print, per case, its category and the passed runs over runs before and after. A case SHALL drop when its pass fraction after is lower than before, compared exactly (cross-multiplied). A case present before and absent after SHALL count as a drop. A case present only after SHALL be listed as new and SHALL NOT count as a drop. The command SHALL exit `0` when no case drops, `1` when a case drops or when `--require-gain` is given and the overall pass rate did not rise, and `2` for a usage error, an unreadable report, reports that differ in `mode` or in `deterministic`, or a report with fewer runs per case than `--min-repeat` (default 1). With `--out <dir>` it SHALL write `compare.md`. It SHALL read reports that lack the fields added by this change. With `--rerun <dir>`, a case that dropped SHALL be accepted when its pass fraction in the re-run report (a run of only the dropped cases, kept under `docs/eval-runs/<slug>/rerun/`) is not lower than before, and SHALL still count as a drop when it is lower or missing from the re-run; the re-run SHALL hold only cases that dropped (anything else is exit `2`), and there SHALL be exactly one re-run.
 
 #### Scenario: A case drops
 
@@ -65,6 +65,21 @@ The command `paneloom-eval compare <before-dir> <after-dir>` SHALL read `report.
 #### Scenario: Not enough repeats
 
 - **WHEN** `--min-repeat 5` is given and a report has 1 run per case
+- **THEN** the command prints why and exits 2
+
+#### Scenario: A drop that holds in the one re-run
+
+- **WHEN** a case passes 4 of 5 before and 3 of 5 after, and the re-run of that case passes 4 of 5
+- **THEN** the table shows both numbers, the case is not a drop and the exit code is 0
+
+#### Scenario: A drop in the re-run
+
+- **WHEN** the same case passes 3 of 5 in the re-run
+- **THEN** it is marked `DROP, re-run 3/5` and the exit code is 1
+
+#### Scenario: A re-run with a case that did not drop
+
+- **WHEN** the re-run report holds a case that did not drop, or a case that is missing from the after report
 - **THEN** the command prints why and exits 2
 
 #### Scenario: An old report
@@ -97,7 +112,7 @@ With `--across-models`, `compare` SHALL require reports from different models on
 
 ### Requirement: The eval gate
 
-A pull request that changes `packages/model/src/prompt.ts` or `packages/model/src/catalog-description.ts` SHALL pass a CI job `eval-gate` that (a) requires the ticked eval line in the pull request description, (b) requires the pull request to add `before/report.json` and `after/report.json` of one directory under `docs/eval-runs/`, and (c) runs `paneloom-eval compare` on them with `--min-repeat 5 --require-gain --current`. The job SHALL NOT call a model, SHALL use no secret except the repository token, and SHALL run only for such pull requests. The pull request template SHALL carry the eval line.
+A pull request that changes `packages/model/src/prompt.ts` or `packages/model/src/catalog-description.ts` SHALL pass a CI job `eval-gate` that (a) requires the ticked eval line in the pull request description, (b) requires the pull request to add `before/report.json` and `after/report.json` of one directory under `docs/eval-runs/`, and (c) runs `paneloom-eval compare` on them with `--min-repeat 5 --require-gain --current` (and `--rerun` when a `rerun/report.json` is committed). The job SHALL NOT call a model, SHALL use no secret except the repository token, and SHALL run only for such pull requests. The pull request template SHALL carry the eval line.
 
 #### Scenario: A prompt change without a record
 

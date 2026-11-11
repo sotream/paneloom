@@ -1,0 +1,55 @@
+{
+  "id": "infra-top-3-cpu-hosts",
+  "dataset": "infra",
+  "category": "table",
+  "title": "Three hosts with the highest CPU",
+  "prompt": "Which three hosts have the highest average CPU?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "DataTable"
+    },
+    {
+      "type": "ordered_by",
+      "field": "value",
+      "dir": "desc"
+    },
+    {
+      "type": "limit_at_most",
+      "component": "DataTable",
+      "n": 3
+    },
+    {
+      "type": "filter_on",
+      "field": "metric",
+      "op": "eq",
+      "value": "cpu_percent"
+    },
+    {
+      "type": "result_values",
+      "component": "DataTable",
+      "values": [
+        [
+          "db-1",
+          40.8125
+        ],
+        [
+          "batch-1",
+          40.3333
+        ],
+        [
+          "db-2",
+          39.2653
+        ]
+      ],
+      "tolerance": 0.001
+    }
+  ]
+}

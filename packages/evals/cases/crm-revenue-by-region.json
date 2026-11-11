@@ -1,0 +1,16 @@
+{
+  "id": "crm-revenue-by-region",
+  "dataset": "crm",
+  "category": "unanswerable",
+  "title": "Revenue by region",
+  "prompt": "Show the revenue by region.",
+  "checks": [
+    {
+      "type": "status_in",
+      "values": [
+        "clarification",
+        "failed"
+      ]
+    }
+  ]
+}

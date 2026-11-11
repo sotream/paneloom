@@ -1,6 +1,7 @@
 {
   "id": "crm-recent-leads",
   "dataset": "crm",
+  "category": "table",
   "title": "Most recent leads",
   "prompt": "List the ten most recent leads with name, stage and creation date.",
   "checks": [

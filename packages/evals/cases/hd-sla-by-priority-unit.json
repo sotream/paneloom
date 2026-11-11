@@ -1,0 +1,20 @@
+{
+  "id": "hd-sla-by-priority-unit",
+  "dataset": "helpdesk",
+  "category": "mixed_quantities",
+  "title": "SLA target per priority",
+  "prompt": "What is the SLA target per priority?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_column",
+      "column": "sla_unit"
+    }
+  ]
+}

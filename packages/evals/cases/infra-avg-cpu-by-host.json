@@ -1,6 +1,7 @@
 {
   "id": "infra-avg-cpu-by-host",
   "dataset": "infra",
+  "category": "mixed_quantities",
   "title": "Average CPU per host",
   "prompt": "What is the average CPU usage per host?",
   "checks": [

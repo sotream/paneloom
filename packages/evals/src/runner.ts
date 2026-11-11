@@ -1,10 +1,10 @@
 import { createPostgresAdapter, defaultLimits, type Connection, type Schema } from "@paneloom/data";
 import { generateDashboard, type ModelProvider } from "@paneloom/model";
 import { evaluateCheck, type CheckResult, type ChecksContext, type EvalOutcome } from "./checks.js";
-import type { EvalCase } from "./cases.js";
+import { categories, datasets, type EvalCase } from "./cases.js";
 import { EvalError } from "./errors.js";
 import { summarize, type CaseResult, type EvalReport } from "./report.js";
-import { seedSchemas } from "./schemas.js";
+import { schemaForCase } from "./schemas.js";
 import { loadSeed } from "./seed.js";
 
 export type RunOptions = {
@@ -26,7 +26,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
   if (mode !== "static" && mode !== "execute") throw new EvalError("invalid_options", "mode must be static or execute.");
   if (mode === "execute" && (typeof options.databaseUrl !== "string" || options.databaseUrl === "")) throw new EvalError("invalid_options", "Execute mode needs databaseUrl.");
   for (const c of options.cases) {
-    if ((c.dataset !== "crm" && c.dataset !== "infra") || !Array.isArray(c.checks) || c.checks.length === 0) throw new EvalError("invalid_case", `The case ${String(c.id)} is not valid.`);
+    if (!(datasets as readonly string[]).includes(c.dataset) || !(categories as readonly string[]).includes(c.category) || !Array.isArray(c.checks) || c.checks.length === 0) throw new EvalError("invalid_case", `The case ${String(c.id)} is not valid.`);
   }
   const repeat = options.repeat ?? 1;
   if (!Number.isInteger(repeat) || repeat < 1 || repeat > 20) throw new EvalError("invalid_options", "repeat must be an integer from 1 to 20.");
@@ -51,6 +51,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
   let model = options.model;
   let deterministic = options.deterministic;
   let aborted = false;
+  const prompts = new Set<string>();
   try {
     for (const c of options.cases) {
       if (options.signal?.aborted) {
@@ -62,6 +63,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
       deterministic ??= provider.id === "scripted";
       const runsOf: CaseResult[] = [];
       const issueCodes: Record<string, number> = {};
+      const tokens = { input: 0, output: 0 };
       const count = (code: string) => {
         issueCodes[code] = (issueCodes[code] ?? 0) + 1;
       };
@@ -81,11 +83,18 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
         let one: CaseResult;
         try {
           const gen = await generateDashboard({
-            request: c.prompt, schema: seedSchemas[c.dataset], source: c.dataset, provider,
-            options: { ...(options.generate ?? {}), ...(options.signal ? { signal: options.signal } : {}) },
+            request: c.prompt, schema: schemaForCase(c), source: c.dataset, provider,
+            options: { ...(options.generate ?? {}), ...(c.includeSamples ? { includeSamples: true } : {}), ...(options.signal ? { signal: options.signal } : {}) },
           });
           model ??= gen.trace.model;
-          const outcome: EvalOutcome = { status: gen.status };
+          for (const id of gen.trace.promptIds) prompts.add(id);
+          for (const a of gen.trace.attempts) {
+            tokens.input += a.usage?.inputTokens ?? 0;
+            tokens.output += a.usage?.outputTokens ?? 0;
+          }
+          // a partial answer with every widget in error is a failure, whatever the generator calls it
+          const status = gen.status === "partial" && gen.widgets.every((w) => w.status === "error") ? "failed" : gen.status;
+          const outcome: EvalOutcome = { status };
           if (gen.status === "ok" || gen.status === "partial") {
             outcome.dashboard = gen.dashboard;
             outcome.widgets = gen.widgets;
@@ -95,8 +104,8 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           for (const check of c.checks) checks.push(await evaluateCheck(check, outcome, ctx));
           const failedRun = checks.some((k) => k.status === "failed");
           one = {
-            id: c.id, dataset: c.dataset, outcome: failedRun ? "failed" : "passed",
-            result: gen.status, attempts: gen.trace.attempts.length, checks, runs: 1, passedRuns: failedRun ? 0 : 1, issueCodes: {},
+            id: c.id, dataset: c.dataset, category: c.category, outcome: failedRun ? "failed" : "passed",
+            result: status, attempts: gen.trace.attempts.length, checks, runs: 1, passedRuns: failedRun ? 0 : 1, issueCodes: {},
           };
           if (failedRun) {
             if (gen.status === "failed") {
@@ -108,7 +117,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
             for (const k of checks) if (k.status === "failed") count(`check:${k.type}`);
           }
         } catch (err) {
-          one = { id: c.id, dataset: c.dataset, outcome: "error", result: null, attempts: 0, checks: [], runs: 1, passedRuns: 0, issueCodes: {}, error: { code: "run_failed", message: err instanceof Error ? err.message.slice(0, 200) : "The case could not run." } };
+          one = { id: c.id, dataset: c.dataset, category: c.category, outcome: "error", result: null, attempts: 0, checks: [], runs: 1, passedRuns: 0, issueCodes: {}, error: { code: "run_failed", message: err instanceof Error ? err.message.slice(0, 200) : "The case could not run." } };
           count("run_failed");
         }
         runsOf.push(one);
@@ -116,7 +125,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
       if (runsOf.length === 0) continue;
       // one entry per case: the worst run stands for it (an error, then a failure, else the last pass)
       const worst = runsOf.find((r) => r.outcome === "error") ?? runsOf.find((r) => r.outcome === "failed") ?? (runsOf[runsOf.length - 1] as CaseResult);
-      const result: CaseResult = { ...worst, runs: runsOf.length, passedRuns: runsOf.reduce((a, r) => a + r.passedRuns, 0), issueCodes };
+      const result: CaseResult = { ...worst, runs: runsOf.length, passedRuns: runsOf.reduce((a, r) => a + r.passedRuns, 0), issueCodes, tokens };
       if (!deterministic) result.durationMs = Math.max(0, now() - started);
       cases.push(result);
     }
@@ -125,6 +134,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
   }
   const report: EvalReport = {
     reportVersion: 1, provider: providerId, model: model ?? "unknown", mode, deterministic: deterministic ?? false, summary: summarize(cases), cases,
+    repeat, promptVersions: [...prompts].sort(),
   };
   if (aborted) report.aborted = true;
   return report;

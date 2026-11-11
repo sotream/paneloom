@@ -1,0 +1,37 @@
+{
+  "id": "crm-avg-won-amount",
+  "dataset": "crm",
+  "category": "kpi",
+  "title": "Average size of a won deal",
+  "prompt": "What is the average size of a won deal?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "avg",
+      "field": "amount"
+    },
+    {
+      "type": "filter_on",
+      "field": "stage",
+      "op": "eq",
+      "value": "won"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 4666.666667,
+      "tolerance": 0.001
+    }
+  ]
+}

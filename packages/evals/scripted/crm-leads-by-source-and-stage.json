@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Leads by source and stage\",\"widgets\":[{\"id\":\"source-stage\",\"component\":\"DataTable\",\"props\":{\"title\":\"Leads by source and stage\",\"columns\":[{\"field\":\"source\",\"label\":\"Source\",\"type\":\"text\",\"priority\":1},{\"field\":\"stage\",\"label\":\"Stage\",\"type\":\"text\",\"priority\":1},{\"field\":\"n\",\"label\":\"Leads\",\"type\":\"number\",\"priority\":1}]},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"source\",\"alias\":\"source\"},{\"field\":\"stage\",\"alias\":\"stage\"}],\"filters\":[],\"orderBy\":[{\"by\":\"source\",\"dir\":\"asc\"},{\"by\":\"stage\",\"dir\":\"asc\"}],\"limit\":100},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9}]}"
+  ]
+}

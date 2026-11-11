@@ -1,0 +1,45 @@
+{
+  "id": "infra-avg-memory-by-cluster",
+  "dataset": "infra",
+  "category": "mixed_quantities",
+  "title": "Average memory per cluster",
+  "prompt": "What is the average memory usage per cluster?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "filter_on",
+      "field": "metric",
+      "op": "eq",
+      "value": "memory_percent"
+    },
+    {
+      "type": "uses_column",
+      "column": "cluster"
+    },
+    {
+      "type": "result_values",
+      "component": "BarChart",
+      "values": [
+        [
+          "prod-eu",
+          64.5342
+        ],
+        [
+          "prod-us",
+          68.2083
+        ]
+      ],
+      "tolerance": 0.001
+    }
+  ]
+}

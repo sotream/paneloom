@@ -34,7 +34,7 @@ at a time, in layout order. Filters narrow rows in the browser, only in targets 
 filter's alias. "Show query" shows the SQL of the last successful run; "Edit with AI" changes one widget and
 "Undo last change" reverts to the version before it (kept until you leave the screen).
 
-Charts are plain SVG with a "Show as table" toggle. Text from the model or the data is always rendered as
+The line chart is plain SVG with a "Show as table" toggle (there is no design-system line chart yet). Text from the model or the data is always rendered as
 text, never as HTML. Failures show fixed sentences (`src/messages.ts`); raw server text, URLs and SQL never
 reach the screen except the SQL of a successful run in the query view.
 
@@ -47,6 +47,24 @@ result exists and carries `aria-expanded`; "Edit <title> with AI" is shown to ed
 order, oldest first, when the query has a dimension with a time bucket (whatever order the query returned them in; without one, in the order returned). It gets the
 last row as `current`, the row before it as `previous` and the numeric values as the sparkline series (two
 rows or more). `polarity` is the widget's and the change is neutral when it is unset; the comparison label is not set because the widget props do not carry one.
+
+The bar chart and the table are the design-system `BarChart`, `DataTable` and `DataNote`; the mapping is the pure
+module `src/canvas/data-widgets.ts`. Rows are read as the run returned them, after the canvas filters.
+
+- Bar chart: the category is the one dimension, the value the first measure, formatted with `yFormat`. `value_desc` (default) sorts
+  largest first and keeps `top` (7 when unset) with `foldOther`; a `summable` widget sums the rest into one "Other · M categories" row,
+  last. `natural` keeps the order of the query and folds and cuts nothing, with no note. The note says "Top 7 of 16 categories; the rest
+  summed as Other" (summable) or "Top 7 of 16 categories", with "Show all"; after it, "All 16 categories, largest first" with "Show top 7".
+  There is no "Show as table" for it: each bar is a list item "category, value" and the full result is in "Show query".
+- Table: headers are the column `label`. Cells by column type with the catalog formats and no unit; `date` uses the bucket of its dimension;
+  a missing value is a dash. A `delta` cell gets `{ current, previous }` from its `field` and `previous` columns (a missing previous shows no
+  comparison). A cell of the `threshold` column is marked only when strictly above or below `value`. A header click sorts every fetched row
+  (`nextSort`, `sortRows`, missing values last; a delta sorts by `current - previous`). The body is measured with `ResizeObserver` and
+  `visibleRowCount` rows are shown (all while the height is unknown). The note is always shown: "7 of 25 rows · sorted by MRR, $, highest first".
+  "Show all" shows every row and the body scrolls inside the widget; "Show fewer" goes back. There is no pager.
+- The sort and "Show all" are `useState` of the widget: not saved in the dashboard (no version, no "Undo last change"), not sent to the
+  backend, not in the URL, `localStorage` or `sessionStorage`. They are lost on reload and when the widget's props change; a filter does not reset them.
+- The empty, loading, error and truncated states are those of the shell and the canvas, as before.
 
 ## Widget error codes
 

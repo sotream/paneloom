@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Busiest hosts\",\"widgets\":[{\"id\":\"top-cpu\",\"component\":\"DataTable\",\"props\":{\"title\":\"Highest average CPU\",\"columns\":[{\"field\":\"host\",\"label\":\"Host\",\"type\":\"text\",\"priority\":1},{\"field\":\"avg_cpu\",\"label\":\"Average CPU\",\"type\":\"percent\",\"priority\":1}],\"sort\":{\"field\":\"avg_cpu\",\"direction\":\"desc\"}},\"query\":{\"source\":\"infra\",\"table\":\"metrics\",\"measures\":[{\"agg\":\"avg\",\"field\":\"value\",\"alias\":\"avg_cpu\"}],\"dimensions\":[{\"field\":\"host\",\"alias\":\"host\"}],\"filters\":[{\"field\":\"metric\",\"op\":\"eq\",\"value\":\"cpu_percent\"}],\"orderBy\":[{\"by\":\"avg_cpu\",\"dir\":\"desc\"}],\"limit\":3},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9}]}"
+  ]
+}

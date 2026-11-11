@@ -1,8 +1,12 @@
+import type { Category, Dataset } from "./cases.js";
+import { categories } from "./cases.js";
 import type { CheckResult } from "./checks.js";
 
 export type CaseResult = {
   id: string;
-  dataset: "crm" | "infra";
+  dataset: Dataset;
+  /** Absent in reports written before the 50-case set. */
+  category?: Category;
   outcome: "passed" | "failed" | "error";
   result: "ok" | "partial" | "clarification" | "failed" | null;
   attempts: number;
@@ -13,6 +17,8 @@ export type CaseResult = {
   runs: number;
   passedRuns: number;
   issueCodes: Record<string, number>;
+  /** Model tokens summed over the runs of the case; absent in older reports. */
+  tokens?: { input: number; output: number };
 };
 export type EvalReport = {
   reportVersion: 1;
@@ -20,11 +26,15 @@ export type EvalReport = {
   model: string;
   mode: "static" | "execute";
   deterministic: boolean;
+  /** Runs per case, and the prompt ids the run used (such as generate@2). Absent in older reports. */
+  repeat?: number;
+  promptVersions?: string[];
   summary: {
     total: number; passed: number; failed: number; errored: number; skippedChecks: number; passRate: number;
     /** Runs over all cases (cases times repeat) and the runs that passed; `passRate` is passedRuns / runs. */
     runs: number; passedRuns: number;
-    byDataset: { crm: { total: number; passed: number }; infra: { total: number; passed: number } };
+    byDataset: { crm: { total: number; passed: number }; infra: { total: number; passed: number }; helpdesk?: { total: number; passed: number } };
+    byCategory?: Partial<Record<Category, { total: number; passed: number; runs: number; passedRuns: number }>>;
   };
   cases: CaseResult[];
   aborted?: true;
@@ -33,7 +43,7 @@ export type EvalReport = {
 export function summarize(cases: CaseResult[]): EvalReport["summary"] {
   const runsTotal = cases.reduce((a, c) => a + c.runs, 0);
   const passed = cases.filter((c) => c.outcome === "passed").length;
-  const by = (ds: "crm" | "infra") => ({ total: cases.filter((c) => c.dataset === ds).length, passed: cases.filter((c) => c.dataset === ds && c.outcome === "passed").length });
+  const by = (ds: Dataset) => ({ total: cases.filter((c) => c.dataset === ds).length, passed: cases.filter((c) => c.dataset === ds && c.outcome === "passed").length });
   return {
     total: cases.length,
     passed,
@@ -43,7 +53,13 @@ export function summarize(cases: CaseResult[]): EvalReport["summary"] {
     runs: cases.reduce((a, c) => a + c.runs, 0),
     passedRuns: cases.reduce((a, c) => a + c.passedRuns, 0),
     passRate: runsTotal === 0 ? 0 : Math.round((cases.reduce((a, c) => a + c.passedRuns, 0) / runsTotal) * 10000) / 10000,
-    byDataset: { crm: by("crm"), infra: by("infra") },
+    byDataset: { crm: by("crm"), infra: by("infra"), helpdesk: by("helpdesk") },
+    byCategory: Object.fromEntries(
+      categories.flatMap((k) => {
+        const of = cases.filter((c) => c.category === k);
+        return of.length === 0 ? [] : [[k, { total: of.length, passed: of.filter((c) => c.outcome === "passed").length, runs: of.reduce((a, c) => a + c.runs, 0), passedRuns: of.reduce((a, c) => a + c.passedRuns, 0) }]];
+      }),
+    ),
   };
 }
 
@@ -60,12 +76,12 @@ export function toMarkdown(report: EvalReport): string {
     "",
   ];
   const repeated = report.cases.some((c) => c.runs > 1);
-  lines.push(repeated ? "| Case | Dataset | Result | Runs passed | Attempts | Checks |" : "| Case | Dataset | Result | Attempts | Checks |", repeated ? "| --- | --- | --- | --- | --- | --- |" : "| --- | --- | --- | --- | --- |");
+  lines.push(repeated ? "| Case | Category | Dataset | Result | Runs passed | Attempts | Checks |" : "| Case | Category | Dataset | Result | Attempts | Checks |", repeated ? "| --- | --- | --- | --- | --- | --- | --- |" : "| --- | --- | --- | --- | --- | --- |");
   for (const c of report.cases) {
     const passed = c.checks.filter((k) => k.status === "passed").length;
     const failed = c.checks.filter((k) => k.status === "failed").length;
     const skipped = c.checks.filter((k) => k.status === "skipped").length;
-    lines.push(`| ${c.id} | ${c.dataset} | ${c.outcome} | ${repeated ? `${c.passedRuns}/${c.runs} | ` : ""}${c.attempts} | ${passed}/${passed + failed}${skipped > 0 ? ` (+${skipped} skipped)` : ""} |`);
+    lines.push(`| ${c.id} | ${c.category ?? ""} | ${c.dataset} | ${c.outcome} | ${repeated ? `${c.passedRuns}/${c.runs} | ` : ""}${c.attempts} | ${passed}/${passed + failed}${skipped > 0 ? ` (+${skipped} skipped)` : ""} |`);
   }
   const problems: string[] = [];
   for (const c of report.cases) {

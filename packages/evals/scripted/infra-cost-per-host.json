@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"clarification\":{\"question\":\"The data has no cost column. Which view can I give instead?\",\"options\":[\"Average CPU per host\",\"Average disk per host\"]}}"
+  ]
+}

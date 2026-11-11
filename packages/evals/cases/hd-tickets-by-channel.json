@@ -1,0 +1,29 @@
+{
+  "id": "hd-tickets-by-channel",
+  "dataset": "helpdesk",
+  "category": "comparison",
+  "title": "Tickets per channel",
+  "prompt": "How many tickets came in per channel?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "uses_column",
+      "column": "channel"
+    },
+    {
+      "type": "limit_at_most",
+      "component": "BarChart",
+      "n": 50
+    }
+  ]
+}

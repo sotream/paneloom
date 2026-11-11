@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"clarification\":{\"question\":\"Which change and which period?\",\"options\":[\"CPU in the last day\",\"Memory in the last day\",\"Disk in the last day\"]}}"
+  ]
+}

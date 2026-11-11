@@ -1,6 +1,7 @@
 {
   "id": "crm-leads-by-source",
   "dataset": "crm",
+  "category": "comparison",
   "title": "Leads per source as a table",
   "prompt": "Show the number of leads per source in a table.",
   "checks": [
