@@ -14,3 +14,6 @@ export { barRatios, foldOther, type BarItem, type BarKind } from "./bars.js";
 export { DataTable, TableCell, TableHeaderCell, type CellValue, type DataTableProps, type DeltaValue, type TableCellProps, type TableHeaderCellProps } from "./DataTable.js";
 export { MAX_COLUMNS, columnAlign, columnWidths, nextSort, sortRows, visibleRowCount, type ColumnLayout, type ColumnType, type Priority, type Sort, type SortDirection, type TableColumn } from "./table.js";
 export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type DeltaResult, type MeterResult } from "./kpi.js";
+export { Tabs, type TabItem, type TabsProps } from "./Tabs.js";
+export { InspectorPanel, type InspectorPanelProps, type PanelMode } from "./InspectorPanel.js";
+export { CopyButton, COPIED_MS, COPY_FAILED, type CopyButtonProps } from "./CopyButton.js";

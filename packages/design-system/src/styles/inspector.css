@@ -1,0 +1,29 @@
+/* Tabs, InspectorPanel, CopyButton. Colours, sizes and rings come only from the token variables.
+   The 40 px tab height and the 400 px panel width are the designer's measures; no token carries them. */
+.pl-tabs { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.pl-tabs__list { flex: none; display: flex; gap: var(--space-4); border-bottom: 1px solid var(--color-border-default); }
+.pl-tabs__tab {
+  --pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-accent-fill);
+  box-sizing: border-box; height: 40px; padding: 0; margin: 0 0 -1px; background: transparent; cursor: pointer;
+  border: 0; border-bottom: 2px solid transparent; border-radius: var(--radius-control); color: var(--color-text-muted);
+}
+.pl-tabs__tab:hover { color: var(--color-text-default); }
+.pl-tabs__tab[aria-selected="true"] { color: var(--color-text-default); border-bottom-color: var(--color-accent-fill); }
+.pl-tabs__tab:focus-visible { outline: none; box-shadow: var(--pl-ring); }
+.pl-tabs__panel { flex: 1; min-height: 0; overflow: auto; padding-top: var(--space-4); }
+
+.pl-inspector {
+  --ring-offset: var(--color-surface-default);
+  display: flex; flex-direction: column; box-sizing: border-box; width: 400px; max-width: 100%; height: 100%;
+  background: var(--color-surface-default); border-left: 1px solid var(--color-border-default); color: var(--color-text-default);
+}
+.pl-inspector--overlay { box-shadow: var(--effect-shadow-popover); }
+.pl-inspector--sheet { width: 100%; border-left: 0; }
+.pl-inspector__header { flex: none; display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-4) var(--space-4) var(--space-3); }
+.pl-inspector__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.pl-inspector__title { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-inspector__meta { margin: 0; color: var(--color-text-subtle); }
+.pl-inspector__body { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 var(--space-4) var(--space-4); overflow: auto; }
+
+.pl-copy { display: inline-flex; align-items: center; gap: var(--space-2); }
+.pl-copy__status { color: var(--color-text-muted); }
