@@ -1,6 +1,7 @@
 {
   "id": "crm-ambiguous",
   "dataset": "crm",
+  "category": "ambiguous",
   "title": "An ambiguous request",
   "prompt": "Show me the best ones.",
   "checks": [

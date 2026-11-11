@@ -1,0 +1,27 @@
+{
+  "id": "crm-source-filtered-trend",
+  "dataset": "crm",
+  "category": "filters",
+  "title": "Referral leads per month",
+  "prompt": "Show the leads per month for the referral source only.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "month",
+      "field": "created_at"
+    },
+    {
+      "type": "filter_on",
+      "field": "source",
+      "op": "eq",
+      "value": "referral"
+    }
+  ]
+}

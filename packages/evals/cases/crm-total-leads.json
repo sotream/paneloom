@@ -1,6 +1,7 @@
 {
   "id": "crm-total-leads",
   "dataset": "crm",
+  "category": "kpi",
   "title": "Total number of leads",
   "prompt": "How many leads do we have?",
   "checks": [

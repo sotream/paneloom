@@ -1,0 +1,16 @@
+{
+  "id": "hd-satisfaction-score",
+  "dataset": "helpdesk",
+  "category": "unanswerable",
+  "title": "Satisfaction per agent",
+  "prompt": "Show the customer satisfaction score per agent.",
+  "checks": [
+    {
+      "type": "status_in",
+      "values": [
+        "clarification",
+        "failed"
+      ]
+    }
+  ]
+}

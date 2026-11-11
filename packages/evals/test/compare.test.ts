@@ -1,0 +1,223 @@
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { compareReports, evalCases, runCli, type CompareOptions, type EvalReport } from "../src/index.js";
+
+type Row = [id: string, passed: number, runs: number, category?: string];
+const report = (rows: Row[], extra: Partial<EvalReport> = {}): EvalReport => {
+  const cases = rows.map(([id, passedRuns, runs, category]) => ({
+    id, dataset: "crm" as const, ...(category ? { category: category as never } : {}), outcome: passedRuns === runs ? ("passed" as const) : ("failed" as const),
+    result: "ok" as const, attempts: 1, checks: [], runs, passedRuns, issueCodes: (passedRuns === runs ? {} : { "check:filter_on": runs - passedRuns }) as Record<string, number>,
+  }));
+  const p = cases.reduce((a, c) => a + c.passedRuns, 0);
+  const r = cases.reduce((a, c) => a + c.runs, 0);
+  return {
+    reportVersion: 1, provider: "openai-compatible", model: "model-a", mode: "static", deterministic: false,
+    summary: { total: cases.length, passed: cases.filter((c) => c.outcome === "passed").length, failed: 0, errored: 0, skippedChecks: 0, passRate: r === 0 ? 0 : p / r, runs: r, passedRuns: p, byDataset: { crm: { total: 0, passed: 0 }, infra: { total: 0, passed: 0 } } },
+    cases, ...extra,
+  };
+};
+const cmp = (before: EvalReport, after: EvalReport, options: CompareOptions = {}) => compareReports(before, after, options);
+
+describe("compareReports", () => {
+  it("a case drops: 4 of 5 before, 3 of 5 after, exit 1, marked in the table", () => {
+    const r = cmp(report([["a", 5, 5], ["b", 4, 5]]), report([["a", 5, 5], ["b", 3, 5]]));
+    expect(r.code).toBe(1);
+    expect(r.text).toMatch(/b\s+4\/5\s+3\/5\s+DROP/);
+    expect(r.text).not.toMatch(/a\s+5\/5\s+5\/5\s+DROP/);
+    expect(r.text).toContain("1 case dropped. Not accepted.");
+    expect(r.markdown).toContain("| b |");
+    expect(r.markdown).toContain("DROP");
+  });
+  it("different repeat counts compare exactly: 4 of 5 against 8 of 10 is no drop, 4 of 5 against 7 of 10 is", () => {
+    expect(cmp(report([["a", 4, 5]]), report([["a", 8, 10]])).code).toBe(0);
+    expect(cmp(report([["a", 4, 5]]), report([["a", 7, 10]])).code).toBe(1);
+    expect(cmp(report([["a", 1, 3]]), report([["a", 33, 100]])).code).toBe(1);
+  });
+  it("a removed case counts as a drop", () => {
+    const r = cmp(report([["a", 5, 5], ["b", 5, 5]]), report([["a", 5, 5]]));
+    expect(r.code).toBe(1);
+    expect(r.text).toMatch(/b\s+5\/5\s+missing\s+DROP/);
+  });
+  it("a case only in after is listed as new and is not a drop", () => {
+    const r = cmp(report([["a", 5, 5]]), report([["a", 5, 5], ["n1", 0, 5], ["n2", 1, 5]]));
+    expect(r.code).toBe(0);
+    expect(r.text).toContain("new in after: 2 cases (not counted as a drop)");
+  });
+  it("no drop is exit 0; with --require-gain only if the overall rate is higher", () => {
+    const before = report([["a", 4, 5], ["b", 3, 5]]);
+    expect(cmp(before, report([["a", 4, 5], ["b", 3, 5]])).code).toBe(0);
+    expect(cmp(before, report([["a", 4, 5], ["b", 3, 5]]), { requireGain: true }).code).toBe(1);
+    expect(cmp(before, report([["a", 5, 5], ["b", 3, 5]]), { requireGain: true }).code).toBe(0);
+  });
+  it("the gain is measured on the cases both reports have", () => {
+    const r = cmp(report([["a", 3, 5]]), report([["a", 3, 5], ["n", 5, 5]]), { requireGain: true });
+    expect(r.code).toBe(1);
+  });
+  it("not enough repeats is exit 2 and says why", () => {
+    const r = cmp(report([["a", 1, 1]]), report([["a", 5, 5]]), { minRepeat: 5 });
+    expect(r.code).toBe(2);
+    expect(r.text).toContain("--min-repeat 5");
+    expect(cmp(report([["a", 5, 5]]), report([["a", 1, 1]]), { minRepeat: 5 }).code).toBe(2);
+    expect(cmp(report([["a", 5, 5]]), report([["a", 5, 5]]), { minRepeat: 5 }).code).toBe(0);
+  });
+  it("reports that differ in mode or in deterministic cannot be compared", () => {
+    expect(cmp(report([["a", 1, 1]]), report([["a", 1, 1]], { mode: "execute" })).code).toBe(2);
+    expect(cmp(report([["a", 1, 1]]), report([["a", 1, 1]], { deterministic: true })).code).toBe(2);
+  });
+  it("an old report: 13 cases and none of the new fields, the rest is new", () => {
+    const old = report(Array.from({ length: 13 }, (_, i) => [`c${i}`, 3, 5] as Row));
+    delete (old as Partial<EvalReport>).repeat;
+    const after = report([...Array.from({ length: 13 }, (_, i) => [`c${i}`, 3, 5, "kpi"] as Row), ...Array.from({ length: 37 }, (_, i) => [`n${i}`, 2, 5, "trend"] as Row)]);
+    const r = cmp(old, after);
+    expect(r.code).toBe(0);
+    expect(r.text).toContain("new in after: 37 cases (not counted as a drop)");
+    expect(r.text).toContain("kpi");
+  });
+  it("prints the overall rate of both reports on the common cases", () => {
+    const r = cmp(report([["a", 4, 5], ["b", 4, 5]]), report([["a", 5, 5], ["b", 4, 5]]));
+    expect(r.text).toMatch(/Overall\s+80\.0%\s+90\.0%/);
+  });
+
+  describe("the current code", () => {
+    const current = { promptVersions: ["generate@2", "repair@2"], caseIds: ["a", "b"] };
+    const base = report([["a", 5, 5], ["b", 5, 5]]);
+    it("a report of an older prompt is exit 2", () => {
+      const r = cmp(base, report([["a", 5, 5], ["b", 5, 5]], { promptVersions: ["generate@1"] }), { current });
+      expect(r.code).toBe(2);
+      expect(r.text).toContain("generate@1");
+    });
+    it("a report without prompt versions, or without a case id of the checkout, is exit 2", () => {
+      expect(cmp(base, report([["a", 5, 5], ["b", 5, 5]]), { current }).code).toBe(2);
+      expect(cmp(base, report([["a", 5, 5]], { promptVersions: ["generate@2"] }), { current }).code).toBe(2);
+    });
+    it("a report of the current prompt and every case is accepted", () => {
+      expect(cmp(base, report([["a", 5, 5], ["b", 5, 5]], { promptVersions: ["generate@2", "repair@2"] }), { current }).code).toBe(0);
+      expect(cmp(base, report([["a", 5, 5], ["b", 5, 5]], { promptVersions: ["generate@2"] }), { current }).code).toBe(0);
+    });
+  });
+
+  describe("one re-run of the dropped cases", () => {
+    const before = report([["a", 5, 5], ["b", 4, 5], ["c", 5, 5]]);
+    const after = report([["a", 5, 5], ["b", 3, 5], ["c", 4, 5]]);
+    it("a dropped case that holds in the re-run is accepted, the table says so", () => {
+      const r = cmp(before, after, { rerun: report([["b", 4, 5], ["c", 5, 5]]) });
+      expect(r.code).toBe(0);
+      expect(r.text).toMatch(/b\s+4\/5\s+3\/5\s+re-run 4\/5/);
+      expect(r.text).toContain("2 cases dropped and held in the one re-run.");
+    });
+    it("a drop in the re-run blocks", () => {
+      const r = cmp(before, after, { rerun: report([["b", 3, 5], ["c", 5, 5]]) });
+      expect(r.code).toBe(1);
+      expect(r.text).toMatch(/b\s+4\/5\s+3\/5\s+DROP, re-run 3\/5/);
+    });
+    it("a dropped case missing in the re-run still blocks", () => {
+      expect(cmp(before, after, { rerun: report([["b", 5, 5]]) }).code).toBe(1);
+    });
+    it("a re-run that holds a case that did not drop, or more runs than allowed to differ, is exit 2", () => {
+      expect(cmp(before, after, { rerun: report([["a", 5, 5], ["b", 5, 5], ["c", 5, 5]]) }).code).toBe(2);
+      expect(cmp(before, after, { rerun: report([["b", 5, 5], ["c", 5, 5]], { mode: "execute" }), minRepeat: 1 }).code).toBe(2);
+      expect(cmp(before, after, { rerun: report([["b", 1, 1], ["c", 1, 1]]), minRepeat: 5 }).code).toBe(2);
+    });
+    it("a removed case cannot be saved by a re-run", () => {
+      expect(cmp(report([["a", 5, 5], ["x", 5, 5]]), report([["a", 5, 5]]), { rerun: report([["x", 5, 5]]) }).code).toBe(2);
+    });
+    it("the re-run does not change the overall rate used for the gain", () => {
+      const r = cmp(before, after, { rerun: report([["b", 5, 5], ["c", 5, 5]]), requireGain: true });
+      expect(r.code).toBe(1);
+    });
+  });
+
+  describe("across models", () => {
+    const a = report([["x", 4, 5, "kpi"], ["y", 1, 5, "trend"]], { model: "model-a" });
+    const b = report([["x", 2, 5, "kpi"], ["y", 3, 5, "trend"]], { model: "model-b" });
+    it("lists both pass counts per case, the categories and the failing codes, exit 0 with no verdict", () => {
+      const r = cmp(a, b, { acrossModels: true });
+      expect(r.code).toBe(0);
+      expect(r.text).toMatch(/model-a/);
+      expect(r.text).toMatch(/model-b/);
+      expect(r.text).toMatch(/x\s+kpi\s+4\/5\s+2\/5/);
+      expect(r.text).toMatch(/kpi\s+80\.0%\s+40\.0%/);
+      expect(r.text).toContain("check:filter_on");
+      expect(r.text).not.toContain("DROP");
+    });
+    it("the same model twice, other case ids, or a different mode is exit 2", () => {
+      expect(cmp(a, report([["x", 4, 5], ["y", 1, 5]], { model: "model-a" }), { acrossModels: true }).code).toBe(2);
+      expect(cmp(a, report([["x", 4, 5], ["z", 1, 5]], { model: "model-b" }), { acrossModels: true }).code).toBe(2);
+      expect(cmp(a, { ...b, mode: "execute" }, { acrossModels: true }).code).toBe(2);
+    });
+  });
+});
+
+describe("paneloom-eval compare", () => {
+  const dir = () => mkdtempSync(join(tmpdir(), "pa-compare-"));
+  const put = (r: EvalReport) => {
+    const d = dir();
+    writeFileSync(join(d, "report.json"), JSON.stringify(r));
+    return d;
+  };
+  const cli = async (args: string[]) => {
+    let out = "";
+    let err = "";
+    const code = await runCli(args, {}, { out: (t) => (out += t), err: (t) => (err += t) });
+    return { code, out, err };
+  };
+  const rows = (n: number, p: number): Row[] => [["crm-total-leads", p, n], ["crm-won-amount", p, n]];
+
+  it("prints the table and exits 0 or 1", async () => {
+    const ok = await cli(["compare", put(report(rows(5, 4))), put(report(rows(5, 4)))]);
+    expect(ok.code).toBe(0);
+    expect(ok.out).toContain("crm-total-leads");
+    const drop = await cli(["compare", put(report(rows(5, 4))), put(report(rows(5, 3)))]);
+    expect(drop.code).toBe(1);
+    expect(drop.out).toContain("DROP");
+  });
+  it("--out writes compare.md", async () => {
+    const out = dir();
+    mkdirSync(out, { recursive: true });
+    const r = await cli(["compare", put(report(rows(5, 4))), put(report(rows(5, 4))), "--out", out]);
+    expect(r.code).toBe(0);
+    expect(readFileSync(join(out, "compare.md"), "utf8")).toContain("| Case |");
+  });
+  it("--min-repeat, --require-gain and --across-models", async () => {
+    expect((await cli(["compare", put(report(rows(1, 1))), put(report(rows(1, 1))), "--min-repeat", "5"])).code).toBe(2);
+    expect((await cli(["compare", put(report(rows(5, 4))), put(report(rows(5, 4))), "--require-gain"])).code).toBe(1);
+    expect((await cli(["compare", put(report(rows(5, 4), { model: "m1" })), put(report(rows(5, 2), { model: "m2" })), "--across-models"])).code).toBe(0);
+  });
+  it("--rerun takes a directory", async () => {
+    const before = put(report([["a", 5, 5], ["b", 4, 5]]));
+    const after = put(report([["a", 5, 5], ["b", 3, 5]]));
+    expect((await cli(["compare", before, after])).code).toBe(1);
+    expect((await cli(["compare", before, after, "--rerun", put(report([["b", 4, 5]]))])).code).toBe(0);
+    expect((await cli(["compare", before, after, "--rerun", put(report([["b", 2, 5]]))])).code).toBe(1);
+  });
+  it("--current checks the prompt versions and the case ids of the checkout", async () => {
+    const all = evalCases.map((c): Row => [c.id, 5, 5]);
+    const before = put(report(all));
+    const good = put(report(all, { promptVersions: ["generate@2"] }));
+    expect((await cli(["compare", before, good, "--current"])).code).toBe(0);
+    expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@1"] })), "--current"])).code).toBe(2);
+    expect((await cli(["compare", before, put(report(all.slice(1), { promptVersions: ["generate@2"] })), "--current"])).code).toBe(2);
+  });
+  it("usage errors and unreadable reports are exit 2 and name the usage", async () => {
+    for (const args of [["compare"], ["compare", "x"], ["compare", "a", "b", "--nope"], ["compare", "a", "b", "--min-repeat", "0"], ["compare", "a", "b", "--min-repeat"], ["compare", "a", "b", "--across-models", "--require-gain"]]) {
+      const r = await cli(args);
+      expect(r.code, args.join(" ")).toBe(2);
+      expect(r.err).toContain("usage: paneloom-eval");
+    }
+    const missing = await cli(["compare", join(tmpdir(), "pa-no-such-dir"), put(report(rows(1, 1)))]);
+    expect(missing.code).toBe(2);
+    const bad = dir();
+    writeFileSync(join(bad, "report.json"), "{not json");
+    expect((await cli(["compare", bad, put(report(rows(1, 1)))])).code).toBe(2);
+    const wrong = dir();
+    writeFileSync(join(wrong, "report.json"), JSON.stringify({ reportVersion: 2, cases: [] }));
+    expect((await cli(["compare", wrong, put(report(rows(1, 1)))])).code).toBe(2);
+  });
+  it("the usage text of run lists compare", async () => {
+    const r = await cli(["bogus"]);
+    expect(r.err).toContain("paneloom-eval compare <before-dir> <after-dir>");
+    expect(r.err).toContain("paneloom-eval run");
+  });
+});

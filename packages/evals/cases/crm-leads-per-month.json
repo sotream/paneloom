@@ -1,6 +1,7 @@
 {
   "id": "crm-leads-per-month",
   "dataset": "crm",
+  "category": "trend",
   "title": "Leads per month",
   "prompt": "How many leads were created each month?",
   "checks": [

@@ -1,0 +1,16 @@
+{
+  "id": "infra-cost-per-host",
+  "dataset": "infra",
+  "category": "unanswerable",
+  "title": "Cloud cost per host",
+  "prompt": "How much does each host cost us in the cloud?",
+  "checks": [
+    {
+      "type": "status_in",
+      "values": [
+        "clarification",
+        "failed"
+      ]
+    }
+  ]
+}

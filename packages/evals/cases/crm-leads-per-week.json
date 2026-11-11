@@ -1,0 +1,83 @@
+{
+  "id": "crm-leads-per-week",
+  "dataset": "crm",
+  "category": "trend",
+  "title": "Leads per week",
+  "prompt": "How many leads were created each week?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "week",
+      "field": "created_at"
+    },
+    {
+      "type": "result_values",
+      "component": "LineChart",
+      "values": [
+        [
+          "2025-12-29T00:00:00.000Z",
+          11
+        ],
+        [
+          "2026-01-05T00:00:00.000Z",
+          19
+        ],
+        [
+          "2026-01-12T00:00:00.000Z",
+          18
+        ],
+        [
+          "2026-01-19T00:00:00.000Z",
+          19
+        ],
+        [
+          "2026-01-26T00:00:00.000Z",
+          19
+        ],
+        [
+          "2026-02-02T00:00:00.000Z",
+          4
+        ],
+        [
+          "2026-02-09T00:00:00.000Z",
+          6
+        ],
+        [
+          "2026-02-16T00:00:00.000Z",
+          19
+        ],
+        [
+          "2026-02-23T00:00:00.000Z",
+          19
+        ],
+        [
+          "2026-03-02T00:00:00.000Z",
+          18
+        ],
+        [
+          "2026-03-09T00:00:00.000Z",
+          19
+        ],
+        [
+          "2026-03-16T00:00:00.000Z",
+          19
+        ],
+        [
+          "2026-03-23T00:00:00.000Z",
+          10
+        ]
+      ]
+    }
+  ]
+}

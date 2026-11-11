@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"clarification\":{\"question\":\"The data has no satisfaction score and no agent column. Which view can I give instead?\",\"options\":[\"Tickets per channel\",\"Average resolution time\"]}}"
+  ]
+}

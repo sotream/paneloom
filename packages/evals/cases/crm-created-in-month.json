@@ -1,0 +1,37 @@
+{
+  "id": "crm-created-in-month",
+  "dataset": "crm",
+  "category": "filters",
+  "title": "Leads created in February",
+  "prompt": "How many leads were created in February 2026?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "filter_on_any",
+      "field": "created_at",
+      "anyOf": [
+        {
+          "op": "gte"
+        },
+        {
+          "op": "gt"
+        }
+      ]
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 48
+    }
+  ]
+}

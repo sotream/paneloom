@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Tickets per status\",\"widgets\":[{\"id\":\"by-status\",\"component\":\"BarChart\",\"props\":{\"title\":\"Tickets per status\"},\"query\":{\"source\":\"helpdesk\",\"table\":\"tickets\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"status\",\"alias\":\"status\"}],\"filters\":[],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":6,\"h\":4},\"confidence\":0.9}]}"
+  ]
+}

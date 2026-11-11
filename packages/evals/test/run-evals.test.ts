@@ -8,7 +8,10 @@ const scriptedRun = () => runEvals({ cases: evalCases, provider: scriptedProvide
 describe("the runner", () => {
   it("all cases pass with scripted answers", async () => {
     const r = await scriptedRun();
-    expect(r.summary).toEqual({ runs: 13, passedRuns: 13, total: 13, passed: 13, failed: 0, errored: 0, skippedChecks: 9, passRate: 1, byDataset: { crm: { total: 7, passed: 7 }, infra: { total: 6, passed: 6 } } });
+    expect(r.summary).toMatchObject({ runs: 50, passedRuns: 50, total: 50, passed: 50, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 24, passed: 24 }, infra: { total: 14, passed: 14 }, helpdesk: { total: 12, passed: 12 } } });
+    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 6, passed: 6 }, injection: { total: 3, passed: 3 }, unanswerable: { total: 5, passed: 5 } });
+    expect(r).toMatchObject({ repeat: 1, promptVersions: ["generate@2"] });
+    for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
     for (const c of r.cases) {
       expect(c.outcome).toBe("passed");
@@ -52,14 +55,16 @@ describe("the runner", () => {
   });
   it("provider failures are results", async () => {
     const r = await runEvals({ cases: evalCases, provider: createScriptedProvider({ responses: [new ModelError("provider_unreachable", "down")], onExhausted: "repeat-last" }) });
-    expect(r.summary.failed).toBe(13);
-    for (const c of r.cases) {
+    // a provider failure is a result; for a request the data cannot answer, a failure is an accepted answer
+    expect(r.summary.failed).toBe(45);
+    for (const c of r.cases.filter((x) => x.category !== "unanswerable")) {
       expect(c).toMatchObject({ outcome: "failed", result: "failed" });
       expect(c.checks[0]).toMatchObject({ type: "status", status: "failed" });
     }
+    for (const c of r.cases.filter((x) => x.category === "unanswerable")) expect(c).toMatchObject({ outcome: "passed", result: "failed" });
   });
   it("selection and order", async () => {
-    const r = await runEvals({ cases: [evalCases[3]!, evalCases[0]!], provider: scriptedProviderForCase });
+    const r = await runEvals({ cases: [evalCases.find((c) => c.id === "crm-won-amount")!, evalCases[0]!], provider: scriptedProviderForCase });
     expect(r.cases.map((c) => c.id)).toEqual(["crm-won-amount", "crm-total-leads"]);
   });
   it("invalid cases and options", async () => {
@@ -92,18 +97,18 @@ describe("the runner", () => {
 describe("the Markdown report", () => {
   it("a passing report", async () => {
     const md = toMarkdown(await scriptedRun());
-    expect(md.startsWith("# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (13/13)\n\n| Case | Dataset | Result | Attempts | Checks |")).toBe(true);
-    expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-"))).toHaveLength(13);
-    expect(md).toContain("| crm-total-leads | crm | passed | 1 | 5/5 (+1 skipped) |");
+    expect(md.startsWith("# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (50/50)\n\n| Case | Category | Dataset | Result | Attempts | Checks |")).toBe(true);
+    expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-") || l.startsWith("| hd-"))).toHaveLength(50);
+    expect(md).toContain("| crm-total-leads | kpi | crm | passed | 1 | 5/5 (+1 skipped) |");
     expect(md).not.toContain("## Failures");
     expect(md.endsWith("\n")).toBe(true);
   });
   it("a failing report", async () => {
     const r = await scriptedRun();
     r.cases[0] = { ...r.cases[0]!, outcome: "failed", checks: r.cases[0]!.checks.map((k) => (k.type === "uses_aggregation" ? { ...k, status: "failed" as const, detail: "no measure uses count" } : k)) };
-    r.summary = { ...r.summary, passed: 12, failed: 1, passRate: Math.round((12 / 13) * 10000) / 10000 };
+    r.summary = { ...r.summary, passed: 49, failed: 1, passRate: Math.round((49 / 50) * 10000) / 10000 };
     const md = toMarkdown(r);
-    expect(md).toContain("Pass rate: 92.3% (12/13)");
+    expect(md).toContain("Pass rate: 98.0% (49/50)");
     expect(md).toContain("## Failures");
     expect(md).toContain("- `crm-total-leads`: uses_aggregation failed: no measure uses count");
   });

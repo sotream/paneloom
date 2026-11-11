@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Latest tickets\",\"widgets\":[{\"id\":\"latest\",\"component\":\"DataTable\",\"props\":{\"title\":\"The 20 latest tickets\",\"columns\":[{\"field\":\"ticket_no\",\"label\":\"Ticket\",\"type\":\"text\",\"priority\":1},{\"field\":\"subject\",\"label\":\"Subject\",\"type\":\"text\",\"priority\":1},{\"field\":\"created\",\"label\":\"Created\",\"type\":\"date\",\"priority\":1}],\"sort\":{\"field\":\"created\",\"direction\":\"desc\"}},\"query\":{\"source\":\"helpdesk\",\"table\":\"tickets\",\"measures\":[],\"dimensions\":[{\"field\":\"ticket_no\",\"alias\":\"ticket_no\"},{\"field\":\"subject\",\"alias\":\"subject\"},{\"field\":\"created_at\",\"alias\":\"created\"}],\"filters\":[],\"orderBy\":[{\"by\":\"created\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9}]}"
+  ]
+}

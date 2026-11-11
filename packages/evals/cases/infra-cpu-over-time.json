@@ -1,6 +1,7 @@
 {
   "id": "infra-cpu-over-time",
   "dataset": "infra",
+  "category": "trend",
   "title": "CPU over time",
   "prompt": "Show CPU usage over time, hour by hour.",
   "checks": [

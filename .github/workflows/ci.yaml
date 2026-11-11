@@ -31,6 +31,7 @@ jobs:
       image: ${{ steps.scope.outputs.image }}
       compose: ${{ steps.scope.outputs.compose }}
       manifests: ${{ steps.scope.outputs.manifests }}
+      evalgate: ${{ steps.scope.outputs.evalgate }}
     steps:
       - name: Checkout
         run: |
@@ -45,8 +46,10 @@ jobs:
           [ "${{ github.event_name }}" = "pull_request" ] && base="${{ github.event.pull_request.base.sha }}"
           [ "${{ github.event_name }}" = "push" ] && base="${{ github.event.before }}"
           set_all() { for g in server image compose manifests; do echo "$g=$1" >> "$GITHUB_OUTPUT"; done; }
+          # the eval gate asks for a run record, so it runs for a pull request only, and only for a prompt text change
+          [ "${{ github.event_name }}" = "pull_request" ] && gate_default=true || gate_default=false
           if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git fetch --no-tags origin "$base" 2>/dev/null; then
-            set_all true; exit 0
+            set_all true; echo "evalgate=$gate_default" >> "$GITHUB_OUTPUT"; exit 0
           fi
           files=$(git diff --name-only "$base" HEAD)
           echo "$files"
@@ -54,7 +57,8 @@ jobs:
           docs='^(docs/|openspec/|AUTHORS$|LICENSE|.*\.md$)'
           nondocs=false
           echo "$files" | grep -vqE "$docs" && nondocs=true
-          if [ "${{ github.event_name }}" = "push" ]; then set_all "$nondocs"; exit 0; fi
+          if [ "${{ github.event_name }}" = "push" ]; then set_all "$nondocs"; echo "evalgate=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if has '^packages/model/src/(prompt|catalog-description)\.ts$'; then echo "evalgate=true" >> "$GITHUB_OUTPUT"; else echo "evalgate=false" >> "$GITHUB_OUTPUT"; fi
           root='^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.nvmrc|\.github/workflows/ci\.yaml)$|^packages/[^/]+/package\.json$'
           server='^packages/(backend|catalog|data|model|evals)/|^scripts/'
           image='^(Dockerfile|\.dockerignore|\.hadolint\.yaml|\.trivyignore|deploy/|scripts/)'
@@ -203,6 +207,51 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @paneloom/catalog --filter @paneloom/data --filter @paneloom/model build
       - run: pnpm --filter @paneloom/evals test:integration
+
+  # A change to the prompt text needs a committed run record (docs/eval-runs/<slug>/before and after, at 5 repeats)
+  # in which no case drops. The job never calls a model and holds no secret: the hosted run is a manual step of the
+  # owner (docs/model.md). It only shows that the committed reports agree with each other and with this code.
+  eval-gate:
+    needs: scope
+    if: github.event_name == 'pull_request' && needs.scope.outputs.evalgate == 'true'
+    runs-on: ubuntu-24.04
+    container: node:24-bookworm@sha256:6449e19d8184d84062525b6a7524def03146c2cb04a7f08b076680d0e8e4240a
+    env:
+      # the description is data: it reaches the script only through the environment, never by interpolation
+      PR_BODY: ${{ github.event.pull_request.body }}
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: Checkout
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
+          git fetch --no-tags origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+          git fetch --no-tags origin "$BASE_SHA"
+      - name: The eval line of the description is ticked
+        run: |
+          if ! printf '%s\n' "$PR_BODY" | grep -qE '^- \[[xX]\] Eval:'; then
+            echo "The prompt text changed: tick the Eval line of the pull request description."
+            exit 1
+          fi
+      - name: The pull request adds a run record
+        run: |
+          added=$(git diff --name-only --diff-filter=A "$BASE_SHA" HEAD)
+          slug=$(printf '%s\n' "$added" | sed -nE 's#^docs/eval-runs/([^/]+)/before/report\.json$#\1#p' | head -1)
+          if [ -z "$slug" ] || ! printf '%s\n' "$added" | grep -qx "docs/eval-runs/$slug/after/report.json"; then
+            echo "The prompt text changed: add docs/eval-runs/<slug>/before/report.json and after/report.json (docs/model.md, Changing a prompt)."
+            exit 1
+          fi
+          echo "$slug" > /tmp/slug
+      - run: npm install --global pnpm@12.15.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @paneloom/catalog --filter @paneloom/data --filter @paneloom/model --filter @paneloom/evals build
+      - name: No case drops
+        run: |
+          slug=$(cat /tmp/slug)
+          rerun=""
+          [ -f "docs/eval-runs/$slug/rerun/report.json" ] && rerun="--rerun docs/eval-runs/$slug/rerun"
+          node packages/evals/dist/cli.js compare "docs/eval-runs/$slug/before" "docs/eval-runs/$slug/after" --min-repeat 5 --require-gain --current $rerun
 
   audit:
     runs-on: ubuntu-24.04
