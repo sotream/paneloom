@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Leads per week\",\"widgets\":[{\"id\":\"leads-per-week\",\"component\":\"LineChart\",\"props\":{\"title\":\"Leads per week\"},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"created_at\",\"alias\":\"week\",\"bucket\":\"week\"}],\"filters\":[],\"orderBy\":[{\"by\":\"week\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":0,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9}]}"
+  ]
+}

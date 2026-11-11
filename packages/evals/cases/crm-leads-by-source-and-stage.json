@@ -1,0 +1,30 @@
+{
+  "id": "crm-leads-by-source-and-stage",
+  "dataset": "crm",
+  "category": "comparison",
+  "title": "Leads by source and stage",
+  "prompt": "Show the number of leads by source, split by stage.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_column",
+      "column": "source"
+    },
+    {
+      "type": "uses_column",
+      "column": "stage"
+    },
+    {
+      "type": "result_row_count",
+      "component": "DataTable",
+      "min": 24,
+      "max": 24
+    }
+  ]
+}

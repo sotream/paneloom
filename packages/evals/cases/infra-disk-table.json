@@ -1,6 +1,7 @@
 {
   "id": "infra-disk-table",
   "dataset": "infra",
+  "category": "table",
   "title": "Average disk usage per host",
   "prompt": "Show average disk usage per host as a table.",
   "checks": [

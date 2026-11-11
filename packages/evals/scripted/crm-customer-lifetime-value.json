@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"clarification\":{\"question\":\"The data has no customer table or repeat purchases. Which view can I give instead?\",\"options\":[\"Won amount per owner\",\"Won amount per month\"]}}"
+  ]
+}

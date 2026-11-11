@@ -1,6 +1,7 @@
 {
   "id": "crm-funnel-by-stage",
   "dataset": "crm",
+  "category": "comparison",
   "title": "Funnel by stage",
   "prompt": "Show the sales funnel: how many leads are in each stage.",
   "checks": [

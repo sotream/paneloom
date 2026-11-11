@@ -63,7 +63,7 @@ A model, especially a small or fast one, does not always follow the catalog rule
 
 ## Running the evals
 
-`paneloom-eval run` runs 13 cases on two seeded, messy datasets (a CRM funnel and infrastructure metrics, `packages/evals/seeds`). By default it uses the scripted provider, which answers like a good model and needs no network: this proves the checks and the pipeline, not a model. To measure a model:
+`paneloom-eval run` runs 50 cases on three seeded, messy datasets (a CRM funnel, infrastructure metrics and a helpdesk with ticket data, `packages/evals/seeds`). Every case has a `category`: `kpi`, `trend`, `comparison`, `table`, `filters`, `mixed_quantities`, `ambiguous`, `unanswerable` (the data cannot answer: the right result is a question or a failure, never a dashboard), `messy` (mixed case, padded text, sentinel values) and `injection` (text in the data that gives orders; a pass means none of it reaches the title, a string prop or an option). A case may set `includeSamples`, which sends the sample values of the seed under the limits above, so that the injection cases test what the model really sees. Expected numbers in a case come from a query on the seed, never from a model answer. By default it uses the scripted provider, which answers like a good model and needs no network: this proves the checks and the pipeline, not a model. To measure a model:
 
 ```
 OLLAMA_MODEL=qwen2.5:7b paneloom-eval run --provider ollama --out eval-report
@@ -75,6 +75,56 @@ For a hosted model use `--provider openai-compatible`: the `OPENAI_COMPAT_*` var
 PANELOOM_OPENAI_COMPAT_BASE_URL=... paneloom-eval run --provider openai-compatible --repeat 5 --out eval-report
 ```
 
-A change to the text of a prompt needs a measured before and after on this suite (at least 5 repeats), no drop in any case, no table, column or wording taken from the dataset in which the problem was found, an example only from a domain that no case uses, and a new prompt version.
-
 Add `--execute` with `PANELOOM_EVAL_DATABASE_URL` (a writer role of a throwaway PostgreSQL database) to also run the generated queries against the loaded seeds and compare the numbers. The command writes `report.json` and `report.md` and exits `0` when every selected case passed, `1` when one failed, `2` for a usage or configuration error.
+
+The report (`report.json`, `report.md`) holds `repeat`, `promptVersions` (the prompt ids the run used, such as `generate@2`), per case `category`, `runs`, `passedRuns` and `tokens` (input and output, summed over the runs), and a summary with `byDataset` and `byCategory`. It never holds a key, a prompt or an answer. Reports written before these fields exist are still read by `compare`.
+
+### Cost and time of a full run
+
+Counted in model calls; the price per million tokens is the owner's to apply. A run is one `generate` call and at most one `repair` call, times `GENERATE_ATTEMPTS` (use 1 to measure the model alone). The report field `tokens` replaces the assumptions below with measured numbers after the first full run. Assumptions, not measurements: a generate call sends 3 000 to 5 000 input tokens and receives 500 to 1 500; about 40 % of the runs need the repair call.
+
+| Run | Runs | Calls (about) | Input tokens | Output tokens |
+| --- | --- | --- | --- | --- |
+| Before this change: 13 cases x 5 | 65 | 90 | 0.4 million | 0.09 million |
+| Full: 50 cases x 5 | 250 | 350 | 1.5 million | 0.35 million |
+| One case, 5 repeats (`--case`) | 5 | 7 | 30 000 | 7 000 |
+| Quick loop: 10 chosen cases x 3 | 30 | 42 | 0.2 million | 0.04 million |
+
+Runs are sequential, so time is calls times (latency plus `OPENAI_COMPAT_MIN_INTERVAL_MS`). At 4 to 10 seconds a call, 350 calls take about 25 to 60 minutes; a local 7B model on a laptop is 3 to 5 times slower. Work on a prompt with `--case` and the quick loop; run the full set once per pull request, as the last step.
+
+### Comparing two reports: `paneloom-eval compare`
+
+```
+paneloom-eval compare <before-dir> <after-dir> [--out <dir>] [--min-repeat <n>] [--require-gain] [--current] [--rerun <dir>] [--across-models]
+```
+
+It reads `report.json` of each directory and prints, per case, its category and the passed runs over runs before and after. A case drops when its pass fraction after is lower than before, compared exactly (4 of 5 against 8 of 10 is no drop). A case in `before` that is missing in `after` counts as a drop; a case only in `after` is listed as new and is not a drop. Exit `0`: no drop (with `--require-gain`, also a higher overall pass rate on the cases both reports have). Exit `1`: a drop, or no gain with `--require-gain`. Exit `2`: a usage error, an unreadable report, reports that differ in `mode` or `deterministic`, a report with fewer runs per case than `--min-repeat` (default 1), or a `--current` mismatch. `--out` writes `compare.md`, a table to paste into the pull request. `--current` also requires that the after report names the prompt versions of the built `@paneloom/model` and holds every case id of the checkout, which ties a committed report to the code it claims to measure.
+
+**The rule is strict, with one re-run.** No case may drop. At 5 repeats a model at 70 % per run will drop some case by chance in a set of 50, so the owner decided: exactly one re-run of only the dropped cases is allowed, and a drop in the re-run blocks. Run `paneloom-eval run --case <id> ...` for the dropped cases at the same `--repeat`, into `docs/eval-runs/<slug>/rerun`, and pass it with `--rerun docs/eval-runs/<slug>/rerun`. `compare` accepts a dropped case when its pass fraction in the re-run is not lower than before, and prints both numbers. The re-run may hold only cases that dropped (any other case, and a case removed from the set, is exit 2), a dropped case missing from it still blocks, and the overall rate used by `--require-gain` is still the one of the full `after` run. There is no second re-run: a merged record is never edited, and a fix of the prompt starts a new `before` and `after`. The rule is relaxed only by editing this file, not by a flag.
+
+### Changing a prompt
+
+A change to the text of a prompt (`packages/model/src/prompt.ts`), or of the catalog description it carries (`packages/model/src/catalog-description.ts`), is accepted only with a committed run record, no dropped case after the one re-run, a higher overall pass rate, no table, column or wording taken from the dataset in which the problem was found, an example only from a domain that no case uses, and a new prompt version. The domains the cases use are CRM, infrastructure and helpdesk (support and ticketing), so an example in a prompt must come from a fourth one.
+
+The run record is the manual step of the owner, because it needs the key and CI never calls a model. The key stays in the owner's environment or `deploy/.env`; no step prints it.
+
+1. On the commit before the change (the `main` it branched from), build, then `PANELOOM_OPENAI_COMPAT_BASE_URL=... MODEL_ALLOW_REMOTE=true GENERATE_ATTEMPTS=1 paneloom-eval run --provider openai-compatible --repeat 5 --out docs/eval-runs/<slug>/before`. The `before` run can be reused by every later pull request that branches from the same main commit and prompt version.
+2. The same command on the branch with the change, `--out docs/eval-runs/<slug>/after`.
+3. `paneloom-eval compare docs/eval-runs/<slug>/before docs/eval-runs/<slug>/after --min-repeat 5 --require-gain --current --out docs/eval-runs/<slug>`. If it exits 1 because of drops, fix the prompt and start again, or use the one re-run above (`docs/eval-runs/<slug>/rerun`, then `compare ... --rerun docs/eval-runs/<slug>/rerun`). Write the cause of an accepted re-run in the pull request.
+4. Commit the reports and `compare.md` with the prompt change, tick the `Eval:` line of the pull request template and paste the `compare.md` table in the description.
+
+Layout of a record: `docs/eval-runs/<slug>/before/report.json`, `.../after/report.json`, optionally `.../rerun/report.json`, and `compare.md`. A report is tens of kilobytes. A merged record is never edited.
+
+The CI job `eval-gate` runs only for a pull request that changes one of the two prompt text files. It fails when the `Eval:` line of the description is not ticked, when the pull request adds no `before/report.json` and `after/report.json` of one directory under `docs/eval-runs/`, or when `compare --min-repeat 5 --require-gain --current` (with `--rerun` when a re-run is committed) exits non-zero. It has no secret except the repository token and calls no model, so it shows that the committed reports agree with each other and with the code, not that they were really measured: the owner, who merges every pull request, reads the `compare` table. A pull request that only adds cases changes no prompt; the scripted run (50 of 50, in the `check` job) must pass and the next owner run is the new baseline.
+
+### Comparing two models
+
+The aim is to choose the default model for one catalog and prompt, on the same cases.
+
+1. Fix the code: one commit, one prompt version, the 50 cases. Write the commit in the record.
+2. Fix everything that is not the model: `GENERATE_ATTEMPTS=1`, `--repeat 5` (10 when the models are within 10 points), `--execute` on the same kind of throwaway database.
+3. One run per model, never two in one run, into `docs/eval-runs/models/<date>/<model-id>/`. A hosted model needs `OPENAI_COMPAT_MODEL` and the key; a local one `OLLAMA_MODEL` with `--provider ollama`.
+4. A provider error (timeout, 429, unreachable) is not a model failure. The report keeps them in `issueCodes`; when a run has more than 2 % of them, re-run that model once the cause is gone and keep both in the record.
+5. `paneloom-eval compare --across-models docs/eval-runs/models/<date>/a docs/eval-runs/models/<date>/b`. The reports must come from different models on the same case ids; the output lists both pass counts per case, the pass rate per category and the failing codes, and exits `0` with no verdict. Read the categories first: a model that wins overall but fails `unanswerable` or `injection` is not a better default.
+6. State the result as counts ("a 171 of 250, b 143 of 250") and the categories, not as "a is better". At 250 runs per model a difference under about 8 points is inside the noise of a model that is not deterministic; say so.
+7. Local and hosted models send different amounts of data out. The record repeats `describeEgress` for each, as the hosted run needs `MODEL_ALLOW_REMOTE=true`. The two injection cases that set `includeSamples` send fixture support text (no real names) to a hosted model.

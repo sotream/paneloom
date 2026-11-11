@@ -126,6 +126,7 @@ Rules:
 - `--out <dir>` writes `compare.md`, a table to paste into the pull request.
 - `--across-models`: the reports must come from different models on the same cases; it prints the same table with the model names as headings, per-category pass rates and the failing codes, and exits `0` (there is no "before"; a drop is not a verdict). Used by the procedure in section 8.
 - The exact "no drop" rule is deliberately the one the owner wrote. It is strict: at 5 repeats a model at 70 % per run drops by chance on some case in a 50-case set (see "Risks"). The report prints the drops, and the owner reads them; the rule can be relaxed only by editing `docs/model.md`, not by a flag.
+- **One re-run of the dropped cases (owner decision).** `--rerun <dir>` takes the `report.json` of a run of only the dropped cases (`paneloom-eval run --case <id>` for each, same `--repeat`, kept under `docs/eval-runs/<slug>/rerun/`). A dropped case whose pass fraction in the re-run is not lower than before is accepted and printed as `re-run n/m`; a case that drops again is printed as `DROP, re-run n/m` and blocks (exit 1). The re-run may hold only cases that dropped (another case, or a case removed from the set, is exit 2), is checked for `mode`, `deterministic`, `--min-repeat` and `--current` like the other reports, and a dropped case that is missing from it still blocks. The overall rate for `--require-gain` is the one of the full `after` run. There is exactly one re-run: no option takes two, the record is never edited, and a further attempt is a new prompt and a new `before` and `after`. `--rerun` is not allowed with `--across-models`.
 
 ### 6. Enforcement
 
@@ -135,7 +136,7 @@ Three layers, each cheap, none able to call a model:
 2. **CI job `eval-gate`.** Runs only on pull requests that touch the prompt text: `packages/model/src/prompt.ts` or `packages/model/src/catalog-description.ts`. The `scope` job gets one more output `evalgate` for this (path patterns as the others; a root-file change does not trigger it, a prompt change always does). Steps: the same checkout and digest-pinned Node image as the `check` job, `pnpm install --frozen-lockfile`, build `catalog`, `data`, `model` and `evals`, then:
    - read the pull request body from `github.event.pull_request.body` through an environment variable (never interpolated into the script) and fail when the `Eval:` line is not ticked;
    - fail when the pull request adds no `docs/eval-runs/<slug>/before/report.json` and `after/report.json`;
-   - run `node packages/evals/dist/cli.js compare docs/eval-runs/<slug>/before docs/eval-runs/<slug>/after --min-repeat 5 --require-gain --current` and fail on a non-zero exit.
+   - run `node packages/evals/dist/cli.js compare docs/eval-runs/<slug>/before docs/eval-runs/<slug>/after --min-repeat 5 --require-gain --current` (with `--rerun docs/eval-runs/<slug>/rerun` when `rerun/report.json` is committed) and fail on a non-zero exit.
    The job has no secret (only the `GITHUB_TOKEN` of the checkout, as the others), no network beyond the checkout and `pnpm install`, and no model. `packages/evals/test/ci.test.ts` is extended to keep it that way. The scripted run of all 50 cases stays in the `check` job, which already runs on every pull request; `pnpm check` also runs a unit test of `compare` on two small synthetic reports (a drop, no drop, a missing case).
 3. **A run record is a committed fact, reviewed by the owner.** CI cannot run the hosted model (the key is the owner's, CI minutes are limited, and `docs/model.md` already forbids a real model in CI), so it can only show that the committed reports are consistent with each other and with the code (versions, case ids, repeats, no drop). It cannot show that they were really measured. The owner, who approves and merges every pull request, reads the `compare` table and the reports; a fabricated report is a review matter, not something CI can prove.
 
@@ -143,7 +144,7 @@ Three layers, each cheap, none able to call a model:
 
 1. On the commit before the change (the `main` it branched from): build, then `PANELOOM_OPENAI_COMPAT_BASE_URL=... MODEL_ALLOW_REMOTE=true GENERATE_ATTEMPTS=1 paneloom-eval run --provider openai-compatible --repeat 5 --out docs/eval-runs/<slug>/before`. The key stays in the owner's environment or `deploy/.env`; no step prints it.
 2. The same command on the branch with the change, `--out docs/eval-runs/<slug>/after`.
-3. `paneloom-eval compare docs/eval-runs/<slug>/before docs/eval-runs/<slug>/after --min-repeat 5 --require-gain --current --out docs/eval-runs/<slug>`; fix the prompt until it exits 0.
+3. `paneloom-eval compare docs/eval-runs/<slug>/before docs/eval-runs/<slug>/after --min-repeat 5 --require-gain --current --out docs/eval-runs/<slug>`; fix the prompt until it exits 0, or use the one re-run of the dropped cases (section 5) and compare again with `--rerun docs/eval-runs/<slug>/rerun`.
 4. Commit the two reports and `compare.md` with the prompt change; tick the checkbox; paste the `compare.md` table in the pull request.
 
 A merged run record is never edited. `report.json` is 50 cases of small objects (tens of KB), so committing them is cheap. The `before` run can be reused by every later pull request that branches from the same main commit and prompt version.
@@ -183,14 +184,14 @@ Aim: which model to recommend as the default for a catalog and a prompt, with th
 
 ## Risks
 
-- **Strict "no drop" at scale.** With a model at 55 to 70 % per run, 50 cases and 5 repeats, some case is likely to show 3 of 5 against 4 of 5 by chance. The rule as written then blocks a good prompt, and the owner must either re-run (costing time and tokens) or accept the drop with a written reason in the record. This spec keeps the rule unchanged and makes the cost visible; see the open question.
+- **Strict "no drop" at scale.** With a model at 55 to 70 % per run, 50 cases and 5 repeats, some case is likely to show 3 of 5 against 4 of 5 by chance. The rule as written then blocks a good prompt, and the owner must either re-run (costing time and tokens) or accept the drop with a written reason in the record. The owner decided: the rule stays strict, and exactly one re-run of only the dropped cases is allowed, a drop in the re-run blocking (section 5, `--rerun`).
 - **Cheating the cases.** A prompt can be tuned to the 50 cases. The rule that no wording, table or column from a case may enter a prompt, and the third domain, are the defence; the cases are public in the repository. A held-out set is future work.
 - **The checks measure what the validator and the query contract allow.** `QuerySpec` cannot normalise text (no `lower` or `trim`), which is why the messy cases assert behaviour the contract can express (keep the variants visible, drop sentinel values with a filter) and not "clean data".
 - **A fabricated record.** See section 6.
 
 ## Open questions
 
-- For the owner: is the strict rule ("no drop in any case") kept at 50 cases, or should a drop of one run of five be allowed with a re-run? This spec keeps the rule as written.
+- Decided by the owner: the strict rule ("no drop in any case") is kept at 50 cases, with exactly one re-run of only the dropped cases; a drop in the re-run blocks. Implemented as `--rerun` and documented in `docs/model.md`.
 - For the owner: #56 (`generate@2`) was merged without a measurement. The first use of the new set should measure `generate@1` against `generate@2` on the 50 cases (steps 4.1). If `generate@2` drops a case, the choice is a fix, or an explicit decision to keep it and record why. Should that be done before the next prompt change?
 - For the owner: the price per million tokens of the hosted model and an acceptable cost per full run, so that the estimate can be a number.
 - For the owner: should the gate also trigger when `packages/catalog` changes the props that the prompt describes (as the KPI `polarity` change did)? This spec says no: only the two prompt text files, because a catalog change can be measured at the next prompt change.

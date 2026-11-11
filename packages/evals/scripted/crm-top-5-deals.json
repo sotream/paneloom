@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Biggest deals\",\"widgets\":[{\"id\":\"top-deals\",\"component\":\"DataTable\",\"props\":{\"title\":\"Five biggest deals\",\"columns\":[{\"field\":\"name\",\"label\":\"Name\",\"type\":\"text\",\"priority\":1},{\"field\":\"amount\",\"label\":\"Amount\",\"type\":\"currency\",\"priority\":1}],\"sort\":{\"field\":\"amount\",\"direction\":\"desc\"}},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[],\"dimensions\":[{\"field\":\"name\",\"alias\":\"name\"},{\"field\":\"amount\",\"alias\":\"amount\"}],\"filters\":[],\"orderBy\":[{\"by\":\"amount\",\"dir\":\"desc\"}],\"limit\":5},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9}]}"
+  ]
+}

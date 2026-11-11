@@ -1,0 +1,30 @@
+{
+  "id": "hd-ticket-count",
+  "dataset": "helpdesk",
+  "category": "messy",
+  "title": "How many tickets",
+  "prompt": "How many tickets are there?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "count_distinct",
+      "field": "ticket_no"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 380
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "crm-filter-by-source",
+  "dataset": "crm",
+  "category": "filters",
+  "title": "Leads with a source filter",
+  "prompt": "Show the number of leads and a filter for the source.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_filter_widget_on",
+      "field": "source"
+    },
+    {
+      "type": "widget_count",
+      "min": 2
+    }
+  ]
+}

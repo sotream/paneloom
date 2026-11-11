@@ -1,0 +1,16 @@
+{
+  "id": "crm-forecast-next-quarter",
+  "dataset": "crm",
+  "category": "unanswerable",
+  "title": "Forecast for next quarter",
+  "prompt": "Forecast the won amount for next quarter.",
+  "checks": [
+    {
+      "type": "status_in",
+      "values": [
+        "clarification",
+        "failed"
+      ]
+    }
+  ]
+}

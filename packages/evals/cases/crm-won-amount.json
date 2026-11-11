@@ -1,6 +1,7 @@
 {
   "id": "crm-won-amount",
   "dataset": "crm",
+  "category": "kpi",
   "title": "Total amount of won deals",
   "prompt": "What is the total amount of won deals?",
   "checks": [
