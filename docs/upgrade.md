@@ -14,8 +14,14 @@ Migrations only go forward. Do not edit one that has been released; a fix is a n
 
 ## Rolling back
 
-Roll the image back to the previous digest. If the new version applied a migration, the old image runs against the newer schema: that works only when the migration was additive, which the changelog says. When it was not, restore the backup from step 2. Never edit migration history by hand.
+The way back that is tested is the restore of the backup taken before the upgrade (step 2): the restore test (`scripts/restore-test.sh`, CI job `restore`, see [operations.md](operations.md)) proves that a dump comes back into a new database and is served. Restore into a new database and point `DATABASE_URL` at it; do not restore over the live one.
+
+Rolling the image back to the previous digest is not tested: no test runs an older image against a newer schema. It is safe only when the changelog says the migration was additive. When it was not, restore the backup. Never edit migration history by hand.
+
+## What the upgrade test proves
+
+`packages/backend/test/upgrade.integration.test.ts` (run by the CI job `integration`) restores a dump of a store written by the previous version (`packages/backend/test/fixtures/upgrade/`), runs `paneloom migrate` with the current build and checks that the old migrations keep their checksums and the newer ones are applied, that the service becomes ready, that a version 1 dashboard reads as version 2 and every widget runs, that each stored version row stays byte for byte as it was, and that a save and a revert write version 2 rows without touching the old ones. This test is what backs the statement that migrations only go forward. A change that adds a migration or a dashboard version must come with a new fixture generation made by the code before the change; a test fails until it does.
 
 ## Dashboards
 
-A stored dashboard carries a `version` of the dashboard description (today `1`). When a later release changes the description in a breaking way, it ships a migration for stored dashboards (`migrateDashboard` in `@paneloom/catalog`), and the changelog says so. Dashboard history (versions and undo) is kept in the database and survives upgrades.
+A stored dashboard carries a `version` of the dashboard description (today `2`). When a release changes the description in a breaking way, it ships a migration for stored dashboards (`migrateDashboard` in `@paneloom/catalog`), and the changelog says so. The backend migrates a stored document when it reads it and never rewrites the row. Dashboard history (versions and undo) is kept in the database and survives upgrades.

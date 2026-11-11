@@ -1,0 +1,18 @@
+{
+  "id": "hd-the-urgent-ones",
+  "dataset": "helpdesk",
+  "category": "ambiguous",
+  "title": "The urgent ones",
+  "prompt": "Show me the urgent ones.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "clarification"
+    },
+    {
+      "type": "clarification",
+      "minOptions": 2,
+      "maxOptions": 4
+    }
+  ]
+}

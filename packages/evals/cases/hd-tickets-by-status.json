@@ -1,0 +1,30 @@
+{
+  "id": "hd-tickets-by-status",
+  "dataset": "helpdesk",
+  "category": "messy",
+  "title": "Tickets per status",
+  "prompt": "How many tickets are in each status?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "uses_column",
+      "column": "status"
+    },
+    {
+      "type": "result_row_count",
+      "component": "BarChart",
+      "min": 6,
+      "max": 6
+    }
+  ]
+}

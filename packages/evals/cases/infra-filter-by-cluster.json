@@ -1,6 +1,7 @@
 {
   "id": "infra-filter-by-cluster",
   "dataset": "infra",
+  "category": "filters",
   "title": "CPU per host with a cluster filter",
   "prompt": "Show the average CPU per host and let me filter by cluster.",
   "checks": [

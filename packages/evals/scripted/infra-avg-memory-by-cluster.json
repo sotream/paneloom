@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Memory per cluster\",\"widgets\":[{\"id\":\"memory-by-cluster\",\"component\":\"BarChart\",\"props\":{\"title\":\"Average memory per cluster\"},\"query\":{\"source\":\"infra\",\"table\":\"metrics\",\"measures\":[{\"agg\":\"avg\",\"field\":\"value\",\"alias\":\"avg_memory\"}],\"dimensions\":[{\"field\":\"cluster\",\"alias\":\"cluster\"}],\"filters\":[{\"field\":\"metric\",\"op\":\"eq\",\"value\":\"memory_percent\"}],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":6,\"h\":4},\"confidence\":0.9}]}"
+  ]
+}

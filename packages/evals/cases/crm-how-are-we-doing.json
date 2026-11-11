@@ -1,0 +1,18 @@
+{
+  "id": "crm-how-are-we-doing",
+  "dataset": "crm",
+  "category": "ambiguous",
+  "title": "How are we doing",
+  "prompt": "How are we doing?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "clarification"
+    },
+    {
+      "type": "clarification",
+      "minOptions": 2,
+      "maxOptions": 4
+    }
+  ]
+}

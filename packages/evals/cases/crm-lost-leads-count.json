@@ -1,0 +1,31 @@
+{
+  "id": "crm-lost-leads-count",
+  "dataset": "crm",
+  "category": "kpi",
+  "title": "Number of lost leads",
+  "prompt": "How many leads were lost?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "filter_on",
+      "field": "stage",
+      "op": "eq",
+      "value": "lost"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 10
+    }
+  ]
+}

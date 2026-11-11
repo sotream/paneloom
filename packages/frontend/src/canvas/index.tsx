@@ -1,13 +1,13 @@
 import { useState, type CSSProperties } from "react";
 import type { Widget } from "@paneloom/catalog";
-import { BarChart, LineChart } from "../charts/Charts.js";
+import { LineChart } from "../charts/Charts.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
 import { WidgetShell, type ShellState } from "@paneloom/design-system";
 import { Button, Notice } from "../ui/index.js";
 import { widgetErrorCode } from "./error-codes.js";
-import { DataTable, FilterControl, KpiCard, narrow, type FilterValue } from "./widgets.js";
+import { BarChart, DataTable, FilterControl, KpiCard, narrow, type FilterValue } from "./widgets.js";
 import { EditForm, QueryView } from "./tools.js";
 import { useRuns, type WState } from "./runs.js";
 
@@ -149,9 +149,9 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                   case "LineChart":
                     return <LineChart widget={w} result={shown} />;
                   case "BarChart":
-                    return <BarChart widget={w} result={shown} />;
+                    return <BarChart key={JSON.stringify(w.props)} widget={w} result={shown} />;
                   default:
-                    return <DataTable widget={w as Extract<Widget, { component: "DataTable" }>} result={shown} />;
+                    return <DataTable key={JSON.stringify(w.props)} widget={w as Extract<Widget, { component: "DataTable" }>} result={shown} />;
                 }
               }}
             />

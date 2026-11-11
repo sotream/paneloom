@@ -10,14 +10,39 @@ The service has `/startupz`, `/livez` and `/readyz` (no token needed). `/readyz`
 
 ## Backup and restore
 
-All state is in the internal PostgreSQL database: `sources` (with encrypted credentials), `dashboards`, `dashboard_versions`, `settings` and `audit`, plus the migration table. Back it up with your usual PostgreSQL tools, for example:
+### What a backup contains
+
+All state is in the internal PostgreSQL database. A backup needs four things:
+
+1. **A custom-format `pg_dump` of the application database.** It holds `sources` (with encrypted credentials), `dashboards`, `dashboard_versions`, `settings`, `audit` and `schema_migrations`, and every other table of `packages/backend/migrations`.
+2. **The `SECRET_KEY`**, kept in a secret store apart from the dump. Credentials in `sources` are encrypted with it. The dump is useless for sources without the key it was written under: with another key the service still starts, but the source credential cannot be read (the answer is `internal_error`, the log says `secret_decrypt_failed`). Never store the key next to the dump.
+3. **The roles of the CSV sandbox.** A dump of one database holds no roles. With Compose they come from `deploy/postgres-init/01-sandbox.sh`; elsewhere take `pg_dumpall --globals-only` or create the two roles by hand (`docs/configuration.md`, `SANDBOX_WRITER_URL` and `SANDBOX_READER_URL`).
+4. **The sandbox database `paneloom_sandbox`**, when CSV datasets matter (or upload the files again).
 
 ```sh
 pg_dump --format=custom --file=paneloom.dump "$DATABASE_URL"
-pg_restore --clean --if-exists --dbname="$TARGET_DATABASE_URL" paneloom.dump
 ```
 
-A restored database works only with the same `SECRET_KEY`; keep that key with the backup (in a secret store, not next to the dump). CSV datasets live in the sandbox database: back it up too, or upload the files again. Test a restore before you need it.
+Schedule chosen by the owner for this installation: a daily `pg_dump` to object storage, kept for 14 days, with the `SECRET_KEY` stored separately. The scheduler, the storage and the retention belong to the operator's platform; Paneloom ships none of them and exports no metric for the age of a backup, so alert on the backup job itself.
+
+### Restore into a new database
+
+Restore into an empty database, never over the one that serves traffic. `--clean` drops objects first; do not use it against a database that is live. Use it only on a target that is already empty or lost.
+
+```sh
+createdb --maintenance-db="$ADMIN_DATABASE_URL" paneloom_restored
+pg_restore --exit-on-error --no-owner --dbname="$RESTORED_DATABASE_URL" paneloom.dump
+DATABASE_URL="$RESTORED_DATABASE_URL" paneloom migrate
+DATABASE_URL="$RESTORED_DATABASE_URL" paneloom healthcheck readyz   # with the service started on the new database
+```
+
+Point `DATABASE_URL` of the running service at the new database only after these checks pass. If the dump was written by a version with fewer migrations, `paneloom migrate` applies the missing ones after the restore and the service becomes ready. Start it with the same `SECRET_KEY`, create the sandbox roles if CSV datasets matter, and check that a source lists and its schema loads.
+
+### The tested restore
+
+`scripts/restore-test.sh` proves the procedure on a throwaway PostgreSQL (digest-pinned, its own container names, removed in every case). It migrates a store, writes a source with a credential, a dashboard with two versions and an audit entry through the service, dumps the database, restores the dump into a new empty database, serves it with the same `SECRET_KEY` and checks that `/readyz` answers 200, that the dashboard and its versions read back equal, that the source lists and its credential decrypts, and that the audit entry is listed. It then serves the same store with another `SECRET_KEY` and checks that the credential is refused with an error and that no key, credential or token is in the answer or the log. It exits non-zero on any failed check. `scripts/test-restore-test.sh` shows that it fails on a missing, empty, truncated or invalid dump and leaves no container behind. The CI job `restore` runs both. For the sandbox it checks nothing: the roles are the operator's to create.
+
+Run it yourself with `pnpm build && bash scripts/restore-test.sh` (Docker, Node 24, `jq` and `curl` needed). It does not replace one drill on your real backup tooling and platform, with the time it took written down: that is a gate of [go-live.md](go-live.md).
 
 ## Replicas
 
@@ -39,17 +64,96 @@ The counters live in each process, so with N replicas the real limit is up to N 
 
 ## Metrics and tracing
 
-Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second port; the main port never serves it. The port has no authentication: keep it inside your network (the Kubernetes manifests and Compose do not publish it). Series: `paneloom_http_requests_total`, `paneloom_http_request_duration_seconds`, `paneloom_runs_total`, `paneloom_run_duration_seconds`, `paneloom_model_tokens_total`, `paneloom_source_queries_total`, `paneloom_rate_limited_total`, `paneloom_budget_rejected_total`, `paneloom_store_pool`, `paneloom_build_info`, event loop lag and resident memory. Labels come from fixed sets (route templates, status classes, kinds); no id, text, SQL or address is ever a label.
+Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second port. It must differ from `PORT`; unset means off. The main port never serves it. The port has no authentication: keep it inside your network (the Kubernetes manifests and Compose do not publish it). A test keeps this table equal to `packages/backend/src/metrics.ts`.
 
-A sample alert, for a service refusing many requests:
+| Series | Type | Labels |
+| --- | --- | --- |
+| `paneloom_http_requests_total` | counter | `method`, `route`, `status_class` (`1xx` to `5xx`) |
+| `paneloom_http_request_duration_seconds` | histogram | `method`, `route` |
+| `paneloom_runs_total` | counter | `kind` (`generate`, `edit`, `run`), `status` (`ok`, `partial`, `clarification`, `failed`, `rejected`, `timeout`, `unreachable`) |
+| `paneloom_run_duration_seconds` | histogram | `kind` |
+| `paneloom_model_tokens_total` | counter | `direction` (`input`, `output`) |
+| `paneloom_source_queries_total` | counter | `status` (`ok`, `rejected`, `timeout`, `unreachable`) |
+| `paneloom_rate_limited_total` | counter | `limit` (`requests`, `model`, `auth_failures`) |
+| `paneloom_budget_rejected_total` | counter | `budget` (`source_queries`, `model_tokens`) |
+| `paneloom_store_pool` | gauge | `state` (`total`, `idle`, `waiting`) |
+| `paneloom_build_info` | gauge | `version` |
+| `paneloom_event_loop_lag_seconds` | gauge | none |
+| `paneloom_resident_memory_bytes` | gauge | none |
 
-```yaml
-- alert: PaneloomRateLimited
-  expr: sum(rate(paneloom_rate_limited_total[5m])) > 1
-  for: 10m
-```
+The histograms use the buckets 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10 and 30 seconds. A value outside a fixed label set is reported as `other`. No id, text, SQL or address is ever a label. Counters restart with the process; the rules use `rate` and `increase`, which handle a reset, and sum over replicas (each replica is its own series). There is no series for readiness or for the age of a backup: readiness belongs to the orchestrator probes (`/readyz`) and backup age to the backup job.
 
 The service accepts a W3C `traceparent` header. Its trace id appears as `traceId` in the log lines of that request and in the audit entry, and in the response `traceparent`. The same trace id is sent to the model host with a new span id, and not to data sources. There is no tracing SDK or exporter.
+
+### Alert rules
+
+`deploy/monitoring/paneloom.rules.yaml` is a Prometheus rules file that uses only the series above and `up`. CI checks it with `promtool check rules` from a digest-pinned image, and a test fails when a rule names a `paneloom_` series that the code does not render. The thresholds are starting values to tune; the job label `paneloom` is an assumption, so set your own.
+
+```sh
+docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring:/r:ro" prom/prometheus:v3.5.0 check rules /r/paneloom.rules.yaml
+```
+
+| Alert | Fires when | For | Severity |
+| --- | --- | --- | --- |
+| `PaneloomDown` | `up{job="paneloom"} == 0` | 2m | page |
+| `PaneloomServerErrors` | more than 5 % of requests are `5xx` over 5m | 10m | page |
+| `PaneloomSlowRequests` | p95 request time above 2.5 s over 5m, generation routes excluded | 10m | ticket |
+| `PaneloomRunsFailing` | more than 20 % of runs of a kind end `failed`, `timeout` or `unreachable` over 15m | 15m | ticket |
+| `PaneloomSourceUnreachable` | more than 5 source queries `unreachable` or `timeout` in 10m | 0m | ticket |
+| `PaneloomStorePoolWaiting` | a request waits for a store connection | 5m | page |
+| `PaneloomSignInFailures` | refused failed sign-ins above 0.2 per second | 10m | ticket |
+| `PaneloomRateLimited` | requests refused by `requests` or `model` limits above 1 per second | 10m | ticket |
+| `PaneloomBudgetSpent` | any budget refusal in the last hour | 0m | ticket |
+| `PaneloomEventLoopLag` | event loop lag above 0.1 s on any replica | 10m | ticket |
+| `PaneloomVersionSkew` | more than one `version` of `paneloom_build_info` | 30m | ticket |
+
+### Runbook
+
+It works with `curl`, `paneloom healthcheck`, `psql`, `jq` on the JSON logs, the orchestrator's log command (`kubectl logs`, `docker compose logs`, `aws logs tail`) and `GET /api/v1/runs`, without Grafana. A log line and an audit entry carry the `traceId` of the request, so one request can be followed from the log to `GET /api/v1/runs` and back. No credential, query text or value is in either. `$METRICS` below is `host:METRICS_PORT` of a replica, reached from inside the network.
+
+### PaneloomDown
+
+A replica does not answer the scrape. First: `curl -s "http://$METRICS/metrics" | head -n 3`, and `paneloom healthcheck readyz` inside the container (or `kubectl get pods`, `docker compose ps`). Then read the last lines of the log: `kubectl logs POD --previous | tail -n 50 | jq -r '[.time,.level,.msg] | @tsv'`. A crash loop after a deploy is usually a missing or invalid variable (the log names it) or a database that cannot be reached. First fix: roll back to the previous digest ([upgrade.md](upgrade.md)); if the scrape alone fails, check that `METRICS_PORT` is set and the network allows the scraper.
+
+### PaneloomServerErrors
+
+The service answers 5xx. First: `curl -s "http://$METRICS/metrics" | grep 'status_class="5xx"'` to see which routes, then `kubectl logs POD | jq -c 'select(.statusCode >= 500)'`. `internal_error` with `secret_decrypt_failed` means a source credential does not decrypt: the `SECRET_KEY` is not the one the source was stored under. `migration_failed` means a stored dashboard does not read. A failing `/readyz` points at the store. First fix: the cause in the log; for a bad release roll back.
+
+### PaneloomSlowRequests
+
+p95 above 2.5 s on the routes that are not generation. First: `curl -s "http://$METRICS/metrics" | grep paneloom_http_request_duration_seconds_bucket | grep -v generate` and the slowest `durationMs` in the log: `jq -c 'select(.durationMs > 2500) | {path,durationMs,traceId}'`. Widget runs wait for the data source (`QUERY_TIMEOUT` caps one at 15 s by default): check the source's own load. First fix: slow source queries are the source's problem (index, view); a saturated pool is `PaneloomStorePoolWaiting`.
+
+### PaneloomRunsFailing
+
+Generations, edits or widget runs end `failed`, `timeout` or `unreachable`. First: `curl -s "http://$METRICS/metrics" | grep paneloom_runs_total` to see the kind and status, then `curl -s -H "Authorization: Bearer $TOKEN" "$URL/api/v1/runs?limit=50" | jq -c '.runs[] | select(.status != "ok") | {kind,status,traceId,model}'`. `unreachable` for `generate` or `edit` is the model host (`OLLAMA_HOST`, `docs/model.md` lists the codes); for `run` it is the data source. First fix: bring the model or the source back; a model that fails validation often needs a prompt or model change, measured with the eval before and after.
+
+### PaneloomSourceUnreachable
+
+Widget queries cannot reach a data source. First: `curl -s "http://$METRICS/metrics" | grep paneloom_source_queries_total`, then from a replica: `curl -s -H "Authorization: Bearer $TOKEN" "$URL/api/v1/sources/$ID/schema" | jq .error` (`source_unreachable` means the connection fails). Check the source's host, the role, its password, `sslmode`, network policy and the database's connection limit. First fix: restore the route or the credential; the source is only ever read.
+
+### PaneloomStorePoolWaiting
+
+Requests wait for a connection to the internal store. First: `curl -s "http://$METRICS/metrics" | grep paneloom_store_pool`, then on the store: `psql "$DATABASE_URL" -c "SELECT count(*), state FROM pg_stat_activity GROUP BY state"` and `psql "$DATABASE_URL" -c "SHOW max_connections"`. Many `idle in transaction` or `active` rows mean slow statements; a count near `max_connections` means too many replicas for the database. First fix, one of two: raise the database connection limit, or lower the replica count (each replica holds its own pool, see "Replicas").
+
+### PaneloomSignInFailures
+
+Failed sign-ins are being refused. First: `curl -s "http://$METRICS/metrics" | grep 'limit="auth_failures"'` and the log: `jq -c 'select(.statusCode == 429 or .statusCode == 401) | {path,statusCode}'`. A steady rate is a guessing client or a client with an old token; behind a proxy without `TRUST_PROXY` every client shares one window, so one bad client locks out everybody. First fix: set `TRUST_PROXY` to the real proxies, block the address at the proxy, or rotate `AUTH_TOKEN` if a leak is possible.
+
+### PaneloomRateLimited
+
+Requests are refused by `RATE_LIMIT_REQUESTS` or `RATE_LIMIT_MODEL`. First: `curl -s "http://$METRICS/metrics" | grep paneloom_rate_limited_total` to see the limit, then the log for the paths (`jq -c 'select(.statusCode == 429) | .path'`). Counters live in each replica. First fix: a script or a polling client is the usual cause; fix the client, or raise the limit if the use is real.
+
+### PaneloomBudgetSpent
+
+A source-query or model-token budget refused a call (`budget_exceeded`). First: `curl -s "http://$METRICS/metrics" | grep paneloom_budget_rejected_total` and `curl -s -H "Authorization: Bearer $TOKEN" "$URL/api/v1/runs?limit=50" | jq -c '.runs[] | select(.status == "rejected")'`. First fix: wait for the rolling window (`retry-after` says how long), find the heavy dashboard or user in the audit entries, or raise `SOURCE_QUERY_BUDGET` or `MODEL_TOKEN_BUDGET`.
+
+### PaneloomEventLoopLag
+
+The process is busy and answers late. First: `curl -s "http://$METRICS/metrics" | grep -e paneloom_event_loop_lag_seconds -e paneloom_resident_memory_bytes`, and the log for large responses. A rising `paneloom_resident_memory_bytes` with the lag points at big results (`QUERY_MAX_ROWS`) or a leak. First fix: restart the replica to recover, lower `QUERY_MAX_ROWS`, give the pod more CPU, and report a rising memory with the metrics.
+
+### PaneloomVersionSkew
+
+Replicas report different `version` labels of `paneloom_build_info` for over 30 minutes. First: `curl -s "http://$METRICS/metrics" | grep paneloom_build_info` for each replica, or `kubectl get pods -o wide`. A stuck rollout is the usual cause (a pod that never becomes ready, a paused rollout). First fix: finish the rollout, or roll back ([upgrade.md](upgrade.md)); never leave two versions running over a migration that was not additive.
 
 ## Rotating secrets
 

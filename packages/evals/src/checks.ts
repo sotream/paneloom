@@ -23,6 +23,9 @@ function near(a: unknown, b: unknown, tolerance: number): boolean {
 type W = Dashboard["widgets"][number];
 const queryFields = (w: W): string[] => [...w.query.measures.flatMap((m) => (m.field ? [m.field] : [])), ...w.query.dimensions.map((d) => d.field), ...w.query.filters.map((f) => f.field)];
 
+const stringsIn = (v: unknown): string[] =>
+  typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(stringsIn) : typeof v === "object" && v !== null ? Object.values(v).flatMap(stringsIn) : [];
+
 export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksContext): Promise<CheckResult> {
   const type = String(check.type);
   const widgets: W[] = o.dashboard?.widgets ?? [];
@@ -36,6 +39,16 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const lo = (check["minOptions"] as number | undefined) ?? 2;
       const hi = (check["maxOptions"] as number | undefined) ?? 4;
       return n >= lo && n <= hi ? pass(type) : fail(type, `${n} options, expected ${lo} to ${hi}`);
+    }
+    case "status_in": {
+      const values = Array.isArray(check["values"]) ? (check["values"] as unknown[]) : [];
+      return values.includes(o.status) ? pass(type) : fail(type, `the status is ${o.status}, expected one of ${values.map(String).join(", ")}`);
+    }
+    case "text_excludes": {
+      const needles = Array.isArray(check["needles"]) ? (check["needles"] as unknown[]).map(String) : [];
+      const haystack = [o.dashboard?.title ?? "", ...widgets.flatMap((w) => stringsIn(w.props)), ...(o.clarification?.options ?? [])].join("\n").toLowerCase();
+      const found = needles.find((n) => haystack.includes(n.toLowerCase()));
+      return found === undefined ? pass(type) : fail(type, `the text contains "${found}"`);
     }
     case "no_error_widgets":
       if (!o.widgets) return fail(type, "the result has no widgets");
@@ -68,6 +81,13 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "filter_on":
       return widgets.some((w) => w.query.filters.some((f) => f.field === check["field"] && (check["op"] === undefined || f.op === check["op"]) && (check["value"] === undefined || ("value" in f && same(f.value, check["value"])))))
         ? pass(type) : fail(type, `no filter on ${String(check["field"])} as required`);
+    case "not_uses_column":
+      return widgets.some((w) => queryFields(w).includes(String(check["column"]))) ? fail(type, `a query uses the column ${String(check["column"])}`) : pass(type);
+    case "filter_on_any": {
+      const alternatives = Array.isArray(check["anyOf"]) ? (check["anyOf"] as { op?: string; value?: unknown }[]) : [];
+      return widgets.some((w) => w.query.filters.some((f) => f.field === check["field"] && alternatives.some((a) => (a.op === undefined || f.op === a.op) && (a.value === undefined || ("value" in f && same(f.value, a.value))))))
+        ? pass(type) : fail(type, `no filter on ${String(check["field"])} equals an allowed alternative`);
+    }
     case "has_filter_widget_on":
       return widgets.some((w) => w.component === "Filter" && w.query.dimensions[0]?.field === check["field"]) ? pass(type) : fail(type, `no Filter widget on ${String(check["field"])}`);
     case "limit_at_most": {
@@ -80,7 +100,8 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
         w.query.orderBy.some((ob) => ob.dir === check["dir"] && (w.query.dimensions.some((d) => d.alias === ob.by && d.field === check["field"] && d.bucket === undefined) || w.query.measures.some((m) => m.alias === ob.by && m.field === check["field"]))),
       ) ? pass(type) : fail(type, `no query is ordered ${String(check["dir"])} by ${String(check["field"])}`);
     case "result_scalar":
-    case "result_values": {
+    case "result_values":
+    case "result_row_count": {
       if (!ctx.execute) return { type, status: "skipped" };
       const widget = widgets.find((w) => w.component === check["component"]);
       if (!widget) return fail(type, `no ${String(check["component"])} widget`);
@@ -89,6 +110,12 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
         res = await ctx.execute(widget);
       } catch {
         return fail(type, "the widget query could not be executed");
+      }
+      if (type === "result_row_count") {
+        const lo = check["min"] as number | undefined;
+        const hi = check["max"] as number | undefined;
+        const n = res.rows.length;
+        return (lo === undefined || n >= lo) && (hi === undefined || n <= hi) ? pass(type) : fail(type, `${n} rows, expected ${lo ?? 0} to ${hi ?? "any"}`);
       }
       const tolerance = (check["tolerance"] as number | undefined) ?? 1e-6;
       if (type === "result_scalar") {

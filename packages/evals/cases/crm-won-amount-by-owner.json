@@ -1,0 +1,57 @@
+{
+  "id": "crm-won-amount-by-owner",
+  "dataset": "crm",
+  "category": "comparison",
+  "title": "Won amount per owner",
+  "prompt": "Show the won amount per owner.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "BarChart"
+    },
+    {
+      "type": "uses_column",
+      "column": "owner"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "sum",
+      "field": "amount"
+    },
+    {
+      "type": "filter_on",
+      "field": "stage",
+      "op": "eq",
+      "value": "won"
+    },
+    {
+      "type": "result_values",
+      "component": "BarChart",
+      "values": [
+        [
+          "ann",
+          20000
+        ],
+        [
+          "bob",
+          18500
+        ],
+        [
+          "chen",
+          27500
+        ],
+        [
+          null,
+          4000
+        ]
+      ]
+    }
+  ]
+}

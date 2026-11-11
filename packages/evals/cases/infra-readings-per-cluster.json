@@ -1,6 +1,7 @@
 {
   "id": "infra-readings-per-cluster",
   "dataset": "infra",
+  "category": "comparison",
   "title": "Readings per cluster",
   "prompt": "How many readings do we have per cluster?",
   "checks": [

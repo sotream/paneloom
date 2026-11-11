@@ -1,0 +1,30 @@
+{
+  "id": "crm-largest-deal",
+  "dataset": "crm",
+  "category": "kpi",
+  "title": "The biggest single deal",
+  "prompt": "What is the biggest single deal?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "max",
+      "field": "amount"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 1000000
+    }
+  ]
+}

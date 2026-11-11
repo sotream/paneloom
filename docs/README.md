@@ -4,7 +4,7 @@
 | --- | --- |
 | [install.md](install.md) | Requirements and ways to run Paneloom: Compose, Kubernetes, ECS, the bare image; first sign-in |
 | [configuration.md](configuration.md) | Every environment variable, its default and valid values |
-| [operations.md](operations.md) | Probes, logs, migrations, backup and restore, replicas, limits, rotating secrets |
+| [operations.md](operations.md) | Probes, logs, migrations, backup and restore, replicas, limits, metrics, alerts and runbook, rotating secrets |
 | [upgrade.md](upgrade.md) | Moving to a new version, migration order, rollback |
 | [security.md](security.md) | The security model for people who use and run Paneloom |
 | [threat-model.md](threat-model.md) | Threats, the control against each and the test that shows it |
@@ -16,6 +16,8 @@
 | [design-system.md](design-system.md) | The React components: Button, IconButton, ShowQuery, WidgetShell |
 | [extending.md](extending.md) | The stable extension points: provider, connector, component |
 | [support.md](support.md) | What is supported, what is tested and what is not promised |
+| [ci-gates.md](ci-gates.md) | The required CI checks and the owner steps to protect `main` |
+| [go-live.md](go-live.md) | The gates before production and the evidence each one needs |
 | [release-checklist.md](release-checklist.md) | What is done and what is open before the repository is opened |
 | [spec.md](spec.md) | The technical specification and the task groups |
 

@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"clarification\":{\"question\":\"A forecast is a prediction, which a dashboard of the data cannot make. Do you want the won amount so far?\",\"options\":[\"Won amount per month\",\"Won amount in total\"]}}"
+  ]
+}

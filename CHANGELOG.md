@@ -4,13 +4,41 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Production readiness: required checks, restore, upgrade test, alerts
+
+- `docs/ci-gates.md`: the required checks (the job ids of `ci.yaml`) and the owner steps to protect `main` (0 approvals, up to date on). Nothing in the repository changes a GitHub setting; a test keeps the list equal to the workflow. `deploy/postgres-init/` is now a `server` path of `scope`, so a change to the init script runs `integration`.
+- `scripts/restore-test.sh` and the CI job `restore`: a dump of the store is restored into a new database, served with the same `SECRET_KEY` and checked, then served with another key to show the credential is refused without a leak; `scripts/test-restore-test.sh` shows it fails on a bad dump and cleans up. `docs/operations.md` describes what a backup holds (dump, key, sandbox roles) and a restore into a new database; `--clean` is not shown for a live one.
+- Upgrade test: a dump of a store written by the previous version (migrations to `0004`, dashboards at version 1) is restored, migrated and read by the current build; old rows stay byte for byte, a save and a revert write version 2 rows. A test requires a new fixture generation for every new migration or dashboard version. This changes no behaviour of the service.
+- `deploy/monitoring/paneloom.rules.yaml`: eleven alert rules on the metrics that exist (thresholds are starting values), checked by `promtool` in the job `manifests`, a test that every series exists, and a runbook per alert in `docs/operations.md` with the metrics listed from the code.
+- `docs/go-live.md`: the gates before production and the evidence each one needs. The eval pass rate, the real OIDC run, branch protection, the restore drill and the threat model review are open.
+
+### Larger eval set, `paneloom-eval compare` and the eval gate
+
+- The eval set grows from 13 to 50 cases in ten categories (`kpi`, `trend`, `comparison`, `table`, `filters`, `mixed_quantities`, `ambiguous`, `unanswerable`, `messy`, `injection`); every case file has a `category`, and the 13 present cases keep their ids, prompts and checks. A case may set `includeSamples` to send the sample values of its seed under the limits of `docs/model.md`.
+- A third seed, `helpdesk` (`seeds/helpdesk.sql`, schema `eval_helpdesk`, 400 tickets), messy on purpose: mixed case and padded text, sentinel values, mixed SLA units, a text copy of the date, duplicated ticket numbers, instruction-like text and a column named as an instruction. The seeds `crm` and `infra` are unchanged.
+- Five check types: `status_in`, `not_uses_column`, `result_row_count`, `text_excludes`, `filter_on_any`. A partial answer with every widget in error now counts as `failed`.
+- The report adds `repeat`, `promptVersions`, per case `category` and `tokens`, and `byCategory` and `byDataset.helpdesk` in the summary; `reportVersion` stays 1 and older reports are still read.
+- `paneloom-eval compare <before-dir> <after-dir>` prints per case the passed runs before and after and exits 1 when a case drops (exact, so 5 and 10 repeats compare), 2 for a usage error or reports that cannot be compared. Options: `--out`, `--min-repeat`, `--require-gain`, `--current` (ties the after report to the prompt versions and case ids of the checkout), `--rerun` (the owner's decision: one re-run of only the dropped cases, a drop in it blocks) and `--across-models` (two models on the same cases, no verdict).
+- CI job `eval-gate`, only for a pull request that changes `packages/model/src/prompt.ts` or `catalog-description.ts`: it needs the ticked `Eval:` line in the description, a committed run record under `docs/eval-runs/` and a clean `compare --min-repeat 5 --require-gain --current`. It uses no secret and calls no model; the hosted run is a manual step of the owner. The pull request template carries the `Eval:` line.
+- `docs/model.md`: the run record layout, the manual steps, the model comparison procedure and the cost estimate. Support and ticketing is now a domain that cases use, so an example in a prompt must come from a fourth domain. The prompts are unchanged.
+
+### Dependency advisory: glob
+
+- `pnpm-workspace.yaml` overrides `glob` to `14.0.3` (fixes GHSA-3g3m-2fjr-6pw4, Dependabot alert 3) and raises the `minimatch` override to `11.0.5`, which `glob` 14 needs. `glob` came only through the Storybook docgen plugin (dev only, not in the image); `pnpm audit` is clean and `pnpm why glob -r --prod` is empty. No `minimumReleaseAgeExclude`.
+
 ### BarChart and DataTable contract, dashboard version 2
 
 - Dashboard version 2. `BarChart`: exactly one measure and one dimension without a bucket, `limit` at most 50; props `title`, `yFormat`, `categoryOrder` (`value_desc` or `natural`), `summable` and `top` (3 to 20); `variant` and `showLegend` are removed. `DataTable`: `columns` is a required list of 1 to 8 objects `{ field, label, type, priority, polarity?, previous? }`, with optional `sort` and `threshold`; `pageSize` is removed. `delta` columns need `previous`.
 - Migration 1 to 2 in `migrateDashboard`: a bar chart over time becomes a line chart, several measures keep the first, a table's alias list becomes column objects. The backend migrates a stored document when it reads it and never rewrites the row; a save or a revert writes version 2.
 - The generated files are `schema/dashboard.v2.schema.json` and `schema/catalog.v2.json`; the version 1 fixtures stay as migration inputs, `fixtures/v2/` is new.
 - The `usage` text of both components describes the new contract, so the prompts are `generate@2`, `repair@2`, `edit@2` and `edit-repair@2`. This change must not be merged before the measured before and after eval of `docs/model.md` (at least 5 repeats) shows no case that drops.
-- The app still draws its own bar chart and table (it ignores the removed props and shows the column labels); the swap to the design-system components is a later change.
+- The app draws the bar chart and the table with the design-system components (see "Frontend bar chart and table" below).
+
+### Frontend bar chart and table
+
+- The `BarChart` and `DataTable` widgets render the design-system `BarChart`, `DataTable` and `DataNote`. The mapping is the pure module `src/canvas/data-widgets.ts`: `foldOther` with `categoryOrder`, `summable` and `top` (7 when unset), `yFormat`, cells by column type, `delta` from `previous`, `threshold`, `sort`, and the note text.
+- The user's sort and "Show all" are view state only: not saved, not sent, not stored; lost on reload and when the widget's props change. The table shows the rows that fit its body (`visibleRowCount`) and "Show all" scrolls inside the widget.
+- Removed: the frontend's own SVG bar chart, its "Show as table" toggle, `barRects`, and the table pager ("Previous page", "Next page"). `LineChart` keeps its toggle.
 
 ### Query details and Copy for AI
 

@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"SLA targets\",\"widgets\":[{\"id\":\"sla\",\"component\":\"DataTable\",\"props\":{\"title\":\"SLA target per priority\",\"columns\":[{\"field\":\"priority\",\"label\":\"Priority\",\"type\":\"text\",\"priority\":1},{\"field\":\"sla_unit\",\"label\":\"Unit\",\"type\":\"text\",\"priority\":1},{\"field\":\"target\",\"label\":\"Target\",\"type\":\"number\",\"priority\":1}]},\"query\":{\"source\":\"helpdesk\",\"table\":\"tickets\",\"measures\":[{\"agg\":\"avg\",\"field\":\"sla_value\",\"alias\":\"target\"}],\"dimensions\":[{\"field\":\"priority\",\"alias\":\"priority\"},{\"field\":\"sla_unit\",\"alias\":\"sla_unit\"}],\"filters\":[],\"orderBy\":[],\"limit\":50},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9}]}"
+  ]
+}

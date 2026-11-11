@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
-import { formatCell, formatValue, type NumberFormat } from "../charts/format.js";
-import { KpiCard as DsKpiCard } from "@paneloom/design-system";
-import { Button, Checkbox, SelectInput, Table, TextInput } from "../ui/index.js";
+import { formatValue, type NumberFormat } from "../charts/format.js";
+import { BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
+import { Checkbox, SelectInput, TextInput } from "../ui/index.js";
+import { barChartModel, dataTableModel } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
 
 type Of<C extends Widget["component"]> = Extract<Widget, { component: C }>;
@@ -36,33 +37,49 @@ export function KpiCard({ widget, result }: { widget: Of<"KpiCard">; result: Run
   );
 }
 
+/**
+ * The design-system table. The sort and "Show all" are view state (`useState`): not saved, not sent, not stored.
+ * The body is measured for the rows that fit; while its height is unknown (first render, no ResizeObserver) all rows show.
+ */
 export function DataTable({ widget, result }: { widget: Of<"DataTable">; result: RunResult }) {
-  const size = 10;
-  const columns = widget.props.columns;
-  const aliases = columns.map((c) => c.field);
-  const [page, setPage] = useState(0);
-  const n = result.rows.length;
-  const pages = Math.max(1, Math.ceil(n / size));
-  const at = Math.min(page, pages - 1);
+  const [sort, setSort] = useState<Sort | null>(widget.props.sort ?? null);
+  const [showAll, setShowAll] = useState(false);
+  const [height, setHeight] = useState<number | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (page !== at) setPage(at);
-  }, [page, at]);
-  const from = at * size;
-  const to = Math.min(n, from + size);
-  const bucket = (a: string) => widget.query.dimensions.find((d) => d.alias === a)?.bucket;
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      if (entry) setHeight(entry.contentRect.height);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const m = dataTableModel(widget, result, { sort, height, showAll });
   return (
-    <div className="data-table">
-      <Table head={columns.map((c) => c.label)} rows={result.rows.slice(from, to).map((r) => aliases.map((a) => formatCell(r[a], bucket(a))))} />
-      <div className="pager">
-        <Button onClick={() => setPage(at - 1)} disabled={at === 0}>
-          Previous page
-        </Button>
-        <span>{`Rows ${n ? from + 1 : 0} to ${to} of ${n}`}</span>
-        <Button onClick={() => setPage(at + 1)} disabled={at >= pages - 1}>
-          Next page
-        </Button>
-      </div>
+    <div className={showAll ? "data-table data-table--all" : "data-table"} ref={ref}>
+      <DsDataTable
+        columns={m.columns}
+        rows={m.rows}
+        sort={sort}
+        onSortChange={setSort}
+        summary={m.summary}
+        {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => setShowAll(!showAll) } })}
+      />
     </div>
+  );
+}
+
+/** The design-system bar chart. "Show all" is view state: lost on reload and when the widget's props change. */
+export function BarChart({ widget, result }: { widget: Of<"BarChart">; result: RunResult }) {
+  const [showAll, setShowAll] = useState(false);
+  const { rows, note } = barChartModel(widget, result, { showAll });
+  return (
+    <DsBarChart
+      rows={rows}
+      {...(note && { note: { summary: note.summary, ...(note.actionLabel && { action: { label: note.actionLabel, onClick: () => setShowAll(!showAll) } }) } })}
+    />
   );
 }
 

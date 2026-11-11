@@ -1,0 +1,34 @@
+{
+  "id": "crm-owner-leaderboard",
+  "dataset": "crm",
+  "category": "table",
+  "title": "Owner leaderboard",
+  "prompt": "Rank the owners by won amount, with the number of deals.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "DataTable"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "sum",
+      "field": "amount"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "count"
+    },
+    {
+      "type": "ordered_by",
+      "field": "amount",
+      "dir": "desc"
+    }
+  ]
+}

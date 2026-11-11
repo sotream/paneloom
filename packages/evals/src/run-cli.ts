@@ -1,13 +1,59 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createOllamaProvider, createProviderFromConfig, formatConfigErrors, loadModelConfig, type ModelProvider } from "@paneloom/model";
+import { createOllamaProvider, createProviderFromConfig, formatConfigErrors, loadModelConfig, promptVersions, type ModelProvider } from "@paneloom/model";
 import { caseIds, evalCases, type EvalCase } from "./cases.js";
+import { compareReports, readReport, type CompareOptions } from "./compare.js";
 import { percent, toJson, toMarkdown } from "./report.js";
 import { runEvals } from "./runner.js";
 import { scriptedProviderForCase } from "./scripted.js";
 
-const USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--execute]";
+const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--execute]";
+const COMPARE_USAGE = "       paneloom-eval compare <before-dir> <after-dir> [--out <dir>] [--min-repeat <n>] [--require-gain] [--current] [--rerun <dir>] [--across-models]";
+const USAGE = `${RUN_USAGE}\n${COMPARE_USAGE}`;
 export type CliIo = { out(text: string): void; err(text: string): void };
+
+/** `compare`: exit 0 no case dropped, 1 a drop (or no gain with --require-gain), 2 usage, an unreadable or incomparable report. */
+function compareCommand(argv: string[], io: CliIo, usage: (message: string) => number): number {
+  const dirs: string[] = [];
+  const options: CompareOptions = {};
+  let out: string | undefined;
+  let rerunDir: string | undefined;
+  for (let i = 1; i < argv.length; i++) {
+    const a = argv[i]!;
+    if (a === "--out" || a === "--min-repeat" || a === "--rerun") {
+      if (argv[i + 1] === undefined) return usage(`${a} needs a value`);
+      const v = argv[++i]!;
+      if (a === "--out") out = v;
+      else if (a === "--rerun") rerunDir = v;
+      else {
+        if (!/^[0-9]{1,3}$/.test(v) || Number(v) < 1) return usage("--min-repeat must be an integer from 1 to 999");
+        options.minRepeat = Number(v);
+      }
+    } else if (a === "--require-gain") options.requireGain = true;
+    else if (a === "--across-models") options.acrossModels = true;
+    else if (a === "--current") options.current = { promptVersions: [], caseIds: [] };
+    else if (a.startsWith("--")) return usage(`unknown option ${a}`);
+    else dirs.push(a);
+  }
+  if (dirs.length !== 2) return usage("compare needs a before directory and an after directory");
+  if (options.acrossModels && (options.requireGain || rerunDir !== undefined || options.current)) return usage("--across-models cannot be combined with --require-gain, --rerun or --current");
+  if (options.current) options.current = { promptVersions: (Object.entries(promptVersions) as [string, number][]).map(([k, v]) => `${k}@${v}`), caseIds: [...caseIds] };
+  try {
+    const before = readReport(dirs[0]!);
+    const after = readReport(dirs[1]!);
+    if (rerunDir !== undefined) options.rerun = readReport(rerunDir);
+    const result = compareReports(before, after, options);
+    (result.code === 2 ? io.err : io.out)(result.text);
+    if (out !== undefined) {
+      mkdirSync(resolve(out), { recursive: true });
+      writeFileSync(resolve(out, "compare.md"), result.markdown);
+    }
+    return result.code;
+  } catch (err) {
+    io.err(`${err instanceof Error ? err.message : "The reports could not be read."}\n`);
+    return 2;
+  }
+}
 
 /** The command line of paneloom-eval. Returns the exit code: 0 all passed, 1 a case failed, 2 usage or configuration error. */
 export async function runCli(argv: string[], env: Record<string, string | undefined>, io: CliIo): Promise<number> {
@@ -15,6 +61,7 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
     io.err(`${message}\n${USAGE}\n`);
     return 2;
   };
+  if (argv[0] === "compare") return compareCommand(argv, io, usage);
   if (argv[0] !== "run") return usage(`unknown command ${argv[0] ?? ""}`.trim());
   let provider = "scripted";
   let out = "eval-report";
