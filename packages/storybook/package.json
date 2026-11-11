@@ -12,7 +12,7 @@
   "devDependencies": {
     "@paneloom/catalog": "workspace:*",
     "@paneloom/design-system": "workspace:*",
-    "@storybook/react-vite": "10.6.5",
+    "@storybook/react-vite": "10.6.6",
     "@types/node": "24.19.2",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
