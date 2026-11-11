@@ -30,6 +30,8 @@ export type WidgetShellProps = {
   /** Accessible name of Edit. Default "Edit". */
   editLabel?: string;
   canEdit?: boolean;
+  /** aria-pressed on Edit. Default: the same as `selected`. */
+  editPressed?: boolean;
   onShowQuery?: () => void;
   onEdit?: () => void;
   onRetry?: () => void;
@@ -107,7 +109,7 @@ export function WidgetShell(p: WidgetShellProps) {
         {!assembling && (
           <div className="pl-shell__actions">
             {hasQuery && <ShowQuery label={!iconOnlyQuery} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} disabled={p.queryDisabled} />}
-            {p.canEdit && <IconButton icon={<Pencil className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.editLabel ?? "Edit"} pressed={selected} onClick={p.onEdit} />}
+            {p.canEdit && <IconButton icon={<Pencil className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.editLabel ?? "Edit"} pressed={p.editPressed ?? selected} onClick={p.onEdit} />}
           </div>
         )}
       </div>

@@ -261,6 +261,14 @@ describe("accessible header parts", () => {
     expect(screen.getByRole("heading", { level: 4 })).toBeTruthy();
   });
 
+  it("editPressed overrides the pressed state of Edit; it follows selected without it", () => {
+    const edit = () => screen.getByRole("button", { name: "Edit" });
+    const { rerender } = render(<WidgetShell title="T" canEdit selected />);
+    expect(edit().getAttribute("aria-pressed")).toBe("true");
+    rerender(<WidgetShell title="T" canEdit selected editPressed={false} />);
+    expect(edit().getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("queryOpen sets aria-expanded; absent without the prop", () => {
     const { rerender } = render(shell({ queryOpen: true }));
     const q = () => screen.getByRole("button", { name: "Show query" });

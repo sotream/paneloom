@@ -1,38 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { errorText, modelFailure } from "../messages.js";
-import type { Clarification, Dashboard, RunResult } from "../types.js";
+import type { Clarification, Dashboard } from "../types.js";
 import { Button, Notice, TextArea } from "../ui/index.js";
 import { withClarification } from "./clarify.js";
-
-export function QueryView({ title, result }: { title: string; result: RunResult }) {
-  const [copied, setCopied] = useState(false);
-  return (
-    <div role="region" aria-label={`Query of ${title}`} className="query-view">
-      <pre>{result.sql}</pre>
-      {result.params.length ? (
-        <ul>
-          {result.params.map((p, i) => (
-            <li key={i}>{`$${i + 1}: ${typeof p === "object" ? JSON.stringify(p) : String(p)}`}</li>
-          ))}
-        </ul>
-      ) : (
-        <p>No parameters.</p>
-      )}
-      <Button
-        onClick={() => {
-          void navigator.clipboard?.writeText(result.sql).then(() => setCopied(true), () => {});
-        }}
-      >
-        Copy SQL
-      </Button>
-      {copied && <span role="status">Copied.</span>}
-      <p className="help">This query is read-only: it runs on a read-only connection.</p>
-    </div>
-  );
-}
 
 const LIMIT = 1000;
 const FAILED = "The change could not be applied. The widget is unchanged.";
@@ -59,7 +32,7 @@ export function EditForm({
   // The instruction as sent so far (grows by one clarification line each round) and how many rounds there were.
   const sent = useRef({ base: "", rounds: 0 });
   const ctl = useRef<AbortController | undefined>(undefined);
-  useEffect(() => () => ctl.current?.abort(), []);
+  // No abort on unmount: closing the panel mid-request must not drop an edit the server may already have saved; its answer still reaches `onApplied`.
 
   async function send(instruction: string, rounds: number) {
     const c = new AbortController();

@@ -4,7 +4,7 @@ import type { Dashboard } from "@paneloom/catalog";
 import { createApi } from "../src/api.js";
 import { DashboardCanvas } from "../src/canvas/index.js";
 import { EnvContext } from "../src/env.js";
-import type { RunResult } from "../src/types.js";
+import type { Role, RunResult } from "../src/types.js";
 import { D, fakeApi, memoryStorage, T, type Answer } from "./helpers.js";
 
 export const MONTHS = [1, 2, 3, 4, 5, 6].map((n) => ({ month: `2026-0${n}-01T00:00:00.000Z`, lead_count: n * 10 }));
@@ -36,6 +36,8 @@ export function answerAll(api: ReturnType<typeof fakeApi>, dashboardId = "d1", i
 
 /** matchMedia that answers min/max-width queries for a viewport of `width` px. */
 export function viewport(width: number) {
+  // jsdom measures nothing: the grid falls back to the window width
+  Object.defineProperty(window, "innerWidth", { value: width, configurable: true });
   window.matchMedia = ((q: string) => {
     const min = /min-width:\s*(\d+)px/.exec(q);
     const max = /max-width:\s*(\d+)px/.exec(q);
@@ -44,22 +46,25 @@ export function viewport(width: number) {
   }) as unknown as typeof window.matchMedia;
 }
 
-export function renderCanvas(
-  api: ReturnType<typeof fakeApi>,
-  o: { dashboard?: Dashboard; version?: number; now?: () => number; onRecord?: (r: unknown) => void; id?: string } = {},
-) {
+type CanvasOptions = { dashboard?: Dashboard; version?: number; now?: () => number; onRecord?: (r: unknown) => void; id?: string; role?: Role; heading?: boolean };
+
+export function renderCanvas(api: ReturnType<typeof fakeApi>, o: CanvasOptions = {}) {
   const env = {
     api: createApi({ fetch: api.fetch, storage: memoryStorage({ "paneloom.token": T }), onUnauthorized: () => {} }),
     now: o.now ?? (() => Date.now()),
     navigate: () => {},
     replace: () => {},
+    ...(o.role && { me: { kind: "user" as const, role: o.role, label: "Ada" } }),
   };
   const user = userEvent.setup();
-  const rec = { id: o.id ?? "d1", version: o.version ?? 3, dashboard: o.dashboard ?? D };
-  const view = render(
+  const tree = (p: CanvasOptions) => (
     <EnvContext.Provider value={env}>
-      <DashboardCanvas record={rec} onRecord={o.onRecord} />
-    </EnvContext.Provider>,
+      {p.heading && <h1 tabIndex={-1}>Overview</h1>}
+      <DashboardCanvas record={{ id: p.id ?? "d1", version: p.version ?? 3, dashboard: p.dashboard ?? D }} onRecord={p.onRecord} />
+    </EnvContext.Provider>
   );
-  return { user, ...view };
+  const view = render(tree(o));
+  /** The parent passes a newer record, as after a reload elsewhere. */
+  const update = (p: CanvasOptions) => view.rerender(tree({ ...o, ...p }));
+  return { user, update, ...view };
 }
