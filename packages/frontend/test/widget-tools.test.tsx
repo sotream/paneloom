@@ -79,7 +79,7 @@ describe("point edit and undo", () => {
     const seen: unknown[] = [];
     const { user } = renderCanvas(api, { onRecord: (r) => seen.push(r) });
     await within(section("Leads")).findByText("30");
-    await within(section("Recent leads")).findByText("Rows 1 to 10 of 25");
+    await within(section("Recent leads")).findByText("25 of 25 rows · sorted by Created, highest first");
     expect(screen.queryByRole("button", { name: "Undo last change" })).toBeNull();
     api.calls.length = 0;
     await openEdit(user, "Rename it to Total leads");
