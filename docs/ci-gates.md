@@ -13,6 +13,7 @@ A pull request is merged to `main` only when the jobs below pass. The names are 
 | `data` | The data package integration tests (own PostgreSQL containers). |
 | `oidc-provider` | Sign-in against Keycloak 26.8.1. |
 | `evals` | The evals package integration tests. |
+| `eval-gate` | Runs only for a pull request that changes `packages/model/src/prompt.ts` or `catalog-description.ts`: the measured eval comparison that `docs/model.md` requires for a prompt change. |
 | `image` | Build for amd64 and arm64, hadolint, Trivy, SBOM, image checks, read-only smoke test. |
 | `manifests` | Compose, Kubernetes and ECS manifests, and the alert rules (`promtool check rules`). |
 | `compose` | The Compose quick start end to end. |
@@ -30,7 +31,7 @@ Owner decisions (2026-11-09): 0 required approvals, "Require branches to be up t
 
 1. Repository, Settings, Branches (or Rules, Rulesets): add a rule for the branch `main`.
 2. Turn on "Require a pull request before merging". Required approvals: **0** (one maintainer; this is a choice, written down here).
-3. Turn on "Require status checks to pass before merging" and add every check of the table above: `scope`, `check`, `audit`, `integration`, `data`, `oidc-provider`, `evals`, `image`, `manifests`, `compose`, `restore`. Skipped jobs pass, so all of them can be listed.
+3. Turn on "Require status checks to pass before merging" and add every check of the table above: `scope`, `check`, `audit`, `integration`, `data`, `oidc-provider`, `evals`, `eval-gate`, `image`, `manifests`, `compose`, `restore`. Skipped jobs pass, so all of them can be listed.
 4. Turn on "Require branches to be up to date before merging" (**on**). It costs a rerun after each merge and stops two changes that pass alone from failing together.
 5. Turn on "Do not allow bypassing the above settings", so the owner's own account is held to the list, and block force pushes and deletion of `main`.
 6. Settings, General, Pull Requests: allow squash merging only (the project rule).
