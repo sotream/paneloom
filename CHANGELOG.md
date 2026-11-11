@@ -14,7 +14,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - Migration 1 to 2 in `migrateDashboard`: a bar chart over time becomes a line chart, several measures keep the first, a table's alias list becomes column objects. The backend migrates a stored document when it reads it and never rewrites the row; a save or a revert writes version 2.
 - The generated files are `schema/dashboard.v2.schema.json` and `schema/catalog.v2.json`; the version 1 fixtures stay as migration inputs, `fixtures/v2/` is new.
 - The `usage` text of both components describes the new contract, so the prompts are `generate@2`, `repair@2`, `edit@2` and `edit-repair@2`. This change must not be merged before the measured before and after eval of `docs/model.md` (at least 5 repeats) shows no case that drops.
-- The app still draws its own bar chart and table (it ignores the removed props and shows the column labels); the swap to the design-system components is a later change.
+- The app draws the bar chart and the table with the design-system components (see "Frontend bar chart and table" below).
+
+### Frontend bar chart and table
+
+- The `BarChart` and `DataTable` widgets render the design-system `BarChart`, `DataTable` and `DataNote`. The mapping is the pure module `src/canvas/data-widgets.ts`: `foldOther` with `categoryOrder`, `summable` and `top` (7 when unset), `yFormat`, cells by column type, `delta` from `previous`, `threshold`, `sort`, and the note text.
+- The user's sort and "Show all" are view state only: not saved, not sent, not stored; lost on reload and when the widget's props change. The table shows the rows that fit its body (`visibleRowCount`) and "Show all" scrolls inside the widget.
+- Removed: the frontend's own SVG bar chart, its "Show as table" toggle, `barRects`, and the table pager ("Previous page", "Next page"). `LineChart` keeps its toggle.
 
 ### Query details and Copy for AI
 
