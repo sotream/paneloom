@@ -31,6 +31,7 @@ jobs:
       image: ${{ steps.scope.outputs.image }}
       compose: ${{ steps.scope.outputs.compose }}
       manifests: ${{ steps.scope.outputs.manifests }}
+      restore: ${{ steps.scope.outputs.restore }}
       evalgate: ${{ steps.scope.outputs.evalgate }}
     steps:
       - name: Checkout
@@ -45,7 +46,7 @@ jobs:
           base=""
           [ "${{ github.event_name }}" = "pull_request" ] && base="${{ github.event.pull_request.base.sha }}"
           [ "${{ github.event_name }}" = "push" ] && base="${{ github.event.before }}"
-          set_all() { for g in server image compose manifests; do echo "$g=$1" >> "$GITHUB_OUTPUT"; done; }
+          set_all() { for g in server image compose manifests restore; do echo "$g=$1" >> "$GITHUB_OUTPUT"; done; }
           # the eval gate asks for a run record, so it runs for a pull request only, and only for a prompt text change
           [ "${{ github.event_name }}" = "pull_request" ] && gate_default=true || gate_default=false
           if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git fetch --no-tags origin "$base" 2>/dev/null; then
@@ -60,7 +61,8 @@ jobs:
           if [ "${{ github.event_name }}" = "push" ]; then set_all "$nondocs"; echo "evalgate=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           if has '^packages/model/src/(prompt|catalog-description)\.ts$'; then echo "evalgate=true" >> "$GITHUB_OUTPUT"; else echo "evalgate=false" >> "$GITHUB_OUTPUT"; fi
           root='^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|\.nvmrc|\.github/workflows/ci\.yaml)$|^packages/[^/]+/package\.json$'
-          server='^packages/(backend|catalog|data|model|evals)/|^scripts/'
+          # deploy/postgres-init/ is read by compose-init.integration.test.ts, so it is a server path too
+          server='^packages/(backend|catalog|data|model|evals)/|^scripts/|^deploy/postgres-init/'
           image='^(Dockerfile|\.dockerignore|\.hadolint\.yaml|\.trivyignore|deploy/|scripts/)'
           r=false; has "$root" && r=true
           o() { if $r || has "$1"; then echo true; else echo false; fi; }
@@ -68,6 +70,7 @@ jobs:
           echo "image=$(o "$image")" >> "$GITHUB_OUTPUT"
           echo "compose=$(o "$image|$server")" >> "$GITHUB_OUTPUT"
           echo "manifests=$(o '^(deploy/|scripts/|\.kube-linter\.yaml)')" >> "$GITHUB_OUTPUT"
+          echo "restore=$(o "$server")" >> "$GITHUB_OUTPUT"
 
   check:
     runs-on: ubuntu-24.04
@@ -345,6 +348,11 @@ jobs:
           ghcr.io/stackrox/kube-linter@sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9
           lint --config /w/.kube-linter.yaml /rendered.yaml
       - run: bash scripts/check-ecs.sh
+      - name: Alert rules (promtool)
+        run: >-
+          docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring:/r:ro"
+          prom/prometheus@sha256:63805ebb8d2b3920190daf1cb14a60871b16fd38bed42b857a3182bc621f4996
+          check rules /r/paneloom.rules.yaml
 
   # The Compose quick start end to end (scripts/smoke-compose.sh). Gated by `scope`.
   compose:
@@ -360,3 +368,29 @@ jobs:
           git checkout --detach FETCH_HEAD
       - name: Compose smoke test
         run: bash scripts/smoke-compose.sh
+
+  # Backup and restore of the internal store (scripts/restore-test.sh) on a throwaway PostgreSQL, and a test of the script.
+  restore:
+    needs: scope
+    if: needs.scope.outputs.restore == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        run: |
+          git config --global --add safe.directory "$PWD"
+          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
+          git fetch --no-tags origin "${{ github.sha }}"
+          git checkout --detach FETCH_HEAD
+      - name: Node 24
+        run: |
+          curl -fsSLO https://nodejs.org/dist/v24.21.0/node-v24.21.0-linux-x64.tar.xz
+          echo "fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6  node-v24.21.0-linux-x64.tar.xz" | sha256sum --check
+          tar -xJf node-v24.21.0-linux-x64.tar.xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/node-v24.21.0-linux-x64/bin" >> "$GITHUB_PATH"
+      - run: npm install --global pnpm@12.15.0
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - name: Restore test
+        run: bash scripts/restore-test.sh
+      - name: Test of the restore test (it must fail on a bad dump and clean up)
+        run: bash scripts/test-restore-test.sh

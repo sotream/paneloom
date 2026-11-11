@@ -1,0 +1,106 @@
+# Prometheus alert rules for Paneloom. Check with:
+#   docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring:/r:ro" prom/prometheus:v3.5.0 check rules /r/paneloom.rules.yaml
+#
+# The thresholds are STARTING VALUES. Tune them to your traffic, your model and your sources before you page anyone.
+# The job label `paneloom` is an assumption: use the job name of your scrape config. The scrape target is METRICS_PORT
+# (see docs/operations.md); every replica is its own series, so the expressions sum over replicas.
+# Only series that packages/backend/src/metrics.ts renders, and `up`, are used. There is no readiness or backup-age
+# series: readiness belongs to the orchestrator probes (/readyz) and backup age to the backup job.
+# Each alert has a runbook entry of the same name in docs/operations.md.
+groups:
+  - name: paneloom
+    rules:
+      - alert: PaneloomDown
+        expr: up{job="paneloom"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "A Paneloom replica is not scraped"
+          runbook: "docs/operations.md#paneloomdown"
+
+      - alert: PaneloomServerErrors
+        expr: |
+          sum(rate(paneloom_http_requests_total{status_class="5xx"}[5m]))
+            / sum(rate(paneloom_http_requests_total[5m])) > 0.05
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "More than 5 % of requests end in a 5xx"
+          runbook: "docs/operations.md#paneloomservererrors"
+
+      - alert: PaneloomSlowRequests
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(paneloom_http_request_duration_seconds_bucket{route!~"/api/v1/generate|/api/v1/dashboards/:id/widgets/:widgetId/edit"}[5m]))
+          ) > 2.5
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "p95 request time above 2.5 s (generation routes excluded)"
+          runbook: "docs/operations.md#paneloomslowrequests"
+
+      - alert: PaneloomRunsFailing
+        expr: |
+          sum by (kind) (rate(paneloom_runs_total{status=~"failed|timeout|unreachable"}[15m]))
+            / sum by (kind) (rate(paneloom_runs_total[15m])) > 0.2
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "More than 20 % of {{ $labels.kind }} runs fail"
+          runbook: "docs/operations.md#paneloomrunsfailing"
+
+      - alert: PaneloomSourceUnreachable
+        expr: sum(increase(paneloom_source_queries_total{status=~"unreachable|timeout"}[10m])) > 5
+        for: 0m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Widget queries cannot reach their data source"
+          runbook: "docs/operations.md#paneloomsourceunreachable"
+
+      - alert: PaneloomStorePoolWaiting
+        expr: sum(paneloom_store_pool{state="waiting"}) > 0
+        for: 5m
+        labels: { severity: page }
+        annotations:
+          summary: "Requests wait for a connection to the internal store"
+          runbook: "docs/operations.md#paneloomstorepoolwaiting"
+
+      - alert: PaneloomSignInFailures
+        expr: sum(rate(paneloom_rate_limited_total{limit="auth_failures"}[5m])) > 0.2
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Failed sign-ins are being refused at a high rate"
+          runbook: "docs/operations.md#paneloomsigninfailures"
+
+      - alert: PaneloomRateLimited
+        expr: sum(rate(paneloom_rate_limited_total{limit=~"requests|model"}[5m])) > 1
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Requests are being refused by a rate limit"
+          runbook: "docs/operations.md#paneloomratelimited"
+
+      - alert: PaneloomBudgetSpent
+        expr: sum(increase(paneloom_budget_rejected_total[1h])) > 0
+        for: 0m
+        labels: { severity: ticket }
+        annotations:
+          summary: "A source-query or model-token budget is spent"
+          runbook: "docs/operations.md#paneloombudgetspent"
+
+      - alert: PaneloomEventLoopLag
+        expr: max(paneloom_event_loop_lag_seconds) > 0.1
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The event loop of a replica lags by more than 100 ms"
+          runbook: "docs/operations.md#paneloomeventlooplag"
+
+      - alert: PaneloomVersionSkew
+        expr: count(count by (version) (paneloom_build_info)) > 1
+        for: 30m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Replicas run different versions for more than 30 minutes"
+          runbook: "docs/operations.md#paneloomversionskew"

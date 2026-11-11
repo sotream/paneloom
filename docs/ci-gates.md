@@ -1,0 +1,40 @@
+# CI gates and branch protection
+
+A pull request is merged to `main` only when the jobs below pass. The names are the job ids of `.github/workflows/ci.yaml` (no job sets `name:`, so GitHub shows the id). A test (`packages/backend/test/ops-docs.test.ts`) fails when this list and the workflow differ, so a protection rule cannot keep waiting for a name that no longer reports, and a new job cannot be left off the list.
+
+## Required checks
+
+| Check | What it proves |
+| --- | --- |
+| `scope` | Decides which jobs a change needs. A job skipped by its `if:` counts as passed, so when `scope` fails and its dependent jobs are skipped the pull request would look green: `scope` itself is required. |
+| `check` | Lint, types, unit tests, build, scripted eval. Always runs. |
+| `audit` | `pnpm audit --audit-level=high` and `scripts/scan-secrets.sh`. Always runs. |
+| `integration` | `pnpm test:integration` against a digest-pinned PostgreSQL service, including the upgrade test of a store written by the previous version. Skipped for a change that touches no server code. |
+| `data` | The data package integration tests (own PostgreSQL containers). |
+| `oidc-provider` | Sign-in against Keycloak 26.8.1. |
+| `evals` | The evals package integration tests. |
+| `image` | Build for amd64 and arm64, hadolint, Trivy, SBOM, image checks, read-only smoke test. |
+| `manifests` | Compose, Kubernetes and ECS manifests, and the alert rules (`promtool check rules`). |
+| `compose` | The Compose quick start end to end. |
+| `restore` | `scripts/restore-test.sh`: a dump of the store is restored into a new database and served. |
+
+The `server` paths of `scope` (`packages/backend|catalog|data|model|evals`, `scripts/`, `deploy/postgres-init/`) decide `integration`, `data`, `oidc-provider`, `evals` and `restore`. `deploy/postgres-init/` is in the list because `compose-init.integration.test.ts` reads the init script.
+
+A run on `main` is looked at too: after a merge the run for that commit is the proof, because branch protection cannot guard a push that already happened. The go-live gate "CI green on main" ([go-live.md](go-live.md)) is that look.
+
+## Owner steps in the GitHub settings
+
+Done by the owner in the browser, after the first green CI run (a check name appears in the picker only after the job has run in the repository). No script, workflow or agent does them or calls the settings API. The menu wording follows the current GitHub UI and may differ a little; a private repository needs a plan that includes branch protection.
+
+Owner decisions (2026-11-09): 0 required approvals, "Require branches to be up to date before merging" on.
+
+1. Repository, Settings, Branches (or Rules, Rulesets): add a rule for the branch `main`.
+2. Turn on "Require a pull request before merging". Required approvals: **0** (one maintainer; this is a choice, written down here).
+3. Turn on "Require status checks to pass before merging" and add every check of the table above: `scope`, `check`, `audit`, `integration`, `data`, `oidc-provider`, `evals`, `image`, `manifests`, `compose`, `restore`. Skipped jobs pass, so all of them can be listed.
+4. Turn on "Require branches to be up to date before merging" (**on**). It costs a rerun after each merge and stops two changes that pass alone from failing together.
+5. Turn on "Do not allow bypassing the above settings", so the owner's own account is held to the list, and block force pushes and deletion of `main`.
+6. Settings, General, Pull Requests: allow squash merging only (the project rule).
+7. Settings, Code security: turn on Dependabot alerts, secret scanning and push protection when the plan has them.
+8. Check: open a pull request that breaks a test on purpose, confirm the merge button is blocked, close it unmerged.
+
+Until the owner has done these steps and the check of step 8, "Branch protection on" stays `open: owner` in [release-checklist.md](release-checklist.md).
