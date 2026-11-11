@@ -2,7 +2,7 @@
 
 What stands between this repository and opening it, and what is only a promise in `docs/spec.md` section 11.
 States: `done` (with the path or CI job that shows it), `open: owner` (a decision or an action only the owner can
-take) and `open: later` (needs its own change). The CI jobs named below run on every code change that reaches `main` (see "What CI runs" in `CONTRIBUTING.md`); a pull request runs the ones its files can affect. Nothing here is `done` unless the evidence is in the repository.
+take) and `open: later` (needs its own change). What stands between a green repository and production is in [go-live.md](go-live.md); nothing runs in production until every gate there is `done`. The CI jobs named below run on every code change that reaches `main` (see "What CI runs" in `CONTRIBUTING.md`); a pull request runs the ones its files can affect. Nothing here is `done` unless the evidence is in the repository.
 
 ## Before opening the repository (spec section 11)
 
@@ -15,7 +15,7 @@ take) and `open: later` (needs its own change). The CI jobs named below run on e
 | README with a screenshot or GIF | open: later | Needs the designed look (group 5); `README.md` is written without one. |
 | `docker compose up` verified from a fresh clone | done | `scripts/smoke-compose.sh`, run by the CI job `compose`. |
 | Security policy link working | open: owner | `SECURITY.md` exists; the link and private reporting can only be checked once the repository is public. |
-| Branch protection on | open: owner | A repository setting. |
+| Branch protection on | open: owner | A repository setting. The exact steps and the required checks are in [ci-gates.md](ci-gates.md); this stays open until the owner says they are done and the failing-pull-request check was made. |
 | Repository visibility | open: owner | The repository stays private until the owner opens it. |
 
 ## Open-source hygiene
@@ -40,7 +40,7 @@ take) and `open: later` (needs its own change). The CI jobs named below run on e
 | Documented HTTP API (OpenAPI) | done | `docs/api.md`, `packages/backend/src/api/openapi.ts`. |
 | Configuration by environment, documented, fail-fast | done | `docs/configuration.md`. |
 | Internal store migrations | done | `packages/backend/migrations/`. |
-| Backup and restore guidance | done | `docs/operations.md`. |
+| Backup and restore guidance | done | `docs/operations.md`; the restore is tested by `scripts/restore-test.sh` (CI job `restore`). |
 | Stateless, any number of replicas | done | `deploy/k8s/deployment.yaml`, `deploy/README.md`. |
 | Structured logs, health and readiness | done | `deploy/README.md` (probes), `docs/operations.md`. |
 | Query and model-call audit log | done | `packages/backend/src/api/runs.ts`, `docs/api.md` (`GET /api/v1/runs`). |
@@ -50,7 +50,7 @@ take) and `open: later` (needs its own change). The CI jobs named below run on e
 | OIDC or SSO, API tokens, roles | done | `packages/backend/test/access.integration.test.ts`, `docs/security.md`. Tested against an in-process fake issuer and against Keycloak (`packages/backend/test/oidc-provider.integration.test.ts`, CI job `oidc-provider`); no other provider is tested. |
 | Rate limits | done | `packages/backend/test/limits.test.ts`, `docs/operations.md`. Per replica; there are no per-user identities until access control. |
 | Per-source query budgets, model token budgets | done | `packages/backend/test/budgets.integration.test.ts`, `docs/operations.md`. Off by default. |
-| Metrics and tracing hooks | done | `packages/backend/test/metrics.test.ts`, `docs/operations.md`. Prometheus text and `traceparent`; no tracing SDK. |
+| Metrics and tracing hooks | done | `packages/backend/test/metrics.test.ts`, `docs/operations.md`, `deploy/monitoring/paneloom.rules.yaml`. Prometheus text and `traceparent`; no tracing SDK. Alert rules and a runbook, checked by `promtool` in CI. |
 | SBOM for the image | done | The CI job `image` writes an SPDX document for the scanned amd64 image, `scripts/check-sbom.sh` checks it and it is kept as the build artifact `sbom-spdx` for 30 days. Not signed, not published. |
 | Signed container images, SBOM published with them | open: later | Needs a release pipeline and the owner's registry. |
 | Support policy | done | `docs/support.md`, linked from `SECURITY.md`; a docs test keeps its Node and PostgreSQL versions true. It promises nothing beyond the latest commit of `main` until a first release. |

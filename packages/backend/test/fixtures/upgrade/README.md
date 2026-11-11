@@ -1,0 +1,42 @@
+# Upgrade fixture: a store written by the previous version
+
+`store-0004-v1.sql` is a plain SQL dump (`pg_dump --no-owner --no-privileges --column-inserts`, PostgreSQL 16.9) of an internal store written by the code before dashboard version 2 and before migration `0005`.
+
+| | |
+| --- | --- |
+| Generation | `0004-v1`: migrations up to `0004_access`, dashboards at version 1 |
+| Made from | commit `77082b6b470975824feeb7b8ea816c82d1276e60` (the parent of `4f5c547`, "BarChart and DataTable contract, dashboard version 2") |
+| Rows | one source `crm` (credential encrypted with the test `SECRET_KEY` `0123456789abcdef` repeated 4 times, bound to the row id), one dashboard with three stored versions, all `version: 1` documents (KpiCard, LineChart, BarChart with `variant` and a pinned `/props/title`, DataTable with `pageSize`), one audit entry (a widget run), settings |
+| Values | test values only (`reader-test-only`, the integration token); no real credential |
+
+The source URL in the dump points at a throwaway database that no longer exists. The test writes a new encrypted URL for the source row after the restore; nothing else is changed.
+
+## Make it again
+
+```sh
+# 1. the code of that commit, built
+mkdir old && git archive 77082b6b470975824feeb7b8ea816c82d1276e60 | tar -x -C old
+(cd old && pnpm install --frozen-lockfile && pnpm --filter @paneloom/backend... build)
+
+# 2. a throwaway PostgreSQL 16.9 with a store database and a source database `fx_src`
+#    (schema `crm`, table `leads`, role `fx_reader`, as in api-harness.ts)
+docker run -d --rm --name paneloom-fixture-pg -e POSTGRES_PASSWORD=pw -p 127.0.0.1:55439:5432 postgres:16.9
+
+# 3. migrate and serve with the old code, write the rows through its API
+export DATABASE_URL=postgres://postgres:pw@127.0.0.1:55439/fx_store PORT=58390 \
+  AUTH_TOKEN=integration-token-0123456789abcdef \
+  SECRET_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef \
+  OLLAMA_HOST=http://127.0.0.1:9 OLLAMA_MODEL=m
+node old/packages/backend/dist/cli.js migrate
+node old/packages/backend/dist/cli.js serve &
+node make-fixture.mjs http://127.0.0.1:58390 "$AUTH_TOKEN" \
+  postgres://fx_reader:reader-test-only@127.0.0.1:55439/fx_src old/packages/catalog/fixtures/v1/crm-overview.json
+
+# 4. dump, then stop and remove the container
+docker exec paneloom-fixture-pg pg_dump -U postgres --no-owner --no-privileges --column-inserts fx_store > store-0004-v1.sql
+docker rm -f paneloom-fixture-pg
+```
+
+## Next generation
+
+A new file in `packages/backend/migrations` or a new `DASHBOARD_VERSION` needs a new generation made by the code before that change (named `store-<last migration>-v<dashboard version>.sql`, with its own row above). `packages/backend/test/upgrade-fixture.test.ts` fails until it exists. Keep the older generations: each one is a store that a real installation may still have.
