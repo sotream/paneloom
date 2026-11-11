@@ -16,6 +16,7 @@ export function EditForm({
   onApplied,
   onGone,
   onClose,
+  initial = "",
 }: {
   dashboardId: string;
   widget: Widget;
@@ -23,9 +24,11 @@ export function EditForm({
   /** The widget or dashboard no longer exists: the canvas reloads. */
   onGone: () => void;
   onClose: () => void;
+  /** Text the field starts with, for example a sentence to change. */
+  initial?: string;
 }) {
   const { api } = useEnv();
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initial);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [ask, setAsk] = useState<Clarification>();

@@ -200,6 +200,8 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
     {selected && selection && (
       <WidgetInspector
         dashboardId={cur.id}
+        version={cur.version}
+        dashboard={cur.dashboard}
         title={titleOf(selected)}
         widget={selected}
         result={states[selected.id]?.result}

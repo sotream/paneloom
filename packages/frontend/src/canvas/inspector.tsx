@@ -1,9 +1,10 @@
+import { useEffect, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
-import { queryDetails } from "@paneloom/catalog/describe-query";
 import { InspectorPanel, Tabs, type PanelMode } from "@paneloom/design-system";
 import { useCan } from "../env.js";
 import type { Dashboard, RunResult } from "../types.js";
-import { Notice } from "../ui/index.js";
+import { periodText } from "./period.js";
+import { QueryTab } from "./query-tab.js";
 import { EditForm } from "./tools.js";
 
 export type InspectorTab = "query" | "edit";
@@ -13,16 +14,13 @@ export type Selection = { widgetId: string; tab: InspectorTab; opener: Inspector
 const LABEL = { KpiCard: "KPI card", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Table", Filter: "Filter" } as const;
 export const componentLabel = (c: Widget["component"]): string => LABEL[c];
 
-/** The period of a query as one phrase, or "All time". `queryDetails` writes each period as `period: <field> from <a> to <b>`. */
-export function periodText(widget: Widget): string {
-  const p = queryDetails(widget.query).period;
-  return p === null ? "All time" : p.split("; ").map((x) => x.replace(/^period: /, "")).join("; ");
-}
-
 export function WidgetInspector({
   dashboardId,
+  version,
+  dashboard,
   title,
   widget,
+  result,
   tab,
   mode,
   onTab,
@@ -31,10 +29,12 @@ export function WidgetInspector({
   onGone,
 }: {
   dashboardId: string;
+  version: number;
+  dashboard: Dashboard;
   title: string;
   widget: Widget;
-  /** Set when the widget has a run result; the Query tab will use it. */
-  result?: RunResult;
+  /** The last successful run of the widget, if there is one. */
+  result?: RunResult | undefined;
   tab: InspectorTab;
   mode: PanelMode;
   onTab: (t: InspectorTab) => void;
@@ -43,24 +43,44 @@ export function WidgetInspector({
   onGone: () => void;
 }) {
   const editor = useCan("editor");
+  // text for the Edit field, set by "Change" on an assumption; a new one makes a fresh form
+  const [prefill, setPrefill] = useState<{ widgetId: string; text: string; n: number }>();
+  // the prefilled text belongs to one visit of the Edit tab: leaving it, or another widget, drops it
+  useEffect(() => {
+    if (tab !== "edit") setPrefill(undefined);
+  }, [tab]);
   const items = editor
     ? [{ id: "query", label: "Query" }, { id: "edit", label: "Edit" }]
     : [{ id: "query", label: "Query" }];
   const value = editor ? tab : "query";
+  const mine = prefill?.widgetId === widget.id ? prefill : undefined;
   return (
     <InspectorPanel title={title} meta={`${componentLabel(widget.component)} · ${periodText(widget)}`} mode={mode} onClose={onClose}>
       <Tabs label={`${title} inspector`} items={items} value={value} onChange={(id) => onTab(id as InspectorTab)}>
         {value === "edit" ? (
           <EditForm
-            key={widget.id}
+            key={`${widget.id}:${mine?.n ?? 0}`}
             dashboardId={dashboardId}
             widget={widget}
+            initial={mine?.text ?? ""}
             onApplied={onApplied}
             onGone={onGone}
             onClose={onClose}
           />
         ) : (
-          <Notice tone="info">The query of this widget shows here.</Notice>
+          <QueryTab
+            dashboardId={dashboardId}
+            version={version}
+            dashboard={dashboard}
+            widget={widget}
+            result={result}
+            onChangeNote={(text) => {
+              setPrefill({ widgetId: widget.id, text, n: (prefill?.n ?? 0) + 1 });
+              onTab("edit");
+            }}
+            onSaved={onApplied}
+            onConflict={onGone}
+          />
         )}
       </Tabs>
     </InspectorPanel>
