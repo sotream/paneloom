@@ -1,0 +1,24 @@
+## Context
+
+Merged and reused as is: `describeQuery`, `widget.assumptions` (optional, at most 6 sentences, not written by the model yet), the stored request, `POST /api/v1/dashboards/{id}/widgets/{widgetId}/copy` returning `{ forAi, sql }` (parameters filled in, human source name, no `csv_` prefix, redacted columns left out, no data, no request lines for a viewer), KPI `polarity` (`higher_is_better | lower_is_better | neutral`), DataTable `delta`, DataNote, pinned fields. Figma: `W4Mo7g2KGL29K7iuzp0V5u`, nodes `242:1426` (panel, Query), `242:1519` (1440 light), `242:1708` (dark), `241:1469` (Tab), `139:68` (WidgetShell).
+
+## Decisions
+
+1. **Details are facts, assumptions are the AI's reading.** The panel shows Query details (from `queryDetails`) and Assumptions (from `widget.assumptions`) apart. With no assumptions it shows an empty state, proposed "The AI left no notes for this widget." (pending the designer).
+2. **`queryDetails`** returns `{ period, filters[], aggregation, grouping, sort, limit }`, the same lines `describeQuery` writes, split by key; `describeQuery` is built from it and its output is byte-identical.
+3. **Design-system parts.** `Tabs`: `tablist`/`tab`/`tabpanel`, roving tabindex, ArrowLeft/Right wrap, Home/End, automatic activation. `InspectorPanel`: header with title, meta line and a close `IconButton` (`Close <title>`); `Esc` anywhere inside calls `onClose`; mode `sheet` is a modal `dialog` with focus trapped and moved in, `push` and `overlay` are `complementary` labelled by the title and not modal. `CopyButton`: `getText()` may be async; on success the `check` icon and "Copied" show for 2000 ms in a `role="status"`; a rejected promise or a missing `navigator.clipboard` shows "Could not copy. Select the text and copy it by hand." and never "Copied".
+4. **Modes by viewport, grid by canvas width.** Viewport ≥ 1024 `push` (canvas shrinks by 400), 640–1023 `overlay` (no scrim), below 640 `sheet`. The panel is 400 wide and full height. Columns: canvas ≥ 960 gives 12, 600–959 gives 6, below 600 gives 1. At 1440 with the panel the canvas is 1040 and keeps 12 columns.
+5. **Selection.** "Show query" opens Query, "Edit with AI" opens Edit (hidden for a viewer). The widget gets the existing `selected` state, the opener `aria-pressed="true"`. Clicking another widget or its buttons while open switches the panel and keeps the tab. Close or `Esc` returns focus to the opener. The header meta is `<component label> · <period or "All time">`. A viewer has no Edit tab.
+6. **Query tab, top to bottom.** "Copy for AI" (fetched on click, not on open); Assumptions (subheading "What the AI decided on its own. Check these first."; each item has "Change", which opens Edit with `Change this: "<sentence>". Instead: ` prefilled; a KPI card also has a "Direction" row with a select that saves `props.polarity` and adds `/props/polarity` to `pinned` via `PUT /dashboards/{id}` with `baseVersion`, and on `409` reloads and shows the fixed conflict sentence); Query details (Source `name · PostgreSQL|CSV`, Period, Filters or "None", Aggregation, Grouping, Sort and Limit when not null, Result `<rowCount> rows` plus `· first <n> rows only` when truncated); SQL (`result.sql`, collapsed to 5 lines, "Show full query · <n> lines" / "Show less", "Copy SQL" copies `sql` from the copy route); Parameters (`$n` and value from `result.params`, or "No parameters."); the note "This query is read-only: it runs on a read-only connection." Without a successful run, SQL and Parameters show "Run the widget to see its SQL."; details and Copy for AI still work.
+7. **Version changes.** When the widget's dashboard version changes (an applied edit, undo, a conflict reload), the copy texts are fetched again and an older version's SQL is never shown. If the widget is gone, the panel closes and focus goes to the canvas `h1`.
+8. **Text, not HTML; CSP kept.** Model and data text render as text. No inline `<style>`, no `style` attribute as HTML. Colours come from existing design tokens; a missing token is a question for the designer, not a hex value.
+
+## Risks / Trade-offs
+
+- Frontend tasks depend on PR #64 (it rewrites `canvas/index.tsx`). Mitigation: they start after it merges and rebase first.
+- `describeQuery` is refactored: the existing expectations are the guard and stay unchanged.
+- Dashboard filter widgets apply in the browser, not in SQL, so they are not in the copied SQL; the designer's "Filters" row is read as the query's conditions.
+
+## Open questions
+
+Each has a default; the owner or designer can change it. These are items 1, 2a, 4, 5 and 6 of the designer answers in the PR description: the empty-state copy, the opening line wording, "Show all" versus table switch, polarity naming (`neutral`, not `none`) and polarity on `BarChart`, and what the Filters row means.
