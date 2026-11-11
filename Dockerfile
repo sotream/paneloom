@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-bookworm-slim@sha256:c86ecead9e55a5210ac1727de38a4ca840bf03dcaf34dc9749addbf383b1920c AS deps
+FROM node:24-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS deps
 ENV PNPM_HOME=/pnpm-store-home
 ENV PATH="${PNPM_HOME}:${PATH}"
 RUN --mount=type=cache,target=/root/.npm npm install --global pnpm@12.15.0
