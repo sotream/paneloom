@@ -45,7 +45,7 @@ describe("history entries", () => {
   const w = D.widgets[0]!;
   it("texts and who, from the frame", () => {
     expect(entryText(entry(1, { reason: "generate", request: "leads this year", widgetId: null }) as never, w)).toEqual({ text: 'Created from "leads this year"', who: "ai" });
-    expect(entryText(entry(5, { reason: "edit", request: "make it a total" }) as never, w)).toEqual({ text: 'Changed from "make it a total"', who: "ai" });
+    expect(entryText(entry(5, { reason: "edit", request: "make it a total" }) as never, w)).toEqual({ text: 'Refined: "make it a total"', who: "ai" });
     expect(entryText(entry(3, { change: { widgetId: W0, action: "edit", field: "title", value: "Won leads" } }) as never, w)).toEqual({ text: 'Set "Won leads"', who: "you" });
     expect(entryText(entry(3, { change: { widgetId: W0, action: "pin", field: "polarity" } }) as never, w)).toEqual({ text: 'Pinned "Which change is good"', who: "you" });
     expect(entryText(entry(3, { change: { widgetId: W0, action: "unpin", field: "title" } }) as never, w)).toEqual({ text: 'Unpinned "Title"', who: "you" });
@@ -68,7 +68,7 @@ describe("the History section", () => {
     ]);
     const panel = await openEdit(user);
     await waitFor(() => expect(items(panel)).toHaveLength(3));
-    expect(items(panel)).toEqual(['Changed from "show it as a total"AI · 6 min ago', 'Set "Won leads"You · now', 'Created from "leads"AI · 2 h ago']);
+    expect(items(panel)).toEqual(['Refined: "show it as a total"AI · 6 min ago', 'Set "Won leads"You · now', 'Created from "leads"AI · 2 h ago']);
   });
 
   it("an empty history says so, and Undo is disabled with its tooltip text", async () => {
@@ -114,7 +114,7 @@ describe("the History section", () => {
       },
     });
     const panel = await openEdit(user);
-    await user.click(await within(panel).findByRole("button", { name: 'Undo: Changed from "change it"' }));
+    await user.click(await within(panel).findByRole("button", { name: 'Undo: Refined: "change it"' }));
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
     expect((api.callsTo("PUT", put)[0]!.body as { change: unknown }).change).toEqual({ widgetId: W0, action: "undo" });
   });

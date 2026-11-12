@@ -5,7 +5,7 @@
 import type { Widget } from "@paneloom/catalog";
 import { foldOther, sortRows, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
 import { categoryText, formatCell, formatValue, isBlank, type NumberFormat } from "../charts/format.js";
-import { EMPTY_CATEGORY } from "../messages.js";
+import { noCategory } from "../messages.js";
 import type { RunResult } from "../types.js";
 
 type Row = Record<string, unknown>;
@@ -32,13 +32,14 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarMod
   const fmt = (v: unknown) => formatValue(v, (p.yFormat as NumberFormat | undefined) ?? "number");
   const items = result.rows.map((r, index) => ({
     index,
-    category: dim ? categoryText(r[dim.alias], bucket) : "",
+    category: dim ? categoryText(r[dim.alias], bucket, dim.alias) : "",
+    empty: !!dim && isBlank(r[dim.alias]),
     value: measure ? (num(r[measure.alias]) ?? Number.NaN) : Number.NaN,
     text: fmt(measure ? r[measure.alias] : undefined),
   }));
   const n = items.length;
   const top = p.top ?? DEFAULT_TOP;
-  if (p.categoryOrder === "natural") return { rows: items.map((i) => ({ category: i.category, value: i.text, amount: i.value })) };
+  if (p.categoryOrder === "natural") return { rows: items.map((i) => ({ category: i.category, value: i.text, amount: i.value, ...(i.empty && { empty: true }) })) };
   // foldOther knows categories, not rows: keep the formatted text by position in a map keyed on the item itself
   const keyed = items.map((i) => ({ category: `${i.index}`, value: i.value }));
   const byKey = new Map(items.map((i) => [`${i.index}`, i]));
@@ -46,7 +47,7 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarMod
     folded.map((f) => {
       const item = byKey.get(f.category);
       if (f.kind === "other") return { category: f.category, value: fmt(f.value), amount: f.value, kind: "other" };
-      return { category: item?.category ?? "", value: item?.text ?? "–", amount: f.value };
+      return { category: item?.category ?? "", value: item?.text ?? "–", amount: f.value, ...(item?.empty && { empty: true }) };
     });
   const rows = rowsOf(foldOther(keyed, { top, summable: p.summable === true }));
   if (n <= top) return { rows };
@@ -68,7 +69,10 @@ export function allRowsModel(widget: Of<"BarChart">, result: RunResult): TableMo
     Object.fromEntries(
       result.columns.map((c) => {
         const v = r[c.alias];
-        if (c.kind === "dimension") return [c.alias, categoryText(v, widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket)];
+        if (c.kind === "dimension") {
+          const text = categoryText(v, widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket, c.alias);
+          return [c.alias, isBlank(v) ? { text, muted: true } : text];
+        }
         if (missing(v)) return [c.alias, null];
         return [c.alias, formatValue(v, yFormat)];
       }),
@@ -99,7 +103,7 @@ function cell(widget: Of<"DataTable">, col: Column, row: Row): CellValue {
     const previous = col.previous ? num(row[col.previous]) : null;
     return { ...(current !== null && { current }), previous };
   }
-  if (col.type === "text" && isBlank(v)) return EMPTY_CATEGORY;
+  if (col.type === "text" && isBlank(v)) return { text: noCategory(col.label), muted: true };
   if (missing(v)) return null;
   let text: string;
   if (col.type === "number" || col.type === "currency" || col.type === "percent") text = formatValue(v, col.type);

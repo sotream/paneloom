@@ -86,7 +86,7 @@ describe("dataTableModel cells", () => {
     ]);
     const m = dataTableModel(w, r, opts);
     expect(m.rows[0]).toEqual({ name: "a", n: "1,234,567", m: "1,200.5", p: "42.5%", d: "2026-03-01" });
-    expect(m.rows[1]).toEqual({ name: "(empty)", n: null, m: null, p: null, d: null });
+    expect(m.rows[1]).toEqual({ name: { text: "(No NAME)", muted: true }, n: null, m: null, p: null, d: null });
     expect(m.columns[1]).toEqual({ field: "n", label: "N", type: "number", priority: 1 });
   });
   it("delta from previous; missing previous is null; missing current has no current", () => {
@@ -172,40 +172,42 @@ describe("dataTableModel sort, fit and note", () => {
   });
 });
 
-describe("a category with no value is labelled (empty)", () => {
-  it("a bar chart: null, undefined, an empty string and whitespace read (empty); a real value does not", () => {
+describe("a category with no value is labelled (No <field>)", () => {
+  it("a bar chart: null, undefined, an empty string and whitespace read (No stage), flagged empty; a real value does not", () => {
     const r = run(
       [{ alias: "stage", kind: "dimension", type: "text" }, { alias: "n", kind: "measure", type: "number" }],
       [{ stage: null, n: 11 }, { stage: undefined, n: 10 }, { stage: "", n: 9 }, { stage: "  ", n: 8 }, { stage: "won", n: 7 }],
     );
     const m = barChartModel(bar({ categoryOrder: "natural" }), r);
-    expect(m.rows.map((x) => x.category)).toEqual(["(empty)", "(empty)", "(empty)", "(empty)", "won"]);
-    expect(m.rows[0]).toMatchObject({ category: "(empty)", value: "11", amount: 11 });
+    expect(m.rows.map((x) => x.category)).toEqual(["(No stage)", "(No stage)", "(No stage)", "(No stage)", "won"]);
+    expect(m.rows.map((x) => x.empty ?? false)).toEqual([true, true, true, true, false]);
+    expect(m.rows[0]).toMatchObject({ category: "(No stage)", value: "11", amount: 11, empty: true });
   });
   it("the label survives the top and Other folding", () => {
     const r = run(
       [{ alias: "stage", kind: "dimension", type: "text" }, { alias: "n", kind: "measure", type: "number" }],
       [{ stage: null, n: 50 }, ...Array.from({ length: 9 }, (_, i) => ({ stage: `c${i}`, n: i + 1 }))],
     );
-    expect(barChartModel(bar({ top: 3 }), r).rows[0]).toMatchObject({ category: "(empty)", amount: 50 });
+    expect(barChartModel(bar({ top: 3 }), r).rows[0]).toMatchObject({ category: "(No stage)", amount: 50, empty: true });
   });
-  it("Show all: the dimension cell reads (empty), a missing measure keeps the dash value", () => {
+  it("Show all: the dimension cell reads (No stage) in the subtle style, a missing measure keeps the dash value", () => {
     const m = allRowsModel(bar(), barRun([3, null]));
     expect(m.rows[1]).toEqual({ stage: "c2", n: null });
     const r = run([{ alias: "stage", kind: "dimension", type: "text" }, { alias: "n", kind: "measure", type: "number" }], [{ stage: null, n: 4 }]);
-    expect(allRowsModel(bar(), r).rows[0]).toEqual({ stage: "(empty)", n: "4" });
+    expect(allRowsModel(bar(), r).rows[0]).toEqual({ stage: { text: "(No stage)", muted: true }, n: "4" });
   });
-  it("a table: a text column reads (empty) for null, an empty string and whitespace; number and date columns keep their display", () => {
+  const nameless = { text: "(No NAME)", muted: true };
+  it("a table: a text column reads (No <column label>) for null, an empty string and whitespace; number and date columns keep their display", () => {
     const w = tbl({ columns: [col("name", "text"), col("n", "number"), col("d", "date")] }, [{ field: "d", alias: "d", bucket: "month" }]);
     const r = run(cols("name", "n", "d"), [{ name: null, n: null, d: null }, { name: "", n: 1, d: null }, { name: " ", n: 2, d: null }]);
     expect(dataTableModel(w, r, opts).rows).toEqual([
-      { name: "(empty)", n: null, d: null }, { name: "(empty)", n: "1", d: null }, { name: "(empty)", n: "2", d: null },
+      { name: nameless, n: null, d: null }, { name: nameless, n: "1", d: null }, { name: nameless, n: "2", d: null },
     ]);
   });
   it("sorting by a text column still puts the missing values last", () => {
     const w = tbl({ columns: [col("name", "text")] });
     const r = run(cols("name"), [{ name: null }, { name: "b" }, { name: "a" }]);
     const m = dataTableModel(w, r, { sort: { field: "name", direction: "asc" }, height: null, showAll: false });
-    expect(m.rows.map((x) => x.name)).toEqual(["a", "b", "(empty)"]);
+    expect(m.rows.map((x) => x.name)).toEqual(["a", "b", { text: "(No NAME)", muted: true }]);
   });
 });

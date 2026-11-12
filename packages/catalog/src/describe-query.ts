@@ -120,16 +120,30 @@ function ymd(text: string): { y: number; m: number; d: number } | undefined {
 /** The table name as a plural noun: underscores become spaces ("support_tickets" is "support tickets"). */
 export const tableNoun = (table: string): string => table.replace(/_/g, " ");
 
-/** "1 to 28 Feb 2025", "1 Jan to 28 Feb 2025", "1 Jan 2025 to 28 Feb 2026", or "on 28 Feb 2025" for one day. Text that is not a date is used as written. */
+/** "1 to 28 Feb 2025", "1 Jan to 28 Feb 2025", "1 Jan 2025 to 28 Feb 2026", or "28 Feb 2025" for one day; text that is not a date is used as written ("x to y"). */
+export function shortDateSpan(from: string, to: string): string {
+  const a = ymd(from);
+  const b = ymd(to);
+  if (!a || !b) return `${from} to ${to}`;
+  const day = (x: typeof a) => `${x.d} ${MONTH[x.m - 1]} ${x.y}`;
+  if (a.y === b.y && a.m === b.m && a.d === b.d) return day(b);
+  if (a.y === b.y && a.m === b.m) return `${a.d} to ${day(b)}`;
+  if (a.y === b.y) return `${a.d} ${MONTH[a.m - 1]} to ${day(b)}`;
+  return `${day(a)} to ${day(b)}`;
+}
+
+/** The span with the word the empty title uses: "from 1 to 28 Feb 2025", or "on 28 Feb 2025" for one day. */
 export function shortDateRange(from: string, to: string): string {
   const a = ymd(from);
   const b = ymd(to);
-  if (!a || !b) return `from ${from} to ${to}`;
-  const day = (x: typeof a) => `${x.d} ${MONTH[x.m - 1]} ${x.y}`;
-  if (a.y === b.y && a.m === b.m && a.d === b.d) return `on ${day(b)}`;
-  if (a.y === b.y && a.m === b.m) return `from ${a.d} to ${day(b)}`;
-  if (a.y === b.y) return `from ${a.d} ${MONTH[a.m - 1]} to ${day(b)}`;
-  return `from ${day(a)} to ${day(b)}`;
+  const span = shortDateSpan(from, to);
+  return a && b && a.y === b.y && a.m === b.m && a.d === b.d ? `on ${span}` : `from ${span}`;
+}
+
+/** A field name as a person reads it: "created_at" is "Created at". */
+export function humanField(field: string): string {
+  const words = field.replace(/_/g, " ").trim();
+  return words === "" ? field : words[0]!.toUpperCase() + words.slice(1);
 }
 
 /** The title of an empty widget: what was asked, from the query alone ("No leads from 1 to 28 Feb 2025 where stage is won"). */

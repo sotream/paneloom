@@ -163,33 +163,51 @@ describe("the Edit tab", () => {
     expect(within(panel).getByRole("radio", { name: "Neutral" }).getAttribute("aria-checked")).toBe("true");
   });
 
-  it("Sort on a bar chart sets categoryOrder and pins it; query.orderBy is untouched", async () => {
-    const { user, api } = setup({ answer: (a) => a.on("PUT", put, { body: saved(D) }) });
+  it("Sort by on a bar chart: Natural order clears orderBy, sets natural and pins both paths, and hides the direction toggle", async () => {
+    const withOrder = clone(D);
+    (withOrder.widgets[2] as unknown as W).query.orderBy = [{ by: "lead_count", dir: "desc" }];
+    const { user, api } = setup({ dashboard: withOrder, answer: (a) => a.on("PUT", put, { body: saved(D) }) });
     const panel = await openEdit(user, "Leads by stage");
-    await user.selectOptions(within(panel).getByLabelText("Sort"), "natural");
+    expect(within(panel).getByRole("button", { name: "Sort direction: Highest first" })).toBeTruthy();
+    await user.selectOptions(within(panel).getByLabelText("Sort by"), "natural");
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
     const b = body(api);
     const w = widgetOf(b, "leads-by-stage");
     expect(w.props["categoryOrder"]).toBe("natural");
-    expect(w.pinned).toEqual(["/props/categoryOrder"]);
-    expect(w.query.orderBy).toEqual((D.widgets[2] as unknown as W).query.orderBy);
+    expect(w.query.orderBy).toEqual([]);
+    expect(w.pinned).toEqual(["/query/orderBy", "/props/categoryOrder"]);
     expect(b.change).toEqual({ widgetId: "leads-by-stage", action: "edit", field: "sort", value: "Natural order" });
   });
 
-  it("Sort on a table sets the first orderBy entry and props.sort, and pins both", async () => {
+  it("the direction toggle flips only the direction: a measure ascending is natural with the measure first; its tooltip says Lowest first", async () => {
+    const stored = clone(D);
+    (stored.widgets[2] as unknown as W).query.orderBy = [{ by: "lead_count", dir: "desc" }];
+    const { user, api } = setup({ dashboard: stored, answer: (a) => a.on("PUT", put, { body: saved(stored) }) });
+    const panel = await openEdit(user, "Leads by stage");
+    await user.click(within(panel).getByRole("button", { name: "Sort direction: Highest first" }));
+    await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
+    const w = widgetOf(body(api), "leads-by-stage");
+    expect(w.query.orderBy).toEqual([{ by: "lead_count", dir: "asc" }]);
+    expect(w.props["categoryOrder"]).toBe("natural");
+    expect(body(api).change).toMatchObject({ field: "sort", value: "lead count, lowest first" });
+  });
+
+  it("Sort by on a table: choose a column, the first orderBy entry and props.sort are written, both pinned; the toggle then flips it", async () => {
     const dash = clone(D);
     (dash.widgets[3] as unknown as W).query.orderBy = [];
     delete (dash.widgets[3] as unknown as W).props["sort"];
     const { user, api } = setup({ dashboard: dash, answer: (a) => a.on("PUT", put, { body: saved(dash) }) });
     const panel = await openEdit(user, "Recent leads");
-    const select = within(panel).getByLabelText("Sort") as HTMLSelectElement;
-    expect([...select.options].map((o) => o.textContent)).toContain("Created, descending");
-    await user.selectOptions(select, "created|desc");
+    const select = within(panel).getByLabelText("Sort by") as HTMLSelectElement;
+    expect([...select.options].map((o) => o.textContent)).toContain("Created");
+    expect([...select.options].map((o) => o.textContent)).not.toContain("Natural order");
+    expect(within(panel).queryByRole("button", { name: /^Sort direction/ })).toBeNull();
+    await user.selectOptions(select, "created");
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
     const w = widgetOf(body(api), "recent-leads");
-    expect(w.query.orderBy).toEqual([{ by: "created", dir: "desc" }]);
-    expect(w.props["sort"]).toEqual({ field: "created", direction: "desc" });
+    expect(w.query.orderBy).toEqual([{ by: "created", dir: "asc" }]);
+    expect(w.props["sort"]).toEqual({ field: "created", direction: "asc" });
     expect(w.pinned).toEqual(["/query/orderBy", "/props/sort"]);
-    expect(body(api).change).toEqual({ widgetId: "recent-leads", action: "edit", field: "sort", value: "Created, descending" });
+    expect(body(api).change).toEqual({ widgetId: "recent-leads", action: "edit", field: "sort", value: "Created, ascending" });
   });
 });
