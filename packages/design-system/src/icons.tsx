@@ -1,4 +1,4 @@
-import { Pin, Undo2 } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Pin, Undo2 } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -12,3 +12,9 @@ export const PinFilledIcon = ({ size = 16, className = "pl-icon" }: IconProps) =
 
 /** The undo arrow (Lucide `undo-2`). */
 export const UndoIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Undo2 size={size} className={className} aria-hidden="true" />;
+
+/** Sorted downwards (Lucide `arrow-down-wide-narrow`): highest first, or descending. */
+export const SortDescIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowDownWideNarrow size={size} className={className} aria-hidden="true" />;
+
+/** Sorted upwards (Lucide `arrow-up-narrow-wide`): lowest first, or ascending. */
+export const SortAscIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUpNarrowWide size={size} className={className} aria-hidden="true" />;

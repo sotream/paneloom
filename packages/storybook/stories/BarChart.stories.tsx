@@ -47,6 +47,7 @@ export const Rows: Story = {
         <BarRow category="United States" value="$58,420" ratio={1} />
         <BarRow category="A category name that is far too long for its label" value="$26,910" ratio={0.46} />
         <BarRow category="Other · 9 countries" value="$34,260" ratio={0.59} kind="other" />
+        <BarRow category="(No country)" value="$1,200" ratio={0.02} empty />
       </div>
     </Stack>
   ),

@@ -10,13 +10,15 @@ export type BarRowProps = {
   /** 0 to 1: the length of the bar against the longest. */
   ratio: number;
   kind?: BarKind;
+  /** The category has no value: its label is drawn in the subtle text colour; the bar is as any other. */
+  empty?: boolean;
 };
 
 /** One category: label, axis, bar, value. 24 px high; the bar is decorative. */
-export function BarRow({ category, value, ratio, kind = "default" }: BarRowProps) {
+export function BarRow({ category, value, ratio, kind = "default", empty = false }: BarRowProps) {
   const style = { "--pl-bar-ratio": String(Math.min(1, Math.max(0, ratio))) } as CSSProperties;
   return (
-    <li className={`pl-bar-row pl-bar-row--${kind}`} style={style} data-kind={kind} aria-label={`${category}, ${value}`}>
+    <li className={`pl-bar-row pl-bar-row--${kind}${empty ? " pl-bar-row--empty" : ""}`} style={style} data-kind={kind} aria-label={`${category}, ${value}`}>
       <span className="pl-bar-row__label pl-t-label">
         <Tooltip text={category}>
           <span className="pl-bar-row__text">{category}</span>
@@ -30,7 +32,7 @@ export function BarRow({ category, value, ratio, kind = "default" }: BarRowProps
   );
 }
 
-export type BarChartRow = { category: string; value: string; amount: number; kind?: BarKind };
+export type BarChartRow = { category: string; value: string; amount: number; kind?: BarKind; empty?: boolean };
 
 export type BarChartProps = {
   /** Already sorted largest first with the `other` row last (see `foldOther`). */
@@ -46,7 +48,7 @@ export function BarChart({ rows, note }: BarChartProps) {
     <div className="pl-bar-chart">
       <ul className="pl-bar-chart__rows">
         {rows.map((r, i) => (
-          <BarRow key={`${i}-${r.category}`} category={r.category} value={r.value} ratio={ratios[i] ?? 0} {...(r.kind !== undefined && { kind: r.kind })} />
+          <BarRow key={`${i}-${r.category}`} category={r.category} value={r.value} ratio={ratios[i] ?? 0} {...(r.kind !== undefined && { kind: r.kind })} {...(r.empty && { empty: true })} />
         ))}
       </ul>
       {note && (

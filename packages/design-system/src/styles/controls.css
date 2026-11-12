@@ -36,3 +36,6 @@
 .pl-icon-button:focus-visible { background: var(--color-surface-sunken); color: var(--color-icon-default); box-shadow: var(--pl-ring); }
 .pl-icon-button[aria-pressed="true"] { background: var(--color-accent-wash); color: var(--color-icon-default); }
 .pl-icon-button:disabled { color: var(--color-icon-subtle); }
+
+/* Focus moved by the code (for example "Change" on a row that points at a field) has no :focus-visible after a mouse click, so the code marks it. */
+.pl-button[data-focus-ring]:focus, .pl-icon-button[data-focus-ring]:focus { outline: none; box-shadow: var(--pl-ring); }
