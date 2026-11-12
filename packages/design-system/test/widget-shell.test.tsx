@@ -170,6 +170,26 @@ describe("states", () => {
     }
   });
 
+  it("empty with a title, a subline and an action of its own: those three texts, and the button calls the action", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const onWiden = vi.fn();
+    render(shell({ state: "empty", emptyTitle: "No leads from 1 to 28 Feb 2025", emptyDetail: "Data covers Jan–Mar 2026", emptyAction: { label: "Change period", onClick }, onWiden }));
+    expect(screen.getByText("No leads from 1 to 28 Feb 2025")).toBeTruthy();
+    expect(screen.queryByText("No rows for this period")).toBeNull();
+    expect(screen.getByText("Data covers Jan–Mar 2026")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Widen to last 90 days" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Change period" }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onWiden).not.toHaveBeenCalled();
+  });
+
+  it("empty with none of the new props is as before: the default title and Widen", () => {
+    render(shell({ state: "empty", onWiden: () => undefined }));
+    expect(screen.getByText("No rows for this period")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Widen to last 90 days" })).toBeTruthy();
+  });
+
   it("only error, slow and empty have a footer action, and exactly one", () => {
     for (const state of STATES) {
       const { unmount } = render(shell({ state }));

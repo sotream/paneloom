@@ -84,3 +84,14 @@ export const Parts: Story = {
     </Stack>
   ),
 };
+
+/** The empty state with a title that names the condition, a subline with the data's range and its own action. */
+export const EmptyWithCondition: Story = {
+  render: () => (
+    <Row>
+      <div style={{ width: half }}>
+        <WidgetShell {...base} state="empty" emptyTitle="No leads from 1 to 28 Feb 2025" emptyDetail="Data covers Jan–Mar 2026" emptyAction={{ label: "Change period", onClick: () => undefined }} />
+      </div>
+    </Row>
+  ),
+};
