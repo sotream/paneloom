@@ -1,0 +1,222 @@
+import { useEffect, useId, useRef, useState } from "react";
+import type { Widget } from "@paneloom/catalog";
+import { IconButton, PinFilledIcon, PinIcon, SegmentedControl } from "@paneloom/design-system";
+import { ApiError } from "../api.js";
+import { useEnv } from "../env.js";
+import {
+  NOT_PINNED_TOOLTIP,
+  PINNED_TOOLTIP,
+  PIN_LIMIT,
+  DIRECTION_OPTIONS,
+  SETTINGS_CONFLICT,
+  SETTINGS_HEADING,
+  SETTINGS_SAVING,
+  SETTINGS_SUBTITLE,
+  TITLE_INVALID,
+  errorText,
+  pinName,
+} from "../messages.js";
+import type { Dashboard, VersionChange } from "../types.js";
+import { Notice } from "../ui/index.js";
+import {
+  directionOf,
+  directionText,
+  fieldName,
+  fieldsOf,
+  isPinned,
+  pinnedWith,
+  sortOptions,
+  sortText,
+  sortValue,
+  titleOf,
+  titleRequired,
+  withDirection,
+  withPinned,
+  withPins,
+  withSort,
+  withTitle,
+  type Direction,
+  type Field,
+} from "./settings-model.js";
+
+/** A request to focus one field (from "Change" on the direction line of the Query tab); a new `n` asks again. */
+export type FocusRequest = { widgetId: string; field: string; n: number };
+
+type Props = {
+  dashboardId: string;
+  version: number;
+  dashboard: Dashboard;
+  widget: Widget;
+  focus?: FocusRequest | undefined;
+  onSaved: (version: number, dashboard: Dashboard) => void;
+  /** The dashboard changed meanwhile (409): the canvas reloads. */
+  onConflict: () => void;
+};
+
+/**
+ * The fields of a widget that a person sets by hand. Every change is one save of the dashboard (with `baseVersion`)
+ * that also pins the field, so a later AI edit keeps it; the pin toggle after each label pins or unpins on its own.
+ */
+export function Settings({ dashboardId, version, dashboard, widget, focus, onSaved, onConflict }: Props) {
+  const { api } = useEnv();
+  const root = useRef<HTMLElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState<{ tone: "warn" | "danger"; text: string }>();
+  const fields = fieldsOf(widget);
+  const headingId = useId();
+
+  useEffect(() => {
+    if (!focus || focus.widgetId !== widget.id) return;
+    const row = root.current?.querySelector(`[data-setting="${CSS.escape(focus.field)}"]`);
+    const target = row?.querySelector<HTMLElement>('[role="radio"][tabindex="0"], input, select');
+    target?.focus();
+  }, [focus?.n]);
+
+  async function save(next: Widget, change: VersionChange): Promise<boolean> {
+    setBusy(true);
+    setNote(undefined);
+    const doc: Dashboard = { ...dashboard, widgets: dashboard.widgets.map((w) => (w.id === widget.id ? next : w)) };
+    try {
+      const r = await api.saveDashboard(dashboardId, version, doc, change);
+      onSaved(r.version, r.dashboard);
+      return true;
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 409) {
+        setNote({ tone: "warn", text: SETTINGS_CONFLICT });
+        onConflict();
+      } else setNote({ tone: "danger", text: errorText(e) });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** A manual edit: the new value, and the field pinned in the same save. */
+  async function edit(f: Field, next: Widget, value: string | undefined): Promise<boolean> {
+    const pinned = pinnedWith(next, f);
+    if (!pinned) {
+      setNote({ tone: "danger", text: PIN_LIMIT });
+      return false;
+    }
+    return save(pinned, { widgetId: widget.id, action: "edit", field: f.id, ...(value !== undefined && value !== "" && { value: value.slice(0, 80) }) });
+  }
+
+  async function toggle(f: Field) {
+    const on = !isPinned(widget, f);
+    const pins = withPins(widget, f, on);
+    if (!pins) {
+      setNote({ tone: "danger", text: PIN_LIMIT });
+      return;
+    }
+    await save(withPinned(widget, pins), { widgetId: widget.id, action: on ? "pin" : "unpin", field: f.id });
+  }
+
+  const pin = (f: Field) => (
+    <IconButton
+      icon={isPinned(widget, f) ? <PinFilledIcon /> : <PinIcon />}
+      aria-label={pinName(fieldName(f))}
+      pressed={isPinned(widget, f)}
+      tooltip={isPinned(widget, f) ? PINNED_TOOLTIP : NOT_PINNED_TOOLTIP}
+      disabled={busy}
+      onClick={() => void toggle(f)}
+    />
+  );
+
+  return (
+    <section ref={root} className="settings" aria-labelledby={headingId}>
+      <h3 id={headingId}>{SETTINGS_HEADING}</h3>
+      <p className="help">{SETTINGS_SUBTITLE}</p>
+      {fields.map((f) => (
+        <div key={f.id} className="setting" data-setting={f.id}>
+          {f.kind === "polarity" ? (
+            <SegmentedControl
+              label={fieldName(f)}
+              options={DIRECTION_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+              value={directionOf(widget, f)}
+              disabled={busy}
+              labelEnd={pin(f)}
+              onChange={(v) => void edit(f, withDirection(widget, f, v as Direction), directionText(v as Direction))}
+            />
+          ) : f.kind === "title" ? (
+            <TitleField field={f} widget={widget} busy={busy} pin={pin(f)} onCommit={(text) => edit(f, withTitle(widget, text), text)} />
+          ) : (
+            <SortField field={f} widget={widget} busy={busy} pin={pin(f)} onPick={(v) => void edit(f, withSort(widget, v), sortText(widget, v))} />
+          )}
+        </div>
+      ))}
+      {busy && <span role="status">{SETTINGS_SAVING}</span>}
+      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+    </section>
+  );
+}
+
+function TitleField({ field, widget, busy, pin, onCommit }: { field: Field; widget: Widget; busy: boolean; pin: React.ReactNode; onCommit: (text: string) => Promise<boolean> }) {
+  const id = useId();
+  const current = titleOf(widget);
+  const [draft, setDraft] = useState(current);
+  const [error, setError] = useState<string>();
+  // another version of the widget (a save, an undo, an AI edit) replaces the draft
+  useEffect(() => {
+    setDraft(current);
+    setError(undefined);
+  }, [current, widget.id]);
+
+  async function commit() {
+    if (draft === current) return;
+    if (draft.length > 80 || (draft === "" && titleRequired(widget))) {
+      setError(TITLE_INVALID);
+      return;
+    }
+    setError(undefined);
+    if (!(await onCommit(draft))) setDraft(current);
+  }
+
+  return (
+    <div className="field">
+      <div className="setting__head">
+        <label htmlFor={id}>{field.label}</label>
+        {pin}
+      </div>
+      <input
+        id={id}
+        type="text"
+        value={draft}
+        disabled={busy}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? `${id}-error` : undefined}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={() => void commit()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            void commit();
+          }
+        }}
+      />
+      {error && (
+        <p id={`${id}-error`} className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function SortField({ field, widget, busy, pin, onPick }: { field: Field; widget: Widget; busy: boolean; pin: React.ReactNode; onPick: (value: string) => void }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <div className="setting__head">
+        <label htmlFor={id}>{field.label}</label>
+        {pin}
+      </div>
+      <select id={id} value={sortValue(widget)} disabled={busy} onChange={(e) => onPick(e.target.value)}>
+        {sortOptions(widget).map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}

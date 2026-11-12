@@ -189,7 +189,7 @@ describe("the inspector panel", () => {
     await within(screen.getByRole("region", { name: "Leads" })).findByText("30");
     await user.click(screen.getByRole("button", { name: "Edit Leads with AI" }));
     await user.type(screen.getByLabelText("What should change?"), "rename");
-    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await user.click(screen.getByRole("button", { name: "Refine" }));
     act(() => screen.getByRole("tab", { name: "Edit" }).focus());
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("complementary")).toBeNull();

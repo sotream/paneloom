@@ -33,7 +33,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
   const [cur, setCur] = useState<Rec>(record);
   // The parent passing another dashboard, or a newer version of this one, replaces what is shown.
   if (record.id !== cur.id || record.version > cur.version) setCur(record);
-  const [undo, setUndo] = useState<{ dashboardId: string; beforeVersion: number }>();
+  const [undo, setUndo] = useState<{ dashboardId: string; beforeVersion: number; widgetId?: string }>();
   const [note, setNote] = useState<{ tone: "info" | "danger"; text: string }>();
   const [filters, setFilters] = useState<Record<string, FilterValue>>({});
   // The panel goes by the width of the window; the grid goes by the width of the canvas (the panel takes 400 px of it).
@@ -106,7 +106,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
     if (!undo || undo.dashboardId !== cur.id) return;
     setNote(undefined);
     try {
-      const r = await api.revert(cur.id, undo.beforeVersion);
+      const r = await api.revert(cur.id, undo.beforeVersion, undo.widgetId ? { widgetId: undo.widgetId, action: "undo" } : undefined);
       replace({ id: r.id, version: r.version, dashboard: r.dashboard });
       setUndo(undefined);
       setNote({ tone: "info", text: "Change undone." });
@@ -226,13 +226,14 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
         onTab={(t) => setSelection({ ...selection, tab: t, opener: t })}
         onClose={close}
         onApplied={(version, dashboard) => {
-          setUndo({ dashboardId: cur.id, beforeVersion: cur.version });
+          setUndo({ dashboardId: cur.id, beforeVersion: cur.version, widgetId: selected.id });
           setNote({ tone: "info", text: "Widget updated." });
           replace({ id: cur.id, version, dashboard });
           // show the new query, unless the person has moved on to another widget meanwhile
           const id = selected.id;
           setSelection((s) => (s && s.widgetId === id ? { ...s, tab: "query" } : s));
         }}
+        onSaved={(version, dashboard) => replace({ id: cur.id, version, dashboard })}
         onGone={() => void reload()}
       />
       </div>

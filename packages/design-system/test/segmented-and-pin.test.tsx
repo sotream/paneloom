@@ -109,6 +109,16 @@ describe("SegmentedControl", () => {
   });
 });
 
+describe("SegmentedControl labelEnd", () => {
+  it("renders after the label, outside the radiogroup", () => {
+    render(<SegmentedControl label="Which change is good" options={OPTIONS} value="neutral" onChange={() => undefined} labelEnd={<button type="button">Pin</button>} />);
+    const group = screen.getByRole("radiogroup", { name: "Which change is good" });
+    const pin = screen.getByRole("button", { name: "Pin" });
+    expect(group.contains(pin)).toBe(false);
+    expect(pin.previousElementSibling?.textContent).toBe("Which change is good");
+  });
+});
+
 describe("the SegmentedControl stylesheet", () => {
   const css = readStyle("segmented.css");
   it("uses only token variables for colour, size and radius, with the shared ring", () => {

@@ -46,13 +46,27 @@ and not modal; under 640 it is a full-screen modal sheet that traps focus. The g
 12 columns, 600 to 959 has 6, below 1. With the panel open at 1440 the canvas is 1040 wide and keeps 12 columns.
 
 The Query tab, top to bottom: "Copy for AI"; Assumptions ("What the AI decided on its own. Check these first."; "The AI left no notes for this widget." when
-the widget has none; each note has "Change", which opens the Edit tab with `Change this: "<note>". Instead: ` in the field; a KPI card also has a "Direction"
-row whose select writes `props.polarity` by hand and pins `/props/polarity`, so later AI edits keep it; a `409` reloads the dashboard); Query details (Source,
+the widget has none and no direction line; each stored note has "Change", which opens the Edit tab with `Change this: "<note>". Instead: ` in the field; a KPI
+card and each delta column of a table also have a generated direction line from the field, which for editors has "Change" too: it opens the Edit tab with the
+"Which change is good" field focused, not the AI field); Query details (Source,
 Period, Filters, Aggregation, Grouping, Sort, Limit and the Result row count, from `queryDetails` of the catalog and the last run); SQL (the SQL of the last
 run, collapsed to 5 lines with "Show full query · N lines", and "Copy SQL"); Parameters; and the read-only note. Without a successful run, SQL and Parameters
 read "Run the widget to see its SQL.". "Copy for AI" and "Copy SQL" ask the server for the texts when clicked, so they always belong to the current version
-([api.md](api.md)); a refused or missing clipboard shows "Could not copy. Select the text and copy it by hand.". The Edit tab is the existing form until the
-designer's Edit tab arrives.
+([api.md](api.md)); a refused or missing clipboard shows "Could not copy. Select the text and copy it by hand.".
+
+The Edit tab (editors only), top to bottom:
+
+- **Refine this widget**: the AI field "What should change?" and the button "Refine"; only this widget changes.
+- **History**: the latest 20 versions of this widget, newest first, each with its text on the left and "<who> · <when>" on the right ("You · now", "AI · 6 min ago"):
+  `Created from "<request>"` (AI), `Set "<value>"` (a manual field change), `Pinned "<field>"` / `Unpinned "<field>"`, `Changed from "<request>"` (a Refine, AI),
+  `Undid "<field>"` / `Undid the AI edit`. The header row has Undo (the `undo-2` icon, named `Undo: <latest entry>`). Undo is a forward save of this widget only, from the
+  version before its latest entry (`GET /versions/<n-1>`, then the ordinary `PUT` with `baseVersion`); it works after another widget changed and touches no other widget;
+  it is disabled ("Nothing to undo.") when the latest entry is an undo or the creation; there is no redo and no Undo of an older entry.
+- **Settings** ("Apply at once. Edited fields are pinned, so AI won't change them."): Title (every widget; a `Filter`'s is its label), "Which change is good" (a
+  `SegmentedControl`: a KPI card, and one row per delta column of a table), Sort (a bar chart edits `props.categoryOrder`, "Largest first" or "Natural order"; a table
+  edits the first `query.orderBy` entry and `props.sort`); fields a type lacks are hidden. Each field has a pin toggle right after its label (`aria-pressed`, name
+  "Pin <field>", tooltip "Pinned: AI won't change this" / "Not pinned: AI can change this"). A change is one save that also pins the field (at most 8 pins on a
+  widget); pressing the pin on an unchanged field pins its value; unpinning removes only the pin. A `409` reloads the dashboard.
 
 The line chart is plain SVG with a "Show as table" toggle (there is no design-system line chart yet). Text from the model or the data is always rendered as
 text, never as HTML. Failures show fixed sentences (`src/messages.ts`); raw server text, URLs and SQL never

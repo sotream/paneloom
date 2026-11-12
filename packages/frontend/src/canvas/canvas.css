@@ -7,7 +7,18 @@
 .legend svg { vertical-align: middle; margin-right: var(--space-1); }
 .data-table { height: 100%; min-height: 0; }
 .data-table--all { overflow: auto; }
-.edit-form { border-top: 1px solid var(--color-border-default); margin-top: var(--space-2); padding-top: var(--space-2); }
+.edit-tab { display: flex; flex-direction: column; gap: var(--space-4); }
+.edit-tab h3 { margin: 0 0 var(--space-1); }
+.edit-form { margin-top: var(--space-2); }
+.history__head, .setting__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.setting__head { justify-content: flex-start; }
+.history__head h3 { margin: 0; }
+.history__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.history__list li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.history__list li > span:first-child { overflow-wrap: anywhere; }
+.history__list li > .help { flex: none; white-space: nowrap; }
+.settings { display: flex; flex-direction: column; gap: var(--space-3); }
+.setting { display: flex; flex-direction: column; gap: var(--space-1); }
 .filter fieldset { border: 0; padding: 0; margin: 0; }
 .date-range { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 

@@ -3,42 +3,27 @@ import type { Widget } from "@paneloom/catalog";
 import { queryDetails } from "@paneloom/catalog/describe-query";
 import { directionLines, storedAssumptions } from "@paneloom/catalog/reading";
 import { Button, CopyButton } from "@paneloom/design-system";
-import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { COPY_LOAD_FAILED, NOT_RUN, NO_NOTES, POLARITY_CONFLICT, errorText } from "../messages.js";
-import type { Dashboard, RunResult } from "../types.js";
-import { Notice, SelectInput } from "../ui/index.js";
+import { CHANGE_BUTTON, COPY_LOAD_FAILED, NOT_RUN, NO_NOTES } from "../messages.js";
+import type { RunResult } from "../types.js";
 import { periodText } from "./period.js";
 
 const COLLAPSED = 5;
-const DIRECTIONS = [
-  { value: "higher_is_better", label: "Higher is better" },
-  { value: "lower_is_better", label: "Lower is better" },
-  { value: "neutral", label: "Neutral" },
-] as const;
-type Direction = (typeof DIRECTIONS)[number]["value"];
-
 export function QueryTab({
   dashboardId,
-  version,
-  dashboard,
   widget,
   result,
   onChangeNote,
-  onSaved,
-  onConflict,
+  onChangeField,
 }: {
   dashboardId: string;
-  version: number;
-  dashboard: Dashboard;
   widget: Widget;
   result: RunResult | undefined;
   /** "Change" on an assumption: opens the Edit tab with this text in the field. */
   onChangeNote: (instruction: string) => void;
-  onSaved: (version: number, dashboard: Dashboard) => void;
-  /** A save met a newer version: the canvas reloads. */
-  onConflict: () => void;
+  /** "Change" on the direction line: opens the Edit tab with the matching Settings field focused (`polarity` or `polarity:<alias>`). */
+  onChangeField: (field: string) => void;
 }) {
   const { api } = useEnv();
   const editor = useCan("editor");
@@ -50,6 +35,9 @@ export function QueryTab({
   const copy = (pick: "forAi" | "sql") => async () => (await api.copyTexts(dashboardId, widget.id))[pick];
   const notes = storedAssumptions(widget);
   const generated = directionLines(widget);
+  // the Settings field of each generated line: a KPI card has one, a table one per delta column, in column order
+  const deltaColumns = widget.component === "DataTable" ? widget.props.columns.filter((c) => c.type === "delta") : [];
+  const fieldOf = (i: number) => (widget.component === "KpiCard" ? "polarity" : `polarity:${deltaColumns[i]?.field ?? ""}`);
 
   return (
     <div className="query-tab">
@@ -77,12 +65,14 @@ export function QueryTab({
             {generated.map((line, i) => (
               <li key={`direction-${i}`}>
                 <span>{line}</span>
+                {editor && (
+                  <Button variant="ghost" size="s" aria-label={`${CHANGE_BUTTON}: ${line}`} onClick={() => onChangeField(fieldOf(i))}>
+                    {CHANGE_BUTTON}
+                  </Button>
+                )}
               </li>
             ))}
           </ul>
-        )}
-        {widget.component === "KpiCard" && (
-          <Direction dashboardId={dashboardId} version={version} dashboard={dashboard} widget={widget} editor={editor} onSaved={onSaved} onConflict={onConflict} />
         )}
       </section>
 
@@ -160,70 +150,5 @@ function Sql({ sql }: { sql: string }) {
         </Button>
       )}
     </>
-  );
-}
-
-/** The direction of a KPI card. A person sets it by hand; the choice is pinned so later AI edits keep it. */
-function Direction({
-  dashboardId,
-  version,
-  dashboard,
-  widget,
-  editor,
-  onSaved,
-  onConflict,
-}: {
-  dashboardId: string;
-  version: number;
-  dashboard: Dashboard;
-  widget: Widget;
-  editor: boolean;
-  onSaved: (version: number, dashboard: Dashboard) => void;
-  onConflict: () => void;
-}) {
-  const { api } = useEnv();
-  const [busy, setBusy] = useState(false);
-  const [conflict, setConflict] = useState(false);
-  const [failure, setFailure] = useState<string>();
-  const current: Direction = (widget.props as { polarity?: Direction }).polarity ?? "neutral";
-
-  async function save(value: Direction) {
-    if (value === current) return;
-    setBusy(true);
-    setConflict(false);
-    setFailure(undefined);
-    const next: Dashboard = {
-      ...dashboard,
-      widgets: dashboard.widgets.map((w) =>
-        w.id === widget.id ? ({ ...w, props: { ...w.props, polarity: value }, pinned: [...new Set([...(w.pinned ?? []), "/props/polarity"])] } as Widget) : w,
-      ),
-    };
-    try {
-      const r = await api.saveDashboard(dashboardId, version, next);
-      onSaved(r.version, r.dashboard);
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 409) {
-        setConflict(true);
-        onConflict();
-      } else setFailure(errorText(e));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <div className="query-tab__direction">
-      {editor && (
-        <SelectInput label="Change direction" value={current} disabled={busy} onChange={(e) => void save(e.target.value as Direction)}>
-          {DIRECTIONS.map((d) => (
-            <option key={d.value} value={d.value}>
-              {d.label}
-            </option>
-          ))}
-        </SelectInput>
-      )}
-      {conflict && <Notice tone="warn">{POLARITY_CONFLICT}</Notice>}
-      {failure && <Notice tone="danger">{failure}</Notice>}
-    </div>
   );
 }
