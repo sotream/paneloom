@@ -98,7 +98,7 @@ export function QueryTab({
           <h3 id="qt-sql">SQL</h3>
           <CopyButton label="Copy SQL" size="sm" getText={copy("sql")} loadFailed={COPY_LOAD_FAILED} />
         </div>
-        {result ? <Sql sql={result.sql} /> : <p>{NOT_RUN}</p>}
+        {result ? <Sql sql={result.displaySql ?? result.sql} /> : <p>{NOT_RUN}</p>}
       </section>
 
       <section aria-labelledby="qt-params">

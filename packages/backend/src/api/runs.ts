@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { displaySql } from "@paneloom/data";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { invalid, isUuid } from "./util.js";
@@ -51,7 +52,7 @@ export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): v
           dashboardId: r.dashboard_id,
           ...(r.widget_id !== null ? { widgetId: r.widget_id } : {}),
           ...(r.text !== null ? { text: r.text } : {}),
-          ...(r.sql !== null ? { sql: r.sql } : {}),
+          ...(r.sql !== null ? { sql: r.sql, displaySql: displaySql(r.sql) } : {}),
           ...(r.params !== null ? { params: r.params } : {}),
           ...(r.model !== null ? { model: r.model } : {}),
           ...(r.prompt_ids !== null ? { promptIds: r.prompt_ids } : {}),

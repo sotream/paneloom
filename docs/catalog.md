@@ -29,7 +29,7 @@ QuerySpec { source, table, measures[], dimensions[], filters[], orderBy[], limit
 | `DataTable` | `default`, `compact` | 4 x 3 | 12 x 12 | 0 to 12 | 0 to 12 (at most 12 columns together) | `title`, `columns` (required), `sort`, `threshold`, `variant` |
 | `Filter` | `default` | 2 x 1 | 6 x 2 | 0 | exactly 1, without a bucket | `label` (required), `control` (required), `targets`, `variant` |
 
-`polarity` of a `KpiCard` is `higher_is_better`, `lower_is_better` or `neutral`; it tells the card whether a rise is favourable. It is optional, and without it the change is shown as neutral. A dashboard saved without it stays valid.
+`polarity` of a `KpiCard` is `higher_is_better`, `lower_is_better` or `neutral`; it tells the card whether a rise is favourable. It is optional, and without it the change is shown as neutral. A dashboard saved without it stays valid. The designer's `none` is `neutral`: the contract keeps `neutral`, because stored dashboards use it. A `BarChart` has no polarity: there is no visual definition of a favourable or unfavourable bar yet.
 
 ### BarChart
 

@@ -322,10 +322,29 @@ describe("components", () => {
       expect(items).toHaveLength(8);
       expect(items[7]?.getAttribute("aria-label")).toBe("Other · 9 categories, 45");
       await user.click(within(s).getByRole("button", { name: "Show all" }));
-      expect(within(s).getByText("All 16 categories, largest first")).toBeTruthy();
-      expect(within(s).getAllByRole("listitem")).toHaveLength(16);
-      await user.click(within(s).getByRole("button", { name: "Show top 7" }));
+      // the same widget is now a table of every fetched row; the bars and their note are gone
+      expect(within(s).getByText("All 16 rows")).toBeTruthy();
+      expect(within(s).queryByText(/Top 7 of 16/)).toBeNull();
+      expect(within(s).queryAllByRole("listitem")).toHaveLength(0);
+      expect(within(s).getAllByRole("row")).toHaveLength(17); // the header and 16 rows
+      await user.click(within(s).getByRole("button", { name: "Show as chart" }));
+      expect(within(s).getByText("Top 7 of 16 categories; the rest summed as Other")).toBeTruthy();
       expect(within(s).getAllByRole("listitem")).toHaveLength(8);
+    });
+
+    it("the switch to a table sends nothing and is lost on reload", async () => {
+      const api = fakeApi();
+      answerAll(api);
+      api.on("POST", run("leads-by-stage"), { body: manyStages(16) });
+      const first = renderCanvas(api, { dashboard: withProps({ summable: true, top: 7 }) });
+      const s = section("Leads by stage");
+      await within(s).findByText("Top 7 of 16 categories; the rest summed as Other");
+      const before = api.calls.length;
+      await first.user.click(within(s).getByRole("button", { name: "Show all" }));
+      expect(api.calls.length).toBe(before);
+      first.unmount();
+      renderCanvas(api, { dashboard: withProps({ summable: true, top: 7 }) });
+      expect(await within(section("Leads by stage")).findByText("Top 7 of 16 categories; the rest summed as Other")).toBeTruthy();
     });
 
     it("not summable is cut, natural is untouched", async () => {

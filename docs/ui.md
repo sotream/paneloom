@@ -74,7 +74,7 @@ module `src/canvas/data-widgets.ts`. Rows are read as the run returned them, aft
 - Bar chart: the category is the one dimension, the value the first measure, formatted with `yFormat`. `value_desc` (default) sorts
   largest first and keeps `top` (7 when unset) with `foldOther`; a `summable` widget sums the rest into one "Other · M categories" row,
   last. `natural` keeps the order of the query and folds and cuts nothing, with no note. The note says "Top 7 of 16 categories; the rest
-  summed as Other" (summable) or "Top 7 of 16 categories", with "Show all"; after it, "All 16 categories, largest first" with "Show top 7".
+  summed as Other" (summable) or "Top 7 of 16 categories", with "Show all"; "Show all" switches the same widget to a table of every fetched row (headers are the aliases, the measure in the chart's `yFormat`) with the note "All 16 rows" and "Show as chart" to go back.
   There is no "Show as table" for it: each bar is a list item "category, value" and the full result is in the inspector's Query tab.
 - Table: headers are the column `label`. Cells by column type with the catalog formats and no unit; `date` uses the bucket of its dimension;
   a missing value is a dash. A `delta` cell gets `{ current, previous }` from its `field` and `previous` columns (a missing previous shows no

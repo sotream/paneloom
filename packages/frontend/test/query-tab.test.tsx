@@ -64,7 +64,7 @@ describe("the Query tab", () => {
 
   it("collapses a long SQL to 5 lines and expands it", async () => {
     const sql = Array.from({ length: 7 }, (_, i) => `line ${i + 1}`).join("\n");
-    const { user } = setup({ answer: (a) => a.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, sql } }) });
+    const { user } = setup({ answer: (a) => a.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, sql: "SELECT 1", displaySql: sql } }) });
     const panel = await open(user);
     const pre = () => panel.querySelector("pre")!;
     expect(pre().textContent).toBe("line 1\nline 2\nline 3\nline 4\nline 5");
@@ -185,6 +185,12 @@ describe("the Query tab, more", () => {
     await user.click(screen.getByRole("button", { name: "Show query of Leads per month" }));
     const panel = screen.getByRole("complementary", { name: "Leads per month" });
     expect(within(panel).queryByText(/^Direction:/)).toBeNull();
+  });
+
+  it("shows the display SQL; an older server without it shows sql as it was", async () => {
+    const { user } = setup({ answer: (a) => a.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, sql: "SELECT a FROM t", displaySql: "SELECT\n  a\nFROM t" } }) });
+    const panel = await open(user);
+    expect(panel.querySelector("pre")!.textContent).toBe("SELECT\n  a\nFROM t");
   });
 
   it("a one-line SQL is not collapsed; object parameters and a truncated result read plainly", async () => {

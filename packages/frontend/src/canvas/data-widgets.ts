@@ -22,8 +22,8 @@ export type Note = { summary: string; actionLabel?: string };
 
 export type BarModel = { rows: BarChartRow[]; note?: Note };
 
-/** Rows and note of a bar chart. `showAll` is the view state: every category, largest first (or natural), no Other row. */
-export function barChartModel(widget: Of<"BarChart">, result: RunResult, options: { showAll: boolean }): BarModel {
+/** Rows and note of a bar chart. The note's action ("Show all") switches the widget to a table of every row (`allRowsModel`). */
+export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarModel {
   const p = widget.props;
   const dim = result.columns.find((c) => c.kind === "dimension");
   const measure = result.columns.find((c) => c.kind === "measure");
@@ -47,16 +47,33 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
       if (f.kind === "other") return { category: f.category, value: fmt(f.value), amount: f.value, kind: "other" };
       return { category: item?.category ?? "", value: item?.text ?? "–", amount: f.value };
     });
-  if (options.showAll) {
-    const rows = rowsOf(foldOther(keyed, { top: n, summable: false }));
-    return n > top ? { rows, note: { summary: `All ${n} categories, largest first`, actionLabel: `Show top ${top}` } } : { rows };
-  }
   const rows = rowsOf(foldOther(keyed, { top, summable: p.summable === true }));
   if (n <= top) return { rows };
   return {
     rows,
     note: { summary: p.summable ? `Top ${top} of ${n} categories; the rest summed as Other` : `Top ${top} of ${n} categories`, actionLabel: "Show all" },
   };
+}
+
+/** Every fetched row of a bar chart as a table, for "Show all": the columns of the run result, the alias as header, the measure in the chart's `yFormat`. */
+export function allRowsModel(widget: Of<"BarChart">, result: RunResult): TableModel {
+  const yFormat = (widget.props.yFormat as NumberFormat | undefined) ?? "number";
+  const columns: TableColumn[] = result.columns.map((c) => {
+    const bucket = c.kind === "dimension" ? widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket : undefined;
+    const type = c.kind === "measure" ? yFormat : bucket !== undefined ? "date" : "text";
+    return { field: c.alias, label: c.alias, type, priority: 1 as Priority };
+  });
+  const rows = result.rows.map((r) =>
+    Object.fromEntries(
+      result.columns.map((c) => {
+        const v = r[c.alias];
+        if (missing(v)) return [c.alias, null];
+        if (c.kind === "measure") return [c.alias, formatValue(v, yFormat)];
+        return [c.alias, formatCell(v, widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket)];
+      }),
+    ),
+  );
+  return { columns, rows, summary: `All ${grouped(result.rows.length)} rows`, actionLabel: "Show as chart" };
 }
 
 type Column = Of<"DataTable">["props"]["columns"][number];

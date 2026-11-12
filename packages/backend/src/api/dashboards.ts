@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { DataError } from "@paneloom/data";
+import { DataError, displaySql } from "@paneloom/data";
 import { rank } from "../auth/roles.js";
 import { buildForAi, sqlForReading, type RequestLine } from "../copy.js";
 import { audit, checkDocument, introspect, withSource } from "./access.js";
@@ -151,7 +151,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         });
         await done("ok", { sql: compiled!.sql, params: compiled!.params });
         const { columns, rows, rowCount, truncated, durationMs } = result;
-        return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled!.sql, params: compiled!.params };
+        return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled!.sql, displaySql: displaySql(compiled!.sql), params: compiled!.params };
       } catch (err) {
         const extra = compiled ? { sql: compiled.sql, params: compiled.params } : {};
         if (err instanceof ApiError && err.code === "source_unreachable") {
