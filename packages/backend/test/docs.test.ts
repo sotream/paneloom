@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -131,6 +131,10 @@ describe("documents", () => {
   });
 });
 
+/** Every file below `dir` (relative to the root), also inside folders such as `docs/eval-runs/<slug>/`. */
+const filesUnder = (dir: string): string[] =>
+  readdirSync(join(root, dir)).flatMap((n) => (statSync(join(root, dir, n)).isDirectory() ? filesUnder(`${dir}/${n}`) : [`${dir}/${n}`]));
+
 describe("repository files", () => {
   const tracked = [
     "README.md",
@@ -138,7 +142,7 @@ describe("repository files", () => {
     "SECURITY.md",
     "CONTRIBUTING.md",
     "CODE_OF_CONDUCT.md",
-    ...readdirSync(join(root, "docs")).map((d) => `docs/${d}`),
+    ...filesUnder("docs"),
   ].filter((f) => existsSync(join(root, f)));
 
   it("hold no email address, private key header or cloud key shape", () => {
