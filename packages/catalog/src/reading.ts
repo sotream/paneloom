@@ -1,3 +1,4 @@
+import { periodOf, queryDetails } from "./describe-query.js";
 import type { Widget } from "./schema.js";
 
 /** A widget with a `confidence` strictly below this is low confidence. */
@@ -74,7 +75,7 @@ export const sortPaths = (w: Pick<Widget, "component">): string[] =>
   w.component === "BarChart" ? ["/props/categoryOrder"] : w.component === "DataTable" ? ["/query/orderBy", "/props/sort"] : [];
 
 export type ChoiceRow = {
-  kind: "assumption" | "direction" | "pinned";
+  kind: "assumption" | "direction" | "pinned" | "period";
   /** The Settings field a "Change" opens: `polarity`, `polarity:<alias>`, `title` or `sort`; none for an assumption. */
   field?: string;
   text: string;
@@ -86,7 +87,7 @@ export type ChoiceRow = {
  * Everything the widget rests on, in order: the stored assumptions, the direction lines, and one row per pinned Title or
  * Sort. The source comes from `pinned` only. A pinned direction is its direction line, not a second row.
  */
-export function choiceRows(w: Choosable): ChoiceRow[] {
+export function choiceRows(w: Choosable, options: { period?: boolean } = {}): ChoiceRow[] {
   const pinned = new Set(w.pinned ?? []);
   const rows: ChoiceRow[] = storedAssumptions(w).map((text) => ({ kind: "assumption", text, who: "ai" }));
   const lines = directionLines(w);
@@ -96,6 +97,8 @@ export function choiceRows(w: Choosable): ChoiceRow[] {
       rows.push({ kind: "direction", field: `polarity:${c.field}`, text: lines[i]!, who: pinned.has(`/props/columns/${c.field}/polarity`) ? "you" : "ai" }),
     );
   }
+  // the period of the query is a fact, not a choice anyone made: a derived row the Query tab shows, and "Change period" leads to
+  if (options.period && periodOf(w.query)) rows.push({ kind: "period", field: "period", text: `Period: ${(queryDetails(w.query).period ?? "").replace(/^period: /, "").split("; ")[0]}`, who: "ai" });
   if (pinned.has(TITLE_PATH(w))) {
     const title = propsOf(w)[w.component === "Filter" ? "label" : "title"];
     if (typeof title === "string" && title !== "") rows.push({ kind: "pinned", field: "title", text: `Title: ${title}`, who: "you" });
