@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Widget } from "@paneloom/catalog";
-import { IconButton, UndoIcon } from "@paneloom/design-system";
+import { Button, Tooltip, UndoIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -97,15 +97,20 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
     <section className="history" aria-labelledby="history-heading">
       <div className="history__head">
         <h3 id="history-heading">{HISTORY_HEADING}</h3>
-        <IconButton
-          icon={<UndoIcon />}
-          aria-label={can ? undoName(latestText) : "Undo"}
-          tooltip={can ? undoName(latestText) : NOTHING_TO_UNDO}
-          aria-disabled={!can || busy}
-          onClick={() => {
-            if (can && !busy) void undo(latest);
-          }}
-        />
+        <Tooltip text={can ? undoName(latestText) : NOTHING_TO_UNDO}>
+          <Button
+            variant="ghost"
+            size="s"
+            icon={<UndoIcon />}
+            {...(can && { "aria-label": undoName(latestText) })}
+            aria-disabled={!can || busy}
+            onClick={() => {
+              if (can && !busy) void undo(latest);
+            }}
+          >
+            Undo
+          </Button>
+        </Tooltip>
       </div>
       {list.state === "error" ? (
         <p className="help">{HISTORY_FAILED}</p>
