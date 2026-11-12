@@ -18,9 +18,23 @@ function logicalType(typname: string, typtype: string): LogicalType {
   return "other";
 }
 
-/** A column whose name suggests personal data gets no category values (the owner's list, `default-samples-for-naming-columns`; the short words match as whole words, so `capacity` or `template` are not caught). */
-export const PERSONAL =
-  /e[-_]?mail|phone|mobile|(^|[^a-z])(tel|telephone|fax|name|ip|dob|lat|lon|lng|zip|city|geo)($|[^a-z])|(first|last|middle|full|sur|user|display|customer|contact|requester|author)[-_]?name|address|street|postal|birth|passport|licen[sc]e|account[-_]?(no|number)|salary|income/i;
+/**
+ * A column that gets no category values (the owner's list, `default-samples-for-naming-columns`). The short words match as whole words
+ * (separated by anything that is not a letter, so `_` and `-` count), so `capacity` or `template` are not caught. Three groups:
+ * names that suggest personal data (e-mail, phone, name, address, ip, birth, salary ...), free text, where a value may carry an instruction
+ * for the model (subject, body, description, comment, note, message, text, title, summary, content), and people (owner, assignee, agent,
+ * manager, rep, author, reviewer, approver, created_by, updated_by, sales_rep).
+ */
+export const PERSONAL = new RegExp(
+  [
+    "e[-_]?mail|phone|mobile|address|street|postal|birth|passport|licen[sc]e|account[-_]?(no|number)|salary|income",
+    "(first|last|middle|full|sur|user|display|customer|contact|requester|author)[-_]?name",
+    "(^|[^a-z])(tel|telephone|fax|name|ip|dob|lat|lon|lng|zip|city|geo)($|[^a-z])",
+    "(^|[^a-z])(subject|body|description|comments?|notes?|message|text|title|summary|content)($|[^a-z])",
+    "(^|[^a-z])(owner|assignee|agent|manager|rep|author|reviewer|approver|created_by|updated_by|sales_rep)($|[^a-z])",
+  ].join("|"),
+  "i",
+);
 /** The most distinct values a category column may have, the longest value, and how many rows are looked at. */
 export const CATEGORY_MAX = 20;
 export const CATEGORY_CHARS = 64;

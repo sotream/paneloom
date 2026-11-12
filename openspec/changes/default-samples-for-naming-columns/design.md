@@ -20,6 +20,10 @@
 - The bounded read adds a few queries to introspection. Mitigation: only text columns that qualify by type, a per-column timeout, one read-only transaction; introspection is cached as it is today.
 - The personal-data list will miss names it does not know. It is a denylist, so a miss sends a value; this is why the default is an open question.
 
+## Clarification after the owner's approval
+
+The owner widened the exclusion list that decision 4 refers to. Besides the personal-data names, a column gets no category values when its name, matched case-insensitively and as a whole word (or separated by `_` or `-`), is one of: **free text**, where a value can carry an instruction for the model: `subject`, `body`, `description`, `comment`, `comments`, `note`, `notes`, `message`, `text`, `title`, `summary`, `content`; or **people**: `owner`, `assignee`, `agent`, `manager`, `rep`, `author`, `reviewer`, `approver`, `created_by`, `updated_by`, `sales_rep`. So `owner` and `subject` get none, `status` and `stage` still do. This also settles the risk of the personal-name list missing a name: the helpdesk `subject` and `body` and the CRM `owner` are now excluded.
+
 ## Open questions
 
 - **N**: 20 distinct values and 64 characters proposed. Smaller (10) is safer, larger (50) helps wide categories such as countries.
