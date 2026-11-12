@@ -22,7 +22,7 @@ Every screen has one `main`, one `h1` (it takes focus after a route change), the
 
 ## Roles
 
-The app reads the role from `GET /api/v1/session` and hides what the role would be refused (the server decides in any case; a `403` shows a fixed sentence). A `viewer` has no Build link and no way to build, edit with AI, delete, connect or change anything; an `editor` also builds, edits and deletes dashboards; an `admin` also manages sources, settings and tokens, and sees the Access link. Until the session has answered, the role is unknown and nothing is hidden, except the Access screen, which asks for nothing before the role is known to be admin. With a cookie session (`oidc` mode) the app sends `x-paneloom-csrf` on changes, keeps that value in memory only, and Sign out goes to `/auth/logout`.
+The app reads the role from `GET /api/v1/session` and hides what the role would be refused (the server decides in any case; a `403` shows a fixed sentence). The Build field says under it that "Your request is kept with the dashboard and is visible to everyone who can open it." (the request is part of "Copy for AI" for every role). A `viewer` has no Build link and no way to build, edit with AI, delete, connect or change anything; an `editor` also builds, edits and deletes dashboards; an `admin` also manages sources, settings and tokens, and sees the Access link. Until the session has answered, the role is unknown and nothing is hidden, except the Access screen, which asks for nothing before the role is known to be admin. With a cookie session (`oidc` mode) the app sends `x-paneloom-csrf` on changes, keeps that value in memory only, and Sign out goes to `/auth/logout`.
 
 ## States of the canvas
 

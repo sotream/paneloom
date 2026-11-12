@@ -1,6 +1,5 @@
 import type { FastifyInstance } from "fastify";
 import { DataError, displaySql } from "@paneloom/data";
-import { rank } from "../auth/roles.js";
 import { buildForAi, sqlForReading, type RequestLine } from "../copy.js";
 import { audit, checkDocument, introspect, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
@@ -120,7 +119,6 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const sql = sqlForReading(compiled, source.type === "csv" ? schema.namespace : undefined);
       const forAi = buildForAi({
         widget, sql, sourceName: source.name, schema, redactColumns: settings.redactColumns, requests,
-        includeRequests: rank(req.actor!.role) >= rank("editor"),
       });
       return { forAi, sql };
     },
