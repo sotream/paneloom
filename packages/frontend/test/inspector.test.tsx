@@ -61,6 +61,24 @@ describe("the inspector panel", () => {
     expect(screen.getByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
   });
 
+  it("the opener is marked open (aria-expanded) while its panel is open, and loses it on close and on a switch", async () => {
+    const { user } = await ready();
+    const expanded = (name: string) => showQuery(name).getAttribute("aria-expanded");
+    expect(expanded("Leads")).toBe("false");
+    await user.click(showQuery("Leads"));
+    expect(expanded("Leads")).toBe("true");
+    await user.click(showQuery("Leads per month"));
+    expect([expanded("Leads"), expanded("Leads per month")]).toEqual(["false", "true"]);
+    await user.keyboard("{Escape}");
+    expect(expanded("Leads per month")).toBe("false");
+  });
+
+  it("the text Show query button looks pressed while open, like the icon button: the rule is on aria-expanded", () => {
+    const css = readFileSync(resolve(__dirname, "../../design-system/src/styles/controls.css"), "utf8");
+    expect(css).toMatch(/\.pl-button--ghost\[aria-expanded="true"\]\s*\{[^}]*background: var\(--color-accent-wash\)/);
+    expect(css).toMatch(/\.pl-icon-button\[aria-pressed="true"\]\s*\{[^}]*background: var\(--color-accent-wash\)/);
+  });
+
   it("the same button again closes it", async () => {
     const { user } = await ready();
     await user.click(showQuery("Leads"));

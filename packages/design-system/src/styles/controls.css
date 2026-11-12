@@ -28,6 +28,7 @@
 .pl-button--ghost { background: transparent; color: var(--color-text-muted); }
 .pl-button--ghost:hover:not(:disabled) { background: var(--color-surface-sunken); color: var(--color-text-default); }
 .pl-button--ghost:focus-visible { background: var(--color-surface-sunken); color: var(--color-text-default); box-shadow: var(--pl-ring); }
+.pl-button--ghost[aria-expanded="true"] { background: var(--color-accent-wash); color: var(--color-text-default); }
 .pl-button--ghost:disabled { color: var(--color-text-subtle); }
 
 .pl-icon-button { width: var(--size-control-s); height: var(--size-control-s); padding: 0; color: var(--color-icon-muted); }
