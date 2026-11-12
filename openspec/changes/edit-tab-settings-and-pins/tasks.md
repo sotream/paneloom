@@ -6,17 +6,19 @@
 ## 2. Versions API
 
 - [ ] 2.1 Migration `0007_version_change.sql` (`change jsonb NULL`), upgrade fixture `store-0006-v2.sql` and its test; `addVersion` stores `change`
-- [ ] 2.2 `PUT /dashboards/:id` and `POST /revert` accept and validate `change`; `revert` accepts `expectedVersion` (409 on mismatch); `GET /versions` returns `widgetId`, `change`, the cut `request`, and filters by `?widgetId=`; `openapi.ts`; integration tests
+- [ ] 2.2 `PUT /dashboards/:id` and `POST /revert` accept and validate `change` (with `value`); `GET /versions` returns `widgetId`, `change`, the cut `request`, and filters by `?widgetId=` (the widget's changes and its generation version); `openapi.ts`; integration tests
 
 ## 3. Design system
 
 - [ ] 3.1 `IconButton` `tooltip` prop (default the `aria-label`); the filled and outline pin icons and `Undo2` exported from the design system; stories and tests (name, pressed, tooltip text, dark and light)
+- [ ] 3.2 `SegmentedControl` (radiogroup, arrow keys, Home and End, one tab stop), stories and tests in light and dark
 
 ## 4. Frontend
 
-- [ ] 4.1 `settings.tsx`: Title, Which change is good, Sort by widget type, hidden when absent, the paths and saves of decisions 7 to 12; the Direction control leaves `query-tab.tsx`; tests per widget type, the auto-pin, the pin toggle on an unchanged field, unpin keeps the value, the limit of 8, 409 and failure
-- [ ] 4.2 `history.tsx` and `api.ts`: the list for the widget, the labels of decision 16, Undo with `expectedVersion`, disabled when a newer version exists, the canvas "Undo last change" sends the `undo` change; tests
-- [ ] 4.3 `messages.ts`, `docs/ui.md`; a browser check of the Edit tab for a KPI card, a bar chart and a table (light and dark)
+- [ ] 4.1 The Edit tab order (Refine this widget with the button "Refine", History, Settings); `settings.tsx`: Title, Which change is good (`SegmentedControl`), Sort (bar chart `categoryOrder`, table `orderBy` and `props.sort`) by widget type, hidden when absent, the paths and saves of decisions 7 to 12; the Direction control leaves `query-tab.tsx`; tests per widget type, the auto-pin, the pin toggle on an unchanged field, unpin keeps the value, the limit of 8, 409 and failure
+- [ ] 4.2 `history.tsx` and `api.ts`: the list for the widget with who and when, the texts of decision 16, Undo as a forward save of this widget from the version before its latest entry (works after another widget changed, disabled for an undo or the creation, a rejected document keeps everything), the canvas "Undo last change" sends the `undo` change; tests
+- [ ] 4.3 The "Change" button on the generated direction line (editors only) opens the Edit tab at the matching "Which change is good" field; tests (revises the `low-confidence-reason-and-polarity-line` test that expected no Change on it)
+- [ ] 4.4 `messages.ts`, `docs/ui.md`; a browser check of the Edit tab for a KPI card, a bar chart and a table (light and dark)
 
 ## 5. Closing
 

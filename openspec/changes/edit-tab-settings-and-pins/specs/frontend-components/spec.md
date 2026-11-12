@@ -13,3 +13,17 @@
 
 - **WHEN** `tooltip` is absent
 - **THEN** the tooltip text is the `aria-label`, as before
+
+### Requirement: A SegmentedControl
+
+The design system SHALL provide a `SegmentedControl`: a `radiogroup` of 2 to 4 radio segments with one selected, a visible `label` that is also the group's accessible name, `value`, `onChange`, `options` and `disabled`. The arrow keys SHALL move and select, Home and End SHALL go to the ends, and the selected segment SHALL be the one tab stop. It SHALL use existing tokens in light and dark and have stories and tests.
+
+#### Scenario: Keyboard
+
+- **WHEN** focus is on the selected segment and Right is pressed
+- **THEN** the next segment is selected and `onChange` is called with its value
+
+#### Scenario: Name
+
+- **WHEN** it has `label` "Which change is good"
+- **THEN** the group is named "Which change is good" and each segment is a radio with its text

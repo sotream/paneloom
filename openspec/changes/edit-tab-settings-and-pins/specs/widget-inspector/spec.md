@@ -1,8 +1,22 @@
 ## ADDED Requirements
 
+### Requirement: The Edit tab has three sections
+
+The Edit tab SHALL show, top to bottom, "Refine this widget" (the AI field and a submit button labelled "Refine", behaving as the present Edit form), "History" and "Settings". The Direction select SHALL NOT be in the Query tab. The direction line the Query tab shows from `props.polarity` SHALL have a "Change" button for editors that opens the Edit tab with the "Which change is good" field of that line (the column's row for a table) focused and not the AI field; viewers SHALL see the line without the button.
+
+#### Scenario: The order
+
+- **WHEN** an editor opens the Edit tab
+- **THEN** "Refine this widget", "History" and "Settings" appear in that order
+
+#### Scenario: Change on the direction line
+
+- **WHEN** an editor presses "Change" on the line "Higher is better" of a KPI card
+- **THEN** the Edit tab opens with the "Which change is good" control focused
+
 ### Requirement: Settings in the Edit tab
 
-The Edit tab SHALL show a "Settings" section above the AI field, with the subtitle "Apply at once. Edited fields are pinned, so AI won't change them." and the fields of the widget's type, hidden (not disabled) where the type lacks them: **Title** (always; `/props/title`, for a `Filter` `/props/label`; 1 to 80 characters, applied on blur or Enter; an empty value removes the prop where it is optional and is an error where it is required), **Which change is good** (a `KpiCard`: `/props/polarity`; a `DataTable`: one row per `delta` column, `/props/columns/<field>/polarity`; "Higher is better", "Lower is better", "Neutral"), and **Sort** (a `BarChart` and a `DataTable`: the first entry of `query.orderBy` from the aliases of the query, "highest first" / "lowest first" for a measure and "ascending" / "descending" for a dimension, plus "Not sorted"; for a `DataTable` `props.sort` is set in step). Every change SHALL be one save of the dashboard with `baseVersion` and SHALL add the field's paths to `pinned`. A conflict SHALL reload the dashboard and say so; a failure SHALL keep the old value. The Query tab SHALL NOT have the Direction control any more and SHALL keep the generated direction line.
+"Settings" SHALL have the subtitle "Apply at once. Edited fields are pinned, so AI won't change them." and the fields of the widget's type, hidden (not disabled) where the type lacks them: **Title** (always; a text field; `/props/title`, for a `Filter` `/props/label`; 1 to 80 characters, applied on blur or Enter; an empty value removes the prop where it is optional and is an error where it is required), **Which change is good** (a `SegmentedControl` of "Higher is better", "Lower is better", "Neutral"; a `KpiCard`: `/props/polarity`; a `DataTable`: one row per `delta` column, `/props/columns/<field>/polarity`), and **Sort** (a `BarChart`: `props.categoryOrder`, "Largest first" (`value_desc`) or "Natural order" (`natural`), pinned as `/props/categoryOrder`; a `DataTable`: the first entry of `query.orderBy` from the aliases of the query, with `props.sort` set in step, pinned as `/query/orderBy` and `/props/sort`; the control follows the design system's `Select` until the designer draws it). Every change SHALL be one save of the dashboard with `baseVersion` and SHALL add the field's paths to `pinned`. A conflict SHALL reload the dashboard and say so; a failure SHALL keep the old value.
 
 #### Scenario: Fields by type
 
@@ -11,8 +25,13 @@ The Edit tab SHALL show a "Settings" section above the AI field, with the subtit
 
 #### Scenario: A manual edit pins
 
-- **WHEN** a person changes a KPI card's direction to "Lower is better"
+- **WHEN** a person selects "Lower is better" on a KPI card
 - **THEN** one save writes `polarity` `lower_is_better` and adds `/props/polarity` to `pinned`, and the pin shows pressed
+
+#### Scenario: Sort on a bar chart
+
+- **WHEN** a person chooses "Natural order" on a `BarChart`
+- **THEN** one save sets `props.categoryOrder` to `natural` and pins `/props/categoryOrder`, and `query.orderBy` is unchanged
 
 #### Scenario: Sort on a table
 
@@ -36,23 +55,28 @@ Each Settings field SHALL have, right after its label, an `IconButton` with `ari
 #### Scenario: Unpin
 
 - **WHEN** the toggle of a pinned field is pressed
-- **THEN** the path leaves `pinned`, the value stays, and the history shows `Unpinned "<Field>"`
+- **THEN** the path leaves `pinned`, the value stays, and the history shows `Unpinned "<field label>"` by "You"
 
-### Requirement: History with Undo
+### Requirement: History with Undo of this widget's latest entry
 
-The Edit tab SHALL end with a "History" section listing the latest 20 versions of this widget, newest first, each with its label and time: `Changed "<Field>"`, `Pinned "<Field>"`, `Unpinned "<Field>"`, `Undid "<Field>"`, `AI edit: "<request>"`. Its header row SHALL hold a ghost `IconButton` with the `undo-2` icon named `Undo: <label of the latest entry>`. Undo SHALL be enabled only when the latest entry of the widget is the current version of the dashboard; it SHALL revert to the version before that entry with `expectedVersion` set to the current version, and a conflict SHALL reload the dashboard and say so. When a newer version exists it SHALL be disabled with the tooltip "A newer change exists. Undo works on the latest change only." Undo of an older entry and redo SHALL NOT exist; an undo is itself an entry.
+The "History" section SHALL list the latest 20 versions of this widget, newest first, each with its text on the left and "<who> · <when>" on the right ("You · now", "AI · 6 min ago"): `Created from "<request>"` (AI, the generation), `Set "<value>"` (You, a manual field change; the new title for the title), `Pinned "<field label>"` and `Unpinned "<field label>"` (You), `Changed from "<request>"` (AI, a Refine), `Undid "<field label>"` or `Undid the AI edit` (You, an undo). Its header row SHALL hold a ghost `IconButton` with the `undo-2` icon named `Undo: <text of the latest entry>`. Undo SHALL be enabled when the latest entry is a manual change, a pin toggle or an AI edit and an earlier version holds the widget; it SHALL save the current dashboard (by the ordinary save with `baseVersion`, a conflict handled as for any save) with only this widget replaced by its copy from the version before that entry, value and `pinned` list included, recording an `undo` entry. It SHALL work when another widget changed later and SHALL NOT change any other widget. An undo SHALL NOT be undoable, there SHALL be no redo and no Undo of an older entry, and the button SHALL then be disabled with "Nothing to undo.".
 
 #### Scenario: Undo the last manual change
 
 - **WHEN** a person unpins "Which change is good" and presses Undo
-- **THEN** the dashboard goes back to the version before, the pin is pressed again, and the history shows `Undid "Which change is good"`
+- **THEN** the pin is pressed again, the history shows `Undid "Which change is good"` by "You", and the other widgets are untouched
 
-#### Scenario: A newer change
+#### Scenario: Another widget changed later
 
-- **WHEN** another widget was saved after this widget's latest entry
-- **THEN** Undo is disabled and says why
+- **WHEN** another widget was saved after this widget's latest entry and Undo is pressed
+- **THEN** only this widget goes back; the other widget keeps its newer state
 
-#### Scenario: AI edits
+#### Scenario: An undo is not undone
 
-- **WHEN** the widget was edited with the model
-- **THEN** the history shows `AI edit: "<the instruction, cut to 80 characters>"` in order, and Undo reverts it like a manual change
+- **WHEN** the latest entry is an undo
+- **THEN** Undo is disabled with "Nothing to undo."
+
+#### Scenario: AI entries
+
+- **WHEN** the widget was created by generation and later edited with Refine
+- **THEN** the history shows `Changed from "<request>"` (AI) above `Created from "<request>"` (AI), and Undo reverts the Refine, not the creation
