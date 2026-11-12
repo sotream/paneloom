@@ -7,7 +7,7 @@ import { percent, toJson, toMarkdown } from "./report.js";
 import { runEvals } from "./runner.js";
 import { scriptedProviderForCase } from "./scripted.js";
 
-const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--execute]";
+const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--execute]";
 const COMPARE_USAGE = "       paneloom-eval compare <before-dir> <after-dir> [--out <dir>] [--min-repeat <n>] [--require-gain] [--current] [--rerun <dir>] [--across-models]";
 const USAGE = `${RUN_USAGE}\n${COMPARE_USAGE}`;
 export type CliIo = { out(text: string): void; err(text: string): void };
@@ -83,17 +83,17 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
     else if (a === "--execute") execute = true;
     else return usage(`unknown option ${a}`);
   }
-  if (provider !== "scripted" && provider !== "ollama" && provider !== "openai-compatible") return usage(`unknown provider ${provider}`);
+  if (provider !== "scripted" && provider !== "ollama" && provider !== "openai-compatible" && provider !== "anthropic") return usage(`unknown provider ${provider}`);
   for (const id of selected) if (!(caseIds as readonly string[]).includes(id)) return usage(`unknown case ${id}`);
   const databaseUrl = env["PANELOOM_EVAL_DATABASE_URL"];
   if (execute && !databaseUrl) return usage("--execute needs the variable PANELOOM_EVAL_DATABASE_URL");
 
   let make: ModelProvider | ((c: EvalCase) => ModelProvider);
   const generate: Record<string, unknown> = {};
-  if (provider === "openai-compatible") {
-    // the OPENAI_COMPAT_* variables are the configuration; MODEL_PROVIDER is not needed. A hosted model is remote, so
+  if (provider === "openai-compatible" || provider === "anthropic") {
+    // the OPENAI_COMPAT_* or ANTHROPIC_* variables are the configuration; MODEL_PROVIDER is not needed. A hosted model is remote, so
     // MODEL_ALLOW_REMOTE=true is still required, and GENERATE_ATTEMPTS applies as it does in the app.
-    const config = loadModelConfig({ ...env, MODEL_PROVIDER: "openai-compatible" });
+    const config = loadModelConfig({ ...env, MODEL_PROVIDER: provider });
     if (!config.ok) {
       io.err(`${formatConfigErrors(config.errors)}\n`);
       return 2;

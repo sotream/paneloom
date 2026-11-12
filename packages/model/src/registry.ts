@@ -1,4 +1,5 @@
 import { ModelError } from "./errors.js";
+import { createAnthropicProvider } from "./anthropic.js";
 import { createOllamaProvider } from "./ollama.js";
 import { createOpenAiCompatProvider } from "./openai-compat.js";
 import type { ModelConfig } from "./config.js";
@@ -32,11 +33,17 @@ export function createProviderRegistry(): ProviderRegistry {
   };
   registry.register("ollama", (config) => createOllamaProvider(config as never));
   registry.register("openai-compatible", (config) => createOpenAiCompatProvider(config as never));
+  registry.register("anthropic", (config) => createAnthropicProvider(config as never));
   return registry;
 }
 
 /** The provider chosen by a loaded configuration. */
 export function createProviderFromConfig(config: ModelConfig): ModelProvider {
+  if (config.provider === "anthropic") {
+    const c = config.anthropic;
+    if (c === undefined) throw new ModelError("invalid_config", "The anthropic settings are missing.");
+    return createAnthropicProvider({ model: c.model, apiKey: c.apiKey, effort: c.effort, maxTokens: c.maxTokens, timeoutMs: c.timeoutMs, minIntervalMs: c.minIntervalMs });
+  }
   if (config.provider === "openai-compatible") {
     const c = config.openaiCompat;
     if (c === undefined) throw new ModelError("invalid_config", "The openai-compatible settings are missing.");

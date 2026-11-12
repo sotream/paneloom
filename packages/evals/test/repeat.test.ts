@@ -71,6 +71,17 @@ describe("the command", () => {
     expect(r.err).not.toContain(KEY);
   });
 
+  it("--provider anthropic reports a bad configuration by variable name, without the key, and needs no network to do so", async () => {
+    const r = await cli(["run", "--provider", "anthropic"], { ANTHROPIC_API_KEY: KEY, MODEL_ALLOW_REMOTE: "true" });
+    expect(r.code).toBe(2);
+    expect(r.err).toContain("ANTHROPIC_MODEL");
+    expect(r.err).not.toContain(KEY);
+    const bad = await cli(["run", "--provider", "anthropic"], { ANTHROPIC_MODEL: "claude-test", ANTHROPIC_API_KEY: KEY, ANTHROPIC_EFFORT: "max" });
+    expect(bad.code).toBe(2);
+    expect(bad.err).toContain("ANTHROPIC_EFFORT");
+    expect(bad.err).not.toContain(KEY);
+  });
+
   it("--provider openai-compatible runs against a server and keeps the key out of the reports", async () => {
     const answers = stored("crm-total-leads");
     let n = 0;

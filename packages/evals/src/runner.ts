@@ -63,7 +63,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
       deterministic ??= provider.id === "scripted";
       const runsOf: CaseResult[] = [];
       const issueCodes: Record<string, number> = {};
-      const tokens = { input: 0, output: 0 };
+      const tokens: { input: number; output: number; cacheRead?: number } = { input: 0, output: 0 };
       const count = (code: string) => {
         issueCodes[code] = (issueCodes[code] ?? 0) + 1;
       };
@@ -91,6 +91,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           for (const a of gen.trace.attempts) {
             tokens.input += a.usage?.inputTokens ?? 0;
             tokens.output += a.usage?.outputTokens ?? 0;
+            if (a.usage?.cacheReadTokens) tokens.cacheRead = (tokens.cacheRead ?? 0) + a.usage.cacheReadTokens;
           }
           // a partial answer with every widget in error is a failure, whatever the generator calls it
           const status = gen.status === "partial" && gen.widgets.every((w) => w.status === "error") ? "failed" : gen.status;

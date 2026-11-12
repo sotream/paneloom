@@ -5,10 +5,18 @@
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-    "./testing": { "types": "./dist/testing/index.d.ts", "default": "./dist/testing/index.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./testing": {
+      "types": "./dist/testing/index.d.ts",
+      "default": "./dist/testing/index.js"
+    }
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
@@ -16,6 +24,7 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.2.0",
     "@paneloom/catalog": "workspace:*"
   },
   "devDependencies": {

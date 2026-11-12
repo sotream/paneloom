@@ -3,7 +3,8 @@ export { createProviderRegistry, createProviderFromConfig, type ProviderRegistry
 export { createScriptedProvider, type ScriptedOptions, type ScriptedProvider } from "./scripted.js";
 export { describeEgress, type EgressDescription } from "./egress.js";
 export { createOllamaProvider, type OllamaProvider, type OllamaProviderConfig, type OllamaHealth } from "./ollama.js";
-export { loadModelConfig, formatConfigErrors, modelNameOf, type ModelConfig, type OllamaConfig, type OpenAiCompatConfig, type ConfigIssue } from "./config.js";
+export { loadModelConfig, formatConfigErrors, modelNameOf, type ModelConfig, type OllamaConfig, type OpenAiCompatConfig, type AnthropicConfig, type ConfigIssue } from "./config.js";
+export { createAnthropicProvider, ANTHROPIC_TARGET, type AnthropicProviderConfig, type AnthropicEffort } from "./anthropic.js";
 export { createOpenAiCompatProvider, isPlainHttpToRemote, type OpenAiCompatProviderConfig } from "./openai-compat.js";
 export { buildPrompt, promptVersions, promptLimits, type BuildPromptInput, type BuiltPrompt } from "./prompt.js";
 export { describeCatalog } from "./catalog-description.js";

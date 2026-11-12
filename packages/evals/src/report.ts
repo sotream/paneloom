@@ -18,7 +18,8 @@ export type CaseResult = {
   passedRuns: number;
   issueCodes: Record<string, number>;
   /** Model tokens summed over the runs of the case; absent in older reports. */
-  tokens?: { input: number; output: number };
+  /** `cacheRead` (tokens served from the prompt cache, billed less) is present only when a provider reports it. */
+  tokens?: { input: number; output: number; cacheRead?: number };
 };
 export type EvalReport = {
   reportVersion: 1;
