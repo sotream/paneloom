@@ -16,7 +16,9 @@ The stylesheet needs the token CSS loaded first. The light theme is `:root`, the
 | Component | What it is |
 | --- | --- |
 | `Button` | Text action. `variant`: `primary` (the one main action of a group), `secondary` (everything else with a frame), `ghost` (quiet, neutral). `size`: `m` 32 px (widget body, popovers) or `s` 28 px (widget header, filter bar, chart footers). Optional leading `icon`. Label: sentence case, verb first, three words at most. |
-| `IconButton` | Icon-only action, 28 x 28. `aria-label` is required and is shown in a `Tooltip`. `pressed` renders `aria-pressed` for toggles such as Edit. |
+| `IconButton` | Icon-only action, 28 x 28. `aria-label` is required and is shown in a `Tooltip`; `tooltip` replaces the tooltip text when it should say more than the name (a pin toggle keeps the name "Pin Title" and says "Pinned: AI won't change this"). `pressed` renders `aria-pressed` for toggles such as Edit and Pin. |
+| `PinIcon`, `PinFilledIcon`, `UndoIcon` | Icons for `IconButton`, from Lucide (`pin`, `pin` with a fill, `undo-2`), decorative (`aria-hidden`), 16 px. The filled pin differs from the outline in shape, not only in colour. |
+| `SegmentedControl` | A `radiogroup` of 2 to 4 short options, one selected. `label` is the visible label and the group's name; `options` are `{ value, label }`. One tab stop (the selected segment), arrows move and select, Home and End go to the ends. Used for a choice that is always visible, such as "Which change is good". |
 | `Tooltip` | A short text above its one child: after 500 ms of hover, at once on keyboard focus, closed on leave, blur and Esc. `role="tooltip"`, `aria-describedby` on the child, no arrow, 24 px high, at most 240 px wide. Empty text renders nothing. |
 | `ShowQuery` | Opens the widget's query and source. `label` true: ghost Button with text; false: IconButton for narrow widgets (4 columns or fewer). |
 | `KpiCard` | The body of a widget: one value, then the change against the previous period (`Delta`) or a `ThresholdMeter`, and in the default form a `Sparkline`. It fills the shell body and never formats or fetches. |

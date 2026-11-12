@@ -31,6 +31,9 @@ const SHOWN_IN: Record<string, string> = {
   BarRow: "BarChart",
   TableCell: "DataTable",
   TableHeaderCell: "DataTable",
+  PinIcon: "IconButton",
+  PinFilledIcon: "IconButton",
+  UndoIcon: "IconButton",
 };
 
 describe("stories", () => {

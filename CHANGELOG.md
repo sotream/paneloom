@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Design system: SegmentedControl, pin and undo icons, IconButton tooltip (`edit-tab-settings-and-pins`, part 2)
+
+- New `SegmentedControl` (a radiogroup with arrow-key selection), `PinIcon`, `PinFilledIcon` and `UndoIcon`, and an optional `tooltip` on `IconButton` for a toggle whose tooltip says its state while its name stays fixed. Stories and tests; nothing uses them yet (the Edit tab follows).
+
 ### Fix: a date-only value on a timestamp column names the whole day (`fix-period-end-on-timestamps`)
 
 - A period such as `between "2025-02-01" and "2025-02-28"` on a `timestamp` or `timestamptz` column used to read the end as midnight and drop most of the last day. The compiler now writes `>= start AND < end + 1 day` for `between`, `< next day` for `lte` and `>= next day` for `gt` when the value is date-only. `date` columns, values with a time, `lt`, `gte`, `eq` and `9999-12-31` are unchanged; Query details and Copy for AI keep "from ... to ...". Dashboards with such a period now include their last day.

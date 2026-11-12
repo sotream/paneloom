@@ -17,3 +17,5 @@ export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type Delt
 export { Tabs, type TabItem, type TabsProps } from "./Tabs.js";
 export { InspectorPanel, type InspectorPanelProps, type PanelMode } from "./InspectorPanel.js";
 export { CopyButton, COPIED_MS, COPY_FAILED, type CopyButtonProps } from "./CopyButton.js";
+export { PinIcon, PinFilledIcon, UndoIcon, type IconProps } from "./icons.js";
+export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from "./SegmentedControl.js";

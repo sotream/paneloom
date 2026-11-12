@@ -1,0 +1,14 @@
+import { Pin, Undo2 } from "lucide-react";
+
+export type IconProps = { size?: number; className?: string };
+
+/** An outline pin: a field the AI may change. Decorative: the button around it carries the name. */
+export const PinIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pin size={size} className={className} aria-hidden="true" />;
+
+/** A filled pin: a field the AI will not change. Differs from `PinIcon` in shape, not only in colour. */
+export const PinFilledIcon = ({ size = 16, className = "pl-icon" }: IconProps) => (
+  <Pin size={size} className={className} fill="currentColor" aria-hidden="true" />
+);
+
+/** The undo arrow (Lucide `undo-2`). */
+export const UndoIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Undo2 size={size} className={className} aria-hidden="true" />;
