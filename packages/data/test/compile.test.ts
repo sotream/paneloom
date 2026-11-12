@@ -109,6 +109,48 @@ describe("generated SQL", () => {
     expect(c.sql).toContain('WHERE "kind" = ANY($1) AND "kind" <> ALL($2) AND "amount" BETWEEN $3 AND $4 AND "note" IS NULL AND "note" IS NOT NULL AND "note" ILIKE $5 AND "note" ILIKE $6 AND "id" <> $7');
     expect(c.params).toEqual([["signup", "refund"], ["refund"], 10, 100, "%50\\%\\_\\\\%", "a\\_b%", 3, 100]);
   });
+  describe("a date-only value on a timestamp column names the whole day", () => {
+    const sqlOf = (filters: unknown[]) => compile(withQuery(Q_RAW, { filters }));
+    const AT = "happened_at";
+    it("between: the end bound becomes a half-open end, the start is unchanged", () => {
+      const c = sqlOf([{ field: AT, op: "between", value: ["2025-02-01", "2025-02-28"] }]);
+      expect(c.sql).toContain('WHERE "happened_at" >= $1 AND "happened_at" < $2');
+      expect(c.params.slice(0, 2)).toEqual(["2025-02-01", "2025-03-01"]);
+    });
+    it("month, year and leap ends", () => {
+      expect(sqlOf([{ field: AT, op: "between", value: ["2025-12-01", "2025-12-31"] }]).params.slice(0, 2)).toEqual(["2025-12-01", "2026-01-01"]);
+      expect(sqlOf([{ field: AT, op: "between", value: ["2024-02-01", "2024-02-28"] }]).params.slice(0, 2)).toEqual(["2024-02-01", "2024-02-29"]);
+      expect(sqlOf([{ field: AT, op: "between", value: ["2024-02-01", "2024-02-29"] }]).params.slice(0, 2)).toEqual(["2024-02-01", "2024-03-01"]);
+    });
+    it("lte becomes < the next day, gt becomes >= the next day", () => {
+      const lte = sqlOf([{ field: AT, op: "lte", value: "2025-02-28" }]);
+      expect(lte.sql).toContain('WHERE "happened_at" < $1');
+      expect(lte.params[0]).toBe("2025-03-01");
+      const gt = sqlOf([{ field: AT, op: "gt", value: "2025-02-28" }]);
+      expect(gt.sql).toContain('WHERE "happened_at" >= $1');
+      expect(gt.params[0]).toBe("2025-03-01");
+    });
+    it("lt, gte and eq stay as written", () => {
+      const c = sqlOf([{ field: AT, op: "lt", value: "2025-02-28" }, { field: AT, op: "gte", value: "2025-02-28" }, { field: AT, op: "eq", value: "2025-02-28" }]);
+      expect(c.sql).toContain('"happened_at" < $1 AND "happened_at" >= $2 AND "happened_at" = $3');
+      expect(c.params.slice(0, 3)).toEqual(["2025-02-28", "2025-02-28", "2025-02-28"]);
+    });
+    it("a value with a time, and 9999-12-31, stay as written", () => {
+      expect(sqlOf([{ field: AT, op: "between", value: ["2025-02-01", "2025-02-28T23:59:59Z"] }]).sql).toContain('"happened_at" BETWEEN $1 AND $2');
+      expect(sqlOf([{ field: AT, op: "lte", value: "2025-02-28T12:00:00Z" }]).sql).toContain('"happened_at" <= $1');
+      expect(sqlOf([{ field: AT, op: "between", value: ["2025-02-01", "9999-12-31"] }]).sql).toContain('"happened_at" BETWEEN $1 AND $2');
+      expect(sqlOf([{ field: AT, op: "lte", value: "9999-12-31" }]).sql).toContain('"happened_at" <= $1');
+      expect(sqlOf([{ field: AT, op: "gt", value: "9999-12-31" }]).sql).toContain('"happened_at" > $1');
+    });
+    it("other columns are untouched: a number between", () => {
+      expect(sqlOf([{ field: "amount", op: "between", value: [10, 100] }]).sql).toContain('"amount" BETWEEN $1 AND $2');
+    });
+    it("placeholders follow the order of the conditions, every value a parameter", () => {
+      const c = sqlOf([{ field: "kind", op: "eq", value: "a" }, { field: AT, op: "between", value: ["2025-02-01", "2025-02-28"] }, { field: "id", op: "neq", value: 3 }]);
+      expect(c.sql).toContain('WHERE "kind" = $1 AND "happened_at" >= $2 AND "happened_at" < $3 AND "id" <> $4');
+      expect(c.params.slice(0, 4)).toEqual(["a", "2025-02-01", "2025-03-01", 3]);
+    });
+  });
   it("comparison operators", () => {
     const filters = ["gt", "gte", "lt", "lte", "eq"].map((op, i) => ({ field: "amount", op, value: i + 1 }));
     expect(compile(withQuery(Q_RAW, { filters })).sql).toContain('"amount" > $1 AND "amount" >= $2 AND "amount" < $3 AND "amount" <= $4 AND "amount" = $5');

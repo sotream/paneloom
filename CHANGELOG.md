@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Fix: a date-only value on a timestamp column names the whole day (`fix-period-end-on-timestamps`)
+
+- A period such as `between "2025-02-01" and "2025-02-28"` on a `timestamp` or `timestamptz` column used to read the end as midnight and drop most of the last day. The compiler now writes `>= start AND < end + 1 day` for `between`, `< next day` for `lte` and `>= next day` for `gt` when the value is date-only. `date` columns, values with a time, `lt`, `gte`, `eq` and `9999-12-31` are unchanged; Query details and Copy for AI keep "from ... to ...". Dashboards with such a period now include their last day.
+
 ### Eval gate: tolerated drops (`relax-eval-gate`)
 
 - `paneloom-eval compare` no longer blocks on a case that lost exactly one run at the same repeat (5/5 to 4/5) or that was at most 1 of 5 before; every other drop still blocks, and `--require-gain` and the one re-run stay (the re-run is judged by the same rule). Tolerated drops are printed apart, in the output and in `compare.md`. `docs/model.md`, the pull request template and the CI step name follow. No committed run record is changed.

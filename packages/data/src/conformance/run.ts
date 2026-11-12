@@ -199,6 +199,10 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
         ["E", q({ dimensions: [dim("id")], filters: [{ field: "ok", op: "eq", value: false }], orderBy: [{ by: "id", dir: "asc" }] }), [{ id: 4 }, { id: 6 }, { id: 9 }]],
         ["F", q({ dimensions: [dim("id")], filters: [{ field: "amount", op: "between", value: [10, 100] }], orderBy: [{ by: "id", dir: "asc" }] }),
           [1, 2, 3, 5, 11, 12].map((id) => ({ id }))],
+        // a date-only value on a timestamp column names the whole day: row 7 is at 23:59:59 on 2026-02-28
+        ["J1", q({ dimensions: [dim("id")], filters: [{ field: "happened_at", op: "between", value: ["2026-02-01", "2026-02-28"] }], orderBy: [{ by: "id", dir: "asc" }] }), [4, 5, 6, 7].map((id) => ({ id }))],
+        ["J2", count({ filters: [{ field: "happened_at", op: "lte", value: "2026-02-28" }] }), [{ n: 7 }]],
+        ["J3", count({ filters: [{ field: "happened_at", op: "gt", value: "2026-02-28" }] }), [{ n: 5 }]],
         ["G1", count({ filters: [{ field: "kind", op: "in", value: ["refund", "signup"] }] }), [{ n: 7 }]],
         ["G2", count({ filters: [{ field: "kind", op: "not_in", value: ["signup"] }] }), [{ n: 7 }]],
         ["H1", count({ filters: [{ field: "note", op: "is_null" }] }), [{ n: 5 }]],
