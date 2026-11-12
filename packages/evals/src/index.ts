@@ -1,5 +1,5 @@
 export { EvalError, evalErrorCodes, type EvalErrorCode } from "./errors.js";
-export { seedSchemas, helpdeskSamples, schemaForCase } from "./schemas.js";
+export { seedSchemas, helpdeskSamples, infraSamples, schemaForCase } from "./schemas.js";
 export { evalCases, checkTypes, caseIds, categories, datasets, type EvalCase, type Check, type Category, type Dataset } from "./cases.js";
 export { evaluateCheck, type CheckResult, type EvalOutcome } from "./checks.js";
 export { runEvals, type RunOptions } from "./runner.js";
