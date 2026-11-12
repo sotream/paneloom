@@ -1,0 +1,30 @@
+{
+  "id": "crm-direction-lost-leads",
+  "dataset": "crm",
+  "category": "kpi",
+  "title": "Lost leads, lower is better",
+  "prompt": "How many leads did we lose? One number.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "assumptions_present"
+    },
+    {
+      "type": "polarity_set"
+    },
+    {
+      "type": "polarity_not_inverted",
+      "direction": "lower_is_better"
+    }
+  ]
+}

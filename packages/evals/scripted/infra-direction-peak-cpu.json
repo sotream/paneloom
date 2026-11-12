@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Peak CPU\",\"widgets\":[{\"id\":\"peak-cpu\",\"component\":\"KpiCard\",\"props\":{\"title\":\"Peak CPU\",\"unit\":\"%\",\"polarity\":\"lower_is_better\"},\"query\":{\"source\":\"infra\",\"table\":\"metrics\",\"measures\":[{\"agg\":\"max\",\"field\":\"value\",\"alias\":\"peak\"}],\"dimensions\":[],\"filters\":[{\"field\":\"metric\",\"op\":\"eq\",\"value\":\"cpu_percent\"}],\"orderBy\":[],\"limit\":1},\"layout\":{\"col\":0,\"row\":0,\"w\":3,\"h\":2},\"confidence\":0.85,\"assumptions\":[\"CPU is the cpu_percent metric.\",\"All time, as no period was given.\",\"Lower is better.\"]}]}"
+  ]
+}

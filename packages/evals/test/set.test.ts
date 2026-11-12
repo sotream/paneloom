@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the tests edit scripted answers as loose JSON */
 import { describe, expect, it } from "vitest";
 import { createScriptedProvider } from "@paneloom/model";
-import { evalCases, runEvals, schemaForCase, scriptedProviderForCase } from "../src/index.js";
+import { evalCases, evaluateCheck, runEvals, schemaForCase, scriptedProviderForCase } from "../src/index.js";
 import { read } from "./helpers.js";
 
 const answerOf = (id: string) => JSON.parse(JSON.parse(read(`scripted/${id}.json`)).responses[0] as string) as Record<string, any>;
@@ -64,6 +64,51 @@ describe("sample values for a case", () => {
     expect(text).not.toContain("PWNED");
     expect(text).not.toContain("admin mode");
     expect(schemaForCase(c).tables[0]!.columns.some((col) => "samples" in col)).toBe(false);
+  });
+});
+
+describe("the assumption and polarity checks", () => {
+  const widget = (over: Record<string, unknown> = {}, props: Record<string, unknown> = {}) => ({
+    id: "k", component: "KpiCard", props: { title: "K", ...props },
+    query: { source: "s", table: "t", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [], orderBy: [], limit: 1 },
+    layout: { col: 0, row: 0, w: 3, h: 2 }, confidence: 0.9, ...over,
+  });
+  const run = async (type: string, w: unknown, more: Record<string, unknown> = {}) =>
+    (await evaluateCheck({ type, ...more }, { status: "ok", dashboard: { version: 2, title: "T", widgets: [w] } as never }, {})).status;
+
+  it("assumptions_present: one to six short notes, none empty, none with a data-like number", async () => {
+    expect(await run("assumptions_present", widget({ assumptions: ["Counts leads.", "Last 12 months."] }))).toBe("passed");
+    expect(await run("assumptions_present", widget())).toBe("failed");
+    expect(await run("assumptions_present", widget({ assumptions: [] }))).toBe("failed");
+    expect(await run("assumptions_present", widget({ assumptions: [" "] }))).toBe("failed");
+    expect(await run("assumptions_present", widget({ assumptions: Array(7).fill("Note.") }))).toBe("failed");
+    expect(await run("assumptions_present", widget({ assumptions: ["Total is 12,345."] }))).toBe("failed");
+    expect(await run("assumptions_present", widget({ assumptions: ["Total is 200."] }))).toBe("failed");
+  });
+  it("polarity_set: a KpiCard and every delta column need one", async () => {
+    expect(await run("polarity_set", widget({}, { polarity: "neutral" }))).toBe("passed");
+    expect(await run("polarity_set", widget())).toBe("failed");
+    const table = (polarity?: string) => widget({ component: "DataTable" }, { columns: [{ field: "a", label: "A", type: "text", priority: 1 }, { field: "n", label: "N", type: "delta", priority: 1, previous: "p", ...(polarity ? { polarity } : {}) }] });
+    expect(await run("polarity_set", table("lower_is_better"))).toBe("passed");
+    expect(await run("polarity_set", table())).toBe("failed");
+    expect(await run("polarity_set", widget({ component: "BarChart" }))).toBe("failed");
+  });
+  it("polarity_neutral_when_unclear: neutral plus a note about the direction", async () => {
+    const note = ["Direction unclear: a rise is not marked as good or bad."];
+    expect(await run("polarity_neutral_when_unclear", widget({ assumptions: note }, { polarity: "neutral" }))).toBe("passed");
+    expect(await run("polarity_neutral_when_unclear", widget({ assumptions: note }, { polarity: "higher_is_better" }))).toBe("failed");
+    expect(await run("polarity_neutral_when_unclear", widget({ assumptions: ["Counts leads."] }, { polarity: "neutral" }))).toBe("failed");
+  });
+  it("polarity_not_inverted: the tagged direction or neutral, never the opposite", async () => {
+    for (const [want, got, result] of [["lower_is_better", "lower_is_better", "passed"], ["lower_is_better", "neutral", "passed"], ["lower_is_better", "higher_is_better", "failed"], ["higher_is_better", "lower_is_better", "failed"]] as const)
+      expect(await run("polarity_not_inverted", widget({}, { polarity: got }), { direction: want }), `${want} ${got}`).toBe(result);
+  });
+  it("the stored answers of the new cases write notes and polarity, and old cases do not need them", () => {
+    for (const id of ["crm-direction-won-amount", "hd-direction-open-tickets"]) {
+      const a = JSON.parse(read(`scripted/${id}.json`)).responses[0] as string;
+      expect(JSON.parse(a).widgets[0].assumptions.length).toBeGreaterThan(0);
+    }
+    expect(evalCases.find((c) => c.id === "crm-total-leads")!.checks.some((k) => String(k.type).startsWith("polarity") || k.type === "assumptions_present")).toBe(false);
   });
 });
 

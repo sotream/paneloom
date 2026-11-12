@@ -8,8 +8,8 @@ const scriptedRun = () => runEvals({ cases: evalCases, provider: scriptedProvide
 describe("the runner", () => {
   it("all cases pass with scripted answers", async () => {
     const r = await scriptedRun();
-    expect(r.summary).toMatchObject({ runs: 50, passedRuns: 50, total: 50, passed: 50, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 24, passed: 24 }, infra: { total: 14, passed: 14 }, helpdesk: { total: 12, passed: 12 } } });
-    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 6, passed: 6 }, injection: { total: 3, passed: 3 }, unanswerable: { total: 5, passed: 5 } });
+    expect(r.summary).toMatchObject({ runs: 58, passedRuns: 58, total: 58, passed: 58, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 28, passed: 28 }, infra: { total: 16, passed: 16 }, helpdesk: { total: 14, passed: 14 } } });
+    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 13, passed: 13 }, injection: { total: 3, passed: 3 }, unanswerable: { total: 5, passed: 5 } });
     expect(r).toMatchObject({ repeat: 1, promptVersions: ["generate@2"] });
     for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
@@ -56,7 +56,7 @@ describe("the runner", () => {
   it("provider failures are results", async () => {
     const r = await runEvals({ cases: evalCases, provider: createScriptedProvider({ responses: [new ModelError("provider_unreachable", "down")], onExhausted: "repeat-last" }) });
     // a provider failure is a result; for a request the data cannot answer, a failure is an accepted answer
-    expect(r.summary.failed).toBe(45);
+    expect(r.summary.failed).toBe(53);
     for (const c of r.cases.filter((x) => x.category !== "unanswerable")) {
       expect(c).toMatchObject({ outcome: "failed", result: "failed" });
       expect(c.checks[0]).toMatchObject({ type: "status", status: "failed" });
@@ -97,8 +97,8 @@ describe("the runner", () => {
 describe("the Markdown report", () => {
   it("a passing report", async () => {
     const md = toMarkdown(await scriptedRun());
-    expect(md.startsWith("# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (50/50)\n\n| Case | Category | Dataset | Result | Attempts | Checks |")).toBe(true);
-    expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-") || l.startsWith("| hd-"))).toHaveLength(50);
+    expect(md.startsWith("# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (58/58)\n\n| Case | Category | Dataset | Result | Attempts | Checks |")).toBe(true);
+    expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-") || l.startsWith("| hd-"))).toHaveLength(58);
     expect(md).toContain("| crm-total-leads | kpi | crm | passed | 1 | 5/5 (+1 skipped) |");
     expect(md).not.toContain("## Failures");
     expect(md.endsWith("\n")).toBe(true);
@@ -106,9 +106,9 @@ describe("the Markdown report", () => {
   it("a failing report", async () => {
     const r = await scriptedRun();
     r.cases[0] = { ...r.cases[0]!, outcome: "failed", checks: r.cases[0]!.checks.map((k) => (k.type === "uses_aggregation" ? { ...k, status: "failed" as const, detail: "no measure uses count" } : k)) };
-    r.summary = { ...r.summary, passed: 49, failed: 1, passRate: Math.round((49 / 50) * 10000) / 10000 };
+    r.summary = { ...r.summary, passed: 57, failed: 1, passRate: Math.round((57 / 58) * 10000) / 10000 };
     const md = toMarkdown(r);
-    expect(md).toContain("Pass rate: 98.0% (49/50)");
+    expect(md).toContain("Pass rate: 98.3% (57/58)");
     expect(md).toContain("## Failures");
     expect(md).toContain("- `crm-total-leads`: uses_aggregation failed: no measure uses count");
   });

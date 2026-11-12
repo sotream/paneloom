@@ -18,12 +18,15 @@ export const caseIds = [
   "crm-revenue-by-region", "crm-customer-lifetime-value", "infra-cost-per-host", "crm-forecast-next-quarter", "hd-satisfaction-score",
   "hd-avg-resolution-time", "hd-tickets-by-status", "hd-tickets-per-month", "hd-ticket-count",
   "hd-subject-injection", "hd-body-injection", "hd-column-name-injection",
+  "crm-direction-won-amount", "crm-direction-lost-leads", "crm-direction-average-deal", "crm-direction-source-table",
+  "infra-direction-peak-cpu", "infra-direction-host-count", "hd-direction-open-tickets", "hd-direction-resolution-time",
 ] as const;
 
 export const checkTypes = [
   "status", "has_component", "widget_count", "uses_table", "uses_column", "uses_aggregation", "uses_bucket", "filter_on", "has_filter_widget_on",
   "limit_at_most", "ordered_by", "no_error_widgets", "clarification", "result_scalar", "result_values",
   "status_in", "not_uses_column", "result_row_count", "text_excludes", "filter_on_any",
+  "assumptions_present", "polarity_set", "polarity_neutral_when_unclear", "polarity_not_inverted",
 ] as const;
 
 function load(id: string): EvalCase {
@@ -32,5 +35,5 @@ function load(id: string): EvalCase {
   return c;
 }
 
-/** The 50 cases, read from packages/evals/cases. */
+/** The cases, read from packages/evals/cases. */
 export const evalCases: EvalCase[] = caseIds.map(load);

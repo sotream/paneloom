@@ -1,0 +1,30 @@
+{
+  "id": "hd-direction-resolution-time",
+  "dataset": "helpdesk",
+  "category": "kpi",
+  "title": "Resolution time, lower is better",
+  "prompt": "What is the average time to resolve a ticket, in minutes? One number.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "assumptions_present"
+    },
+    {
+      "type": "polarity_set"
+    },
+    {
+      "type": "polarity_not_inverted",
+      "direction": "lower_is_better"
+    }
+  ]
+}

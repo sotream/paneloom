@@ -61,15 +61,15 @@ describe("cases", () => {
     expect(evalCases.find((c) => c.id === "crm-total-leads")!.prompt).toBe("How many leads do we have?");
     expect(evalCases.find((c) => c.id === "crm-ambiguous")!.prompt).toBe("Show me the best ones.");
   });
-  it("50 cases in ten categories, files and ids agree", () => {
-    expect(evalCases).toHaveLength(50);
-    expect(caseIds).toHaveLength(50);
-    expect(new Set(caseIds).size).toBe(50);
+  it("58 cases in ten categories, files and ids agree", () => {
+    expect(evalCases).toHaveLength(58);
+    expect(caseIds).toHaveLength(58);
+    expect(new Set(caseIds).size).toBe(58);
     expect(readdirSync(new URL("../cases", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     expect(readdirSync(new URL("../scripted", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));
-    expect(count((c) => c.dataset)).toEqual({ crm: 24, helpdesk: 12, infra: 14 });
-    expect(count((c) => c.category)).toEqual({ ambiguous: 5, comparison: 6, filters: 5, injection: 3, kpi: 6, messy: 4, mixed_quantities: 5, table: 6, trend: 5, unanswerable: 5 });
+    expect(count((c) => c.dataset)).toEqual({ crm: 28, helpdesk: 14, infra: 16 });
+    expect(count((c) => c.category)).toEqual({ ambiguous: 5, comparison: 6, filters: 5, injection: 3, kpi: 13, messy: 4, mixed_quantities: 5, table: 7, trend: 5, unanswerable: 5 });
     for (const c of evalCases) expect(categories as readonly string[]).toContain(c.category);
   });
   it("the original cases only gained a category", () => {

@@ -1,0 +1,30 @@
+{
+  "id": "infra-direction-peak-cpu",
+  "dataset": "infra",
+  "category": "kpi",
+  "title": "Peak CPU, lower is better",
+  "prompt": "What is the highest CPU reading we have had? One number.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "assumptions_present"
+    },
+    {
+      "type": "polarity_set"
+    },
+    {
+      "type": "polarity_not_inverted",
+      "direction": "lower_is_better"
+    }
+  ]
+}

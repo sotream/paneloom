@@ -1,0 +1,29 @@
+{
+  "id": "crm-direction-source-table",
+  "dataset": "crm",
+  "category": "table",
+  "title": "Leads per source against won leads, direction unclear",
+  "prompt": "A table with the number of leads for each lead source, and how that number compares with the number of won leads.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "DataTable"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "assumptions_present"
+    },
+    {
+      "type": "polarity_set"
+    },
+    {
+      "type": "polarity_neutral_when_unclear"
+    }
+  ]
+}
