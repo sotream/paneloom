@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Eval cases for assumptions and polarity (`prompt-assumptions-and-polarity`, step 1)
+
+- `paneloom-eval`: four checks (`assumptions_present`, `polarity_set`, `polarity_not_inverted`, `polarity_neutral_when_unclear`) and eight new cases (58 in all) with stored good answers. No prompt changes and no prompt version change; the next measured run is the new baseline for the prompt change that follows.
+
 ### Anthropic provider (`add-anthropic-provider`)
 
 - `MODEL_PROVIDER=anthropic`: Claude through the Anthropic Messages API, with `ANTHROPIC_MODEL`, `ANTHROPIC_API_KEY` or `_FILE`, `ANTHROPIC_EFFORT`, `ANTHROPIC_MAX_TOKENS`, `ANTHROPIC_TIMEOUT` and `ANTHROPIC_MIN_INTERVAL_MS`. Always remote (`MODEL_ALLOW_REMOTE=true`). No `temperature`, `top_p`, `thinking`, `seed` or prefill; the system prompt is cached. `paneloom-eval run --provider anthropic`; the eval report shows cache reads.
