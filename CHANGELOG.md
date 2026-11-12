@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Eval case `crm-direction-source-table`
+
+- The request now says what to compare ("a delta column that compares the total amount with the average amount of a lead"). It used to make the model ask a question in most runs, so it never tested the polarity of a `delta` column. Eval-only: no prompt change. One-case Haiku runs: 0 of 5 on `generate@2` (the new checks, and one invalid widget), 5 of 5 on `generate@3`, the prompt that asks for notes and polarity; the record is `docs/eval-runs/source-table-case/baseline`.
+
 ### Prompt: assumptions and polarity (`prompt-assumptions-and-polarity`, step 2)
 
 - The system prompt asks the model to write `assumptions` (1 to 6 short sentences: definition, period, exclusions, direction) and to set `polarity` on a `KpiCard` and on `delta` columns, with `neutral` plus a direction assumption when it cannot tell (one example from a delivery business). Prompt versions are 3. No catalog, validator or contract change.
