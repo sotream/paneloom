@@ -45,6 +45,8 @@ export const REQUEST_VISIBLE = "Your request is kept with the dashboard and is v
 
 // ---- the Edit tab: Refine, History, Settings
 export const REFINE_HEADING = "Refine this widget";
+export const REFINE_SUBTITLE = "Changes only this widget. The rest of the dashboard stays as it is.";
+export const REFINE_PLACEHOLDER = "Describe a change to this widget";
 export const HISTORY_HEADING = "History";
 export const SETTINGS_HEADING = "Settings";
 export const SETTINGS_SUBTITLE = "Apply at once. Edited fields are pinned, so AI won't change them.";

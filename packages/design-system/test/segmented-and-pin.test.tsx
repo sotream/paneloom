@@ -128,9 +128,13 @@ describe("the SegmentedControl stylesheet", () => {
     expect(css).toContain("var(--size-control-s)");
     expect(css).toContain("var(--radius-control)");
   });
+  it("fills the width of its field, the segments sharing it", () => {
+    expect(css).toMatch(/\.pl-segmented__group \{[^}]*width: 100%/);
+    expect(css).toMatch(/\.pl-segmented__option \{[^}]*flex: 1 1 0/);
+  });
   it("the selected segment differs by fill and border, not by colour alone", () => {
     const m = /\.pl-segmented__option\[aria-checked="true"\] \{([^}]*)\}/.exec(css);
-    expect(m?.[1]).toContain("background: var(--color-surface-default)");
+    expect(m?.[1]).toContain("background: var(--color-accent-wash)");
     expect(m?.[1]).toContain("border-color: var(--color-border-strong)");
   });
 });
