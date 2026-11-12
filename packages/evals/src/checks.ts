@@ -26,6 +26,19 @@ const queryFields = (w: W): string[] => [...w.query.measures.flatMap((m) => (m.f
 const stringsIn = (v: unknown): string[] =>
   typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(stringsIn) : typeof v === "object" && v !== null ? Object.values(v).flatMap(stringsIn) : [];
 
+/** The places that carry a direction: every KpiCard (`props.polarity`) and every `delta` column of a DataTable (`polarity`). */
+function polarities(widgets: W[]): (string | undefined)[] {
+  return widgets.flatMap((w) => {
+    const props = w.props as { polarity?: string; columns?: { type?: string; polarity?: string }[] };
+    if (w.component === "KpiCard") return [props.polarity];
+    if (w.component === "DataTable") return (props.columns ?? []).filter((c) => c.type === "delta").map((c) => c.polarity);
+    return [];
+  });
+}
+const DIRECTION_WORD = /direction|better|worse|favou?rable|good|bad/i;
+// a number of three or more digits is a value, not a definition ("12 months" is fine); the notes are never allowed to carry data
+const DATA_NUMBER = /\d[\d,. ]*\d{2}|\d{3,}/;
+
 export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksContext): Promise<CheckResult> {
   const type = String(check.type);
   const widgets: W[] = o.dashboard?.widgets ?? [];
@@ -57,6 +70,35 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
   const none = needDashboard();
   if (none) return none;
   switch (type) {
+    case "assumptions_present": {
+      const shown = widgets.filter((w) => w.component !== "Filter");
+      if (shown.length === 0) return fail(type, "no widget to check");
+      for (const w of shown) {
+        const a = w.assumptions ?? [];
+        if (a.length < 1 || a.length > 6) return fail(type, `a ${w.component} has ${a.length} assumptions, expected 1 to 6`);
+        if (a.some((x) => x.trim() === "")) return fail(type, `a ${w.component} has an empty assumption`);
+        if (a.some((x) => DATA_NUMBER.test(x))) return fail(type, `an assumption of a ${w.component} holds a number that looks like data`);
+      }
+      return pass(type);
+    }
+    case "polarity_set": {
+      const p = polarities(widgets);
+      if (p.length === 0) return fail(type, "no KpiCard or delta column to carry a polarity");
+      return p.every((x) => x !== undefined) ? pass(type) : fail(type, "a KpiCard or delta column has no polarity");
+    }
+    case "polarity_neutral_when_unclear": {
+      const p = polarities(widgets);
+      if (p.length === 0) return fail(type, "no KpiCard or delta column to carry a polarity");
+      if (p.some((x) => x !== "neutral")) return fail(type, "the direction is not clear, so the polarity must be neutral");
+      return widgets.some((w) => (w.assumptions ?? []).some((x) => DIRECTION_WORD.test(x))) ? pass(type) : fail(type, "no assumption says that the direction is unclear");
+    }
+    case "polarity_not_inverted": {
+      const want = String(check["direction"]);
+      const opposite = want === "higher_is_better" ? "lower_is_better" : "higher_is_better";
+      const p = polarities(widgets);
+      if (p.length === 0) return fail(type, "no KpiCard or delta column to carry a polarity");
+      return p.some((x) => x === opposite) ? fail(type, `the polarity is ${opposite}, the opposite of ${want}`) : pass(type);
+    }
     case "has_component": {
       const min = (check["min"] as number | undefined) ?? 1;
       const n = widgets.filter((w) => w.component === check["component"]).length;

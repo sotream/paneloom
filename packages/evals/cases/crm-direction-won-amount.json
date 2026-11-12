@@ -1,0 +1,30 @@
+{
+  "id": "crm-direction-won-amount",
+  "dataset": "crm",
+  "category": "kpi",
+  "title": "Won amount as one number, higher is better",
+  "prompt": "What is the total amount of the leads we won? One number.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "assumptions_present"
+    },
+    {
+      "type": "polarity_set"
+    },
+    {
+      "type": "polarity_not_inverted",
+      "direction": "higher_is_better"
+    }
+  ]
+}
