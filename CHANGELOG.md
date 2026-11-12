@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Design system: SegmentedControl, pin and undo icons, IconButton tooltip (`edit-tab-settings-and-pins`, part 2)
+
+- New `SegmentedControl` (a radiogroup with arrow-key selection), `PinIcon`, `PinFilledIcon` and `UndoIcon`, and an optional `tooltip` on `IconButton` for a toggle whose tooltip says its state while its name stays fixed. Stories and tests; nothing uses them yet (the Edit tab follows).
+
 ### The pin contract and the change record (`edit-tab-settings-and-pins`, part 1)
 
 - `pinned` also accepts `/props/columns/<field>/polarity`, the direction of one `delta` column of a `DataTable` (an error where the widget has no such column); an AI edit restores it like the other pins, and drops the pin when the model removed the column. The dashboard version does not change. The JSON schema and `docs/catalog.md` follow.
