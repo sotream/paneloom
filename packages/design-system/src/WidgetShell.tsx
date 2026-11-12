@@ -41,8 +41,12 @@ export type WidgetShellProps = {
   errorCode?: string;
   /** error: one sentence, printed as given. */
   errorMessage?: string;
-  /** empty: why nothing is shown, one sentence. */
+  /** empty: the title, which names the condition that made it empty. Default "No rows for this period". */
+  emptyTitle?: string;
+  /** empty: why nothing is shown, one sentence (for example what range the data covers). */
   emptyDetail?: string;
+  /** empty: the one action. Without it the footer keeps "Widen to last 90 days" (`onWiden`). */
+  emptyAction?: { label: string; onClick: () => void };
   /** loading and slow: elapsed time as text, for example "14.2 s". */
   elapsed?: string;
   /** assembling: what is done, what is being chosen now, the step count. */
@@ -131,7 +135,7 @@ export function WidgetShell(p: WidgetShellProps) {
         )}
         {state === "empty" && (
           <div className="pl-state pl-state--start">
-            <p className="pl-state__title pl-t-body-strong">No rows for this period</p>
+            <p className="pl-state__title pl-t-body-strong">{p.emptyTitle ?? "No rows for this period"}</p>
             {p.emptyDetail !== undefined && <p className="pl-state__detail pl-t-label">{p.emptyDetail}</p>}
           </div>
         )}
@@ -167,8 +171,8 @@ export function WidgetShell(p: WidgetShellProps) {
       )}
       {state === "empty" && (
         <div className="pl-shell__footer">
-          <Button variant="secondary" size="m" onClick={p.onWiden}>
-            Widen to last 90 days
+          <Button variant="secondary" size="m" onClick={p.emptyAction?.onClick ?? p.onWiden}>
+            {p.emptyAction?.label ?? "Widen to last 90 days"}
           </Button>
         </div>
       )}

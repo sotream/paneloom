@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Design system: the empty state's title and action (`empty-results-and-data-notes`, part 2)
+
+- `WidgetShell` accepts `emptyTitle` (default "No rows for this period") and `emptyAction` (`{ label, onClick }`, default the "Widen to last 90 days" action), so the empty state can name the condition and offer "Change period". Nothing uses them yet (the canvas follows).
+
 ### Empty results and data notes: catalog and backend (`empty-results-and-data-notes`, part 1)
 
 - `@paneloom/catalog` writes the empty title of a query (`emptyTitle`: "No leads from 1 to 28 Feb 2025 where stage is won"), the data range (`dataCoversText`: "Jan–Mar 2026") and finds a query's period (`periodOf`); `choiceRows(widget, { period: true })` adds a derived Period row for the Query tab.
