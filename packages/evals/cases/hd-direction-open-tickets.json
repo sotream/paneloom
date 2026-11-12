@@ -1,0 +1,30 @@
+{
+  "id": "hd-direction-open-tickets",
+  "dataset": "helpdesk",
+  "category": "kpi",
+  "title": "Open tickets, lower is better",
+  "prompt": "How many tickets are open? One number.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "assumptions_present"
+    },
+    {
+      "type": "polarity_set"
+    },
+    {
+      "type": "polarity_not_inverted",
+      "direction": "lower_is_better"
+    }
+  ]
+}

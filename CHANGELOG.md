@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Eval cases for assumptions and polarity (`prompt-assumptions-and-polarity`, step 1)
+
+- `paneloom-eval`: four checks (`assumptions_present`, `polarity_set`, `polarity_not_inverted`, `polarity_neutral_when_unclear`) and eight new cases (58 in all) with stored good answers. No prompt changes and no prompt version change; the next measured run is the new baseline for the prompt change that follows.
+
 ### Polish of the widget inspector (`polish-widget-inspector`)
 
 - The SQL in the Query tab is laid out one clause per line (`displaySql` in `@paneloom/data`, whitespace only; the SQL that runs is unchanged), so the 5-line collapse works. The run result carries `displaySql` next to `sql`.
