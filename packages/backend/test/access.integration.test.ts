@@ -193,6 +193,18 @@ describe("roles", () => {
       expect((await asUser(e, m, p, b)).status).toBe(403);
   });
 
+  it("lets only an admin change a source's currency", async () => {
+    const editor = (await signIn({ groups: ["analytics"] })).session!;
+    const viewer = (await signIn({ groups: ["eng"] })).session!;
+    for (const s of [editor, viewer]) expect((await asUser(s, "PATCH", `/api/v1/sources/${srcId}`, { currency: "EUR" })).status).toBe(403);
+    const adminSession = (await signIn({ groups: ["platform"] })).session!;
+    const ok = await asUser(adminSession, "PATCH", `/api/v1/sources/${srcId}`, { currency: "EUR" });
+    expect(ok.status).toBe(200);
+    expect(((await ok.json()) as { currency: string }).currency).toBe("EUR");
+    expect((await asUser(viewer, "GET", `/api/v1/sources/${srcId}`).then((r) => r.json()) as { currency: string }).currency).toBe("EUR");
+    await asUser(adminSession, "PATCH", `/api/v1/sources/${srcId}`, { currency: null });
+  });
+
   it("lets an admin do everything, and the highest matching group wins", async () => {
     const { session } = await signIn({ groups: ["eng", "platform", "analytics"] });
     expect((await asUser(session!, "GET", "/api/v1/runs")).status).toBe(200);

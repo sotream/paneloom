@@ -23,6 +23,10 @@ The source URL in the dump points at a throwaway database that no longer exists.
 
 `store-0007-v2.sql` is the store written by the code before migration `0008` (`dashboard_versions.actor_*`): migrations up to `0007_version_change`, the same rows as `0006-v2`, dashboards at version 2. It was made like `0006-v2`: restoring `store-0006-v2.sql` into a throwaway PostgreSQL 17.11 database, applying migration `0007` with the built code of commit `f77797f` (`paneloom-backend migrate`) and dumping it with the same `pg_dump` options and clean-up (no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0007.integration.test.ts`.
 
+## Generation `0008-v2`
+
+`store-0008-v2.sql` is the store written by the code before migration `0009` (`sources.currency`): migrations up to `0008_version_actor`, the same rows as `0007-v2`, dashboards at version 2. It was made like `0007-v2`: restoring `store-0007-v2.sql` into a throwaway PostgreSQL 17.11 database, applying migration `0008` with the built code of commit `a3d42a8` (`paneloom-backend migrate`) and dumping it with the same `pg_dump` options and clean-up (no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0008.integration.test.ts`.
+
 ## Make it again
 
 ```sh

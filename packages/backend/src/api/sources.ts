@@ -8,6 +8,17 @@ import type { ApiDeps, SourceRow } from "./context.js";
 import { findSource, getSettings, sourceView } from "./store.js";
 import { ApiError, bodyObject, invalid, SOURCE_KEY, textField, type Issue } from "./util.js";
 
+/** The currencies this runtime formats (ISO 4217 alphabetic codes). */
+const CURRENCIES = new Set(Intl.supportedValuesOf("currency"));
+
+/** An optional currency: undefined, null (none) or a code the runtime knows; anything else is an issue at `path`. */
+function readCurrency(value: unknown, path: string, issues: Issue[]): string | null | undefined {
+  if (value === undefined || value === null) return value;
+  if (typeof value === "string" && /^[A-Z]{3}$/.test(value) && CURRENCIES.has(value)) return value;
+  issues.push({ path, message: "Must be an ISO 4217 currency code such as USD, or null." });
+  return undefined;
+}
+
 const isUniqueViolation = (err: unknown): boolean => (err as { code?: string }).code === "23505";
 
 function validUrl(v: unknown): v is string {
@@ -32,8 +43,9 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       return { sources: rows.map(sourceView) };
     },
     POST: async (req, reply) => {
-      const body = bodyObject(req.body, ["key", "name", "type", "url", "schema"], ["key", "name", "type", "url"]);
+      const body = bodyObject(req.body, ["key", "name", "type", "url", "schema", "currency"], ["key", "name", "type", "url"]);
       const issues: Issue[] = [];
+      const currency = readCurrency(body["currency"], "/currency", issues) ?? null;
       const key = textField(body, "key", 1, 32, issues);
       if (key !== "" && !SOURCE_KEY.test(key)) issues.push({ path: "/key", message: "Must match ^[a-z][a-z0-9_]{0,31}$." });
       const name = textField(body, "name", 1, 80, issues);
@@ -51,14 +63,14 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       const url = body["url"] as string;
       const row = {
         id, key, name, type: "postgres", config_ciphertext: encryptSecret(deps.config.secretKey, id, url), pg_schema: schema,
-        dataset_id: null, dataset: null, created_at: new Date(),
+        dataset_id: null, dataset: null, currency, created_at: new Date(),
       } satisfies SourceRow;
       // proves the connection and the schema before anything is stored
       await introspect(deps, row, {}, () => new ApiError(422, "source_unreachable", "The data source could not be reached."));
       try {
         await deps.pool.query(
-          "INSERT INTO sources (id, key, name, type, config_ciphertext, pg_schema) VALUES ($1, $2, $3, 'postgres', $4, $5)",
-          [id, key, name, row.config_ciphertext, schema],
+          "INSERT INTO sources (id, key, name, type, config_ciphertext, pg_schema, currency) VALUES ($1, $2, $3, 'postgres', $4, $5, $6)",
+          [id, key, name, row.config_ciphertext, schema, currency],
         );
       } catch (err) {
         if (isUniqueViolation(err)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
@@ -70,6 +82,17 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
 
   route("/api/v1/sources/:id", {
     GET: async (req) => sourceView(await findSource(deps.pool, (req.params as { id: string }).id)),
+    // the one field of a source that can change: the currency its widgets format money values with
+    PATCH: async (req) => {
+      const source = await findSource(deps.pool, (req.params as { id: string }).id);
+      const body = bodyObject(req.body, ["currency"], ["currency"]);
+      const issues: Issue[] = [];
+      const currency = readCurrency(body["currency"], "/currency", issues);
+      if (issues.length > 0 || currency === undefined) throw invalid(issues.length > 0 ? issues : [{ path: "/currency", message: "Required." }]);
+      await deps.pool.query("UPDATE sources SET currency = $2 WHERE id = $1", [source.id, currency]);
+      deps.log.info({ sourceId: source.id, currency, actor: req.actor?.id }, "source currency changed");
+      return sourceView(await findSource(deps.pool, source.id));
+    },
     DELETE: async (req, reply) => {
       const source = await findSource(deps.pool, (req.params as { id: string }).id);
       const used = await deps.pool.query("SELECT 1 FROM dashboards WHERE source_id = $1 LIMIT 1", [source.id]);
@@ -136,7 +159,7 @@ async function settingsBody(deps: ApiDeps) {
 }
 
 export type Handler = (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
-export type Route = (path: string, handlers: Partial<Record<"GET" | "POST" | "PUT" | "DELETE", Handler>>) => void;
+export type Route = (path: string, handlers: Partial<Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", Handler>>) => void;
 
 /** `POST /api/v1/sources/csv`: the raw body is the file. */
 export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
@@ -156,6 +179,8 @@ export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
         if (!SOURCE_KEY.test(key)) issues.push({ path: "/key", message: "Must match ^[a-z][a-z0-9_]{0,31}$." });
         // eslint-disable-next-line no-control-regex
         if (name.length < 1 || name.length > 80 || new RegExp("[\\u0000-\\u001F\\u007F]").test(name)) issues.push({ path: "/name", message: "Must be a string of 1 to 80 characters without control characters." });
+        const rawCurrency = q["currency"];
+        const currency = readCurrency(rawCurrency === "" ? undefined : rawCurrency, "/currency", issues) ?? null;
         if (issues.length > 0) throw invalid(issues);
         if (await keyTaken(deps, key)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
         const filename = req.headers["x-paneloom-filename"];
@@ -181,8 +206,8 @@ export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
         const dataset = { table: loaded.table, rowCount: loaded.rowCount, columns: loaded.columns.map((c) => ({ name: c.name, type: c.logicalType })) };
         try {
           await deps.pool.query(
-            "INSERT INTO sources (id, key, name, type, dataset_id, dataset) VALUES ($1, $2, $3, 'csv', $4, $5)",
-            [id, key, name, datasetId, JSON.stringify(dataset)],
+            "INSERT INTO sources (id, key, name, type, dataset_id, dataset, currency) VALUES ($1, $2, $3, 'csv', $4, $5, $6)",
+            [id, key, name, datasetId, JSON.stringify(dataset), currency],
           );
         } catch (err) {
           await dropDataset(sandbox.writerUrl, datasetId).catch(() => undefined);

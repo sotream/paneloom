@@ -41,6 +41,7 @@ export const PERMISSIONS: Record<string, Role> = {
   "POST /api/v1/generate": E,
   "POST /api/v1/sources": A,
   "POST /api/v1/sources/csv": A,
+  "PATCH /api/v1/sources/:id": A,
   "DELETE /api/v1/sources/:id": A,
   "PUT /api/v1/settings": A,
   "GET /api/v1/runs": A,

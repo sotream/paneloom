@@ -230,7 +230,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         });
         await done("ok", { sql: compiled!.sql, params: compiled!.params });
         const { columns, rows, rowCount, truncated, durationMs } = result;
-        return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled!.sql, displaySql: displaySql(compiled!.sql), params: compiled!.params, ...facts };
+        return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled!.sql, displaySql: displaySql(compiled!.sql), params: compiled!.params, currency: source.currency, ...facts };
       } catch (err) {
         const extra = compiled ? { sql: compiled.sql, params: compiled.params } : {};
         if (err instanceof ApiError && err.code === "source_unreachable") {

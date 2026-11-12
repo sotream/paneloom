@@ -33,7 +33,7 @@ describe("migrate", () => {
     expect(await first.exit).toBe(0);
     expect(lines(first).find((l) => l.msg === "migration applied")).toMatchObject({ version: 1, name: "baseline" });
     const rows = await withClient((c) => c.query("SELECT * FROM schema_migrations"));
-    expect(rows.rows.map((r) => r.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(rows.rows.map((r) => r.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect(rows.rows[0].checksum).toBe(createHash("sha256").update(BASELINE).digest("hex"));
     const info = await withClient((c) => c.query("SELECT * FROM store_info"));
     expect(info.rows).toEqual([{ key: "schema_family", value: "paneloom" }]);
@@ -52,7 +52,7 @@ describe("migrate", () => {
     const a = spawnCli(["migrate"], { DATABASE_URL });
     const b = spawnCli(["migrate"], { DATABASE_URL });
     expect([await a.exit, await b.exit]).toEqual([0, 0]);
-    expect((await withClient((c) => c.query("SELECT 1 FROM schema_migrations"))).rowCount).toBe(8);
+    expect((await withClient((c) => c.query("SELECT 1 FROM schema_migrations"))).rowCount).toBe(9);
   });
 
   it("waits for the advisory lock", async () => {
