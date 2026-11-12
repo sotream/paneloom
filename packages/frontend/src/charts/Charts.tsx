@@ -72,6 +72,10 @@ function Frame({
   );
 }
 
+/** Half the width of the widest x label ("2026-03-02" at font size 11); a label closer to an edge than this is anchored to the edge so it stays inside the plot. */
+const EDGE = 34;
+export const xAnchor = (x: number): "start" | "middle" | "end" => (x < EDGE ? "start" : x > PW - EDGE ? "end" : "middle");
+
 function Axes({ ticks, yScale, fmt, labels, xAt, horizontal }: {
   ticks: number[];
   yScale: (v: number) => number;
@@ -100,7 +104,7 @@ function Axes({ ticks, yScale, fmt, labels, xAt, horizontal }: {
         i % every ? null : horizontal ? (
           <text key={i} x={-8} y={xAt(i) + 4} textAnchor="end">{l.length > 12 ? `${l.slice(0, 11)}…` : l}</text>
         ) : (
-          <text key={i} x={xAt(i)} y={PH + 16} textAnchor="middle">{l}</text>
+          <text key={i} x={xAt(i)} y={PH + 16} textAnchor={xAnchor(xAt(i))}>{l}</text>
         ),
       )}
     </g>

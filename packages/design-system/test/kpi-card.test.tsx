@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Delta, KpiCard, Sparkline, ThresholdMeter, WidgetShell, computeDelta, computeMeter, sparklineGeometry } from "../src/index.js";
@@ -211,6 +213,18 @@ describe("Sparkline", () => {
     expect(container.querySelectorAll("polyline")).toHaveLength(2);
     expect(container.querySelectorAll(".pl-spark__dot")).toHaveLength(1);
     expect(container.firstElementChild?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("draws a line through every point: N values give N coordinates, and the plot has a height of its own", () => {
+    for (const n of [2, 3, 8]) {
+      const { container, unmount } = render(<Sparkline values={Array.from({ length: n }, (_, i) => i * 2 + 1)} />);
+      const points = container.querySelector("polyline")?.getAttribute("points")?.trim().split(/\s+/) ?? [];
+      expect(points, `${n} values`).toHaveLength(n);
+      unmount();
+    }
+    // a card with little room (3 columns, 2 rows) must not squeeze the plot to a dot: a minimum height keeps the line visible
+    const css = readFileSync(resolve(__dirname, "../src/styles/kpi-card.css"), "utf8");
+    expect(css).toMatch(/\.pl-spark \{[^}]*min-height: var\(--space-7\)/);
   });
 
   it("draws nothing for one value", () => {
