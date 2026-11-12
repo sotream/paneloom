@@ -4,7 +4,8 @@
  */
 import type { Widget } from "@paneloom/catalog";
 import { foldOther, sortRows, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
-import { formatCell, formatValue, type NumberFormat } from "../charts/format.js";
+import { categoryText, formatCell, formatValue, isBlank, type NumberFormat } from "../charts/format.js";
+import { EMPTY_CATEGORY } from "../messages.js";
 import type { RunResult } from "../types.js";
 
 type Row = Record<string, unknown>;
@@ -31,7 +32,7 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarMod
   const fmt = (v: unknown) => formatValue(v, (p.yFormat as NumberFormat | undefined) ?? "number");
   const items = result.rows.map((r, index) => ({
     index,
-    category: dim ? formatCell(r[dim.alias], bucket) : "",
+    category: dim ? categoryText(r[dim.alias], bucket) : "",
     value: measure ? (num(r[measure.alias]) ?? Number.NaN) : Number.NaN,
     text: fmt(measure ? r[measure.alias] : undefined),
   }));
@@ -67,9 +68,9 @@ export function allRowsModel(widget: Of<"BarChart">, result: RunResult): TableMo
     Object.fromEntries(
       result.columns.map((c) => {
         const v = r[c.alias];
+        if (c.kind === "dimension") return [c.alias, categoryText(v, widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket)];
         if (missing(v)) return [c.alias, null];
-        if (c.kind === "measure") return [c.alias, formatValue(v, yFormat)];
-        return [c.alias, formatCell(v, widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket)];
+        return [c.alias, formatValue(v, yFormat)];
       }),
     ),
   );
@@ -98,6 +99,7 @@ function cell(widget: Of<"DataTable">, col: Column, row: Row): CellValue {
     const previous = col.previous ? num(row[col.previous]) : null;
     return { ...(current !== null && { current }), previous };
   }
+  if (col.type === "text" && isBlank(v)) return EMPTY_CATEGORY;
   if (missing(v)) return null;
   let text: string;
   if (col.type === "number" || col.type === "currency" || col.type === "percent") text = formatValue(v, col.type);

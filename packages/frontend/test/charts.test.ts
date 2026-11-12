@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatBucket, formatValue } from "../src/charts/format.js";
+import { categoryText, formatBucket, formatValue, isBlank } from "../src/charts/format.js";
 import { linePaths, niceTicks, scale } from "../src/charts/math.js";
 
 describe("scale", () => {
@@ -50,5 +50,23 @@ describe("format", () => {
   it("buckets", () => {
     expect(formatBucket("2026-03-01T00:00:00.000Z", "month")).toBe("2026-03-01");
     expect(formatBucket("2026-03-01T07:00:00.000Z", "hour")).toBe("2026-03-01 07:00");
+  });
+});
+
+describe("categoryText", () => {
+  it("no value is (empty): null, undefined, an empty string, whitespace", () => {
+    for (const v of [null, undefined, "", "   ", "\t"]) {
+      expect(isBlank(v)).toBe(true);
+      expect(categoryText(v)).toBe("(empty)");
+      expect(categoryText(v, "month")).toBe("(empty)");
+    }
+  });
+  it("a value is formatted as before: text, a number, a bucketed date; zero and false are values", () => {
+    expect(categoryText("won")).toBe("won");
+    expect(categoryText(1234)).toBe("1,234");
+    expect(categoryText(0)).toBe("0");
+    expect(categoryText(false)).toBe("false");
+    expect(categoryText("2026-03-01T00:00:00.000Z", "month")).toBe("2026-03-01");
+    expect(categoryText("(empty)")).toBe("(empty)");
   });
 });
