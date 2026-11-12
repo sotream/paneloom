@@ -15,7 +15,7 @@ const num = (v: unknown) => (v === null || v === undefined || v === "" || !Numbe
  * Rows are read in time order, oldest first, when the query has a dimension with a time bucket, whatever order the query returned them in:
  * `current` is the last row's value and `previous` the row before it; the sparkline series needs at least two rows.
  */
-export function KpiCard({ widget, result }: { widget: Of<"KpiCard">; result: RunResult }) {
+export function KpiCard({ widget, result, note }: { widget: Of<"KpiCard">; result: RunResult; /** One line under the value, for example how many rows have no value. */ note?: string | undefined }) {
   const col = result.columns.find((c) => c.kind === "measure") ?? result.columns[0];
   const timeAlias = widget.query.dimensions.find((d) => d.bucket)?.alias;
   const rows = timeAlias ? [...result.rows].sort((a, b) => String(a[timeAlias] ?? "").localeCompare(String(b[timeAlias] ?? ""))) : result.rows;
@@ -33,6 +33,7 @@ export function KpiCard({ widget, result }: { widget: Of<"KpiCard">; result: Run
       {...(current !== undefined && { current })}
       {...(previous !== undefined && { previous })}
       {...(values.length >= 2 && { series: values })}
+      {...(note !== undefined && { note })}
     />
   );
 }

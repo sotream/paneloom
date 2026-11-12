@@ -29,6 +29,7 @@ export function WidgetInspector({
   onApplied,
   onSaved,
   onGone,
+  periodFocus,
 }: {
   dashboardId: string;
   version: number;
@@ -45,6 +46,8 @@ export function WidgetInspector({
   /** A manual save (Settings, a pin, Undo) went through. */
   onSaved: (version: number, dashboard: Dashboard) => void;
   onGone: () => void;
+  /** "Change period" of the empty state: the Query tab focuses its Period row. */
+  periodFocus?: { widgetId: string; n: number } | undefined;
 }) {
   const editor = useCan("editor");
   // text for the Edit field, set by "Change" on an assumption; a new one makes a fresh form
@@ -82,6 +85,7 @@ export function WidgetInspector({
             version={version}
             widget={widget}
             result={result}
+            {...(periodFocus?.widgetId === widget.id && { focusPeriod: periodFocus.n })}
             onChangeNote={(text) => {
               setPrefill({ widgetId: widget.id, text, n: (prefill?.n ?? 0) + 1 });
               onTab("edit");

@@ -45,9 +45,16 @@ By viewport width: 1024 px and up the panel sits beside the canvas (the canvas s
 and not modal; under 640 it is a full-screen modal sheet that traps focus. The grid goes by the width of the canvas, not of the window: 960 px and up has
 12 columns, 600 to 959 has 6, below 1. With the panel open at 1440 the canvas is 1040 wide and keeps 12 columns.
 
+An empty run (no rows) is the shell's `empty` state, not a new state: its title names what was asked (`emptyTitle` of the catalog: "No leads from 1 to 28 Feb 2025 where
+stage is won"), its subline says what the data holds ("Data covers Jan–Mar 2026", from the run result's `dataBounds`, month granularity; absent without bounds) and its
+action "Change period" (offered when the query has a period; viewers too) opens the Query tab with the Period row of Choices focused (its "Change" button, or its text for
+a viewer). A result narrowed to nothing by a dashboard filter keeps its inline text, and a Filter widget is never empty. Under a widget, from the run result: a line chart
+with week, month, quarter or year buckets says "The first and last weeks may be partial" (a DataNote; no chart marker yet), and a widget whose sum or avg field has missing
+values says "<missing> of <total> <table> have no <field>" (the KPI card's note; a DataNote under a chart or table; at most two fields).
+
 The Query tab, top to bottom: "Copy for AI"; **Choices** ("What AI decided and what you set. Check these first."; "Nothing to check here." when there is
 no row): the stored assumptions, the generated direction lines (a KPI card, and each delta column of a table) and one "<field>: <value>" row for each pinned
-Title and Sort, from `choiceRows` of the catalog. Each row has a `ChoiceSource` badge: "AI", or for a choice a person made (a path in the widget's `pinned`,
+Title and Sort, from `choiceRows` of the catalog, and for a widget with a period a derived "Period: <text>" row (source AI; its "Change" opens the AI field prefilled). Each row has a `ChoiceSource` badge: "AI", or for a choice a person made (a path in the widget's `pinned`,
 including a pin pressed on an unchanged AI value) a filled pin and "You", "Set by <name>" for another person, "Set by a person" when no one is known (read from
 `GET /dashboards/{id}/widgets/{widgetId}/choices`, only asked when the widget has pins; a person's badge waits for the answer). For editors every row has "Change":
 an assumption opens the Edit tab with `Change this: "<note>". Instead: ` in the AI field, any other row opens the Edit tab with the matching Settings field focused;
