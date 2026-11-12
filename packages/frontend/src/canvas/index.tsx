@@ -1,17 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
+import { dataCoversText, emptyTitle, periodOf } from "@paneloom/catalog/describe-query";
 import { LineChart } from "../charts/Charts.js";
 import { isBlank } from "../charts/format.js";
-import { EMPTY_CATEGORY } from "../messages.js";
+import { CHANGE_PERIOD, EMPTY_CATEGORY, dataCovers } from "../messages.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useWidth } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
-import { WidgetShell, type PanelMode, type ShellState } from "@paneloom/design-system";
+import { DataNote, WidgetShell, type PanelMode, type ShellState } from "@paneloom/design-system";
 import { Button, Notice } from "../ui/index.js";
 import { widgetErrorCode } from "./error-codes.js";
 import { BarChart, DataTable, FilterControl, KpiCard, narrow, type FilterValue } from "./widgets.js";
 import { gridColumns } from "./grid.js";
+import { dataNotes } from "./data-notes.js";
 import { WidgetInspector, type InspectorTab, type Selection } from "./inspector.js";
 import { useRuns, type WState } from "./runs.js";
 
@@ -44,6 +46,8 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
   const canvasRef = useRef<HTMLDivElement>(null);
   const columns = gridColumns(useWidth(canvasRef) || window.innerWidth);
   const [selection, setSelection] = useState<Selection>();
+  // "Change period" on an empty widget: the Query tab opens and its Period row takes focus (a new `n` asks again)
+  const [periodFocus, setPeriodFocus] = useState<{ widgetId: string; n: number }>();
   // where focus goes once the panel is gone (a modal sheet would pull it back while it is still mounted)
   const restore = useRef<(() => HTMLElement | null | undefined) | undefined>(undefined);
 
@@ -73,6 +77,10 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
     else if (selection.widgetId !== w.id) setSelection({ widgetId: w.id, tab: selection.tab, opener: kind });
     else if (selection.tab === kind) close();
     else setSelection({ ...selection, tab: kind, opener: kind });
+  }
+  function openPeriod(w: Widget) {
+    setSelection({ widgetId: w.id, tab: "query", opener: "query" });
+    setPeriodFocus({ widgetId: w.id, n: (periodFocus?.n ?? 0) + 1 });
   }
   function select(w: Widget) {
     if (selection && selection.widgetId !== w.id) setSelection({ widgetId: w.id, tab: selection.tab, opener: selection.opener });
@@ -173,6 +181,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
               selected={selection?.widgetId === w.id}
               tab={selection?.tab}
               onOpen={(kind) => open(w, kind)}
+              onChangePeriod={() => openPeriod(w)}
               onSelect={() => select(w)}
               onRetry={() => retry(w.id)}
               onCancel={() => cancel(w.id)}
@@ -196,15 +205,24 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                 }
                 const shown = rowsFor(w, result);
                 if (shown.rows.length === 0) return <p>No data for this widget.</p>;
+                const notes = dataNotes(w, result);
+                const noted = (body: React.ReactNode) => (
+                  <>
+                    {body}
+                    {notes.map((n) => (
+                      <DataNote key={n} summary={n} />
+                    ))}
+                  </>
+                );
                 switch (w.component) {
                   case "KpiCard":
-                    return <KpiCard widget={w} result={shown} />;
+                    return <KpiCard widget={w} result={shown} note={notes[0]} />;
                   case "LineChart":
-                    return <LineChart widget={w} result={shown} />;
+                    return noted(<LineChart widget={w} result={shown} />);
                   case "BarChart":
-                    return <BarChart key={JSON.stringify(w.props)} widget={w} result={shown} />;
+                    return noted(<BarChart key={JSON.stringify(w.props)} widget={w} result={shown} />);
                   default:
-                    return <DataTable key={JSON.stringify(w.props)} widget={w as Extract<Widget, { component: "DataTable" }>} result={shown} />;
+                    return noted(<DataTable key={JSON.stringify(w.props)} widget={w as Extract<Widget, { component: "DataTable" }>} result={shown} />);
                 }
               }}
             />
@@ -235,6 +253,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
         }}
         onSaved={(version, dashboard) => replace({ id: cur.id, version, dashboard })}
         onGone={() => void reload()}
+        periodFocus={periodFocus}
       />
       </div>
     )}
@@ -250,6 +269,7 @@ function WidgetFrame({
   tab,
   renderBody,
   onOpen,
+  onChangePeriod,
   onSelect,
   onRetry,
   onCancel,
@@ -262,6 +282,8 @@ function WidgetFrame({
   tab: InspectorTab | undefined;
   renderBody: (result: RunResult) => React.ReactNode;
   onOpen: (kind: InspectorTab) => void;
+  /** "Change period" of the empty state: opens the Query tab at the Period row. */
+  onChangePeriod: () => void;
   /** A click on the card, outside its action buttons. */
   onSelect: () => void;
   onRetry: () => void;
@@ -273,7 +295,10 @@ function WidgetFrame({
   const low = widget.component !== "Filter" && widget.confidence !== undefined && widget.confidence < LOW_CONFIDENCE;
   const cancelled = state?.status === "cancelled";
   const failure = state?.status === "error" ? widgetErrorCode(state.code, state.httpStatus) : undefined;
-  const shell: ShellState = !state || state.status === "loading" ? (state?.slow ? "slow" : "loading") : failure ? "error" : low && result ? "low_confidence" : "ready";
+  // an empty run is the shell's own state; a result narrowed to nothing by a dashboard filter is not (it stays inline in the body)
+  const empty = !!result && result.rowCount === 0 && !cancelled && widget.component !== "Filter";
+  const shell: ShellState = !state || state.status === "loading" ? (state?.slow ? "slow" : "loading") : failure ? "error" : empty ? "empty" : low && result ? "low_confidence" : "ready";
+  const covers = result?.dataBounds?.min && result.dataBounds.max ? dataCoversText(result.dataBounds.min, result.dataBounds.max) : undefined;
   // The shell has no cancelled state: it is shown as ready, with the message and Retry as the body.
   const body = cancelled ? (
     <div className="actions">
@@ -306,6 +331,9 @@ function WidgetFrame({
         onRetry={onRetry}
         onCancel={onCancel}
         {...(failure && { errorCode: failure.code, errorMessage: failure.sentence })}
+        {...(empty && { emptyTitle: emptyTitle(widget.query) })}
+        {...(empty && covers && { emptyDetail: dataCovers(covers) })}
+        {...(empty && periodOf(widget.query) && { emptyAction: { label: CHANGE_PERIOD, onClick: onChangePeriod } })}
         hint={LOW_CONFIDENCE_HINT}
         body={body}
       />

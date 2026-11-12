@@ -65,6 +65,12 @@ export interface RunResult {
   /** `sql` laid out one clause per line, for reading; the Query tab shows it. Absent from an older server. */
   displaySql?: string;
   params: unknown[];
+  /** An empty result with a period: the first and last date of the period's column over the whole table. */
+  dataBounds?: { column: string; min: string | null; max: string | null };
+  /** A line chart with week, month, quarter or year buckets: whether the first and the last bucket are cut. */
+  partialBuckets?: { first: boolean; last: boolean };
+  /** The fields of sum and avg measures that some of the filtered rows lack (only where `missing` is above 0). */
+  missing?: { field: string; missing: number; total: number }[];
 }
 
 export interface Clarification {
