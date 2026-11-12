@@ -30,6 +30,13 @@ services:
       OPENAI_COMPAT_API_KEY: ${PANELOOM_OPENAI_COMPAT_API_KEY:-}
       OPENAI_COMPAT_TIMEOUT: ${PANELOOM_OPENAI_COMPAT_TIMEOUT:-}
       OPENAI_COMPAT_MIN_INTERVAL_MS: ${PANELOOM_OPENAI_COMPAT_MIN_INTERVAL_MS:-}
+      # Claude: MODEL_PROVIDER=anthropic plus the ANTHROPIC_* variables; prefer a secret file for the key
+      ANTHROPIC_MODEL: ${PANELOOM_ANTHROPIC_MODEL:-}
+      ANTHROPIC_API_KEY: ${PANELOOM_ANTHROPIC_API_KEY:-}
+      ANTHROPIC_EFFORT: ${PANELOOM_ANTHROPIC_EFFORT:-}
+      ANTHROPIC_MAX_TOKENS: ${PANELOOM_ANTHROPIC_MAX_TOKENS:-}
+      ANTHROPIC_TIMEOUT: ${PANELOOM_ANTHROPIC_TIMEOUT:-}
+      ANTHROPIC_MIN_INTERVAL_MS: ${PANELOOM_ANTHROPIC_MIN_INTERVAL_MS:-}
       # a whole generation is tried again while a widget does not validate (1 to 5, docs/model.md)
       GENERATE_ATTEMPTS: ${PANELOOM_GENERATE_ATTEMPTS:-}
       # CSV upload: the sandbox database made by postgres-init, two roles, neither is the application's

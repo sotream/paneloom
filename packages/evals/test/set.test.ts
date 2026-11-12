@@ -78,6 +78,13 @@ describe("the report", () => {
     expect(r.summary.byCategory).toEqual({ kpi: { total: 1, passed: 1, runs: 5, passedRuns: 5 } });
     expect(JSON.stringify(r)).not.toContain(c.prompt);
   });
+  it("sums cache-read tokens when a provider reports them, and holds no such field otherwise", async () => {
+    const c = evalCases.find((x) => x.id === "crm-total-leads")!;
+    const text = JSON.parse(read("scripted/crm-total-leads.json")).responses[0] as string;
+    const provider = createScriptedProvider({ responses: [{ text, model: "m", finishReason: "stop", usage: { inputTokens: 10, outputTokens: 2, cacheReadTokens: 90 } }], onExhausted: "repeat-last" });
+    const r = await runEvals({ cases: [c], provider: () => provider, repeat: 2 });
+    expect(r.cases[0]?.tokens).toEqual({ input: 20, output: 4, cacheRead: 180 });
+  });
   it("a partial answer with every widget in error counts as failed", async () => {
     const c = evalCases.find((x) => x.id === "crm-revenue-by-region")!;
     const bad = answerOf("crm-total-leads");

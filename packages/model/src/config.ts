@@ -5,8 +5,9 @@ import { API_KEY, MODEL_NAME, normalizeHost } from "./validate.js";
 export type ConfigIssue = { variable: string; message: string };
 export type OllamaConfig = { host: string; model: string; timeoutMs: number; numCtx: number; apiKey?: string };
 export type OpenAiCompatConfig = { baseUrl: string; model: string; timeoutMs: number; minIntervalMs: number; apiKey?: string };
+export type AnthropicConfig = { model: string; apiKey: string; effort: "low" | "medium" | "high"; maxTokens: number; timeoutMs: number; minIntervalMs: number };
 export type ModelConfig = {
-  provider: "ollama" | "openai-compatible";
+  provider: "ollama" | "openai-compatible" | "anthropic";
   allowRemote: boolean;
   /** Attempts per generation (1 to 5): a whole generation is tried again while a widget does not validate. */
   generateAttempts: number;
@@ -14,10 +15,13 @@ export type ModelConfig = {
   ollama: OllamaConfig;
   /** Present when `provider` is `openai-compatible`. */
   openaiCompat?: OpenAiCompatConfig;
+  /** Present when `provider` is `anthropic`. */
+  anthropic?: AnthropicConfig;
 };
 
 /** The model name of the chosen provider, for display. */
 export function modelNameOf(config: ModelConfig): string {
+  if (config.provider === "anthropic" && config.anthropic) return config.anthropic.model;
   return config.provider === "openai-compatible" && config.openaiCompat ? config.openaiCompat.model : config.ollama.model;
 }
 
@@ -48,8 +52,8 @@ export function loadModelConfig(
   };
 
   const rawProvider = get("MODEL_PROVIDER");
-  if (rawProvider !== undefined && rawProvider !== "ollama" && rawProvider !== "openai-compatible") bad("MODEL_PROVIDER", "must be ollama or openai-compatible");
-  const provider: ModelConfig["provider"] = rawProvider === "openai-compatible" ? "openai-compatible" : "ollama";
+  if (rawProvider !== undefined && rawProvider !== "ollama" && rawProvider !== "openai-compatible" && rawProvider !== "anthropic") bad("MODEL_PROVIDER", "must be ollama, openai-compatible or anthropic");
+  const provider: ModelConfig["provider"] = rawProvider === "openai-compatible" ? "openai-compatible" : rawProvider === "anthropic" ? "anthropic" : "ollama";
   const remote = get("MODEL_ALLOW_REMOTE");
   if (remote !== undefined && remote !== "true" && remote !== "false") bad("MODEL_ALLOW_REMOTE", "must be true or false");
 
@@ -129,6 +133,26 @@ export function loadModelConfig(
     }
   }
 
+  const ANTHROPIC = ["ANTHROPIC_MODEL", "ANTHROPIC_API_KEY", "ANTHROPIC_API_KEY_FILE", "ANTHROPIC_EFFORT", "ANTHROPIC_MAX_TOKENS", "ANTHROPIC_TIMEOUT", "ANTHROPIC_MIN_INTERVAL_MS"];
+  let anthropic: AnthropicConfig | undefined;
+  if (provider !== "anthropic") {
+    for (const name of ANTHROPIC) if (get(name) !== undefined) bad(name, "only valid with MODEL_PROVIDER=anthropic");
+  } else {
+    const rawModel = get("ANTHROPIC_MODEL");
+    if (rawModel === undefined) bad("ANTHROPIC_MODEL", "is required with MODEL_PROVIDER=anthropic");
+    else if (!MODEL_NAME.test(rawModel)) bad("ANTHROPIC_MODEL", "must be 1 to 200 characters without whitespace or control characters");
+    const rawEffort = get("ANTHROPIC_EFFORT") ?? "low";
+    if (rawEffort !== "low" && rawEffort !== "medium" && rawEffort !== "high") bad("ANTHROPIC_EFFORT", "must be low, medium or high");
+    const maxTokens = digits("ANTHROPIC_MAX_TOKENS", 1024, 128000, 16000);
+    const timeout = digits("ANTHROPIC_TIMEOUT", 1, 1800, 120);
+    const minInterval = digits("ANTHROPIC_MIN_INTERVAL_MS", 0, 600000, 0);
+    const key = readKey("ANTHROPIC_API_KEY");
+    if (key === undefined && get("ANTHROPIC_API_KEY") === undefined && get("ANTHROPIC_API_KEY_FILE") === undefined) bad("ANTHROPIC_API_KEY", "is required with MODEL_PROVIDER=anthropic (or ANTHROPIC_API_KEY_FILE)");
+    if (rawModel !== undefined && MODEL_NAME.test(rawModel) && key !== undefined && (rawEffort === "low" || rawEffort === "medium" || rawEffort === "high")) {
+      anthropic = { model: rawModel, apiKey: key, effort: rawEffort, maxTokens, timeoutMs: timeout * 1000, minIntervalMs: minInterval };
+    }
+  }
+
   if (errors.length > 0) return { ok: false, errors };
   const ollama: OllamaConfig = { host, model, timeoutMs: timeoutS * 1000, numCtx };
   if (apiKey !== undefined) ollama.apiKey = apiKey;
@@ -136,5 +160,6 @@ export function loadModelConfig(
   if (errors.length > 0) return { ok: false, errors };
   const config: ModelConfig = { provider, allowRemote: remote === "true", generateAttempts, ollama };
   if (compat !== undefined) config.openaiCompat = compat;
+  if (anthropic !== undefined) config.anthropic = anthropic;
   return { ok: true, config };
 }

@@ -9,7 +9,9 @@ const read = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8"
 describe("package", () => {
   it("dependencies and exports", () => {
     const pkg = JSON.parse(read("../package.json"));
-    expect(Object.keys(pkg.dependencies)).toEqual(["@paneloom/catalog"]);
+    expect(Object.keys(pkg.dependencies)).toEqual(["@anthropic-ai/sdk", "@paneloom/catalog"]);
+    // the one third-party runtime dependency is pinned exactly, not by a range
+    expect(pkg.dependencies["@anthropic-ai/sdk"]).toMatch(/^\d+\.\d+\.\d+$/);
     expect(Object.keys(pkg.exports)).toEqual([".", "./testing"]);
     expect(pkg.name).toBe("@paneloom/model");
     const evals = JSON.parse(read("../../evals/package.json"));
@@ -49,16 +51,16 @@ describe("registry", () => {
   const factory = () => createScriptedProvider({ id: "fake", responses: [] });
   it("default and third party", () => {
     const r = createProviderRegistry();
-    expect(r.ids()).toEqual(["ollama", "openai-compatible"]);
+    expect(r.ids()).toEqual(["ollama", "openai-compatible", "anthropic"]);
     r.register("fake", factory);
-    expect(r.ids()).toEqual(["ollama", "openai-compatible", "fake"]);
+    expect(r.ids()).toEqual(["ollama", "openai-compatible", "anthropic", "fake"]);
     expect(r.create("fake", {}).id).toBe("fake");
   });
   it("rejections", () => {
     const r = createProviderRegistry();
     for (const f of [() => r.register("ollama", factory), () => r.register("Bad Id", factory), () => r.register("x", 5 as never), () => r.create("nope", {})])
       expect(f).toThrowError(expect.objectContaining({ code: "invalid_config" }));
-    expect(r.ids()).toEqual(["ollama", "openai-compatible"]);
+    expect(r.ids()).toEqual(["ollama", "openai-compatible", "anthropic"]);
   });
   it("create('ollama', config) builds the Ollama provider and checks the config", () => {
     const p = createProviderRegistry().create("ollama", { host: "http://127.0.0.1:11434", model: "m" });
@@ -71,11 +73,11 @@ describe("registry", () => {
     const id = "a" + "b_-".repeat(10) + "c";
     expect(id).toHaveLength(32);
     r.register(id, () => createScriptedProvider({ id, responses: [] }));
-    expect(r.ids()).toEqual(["ollama", "openai-compatible", id]);
+    expect(r.ids()).toEqual(["ollama", "openai-compatible", "anthropic", id]);
   });
   it("registries are independent of each other", () => {
     createProviderRegistry().register("fake", factory);
-    expect(createProviderRegistry().ids()).toEqual(["ollama", "openai-compatible"]);
+    expect(createProviderRegistry().ids()).toEqual(["ollama", "openai-compatible", "anthropic"]);
   });
   it("create throws invalid_config when the factory returns no valid ModelProvider", () => {
     const ok = createScriptedProvider({ id: "p", responses: [] });
