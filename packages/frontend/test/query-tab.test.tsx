@@ -17,7 +17,7 @@ const TEXTS = { forAi: "FOR AI TEXT", sql: "SQL TEXT" };
 
 const NEUTRAL = "Direction unclear: a rise is not marked as good or bad";
 /** The lines of the Assumptions list. */
-const lines = (panel: HTMLElement) => within(within(panel).getByRole("region", { name: "Assumptions" })).queryAllByRole("listitem").map((li) => li.querySelector("span")!.textContent);
+const lines = (panel: HTMLElement) => within(within(panel).getByRole("region", { name: "Choices" })).queryAllByRole("listitem").map((li) => li.querySelector("span")!.textContent);
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const Dn: Dashboard = clone(D);
@@ -81,7 +81,7 @@ describe("the Query tab", () => {
     const { user } = setup();
     const panel = await open(user);
     expect(lines(panel)).toEqual([NEUTRAL]);
-    expect(within(panel).queryByText("The AI left no notes for this widget.")).toBeNull();
+    expect(within(panel).queryByText("Nothing to check here.")).toBeNull();
     await user.click(within(panel).getByRole("button", { name: `Change: ${NEUTRAL}` }));
     const edit = screen.getByRole("complementary", { name: "Leads" });
     expect(within(edit).getByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
@@ -105,8 +105,8 @@ describe("the Query tab", () => {
     await within(screen.getByRole("region", { name: "Leads" })).findByText("30");
     await user.click(screen.getByRole("button", { name: "Show query of Leads per month" }));
     const panel = screen.getByRole("complementary", { name: "Leads per month" });
-    expect(within(panel).getByText("What the AI decided on its own. Check these first.")).toBeTruthy();
-    expect(within(panel).getByText("The AI left no notes for this widget.")).toBeTruthy();
+    expect(within(panel).getByText("What AI decided and what you set. Check these first.")).toBeTruthy();
+    expect(within(panel).getByText("Nothing to check here.")).toBeTruthy();
   });
 
   it("Change on an assumption opens Edit with the sentence prefilled", async () => {
@@ -170,7 +170,7 @@ describe("the Query tab, more", () => {
     await user.click(screen.getByRole("button", { name: "Show query of Leads per month" }));
     const panel = screen.getByRole("complementary", { name: "Leads per month" });
     expect(lines(panel)).toEqual([]);
-    expect(within(panel).getByText("The AI left no notes for this widget.")).toBeTruthy();
+    expect(within(panel).getByText("Nothing to check here.")).toBeTruthy();
   });
 
   it("shows the display SQL; an older server without it shows sql as it was", async () => {

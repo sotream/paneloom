@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The Query tab lists Choices (`query-choices`, part 3)
+
+- "Assumptions" is now "Choices": the AI's assumptions, the generated direction lines and one row for each pinned Title and Sort, every row with a badge that says who made the choice ("AI", "You", "Set by <name>", or "Set by a person" when no one is known) and, for editors, a "Change" button that opens the matching field. A person's name is shown to everyone who can open the dashboard.
+
 ### Choices: the rows and the actor of a version (`query-choices`, part 1)
 
 - `choiceRows(widget)` in `@paneloom/catalog` lists everything a widget rests on with its source: the stored assumptions and unpinned direction lines are the AI's, a pinned direction, Title or Sort is a person's. Copy for AI now has a "Choices:" section where each line ends with "(AI)" or "(set by a person)", never a name.

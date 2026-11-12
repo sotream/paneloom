@@ -1,23 +1,27 @@
 import { useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { queryDetails } from "@paneloom/catalog/describe-query";
-import { directionLines, storedAssumptions } from "@paneloom/catalog/reading";
-import { Button, CopyButton } from "@paneloom/design-system";
+import { choiceRows } from "@paneloom/catalog/reading";
+import { Button, ChoiceSource, CopyButton } from "@paneloom/design-system";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CHANGE_BUTTON, COPY_LOAD_FAILED, NOT_RUN, NO_NOTES } from "../messages.js";
+import { CHANGE_BUTTON, CHOICES_EMPTY, CHOICES_HEADING, CHOICES_SUBTITLE, COPY_LOAD_FAILED, NOT_RUN, SET_BY_A_PERSON, setBy } from "../messages.js";
 import type { RunResult } from "../types.js";
 import { periodText } from "./period.js";
+import { fieldsOf } from "./settings-model.js";
 
 const COLLAPSED = 5;
 export function QueryTab({
   dashboardId,
+  version,
   widget,
   result,
   onChangeNote,
   onChangeField,
 }: {
   dashboardId: string;
+  /** The dashboard version shown: the choices are asked again when it changes. */
+  version: number;
   widget: Widget;
   result: RunResult | undefined;
   /** "Change" on an assumption: opens the Edit tab with this text in the field. */
@@ -33,11 +37,19 @@ export function QueryTab({
   const sourceText = source ? `${source.name} · ${source.type === "csv" ? "CSV" : "PostgreSQL"}` : widget.query.source;
   // fetched on click, never kept: what is copied is always the text of the current version
   const copy = (pick: "forAi" | "sql") => async () => (await api.copyTexts(dashboardId, widget.id))[pick];
-  const notes = storedAssumptions(widget);
-  const generated = directionLines(widget);
-  // the Settings field of each generated line: a KPI card has one, a table one per delta column, in column order
-  const deltaColumns = widget.component === "DataTable" ? widget.props.columns.filter((c) => c.type === "delta") : [];
-  const fieldOf = (i: number) => (widget.component === "KpiCard" ? "polarity" : `polarity:${deltaColumns[i]?.field ?? ""}`);
+  const rows = choiceRows(widget);
+  // who pinned each pinned path; only asked when the widget has pins, and a person's badge waits for the answer
+  const pins = (widget.pinned ?? []).join(",");
+  const [choices] = useLoad(async (signal) => (pins === "" ? { pinned: [] } : api.getChoices(dashboardId, widget.id, signal)), [dashboardId, widget.id, version, pins]);
+  /** The badge of a row: the AI's at once; a person's by what the server says, "You" for the caller. */
+  function badge(row: (typeof rows)[number]) {
+    if (row.who === "ai") return <ChoiceSource who="ai" />;
+    if (choices.state === "loading") return null;
+    const path = fieldsOf(widget).find((f) => f.id === row.field)?.paths[0];
+    const by = choices.state === "ok" ? choices.data.pinned.find((c) => c.path === path)?.by : undefined;
+    if (by?.you) return <ChoiceSource who="you" />;
+    return <ChoiceSource who="you" label={by ? setBy(by.label) : SET_BY_A_PERSON} />;
+  }
 
   return (
     <div className="query-tab">
@@ -45,28 +57,24 @@ export function QueryTab({
         <CopyButton label="Copy for AI" getText={copy("forAi")} loadFailed={COPY_LOAD_FAILED} />
       </div>
 
-      <section aria-labelledby="qt-assumptions">
-        <h3 id="qt-assumptions">Assumptions</h3>
-        <p className="help">What the AI decided on its own. Check these first.</p>
-        {notes.length === 0 && generated.length === 0 ? (
-          <p>{NO_NOTES}</p>
+      <section aria-labelledby="qt-choices">
+        <h3 id="qt-choices">{CHOICES_HEADING}</h3>
+        <p className="help">{CHOICES_SUBTITLE}</p>
+        {rows.length === 0 ? (
+          <p>{CHOICES_EMPTY}</p>
         ) : (
           <ul>
-            {notes.map((n, i) => (
-              <li key={i}>
-                <span>{n}</span>
+            {rows.map((row, i) => (
+              <li key={`${row.kind}-${row.field ?? ""}-${i}`}>
+                <span>{row.text}</span>
+                {badge(row)}
                 {editor && (
-                  <Button variant="ghost" size="s" aria-label={`Change: ${n}`} onClick={() => onChangeNote(`Change this: "${n}". Instead: `)}>
-                    Change
-                  </Button>
-                )}
-              </li>
-            ))}
-            {generated.map((line, i) => (
-              <li key={`direction-${i}`}>
-                <span>{line}</span>
-                {editor && (
-                  <Button variant="ghost" size="s" aria-label={`${CHANGE_BUTTON}: ${line}`} onClick={() => onChangeField(fieldOf(i))}>
+                  <Button
+                    variant="ghost"
+                    size="s"
+                    aria-label={`${CHANGE_BUTTON}: ${row.text}`}
+                    onClick={() => (row.field === undefined ? onChangeNote(`Change this: "${row.text}". Instead: `) : onChangeField(row.field))}
+                  >
                     {CHANGE_BUTTON}
                   </Button>
                 )}
