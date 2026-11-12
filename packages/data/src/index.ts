@@ -10,6 +10,7 @@ export type {
   DataSourceAdapter, Connection, Capabilities, Schema, SchemaTable, SchemaColumn, Compiled, Limits, QueryResult,
   ResultColumn, JsonValue, IntrospectOptions,
 } from "./types.js";
+export { displaySql } from "./display-sql.js";
 export { assertSingleSelect } from "./check-sql.js";
 export { toSourceSchema } from "./toSourceSchema.js";
 export { analyzeCsv, csvDefaultLimits } from "./csv/analyze.js";

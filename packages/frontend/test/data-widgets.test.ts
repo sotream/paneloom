@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
-import { barChartModel, dataTableModel } from "../src/canvas/data-widgets.js";
+import { allRowsModel, barChartModel, dataTableModel } from "../src/canvas/data-widgets.js";
 import type { RunResult } from "../src/types.js";
 
 type Bar = Extract<Widget, { component: "BarChart" }>;
@@ -24,45 +24,49 @@ const sixteen = barRun(Array.from({ length: 16 }, (_, i) => i + 1));
 
 describe("barChartModel", () => {
   it("summable: top rows, Other last, note", () => {
-    const m = barChartModel(bar({ summable: true, top: 7 }), sixteen, { showAll: false });
+    const m = barChartModel(bar({ summable: true, top: 7 }), sixteen);
     expect(m.rows).toHaveLength(8);
     expect(m.rows[0]).toMatchObject({ category: "c16", value: "16", amount: 16 });
     expect(m.rows[7]).toEqual({ category: "Other · 9 categories", value: "45", amount: 45, kind: "other" });
     expect(m.note).toEqual({ summary: "Top 7 of 16 categories; the rest summed as Other", actionLabel: "Show all" });
   });
   it("not summable: cut, nothing summed", () => {
-    const m = barChartModel(bar({ top: 7 }), sixteen, { showAll: false });
+    const m = barChartModel(bar({ top: 7 }), sixteen);
     expect(m.rows).toHaveLength(7);
     expect(m.rows.some((r) => r.kind === "other")).toBe(false);
     expect(m.note).toEqual({ summary: "Top 7 of 16 categories", actionLabel: "Show all" });
   });
   it("top defaults to 7", () => {
-    expect(barChartModel(bar(), sixteen, { showAll: false }).rows).toHaveLength(7);
+    expect(barChartModel(bar(), sixteen).rows).toHaveLength(7);
   });
   it("no note when everything fits", () => {
-    const m = barChartModel(bar({ summable: true }), barRun([3, 9, 1]), { showAll: false });
+    const m = barChartModel(bar({ summable: true }), barRun([3, 9, 1]));
     expect(m.note).toBeUndefined();
     expect(m.rows.map((r) => r.category)).toEqual(["c2", "c1", "c3"]);
   });
   it("natural order keeps the order and has no note", () => {
-    const m = barChartModel(bar({ categoryOrder: "natural", top: 3, summable: true }), sixteen, { showAll: false });
+    const m = barChartModel(bar({ categoryOrder: "natural", top: 3, summable: true }), sixteen);
     expect(m.rows.map((r) => r.category)).toEqual(sixteen.rows.map((r) => r.stage));
     expect(m.note).toBeUndefined();
   });
-  it("show all: every category, no Other row, note offers the top", () => {
-    const m = barChartModel(bar({ summable: true, top: 7 }), sixteen, { showAll: true });
-    expect(m.rows).toHaveLength(16);
-    expect(m.rows[0]?.category).toBe("c16");
-    expect(m.rows.some((r) => r.kind === "other")).toBe(false);
-    expect(m.note).toEqual({ summary: "All 16 categories, largest first", actionLabel: "Show top 7" });
+  it("Show all is a table of every row: aliases as headers, the measure in yFormat, a note and a way back", () => {
+    const m = allRowsModel(bar({ yFormat: "percent" }), barRun([0.5, null, 0.25]));
+    expect(m.columns.map((c) => [c.label, c.type])).toEqual([["stage", "text"], ["n", "percent"]]);
+    expect(m.rows).toHaveLength(3);
+    expect(m.rows[0]?.["n"]).toBe("50%");
+    expect(m.rows[1]?.["n"]).toBeNull();
+    expect(m.summary).toBe("All 3 rows");
+    expect(m.actionLabel).toBe("Show as chart");
+    expect(allRowsModel(bar(), sixteen).rows).toHaveLength(16);
+    expect(barChartModel(bar({ summable: true, top: 7 }), sixteen).note?.summary).not.toMatch(/largest first/);
   });
   it("formats values with yFormat; a missing value is a dash and sorts last", () => {
-    const m = barChartModel(bar({ yFormat: "percent" }), barRun([0.5, null, 0.25]), { showAll: false });
+    const m = barChartModel(bar({ yFormat: "percent" }), barRun([0.5, null, 0.25]));
     expect(m.rows.map((r) => r.value)).toEqual(["50%", "25%", "–"]);
     expect(Number.isNaN(m.rows[2]?.amount)).toBe(true);
   });
   it("one other category is singular", () => {
-    const m = barChartModel(bar({ summable: true, top: 3 }), barRun([1, 2, 3, 4]), { showAll: false });
+    const m = barChartModel(bar({ summable: true, top: 3 }), barRun([1, 2, 3, 4]));
     expect(m.rows[3]?.category).toBe("Other · 1 category");
   });
 });

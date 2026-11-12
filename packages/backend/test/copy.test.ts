@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Schema } from "@paneloom/data";
-import { FOR_AI_OPENING, SQL_HEADER, buildForAi, fillParams, literal, sqlForReading, widgetTitle, type CopyInput } from "../src/copy.js";
+import { FOR_AI_OPENING, SQL_NOTE, buildForAi, fillParams, literal, sqlForReading, whatItShows, widgetTitle, type CopyInput } from "../src/copy.js";
 
 describe("literal", () => {
   it("writes every parameter type", () => {
@@ -46,17 +46,18 @@ describe("fillParams", () => {
 
 describe("sqlForReading", () => {
   const compiled = { sql: 'SELECT count(*) AS "n" FROM "csv_ab12cd34"."leads" WHERE "name" = $1 LIMIT $2', params: ["O'Neil", 5] as const };
-  it("has the header and no technical qualifier for a CSV source", () => {
+  it("is SQL only in the display form, with no technical qualifier for a CSV source", () => {
     const sql = sqlForReading(compiled, "csv_ab12cd34");
-    expect(sql).toBe(`${SQL_HEADER}\nSELECT count(*) AS "n" FROM "leads" WHERE "name" = 'O''Neil' LIMIT 5`);
+    expect(sql).toBe(`SELECT\n  count(*) AS "n"\nFROM "leads"\nWHERE "name" = 'O''Neil'\nLIMIT 5`);
+    expect(sql).not.toContain("for reading");
     expect(sql).not.toContain("csv_ab12cd34");
   });
   it("keeps the qualifier when none is hidden", () => {
-    expect(sqlForReading({ sql: 'SELECT 1 FROM "crm"."leads" LIMIT $1', params: [1] })).toBe(`${SQL_HEADER}\nSELECT 1 FROM "crm"."leads" LIMIT 1`);
+    expect(sqlForReading({ sql: 'SELECT 1 FROM "crm"."leads" LIMIT $1', params: [1] })).toBe('SELECT\n  1\nFROM "crm"."leads"\nLIMIT 1');
   });
   it("does not touch a column named like the qualifier", () => {
     const sql = sqlForReading({ sql: 'SELECT "csv_x" AS "a" FROM "csv_x"."t" LIMIT $1', params: [1] }, "csv_x");
-    expect(sql).toBe(`${SQL_HEADER}\nSELECT "csv_x" AS "a" FROM "t" LIMIT 1`);
+    expect(sql).toBe('SELECT\n  "csv_x" AS "a"\nFROM "t"\nLIMIT 1');
   });
 });
 
@@ -76,9 +77,16 @@ const schema: Schema = {
   ],
 };
 
+const QUERY = {
+  source: "crm", table: "leads", measures: [{ agg: "count" as const, alias: "leads" }],
+  dimensions: [{ field: "created_at", bucket: "month" as const, alias: "month" }],
+  filters: [{ field: "created_at", op: "between" as const, value: ["2026-01-01", "2026-06-30"] as [string, string] }, { field: "stage", op: "eq" as const, value: "won" }],
+  orderBy: [{ by: "month", dir: "asc" as const }], limit: 12,
+};
+
 const input = (over: Partial<CopyInput> = {}): CopyInput => ({
-  widget: { id: "w1", props: { title: "Leads by stage" }, assumptions: ["Latest month is Nov 2026", "Higher is better"] },
-  sql: `${SQL_HEADER}\nSELECT 1`,
+  widget: { id: "w1", props: { title: "Leads by stage" }, query: QUERY, assumptions: ["Latest month is Nov 2026", "Higher is better"] },
+  sql: "SELECT 1",
   sourceName: "My CRM",
   schema,
   redactColumns: [],
@@ -93,6 +101,19 @@ describe("buildForAi", () => {
     expect(FOR_AI_OPENING).toBe(line);
     expect(buildForAi(input()).startsWith(`${line}\n\n`)).toBe(true);
     expect(buildForAi(input({ includeRequests: false })).startsWith(`${line}\n\nWidget:`)).toBe(true);
+  });
+  it("has a What it shows block built from the query, between the title and the assumptions, and the reading note before the SQL", () => {
+    const t = buildForAi(input());
+    const shows = whatItShows(QUERY);
+    expect(shows[0]).toBe("- Period: created_at from 2026-01-01 to 2026-06-30");
+    expect(shows.map((l) => l.split(":")[0])).toEqual(["- Period", "- Filters", "- Aggregation", "- Grouping", "- Sort", "- Limit"]);
+    expect(t).toContain(`Widget: Leads by stage\nWhat it shows:\n${shows.join("\n")}\nAssumptions:`);
+    expect(t).toContain(`\n${SQL_NOTE}\nSQL:\nSELECT 1\n`);
+    expect(t.indexOf("What it shows:")).toBeLessThan(t.indexOf("Assumptions:"));
+  });
+  it("leaves a part out when it is empty", () => {
+    const lines = whatItShows({ ...QUERY, filters: [], orderBy: [], dimensions: [] });
+    expect(lines.map((l) => l.split(":")[0])).toEqual(["- Aggregation", "- Limit"]);
   });
   it("is ordered: requests, title, assumptions, sql, source, schema", () => {
     const t = buildForAi(input());
@@ -127,8 +148,9 @@ describe("buildForAi", () => {
     expect(t).not.toContain("111222333");
   });
   it("without assumptions or requests has no empty sections", () => {
-    const t = buildForAi(input({ widget: { id: "w1", props: { title: "T" } }, requests: [] }));
-    expect(t.startsWith(`${FOR_AI_OPENING}\n\nWidget: T\n\nSQL:`)).toBe(true);
+    const t = buildForAi(input({ widget: { id: "w1", props: { title: "T" }, query: QUERY }, requests: [] }));
+    expect(t.startsWith(`${FOR_AI_OPENING}\n\nWidget: T\nWhat it shows:\n`)).toBe(true);
+    expect(t).toContain(`\n\n${SQL_NOTE}\nSQL:`);
     expect(t).not.toContain("Assumptions");
   });
   it("shows a source name as stored", () => {

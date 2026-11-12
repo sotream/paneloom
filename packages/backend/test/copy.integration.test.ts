@@ -103,13 +103,17 @@ describe("copy", () => {
     expect(await scans()).toBe(s1); // the table was not read
 
     const sql = r.body.sql as string;
-    expect(sql.split("\n")[0]).toBe("-- for reading; not meant to be run");
+    expect(sql.split("\n")[0]).toBe("SELECT");
+    expect(sql).not.toContain("for reading");
+    expect(sql.split("\n").length).toBeGreaterThan(3);
     expect(sql).toContain("'O''Neil'");
     expect(sql).toContain("IN ('new', 'won')");
     expect(sql).toContain("BETWEEN '2026-01-01' AND '2026-11-30'");
     expect(sql).not.toMatch(/\$\d/);
     const forAi = r.body.forAi as string;
     expect(forAi).toContain("Widget: O'Neil leads");
+    expect(forAi).toContain("What it shows:");
+    expect(forAi).toContain("The SQL below is for reading, not for running as is.");
     expect(forAi).toContain("- Higher is better");
     expect(forAi).toContain("Source: CRM");
     expect(forAi).toContain("table leads");
