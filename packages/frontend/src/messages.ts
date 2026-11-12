@@ -42,3 +42,58 @@ export const CATEGORY_VALUES_HELP = "The distinct values of columns that hold at
 
 /** Under the request field of the Build screen: the request is kept with the dashboard and shown in "Copy for AI" to every role. */
 export const REQUEST_VISIBLE = "Your request is kept with the dashboard and is visible to everyone who can open it.";
+
+// ---- the Edit tab: Refine, History, Settings
+export const REFINE_HEADING = "Refine this widget";
+export const HISTORY_HEADING = "History";
+export const SETTINGS_HEADING = "Settings";
+export const SETTINGS_SUBTITLE = "Apply at once. Edited fields are pinned, so AI won't change them.";
+export const SETTINGS_CONFLICT = "The dashboard changed in the meantime, so your change was not saved. Try again.";
+export const SETTINGS_SAVING = "Saving...";
+export const TITLE_INVALID = "Enter a title of 1 to 80 characters.";
+export const PIN_LIMIT = "You can pin at most 8 fields on one widget.";
+export const PINNED_TOOLTIP = "Pinned: AI won't change this";
+export const NOT_PINNED_TOOLTIP = "Not pinned: AI can change this";
+export const FIELD_TITLE = "Title";
+export const FIELD_POLARITY = "Which change is good";
+export const FIELD_SORT = "Sort";
+export const DIRECTION_OPTIONS = [
+  { value: "higher_is_better", label: "Higher is better" },
+  { value: "lower_is_better", label: "Lower is better" },
+  { value: "neutral", label: "Neutral" },
+] as const;
+export const CATEGORY_ORDER_OPTIONS = [
+  { value: "value_desc", label: "Largest first" },
+  { value: "natural", label: "Natural order" },
+] as const;
+export const NOT_SORTED = "Not sorted";
+export const NO_HISTORY = "No changes yet.";
+export const NOTHING_TO_UNDO = "Nothing to undo.";
+export const UNDO_FAILED = "The change could not be undone.";
+export const HISTORY_FAILED = "The history could not be loaded.";
+export const pinName = (field: string) => `Pin ${field}`;
+export const undoName = (entry: string) => `Undo: ${entry}`;
+/** The entries of the History list (the text on the left of a row). */
+export const history = {
+  created: (request: string) => `Created from "${request}"`,
+  aiEdit: (request: string) => `Changed from "${request}"`,
+  set: (value: string) => `Set "${value}"`,
+  changed: (field: string) => `Changed "${field}"`,
+  pinned: (field: string) => `Pinned "${field}"`,
+  unpinned: (field: string) => `Unpinned "${field}"`,
+  undid: (field: string) => `Undid "${field}"`,
+  undidAi: "Undid the AI edit",
+  widget: "Changed this widget",
+} as const;
+export const whoLabel = { you: "You", ai: "AI" } as const;
+/** "now", "6 min ago", "2 h ago", "3 d ago". */
+export function relativeTime(thenMs: number, nowMs: number): string {
+  const s = Math.max(0, Math.round((nowMs - thenMs) / 1000));
+  if (s < 60) return "now";
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} h ago`;
+  return `${Math.floor(h / 24)} d ago`;
+}
+export const CHANGE_BUTTON = "Change";

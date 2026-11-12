@@ -1,4 +1,4 @@
-import { useId, useRef, type KeyboardEvent } from "react";
+import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 export type SegmentedOption = { value: string; label: string };
 export type SegmentedControlProps = {
@@ -8,13 +8,15 @@ export type SegmentedControlProps = {
   value: string;
   onChange(value: string): void;
   disabled?: boolean;
+  /** Placed right after the label on the same row, for example a pin toggle. */
+  labelEnd?: ReactNode;
 };
 
 /**
  * A `radiogroup` of 2 to 4 segments, one selected. Roving tabindex (the selected segment is the one tab stop), arrows
  * move and select (wrapping), Home and End go to the ends. A value that is not an option leaves the first segment as the tab stop.
  */
-export function SegmentedControl({ label, options, value, onChange, disabled = false }: SegmentedControlProps) {
+export function SegmentedControl({ label, options, value, onChange, disabled = false, labelEnd }: SegmentedControlProps) {
   const uid = useId();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const selected = options.some((o) => o.value === value) ? value : undefined;
@@ -39,7 +41,10 @@ export function SegmentedControl({ label, options, value, onChange, disabled = f
 
   return (
     <div className="pl-segmented">
-      <span id={`${uid}-label`} className="pl-segmented__label pl-t-label">{label}</span>
+      <div className="pl-segmented__head">
+        <span id={`${uid}-label`} className="pl-segmented__label pl-t-label">{label}</span>
+        {labelEnd}
+      </div>
       <div role="radiogroup" aria-labelledby={`${uid}-label`} aria-disabled={disabled || undefined} className="pl-segmented__group" onKeyDown={onKeyDown}>
         {options.map((o) => (
           <button

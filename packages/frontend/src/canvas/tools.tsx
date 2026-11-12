@@ -112,7 +112,7 @@ export function EditForm({
       ) : (
         <div className="actions">
           <Button type="submit" variant="primary" disabled={!text.trim() || over}>
-            Apply
+            Refine
           </Button>
           <Button onClick={onClose}>Cancel</Button>
         </div>
