@@ -87,6 +87,9 @@ describe("the Query tab", () => {
     await user.click(within(panel).getByRole("button", { name: "Change: Excludes trial accounts" }));
     expect(screen.getByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
     expect((screen.getByLabelText("What should change?") as HTMLTextAreaElement).value).toBe('Change this: "Excludes trial accounts". Instead: ');
+    const field = screen.getByLabelText("What should change?") as HTMLTextAreaElement;
+    expect(document.activeElement).toBe(field);
+    expect([field.selectionStart, field.selectionEnd]).toEqual([field.value.length, field.value.length]);
   });
 
   it("without a run result the SQL and parameters say so, while details and Copy for AI work", async () => {

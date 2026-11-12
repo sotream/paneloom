@@ -8,7 +8,7 @@ a { color: var(--color-accent-text); }
 .skip:focus { top: var(--space-2); }
 
 .shell { display: flex; flex-direction: column; min-height: 100vh; }
-.topbar { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-3) var(--space-4); background: var(--color-surface-default); border-bottom: 1px solid var(--color-border-strong); }
+.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-3) var(--space-4); background: var(--color-surface-default); border-bottom: 1px solid var(--color-border-strong); }
 .brand { font-weight: 700; }
 .topbar nav { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; flex: 1; }
 .topbar nav a { padding: var(--space-1) var(--space-3); border-radius: var(--radius-widget); text-decoration: none; color: var(--color-text-default); }

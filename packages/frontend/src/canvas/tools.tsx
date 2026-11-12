@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
@@ -28,7 +28,15 @@ export function EditForm({
   initial?: string;
 }) {
   const { api } = useEnv();
+  const form = useRef<HTMLFormElement>(null);
   const [text, setText] = useState(initial);
+  // a sentence put in by "Change" on an assumption: the field takes focus with the caret at the end, so typing and Esc work at once
+  useEffect(() => {
+    const t = initial ? form.current?.querySelector("textarea") : null;
+    if (!t) return;
+    t.focus();
+    t.setSelectionRange(t.value.length, t.value.length);
+  }, [initial]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const [ask, setAsk] = useState<Clarification>();
@@ -67,6 +75,7 @@ export function EditForm({
   const over = text.length > LIMIT;
   return (
     <form
+      ref={form}
       className="edit-form"
       onSubmit={(e) => {
         e.preventDefault();
