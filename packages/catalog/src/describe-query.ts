@@ -96,3 +96,60 @@ export function queryDetails(query: QuerySpec): QueryDetails {
   const join = (l: string[]): string | null => (l.length === 0 ? null : l.join("; "));
   return { period: join(p.periods), filters: p.otherFilters, aggregation: p.measures.join("; "), grouping: join(p.dims), sort: join(p.sorts), limit: p.limit };
 }
+
+// ---- the empty state's wording
+
+/** The period of a query: its first two-bound filter on a bucketed field or on date-like bounds, or null. */
+export function periodOf(query: QuerySpec): { field: string; from: string; to: string } | null {
+  const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => d.field));
+  for (const f of query.filters) {
+    if (f.op !== "between") continue;
+    const [a, b] = f.value;
+    if (bucketed.has(f.field) || (typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b))) return { field: f.field, from: show(a!), to: show(b!) };
+  }
+  return null;
+}
+
+const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+/** The year, month (1 to 12) and day of the start of an ISO date or date-time, or undefined. */
+function ymd(text: string): { y: number; m: number; d: number } | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+  return m ? { y: Number(m[1]), m: Number(m[2]), d: Number(m[3]) } : undefined;
+}
+
+/** The table name as a plural noun: underscores become spaces ("support_tickets" is "support tickets"). */
+export const tableNoun = (table: string): string => table.replace(/_/g, " ");
+
+/** "1 to 28 Feb 2025", "1 Jan to 28 Feb 2025", "1 Jan 2025 to 28 Feb 2026", or "on 28 Feb 2025" for one day. Text that is not a date is used as written. */
+export function shortDateRange(from: string, to: string): string {
+  const a = ymd(from);
+  const b = ymd(to);
+  if (!a || !b) return `from ${from} to ${to}`;
+  const day = (x: typeof a) => `${x.d} ${MONTH[x.m - 1]} ${x.y}`;
+  if (a.y === b.y && a.m === b.m && a.d === b.d) return `on ${day(b)}`;
+  if (a.y === b.y && a.m === b.m) return `from ${a.d} to ${day(b)}`;
+  if (a.y === b.y) return `from ${a.d} ${MONTH[a.m - 1]} to ${day(b)}`;
+  return `from ${day(a)} to ${day(b)}`;
+}
+
+/** The title of an empty widget: what was asked, from the query alone ("No leads from 1 to 28 Feb 2025 where stage is won"). */
+export function emptyTitle(query: QuerySpec): string {
+  const period = periodOf(query);
+  const periodFilter = period ? query.filters.find((f) => f.op === "between" && f.field === period.field && show(f.value[0]!) === period.from && show(f.value[1]!) === period.to) : undefined;
+  const others = query.filters.filter((f) => f !== periodFilter).map(conditionLine);
+  let title = `No ${tableNoun(query.table)}`;
+  if (period) title += ` ${shortDateRange(period.from, period.to)}`;
+  others.slice(0, 2).forEach((c, i) => (title += `${i === 0 ? " where " : " and "}${c}`));
+  if (others.length > 2) title += " and more";
+  return title;
+}
+
+/** "Jan–Mar 2026", "Dec 2025–Mar 2026" or "Jan 2026": the span of a table's dates at month granularity; undefined when either bound is not a date. */
+export function dataCoversText(min: string, max: string): string | undefined {
+  const a = ymd(min);
+  const b = ymd(max);
+  if (!a || !b) return undefined;
+  if (a.y === b.y && a.m === b.m) return `${MONTH[a.m - 1]} ${a.y}`;
+  if (a.y === b.y) return `${MONTH[a.m - 1]}–${MONTH[b.m - 1]} ${a.y}`;
+  return `${MONTH[a.m - 1]} ${a.y}–${MONTH[b.m - 1]} ${b.y}`;
+}
