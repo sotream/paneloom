@@ -108,16 +108,18 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     revokeToken: (id: string) => request<void>("DELETE", `/tokens/${enc(id)}`),
     listSources: (signal?: AbortSignal) => request<{ sources: SourceView[] }>("GET", "/sources", { signal }),
     getSource: (id: string, signal?: AbortSignal) => request<SourceView>("GET", `/sources/${enc(id)}`, { signal }),
-    createSource: (body: { key: string; name: string; type: "postgres"; url: string; schema?: string }) =>
+    createSource: (body: { key: string; name: string; type: "postgres"; url: string; schema?: string; currency?: string }) =>
       request<SourceView>("POST", "/sources", { body }),
-    uploadCsv: (file: File, key: string, name: string, signal?: AbortSignal) =>
+    uploadCsv: (file: File, key: string, name: string, signal?: AbortSignal, currency?: string) =>
       request<SourceView>("POST", "/sources/csv", {
-        query: { key, name },
+        query: { key, name, currency },
         body: file,
         raw: true,
         headers: { "content-type": "text/csv", "x-paneloom-filename": file.name },
         signal,
       }),
+    /** The one field of a source that can change (admin). */
+    setSourceCurrency: (id: string, currency: string | null) => request<SourceView>("PATCH", `/sources/${enc(id)}`, { body: { currency } }),
     deleteSource: (id: string) => request<void>("DELETE", `/sources/${enc(id)}`),
     getSchema: (id: string, samples: boolean, signal?: AbortSignal) =>
       request<SchemaView>("GET", `/sources/${enc(id)}/schema`, { query: { samples: samples ? 3 : undefined }, signal }),

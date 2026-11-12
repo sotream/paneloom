@@ -43,7 +43,7 @@ One series of bars over one category: one measure, one dimension without a bucke
 | --- | --- |
 | `field` | an alias of one of the query's measures or dimensions; distinct across the columns (`/props/columns/<i>/field`) |
 | `label` | the header text, 1 to 24 characters of safe text, with the unit after a comma ("MRR, $"); a raw field name is never a header |
-| `type` | `text`, `number`, `currency`, `percent`, `date` or `delta` |
+| `type` | `text`, `number`, `currency`, `percent`, `date` or `delta` (a `currency` value is shown with the widget's `unit` if it has one, else in the source's currency, else as a plain number) |
 | `priority` | 1, 2 or 3; the columns that do not fit are hidden, 3 first |
 | `previous` | `delta` only, required: the alias of another measure of the query that `field` is compared with; that measure need not be shown as a column |
 | `polarity` | `delta` only, optional: `higher_is_better`, `lower_is_better` or `neutral` |

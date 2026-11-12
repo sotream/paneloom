@@ -18,6 +18,15 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - A category with no value reads "(No owner)" (or "(No value)") instead of "(empty)", in the subtle text colour in a bar row and a table cell. An AI refine reads `Refined: "<request>"` in the history. The control "Change" focuses shows the focus ring even after a mouse click.
 - The Period row of Choices reads "Period: Created at, 1 to 28 Feb 2025" (the field as a person reads it, the dates as in the empty title), and the notes under a widget have the same spacing under every kind of widget.
 
+### Source currency: the frontend (`source-currency`, part 2)
+
+- Money values (`format` or `yFormat` `currency`, a table column of type `currency`) are formatted in the source's currency, for example "$1,344,500.00"; a widget's own `unit` still wins and with neither the plain number stays. A line chart's value axis drops the fraction digits from 1,000 up.
+- Sources: an admin sets a currency on the add forms (PostgreSQL and CSV) and per source with a select that saves at once (the common codes first, then every other code); other roles see it as text.
+
+### Source currency: the backend (`source-currency`, part 1)
+
+- A source has an optional `currency`, an ISO 4217 code (migration `0009`), set when a source is created (PostgreSQL and CSV) or changed by an admin with the new `PATCH /sources/:id` (`{ currency }`, the one field a source can change); every source route returns it, and the run result of a widget carries it so the widgets can format money values (the frontend follows). A code is valid when `Intl.supportedValuesOf("currency")` knows it.
+
 ### Design system: sort icons, subtle empty-category labels, the ring after programmatic focus (`sort-by-and-labels`, design system)
 
 - New `SortDescIcon` and `SortAscIcon` (Lucide `arrow-down-wide-narrow` and `arrow-up-narrow-wide`) for the sort direction toggle. `BarChartRow` and `BarRow` take `empty` (the category label is drawn in the subtle text colour, the bar unchanged) and a table cell value can be `{ text, muted: true }` (also subtle).

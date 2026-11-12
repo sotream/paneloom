@@ -2,11 +2,61 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, isAbort } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { errorText, KEY_HELP, KEY_PATTERN } from "../messages.js";
+import { currencyGroups } from "../currencies.js";
+import { CURRENCY_COMMON, CURRENCY_HELP, CURRENCY_LABEL, CURRENCY_NONE, CURRENCY_OTHERS, CURRENCY_SAVE_FAILED, errorText, KEY_HELP, KEY_PATTERN } from "../messages.js";
 import type { SourceView } from "../types.js";
-import { Badge, Button, ConfirmDelete, Dialog, Notice, Screen, TextInput } from "../ui/index.js";
+import { Badge, Button, ConfirmDelete, Dialog, Notice, Screen, SelectInput, TextInput } from "../ui/index.js";
 
 const KEY_TAKEN = "That key is already used.";
+
+/** An optional currency: "None", the common codes, then every other code. `value` "" is none. */
+function CurrencySelect({ label, value, onChange, disabled, help }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean; help?: string }) {
+  const { common, others } = currencyGroups();
+  return (
+    <SelectInput label={label} {...(help !== undefined && { help })} value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{CURRENCY_NONE}</option>
+      <optgroup label={CURRENCY_COMMON}>
+        {common.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </optgroup>
+      <optgroup label={CURRENCY_OTHERS}>
+        {others.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </optgroup>
+    </SelectInput>
+  );
+}
+
+/** One source's currency: a select that saves at once for an admin, text for everyone else. A failure keeps the old value. */
+function SourceCurrency({ source, admin, onChanged }: { source: SourceView; admin: boolean; onChanged: (s: SourceView) => void }) {
+  const { api } = useEnv();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (!admin) return source.currency ? <span className="help">{`${CURRENCY_LABEL}: ${source.currency}`}</span> : null;
+  async function change(v: string) {
+    setBusy(true);
+    setFailed(false);
+    try {
+      onChanged(await api.setSourceCurrency(source.id, v === "" ? null : v));
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="source-currency">
+      <CurrencySelect label={`${CURRENCY_LABEL} of ${source.name}`} value={source.currency ?? ""} disabled={busy} onChange={(v) => void change(v)} />
+      {failed && <Notice tone="danger">{CURRENCY_SAVE_FAILED}</Notice>}
+    </div>
+  );
+}
 
 export function Sources() {
   const { api } = useEnv();
@@ -68,6 +118,7 @@ export function Sources() {
                 {s.dataset && <span className="help">{`${s.dataset.rowCount} rows, ${s.dataset.columns.length} columns`}</span>}
               </span>
               <Badge>{s.type === "csv" ? "CSV" : "PostgreSQL"}</Badge>
+              <SourceCurrency source={s} admin={admin} onChanged={(u) => set({ sources: sources.map((x) => (x.id === u.id ? u : x)) })} />
               <a href={`#/sources/${encodeURIComponent(s.id)}`} aria-label={`View data of ${s.name}`}>
                 View data
               </a>
@@ -102,6 +153,7 @@ function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; on
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
   const [schema, setSchema] = useState("");
+  const [currency, setCurrency] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const keyBad = key !== "" && !KEY_PATTERN.test(key);
@@ -113,7 +165,7 @@ function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; on
     setBusy(true);
     setError(undefined);
     try {
-      onDone(await api.createSource({ key, name, type: "postgres", url, ...(schema ? { schema } : {}) }));
+      onDone(await api.createSource({ key, name, type: "postgres", url, ...(schema ? { schema } : {}), ...(currency ? { currency } : {}) }));
     } catch (err) {
       setUrl("");
       setError(
@@ -150,6 +202,7 @@ function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; on
           onChange={(e) => setUrl(e.target.value)}
         />
         <TextInput label="Schema" help="Defaults to public" value={schema} onChange={(e) => setSchema(e.target.value)} />
+        <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
         <p className="help">Use a read-only role. Adapt this statement:</p>
         <pre>
           {"CREATE ROLE paneloom_reader LOGIN PASSWORD '...'; GRANT USAGE ON SCHEMA public TO paneloom_reader; GRANT SELECT ON ALL TABLES IN SCHEMA public TO paneloom_reader;"}
@@ -170,6 +223,7 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
   const [file, setFile] = useState<File>();
   const [key, setKey] = useState("");
   const [name, setName] = useState("");
+  const [currency, setCurrency] = useState("");
   const [busy, setBusy] = useState<AbortController>();
   const [error, setError] = useState<string>();
   const keyBad = key !== "" && !KEY_PATTERN.test(key);
@@ -190,7 +244,7 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
     setBusy(ctl);
     setError(undefined);
     try {
-      onDone(await api.uploadCsv(file, key, name, ctl.signal));
+      onDone(await api.uploadCsv(file, key, name, ctl.signal, currency || undefined));
     } catch (err) {
       setBusy(undefined);
       if (isAbort(err)) return;
@@ -214,6 +268,7 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
         <TextInput label="CSV file" type="file" accept=".csv,text/csv" onChange={(e) => pick(e.target.files?.[0])} />
         <TextInput label="Key" error={keyBad ? KEY_HELP : undefined} value={key} onChange={(e) => setKey(e.target.value)} />
         <TextInput label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+        <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
         <p className="help">The file is stored in this server's sandbox database. Formulas are not run.</p>
         {busy && (
           <Notice>
