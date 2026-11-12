@@ -54,6 +54,7 @@ describe("permission table", () => {
     ]);
     expect(by("viewer")).toContain("POST /api/v1/dashboards/:id/widgets/:widgetId/run");
     expect(by("viewer")).toContain("POST /api/v1/dashboards/:id/widgets/:widgetId/copy");
+    expect(by("viewer")).toContain("GET /api/v1/dashboards/:id/widgets/:widgetId/choices");
     expect(rank("viewer")).toBeLessThan(rank("editor"));
     expect(rank("editor")).toBeLessThan(rank("admin"));
   });

@@ -19,6 +19,10 @@ The source URL in the dump points at a throwaway database that no longer exists.
 
 `store-0006-v2.sql` is the store written by the code before migration `0007` (`dashboard_versions.change`): migrations up to `0006_category_values`, the same rows as `0005-v2`, dashboards at version 2. It was made by restoring `store-0005-v2.sql` into a throwaway PostgreSQL 17.11 database, applying migration `0006` with the built code of commit `be9dfd5` (`paneloom-backend migrate`) and dumping it with the same `pg_dump` options and clean-up as `0005-v2` (no row was written through the API, the migration is the only change). Test values only. It is restored by `packages/backend/test/upgrade-0006.integration.test.ts`.
 
+## Generation `0007-v2`
+
+`store-0007-v2.sql` is the store written by the code before migration `0008` (`dashboard_versions.actor_*`): migrations up to `0007_version_change`, the same rows as `0006-v2`, dashboards at version 2. It was made like `0006-v2`: restoring `store-0006-v2.sql` into a throwaway PostgreSQL 17.11 database, applying migration `0007` with the built code of commit `f77797f` (`paneloom-backend migrate`) and dumping it with the same `pg_dump` options and clean-up (no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0007.integration.test.ts`.
+
 ## Make it again
 
 ```sh

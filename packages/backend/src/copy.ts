@@ -1,4 +1,4 @@
-import { directionLines, queryDetails, storedAssumptions, type Widget } from "@paneloom/catalog";
+import { choiceRows, queryDetails, type Widget } from "@paneloom/catalog";
 import { displaySql, type Compiled, type Schema } from "@paneloom/data";
 
 type CompiledParam = Compiled["params"][number];
@@ -95,7 +95,7 @@ export function isRedacted(redact: readonly string[], table: string, column: str
 export type RequestLine = { kind: "request" | "edit"; text: string };
 
 export type CopyInput = {
-  widget: Pick<Widget, "id" | "component" | "props" | "query"> & { assumptions?: string[] | undefined };
+  widget: Pick<Widget, "id" | "component" | "props" | "query"> & { assumptions?: string[] | undefined; pinned?: string[] | undefined };
   /** The widget's SQL as `sqlForReading` made it. */
   sql: string;
   /** The source's human name, as stored. */
@@ -143,10 +143,11 @@ export function buildForAi(i: CopyInput): string {
   out.push(`Widget: ${widgetTitle(i.widget)}`);
   const shows = whatItShows(i.widget.query);
   if (shows.length > 0) out.push("What it shows:", ...shows);
-  const notes = [...storedAssumptions(i.widget), ...directionLines(i.widget)];
-  if (notes.length > 0) {
-    out.push("Assumptions:");
-    for (const a of notes) out.push(`- ${a}`);
+  // every choice with its source, never a name: this text leaves the app
+  const rows = choiceRows(i.widget);
+  if (rows.length > 0) {
+    out.push("Choices:");
+    for (const r of rows) out.push(`- ${r.text} (${r.who === "ai" ? "AI" : "set by a person"})`);
   }
   out.push("", SQL_NOTE, "SQL:", i.sql, "", `Source: ${i.sourceName}`, "", "Schema:", ...schemaLines(i.schema, i.redactColumns));
   return out.join("\n");

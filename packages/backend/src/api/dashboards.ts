@@ -6,12 +6,15 @@ import { takeSourceQuery } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, readDocument, type VersionChange } from "./store.js";
-import { ApiError, bodyObject, invalid, isRecord, isUuid } from "./util.js";
+import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid } from "./util.js";
 
 type Params = { id: string; widgetId?: string; version?: string };
 
 /** A request as the history shows it: at most 80 characters. */
 const cut = (text: string): string => (text.length > 80 ? `${text.slice(0, 79)}…` : text);
+
+/** Versions read to find who pinned a field. */
+const CHOICES_SCAN = 200;
 
 const ACTIONS = ["edit", "pin", "unpin", "undo"] as const;
 const WIDGET_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
@@ -52,7 +55,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (!isUuid(body["sourceId"])) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
       const source = await findSource(pool, body["sourceId"]);
       const doc = await checkDocument(deps, source, body["dashboard"]);
-      return reply.code(201).send(dashboardView(await insertDashboard(pool, source.id, doc, "create")));
+      return reply.code(201).send(dashboardView(await insertDashboard(pool, source.id, doc, "create", undefined, actorOf(req))));
     },
   });
 
@@ -68,7 +71,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: current.current_version });
       const doc = await checkDocument(deps, await findSource(pool, current.source_id), body["dashboard"]);
       const change = readChange(body["change"], doc);
-      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change))) {
+      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req)))) {
         const now = await findDashboard(pool, id);
         throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: now.current_version });
       }
@@ -130,7 +133,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         if (!rows[0]) throw new ApiError(404, "version_not_found", "No such version.");
         const doc = readDocument(rows[0].document); // an old document is migrated, so the new version is written as version 2
         const change = readChange(body["change"], doc);
-        if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change)) break;
+        if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change, actorOf(req))) break;
         if (attempt === 2) throw new ApiError(409, "version_conflict", "The dashboard changed during the revert.", { currentVersion: (await findDashboard(pool, id)).current_version });
       }
       return dashboardView(await findDashboard(pool, id));
@@ -138,6 +141,37 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
   });
 
   // Text for a person or another AI tool. The query is compiled and never executed; only the schema is read from the source.
+  // Who pinned each pinned path of a widget: the actor of the oldest version of the unbroken run, ending now, in which the path is pinned.
+  // Only `you` and `label` leave the server, never an id.
+  route("/api/v1/dashboards/:id/widgets/:widgetId/choices", {
+    GET: async (req) => {
+      const p = req.params as Params;
+      const d = await findDashboard(pool, p.id);
+      const widget = d.document.widgets.find((w) => w.id === p.widgetId);
+      if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
+      const pins = widget.pinned ?? [];
+      if (pins.length === 0) return { pinned: [] };
+      const { rows } = await pool.query<{ version: number; actor_id: string | null; actor_label: string | null; pinned: unknown }>(
+        `SELECT v.version, v.actor_id, v.actor_label,
+                (SELECT w->'pinned' FROM jsonb_array_elements(v.document->'widgets') w WHERE w->>'id' = $2 LIMIT 1) AS pinned
+           FROM dashboard_versions v WHERE v.dashboard_id = $1 ORDER BY v.version DESC LIMIT ${CHOICES_SCAN}`,
+        [d.id, p.widgetId],
+      );
+      const holds = (r: (typeof rows)[number], path: string) => Array.isArray(r.pinned) && (r.pinned as unknown[]).includes(path);
+      return {
+        pinned: pins.map((path) => {
+          let start = -1;
+          while (start + 1 < rows.length && holds(rows[start + 1]!, path)) start++;
+          const first = rows[start];
+          // the run reaches the oldest version scanned: it began there only if that is version 1
+          const known = first !== undefined && (start + 1 < rows.length || first.version === 1);
+          const by = known && first.actor_id !== null ? { you: first.actor_id === req.actor?.id, label: first.actor_label ?? "" } : null;
+          return { path, by };
+        }),
+      };
+    },
+  });
+
   route("/api/v1/dashboards/:id/widgets/:widgetId/copy", {
     POST: async (req) => {
       const p = req.params as Params;
