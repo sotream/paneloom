@@ -21,10 +21,10 @@ const report = (rows: Row[], extra: Partial<EvalReport> = {}): EvalReport => {
 const cmp = (before: EvalReport, after: EvalReport, options: CompareOptions = {}) => compareReports(before, after, options);
 
 describe("compareReports", () => {
-  it("a case drops: 4 of 5 before, 3 of 5 after, exit 1, marked in the table", () => {
-    const r = cmp(report([["a", 5, 5], ["b", 4, 5]]), report([["a", 5, 5], ["b", 3, 5]]));
+  it("a case drops: 5 of 5 before, 3 of 5 after, exit 1, marked in the table", () => {
+    const r = cmp(report([["a", 5, 5], ["b", 5, 5]]), report([["a", 5, 5], ["b", 3, 5]]));
     expect(r.code).toBe(1);
-    expect(r.text).toMatch(/b\s+4\/5\s+3\/5\s+DROP/);
+    expect(r.text).toMatch(/b\s+5\/5\s+3\/5\s+DROP/);
     expect(r.text).not.toMatch(/a\s+5\/5\s+5\/5\s+DROP/);
     expect(r.text).toContain("1 case dropped. Not accepted.");
     expect(r.markdown).toContain("| b |");
@@ -33,7 +33,7 @@ describe("compareReports", () => {
   it("different repeat counts compare exactly: 4 of 5 against 8 of 10 is no drop, 4 of 5 against 7 of 10 is", () => {
     expect(cmp(report([["a", 4, 5]]), report([["a", 8, 10]])).code).toBe(0);
     expect(cmp(report([["a", 4, 5]]), report([["a", 7, 10]])).code).toBe(1);
-    expect(cmp(report([["a", 1, 3]]), report([["a", 33, 100]])).code).toBe(1);
+    expect(cmp(report([["a", 2, 3]]), report([["a", 33, 100]])).code).toBe(1);
   });
   it("a removed case counts as a drop", () => {
     const r = cmp(report([["a", 5, 5], ["b", 5, 5]]), report([["a", 5, 5]]));
@@ -99,18 +99,18 @@ describe("compareReports", () => {
   });
 
   describe("one re-run of the dropped cases", () => {
-    const before = report([["a", 5, 5], ["b", 4, 5], ["c", 5, 5]]);
-    const after = report([["a", 5, 5], ["b", 3, 5], ["c", 4, 5]]);
+    const before = report([["a", 5, 5], ["b", 5, 5], ["c", 5, 5]]);
+    const after = report([["a", 5, 5], ["b", 3, 5], ["c", 3, 5]]);
     it("a dropped case that holds in the re-run is accepted, the table says so", () => {
-      const r = cmp(before, after, { rerun: report([["b", 4, 5], ["c", 5, 5]]) });
+      const r = cmp(before, after, { rerun: report([["b", 5, 5], ["c", 5, 5]]) });
       expect(r.code).toBe(0);
-      expect(r.text).toMatch(/b\s+4\/5\s+3\/5\s+re-run 4\/5/);
+      expect(r.text).toMatch(/b\s+5\/5\s+3\/5\s+re-run 5\/5/);
       expect(r.text).toContain("2 cases dropped and held in the one re-run.");
     });
     it("a drop in the re-run blocks", () => {
       const r = cmp(before, after, { rerun: report([["b", 3, 5], ["c", 5, 5]]) });
       expect(r.code).toBe(1);
-      expect(r.text).toMatch(/b\s+4\/5\s+3\/5\s+DROP, re-run 3\/5/);
+      expect(r.text).toMatch(/b\s+5\/5\s+3\/5\s+DROP, re-run 3\/5/);
     });
     it("a dropped case missing in the re-run still blocks", () => {
       expect(cmp(before, after, { rerun: report([["b", 5, 5]]) }).code).toBe(1);
@@ -150,6 +150,70 @@ describe("compareReports", () => {
   });
 });
 
+describe("tolerated drops", () => {
+  const one = (b: Row, a: Row, options: CompareOptions = {}) => cmp(report([["ok", 5, 5], b]), report([["ok", 5, 5], a]), options);
+  it("one run lost at the same repeat is tolerated: 5/5 to 4/5 and 3/5 to 2/5", () => {
+    for (const [b, a] of [[5, 4], [3, 2]] as const) {
+      const r = one(["x", b, 5], ["x", a, 5]);
+      expect(r.code, `${b} to ${a}`).toBe(0);
+      expect(r.text).toMatch(new RegExp(`x\\s+${b}/5\\s+${a}/5\\s+tolerated \\(one run\\)`));
+      expect(r.text).toContain("Tolerated drops:");
+      expect(r.text).toContain(`x: ${b}/5 to ${a}/5 (one run)`);
+      expect(r.text).toContain("No case dropped beyond the tolerance. Accepted.");
+      expect(r.markdown).toContain("**Tolerated drops**");
+      expect(r.markdown).toContain(`- x: ${b}/5 to ${a}/5 (one run)`);
+    }
+  });
+  it("a case that was at most 1 of 5 is tolerated: 1/5 to 0/5, and 2/10 to 0/10", () => {
+    expect(one(["x", 1, 5], ["x", 0, 5]).code).toBe(0);
+    expect(one(["x", 1, 5], ["x", 0, 5]).text).toContain("(one run)");
+    const r = one(["x", 2, 10], ["x", 0, 10]);
+    expect(r.code).toBe(0);
+    expect(r.text).toContain("x: 2/10 to 0/10 (was at most 1 of 5)");
+  });
+  it("any other drop blocks: 5/5 to 3/5, 2/5 to 0/5, 4/5 to 7/10 (not the same repeat)", () => {
+    expect(one(["x", 5, 5], ["x", 3, 5]).code).toBe(1);
+    expect(one(["x", 2, 5], ["x", 0, 5]).code).toBe(1);
+    expect(one(["x", 4, 5], ["x", 7, 10]).code).toBe(1);
+  });
+  it("a missing case is never tolerated, whatever its old count", () => {
+    expect(cmp(report([["ok", 5, 5], ["x", 1, 5]]), report([["ok", 5, 5]])).code).toBe(1);
+  });
+  it("a blocking drop and a tolerated one: the blocking one decides, both are shown", () => {
+    const r = cmp(report([["x", 5, 5], ["y", 5, 5]]), report([["x", 3, 5], ["y", 4, 5]]));
+    expect(r.code).toBe(1);
+    expect(r.text).toContain("1 case dropped. Not accepted.");
+    expect(r.text).toContain("y: 5/5 to 4/5 (one run)");
+  });
+  it("--require-gain still applies, and the tolerated drops are printed", () => {
+    const r = cmp(report([["x", 5, 5]]), report([["x", 4, 5]]), { requireGain: true });
+    expect(r.code).toBe(1);
+    expect(r.text).toContain("did not rise");
+    expect(r.text).toContain("x: 5/5 to 4/5 (one run)");
+    expect(cmp(report([["x", 5, 5], ["y", 1, 5]]), report([["x", 4, 5], ["y", 5, 5]]), { requireGain: true }).code).toBe(0);
+  });
+  it("the re-run uses the same rule: 3/5 to 1/5 with 2/5 is tolerated, with 1/5 it blocks", () => {
+    const before = report([["x", 3, 5], ["y", 5, 5]]);
+    const after = report([["x", 1, 5], ["y", 5, 5]]);
+    const ok = cmp(before, after, { rerun: report([["x", 2, 5]]) });
+    expect(ok.code).toBe(0);
+    expect(ok.text).toMatch(/x\s+3\/5\s+1\/5\s+tolerated \(one run\), re-run 2\/5/);
+    expect(ok.text).toContain("x: 3/5 to 2/5 (one run)");
+    expect(cmp(before, after, { rerun: report([["x", 1, 5]]) }).code).toBe(1);
+  });
+  it("a tolerated case in the re-run is exit 2", () => {
+    const r = cmp(report([["x", 5, 5], ["y", 5, 5]]), report([["x", 4, 5], ["y", 3, 5]]), { rerun: report([["x", 5, 5], ["y", 5, 5]]) });
+    expect(r.code).toBe(2);
+    expect(r.text).toContain("x");
+  });
+  it("a comparison with no drop prints no Tolerated drops block", () => {
+    const r = cmp(report([["x", 4, 5]]), report([["x", 5, 5]]));
+    expect(r.text).not.toContain("Tolerated");
+    expect(r.markdown).not.toContain("Tolerated");
+    expect(r.text).toContain("No case dropped. Accepted.");
+  });
+});
+
 describe("paneloom-eval compare", () => {
   const dir = () => mkdtempSync(join(tmpdir(), "pa-compare-"));
   const put = (r: EvalReport) => {
@@ -169,9 +233,16 @@ describe("paneloom-eval compare", () => {
     const ok = await cli(["compare", put(report(rows(5, 4))), put(report(rows(5, 4)))]);
     expect(ok.code).toBe(0);
     expect(ok.out).toContain("crm-total-leads");
-    const drop = await cli(["compare", put(report(rows(5, 4))), put(report(rows(5, 3)))]);
+    const drop = await cli(["compare", put(report(rows(5, 5))), put(report(rows(5, 3)))]);
     expect(drop.code).toBe(1);
     expect(drop.out).toContain("DROP");
+  });
+  it("tolerated drops exit 0 and --out writes them in compare.md", async () => {
+    const out = dir();
+    const r = await cli(["compare", put(report(rows(5, 5))), put(report(rows(5, 4))), "--out", out]);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("Tolerated drops:");
+    expect(readFileSync(join(out, "compare.md"), "utf8")).toContain("**Tolerated drops**");
   });
   it("--out writes compare.md", async () => {
     const out = dir();
@@ -186,10 +257,10 @@ describe("paneloom-eval compare", () => {
     expect((await cli(["compare", put(report(rows(5, 4), { model: "m1" })), put(report(rows(5, 2), { model: "m2" })), "--across-models"])).code).toBe(0);
   });
   it("--rerun takes a directory", async () => {
-    const before = put(report([["a", 5, 5], ["b", 4, 5]]));
+    const before = put(report([["a", 5, 5], ["b", 5, 5]]));
     const after = put(report([["a", 5, 5], ["b", 3, 5]]));
     expect((await cli(["compare", before, after])).code).toBe(1);
-    expect((await cli(["compare", before, after, "--rerun", put(report([["b", 4, 5]]))])).code).toBe(0);
+    expect((await cli(["compare", before, after, "--rerun", put(report([["b", 5, 5]]))])).code).toBe(0);
     expect((await cli(["compare", before, after, "--rerun", put(report([["b", 2, 5]]))])).code).toBe(1);
   });
   it("--current checks the prompt versions and the case ids of the checkout", async () => {

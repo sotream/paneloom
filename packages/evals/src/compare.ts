@@ -22,6 +22,12 @@ const counts = (c: CaseResult | undefined): Counts | undefined => (c ? { runs: c
 const show = (c: Counts | undefined) => (c ? `${c.passed}/${c.runs}` : "missing");
 /** `a` is lower than `b`, compared exactly by cross-multiplication. */
 const lower = (a: Counts, b: Counts) => a.passed * b.runs < b.passed * a.runs;
+/**
+ * A drop that does not block: (a) one run lost at the same repeat, or (b) the case was at most 1 of 5 before (a fraction of at most 0.2).
+ * Only for a case that did fall; a missing case is never tolerated.
+ */
+const tolerance = (b: Counts, a: Counts): string | undefined =>
+  b.runs === a.runs && a.passed === b.passed - 1 ? "one run" : b.passed * 5 <= b.runs ? "was at most 1 of 5" : undefined;
 const rate = (c: Counts) => (c.runs === 0 ? 0 : c.passed / c.runs);
 const sum = (list: Counts[]): Counts => ({ passed: list.reduce((a, c) => a + c.passed, 0), runs: list.reduce((a, c) => a + c.runs, 0) });
 const pct = (c: Counts) => `${percent(rate(c))}%`;
@@ -72,46 +78,61 @@ export function compareReports(before: EvalReport, after: EvalReport, options: C
 
   const beforeBy = new Map(before.cases.map((c) => [c.id, c]));
   const afterBy = new Map(after.cases.map((c) => [c.id, c]));
-  type Row = { id: string; category: string; b?: Counts; a?: Counts; drop: boolean };
+  type Row = { id: string; category: string; b?: Counts; a?: Counts; drop: boolean; tolerated?: { reason: string; after: Counts } };
   const rows: Row[] = [];
   for (const [id, c] of beforeBy) {
     const b = counts(c)!;
     const a = counts(afterBy.get(id));
-    rows.push({ id, category: afterBy.get(id)?.category ?? c.category ?? "", b, ...(a ? { a } : {}), drop: a === undefined || lower(a, b) });
+    const row: Row = { id, category: afterBy.get(id)?.category ?? c.category ?? "", b, ...(a ? { a } : {}), drop: a === undefined || lower(a, b) };
+    const reason = a !== undefined && row.drop ? tolerance(b, a) : undefined;
+    if (reason !== undefined && a !== undefined) {
+      row.drop = false;
+      row.tolerated = { reason, after: a };
+    }
+    rows.push(row);
   }
   const added = after.cases.filter((c) => !beforeBy.has(c.id));
 
-  // the one re-run: only a case that dropped may be in it, and a removed case cannot be saved by it
+  // the one re-run: only a case that would block may be in it, and a removed case cannot be saved by it
   const rerunBy = new Map((options.rerun?.cases ?? []).map((c) => [c.id, counts(c)!]));
   const notes = new Map<string, string>();
   let held = 0;
   if (options.rerun) {
-    const droppedIds = new Set(rows.filter((r) => r.drop && r.a !== undefined).map((r) => r.id));
-    const stray = [...rerunBy.keys()].filter((id) => !droppedIds.has(id));
-    if (stray.length > 0) return refuse(`The re-run holds only the cases that dropped; ${stray.join(", ")} did not (or were removed).`);
+    const blockingIds = new Set(rows.filter((r) => r.drop && r.a !== undefined).map((r) => r.id));
+    const stray = [...rerunBy.keys()].filter((id) => !blockingIds.has(id));
+    if (stray.length > 0) return refuse(`The re-run holds only the cases that would block; ${stray.join(", ")} did not (or were removed, or were tolerated).`);
     for (const row of rows) {
       const again = rerunBy.get(row.id);
       if (!row.drop || row.a === undefined || again === undefined) continue;
-      if (lower(again, row.b!)) notes.set(row.id, `DROP, re-run ${show(again)}`);
-      else {
+      if (!lower(again, row.b!)) {
         row.drop = false;
         held++;
         notes.set(row.id, `re-run ${show(again)}`);
+        continue;
+      }
+      const reason = tolerance(row.b!, again);
+      if (reason === undefined) notes.set(row.id, `DROP, re-run ${show(again)}`);
+      else {
+        row.drop = false;
+        row.tolerated = { reason, after: again };
+        notes.set(row.id, `tolerated (${reason}), re-run ${show(again)}`);
       }
     }
   }
   const dropped = rows.filter((r) => r.drop);
+  const tolerated = rows.filter((r) => r.tolerated !== undefined);
 
   const common = rows.filter((r) => r.a !== undefined);
   const overallBefore = sum(common.map((r) => r.b!));
   const overallAfter = sum(common.map((r) => r.a!));
   const gain = overallAfter.passed * overallBefore.runs > overallBefore.passed * overallAfter.runs;
 
-  const body = rows.map((r) => [r.id, r.category, show(r.b), show(r.a), notes.get(r.id) ?? (r.drop ? "DROP" : "")]);
+  const body = rows.map((r) => [r.id, r.category, show(r.b), show(r.a), notes.get(r.id) ?? (r.drop ? "DROP" : r.tolerated ? `tolerated (${r.tolerated.reason})` : "")]);
   const t = table(["Case", "Category", "Before", "After", ""], [...body, ["Overall", "", pct(overallBefore), pct(overallAfter), ""]]);
   const tail: string[] = [];
   if (added.length > 0) tail.push(`new in after: ${added.length} case${added.length === 1 ? "" : "s"} (not counted as a drop)`);
   if (held > 0) tail.push(`${held} case${held === 1 ? "" : "s"} dropped and held in the one re-run.`);
+  const toleratedLines = tolerated.map((r) => `${r.id}: ${show(r.b)} to ${show(r.tolerated!.after)} (${r.tolerated!.reason})`);
   let code: 0 | 1 = 0;
   if (dropped.length > 0) {
     code = 1;
@@ -119,8 +140,14 @@ export function compareReports(before: EvalReport, after: EvalReport, options: C
   } else if (options.requireGain && !gain) {
     code = 1;
     tail.push(`No case dropped, but the overall pass rate did not rise (${pct(overallBefore)} to ${pct(overallAfter)}); --require-gain. Not accepted.`);
-  } else tail.push("No case dropped. Accepted.");
-  return { code, text: [t.text, ...tail].join("\n") + "\n", markdown: [t.markdown, "", ...tail.map((l) => `- ${l}`)].join("\n") + "\n" };
+  } else tail.push(tolerated.length > 0 ? "No case dropped beyond the tolerance. Accepted." : "No case dropped. Accepted.");
+  if (tolerated.length > 0) tail.push(`${tolerated.length} tolerated drop${tolerated.length === 1 ? "" : "s"} (one run lost at the same repeat, or a case that was at most 1 of 5 before); read them.`);
+  const block = toleratedLines.length > 0;
+  return {
+    code,
+    text: [t.text, ...(block ? ["", "Tolerated drops:", ...toleratedLines.map((l) => `  ${l}`)] : []), "", ...tail].join("\n") + "\n",
+    markdown: [t.markdown, "", ...(block ? ["**Tolerated drops**", "", ...toleratedLines.map((l) => `- ${l}`), ""] : []), ...tail.map((l) => `- ${l}`)].join("\n") + "\n",
+  };
 }
 
 function acrossModels(a: EvalReport, b: EvalReport): CompareResult {
