@@ -118,12 +118,16 @@ export function schemaLines(schema: Schema, redact: readonly string[]): string[]
   return lines;
 }
 
-/** The text for another AI tool: request lines (editors and admins), title, assumptions, SQL, source name, schema. No data. */
+/** The one line that tells another AI tool what it is being given. Fixed text; the designer may reword it. */
+export const FOR_AI_OPENING = "Help me understand and check this dashboard widget. Its query and schema are below; no data is included.";
+
+/** The text for another AI tool: the opening line, request lines (editors and admins), title, assumptions, SQL, source name, schema. No data. */
 export function buildForAi(i: CopyInput): string {
-  const out: string[] = [];
+  const out: string[] = [FOR_AI_OPENING, ""];
+  const head = out.length;
   if (i.includeRequests)
     for (const r of i.requests) out.push(r.kind === "request" ? `Request: ${oneLine(r.text)}` : `Edit instruction: ${oneLine(r.text)}`);
-  if (out.length > 0) out.push("");
+  if (out.length > head) out.push("");
   out.push(`Widget: ${widgetTitle(i.widget)}`);
   if (i.widget.assumptions && i.widget.assumptions.length > 0) {
     out.push("Assumptions:");

@@ -28,3 +28,9 @@ export const sourceErrors: Record<string, string> = {
 
 export const KEY_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
 export const KEY_HELP = "Use lowercase letters, digits and underscore, starting with a letter.";
+
+/** The inspector's Query tab. */
+export const NOT_RUN = "Run the widget to see its SQL.";
+export const NO_NOTES = "The AI left no notes for this widget.";
+export const POLARITY_CONFLICT = "The dashboard changed in the meantime, so your change was not saved. Try again.";
+export const COPY_LOAD_FAILED = "Could not get the text. Try again.";

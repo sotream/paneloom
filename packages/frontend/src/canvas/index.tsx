@@ -1,14 +1,15 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { LineChart } from "../charts/Charts.js";
 import { useCan, useEnv } from "../env.js";
-import { useMedia } from "../hooks.js";
+import { useMedia, useWidth } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
-import { WidgetShell, type ShellState } from "@paneloom/design-system";
+import { WidgetShell, type PanelMode, type ShellState } from "@paneloom/design-system";
 import { Button, Notice } from "../ui/index.js";
 import { widgetErrorCode } from "./error-codes.js";
 import { BarChart, DataTable, FilterControl, KpiCard, narrow, type FilterValue } from "./widgets.js";
-import { EditForm, QueryView } from "./tools.js";
+import { gridColumns } from "./grid.js";
+import { WidgetInspector, type InspectorTab, type Selection } from "./inspector.js";
 import { useRuns, type WState } from "./runs.js";
 
 type Rec = Pick<DashboardRecord, "id" | "version" | "dashboard">;
@@ -32,11 +33,50 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
   const [undo, setUndo] = useState<{ dashboardId: string; beforeVersion: number }>();
   const [note, setNote] = useState<{ tone: "info" | "danger"; text: string }>();
   const [filters, setFilters] = useState<Record<string, FilterValue>>({});
+  // The panel goes by the width of the window; the grid goes by the width of the canvas (the panel takes 400 px of it).
   const wide = useMedia("(min-width: 1024px)");
   const tablet = useMedia("(min-width: 640px)");
+  const mode: PanelMode = wide ? "push" : tablet ? "overlay" : "sheet";
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const columns = gridColumns(useWidth(canvasRef) || window.innerWidth);
+  const [selection, setSelection] = useState<Selection>();
+  // where focus goes once the panel is gone (a modal sheet would pull it back while it is still mounted)
+  const restore = useRef<(() => HTMLElement | null | undefined) | undefined>(undefined);
 
   const widgets = [...cur.dashboard.widgets].sort(byPosition);
   const { states, retry, cancel } = useRuns(cur.id, widgets);
+
+  const selected = selection && widgets.find((w) => w.id === selection.widgetId);
+  const openerOf = (s: NonNullable<Selection>) =>
+    [...(layoutRef.current?.querySelectorAll<HTMLElement>(`[data-widget-id="${CSS.escape(s.widgetId)}"] .pl-shell__actions button`) ?? [])].find((b) =>
+      (b.getAttribute("aria-label") ?? "").startsWith(s.opener === "query" ? "Show query" : "Edit"),
+    );
+  function close() {
+    if (selection) restore.current = () => openerOf(selection);
+    setSelection(undefined);
+  }
+  function open(w: Widget, kind: InspectorTab) {
+    if (!selection) setSelection({ widgetId: w.id, tab: kind, opener: kind });
+    else if (selection.widgetId !== w.id) setSelection({ widgetId: w.id, tab: selection.tab, opener: kind });
+    else if (selection.tab === kind) close();
+    else setSelection({ ...selection, tab: kind, opener: kind });
+  }
+  function select(w: Widget) {
+    if (selection && selection.widgetId !== w.id) setSelection({ widgetId: w.id, tab: selection.tab, opener: selection.opener });
+  }
+  useEffect(() => {
+    if (selection && !selected) {
+      // the widget is gone (an edit, an undo, a delete elsewhere): close, and focus goes to the heading
+      restore.current = () => document.querySelector<HTMLElement>("h1");
+      setSelection(undefined);
+    }
+  }, [selection, selected]);
+  useEffect(() => {
+    if (selection || !restore.current) return;
+    restore.current()?.focus();
+    restore.current = undefined;
+  }, [selection]);
 
   const replace = (r: Rec) => {
     setCur(r);
@@ -82,21 +122,22 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
 
   const gridStyle: CSSProperties = {
     display: "grid",
-    gridTemplateColumns: wide ? "repeat(var(--layout-columns), minmax(0, 1fr))" : tablet ? "repeat(6, minmax(0, 1fr))" : "minmax(0, 1fr)",
+    gridTemplateColumns: columns === 12 ? "repeat(var(--layout-columns), minmax(0, 1fr))" : columns === 6 ? "repeat(6, minmax(0, 1fr))" : "minmax(0, 1fr)",
     // rows grow to fit their content; the row unit is the minimum
-    gridAutoRows: wide ? "minmax(var(--layout-row-unit), auto)" : "auto",
+    gridAutoRows: columns === 12 ? "minmax(var(--layout-row-unit), auto)" : "auto",
     gap: "var(--layout-gutter)",
   };
   const placement = (w: Widget): CSSProperties => {
     const { col, row, w: cw, h } = w.layout;
     const min = `calc(var(--layout-row-unit) * ${h})`;
-    return wide
+    return columns === 12
       ? { gridColumn: `${col + 1} / span ${cw}`, gridRow: `${row + 1} / span ${h}` }
-      : { gridColumn: tablet ? `span ${Math.min(6, Math.ceil(cw / 2))}` : "span 1", minHeight: min };
+      : { gridColumn: columns === 6 ? `span ${Math.min(6, Math.ceil(cw / 2))}` : "span 1", minHeight: min };
   };
 
   return (
-    <div className="canvas">
+    <div className="canvas-layout" ref={layoutRef}>
+    <div className="canvas" ref={canvasRef}>
       <div className="canvas-toolbar">
         <div role="status">{note?.tone === "info" ? note.text : null}</div>
         {undo?.dashboardId === cur.id && (
@@ -117,15 +158,12 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
               widget={w}
               state={state}
               style={placement(w)}
-              dashboardId={cur.id}
+              selected={selection?.widgetId === w.id}
+              tab={selection?.tab}
+              onOpen={(kind) => open(w, kind)}
+              onSelect={() => select(w)}
               onRetry={() => retry(w.id)}
               onCancel={() => cancel(w.id)}
-              onApplied={(version, dashboard) => {
-                setUndo({ dashboardId: cur.id, beforeVersion: cur.version });
-                setNote({ tone: "info", text: "Widget updated." });
-                replace({ id: cur.id, version, dashboard });
-              }}
-              onGone={() => void reload()}
               renderBody={(result) => {
                 if (filter) {
                   const values = [...new Set(result.rows.map((r) => String(r[alias])))];
@@ -159,6 +197,30 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
         })}
       </div>
     </div>
+    {selected && selection && (
+      <WidgetInspector
+        dashboardId={cur.id}
+        version={cur.version}
+        dashboard={cur.dashboard}
+        title={titleOf(selected)}
+        widget={selected}
+        result={states[selected.id]?.result}
+        tab={selection.tab}
+        mode={mode}
+        onTab={(t) => setSelection({ ...selection, tab: t, opener: t })}
+        onClose={close}
+        onApplied={(version, dashboard) => {
+          setUndo({ dashboardId: cur.id, beforeVersion: cur.version });
+          setNote({ tone: "info", text: "Widget updated." });
+          replace({ id: cur.id, version, dashboard });
+          // show the new query, unless the person has moved on to another widget meanwhile
+          const id = selected.id;
+          setSelection((s) => (s && s.widgetId === id ? { ...s, tab: "query" } : s));
+        }}
+        onGone={() => void reload()}
+      />
+    )}
+    </div>
   );
 }
 
@@ -166,26 +228,28 @@ function WidgetFrame({
   widget,
   state,
   style,
-  dashboardId,
+  selected,
+  tab,
   renderBody,
+  onOpen,
+  onSelect,
   onRetry,
   onCancel,
-  onApplied,
-  onGone,
 }: {
   widget: Widget;
   state: WState | undefined;
   style: CSSProperties;
-  dashboardId: string;
+  /** This widget is the one the inspector shows. */
+  selected: boolean;
+  tab: InspectorTab | undefined;
   renderBody: (result: RunResult) => React.ReactNode;
+  onOpen: (kind: InspectorTab) => void;
+  /** A click on the card, outside its action buttons. */
+  onSelect: () => void;
   onRetry: () => void;
   onCancel: () => void;
-  onApplied: (version: number, dashboard: Rec["dashboard"]) => void;
-  onGone: () => void;
 }) {
   const title = titleOf(widget);
-  const [query, setQuery] = useState(false);
-  const [edit, setEdit] = useState(false);
   const editor = useCan("editor");
   const result = state?.status === "ready" ? state.result : undefined;
   const low = widget.confidence !== undefined && widget.confidence < 0.6;
@@ -207,41 +271,31 @@ function WidgetFrame({
     )
   );
   return (
-    <section aria-label={title} style={style} className="widget">
+    <section aria-label={title} style={style} className="widget" data-widget-id={widget.id} onClick={(e) => !(e.target as Element).closest(INTERACTIVE) && onSelect()}>
       <WidgetShell
         state={shell}
         title={title}
         columns={widget.layout.w}
         hasQuery
-        queryDisabled={!result}
-        queryOpen={query && !!result}
+        queryOpen={selected && tab === "query"}
         showQueryLabel={`Show query of ${title}`}
         canEdit={editor}
         editLabel={`Edit ${title} with AI`}
-        selected={edit}
-        onShowQuery={() => setQuery(!query)}
-        onEdit={() => setEdit(!edit)}
+        selected={selected}
+        editPressed={selected && tab === "edit"}
+        onShowQuery={() => onOpen("query")}
+        onEdit={() => onOpen("edit")}
         onRetry={onRetry}
         onCancel={onCancel}
         {...(failure && { errorCode: failure.code, errorMessage: failure.sentence })}
         hint={LOW_CONFIDENCE_HINT}
         body={body}
       />
-      {edit && (
-        <EditForm
-          dashboardId={dashboardId}
-          widget={widget}
-          onApplied={(v, d) => {
-            setEdit(false);
-            onApplied(v, d);
-          }}
-          onGone={onGone}
-          onClose={() => setEdit(false)}
-        />
-      )}
-      {query && result && <QueryView title={title} result={result} />}
     </section>
   );
 }
+
+/** A click on these does its own job (Retry, a filter, a sort, Show query, Edit); only the card itself switches the inspector. */
+const INTERACTIVE = "button, input, select, textarea, a, label, [role=tab], [role=option]";
 
 const LOW_CONFIDENCE_HINT = "Low confidence. The model was unsure about this widget. Check the query before relying on it.";

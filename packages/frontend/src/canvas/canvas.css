@@ -7,6 +7,25 @@
 .legend svg { vertical-align: middle; margin-right: var(--space-1); }
 .data-table { height: 100%; min-height: 0; }
 .data-table--all { overflow: auto; }
-.query-view, .edit-form { border-top: 1px solid var(--color-border-default); margin-top: var(--space-2); padding-top: var(--space-2); }
+.edit-form { border-top: 1px solid var(--color-border-default); margin-top: var(--space-2); padding-top: var(--space-2); }
 .filter fieldset { border: 0; padding: 0; margin: 0; }
 .date-range { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+
+/* The inspector panel: beside the canvas (push), over it (overlay) or over everything (sheet). Its 400 px width is the panel's own. */
+.canvas-layout { display: flex; align-items: flex-start; }
+.canvas-layout > .canvas { flex: 1; min-width: 0; }
+.canvas-layout > .pl-inspector--push { flex: none; position: sticky; top: 0; height: 100vh; }
+.canvas-layout > .pl-inspector--overlay { position: fixed; top: 0; right: 0; height: 100vh; z-index: 10; }
+.canvas-layout > .pl-inspector--sheet { position: fixed; inset: 0; height: 100vh; z-index: 10; }
+
+.query-tab { display: flex; flex-direction: column; gap: var(--space-4); }
+.query-tab h3 { margin: 0 0 var(--space-1); }
+.query-tab ul { margin: 0; padding-left: var(--space-4); }
+.query-tab li { display: flex; align-items: baseline; gap: var(--space-2); }
+.query-tab__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.query-tab__sql { margin: 0; overflow: auto; white-space: pre; font-family: var(--typography-code-font-family); }
+.query-tab__flip { transform: rotate(180deg); }
+.query-details { margin: 0; display: grid; gap: var(--space-1); }
+.query-details__row { display: grid; grid-template-columns: 7rem 1fr; gap: var(--space-2); }
+.query-details dt { color: var(--color-text-muted); }
+.query-details dd { margin: 0; overflow-wrap: anywhere; }

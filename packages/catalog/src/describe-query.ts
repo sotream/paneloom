@@ -32,31 +32,67 @@ function conditionLine(f: Condition): string {
   }
 }
 
+export type QueryDetails = {
+  period: string | null;
+  filters: string[];
+  aggregation: string;
+  grouping: string | null;
+  sort: string | null;
+  limit: string | null;
+};
+
+// the lines of a query by part; `describeQuery` and `queryDetails` both read this, so they cannot drift
+function parts(query: QuerySpec) {
+  const dims = query.dimensions.map((d) => (d.bucket !== undefined ? `by ${d.bucket} of ${d.field} as ${d.alias}` : `by ${d.field} as ${d.alias}`));
+
+  // a two-bound filter on a bucketed field, or on bounds that read as dates, is the period
+  const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => d.field));
+  const periods: string[] = [];
+  const isPeriod = new Set<Condition>();
+  for (const f of query.filters) {
+    if (f.op !== "between") continue;
+    const [a, b] = f.value;
+    if (bucketed.has(f.field) || (typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b))) {
+      periods.push(`period: ${f.field} from ${show(a!)} to ${show(b!)}`);
+      isPeriod.add(f);
+    }
+  }
+
+  const measures = new Set(query.measures.map((m) => m.alias));
+  const sorts = query.orderBy.map((o) =>
+    measures.has(o.by) ? `${o.dir === "asc" ? "lowest" : "highest"} ${o.by} first` : `sorted by ${o.by}, ${o.dir === "asc" ? "ascending" : "descending"}`,
+  );
+  return {
+    measures: query.measures.map(measureLine),
+    dims,
+    periods,
+    filters: query.filters.map(conditionLine),
+    otherFilters: query.filters.filter((f) => !isPeriod.has(f)).map(conditionLine),
+    sorts,
+    limit: query.limit === 1 ? "first 1 row" : `first ${query.limit} rows`,
+  };
+}
+
 /**
  * Plain lines that say what a query reads, from the query alone: no model and no database.
  * It does not guess what a field means and does not change its input.
  */
 export function describeQuery(query: QuerySpec): string[] {
-  const lines: string[] = [`from ${query.table} of ${query.source}`];
-  for (const m of query.measures) lines.push(measureLine(m));
-  for (const d of query.dimensions) lines.push(d.bucket !== undefined ? `by ${d.bucket} of ${d.field} as ${d.alias}` : `by ${d.field} as ${d.alias}`);
+  const p = parts(query);
+  return [
+    `from ${query.table} of ${query.source}`,
+    ...p.measures,
+    ...p.dims,
+    ...p.periods,
+    ...(p.filters.length === 0 ? ["nothing is filtered"] : p.filters),
+    ...p.sorts,
+    p.limit,
+  ];
+}
 
-  // a two-bound filter on a bucketed field, or on bounds that read as dates, is the period
-  const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => d.field));
-  for (const f of query.filters) {
-    if (f.op !== "between") continue;
-    const [a, b] = f.value;
-    if (bucketed.has(f.field) || (typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b)))
-      lines.push(`period: ${f.field} from ${show(a!)} to ${show(b!)}`);
-  }
-
-  if (query.filters.length === 0) lines.push("nothing is filtered");
-  else for (const f of query.filters) lines.push(conditionLine(f));
-
-  const measures = new Set(query.measures.map((m) => m.alias));
-  for (const o of query.orderBy)
-    lines.push(measures.has(o.by) ? `${o.dir === "asc" ? "lowest" : "highest"} ${o.by} first` : `sorted by ${o.by}, ${o.dir === "asc" ? "ascending" : "descending"}`);
-
-  lines.push(query.limit === 1 ? "first 1 row" : `first ${query.limit} rows`);
-  return lines;
+/** The same lines as `describeQuery`, by part, for a panel that labels each row. Several lines of a part are joined with "; ". `filters` leaves out the conditions already shown as `period`. */
+export function queryDetails(query: QuerySpec): QueryDetails {
+  const p = parts(query);
+  const join = (l: string[]): string | null => (l.length === 0 ? null : l.join("; "));
+  return { period: join(p.periods), filters: p.otherFilters, aggregation: p.measures.join("; "), grouping: join(p.dims), sort: join(p.sorts), limit: p.limit };
 }

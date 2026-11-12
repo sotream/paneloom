@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Widget inspector (`add-widget-inspector`)
+
+- A 400 px inspector panel replaces the inline "Show query" box: Query and Edit tabs (the Edit tab is the existing form), assumptions with "Change", query details, SQL with "Copy SQL", parameters, "Copy for AI", and a hand-set direction for a KPI card that is pinned. It is beside the canvas from 1024 px, over it from 640 px, a modal sheet below. "Show query" now opens without a successful run.
+- The grid follows the width of the canvas (12 columns from 960 px, 6 from 600, else 1), so the panel does not force a reflow at 1440.
+- Design system: `Tabs`, `InspectorPanel` and `CopyButton` with stories; `WidgetShell` gets `editPressed`.
+- Catalog: `queryDetails` (the lines of `describeQuery` by part; `describeQuery` output is unchanged). Backend: the text of "Copy for AI" starts with one fixed line. No contract change, no migration, no new dependency.
+
 ### Production readiness: required checks, restore, upgrade test, alerts
 
 - `docs/ci-gates.md`: the required checks (the job ids of `ci.yaml`) and the owner steps to protect `main` (0 approvals, up to date on). Nothing in the repository changes a GitHub setting; a test keeps the list equal to the workflow. `deploy/postgres-init/` is now a `server` path of `scope`, so a change to the init script runs `integration`.

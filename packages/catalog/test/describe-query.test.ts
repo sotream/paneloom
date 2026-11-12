@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeQuery, type QuerySpec } from "../src/index.js";
+import { describeQuery, queryDetails, type QuerySpec } from "../src/index.js";
 import { OPS } from "../src/schema.js";
 import { clone } from "./helpers.js";
 
@@ -75,5 +75,47 @@ describe("describeQuery", () => {
     const copy = clone(input);
     describeQuery(input);
     expect(input).toEqual(copy);
+  });
+});
+
+describe("queryDetails", () => {
+  it("splits the lines of describeQuery by key", () => {
+    const query = q({
+      measures: [{ agg: "sum", field: "mrr", alias: "total" }, { agg: "count", alias: "n" }],
+      dimensions: [{ field: "created_at", alias: "month", bucket: "month" }, { field: "country", alias: "country" }],
+      filters: [
+        { op: "between", field: "created_at", value: ["2026-01-01", "2026-11-30"] },
+        { op: "eq", field: "status", value: "active" },
+        { op: "is_not_null", field: "region" },
+      ],
+      orderBy: [{ by: "total", dir: "desc" }],
+      limit: 10,
+    });
+    expect(queryDetails(query)).toEqual({
+      period: "period: created_at from 2026-01-01 to 2026-11-30",
+      filters: ["status is active", "region is not empty"],
+      aggregation: "sum of mrr as total; count of rows as n",
+      grouping: "by month of created_at as month; by country as country",
+      sort: "highest total first",
+      limit: "first 10 rows",
+    });
+  });
+  it("no filters, no period", () => {
+    const d = queryDetails(q({ measures: [{ agg: "count", alias: "n" }] }));
+    expect(d.filters).toEqual([]);
+    expect(d.period).toBeNull();
+    expect(d.grouping).toBeNull();
+    expect(d.sort).toBeNull();
+  });
+  it("two periods are both named, and a period is not repeated in filters", () => {
+    const d = queryDetails(q({ filters: [{ op: "between", field: "a", value: ["2026-01-01", "2026-02-01"] }, { op: "between", field: "b", value: ["2026-03-01", "2026-04-01"] }] }));
+    expect(d.period).toBe("period: a from 2026-01-01 to 2026-02-01; period: b from 2026-03-01 to 2026-04-01");
+    expect(d.filters).toEqual([]);
+  });
+  it("every line of describeQuery is in the details, in order", () => {
+    const query = q({ measures: [{ agg: "avg", field: "a", alias: "v" }], dimensions: [{ field: "c", alias: "c" }], filters: [{ op: "gt", field: "a", value: 1 }], orderBy: [{ by: "v", dir: "asc" }, { by: "c", dir: "desc" }], limit: 1 });
+    const d = queryDetails(query);
+    const joined = [d.aggregation, d.grouping, d.period, ...d.filters, d.sort, d.limit].filter((x): x is string => x !== null).join("; ");
+    expect(joined).toBe(describeQuery(query).slice(1).filter((l) => l !== "nothing is filtered").join("; "));
   });
 });
