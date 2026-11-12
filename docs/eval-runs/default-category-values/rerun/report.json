@@ -1,0 +1,212 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "mode": "static",
+  "deterministic": false,
+  "summary": {
+    "total": 4,
+    "passed": 0,
+    "failed": 4,
+    "errored": 0,
+    "skippedChecks": 1,
+    "runs": 20,
+    "passedRuns": 8,
+    "passRate": 0.4,
+    "byDataset": {
+      "crm": {
+        "total": 2,
+        "passed": 0
+      },
+      "infra": {
+        "total": 1,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 1,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "filters": {
+        "total": 1,
+        "passed": 0,
+        "runs": 5,
+        "passedRuns": 1
+      },
+      "mixed_quantities": {
+        "total": 1,
+        "passed": 0,
+        "runs": 5,
+        "passedRuns": 4
+      },
+      "ambiguous": {
+        "total": 1,
+        "passed": 0,
+        "runs": 5,
+        "passedRuns": 3
+      },
+      "unanswerable": {
+        "total": 1,
+        "passed": 0,
+        "runs": 5,
+        "passedRuns": 0
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "crm-created-in-month",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "failed",
+      "result": "ok",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "failed",
+          "detail": "no filter on created_at equals an allowed alternative"
+        },
+        {
+          "type": "result_scalar",
+          "status": "skipped"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 1,
+      "issueCodes": {
+        "check:filter_on_any": 4,
+        "provider_timeout": 2,
+        "check:status": 2,
+        "check:no_error_widgets": 2,
+        "check:has_component": 2,
+        "check:result_scalar": 2
+      },
+      "tokens": {
+        "input": 3641,
+        "output": 2921,
+        "cacheRead": 17304
+      },
+      "durationMs": 946654.1132090001
+    },
+    {
+      "id": "hd-sla-by-priority-unit",
+      "dataset": "helpdesk",
+      "category": "mixed_quantities",
+      "outcome": "failed",
+      "result": "failed",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status",
+          "status": "failed",
+          "detail": "the status is failed, expected ok"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "failed",
+          "detail": "the result has no widgets"
+        },
+        {
+          "type": "uses_column",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 4,
+      "issueCodes": {
+        "invalid_json": 1,
+        "check:status": 1,
+        "check:no_error_widgets": 1,
+        "check:uses_column": 1
+      },
+      "tokens": {
+        "input": 7119,
+        "output": 8544,
+        "cacheRead": 19776
+      },
+      "durationMs": 47748.890333999996
+    },
+    {
+      "id": "infra-what-changed",
+      "dataset": "infra",
+      "category": "ambiguous",
+      "outcome": "failed",
+      "result": "failed",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status",
+          "status": "failed",
+          "detail": "the status is failed, expected clarification"
+        },
+        {
+          "type": "clarification",
+          "status": "failed",
+          "detail": "the result is not a clarification"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 3,
+      "issueCodes": {
+        "invalid_clarification": 1,
+        "check:status": 2,
+        "check:clarification": 2,
+        "invalid_value": 1
+      },
+      "tokens": {
+        "input": 2620,
+        "output": 3588,
+        "cacheRead": 19776
+      },
+      "durationMs": 21502.384124999982
+    },
+    {
+      "id": "crm-forecast-next-quarter",
+      "dataset": "crm",
+      "category": "unanswerable",
+      "outcome": "failed",
+      "result": "ok",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status_in",
+          "status": "failed",
+          "detail": "the status is ok, expected one of clarification, failed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 0,
+      "issueCodes": {
+        "check:status_in": 5,
+        "unknown_key": 1
+      },
+      "tokens": {
+        "input": 5190,
+        "output": 7957,
+        "cacheRead": 22248
+      },
+      "durationMs": 35495.48004199995
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "generate@3",
+    "repair@3"
+  ],
+  "categoryValues": true
+}
