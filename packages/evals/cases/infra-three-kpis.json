@@ -4,6 +4,7 @@
   "category": "mixed_quantities",
   "title": "One number each for CPU, memory and disk",
   "prompt": "Give me the average CPU, memory and disk usage, one number each, in that order.",
+  "includeSamples": true,
   "checks": [
     {
       "type": "status",

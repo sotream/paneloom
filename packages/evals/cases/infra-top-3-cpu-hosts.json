@@ -4,6 +4,7 @@
   "category": "table",
   "title": "Three hosts with the highest CPU",
   "prompt": "Which three hosts have the highest average CPU?",
+  "includeSamples": true,
   "checks": [
     {
       "type": "status",

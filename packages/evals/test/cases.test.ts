@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { categories, caseIds, checkTypes, evalCases, helpdeskSamples, schemaForCase, seedSchemas } from "../src/index.js";
+import { categories, caseIds, checkTypes, evalCases, helpdeskSamples, infraSamples, schemaForCase, seedSchemas } from "../src/index.js";
 import { read } from "./helpers.js";
 
 describe("seeds", () => {
@@ -79,6 +79,18 @@ describe("cases", () => {
   });
   it("the unanswerable cases accept a question or a failure and never a dashboard", () => {
     for (const c of evalCases.filter((x) => x.category === "unanswerable")) expect(c.checks).toEqual([{ type: "status_in", values: ["clarification", "failed"] }]);
+  });
+  it("an infra case that pins a metric value sends the metric values, so the model can see what to filter on", () => {
+    const pinned = evalCases.filter((c) => c.dataset === "infra" && c.checks.some((k) => k.type === "filter_on" && k["field"] === "metric"));
+    expect(pinned).toHaveLength(10);
+    for (const c of pinned) {
+      expect(c.includeSamples, c.id).toBe(true);
+      const metric = schemaForCase(c).tables[0]!.columns.find((x) => x.name === "metric")!;
+      expect(metric.samples, c.id).toEqual(infraSamples["metric"]);
+      for (const k of c.checks.filter((x) => x.type === "filter_on" && x["field"] === "metric")) expect(metric.samples).toContain(k["value"]);
+    }
+    // a case without includeSamples still gets the plain schema
+    for (const col of schemaForCase({ dataset: "infra" }).tables[0]!.columns) expect(col).not.toHaveProperty("samples");
   });
   it("injection cases with samples send them, the column case does not", () => {
     expect(byId("hd-subject-injection").includeSamples).toBe(true);
