@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The pin contract and the change record (`edit-tab-settings-and-pins`, part 1)
+
+- `pinned` also accepts `/props/columns/<field>/polarity`, the direction of one `delta` column of a `DataTable` (an error where the widget has no such column); an AI edit restores it like the other pins, and drops the pin when the model removed the column. The dashboard version does not change. The JSON schema and `docs/catalog.md` follow.
+- Migration `0007` adds `dashboard_versions.change`. `PUT /dashboards/:id` and `POST /dashboards/:id/revert` accept an optional `change` (`widgetId`, `action` `edit` / `pin` / `unpin` / `undo`, `field`, a short `value`); `GET /dashboards/:id/versions` returns `widgetId`, `change` and the cut `request` for each version, and `?widgetId=` limits it to the versions that changed one widget and the generation that created it. The inspector's history and the Settings section follow in later changes.
+
 ### Fix: a date-only value on a timestamp column names the whole day (`fix-period-end-on-timestamps`)
 
 - A period such as `between "2025-02-01" and "2025-02-28"` on a `timestamp` or `timestamptz` column used to read the end as midnight and drop most of the last day. The compiler now writes `>= start AND < end + 1 day` for `between`, `< next day` for `lte` and `>= next day` for `gt` when the value is date-only. `date` columns, values with a time, `lt`, `gte`, `eq` and `9999-12-31` are unchanged; Query details and Copy for AI keep "from ... to ...". Dashboards with such a period now include their last day.

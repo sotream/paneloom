@@ -220,7 +220,12 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
     const rel = `/pinned/${k}`;
     if (pinned.has(path)) add("duplicate_value", rel, `"${path}" is pinned twice.`, { received: path });
     pinned.add(path);
-    if (path.startsWith("/props/") && !propKeys.includes(path.slice(7)))
+    const column = /^\/props\/columns\/([^/]+)\/polarity$/.exec(path);
+    if (column) {
+      const field = column[1]!;
+      const delta = w.component === "DataTable" && w.props.columns.some((c) => c.field === field && c.type === "delta");
+      if (!delta) add("invalid_value", rel, `${w.component} has no delta column "${field}" to pin.`, { received: path });
+    } else if (path.startsWith("/props/") && !propKeys.includes(path.slice(7)))
       add("invalid_value", rel, `${w.component} has no prop "${path.slice(7)}" to pin.`, { allowed: propKeys.map((key) => `/props/${key}`), received: path });
   });
 
