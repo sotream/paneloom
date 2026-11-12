@@ -81,7 +81,7 @@ describe("compareReports", () => {
   });
 
   describe("the current code", () => {
-    const current = { promptVersions: ["generate@2", "repair@2"], caseIds: ["a", "b"] };
+    const current = { promptVersions: ["generate@3", "repair@3"], caseIds: ["a", "b"] };
     const base = report([["a", 5, 5], ["b", 5, 5]]);
     it("a report of an older prompt is exit 2", () => {
       const r = cmp(base, report([["a", 5, 5], ["b", 5, 5]], { promptVersions: ["generate@1"] }), { current });
@@ -90,11 +90,11 @@ describe("compareReports", () => {
     });
     it("a report without prompt versions, or without a case id of the checkout, is exit 2", () => {
       expect(cmp(base, report([["a", 5, 5], ["b", 5, 5]]), { current }).code).toBe(2);
-      expect(cmp(base, report([["a", 5, 5]], { promptVersions: ["generate@2"] }), { current }).code).toBe(2);
+      expect(cmp(base, report([["a", 5, 5]], { promptVersions: ["generate@3"] }), { current }).code).toBe(2);
     });
     it("a report of the current prompt and every case is accepted", () => {
-      expect(cmp(base, report([["a", 5, 5], ["b", 5, 5]], { promptVersions: ["generate@2", "repair@2"] }), { current }).code).toBe(0);
-      expect(cmp(base, report([["a", 5, 5], ["b", 5, 5]], { promptVersions: ["generate@2"] }), { current }).code).toBe(0);
+      expect(cmp(base, report([["a", 5, 5], ["b", 5, 5]], { promptVersions: ["generate@3", "repair@3"] }), { current }).code).toBe(0);
+      expect(cmp(base, report([["a", 5, 5], ["b", 5, 5]], { promptVersions: ["generate@3"] }), { current }).code).toBe(0);
     });
   });
 
@@ -195,10 +195,10 @@ describe("paneloom-eval compare", () => {
   it("--current checks the prompt versions and the case ids of the checkout", async () => {
     const all = evalCases.map((c): Row => [c.id, 5, 5]);
     const before = put(report(all));
-    const good = put(report(all, { promptVersions: ["generate@2"] }));
+    const good = put(report(all, { promptVersions: ["generate@3"] }));
     expect((await cli(["compare", before, good, "--current"])).code).toBe(0);
     expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@1"] })), "--current"])).code).toBe(2);
-    expect((await cli(["compare", before, put(report(all.slice(1), { promptVersions: ["generate@2"] })), "--current"])).code).toBe(2);
+    expect((await cli(["compare", before, put(report(all.slice(1), { promptVersions: ["generate@3"] })), "--current"])).code).toBe(2);
   });
   it("usage errors and unreadable reports are exit 2 and name the usage", async () => {
     for (const args of [["compare"], ["compare", "x"], ["compare", "a", "b", "--nope"], ["compare", "a", "b", "--min-repeat", "0"], ["compare", "a", "b", "--min-repeat"], ["compare", "a", "b", "--across-models", "--require-gain"]]) {

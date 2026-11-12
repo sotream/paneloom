@@ -66,7 +66,7 @@ Everything that comes from the database, the schema, the user or an earlier mode
 
 ## Generating and editing
 
-`generateDashboard` builds the `generate@2` prompt, calls the provider, parses and validates the answer, and makes at most one repair call (`repair@2`) with the list of issues. Widgets that are still invalid are reported one by one (`status` `partial`); the valid ones are returned as a dashboard. A model may answer with a question (2 to 4 options) instead of a dashboard. `editWidget` changes one widget: the model sees only that widget and the ids and layouts of the others (`edit@2`, `edit-repair@2`).
+`generateDashboard` builds the `generate@3` prompt, calls the provider, parses and validates the answer, and makes at most one repair call (`repair@3`) with the list of issues. Widgets that are still invalid are reported one by one (`status` `partial`); the valid ones are returned as a dashboard. A model may answer with a question (2 to 4 options) instead of a dashboard. `editWidget` changes one widget: the model sees only that widget and the ids and layouts of the others (`edit@3`, `edit-repair@3`).
 
 **Pinned fields.** A widget may carry `pinned`, a list of paths a person set by hand (`/props/<key>`, `/query/orderBy`; see `docs/catalog.md`). The code, not the prompt, keeps them: `editWidget` takes the model's answer, replaces its `pinned` with the old list, copies every pinned path from the old widget (removing the path when the old widget had none), and only then validates. The result of a good edit carries `restored`, the pinned paths whose value the answer had changed (paths only, never values; an empty list when none). If the restored widget is invalid (for example the answer changed the component to one without a pinned prop), the issues go to the one repair call, and if that fails too the edit fails and the widget is unchanged. `generateDashboard` removes `pinned` from every widget the model writes, so a generated dashboard has no pins. The prompts do not mention pinned fields; teaching them needs the measured eval below.
 
@@ -94,7 +94,7 @@ PANELOOM_OPENAI_COMPAT_BASE_URL=... paneloom-eval run --provider openai-compatib
 
 Add `--execute` with `PANELOOM_EVAL_DATABASE_URL` (a writer role of a throwaway PostgreSQL database) to also run the generated queries against the loaded seeds and compare the numbers. The command writes `report.json` and `report.md` and exits `0` when every selected case passed, `1` when one failed, `2` for a usage or configuration error.
 
-The report (`report.json`, `report.md`) holds `repeat`, `promptVersions` (the prompt ids the run used, such as `generate@2`), per case `category`, `runs`, `passedRuns` and `tokens` (input and output, summed over the runs), and a summary with `byDataset` and `byCategory`. It never holds a key, a prompt or an answer. Reports written before these fields exist are still read by `compare`.
+The report (`report.json`, `report.md`) holds `repeat`, `promptVersions` (the prompt ids the run used, such as `generate@3`), per case `category`, `runs`, `passedRuns` and `tokens` (input and output, summed over the runs), and a summary with `byDataset` and `byCategory`. It never holds a key, a prompt or an answer. Reports written before these fields exist are still read by `compare`.
 
 ### Cost and time of a full run
 
@@ -107,7 +107,7 @@ Counted in model calls; the price per million tokens is the owner's to apply. A 
 | One case, 5 repeats (`--case`) | 5 | 7 | 30 000 | 7 000 |
 | Quick loop: 10 chosen cases x 3 | 30 | 42 | 0.2 million | 0.04 million |
 
-On Claude (`--provider anthropic`), two full runs (before and after, 58 cases times 5) cost about 1 to 3 USD on `claude-haiku-5-5` and about 15 to 30 USD on `claude-sonnet-5-5` (estimates; adaptive thinking adds billed output tokens, cache reads are billed less and show as `tokens.cacheRead`; the measured `tokens` replace them after the first run). The owner agrees to the cost before the first billed run.
+On Claude (`--provider anthropic`), two full runs (before and after, 58 cases times 5) cost about 1 to 3 USD on `claude-haiku-5-5` and about 15 to 30 USD on `claude-sonnet-5-5` (estimates; adaptive thinking adds billed output tokens, cache reads are billed less and show as `tokens.cacheRead`; the measured `tokens` replace them after the first run). The owner agrees to the cost before the first billed run. Measured on `claude-haiku-5-5` (effort low, `GENERATE_ATTEMPTS=1`): one full run of 58 cases times 5 used about 0.14 to 0.18 million input, 0.16 to 0.24 million output and 0.77 to 1.0 million cache-read tokens (`docs/eval-runs/assumptions-polarity`), about 1 USD at 1 / 5 / 0.1 USD per million tokens (input / output / cache read; check the current price).
 
 Runs are sequential, so time is calls times (latency plus the provider's `*_MIN_INTERVAL_MS`). At 4 to 10 seconds a call, 400 calls take about 30 to 65 minutes; a local 7B model on a laptop is 3 to 5 times slower. Work on a prompt with `--case` and the quick loop; run the full set once per pull request, as the last step.
 
