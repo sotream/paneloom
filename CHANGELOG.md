@@ -9,6 +9,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - New `SortDescIcon` and `SortAscIcon` (Lucide `arrow-down-wide-narrow` and `arrow-up-narrow-wide`) for the sort direction toggle. `BarChartRow` and `BarRow` take `empty` (the category label is drawn in the subtle text colour, the bar unchanged) and a table cell value can be `{ text, muted: true }` (also subtle).
 - A `Button`, `IconButton` or `SegmentedControl` segment with `data-focus-ring` shows the focus ring when it has focus, for focus the code moves (a mouse click leaves `:focus-visible` unmatched). Nothing uses these yet (the Edit tab and the charts follow).
 
+### Empty results and data notes: the canvas (`empty-results-and-data-notes`, part 3)
+
+- An empty run is now the widget shell's `empty` state: the title names the condition ("No leads from 1 to 28 Feb 2025"), the subline gives the data range ("Data covers Jan–Mar 2026") and "Change period" opens the Query tab at a new Period row of Choices. A result a dashboard filter narrows to nothing, and a Filter widget, keep their old look.
+- Under a widget: "The first and last weeks may be partial" for a line chart whose edge buckets are cut (no chart marker yet), and "<missing> of <total> <table> have no <field>" for a sum or an average with missing values (the KPI note, or a note under a chart or table).
+
 ### Design system: the empty state's title and action (`empty-results-and-data-notes`, part 2)
 
 - `WidgetShell` accepts `emptyTitle` (default "No rows for this period") and `emptyAction` (`{ label, onClick }`, default the "Widen to last 90 days" action), so the empty state can name the condition and offer "Change period". Nothing uses them yet (the canvas follows).
