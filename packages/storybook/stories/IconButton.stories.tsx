@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { IconButton, PinFilledIcon, PinIcon, UndoIcon } from "@paneloom/design-system";
+import { IconButton, PinFilledIcon, PinIcon, SortAscIcon, SortDescIcon, UndoIcon } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
 const meta = { title: "IconButton", component: IconButton, parameters: { design: { figma: "IconButton" } } } satisfies Meta<typeof IconButton>;
@@ -41,6 +41,16 @@ export const PinAndUndo: Story = {
       <PinToggle field="Which change is good" initial />
       <IconButton icon={<UndoIcon />} aria-label="Undo: Pinned Title" />
       <IconButton icon={<UndoIcon />} aria-label="Undo: nothing to undo" disabled tooltip="Nothing to undo." />
+    </Row>
+  ),
+};
+
+/** The direction toggle of "Sort by": the icon shows the present direction, the tooltip says it in words. */
+export const SortDirection: Story = {
+  render: () => (
+    <Row>
+      <IconButton icon={<SortDescIcon />} aria-label="Sort direction: highest first" tooltip="Highest first" />
+      <IconButton icon={<SortAscIcon />} aria-label="Sort direction: lowest first" tooltip="Lowest first" />
     </Row>
   ),
 };

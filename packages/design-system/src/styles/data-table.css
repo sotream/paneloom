@@ -21,3 +21,4 @@
 .pl-td--missing .pl-td__text { color: var(--color-text-subtle); }
 .pl-td--threshold .pl-td__text, .pl-td--threshold .pl-td__icon { color: var(--data-semantic-threshold); }
 .pl-td__icon { width: var(--size-icon); height: var(--size-icon); }
+.pl-td--subtle .pl-td__text { color: var(--color-text-subtle); }

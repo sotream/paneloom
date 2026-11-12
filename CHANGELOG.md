@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Design system: sort icons, subtle empty-category labels, the ring after programmatic focus (`sort-by-and-labels`, design system)
+
+- New `SortDescIcon` and `SortAscIcon` (Lucide `arrow-down-wide-narrow` and `arrow-up-narrow-wide`) for the sort direction toggle. `BarChartRow` and `BarRow` take `empty` (the category label is drawn in the subtle text colour, the bar unchanged) and a table cell value can be `{ text, muted: true }` (also subtle).
+- A `Button`, `IconButton` or `SegmentedControl` segment with `data-focus-ring` shows the focus ring when it has focus, for focus the code moves (a mouse click leaves `:focus-visible` unmatched). Nothing uses these yet (the Edit tab and the charts follow).
+
 ### Design system: the empty state's title and action (`empty-results-and-data-notes`, part 2)
 
 - `WidgetShell` accepts `emptyTitle` (default "No rows for this period") and `emptyAction` (`{ label, onClick }`, default the "Widen to last 90 days" action), so the empty state can name the condition and offer "Change period". Nothing uses them yet (the canvas follows).

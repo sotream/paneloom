@@ -90,7 +90,8 @@ describe("focus ring", () => {
   });
 
   it("is not shown by a click: no :focus rule without -visible", () => {
-    expect(controls).not.toMatch(/:focus(?!-visible)/);
+    // the one exception is `[data-focus-ring]:focus`: the code that moves focus sets the attribute, a click never does
+    expect(controls.replace(/\[data-focus-ring\]:focus/g, "")).not.toMatch(/:focus(?!-visible)/);
   });
 });
 
