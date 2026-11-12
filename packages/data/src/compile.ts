@@ -141,15 +141,34 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   });
 
   let sql = `SELECT ${select.join(", ")} FROM ${quote(schema.namespace)}.${quote(q.table)}`;
-  if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition) => condition(f, param)).join(" AND ");
+  if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, param, types.filters[k]!)).join(" AND ");
   if (q.measures.length > 0 && q.dimensions.length > 0) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");
   if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => `${quote(o.by)} ${o.dir === "asc" ? "ASC" : "DESC"} NULLS LAST`).join(", ");
   sql += ` LIMIT ${param(q.limit)}`;
   return freezeCompiled(sql, params, out);
 }
 
-function condition(f: Condition, param: (v: CompiledParam) => string): string {
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
+/** The calendar day after a date-only value (UTC arithmetic, no time zone), or undefined where there is none (9999-12-31). */
+function nextDay(d: string): string | undefined {
+  if (!DATE_ONLY.test(d) || d === "9999-12-31") return undefined;
+  const t = new Date(`${d}T00:00:00Z`);
+  t.setUTCDate(t.getUTCDate() + 1);
+  return t.toISOString().slice(0, 10);
+}
+
+function condition(f: Condition, param: (v: CompiledParam) => string, type: LogicalType): string {
   const col = quote(f.field);
+  // a date-only value on a timestamp column names a whole day, not its first instant (midnight)
+  if (type === "timestamp") {
+    if (f.op === "between") {
+      const end = typeof f.value[1] === "string" ? nextDay(f.value[1]) : undefined;
+      if (end !== undefined) return `${col} >= ${param(f.value[0]!)} AND ${col} < ${param(end)}`;
+    } else if ((f.op === "lte" || f.op === "gt") && typeof f.value === "string") {
+      const end = nextDay(f.value);
+      if (end !== undefined) return `${col} ${f.op === "lte" ? "<" : ">="} ${param(end)}`;
+    }
+  }
   const escape = (s: string) => s.replace(/[\\%_]/g, "\\$&");
   switch (f.op) {
     case "is_null": return `${col} IS NULL`;

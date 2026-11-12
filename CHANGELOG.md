@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Fix: a date-only value on a timestamp column names the whole day (`fix-period-end-on-timestamps`)
+
+- A period such as `between "2025-02-01" and "2025-02-28"` on a `timestamp` or `timestamptz` column used to read the end as midnight and drop most of the last day. The compiler now writes `>= start AND < end + 1 day` for `between`, `< next day` for `lte` and `>= next day` for `gt` when the value is date-only. `date` columns, values with a time, `lt`, `gte`, `eq` and `9999-12-31` are unchanged; Query details and Copy for AI keep "from ... to ...". Dashboards with such a period now include their last day.
+
 ### A category with no value is labelled (`label-empty-category`)
 
 - A bar for a `NULL` category (for example leads with no owner) had an empty label, tooltip and accessible name. It now reads `(empty)`, as do text cells of a table and of the "Show all" table, the x label of a line chart point with no value (and its table view) and the matching option of a `Filter` widget. Number, date and delta cells keep their display. Frontend only: the data stays `NULL`, nothing sent or copied changes.
