@@ -36,3 +36,71 @@ export function storedAssumptions(widget: Pick<Widget, "component"> & { assumpti
 export function shownAssumptions(widget: Pick<Widget, "component" | "props"> & { assumptions?: readonly string[] | undefined }): string[] {
   return [...storedAssumptions(widget), ...directionLines(widget)];
 }
+
+// ---- choices: everything the widget rests on, with its source
+
+export const CATEGORY_ORDER_LABEL = { value_desc: "Largest first", natural: "Natural order" } as const;
+export const NOT_SORTED = "Not sorted";
+
+type Obj = Record<string, unknown>;
+type Choosable = Pick<Widget, "component" | "props" | "query"> & { pinned?: readonly string[] | undefined; assumptions?: readonly string[] | undefined };
+type Column = { field: string; label: string; type: string };
+
+const propsOf = (w: Pick<Widget, "props">): Obj => w.props as unknown as Obj;
+const columnsOf = (w: Pick<Widget, "component" | "props">): Column[] => (w.component === "DataTable" ? ((propsOf(w)["columns"] as Column[] | undefined) ?? []) : []);
+
+/** The name of a query alias as a person sees it: the label of the table column with that field, else the alias. */
+export function aliasName(w: Pick<Widget, "component" | "props">, alias: string): string {
+  return columnsOf(w).find((c) => c.field === alias)?.label ?? alias;
+}
+
+/** "Total, highest first" for a measure, "Stage, descending" for a dimension: the wording of `describeQuery`. */
+export function sortLabel(w: Pick<Widget, "component" | "props" | "query">, by: string, dir: "asc" | "desc"): string {
+  const measure = w.query.measures.some((m) => m.alias === by);
+  const word = measure ? (dir === "desc" ? "highest first" : "lowest first") : dir === "desc" ? "descending" : "ascending";
+  return `${aliasName(w, by)}, ${word}`;
+}
+
+/** The text of a widget's present sort: a bar chart's category order, a table's first `orderBy` entry. */
+export function currentSortText(w: Choosable): string {
+  if (w.component === "BarChart") return CATEGORY_ORDER_LABEL[(propsOf(w)["categoryOrder"] as keyof typeof CATEGORY_ORDER_LABEL | undefined) ?? "value_desc"];
+  const first = w.query.orderBy[0];
+  return first ? sortLabel(w, first.by, first.dir) : NOT_SORTED;
+}
+
+export const TITLE_PATH = (w: Pick<Widget, "component">): string => (w.component === "Filter" ? "/props/label" : "/props/title");
+/** The paths a Sort pin covers, by component. */
+export const sortPaths = (w: Pick<Widget, "component">): string[] =>
+  w.component === "BarChart" ? ["/props/categoryOrder"] : w.component === "DataTable" ? ["/query/orderBy", "/props/sort"] : [];
+
+export type ChoiceRow = {
+  kind: "assumption" | "direction" | "pinned";
+  /** The Settings field a "Change" opens: `polarity`, `polarity:<alias>`, `title` or `sort`; none for an assumption. */
+  field?: string;
+  text: string;
+  /** `you` when the choice is pinned (a person kept or set it), `ai` otherwise. */
+  who: "ai" | "you";
+};
+
+/**
+ * Everything the widget rests on, in order: the stored assumptions, the direction lines, and one row per pinned Title or
+ * Sort. The source comes from `pinned` only. A pinned direction is its direction line, not a second row.
+ */
+export function choiceRows(w: Choosable): ChoiceRow[] {
+  const pinned = new Set(w.pinned ?? []);
+  const rows: ChoiceRow[] = storedAssumptions(w).map((text) => ({ kind: "assumption", text, who: "ai" }));
+  const lines = directionLines(w);
+  if (w.component === "KpiCard") rows.push({ kind: "direction", field: "polarity", text: lines[0]!, who: pinned.has("/props/polarity") ? "you" : "ai" });
+  else if (w.component === "DataTable") {
+    columnsOf(w).filter((c) => c.type === "delta").forEach((c, i) =>
+      rows.push({ kind: "direction", field: `polarity:${c.field}`, text: lines[i]!, who: pinned.has(`/props/columns/${c.field}/polarity`) ? "you" : "ai" }),
+    );
+  }
+  if (pinned.has(TITLE_PATH(w))) {
+    const title = propsOf(w)[w.component === "Filter" ? "label" : "title"];
+    if (typeof title === "string" && title !== "") rows.push({ kind: "pinned", field: "title", text: `Title: ${title}`, who: "you" });
+  }
+  const sort = sortPaths(w);
+  if (sort.length > 0 && sort.every((p) => pinned.has(p))) rows.push({ kind: "pinned", field: "sort", text: `Sort: ${currentSortText(w)}`, who: "you" });
+  return rows;
+}

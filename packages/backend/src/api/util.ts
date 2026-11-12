@@ -51,3 +51,7 @@ export function textField(body: Record<string, unknown>, key: string, min: numbe
 }
 
 export const SOURCE_KEY = /^[a-z][a-z0-9_]{0,31}$/;
+
+/** The actor of a request for the version it makes; none when the request has none (never in a served app). */
+export const actorOf = (req: { actor: { id: string; kind: string; label: string } | null }): { id: string; kind: string; label: string } | undefined =>
+  req.actor ? { id: req.actor.id, kind: req.actor.kind, label: req.actor.label } : undefined;

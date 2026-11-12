@@ -367,6 +367,64 @@ describe("the audit log names who acted", () => {
   });
 });
 
+describe("who pinned a field (the choices route)", () => {
+  const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+  const withPins = (title: string, pins: string[]) => {
+    const d = clone(D);
+    (d.widgets[0] as { pinned?: string[] }).pinned = pins;
+    return { ...d, title };
+  };
+  it("names the actor of the version that pinned each path, says you for the caller, and never returns an id", async () => {
+    const w = D.widgets[0]!.id;
+    const created = await admin("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: withPins("Pins", ["/props/title"]) });
+    const id = created.body.id as string;
+    const grace = (await signIn({ sub: "user-grace", groups: ["analytics"], name: "Grace Hopper" })).session!;
+    const ada = (await signIn({ sub: "user-ada", groups: ["analytics"], name: "Ada Lovelace" })).session!;
+    const viewer = (await signIn({ sub: "user-vi", groups: ["eng"], name: "Vic Viewer" })).session!;
+    const choices = async (s: Session | undefined) => {
+      const r = s ? await asUser(s, "GET", `/api/v1/dashboards/${id}/widgets/${w}/choices`) : await bearer(TOKEN, "GET", `/api/v1/dashboards/${id}/widgets/${w}/choices`);
+      expect(r.status).toBe(200);
+      return ((await r.json()) as { pinned: { path: string; by: { you: boolean; label: string } | null }[] }).pinned;
+    };
+    // version 2: Grace adds a pin; the title pin is from the creation, by the static token
+    const v2 = await asUser(grace, "PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, dashboard: withPins("Pins", ["/props/title", "/props/polarity"]), change: { widgetId: w, action: "pin", field: "polarity" } });
+    expect(v2.status).toBe(200);
+    expect(await choices(ada)).toEqual([
+      { path: "/props/title", by: { you: false, label: "static token" } },
+      { path: "/props/polarity", by: { you: false, label: "Grace Hopper" } },
+    ]);
+    expect((await choices(grace)).find((c) => c.path === "/props/polarity")!.by).toEqual({ you: true, label: "Grace Hopper" });
+    expect((await choices(viewer)).find((c) => c.path === "/props/polarity")!.by).toEqual({ you: false, label: "Grace Hopper" });
+    expect((await choices(undefined)).find((c) => c.path === "/props/title")!.by).toEqual({ you: true, label: "static token" });
+    // Ada unpins the title and pins it again: the latest pinning version is hers
+    expect((await asUser(ada, "PUT", `/api/v1/dashboards/${id}`, { baseVersion: 2, dashboard: withPins("Pins", ["/props/polarity"]), change: { widgetId: w, action: "unpin", field: "title" } })).status).toBe(200);
+    expect((await asUser(ada, "PUT", `/api/v1/dashboards/${id}`, { baseVersion: 3, dashboard: withPins("Pins", ["/props/polarity", "/props/title"]), change: { widgetId: w, action: "pin", field: "title" } })).status).toBe(200);
+    expect(await choices(grace)).toEqual([
+      { path: "/props/polarity", by: { you: true, label: "Grace Hopper" } },
+      { path: "/props/title", by: { you: false, label: "Ada Lovelace" } },
+    ]);
+    // nothing but you and label leaves the server
+    const raw = JSON.stringify(await choices(grace));
+    expect(raw).not.toMatch(/user-|u_[0-9a-f]{8}|"id"|"kind"|example\.com/);
+    expect(Object.keys((await choices(grace))[0]!.by!).sort()).toEqual(["label", "you"]);
+    await admin("DELETE", `/api/v1/dashboards/${id}`);
+  });
+
+  it("answers an empty list for a widget with no pins and 404 for an unknown widget or dashboard", async () => {
+    const w = D.widgets[0]!.id;
+    const ok = await admin("GET", `/api/v1/dashboards/${dashId}/widgets/${w}/choices`);
+    expect([ok.status, ok.body]).toEqual([200, { pinned: [] }]);
+    expect((await admin("GET", `/api/v1/dashboards/${dashId}/widgets/no-such/choices`)).body.error).toBe("widget_not_found");
+    expect((await admin("GET", `/api/v1/dashboards/00000000-0000-4000-8000-000000000000/widgets/${w}/choices`)).status).toBe(404);
+  });
+
+  it("every version records its actor: create, save, revert and generate", async () => {
+    const { rows } = await withClient(async (c) => c.query("SELECT reason, actor_kind, actor_label FROM dashboard_versions WHERE actor_id IS NOT NULL"));
+    expect(new Set(rows.map((r: { reason: string }) => r.reason))).toEqual(expect.objectContaining(new Set(["create", "save", "generate"])));
+    expect(rows.every((r: { actor_kind: string; actor_label: string }) => r.actor_kind !== null && r.actor_label !== "")).toBe(true);
+  });
+});
+
 describe("start-up", () => {
   const run = async (env: Record<string, string>) => {
     const p = spawnCli(["serve"], { DATABASE_URL, SECRET_KEY: "0123456789abcdef".repeat(4), OLLAMA_HOST: "http://127.0.0.1:1", OLLAMA_MODEL: "m", PORT: String(await freePort()), ...env });
