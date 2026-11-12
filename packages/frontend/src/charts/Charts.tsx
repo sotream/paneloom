@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { Button, Table } from "../ui/index.js";
 import type { RunResult } from "../types.js";
-import { formatCell, formatValue, type NumberFormat } from "./format.js";
+import { categoryText, formatCell, formatValue, type NumberFormat } from "./format.js";
 import { linePaths, niceTicks, scale } from "./math.js";
 
 type Line = Extract<Widget, { component: "LineChart" }>;
@@ -18,7 +18,7 @@ function useShape(widget: Line, result: RunResult) {
   const dim = result.columns.find((c) => c.kind === "dimension") ?? result.columns[0];
   const measures = result.columns.filter((c) => c.kind === "measure" && c !== dim);
   const bucket = widget.query.dimensions.find((d) => d.alias === dim?.alias)?.bucket;
-  const labels = result.rows.map((r) => formatCell(dim ? r[dim.alias] : "", bucket));
+  const labels = result.rows.map((r) => (dim ? categoryText(r[dim.alias], bucket) : ""));
   const values = measures.map((m) => result.rows.map((r) => Number(r[m.alias]) || 0));
   return { dim, measures, labels, values };
 }
@@ -28,7 +28,10 @@ function ChartTable({ result, widget }: { result: RunResult; widget: Line }) {
     <Table
       head={result.columns.map((c) => c.alias)}
       rows={result.rows.map((r) =>
-        result.columns.map((c) => formatCell(r[c.alias], widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket)),
+        result.columns.map((c) => {
+          const bucket = widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket;
+          return c.kind === "dimension" ? categoryText(r[c.alias], bucket) : formatCell(r[c.alias], bucket);
+        }),
       )}
     />
   );
