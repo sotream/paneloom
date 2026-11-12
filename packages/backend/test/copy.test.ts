@@ -196,7 +196,7 @@ describe("Choices in the copied text carry the source and never a name", () => {
     expect(unpinned).not.toContain("set by a person");
   });
   it("lists a pinned sort", () => {
-    const t = buildForAi(input({ widget: { id: "w1", component: "BarChart", props: { title: "T", categoryOrder: "natural" }, query: QUERY, pinned: ["/props/categoryOrder"] } as never }));
+    const t = buildForAi(input({ widget: { id: "w1", component: "BarChart", props: { title: "T", categoryOrder: "natural" }, query: { ...QUERY, orderBy: [] }, pinned: ["/query/orderBy", "/props/categoryOrder"] } as never }));
     expect(t).toContain("Choices:\n- Sort: Natural order (set by a person)\n");
   });
 });

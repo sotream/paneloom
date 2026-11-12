@@ -31,8 +31,16 @@ export const KEY_HELP = "Use lowercase letters, digits and underscore, starting 
 
 /** The inspector's Query tab. */
 export const NOT_RUN = "Run the widget to see its SQL.";
-/** The label of a category (a bar, a text cell, an x label, a filter option) whose value is missing. */
-export const EMPTY_CATEGORY = "(empty)";
+/**
+ * The label of a category with no value (a bar, a text cell, an x label, a filter option): "(No owner)", or "(No value)" when
+ * there is no name. The name is the field as a person reads it, lower-cased when it is one capitalised word ("Owner" gives
+ * "owner"; "SKU" stays).
+ */
+export function noCategory(label?: string): string {
+  const name = (label ?? "").replace(/_/g, " ").trim();
+  if (name === "") return "(No value)";
+  return `(No ${/^[A-Z][^A-Z]*$/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name})`;
+}
 export const POLARITY_CONFLICT = "The dashboard changed in the meantime, so your change was not saved. Try again.";
 export const COPY_LOAD_FAILED = "Could not get the text. Try again.";
 
@@ -57,17 +65,15 @@ export const PINNED_TOOLTIP = "Pinned: AI won't change this";
 export const NOT_PINNED_TOOLTIP = "Not pinned: AI can change this";
 export const FIELD_TITLE = "Title";
 export const FIELD_POLARITY = "Which change is good";
-export const FIELD_SORT = "Sort";
+export const FIELD_SORT = "Sort by";
 export const DIRECTION_OPTIONS = [
   { value: "higher_is_better", label: "Higher is better" },
   { value: "lower_is_better", label: "Lower is better" },
   { value: "neutral", label: "Neutral" },
 ] as const;
-export const CATEGORY_ORDER_OPTIONS = [
-  { value: "value_desc", label: "Largest first" },
-  { value: "natural", label: "Natural order" },
-] as const;
+export const CATEGORY_ORDER_NATURAL = "Natural order";
 export const NOT_SORTED = "Not sorted";
+export const sortDirectionName = (word: string) => `Sort direction: ${word}`;
 export const NO_HISTORY = "No changes yet.";
 export const NOTHING_TO_UNDO = "Nothing to undo.";
 export const UNDO_FAILED = "The change could not be undone.";
@@ -77,7 +83,7 @@ export const undoName = (entry: string) => `Undo: ${entry}`;
 /** The entries of the History list (the text on the left of a row). */
 export const history = {
   created: (request: string) => `Created from "${request}"`,
-  aiEdit: (request: string) => `Changed from "${request}"`,
+  aiEdit: (request: string) => `Refined: "${request}"`,
   set: (value: string) => `Set "${value}"`,
   changed: (field: string) => `Changed "${field}"`,
   pinned: (field: string) => `Pinned "${field}"`,

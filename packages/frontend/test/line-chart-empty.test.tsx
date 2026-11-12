@@ -19,13 +19,13 @@ const result: RunResult = {
 };
 
 describe("a line chart point with no time value", () => {
-  it("is labelled (empty) on the axis and in the table view; the legend keeps the measure alias", async () => {
+  it("is labelled (No month) on the axis and in the table view; the legend keeps the measure alias", async () => {
     const { container } = render(<LineChart widget={widget} result={result} />);
-    expect(container.querySelector(".axes")?.textContent).toContain("(empty)");
+    expect(container.querySelector(".axes")?.textContent).toContain("(No month)");
     expect(within(container.querySelector(".legend") as HTMLElement).getByText("leads")).toBeTruthy();
     await userEvent.setup().click(screen.getByRole("button", { name: "Show as table" }));
     const rows = screen.getAllByRole("row").map((r) => r.textContent);
-    expect(rows.some((t) => t?.startsWith("(empty)"))).toBe(true);
+    expect(rows.some((t) => t?.startsWith("(No month)"))).toBe(true);
     expect(rows.some((t) => t?.startsWith("2026-03-01"))).toBe(true);
   });
 });

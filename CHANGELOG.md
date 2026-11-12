@@ -8,6 +8,16 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - A source has an optional `currency`, an ISO 4217 code (migration `0009`), set when a source is created (PostgreSQL and CSV) or changed by an admin with the new `PATCH /sources/:id` (`{ currency }`, the one field a source can change); every source route returns it, and the run result of a widget carries it so the widgets can format money values (the frontend follows). A code is valid when `Intl.supportedValuesOf("currency")` knows it.
 
+### Sort by: names a person reads (`sort-by-and-labels`, follow-up)
+
+- The options of "Sort by", the history text and the Choices row now name a measure or a category as a name ("Lead count", "Owner") and not the raw alias ("lead_count"); a table column keeps its own label. "Sort: Lead count, highest first", history `Set "Owner, descending"`.
+
+### Sort by, empty-category labels and the focus ring (`sort-by-and-labels`, frontend)
+
+- The Edit tab's Sort is "Sort by": a select of what to sort by and an icon toggle for the direction (hidden for "Natural order"). It writes `query.orderBy` (and a bar chart's `categoryOrder`: `value_desc` for its measure descending, `natural` otherwise; a table's `props.sort`); `categoryOrder` keeps its two values. A bar chart's sort is pinned by `/query/orderBy` and `/props/categoryOrder`.
+- A category with no value reads "(No owner)" (or "(No value)") instead of "(empty)", in the subtle text colour in a bar row and a table cell. An AI refine reads `Refined: "<request>"` in the history. The control "Change" focuses shows the focus ring even after a mouse click.
+- The Period row of Choices reads "Period: Created at, 1 to 28 Feb 2025" (the field as a person reads it, the dates as in the empty title), and the notes under a widget have the same spacing under every kind of widget.
+
 ### Design system: sort icons, subtle empty-category labels, the ring after programmatic focus (`sort-by-and-labels`, design system)
 
 - New `SortDescIcon` and `SortAscIcon` (Lucide `arrow-down-wide-narrow` and `arrow-up-narrow-wide`) for the sort direction toggle. `BarChartRow` and `BarRow` take `empty` (the category label is drawn in the subtle text colour, the bar unchanged) and a table cell value can be `{ text, muted: true }` (also subtle).

@@ -1,4 +1,4 @@
-import { periodOf, queryDetails } from "./describe-query.js";
+import { humanField, periodOf, shortDateSpan } from "./describe-query.js";
 import type { Widget } from "./schema.js";
 
 /** A widget with a `confidence` strictly below this is low confidence. */
@@ -50,9 +50,12 @@ type Column = { field: string; label: string; type: string };
 const propsOf = (w: Pick<Widget, "props">): Obj => w.props as unknown as Obj;
 const columnsOf = (w: Pick<Widget, "component" | "props">): Column[] => (w.component === "DataTable" ? ((propsOf(w)["columns"] as Column[] | undefined) ?? []) : []);
 
-/** The name of a query alias as a person sees it: the label of the table column with that field, else the alias. */
+/** The name of a query alias as a person sees it: the label of the table column with that field, else the alias as a name ("lead_count" is "Lead count"). */
 export function aliasName(w: Pick<Widget, "component" | "props">, alias: string): string {
-  return columnsOf(w).find((c) => c.field === alias)?.label ?? alias;
+  const label = columnsOf(w).find((c) => c.field === alias)?.label;
+  if (label !== undefined) return label;
+  const words = alias.replace(/_/g, " ").trim();
+  return words === "" ? alias : words[0]!.toUpperCase() + words.slice(1);
 }
 
 /** "Total, highest first" for a measure, "Stage, descending" for a dimension: the wording of `describeQuery`. */
@@ -62,9 +65,17 @@ export function sortLabel(w: Pick<Widget, "component" | "props" | "query">, by: 
   return `${aliasName(w, by)}, ${word}`;
 }
 
-/** The text of a widget's present sort: a bar chart's category order, a table's first `orderBy` entry. */
+/**
+ * The text of a widget's present sort. A bar chart's `value_desc` is its measure, highest first (what it draws, whatever
+ * `orderBy` says); `natural` is `orderBy[0]` or "Natural order" when there is none. A table's is its first `orderBy` entry.
+ */
 export function currentSortText(w: Choosable): string {
-  if (w.component === "BarChart") return CATEGORY_ORDER_LABEL[(propsOf(w)["categoryOrder"] as keyof typeof CATEGORY_ORDER_LABEL | undefined) ?? "value_desc"];
+  if (w.component === "BarChart") {
+    const order = (propsOf(w)["categoryOrder"] as keyof typeof CATEGORY_ORDER_LABEL | undefined) ?? "value_desc";
+    const first = w.query.orderBy[0];
+    if (order === "value_desc") return w.query.measures[0] ? sortLabel(w, w.query.measures[0].alias, "desc") : CATEGORY_ORDER_LABEL.value_desc;
+    return first ? sortLabel(w, first.by, first.dir) : CATEGORY_ORDER_LABEL.natural;
+  }
   const first = w.query.orderBy[0];
   return first ? sortLabel(w, first.by, first.dir) : NOT_SORTED;
 }
@@ -72,7 +83,7 @@ export function currentSortText(w: Choosable): string {
 export const TITLE_PATH = (w: Pick<Widget, "component">): string => (w.component === "Filter" ? "/props/label" : "/props/title");
 /** The paths a Sort pin covers, by component. */
 export const sortPaths = (w: Pick<Widget, "component">): string[] =>
-  w.component === "BarChart" ? ["/props/categoryOrder"] : w.component === "DataTable" ? ["/query/orderBy", "/props/sort"] : [];
+  w.component === "BarChart" ? ["/query/orderBy", "/props/categoryOrder"] : w.component === "DataTable" ? ["/query/orderBy", "/props/sort"] : [];
 
 export type ChoiceRow = {
   kind: "assumption" | "direction" | "pinned" | "period";
@@ -98,7 +109,8 @@ export function choiceRows(w: Choosable, options: { period?: boolean } = {}): Ch
     );
   }
   // the period of the query is a fact, not a choice anyone made: a derived row the Query tab shows, and "Change period" leads to
-  if (options.period && periodOf(w.query)) rows.push({ kind: "period", field: "period", text: `Period: ${(queryDetails(w.query).period ?? "").replace(/^period: /, "").split("; ")[0]}`, who: "ai" });
+  const period = options.period ? periodOf(w.query) : null;
+  if (period) rows.push({ kind: "period", field: "period", text: `Period: ${humanField(period.field)}, ${shortDateSpan(period.from, period.to)}`, who: "ai" });
   if (pinned.has(TITLE_PATH(w))) {
     const title = propsOf(w)[w.component === "Filter" ? "label" : "title"];
     if (typeof title === "string" && title !== "") rows.push({ kind: "pinned", field: "title", text: `Title: ${title}`, who: "you" });

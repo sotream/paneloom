@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choiceRows, dataCoversText, emptyTitle, periodOf, shortDateRange, tableNoun, type QuerySpec } from "../src/index.js";
+import { choiceRows, dataCoversText, emptyTitle, humanField, periodOf, shortDateRange, shortDateSpan, tableNoun, type QuerySpec } from "../src/index.js";
 
 const q = (over: Partial<QuerySpec> = {}): QuerySpec => ({ source: "crm", table: "leads", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [], orderBy: [], limit: 10, ...over }) as QuerySpec;
 const between = (a: string, b: string, field = "created_at") => ({ field, op: "between", value: [a, b] }) as never;
@@ -52,10 +52,21 @@ describe("the Period row of choiceRows", () => {
     expect(choiceRows(kpi(query)).map((r) => r.kind)).toEqual(["direction"]);
     expect(choiceRows(kpi(query), { period: true }).map((r) => [r.kind, r.field, r.text, r.who])).toEqual([
       ["direction", "polarity", "Direction unclear: a rise is not marked as good or bad", "ai"],
-      ["period", "period", "Period: created_at from 2025-02-01 to 2025-02-28", "ai"],
+      ["period", "period", "Period: Created at, 1 to 28 Feb 2025", "ai"],
     ]);
   });
   it("is absent when the query has no period", () => {
     expect(choiceRows(kpi(q()), { period: true }).map((r) => r.kind)).toEqual(["direction"]);
+  });
+});
+
+describe("humanField and shortDateSpan", () => {
+  it("a field name as a person reads it, and the span without its word", () => {
+    expect(humanField("created_at")).toBe("Created at");
+    expect(humanField("stage")).toBe("Stage");
+    expect(shortDateSpan("2025-02-01", "2025-02-28")).toBe("1 to 28 Feb 2025");
+    expect(shortDateSpan("2025-02-28", "2025-02-28")).toBe("28 Feb 2025");
+    expect(shortDateSpan("2025-01-01", "2026-02-28")).toBe("1 Jan 2025 to 28 Feb 2026");
+    expect(shortDateRange("2025-02-28", "2025-02-28")).toBe("on 28 Feb 2025");
   });
 });

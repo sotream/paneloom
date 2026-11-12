@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
-import { IconButton, PinFilledIcon, PinIcon, SegmentedControl } from "@paneloom/design-system";
+import { IconButton, PinFilledIcon, PinIcon, SegmentedControl, SortAscIcon, SortDescIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import {
   NOT_PINNED_TOOLTIP,
+  NOT_SORTED,
   PINNED_TOOLTIP,
   PIN_LIMIT,
   DIRECTION_OPTIONS,
@@ -15,16 +16,19 @@ import {
   TITLE_INVALID,
   errorText,
   pinName,
+  sortDirectionName,
 } from "../messages.js";
 import type { Dashboard, VersionChange } from "../types.js";
 import { Notice } from "../ui/index.js";
 import {
   directionOf,
   directionText,
+  directionWord,
   fieldName,
   fieldsOf,
   isPinned,
   pinnedWith,
+  sortDirection,
   sortOptions,
   sortText,
   sortValue,
@@ -33,7 +37,8 @@ import {
   withDirection,
   withPinned,
   withPins,
-  withSort,
+  withSortBy,
+  withSortDirection,
   withTitle,
   type Direction,
   type Field,
@@ -69,7 +74,11 @@ export function Settings({ dashboardId, version, dashboard, widget, focus, onSav
     if (!focus || focus.widgetId !== widget.id) return;
     const row = root.current?.querySelector(`[data-setting="${CSS.escape(focus.field)}"]`);
     const target = row?.querySelector<HTMLElement>('[role="radio"][tabindex="0"], input, select');
-    target?.focus();
+    if (!target) return;
+    // the focus is moved by the code, so a mouse click before it leaves :focus-visible unmatched: mark it to show the ring
+    target.setAttribute("data-focus-ring", "");
+    target.addEventListener("blur", () => target.removeAttribute("data-focus-ring"), { once: true });
+    target.focus();
   }, [focus?.n]);
 
   async function save(next: Widget, change: VersionChange): Promise<boolean> {
@@ -140,7 +149,20 @@ export function Settings({ dashboardId, version, dashboard, widget, focus, onSav
           ) : f.kind === "title" ? (
             <TitleField field={f} widget={widget} busy={busy} pin={pin(f)} onCommit={(text) => edit(f, withTitle(widget, text), text)} />
           ) : (
-            <SortField field={f} widget={widget} busy={busy} pin={pin(f)} onPick={(v) => void edit(f, withSort(widget, v), sortText(widget, v))} />
+            <SortField
+              field={f}
+              widget={widget}
+              busy={busy}
+              pin={pin(f)}
+              onPick={(v) => {
+                const next = withSortBy(widget, v);
+                void edit(f, next, sortText(next));
+              }}
+              onFlip={() => {
+                const next = withSortDirection(widget, sortDirection(widget) === "desc" ? "asc" : "desc");
+                void edit(f, next, sortText(next));
+              }}
+            />
           )}
         </div>
       ))}
@@ -202,21 +224,34 @@ function TitleField({ field, widget, busy, pin, onCommit }: { field: Field; widg
   );
 }
 
-function SortField({ field, widget, busy, pin, onPick }: { field: Field; widget: Widget; busy: boolean; pin: React.ReactNode; onPick: (value: string) => void }) {
+function SortField({ field, widget, busy, pin, onPick, onFlip }: { field: Field; widget: Widget; busy: boolean; pin: React.ReactNode; onPick: (value: string) => void; onFlip: () => void }) {
   const id = useId();
+  const value = sortValue(widget);
+  const dir = sortDirection(widget);
+  const word = dir && value !== "" ? directionWord(widget, value, dir) : undefined;
   return (
     <div className="field">
       <div className="setting__head">
         <label htmlFor={id}>{field.label}</label>
         {pin}
       </div>
-      <select id={id} value={sortValue(widget)} disabled={busy} onChange={(e) => onPick(e.target.value)}>
-        {sortOptions(widget).map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+      <div className="setting__sort">
+        <select id={id} value={value} disabled={busy} onChange={(e) => onPick(e.target.value)}>
+          {value === "" && (
+            <option value="" disabled>
+              {NOT_SORTED}
+            </option>
+          )}
+          {sortOptions(widget).map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        {word !== undefined && (
+          <IconButton icon={dir === "desc" ? <SortDescIcon /> : <SortAscIcon />} aria-label={sortDirectionName(word)} tooltip={word} disabled={busy} onClick={onFlip} />
+        )}
+      </div>
     </div>
   );
 }

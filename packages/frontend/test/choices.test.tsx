@@ -128,11 +128,12 @@ describe("Choices in the Query tab", () => {
     const d = clone(D);
     const w = d.widgets[2] as unknown as W;
     w.props["categoryOrder"] = "natural";
-    w.pinned = ["/props/categoryOrder"];
-    const { user } = setup({ dashboard: d, answer: (a) => a.on("GET", choicesPath("leads-by-stage"), { body: { pinned: [{ path: "/props/categoryOrder", by: { you: true, label: "Ada" } }] } }) });
+    w.query.orderBy = [];
+    w.pinned = ["/query/orderBy", "/props/categoryOrder"];
+    const { user } = setup({ dashboard: d, answer: (a) => a.on("GET", choicesPath("leads-by-stage"), { body: { pinned: [{ path: "/query/orderBy", by: { you: true, label: "Ada" } }] } }) });
     const panel = await open(user, "Leads by stage");
     await waitFor(() => expect(rows(panel)).toEqual([["Sort: Natural order", "You"]]));
     await user.click(within(panel).getByRole("button", { name: "Change: Sort: Natural order" }));
-    expect(document.activeElement).toBe(within(screen.getByRole("complementary", { name: "Leads by stage" })).getByLabelText("Sort"));
+    expect(document.activeElement).toBe(within(screen.getByRole("complementary", { name: "Leads by stage" })).getByLabelText("Sort by"));
   });
 });
