@@ -78,6 +78,24 @@ describe("InspectorPanel", () => {
     expect(onClose).toHaveBeenCalledTimes(2);
   });
 
+  it("Esc closes while focus is outside the panel (on the opener), but not when another dialog has focus", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <>
+        <button>Opener</button>
+        <div role="dialog" aria-label="Other"><button>In other</button></div>
+        <InspectorPanel title="Leads" mode="overlay" onClose={onClose}>x</InspectorPanel>
+      </>,
+    );
+    screen.getByRole("button", { name: "Opener" }).focus();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    screen.getByRole("button", { name: "In other" }).focus();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it("uses closeLabel when given", () => {
     render(<InspectorPanel title="Leads" mode="push" onClose={() => {}} closeLabel="Hide">x</InspectorPanel>);
     expect(screen.getByRole("button", { name: "Hide" })).toBeTruthy();

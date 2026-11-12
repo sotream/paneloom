@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { D, fakeApi, type Answer } from "./helpers.js";
@@ -76,6 +78,25 @@ describe("the inspector panel", () => {
     await user.click(screen.getByRole("button", { name: "Edit Leads with AI" }));
     await user.click(screen.getByRole("button", { name: "Close Leads" }));
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Leads with AI" }));
+  });
+
+  it("Esc closes right after opening, while focus is still on the opener", async () => {
+    const { user } = await ready();
+    await user.click(showQuery("Leads"));
+    expect(document.activeElement).toBe(showQuery("Leads"));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("complementary")).toBeNull();
+    expect(document.activeElement).toBe(showQuery("Leads"));
+  });
+
+  it("the panel spans from under the app header to the bottom of the viewport, in the layout's own box", async () => {
+    const { user } = await ready();
+    await user.click(showQuery("Leads"));
+    const panel = screen.getByRole("complementary", { name: "Leads" });
+    // fixed to the viewport (top set by --topbar-h, bottom 0): scrolling the page can neither push it down nor clip its header
+    const css = readFileSync(resolve(__dirname, "../src/canvas/canvas.css"), "utf8");
+    expect(css).toMatch(/\.inspector-slot \{[^}]*position: fixed; right: 0; bottom: 0/);
+    expect(panel.closest(".inspector-slot")?.getAttribute("style")).toContain("top");
   });
 
   it("a viewer has no Edit tab and no Edit button", async () => {
