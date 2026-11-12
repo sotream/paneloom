@@ -46,12 +46,20 @@ export const helpdeskSamples: Record<string, (string | number)[]> = {
   ],
 };
 
+/** Sample values of the infra seed that a case with includeSamples sends: the distinct values a real introspection would list (a few text columns, 5 per column at most). */
+export const infraSamples: Record<string, (string | number)[]> = {
+  cluster: ["prod-eu", "prod-us"],
+  host: ["web-1", "web-2", "web-3", "db-1", "db-2"],
+  metric: ["cpu_percent", "memory_percent", "disk_percent"],
+};
+
 /** The schema given to the model for a case: the plain schema, or with samples when the case asks for them. */
 export function schemaForCase(c: { dataset: "crm" | "infra" | "helpdesk"; includeSamples?: boolean }): SchemaInput {
   const base = seedSchemas[c.dataset];
-  if (!c.includeSamples || c.dataset !== "helpdesk") return base;
+  const samples = c.dataset === "helpdesk" ? helpdeskSamples : c.dataset === "infra" ? infraSamples : undefined;
+  if (!c.includeSamples || samples === undefined) return base;
   return {
     ...base,
-    tables: base.tables.map((t) => ({ ...t, columns: t.columns.map((col) => (helpdeskSamples[col.name] ? { ...col, samples: helpdeskSamples[col.name]! } : col)) })),
+    tables: base.tables.map((t) => ({ ...t, columns: t.columns.map((col) => (samples[col.name] ? { ...col, samples: samples[col.name]! } : col)) })),
   };
 }

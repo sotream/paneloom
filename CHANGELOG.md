@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Eval: samples for the infra cases that pin a metric value
+
+- Ten `infra-*` cases check a filter on `metric` with an exact value (`cpu_percent`, `memory_percent`, `disk_percent`) but sent no sample values, so no model could know the value; they now set `includeSamples`. Eval-only: no prompt change. New baseline for these cases (`docs/eval-runs/infra-samples/before`).
+
 ### Eval case `crm-direction-source-table`
 
 - The request now says what to compare ("a delta column that compares the total amount with the average amount of a lead"). It used to make the model ask a question in most runs, so it never tested the polarity of a `delta` column. Eval-only: no prompt change. One-case Haiku runs: 0 of 5 on `generate@2` (the new checks, and one invalid widget), 5 of 5 on `generate@3`, the prompt that asks for notes and polarity; the record is `docs/eval-runs/source-table-case/baseline`.
