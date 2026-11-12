@@ -57,8 +57,8 @@ const layoutSchema = z.strictObject({
 
 /** Most paths a widget can pin. */
 export const MAX_PINNED = 8;
-/** The closed set of pinnable paths; a `/props/<key>` path is also checked against the component's props. */
-export const PINNED_PATH = /^\/(?:query\/orderBy|props\/[A-Za-z][A-Za-z0-9]*)$/;
+/** The closed set of pinnable paths; a `/props/<key>` path is also checked against the component's props, and a column polarity path against the table's delta columns. */
+export const PINNED_PATH = /^\/(?:query\/orderBy|props\/[A-Za-z][A-Za-z0-9]*|props\/columns\/[a-z][a-z0-9_]{0,62}\/polarity)$/;
 const pinnedSchema = z.array(z.string().regex(PINNED_PATH)).max(MAX_PINNED);
 
 /** Most assumptions a widget can carry. Only a model writes them. */

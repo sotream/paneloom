@@ -5,10 +5,33 @@ import { audit, checkDocument, introspect, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, readDocument } from "./store.js";
-import { ApiError, bodyObject, invalid, isUuid } from "./util.js";
+import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, readDocument, type VersionChange } from "./store.js";
+import { ApiError, bodyObject, invalid, isRecord, isUuid } from "./util.js";
 
 type Params = { id: string; widgetId?: string; version?: string };
+
+/** A request as the history shows it: at most 80 characters. */
+const cut = (text: string): string => (text.length > 80 ? `${text.slice(0, 79)}…` : text);
+
+const ACTIONS = ["edit", "pin", "unpin", "undo"] as const;
+const WIDGET_ID = /^[a-z0-9][a-z0-9_-]{0,39}$/;
+const FIELD = /^(?:title|polarity|sort|polarity:[a-z][a-z0-9_]{0,62})$/;
+// eslint-disable-next-line no-control-regex -- rejecting control characters is the point
+const UNSAFE = new RegExp("[\\u0000-\\u001F\\u007F\\u2028\\u2029\\u200B-\\u200D\\uFEFF\\u202A-\\u202E\\u2066-\\u2069]");
+
+/** The optional `change` of a save or a revert: a closed shape, a widget of the saved document, or a 400. */
+function readChange(value: unknown, doc: { widgets: { id: string }[] }): VersionChange | undefined {
+  if (value === undefined) return undefined;
+  const bad = (path: string, message: string) => invalid([{ path: `/change${path}`, message }]);
+  if (!isRecord(value)) throw bad("", "Must be an object.");
+  for (const k of Object.keys(value)) if (!["widgetId", "action", "field", "value"].includes(k)) throw bad(`/${k}`, "Unknown key.");
+  const { widgetId, action, field, value: text } = value;
+  if (typeof widgetId !== "string" || !WIDGET_ID.test(widgetId) || !doc.widgets.some((w) => w.id === widgetId)) throw bad("/widgetId", "Must be the id of a widget of the dashboard.");
+  if (typeof action !== "string" || !(ACTIONS as readonly string[]).includes(action)) throw bad("/action", `Must be one of ${ACTIONS.join(", ")}.`);
+  if (field !== undefined && (typeof field !== "string" || !FIELD.test(field))) throw bad("/field", "Must be title, polarity, sort or polarity:<alias>.");
+  if (text !== undefined && (typeof text !== "string" || text.length < 1 || text.length > 80 || UNSAFE.test(text))) throw bad("/value", "Must be a text of 1 to 80 characters without control characters.");
+  return { widgetId, action: action as VersionChange["action"], ...(field !== undefined && { field: field as string }), ...(text !== undefined && { value: text as string }) };
+}
 
 export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
   const pool = deps.pool;
@@ -37,14 +60,15 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
     GET: async (req) => dashboardView(await findDashboard(pool, (req.params as Params).id)),
     PUT: async (req) => {
       const id = (req.params as Params).id;
-      const body = bodyObject(req.body, ["baseVersion", "dashboard"], ["baseVersion", "dashboard"]);
+      const body = bodyObject(req.body, ["baseVersion", "dashboard", "change"], ["baseVersion", "dashboard"]);
       const base = body["baseVersion"];
       if (typeof base !== "number" || !Number.isInteger(base) || base < 1) throw invalid([{ path: "/baseVersion", message: "Must be a positive integer." }]);
       const current = await findDashboard(pool, id);
       if (base !== current.current_version)
         throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: current.current_version });
       const doc = await checkDocument(deps, await findSource(pool, current.source_id), body["dashboard"]);
-      if (!(await addVersion(pool, id, base, doc, "save", doc.title))) {
+      const change = readChange(body["change"], doc);
+      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change))) {
         const now = await findDashboard(pool, id);
         throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: now.current_version });
       }
@@ -60,8 +84,26 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
   route("/api/v1/dashboards/:id/versions", {
     GET: async (req) => {
       const d = await findDashboard(pool, (req.params as Params).id);
-      const { rows } = await pool.query("SELECT version, reason, created_at FROM dashboard_versions WHERE dashboard_id = $1 ORDER BY version DESC", [d.id]);
-      return { versions: rows.map((r) => ({ version: r.version, reason: r.reason, createdAt: (r.created_at as Date).toISOString() })) };
+      const wanted = (req.query as Record<string, unknown>)["widgetId"];
+      if (wanted !== undefined && (typeof wanted !== "string" || !WIDGET_ID.test(wanted))) throw invalid([{ path: "/widgetId", message: "Must be a widget id." }]);
+      // a widget's versions: those that changed it (a manual change or an AI edit) and the generation that created it
+      const { rows } = await pool.query(
+        `SELECT version, reason, created_at, request, widget_id, change FROM dashboard_versions
+          WHERE dashboard_id = $1
+            AND ($2::text IS NULL OR change->>'widgetId' = $2 OR widget_id = $2 OR (reason = 'generate' AND document->'widgets' @> jsonb_build_array(jsonb_build_object('id', $2::text))))
+          ORDER BY version DESC`,
+        [d.id, wanted ?? null],
+      );
+      return {
+        versions: rows.map((r) => ({
+          version: r.version,
+          reason: r.reason,
+          createdAt: (r.created_at as Date).toISOString(),
+          widgetId: ((r.change as VersionChange | null)?.widgetId ?? r.widget_id ?? null) as string | null,
+          change: (r.change as VersionChange | null) ?? null,
+          ...(r.request !== null && { request: cut(r.request as string) }),
+        })),
+      };
     },
   });
 
@@ -79,7 +121,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
   route("/api/v1/dashboards/:id/revert", {
     POST: async (req) => {
       const id = (req.params as Params).id;
-      const body = bodyObject(req.body, ["toVersion"], ["toVersion"]);
+      const body = bodyObject(req.body, ["toVersion", "change"], ["toVersion"]);
       const to = body["toVersion"];
       if (typeof to !== "number" || !Number.isInteger(to) || to < 1) throw invalid([{ path: "/toVersion", message: "Must be a positive integer." }]);
       for (let attempt = 0; attempt < 3; attempt++) {
@@ -87,7 +129,8 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         const { rows } = await pool.query<{ document: unknown }>("SELECT document FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, to]);
         if (!rows[0]) throw new ApiError(404, "version_not_found", "No such version.");
         const doc = readDocument(rows[0].document); // an old document is migrated, so the new version is written as version 2
-        if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title)) break;
+        const change = readChange(body["change"], doc);
+        if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change)) break;
         if (attempt === 2) throw new ApiError(409, "version_conflict", "The dashboard changed during the revert.", { currentVersion: (await findDashboard(pool, id)).current_version });
       }
       return dashboardView(await findDashboard(pool, id));

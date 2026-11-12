@@ -290,6 +290,48 @@ describe("dashboards", () => {
     expect((await api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 99 })).body.error).toBe("version_not_found");
   });
 
+  it("records what a person changed, lists a widget's versions, and validates the change", async () => {
+    const c = await api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: D });
+    const did = c.body.id as string;
+    const w0 = D.widgets[0]!.id;
+    const w1 = D.widgets[1]!.id;
+    const titled = (title: string) => ({ ...clone(D), widgets: D.widgets.map((w, i) => (i === 0 ? { ...clone(w), props: { ...(w as unknown as { props: object }).props, title } } : clone(w))) });
+    const edit = await api("PUT", `/api/v1/dashboards/${did}`, { baseVersion: 1, dashboard: titled("Leads, set"), change: { widgetId: w0, action: "edit", field: "title", value: "Leads, set" } });
+    expect([edit.status, edit.body.version]).toEqual([200, 2]);
+    const pin = await api("PUT", `/api/v1/dashboards/${did}`, { baseVersion: 2, dashboard: titled("Leads, set"), change: { widgetId: w1, action: "pin", field: "sort" } });
+    expect(pin.status).toBe(200);
+    const plain = await api("PUT", `/api/v1/dashboards/${did}`, { baseVersion: 3, dashboard: titled("Leads, set") });
+    expect(plain.status).toBe(200);
+    const all = (await api("GET", `/api/v1/dashboards/${did}/versions`)).body.versions;
+    expect(all.map((v: { version: number; widgetId: string | null }) => [v.version, v.widgetId])).toEqual([[4, null], [3, w1], [2, w0], [1, null]]);
+    expect(all[2].change).toEqual({ widgetId: w0, action: "edit", field: "title", value: "Leads, set" });
+    expect(all[0].change).toBeNull();
+    const mine = (await api("GET", `/api/v1/dashboards/${did}/versions?widgetId=${w0}`)).body.versions;
+    expect(mine.map((v: { version: number }) => v.version)).toEqual([2]);
+    expect((await api("GET", `/api/v1/dashboards/${did}/versions?widgetId=${w1}`)).body.versions.map((v: { version: number }) => v.version)).toEqual([3]);
+    expect((await api("GET", `/api/v1/dashboards/${did}/versions?widgetId=Not%20An%20Id`)).body.error).toBe("invalid_request");
+    // a revert records its change too
+    const rev = await api("POST", `/api/v1/dashboards/${did}/revert`, { toVersion: 1, change: { widgetId: w0, action: "undo", field: "title" } });
+    expect([rev.status, rev.body.version]).toEqual([200, 5]);
+    const after = (await api("GET", `/api/v1/dashboards/${did}/versions?widgetId=${w0}`)).body.versions;
+    expect(after.map((v: { version: number; reason: string }) => [v.version, v.reason])).toEqual([[5, "revert"], [2, "save"]]);
+    // a bad change is a 400 and adds no version
+    const bad: [unknown, string][] = [
+      [{ widgetId: w0, action: "delete" }, "/change/action"],
+      [{ widgetId: "no-such-widget", action: "pin", field: "title" }, "/change/widgetId"],
+      [{ widgetId: w0, action: "pin", field: "layout" }, "/change/field"],
+      [{ widgetId: w0, action: "edit", field: "title", value: "x".repeat(81) }, "/change/value"],
+      [{ widgetId: w0, action: "edit", extra: 1 }, "/change/extra"],
+      ["title", "/change"],
+    ];
+    for (const [change, path] of bad) {
+      const r = await api("PUT", `/api/v1/dashboards/${did}`, { baseVersion: 5, dashboard: D, change });
+      expect([r.status, r.body.error, r.body.issues?.[0]?.path], JSON.stringify(change)).toEqual([400, "invalid_request", path]);
+    }
+    expect((await api("GET", `/api/v1/dashboards/${did}`)).body.version).toBe(5);
+    await api("DELETE", `/api/v1/dashboards/${did}`);
+  });
+
   it("reads a stored version 1 by migrating it, leaves the row as written and saves version 2", async () => {
     const oldId = "00000000-0000-4000-8000-0000000000a1";
     const raw = JSON.stringify(D_V1);
@@ -660,7 +702,7 @@ describe("store", () => {
   it("applies every migration on a fresh store", async () => {
     // the first service of this file migrated with AUTO_MIGRATE; check the result and the baseline row
     const v = (await withClient((c) => c.query("SELECT version FROM schema_migrations ORDER BY version"))).rows.map((r) => r.version);
-    expect(v).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(v).toEqual([1, 2, 3, 4, 5, 6, 7]);
     expect((await withClient((c) => c.query("SELECT * FROM store_info"))).rows).toEqual([{ key: "schema_family", value: "paneloom" }]);
     expect(DATABASE_URL).toBeTruthy();
   });

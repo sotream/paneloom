@@ -122,3 +122,59 @@ describe("generateDashboard strips pinned", () => {
     expect(r.dashboard.widgets.some((w) => "pinned" in w)).toBe(false);
   });
 });
+
+describe("a pinned column polarity", () => {
+  const column = (field: string, polarity?: string) => ({ field, label: field, type: "delta", priority: 1, previous: "avg_amount", ...(polarity ? { polarity } : {}) });
+  const table = (columns: object[], pinned?: string[]) => ({
+    id: "by-stage", component: "DataTable", props: { title: "By stage", columns }, pinned,
+    query: {
+      source: "crm", table: "leads",
+      measures: [{ agg: "sum", field: "amount", alias: "total" }, { agg: "avg", field: "amount", alias: "avg_amount" }, { agg: "max", field: "amount", alias: "biggest" }],
+      dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 20,
+    },
+    layout: { col: 0, row: 0, w: 8, h: 4 }, confidence: 0.8,
+  });
+  const stage = { field: "stage", label: "Stage", type: "text", priority: 1 };
+  const polarities = (w: { props: { columns: { field: string; polarity?: string }[] } }) => Object.fromEntries(w.props.columns.map((c) => [c.field, c.polarity]));
+
+  it("restores the pinned column and leaves the other alone; the path is listed when the model changed it", () => {
+    const before = table([stage, column("total", "lower_is_better"), column("biggest", "higher_is_better")], ["/props/columns/total/polarity"]);
+    const cand = table([stage, column("total", "higher_is_better"), column("biggest", "lower_is_better")]);
+    const { widget, restored } = restorePinned(before, cand as never);
+    expect(polarities(widget as never)).toEqual({ stage: undefined, total: "lower_is_better", biggest: "lower_is_better" });
+    expect(restored).toEqual(["/props/columns/total/polarity"]);
+    expect(widget["pinned"]).toEqual(["/props/columns/total/polarity"]);
+  });
+  it("nothing is listed when the model left it; an absent pinned polarity is removed from the candidate", () => {
+    const before = table([stage, column("total")], ["/props/columns/total/polarity"]);
+    expect(restorePinned(before, table([stage, column("total")]) as never).restored).toEqual([]);
+    const { widget, restored } = restorePinned(before, table([stage, column("total", "higher_is_better")]) as never);
+    expect(restored).toEqual(["/props/columns/total/polarity"]);
+    expect(polarities(widget as never).total).toBeUndefined();
+  });
+  it("a column the model removed, or turned into a non-delta column, drops the pin and restores nothing", () => {
+    const before = table([stage, column("total", "lower_is_better"), column("biggest")], ["/props/title", "/props/columns/total/polarity"]);
+    const gone = restorePinned(before, table([stage, column("biggest")]) as never);
+    expect(gone.restored).toEqual([]);
+    expect(gone.widget["pinned"]).toEqual(["/props/title"]);
+    const text = restorePinned(before, table([stage, { field: "total", label: "total", type: "number", priority: 1 }, column("biggest")]) as never);
+    expect(text.widget["pinned"]).toEqual(["/props/title"]);
+    expect((text.widget as never as { props: { columns: { type: string; polarity?: string }[] } }).props.columns[1]).toEqual({ field: "total", label: "total", type: "number", priority: 1 });
+  });
+  it("the other pins behave as before in the same call", () => {
+    const before = table([stage, column("total", "lower_is_better")], ["/props/title", "/props/columns/total/polarity"]);
+    const cand = { ...table([stage, column("total", "higher_is_better")]), props: { title: "Other", columns: [stage, column("total", "higher_is_better")] } };
+    const r = restorePinned(before, cand as never);
+    expect(r.restored.sort()).toEqual(["/props/columns/total/polarity", "/props/title"]);
+    expect((r.widget["props"] as { title: string }).title).toBe("By stage");
+  });
+  it("editWidget keeps the pinned polarity of a table, lists the path in restored, and the result validates", async () => {
+    const dash = { ...clone(D), widgets: [table([stage, column("total", "lower_is_better"), column("biggest", "neutral")], ["/props/columns/total/polarity"]), ...clone(D).widgets.slice(1).map((w, i) => ({ ...w, layout: { ...w.layout, row: 10 + i * 4 } }))] };
+    const model = table([stage, column("total", "higher_is_better"), column("biggest", "higher_is_better")]);
+    const r = await editWidget({ dashboard: dash as never, widgetId: "by-stage", instruction: "Flip it", schema: SCHEMA, source: SOURCE, provider: scripted(json(model)) });
+    expect(r.status).toBe("ok");
+    const w = r.status === "ok" ? (r.widget as never as Parameters<typeof polarities>[0]) : undefined;
+    expect(polarities(w!)).toEqual({ stage: undefined, total: "lower_is_better", biggest: "higher_is_better" });
+    expect(r.status === "ok" && r.restored).toEqual(["/props/columns/total/polarity"]);
+  });
+});

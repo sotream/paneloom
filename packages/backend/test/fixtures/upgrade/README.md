@@ -15,6 +15,10 @@ The source URL in the dump points at a throwaway database that no longer exists.
 
 `store-0005-v2.sql` is the store written by the code before migration `0006` (settings `category_values`), with the dashboard at version 2: migrations up to `0005_version_request`, one source `crm`, one dashboard with three stored versions (the version 2 `crm-overview` fixture of the catalog, a pinned `/props/title`, saves and one run), settings. Made from commit `6a1b3de37055518507a7049c0be0961abd16e0e6` with the same commands as below (`make-fixture.mjs` given the version 2 dashboard `packages/catalog/fixtures/v2/crm-overview.json`), dumped with PostgreSQL 17.11's `pg_dump`; the lines that PostgreSQL 16 does not know (`SET transaction_timeout`) and the psql-only `\restrict` and `\unrestrict` lines were removed so that one client can run the file. Test values only (`reader-test-only`). It is restored by `packages/backend/test/upgrade-0005.integration.test.ts`.
 
+## Generation `0006-v2`
+
+`store-0006-v2.sql` is the store written by the code before migration `0007` (`dashboard_versions.change`): migrations up to `0006_category_values`, the same rows as `0005-v2`, dashboards at version 2. It was made by restoring `store-0005-v2.sql` into a throwaway PostgreSQL 17.11 database, applying migration `0006` with the built code of commit `be9dfd5` (`paneloom-backend migrate`) and dumping it with the same `pg_dump` options and clean-up as `0005-v2` (no row was written through the API, the migration is the only change). Test values only. It is restored by `packages/backend/test/upgrade-0006.integration.test.ts`.
+
 ## Make it again
 
 ```sh

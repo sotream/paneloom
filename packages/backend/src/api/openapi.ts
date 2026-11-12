@@ -27,13 +27,13 @@ export const operations: Doc = {
   },
   "/api/v1/dashboards/{id}": {
     get: { summary: "Get a dashboard", codes: [200, 404, ...err] },
-    put: { summary: "Save a new version", body: ["baseVersion", "dashboard"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
+    put: { summary: "Save a new version", body: ["baseVersion", "dashboard", "change?"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
     delete: { summary: "Delete a dashboard", codes: [204, 404, ...err] },
   },
-  "/api/v1/dashboards/{id}/versions": { get: { summary: "List versions", codes: [200, 404, ...err] } },
+  "/api/v1/dashboards/{id}/versions": { get: { summary: "List versions, each with the widget it changed and what a person changed; widgetId limits the list to one widget", query: ["widgetId?"], codes: [200, 400, 404, ...err] } },
   "/api/v1/dashboards/{id}/versions/{version}": { get: { summary: "Get one version", codes: [200, 404, ...err] } },
   "/api/v1/dashboards/{id}/revert": {
-    post: { summary: "Revert to an earlier version (as a new version)", body: ["toVersion"], codes: [200, 400, 404, 409, 413, 415, ...err] },
+    post: { summary: "Revert to an earlier version (as a new version)", body: ["toVersion", "change?"], codes: [200, 400, 404, 409, 413, 415, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/run": {
     post: { summary: "Run the query of a widget, read-only", codes: [200, 404, 422, 502, 504, ...err] },
