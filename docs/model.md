@@ -12,7 +12,7 @@ Run Ollama on the same machine (or in Compose) and pull a model, for example `ol
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `MODEL_PROVIDER` | `ollama` | the provider: `ollama` or `openai-compatible` |
+| `MODEL_PROVIDER` | `ollama` | the provider: `ollama`, `openai-compatible` or `anthropic` |
 | `MODEL_ALLOW_REMOTE` | `false` | `true` allows a provider that is not local |
 | `GENERATE_ATTEMPTS` | `2` | attempts per generation, 1 to 5; see "Retrying a generation" |
 | `OLLAMA_HOST` | `http://127.0.0.1:11434` | base URL, no credentials, query or fragment |
@@ -38,6 +38,23 @@ For any server that speaks `POST /chat/completions` (OpenAI's protocol), such as
 These variables are refused when `MODEL_PROVIDER` is not `openai-compatible`. Errors use the same codes as Ollama; a 401 or 403 is `provider_http_error` with the message "The model server refused the key." The key and the body of an error answer are never in a message, a log line or a trace. With Compose, put the key in `deploy/.env` (ignored by git) as `PANELOOM_OPENAI_COMPAT_API_KEY`, or use a secret file; never in a file of the repository.
 
 What goes to a hosted model is the schema (table and column names) and the request, and sample values only when the source has `includeSamples` on (see Egress below).
+
+## Claude: `anthropic`
+
+For Claude through the Anthropic Messages API (`@anthropic-ai/sdk`, pinned to an exact version), set `MODEL_PROVIDER=anthropic`. It is always a remote provider (`api.anthropic.com`), so `MODEL_ALLOW_REMOTE=true` is needed, and Settings and `describeEgress` show it as remote. The schema and your request go out; sample values only when the source has `includeSamples` on. Use it instead of `openai-compatible` for Claude: Anthropic's OpenAI-compatible endpoint answers 400 to `response_format` `json_object` and to a `temperature` below 1 on Claude 5 models, cannot configure thinking (so `max_tokens: 3072` truncates answers) and has no prompt caching.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ANTHROPIC_MODEL` | required | model name, for example `claude-haiku-5-5` |
+| `ANTHROPIC_API_KEY` | required | secret; also accepted as `ANTHROPIC_API_KEY_FILE`, a path (not both) |
+| `ANTHROPIC_EFFORT` | `low` | `low`, `medium` or `high`, sent as `output_config.effort` |
+| `ANTHROPIC_MAX_TOKENS` | `16000` | 1024 to 128000; it must cover thinking plus the answer |
+| `ANTHROPIC_TIMEOUT` | `120` | seconds per call, 1 to 1800 |
+| `ANTHROPIC_MIN_INTERVAL_MS` | `0` | least time between the start of two calls of one process, 0 to 600000; the wait counts against the timeout |
+
+These variables are refused when `MODEL_PROVIDER` is not `anthropic`. A call sends only `model`, `max_tokens`, `output_config` and the messages. The system prompt goes as one text block with `cache_control: ephemeral`, because the catalog and rules repeat on every call; `usage` reports cache reads, and the eval report shows them as `tokens.cacheRead`. It sends **no** `temperature` or `top_p` (rejected on Claude 4.7 and later), so the `temperature` the flow asks for is ignored by this provider; no `thinking` parameter (Claude 5 models think adaptively, and `disabled` or `budget_tokens` are rejected on some of them); no `seed`; and no assistant prefill. JSON comes from the prompt rules and the parse and repair path as for every provider. Only `text` blocks of the answer are read; `thinking` blocks are skipped. The SDK does not retry (`maxRetries: 0`); the flow decides.
+
+Errors use the same codes: 401 or 403 is `provider_http_error` with "The model server refused the key.", 404 is `model_not_found`, 429 and 5xx are `provider_http_error` with the status, a timeout is `provider_timeout`, an abort `provider_cancelled`. A `refusal` stop is `provider_bad_response` ("The model declined to answer this request.") and ends the generation at once, as every provider error does; a `max_tokens` stop is `provider_bad_response` and says to raise `ANTHROPIC_MAX_TOKENS`. The key and the body of an error answer are never in a message, a log line or a trace. Prefer `ANTHROPIC_API_KEY_FILE` to an inline key.
 
 ## Egress and the remote opt-in
 
@@ -69,7 +86,7 @@ A model, especially a small or fast one, does not always follow the catalog rule
 OLLAMA_MODEL=qwen2.5:7b paneloom-eval run --provider ollama --out eval-report
 ```
 
-For a hosted model use `--provider openai-compatible`: the `OPENAI_COMPAT_*` variables are the configuration (`MODEL_ALLOW_REMOTE=true` is still needed for a remote host, and `GENERATE_ATTEMPTS` applies as in the app; set it to 1 to measure the model alone). `--repeat <n>` (1 to 20) runs every case n times, because one run says little about a model that is not deterministic: the report then shows, per case, the runs that passed and a count of the issue codes of the failures, and the pass rate over all runs. A run against a real model costs tokens and needs a key, so it is never part of CI; the key is never written to a report.
+For a hosted model use `--provider openai-compatible` (or `--provider anthropic` for Claude, with the `ANTHROPIC_*` variables): the `OPENAI_COMPAT_*` variables are the configuration (`MODEL_ALLOW_REMOTE=true` is still needed for a remote host, and `GENERATE_ATTEMPTS` applies as in the app; set it to 1 to measure the model alone). `--repeat <n>` (1 to 20) runs every case n times, because one run says little about a model that is not deterministic: the report then shows, per case, the runs that passed and a count of the issue codes of the failures, and the pass rate over all runs. A run against a real model costs tokens and needs a key, so it is never part of CI; the key is never written to a report.
 
 ```
 PANELOOM_OPENAI_COMPAT_BASE_URL=... paneloom-eval run --provider openai-compatible --repeat 5 --out eval-report
@@ -90,7 +107,9 @@ Counted in model calls; the price per million tokens is the owner's to apply. A 
 | One case, 5 repeats (`--case`) | 5 | 7 | 30 000 | 7 000 |
 | Quick loop: 10 chosen cases x 3 | 30 | 42 | 0.2 million | 0.04 million |
 
-Runs are sequential, so time is calls times (latency plus `OPENAI_COMPAT_MIN_INTERVAL_MS`). At 4 to 10 seconds a call, 350 calls take about 25 to 60 minutes; a local 7B model on a laptop is 3 to 5 times slower. Work on a prompt with `--case` and the quick loop; run the full set once per pull request, as the last step.
+On Claude (`--provider anthropic`), two full runs (before and after, 50 cases times 5) cost about 1 to 3 USD on `claude-haiku-5-5` and about 15 to 30 USD on `claude-sonnet-5-5` (estimates; adaptive thinking adds billed output tokens, cache reads are billed less and show as `tokens.cacheRead`; the measured `tokens` replace them after the first run). The owner agrees to the cost before the first billed run.
+
+Runs are sequential, so time is calls times (latency plus the provider's `*_MIN_INTERVAL_MS`). At 4 to 10 seconds a call, 350 calls take about 25 to 60 minutes; a local 7B model on a laptop is 3 to 5 times slower. Work on a prompt with `--case` and the quick loop; run the full set once per pull request, as the last step.
 
 ### Comparing two reports: `paneloom-eval compare`
 
@@ -123,7 +142,7 @@ The aim is to choose the default model for one catalog and prompt, on the same c
 
 1. Fix the code: one commit, one prompt version, the 50 cases. Write the commit in the record.
 2. Fix everything that is not the model: `GENERATE_ATTEMPTS=1`, `--repeat 5` (10 when the models are within 10 points), `--execute` on the same kind of throwaway database.
-3. One run per model, never two in one run, into `docs/eval-runs/models/<date>/<model-id>/`. A hosted model needs `OPENAI_COMPAT_MODEL` and the key; a local one `OLLAMA_MODEL` with `--provider ollama`.
+3. One run per model, never two in one run, into `docs/eval-runs/models/<date>/<model-id>/`. A hosted model needs `OPENAI_COMPAT_MODEL` (or `ANTHROPIC_MODEL`) and the key; a local one `OLLAMA_MODEL` with `--provider ollama`.
 4. A provider error (timeout, 429, unreachable) is not a model failure. The report keeps them in `issueCodes`; when a run has more than 2 % of them, re-run that model once the cause is gone and keep both in the record.
 5. `paneloom-eval compare --across-models docs/eval-runs/models/<date>/a docs/eval-runs/models/<date>/b`. The reports must come from different models on the same case ids; the output lists both pass counts per case, the pass rate per category and the failing codes, and exits `0` with no verdict. Read the categories first: a model that wins overall but fails `unanswerable` or `injection` is not a better default.
 6. State the result as counts ("a 171 of 250, b 143 of 250") and the categories, not as "a is better". At 250 runs per model a difference under about 8 points is inside the noise of a model that is not deterministic; say so.

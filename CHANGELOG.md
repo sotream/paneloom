@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Anthropic provider (`add-anthropic-provider`)
+
+- `MODEL_PROVIDER=anthropic`: Claude through the Anthropic Messages API, with `ANTHROPIC_MODEL`, `ANTHROPIC_API_KEY` or `_FILE`, `ANTHROPIC_EFFORT`, `ANTHROPIC_MAX_TOKENS`, `ANTHROPIC_TIMEOUT` and `ANTHROPIC_MIN_INTERVAL_MS`. Always remote (`MODEL_ALLOW_REMOTE=true`). No `temperature`, `top_p`, `thinking`, `seed` or prefill; the system prompt is cached. `paneloom-eval run --provider anthropic`; the eval report shows cache reads.
+- New runtime dependency `@anthropic-ai/sdk`, pinned to an exact version (typed errors and request types, no retries, loaded on the first call). No contract change, no migration.
+
 ### Widget inspector (`add-widget-inspector`)
 
 - A 400 px inspector panel replaces the inline "Show query" box: Query and Edit tabs (the Edit tab is the existing form), assumptions with "Change", query details, SQL with "Copy SQL", parameters, "Copy for AI", and a hand-set direction for a KPI card that is pinned. It is beside the canvas from 1024 px, over it from 640 px, a modal sheet below. "Show query" now opens without a successful run.

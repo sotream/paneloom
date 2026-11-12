@@ -9,7 +9,7 @@ export type ChatRequest = {
   seed?: number;
 };
 export type FinishReason = "stop" | "length" | "other";
-export type Usage = { inputTokens?: number; outputTokens?: number };
+export type Usage = { inputTokens?: number; outputTokens?: number; cacheReadTokens?: number; cacheCreationTokens?: number };
 export type ChatResponse = { text: string; model: string; finishReason: FinishReason; usage?: Usage };
 export type StreamEvent =
   | { type: "delta"; text: string }
