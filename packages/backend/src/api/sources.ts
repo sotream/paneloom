@@ -101,16 +101,17 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   route("/api/v1/settings", {
     GET: async () => settingsBody(deps),
     PUT: async (req) => {
-      const body = bodyObject(req.body, ["includeSamples", "redactColumns"], ["includeSamples", "redactColumns"]);
+      const body = bodyObject(req.body, ["includeSamples", "redactColumns", "categoryValues"], ["includeSamples", "redactColumns"]);
       const issues: Issue[] = [];
       if (typeof body["includeSamples"] !== "boolean") issues.push({ path: "/includeSamples", message: "Must be a boolean." });
+      if (body["categoryValues"] !== undefined && typeof body["categoryValues"] !== "boolean") issues.push({ path: "/categoryValues", message: "Must be a boolean." });
       const cols = body["redactColumns"];
       // eslint-disable-next-line no-control-regex
       const bad = new RegExp("[\\u0000-\\u001F\\u007F]");
       if (!Array.isArray(cols) || cols.length > 100 || cols.some((c) => typeof c !== "string" || c.length < 1 || c.length > 128 || bad.test(c)))
         issues.push({ path: "/redactColumns", message: "Must be at most 100 strings of 1 to 128 characters without control characters." });
       if (issues.length > 0) throw invalid(issues);
-      await deps.pool.query("UPDATE settings SET include_samples = $1, redact_columns = $2 WHERE id = 1", [body["includeSamples"], JSON.stringify(cols)]);
+      await deps.pool.query("UPDATE settings SET include_samples = $1, redact_columns = $2, category_values = COALESCE($3, category_values) WHERE id = 1", [body["includeSamples"], JSON.stringify(cols), body["categoryValues"] ?? null]);
       return settingsBody(deps);
     },
   });
@@ -118,10 +119,11 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
 
 async function settingsBody(deps: ApiDeps) {
   const s = await getSettings(deps.pool);
-  const egress = describeEgress(deps.provider, { includeSamples: s.includeSamples });
+  const egress = describeEgress(deps.provider, { includeSamples: s.includeSamples, categoryValues: s.categoryValues });
   return {
     includeSamples: s.includeSamples,
     redactColumns: s.redactColumns,
+    categoryValues: s.categoryValues,
     model: {
       provider: egress.provider,
       location: egress.location,

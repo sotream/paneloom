@@ -29,11 +29,12 @@ export interface SchemaView {
 export interface SettingsView {
   includeSamples: boolean;
   redactColumns: string[];
+  categoryValues: boolean;
   model: {
     provider: string;
     location: "local" | "remote";
     target: string;
-    categories: { schema: boolean; request: boolean; samples: boolean };
+    categories: { schema: boolean; request: boolean; samples: boolean; categoryValues: boolean };
     allowRemote: boolean;
     model: string;
   };

@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Category values by default (`default-samples-for-naming-columns`)
+
+- Even with sample values off, the model now gets the distinct values of category columns (a text column with at most 20 distinct values of at most 64 characters, read from the first 10 000 non-null rows), so it can write a filter that matches the data instead of guessing (`"cpu_usage"` for `cpu_percent`). Never for hidden columns, columns the default redaction pattern matches, or columns whose name suggests personal data. Postgres and CSV.
+- **This sends more data to the model by default.** A new setting `categoryValues` (default on, migration `0006`) is changed by an admin in Settings ("Send category values"); Settings says under "Where your data goes" whether they are sent. `introspect` gets a `values` option; the prompt data block gets `values`; `describeEgress` reports `categoryValues`. A new upgrade fixture generation `0005-v2` backs the migration. `paneloom-eval`: every case sends the category values of its seed by default (`--no-category-values` runs without them); the ten `infra-*` metric cases no longer need `includeSamples`.
+
 ### The request is visible to everyone who can open the dashboard (`share-request-with-viewers`)
 
 - "Copy for AI" holds the request lines (the generation request and the AI-edit instructions of the widget) for every role, a viewer included; before, only editors and admins got them. A dashboard with no stored request has none. **Requests already stored become readable to viewers through "Copy for AI".**

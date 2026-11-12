@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { errorText } from "../messages.js";
+import { CATEGORY_VALUES_HELP, errorText } from "../messages.js";
 import type { SettingsView } from "../types.js";
 import { Button, Checkbox, Notice, Screen, Skeleton, TextArea } from "../ui/index.js";
 
@@ -29,6 +29,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
   const admin = useCan("admin");
   const [shown, setShown] = useState(initial);
   const [samples, setSamples] = useState(initial.includeSamples);
+  const [categoryValues, setCategoryValues] = useState(initial.categoryValues);
   const [hide, setHide] = useState(initial.redactColumns.join("\n"));
   const [problem, setProblem] = useState<string>();
   const [status, setStatus] = useState<"saved" | string>();
@@ -42,7 +43,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
     setProblem(undefined);
     setBusy(true);
     try {
-      setShown(await api.putSettings({ includeSamples: samples, redactColumns: lines }));
+      setShown(await api.putSettings({ includeSamples: samples, redactColumns: lines, categoryValues }));
       setStatus("saved");
     } catch (err) {
       setStatus(errorText(err, { "400": "Some settings are not valid." }));
@@ -60,7 +61,9 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
           <li>{`Your request text: ${m.categories.request ? "sent" : "not sent"}`}</li>
           <li>{`Table and column names: ${m.categories.schema ? "sent" : "not sent"}`}</li>
           <li>{`Sample values: ${m.categories.samples ? "sent" : "not sent"}`}</li>
+          <li>{`Category values: ${m.categories.categoryValues ? "sent" : "not sent"}`}</li>
         </ul>
+        <p>{CATEGORY_VALUES_HELP}</p>
         <p>Query results are never sent to the model.</p>
         {m.location === "remote" &&
           (m.allowRemote ? (
@@ -77,6 +80,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
           <p>Only an admin can change these.</p>
           <ul>
             <li>{`Sample values to the model: ${shown.includeSamples ? "on" : "off"}`}</li>
+            <li>{`Category values to the model: ${shown.categoryValues ? "on" : "off"}`}</li>
             <li>{`Hidden columns: ${shown.redactColumns.length === 0 ? "none" : shown.redactColumns.join(", ")}`}</li>
           </ul>
         </section>
@@ -93,6 +97,12 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
           help="Up to 5 example values per column help the model, and they leave this machine if the model is remote."
           checked={samples}
           onChange={(e) => setSamples(e.target.checked)}
+        />
+        <Checkbox
+          label="Send category values"
+          help={CATEGORY_VALUES_HELP}
+          checked={categoryValues}
+          onChange={(e) => setCategoryValues(e.target.checked)}
         />
         <TextArea
           label="Columns to hide"

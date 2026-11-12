@@ -10,6 +10,8 @@ export const promptLimits = {
   tablesMax: 50,
   columnsPerTableMax: 60,
   samplesPerColumn: 5,
+  valuesPerColumn: 20,
+  valueChars: 64,
   sampleChars: 60,
   previousOutputChars: 6000,
   issuesMax: 50,
@@ -106,7 +108,7 @@ function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities)
   return lines.join("\n");
 }
 
-type Table = { name: string; kind?: string; columns: { name: string; type: string; nullable?: boolean; samples?: unknown[]; redacted?: boolean }[] };
+type Table = { name: string; kind?: string; columns: { name: string; type: string; nullable?: boolean; samples?: unknown[]; values?: unknown[]; redacted?: boolean }[] };
 
 export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
   if (!isObject(input)) throw invalid("The input must be an object.");
@@ -165,7 +167,13 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
     const samplesIn = new Map<number, number>();
     const columns = cols.map((c, i) => {
       const col: Record<string, unknown> = { name: c.name, type: c.type, nullable: c.nullable ?? true };
-      if (includeSamples && c.redacted !== true && Array.isArray(c.samples) && c.samples.length > 0) {
+      if (c.redacted !== true && Array.isArray(c.values) && c.values.length > 0 && c.values.every((v) => typeof v === "string")) {
+        // the distinct values of a category column: sent whether or not samples are on, and then no samples of that column
+        const all = c.values as string[];
+        const taken = all.slice(0, promptLimits.valuesPerColumn).map((v) => v.slice(0, promptLimits.valueChars));
+        if (taken.length < all.length || all.some((v, k) => k < taken.length && v.length > promptLimits.valueChars)) truncated = true;
+        col["values"] = taken;
+      } else if (includeSamples && c.redacted !== true && Array.isArray(c.samples) && c.samples.length > 0) {
         const taken = c.samples.slice(0, promptLimits.samplesPerColumn).map((s) => (typeof s === "string" ? s.slice(0, promptLimits.sampleChars) : s));
         if (taken.length < c.samples.length || c.samples.some((s, k) => k < taken.length && typeof s === "string" && s.length > promptLimits.sampleChars)) truncated = true;
         col["samples"] = taken;

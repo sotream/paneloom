@@ -30,6 +30,8 @@ export type EvalReport = {
   /** Runs per case, and the prompt ids the run used (such as generate@3). Absent in older reports. */
   repeat?: number;
   promptVersions?: string[];
+  /** Whether the schema of the cases carried the category values (the app's default); absent in older reports. */
+  categoryValues?: boolean;
   summary: {
     total: number; passed: number; failed: number; errored: number; skippedChecks: number; passRate: number;
     /** Runs over all cases (cases times repeat) and the runs that passed; `passRate` is passedRuns / runs. */

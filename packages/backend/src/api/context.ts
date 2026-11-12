@@ -31,6 +31,6 @@ export type SourceRow = {
   created_at: Date;
 };
 
-export type SettingsRow = { includeSamples: boolean; redactColumns: string[] };
+export type SettingsRow = { includeSamples: boolean; redactColumns: string[]; categoryValues: boolean };
 
 export type Introspected = Schema;

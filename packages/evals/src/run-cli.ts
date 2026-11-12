@@ -7,7 +7,7 @@ import { percent, toJson, toMarkdown } from "./report.js";
 import { runEvals } from "./runner.js";
 import { scriptedProviderForCase } from "./scripted.js";
 
-const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--execute]";
+const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--execute] [--no-category-values]";
 const COMPARE_USAGE = "       paneloom-eval compare <before-dir> <after-dir> [--out <dir>] [--min-repeat <n>] [--require-gain] [--current] [--rerun <dir>] [--across-models]";
 const USAGE = `${RUN_USAGE}\n${COMPARE_USAGE}`;
 export type CliIo = { out(text: string): void; err(text: string): void };
@@ -67,6 +67,7 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
   let out = "eval-report";
   let execute = false;
   let repeat = 1;
+  let categoryValues: boolean | undefined;
   const selected: string[] = [];
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i]!;
@@ -81,6 +82,7 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
       repeat = Number(v);
     }
     else if (a === "--execute") execute = true;
+    else if (a === "--no-category-values") categoryValues = false;
     else return usage(`unknown option ${a}`);
   }
   if (provider !== "scripted" && provider !== "ollama" && provider !== "openai-compatible" && provider !== "anthropic") return usage(`unknown provider ${provider}`);
@@ -111,7 +113,7 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
   } else make = scriptedProviderForCase;
 
   const cases = selected.length === 0 ? evalCases : evalCases.filter((c) => selected.includes(c.id));
-  const report = await runEvals({ cases, provider: make, repeat, generate, mode: execute ? "execute" : "static", ...(execute ? { databaseUrl: databaseUrl as string } : {}) });
+  const report = await runEvals({ cases, provider: make, repeat, generate, ...(categoryValues === false ? { categoryValues } : {}), mode: execute ? "execute" : "static", ...(execute ? { databaseUrl: databaseUrl as string } : {}) });
   mkdirSync(resolve(out), { recursive: true });
   writeFileSync(resolve(out, "report.json"), toJson(report));
   writeFileSync(resolve(out, "report.md"), toMarkdown(report));

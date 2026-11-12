@@ -14,7 +14,7 @@ router library: routes are hash links, so the server needs no fallback route.
 | `#/dashboards` | list and delete dashboards |
 | `#/sources` | list, connect PostgreSQL, upload CSV, delete |
 | `#/sources/<id>` | tables and columns; sample values only when asked |
-| `#/settings` | where your data goes, sample values, columns to hide (an admin changes them; others see them) |
+| `#/settings` | where your data goes (including "Category values: sent / not sent"), sample values, category values, columns to hide (an admin changes them; others see them) |
 | `#/access` | admin only: API tokens, created with a role and an optional expiry; the value is shown once in a dialog |
 
 Every screen has one `main`, one `h1` (it takes focus after a route change), the `nav` "Main" and a

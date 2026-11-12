@@ -4,7 +4,6 @@
   "category": "filters",
   "title": "CPU over time with a host picker",
   "prompt": "Show CPU over time and let me pick a host.",
-  "includeSamples": true,
   "checks": [
     {
       "type": "status",

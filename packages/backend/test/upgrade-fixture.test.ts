@@ -33,13 +33,13 @@ describe("upgrade fixture generations", () => {
   });
 
   it("fails and says what is needed when a migration is added without a fixture", () => {
-    const problems = missingFixture(["store-0004-v1.sql"], [...migrationFiles, "0006_x.sql"], DASHBOARD_VERSION);
+    const problems = missingFixture(["store-0004-v1.sql"], ["0001_baseline.sql", "0004_access.sql", "0005_x.sql", "0006_y.sql"], DASHBOARD_VERSION);
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain("fixture of the store before 0006 is needed");
   });
 
   it("fails when the dashboard version moves on without a fixture", () => {
-    const problems = missingFixture(["store-0004-v1.sql"], migrationFiles, DASHBOARD_VERSION + 1);
+    const problems = missingFixture(["store-0004-v1.sql"], ["0001_baseline.sql", "0004_access.sql", "0005_x.sql"], DASHBOARD_VERSION + 1);
     expect(problems).toEqual([expect.stringContaining(`dashboards at version ${DASHBOARD_VERSION}`)]);
   });
 
