@@ -54,7 +54,7 @@ values says "<missing> of <total> <table> have no <field>" (the KPI card's note;
 
 The Query tab, top to bottom: "Copy for AI"; **Choices** ("What AI decided and what you set. Check these first."; "Nothing to check here." when there is
 no row): the stored assumptions, the generated direction lines (a KPI card, and each delta column of a table) and one "<field>: <value>" row for each pinned
-Title and Sort, from `choiceRows` of the catalog, and for a widget with a period a derived "Period: <text>" row (source AI; its "Change" opens the AI field prefilled). Each row has a `ChoiceSource` badge: "AI", or for a choice a person made (a path in the widget's `pinned`,
+Title and Sort, from `choiceRows` of the catalog, and for a widget with a period a derived "Period: <Field name>, <dates>" row ("Period: Created at, 1 to 28 Feb 2025"; source AI; its "Change" opens the AI field prefilled). Each row has a `ChoiceSource` badge: "AI", or for a choice a person made (a path in the widget's `pinned`,
 including a pin pressed on an unchanged AI value) a filled pin and "You", "Set by <name>" for another person, "Set by a person" when no one is known (read from
 `GET /dashboards/{id}/widgets/{widgetId}/choices`, only asked when the widget has pins; a person's badge waits for the answer). For editors every row has "Change":
 an assumption opens the Edit tab with `Change this: "<note>". Instead: ` in the AI field, any other row opens the Edit tab with the matching Settings field focused;
@@ -68,13 +68,12 @@ The Edit tab (editors only), top to bottom:
 
 - **Refine this widget**: the AI field "What should change?" and the button "Refine"; only this widget changes.
 - **History**: the latest 20 versions of this widget, newest first, each with its text on the left and "<who> · <when>" on the right ("You · now", "AI · 6 min ago"):
-  `Created from "<request>"` (AI), `Set "<value>"` (a manual field change), `Pinned "<field>"` / `Unpinned "<field>"`, `Changed from "<request>"` (a Refine, AI),
+  `Created from "<request>"` (AI), `Set "<value>"` (a manual field change), `Pinned "<field>"` / `Unpinned "<field>"`, `Refined: "<request>"` (a Refine, AI),
   `Undid "<field>"` / `Undid the AI edit`. The header row has Undo (the `undo-2` icon, named `Undo: <latest entry>`). Undo is a forward save of this widget only, from the
   version before its latest entry (`GET /versions/<n-1>`, then the ordinary `PUT` with `baseVersion`); it works after another widget changed and touches no other widget;
   it is disabled ("Nothing to undo.") when the latest entry is an undo or the creation; there is no redo and no Undo of an older entry.
 - **Settings** ("Apply at once. Edited fields are pinned, so AI won't change them."): Title (every widget; a `Filter`'s is its label), "Which change is good" (a
-  `SegmentedControl`: a KPI card, and one row per delta column of a table), Sort (a bar chart edits `props.categoryOrder`, "Largest first" or "Natural order"; a table
-  edits the first `query.orderBy` entry and `props.sort`); fields a type lacks are hidden. Each field has a pin toggle right after its label (`aria-pressed`, name
+  `SegmentedControl`: a KPI card, and one row per delta column of a table), Sort by (a select of what to sort by, plus an icon toggle for the direction, whose tooltip says it: "Highest first" / "Lowest first" for a measure, "Descending" / "Ascending" for a category; a bar chart offers its measure, its category and "Natural order", which hides the toggle; a table its measures and dimensions. Sort by writes `query.orderBy`; a bar chart also gets `categoryOrder` `value_desc` for its measure descending and `natural` for the rest; a table also gets `props.sort`); fields a type lacks are hidden. Each field has a pin toggle right after its label (`aria-pressed`, name
   "Pin <field>", tooltip "Pinned: AI won't change this" / "Not pinned: AI can change this"). A change is one save that also pins the field (at most 8 pins on a
   widget); pressing the pin on an unchanged field pins its value; unpinning removes only the pin. A `409` reloads the dashboard.
 
@@ -153,3 +152,7 @@ tests that find things by role and name do not change.
 
 `pnpm --filter @paneloom/frontend test` runs in jsdom with an injected `fetch` (`App({ fetch, storage, now })`),
 no server or network. `test/helpers.tsx` has the fake API; it fails any request outside `/api/v1/`.
+
+A category with no value reads "(No <field>)" ("(No owner)", "(No value)" when there is no name) in the subtle text colour in a bar row and a table cell, in the x label of a
+line chart and in a filter option; the field is a table column's label, a chart dimension's alias, or the filter's label. After "Change" on a row that points at a field,
+that field shows the focus ring even though a mouse click came before (`data-focus-ring`, removed on blur).
