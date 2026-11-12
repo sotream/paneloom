@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Inspector visual fixes
+
+- The text "Show query" button looks pressed (accent wash, as the icon button does) while its panel is open; `aria-expanded` stays.
+- The KPI sparkline no longer collapses to a dot in a small card: the plot has a minimum height of `--space-7`, so a 3 x 2 card shows a line through all points.
+- The first and last x-axis labels of a line chart are anchored to the plot edges, so they stay inside the chart at every width.
+
 ### Eval cases for assumptions and polarity (`prompt-assumptions-and-polarity`, step 1)
 
 - `paneloom-eval`: four checks (`assumptions_present`, `polarity_set`, `polarity_not_inverted`, `polarity_neutral_when_unclear`) and eight new cases (58 in all) with stored good answers. No prompt changes and no prompt version change; the next measured run is the new baseline for the prompt change that follows.

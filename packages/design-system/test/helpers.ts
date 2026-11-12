@@ -37,7 +37,7 @@ export function fixtureCss(): string {
       "border-default", "border-strong", "accent-fill", "accent-wash", "status-error", "icon-default", "icon-muted", "icon-subtle",
     ]),
     dimension: Object.fromEntries(
-      ["space-1", "space-2", "space-3", "space-4", "size-control-m", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding"].map(
+      ["space-1", "space-2", "space-3", "space-4", "space-7", "size-control-m", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding"].map(
         (n) => [n, dim("4px")],
       ),
     ),

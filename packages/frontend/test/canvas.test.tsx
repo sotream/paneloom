@@ -280,6 +280,10 @@ describe("components", () => {
     const s = section("Leads per month");
     expect(await within(s).findByRole("img", { name: "Leads per month: 6 points" })).toBeTruthy();
     expect(s.querySelectorAll("polyline")).toHaveLength(1);
+    // the edge labels stay inside the plot: the first reads from its x, the last ends at its x, the ones between are centred
+    const anchors = [...s.querySelectorAll(".axes text")].filter((t) => /^\d{4}-/.test(t.textContent ?? "")).map((t) => t.getAttribute("text-anchor"));
+    expect(anchors).toHaveLength(6);
+    expect([anchors[0], anchors[1], anchors[4], anchors[5]]).toEqual(["start", "middle", "middle", "end"]);
     await user.click(within(s).getByRole("button", { name: "Show as table" }));
     const table = within(s).getByRole("table");
     expect(within(table).getAllByRole("row")).toHaveLength(7);
