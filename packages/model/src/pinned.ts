@@ -33,17 +33,41 @@ export function stripPinned<T>(widget: T): T {
   return rest as T;
 }
 
+const COLUMN_POLARITY = /^\/props\/columns\/([^/]+)\/polarity$/;
+const columnOf = (widget: Obj, field: string): Obj | undefined => {
+  const props = widget["props"];
+  const columns = isObj(props) ? props["columns"] : undefined;
+  return Array.isArray(columns) ? columns.find((c): c is Obj => isObj(c) && c["field"] === field) : undefined;
+};
+
 /**
  * Puts every pinned path of `before` back into the model's `candidate` and gives `candidate` the old `pinned`.
  * `restored` lists the pinned paths whose value the candidate had changed: paths only, never values.
  * A pinned path that `before` lacks is removed from the candidate.
+ * A pinned column polarity goes back to the candidate's column with the same `field`; when the candidate no longer
+ * has that column as a delta column there is nothing to restore and the pin is dropped from the kept `pinned`.
  */
 export function restorePinned(before: unknown, candidate: Obj): { widget: Obj; restored: string[] } {
   const old = isObj(before) ? before : {};
   const pins = readPinned(old);
   const widget: Obj = stripPinned(structuredClone(candidate));
   const restored: string[] = [];
+  const dropped = new Set<string>();
   for (const path of pins) {
+    const column = COLUMN_POLARITY.exec(path);
+    if (column) {
+      const field = column[1]!;
+      const target = columnOf(widget, field);
+      if (!target || target["type"] !== "delta") {
+        dropped.add(path);
+        continue;
+      }
+      const oldValue = columnOf(old, field)?.["polarity"];
+      if (!same(oldValue, target["polarity"])) restored.push(path);
+      if (oldValue === undefined) delete target["polarity"];
+      else target["polarity"] = structuredClone(oldValue);
+      continue;
+    }
     const [parent, key] = segments(path);
     const oldParent = old[parent];
     const oldValue = isObj(oldParent) ? oldParent[key] : undefined;
@@ -57,6 +81,6 @@ export function restorePinned(before: unknown, candidate: Obj): { widget: Obj; r
       target[key] = structuredClone(oldValue);
     }
   }
-  if (isObj(old) && Array.isArray(old["pinned"])) widget["pinned"] = [...(old["pinned"] as unknown[])];
+  if (Array.isArray(old["pinned"])) widget["pinned"] = (old["pinned"] as unknown[]).filter((p) => typeof p !== "string" || !dropped.has(p));
   return { widget, restored };
 }

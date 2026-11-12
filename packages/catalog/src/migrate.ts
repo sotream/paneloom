@@ -81,7 +81,7 @@ function oneToTwo(document: Obj): Obj {
     else return w;
     const allowed = V2_PROPS[String(w["component"])] ?? [];
     if (Array.isArray(w["pinned"])) {
-      const pinned = w["pinned"].filter((p) => typeof p !== "string" || !p.startsWith("/props/") || allowed.includes(p.slice(7)));
+      const pinned = w["pinned"].filter((p) => typeof p !== "string" || !p.startsWith("/props/") || allowed.includes(p.slice(7).split("/")[0]!));
       if (pinned.length > 0) w["pinned"] = pinned;
       else delete w["pinned"];
     }
