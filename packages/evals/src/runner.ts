@@ -17,6 +17,8 @@ export type RunOptions = {
   generate?: Record<string, unknown>;
   /** Runs per case, 1 to 20 (default 1). */
   repeat?: number;
+  /** Send the category values of the seeds, as the app does by default (default true); false measures the schema as it was before that feature. */
+  categoryValues?: boolean;
   signal?: AbortSignal;
   now?: () => number;
 };
@@ -83,7 +85,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
         let one: CaseResult;
         try {
           const gen = await generateDashboard({
-            request: c.prompt, schema: schemaForCase(c), source: c.dataset, provider,
+            request: c.prompt, schema: schemaForCase(c, options.categoryValues === undefined ? {} : { categoryValues: options.categoryValues }), source: c.dataset, provider,
             options: { ...(options.generate ?? {}), ...(c.includeSamples ? { includeSamples: true } : {}), ...(options.signal ? { signal: options.signal } : {}) },
           });
           model ??= gen.trace.model;
@@ -135,7 +137,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
   }
   const report: EvalReport = {
     reportVersion: 1, provider: providerId, model: model ?? "unknown", mode, deterministic: deterministic ?? false, summary: summarize(cases), cases,
-    repeat, promptVersions: [...prompts].sort(),
+    repeat, promptVersions: [...prompts].sort(), categoryValues: options.categoryValues !== false,
   };
   if (aborted) report.aborted = true;
   return report;

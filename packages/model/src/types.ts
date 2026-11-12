@@ -32,6 +32,8 @@ export type SchemaColumnInput = {
   nativeType?: string;
   nullable?: boolean;
   samples?: (string | number | boolean)[];
+  /** All the distinct values of a category column; sent whether or not samples are on. */
+  values?: string[];
   redacted?: boolean;
 };
 export type SchemaTableInput = { name: string; kind?: string; columns: SchemaColumnInput[] };

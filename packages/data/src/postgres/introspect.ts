@@ -18,21 +18,33 @@ function logicalType(typname: string, typtype: string): LogicalType {
   return "other";
 }
 
-type Resolved = { samples: number; redactColumns: string[]; redactDefaults: boolean };
+/** A column whose name suggests personal data gets no category values (the owner's list, `default-samples-for-naming-columns`; the short words match as whole words, so `capacity` or `template` are not caught). */
+export const PERSONAL =
+  /e[-_]?mail|phone|mobile|(^|[^a-z])(tel|telephone|fax|name|ip|dob|lat|lon|lng|zip|city|geo)($|[^a-z])|(first|last|middle|full|sur|user|display|customer|contact|requester|author)[-_]?name|address|street|postal|birth|passport|licen[sc]e|account[-_]?(no|number)|salary|income/i;
+/** The most distinct values a category column may have, the longest value, and how many rows are looked at. */
+export const CATEGORY_MAX = 20;
+export const CATEGORY_CHARS = 64;
+const CATEGORY_ROWS = 10000;
+const CATEGORY_COLUMN_MS = 5000;
+const CATEGORY_TOTAL_MS = 20000;
+
+type Resolved = { samples: number; values: boolean; redactColumns: string[]; redactDefaults: boolean };
 
 function resolve(options: unknown): Resolved {
   const bad = () => new DataError("invalid_config", "The introspection options are not valid.");
-  if (options === undefined) return { samples: 0, redactColumns: [], redactDefaults: true };
+  if (options === undefined) return { samples: 0, values: false, redactColumns: [], redactDefaults: true };
   if (typeof options !== "object" || options === null || Array.isArray(options)) throw bad();
   const o = options as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (!["samples", "redactColumns", "redactDefaults"].includes(k)) throw bad();
+  for (const k of Object.keys(o)) if (!["samples", "values", "redactColumns", "redactDefaults"].includes(k)) throw bad();
   const samples = o["samples"] ?? 0;
   if (typeof samples !== "number" || !Number.isInteger(samples) || samples < 0 || samples > 10) throw bad();
+  const values = o["values"] ?? false;
+  if (typeof values !== "boolean") throw bad();
   const rc = o["redactColumns"] ?? [];
   if (!Array.isArray(rc) || !rc.every((x) => typeof x === "string")) throw bad();
   const rd = o["redactDefaults"] ?? true;
   if (typeof rd !== "boolean") throw bad();
-  return { samples, redactColumns: rc as string[], redactDefaults: rd };
+  return { samples, values, redactColumns: rc as string[], redactDefaults: rd };
 }
 
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
@@ -85,6 +97,7 @@ export async function introspect(conn: PostgresConnection, options?: IntrospectO
         table.columns.push(col);
       }
       if (opts.samples > 0) await sample(client, namespaceOf(conn), out, opts);
+      if (opts.values) await categoryValues(client, namespaceOf(conn), out, opts);
       return { namespace: namespaceOf(conn), tables: out, truncated };
     });
   } catch (err) {
@@ -110,6 +123,45 @@ async function sample(client: pg.PoolClient, namespace: string, tables: SchemaTa
         .filter((r): r is { v: string | number | boolean } => r.v !== null) // a NaN maps to null
         .map((r) => (typeof r.v === "string" ? r.v.slice(0, 100) : r.v));
       if (values.length > 0) c.samples = values;
+    }
+  }
+}
+
+const isHidden = (opts: Resolved, table: string, c: SchemaColumn) =>
+  opts.redactColumns.includes(`${table}.${c.name}`) || opts.redactColumns.includes(`*.${c.name}`) || (opts.redactDefaults && SENSITIVE.test(c.name));
+
+/**
+ * The distinct values of the category columns: text columns (not uuid) with at most CATEGORY_MAX distinct values, none longer than
+ * CATEGORY_CHARS, among the first CATEGORY_ROWS non-null rows. Hidden columns and columns with a personal-looking name get none.
+ * Each read runs in its own savepoint with its own timeout, so a slow or failing column is skipped, never an error of the introspection.
+ */
+async function categoryValues(client: pg.PoolClient, namespace: string, tables: SchemaTable[], opts: Resolved): Promise<void> {
+  const started = Date.now();
+  await client.query(`SELECT set_config('statement_timeout', '${CATEGORY_COLUMN_MS}', true)`);
+  for (const t of tables) {
+    for (const c of t.columns) {
+      if (isHidden(opts, t.name, c)) {
+        c.redacted = true;
+        delete c.samples;
+        continue;
+      }
+      if (c.type !== "text" || c.nativeType === "uuid" || PERSONAL.test(c.name)) continue;
+      if (Date.now() - started > CATEGORY_TOTAL_MS) return;
+      const col = quote(c.name);
+      await client.query("SAVEPOINT category");
+      try {
+        const res = await client.query(
+          `SELECT DISTINCT ${col}::text AS v FROM (SELECT ${col} FROM ${quote(namespace)}.${quote(t.name)} WHERE ${col} IS NOT NULL LIMIT ${CATEGORY_ROWS}) AS s LIMIT ${CATEGORY_MAX + 1}`,
+        );
+        await client.query("RELEASE SAVEPOINT category");
+        const values = (res.rows as { v: string }[]).map((r) => r.v);
+        if (values.length === 0 || values.length > CATEGORY_MAX || values.some((v) => v.length > CATEGORY_CHARS)) continue;
+        c.values = values;
+        delete c.samples; // the values include any sample
+      } catch {
+        await client.query("ROLLBACK TO SAVEPOINT category");
+        await client.query("RELEASE SAVEPOINT category");
+      }
     }
   }
 }

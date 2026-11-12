@@ -62,7 +62,7 @@ describe("sign-in with an identity provider", () => {
 describe("the role decides what is shown", () => {
   it("a viewer reads dashboards and sources and sees no way to build, delete, connect or change", async () => {
     const a = api("viewer");
-    a.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: ["email"], model: { provider: "ollama", location: "local", target: "x", categories: { schema: true, request: true, samples: false }, allowRemote: false, model: "m" } } });
+    a.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: ["email"], categoryValues: true, model: { provider: "ollama", location: "local", target: "x", categories: { schema: true, request: true, samples: false, categoryValues: true }, allowRemote: false, model: "m" } } });
     const { user } = renderApp(a, { hash: "#/dashboards" });
     expect(await screen.findByRole("link", { name: "CRM overview" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
@@ -76,6 +76,10 @@ describe("the role decides what is shown", () => {
     await user.click(within(nav).getByRole("link", { name: "Settings" }));
     expect(await screen.findByText("Only an admin can change these.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save settings" })).toBeNull();
+    // the state is shown, there is no switch
+    expect(screen.getByText("Category values: sent")).toBeTruthy();
+    expect(screen.getByText("Category values to the model: on")).toBeTruthy();
+    expect(screen.queryByLabelText("Send category values")).toBeNull();
     expect(screen.getByText("Hidden columns: email")).toBeTruthy();
   });
 
@@ -87,7 +91,7 @@ describe("the role decides what is shown", () => {
 
   it("an editor builds and deletes dashboards but does not manage sources or settings", async () => {
     const a = api("editor");
-    a.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: [], model: { provider: "ollama", location: "local", target: "x", categories: { schema: true, request: true, samples: false }, allowRemote: false, model: "m" } } });
+    a.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: [], categoryValues: true, model: { provider: "ollama", location: "local", target: "x", categories: { schema: true, request: true, samples: false, categoryValues: true }, allowRemote: false, model: "m" } } });
     const { user } = renderApp(a, { hash: "#/build" });
     expect(await screen.findByLabelText("Describe your dashboard")).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Main" });

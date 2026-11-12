@@ -1,7 +1,7 @@
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createPostgresAdapter, toSourceSchema } from "@paneloom/data";
-import { dropSeed, helpdeskSamples, loadSeed, seedSchemas } from "../src/index.js";
+import { dropSeed, helpdeskSamples, loadSeed, seedCategoryValues, seedSchemas } from "../src/index.js";
 import { DB, adminUrl, writerUrl } from "./env.js";
 
 const admin = new pg.Client({ connectionString: adminUrl(DB) });
@@ -89,6 +89,16 @@ describe("facts about the helpdesk data", () => {
 });
 
 describe("static schemas match the database", () => {
+  it("the category values of the seeds are what introspection returns", async () => {
+    const adapter = createPostgresAdapter();
+    for (const ds of ["crm", "infra", "helpdesk"] as const) {
+      const conn = await adapter.connect({ url: writerUrl(), schema: `eval_${ds}` });
+      const real = await adapter.introspect(conn, { values: true });
+      await conn.close();
+      const found = Object.fromEntries(real.tables[0]!.columns.filter((c) => c.values).map((c) => [c.name, [...c.values!].sort()]));
+      expect(found, ds).toEqual(seedCategoryValues[ds]);
+    }
+  });
   it("introspection", async () => {
     const adapter = createPostgresAdapter();
     for (const ds of ["crm", "infra", "helpdesk"] as const) {

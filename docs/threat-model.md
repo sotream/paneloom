@@ -18,7 +18,7 @@ read the cited file before relying on it. Gaps are listed at the end, honestly.
 ## Trust boundaries
 
 1. Browser to service: everything from the browser is untrusted input; the service answers only to a valid bearer token.
-2. Service to the model host: the model is untrusted. Its output is data until the validator accepts it. What goes to it is limited to the schema, the request text and, only on opt-in, sample values.
+2. Service to the model host: the model is untrusted. Its output is data until the validator accepts it. What goes to it is limited to the schema, the request text, the distinct values of category columns (on by default, narrow rules, an admin switch) and, only on opt-in, sample values.
 3. Service to a data source: a source is read through a read-only role and compiled queries only.
 4. Service to the internal store (PostgreSQL): trusted, holds configuration, encrypted credentials, dashboards and the audit log.
 5. The CSV sandbox: a separate database with a writer role used only by the loader and a reader role used for queries.

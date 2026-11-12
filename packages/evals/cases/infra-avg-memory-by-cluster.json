@@ -4,7 +4,6 @@
   "category": "mixed_quantities",
   "title": "Average memory per cluster",
   "prompt": "What is the average memory usage per cluster?",
-  "includeSamples": true,
   "checks": [
     {
       "type": "status",

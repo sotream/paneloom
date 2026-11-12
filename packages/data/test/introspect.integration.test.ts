@@ -151,6 +151,49 @@ describe("samples", () => {
       await adminQuery("DROP TABLE fx.big");
     }
   });
+  it("category values: all the distinct values of a short text column, no samples, none for numbers, booleans, timestamps or personal names", async () => {
+    const s = await adapter.introspect(conn, { values: true });
+    const kind = col(s, "events", "kind");
+    expect([...kind.values!].sort()).toEqual(["purchase", "refund", "signup"]);
+    expect(kind).not.toHaveProperty("samples");
+    for (const c of ["id", "amount", "happened_at", "ok"]) expect(col(s, "events", c), c).not.toHaveProperty("values");
+    expect(col(s, "accounts", "email")).not.toHaveProperty("values");
+    // off by default
+    for (const o of [undefined, { values: false }, { samples: 3 }]) expect(JSON.stringify(await adapter.introspect(conn, o))).not.toContain('"values"');
+  });
+  it("category values come with samples on: the category column has values and no samples, another column keeps its samples", async () => {
+    const s = await adapter.introspect(conn, { samples: 3, values: true });
+    expect(col(s, "events", "kind").values).toHaveLength(3);
+    expect(col(s, "events", "kind")).not.toHaveProperty("samples");
+    expect(col(s, "events", "amount").samples).toHaveLength(3);
+  });
+  it("category values: not for a hidden column, a personal-looking name, a uuid, more than 20 values or a value over 64 characters", async () => {
+    await adminQuery(`CREATE TABLE fx.cat (status text, secret_note text, first_name text, u uuid, many text, wide text, region text);
+      INSERT INTO fx.cat SELECT 'open', 's', 'ann', gen_random_uuid(), 'm' || g, CASE WHEN g = 1 THEN repeat('w', 65) ELSE 'w' END, 'eu' FROM generate_series(1, 21) g;
+      GRANT SELECT ON fx.cat TO fx_reader`);
+    try {
+      const s = await adapter.introspect(conn, { values: true, redactColumns: ["cat.region"] });
+      expect(col(s, "cat", "status").values).toEqual(["open"]);
+      expect(col(s, "cat", "secret_note")).toMatchObject({ redacted: true });
+      expect(col(s, "cat", "region")).toMatchObject({ redacted: true });
+      for (const c of ["secret_note", "first_name", "u", "many", "wide", "region"]) expect(col(s, "cat", c), c).not.toHaveProperty("values");
+    } finally {
+      await adminQuery("DROP TABLE fx.cat");
+    }
+  });
+  it("category values: exactly 20 distinct values count, 21 do not", async () => {
+    await adminQuery("CREATE TABLE fx.twenty (a text, b text); INSERT INTO fx.twenty SELECT 'v' || (g % 20), 'v' || (g % 21) FROM generate_series(1, 200) g; GRANT SELECT ON fx.twenty TO fx_reader");
+    try {
+      const s = await adapter.introspect(conn, { values: true });
+      expect(col(s, "twenty", "a").values).toHaveLength(20);
+      expect(col(s, "twenty", "b")).not.toHaveProperty("values");
+    } finally {
+      await adminQuery("DROP TABLE fx.twenty");
+    }
+  });
+  it("category values: a bad option is invalid_config", async () => {
+    await expect(adapter.introspect(conn, { values: "yes" } as never)).rejects.toMatchObject({ code: "invalid_config" });
+  });
   it("long strings are cut", async () => {
     await adminQuery("CREATE TABLE fx.longtext (t text); INSERT INTO fx.longtext VALUES (repeat('x', 500)); GRANT SELECT ON fx.longtext TO fx_reader");
     try {
