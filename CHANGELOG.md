@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Prompt: decline a request for the future (`decline-forecast-requests`)
+
+- Where the prompt allows a question, the system text now tells the model that a request to forecast, predict or project values of a period that has not happened (or anything the stored rows cannot contain) is not answered with a dashboard of past values: it replies with one clarification that says the data holds only what has happened and offers what it can show instead. One example, from a library. Where a question is not allowed, and for requests about the past or the present, nothing changes. Prompt versions are 4. No catalog, validator or contract change. **Measurement pending** (the billed eval run needs the owner's yes).
+
 ### Category values by default (`default-samples-for-naming-columns`)
 
 - Even with sample values off, the model now gets the distinct values of category columns (a text column with at most 20 distinct values of at most 64 characters, read from the first 10 000 non-null rows), so it can write a filter that matches the data instead of guessing (`"cpu_usage"` for `cpu_percent`). Never for hidden columns, columns the default redaction pattern matches, or columns whose name suggests personal data, free text (subject, body, description, comment, note, message, text, title, summary, content) or people (owner, assignee, agent, manager, rep, author, reviewer, approver ...). Postgres and CSV.

@@ -131,7 +131,7 @@ describe("the report", () => {
     const text = JSON.parse(read("scripted/crm-total-leads.json")).responses[0] as string;
     const provider = createScriptedProvider({ responses: [{ text, model: "m", finishReason: "stop", usage: { inputTokens: 100, outputTokens: 20 } }], onExhausted: "repeat-last" });
     const r = await runEvals({ cases: [c], provider: () => provider, repeat: 5 });
-    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@3"] });
+    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@4"] });
     expect(r.cases[0]).toMatchObject({ runs: 5, passedRuns: 5, category: "kpi", tokens: { input: 500, output: 100 } });
     expect(r.summary.byCategory).toEqual({ kpi: { total: 1, passed: 1, runs: 5, passedRuns: 5 } });
     expect(JSON.stringify(r)).not.toContain(c.prompt);
