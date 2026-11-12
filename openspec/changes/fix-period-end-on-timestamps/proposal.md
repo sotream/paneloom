@@ -4,7 +4,7 @@ A period such as February 2025 is written by the model as `between "2025-02-01" 
 
 ## What Changes
 
-- **Compiler** (`packages/data/src/compile.ts`): a `between` filter whose end bound is a date-only value (`YYYY-MM-DD`) on a `timestamp` column compiles to a half-open range: `"c" >= $start AND "c" < $nextDay`, where `$nextDay` is the end date plus one day, computed by the compiler. A `date` column, a bound that carries a time, and every other operator compile as before.
+- **Compiler** (`packages/data/src/compile.ts`): on a `timestamp` column, with a date-only value (`YYYY-MM-DD`): a `between` compiles to a half-open range `"c" >= $start AND "c" < $nextDay` (end date plus one day, computed by the compiler); `lte d` compiles to `"c" < $nextDay`; `gt d` compiles to `"c" >= $nextDay`. A `date` column, a value that carries a time, and every other operator (`lt`, `gte`, `eq`, ...) compile as before.
 - **Text stays human.** Query details, "What it shows" and Copy for AI keep "from 2025-02-01 to 2025-02-28" (the query spec is unchanged); only the SQL, which Copy for AI shows "for reading", reads `>= ... AND < ...`.
 - No change to the query spec, the validator, the prompt or the dashboard version.
 
@@ -21,6 +21,6 @@ A period such as February 2025 is written by the model as `between "2025-02-01" 
 
 ## Out of scope
 
-- `lte`, `gt`, `lt`, `gte` and `eq` with a date-only value on a timestamp column (see open questions).
+- `lt` and `gte` (already right at midnight) and `eq` with a date-only value on a timestamp column (a separate question).
 - Time zones: a date-only bound on a `timestamptz` column is read in the session time zone, as the start bound is today. Not changed here.
 - Changing what the model writes.
