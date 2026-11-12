@@ -108,11 +108,14 @@ describe("copy", () => {
     expect(sql.split("\n").length).toBeGreaterThan(3);
     expect(sql).toContain("'O''Neil'");
     expect(sql).toContain("IN ('new', 'won')");
-    expect(sql).toContain("BETWEEN '2026-01-01' AND '2026-11-30'");
+    // a date-only end on a timestamp column is half-open: the whole of the last day (displaySql breaks the line at AND)
+    expect(sql).toContain(`"created_at" >= '2026-01-01'`);
+    expect(sql).toContain(`"created_at" < '2026-12-01'`);
     expect(sql).not.toMatch(/\$\d/);
     const forAi = r.body.forAi as string;
     expect(forAi).toContain("Widget: O'Neil leads");
     expect(forAi).toContain("What it shows:");
+    expect(forAi).toContain("from 2026-01-01 to 2026-11-30"); // the text keeps the period the model wrote
     expect(forAi).toContain("The SQL below is for reading, not for running as is.");
     expect(forAi).toContain("- Higher is better");
     expect(forAi).toContain("Source: CRM");

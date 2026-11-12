@@ -253,7 +253,7 @@ describe("toSourceSchema", () => {
     ]);
     expect(JSON.stringify(source)).not.toMatch(/samples|nativeType|nullable|redacted/);
     const kpi = (field: string) => ({
-      version: 1, title: "t",
+      version: 2, title: "t",
       widgets: [{ id: "w", component: "KpiCard", props: { title: "T" }, query: { source: "crm", table: "events", measures: [{ agg: "sum", field, alias: "total" }], dimensions: [], filters: [], orderBy: [], limit: 1 }, layout: { col: 0, row: 0, w: 3, h: 2 }, confidence: 0.9 }],
     });
     expect(validateDashboard(kpi("amount"), { schema: source }).ok).toBe(true);
