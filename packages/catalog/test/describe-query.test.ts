@@ -132,6 +132,6 @@ describe("the period text on a timestamp column", () => {
   it("still reads from the start to the end the model wrote (the half-open range is only in the SQL)", () => {
     const q = { source: "crm", table: "leads", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [{ field: "created_at", op: "between", value: ["2025-02-01", "2025-02-28"] }], orderBy: [], limit: 1 } as QuerySpec;
     expect(describeQuery(q)).toContain("period: created_at from 2025-02-01 to 2025-02-28");
-    expect(queryDetails(q).period).toBe("created_at from 2025-02-01 to 2025-02-28");
+    expect(queryDetails(q).period).toBe("period: created_at from 2025-02-01 to 2025-02-28");
   });
 });
