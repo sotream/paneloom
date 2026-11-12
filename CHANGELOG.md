@@ -7,7 +7,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Choices: the rows and the actor of a version (`query-choices`, part 1)
 
 - `choiceRows(widget)` in `@paneloom/catalog` lists everything a widget rests on with its source: the stored assumptions and unpinned direction lines are the AI's, a pinned direction, Title or Sort is a person's. Copy for AI now has a "Choices:" section where each line ends with "(AI)" or "(set by a person)", never a name.
-- Migration `0008` records the actor (`actor_id`, `actor_kind`, `actor_label`) of every new version (create, generate, save, edit, revert). `GET /dashboards/:id/widgets/:widgetId/choices` says, for each pinned path, who pinned it: `{ you, label }` or `null`; no actor id leaves the server. The Query tab and the badge follow in later changes.
+- Migration `0008` records the actor (`actor_id`, `actor_kind`, `actor_label`) of every new version (create, generate, save, edit, revert). `GET /dashboards/:id/widgets/:widgetId/choices` says, for each pinned path, who pinned it: `{ you, label }` or `null`; no actor id leaves the server, and a label that holds an `@` (an identity provider may put an address in `preferred_username`) is cut before it when it is written on a version. The Query tab and the badge follow in later changes.
 
 ### The Edit tab: Settings, pins and History (`edit-tab-settings-and-pins`, part 3)
 

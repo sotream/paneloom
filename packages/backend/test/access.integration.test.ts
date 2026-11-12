@@ -410,6 +410,26 @@ describe("who pinned a field (the choices route)", () => {
     await admin("DELETE", `/api/v1/dashboards/${id}`);
   });
 
+  it("never shows an email: a preferred_username that is an address is cut before the @ on the version and in the choices", async () => {
+    const w = D.widgets[0]!.id;
+    const ann = (await signIn({ sub: "user-ann", groups: ["analytics"], name: undefined, preferred_username: "ann@example.com", email: undefined })).session!;
+    // the session label is the audit's and is left alone; only what is written on a version is cut
+    const me = (await (await asUser(ann, "GET", "/api/v1/session")).json()) as { actor: { label: string } };
+    expect(me.actor.label).toBe("ann@example.com");
+    const d = clone(D);
+    (d.widgets[0] as { pinned?: string[] }).pinned = ["/props/title"];
+    const created = await asUser(ann, "POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: d });
+    const id = ((await created.json()) as { id: string }).id;
+    const viewer = (await signIn({ sub: "user-vi2", groups: ["eng"], name: "Vic Viewer" })).session!;
+    const r = await asUser(viewer, "GET", `/api/v1/dashboards/${id}/widgets/${w}/choices`);
+    const body = (await r.json()) as { pinned: { by: { label: string } }[] };
+    expect(body.pinned[0]!.by.label).toBe("ann");
+    expect(JSON.stringify(body)).not.toContain("@");
+    const stored = await withClient(async (c) => (await c.query("SELECT actor_label FROM dashboard_versions WHERE dashboard_id = $1", [id])).rows);
+    expect(stored).toEqual([{ actor_label: "ann" }]);
+    await admin("DELETE", `/api/v1/dashboards/${id}`);
+  });
+
   it("answers an empty list for a widget with no pins and 404 for an unknown widget or dashboard", async () => {
     const w = D.widgets[0]!.id;
     const ok = await admin("GET", `/api/v1/dashboards/${dashId}/widgets/${w}/choices`);
