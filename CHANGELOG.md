@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### A low-confidence widget carries a reason, and the direction line comes from the field (`low-confidence-reason-and-polarity-line`)
+
+- `@paneloom/catalog` exports `LOW_CONFIDENCE` (0.6, used by the frontend). A new opt-in validator option `requireReason` makes a widget below it with no assumptions invalid (`missing_assumptions`, a `Filter` exempt); it is on for the widgets the model produces (generation, edit and their repairs) and off for stored documents, so old dashboards stay readable.
+- The "Direction ..." line in Assumptions and in Copy for AI is generated from `props.polarity` (a KpiCard) and from each `delta` column (a DataTable), so it is always current. It has no "Change" button; the Direction control changes a KpiCard direction. The one old model-written sentence "Direction unclear: a rise is not marked as good or bad." is hidden on a KpiCard or DataTable; other stored text is shown as written.
+- Prompt: the model no longer writes the direction in `assumptions`; prompt versions are 5. The eval check `polarity_neutral_when_unclear` no longer needs a note about the direction. Measurement pending the owner's yes.
+
 ### Prompt: decline a request for the future (`decline-forecast-requests`)
 
 - Where the prompt allows a question, the system text now tells the model that a request to forecast, predict or project values of a period that has not happened (or anything the stored rows cannot contain) is not answered with a dashboard of past values: it replies with one clarification that says the data holds only what has happened and offers what it can show instead. One example, from a library. Where a question is not allowed, and for requests about the past or the present, nothing changes. Prompt versions are 4. No catalog, validator or contract change. **Measurement pending** (the billed eval run needs the owner's yes).

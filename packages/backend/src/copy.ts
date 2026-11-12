@@ -1,4 +1,4 @@
-import { queryDetails, type Widget } from "@paneloom/catalog";
+import { directionLines, queryDetails, storedAssumptions, type Widget } from "@paneloom/catalog";
 import { displaySql, type Compiled, type Schema } from "@paneloom/data";
 
 type CompiledParam = Compiled["params"][number];
@@ -95,7 +95,7 @@ export function isRedacted(redact: readonly string[], table: string, column: str
 export type RequestLine = { kind: "request" | "edit"; text: string };
 
 export type CopyInput = {
-  widget: Pick<Widget, "id" | "props" | "query"> & { assumptions?: string[] | undefined };
+  widget: Pick<Widget, "id" | "component" | "props" | "query"> & { assumptions?: string[] | undefined };
   /** The widget's SQL as `sqlForReading` made it. */
   sql: string;
   /** The source's human name, as stored. */
@@ -143,9 +143,10 @@ export function buildForAi(i: CopyInput): string {
   out.push(`Widget: ${widgetTitle(i.widget)}`);
   const shows = whatItShows(i.widget.query);
   if (shows.length > 0) out.push("What it shows:", ...shows);
-  if (i.widget.assumptions && i.widget.assumptions.length > 0) {
+  const notes = [...storedAssumptions(i.widget), ...directionLines(i.widget)];
+  if (notes.length > 0) {
     out.push("Assumptions:");
-    for (const a of i.widget.assumptions) out.push(`- ${a}`);
+    for (const a of notes) out.push(`- ${a}`);
   }
   out.push("", SQL_NOTE, "SQL:", i.sql, "", `Source: ${i.sourceName}`, "", "Schema:", ...schemaLines(i.schema, i.redactColumns));
   return out.join("\n");

@@ -119,3 +119,11 @@ describe("queryDetails", () => {
     expect(joined).toBe(describeQuery(query).slice(1).filter((l) => l !== "nothing is filtered").join("; "));
   });
 });
+
+describe("Filters in the query details", () => {
+  it("hold only the widget's own query filters; a dashboard-level filter is not part of the spec and never appears", () => {
+    const q = { source: "crm", table: "leads", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [{ field: "stage", op: "eq", value: "won" }], orderBy: [], limit: 1 } as QuerySpec;
+    expect(queryDetails(q).filters).toEqual(["stage is won"]);
+    expect(queryDetails({ ...q, filters: [] }).filters).toEqual([]);
+  });
+});

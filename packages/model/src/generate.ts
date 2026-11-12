@@ -53,7 +53,7 @@ function judge(
     }
     const keep = raw.map((_, k) => k).filter((k) => !bad.has(k));
     if (keep.length === 0) break;
-    const v = validateDashboard({ ...value, widgets: keep.map((k) => raw[k]) }, { schema });
+    const v = validateDashboard({ ...value, widgets: keep.map((k) => raw[k]) }, { schema, requireReason: true });
     if (v.ok) {
       dashboard = v.value;
       break;
@@ -111,7 +111,7 @@ async function generateOnce(input: GenerateInput): Promise<GenerationResult> {
     evaluate: (value) => {
       // only people pin fields; strip in place so the per-widget judgement after a failed repair sees the same widgets
       if (Array.isArray(value["widgets"])) value["widgets"] = value["widgets"].map(stripPinned);
-      const v = validateDashboard(value, { schema });
+      const v = validateDashboard(value, { schema, requireReason: true });
       if (!v.ok) return { issues: v.errors };
       if (v.value.widgets.length === 0)
         return { issues: [{ code: "too_small", path: "/widgets", message: "The dashboard needs at least one widget.", expected: 1, received: 0 }] };

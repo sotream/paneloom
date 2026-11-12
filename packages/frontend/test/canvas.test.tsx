@@ -203,6 +203,16 @@ describe("progressive loading", () => {
     expect(await within(s).findByText("30")).toBeTruthy();
   });
 
+  it("a Filter is never marked low confidence", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    const widgets = clone(D.widgets);
+    widgets.push({ id: "stage-filter", component: "Filter", props: { label: "Stage", control: "select" }, query: { source: "crm", table: "leads", measures: [], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 50 }, layout: { col: 0, row: 0, w: 3, h: 1 }, confidence: 0.2 } as never);
+    renderCanvas(api, { dashboard: withWidgets(widgets) });
+    await screen.findByText("30");
+    expect(screen.queryByText("Low confidence")).toBeNull();
+  });
+
   it("low confidence badge below 0.6 only", async () => {
     const api = fakeApi();
     answerAll(api);

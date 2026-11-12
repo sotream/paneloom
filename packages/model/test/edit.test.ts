@@ -97,7 +97,7 @@ describe("repair, clarification and failures", () => {
     expect(p.calls).toHaveLength(2);
     expect(code(r)).toBe("invalid_widget");
     expect(r.status === "failed" && r.error.issues).toContainEqual(expect.objectContaining({ code: "unknown_column" }));
-    expect(r.trace.promptIds).toEqual(["edit@4", "edit-repair@4"]);
+    expect(r.trace.promptIds).toEqual(["edit@5", "edit-repair@5"]);
   });
   it("prose is repaired", async () => {
     const p = scripted("Here you go: " + json(W0), json(W0));
@@ -123,7 +123,7 @@ describe("repair, clarification and failures", () => {
     expect(r.trace.flow).toBe("edit");
     expect(r.trace.attempts.map((a) => a.outcome)).toEqual(["invalid", "valid"]);
     expect(events.map((e) => (e.type === "attempt_started" ? `started ${e.n} ${e.promptId}` : e.type === "attempt_finished" ? `finished ${e.n} ${e.outcome}` : e.type === "widget" ? `widget ${e.index} ${e.status}` : e.type === "done" ? `done ${e.status}` : e.type))).toEqual([
-      "started 1 edit@4", "finished 1 invalid", "started 2 edit-repair@4", "finished 2 valid", "widget 1 ok", "done ok",
+      "started 1 edit@5", "finished 1 invalid", "started 2 edit-repair@5", "finished 2 valid", "widget 1 ok", "done ok",
     ]);
     const text = JSON.stringify(r.trace);
     for (const s of ["Change it", "createdat", "leads-per-month"]) expect(text).not.toContain(s);
@@ -196,5 +196,24 @@ describe("more edit cases", () => {
     expect(r.status).toBe("failed");
     expect(d).toEqual(D);
     expect(r).not.toHaveProperty("dashboard");
+  });
+});
+
+describe("a low-confidence replacement carries a reason", () => {
+  it("0.4 without assumptions is repaired with missing_assumptions, and the repair is accepted", async () => {
+    const lowNoReason = edited(W0, { confidence: 0.4, assumptions: [] });
+    const p = scripted(json(lowNoReason), json(edited(W0, { confidence: 0.4, assumptions: ["Unsure which period is meant."] })));
+    const r = await run(p, "leads-total");
+    expect(JSON.parse(blockOf(p.calls[1]!.messages[3]!.content, "issues"))).toContainEqual(expect.objectContaining({ code: "missing_assumptions", path: "/assumptions" }));
+    expect(r.status).toBe("ok");
+  });
+  it("an untouched old low-confidence widget does not fail an edit of another widget", async () => {
+    const old = clone(D);
+    old.widgets[2] = { ...old.widgets[2]!, confidence: 0.2 } as never;
+    delete (old.widgets[2] as { assumptions?: unknown }).assumptions;
+    const p = scripted(json(W0));
+    const r = await run(p, "leads-total", {}, { dashboard: old });
+    expect(p.calls).toHaveLength(1);
+    expect(r.status).toBe("ok");
   });
 });

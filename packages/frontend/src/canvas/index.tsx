@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Widget } from "@paneloom/catalog";
+import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { LineChart } from "../charts/Charts.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useWidth } from "../hooks.js";
@@ -263,7 +264,7 @@ function WidgetFrame({
   const title = titleOf(widget);
   const editor = useCan("editor");
   const result = state?.status === "ready" ? state.result : undefined;
-  const low = widget.confidence !== undefined && widget.confidence < 0.6;
+  const low = widget.component !== "Filter" && widget.confidence !== undefined && widget.confidence < LOW_CONFIDENCE;
   const cancelled = state?.status === "cancelled";
   const failure = state?.status === "error" ? widgetErrorCode(state.code, state.httpStatus) : undefined;
   const shell: ShellState = !state || state.status === "loading" ? (state?.slow ? "slow" : "loading") : failure ? "error" : low && result ? "low_confidence" : "ready";

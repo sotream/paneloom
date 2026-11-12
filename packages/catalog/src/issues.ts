@@ -27,6 +27,7 @@ export const issueCodes = [
   "layout_too_large",
   "layout_overlap",
   "pairing",
+  "missing_assumptions",
 ] as const;
 export type IssueCode = (typeof issueCodes)[number];
 

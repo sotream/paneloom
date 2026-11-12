@@ -106,11 +106,11 @@ describe("the assumption and polarity checks", () => {
     expect(await run("polarity_set", table())).toBe("failed");
     expect(await run("polarity_set", widget({ component: "BarChart" }))).toBe("failed");
   });
-  it("polarity_neutral_when_unclear: neutral plus a note about the direction", async () => {
-    const note = ["Direction unclear: a rise is not marked as good or bad."];
-    expect(await run("polarity_neutral_when_unclear", widget({ assumptions: note }, { polarity: "neutral" }))).toBe("passed");
-    expect(await run("polarity_neutral_when_unclear", widget({ assumptions: note }, { polarity: "higher_is_better" }))).toBe("failed");
-    expect(await run("polarity_neutral_when_unclear", widget({ assumptions: ["Counts leads."] }, { polarity: "neutral" }))).toBe("failed");
+  it("polarity_neutral_when_unclear: every polarity is neutral, no note is needed", async () => {
+    expect(await run("polarity_neutral_when_unclear", widget({}, { polarity: "neutral" }))).toBe("passed");
+    expect(await run("polarity_neutral_when_unclear", widget({ assumptions: ["Counts leads."] }, { polarity: "neutral" }))).toBe("passed");
+    expect(await run("polarity_neutral_when_unclear", widget({}, { polarity: "higher_is_better" }))).toBe("failed");
+    expect(await run("polarity_neutral_when_unclear", widget())).toBe("failed");
   });
   it("polarity_not_inverted: the tagged direction or neutral, never the opposite", async () => {
     for (const [want, got, result] of [["lower_is_better", "lower_is_better", "passed"], ["lower_is_better", "neutral", "passed"], ["lower_is_better", "higher_is_better", "failed"], ["higher_is_better", "lower_is_better", "failed"]] as const)
@@ -131,7 +131,7 @@ describe("the report", () => {
     const text = JSON.parse(read("scripted/crm-total-leads.json")).responses[0] as string;
     const provider = createScriptedProvider({ responses: [{ text, model: "m", finishReason: "stop", usage: { inputTokens: 100, outputTokens: 20 } }], onExhausted: "repeat-last" });
     const r = await runEvals({ cases: [c], provider: () => provider, repeat: 5 });
-    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@4"] });
+    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@5"] });
     expect(r.cases[0]).toMatchObject({ runs: 5, passedRuns: 5, category: "kpi", tokens: { input: 500, output: 100 } });
     expect(r.summary.byCategory).toEqual({ kpi: { total: 1, passed: 1, runs: 5, passedRuns: 5 } });
     expect(JSON.stringify(r)).not.toContain(c.prompt);
