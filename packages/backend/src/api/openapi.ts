@@ -7,13 +7,14 @@ export const operations: Doc = {
   "/api/v1/session": { get: { summary: "Check the token", codes: [200, ...err] } },
   "/api/v1/sources": {
     get: { summary: "List sources", codes: [200, ...err] },
-    post: { summary: "Register a PostgreSQL source", body: ["key", "name", "type", "url", "schema?"], codes: [201, 400, 409, 413, 415, 422, ...err] },
+    post: { summary: "Register a PostgreSQL source", body: ["key", "name", "type", "url", "schema?", "currency?"], codes: [201, 400, 409, 413, 415, 422, ...err] },
   },
   "/api/v1/sources/csv": {
-    post: { summary: "Upload a CSV file as a source (raw text/csv body)", query: ["key", "name"], csv: true, codes: [201, 400, 409, 413, 415, 422, 503, ...err] },
+    post: { summary: "Upload a CSV file as a source (raw text/csv body)", query: ["key", "name", "currency?"], csv: true, codes: [201, 400, 409, 413, 415, 422, 503, ...err] },
   },
   "/api/v1/sources/{id}": {
     get: { summary: "Get a source", codes: [200, 404, ...err] },
+    patch: { summary: "Set the currency of a source (the one field that can change)", body: ["currency"], codes: [200, 400, 404, 413, 415, ...err] },
     delete: { summary: "Delete a source", codes: [204, 404, 409, ...err] },
   },
   "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source", query: ["samples?"], codes: [200, 400, 404, 502, ...err] } },

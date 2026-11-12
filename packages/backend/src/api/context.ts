@@ -28,6 +28,7 @@ export type SourceRow = {
   pg_schema: string | null;
   dataset_id: string | null;
   dataset: { table: string; rowCount: number; columns: { name: string; type: string }[] } | null;
+  currency: string | null;
   created_at: Date;
 };
 

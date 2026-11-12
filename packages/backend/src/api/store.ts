@@ -11,6 +11,7 @@ export const sourceView = (r: SourceRow) => ({
   key: r.key,
   name: r.name,
   type: r.type,
+  currency: r.currency,
   createdAt: r.created_at.toISOString(),
   ...(r.type === "csv" && r.dataset ? { dataset: r.dataset } : {}),
 });

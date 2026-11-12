@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Source currency: the backend (`source-currency`, part 1)
+
+- A source has an optional `currency`, an ISO 4217 code (migration `0009`), set when a source is created (PostgreSQL and CSV) or changed by an admin with the new `PATCH /sources/:id` (`{ currency }`, the one field a source can change); every source route returns it, and the run result of a widget carries it so the widgets can format money values (the frontend follows). A code is valid when `Intl.supportedValuesOf("currency")` knows it.
+
 ### Sort by: names a person reads (`sort-by-and-labels`, follow-up)
 
 - The options of "Sort by", the history text and the Choices row now name a measure or a category as a name ("Lead count", "Owner") and not the raw alias ("lead_count"); a table column keeps its own label. "Sort: Lead count, highest first", history `Set "Owner, descending"`.

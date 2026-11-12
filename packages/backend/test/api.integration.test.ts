@@ -109,7 +109,7 @@ describe("sources", () => {
   it("registers, lists and fetches a postgres source without leaking the credential", async () => {
     const r = await api("POST", "/api/v1/sources", crmBody);
     expect(r.status).toBe(201);
-    expect(Object.keys(r.body).sort()).toEqual(["createdAt", "id", "key", "name", "type"]);
+    expect(Object.keys(r.body).sort()).toEqual(["createdAt", "currency", "id", "key", "name", "type"]);
     srcId = r.body.id;
     const list = await api("GET", "/api/v1/sources");
     expect(list.body.sources.map((s: { id: string }) => s.id)).toEqual([srcId]);
@@ -702,7 +702,7 @@ describe("store", () => {
   it("applies every migration on a fresh store", async () => {
     // the first service of this file migrated with AUTO_MIGRATE; check the result and the baseline row
     const v = (await withClient((c) => c.query("SELECT version FROM schema_migrations ORDER BY version"))).rows.map((r) => r.version);
-    expect(v).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(v).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
     expect((await withClient((c) => c.query("SELECT * FROM store_info"))).rows).toEqual([{ key: "schema_family", value: "paneloom" }]);
     expect(DATABASE_URL).toBeTruthy();
   });
