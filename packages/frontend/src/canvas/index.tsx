@@ -4,7 +4,7 @@ import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, emptyTitle, periodOf } from "@paneloom/catalog/describe-query";
 import { LineChart } from "../charts/Charts.js";
 import { isBlank } from "../charts/format.js";
-import { CHANGE_PERIOD, EMPTY_CATEGORY, dataCovers } from "../messages.js";
+import { CHANGE_PERIOD, dataCovers, noCategory } from "../messages.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useWidth } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
@@ -194,7 +194,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                     <FilterControl
                       widget={filter}
                       values={values}
-                      optionText={(v) => (blank.has(v) ? EMPTY_CATEGORY : v)}
+                      optionText={(v) => (blank.has(v) ? noCategory(filter.props.label) : v)}
                       value={filters[w.id]}
                       onChange={(v) => setFilters({ ...filters, [w.id]: v })}
                       applies={applicable.length}
@@ -209,9 +209,13 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                 const noted = (body: React.ReactNode) => (
                   <>
                     {body}
-                    {notes.map((n) => (
-                      <DataNote key={n} summary={n} />
-                    ))}
+                    {notes.length > 0 && (
+                      <div className="data-notes">
+                        {notes.map((n) => (
+                          <DataNote key={n} summary={n} />
+                        ))}
+                      </div>
+                    )}
                   </>
                 );
                 switch (w.component) {

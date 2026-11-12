@@ -1,4 +1,4 @@
-import { EMPTY_CATEGORY } from "../messages.js";
+import { noCategory } from "../messages.js";
 
 export type NumberFormat = "number" | "percent" | "currency";
 
@@ -34,7 +34,7 @@ export function formatCell(v: unknown, bucket?: string): string {
 /** No value: null, undefined, an empty string or only whitespace. */
 export const isBlank = (v: unknown): boolean => v === null || v === undefined || (typeof v === "string" && v.trim() === "");
 
-/** The label of a category: `(empty)` where there is no value, otherwise like `formatCell`. */
-export function categoryText(v: unknown, bucket?: string): string {
-  return isBlank(v) ? EMPTY_CATEGORY : formatCell(v, bucket);
+/** The label of a category: `(No <label>)` where there is no value (`label` names the field), otherwise like `formatCell`. */
+export function categoryText(v: unknown, bucket?: string, label?: string): string {
+  return isBlank(v) ? noCategory(label) : formatCell(v, bucket);
 }
