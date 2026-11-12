@@ -2,6 +2,7 @@ import { z } from "zod";
 import { catalog } from "./catalog.js";
 import { issue, jsonType, mapZodIssue, type ValidationIssue } from "./issues.js";
 import { layoutRules } from "./layout-rules.js";
+import { LOW_CONFIDENCE } from "./reading.js";
 import { widgetSchema, type ColumnType, type Dashboard, type SourceSchema, type Widget } from "./schema.js";
 import { NUMERIC_COLUMN_TYPES, text } from "./props.js";
 import { DASHBOARD_VERSION } from "./migrate.js";
@@ -83,6 +84,7 @@ type Env = {
   tag: { widgetIndex?: number; widgetId?: string };
   earlier: readonly Widget[]; // widgets checked for duplicate id and overlap
   others?: readonly Widget[] | undefined; // every other widget, when known (targets, pairing)
+  requireReason?: boolean | undefined; // model output: a low-confidence widget must say why
 };
 
 function semantic(w: Widget, env: Env): ValidationIssue[] {
@@ -92,6 +94,14 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
   const q = w.query;
   const entry = catalog[w.component];
   const d = entry.data;
+
+  if (env.requireReason && w.component !== "Filter" && w.confidence < LOW_CONFIDENCE && (w.assumptions ?? []).length === 0)
+    add(
+      "missing_assumptions",
+      "/assumptions",
+      `This widget has confidence below ${LOW_CONFIDENCE} and no assumptions. Add 1 to 6 short assumptions that say what you were unsure about, or raise the confidence if you are not unsure.`,
+      { expected: "1 to 6 assumptions", received: 0 },
+    );
 
   if (env.earlier.some((e) => e.id === w.id)) add("duplicate_id", "/id", `Another widget already uses the id "${w.id}".`, { received: w.id });
 
@@ -308,7 +318,7 @@ const crash = (): { ok: false; errors: ValidationIssue[]; truncated: boolean } =
   errors: [issue("invalid_type", "", "The input could not be examined.", { expected: "object" })],
 });
 
-export function validateDashboard(input: unknown, options: { schema?: SourceSchema } = {}): ValidationResult {
+export function validateDashboard(input: unknown, options: { schema?: SourceSchema; requireReason?: boolean } = {}): ValidationResult {
   try {
     const found: ValidationIssue[] = [];
     const top = shell.safeParse(input);
@@ -338,6 +348,7 @@ export function validateDashboard(input: unknown, options: { schema?: SourceSche
         found.push(
           ...semantic(widget, {
             schema: options.schema,
+            requireReason: options.requireReason,
             prefix: `/widgets/${index}`,
             tag: { widgetIndex: index, widgetId: widget.id },
             earlier: valid.filter((o) => o.index < index).map((o) => o.widget),
@@ -356,7 +367,7 @@ export function validateDashboard(input: unknown, options: { schema?: SourceSche
 
 export function validateWidget(
   input: unknown,
-  options: { schema?: SourceSchema; others?: readonly Widget[] } = {},
+  options: { schema?: SourceSchema; others?: readonly Widget[]; requireReason?: boolean } = {},
 ): WidgetValidationResult {
   try {
     const parsed = widgetSchema.safeParse(input);
@@ -367,6 +378,7 @@ export function validateWidget(
     const widget = parsed.data;
     const found = semantic(widget, {
       schema: options.schema,
+      requireReason: options.requireReason,
       prefix: "",
       tag: { widgetId: widget.id },
       earlier: options.others ?? [],

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { queryDetails } from "@paneloom/catalog/describe-query";
+import { directionLines, storedAssumptions } from "@paneloom/catalog/reading";
 import { Button, CopyButton } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
@@ -47,7 +48,8 @@ export function QueryTab({
   const sourceText = source ? `${source.name} · ${source.type === "csv" ? "CSV" : "PostgreSQL"}` : widget.query.source;
   // fetched on click, never kept: what is copied is always the text of the current version
   const copy = (pick: "forAi" | "sql") => async () => (await api.copyTexts(dashboardId, widget.id))[pick];
-  const notes = widget.assumptions ?? [];
+  const notes = storedAssumptions(widget);
+  const generated = directionLines(widget);
 
   return (
     <div className="query-tab">
@@ -58,7 +60,7 @@ export function QueryTab({
       <section aria-labelledby="qt-assumptions">
         <h3 id="qt-assumptions">Assumptions</h3>
         <p className="help">What the AI decided on its own. Check these first.</p>
-        {notes.length === 0 ? (
+        {notes.length === 0 && generated.length === 0 ? (
           <p>{NO_NOTES}</p>
         ) : (
           <ul>
@@ -70,6 +72,11 @@ export function QueryTab({
                     Change
                   </Button>
                 )}
+              </li>
+            ))}
+            {generated.map((line, i) => (
+              <li key={`direction-${i}`}>
+                <span>{line}</span>
               </li>
             ))}
           </ul>
@@ -179,7 +186,6 @@ function Direction({
   const [conflict, setConflict] = useState(false);
   const [failure, setFailure] = useState<string>();
   const current: Direction = (widget.props as { polarity?: Direction }).polarity ?? "neutral";
-  const label = DIRECTIONS.find((d) => d.value === current)?.label ?? "Neutral";
 
   async function save(value: Direction) {
     if (value === current) return;
@@ -207,7 +213,6 @@ function Direction({
 
   return (
     <div className="query-tab__direction">
-      <span>{`Direction: ${label}`}</span>
       {editor && (
         <SelectInput label="Change direction" value={current} disabled={busy} onChange={(e) => void save(e.target.value as Direction)}>
           {DIRECTIONS.map((d) => (

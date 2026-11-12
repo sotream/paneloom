@@ -509,7 +509,7 @@ describe("audit log", () => {
     const kinds = new Set(all.body.runs.map((r: { kind: string }) => r.kind));
     expect([...kinds].sort()).toEqual(["edit", "generate", "run"]);
     const gen = all.body.runs.find((r: { kind: string; status: string }) => r.kind === "generate" && r.status === "ok");
-    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@4"] });
+    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@5"] });
     const run = all.body.runs.find((r: { kind: string }) => r.kind === "run");
     expect(run.sql).toMatch(/^SELECT/);
     const text = JSON.stringify(all.body);
