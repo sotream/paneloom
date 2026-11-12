@@ -33,7 +33,6 @@ export const KEY_HELP = "Use lowercase letters, digits and underscore, starting 
 export const NOT_RUN = "Run the widget to see its SQL.";
 /** The label of a category (a bar, a text cell, an x label, a filter option) whose value is missing. */
 export const EMPTY_CATEGORY = "(empty)";
-export const NO_NOTES = "The AI left no notes for this widget.";
 export const POLARITY_CONFLICT = "The dashboard changed in the meantime, so your change was not saved. Try again.";
 export const COPY_LOAD_FAILED = "Could not get the text. Try again.";
 
@@ -99,3 +98,11 @@ export function relativeTime(thenMs: number, nowMs: number): string {
   return `${Math.floor(h / 24)} d ago`;
 }
 export const CHANGE_BUTTON = "Change";
+
+// ---- the Query tab's Choices
+export const CHOICES_HEADING = "Choices";
+export const CHOICES_SUBTITLE = "What AI decided and what you set. Check these first.";
+export const CHOICES_EMPTY = "Nothing to check here.";
+/** The badge text of a choice another person made, and when the server knows no one. */
+export const setBy = (label: string) => `Set by ${label}`;
+export const SET_BY_A_PERSON = "Set by a person";

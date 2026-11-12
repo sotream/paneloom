@@ -79,6 +79,7 @@ export function WidgetInspector({
         ) : (
           <QueryTab
             dashboardId={dashboardId}
+            version={version}
             widget={widget}
             result={result}
             onChangeNote={(text) => {

@@ -45,10 +45,13 @@ By viewport width: 1024 px and up the panel sits beside the canvas (the canvas s
 and not modal; under 640 it is a full-screen modal sheet that traps focus. The grid goes by the width of the canvas, not of the window: 960 px and up has
 12 columns, 600 to 959 has 6, below 1. With the panel open at 1440 the canvas is 1040 wide and keeps 12 columns.
 
-The Query tab, top to bottom: "Copy for AI"; Assumptions ("What the AI decided on its own. Check these first."; "The AI left no notes for this widget." when
-the widget has none and no direction line; each stored note has "Change", which opens the Edit tab with `Change this: "<note>". Instead: ` in the field; a KPI
-card and each delta column of a table also have a generated direction line from the field, which for editors has "Change" too: it opens the Edit tab with the
-"Which change is good" field focused, not the AI field); Query details (Source,
+The Query tab, top to bottom: "Copy for AI"; **Choices** ("What AI decided and what you set. Check these first."; "Nothing to check here." when there is
+no row): the stored assumptions, the generated direction lines (a KPI card, and each delta column of a table) and one "<field>: <value>" row for each pinned
+Title and Sort, from `choiceRows` of the catalog. Each row has a `ChoiceSource` badge: "AI", or for a choice a person made (a path in the widget's `pinned`,
+including a pin pressed on an unchanged AI value) a filled pin and "You", "Set by <name>" for another person, "Set by a person" when no one is known (read from
+`GET /dashboards/{id}/widgets/{widgetId}/choices`, only asked when the widget has pins; a person's badge waits for the answer). For editors every row has "Change":
+an assumption opens the Edit tab with `Change this: "<note>". Instead: ` in the AI field, any other row opens the Edit tab with the matching Settings field focused;
+Query details (Source,
 Period, Filters, Aggregation, Grouping, Sort, Limit and the Result row count, from `queryDetails` of the catalog and the last run); SQL (the SQL of the last
 run, collapsed to 5 lines with "Show full query · N lines", and "Copy SQL"); Parameters; and the read-only note. Without a successful run, SQL and Parameters
 read "Run the widget to see its SQL.". "Copy for AI" and "Copy SQL" ask the server for the texts when clicked, so they always belong to the current version

@@ -133,3 +133,8 @@ export interface VersionEntry {
   /** The request or instruction, cut to 80 characters (generation and AI edit only). */
   request?: string;
 }
+
+/** `GET /dashboards/:id/widgets/:widgetId/choices`: who pinned each pinned path (`you`, and the label the auth layer gives them). */
+export interface ChoicesView {
+  pinned: { path: string; by: { you: boolean; label: string } | null }[];
+}
