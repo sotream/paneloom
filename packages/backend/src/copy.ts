@@ -1,9 +1,10 @@
-import type { Widget } from "@paneloom/catalog";
-import type { Compiled, Schema } from "@paneloom/data";
+import { queryDetails, type Widget } from "@paneloom/catalog";
+import { displaySql, type Compiled, type Schema } from "@paneloom/data";
 
 type CompiledParam = Compiled["params"][number];
 
-export const SQL_HEADER = "-- for reading; not meant to be run";
+/** One line in `forAi` before the SQL: the copied `sql` itself is SQL only. */
+export const SQL_NOTE = "The SQL below is for reading, not for running as is.";
 
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
@@ -65,8 +66,8 @@ export function fillParams(sql: string, params: readonly CompiledParam[]): strin
 }
 
 /**
- * The SQL of a widget for a person or another AI tool: parameters filled in, headed by a line that says
- * it is not for running. `hideNamespace` drops the technical schema qualifier of the table (a CSV source's `csv_<hex>`).
+ * The SQL of a widget for a person or another AI tool: the display form (one clause per line), parameters filled in, SQL only.
+ * `hideNamespace` drops the technical schema qualifier of the table (a CSV source's `csv_<hex>`).
  */
 export function sqlForReading(compiled: { sql: string; params: readonly CompiledParam[] }, hideNamespace?: string): string {
   let sql = compiled.sql;
@@ -75,7 +76,7 @@ export function sqlForReading(compiled: { sql: string; params: readonly Compiled
     const at = sql.lastIndexOf(qualifier);
     if (at >= 0) sql = `${sql.slice(0, at)}FROM ${sql.slice(at + qualifier.length)}`;
   }
-  return `${SQL_HEADER}\n${fillParams(sql, compiled.params)}`;
+  return fillParams(displaySql(sql), compiled.params);
 }
 
 const oneLine = (s: string) => s.replace(/\s*[\r\n]+\s*/g, " ").trim();
@@ -94,7 +95,7 @@ export function isRedacted(redact: readonly string[], table: string, column: str
 export type RequestLine = { kind: "request" | "edit"; text: string };
 
 export type CopyInput = {
-  widget: Pick<Widget, "id" | "props"> & { assumptions?: string[] | undefined };
+  widget: Pick<Widget, "id" | "props" | "query"> & { assumptions?: string[] | undefined };
   /** The widget's SQL as `sqlForReading` made it. */
   sql: string;
   /** The source's human name, as stored. */
@@ -121,7 +122,21 @@ export function schemaLines(schema: Schema, redact: readonly string[]): string[]
 /** The one line that tells another AI tool what it is being given. Fixed text; the designer may reword it. */
 export const FOR_AI_OPENING = "Help me understand and check this dashboard widget. Its query and schema are below; no data is included.";
 
-/** The text for another AI tool: the opening line, request lines (editors and admins), title, assumptions, SQL, source name, schema. No data. */
+/** `- <Part>: <text>` for each non-empty part of the query's details; built from the stored query, no model. The period line loses its `period: ` lead. */
+export function whatItShows(query: Widget["query"]): string[] {
+  const d = queryDetails(query);
+  const parts: [string, string | null][] = [
+    ["Period", d.period === null ? null : d.period.split("; ").map((x) => x.replace(/^period: /, "")).join("; ")],
+    ["Filters", d.filters.length > 0 ? d.filters.join("; ") : null],
+    ["Aggregation", d.aggregation === "" ? null : d.aggregation],
+    ["Grouping", d.grouping],
+    ["Sort", d.sort],
+    ["Limit", d.limit],
+  ];
+  return parts.flatMap(([k, v]) => (v === null ? [] : [`- ${k}: ${v}`]));
+}
+
+/** The text for another AI tool: the opening line, request lines (editors and admins), title, what it shows, assumptions, a note that the SQL is for reading, SQL, source name, schema. No data. */
 export function buildForAi(i: CopyInput): string {
   const out: string[] = [FOR_AI_OPENING, ""];
   const head = out.length;
@@ -129,10 +144,12 @@ export function buildForAi(i: CopyInput): string {
     for (const r of i.requests) out.push(r.kind === "request" ? `Request: ${oneLine(r.text)}` : `Edit instruction: ${oneLine(r.text)}`);
   if (out.length > head) out.push("");
   out.push(`Widget: ${widgetTitle(i.widget)}`);
+  const shows = whatItShows(i.widget.query);
+  if (shows.length > 0) out.push("What it shows:", ...shows);
   if (i.widget.assumptions && i.widget.assumptions.length > 0) {
     out.push("Assumptions:");
     for (const a of i.widget.assumptions) out.push(`- ${a}`);
   }
-  out.push("", "SQL:", i.sql, "", `Source: ${i.sourceName}`, "", "Schema:", ...schemaLines(i.schema, i.redactColumns));
+  out.push("", SQL_NOTE, "SQL:", i.sql, "", `Source: ${i.sourceName}`, "", "Schema:", ...schemaLines(i.schema, i.redactColumns));
   return out.join("\n");
 }

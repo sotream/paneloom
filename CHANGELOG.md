@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Polish of the widget inspector (`polish-widget-inspector`)
+
+- The SQL in the Query tab is laid out one clause per line (`displaySql` in `@paneloom/data`, whitespace only; the SQL that runs is unchanged), so the 5-line collapse works. The run result carries `displaySql` next to `sql`.
+- "Copy SQL" is SQL only, in the display form: the `-- for reading; not meant to be run` line is gone. "Copy for AI" gets a "What it shows" block and a line that the SQL is for reading.
+- "Show all" under a bar chart switches the widget to a table of every fetched row; "Show as chart" goes back. The expanded-bars view is gone.
+- `docs/catalog.md`: the designer's polarity `none` is `neutral`.
+
 ### Anthropic provider (`add-anthropic-provider`)
 
 - `MODEL_PROVIDER=anthropic`: Claude through the Anthropic Messages API, with `ANTHROPIC_MODEL`, `ANTHROPIC_API_KEY` or `_FILE`, `ANTHROPIC_EFFORT`, `ANTHROPIC_MAX_TOKENS`, `ANTHROPIC_TIMEOUT` and `ANTHROPIC_MIN_INTERVAL_MS`. Always remote (`MODEL_ALLOW_REMOTE=true`). No `temperature`, `top_p`, `thinking`, `seed` or prefill; the system prompt is cached. `paneloom-eval run --provider anthropic`; the eval report shows cache reads.

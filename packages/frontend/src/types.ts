@@ -61,6 +61,8 @@ export interface RunResult {
   truncated: boolean;
   durationMs: number;
   sql: string;
+  /** `sql` laid out one clause per line, for reading; the Query tab shows it. Absent from an older server. */
+  displaySql?: string;
   params: unknown[];
 }
 

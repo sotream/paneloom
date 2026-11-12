@@ -3,7 +3,7 @@ import type { Widget } from "@paneloom/catalog";
 import { formatValue, type NumberFormat } from "../charts/format.js";
 import { BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
 import { Checkbox, SelectInput, TextInput } from "../ui/index.js";
-import { barChartModel, dataTableModel } from "./data-widgets.js";
+import { allRowsModel, barChartModel, dataTableModel } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
 
 type Of<C extends Widget["component"]> = Extract<Widget, { component: C }>;
@@ -71,14 +71,25 @@ export function DataTable({ widget, result }: { widget: Of<"DataTable">; result:
   );
 }
 
-/** The design-system bar chart. "Show all" is view state: lost on reload and when the widget's props change. */
+/**
+ * The design-system bar chart. "Show all" switches the same widget to a table of every fetched row and "Show as chart" goes back.
+ * Which of the two shows is view state: lost on reload and when the widget's props change; it is never saved or sent.
+ */
 export function BarChart({ widget, result }: { widget: Of<"BarChart">; result: RunResult }) {
-  const [showAll, setShowAll] = useState(false);
-  const { rows, note } = barChartModel(widget, result, { showAll });
+  const [table, setTable] = useState(false);
+  const { rows, note } = barChartModel(widget, result);
+  if (table) {
+    const m = allRowsModel(widget, result);
+    return (
+      <div className="data-table data-table--all">
+        <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => setTable(false) } })} />
+      </div>
+    );
+  }
   return (
     <DsBarChart
       rows={rows}
-      {...(note && { note: { summary: note.summary, ...(note.actionLabel && { action: { label: note.actionLabel, onClick: () => setShowAll(!showAll) } }) } })}
+      {...(note && { note: { summary: note.summary, ...(note.actionLabel && { action: { label: note.actionLabel, onClick: () => setTable(true) } }) } })}
     />
   );
 }
