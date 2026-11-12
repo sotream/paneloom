@@ -23,7 +23,7 @@ export const SRC_URL = url("pa_reader", "reader-test-only", "pa_src");
 export const SANDBOX_WRITER = url("pa_sbw", "writer-test-only", "pa_sandbox");
 export const SANDBOX_READER = url("pa_sbr", "sbreader-test-only", "pa_sandbox");
 
-const admin = async (sql: string, db?: string) => {
+export const admin = async (sql: string, db?: string) => {
   const u = new URL(DATABASE_URL);
   if (db) u.pathname = `/${db}`;
   const c = new pg.Client({ connectionString: u.toString() });
