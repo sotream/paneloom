@@ -23,10 +23,10 @@ export async function findSource(db: Db, id: string): Promise<SourceRow> {
 }
 
 export async function getSettings(db: Db): Promise<SettingsRow> {
-  const { rows } = await db.query<{ include_samples: boolean; redact_columns: string[] }>(
-    "SELECT include_samples, redact_columns FROM settings WHERE id = 1",
+  const { rows } = await db.query<{ include_samples: boolean; redact_columns: string[]; category_values: boolean }>(
+    "SELECT include_samples, redact_columns, category_values FROM settings WHERE id = 1",
   );
-  return { includeSamples: rows[0]?.include_samples ?? false, redactColumns: rows[0]?.redact_columns ?? [] };
+  return { includeSamples: rows[0]?.include_samples ?? false, redactColumns: rows[0]?.redact_columns ?? [], categoryValues: rows[0]?.category_values ?? true };
 }
 
 export type DashboardRow = {

@@ -4,7 +4,6 @@
   "category": "mixed_quantities",
   "title": "Highest memory usage",
   "prompt": "What is the highest memory usage recorded?",
-  "includeSamples": true,
   "checks": [
     {
       "type": "status",

@@ -17,8 +17,8 @@ JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Err
 | `GET /api/v1/sources/{id}` | one source |
 | `DELETE /api/v1/sources/{id}` | deletes a source that no dashboard uses (drops the dataset of a CSV source) |
 | `GET /api/v1/sources/{id}/schema?samples=0..5` | tables and columns; samples only on request, never for redacted columns |
-| `GET /api/v1/settings` | `includeSamples`, `redactColumns`, and where the model call sends data |
-| `PUT /api/v1/settings` | changes `includeSamples` and `redactColumns` (a bare column name, or `table.column`; remote models are enabled only by `MODEL_ALLOW_REMOTE`) |
+| `GET /api/v1/settings` | `includeSamples`, `redactColumns`, `categoryValues` (default `true`), and where the model call sends data |
+| `PUT /api/v1/settings` | changes `includeSamples`, `redactColumns` (a bare column name, or `table.column`) and, when given, `categoryValues` (a boolean; left as it is when absent); remote models are enabled only by `MODEL_ALLOW_REMOTE` |
 | `GET /api/v1/dashboards` | lists dashboards |
 | `POST /api/v1/dashboards` | stores a validated dashboard (`sourceId`, `dashboard`) as version 1 (the row version; the document is at dashboard version 2) |
 | `GET /api/v1/dashboards/{id}` | the dashboard at its current version |

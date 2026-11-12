@@ -301,8 +301,30 @@ describe("prompt details, more cases", () => {
 });
 
 describe("limits and input checks", () => {
+  it("category values: sent with samples off, at most 20 of 64 characters, no samples next to them, never for a redacted column", () => {
+    const schema: SchemaInput = {
+      tables: [{ name: "t", columns: [
+        { name: "kind", type: "text", values: Array.from({ length: 25 }, (_, i) => `k${i}`.padEnd(70, "x").slice(0, i === 0 ? 70 : 3)), samples: ["SHOULD-NOT-APPEAR"] },
+        { name: "free", type: "text", samples: ["a-sample"] },
+        { name: "hidden", type: "text", redacted: true, values: ["CANARY-HIDDEN"] },
+      ] }],
+    };
+    for (const includeSamples of [false, true]) {
+      const b = buildPrompt(gen({ schema, includeSamples }));
+      const cols = JSON.parse(block(user(b), "schema")).tables[0].columns as { name: string; values?: string[]; samples?: string[] }[];
+      const kind = cols.find((c) => c.name === "kind")!;
+      expect(kind.values).toHaveLength(20);
+      expect(kind.values![0]).toHaveLength(64);
+      expect(kind).not.toHaveProperty("samples");
+      expect(cols.find((c) => c.name === "free")!.samples).toEqual(includeSamples ? ["a-sample"] : undefined);
+      expect(cols.find((c) => c.name === "hidden")).not.toHaveProperty("values");
+      expect(user(b)).not.toContain("CANARY-HIDDEN");
+      expect(b.stats.truncated).toBe(true);
+    }
+  });
+
   it("limits", () => {
-    expect(promptLimits).toEqual({ requestChars: 2000, instructionChars: 1000, budgetChars: 18000, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50 });
+    expect(promptLimits).toEqual({ requestChars: 2000, instructionChars: 1000, budgetChars: 18000, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, valuesPerColumn: 20, valueChars: 64, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50 });
   });
   it("long requests", () => {
     expect(() => buildPrompt(gen({ request: "a".repeat(2000) }))).not.toThrow();

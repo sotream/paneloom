@@ -52,7 +52,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       const settings = await getSettings(pool);
       const started = performance.now();
       const signal = abortOnClose(reply);
-      const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, redactColumns: settings.redactColumns });
+      const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, redactColumns: settings.redactColumns });
       const result = await generateDashboard({
         request: body["request"] as string,
         schema,
@@ -87,7 +87,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       const settings = await getSettings(pool);
       const started = performance.now();
       const signal = abortOnClose(reply);
-      const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, redactColumns: settings.redactColumns });
+      const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, redactColumns: settings.redactColumns });
       const result = await editWidget({
         dashboard: d.document,
         widgetId: p.widgetId,

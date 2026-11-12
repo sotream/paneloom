@@ -4,7 +4,6 @@
   "category": "trend",
   "title": "Memory over time",
   "prompt": "Show the average memory usage over time, per day.",
-  "includeSamples": true,
   "checks": [
     {
       "type": "status",

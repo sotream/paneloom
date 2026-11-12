@@ -11,6 +11,10 @@
 
 The source URL in the dump points at a throwaway database that no longer exists. The test writes a new encrypted URL for the source row after the restore; nothing else is changed.
 
+## Generation `0005-v2`
+
+`store-0005-v2.sql` is the store written by the code before migration `0006` (settings `category_values`), with the dashboard at version 2: migrations up to `0005_version_request`, one source `crm`, one dashboard with three stored versions (the version 2 `crm-overview` fixture of the catalog, a pinned `/props/title`, saves and one run), settings. Made from commit `6a1b3de37055518507a7049c0be0961abd16e0e6` with the same commands as below (`make-fixture.mjs` given the version 2 dashboard `packages/catalog/fixtures/v2/crm-overview.json`), dumped with PostgreSQL 17.11's `pg_dump`; the lines that PostgreSQL 16 does not know (`SET transaction_timeout`) and the psql-only `\restrict` and `\unrestrict` lines were removed so that one client can run the file. Test values only (`reader-test-only`). It is restored by `packages/backend/test/upgrade-0005.integration.test.ts`.
+
 ## Make it again
 
 ```sh

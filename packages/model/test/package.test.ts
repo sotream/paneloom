@@ -205,8 +205,9 @@ describe("scripted provider", () => {
 describe("egress", () => {
   it("describes", () => {
     const p = createScriptedProvider({ responses: [] });
-    expect(describeEgress(p)).toEqual({ provider: "scripted", location: "local", target: "scripted", categories: { schema: true, request: true, samples: false } });
+    expect(describeEgress(p)).toEqual({ provider: "scripted", location: "local", target: "scripted", categories: { schema: true, request: true, samples: false, categoryValues: false } });
     expect(describeEgress(p, { includeSamples: true }).categories.samples).toBe(true);
+    expect(describeEgress(p, { categoryValues: true }).categories).toEqual({ schema: true, request: true, samples: false, categoryValues: true });
     const remote = { ...p, egress: { location: "remote" as const, target: "api.example.com:443" } };
     expect(describeEgress(remote)).toMatchObject({ location: "remote", target: "api.example.com:443" });
   });

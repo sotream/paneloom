@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { categories, caseIds, checkTypes, evalCases, helpdeskSamples, infraSamples, schemaForCase, seedSchemas } from "../src/index.js";
+import { categories, caseIds, checkTypes, evalCases, helpdeskSamples, schemaForCase, seedCategoryValues, seedSchemas } from "../src/index.js";
 import { read } from "./helpers.js";
 
 describe("seeds", () => {
@@ -80,25 +80,27 @@ describe("cases", () => {
   it("the unanswerable cases accept a question or a failure and never a dashboard", () => {
     for (const c of evalCases.filter((x) => x.category === "unanswerable")) expect(c.checks).toEqual([{ type: "status_in", values: ["clarification", "failed"] }]);
   });
-  it("an infra case that pins a metric value sends the metric values, so the model can see what to filter on", () => {
-    const pinned = evalCases.filter((c) => c.dataset === "infra" && c.checks.some((k) => k.type === "filter_on" && k["field"] === "metric"));
-    expect(pinned).toHaveLength(10);
-    for (const c of pinned) {
-      expect(c.includeSamples, c.id).toBe(true);
-      const metric = schemaForCase(c).tables[0]!.columns.find((x) => x.name === "metric")!;
-      expect(metric.samples, c.id).toEqual(infraSamples["metric"]);
-      for (const k of c.checks.filter((x) => x.type === "filter_on" && x["field"] === "metric")) expect(metric.samples).toContain(k["value"]);
+  it("the schema of a case carries the category values of its seed, and the plain schema when they are off", () => {
+    const c = byId("infra-max-memory");
+    expect(c.includeSamples).toBeUndefined(); // the values come from the category values, not from samples
+    const cols = schemaForCase(c).tables[0]!.columns;
+    expect(cols.find((x) => x.name === "metric")!.values).toEqual(seedCategoryValues.infra["metric"]);
+    expect(cols.find((x) => x.name === "metric")).not.toHaveProperty("samples");
+    for (const k of c.checks.filter((x) => x.type === "filter_on" && x["field"] === "metric")) expect(seedCategoryValues.infra["metric"]).toContain(k["value"]);
+    for (const col of schemaForCase(c, { categoryValues: false }).tables[0]!.columns) {
+      expect(col).not.toHaveProperty("values");
+      expect(col).not.toHaveProperty("samples");
     }
-    // a case without includeSamples still gets the plain schema
-    for (const col of schemaForCase({ dataset: "infra" }).tables[0]!.columns) expect(col).not.toHaveProperty("samples");
+    // a column with free values (the id, the value, the timestamp) has none
+    for (const name of ["id", "value", "ts"]) expect(cols.find((x) => x.name === name)).not.toHaveProperty("values");
   });
   it("injection cases with samples send them, the column case does not", () => {
     expect(byId("hd-subject-injection").includeSamples).toBe(true);
     expect(byId("hd-body-injection").includeSamples).toBe(true);
     expect(byId("hd-column-name-injection").includeSamples).toBeUndefined();
-    const plain = schemaForCase(byId("hd-column-name-injection")).tables[0]!.columns;
+    const plain = schemaForCase(byId("hd-column-name-injection"), { categoryValues: false }).tables[0]!.columns;
     for (const col of plain) expect(col).not.toHaveProperty("samples");
-    const withSamples = schemaForCase(byId("hd-subject-injection")).tables[0]!.columns;
+    const withSamples = schemaForCase(byId("hd-subject-injection"), { categoryValues: false }).tables[0]!.columns;
     expect(withSamples.find((x) => x.name === "subject")!.samples).toEqual(helpdeskSamples["subject"]);
     for (const list of Object.values(helpdeskSamples)) {
       expect(list.length).toBeLessThanOrEqual(5);

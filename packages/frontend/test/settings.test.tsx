@@ -5,11 +5,12 @@ import { fakeApi, renderApp } from "./helpers.js";
 const SET = {
   includeSamples: false,
   redactColumns: [] as string[],
+  categoryValues: true,
   model: {
     provider: "ollama",
     location: "local",
     target: "127.0.0.1:11434",
-    categories: { schema: true, request: true, samples: false },
+    categories: { schema: true, request: true, samples: false, categoryValues: true },
     allowRemote: false,
     model: "llama3.1:8b",
   },
@@ -32,10 +33,12 @@ describe("where data goes", () => {
       "Your request text: sent",
       "Table and column names: sent",
       "Sample values: not sent",
+      "Category values: sent",
       "Query results are never sent to the model.",
     ])
       expect(await screen.findByText(t)).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
+    expect((await screen.findAllByText("The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal.")).length).toBeGreaterThanOrEqual(1);
   });
 
   it("remote, not allowed", async () => {
@@ -65,14 +68,27 @@ describe("where data goes", () => {
 describe("sample values and hidden columns", () => {
   it("saves", async () => {
     const api = setup();
-    api.on("PUT", P, { body: { ...withModel({ categories: { schema: true, request: true, samples: true } }), includeSamples: true } });
+    api.on("PUT", P, { body: { ...withModel({ categories: { schema: true, request: true, samples: true, categoryValues: true } }), includeSamples: true } });
     const { user } = renderApp(api, { hash: "#/settings" });
     await user.click(await screen.findByLabelText("Send sample values to the model"));
     await user.type(screen.getByLabelText("Columns to hide"), "email{Enter}leads.name{Enter}");
     await user.click(screen.getByRole("button", { name: "Save settings" }));
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
-    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email", "leads.name"] });
+    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email", "leads.name"], categoryValues: true });
     expect(screen.getByText("Sample values: sent")).toBeTruthy();
+  });
+
+  it("an admin turns category values off with the switch, and the line follows", async () => {
+    const api = setup();
+    api.on("PUT", P, { body: { ...withModel({ categories: { schema: true, request: true, samples: false, categoryValues: false } }), categoryValues: false } });
+    const { user } = renderApp(api, { hash: "#/settings" });
+    const box = (await screen.findByLabelText("Send category values")) as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    await user.click(box);
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: false });
+    expect(screen.getByText("Category values: not sent")).toBeTruthy();
   });
 
   it("validates", async () => {

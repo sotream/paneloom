@@ -19,7 +19,7 @@ export const operations: Doc = {
   "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source", query: ["samples?"], codes: [200, 400, 404, 502, ...err] } },
   "/api/v1/settings": {
     get: { summary: "Read settings and where data goes", codes: [200, ...err] },
-    put: { summary: "Change settings", body: ["includeSamples", "redactColumns"], codes: [200, 400, 413, 415, ...err] },
+    put: { summary: "Change settings", body: ["includeSamples", "redactColumns", "categoryValues"], codes: [200, 400, 413, 415, ...err] },
   },
   "/api/v1/dashboards": {
     get: { summary: "List dashboards", codes: [200, ...err] },

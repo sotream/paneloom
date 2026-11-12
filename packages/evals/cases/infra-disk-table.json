@@ -4,7 +4,6 @@
   "category": "table",
   "title": "Average disk usage per host",
   "prompt": "Show average disk usage per host as a table.",
-  "includeSamples": true,
   "checks": [
     {
       "type": "status",

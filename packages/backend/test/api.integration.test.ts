@@ -178,14 +178,21 @@ describe("sources", () => {
   it("reads and changes settings", async () => {
     const g = await api("GET", "/api/v1/settings");
     expect(g.body).toMatchObject({
-      includeSamples: false, redactColumns: [],
-      model: { provider: "ollama", location: "local", categories: { schema: true, request: true, samples: false }, allowRemote: false, model: "m" },
+      includeSamples: false, redactColumns: [], categoryValues: true,
+      model: { provider: "ollama", location: "local", categories: { schema: true, request: true, samples: false, categoryValues: true }, allowRemote: false, model: "m" },
     });
     const p = await api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: ["email"] });
     expect(p.body).toMatchObject({ includeSamples: true, redactColumns: ["email"], model: { categories: { samples: true } } });
     for (const b of [{ includeSamples: "yes", redactColumns: [] }, { includeSamples: true }, { includeSamples: true, redactColumns: [], allowRemote: true }])
       expect((await api("PUT", "/api/v1/settings", b)).body.error).toBe("invalid_request");
     expect((await api("GET", "/api/v1/settings")).body.includeSamples).toBe(true);
+    // categoryValues: left alone when the body does not say, changed when it does, a boolean only
+    expect((await api("GET", "/api/v1/settings")).body.categoryValues).toBe(true);
+    const off = await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], categoryValues: false });
+    expect(off.body).toMatchObject({ categoryValues: false, model: { categories: { categoryValues: false } } });
+    expect((await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] })).body.categoryValues).toBe(false);
+    expect((await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], categoryValues: "yes" })).body.error).toBe("invalid_request");
+    expect((await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], categoryValues: true })).body.categoryValues).toBe(true);
     await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
   });
 });
@@ -387,6 +394,27 @@ describe("generate and edit", () => {
     await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
   });
 
+  it("sends the values of a category column with samples off, none when the setting is off or the column is hidden, and no sample value of free text", async () => {
+    const ask = async (settings: Record<string, unknown>) => {
+      await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], ...settings });
+      svc.fake.requests.length = 0;
+      svc.script([json(D)]);
+      await generate();
+      return requestsText();
+    };
+    try {
+      const on = await ask({ categoryValues: true });
+      expect(on).toContain("qualified"); // a value of leads.stage (4 distinct values)
+      expect(on).not.toContain("CANARY-SAMPLE"); // leads.name: 30 values, and a personal-looking name
+      const hidden = await ask({ categoryValues: true, redactColumns: ["stage"] });
+      expect(hidden).not.toContain("qualified");
+      const off = await ask({ categoryValues: false });
+      expect(off).not.toContain("qualified");
+    } finally {
+      await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], categoryValues: true });
+    }
+  });
+
   it("returns partial, clarification and failed results", async () => {
     svc.fake.requests.length = 0;
     svc.script([json(withBadColumn(D)), json(withBadColumn(D))]);
@@ -481,7 +509,7 @@ describe("audit log", () => {
     const kinds = new Set(all.body.runs.map((r: { kind: string }) => r.kind));
     expect([...kinds].sort()).toEqual(["edit", "generate", "run"]);
     const gen = all.body.runs.find((r: { kind: string; status: string }) => r.kind === "generate" && r.status === "ok");
-    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@2"] });
+    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@3"] });
     const run = all.body.runs.find((r: { kind: string }) => r.kind === "run");
     expect(run.sql).toMatch(/^SELECT/);
     const text = JSON.stringify(all.body);
@@ -632,7 +660,7 @@ describe("store", () => {
   it("applies every migration on a fresh store", async () => {
     // the first service of this file migrated with AUTO_MIGRATE; check the result and the baseline row
     const v = (await withClient((c) => c.query("SELECT version FROM schema_migrations ORDER BY version"))).rows.map((r) => r.version);
-    expect(v).toEqual([1, 2, 3, 4, 5]);
+    expect(v).toEqual([1, 2, 3, 4, 5, 6]);
     expect((await withClient((c) => c.query("SELECT * FROM store_info"))).rows).toEqual([{ key: "schema_family", value: "paneloom" }]);
     expect(DATABASE_URL).toBeTruthy();
   });

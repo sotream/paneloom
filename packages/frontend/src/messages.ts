@@ -34,3 +34,6 @@ export const NOT_RUN = "Run the widget to see its SQL.";
 export const NO_NOTES = "The AI left no notes for this widget.";
 export const POLARITY_CONFLICT = "The dashboard changed in the meantime, so your change was not saved. Try again.";
 export const COPY_LOAD_FAILED = "Could not get the text. Try again.";
+
+/** What category values are, under "Where your data goes" and as the help of the admin switch. */
+export const CATEGORY_VALUES_HELP = "The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal.";

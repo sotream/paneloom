@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Category values by default (`default-samples-for-naming-columns`)
+
+- Even with sample values off, the model now gets the distinct values of category columns (a text column with at most 20 distinct values of at most 64 characters, read from the first 10 000 non-null rows), so it can write a filter that matches the data instead of guessing (`"cpu_usage"` for `cpu_percent`). Never for hidden columns, columns the default redaction pattern matches, or columns whose name suggests personal data. Postgres and CSV.
+- **This sends more data to the model by default.** A new setting `categoryValues` (default on, migration `0006`) is changed by an admin in Settings ("Send category values"); Settings says under "Where your data goes" whether they are sent. `introspect` gets a `values` option; the prompt data block gets `values`; `describeEgress` reports `categoryValues`. A new upgrade fixture generation `0005-v2` backs the migration. `paneloom-eval`: every case sends the category values of its seed by default (`--no-category-values` runs without them); the ten `infra-*` metric cases no longer need `includeSamples`.
+
 ### Eval: samples for the infra cases that pin a metric value
 
 - Ten `infra-*` cases check a filter on `metric` with an exact value (`cpu_percent`, `memory_percent`, `disk_percent`) but sent no sample values, so no model could know the value; they now set `includeSamples`. Eval-only: no prompt change. New baseline for these cases (`docs/eval-runs/infra-samples/before`).
