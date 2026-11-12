@@ -73,6 +73,9 @@ export const dashboardView = (r: DashboardRow) => ({
 /** What was typed to make a version; only a generation and an AI edit have it. */
 export type VersionRequest = { request: string; widgetId?: string };
 
+/** Who made a version (`Actor` of the auth layer, without its role and session). */
+export type VersionActor = { id: string; kind: string; label: string };
+
 /** What a person changed in a manual version (the `change` column); validated by `readChange`. */
 export type VersionChange = { widgetId: string; action: "edit" | "pin" | "unpin" | "undo"; field?: string; value?: string };
 
@@ -83,19 +86,17 @@ export async function insertDashboard(
   doc: Dashboard,
   reason: "create" | "generate",
   made?: VersionRequest,
+  actor?: VersionActor,
 ): Promise<DashboardRow> {
   const id = randomUUID();
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
     await c.query("INSERT INTO dashboards (id, source_id, title, current_version) VALUES ($1, $2, $3, 1)", [id, sourceId, doc.title]);
-    await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id) VALUES ($1, 1, $2, $3, $4, $5)", [
-      id,
-      reason,
-      JSON.stringify(doc),
-      made?.request ?? null,
-      made?.widgetId ?? null,
-    ]);
+    await c.query(
+      "INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id, actor_id, actor_kind, actor_label) VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8)",
+      [id, reason, JSON.stringify(doc), made?.request ?? null, made?.widgetId ?? null, actor?.id ?? null, actor?.kind ?? null, actor?.label ?? null],
+    );
     await c.query("COMMIT");
   } catch (err) {
     await c.query("ROLLBACK").catch(() => undefined);
@@ -116,6 +117,7 @@ export async function addVersion(
   title: string,
   made?: VersionRequest,
   change?: VersionChange,
+  actor?: VersionActor,
 ): Promise<boolean> {
   const c = await pool.connect();
   try {
@@ -128,15 +130,21 @@ export async function addVersion(
       await c.query("ROLLBACK");
       return false;
     }
-    await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id, change) VALUES ($1, $2, $3, $4, $5, $6, $7)", [
-      id,
-      base + 1,
-      reason,
-      JSON.stringify(doc),
-      made?.request ?? null,
-      made?.widgetId ?? null,
-      change === undefined ? null : JSON.stringify(change),
-    ]);
+    await c.query(
+      "INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id, change, actor_id, actor_kind, actor_label) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+      [
+        id,
+        base + 1,
+        reason,
+        JSON.stringify(doc),
+        made?.request ?? null,
+        made?.widgetId ?? null,
+        change === undefined ? null : JSON.stringify(change),
+        actor?.id ?? null,
+        actor?.kind ?? null,
+        actor?.label ?? null,
+      ],
+    );
     await c.query("COMMIT");
     return true;
   } catch (err) {

@@ -3,6 +3,7 @@
  * A field is one thing a person sets by hand; its `paths` are the entries it adds to `widget.pinned`.
  */
 import type { Widget } from "@paneloom/catalog";
+import { sortLabel } from "@paneloom/catalog/reading";
 import { CATEGORY_ORDER_OPTIONS, DIRECTION_OPTIONS, FIELD_POLARITY, FIELD_SORT, FIELD_TITLE, NOT_SORTED } from "../messages.js";
 
 type Obj = Record<string, unknown>;
@@ -103,10 +104,7 @@ export function sortOptions(w: Widget): SortOption[] {
   if (w.component === "BarChart") return CATEGORY_ORDER_OPTIONS.map((o) => ({ value: o.value, label: o.label }));
   const out: SortOption[] = [{ value: NONE, label: NOT_SORTED }];
   for (const a of aliasesOf(w))
-    out.push(
-      { value: `${a.alias}|desc`, label: `${a.name}, ${a.measure ? "highest first" : "descending"}` },
-      { value: `${a.alias}|asc`, label: `${a.name}, ${a.measure ? "lowest first" : "ascending"}` },
-    );
+    out.push({ value: `${a.alias}|desc`, label: sortLabel(w, a.alias, "desc") }, { value: `${a.alias}|asc`, label: sortLabel(w, a.alias, "asc") });
   return out;
 }
 

@@ -34,7 +34,7 @@ describe("a store written before migration 0007", () => {
     expect(await versions()).toEqual([1, 2, 3, 4, 5, 6]);
     const m = spawnCli(["migrate"], { DATABASE_URL });
     expect(await m.exit, m.stderr()).toBe(0);
-    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const rows = await withClient(async (x) => (await x.query("SELECT version, change FROM dashboard_versions WHERE dashboard_id = $1 ORDER BY version", [DASHBOARD_ID])).rows);
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.every((r: { change: unknown }) => r.change === null)).toBe(true);
