@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { LineChart } from "../charts/Charts.js";
 import { useCan, useEnv } from "../env.js";
@@ -43,6 +43,15 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
   const [selection, setSelection] = useState<Selection>();
   // where focus goes once the panel is gone (a modal sheet would pull it back while it is still mounted)
   const restore = useRef<(() => HTMLElement | null | undefined) | undefined>(undefined);
+
+  // the panel starts under the (sticky) app header
+  const [topbar, setTopbar] = useState(0);
+  useLayoutEffect(() => {
+    const measure = () => setTopbar(document.querySelector<HTMLElement>(".topbar")?.offsetHeight ?? 0);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
 
   const widgets = [...cur.dashboard.widgets].sort(byPosition);
   const { states, retry, cancel } = useRuns(cur.id, widgets);
@@ -136,7 +145,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
   };
 
   return (
-    <div className="canvas-layout" ref={layoutRef}>
+    <div className={`canvas-layout${selected && mode === "push" ? " canvas-layout--push" : ""}`} ref={layoutRef}>
     <div className="canvas" ref={canvasRef}>
       <div className="canvas-toolbar">
         <div role="status">{note?.tone === "info" ? note.text : null}</div>
@@ -198,6 +207,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
       </div>
     </div>
     {selected && selection && (
+      <div className={`inspector-slot inspector-slot--${mode}`} style={mode === "sheet" ? undefined : { top: topbar }}>
       <WidgetInspector
         dashboardId={cur.id}
         version={cur.version}
@@ -219,6 +229,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
         }}
         onGone={() => void reload()}
       />
+      </div>
     )}
     </div>
   );

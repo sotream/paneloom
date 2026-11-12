@@ -17,7 +17,7 @@ export type InspectorPanelProps = {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** 400 px wide, full height. Esc anywhere inside closes and discards nothing for the caller: a caller with unsaved input decides in `onClose`. Where focus goes after close is the caller's. */
+/** 400 px wide, full height. Esc anywhere on the page closes and discards nothing for the caller: a caller with unsaved input decides in `onClose`. Where focus goes after close is the caller's. */
 export function InspectorPanel({ title, meta, mode, onClose, closeLabel, children }: InspectorPanelProps) {
   const titleId = useId();
   const ref = useRef<HTMLElement>(null);
@@ -35,12 +35,21 @@ export function InspectorPanel({ title, meta, mode, onClose, closeLabel, childre
     return () => document.removeEventListener("focusin", pull);
   }, [sheet]);
 
+  // Esc closes from anywhere on the page, also while focus is still on the opener outside the panel; a dialog or a popup that has focus takes its own Esc
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const onEsc = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const a = document.activeElement;
+      if (a && !ref.current?.contains(a) && a.closest('[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]')) return;
+      close.current();
+    };
+    document.addEventListener("keydown", onEsc);
+    return () => document.removeEventListener("keydown", onEsc);
+  }, []);
+
   function onKeyDown(e: KeyboardEvent) {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      onClose();
-      return;
-    }
     if (!sheet || e.key !== "Tab") return;
     const f = [...(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
     const first = f[0];
