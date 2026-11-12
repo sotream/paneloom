@@ -50,9 +50,12 @@ type Column = { field: string; label: string; type: string };
 const propsOf = (w: Pick<Widget, "props">): Obj => w.props as unknown as Obj;
 const columnsOf = (w: Pick<Widget, "component" | "props">): Column[] => (w.component === "DataTable" ? ((propsOf(w)["columns"] as Column[] | undefined) ?? []) : []);
 
-/** The name of a query alias as a person sees it: the label of the table column with that field, else the alias with underscores as spaces. */
+/** The name of a query alias as a person sees it: the label of the table column with that field, else the alias as a name ("lead_count" is "Lead count"). */
 export function aliasName(w: Pick<Widget, "component" | "props">, alias: string): string {
-  return columnsOf(w).find((c) => c.field === alias)?.label ?? alias.replace(/_/g, " ");
+  const label = columnsOf(w).find((c) => c.field === alias)?.label;
+  if (label !== undefined) return label;
+  const words = alias.replace(/_/g, " ").trim();
+  return words === "" ? alias : words[0]!.toUpperCase() + words.slice(1);
 }
 
 /** "Total, highest first" for a measure, "Stage, descending" for a dimension: the wording of `describeQuery`. */
