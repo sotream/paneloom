@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The Edit tab: Settings, pins and History (`edit-tab-settings-and-pins`, part 3)
+
+- The Edit tab is now "Refine this widget" (the AI field, button "Refine"), "History" and "Settings". Settings changes a widget by hand, saved at once: Title, "Which change is good" (a segmented control, per delta column for a table) and Sort (a bar chart's category order, a table's sort). Each field has a pin toggle; an edit pins its field so later AI edits keep it.
+- History lists this widget's versions with who and when, and Undo restores this widget from the version before its latest entry without touching other widgets (no redo).
+- The Direction select left the Query tab; the generated direction line there now has "Change" for editors, which opens the matching Settings field. The canvas "Undo last change" records the undo in the widget's history.
+
 ### Design system: SegmentedControl, pin and undo icons, IconButton tooltip (`edit-tab-settings-and-pins`, part 2)
 
 - New `SegmentedControl` (a radiogroup with arrow-key selection), `PinIcon`, `PinFilledIcon` and `UndoIcon`, and an optional `tooltip` on `IconButton` for a toggle whose tooltip says its state while its name stays fixed. Stories and tests; nothing uses them yet (the Edit tab follows).

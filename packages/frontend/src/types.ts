@@ -114,3 +114,22 @@ export interface TokenView {
   lastUsedAt: string | null;
   revokedAt: string | null;
 }
+
+/** What a person changed in a manual version (the `change` of a version). */
+export interface VersionChange {
+  widgetId: string;
+  action: "edit" | "pin" | "unpin" | "undo";
+  field?: string;
+  value?: string;
+}
+
+/** One line of `GET /dashboards/:id/versions`. */
+export interface VersionEntry {
+  version: number;
+  reason: "create" | "generate" | "save" | "edit" | "revert";
+  createdAt: string;
+  widgetId: string | null;
+  change: VersionChange | null;
+  /** The request or instruction, cut to 80 characters (generation and AI edit only). */
+  request?: string;
+}

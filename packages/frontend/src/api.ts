@@ -1,6 +1,8 @@
 import type {
   Dashboard,
   DashboardRecord,
+  VersionChange,
+  VersionEntry,
   EditResponse,
   GenerateResponse,
   RunResult,
@@ -125,16 +127,21 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       request<{ dashboards: Omit<DashboardRecord, "dashboard">[] }>("GET", "/dashboards", { signal }),
     getDashboard: (id: string, signal?: AbortSignal) => request<DashboardRecord>("GET", `/dashboards/${enc(id)}`, { signal }),
     deleteDashboard: (id: string) => request<void>("DELETE", `/dashboards/${enc(id)}`),
-    revert: (id: string, toVersion: number) =>
-      request<DashboardRecord>("POST", `/dashboards/${enc(id)}/revert`, { body: { toVersion } }),
+    revert: (id: string, toVersion: number, change?: VersionChange) =>
+      request<DashboardRecord>("POST", `/dashboards/${enc(id)}/revert`, { body: change ? { toVersion, change } : { toVersion } }),
+    /** The versions of a dashboard, newest first; with `widgetId` only those that changed that widget and the generation that created it. */
+    listVersions: (id: string, widgetId?: string, signal?: AbortSignal) =>
+      request<{ versions: VersionEntry[] }>("GET", `/dashboards/${enc(id)}/versions`, { query: { widgetId }, signal }),
+    getVersion: (id: string, version: number, signal?: AbortSignal) =>
+      request<{ version: number; reason: string; createdAt: string; dashboard: Dashboard }>("GET", `/dashboards/${enc(id)}/versions/${version}`, { signal }),
     runWidget: (id: string, widgetId: string, signal?: AbortSignal) =>
       request<RunResult>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/run`, { signal }),
     /** The two texts of a widget (`forAi`, `sql`), built on the server for the current version. Nothing runs on the source. */
     copyTexts: (id: string, widgetId: string, signal?: AbortSignal) =>
       request<{ forAi: string; sql: string }>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/copy`, { signal }),
     /** Saves a new version; `409 version_conflict` when `baseVersion` is no longer current. */
-    saveDashboard: (id: string, baseVersion: number, dashboard: Dashboard) =>
-      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: { baseVersion, dashboard } }),
+    saveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, change?: VersionChange) =>
+      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: change ? { baseVersion, dashboard, change } : { baseVersion, dashboard } }),
     editWidget: (
       id: string,
       widgetId: string,

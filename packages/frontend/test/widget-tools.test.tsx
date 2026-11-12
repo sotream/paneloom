@@ -51,7 +51,7 @@ describe("point edit and undo", () => {
     api.calls.length = 0;
     await openEdit(user, "Rename it to Total leads");
     expect(screen.getByText("Only this widget changes.")).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await user.click(screen.getByRole("button", { name: "Refine" }));
     expect(await screen.findByRole("region", { name: "Total leads" })).toBeTruthy();
     expect(api.callsTo("POST", edit)[0]?.body).toEqual({ instruction: "Rename it to Total leads" });
     expect(screen.getByText("Widget updated.")).toBeTruthy();
@@ -62,7 +62,7 @@ describe("point edit and undo", () => {
 
     await user.click(screen.getByRole("button", { name: "Undo last change" }));
     expect(await screen.findByRole("region", { name: "Leads" })).toBeTruthy();
-    expect(api.callsTo("POST", "/api/v1/dashboards/d1/revert")[0]?.body).toEqual({ toVersion: 3 });
+    expect(api.callsTo("POST", "/api/v1/dashboards/d1/revert")[0]?.body).toEqual({ toVersion: 3, change: { widgetId: "leads-total", action: "undo" } });
     expect(screen.getByText("Change undone.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Undo last change" })).toBeNull();
     expect(seen).toHaveLength(2);
@@ -79,15 +79,15 @@ describe("point edit and undo", () => {
     const { user } = renderCanvas(api);
     await screen.findByText("30");
     await openEdit(user, "one");
-    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await user.click(screen.getByRole("button", { name: "Refine" }));
     await screen.findByRole("region", { name: "Total leads" });
     await user.click(screen.getByRole("button", { name: "Edit Total leads with AI" }));
     await user.type(screen.getByLabelText("What should change?"), "two");
-    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await user.click(screen.getByRole("button", { name: "Refine" }));
     await screen.findByRole("region", { name: "Lead count" });
     await user.click(screen.getByRole("button", { name: "Undo last change" }));
     await waitFor(() => expect(api.callsTo("POST", "/api/v1/dashboards/d1/revert")).toHaveLength(1));
-    expect(api.callsTo("POST", "/api/v1/dashboards/d1/revert")[0]?.body).toEqual({ toVersion: 4 });
+    expect(api.callsTo("POST", "/api/v1/dashboards/d1/revert")[0]?.body).toEqual({ toVersion: 4, change: { widgetId: "leads-total", action: "undo" } });
   });
 
   it("no undo after leaving", async () => {
@@ -97,7 +97,7 @@ describe("point edit and undo", () => {
     const { user, unmount } = renderCanvas(api);
     await screen.findByText("30");
     await openEdit(user, "x");
-    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await user.click(screen.getByRole("button", { name: "Refine" }));
     await screen.findByRole("button", { name: "Undo last change" });
     unmount();
     renderCanvas(api);
@@ -113,7 +113,7 @@ describe("point edit and undo", () => {
     const { user } = renderCanvas(api);
     await screen.findByText("30");
     await openEdit(user, "x");
-    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await user.click(screen.getByRole("button", { name: "Refine" }));
     await user.click(await screen.findByRole("button", { name: "Undo last change" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The change could not be undone.");
     expect(screen.getByRole("button", { name: "Undo last change" })).toBeTruthy();
@@ -126,7 +126,7 @@ describe("point edit and undo", () => {
     const { user } = renderCanvas(api);
     await screen.findByText("30");
     await openEdit(user, "make it weird");
-    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await user.click(screen.getByRole("button", { name: "Refine" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The change could not be applied. The widget is unchanged.");
     expect((screen.getByLabelText("What should change?") as HTMLTextAreaElement).value).toBe("make it weird");
     expect(document.body.textContent).not.toContain("SELECT secret");
@@ -141,7 +141,7 @@ describe("point edit and undo", () => {
     const { user } = renderCanvas(api);
     await screen.findByText("30");
     await openEdit(user, "x");
-    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await user.click(screen.getByRole("button", { name: "Refine" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The model took too long to answer. The change could not be applied. The widget is unchanged.");
   });
 
@@ -157,7 +157,7 @@ describe("point edit and undo", () => {
     const { user } = renderCanvas(api);
     await screen.findByText("30");
     await openEdit(user, "change format");
-    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await user.click(screen.getByRole("button", { name: "Refine" }));
     expect(await screen.findByText("Which format?")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Percent" }));
     await screen.findByText("Widget updated.");
@@ -174,7 +174,7 @@ describe("point edit and undo", () => {
     const { user } = renderCanvas(api);
     await screen.findByText("30");
     await openEdit(user, "slow");
-    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await user.click(screen.getByRole("button", { name: "Refine" }));
     expect(await screen.findByText("Applying the change...")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     expect(api.callsTo("POST", edit)[0]?.signal?.aborted).toBe(true);
@@ -193,7 +193,7 @@ describe("point edit and undo", () => {
     await user.paste("a".repeat(1001));
     expect(screen.getByText("1001 / 1000")).toBeTruthy();
     expect(screen.getByText("Use at most 1000 characters.")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole("button", { name: "Refine" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("a widget that is gone reloads the dashboard", async () => {
@@ -204,7 +204,7 @@ describe("point edit and undo", () => {
     const { user } = renderCanvas(api);
     await screen.findByText("30");
     await openEdit(user, "x");
-    await user.click(screen.getByRole("button", { name: "Apply" }));
+    await user.click(screen.getByRole("button", { name: "Refine" }));
     expect(await screen.findByText("That widget no longer exists.")).toBeTruthy();
     expect(await screen.findByRole("region", { name: "Total leads" })).toBeTruthy();
   });

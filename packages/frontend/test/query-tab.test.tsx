@@ -13,7 +13,6 @@ afterEach(() => {
 
 const run = (id: string) => `/api/v1/dashboards/d1/widgets/${id}/run`;
 const copy = "/api/v1/dashboards/d1/widgets/leads-total/copy";
-const put = "/api/v1/dashboards/d1";
 const TEXTS = { forAi: "FOR AI TEXT", sql: "SQL TEXT" };
 
 const NEUTRAL = "Direction unclear: a rise is not marked as good or bad";
@@ -78,12 +77,17 @@ describe("the Query tab", () => {
     expect(pre().textContent).toBe("line 1\nline 2\nline 3\nline 4\nline 5");
   });
 
-  it("a KPI card without assumptions shows the generated direction line, with no Change on it", async () => {
+  it("a KPI card without assumptions shows the generated direction line, with Change for editors that opens the Settings field", async () => {
     const { user } = setup();
     const panel = await open(user);
     expect(lines(panel)).toEqual([NEUTRAL]);
     expect(within(panel).queryByText("The AI left no notes for this widget.")).toBeNull();
-    expect(within(panel).queryByRole("button", { name: /^Change:/ })).toBeNull();
+    await user.click(within(panel).getByRole("button", { name: `Change: ${NEUTRAL}` }));
+    const edit = screen.getByRole("complementary", { name: "Leads" });
+    expect(within(edit).getByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
+    const radio = within(edit).getByRole("radio", { name: "Neutral" });
+    expect(document.activeElement).toBe(radio);
+    expect(document.activeElement).not.toBe(screen.getByLabelText("What should change?"));
   });
 
   it("a stored direction sentence is hidden, other notes stay, and the line follows polarity", async () => {
@@ -93,7 +97,7 @@ describe("the Query tab", () => {
     const { user } = setup({ dashboard: d });
     const panel = await open(user);
     expect(lines(panel)).toEqual(["Counts all leads.", "Higher is better"]);
-    expect(within(panel).getAllByRole("button", { name: /^Change:/ })).toHaveLength(1);
+    expect(within(panel).getAllByRole("button", { name: /^Change:/ })).toHaveLength(2); // the stored note and the generated line
   });
 
   it("a widget without assumptions and without a direction shows the empty sentence", async () => {
@@ -141,41 +145,6 @@ describe("the Query tab", () => {
   });
 });
 
-describe("the direction of a KPI card", () => {
-  it("saves props.polarity, pins it, and the copy after it asks the server again", async () => {
-    const saved = clone(D);
-    (saved.widgets[0]!.props as { polarity?: string }).polarity = "lower_is_better";
-    (saved.widgets[0] as { pinned?: string[] }).pinned = ["/props/polarity"];
-    const { user, api } = setup({
-      answer: (a) => a.on("PUT", put, { body: { id: "d1", sourceId: "s1", title: "t", version: 4, updatedAt: "x", dashboard: saved } }),
-    });
-    const panel = await open(user);
-    await user.selectOptions(within(panel).getByLabelText("Change direction"), "lower_is_better");
-    await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
-    const body = api.callsTo("PUT", put)[0]!.body as { baseVersion: number; dashboard: Dashboard };
-    expect(body.baseVersion).toBe(3);
-    const w = body.dashboard.widgets[0] as { props: { polarity?: string }; pinned?: string[] };
-    expect(w.props.polarity).toBe("lower_is_better");
-    expect(w.pinned).toEqual(["/props/polarity"]);
-    await waitFor(() => expect(lines(screen.getByRole("complementary", { name: "Leads" }))).toEqual(["Lower is better"]));
-    await user.click(screen.getByRole("button", { name: /Copy for AI/ }));
-    await waitFor(() => expect(api.callsTo("POST", copy)).toHaveLength(1));
-  });
-
-  it("a 409 reloads the dashboard and says so", async () => {
-    const { user, api } = setup({
-      answer: (a) => {
-        a.on("PUT", put, { status: 409, body: { error: "version_conflict" } });
-        a.on("GET", put, { body: { id: "d1", sourceId: "s1", title: "t", version: 5, updatedAt: "x", dashboard: D } });
-      },
-    });
-    const panel = await open(user);
-    await user.selectOptions(within(panel).getByLabelText("Change direction"), "higher_is_better");
-    expect(await within(panel).findByText("The dashboard changed in the meantime, so your change was not saved. Try again.")).toBeTruthy();
-    await waitFor(() => expect(api.callsTo("GET", put)).toHaveLength(1));
-  });
-});
-
 describe("the Query tab, more", () => {
   it("a prefilled Edit text is gone the next time Edit is opened", async () => {
     const { user } = setup({ dashboard: Dn });
@@ -185,14 +154,6 @@ describe("the Query tab, more", () => {
     await user.click(screen.getByRole("tab", { name: "Query" }));
     await user.click(screen.getByRole("tab", { name: "Edit" }));
     expect((screen.getByLabelText("What should change?") as HTMLTextAreaElement).value).toBe("");
-  });
-
-  it("a failed save (not a conflict) says so and keeps the old direction", async () => {
-    const { user } = setup({ answer: (a) => a.on("PUT", put, { status: 500, body: { error: "x" } }) });
-    const panel = await open(user);
-    await user.selectOptions(within(panel).getByLabelText("Change direction"), "lower_is_better");
-    expect(await within(panel).findByText("Something went wrong. Try again.")).toBeTruthy();
-    expect(lines(panel)).toEqual([NEUTRAL]);
   });
 
   it("a copy that cannot be fetched says so, not that the clipboard failed", async () => {

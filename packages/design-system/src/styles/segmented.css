@@ -1,5 +1,6 @@
 /* SegmentedControl: a radiogroup of short options. Colours, sizes and the ring come only from the token variables. */
 .pl-segmented { display: flex; flex-direction: column; gap: var(--space-1); }
+.pl-segmented__head { display: flex; align-items: center; gap: var(--space-2); }
 .pl-segmented__label { color: var(--color-text-muted); }
 .pl-segmented__group {
   --pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-canvas)), 0 0 0 4px var(--color-accent-fill);
