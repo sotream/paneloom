@@ -1,6 +1,7 @@
 import type {
   Dashboard,
   DashboardRecord,
+  ChoicesView,
   VersionChange,
   VersionEntry,
   EditResponse,
@@ -132,6 +133,9 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** The versions of a dashboard, newest first; with `widgetId` only those that changed that widget and the generation that created it. */
     listVersions: (id: string, widgetId?: string, signal?: AbortSignal) =>
       request<{ versions: VersionEntry[] }>("GET", `/dashboards/${enc(id)}/versions`, { query: { widgetId }, signal }),
+    /** Who pinned each pinned path of a widget. */
+    getChoices: (id: string, widgetId: string, signal?: AbortSignal) =>
+      request<ChoicesView>("GET", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/choices`, { signal }),
     getVersion: (id: string, version: number, signal?: AbortSignal) =>
       request<{ version: number; reason: string; createdAt: string; dashboard: Dashboard }>("GET", `/dashboards/${enc(id)}/versions/${version}`, { signal }),
     runWidget: (id: string, widgetId: string, signal?: AbortSignal) =>
