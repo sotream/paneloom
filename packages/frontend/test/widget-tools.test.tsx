@@ -50,7 +50,8 @@ describe("point edit and undo", () => {
     expect(screen.queryByRole("button", { name: "Undo last change" })).toBeNull();
     api.calls.length = 0;
     await openEdit(user, "Rename it to Total leads");
-    expect(screen.getByText("Only this widget changes.")).toBeTruthy();
+    expect(screen.getByText("Changes only this widget. The rest of the dashboard stays as it is.")).toBeTruthy();
+    expect(screen.queryByText("Only this widget changes.")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Refine" }));
     expect(await screen.findByRole("region", { name: "Total leads" })).toBeTruthy();
     expect(api.callsTo("POST", edit)[0]?.body).toEqual({ instruction: "Rename it to Total leads" });
@@ -207,5 +208,39 @@ describe("point edit and undo", () => {
     await user.click(screen.getByRole("button", { name: "Refine" }));
     expect(await screen.findByText("That widget no longer exists.")).toBeTruthy();
     expect(await screen.findByRole("region", { name: "Total leads" })).toBeTruthy();
+  });
+});
+
+describe("the Refine section", () => {
+  const open = async () => {
+    const api = fakeApi();
+    answerAll(api);
+    const r = renderCanvas(api);
+    await screen.findByText("30");
+    await r.user.click(screen.getByRole("button", { name: "Edit Leads with AI" }));
+    return r;
+  };
+  it("has an accessible name and a placeholder instead of a visible label, and no standing counter or help", async () => {
+    await open();
+    const box = screen.getByLabelText("What should change?") as HTMLTextAreaElement;
+    expect(box.placeholder).toBe("Describe a change to this widget");
+    expect(screen.queryByText("What should change?")).toBeNull();
+    expect(screen.queryByText(/ \/ 1000$/)).toBeNull();
+  });
+  it("the counter shows only near the limit", async () => {
+    const { user } = await open();
+    const box = screen.getByLabelText("What should change?");
+    await user.click(box);
+    await user.paste("a".repeat(899));
+    expect(screen.queryByText("899 / 1000")).toBeNull();
+    await user.paste("b");
+    expect(screen.getByText("900 / 1000")).toBeTruthy();
+  });
+  it("Refine is a secondary button; there is no Cancel while idle", async () => {
+    await open();
+    const refine = screen.getByRole("button", { name: "Refine" });
+    expect(refine.className).toContain("pl-button--secondary");
+    expect(refine.className).not.toContain("pl-button--primary");
+    expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
   });
 });

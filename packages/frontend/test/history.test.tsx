@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
@@ -162,5 +164,32 @@ describe("the History section", () => {
     await openEdit(user);
     await waitFor(() => expect(api.callsTo("GET", versions).length).toBeGreaterThan(0));
     expect(api.callsTo("GET", versions)[0]!.query.get("widgetId")).toBe(W0);
+  });
+});
+
+describe("the History section's look", () => {
+  it("Undo is a ghost button with the icon and the text, like Copy SQL, with the entry in its name", async () => {
+    const { user } = setup([entry(3, { change: { widgetId: W0, action: "pin", field: "title" } })]);
+    const panel = await openEdit(user);
+    const undo = await within(panel).findByRole("button", { name: 'Undo: Pinned "Title"' });
+    expect(undo.textContent).toBe("Undo");
+    expect(undo.className).toContain("pl-button--ghost");
+    expect(undo.querySelector("svg")).toBeTruthy();
+  });
+  it("a disabled Undo keeps its visible text as its name", async () => {
+    const { user } = setup([]);
+    const panel = await openEdit(user);
+    const undo = within(panel).getByRole("button", { name: "Undo" });
+    expect(undo.textContent).toBe("Undo");
+    expect(undo.getAttribute("aria-disabled")).toBe("true");
+  });
+  it("the list is a filled card with separators and the sections are divided, from token variables only", () => {
+    const css = readFileSync(resolve(import.meta.dirname, "../src/canvas/canvas.css"), "utf8");
+    const rule = (sel: string) => css.slice(css.indexOf(`${sel} {`), css.indexOf("}", css.indexOf(`${sel} {`)));
+    expect(rule(".history__list")).toContain("background: var(--color-surface-sunken)");
+    expect(rule(".history__list")).toContain("border: 1px solid var(--color-border-default)");
+    expect(rule(".history__list li + li")).toContain("border-top: 1px solid var(--color-border-default)");
+    expect(rule(".edit-tab > section + section")).toContain("border-top: 1px solid var(--color-border-default)");
+    expect(rule(".history__list") + rule(".edit-tab > section + section")).not.toMatch(/#[0-9a-f]{3,8}\b|rgb/i);
   });
 });
