@@ -2,7 +2,7 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-export const promptVersions = { generate: 3, repair: 3, edit: 3, "edit-repair": 3 } as const;
+export const promptVersions = { generate: 4, repair: 4, edit: 4, "edit-repair": 4 } as const;
 export const promptLimits = {
   requestChars: 2000,
   instructionChars: 1000,
@@ -99,6 +99,8 @@ function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities)
   if (allowed) {
     lines.push(
       '- If the answer cannot be given without a choice from the user, reply instead with { "clarification": { "question": <string>, "options": [<2 to 4 strings>] } }. Ask when the request names no measure or criterion that the schema can answer (for example "the best ones" without saying best by what); otherwise do not ask.',
+    '- When the request asks to forecast, predict or project values of a period that has not happened, or anything else that the stored rows cannot contain, do not build a dashboard of past values as if it answered. Reply with one clarification that says the data holds only what has happened and offers what it can show instead, such as the same measure over past periods. A request about the past or the present, or one that uses a future period only as a filter on stored rows, is answered as before.',
+    '- Example from another domain: in a library, "how many books will be borrowed next month?" asks for the future, so the reply is a question that offers the loans per month so far.',
       "",
     );
   } else {

@@ -66,7 +66,7 @@ Everything that comes from the database, the schema, the user or an earlier mode
 
 ## Generating and editing
 
-`generateDashboard` builds the `generate@3` prompt, calls the provider, parses and validates the answer, and makes at most one repair call (`repair@3`) with the list of issues. Widgets that are still invalid are reported one by one (`status` `partial`); the valid ones are returned as a dashboard. A model may answer with a question (2 to 4 options) instead of a dashboard. `editWidget` changes one widget: the model sees only that widget and the ids and layouts of the others (`edit@3`, `edit-repair@3`).
+`generateDashboard` builds the `generate@4` prompt, calls the provider, parses and validates the answer, and makes at most one repair call (`repair@4`) with the list of issues. Widgets that are still invalid are reported one by one (`status` `partial`); the valid ones are returned as a dashboard. A model may answer with a question (2 to 4 options) instead of a dashboard. `editWidget` changes one widget: the model sees only that widget and the ids and layouts of the others (`edit@4`, `edit-repair@4`).
 
 **Pinned fields.** A widget may carry `pinned`, a list of paths a person set by hand (`/props/<key>`, `/query/orderBy`; see `docs/catalog.md`). The code, not the prompt, keeps them: `editWidget` takes the model's answer, replaces its `pinned` with the old list, copies every pinned path from the old widget (removing the path when the old widget had none), and only then validates. The result of a good edit carries `restored`, the pinned paths whose value the answer had changed (paths only, never values; an empty list when none). If the restored widget is invalid (for example the answer changed the component to one without a pinned prop), the issues go to the one repair call, and if that fails too the edit fails and the widget is unchanged. `generateDashboard` removes `pinned` from every widget the model writes, so a generated dashboard has no pins. The prompts do not mention pinned fields; teaching them needs the measured eval below.
 
@@ -94,7 +94,7 @@ PANELOOM_OPENAI_COMPAT_BASE_URL=... paneloom-eval run --provider openai-compatib
 
 Add `--execute` with `PANELOOM_EVAL_DATABASE_URL` (a writer role of a throwaway PostgreSQL database) to also run the generated queries against the loaded seeds and compare the numbers. The command writes `report.json` and `report.md` and exits `0` when every selected case passed, `1` when one failed, `2` for a usage or configuration error.
 
-The report (`report.json`, `report.md`) holds `repeat`, `promptVersions` (the prompt ids the run used, such as `generate@3`), per case `category`, `runs`, `passedRuns` and `tokens` (input and output, summed over the runs), and a summary with `byDataset` and `byCategory`. It never holds a key, a prompt or an answer. Reports written before these fields exist are still read by `compare`.
+The report (`report.json`, `report.md`) holds `repeat`, `promptVersions` (the prompt ids the run used, such as `generate@4`), per case `category`, `runs`, `passedRuns` and `tokens` (input and output, summed over the runs), and a summary with `byDataset` and `byCategory`. It never holds a key, a prompt or an answer. Reports written before these fields exist are still read by `compare`.
 
 ### Cost and time of a full run
 

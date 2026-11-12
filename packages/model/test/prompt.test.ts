@@ -43,8 +43,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@3", "repair@3", "edit@3", "edit-repair@3"]);
-    expect(promptVersions).toEqual({ generate: 3, repair: 3, edit: 3, "edit-repair": 3 });
+    expect(results.map((r) => r.id)).toEqual(["generate@4", "repair@4", "edit@4", "edit-repair@4"]);
+    expect(promptVersions).toEqual({ generate: 4, repair: 4, edit: 4, "edit-repair": 4 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -63,6 +63,30 @@ describe("the catalog description", () => {
   it("the KpiCard block", () => {
     expect(text).toContain("Component KpiCard\n  usage: A single headline number, such as a total or an average. Use it for one measure; add one time dimension only to show a trend next to the number.\n  variants: default, compact\n  size (columns x rows): min 2x2, max 4x3\n  data: measures 1 to 1; dimensions 0 to 1 (every dimension needs a bucket); at most 2 columns\n  props: title (string 1..80, required), format (one of number|percent|currency), unit (string 1..16), decimals (integer 0..6), variant (one of default|compact)");
   });
+  it("the system text tells the model to decline a request for the future with one clarification, with a library example and no dataset word", () => {
+    const rep = { previousOutput: "{}", issues: [] };
+    const systems = [gen(), gen({ kind: "repair", ...rep }), edit(), edit({ kind: "edit-repair", ...rep })].map((i) => buildPrompt(i).messages[0]!.content);
+    for (const x of systems) {
+      expect(x).toContain("asks to forecast, predict or project values of a period that has not happened");
+      expect(x).toContain("do not build a dashboard of past values as if it answered");
+      expect(x).toContain("Reply with one clarification that says the data holds only what has happened");
+      expect(x).toContain("is answered as before");
+      expect(x).toContain('in a library, "how many books will be borrowed next month?"');
+    }
+    expect(systems[1]).toBe(systems[0]);
+    expect(systems[3]).toBe(systems[2]);
+    // where a question is not allowed the system text has no rule and no word about clarifications, as before
+    const done = buildPrompt(gen({ priorClarifications: 2 } as never)).messages[0]!.content;
+    expect(done).not.toContain("forecast");
+    expect(done.toLowerCase()).not.toContain("clarification");
+    // the rule and its example name no table, column, dataset or eval case
+    const g = systems[0]!;
+    const at = g.indexOf("When the request asks to forecast");
+    const text = g.slice(at, g.indexOf("library", at) + 200).toLowerCase();
+    expect(text).toContain("library"); // the slice holds the rule and its example
+    for (const word of ["crm", "lead", "quarter", "revenue", "metric", "infra", "cpu", "host", "cluster", "ticket", "helpdesk", "delivery", "parcel"]) expect(text, word).not.toContain(word);
+  });
+
   it("the system text asks for assumptions and polarity, with neutral when unsure, and the same text for all four prompts", () => {
     const rep = { previousOutput: "{}", issues: [] };
     const systems = [gen(), gen({ kind: "repair", ...rep }), edit(), edit({ kind: "edit-repair", ...rep })].map((i) => buildPrompt(i).messages[0]!.content);

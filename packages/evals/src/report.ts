@@ -27,7 +27,7 @@ export type EvalReport = {
   model: string;
   mode: "static" | "execute";
   deterministic: boolean;
-  /** Runs per case, and the prompt ids the run used (such as generate@3). Absent in older reports. */
+  /** Runs per case, and the prompt ids the run used (such as generate@4). Absent in older reports. */
   repeat?: number;
   promptVersions?: string[];
   /** Whether the schema of the cases carried the category values (the app's default); absent in older reports. */
