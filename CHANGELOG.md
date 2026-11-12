@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Source currency: the frontend (`source-currency`, part 2)
+
+- Money values (`format` or `yFormat` `currency`, a table column of type `currency`) are formatted in the source's currency, for example "$1,344,500.00"; a widget's own `unit` still wins and with neither the plain number stays. A line chart's value axis drops the fraction digits from 1,000 up.
+- Sources: an admin sets a currency on the add forms (PostgreSQL and CSV) and per source with a select that saves at once (the common codes first, then every other code); other roles see it as text.
+
 ### Source currency: the backend (`source-currency`, part 1)
 
 - A source has an optional `currency`, an ISO 4217 code (migration `0009`), set when a source is created (PostgreSQL and CSV) or changed by an admin with the new `PATCH /sources/:id` (`{ currency }`, the one field a source can change); every source route returns it, and the run result of a widget carries it so the widgets can format money values (the frontend follows). A code is valid when `Intl.supportedValuesOf("currency")` knows it.

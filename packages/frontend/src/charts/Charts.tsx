@@ -116,9 +116,11 @@ function Axes({ ticks, yScale, fmt, labels, xAt, horizontal }: {
 
 export function LineChart({ widget, result }: { widget: Line; result: RunResult }) {
   const { measures, labels, values } = useShape(widget, result);
-  const fmt = (n: number) => formatValue(n, widget.props.yFormat as NumberFormat | undefined);
   const all = values.flat();
   const ticks = niceTicks(Math.min(0, ...all), Math.max(0, ...all));
+  // a crowded axis drops the fraction digits of a currency once its values reach 1,000
+  const whole = Math.max(0, ...ticks.map(Math.abs)) >= 1000;
+  const fmt = (n: number) => formatValue(n, widget.props.yFormat as NumberFormat | undefined, { currency: result.currency, whole });
   const domain: [number, number] = [ticks[0] ?? 0, ticks[ticks.length - 1] ?? 1];
   const paths = linePaths(values, { w: PW, h: PH }, domain);
   const n = labels.length;

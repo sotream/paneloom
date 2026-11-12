@@ -24,7 +24,7 @@ export function KpiCard({ widget, result, note }: { widget: Of<"KpiCard">; resul
   const current = values[values.length - 1] ?? undefined;
   const previous = values.length >= 2 ? values[values.length - 2] : undefined;
   const last = rows[rows.length - 1];
-  const value = col && last ? formatValue(last[col.alias], (p.format as NumberFormat | undefined) ?? "number", { decimals: p.decimals, unit: p.unit }) : "–";
+  const value = col && last ? formatValue(last[col.alias], (p.format as NumberFormat | undefined) ?? "number", { decimals: p.decimals, unit: p.unit, currency: result.currency }) : "–";
   return (
     <DsKpiCard
       value={value}

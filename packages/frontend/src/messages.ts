@@ -120,3 +120,11 @@ export function partialNote(bucket: string, p: { first: boolean; last: boolean }
   if (p.last) return `The last ${bucket} may be partial`;
   return undefined;
 }
+
+// ---- a source's currency
+export const CURRENCY_LABEL = "Currency";
+export const CURRENCY_NONE = "None";
+export const CURRENCY_COMMON = "Common currencies";
+export const CURRENCY_OTHERS = "All other currencies";
+export const CURRENCY_HELP = "Used to format money values in this source's widgets. A widget's own unit wins.";
+export const CURRENCY_SAVE_FAILED = "The currency could not be saved. It is unchanged.";
