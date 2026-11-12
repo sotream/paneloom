@@ -18,3 +18,4 @@
 .pl-segmented__option:focus-visible { outline: none; box-shadow: var(--pl-ring); }
 .pl-segmented__option:disabled { cursor: not-allowed; color: var(--color-text-subtle); }
 .pl-segmented__option[aria-checked="true"]:disabled { background: transparent; border-color: var(--color-border-default); }
+.pl-segmented__option[data-focus-ring]:focus { outline: none; box-shadow: var(--pl-ring); }

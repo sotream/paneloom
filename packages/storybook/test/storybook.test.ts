@@ -34,6 +34,8 @@ const SHOWN_IN: Record<string, string> = {
   PinIcon: "IconButton",
   PinFilledIcon: "IconButton",
   UndoIcon: "IconButton",
+  SortDescIcon: "IconButton",
+  SortAscIcon: "IconButton",
 };
 
 describe("stories", () => {

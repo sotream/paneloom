@@ -30,7 +30,8 @@ export function TableHeaderCell({ label, align = "start", sorted, onSort }: Tabl
 
 /** A delta cell value: no `previous` shows a `none` delta. */
 export type DeltaValue = { current?: number | undefined; previous?: number | null | undefined };
-export type CellValue = string | null | undefined | { text: string; threshold?: boolean } | DeltaValue;
+/** A cell: text, nothing, text with a mark (`threshold`: past the limit; `muted`: a placeholder such as "(No owner)", in the subtle colour) or a delta. */
+export type CellValue = string | null | undefined | { text: string; threshold?: boolean; muted?: boolean } | DeltaValue;
 
 export type TableCellProps = {
   type: "text" | "number" | "threshold" | "missing" | "delta";
@@ -38,10 +39,12 @@ export type TableCellProps = {
   children?: string;
   /** For a `delta` cell. */
   delta?: DeltaValue & { polarity?: TableColumn["polarity"] };
+  /** The text is a placeholder: drawn in the subtle colour. */
+  muted?: boolean;
 };
 
-const cellText = (type: TableCellProps["type"], className: string, text: string) => (
-  <td className={`pl-td pl-td--${type}`}>
+const cellText = (type: TableCellProps["type"], className: string, text: string, muted = false) => (
+  <td className={`pl-td pl-td--${type}${muted ? " pl-td--subtle" : ""}`}>
     <div className="pl-td__inner">
       <Tooltip text={text}>
         <span className={`pl-td__text ${className}`}>{text}</span>
@@ -51,7 +54,7 @@ const cellText = (type: TableCellProps["type"], className: string, text: string)
 );
 
 /** One body cell, 32 px, one line. Long text is cut and its full value is in a Tooltip. */
-export function TableCell({ type, children = "", delta }: TableCellProps) {
+export function TableCell({ type, children = "", delta, muted = false }: TableCellProps) {
   switch (type) {
     case "missing":
       return (
@@ -81,9 +84,9 @@ export function TableCell({ type, children = "", delta }: TableCellProps) {
         </td>
       );
     case "number":
-      return cellText(type, "pl-t-data", children);
+      return cellText(type, "pl-t-data", children, muted);
     default:
-      return cellText(type, "pl-t-label", children);
+      return cellText(type, "pl-t-label", children, muted);
   }
 }
 
@@ -160,7 +163,7 @@ export function DataTable({ columns, rows, sort, onSortChange, width, summary, a
                   if (typeof v === "object" && "text" in v && v.threshold) return <TableCell key={c.field} type="threshold">{text}</TableCell>;
                   const type = c.type === "text" ? "text" : "number";
                   return (
-                    <TableCell key={c.field} type={type}>
+                    <TableCell key={c.field} type={type} {...(typeof v === "object" && "text" in v && v.muted && { muted: true })}>
                       {text}
                     </TableCell>
                   );
