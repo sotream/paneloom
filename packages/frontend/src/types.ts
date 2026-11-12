@@ -7,6 +7,8 @@ export interface SourceView {
   key: string;
   name: string;
   type: "postgres" | "csv";
+  /** An ISO 4217 code that formats the money values of the source's widgets, or null. */
+  currency: string | null;
   createdAt: string;
   dataset?: { table: string; rowCount: number; columns: unknown[] };
 }
@@ -65,6 +67,8 @@ export interface RunResult {
   /** `sql` laid out one clause per line, for reading; the Query tab shows it. Absent from an older server. */
   displaySql?: string;
   params: unknown[];
+  /** The source's currency (a code or null), for money values. Absent from an older server. */
+  currency?: string | null;
   /** An empty result with a period: the first and last date of the period's column over the whole table. */
   dataBounds?: { column: string; min: string | null; max: string | null };
   /** A line chart with week, month, quarter or year buckets: whether the first and the last bucket are cut. */

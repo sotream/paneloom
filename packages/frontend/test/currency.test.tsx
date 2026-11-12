@@ -1,0 +1,170 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import type { Widget } from "@paneloom/catalog";
+import { barChartModel, dataTableModel } from "../src/canvas/data-widgets.js";
+import { KpiCard } from "../src/canvas/widgets.js";
+import { LineChart } from "../src/charts/Charts.js";
+import { formatValue } from "../src/charts/format.js";
+import { currencyGroups } from "../src/currencies.js";
+import type { RunResult } from "../src/types.js";
+import { fakeApi, renderApp, SRC } from "./helpers.js";
+
+describe("formatValue with a source currency", () => {
+  it("a currency and no unit: Intl currency format with the currency's own digits", () => {
+    expect(formatValue(1344500, "currency", { currency: "USD" })).toBe("$1,344,500.00");
+    expect(formatValue(1344500, "currency", { currency: "EUR" })).toBe("€1,344,500.00");
+    expect(formatValue(1344500, "currency", { currency: "JPY" })).toBe("¥1,344,500");
+  });
+  it("the widget's unit wins, as before", () => {
+    expect(formatValue(1344500, "currency", { currency: "USD", unit: "UAH" })).toBe("UAH 1,344,500");
+  });
+  it("neither: the plain number, as before", () => {
+    expect(formatValue(1344500, "currency")).toBe("1,344,500");
+    expect(formatValue(1344500, "currency", { currency: null })).toBe("1,344,500");
+  });
+  it("decimals set exactly that many digits; whole drops them for an axis", () => {
+    expect(formatValue(1344500, "currency", { currency: "USD", decimals: 0 })).toBe("$1,344,500");
+    expect(formatValue(12.5, "currency", { currency: "USD", decimals: 1 })).toBe("$12.5");
+    expect(formatValue(1000000, "currency", { currency: "USD", whole: true })).toBe("$1,000,000");
+  });
+  it("an unknown code falls back to the plain number; a missing value is the dash; number and percent are untouched", () => {
+    expect(formatValue(1500, "currency", { currency: "ZZZZ" })).toBe("1,500");
+    expect(formatValue(null, "currency", { currency: "USD" })).toBe("–");
+    expect(formatValue(1500, "number", { currency: "USD" })).toBe("1,500");
+    expect(formatValue(0.25, "percent", { currency: "USD" })).toBe("25%");
+  });
+});
+
+const run = (over: Partial<RunResult>): RunResult => ({ columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 1, sql: "", params: [], ...over });
+const kpi = (props: object): Extract<Widget, { component: "KpiCard" }> =>
+  ({ id: "k", component: "KpiCard", props: { title: "Total pipeline", format: "currency", ...props }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [], filters: [], orderBy: [], limit: 1 }, layout: { col: 0, row: 0, w: 4, h: 3 }, confidence: 0.9 }) as never;
+const total = (currency?: string | null) => run({ columns: [{ alias: "total", kind: "measure", type: "number" }], rows: [{ total: 1344500 }], rowCount: 1, ...(currency !== undefined && { currency }) });
+
+describe("the widgets use the source's currency", () => {
+  it("a KPI card: the currency, the unit overriding it, and the plain number with neither", () => {
+    const text = (w: Widget, r: RunResult) => {
+      const { container, unmount } = render(<KpiCard widget={w as never} result={r} />);
+      const t = container.textContent ?? "";
+      unmount();
+      return t;
+    };
+    expect(text(kpi({}), total("USD"))).toContain("$1,344,500.00");
+    expect(text(kpi({ unit: "UAH" }), total("USD"))).toContain("UAH 1,344,500");
+    expect(text(kpi({}), total(null))).toContain("1,344,500");
+    expect(text(kpi({}), total(null))).not.toContain("$");
+    expect(text(kpi({}), total())).not.toContain("$");
+  });
+
+  it("a bar chart's values", () => {
+    const widget = { id: "b", component: "BarChart", props: { yFormat: "currency" }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 10 }, layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 } as never;
+    const r = run({ columns: [{ alias: "stage", kind: "dimension", type: "text" }, { alias: "total", kind: "measure", type: "number" }], rows: [{ stage: "won", total: 1200.5 }], rowCount: 1, currency: "EUR" });
+    expect(barChartModel(widget, r).rows[0]!.value).toBe("€1,200.50");
+    expect(barChartModel(widget, { ...r, currency: null }).rows[0]!.value).toBe("1,200.5");
+  });
+
+  it("a table's currency columns, not its number columns", () => {
+    const widget = { id: "t", component: "DataTable", props: { columns: [{ field: "stage", label: "Stage", type: "text", priority: 1 }, { field: "total", label: "Total", type: "currency", priority: 1 }, { field: "n", label: "N", type: "number", priority: 1 }] }, query: { source: "s", table: "t", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10 }, layout: { col: 0, row: 0, w: 8, h: 4 }, confidence: 0.9 } as never;
+    const r = run({ rows: [{ stage: "won", total: 1200.5, n: 1200.5 }], rowCount: 1, currency: "GBP" });
+    const m = dataTableModel(widget, r, { sort: null, height: null, showAll: false });
+    expect(m.rows[0]).toEqual({ stage: "won", total: "£1,200.50", n: "1,200.5" });
+  });
+
+  it("a line chart's axis has no fraction digits from 1,000 up", () => {
+    const widget = { id: "l", component: "LineChart", props: { yFormat: "currency" }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "created", alias: "month", bucket: "month" }], filters: [], orderBy: [], limit: 12 }, layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 } as never;
+    const r = run({ columns: [{ alias: "month", kind: "dimension", type: "timestamp" }, { alias: "total", kind: "measure", type: "number" }], rows: [{ month: "2026-01-01T00:00:00.000Z", total: 1000000 }, { month: "2026-02-01T00:00:00.000Z", total: 2000000 }], rowCount: 2, currency: "USD" });
+    const { container } = render(<LineChart widget={widget} result={r} />);
+    const axis = container.querySelector(".axes")?.textContent ?? "";
+    expect(axis).toContain("$1,000,000");
+    expect(axis).not.toContain(".00");
+  });
+});
+
+describe("the currency list", () => {
+  it("common codes first in the given order, then every other code, each as <code> · <name>", () => {
+    const { common, others } = currencyGroups();
+    expect(common.map((o) => o.value)).toEqual(["USD", "EUR", "GBP", "UAH", "PLN", "JPY", "CHF", "CAD", "AUD"]);
+    expect(common[0]!.label).toBe("USD · US Dollar");
+    expect(others.length).toBeGreaterThan(100);
+    expect(others.some((o) => o.value === "USD")).toBe(false);
+    expect(others.map((o) => o.value)).toEqual([...others.map((o) => o.value)].sort());
+  });
+});
+
+const S = "/api/v1/sources";
+const ME = (role: string) => ({ body: { ok: true, version: "1", actor: { kind: "user", role, label: "Ada" }, csrf: "csrf-1" } });
+function sourcesApi(role = "admin", sources: unknown[] = [SRC]) {
+  const api = fakeApi();
+  api.on("GET", "/api/v1/session", ME(role));
+  api.on("GET", S, { body: { sources } });
+  return api;
+}
+
+describe("the Sources screen", () => {
+  it("an admin changes a source's currency at once with a PATCH; the select shows the new value", async () => {
+    const api = sourcesApi();
+    api.on("PATCH", `${S}/s1`, { body: { ...SRC, currency: "UAH" } });
+    const { user } = renderApp(api, { hash: "#/sources" });
+    const select = (await screen.findByLabelText("Currency of CRM")) as HTMLSelectElement;
+    expect(select.value).toBe("");
+    expect(within(select).getByRole("option", { name: "None" })).toBeTruthy();
+    await user.selectOptions(select, "UAH");
+    await waitFor(() => expect(api.callsTo("PATCH", `${S}/s1`)).toHaveLength(1));
+    expect(api.callsTo("PATCH", `${S}/s1`)[0]!.body).toEqual({ currency: "UAH" });
+    await waitFor(() => expect((screen.getByLabelText("Currency of CRM") as HTMLSelectElement).value).toBe("UAH"));
+  });
+
+  it("choosing None sends null", async () => {
+    const api = sourcesApi("admin", [{ ...SRC, currency: "EUR" }]);
+    api.on("PATCH", `${S}/s1`, { body: { ...SRC, currency: null } });
+    const { user } = renderApp(api, { hash: "#/sources" });
+    await user.selectOptions(await screen.findByLabelText("Currency of CRM"), "");
+    await waitFor(() => expect(api.callsTo("PATCH", `${S}/s1`)[0]!.body).toEqual({ currency: null }));
+  });
+
+  it("a failed save keeps the old value and says so", async () => {
+    const api = sourcesApi("admin", [{ ...SRC, currency: "EUR" }]);
+    api.on("PATCH", `${S}/s1`, { status: 500, body: { error: "x" } });
+    const { user } = renderApp(api, { hash: "#/sources" });
+    await user.selectOptions(await screen.findByLabelText("Currency of CRM"), "GBP");
+    expect(await screen.findByText("The currency could not be saved. It is unchanged.")).toBeTruthy();
+    expect((screen.getByLabelText("Currency of CRM") as HTMLSelectElement).value).toBe("EUR");
+  });
+
+  it("an editor sees the currency as text and no select", async () => {
+    const api = sourcesApi("editor", [{ ...SRC, currency: "EUR" }]);
+    renderApp(api, { hash: "#/sources" });
+    expect(await screen.findByText("Currency: EUR")).toBeTruthy();
+    expect(screen.queryByLabelText("Currency of CRM")).toBeNull();
+  });
+
+  it("the connect form has an optional Currency select with its help, and sends the code only when one is chosen", async () => {
+    const api = sourcesApi();
+    api.on("POST", S, { status: 201, body: { ...SRC, currency: "USD" } });
+    const { user } = renderApp(api, { hash: "#/sources" });
+    await user.click(await screen.findByRole("button", { name: "Connect PostgreSQL" }));
+    const dialog = screen.getByRole("dialog", { name: "Connect PostgreSQL" });
+    expect(within(dialog).getByText("Used to format money values in this source's widgets. A widget's own unit wins.")).toBeTruthy();
+    const select = within(dialog).getByLabelText("Currency") as HTMLSelectElement;
+    expect(select.value).toBe("");
+    await user.type(within(dialog).getByLabelText("Key"), "crm");
+    await user.type(within(dialog).getByLabelText("Name"), "CRM");
+    await user.type(within(dialog).getByLabelText("Connection URL"), "postgres://r:pw@h/db");
+    await user.selectOptions(select, "USD");
+    await user.click(within(dialog).getByRole("button", { name: "Connect" }));
+    await waitFor(() => expect(api.callsTo("POST", S)).toHaveLength(1));
+    expect(api.callsTo("POST", S)[0]!.body).toEqual({ key: "crm", name: "CRM", type: "postgres", url: "postgres://r:pw@h/db", currency: "USD" });
+  });
+
+  it("the upload form sends the currency as a query parameter", async () => {
+    const api = sourcesApi();
+    api.on("POST", `${S}/csv`, { status: 201, body: { ...SRC, id: "s2", key: "sales", name: "Sales", type: "csv", currency: "PLN", dataset: { table: "t", rowCount: 1, columns: [] } } });
+    const { user } = renderApp(api, { hash: "#/sources" });
+    await user.click(await screen.findByRole("button", { name: "Upload CSV" }));
+    const dialog = screen.getByRole("dialog", { name: "Upload CSV" });
+    await user.upload(within(dialog).getByLabelText("CSV file"), new File(["id\n1\n"], "sales.csv", { type: "text/csv" }));
+    await user.selectOptions(within(dialog).getByLabelText("Currency"), "PLN");
+    await user.click(within(dialog).getByRole("button", { name: "Upload" }));
+    await waitFor(() => expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(1));
+    expect(api.callsTo("POST", `${S}/csv`)[0]!.query.get("currency")).toBe("PLN");
+  });
+});

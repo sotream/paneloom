@@ -153,6 +153,11 @@ tests that find things by role and name do not change.
 `pnpm --filter @paneloom/frontend test` runs in jsdom with an injected `fetch` (`App({ fetch, storage, now })`),
 no server or network. `test/helpers.tsx` has the fake API; it fails any request outside `/api/v1/`.
 
+A source can have a currency (an ISO 4217 code such as USD, set by an admin in Sources: on the add form, and per source with a select that saves at once; other roles see it as text). The
+select lists "None", the common codes (USD, EUR, GBP, UAH, PLN, JPY, CHF, CAD, AUD), then every other code the browser knows, each as `<code> · <name>`. Money values (a KPI card
+`format` or a chart `yFormat` of `currency`, a table column of type `currency`) go by precedence: the widget's `unit` (`<unit> <number>`, as before), else the source's currency
+through `Intl.NumberFormat` ("$1,344,500.00"; the currency's own fraction digits, or exactly `decimals`), else the plain number. The value axis of a line chart drops the fraction
+digits once its values reach 1,000. The currency comes with each run result.
 A category with no value reads "(No <field>)" ("(No owner)", "(No value)" when there is no name) in the subtle text colour in a bar row and a table cell, in the x label of a
 line chart and in a filter option; the field is a table column's label, a chart dimension's alias, or the filter's label. After "Change" on a row that points at a field,
 that field shows the focus ring even though a mouse click came before (`data-focus-ring`, removed on blur).
