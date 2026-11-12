@@ -45,7 +45,7 @@ describe("choiceRows", () => {
     const bar = (pinned: string[], order?: string) => ({ component: "BarChart", props: { title: "B", ...(order ? { categoryOrder: order } : {}) }, query: query(), pinned }) as never;
     expect(choiceRows(bar(["/props/categoryOrder"], "natural"))).toEqual([]); // both paths must be pinned
     expect(choiceRows(bar(["/query/orderBy", "/props/categoryOrder"], "natural"))).toEqual([{ kind: "pinned", field: "sort", text: "Sort: Natural order", who: "you" }]);
-    expect(choiceRows(bar(["/query/orderBy", "/props/categoryOrder"]))[0]!.text).toBe("Sort: total, highest first"); // value_desc: the measure, what the chart draws
+    expect(choiceRows(bar(["/query/orderBy", "/props/categoryOrder"]))[0]!.text).toBe("Sort: Total, highest first"); // value_desc: the measure, what the chart draws
     const t = (pinned: string[], orderBy: unknown[]) => table({ pinned, query: query({ orderBy }) });
     expect(choiceRows(t(["/query/orderBy", "/props/sort"], [{ by: "total", dir: "desc" }])).filter((r) => r.kind === "pinned")).toEqual([{ kind: "pinned", field: "sort", text: "Sort: Total vs average, highest first", who: "you" }]);
     expect(choiceRows(t(["/query/orderBy"], [{ by: "total", dir: "desc" }])).filter((r) => r.kind === "pinned")).toEqual([]);

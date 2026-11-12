@@ -3,7 +3,7 @@
  * A field is one thing a person sets by hand; its `paths` are the entries it adds to `widget.pinned`.
  */
 import type { Widget } from "@paneloom/catalog";
-import { currentSortText } from "@paneloom/catalog/reading";
+import { aliasName, currentSortText } from "@paneloom/catalog/reading";
 import { CATEGORY_ORDER_NATURAL, DIRECTION_OPTIONS, FIELD_POLARITY, FIELD_SORT, FIELD_TITLE } from "../messages.js";
 
 type Obj = Record<string, unknown>;
@@ -91,8 +91,7 @@ export type SortOption = { value: string; label: string };
 
 /** The aliases of a query, measures first, with the name a person sees for each. */
 function aliasesOf(w: Widget): { alias: string; name: string; measure: boolean }[] {
-  const cols = columnsOf(w);
-  const name = (alias: string) => cols.find((c) => c.field === alias)?.label ?? alias.replace(/_/g, " ");
+  const name = (alias: string) => aliasName(w, alias);
   return [
     ...w.query.measures.map((m) => ({ alias: m.alias, name: name(m.alias), measure: true })),
     ...w.query.dimensions.map((d) => ({ alias: d.alias, name: name(d.alias), measure: false })),
