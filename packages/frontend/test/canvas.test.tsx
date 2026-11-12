@@ -472,6 +472,25 @@ describe("filters", () => {
     expect(within(section("Leads by stage")).getAllByRole("listitem")).toHaveLength(4);
   });
 
+  it("a row with no value: the option reads (empty); the target rows are narrowed on the client by the same text", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    const rows = [...STAGES.map((s) => ({ stage: s.stage, lead_count: s.lead_count })), { stage: null, lead_count: 11 }];
+    api.on("POST", run("leads-by-stage"), { body: { ...RUN["leads-by-stage"]!, rows, rowCount: rows.length } });
+    api.on("POST", run("stage-filter"), { body: { columns: [{ alias: "stage", kind: "dimension", type: "text" }], rows: rows.map((r) => ({ stage: r.stage })), rowCount: 5, truncated: false, durationMs: 1, sql: "x", params: [] } });
+    const dash = withWidgets([...clone(D.widgets), filter("select", "stage", "stage-filter")] as Dashboard["widgets"]);
+    const { user } = renderCanvas(api, { dashboard: dash });
+    const f = await screen.findByRole("region", { name: "Stage" });
+    const select = await within(f).findByRole("combobox");
+    await within(section("Leads by stage")).findByText("(empty)");
+    expect(within(select).getByRole("option", { name: "(empty)" })).toBeTruthy();
+    expect(within(select).queryByRole("option", { name: "null" })).toBeNull();
+    await user.selectOptions(select, within(select).getByRole("option", { name: "(empty)" }));
+    const items = within(section("Leads by stage")).getAllByRole("listitem");
+    expect(items).toHaveLength(1);
+    expect(items[0]!.getAttribute("aria-label")).toBe("(empty), 11");
+  });
+
   it("explicit targets: applies to 1 of 2", async () => {
     const api = fakeApi();
     answerAll(api);

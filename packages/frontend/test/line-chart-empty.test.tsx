@@ -1,0 +1,31 @@
+import { render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import type { Widget } from "@paneloom/catalog";
+import { LineChart } from "../src/charts/Charts.js";
+import type { RunResult } from "../src/types.js";
+
+type Line = Extract<Widget, { component: "LineChart" }>;
+
+const widget = {
+  id: "l", component: "LineChart", props: { title: "Leads per month", showLegend: true },
+  query: { source: "crm", table: "t", measures: [{ agg: "count", alias: "leads" }], dimensions: [{ field: "created", alias: "month", bucket: "month" }], filters: [], orderBy: [], limit: 50 },
+  layout: { col: 0, row: 0, w: 6, h: 3 },
+} as unknown as Line;
+const result: RunResult = {
+  columns: [{ alias: "month", kind: "dimension", type: "timestamp" }, { alias: "leads", kind: "measure", type: "number" }],
+  rows: [{ month: null, leads: 2 }, { month: "2026-03-01T00:00:00.000Z", leads: 5 }],
+  rowCount: 2, truncated: false, durationMs: 1, sql: "x", params: [],
+};
+
+describe("a line chart point with no time value", () => {
+  it("is labelled (empty) on the axis and in the table view; the legend keeps the measure alias", async () => {
+    const { container } = render(<LineChart widget={widget} result={result} />);
+    expect(container.querySelector(".axes")?.textContent).toContain("(empty)");
+    expect(within(container.querySelector(".legend") as HTMLElement).getByText("leads")).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Show as table" }));
+    const rows = screen.getAllByRole("row").map((r) => r.textContent);
+    expect(rows.some((t) => t?.startsWith("(empty)"))).toBe(true);
+    expect(rows.some((t) => t?.startsWith("2026-03-01"))).toBe(true);
+  });
+});

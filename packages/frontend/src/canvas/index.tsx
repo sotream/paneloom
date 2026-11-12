@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import type { Widget } from "@paneloom/catalog";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { LineChart } from "../charts/Charts.js";
+import { isBlank } from "../charts/format.js";
+import { EMPTY_CATEGORY } from "../messages.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useWidth } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
@@ -177,10 +179,13 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
               renderBody={(result) => {
                 if (filter) {
                   const values = [...new Set(result.rows.map((r) => String(r[alias])))];
+                  // what a row with no value is called; the matching value stays String(row value) (see `narrow`)
+                  const blank = new Set(result.rows.filter((r) => isBlank(r[alias])).map((r) => String(r[alias])));
                   return (
                     <FilterControl
                       widget={filter}
                       values={values}
+                      optionText={(v) => (blank.has(v) ? EMPTY_CATEGORY : v)}
                       value={filters[w.id]}
                       onChange={(v) => setFilters({ ...filters, [w.id]: v })}
                       applies={applicable.length}

@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### A category with no value is labelled (`label-empty-category`)
+
+- A bar for a `NULL` category (for example leads with no owner) had an empty label, tooltip and accessible name. It now reads `(empty)`, as do text cells of a table and of the "Show all" table, the x label of a line chart point with no value (and its table view) and the matching option of a `Filter` widget. Number, date and delta cells keep their display. Frontend only: the data stays `NULL`, nothing sent or copied changes.
+
 ### Eval gate: tolerated drops (`relax-eval-gate`)
 
 - `paneloom-eval compare` no longer blocks on a case that lost exactly one run at the same repeat (5/5 to 4/5) or that was at most 1 of 5 before; every other drop still blocks, and `--require-gain` and the one re-run stay (the re-run is judged by the same rule). Tolerated drops are printed apart, in the output and in `compare.md`. `docs/model.md`, the pull request template and the CI step name follow. No committed run record is changed.
