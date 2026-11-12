@@ -34,3 +34,6 @@ export const NOT_RUN = "Run the widget to see its SQL.";
 export const NO_NOTES = "The AI left no notes for this widget.";
 export const POLARITY_CONFLICT = "The dashboard changed in the meantime, so your change was not saved. Try again.";
 export const COPY_LOAD_FAILED = "Could not get the text. Try again.";
+
+/** Under the request field of the Build screen: the request is kept with the dashboard and shown in "Copy for AI" to every role. */
+export const REQUEST_VISIBLE = "Your request is kept with the dashboard and is visible to everyone who can open it.";

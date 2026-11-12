@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The request is visible to everyone who can open the dashboard (`share-request-with-viewers`)
+
+- "Copy for AI" holds the request lines (the generation request and the AI-edit instructions of the widget) for every role, a viewer included; before, only editors and admins got them. A dashboard with no stored request has none. **Requests already stored become readable to viewers through "Copy for AI".**
+- The Build screen says under the request field: "Your request is kept with the dashboard and is visible to everyone who can open it." No migration, no contract change.
+
 ### Eval: samples for the infra cases that pin a metric value
 
 - Ten `infra-*` cases check a filter on `metric` with an exact value (`cpu_percent`, `memory_percent`, `disk_percent`) but sent no sample values, so no model could know the value; they now set `includeSamples`. Eval-only: no prompt change. New baseline for these cases (`docs/eval-runs/infra-samples/before`).

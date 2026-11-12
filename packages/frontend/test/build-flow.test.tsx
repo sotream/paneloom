@@ -60,6 +60,19 @@ describe("build screen", () => {
     expect(btn.disabled).toBe(false);
   });
 
+  it("says under the request field that the request is kept and visible to everyone who can open the dashboard", async () => {
+    renderApp(setup(), { hash: "#/build" });
+    const field = await screen.findByLabelText("Describe your dashboard");
+    const sentence = "Your request is kept with the dashboard and is visible to everyone who can open it.";
+    expect(screen.getByText(sentence, { exact: false })).toBeTruthy();
+    // part of the field's accessible description
+    expect(field.getAttribute("aria-describedby")).toBeTruthy();
+    expect(field.getAttribute("aria-describedby")!.split(" ").map((id) => document.getElementById(id)?.textContent ?? "").join(" ")).toContain(sentence);
+    const { userEvent } = await import("@testing-library/user-event");
+    await userEvent.setup().type(field, "Leads per month");
+    expect(screen.getByText(sentence, { exact: false })).toBeTruthy();
+  });
+
   it("several sources: the choice is sent", async () => {
     const api = setup([SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }]);
     api.on("POST", "/api/v1/generate", { body: OK });
