@@ -6,6 +6,7 @@ import { takeSourceQuery } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, readDocument, type VersionChange } from "./store.js";
+import { runExtras } from "./run-extras.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid } from "./util.js";
 
 type Params = { id: string; widgetId?: string; version?: string };
@@ -220,13 +221,16 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       let compiled: { sql: string; params: readonly unknown[] } | undefined;
       try {
         const schema = await introspect(deps, source);
-        const result = await withSource(deps, source, async (conn) => {
+        const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal };
+        const { result, facts } = await withSource(deps, source, async (conn) => {
           compiled = deps.adapter.compile(widget.query, schema);
-          return deps.adapter.execute(conn, compiled as never, { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal });
+          const main = await deps.adapter.execute(conn, compiled as never, limits);
+          // at most one more single-row aggregate, in the same source call and with the same limits; it never fails the run
+          return { result: main, facts: await runExtras(deps.adapter, conn, schema, widget, main, limits) };
         });
         await done("ok", { sql: compiled!.sql, params: compiled!.params });
         const { columns, rows, rowCount, truncated, durationMs } = result;
-        return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled!.sql, displaySql: displaySql(compiled!.sql), params: compiled!.params };
+        return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled!.sql, displaySql: displaySql(compiled!.sql), params: compiled!.params, ...facts };
       } catch (err) {
         const extra = compiled ? { sql: compiled.sql, params: compiled.params } : {};
         if (err instanceof ApiError && err.code === "source_unreachable") {

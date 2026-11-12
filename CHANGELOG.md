@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Empty results and data notes: catalog and backend (`empty-results-and-data-notes`, part 1)
+
+- `@paneloom/catalog` writes the empty title of a query (`emptyTitle`: "No leads from 1 to 28 Feb 2025 where stage is won"), the data range (`dataCoversText`: "Jan–Mar 2026") and finds a query's period (`periodOf`); `choiceRows(widget, { period: true })` adds a derived Period row for the Query tab.
+- The run result can carry `dataBounds` (an empty result with a period), `partialBuckets` (a line chart with week, month, quarter or year buckets) and `missing` (sum and avg fields with missing values). Each comes from at most one extra single-row aggregate query in the same source call, with the run's timeout, limit and cancel signal, no extra budget unit or audit row; a failed extra query never fails the run. The widget's own SQL in the result is unchanged. The notes and the empty state in the UI follow.
+
 ### The Query tab lists Choices (`query-choices`, part 3)
 
 - "Assumptions" is now "Choices": the AI's assumptions, the generated direction lines and one row for each pinned Title and Sort, every row with a badge that says who made the choice ("AI", "You", "Set by <name>", or "Set by a person" when no one is known) and, for editors, a "Change" button that opens the matching field. A person's name is shown to everyone who can open the dashboard.
