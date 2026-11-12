@@ -91,7 +91,6 @@ const input = (over: Partial<CopyInput> = {}): CopyInput => ({
   schema,
   redactColumns: [],
   requests: [{ kind: "request", text: "Show leads per stage" }, { kind: "edit", text: "Make it a bar chart\nplease" }],
-  includeRequests: true,
   ...over,
 });
 
@@ -100,7 +99,7 @@ describe("buildForAi", () => {
     const line = "Help me understand and check this dashboard widget. Its query and schema are below; no data is included.";
     expect(FOR_AI_OPENING).toBe(line);
     expect(buildForAi(input()).startsWith(`${line}\n\n`)).toBe(true);
-    expect(buildForAi(input({ includeRequests: false })).startsWith(`${line}\n\nWidget:`)).toBe(true);
+    expect(buildForAi(input({ requests: [] })).startsWith(`${line}\n\nWidget:`)).toBe(true);
   });
   it("has a What it shows block built from the query, between the title and the assumptions, and the reading note before the SQL", () => {
     const t = buildForAi(input());
@@ -125,13 +124,14 @@ describe("buildForAi", () => {
     });
     expect(t).toContain("  id: number");
   });
-  it("a viewer gets the same text without the request lines", () => {
-    const editor = buildForAi(input());
-    const viewer = buildForAi(input({ includeRequests: false }));
-    expect(viewer).not.toContain("Request:");
-    expect(viewer).not.toContain("Edit instruction:");
-    expect(viewer).not.toContain("Show leads per stage");
-    expect(editor.split("\n").filter((l) => !/^(Request|Edit instruction):/.test(l)).join("\n").replace("\n\n\n", "\n\n")).toBe(viewer);
+  it("has the request lines whoever asks, and none when the dashboard has no stored request", () => {
+    const t = buildForAi(input());
+    expect(t).toContain("Request: Show leads per stage");
+    expect(t).toContain("Edit instruction: Make it a bar chart please");
+    const none = buildForAi(input({ requests: [] }));
+    expect(none).not.toContain("Request:");
+    expect(none).not.toContain("Edit instruction:");
+    expect(none).not.toContain("\n\n\n");
   });
   it("leaves out redacted columns, bare or per table", () => {
     const t = buildForAi(input({ redactColumns: ["email", "leads.stage"] }));

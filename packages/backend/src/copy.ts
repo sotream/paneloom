@@ -104,8 +104,6 @@ export type CopyInput = {
   redactColumns: readonly string[];
   /** The generation request, then the instructions of AI edits of this widget, oldest first. */
   requests: readonly RequestLine[];
-  /** True for the editor and admin roles only. */
-  includeRequests: boolean;
 };
 
 /** Schema lines: tables and columns with logical types, without redacted columns. Never a sample value. */
@@ -136,12 +134,11 @@ export function whatItShows(query: Widget["query"]): string[] {
   return parts.flatMap(([k, v]) => (v === null ? [] : [`- ${k}: ${v}`]));
 }
 
-/** The text for another AI tool: the opening line, request lines (editors and admins), title, what it shows, assumptions, a note that the SQL is for reading, SQL, source name, schema. No data. */
+/** The text for another AI tool: the opening line, request lines (every role), title, what it shows, assumptions, a note that the SQL is for reading, SQL, source name, schema. No data. */
 export function buildForAi(i: CopyInput): string {
   const out: string[] = [FOR_AI_OPENING, ""];
   const head = out.length;
-  if (i.includeRequests)
-    for (const r of i.requests) out.push(r.kind === "request" ? `Request: ${oneLine(r.text)}` : `Edit instruction: ${oneLine(r.text)}`);
+  for (const r of i.requests) out.push(r.kind === "request" ? `Request: ${oneLine(r.text)}` : `Edit instruction: ${oneLine(r.text)}`);
   if (out.length > head) out.push("");
   out.push(`Widget: ${widgetTitle(i.widget)}`);
   const shows = whatItShows(i.widget.query);

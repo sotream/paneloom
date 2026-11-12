@@ -3,7 +3,7 @@ import { ApiError, isAbort } from "../api.js";
 import { DashboardCanvas } from "../canvas/index.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { errorText, modelFailure, modelFailureDefault, sourceErrors } from "../messages.js";
+import { REQUEST_VISIBLE, errorText, modelFailure, modelFailureDefault, sourceErrors } from "../messages.js";
 import type { Clarification, DashboardRecord, GenerateResponse, Outcome } from "../types.js";
 import { Button, Notice, Screen, SelectInput, Skeleton, TextArea } from "../ui/index.js";
 
@@ -166,7 +166,13 @@ export function Build({ id }: { id?: string }) {
           )}
           <TextArea
             label="Describe your dashboard"
-            help="Say what you want to see. Be specific about the period and the measure."
+            help={
+              <>
+                Say what you want to see. Be specific about the period and the measure.
+                <br />
+                {REQUEST_VISIBLE}
+              </>
+            }
             maxLength={MAX}
             value={text}
             onChange={(e) => {

@@ -127,7 +127,7 @@ describe("copy", () => {
     await api("DELETE", `/api/v1/dashboards/${id}`);
   });
 
-  it("shows the request lines to an editor and an admin, not to a viewer", async () => {
+  it("shows the request lines to every role, a viewer included", async () => {
     const editor = await token("editor");
     const viewer = await token("viewer");
     const as = (t: string) => api("POST", `/api/v1/dashboards/${dashId}/widgets/leads-total/copy`, undefined, { token: t });
@@ -135,13 +135,12 @@ describe("copy", () => {
     const e = await as(editor);
     const v = await as(viewer);
     expect([a.status, e.status, v.status]).toEqual([200, 200, 200]);
-    for (const x of [a, e]) {
+    for (const x of [a, e, v]) {
       expect(x.body.forAi).toContain(`Request: ${REQUEST}`);
       expect(x.body.forAi).toContain("Edit instruction: Rename it to Total leads");
     }
-    expect(v.body.forAi).not.toContain("Request:");
-    expect(v.body.forAi).not.toContain("Edit instruction:");
-    expect(v.body.forAi).not.toContain("O'Neil");
+    expect(v.body.forAi).toBe(e.body.forAi);
+    expect(v.body.forAi).toContain("O'Neil"); // the request is in the text: that is the point
     expect(v.body.sql).toBe(a.body.sql);
   });
 
