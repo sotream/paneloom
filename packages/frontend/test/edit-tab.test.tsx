@@ -189,7 +189,7 @@ describe("the Edit tab", () => {
     const w = widgetOf(body(api), "leads-by-stage");
     expect(w.query.orderBy).toEqual([{ by: "lead_count", dir: "asc" }]);
     expect(w.props["categoryOrder"]).toBe("natural");
-    expect(body(api).change).toMatchObject({ field: "sort", value: "lead count, lowest first" });
+    expect(body(api).change).toMatchObject({ field: "sort", value: "Lead count, lowest first" });
   });
 
   it("Sort by on a table: choose a column, the first orderBy entry and props.sort are written, both pinned; the toggle then flips it", async () => {

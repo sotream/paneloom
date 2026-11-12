@@ -55,7 +55,7 @@ describe("settings model", () => {
     expect(flipped.props.sort).toEqual({ field: "total", direction: "asc" });
   });
   it("table: options are the aliases with column labels and no Natural order; with no sort the value is empty and there is no toggle", () => {
-    expect(sortOptions(table()).map((o) => o.label)).toEqual(["Total vs average", "avg", "Stage"]);
+    expect(sortOptions(table()).map((o) => o.label)).toEqual(["Total vs average", "Avg", "Stage"]);
     expect(sortValue(table())).toBe("");
     expect(sortDirection(table())).toBeNull();
     expect(withSortBy(table(), "total") as unknown as Out).toMatchObject({ query: { orderBy: [{ by: "total", dir: "desc" }] } }); // a measure starts descending
@@ -63,7 +63,7 @@ describe("settings model", () => {
   });
   it("bar: the measure descending is value_desc, the rest is natural, Natural order clears orderBy", () => {
     const w = bar();
-    expect(sortOptions(w).map((o) => o.label)).toEqual(["lead count", "stage", "Natural order"]);
+    expect(sortOptions(w).map((o) => o.label)).toEqual(["Lead count", "Stage", "Natural order"]);
     const measureAsc = withSortDirection(w, "asc") as unknown as Out;
     expect(measureAsc.query.orderBy).toEqual([{ by: "lead_count", dir: "asc" }]);
     expect(measureAsc.props.categoryOrder).toBe("natural");
@@ -87,7 +87,7 @@ describe("settings model", () => {
     expect(directionWord(bar(), "lead_count", "asc")).toBe("Lowest first");
     expect(directionWord(bar(), "stage", "desc")).toBe("Descending");
     expect(directionWord(bar(), "stage", "asc")).toBe("Ascending");
-    expect(sortText(withSortDirection(bar(), "asc"))).toBe("lead count, lowest first");
+    expect(sortText(withSortDirection(bar(), "asc"))).toBe("Lead count, lowest first");
     expect(sortText(withSortBy(bar(), "natural"))).toBe("Natural order");
   });
   it("an empty optional title removes the prop; a required one keeps the text", () => {
