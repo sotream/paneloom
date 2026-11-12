@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Eval case `crm-direction-source-table`
+
+- The request now says what to compare ("a delta column that compares the total amount with the average amount of a lead"). It used to make the model ask a question in most runs, so it never tested the polarity of a `delta` column. Eval-only: no prompt change. A one-case Haiku baseline on `generate@2`: 0 of 5, failing the new checks (`assumptions_present`, `polarity_neutral_when_unclear`) and, in one run, an invalid widget.
+
 ### Inspector visual fixes
 
 - The text "Show query" button looks pressed (accent wash, as the icon button does) while its panel is open; `aria-expanded` stays.

@@ -2,8 +2,8 @@
   "id": "crm-direction-source-table",
   "dataset": "crm",
   "category": "table",
-  "title": "Leads per source against won leads, direction unclear",
-  "prompt": "A table with the number of leads for each lead source, and how that number compares with the number of won leads.",
+  "title": "Delta column: total amount against the average amount, direction unclear",
+  "prompt": "A table with one row per lead source and two columns: the source, and a delta column that compares the total amount with the average amount of a lead.",
   "checks": [
     {
       "type": "status",
