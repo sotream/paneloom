@@ -106,3 +106,17 @@ export const CHOICES_EMPTY = "Nothing to check here.";
 /** The badge text of a choice another person made, and when the server knows no one. */
 export const setBy = (label: string) => `Set by ${label}`;
 export const SET_BY_A_PERSON = "Set by a person";
+
+// ---- the empty state and the data notes
+export const CHANGE_PERIOD = "Change period";
+export const dataCovers = (range: string) => `Data covers ${range}`;
+const grouped = (n: number) => n.toLocaleString("en-US");
+/** "110 of 150 leads have no amount". */
+export const missingNote = (missing: number, total: number, noun: string, field: string) => `${grouped(missing)} of ${grouped(total)} ${noun} have no ${field.replace(/_/g, " ")}`;
+/** "The first and last weeks may be partial", "The first month may be partial", "The last quarter may be partial". */
+export function partialNote(bucket: string, p: { first: boolean; last: boolean }): string | undefined {
+  if (p.first && p.last) return `The first and last ${bucket}s may be partial`;
+  if (p.first) return `The first ${bucket} may be partial`;
+  if (p.last) return `The last ${bucket} may be partial`;
+  return undefined;
+}

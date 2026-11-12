@@ -92,7 +92,9 @@ describe("progressive loading", () => {
     api.on("POST", run("leads-by-stage"), { body: { ...RUN["leads-by-stage"]!, rows: [], rowCount: 0 } });
     api.on("POST", run("recent-leads"), { body: { ...RUN["recent-leads"]!, truncated: true } });
     renderCanvas(api);
-    expect(await within(section("Leads by stage")).findByText("No data for this widget.")).toBeTruthy();
+    // an empty run is the shell's own state, titled by what was asked
+    expect(await within(section("Leads by stage")).findByText(/^No leads/)).toBeTruthy();
+    expect(within(section("Leads by stage")).queryByText("No data for this widget.")).toBeNull();
     expect(await within(section("Recent leads")).findByText("Showing the first 25 rows. The source has more.")).toBeTruthy();
   });
 

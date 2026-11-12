@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { queryDetails } from "@paneloom/catalog/describe-query";
 import { choiceRows } from "@paneloom/catalog/reading";
@@ -18,6 +18,7 @@ export function QueryTab({
   result,
   onChangeNote,
   onChangeField,
+  focusPeriod,
 }: {
   dashboardId: string;
   /** The dashboard version shown: the choices are asked again when it changes. */
@@ -28,6 +29,8 @@ export function QueryTab({
   onChangeNote: (instruction: string) => void;
   /** "Change" on the direction line: opens the Edit tab with the matching Settings field focused (`polarity` or `polarity:<alias>`). */
   onChangeField: (field: string) => void;
+  /** "Change period" of the empty state asked for the Period row: its "Change" button (or its text for a viewer) takes focus. A new number asks again. */
+  focusPeriod?: number;
 }) {
   const { api } = useEnv();
   const editor = useCan("editor");
@@ -37,7 +40,15 @@ export function QueryTab({
   const sourceText = source ? `${source.name} · ${source.type === "csv" ? "CSV" : "PostgreSQL"}` : widget.query.source;
   // fetched on click, never kept: what is copied is always the text of the current version
   const copy = (pick: "forAi" | "sql") => async () => (await api.copyTexts(dashboardId, widget.id))[pick];
-  const rows = choiceRows(widget);
+  const rows = choiceRows(widget, { period: true });
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusPeriod === undefined) return;
+    const row = root.current?.querySelector<HTMLElement>('[data-choice="period"]');
+    if (!row) return;
+    row.scrollIntoView?.({ block: "nearest" });
+    (row.querySelector<HTMLElement>("button") ?? row).focus();
+  }, [focusPeriod]);
   // who pinned each pinned path; only asked when the widget has pins, and a person's badge waits for the answer
   const pins = (widget.pinned ?? []).join(",");
   const [choices] = useLoad(async (signal) => (pins === "" ? { pinned: [] } : api.getChoices(dashboardId, widget.id, signal)), [dashboardId, widget.id, version, pins]);
@@ -52,7 +63,7 @@ export function QueryTab({
   }
 
   return (
-    <div className="query-tab">
+    <div className="query-tab" ref={root}>
       <div className="actions">
         <CopyButton label="Copy for AI" getText={copy("forAi")} loadFailed={COPY_LOAD_FAILED} />
       </div>
@@ -65,7 +76,7 @@ export function QueryTab({
         ) : (
           <ul>
             {rows.map((row, i) => (
-              <li key={`${row.kind}-${row.field ?? ""}-${i}`}>
+              <li key={`${row.kind}-${row.field ?? ""}-${i}`} data-choice={row.kind} tabIndex={row.kind === "period" ? -1 : undefined}>
                 <span>{row.text}</span>
                 {badge(row)}
                 {editor && (
@@ -73,7 +84,7 @@ export function QueryTab({
                     variant="ghost"
                     size="s"
                     aria-label={`${CHANGE_BUTTON}: ${row.text}`}
-                    onClick={() => (row.field === undefined ? onChangeNote(`Change this: "${row.text}". Instead: `) : onChangeField(row.field))}
+                    onClick={() => (row.field === undefined || row.kind === "period" ? onChangeNote(`Change this: "${row.text}". Instead: `) : onChangeField(row.field))}
                   >
                     {CHANGE_BUTTON}
                   </Button>
