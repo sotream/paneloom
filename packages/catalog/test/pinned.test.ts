@@ -51,3 +51,54 @@ describe("pinned", () => {
     expect(found(kpi([3]))).toEqual([["invalid_type", "/widgets/0/pinned/0"]]);
   });
 });
+
+describe("a pin on one column's polarity", () => {
+  const table = (pinned: unknown, over: Record<string, unknown> = {}) => ({
+    id: "by-stage",
+    component: "DataTable",
+    props: {
+      title: "By stage",
+      columns: [
+        { field: "stage", label: "Stage", type: "text", priority: 1 },
+        { field: "total", label: "Total vs average", type: "delta", priority: 1, previous: "avg_total" },
+        { field: "rate", label: "Rate", type: "delta", priority: 1, previous: "avg_rate", polarity: "higher_is_better" },
+      ],
+    },
+    query: {
+      source: "crm", table: "leads",
+      measures: ["total", "avg_total", "rate", "avg_rate"].map((alias) => ({ agg: "count", alias })),
+      dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 20,
+    },
+    layout: { col: 0, row: 0, w: 8, h: 4 },
+    confidence: 0.8,
+    pinned,
+    ...over,
+  });
+  const check = (w: unknown) => {
+    const r = validateWidget(w);
+    return r.ok ? [] : r.errors.map((e) => [e.code, e.path]);
+  };
+  it("a delta column of the table can be pinned, alone or with the other pins", () => {
+    expect(check(table(["/props/columns/total/polarity"]))).toEqual([]);
+    expect(check(table(["/props/title", "/props/columns/total/polarity", "/props/columns/rate/polarity", "/props/sort"]))).toEqual([]);
+  });
+  it("a column that is not a delta column, or does not exist, is invalid_value at its /pinned/<index>", () => {
+    expect(check(table(["/props/columns/stage/polarity"]))).toEqual([["invalid_value", "/pinned/0"]]);
+    expect(check(table(["/props/title", "/props/columns/nope/polarity"]))).toEqual([["invalid_value", "/pinned/1"]]);
+  });
+  it("a widget that is not a table cannot have it", () => {
+    expect(found(kpi(["/props/columns/total/polarity"]))).toEqual([["invalid_value", "/widgets/0/pinned/0"]]);
+  });
+  it("only the polarity of a column, only an alias as the field", () => {
+    for (const p of ["/props/columns/total/label", "/props/columns/Total/polarity", "/props/columns//polarity", "/props/columns/total", "/props/columns/total/polarity/x"])
+      expect(check(table([p])), p).toEqual([["invalid_value", "/pinned/0"]]);
+  });
+  it("a duplicate is still duplicate_value, and the limit of 8 holds", () => {
+    expect(check(table(["/props/columns/total/polarity", "/props/columns/total/polarity"]))).toEqual([["duplicate_value", "/pinned/1"]]);
+    const nine = ["/props/title", "/props/sort", "/props/threshold", "/props/variant", "/props/columns/total/polarity", "/props/columns/rate/polarity", "/query/orderBy", "/props/columns", "/props/columns/total/polarity"];
+    expect(check(table(nine))).toContainEqual(["too_big", "/pinned"]);
+  });
+  it("a document without such a path validates as before", () => {
+    expect(check(table(["/props/columns"]))).toEqual([]);
+  });
+});

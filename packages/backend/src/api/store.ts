@@ -73,6 +73,9 @@ export const dashboardView = (r: DashboardRow) => ({
 /** What was typed to make a version; only a generation and an AI edit have it. */
 export type VersionRequest = { request: string; widgetId?: string };
 
+/** What a person changed in a manual version (the `change` column); validated by `readChange`. */
+export type VersionChange = { widgetId: string; action: "edit" | "pin" | "unpin" | "undo"; field?: string; value?: string };
+
 /** Stores a new dashboard at version 1. */
 export async function insertDashboard(
   pool: pg.Pool,
@@ -112,6 +115,7 @@ export async function addVersion(
   reason: "save" | "edit" | "revert",
   title: string,
   made?: VersionRequest,
+  change?: VersionChange,
 ): Promise<boolean> {
   const c = await pool.connect();
   try {
@@ -124,13 +128,14 @@ export async function addVersion(
       await c.query("ROLLBACK");
       return false;
     }
-    await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id) VALUES ($1, $2, $3, $4, $5, $6)", [
+    await c.query("INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id, change) VALUES ($1, $2, $3, $4, $5, $6, $7)", [
       id,
       base + 1,
       reason,
       JSON.stringify(doc),
       made?.request ?? null,
       made?.widgetId ?? null,
+      change === undefined ? null : JSON.stringify(change),
     ]);
     await c.query("COMMIT");
     return true;

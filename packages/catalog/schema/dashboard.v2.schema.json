@@ -441,7 +441,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*|props\\/columns\\/[a-z][a-z0-9_]{0,62}\\/polarity)$"
                 }
               },
               "assumptions": {
@@ -867,7 +867,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*|props\\/columns\\/[a-z][a-z0-9_]{0,62}\\/polarity)$"
                 }
               },
               "assumptions": {
@@ -1298,7 +1298,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*|props\\/columns\\/[a-z][a-z0-9_]{0,62}\\/polarity)$"
                 }
               },
               "assumptions": {
@@ -1817,7 +1817,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*|props\\/columns\\/[a-z][a-z0-9_]{0,62}\\/polarity)$"
                 }
               },
               "assumptions": {
@@ -2252,7 +2252,7 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*)$"
+                  "pattern": "^\\/(?:query\\/orderBy|props\\/[A-Za-z][A-Za-z0-9]*|props\\/columns\\/[a-z][a-z0-9_]{0,62}\\/polarity)$"
                 }
               },
               "assumptions": {
