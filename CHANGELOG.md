@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Design system: ChoiceSource (`query-choices`, part 2)
+
+- New `ChoiceSource` badge (`who` `ai` or `you`, optional `label`) with a story and tests, including its contrast in both themes. Nothing uses it yet (the Query tab follows).
+
 ### The Edit tab: Settings, pins and History (`edit-tab-settings-and-pins`, part 3)
 
 - The Edit tab is now "Refine this widget" (the AI field, button "Refine"), "History" and "Settings". Settings changes a widget by hand, saved at once: Title, "Which change is good" (a segmented control, per delta column for a table) and Sort (a bar chart's category order, a table's sort). Each field has a pin toggle; an edit pins its field so later AI edits keep it.
