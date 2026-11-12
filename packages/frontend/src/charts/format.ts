@@ -1,3 +1,5 @@
+import { EMPTY_CATEGORY } from "../messages.js";
+
 export type NumberFormat = "number" | "percent" | "currency";
 
 const nf = (n: number, decimals?: number) =>
@@ -27,4 +29,12 @@ export function formatCell(v: unknown, bucket?: string): string {
   if (typeof v === "number") return v.toLocaleString("en-US");
   if (typeof v === "object") return JSON.stringify(v);
   return String(v);
+}
+
+/** No value: null, undefined, an empty string or only whitespace. */
+export const isBlank = (v: unknown): boolean => v === null || v === undefined || (typeof v === "string" && v.trim() === "");
+
+/** The label of a category: `(empty)` where there is no value, otherwise like `formatCell`. */
+export function categoryText(v: unknown, bucket?: string): string {
+  return isBlank(v) ? EMPTY_CATEGORY : formatCell(v, bucket);
 }

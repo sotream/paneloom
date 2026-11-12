@@ -31,6 +31,8 @@ export const KEY_HELP = "Use lowercase letters, digits and underscore, starting 
 
 /** The inspector's Query tab. */
 export const NOT_RUN = "Run the widget to see its SQL.";
+/** The label of a category (a bar, a text cell, an x label, a filter option) whose value is missing. */
+export const EMPTY_CATEGORY = "(empty)";
 export const NO_NOTES = "The AI left no notes for this widget.";
 export const POLARITY_CONFLICT = "The dashboard changed in the meantime, so your change was not saved. Try again.";
 export const COPY_LOAD_FAILED = "Could not get the text. Try again.";

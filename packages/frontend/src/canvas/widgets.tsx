@@ -100,6 +100,7 @@ export type FilterValue = string | string[] | { from: string; to: string };
 export function FilterControl({
   widget,
   values,
+  optionText = (v) => v,
   value,
   onChange,
   applies,
@@ -108,6 +109,8 @@ export function FilterControl({
 }: {
   widget: Of<"Filter">;
   values: string[];
+  /** The text of an option; the value that matches stays `v`. */
+  optionText?: (v: string) => string;
   value: FilterValue | undefined;
   onChange: (v: FilterValue) => void;
   applies: number;
@@ -122,7 +125,7 @@ export function FilterControl({
           <option value="">All</option>
           {values.map((v) => (
             <option key={v} value={v}>
-              {v}
+              {optionText(v)}
             </option>
           ))}
         </SelectInput>
@@ -135,7 +138,7 @@ export function FilterControl({
             return (
               <Checkbox
                 key={v}
-                label={v}
+                label={optionText(v)}
                 checked={chosen.includes(v)}
                 onChange={(e) => onChange(e.target.checked ? [...chosen, v] : chosen.filter((x) => x !== v))}
               />
