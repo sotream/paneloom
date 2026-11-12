@@ -94,6 +94,7 @@ An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received
 | `layout_too_small` | below the component's minimum size |
 | `layout_too_large` | above the component's maximum size |
 | `layout_overlap` | the widget overlaps an earlier widget |
+| `missing_assumptions` | model output only (option `requireReason`): a widget with `confidence` below `LOW_CONFIDENCE` (0.6) has no assumptions; a `Filter` is exempt, a stored document is never checked |
 | `pairing` | a pairing rule is broken |
 
 Source schemas are plain data: `{ sources: { [id]: { tables: { name, columns: { name, type }[] }[] } } }` with column types `number`, `text`, `boolean`, `date`, `timestamp`, `other`. Without one, only structure, layout and data requirements are checked.

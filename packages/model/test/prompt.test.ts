@@ -43,8 +43,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@4", "repair@4", "edit@4", "edit-repair@4"]);
-    expect(promptVersions).toEqual({ generate: 4, repair: 4, edit: 4, "edit-repair": 4 });
+    expect(results.map((r) => r.id)).toEqual(["generate@5", "repair@5", "edit@5", "edit-repair@5"]);
+    expect(promptVersions).toEqual({ generate: 5, repair: 5, edit: 5, "edit-repair": 5 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -91,7 +91,12 @@ describe("the catalog description", () => {
     const rep = { previousOutput: "{}", issues: [] };
     const systems = [gen(), gen({ kind: "repair", ...rep }), edit(), edit({ kind: "edit-repair", ...rep })].map((i) => buildPrompt(i).messages[0]!.content);
     const g = systems[0]!;
-    for (const needle of ['"assumptions"', "1 to 6 short sentences", '"polarity"', "higher_is_better", "lower_is_better", '"neutral"', "Direction unclear: a rise is not marked as good or bad.", "Never choose a direction only to look decisive", "delivery business"]) expect(g, needle).toContain(needle);
+    for (const needle of ['"assumptions"', "1 to 6 short sentences", '"polarity"', "higher_is_better", "lower_is_better", '"neutral"', "Never choose a direction only to look decisive", "delivery business"]) expect(g, needle).toContain(needle);
+    for (const x of systems) {
+      expect(x).not.toContain("Direction unclear");
+      expect(x).not.toContain("and the direction");
+      expect(x).toContain('The direction is shown to the reader from "polarity", so do not write it in "assumptions"');
+    }
     expect(systems[1]).toBe(g);
     expect(systems[2]).toContain("The replacement widget carries \"assumptions\"");
     expect(systems[3]).toBe(systems[2]);

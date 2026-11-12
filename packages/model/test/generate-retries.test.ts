@@ -24,7 +24,7 @@ describe("generation retries", () => {
     expect(r.status).toBe("ok");
     expect(p.calls).toHaveLength(3);
     expect(r.trace.attempts.map((a) => a.n)).toEqual([1, 2, 3]);
-    expect(r.trace.promptIds).toEqual(["generate@4", "repair@4"]);
+    expect(r.trace.promptIds).toEqual(["generate@5", "repair@5"]);
   });
 
   it("returns the attempt with the most valid widgets, the earlier one on a tie", async () => {
@@ -110,5 +110,28 @@ describe("GENERATE_ATTEMPTS", () => {
   });
   it("rejects 0, 6 and text, naming the variable", () => {
     for (const v of ["0", "6", "x", "1.5"]) expect(attempts({ GENERATE_ATTEMPTS: v })).toEqual(["GENERATE_ATTEMPTS"]);
+  });
+});
+
+describe("a low-confidence widget carries a reason", () => {
+  const noReason = () => {
+    const d = clone(D);
+    d.widgets[1] = { ...d.widgets[1]!, confidence: 0.3 } as never;
+    delete (d.widgets[1] as { assumptions?: unknown }).assumptions;
+    return d;
+  };
+  it("a widget at 0.3 without assumptions goes through repair with missing_assumptions, and the reason fixes it", async () => {
+    const fixed = clone(noReason());
+    (fixed.widgets[1] as { assumptions?: string[] }).assumptions = ["The period is unclear."];
+    const p = scripted(json(noReason()), json(fixed));
+    const r = await run(p, undefined);
+    expect(p.calls).toHaveLength(2);
+    expect(p.calls[1]!.messages.map((m) => m.content).join("\n")).toContain("missing_assumptions");
+    expect(r.status).toBe("ok");
+  });
+  it("if repair does not fix it that widget is dropped and the rest is kept", async () => {
+    const r = await run(scripted(json(noReason()), json(noReason())), undefined);
+    expect(r.status).toBe("partial");
+    expect(validCount(r)).toBe(3);
   });
 });

@@ -35,7 +35,6 @@ function polarities(widgets: W[]): (string | undefined)[] {
     return [];
   });
 }
-const DIRECTION_WORD = /direction|better|worse|favou?rable|good|bad/i;
 // a number of three or more digits is a value, not a definition ("12 months" is fine); the notes are never allowed to carry data
 const DATA_NUMBER = /\d[\d,. ]*\d{2}|\d{3,}/;
 
@@ -90,7 +89,7 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const p = polarities(widgets);
       if (p.length === 0) return fail(type, "no KpiCard or delta column to carry a polarity");
       if (p.some((x) => x !== "neutral")) return fail(type, "the direction is not clear, so the polarity must be neutral");
-      return widgets.some((w) => (w.assumptions ?? []).some((x) => DIRECTION_WORD.test(x))) ? pass(type) : fail(type, "no assumption says that the direction is unclear");
+      return pass(type); // the "direction unclear" line is generated from the field, so no assumption is needed
     }
     case "polarity_not_inverted": {
       const want = String(check["direction"]);

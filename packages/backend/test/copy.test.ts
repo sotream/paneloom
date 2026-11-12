@@ -85,7 +85,7 @@ const QUERY = {
 };
 
 const input = (over: Partial<CopyInput> = {}): CopyInput => ({
-  widget: { id: "w1", props: { title: "Leads by stage" }, query: QUERY, assumptions: ["Latest month is Nov 2026", "Higher is better"] },
+  widget: { id: "w1", component: "LineChart", props: { title: "Leads by stage" }, query: QUERY, assumptions: ["Latest month is Nov 2026", "Higher is better"] },
   sql: "SELECT 1",
   sourceName: "My CRM",
   schema,
@@ -148,7 +148,7 @@ describe("buildForAi", () => {
     expect(t).not.toContain("111222333");
   });
   it("without assumptions or requests has no empty sections", () => {
-    const t = buildForAi(input({ widget: { id: "w1", props: { title: "T" }, query: QUERY }, requests: [] }));
+    const t = buildForAi(input({ widget: { id: "w1", component: "LineChart", props: { title: "T" }, query: QUERY }, requests: [] }));
     expect(t.startsWith(`${FOR_AI_OPENING}\n\nWidget: T\nWhat it shows:\n`)).toBe(true);
     expect(t).toContain(`\n\n${SQL_NOTE}\nSQL:`);
     expect(t).not.toContain("Assumptions");
@@ -163,5 +163,25 @@ describe("widgetTitle", () => {
     expect(widgetTitle({ id: "a", props: { title: "T" } })).toBe("T");
     expect(widgetTitle({ id: "a", props: { label: "L", control: "select" } })).toBe("L");
     expect(widgetTitle({ id: "a", props: {} } as never)).toBe("a");
+  });
+});
+
+describe("the generated direction line in the copied text", () => {
+  const kpi = (over: object) => input({ widget: { id: "w1", component: "KpiCard", props: { title: "Leads", polarity: "higher_is_better" }, query: QUERY, ...over } as never });
+  it("follows the stored assumptions, as the same helper strings", () => {
+    expect(buildForAi(kpi({ assumptions: ["Counts leads."] }))).toContain("Assumptions:\n- Counts leads.\n- Higher is better\n");
+  });
+  it("shows the section with only the generated line, and hides the legacy sentence", () => {
+    const t = buildForAi(kpi({ props: { title: "Leads" }, assumptions: ["Direction unclear: a rise is not marked as good or bad."] }));
+    expect(t).toContain("Assumptions:\n- Direction unclear: a rise is not marked as good or bad\n");
+    expect(t.match(/Direction unclear/g)).toHaveLength(1);
+  });
+  it("a chart with no assumptions has no section", () => {
+    expect(buildForAi(input({ widget: { id: "w1", component: "BarChart", props: { title: "T" }, query: QUERY } as never }))).not.toContain("Assumptions:");
+  });
+  it("the Filters line holds only the widget's own query filters", () => {
+    const t = buildForAi(kpi({}));
+    expect(t).toContain("- Filters: stage is won");
+    expect(t).not.toMatch(/dashboard filter/i);
   });
 });

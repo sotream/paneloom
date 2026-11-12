@@ -16,6 +16,10 @@ const copy = "/api/v1/dashboards/d1/widgets/leads-total/copy";
 const put = "/api/v1/dashboards/d1";
 const TEXTS = { forAi: "FOR AI TEXT", sql: "SQL TEXT" };
 
+const NEUTRAL = "Direction unclear: a rise is not marked as good or bad";
+/** The lines of the Assumptions list. */
+const lines = (panel: HTMLElement) => within(within(panel).getByRole("region", { name: "Assumptions" })).queryAllByRole("listitem").map((li) => li.querySelector("span")!.textContent);
+
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const Dn: Dashboard = clone(D);
 (Dn.widgets[0] as { assumptions?: string[] }).assumptions = ["Latest month is Nov 2026", "Excludes trial accounts"];
@@ -74,9 +78,29 @@ describe("the Query tab", () => {
     expect(pre().textContent).toBe("line 1\nline 2\nline 3\nline 4\nline 5");
   });
 
-  it("a widget without assumptions shows the empty sentence", async () => {
+  it("a KPI card without assumptions shows the generated direction line, with no Change on it", async () => {
     const { user } = setup();
     const panel = await open(user);
+    expect(lines(panel)).toEqual([NEUTRAL]);
+    expect(within(panel).queryByText("The AI left no notes for this widget.")).toBeNull();
+    expect(within(panel).queryByRole("button", { name: /^Change:/ })).toBeNull();
+  });
+
+  it("a stored direction sentence is hidden, other notes stay, and the line follows polarity", async () => {
+    const d = clone(D);
+    (d.widgets[0] as { assumptions?: string[] }).assumptions = ["Counts all leads.", "Direction unclear: a rise is not marked as good or bad."];
+    (d.widgets[0]!.props as { polarity?: string }).polarity = "higher_is_better";
+    const { user } = setup({ dashboard: d });
+    const panel = await open(user);
+    expect(lines(panel)).toEqual(["Counts all leads.", "Higher is better"]);
+    expect(within(panel).getAllByRole("button", { name: /^Change:/ })).toHaveLength(1);
+  });
+
+  it("a widget without assumptions and without a direction shows the empty sentence", async () => {
+    const { user } = setup();
+    await within(screen.getByRole("region", { name: "Leads" })).findByText("30");
+    await user.click(screen.getByRole("button", { name: "Show query of Leads per month" }));
+    const panel = screen.getByRole("complementary", { name: "Leads per month" });
     expect(within(panel).getByText("What the AI decided on its own. Check these first.")).toBeTruthy();
     expect(within(panel).getByText("The AI left no notes for this widget.")).toBeTruthy();
   });
@@ -110,7 +134,7 @@ describe("the Query tab", () => {
     const panel = await open(user);
     expect(within(panel).queryByRole("button", { name: /^Change/ })).toBeNull();
     expect(within(panel).queryByLabelText("Change direction")).toBeNull();
-    expect(within(panel).getByText("Direction: Neutral")).toBeTruthy();
+    expect(lines(panel)).toEqual(["Latest month is Nov 2026", "Excludes trial accounts", NEUTRAL]);
     const spy = vi.spyOn(navigator.clipboard, "writeText");
     await user.click(within(panel).getByRole("button", { name: /Copy for AI/ }));
     await waitFor(() => expect(spy).toHaveBeenCalledWith("FOR AI TEXT"));
@@ -133,7 +157,7 @@ describe("the direction of a KPI card", () => {
     const w = body.dashboard.widgets[0] as { props: { polarity?: string }; pinned?: string[] };
     expect(w.props.polarity).toBe("lower_is_better");
     expect(w.pinned).toEqual(["/props/polarity"]);
-    expect(await within(screen.getByRole("complementary", { name: "Leads" })).findByText("Direction: Lower is better")).toBeTruthy();
+    await waitFor(() => expect(lines(screen.getByRole("complementary", { name: "Leads" }))).toEqual(["Lower is better"]));
     await user.click(screen.getByRole("button", { name: /Copy for AI/ }));
     await waitFor(() => expect(api.callsTo("POST", copy)).toHaveLength(1));
   });
@@ -168,7 +192,7 @@ describe("the Query tab, more", () => {
     const panel = await open(user);
     await user.selectOptions(within(panel).getByLabelText("Change direction"), "lower_is_better");
     expect(await within(panel).findByText("Something went wrong. Try again.")).toBeTruthy();
-    expect(within(panel).getByText("Direction: Neutral")).toBeTruthy();
+    expect(lines(panel)).toEqual([NEUTRAL]);
   });
 
   it("a copy that cannot be fetched says so, not that the clipboard failed", async () => {
@@ -184,7 +208,8 @@ describe("the Query tab, more", () => {
     await within(screen.getByRole("region", { name: "Leads" })).findByText("30");
     await user.click(screen.getByRole("button", { name: "Show query of Leads per month" }));
     const panel = screen.getByRole("complementary", { name: "Leads per month" });
-    expect(within(panel).queryByText(/^Direction:/)).toBeNull();
+    expect(lines(panel)).toEqual([]);
+    expect(within(panel).getByText("The AI left no notes for this widget.")).toBeTruthy();
   });
 
   it("shows the display SQL; an older server without it shows sql as it was", async () => {
