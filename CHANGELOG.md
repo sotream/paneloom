@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Design system: the empty state's title and action (`empty-results-and-data-notes`, part 2)
+
+- `WidgetShell` accepts `emptyTitle` (default "No rows for this period") and `emptyAction` (`{ label, onClick }`, default the "Widen to last 90 days" action), so the empty state can name the condition and offer "Change period". Nothing uses them yet (the canvas follows).
+
 ### The Query tab lists Choices (`query-choices`, part 3)
 
 - "Assumptions" is now "Choices": the AI's assumptions, the generated direction lines and one row for each pinned Title and Sort, every row with a badge that says who made the choice ("AI", "You", "Set by <name>", or "Set by a person" when no one is known) and, for editors, a "Change" button that opens the matching field. A person's name is shown to everyone who can open the dashboard.
