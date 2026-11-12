@@ -75,7 +75,6 @@ export function WidgetInspector({
             onApplied={onApplied}
             onSaved={onSaved}
             onGone={onGone}
-            onClose={onClose}
           />
         ) : (
           <QueryTab

@@ -9,6 +9,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - `choiceRows(widget)` in `@paneloom/catalog` lists everything a widget rests on with its source: the stored assumptions and unpinned direction lines are the AI's, a pinned direction, Title or Sort is a person's. Copy for AI now has a "Choices:" section where each line ends with "(AI)" or "(set by a person)", never a name.
 - Migration `0008` records the actor (`actor_id`, `actor_kind`, `actor_label`) of every new version (create, generate, save, edit, revert). `GET /dashboards/:id/widgets/:widgetId/choices` says, for each pinned path, who pinned it: `{ you, label }` or `null`; no actor id leaves the server, and a label that holds an `@` (an identity provider may put an address in `preferred_username`) is cut before it when it is written on a version. The Query tab and the badge follow in later changes.
 
+### Design system: ChoiceSource (`query-choices`, part 2)
+
+- New `ChoiceSource` badge (`who` `ai` or `you`, optional `label`) with a story and tests, including its contrast in both themes. Nothing uses it yet (the Query tab follows).
+
 ### The Edit tab: Settings, pins and History (`edit-tab-settings-and-pins`, part 3)
 
 - The Edit tab is now "Refine this widget" (the AI field, button "Refine"), "History" and "Settings". Settings changes a widget by hand, saved at once: Title, "Which change is good" (a segmented control, per delta column for a table) and Sort (a bar chart's category order, a table's sort). Each field has a pin toggle; an edit pins its field so later AI edits keep it.

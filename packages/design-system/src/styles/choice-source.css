@@ -1,0 +1,8 @@
+/* ChoiceSource: who made a choice. Colours, sizes and radius come only from the token variables. */
+.pl-choice-source {
+  display: inline-flex; align-items: center; gap: var(--space-1); box-sizing: border-box; flex: none; max-width: 100%; min-width: 0;
+  padding: 0 var(--space-2); border-radius: var(--radius-mark); white-space: nowrap;
+}
+.pl-choice-source__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pl-choice-source--ai { background: var(--color-surface-sunken); color: var(--color-text-muted); }
+.pl-choice-source--you { background: var(--color-accent-wash); color: var(--color-text-default); }

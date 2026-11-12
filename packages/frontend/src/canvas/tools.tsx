@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
-import { errorText, modelFailure } from "../messages.js";
+import { REFINE_PLACEHOLDER, errorText, modelFailure } from "../messages.js";
 import type { Clarification, Dashboard } from "../types.js";
-import { Button, Notice, TextArea } from "../ui/index.js";
+import { Button, Notice } from "../ui/index.js";
 import { withClarification } from "./clarify.js";
 
 const LIMIT = 1000;
+/** The counter shows only when the text is this close to the limit. */
+const NEAR = 900;
 const FAILED = "The change could not be applied. The widget is unchanged.";
 
 export function EditForm({
@@ -15,7 +17,6 @@ export function EditForm({
   widget,
   onApplied,
   onGone,
-  onClose,
   initial = "",
 }: {
   dashboardId: string;
@@ -23,7 +24,6 @@ export function EditForm({
   onApplied: (version: number, dashboard: Dashboard) => void;
   /** The widget or dashboard no longer exists: the canvas reloads. */
   onGone: () => void;
-  onClose: () => void;
   /** Text the field starts with, for example a sentence to change. */
   initial?: string;
 }) {
@@ -82,15 +82,23 @@ export function EditForm({
         if (text.trim() && !over && !busy) void send(text.trim(), 0);
       }}
     >
-      <TextArea
-        label="What should change?"
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        error={over ? "Use at most 1000 characters." : undefined}
-        help={`${text.length} / ${LIMIT}`}
-        disabled={busy}
-      />
-      <p className="help">Only this widget changes.</p>
+      <div className="field">
+        <textarea
+          aria-label="What should change?"
+          placeholder={REFINE_PLACEHOLDER}
+          value={text}
+          disabled={busy}
+          aria-invalid={over ? true : undefined}
+          aria-describedby={[over ? "refine-error" : "", text.length >= NEAR ? "refine-help" : ""].filter(Boolean).join(" ") || undefined}
+          onChange={(e) => setText(e.target.value)}
+        />
+        {over && (
+          <p id="refine-error" className="field-error">
+            Use at most 1000 characters.
+          </p>
+        )}
+        {text.length >= NEAR && <p id="refine-help" className="help">{`${text.length} / ${LIMIT}`}</p>}
+      </div>
       {error && <Notice tone="danger">{error}</Notice>}
       {ask && (
         <div className="clarify">
@@ -110,11 +118,10 @@ export function EditForm({
           <Button onClick={() => ctl.current?.abort()}>Cancel</Button>
         </div>
       ) : (
-        <div className="actions">
-          <Button type="submit" variant="primary" disabled={!text.trim() || over}>
+        <div className="actions actions--end">
+          <Button type="submit" disabled={!text.trim() || over}>
             Refine
           </Button>
-          <Button onClick={onClose}>Cancel</Button>
         </div>
       )}
     </form>
