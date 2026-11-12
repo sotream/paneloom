@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Prompt: assumptions and polarity (`prompt-assumptions-and-polarity`, step 2)
+
+- The system prompt asks the model to write `assumptions` (1 to 6 short sentences: definition, period, exclusions, direction) and to set `polarity` on a `KpiCard` and on `delta` columns, with `neutral` plus a direction assumption when it cannot tell (one example from a delivery business). Prompt versions are 3. No catalog, validator or contract change.
+- Measured on `claude-haiku-5-5`, 5 repeats, 58 cases: 172 of 290 runs before, 208 of 290 after; the seven KPI cases about direction go from 0/5 to 5/5; one case dropped once and held in the one re-run. Record in `docs/eval-runs/assumptions-polarity`.
+
 ### Inspector visual fixes
 
 - The text "Show query" button looks pressed (accent wash, as the icon button does) while its panel is open; `aria-expanded` stays.

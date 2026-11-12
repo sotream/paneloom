@@ -43,8 +43,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@2", "repair@2", "edit@2", "edit-repair@2"]);
-    expect(promptVersions).toEqual({ generate: 2, repair: 2, edit: 2, "edit-repair": 2 });
+    expect(results.map((r) => r.id)).toEqual(["generate@3", "repair@3", "edit@3", "edit-repair@3"]);
+    expect(promptVersions).toEqual({ generate: 3, repair: 3, edit: 3, "edit-repair": 3 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -63,6 +63,18 @@ describe("the catalog description", () => {
   it("the KpiCard block", () => {
     expect(text).toContain("Component KpiCard\n  usage: A single headline number, such as a total or an average. Use it for one measure; add one time dimension only to show a trend next to the number.\n  variants: default, compact\n  size (columns x rows): min 2x2, max 4x3\n  data: measures 1 to 1; dimensions 0 to 1 (every dimension needs a bucket); at most 2 columns\n  props: title (string 1..80, required), format (one of number|percent|currency), unit (string 1..16), decimals (integer 0..6), variant (one of default|compact)");
   });
+  it("the system text asks for assumptions and polarity, with neutral when unsure, and the same text for all four prompts", () => {
+    const rep = { previousOutput: "{}", issues: [] };
+    const systems = [gen(), gen({ kind: "repair", ...rep }), edit(), edit({ kind: "edit-repair", ...rep })].map((i) => buildPrompt(i).messages[0]!.content);
+    const g = systems[0]!;
+    for (const needle of ['"assumptions"', "1 to 6 short sentences", '"polarity"', "higher_is_better", "lower_is_better", '"neutral"', "Direction unclear: a rise is not marked as good or bad.", "Never choose a direction only to look decisive", "delivery business"]) expect(g, needle).toContain(needle);
+    expect(systems[1]).toBe(g);
+    expect(systems[2]).toContain("The replacement widget carries \"assumptions\"");
+    expect(systems[3]).toBe(systems[2]);
+    // the example comes from a domain no eval case uses
+    for (const word of ["CRM", "lead", "helpdesk", "ticket", "cluster", "host"]) expect(g.slice(g.indexOf("Example from another domain"), g.indexOf("Example from another domain") + 220).toLowerCase()).not.toContain(word.toLowerCase());
+  });
+
   it("the BarChart and DataTable blocks describe the version 2 contract", () => {
     expect(text).toContain("data: measures 1 to 1; dimensions 1 to 1 (no bucket); at most 2 columns");
     expect(text).toContain("props: title (string 1..80), yFormat (one of number|percent|currency), categoryOrder (one of value_desc|natural), summable (boolean), top (integer 3..20)");
