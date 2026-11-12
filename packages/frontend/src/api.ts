@@ -1,4 +1,5 @@
 import type {
+  Dashboard,
   DashboardRecord,
   EditResponse,
   GenerateResponse,
@@ -128,6 +129,12 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       request<DashboardRecord>("POST", `/dashboards/${enc(id)}/revert`, { body: { toVersion } }),
     runWidget: (id: string, widgetId: string, signal?: AbortSignal) =>
       request<RunResult>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/run`, { signal }),
+    /** The two texts of a widget (`forAi`, `sql`), built on the server for the current version. Nothing runs on the source. */
+    copyTexts: (id: string, widgetId: string, signal?: AbortSignal) =>
+      request<{ forAi: string; sql: string }>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/copy`, { signal }),
+    /** Saves a new version; `409 version_conflict` when `baseVersion` is no longer current. */
+    saveDashboard: (id: string, baseVersion: number, dashboard: Dashboard) =>
+      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: { baseVersion, dashboard } }),
     editWidget: (
       id: string,
       widgetId: string,

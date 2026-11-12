@@ -1,0 +1,72 @@
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { X } from "lucide-react";
+import { IconButton } from "./IconButton.js";
+
+export type PanelMode = "push" | "overlay" | "sheet";
+export type InspectorPanelProps = {
+  title: string;
+  /** One quiet line under the title. */
+  meta?: string;
+  /** push and overlay: a complementary landmark. sheet: a modal dialog that traps focus. */
+  mode: PanelMode;
+  onClose(): void;
+  /** Defaults to `Close <title>`. */
+  closeLabel?: string;
+  children: ReactNode;
+};
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/** 400 px wide, full height. Esc anywhere inside closes and discards nothing for the caller: a caller with unsaved input decides in `onClose`. Where focus goes after close is the caller's. */
+export function InspectorPanel({ title, meta, mode, onClose, closeLabel, children }: InspectorPanelProps) {
+  const titleId = useId();
+  const ref = useRef<HTMLElement>(null);
+  const sheet = mode === "sheet";
+
+  useEffect(() => {
+    if (!sheet) return;
+    const first = () => ref.current?.querySelector<HTMLElement>(FOCUSABLE);
+    first()?.focus();
+    // a modal keeps focus: when it lands outside (a click behind the sheet, a programmatic focus), pull it back
+    const pull = (e: FocusEvent) => {
+      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) first()?.focus();
+    };
+    document.addEventListener("focusin", pull);
+    return () => document.removeEventListener("focusin", pull);
+  }, [sheet]);
+
+  function onKeyDown(e: KeyboardEvent) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    if (!sheet || e.key !== "Tab") return;
+    const f = [...(ref.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])];
+    const first = f[0];
+    const last = f[f.length - 1];
+    if (!first || !last) return;
+    const active = document.activeElement;
+    if (e.shiftKey && active === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+
+  const a11y = sheet ? ({ role: "dialog", "aria-modal": true } as const) : ({ role: "complementary" } as const);
+  return (
+    <aside {...a11y} aria-labelledby={titleId} ref={ref} className={`pl-inspector pl-inspector--${mode}`} onKeyDown={onKeyDown}>
+      <header className="pl-inspector__header">
+        <div className="pl-inspector__heading">
+          <h2 id={titleId} className="pl-inspector__title pl-t-title">{title}</h2>
+          {meta ? <p className="pl-inspector__meta pl-t-caption">{meta}</p> : null}
+        </div>
+        <IconButton icon={<X size={16} aria-hidden="true" className="pl-icon" />} aria-label={closeLabel ?? `Close ${title}`} onClick={onClose} />
+      </header>
+      <div className="pl-inspector__body">{children}</div>
+    </aside>
+  );
+}

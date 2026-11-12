@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { isAbort } from "./api.js";
 
 export type Load<T> =
@@ -48,4 +48,24 @@ export function useMedia(query: string): boolean {
     return () => mq.removeEventListener?.("change", on);
   }, [query]);
   return v;
+}
+
+/** The width of an element in px, kept current with a ResizeObserver; 0 before the first measure. */
+export function useWidth(ref: RefObject<HTMLElement | null>): number {
+  const [w, setW] = useState(0);
+  // a layout effect: the first paint already has the measured width, not the window's
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => setW(Math.round(el.getBoundingClientRect().width));
+    read();
+    if (typeof ResizeObserver !== "function") {
+      window.addEventListener("resize", read);
+      return () => window.removeEventListener("resize", read);
+    }
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return w;
 }

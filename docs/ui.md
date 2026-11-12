@@ -31,19 +31,39 @@ error with "Retry", slow ("Still running..." with "Cancel"), cancelled, low conf
 0.6). The build screen adds: building (with "Cancel"), clarification (a question with 2 to 4 options, at
 most twice), partial ("Some widgets could not be built") and failed. Widgets run one request each, at most 4
 at a time, in layout order. Filters narrow rows in the browser, only in targets that have a column with the
-filter's alias. "Show query" shows the SQL of the last successful run; "Edit with AI" changes one widget and
-"Undo last change" reverts to the version before it (kept until you leave the screen).
+filter's alias. "Show query" and "Edit with AI" open the widget inspector (below); "Undo last change" reverts to the version before the last change (kept until you leave the screen).
+
+### Widget inspector
+
+"Show query" opens a 400 px panel for the widget (Query tab), "Edit with AI" opens it on the Edit tab; a viewer has only the Query tab. The widget gets the
+selected state; its Show query button carries `aria-expanded` and its Edit button `aria-pressed`. Clicking the card of another widget, or its Show query or Edit
+button, switches the panel to that widget and keeps the tab; a click on a control inside a card (Retry, a filter, a sort) does not. The close button or
+`Esc` inside the panel closes it and gives focus back to the button it was opened from; if the widget disappears (an AI edit, "Undo last change", a delete
+elsewhere) the panel closes and focus goes to the screen heading. The header reads `<component> · <period or "All time">`.
+
+By viewport width: 1024 px and up the panel sits beside the canvas (the canvas shrinks by 400); 640 to 1023 it floats over the canvas on the right, with no scrim
+and not modal; under 640 it is a full-screen modal sheet that traps focus. The grid goes by the width of the canvas, not of the window: 960 px and up has
+12 columns, 600 to 959 has 6, below 1. With the panel open at 1440 the canvas is 1040 wide and keeps 12 columns.
+
+The Query tab, top to bottom: "Copy for AI"; Assumptions ("What the AI decided on its own. Check these first."; "The AI left no notes for this widget." when
+the widget has none; each note has "Change", which opens the Edit tab with `Change this: "<note>". Instead: ` in the field; a KPI card also has a "Direction"
+row whose select writes `props.polarity` by hand and pins `/props/polarity`, so later AI edits keep it; a `409` reloads the dashboard); Query details (Source,
+Period, Filters, Aggregation, Grouping, Sort, Limit and the Result row count, from `queryDetails` of the catalog and the last run); SQL (the SQL of the last
+run, collapsed to 5 lines with "Show full query · N lines", and "Copy SQL"); Parameters; and the read-only note. Without a successful run, SQL and Parameters
+read "Run the widget to see its SQL.". "Copy for AI" and "Copy SQL" ask the server for the texts when clicked, so they always belong to the current version
+([api.md](api.md)); a refused or missing clipboard shows "Could not copy. Select the text and copy it by hand.". The Edit tab is the existing form until the
+designer's Edit tab arrives.
 
 The line chart is plain SVG with a "Show as table" toggle (there is no design-system line chart yet). Text from the model or the data is always rendered as
 text, never as HTML. Failures show fixed sentences (`src/messages.ts`); raw server text, URLs and SQL never
-reach the screen except the SQL of a successful run in the query view.
+reach the screen except the SQL of a successful run in the inspector's Query tab.
 
 The widget frame is the design-system `WidgetShell` and the KPI body is the design-system `KpiCard`.
 State mapping: no result yet or loading is `loading`; loading for 3 s or more is `slow` ("Cancel query");
 error is `error` with the code and sentence below; ready with confidence below 0.6 is `low_confidence` (the
 shell hint carries the cue); ready otherwise is `ready`. The shell has no cancelled state, so a cancelled
-widget is `ready` with "Cancelled." and "Retry" as its body. "Show query of <title>" is disabled until a
-result exists and carries `aria-expanded`; "Edit <title> with AI" is shown to editors. The KPI card reads its rows in time
+widget is `ready` with "Cancelled." and "Retry" as its body. "Show query of <title>" carries `aria-expanded` and works without a result
+(the details and "Copy for AI" need only the widget); "Edit <title> with AI" is shown to editors and carries `aria-pressed`. The KPI card reads its rows in time
 order, oldest first, when the query has a dimension with a time bucket (whatever order the query returned them in; without one, in the order returned). It gets the
 last row as `current`, the row before it as `previous` and the numeric values as the sparkline series (two
 rows or more). `polarity` is the widget's and the change is neutral when it is unset; the comparison label is not set because the widget props do not carry one.
@@ -55,7 +75,7 @@ module `src/canvas/data-widgets.ts`. Rows are read as the run returned them, aft
   largest first and keeps `top` (7 when unset) with `foldOther`; a `summable` widget sums the rest into one "Other · M categories" row,
   last. `natural` keeps the order of the query and folds and cuts nothing, with no note. The note says "Top 7 of 16 categories; the rest
   summed as Other" (summable) or "Top 7 of 16 categories", with "Show all"; after it, "All 16 categories, largest first" with "Show top 7".
-  There is no "Show as table" for it: each bar is a list item "category, value" and the full result is in "Show query".
+  There is no "Show as table" for it: each bar is a list item "category, value" and the full result is in the inspector's Query tab.
 - Table: headers are the column `label`. Cells by column type with the catalog formats and no unit; `date` uses the bucket of its dimension;
   a missing value is a dash. A `delta` cell gets `{ current, previous }` from its `field` and `previous` columns (a missing previous shows no
   comparison). A cell of the `threshold` column is marked only when strictly above or below `value`. A header click sorts every fetched row

@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
 import { D, fakeApi, never } from "./helpers.js";
-import { answerAll, renderCanvas, RUN, viewport } from "./canvas-helpers.js";
+import { answerAll, renderCanvas, viewport } from "./canvas-helpers.js";
 
 const section = (name: string) => screen.getByRole("region", { name });
 const run = (id: string) => `/api/v1/dashboards/d1/widgets/${id}/run`;
@@ -19,49 +19,16 @@ const Dp: Dashboard = clone(D);
 (Dp.widgets[0]!.props as { title: string }).title = "Total leads";
 
 describe("query view", () => {
-  it("shows sql and no parameters, and copies", async () => {
-    const api = fakeApi();
-    answerAll(api);
-    const { user } = renderCanvas(api);
-    const btn = await screen.findByRole("button", { name: "Show query of Leads" });
-    await waitFor(() => expect((btn as HTMLButtonElement).disabled).toBe(false));
-    expect(btn.getAttribute("aria-expanded")).toBe("false");
-    await user.click(btn);
-    expect(btn.getAttribute("aria-expanded")).toBe("true");
-    const q = screen.getByRole("region", { name: "Query of Leads" });
-    expect(within(q).getByText("SELECT count(*) AS lead_count FROM crm.leads")).toBeTruthy();
-    expect(within(q).getByText("No parameters.")).toBeTruthy();
-    expect(within(q).getByText("This query is read-only: it runs on a read-only connection.")).toBeTruthy();
-    expect(q.textContent).not.toContain("30");
-    const spy = vi.spyOn(navigator.clipboard, "writeText");
-    await user.click(within(q).getByRole("button", { name: "Copy SQL" }));
-    expect(spy).toHaveBeenCalledWith("SELECT count(*) AS lead_count FROM crm.leads");
-    expect(await within(q).findByText("Copied.")).toBeTruthy();
-    await user.click(btn);
-    expect(screen.queryByRole("region", { name: "Query of Leads" })).toBeNull();
-  });
-
-  it("lists parameters in order, as text", async () => {
-    const api = fakeApi();
-    answerAll(api);
-    api.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, sql: "SELECT '<b>x</b>'", params: ["2026-01-01", 20] } });
-    const { user } = renderCanvas(api);
-    const btn = await screen.findByRole("button", { name: "Show query of Leads" });
-    await waitFor(() => expect((btn as HTMLButtonElement).disabled).toBe(false));
-    await user.click(btn);
-    const q = screen.getByRole("region", { name: "Query of Leads" });
-    expect(within(q).getAllByRole("listitem").map((l) => l.textContent)).toEqual(["$1: 2026-01-01", "$2: 20"]);
-    expect(q.querySelector("b")).toBeNull();
-    expect(within(q).getByText("SELECT '<b>x</b>'")).toBeTruthy();
-  });
-
-  it("is disabled before a successful run", async () => {
+  it("opens the inspector without a successful run: details and Copy for AI need only the widget", async () => {
     const api = fakeApi();
     answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
     api.on("POST", run("leads-total"), { status: 500, body: { error: "x" } });
-    renderCanvas(api);
+    const { user } = renderCanvas(api);
     await screen.findByRole("alert");
-    expect((screen.getByRole("button", { name: "Show query of Leads" }) as HTMLButtonElement).disabled).toBe(true);
+    const btn = screen.getByRole("button", { name: "Show query of Leads" }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(false);
+    await user.click(btn);
+    expect(screen.getByRole("tab", { name: "Query", selected: true })).toBeTruthy();
   });
 });
 
