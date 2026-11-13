@@ -72,7 +72,8 @@ export interface RunResult {
   /** An empty result with a period: the first and last date of the period's column over the whole table. */
   dataBounds?: { column: string; min: string | null; max: string | null };
   /** A line chart with week, month, quarter or year buckets: whether the first and the last bucket are cut. */
-  partialBuckets?: { first: boolean; last: boolean };
+  /** `from` and `until` (ISO days, UTC): the data's first and last day, present when an end is partial. */
+  partialBuckets?: { first: boolean; last: boolean; from?: string; until?: string };
   /** The fields of sum and avg measures that some of the filtered rows lack (only where `missing` is above 0). */
   missing?: { field: string; missing: number; total: number }[];
   /** Id-like columns of the widget's table that repeat (distinct below rows). Counts only, never values. */

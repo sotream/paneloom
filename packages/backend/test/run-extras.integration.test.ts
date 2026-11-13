@@ -50,7 +50,7 @@ describe("the run result's data facts", () => {
 
   it("a monthly series that starts and ends inside a month is partial at both edges", async () => {
     const r = await run("monthly");
-    expect(r.partialBuckets).toEqual({ first: true, last: true });
+    expect(r.partialBuckets).toEqual({ first: true, last: true, from: "2026-01-24", until: "2026-10-12" });
     expect(r.dataBounds).toBeUndefined();
   });
 
