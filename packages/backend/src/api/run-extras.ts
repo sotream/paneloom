@@ -1,5 +1,5 @@
 import { periodOf, type Widget } from "@paneloom/catalog";
-import type { Connection, DataSourceAdapter, Limits, QueryResult, Schema } from "@paneloom/data";
+import { idLikeColumns, type Connection, type DataSourceAdapter, type Limits, type QueryResult, type Schema } from "@paneloom/data";
 
 /** What a run can tell besides its rows (`empty-results-and-data-notes`). Every field is optional and may be left out. */
 export type RunFacts = {
@@ -9,7 +9,14 @@ export type RunFacts = {
   partialBuckets?: { first: boolean; last: boolean };
   /** For sum and avg of a field: how many of the filtered rows have no value, only where some do not. */
   missing?: { field: string; missing: number; total: number }[];
+  /** For a widget that counts rows: the id-like columns of its table that repeat (`rows` above `distinct`), under its filters. */
+  repeats?: { column: string; rows: number; distinct: number }[];
+  /** For an avg (rows where the field is 0 or less) or else a sum (only negative rows) field: how many filtered rows. Only above 0. */
+  nonPositive?: { field: string; count: number; negativeOnly: boolean };
 };
+
+/** What the extras may use besides the widget: the columns that are hidden (never looked at) and the moment the run must be done by. */
+export type ExtrasOptions = { hidden?: readonly string[]; deadline?: number };
 
 const COARSE = new Set(["week", "month", "quarter", "year"]);
 const day = (v: unknown): string | null => (v === null || v === undefined ? null : String(v).slice(0, 10));
@@ -36,15 +43,21 @@ export function partialOf(bucket: string, firstBucket: string, lastBucket: strin
 type Adapter = DataSourceAdapter<{ url: string; schema?: string }>;
 
 /**
- * At most one extra single-row aggregate query for a run: the data bounds for an empty result with a period, else the
- * bounds and counts a time series or a sum/avg widget needs. Any failure leaves the facts out; it never fails the run.
+ * Up to two extra single-row aggregate queries for a run, after the main query has returned and inside the same source call:
+ * the data bounds for an empty result with a period, else one that carries the counts and bounds a time series, a sum/avg widget
+ * or a row count needs (missing values, distinct ids), and, when fewer than two data-quality notes are known, one that counts the
+ * non-positive rows of one avg (else sum) field. Each gets only the time that remains until `deadline` and is skipped if none
+ * remains; any failure leaves its facts out. It never fails the run and never delays it past the run's own time limit.
  */
-export async function runExtras(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, result: QueryResult, limits: Limits): Promise<RunFacts> {
+export async function runExtras(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, result: QueryResult, limits: Limits, options: ExtrasOptions = {}): Promise<RunFacts> {
   try {
     const q = widget.query;
     const base = { source: q.source, table: q.table, dimensions: [], orderBy: [], limit: 1 };
-    const one = async (spec: object): Promise<Record<string, unknown> | undefined> =>
-      (await adapter.execute(conn, adapter.compile(spec, schema), limits)).rows[0] as Record<string, unknown> | undefined;
+    const one = async (spec: object): Promise<Record<string, unknown> | undefined> => {
+      const left = options.deadline === undefined ? limits.timeoutMs : Math.min(limits.timeoutMs, options.deadline - performance.now());
+      if (left < 1) throw new Error("no time left");
+      return (await adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) })).rows[0] as Record<string, unknown> | undefined;
+    };
 
     if (result.rowCount === 0) {
       const period = periodOf(q);
@@ -57,23 +70,48 @@ export async function runExtras(adapter: Adapter, conn: Connection, schema: Sche
     // an hour or day bucket cannot tell, so it says "not partial" without asking; a coarser bucket needs the data's bounds
     const series = bucketed !== undefined && COARSE.has(bucketed.bucket!) ? bucketed : undefined;
     const timeSeries = series !== undefined;
-    const fine: RunFacts = bucketed !== undefined && !timeSeries ? { partialBuckets: { first: false, last: false } } : {};
+    const facts: RunFacts = bucketed !== undefined && !timeSeries ? { partialBuckets: { first: false, last: false } } : {};
     const fields = [...new Set(q.measures.filter((m) => (m.agg === "sum" || m.agg === "avg") && m.field !== undefined).map((m) => m.field!))];
-    if (!timeSeries && fields.length === 0) return fine;
-    const measures: object[] = [{ agg: "count", alias: "n_total" }];
-    if (timeSeries) measures.push({ agg: "min", field: series.field, alias: "n_min" }, { agg: "max", field: series.field, alias: "n_max" });
-    fields.forEach((f, i) => measures.push({ agg: "count", field: f, alias: `n_f${i}` }));
-    const row = await one({ ...base, measures, filters: q.filters });
-    if (!row) return fine;
-    const facts: RunFacts = { ...fine };
-    if (timeSeries) {
-      const values = result.rows.map((r) => day(r[series.alias])).filter((v): v is string => v !== null).sort();
-      const [lo, hi] = [day(row["n_min"]), day(row["n_max"])];
-      if (values.length > 0 && lo !== null && hi !== null) facts.partialBuckets = partialOf(series.bucket!, values[0]!, values[values.length - 1]!, lo, hi);
+    // a widget that counts rows can tell when an id-like column of its table repeats; a dimension of the widget is left out
+    const countsRows = q.measures.some((m) => m.agg === "count" && m.field === undefined);
+    const table = schema.tables.find((t) => t.name === q.table);
+    const ids = countsRows && table ? idLikeColumns(table, options.hidden ?? [], q.dimensions.map((d) => d.field)) : [];
+
+    if (timeSeries || fields.length > 0 || ids.length > 0) {
+      const measures: object[] = [{ agg: "count", alias: "n_total" }];
+      if (timeSeries) measures.push({ agg: "min", field: series.field, alias: "n_min" }, { agg: "max", field: series.field, alias: "n_max" });
+      fields.forEach((f, i) => measures.push({ agg: "count", field: f, alias: `n_f${i}` }));
+      ids.forEach((c, i) => measures.push({ agg: "count_distinct", field: c, alias: `n_d${i}` }));
+      const row = await one({ ...base, measures, filters: q.filters });
+      if (row) {
+        if (timeSeries) {
+          const values = result.rows.map((r) => day(r[series.alias])).filter((v): v is string => v !== null).sort();
+          const [lo, hi] = [day(row["n_min"]), day(row["n_max"])];
+          if (values.length > 0 && lo !== null && hi !== null) facts.partialBuckets = partialOf(series.bucket!, values[0]!, values[values.length - 1]!, lo, hi);
+        }
+        const total = Number(row["n_total"]);
+        const missing = fields.map((field, i) => ({ field, missing: total - Number(row[`n_f${i}`]), total })).filter((m) => Number.isFinite(m.missing) && m.missing > 0);
+        if (missing.length > 0) facts.missing = missing;
+        const repeats = ids.map((column, i) => ({ column, rows: total, distinct: Number(row[`n_d${i}`]) })).filter((r) => Number.isFinite(r.distinct) && r.distinct < r.rows);
+        if (repeats.length > 0) facts.repeats = repeats;
+      }
     }
-    const total = Number(row["n_total"]);
-    const missing = fields.map((field, i) => ({ field, missing: total - Number(row[`n_f${i}`]), total })).filter((m) => Number.isFinite(m.missing) && m.missing > 0);
-    if (missing.length > 0) facts.missing = missing;
+
+    // fewer than two data-quality notes known: count the non-positive rows of the first avg field, else the first sum field
+    const known = (facts.missing?.length ?? 0) + (facts.repeats?.length ?? 0);
+    const avg = q.measures.find((m) => m.agg === "avg" && m.field !== undefined);
+    const sum = avg ? undefined : q.measures.find((m) => m.agg === "sum" && m.field !== undefined);
+    const target = avg ?? sum;
+    if (known < 2 && target?.field !== undefined) {
+      const negativeOnly = target.agg === "sum";
+      try {
+        const row = await one({ ...base, measures: [{ agg: "count", alias: "n_bad" }], filters: [...q.filters, { field: target.field, op: negativeOnly ? "lt" : "lte", value: 0 }] });
+        const count = Number(row?.["n_bad"]);
+        if (Number.isFinite(count) && count > 0) facts.nonPositive = { field: target.field, count, negativeOnly };
+      } catch {
+        // this fact is left out; the ones already known stay
+      }
+    }
     return facts;
   } catch {
     return {};
