@@ -30,13 +30,14 @@ export function nonPositiveNotes(widget: Widget, result: RunResult): string[] {
   return n && n.count > 0 ? [nonPositiveNote(n.count, tableNoun(widget.query.table), n.field, n.negativeOnly)] : [];
 }
 
-/** At most two data-quality notes per widget, in the order missing, repeats, non-positive. */
+/** At most two data-quality notes per widget: for an avg non-positive, missing, repeats (its nulls are left out of the average, its 0-or-less rows skew it); otherwise missing, repeats, non-positive. */
 const MAX_QUALITY = 2;
 
 /** Every note of a widget, in the order they are shown: the partial-buckets note, then up to two data-quality notes. A KPI card shows only the first (its `note` is one line). */
 export function dataNotes(widget: Widget, result: RunResult): string[] {
   const partial = partialBucketsNote(widget, result);
-  const quality = [...missingNotes(widget, result), ...repeatsNotes(result), ...nonPositiveNotes(widget, result)].slice(0, MAX_QUALITY);
+  const [missing, repeats, bad] = [missingNotes(widget, result), repeatsNotes(result), nonPositiveNotes(widget, result)];
+  const quality = (result.nonPositive?.negativeOnly === false ? [...bad, ...missing, ...repeats] : [...missing, ...repeats, ...bad]).slice(0, MAX_QUALITY);
   const all = [...(partial ? [partial] : []), ...quality];
   return widget.component === "KpiCard" ? all.slice(0, 1) : all;
 }

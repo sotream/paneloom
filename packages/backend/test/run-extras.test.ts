@@ -109,13 +109,20 @@ describe("data-quality facts", () => {
     expect(specs[1]!.filters[0]!.op).toBe("lt");
     expect((await run([[{ n_total: 10, n_f0: 10 }], [{ n_bad: 0 }]], sumW)).facts).toEqual({});
   });
-  it("the second query is skipped when two notes are already known", async () => {
-    const two = { tables: [{ name: "tickets", columns: [{ name: "ticket_no", type: "text" }, { name: "id", type: "number" }, { name: "resolution_minutes", type: "number" }] }] } as never;
-    const { facts, specs } = await run([[{ n_total: 10, n_f0: 8, n_d0: 9, n_d1: 10 }]], avgW, [], two);
+  const sumW = { ...avgW, query: { ...avgW.query, measures: [{ agg: "count", alias: "n" }, { agg: "sum", field: "resolution_minutes", alias: "a" }] } } as unknown as Widget;
+  it("a sum: the second query is skipped when two notes are already known", async () => {
+    const { facts, specs } = await run([[{ n_total: 10, n_f0: 8, n_d0: 9, n_d1: 10 }]], sumW);
     expect(specs).toHaveLength(1);
     expect(facts.missing).toHaveLength(1);
     expect(facts.repeats).toHaveLength(1);
     expect(facts.nonPositive).toBeUndefined();
+  });
+  it("an avg: the second query runs whatever notes are known", async () => {
+    const { facts, specs } = await run([[{ n_total: 10, n_f0: 8, n_d0: 9, n_d1: 10 }], [{ n_bad: 3 }]], avgW);
+    expect(specs).toHaveLength(2);
+    expect(facts.missing).toHaveLength(1);
+    expect(facts.repeats).toHaveLength(1);
+    expect(facts.nonPositive).toEqual({ field: "resolution_minutes", count: 3, negativeOnly: false });
   });
   it("a failing second query keeps the first facts", async () => {
     let n = 0;

@@ -125,9 +125,9 @@ export const repeatsNote = (column: string, rows: number, distinct: number) => {
   const name = spaced(column);
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} repeats: ${grouped(rows)} rows, ${grouped(distinct)} distinct`;
 };
-/** "23 support tickets have a resolution minutes of 0 or less" (avg), "2 leads have a negative amount" (sum). */
+/** "23 support tickets have resolution minutes of 0 or less" (avg), "2 leads have a negative amount" (sum). */
 export const nonPositiveNote = (count: number, noun: string, field: string, negativeOnly: boolean) =>
-  negativeOnly ? `${grouped(count)} ${noun} have a negative ${spaced(field)}` : `${grouped(count)} ${noun} have a ${spaced(field)} of 0 or less`;
+  negativeOnly ? `${grouped(count)} ${noun} have a negative ${spaced(field)}` : `${grouped(count)} ${noun} have ${spaced(field)} of 0 or less`;
 /** "The first and last weeks may be partial", "The first month may be partial", "The last quarter may be partial". */
 export function partialNote(bucket: string, p: { first: boolean; last: boolean }): string | undefined {
   if (p.first && p.last) return `The first and last ${bucket}s may be partial`;

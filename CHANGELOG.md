@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Data-quality notes: order by measure (`data-quality-order`)
+
+- For an average the 0-or-less rows are asked for whatever notes are known and shown first (non-positive, missing, repeats); for a sum or a count the order stays missing, repeats, non-positive and a sum still skips the query when two notes are known. The avg text reads "23 tickets have resolution minutes of 0 or less"
+
 ### Data-quality notes on the canvas (`data-quality-notes`, frontend)
 
 - A widget shows up to two data-quality notes in the order missing values, repeating ids ("Ticket no repeats: 400 rows, 380 distinct"), non-positive rows ("23 tickets have a resolution minutes of 0 or less", "2 tickets have a negative amount"); the partial-buckets note stays separate and a KPI card still shows one line. Shown to people only: not sent to a model, not in Copy for AI, not audited
