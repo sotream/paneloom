@@ -17,7 +17,7 @@
 #### Scenario: A range that crosses a year
 
 - **WHEN** weekly points run from 29 Dec 2025 to 12 Jan 2026
-- **THEN** the first label reads "29 Dec 2025", the shown labels before the change read "5 Jan"-style without a year only if they are in 2025 and not first, and the first shown label of 2026 reads like "5 Jan 2026"; no other label has a year
+- **THEN** the first label reads "29 Dec 2025", the first shown label of 2026 reads like "5 Jan 2026", and no other label has a year
 
 #### Scenario: A range inside one year
 
