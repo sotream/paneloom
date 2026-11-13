@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Copy for AI groups the choices; an unknown author reads "Set manually" (`choices-copy-and-money-format`, part 1)
+
+- The copied text lists a widget's choices in up to two groups instead of marking each line: "Set by the user (keep):" (what is pinned) and "AI assumptions (check):" (everything else), from the same rows as the Choices list (`choiceGroups`), without any name; an empty group is left out and the period row stays out.
+- In the Query tab's Choices a pin whose author is unknown reads "Set manually" (it read "Set by a person").
+
 ### Source currency: the backend (`source-currency`, part 1)
 
 - A source has an optional `currency`, an ISO 4217 code (migration `0009`), set when a source is created (PostgreSQL and CSV) or changed by an admin with the new `PATCH /sources/:id` (`{ currency }`, the one field a source can change); every source route returns it, and the run result of a widget carries it so the widgets can format money values (the frontend follows). A code is valid when `Intl.supportedValuesOf("currency")` knows it.
