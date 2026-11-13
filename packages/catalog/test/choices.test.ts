@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choiceRows, currentSortText, sortLabel } from "../src/index.js";
+import { choiceGroups, choiceRows, currentSortText, sortLabel } from "../src/index.js";
 
 const query = (over: Record<string, unknown> = {}) => ({ source: "s", table: "t", measures: [{ agg: "count", alias: "total" }, { agg: "count", alias: "avg" }], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 10, ...over });
 const kpi = (over: Record<string, unknown> = {}) => ({ component: "KpiCard", props: { title: "Leads", polarity: "lower_is_better" }, query: query(), ...over }) as never;
@@ -67,5 +67,22 @@ describe("choiceRows", () => {
     expect(sortLabel(t, "total", "desc")).toBe("Total vs average, highest first");
     expect(sortLabel(t, "stage", "asc")).toBe("Stage, ascending");
     expect(currentSortText(t)).toBe("Not sorted");
+  });
+});
+
+describe("choiceGroups", () => {
+  const widget = (over: Record<string, unknown>) => ({ component: "KpiCard", props: { title: "Won leads", polarity: "lower_is_better" }, query: query(), ...over }) as never;
+  it("splits the rows into what the user set (pinned) and what the AI decided, each in the order of choiceRows", () => {
+    const g = choiceGroups(widget({ assumptions: ["Counts leads."], pinned: ["/props/polarity", "/props/title"] }));
+    expect(g.user.map((r) => r.text)).toEqual(["Lower is better", "Title: Won leads"]);
+    expect(g.ai.map((r) => r.text)).toEqual(["Counts leads."]);
+  });
+  it("one group, or none", () => {
+    expect(choiceGroups(widget({}))).toEqual({ user: [], ai: [expect.objectContaining({ kind: "direction", who: "ai" })] });
+    expect(choiceGroups({ component: "LineChart", props: { title: "T" }, query: query() } as never)).toEqual({ user: [], ai: [] });
+  });
+  it("never holds the period row", () => {
+    const withPeriod = widget({ query: query({ filters: [{ field: "created_at", op: "between", value: ["2025-02-01", "2025-02-28"] }] }) });
+    expect([...choiceGroups(withPeriod).user, ...choiceGroups(withPeriod).ai].some((r) => r.kind === "period")).toBe(false);
   });
 });

@@ -106,9 +106,9 @@ describe("buildForAi", () => {
     const shows = whatItShows(QUERY);
     expect(shows[0]).toBe("- Period: created_at from 2026-01-01 to 2026-06-30");
     expect(shows.map((l) => l.split(":")[0])).toEqual(["- Period", "- Filters", "- Aggregation", "- Grouping", "- Sort", "- Limit"]);
-    expect(t).toContain(`Widget: Leads by stage\nWhat it shows:\n${shows.join("\n")}\nChoices:`);
+    expect(t).toContain(`Widget: Leads by stage\nWhat it shows:\n${shows.join("\n")}\nAI assumptions (check):`);
     expect(t).toContain(`\n${SQL_NOTE}\nSQL:\nSELECT 1\n`);
-    expect(t.indexOf("What it shows:")).toBeLessThan(t.indexOf("Choices:"));
+    expect(t.indexOf("What it shows:")).toBeLessThan(t.indexOf("AI assumptions (check):"));
   });
   it("leaves a part out when it is empty", () => {
     const lines = whatItShows({ ...QUERY, filters: [], orderBy: [], dimensions: [] });
@@ -169,15 +169,15 @@ describe("widgetTitle", () => {
 describe("the generated direction line in the copied text", () => {
   const kpi = (over: object) => input({ widget: { id: "w1", component: "KpiCard", props: { title: "Leads", polarity: "higher_is_better" }, query: QUERY, ...over } as never });
   it("follows the stored assumptions, as the same helper strings", () => {
-    expect(buildForAi(kpi({ assumptions: ["Counts leads."] }))).toContain("Choices:\n- Counts leads. (AI)\n- Higher is better (AI)\n");
+    expect(buildForAi(kpi({ assumptions: ["Counts leads."] }))).toContain("AI assumptions (check):\n- Counts leads.\n- Higher is better\n");
   });
   it("shows the section with only the generated line, and hides the legacy sentence", () => {
     const t = buildForAi(kpi({ props: { title: "Leads" }, assumptions: ["Direction unclear: a rise is not marked as good or bad."] }));
-    expect(t).toContain("Choices:\n- Direction unclear: a rise is not marked as good or bad (AI)\n");
+    expect(t).toContain("AI assumptions (check):\n- Direction unclear: a rise is not marked as good or bad\n");
     expect(t.match(/Direction unclear/g)).toHaveLength(1);
   });
   it("a chart with no assumptions has no section", () => {
-    expect(buildForAi(input({ widget: { id: "w1", component: "BarChart", props: { title: "T" }, query: QUERY } as never }))).not.toContain("Choices:");
+    expect(buildForAi(input({ widget: { id: "w1", component: "BarChart", props: { title: "T" }, query: QUERY } as never }))).not.toContain("AI assumptions (check):");
   });
   it("the Filters line holds only the widget's own query filters", () => {
     const t = buildForAi(kpi({}));
@@ -186,17 +186,39 @@ describe("the generated direction line in the copied text", () => {
   });
 });
 
-describe("Choices in the copied text carry the source and never a name", () => {
+describe("the copied choices are grouped by who made them, and never carry a name", () => {
   const kpi = (over: object) => input({ widget: { id: "w1", component: "KpiCard", props: { title: "Won leads", polarity: "lower_is_better" }, query: QUERY, ...over } as never });
-  it("a mixed widget: the assumption and an unpinned direction are AI, a pinned direction and title are set by a person", () => {
+  it("both groups, the user's first, with the exact headings and no suffix", () => {
     const t = buildForAi(kpi({ assumptions: ["Counts leads."], pinned: ["/props/polarity", "/props/title"] }));
-    expect(t).toContain("Choices:\n- Counts leads. (AI)\n- Lower is better (set by a person)\n- Title: Won leads (set by a person)\n");
-    const unpinned = buildForAi(kpi({ assumptions: ["Counts leads."] }));
-    expect(unpinned).toContain("- Lower is better (AI)");
-    expect(unpinned).not.toContain("set by a person");
+    expect(t).toContain("Set by the user (keep):\n- Lower is better\n- Title: Won leads\nAI assumptions (check):\n- Counts leads.\n");
+    expect(t).not.toContain("(AI)");
+    expect(t).not.toContain("set by a person");
+    expect(t).not.toContain("Choices:");
   });
-  it("lists a pinned sort", () => {
+  it("the example of the review", () => {
+    const t = buildForAi(kpi({ props: { title: "Leads", polarity: "higher_is_better" }, assumptions: ["A lead counts in the month it was created"], pinned: ["/props/polarity"] }));
+    expect(t).toContain("Set by the user (keep):\n- Higher is better\nAI assumptions (check):\n- A lead counts in the month it was created\n");
+  });
+  it("only the AI group when nothing is pinned, and only the user group when there is no assumption and the direction is pinned", () => {
+    const ai = buildForAi(kpi({ assumptions: ["Counts leads."] }));
+    expect(ai).toContain("AI assumptions (check):\n- Counts leads.\n- Lower is better\n");
+    expect(ai).not.toContain("Set by the user (keep):");
+    const user = buildForAi(kpi({ pinned: ["/props/polarity"] }));
+    expect(user).toContain("Set by the user (keep):\n- Lower is better\n");
+    expect(user).not.toContain("AI assumptions (check):");
+  });
+  it("a pinned sort is the user's", () => {
     const t = buildForAi(input({ widget: { id: "w1", component: "BarChart", props: { title: "T", categoryOrder: "natural" }, query: { ...QUERY, orderBy: [] }, pinned: ["/query/orderBy", "/props/categoryOrder"] } as never }));
-    expect(t).toContain("Choices:\n- Sort: Natural order (set by a person)\n");
+    expect(t).toContain("Set by the user (keep):\n- Sort: Natural order\n");
+    expect(t).not.toContain("AI assumptions (check):");
+  });
+  it("no rows, no headings; the period row never appears", () => {
+    const t = buildForAi(input({ widget: { id: "w1", component: "BarChart", props: { title: "T" }, query: QUERY } as never }));
+    expect(t).not.toContain("Set by the user");
+    expect(t).not.toContain("AI assumptions");
+    expect(t).not.toMatch(/Period: Created at/);
+  });
+  it("no name of anyone", () => {
+    expect(buildForAi(kpi({ pinned: ["/props/title"] }))).not.toMatch(/Ana|Ada|Set by [A-Z]/);
   });
 });

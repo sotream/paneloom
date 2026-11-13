@@ -119,3 +119,12 @@ export function choiceRows(w: Choosable, options: { period?: boolean } = {}): Ch
   if (sort.length > 0 && sort.every((p) => pinned.has(p))) rows.push({ kind: "pinned", field: "sort", text: `Sort: ${currentSortText(w)}`, who: "you" });
   return rows;
 }
+
+/**
+ * The choice rows grouped by who made them, for the text copied to another AI tool: what the user set (a pinned path)
+ * and what the AI decided, each in the order of `choiceRows`. The period row is never asked for here.
+ */
+export function choiceGroups(w: Choosable): { user: ChoiceRow[]; ai: ChoiceRow[] } {
+  const rows = choiceRows(w);
+  return { user: rows.filter((r) => r.who === "you"), ai: rows.filter((r) => r.who === "ai") };
+}
