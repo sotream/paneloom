@@ -4,7 +4,7 @@
  */
 import type { Widget } from "@paneloom/catalog";
 import { foldOther, sortRows, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
-import { categoryText, formatCell, formatValue, isBlank, type NumberFormat } from "../charts/format.js";
+import { categoryText, formatCell, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
 import { noCategory } from "../messages.js";
 import type { RunResult } from "../types.js";
 
@@ -29,7 +29,7 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarMod
   const dim = result.columns.find((c) => c.kind === "dimension");
   const measure = result.columns.find((c) => c.kind === "measure");
   const bucket = widget.query.dimensions.find((d) => d.alias === dim?.alias)?.bucket;
-  const fmt = (v: unknown) => formatValue(v, (p.yFormat as NumberFormat | undefined) ?? "number", { currency: result.currency });
+  const fmt = (v: unknown) => formatValue(v, (p.yFormat as NumberFormat | undefined) ?? "number", { currency: result.currency, fraction: "auto" });
   const items = result.rows.map((r, index) => ({
     index,
     category: dim ? categoryText(r[dim.alias], bucket, dim.alias) : "",
@@ -74,7 +74,7 @@ export function allRowsModel(widget: Of<"BarChart">, result: RunResult): TableMo
           return [c.alias, isBlank(v) ? { text, muted: true } : text];
         }
         if (missing(v)) return [c.alias, null];
-        return [c.alias, formatValue(v, yFormat, { currency: result.currency })];
+        return [c.alias, formatValue(v, yFormat, { currency: result.currency, fraction: "auto" })];
       }),
     ),
   );
@@ -96,7 +96,7 @@ function sortKey(columns: readonly Column[], row: Row, field: string): number | 
   return missing(row[field]) ? null : String(row[field]);
 }
 
-function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string | null): CellValue {
+function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string | null, fraction?: "full" | "none"): CellValue {
   const v = row[col.field];
   if (col.type === "delta") {
     const current = num(v);
@@ -106,7 +106,7 @@ function cell(widget: Of<"DataTable">, col: Column, row: Row, currency?: string 
   if (col.type === "text" && isBlank(v)) return { text: noCategory(col.label), muted: true };
   if (missing(v)) return null;
   let text: string;
-  if (col.type === "number" || col.type === "currency" || col.type === "percent") text = formatValue(v, col.type, { currency });
+  if (col.type === "number" || col.type === "currency" || col.type === "percent") text = formatValue(v, col.type, { currency, ...(fraction !== undefined && { fraction }) });
   else if (col.type === "date") text = formatCell(v, widget.query.dimensions.find((d) => d.alias === col.field)?.bucket);
   else text = String(v);
   const t = widget.props.threshold;
@@ -135,11 +135,14 @@ export function dataTableModel(
 ): TableModel {
   const cols = widget.props.columns;
   const columns: TableColumn[] = cols.map((c) => ({ field: c.field, label: c.label, type: c.type, priority: c.priority as Priority, ...(c.polarity && { polarity: c.polarity }) }));
+  // one format per currency column: the currency's digits for every value when any value of the column has a fraction, else none
+  const fractions = new Map<string, "full" | "none">();
+  if (result.currency) for (const c of cols) if (c.type === "currency") fractions.set(c.field, result.rows.some((r) => hasFraction(r[c.field], result.currency!)) ? "full" : "none");
   const n = result.rows.length;
   const sorted = options.sort ? sortRows(result.rows as Row[], options.sort, (r, f) => sortKey(cols, r, f)) : (result.rows as Row[]);
   const fit = options.height === null ? n : Math.min(n, visibleRowCount(options.height));
   const shown = options.showAll ? n : fit;
-  const rows = sorted.slice(0, shown).map((r) => Object.fromEntries(cols.map((c) => [c.field, cell(widget, c, r, result.currency)])));
+  const rows = sorted.slice(0, shown).map((r) => Object.fromEntries(cols.map((c) => [c.field, cell(widget, c, r, result.currency, fractions.get(c.field))])));
   const sort = options.sort;
   const label = sort ? (cols.find((c) => c.field === sort.field)?.label ?? sort.field) : "";
   const sortText = sort ? ` · sorted by ${label}, ${sort.direction === "desc" ? "highest" : "lowest"} first` : "";
