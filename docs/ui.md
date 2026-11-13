@@ -55,7 +55,7 @@ values says "<missing> of <total> <table> have no <field>" (the KPI card's note;
 The Query tab, top to bottom: "Copy for AI"; **Choices** ("What AI decided and what you set. Check these first."; "Nothing to check here." when there is
 no row): the stored assumptions, the generated direction lines (a KPI card, and each delta column of a table) and one "<field>: <value>" row for each pinned
 Title and Sort, from `choiceRows` of the catalog, and for a widget with a period a derived "Period: <Field name>, <dates>" row ("Period: Created at, 1 to 28 Feb 2025"; source AI; its "Change" opens the AI field prefilled). Each row has a `ChoiceSource` badge: "AI", or for a choice a person made (a path in the widget's `pinned`,
-including a pin pressed on an unchanged AI value) a filled pin and "You", "Set by <name>" for another person, "Set by a person" when no one is known (read from
+including a pin pressed on an unchanged AI value) a filled pin and "You", "Set by <name>" for another person, "Set manually" when no one is known (read from
 `GET /dashboards/{id}/widgets/{widgetId}/choices`, only asked when the widget has pins; a person's badge waits for the answer). For editors every row has "Change":
 an assumption opens the Edit tab with `Change this: "<note>". Instead: ` in the AI field, any other row opens the Edit tab with the matching Settings field focused;
 Query details (Source,

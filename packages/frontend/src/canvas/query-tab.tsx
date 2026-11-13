@@ -5,7 +5,7 @@ import { choiceRows } from "@paneloom/catalog/reading";
 import { Button, ChoiceSource, CopyButton } from "@paneloom/design-system";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CHANGE_BUTTON, CHOICES_EMPTY, CHOICES_HEADING, CHOICES_SUBTITLE, COPY_LOAD_FAILED, NOT_RUN, SET_BY_A_PERSON, setBy } from "../messages.js";
+import { CHANGE_BUTTON, CHOICES_EMPTY, CHOICES_HEADING, CHOICES_SUBTITLE, COPY_LOAD_FAILED, NOT_RUN, SET_MANUALLY, setBy } from "../messages.js";
 import type { RunResult } from "../types.js";
 import { kpiValue } from "./money.js";
 import { periodText } from "./period.js";
@@ -60,7 +60,7 @@ export function QueryTab({
     const path = fieldsOf(widget).find((f) => f.id === row.field)?.paths[0];
     const by = choices.state === "ok" ? choices.data.pinned.find((c) => c.path === path)?.by : undefined;
     if (by?.you) return <ChoiceSource who="you" />;
-    return <ChoiceSource who="you" label={by ? setBy(by.label) : SET_BY_A_PERSON} />;
+    return <ChoiceSource who="you" label={by ? setBy(by.label) : SET_MANUALLY} />;
   }
 
   return (

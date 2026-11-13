@@ -74,16 +74,16 @@ describe("Choices in the Query tab", () => {
     expect(within(panel).queryByRole("button", { name: /^Change/ })).toBeNull();
   });
 
-  it("with no known actor the badge says Set by a person; a failed request does too", async () => {
+  it("with no known author the badge says Set manually; a failed request does too", async () => {
     const unknown = setup({ dashboard: mixed(), answer: (a) => a.on("GET", choicesPath("leads-total"), { body: { pinned: [{ path: "/props/title", by: null }] } }) });
     const panel = await open(unknown.user);
-    await waitFor(() => expect(rows(panel).at(-1)).toEqual(["Title: Leads", "Set by a person"]));
+    await waitFor(() => expect(rows(panel).at(-1)).toEqual(["Title: Leads", "Set manually"]));
   });
 
   it("a failed choices request leaves the fallback text, not a wrong name", async () => {
     const { user } = setup({ dashboard: mixed(), answer: (a) => a.on("GET", choicesPath("leads-total"), { status: 500, body: { error: "x" } }) });
     const panel = await open(user);
-    await waitFor(() => expect(rows(panel).at(-1)).toEqual(["Title: Leads", "Set by a person"]));
+    await waitFor(() => expect(rows(panel).at(-1)).toEqual(["Title: Leads", "Set manually"]));
   });
 
   it("a pinned direction is the direction line with the source You, and not a second row", async () => {
