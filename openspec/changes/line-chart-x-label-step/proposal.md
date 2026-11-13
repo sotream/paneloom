@@ -5,7 +5,7 @@
 ## What Changes
 
 - **The small size is the 4x3 layout, not a body height.** `frontend-components` said a body shorter than 200 px is 4x3. On the real canvas the body of a 6x4 widget is about 150 px (the shell's header and padding, the "Show as table" toggle and the notes take the rest of the design's 252 px), so every chart drew one series with two ticks per axis. The small size is now a widget of at most three rows (`layout.h <= 3`), or a body under 110 px that cannot hold the ticks.
-- The sentence in the `LineChart plot, axes and lines` requirement of `line-chart` reads "thinned to the smallest step at which no two 64 px boxes overlap, the first and the last always shown". Nothing else changes.
+- The sentence in the `LineChart plot, axes and lines` requirement of `line-chart` reads "thinned to the smallest step at which no two label boxes overlap, the first and the last always shown", where a label's box is its estimated text width plus an 8 px gap (at least 64 px): a label with a year is about 72 px wide and collided in a 64 px box.
 
 ## Capabilities
 
