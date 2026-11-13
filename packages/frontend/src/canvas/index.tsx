@@ -177,7 +177,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
               onSelect={() => select(w)}
               onRetry={() => retry(w.id)}
               onCancel={() => cancel(w.id)}
-              renderBody={(result, table) => {
+              renderBody={(result, table, setTable) => {
                 if (filter) {
                   const { values, blank } = filterOptions(result.rows, alias, filter.props.control);
                   return (
@@ -217,7 +217,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                   case "LineChart":
                     return noted(<LineChart widget={w} result={result} table={table} />, true);
                   case "BarChart":
-                    return noted(<BarChart key={JSON.stringify(w.props)} widget={w} result={result} />);
+                    return noted(<BarChart widget={w} result={result} table={table} onTable={setTable} />);
                   default:
                     return noted(<DataTable key={JSON.stringify(w.props)} widget={w as Extract<Widget, { component: "DataTable" }>} result={result} />);
                 }
@@ -281,7 +281,7 @@ function WidgetFrame({
   /** This widget is the one the inspector shows. */
   selected: boolean;
   tab: InspectorTab | undefined;
-  renderBody: (result: RunResult, table: boolean) => React.ReactNode;
+  renderBody: (result: RunResult, table: boolean, setTable: (table: boolean) => void) => React.ReactNode;
   onOpen: (kind: InspectorTab) => void;
   /** "Change period" of the empty state: opens the Query tab at the Period row. */
   onChangePeriod: () => void;
@@ -315,7 +315,7 @@ function WidgetFrame({
   ) : (
     result && (
       <>
-        {renderBody(result, table)}
+        {renderBody(result, table, setTable)}
         {result.truncated && <p className="help">{`Showing the first ${result.rowCount} rows. The source has more.`}</p>}
       </>
     )
@@ -325,7 +325,7 @@ function WidgetFrame({
       <WidgetShell
         state={shell}
         title={title}
-        {...(widget.component === "LineChart" && result && !empty && !cancelled && { tableToggle: { pressed: table, onClick: () => setTable(!table), label: "Show as table" } })}
+        {...((widget.component === "LineChart" || widget.component === "BarChart") && result && !empty && !cancelled && { tableToggle: { pressed: table, onClick: () => setTable(!table), label: "Show as table" } })}
         {...(note && { filterNote: note })}
         columns={widget.layout.w}
         hasQuery

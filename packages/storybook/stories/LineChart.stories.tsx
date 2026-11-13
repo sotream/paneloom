@@ -56,6 +56,12 @@ export const ThresholdSeveral: Story = {
     shell("Response by team", 6, 4, chart({ series: [response, series("Team B", [14, 16, 22, 26, 17, 15, 20, 18, 17, 12, 11], (n) => `${n} h`), series("Team C", [10, 12, 14, 15, 12, 11, 13, 12, 11, 9, 8], (n) => `${n} h`)], labels: "legend", threshold: { value: 24, label: "Target 24 h", bad: "above" }, formatY: (n) => String(n), ariaLabel: "Response time by team per week" })),
 };
 
+/** The tooltip where two of three series are over the target: their values in the threshold colour and one note naming them. */
+export const TooltipSeveralOverTarget: Story = {
+  render: () =>
+    shell("Response by team", 6, 4, chart({ series: [series("Team A", [14, 16, 18, 20, 17, 15, 20, 18, 17, 12, 11], (n) => `${n} h`), series("Team B", [14, 16, 22, 26, 27, 15, 20, 18, 17, 12, 11], (n) => `${n} h`), series("Team C", [10, 12, 14, 25, 28, 11, 13, 12, 11, 9, 8], (n) => `${n} h`)], labels: "legend", threshold: { value: 24, label: "Target 24 h", bad: "above" }, initialActive: 4, formatY: (n) => String(n), ariaLabel: "Response time by team per week" })),
+};
+
 /** Names at the line ends instead of a legend; the plot is 84 px narrower. */
 export const EndLabels: Story = {
   render: () => shell("Leads by channel", 6, 4, chart({ series: [linkedin, website, referral], labels: "end", ariaLabel: "Leads by channel per week" })),

@@ -237,7 +237,7 @@ describe("threshold", () => {
     const { container } = render(<LineChart {...props({ series: [make("A", 10), make("B", 20), make("C", 30)] })} />);
     expect(seriesGroups(container).map((g) => g.style.getPropertyValue("--pl-series"))).toEqual(["var(--data-series-1)", "var(--data-series-2)", "var(--data-series-3)"]);
   });
-  it("a breach with several series: a dot for the breaching series only, and a note naming it", () => {
+  it("a breach with several series: a dot for the breaching series only, its value coloured, one note naming it", () => {
     const a = { name: "Alpha", values: [10, 12], texts: ["10", "12"] };
     const b = { name: "Beta", values: [10, 30], texts: ["10", "30"] };
     const { container } = render(<LineChart {...props({ series: [a, b], threshold: th, xLabels: ["a", "b"], titles: ["a", "b"] })} />);
@@ -245,8 +245,36 @@ describe("threshold", () => {
     expect(container.querySelector('[data-series="3"] circle.pl-lc__breach')).not.toBeNull();
     fireEvent.focus(plot());
     fireEvent.keyDown(plot(), { key: "ArrowRight" });
-    expect(screen.getByTestId("chart-tooltip").textContent).toContain("Beta: above target 24 h");
-    expect(screen.getByTestId("chart-tooltip").textContent).not.toContain("Alpha: above");
+    const card = screen.getByTestId("chart-tooltip");
+    expect(card.textContent).toContain("Beta above target 24 h");
+    expect(card.textContent).not.toContain("Alpha above");
+    expect([...card.querySelectorAll(".pl-lc-tooltip__value")].map((e) => e.classList.contains("pl-lc-tooltip__value--breach"))).toEqual([false, true]);
+  });
+  it("several series over the limit: one note lists their names in series order; lower is bad says below", () => {
+    const mk = (name: string, v: number) => ({ name, values: [1, v], texts: ["1", String(v)] });
+    const three = [mk("Team A", 5), mk("Team B", 30), mk("Team C", 40)];
+    const o = { xLabels: ["a", "b"], titles: ["a", "b"] };
+    const { unmount } = render(<LineChart {...props({ series: three, threshold: th, ...o })} />);
+    fireEvent.focus(plot());
+    fireEvent.keyDown(plot(), { key: "ArrowRight" });
+    expect(screen.getAllByTestId("chart-tooltip")[0]!.querySelectorAll(".pl-lc-tooltip__note")).toHaveLength(1);
+    expect(screen.getByTestId("chart-tooltip").textContent).toContain("Team B, Team C above target 24 h");
+    unmount();
+    render(<LineChart {...props({ series: [mk("Team A", 30), mk("Team B", 5), mk("Team C", 2)], threshold: { ...th, bad: "below" }, ...o })} />);
+    fireEvent.focus(plot());
+    fireEvent.keyDown(plot(), { key: "ArrowRight" });
+    expect(screen.getByTestId("chart-tooltip").textContent).toContain("Team B, Team C below target 24 h");
+  });
+  it("no series on the bad side: no coloured value and no note", () => {
+    const mk = (name: string) => ({ name, values: [1, 2], texts: ["1", "2"] });
+    render(<LineChart {...props({ series: [mk("A"), mk("B")], threshold: th, xLabels: ["a", "b"], titles: ["a", "b"] })} />);
+    fireEvent.focus(plot());
+    const card = screen.getByTestId("chart-tooltip");
+    expect(card.querySelector(".pl-lc-tooltip__value--breach")).toBeNull();
+    expect(card.querySelector(".pl-lc-tooltip__note")).toBeNull();
+  });
+  it("the breaching value takes the threshold colour from the stylesheet", () => {
+    expect(css).toMatch(/\.pl-lc-tooltip__value--breach \{[^}]*color: var\(--data-semantic-threshold\)/);
   });
   it("the line keeps its series colour", () => {
     expect(css).toMatch(/\.pl-lc__line \{[^}]*stroke: var\(--pl-series\)/);

@@ -61,7 +61,7 @@ describe("what a run says", () => {
     const all = [{ filterId: "a", label: "Stage", value: "x" }, { filterId: "h", label: "Owner", value: ["y"] }, { filterId: "n", label: "N", value: "z" }, { filterId: "o", label: "Created", value: { from: "2026-01-01" } }];
     expect(filterNote(two, all)).toEqual({
       text: "Not filtered by Stage, Owner, Created",
-      reasons: ["Stage is a date here, the filter is a list", "Owner is hidden in this table", "Created does not fit this column"],
+      reasons: ["Stage is a date here, the filter is a list", "Owner isn’t in this widget’s data", "Created does not fit this column"],
     });
     expect(filterNote({ applied: [], skipped: [{ filterId: "a", reason: "type_mismatch" as const, columnType: "number" as const }] }, [{ filterId: "a", label: "Created", value: { from: "2026-01-01" } }])!.reasons).toEqual(["Created is a number here, the filter is a date range"]);
   });
