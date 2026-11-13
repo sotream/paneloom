@@ -1,0 +1,38 @@
+{
+  "id": "crm-period-ambiguous-month",
+  "dataset": "crm",
+  "category": "filters",
+  "title": "Leads created in February, no year",
+  "prompt": "How many leads were created in February?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "filter_on_any",
+      "field": "created_at",
+      "anyOf": [
+        {
+          "op": "gte"
+        },
+        {
+          "op": "gt"
+        },
+        {
+          "op": "between"
+        }
+      ]
+    },
+    {
+      "type": "period_reading_set"
+    }
+  ]
+}

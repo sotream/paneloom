@@ -79,3 +79,20 @@ describe("result_row_count", () => {
 it("an unknown check type still fails", async () => {
   expect(await run({ type: "nope" })).toBe("failed");
 });
+
+describe("period_reading_set and period_reading_absent", () => {
+  const withReading = () => {
+    const d = clone(EXAMPLE_DASHBOARD);
+    for (const w of d.widgets) if (w.component !== "Filter") (w as { periodReading?: unknown }).periodReading = { said: "February", chose: "2025" };
+    return d;
+  };
+  it("set: every non-Filter widget carries one", async () => {
+    expect(await run({ type: "period_reading_set" }, ok(withReading()))).toBe("passed");
+    expect(await run({ type: "period_reading_set" })).toBe("failed");
+    expect(await run({ type: "period_reading_set" }, clar)).toBe("failed");
+  });
+  it("absent: no widget carries one", async () => {
+    expect(await run({ type: "period_reading_absent" })).toBe("passed");
+    expect(await run({ type: "period_reading_absent" }, ok(withReading()))).toBe("failed");
+  });
+});

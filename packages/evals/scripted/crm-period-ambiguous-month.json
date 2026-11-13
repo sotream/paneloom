@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"February leads\",\"widgets\":[{\"id\":\"feb-leads\",\"component\":\"KpiCard\",\"props\":{\"title\":\"Leads created in February\"},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[],\"filters\":[{\"field\":\"created_at\",\"op\":\"gte\",\"value\":\"2026-02-01\"},{\"field\":\"created_at\",\"op\":\"lt\",\"value\":\"2026-03-01\"}],\"orderBy\":[],\"limit\":1},\"layout\":{\"col\":0,\"row\":0,\"w\":3,\"h\":2},\"confidence\":0.9,\"periodReading\":{\"said\":\"February\",\"chose\":\"2026\"}}]}"
+  ]
+}
