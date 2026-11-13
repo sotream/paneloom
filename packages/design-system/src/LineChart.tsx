@@ -21,7 +21,7 @@ export function LegendItem({ name, series }: LegendItemProps) {
 
 export type ChartTooltipProps = {
   title: string;
-  rows: readonly { name: string; series: number; value: string }[];
+  rows: readonly { name: string; series: number; value: string; /** The value is on the bad side of the threshold: drawn in `data-semantic-threshold`. */ breach?: boolean }[];
   notes?: readonly string[];
   style?: CSSProperties;
 };
@@ -41,7 +41,7 @@ export const ChartTooltip = ({ title, rows, notes = [], style }: ChartTooltipPro
       </div>
       <div className="pl-lc-tooltip__values">
         {rows.map((r) => (
-          <div key={r.series} className="pl-lc-tooltip__value pl-t-label">{r.value}</div>
+          <div key={r.series} className={r.breach ? "pl-lc-tooltip__value pl-lc-tooltip__value--breach pl-t-label" : "pl-lc-tooltip__value pl-t-label"}>{r.value}</div>
         ))}
       </div>
     </div>
@@ -131,13 +131,14 @@ export function LineChart(props: LineChartProps) {
     if (r.width > 0 && r.height > 0 && (r.width !== card.width || r.height !== card.height)) setCard({ width: r.width, height: r.height });
   });
 
-  const rowsAt = (i: number) => series.map((s, k) => ({ name: s.name, series: slot(k), value: s.texts[i] ?? "" }));
+  const rowsAt = (i: number) => series.map((s, k) => ({ name: s.name, series: slot(k), value: s.texts[i] ?? "", ...(showThreshold && breaches(s.values[i] ?? null, threshold) && { breach: true }) }));
   const notesAt = (i: number) => {
     const out: string[] = [];
     if (partial.first && i === 0 && partial.firstNote) out.push(partial.firstNote);
     if (partial.last && i === n - 1 && partial.lastNote) out.push(partial.lastNote);
     if (showThreshold) {
-      for (const s of series) if (breaches(s.values[i] ?? null, threshold)) out.push(series.length === 1 ? breachNote(threshold.label, threshold.bad) : `${s.name}: ${lowerFirst(breachNote(threshold.label, threshold.bad))}`);
+      const names = series.filter((s) => breaches(s.values[i] ?? null, threshold)).map((s) => s.name);
+      if (names.length) out.push(series.length === 1 ? breachNote(threshold.label, threshold.bad) : `${names.join(", ")} ${lowerFirst(breachNote(threshold.label, threshold.bad))}`);
     }
     return out;
   };

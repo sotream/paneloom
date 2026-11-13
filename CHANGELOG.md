@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Designer round 3 (`designer-round-3`)
+
+- The line chart tooltip colours the values of the series beyond the threshold in `data-semantic-threshold` and says it in one note ("Team B, Team C above target 24 h"), replacing one note per series.
+- The filter note's reason for a redacted column reads "<label> isn’t in this widget’s data" (wording only; the server's rule is unchanged).
+- A bar chart has the header "Show as table" button; it shares one view state with "Show all", which now lives in the widget frame, so the table view no longer resets when the widget's props change.
+
 ### The model's reading of a period (`period-reading`)
 
 - A widget can carry `periodReading` `{ said, chose }` (1 to 40 characters each), written by the model when the request names a period that can be read two ways ("February" as 2025); the generation prompt asks for it in that case only (so the prompt text changes and needs an eval baseline), the validator takes it as safe text and refuses it on a Filter, two eval cases (`crm-period-ambiguous-month`, `crm-period-stated-year`) check it. The empty state "This period is outside the data" adds "AI read “February” as 2025." when it is present. No value from the data is in it. A person has no direct way to change a period (the Change button asks the model, whose replacement widget has its own reading or none), so nothing else drops it.

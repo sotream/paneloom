@@ -324,14 +324,14 @@ describe("components", () => {
       return withWidgets(widgets);
     };
 
-    it("rows, largest first, no note, no table toggle", async () => {
+    it("rows, largest first, no note, an unpressed table toggle", async () => {
       const api = fakeApi();
       answerAll(api);
       renderCanvas(api);
       const s = section("Leads by stage");
       const items = await within(s).findAllByRole("listitem");
       expect(items.map((i) => i.getAttribute("aria-label"))).toEqual(["lost, 20", "won, 15", "qualified, 10", "new, 5"]);
-      expect(within(s).queryByRole("button", { name: "Show as table" })).toBeNull();
+      expect(within(s).getByRole("button", { name: "Show as table" }).getAttribute("aria-pressed")).toBe("false");
       expect(within(s).queryByText(/categories/)).toBeNull();
     });
 
@@ -354,6 +354,36 @@ describe("components", () => {
       await user.click(within(s).getByRole("button", { name: "Show as chart" }));
       expect(within(s).getByText("Top 7 of 16 categories; the rest summed as Other")).toBeTruthy();
       expect(within(s).getAllByRole("listitem")).toHaveLength(8);
+    });
+
+    it("the header button and Show all share one state, with aria-pressed", async () => {
+      const api = fakeApi();
+      answerAll(api);
+      api.on("POST", run("leads-by-stage"), { body: manyStages(16) });
+      const { user } = renderCanvas(api, { dashboard: withProps({ summable: true, top: 7 }) });
+      const s = section("Leads by stage");
+      await within(s).findByText("Top 7 of 16 categories; the rest summed as Other");
+      const toggle = within(s).getByRole("button", { name: "Show as table" });
+      await user.click(toggle);
+      expect(toggle.getAttribute("aria-pressed")).toBe("true");
+      expect(within(s).getByText("All 16 rows")).toBeTruthy();
+      await user.click(within(s).getByRole("button", { name: "Show as chart" }));
+      expect(toggle.getAttribute("aria-pressed")).toBe("false");
+      await user.click(within(s).getByRole("button", { name: "Show all" }));
+      expect(toggle.getAttribute("aria-pressed")).toBe("true");
+      await user.click(toggle);
+      expect(within(s).getAllByRole("listitem")).toHaveLength(8);
+      expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    });
+
+    it("a short bar chart has the button too and it lists the same rows", async () => {
+      const api = fakeApi();
+      answerAll(api);
+      const { user } = renderCanvas(api);
+      const s = section("Leads by stage");
+      await within(s).findAllByRole("listitem");
+      await user.click(within(s).getByRole("button", { name: "Show as table" }));
+      expect(within(s).getAllByRole("row")).toHaveLength(5); // the header and 4 rows
     });
 
     it("the switch to a table sends nothing and is lost on reload", async () => {
