@@ -50,6 +50,12 @@ export const Threshold: Story = {
     shell("Avg first response", 6, 4, chart({ series: [response], threshold: { value: 24, label: "Target 24 h", bad: "above" }, formatY: (n) => String(n), ariaLabel: "Average first response per week" })),
 };
 
+/** A threshold with three lines: the chart skips series slot 2, so the lines are series 1, 3 and 4. */
+export const ThresholdSeveral: Story = {
+  render: () =>
+    shell("Response by team", 6, 4, chart({ series: [response, series("Team B", [14, 16, 22, 26, 17, 15, 20, 18, 17, 12, 11], (n) => `${n} h`), series("Team C", [10, 12, 14, 15, 12, 11, 13, 12, 11, 9, 8], (n) => `${n} h`)], labels: "legend", threshold: { value: 24, label: "Target 24 h", bad: "above" }, formatY: (n) => String(n), ariaLabel: "Response time by team per week" })),
+};
+
 /** Names at the line ends instead of a legend; the plot is 84 px narrower. */
 export const EndLabels: Story = {
   render: () => shell("Leads by channel", 6, 4, chart({ series: [linkedin, website, referral], labels: "end", ariaLabel: "Leads by channel per week" })),

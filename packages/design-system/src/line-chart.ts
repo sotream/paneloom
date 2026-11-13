@@ -113,6 +113,9 @@ export function segmentsOf(points: readonly (Pt | null)[], partial: { first: boo
   return out;
 }
 
+/** The colour slot (`data-series-N`) of the series at `index`: a chart with a threshold skips slot 2 (ochre), so it uses 1, 3, 4, 5. */
+export const seriesSlot = (index: number, hasThreshold: boolean): number => (hasThreshold && index >= 1 ? index + 2 : index + 1);
+
 /** Whether a value is strictly on the bad side of the threshold. */
 export const breaches = (value: number | null, threshold: { value: number; bad: "above" | "below" }): boolean =>
   value !== null && (threshold.bad === "above" ? value > threshold.value : value < threshold.value);
