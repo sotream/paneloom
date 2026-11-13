@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Data-quality facts in the run result (`data-quality-notes`, backend)
+
+- The run result can carry `repeats` (id-like columns of the widget's table that repeat, with rows and distinct counts) and `nonPositive` (rows of an avg or sum field that are 0 or less or negative), found by at most two extra aggregates after the main query within its remaining time. Counts and a column name only; hidden and personal columns are never compared; no prompt change. `@paneloom/data` exports `idLikeColumns`
+
 ### Eval: two cases no longer reject correct answers (`fix-strict-eval-cases`)
 
 - `crm-created-in-month` also allows `between` on `created_at` (the value is still guarded by `result_scalar` in execute mode). The checks `has_component`, `limit_at_most` and `result_values` take `component` as a string or a list (any of them), checked when a case file loads, and `infra-top-3-cpu-hosts` accepts a `DataTable` or a `BarChart` while keeping `limit_at_most` 3 (a limit of 6 is still caught). Eval-only: no prompt text changed and no committed run record edited; the next owner run is the new baseline.

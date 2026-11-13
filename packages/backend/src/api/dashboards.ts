@@ -221,12 +221,13 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       let compiled: { sql: string; params: readonly unknown[] } | undefined;
       try {
         const schema = await introspect(deps, source);
+        const settings = await getSettings(pool);
         const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal };
         const { result, facts } = await withSource(deps, source, async (conn) => {
           compiled = deps.adapter.compile(widget.query, schema);
           const main = await deps.adapter.execute(conn, compiled as never, limits);
-          // at most one more single-row aggregate, in the same source call and with the same limits; it never fails the run
-          return { result: main, facts: await runExtras(deps.adapter, conn, schema, widget, main, limits) };
+          // at most two more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
+          return { result: main, facts: await runExtras(deps.adapter, conn, schema, widget, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs }) };
         });
         await done("ok", { sql: compiled!.sql, params: compiled!.params });
         const { columns, rows, rowCount, truncated, durationMs } = result;

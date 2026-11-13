@@ -5,7 +5,7 @@ import { assertOpen, mapPgError, namespaceOf, withTransaction, type PostgresConn
 
 const MAX_TABLES = 500;
 const MAX_COLUMNS = 200;
-const SENSITIVE = /pass(word)?|passwd|secret|token|api[_-]?key|ssn|card|cvv|iban|private[_-]?key/i;
+export const SENSITIVE = /pass(word)?|passwd|secret|token|api[_-]?key|ssn|card|cvv|iban|private[_-]?key/i;
 const NUMBERS = new Set(["int2", "int4", "int8", "float4", "float8", "numeric"]);
 const TEXTS = new Set(["text", "varchar", "bpchar", "name", "uuid"]);
 
