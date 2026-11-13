@@ -1,0 +1,71 @@
+import { render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Widget } from "@paneloom/catalog";
+import { LineChart } from "../src/canvas/line-chart.js";
+import type { RunResult } from "../src/types.js";
+
+type Line = Extract<Widget, { component: "LineChart" }>;
+const measures = ["leads", "deals", "wins", "lost", "stalled", "other"];
+const widget = (n: number): Line =>
+  ({ id: "l", component: "LineChart", props: { title: "Funnel", showLegend: true }, query: { source: "s", table: "t", measures: measures.slice(0, n).map((m) => ({ agg: "count", alias: m })), dimensions: [{ field: "c", alias: "week", bucket: "week" }], filters: [], orderBy: [], limit: 50 } }) as unknown as Line;
+const result = (n: number, partial = false): RunResult => ({
+  columns: [{ alias: "week", kind: "dimension", type: "timestamp" }, ...measures.slice(0, n).map((m) => ({ alias: m, kind: "measure" as const, type: "number" }))],
+  rows: ["2026-01-05", "2026-01-12", "2026-01-19", "2026-01-26"].map((d, i) => ({ week: `${d}T00:00:00.000Z`, ...Object.fromEntries(measures.slice(0, n).map((m, k) => [m, i + k + 1])) })),
+  rowCount: 4, truncated: false, durationMs: 1, sql: "", params: [],
+  ...(partial && { partialBuckets: { first: false, last: true, from: "2026-01-05", until: "2026-01-28" } }),
+});
+
+/** A ResizeObserver that reports one fixed size as soon as an element is observed. */
+function observe(width: number, height: number) {
+  vi.stubGlobal("ResizeObserver", class { constructor(private cb: (e: unknown[]) => void) {} observe() { this.cb([{ contentRect: { width, height } }]); } disconnect() {} });
+}
+beforeEach(() => vi.unstubAllGlobals());
+afterEach(() => vi.unstubAllGlobals());
+
+describe("the line chart widget", () => {
+  it("three series in a wide body: end labels, no legend", async () => {
+    observe(568, 252);
+    const { container } = render(<LineChart widget={widget(3)} result={result(3)} />);
+    expect(await screen.findByRole("group", { name: "Funnel: 4 points" })).toBeTruthy();
+    expect([...container.querySelectorAll(".pl-lc__end-label")].map((l) => l.textContent)).toEqual(["leads", "deals", "wins"]);
+    expect(container.querySelector(".pl-lc-legend")).toBeNull();
+  });
+  it("three series in a narrow body: a legend", async () => {
+    observe(360, 240);
+    const { container } = render(<LineChart widget={widget(3)} result={result(3)} />);
+    await screen.findByRole("group");
+    expect([...container.querySelectorAll(".pl-lc-legend__name")].map((l) => l.textContent)).toEqual(["leads", "deals", "wins"]);
+  });
+  it("one series has no legend, even with showLegend", async () => {
+    observe(568, 252);
+    const { container } = render(<LineChart widget={widget(1)} result={result(1)} />);
+    await screen.findByRole("group");
+    expect(container.querySelector(".pl-lc-legend")).toBeNull();
+    expect(container.querySelector(".pl-lc__end-label")).toBeNull();
+  });
+  it("six measures: four drawn and a note", async () => {
+    observe(568, 252);
+    const { container } = render(<LineChart widget={widget(6)} result={result(6)} />);
+    await screen.findByRole("group");
+    expect(container.querySelectorAll(".pl-lc__series")).toHaveLength(4);
+    expect(screen.getByText("Showing 4 of 6 series")).toBeTruthy();
+  });
+  it("a small body: one series and a note when there are more", async () => {
+    observe(360, 164);
+    const { container } = render(<LineChart widget={widget(3)} result={result(3)} />);
+    await screen.findByRole("group");
+    expect(container.querySelectorAll(".pl-lc__series")).toHaveLength(1);
+    expect(screen.getByText("Showing 1 of 3 series")).toBeTruthy();
+  });
+  it("the partial end is dashed and hollow", async () => {
+    observe(568, 252);
+    const { container } = render(<LineChart widget={widget(1)} result={result(1, true)} />);
+    await screen.findByRole("group");
+    expect(container.querySelectorAll(".pl-lc__line--partial")).toHaveLength(1);
+    expect(container.querySelectorAll("circle.pl-lc__hollow")).toHaveLength(1);
+  });
+  it("no ResizeObserver: the 6x4 body of the design", () => {
+    const { container } = render(<LineChart widget={widget(1)} result={result(1)} />);
+    expect((container.querySelector(".pl-lc") as HTMLElement).style.width).toBe("568px");
+  });
+});

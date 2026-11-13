@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import type { Widget } from "@paneloom/catalog";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, emptyTitle, periodOf } from "@paneloom/catalog/describe-query";
-import { LineChart } from "../charts/Charts.js";
+import { LineChart } from "./line-chart.js";
 import { isBlank } from "../charts/format.js";
 import { CHANGE_PERIOD, dataCovers, noCategory } from "../messages.js";
 import { useCan, useEnv } from "../env.js";
@@ -206,23 +206,26 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                 const shown = rowsFor(w, result);
                 if (shown.rows.length === 0) return <p>No data for this widget.</p>;
                 const notes = dataNotes(w, result);
-                const noted = (body: React.ReactNode) => (
-                  <>
-                    {body}
-                    {notes.length > 0 && (
-                      <div className="data-notes">
-                        {notes.map((n) => (
-                          <DataNote key={n} summary={n} />
-                        ))}
-                      </div>
-                    )}
-                  </>
-                );
+                const noted = (body: React.ReactNode, fill = false) => {
+                  const inner = (
+                    <>
+                      {body}
+                      {notes.length > 0 && (
+                        <div className="data-notes">
+                          {notes.map((n) => (
+                            <DataNote key={n} summary={n} />
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  );
+                  return fill ? <div className="noted--fill">{inner}</div> : inner;
+                };
                 switch (w.component) {
                   case "KpiCard":
                     return <KpiCard widget={w} result={shown} note={notes[0]} />;
                   case "LineChart":
-                    return noted(<LineChart widget={w} result={shown} />);
+                    return noted(<LineChart widget={w} result={shown} />, true);
                   case "BarChart":
                     return noted(<BarChart key={JSON.stringify(w.props)} widget={w} result={shown} />);
                   default:

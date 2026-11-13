@@ -72,11 +72,9 @@ describe("frontend stylesheets and the tokens", () => {
     expect(readdirSync(src)).not.toContain("theme.css");
   });
   it("uses only variables the export defines", () => {
-    const texts = [...sheets.map(sheet), readFileSync(join(src, "charts/Charts.tsx"), "utf8")].join("\n");
+    const texts = sheets.map(sheet).join("\n");
     const used = [...new Set([...texts.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1] as string))];
-    // Charts.tsx builds `--data-series-${n}` from 1 to 5: check the prefix by its five names.
-    const names = used.flatMap((v) => (v.endsWith("-") ? [1, 2, 3, 4, 5].map((n) => `${v}${n}`) : [v]));
-    expect(names.filter((v) => !defined.has(v))).toEqual([]);
+    expect(used.filter((v) => !defined.has(v))).toEqual([]);
   });
   it("defines no colour, type or space variable and writes no colour literal (except the dialog scrim)", () => {
     for (const f of sheets) {

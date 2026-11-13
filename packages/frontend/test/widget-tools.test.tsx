@@ -78,7 +78,7 @@ describe("point edit and undo", () => {
     api.on("POST", edit, () => (n++ ? { body: { status: "ok", widget: Dq.widgets[0], version: 5, dashboard: Dq, trace } } : { body: { status: "ok", widget: Dp.widgets[0], version: 4, dashboard: Dp, trace } }));
     api.on("POST", "/api/v1/dashboards/d1/revert", { body: { id: "d1", sourceId: "s1", title: "t", version: 6, updatedAt: "x", dashboard: Dp } });
     const { user } = renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     await openEdit(user, "one");
     await user.click(screen.getByRole("button", { name: "Refine" }));
     await screen.findByRole("region", { name: "Total leads" });
@@ -96,13 +96,13 @@ describe("point edit and undo", () => {
     answerAll(api);
     api.on("POST", edit, { body: { status: "ok", widget: Dp.widgets[0], version: 4, dashboard: Dp, trace } });
     const { user, unmount } = renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     await openEdit(user, "x");
     await user.click(screen.getByRole("button", { name: "Refine" }));
     await screen.findByRole("button", { name: "Undo last change" });
     unmount();
     renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     expect(screen.queryByRole("button", { name: "Undo last change" })).toBeNull();
   });
 
@@ -112,7 +112,7 @@ describe("point edit and undo", () => {
     api.on("POST", edit, { body: { status: "ok", widget: Dp.widgets[0], version: 4, dashboard: Dp, trace } });
     api.on("POST", "/api/v1/dashboards/d1/revert", { status: 500, body: { error: "x" } });
     const { user } = renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     await openEdit(user, "x");
     await user.click(screen.getByRole("button", { name: "Refine" }));
     await user.click(await screen.findByRole("button", { name: "Undo last change" }));
@@ -125,7 +125,7 @@ describe("point edit and undo", () => {
     answerAll(api);
     api.on("POST", edit, { body: { status: "failed", error: { code: "invalid_widget", message: "SELECT secret" }, trace } });
     const { user } = renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     await openEdit(user, "make it weird");
     await user.click(screen.getByRole("button", { name: "Refine" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The change could not be applied. The widget is unchanged.");
@@ -140,7 +140,7 @@ describe("point edit and undo", () => {
     answerAll(api);
     api.on("POST", edit, { body: { status: "failed", error: { code: "provider_timeout" }, trace } });
     const { user } = renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     await openEdit(user, "x");
     await user.click(screen.getByRole("button", { name: "Refine" }));
     expect((await screen.findByRole("alert")).textContent).toBe("The model took too long to answer. The change could not be applied. The widget is unchanged.");
@@ -156,7 +156,7 @@ describe("point edit and undo", () => {
         : { body: { status: "clarification", clarification: { question: "Which format?", options: ["Number", "Percent"] }, trace } },
     );
     const { user } = renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     await openEdit(user, "change format");
     await user.click(screen.getByRole("button", { name: "Refine" }));
     expect(await screen.findByText("Which format?")).toBeTruthy();
@@ -173,7 +173,7 @@ describe("point edit and undo", () => {
     answerAll(api);
     api.on("POST", edit, never);
     const { user } = renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     await openEdit(user, "slow");
     await user.click(screen.getByRole("button", { name: "Refine" }));
     expect(await screen.findByText("Applying the change...")).toBeTruthy();
@@ -187,7 +187,7 @@ describe("point edit and undo", () => {
     const api = fakeApi();
     answerAll(api);
     const { user } = renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     await user.click(screen.getByRole("button", { name: "Edit Leads with AI" }));
     const box = screen.getByLabelText("What should change?");
     await user.click(box);
@@ -203,7 +203,7 @@ describe("point edit and undo", () => {
     api.on("POST", edit, { status: 404, body: { error: "widget_not_found" } });
     api.on("GET", "/api/v1/dashboards/d1", { body: { id: "d1", sourceId: "s1", title: "t", version: 6, updatedAt: "x", dashboard: Dp } });
     const { user } = renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     await openEdit(user, "x");
     await user.click(screen.getByRole("button", { name: "Refine" }));
     expect(await screen.findByText("That widget no longer exists.")).toBeTruthy();
@@ -216,7 +216,7 @@ describe("the Refine section", () => {
     const api = fakeApi();
     answerAll(api);
     const r = renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     await r.user.click(screen.getByRole("button", { name: "Edit Leads with AI" }));
     return r;
   };

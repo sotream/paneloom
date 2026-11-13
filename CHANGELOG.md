@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Frontend: the design-system line chart (`line-chart-redesign`, frontend)
+
+- The line chart is the design-system `LineChart`: dates as "12 Jan", a dashed partial segment with a hollow point and a tooltip with the data's dates, a hover and keyboard tooltip, end labels or a legend by the width (none for one series), at most four series ("Showing 4 of N series"), one series at the small size. The partial note reads "Last week is partial · data until 25 Mar". The "Show as table" toggle stays. The own SVG chart and its colours and dashes are removed
+
+### Spec: x label step (`line-chart-x-label-step`)
+
+- The X labels use the smallest step at which no two 64 px boxes overlap (the merged wording said largest)
+
 ### Design system: LineChart (`line-chart-redesign`, design system)
 
 - `LineChart`, `LegendItem` and `ChartTooltip`: 1 to 4 series (at most four drawn), dates as "12 Jan", a dashed partial segment with a hollow point, a hover and keyboard tooltip with a crosshair, a legend or end labels, an optional threshold, 6x4 and 4x3, light and dark, with stories. Pure rules exported: `niceScale`, `xLabelPlan`, `segmentsOf`, `placeTooltip`, `endLabelYs`, `breaches`

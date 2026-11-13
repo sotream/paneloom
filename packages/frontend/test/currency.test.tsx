@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
 import { barChartModel, dataTableModel } from "../src/canvas/data-widgets.js";
 import { KpiCard } from "../src/canvas/widgets.js";
-import { LineChart } from "../src/charts/Charts.js";
+import { LineChart } from "../src/canvas/line-chart.js";
 import { formatValue } from "../src/charts/format.js";
 import { currencyGroups } from "../src/currencies.js";
 import type { RunResult } from "../src/types.js";
@@ -75,7 +75,7 @@ describe("the widgets use the source's currency", () => {
     const widget = { id: "l", component: "LineChart", props: { yFormat: "currency" }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "created", alias: "month", bucket: "month" }], filters: [], orderBy: [], limit: 12 }, layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 } as never;
     const r = run({ columns: [{ alias: "month", kind: "dimension", type: "timestamp" }, { alias: "total", kind: "measure", type: "number" }], rows: [{ month: "2026-01-01T00:00:00.000Z", total: 1000000 }, { month: "2026-02-01T00:00:00.000Z", total: 2000000 }], rowCount: 2, currency: "USD" });
     const { container } = render(<LineChart widget={widget} result={r} />);
-    const axis = container.querySelector(".axes")?.textContent ?? "";
+    const axis = [...container.querySelectorAll("text.pl-lc__tick")].map((t) => t.textContent).join(" ");
     expect(axis).toContain("$1,000,000");
     expect(axis).not.toContain(".00");
   });

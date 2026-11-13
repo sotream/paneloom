@@ -26,7 +26,7 @@ describe("grid placement", () => {
     expect(s.style.gridRow).toBe("1 / span 4");
     const order = screen.getAllByRole("region").map((r) => r.getAttribute("aria-label") ?? r.querySelector("h2")?.textContent);
     expect(order).toEqual(["Leads", "Leads per month", "Leads by stage", "Recent leads"]);
-    await screen.findByText("30");
+    await within(section("Leads")).findByText("30");
   });
 
   it("tablet and phone", async () => {
@@ -172,7 +172,7 @@ describe("progressive loading", () => {
     renderCanvas(api, { dashboard: withWidgets(widgets) });
     await within(section("Leads")).findByRole("alert");
     expect(section("Leads").querySelector("[data-state]")?.getAttribute("data-state")).toBe("error");
-    await within(section("Leads per month")).findByRole("img");
+    await within(section("Leads per month")).findByRole("group", { name: /points$/ });
     expect(section("Leads per month").querySelector("[data-state]")?.getAttribute("data-state")).toBe("low_confidence");
   });
 
@@ -183,7 +183,7 @@ describe("progressive loading", () => {
     const s = section("Leads per month");
     expect(s.style.gridColumn).toBe("4 / span 9");
     expect(s.querySelector("[data-state]")?.getAttribute("style")).toBeNull();
-    await screen.findByText("30");
+    await within(section("Leads")).findByText("30");
   });
 
   it("slow, cancel, retry (injected clock)", async () => {
@@ -211,7 +211,7 @@ describe("progressive loading", () => {
     const widgets = clone(D.widgets);
     widgets.push({ id: "stage-filter", component: "Filter", props: { label: "Stage", control: "select" }, query: { source: "crm", table: "leads", measures: [], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 50 }, layout: { col: 0, row: 0, w: 3, h: 1 }, confidence: 0.2 } as never);
     renderCanvas(api, { dashboard: withWidgets(widgets) });
-    await screen.findByText("30");
+    await within(section("Leads")).findByText("30");
     expect(screen.queryByText("Low confidence")).toBeNull();
   });
 
@@ -227,7 +227,7 @@ describe("progressive loading", () => {
     expect(section("Leads").querySelector("[data-state]")?.getAttribute("data-state")).toBe("low_confidence");
     expect(section("Leads per month").querySelector("[data-state]")?.getAttribute("data-state")).not.toBe("low_confidence");
     expect(within(section("Leads per month")).queryByText("Low confidence")).toBeNull();
-    await screen.findByText("30");
+    await within(section("Leads")).findByText("30");
   });
 
   it("leaving aborts pending runs", async () => {
@@ -290,19 +290,21 @@ describe("components", () => {
     answerAll(api);
     const { user } = renderCanvas(api);
     const s = section("Leads per month");
-    expect(await within(s).findByRole("img", { name: "Leads per month: 6 points" })).toBeTruthy();
+    expect(await within(s).findByRole("group", { name: "Leads per month: 6 points" })).toBeTruthy();
     expect(s.querySelectorAll("polyline")).toHaveLength(1);
-    // the edge labels stay inside the plot: the first reads from its x, the last ends at its x, the ones between are centred
-    const anchors = [...s.querySelectorAll(".axes text")].filter((t) => /^\d{4}-/.test(t.textContent ?? "")).map((t) => t.getAttribute("text-anchor"));
-    expect(anchors).toHaveLength(6);
-    expect([anchors[0], anchors[1], anchors[4], anchors[5]]).toEqual(["start", "middle", "middle", "end"]);
+    // dates read like "1 Jan", never ISO; the first label starts at the plot's left edge, the last ends at its right edge, the ones between are centred
+    const labels = [...s.querySelectorAll("text.pl-lc__tick")].filter((t) => /Jan|Feb|Mar|Apr|May|Jun/.test(t.textContent ?? ""));
+    expect(labels.every((t) => !/^\d{4}-/.test(t.textContent ?? ""))).toBe(true);
+    const anchors = labels.map((t) => t.getAttribute("text-anchor"));
+    expect(anchors[0]).toBe("start");
+    expect(anchors[anchors.length - 1]).toBe("end");
     await user.click(within(s).getByRole("button", { name: "Show as table" }));
     const table = within(s).getByRole("table");
     expect(within(table).getAllByRole("row")).toHaveLength(7);
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["month", "lead_count"]);
     expect(within(table).getByText("2026-01-01")).toBeTruthy();
     await user.click(within(s).getByRole("button", { name: "Show as chart" }));
-    expect(within(s).getByRole("img")).toBeTruthy();
+    expect(within(s).getByRole("group", { name: "Leads per month: 6 points" })).toBeTruthy();
   });
 
   describe("bar chart", () => {

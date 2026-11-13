@@ -1,44 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { noCategory } from "../src/messages.js";
 import { categoryText, formatBucket, formatValue, isBlank } from "../src/charts/format.js";
-import { linePaths, niceTicks, scale } from "../src/charts/math.js";
-
-describe("scale", () => {
-  it("maps the domain to the range", () => {
-    const s = scale([0, 10], [100, 0]);
-    expect([s(0), s(5), s(10)]).toEqual([100, 50, 0]);
-  });
-  it("flat domain gives the middle", () => expect(scale([3, 3], [0, 10])(3)).toBe(5));
-});
-
-describe("niceTicks", () => {
-  it("covers the range with round steps", () => expect(niceTicks(0, 30)).toEqual([0, 10, 20, 30]));
-  it("never exceeds the count", () => {
-    for (const [a, b] of [[0, 7], [0, 1234], [3, 97], [-5, 5], [0, 0.3]] as const) {
-      const t = niceTicks(a, b, 5);
-      expect(t.length).toBeLessThanOrEqual(5);
-      expect(t[0]).toBeLessThanOrEqual(a);
-      expect(t[t.length - 1]).toBeGreaterThanOrEqual(b);
-    }
-  });
-  it("flat input", () => {
-    expect(niceTicks(0, 0)).toEqual([0, 1]);
-    expect(niceTicks(4, 4).length).toBeGreaterThan(1);
-  });
-  it("avoids float noise", () => expect(niceTicks(0, 0.3, 4)).toEqual([0, 0.1, 0.2, 0.3]));
-});
-
-describe("linePaths", () => {
-  it("one polyline per series, y up", () => {
-    const [p] = linePaths([[0, 10]], { w: 100, h: 50 }, [0, 10]);
-    expect(p?.points).toBe("0,50 100,0");
-    expect(p?.area).toBe("0,50 0,50 100,0 100,50");
-  });
-  it("skips missing values and handles one point", () => {
-    expect(linePaths([[null, 5, null]], { w: 100, h: 10 }, [0, 10])[0]?.points).toBe("50,5");
-    expect(linePaths([[4]], { w: 100, h: 10 }, [0, 10])[0]?.points).toBe("50,6");
-  });
-});
 
 describe("format", () => {
   it("formats", () => {

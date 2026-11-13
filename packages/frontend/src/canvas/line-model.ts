@@ -1,0 +1,108 @@
+/** What the design-system line chart needs, from a widget and its run result. Pure: no React, no DOM. */
+import type { Widget } from "@paneloom/catalog";
+import { MAX_SERIES, type LineSeriesData, type LineSize } from "@paneloom/design-system";
+import type { RunResult } from "../types.js";
+import { categoryText, formatValue, type NumberFormat } from "../charts/format.js";
+
+type Line = Extract<Widget, { component: "LineChart" }>;
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}))?/;
+
+/** A body this wide (px) has room for end labels; narrower shows a legend. */
+export const END_LABELS_MIN_WIDTH = 560;
+/** A body shorter than this (px) is the 4x3 size: one series. */
+export const SMALL_MAX_HEIGHT = 200;
+
+/** How the chart names its series and how many it draws, from the measured body and the number of series. */
+export function labelsFor(width: number, height: number, series: number): { size: LineSize; labels: "none" | "legend" | "end"; shown: number } {
+  if (height < SMALL_MAX_HEIGHT) return { size: "4x3", labels: "none", shown: 1 };
+  const shown = Math.min(series, MAX_SERIES);
+  if (shown < 2) return { size: "6x4", labels: "none", shown };
+  return { size: "6x4", labels: width >= END_LABELS_MIN_WIDTH ? "end" : "legend", shown };
+}
+
+const parts = (s: string) => {
+  const m = ISO.exec(s);
+  return m ? { y: Number(m[1]), mo: Number(m[2]), d: Number(m[3]), h: m[4] } : null;
+};
+
+/** The year is written only when the shown dates cross a calendar year. */
+const crossesYear = (isos: readonly string[]): boolean => new Set(isos.map((s) => parts(s)?.y).filter((y) => y !== undefined)).size > 1;
+
+/** "12 Jan", "Jan", "Q1", "2026"; the year is added when the range crosses a year ("12 Jan 2026", "Jan 2026", "Q1 2026"). */
+export function xLabel(iso: string, bucket: string | undefined, withYear: boolean): string {
+  const p = parts(iso);
+  if (!p) return iso;
+  const year = withYear ? ` ${p.y}` : "";
+  if (bucket === "year") return String(p.y);
+  if (bucket === "quarter") return `Q${Math.ceil(p.mo / 3)}${year}`;
+  if (bucket === "month") return `${MONTHS[p.mo - 1]}${year}`;
+  return `${p.d} ${MONTHS[p.mo - 1]}${year}`;
+}
+
+/** A tooltip header: "Week of 23 Mar", "23 Mar", "Mar 2026" (a month always has its year), "Q1 2026", "2026", "23 Mar, 14:00". */
+export function titleOf(iso: string, bucket: string | undefined, withYear: boolean): string {
+  const p = parts(iso);
+  if (!p) return iso;
+  if (bucket === "year") return String(p.y);
+  if (bucket === "quarter") return `Q${Math.ceil(p.mo / 3)} ${p.y}`;
+  if (bucket === "month") return `${MONTHS[p.mo - 1]} ${p.y}`;
+  const day = `${p.d} ${MONTHS[p.mo - 1]}${withYear ? ` ${p.y}` : ""}`;
+  if (bucket === "week") return `Week of ${day}`;
+  if (bucket === "hour") return `${day}, ${p.h ?? "00"}:00`;
+  return day;
+}
+
+/** "25 Mar" for a date of the result's facts (the year when the data crosses one). */
+export const shortDate = (iso: string, withYear = false): string => xLabel(iso, "day", withYear);
+
+export type LineModel = {
+  series: LineSeriesData[];
+  xLabels: string[];
+  titles: string[];
+  formatY: (n: number) => string;
+  partial: { first: boolean; last: boolean; firstNote?: string; lastNote?: string };
+  /** How many measure columns the result has (the chart draws at most four, one at the small size). */
+  total: number;
+  bucket: string | undefined;
+};
+
+/** The chart's data: every measure column as a series, the time dimension as the x labels, the values written like the rest of the app. */
+export function lineModel(widget: Line, result: RunResult): LineModel {
+  const dim = result.columns.find((c) => c.kind === "dimension") ?? result.columns[0];
+  const measures = result.columns.filter((c) => c.kind === "measure" && c !== dim);
+  const bucket = widget.query.dimensions.find((d) => d.alias === dim?.alias)?.bucket;
+  const raw = result.rows.map((r) => (dim ? r[dim.alias] : undefined));
+  const isos = raw.map((v) => (typeof v === "string" ? v : "")).filter((v) => parts(v) !== null);
+  const withYear = crossesYear(isos);
+  const label = (v: unknown, f: typeof xLabel) => (typeof v === "string" && parts(v) ? f(v, bucket, withYear) : categoryText(v, bucket, dim?.alias));
+  const fmt = widget.props.yFormat as NumberFormat | undefined;
+  const numbers = measures.map((m) => result.rows.map((r) => (r[m.alias] === null || r[m.alias] === undefined || !Number.isFinite(Number(r[m.alias])) ? null : Number(r[m.alias]))));
+  const top = Math.max(0, ...numbers.flat().map((v) => (v === null ? 0 : Math.abs(v))));
+  const series = measures.map((m, k) => ({
+    name: m.alias,
+    values: numbers[k]!,
+    texts: numbers[k]!.map((v) => (v === null ? "–" : formatValue(v, fmt, { currency: result.currency }))),
+  }));
+  const pb = result.partialBuckets;
+  const word = bucket ?? "period";
+  const date = (iso: string | undefined) => (iso === undefined ? undefined : shortDate(iso, withYear));
+  const partial = {
+    first: pb?.first === true,
+    last: pb?.last === true,
+    ...(pb?.first && { firstNote: `Partial ${word}${pb.from ? ` · data from ${date(pb.from)}` : ""}` }),
+    ...(pb?.last && { lastNote: `Partial ${word}${pb.until ? ` · data until ${date(pb.until)}` : ""}` }),
+  };
+  // a crowded axis drops the fraction digits of a currency once its values reach 1,000
+  const whole = top >= 1000;
+  return {
+    series,
+    xLabels: raw.map((v) => label(v, xLabel)),
+    titles: raw.map((v) => label(v, titleOf)),
+    formatY: (n) => formatValue(n, fmt, { currency: result.currency, whole }),
+    partial,
+    total: measures.length,
+    bucket,
+  };
+}
