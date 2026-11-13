@@ -224,9 +224,29 @@ describe("threshold", () => {
     expect(Number(high.getAttribute("y"))).toBe(8);
     expect(Number(low.getAttribute("y"))).toBeGreaterThan(8);
   });
-  it("several series: no threshold", () => {
-    const { container } = render(<LineChart {...props({ series: [make("A", 10), make("B", 20)], threshold: th, labels: "legend" })} />);
-    expect(container.querySelector("[data-testid=chart-threshold]")).toBeNull();
+  it("several series: the threshold is drawn and the lines skip slot 2 (1, 3, 4, 5), legend and tooltip swatches too", () => {
+    const four = [make("A", 10), make("B", 20), make("C", 30), make("D", 40)];
+    const { container } = render(<LineChart {...props({ series: four, threshold: th, labels: "legend" })} />);
+    expect(container.querySelector("[data-testid=chart-threshold]")).not.toBeNull();
+    expect(seriesGroups(container).map((g) => g.style.getPropertyValue("--pl-series"))).toEqual(["var(--data-series-1)", "var(--data-series-3)", "var(--data-series-4)", "var(--data-series-5)"]);
+    expect([...container.querySelectorAll(".pl-lc-legend__item")].map((e) => (e as HTMLElement).style.getPropertyValue("--pl-series"))).toEqual(["var(--data-series-1)", "var(--data-series-3)", "var(--data-series-4)", "var(--data-series-5)"]);
+    fireEvent.focus(plot());
+    expect([...screen.getByTestId("chart-tooltip").querySelectorAll(".pl-lc-tooltip__name")].map((e) => (e as HTMLElement).style.getPropertyValue("--pl-series"))).toEqual(["var(--data-series-1)", "var(--data-series-3)", "var(--data-series-4)", "var(--data-series-5)"]);
+  });
+  it("without a threshold the slots are 1 to 4", () => {
+    const { container } = render(<LineChart {...props({ series: [make("A", 10), make("B", 20), make("C", 30)] })} />);
+    expect(seriesGroups(container).map((g) => g.style.getPropertyValue("--pl-series"))).toEqual(["var(--data-series-1)", "var(--data-series-2)", "var(--data-series-3)"]);
+  });
+  it("a breach with several series: a dot for the breaching series only, and a note naming it", () => {
+    const a = { name: "Alpha", values: [10, 12], texts: ["10", "12"] };
+    const b = { name: "Beta", values: [10, 30], texts: ["10", "30"] };
+    const { container } = render(<LineChart {...props({ series: [a, b], threshold: th, xLabels: ["a", "b"], titles: ["a", "b"] })} />);
+    expect(container.querySelectorAll("circle.pl-lc__breach")).toHaveLength(1);
+    expect(container.querySelector('[data-series="3"] circle.pl-lc__breach')).not.toBeNull();
+    fireEvent.focus(plot());
+    fireEvent.keyDown(plot(), { key: "ArrowRight" });
+    expect(screen.getByTestId("chart-tooltip").textContent).toContain("Beta: above target 24 h");
+    expect(screen.getByTestId("chart-tooltip").textContent).not.toContain("Alpha: above");
   });
   it("the line keeps its series colour", () => {
     expect(css).toMatch(/\.pl-lc__line \{[^}]*stroke: var\(--pl-series\)/);
