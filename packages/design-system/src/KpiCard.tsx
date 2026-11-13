@@ -1,6 +1,7 @@
 import { Delta } from "./Delta.js";
 import type { Polarity } from "./kpi.js";
 import { Sparkline } from "./Sparkline.js";
+import { Tooltip } from "./Tooltip.js";
 import { ThresholdMeter, type ThresholdMeterProps } from "./ThresholdMeter.js";
 
 type WithoutCurrent<T> = T extends unknown ? Omit<T, "current"> : never;
@@ -9,6 +10,11 @@ export type KpiThreshold = WithoutCurrent<ThresholdMeterProps>;
 export type KpiCardProps = {
   /** The number as text, already formatted by the caller (format, unit, decimals). Never coloured. */
   value: string;
+  /**
+   * The exact value as text, for a `value` that was shortened (cents dropped, say). When it differs from `value` it is the
+   * tooltip of the value, which then takes the keyboard focus so the tooltip can be reached; otherwise nothing changes.
+   */
+  valueTitle?: string;
   /** default: big value and a sparkline. compact: smaller value, no sparkline. */
   variant?: "default" | "compact";
   current?: number;
@@ -27,11 +33,19 @@ export type KpiCardProps = {
 };
 
 /** The body of a WidgetShell: it fills the shell body and does not format or fetch anything. */
-export function KpiCard({ value, variant = "default", current, previous, polarity, comparison, unit, threshold, series, note }: KpiCardProps) {
+export function KpiCard({ value, valueTitle, variant = "default", current, previous, polarity, comparison, unit, threshold, series, note }: KpiCardProps) {
   if (threshold && current === undefined) throw new Error("KpiCard: threshold needs current");
   return (
     <div className={`pl-kpi pl-kpi--${variant}`}>
-      <p className={`pl-kpi__value ${variant === "compact" ? "pl-t-kpi-m" : "pl-t-kpi-xl"}`}>{value}</p>
+      {valueTitle !== undefined && valueTitle !== value ? (
+        <Tooltip text={valueTitle}>
+          <p className={`pl-kpi__value ${variant === "compact" ? "pl-t-kpi-m" : "pl-t-kpi-xl"}`} tabIndex={0}>
+            {value}
+          </p>
+        </Tooltip>
+      ) : (
+        <p className={`pl-kpi__value ${variant === "compact" ? "pl-t-kpi-m" : "pl-t-kpi-xl"}`}>{value}</p>
+      )}
       {threshold && current !== undefined ? (
         <ThresholdMeter current={current} {...threshold} />
       ) : (

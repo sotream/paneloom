@@ -50,3 +50,12 @@ export const WithThreshold: Story = {
     </Row>
   ),
 };
+
+/** A value shortened by the money rule keeps its exact text as a tooltip: hover, or Tab to the value. */
+export const ExactValue: Story = {
+  render: () => (
+    <Row>
+      {card("Total pipeline", <KpiCard value="€1,344,500" valueTitle="€1,344,500.00" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={series} />)}
+    </Row>
+  ),
+};

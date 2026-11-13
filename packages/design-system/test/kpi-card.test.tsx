@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { Delta, KpiCard, Sparkline, ThresholdMeter, WidgetShell, computeDelta, computeMeter, sparklineGeometry } from "../src/index.js";
 import { readStyle } from "./helpers.js";
@@ -351,5 +352,32 @@ describe("KpiCard in a WidgetShell", () => {
     expect(within(shell).getByText("$184,260")).toBeTruthy();
     expect(within(shell).getByText("+10.0%")).toBeTruthy();
     expect(within(shell).getAllByRole("button").map((b) => b.textContent)).toEqual(["Show query"]);
+  });
+});
+
+describe("KpiCard valueTitle", () => {
+  it("a cut value has a tooltip with the exact value: on keyboard focus at once, closed with Escape, and the value is a tab stop", async () => {
+    const user = userEvent.setup();
+    render(<KpiCard value="€1,344,500" valueTitle="€1,344,500.00" />);
+    const value = screen.getByText("€1,344,500");
+    expect(value.tabIndex).toBe(0);
+    await user.tab();
+    expect(document.activeElement).toBe(value);
+    expect(await screen.findByRole("tooltip")).toHaveProperty("textContent", "€1,344,500.00");
+    expect(value.getAttribute("aria-describedby")).toBe(screen.getByRole("tooltip").id);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("no valueTitle, or one equal to the value: a plain paragraph with no tab stop", () => {
+    const { rerender } = render(<KpiCard value="€12.50" />);
+    expect(screen.getByText("€12.50").tabIndex).toBe(-1);
+    rerender(<KpiCard value="€12.50" valueTitle="€12.50" />);
+    expect(screen.getByText("€12.50").getAttribute("tabindex")).toBeNull();
+  });
+
+  it("the focus ring of a focusable value is the control ring with the surface as the gap", () => {
+    expect(css).toMatch(/\.pl-kpi__value\[tabindex\]:focus-visible \{[^}]*0 0 0 2px var\(--ring-offset, var\(--color-surface-default\)\), 0 0 0 4px var\(--color-accent-fill\)/);
+    expect(css).not.toMatch(/\.pl-kpi__value[^{]*:focus(?!-visible)/);
   });
 });

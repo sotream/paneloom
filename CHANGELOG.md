@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Design system: the KPI value's exact-value tooltip (`choices-copy-and-money-format`, part 2)
+
+- `KpiCard` accepts `valueTitle`, the exact text of a shortened value. When it differs from `value`, the value gets a tooltip with it and takes the keyboard focus (with the control focus ring); otherwise nothing changes and there is no extra tab stop. Nothing passes it yet (the money formatting follows).
+
 ### Copy for AI groups the choices; an unknown author reads "Set manually" (`choices-copy-and-money-format`, part 1)
 
 - The copied text lists a widget's choices in up to two groups instead of marking each line: "Set by the user (keep):" (what is pinned) and "AI assumptions (check):" (everything else), from the same rows as the Choices list (`choiceGroups`), without any name; an empty group is left out and the period row stays out.
