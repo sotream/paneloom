@@ -1,11 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
-import type { RunResult } from "../types.js";
+import type { DashboardFilters, RunResult } from "../types.js";
+import { relevantFilters, requestFilters, structuralSkips, type ActiveFilter } from "./dashboard-filters.js";
 
 export const MAX_RUNS = 4;
 export const SLOW_MS = 3000;
+/** A change of a dashboard filter runs the widgets again this long after the last change. */
+export const FILTER_DEBOUNCE_MS = 300;
 
 export interface WState {
   status: "loading" | "ready" | "error" | "cancelled";
@@ -16,6 +19,8 @@ export interface WState {
   code?: string;
   /** The HTTP status of a failed run, so a 429 shows the rate-limit code. */
   httpStatus?: number;
+  /** What the last answer said about the dashboard filters; kept while the widget runs again. */
+  filtersInfo?: DashboardFilters;
 }
 
 /** What a run depends on; a layout or confidence change does not run the widget again. */
@@ -25,7 +30,7 @@ const keyOf = (w: Widget) => JSON.stringify([w.component, w.props, w.query]);
  * Runs the widgets of a dashboard, at most MAX_RUNS at a time in the order given, each with its own state.
  * A widget whose definition is unchanged keeps its state when the widget list changes; a new id aborts all.
  */
-export function useRuns(dashboardId: string, widgets: Widget[]) {
+export function useRuns(dashboardId: string, widgets: Widget[], filters: readonly ActiveFilter[] = []) {
   const { api, now } = useEnv();
   const [states, setStates] = useState<Record<string, WState>>({});
   const live = useRef(new Map<string, { key: string; ctl?: AbortController }>());
@@ -34,6 +39,22 @@ export function useRuns(dashboardId: string, widgets: Widget[]) {
   const gen = useRef(0);
   const latest = useRef({ dashboardId, widgets, api, now });
   latest.current = { dashboardId, widgets, api, now };
+
+  // The filters widgets run with: the choices, after the last change has been quiet for FILTER_DEBOUNCE_MS (the first value at once).
+  const filtersKey = JSON.stringify(filters);
+  const [settled, setSettled] = useState(filtersKey);
+  useEffect(() => {
+    if (filtersKey === settled) return;
+    const t = setTimeout(() => setSettled(filtersKey), FILTER_DEBOUNCE_MS);
+    return () => clearTimeout(t);
+  }, [filtersKey, settled]);
+  const applied = useRef<ActiveFilter[]>(filters.slice());
+  const settledFilters = useMemo(() => JSON.parse(settled) as ActiveFilter[], [settled]);
+  applied.current = settledFilters;
+  /** Per widget: the filters it is known to skip whatever the value (no column, hidden). */
+  const skips = useRef(new Map<string, Set<string>>());
+  /** What a widget's run depends on: its definition and the settled filters that apply to it. */
+  const runKey = (w: Widget) => JSON.stringify([keyOf(w), relevantFilters(w.id, w.component === "Filter", applied.current, skips.current.get(w.id) ?? new Set()).map((f) => [f.filterId, f.value])]);
 
   const patch = useCallback((id: string, p: WState | ((s: WState | undefined) => WState)) => {
     setStates((s) => ({ ...s, [id]: typeof p === "function" ? p(s[id]) : p }));
@@ -51,14 +72,19 @@ export function useRuns(dashboardId: string, widgets: Widget[]) {
       active.current++;
       patch(id, { status: "loading", startedAt: latest.current.now() });
       latest.current.api
-        .runWidget(latest.current.dashboardId, id, ctl.signal)
+        .runWidget(latest.current.dashboardId, id, ctl.signal, requestFilters(applied.current))
         .then(
           (result) => {
-            if (g === gen.current && live.current.get(id)?.ctl === ctl) patch(id, { status: "ready", result });
+            if (g !== gen.current || live.current.get(id)?.ctl !== ctl) return;
+            // a widget that cannot take a filter whatever its value is not run again for it
+            skips.current.set(id, structuralSkips(result.dashboardFilters));
+            const w = latest.current.widgets.find((x) => x.id === id);
+            if (w && entry) entry.key = runKey(w);
+            patch(id, { status: "ready", result, ...(result.dashboardFilters && { filtersInfo: result.dashboardFilters }) });
           },
           (e: unknown) => {
             if (g !== gen.current || live.current.get(id)?.ctl !== ctl || isAbort(e)) return;
-            patch(id, { status: "error", code: e instanceof ApiError ? e.code : undefined, httpStatus: e instanceof ApiError ? e.status : undefined });
+            patch(id, (s) => ({ status: "error", code: e instanceof ApiError ? e.code : undefined, httpStatus: e instanceof ApiError ? e.status : undefined, ...(s?.filtersInfo && { filtersInfo: s.filtersInfo }) }));
           },
         )
         .finally(() => {
@@ -73,7 +99,7 @@ export function useRuns(dashboardId: string, widgets: Widget[]) {
     (id: string, key: string) => {
       live.current.get(id)?.ctl?.abort();
       live.current.set(id, { key });
-      patch(id, { status: "loading" });
+      patch(id, (s) => ({ status: "loading", ...(s?.filtersInfo && { filtersInfo: s.filtersInfo }) }));
       queue.current.push(id);
     },
     [patch],
@@ -92,7 +118,7 @@ export function useRuns(dashboardId: string, widgets: Widget[]) {
     [dashboardId],
   );
 
-  const signature = widgets.map((w) => `${w.id}:${keyOf(w)}`).join("|");
+  const signature = widgets.map((w) => `${w.id}:${runKey(w)}`).join("|");
   useEffect(() => {
     const ids = new Set(widgets.map((w) => w.id));
     for (const [id, e] of live.current) {
@@ -104,7 +130,7 @@ export function useRuns(dashboardId: string, widgets: Widget[]) {
     }
     for (const w of widgets) {
       const e = live.current.get(w.id);
-      if (!e || e.key !== keyOf(w)) enqueue(w.id, keyOf(w));
+      if (!e || e.key !== runKey(w)) enqueue(w.id, runKey(w));
     }
     queue.current = queue.current.filter((id) => ids.has(id));
     pump();
@@ -136,7 +162,7 @@ export function useRuns(dashboardId: string, widgets: Widget[]) {
     (id: string) => {
       const w = latest.current.widgets.find((x) => x.id === id);
       if (!w) return;
-      enqueue(id, keyOf(w));
+      enqueue(id, runKey(w));
       pump();
     },
     [enqueue, pump],
