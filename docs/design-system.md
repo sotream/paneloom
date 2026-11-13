@@ -23,6 +23,7 @@ The stylesheet needs the token CSS loaded first. The light theme is `:root`, the
 | `Tooltip` | A short text above its one child: after 500 ms of hover, at once on keyboard focus, closed on leave, blur and Esc. `role="tooltip"`, `aria-describedby` on the child, no arrow, 24 px high, at most 240 px wide. Empty text renders nothing. |
 | `ShowQuery` | Opens the widget's query and source. `label` true: ghost Button with text; false: IconButton for narrow widgets (4 columns or fewer). |
 | `KpiCard` | The body of a widget: one value, then the change against the previous period (`Delta`) or a `ThresholdMeter`, and in the default form a `Sparkline`. It fills the shell body and never formats or fetches. `valueTitle` is the exact value of a `value` that was shortened: when it differs from `value` it is the tooltip of the value, which then takes the keyboard focus (shown at once on focus, closed with Esc); otherwise nothing changes. |
+| `LineChart`, `LegendItem`, `ChartTooltip` | The body of a widget for a trend: 1 to 4 series over time, a legend or end labels, a partial first or last period, a hover tooltip, an optional threshold. |
 | `BarChart`, `BarRow` | The body of a widget: one series as horizontal bars, one `BarRow` per category, largest first, `Other` last. |
 | `DataTable`, `TableHeaderCell`, `TableCell` | The body of a widget: a header row and body rows, sortable headers, columns by priority, a note that is always shown. |
 | `DataNote` | The line under a chart or table: what was done with the data (folded, cut, sorted) and at most one action. |
@@ -52,6 +53,16 @@ The component computes everything it shows from these numbers. The change is `(c
 Sizes: the height gives the variant (2 rows `compact`, 3 rows `default`), the width is 3 or 4 columns and 4 is the same card, wider. There is no 2x2.
 
 The pure rules are exported as `computeDelta`, `computeMeter` and `sparklineGeometry`.
+
+### LineChart
+
+A body only: title, period, Show query, Edit and every state come from `WidgetShell`. It draws at explicit `width` and `height` in px (legend, plot and note together; the caller measures its body, text is never scaled) and takes plain data: `series` are `{ name, values, texts }` (a `null` value is missing and breaks the line; `texts` are the values already formatted), `xLabels` are the dates written as "12 Jan", `titles` are the tooltip headers ("Week of 23 Mar"), `formatY` writes a Y tick. At most 4 series are drawn, `data-series-1` to `data-series-4` in order (`size="4x3"` draws one).
+
+The plot starts at x 40 (a 32 px Y tick column and 8 px). At 6x4 (568 × 252) it has a baseline in `border-strong`, four gridlines in `data-chart-grid` (the top one at y 8) and five Y ticks (`niceScale`: a step of 1, 2, 2.5, 5 or 10 times a power of ten); at 4x3 (360 × 164) two ticks per axis, the top gridline and the baseline. Ticks are `axis` text in `text-subtle`; the first X label is left-aligned at the plot's left edge, the last right-aligned at its right edge and the others centred, thinned to the smallest step at which no two 64 px boxes overlap (`xLabelPlan`). A line is 2 px with round join and cap and no points; a missing value breaks it.
+
+`partial` says which ends are partial: the segment into it is dashed 4 / 3 with no caps, the point is hollow (8 px, a 2 px stroke in the series colour, `surface-default` fill) and is the only point on the line, for every series; `firstNote` and `lastNote` are the tooltip notes ("Partial week · data until 25 Mar"). `labels` is `legend` (a row of `LegendItem`, 20 px high, 8 px above the plot), `end` (the plot 84 px narrower, a 6 × 2 px tick and the name in a 68 px box at each line end, pushed apart to 16 px by `endLabelYs`) or `none`; one series has neither. `threshold` `{ value, label, bad }` (one series only) draws the wash and hatch on the bad side, a 1 px dashed 3 / 2 line with its label, and a 9 px dot with a 2 px `surface-default` ring on every point strictly beyond it; the line keeps its series colour. `note` is a `DataNote` pinned below the plot.
+
+On hover (or with the keyboard) a 1 px `text-subtle` crosshair marks the nearest point, with no dot on the line, and a `ChartTooltip` card (the Tooltip's surface, border, radius and shadow; names with a swatch left, values right, min 200 px, a header and notes) is placed 8 px from the crosshair by `placeTooltip`: on the side with room, never over the hovered points, inside the plot, covering the least of the lines. The plot is one tab stop: `ArrowLeft`, `ArrowRight`, `Home`, `End` move the crosshair (focus starts at the first point), `Escape` and blur hide it; the tooltip's text is in a polite live region and a visually hidden table holds every value. `initialActive` shows a point first (stories). Colours are token variables only; `data-series-4` and `data-series-5` swap values with the designer's next export and nothing in the component changes.
 
 ### BarChart
 
