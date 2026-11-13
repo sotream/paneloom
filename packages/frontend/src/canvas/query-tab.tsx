@@ -6,7 +6,7 @@ import { Button, ChoiceSource, CopyButton } from "@paneloom/design-system";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { CHANGE_BUTTON, CHOICES_EMPTY, CHOICES_HEADING, CHOICES_SUBTITLE, COPY_LOAD_FAILED, NOT_RUN, SET_MANUALLY, setBy } from "../messages.js";
-import type { RunResult } from "../types.js";
+import type { RequestFilter, RunResult } from "../types.js";
 import { kpiValue } from "./money.js";
 import { periodText } from "./period.js";
 import { fieldsOf } from "./settings-model.js";
@@ -17,6 +17,7 @@ export function QueryTab({
   version,
   widget,
   result,
+  filters,
   onChangeNote,
   onChangeField,
   focusPeriod,
@@ -26,6 +27,8 @@ export function QueryTab({
   version: number;
   widget: Widget;
   result: RunResult | undefined;
+  /** The dashboard filters with a value: Copy for AI and Copy SQL carry them, so the text is that of what is on screen. */
+  filters?: RequestFilter[];
   /** "Change" on an assumption: opens the Edit tab with this text in the field. */
   onChangeNote: (instruction: string) => void;
   /** "Change" on the direction line: opens the Edit tab with the matching Settings field focused (`polarity` or `polarity:<alias>`). */
@@ -40,7 +43,7 @@ export function QueryTab({
   const source = sources.state === "ok" ? sources.data.sources.find((s) => s.key === widget.query.source) : undefined;
   const sourceText = source ? `${source.name} · ${source.type === "csv" ? "CSV" : "PostgreSQL"}` : widget.query.source;
   // fetched on click, never kept: what is copied is always the text of the current version
-  const copy = (pick: "forAi" | "sql") => async () => (await api.copyTexts(dashboardId, widget.id))[pick];
+  const copy = (pick: "forAi" | "sql") => async () => (await api.copyTexts(dashboardId, widget.id, undefined, filters))[pick];
   const rows = choiceRows(widget, { period: true });
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -102,6 +105,7 @@ export function QueryTab({
           <Row k="Source" v={sourceText} />
           <Row k="Period" v={periodText(widget)} />
           <Row k="Filters" v={details.filters.join("; ") || "None"} />
+          {result?.dashboardFilters && result.dashboardFilters.applied.length > 0 && <Row k="Dashboard filter" v={result.dashboardFilters.applied.map((a) => a.text).join("; ")} />}
           <Row k="Aggregation" v={details.aggregation} />
           {details.grouping !== null && <Row k="Grouping" v={details.grouping} />}
           {details.sort !== null && <Row k="Sort" v={details.sort} />}

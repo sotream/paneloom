@@ -3,15 +3,15 @@ import type { Widget } from "@paneloom/catalog";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, emptyTitle, periodOf } from "@paneloom/catalog/describe-query";
 import { LineChart } from "./line-chart.js";
-import { isBlank } from "../charts/format.js";
-import { CHANGE_PERIOD, dataCovers, noCategory } from "../messages.js";
+import { CHANGE_PERIOD, dataCovers, noCategory, unaffectedNote } from "../messages.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useWidth } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
 import { DataNote, WidgetShell, type PanelMode, type ShellState } from "@paneloom/design-system";
 import { Button, Notice } from "../ui/index.js";
 import { widgetErrorCode } from "./error-codes.js";
-import { BarChart, DataTable, FilterControl, KpiCard, narrow, type FilterValue } from "./widgets.js";
+import { BarChart, DataTable, FilterControl, KpiCard } from "./widgets.js";
+import { activeFilters, filterOptions, requestFilters, unaffectedBy, type FilterValue } from "./dashboard-filters.js";
 import { gridColumns } from "./grid.js";
 import { dataNotes } from "./data-notes.js";
 import { WidgetInspector, type InspectorTab, type Selection } from "./inspector.js";
@@ -61,7 +61,9 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
   }, []);
 
   const widgets = [...cur.dashboard.widgets].sort(byPosition);
-  const { states, retry, cancel } = useRuns(cur.id, widgets);
+  const filterWidgets = widgets.filter((w): w is Extract<Widget, { component: "Filter" }> => w.component === "Filter");
+  const active = activeFilters(filterWidgets, filters);
+  const { states, retry, cancel } = useRuns(cur.id, widgets, active);
 
   const selected = selection && widgets.find((w) => w.id === selection.widgetId);
   const openerOf = (s: NonNullable<Selection>) =>
@@ -123,22 +125,9 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
     }
   }
 
-  const filterWidgets = widgets.filter((w): w is Extract<Widget, { component: "Filter" }> => w.component === "Filter");
   const aliasOf = (w: Widget) => w.query.dimensions[0]?.alias ?? "";
   const targetsOf = (f: (typeof filterWidgets)[number]) =>
     widgets.filter((w) => w.component !== "Filter" && w.id !== f.id && (f.props.targets ? f.props.targets.includes(w.id) : true));
-  const hasColumn = (w: Widget, alias: string) => !!states[w.id]?.result?.columns.some((c) => c.alias === alias);
-
-  function rowsFor(w: Widget, result: RunResult): RunResult {
-    let rows = result.rows;
-    for (const f of filterWidgets) {
-      const alias = aliasOf(f);
-      if (targetsOf(f).some((t) => t.id === w.id) && result.columns.some((c) => c.alias === alias)) {
-        rows = narrow(rows, alias, f.props.control, filters[f.id]);
-      }
-    }
-    return rows === result.rows ? result : { ...result, rows };
-  }
 
   const gridStyle: CSSProperties = {
     display: "grid",
@@ -171,7 +160,9 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
           const state = states[w.id];
           const targets = filter ? targetsOf(filter) : [];
           const alias = aliasOf(w);
-          const applicable = targets.filter((t) => hasColumn(t, alias));
+          // the targets the server applied this filter to, by what their last runs said (shown once a value is chosen)
+          const applicable = filter ? targets.filter((t) => states[t.id]?.filtersInfo?.applied.some((a) => a.filterId === filter.id)) : [];
+          const chosen = filter ? active.some((f) => f.filterId === filter.id) : false;
           return (
             <WidgetFrame
               key={w.id}
@@ -187,9 +178,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
               onCancel={() => cancel(w.id)}
               renderBody={(result) => {
                 if (filter) {
-                  const values = [...new Set(result.rows.map((r) => String(r[alias])))];
-                  // what a row with no value is called; the matching value stays String(row value) (see `narrow`)
-                  const blank = new Set(result.rows.filter((r) => isBlank(r[alias])).map((r) => String(r[alias])));
+                  const { values, blank } = filterOptions(result.rows, alias, filter.props.control);
                   return (
                     <FilterControl
                       widget={filter}
@@ -197,15 +186,16 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                       optionText={(v) => (blank.has(v) ? noCategory(filter.props.label) : v)}
                       value={filters[w.id]}
                       onChange={(v) => setFilters({ ...filters, [w.id]: v })}
-                      applies={applicable.length}
+                      applies={chosen ? applicable.length : undefined}
                       total={targets.length}
                       partial={applicable.some((t) => states[t.id]?.result?.truncated)}
                     />
                   );
                 }
-                const shown = rowsFor(w, result);
-                if (shown.rows.length === 0) return <p>No data for this widget.</p>;
-                const notes = dataNotes(w, result);
+                // the server already applied the dashboard filters: an empty result under a filter is said here, not by the shell's period text
+                if (result.rows.length === 0) return <p>No data for this widget.</p>;
+                const unaffected = unaffectedBy(state?.filtersInfo, active).map(unaffectedNote);
+                const notes = [...unaffected, ...dataNotes(w, result)];
                 const noted = (body: React.ReactNode, fill = false) => {
                   const inner = (
                     <>
@@ -223,13 +213,13 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                 };
                 switch (w.component) {
                   case "KpiCard":
-                    return <KpiCard widget={w} result={shown} note={notes[0]} />;
+                    return <KpiCard widget={w} result={result} note={notes[0]} />;
                   case "LineChart":
-                    return noted(<LineChart widget={w} result={shown} />, true);
+                    return noted(<LineChart widget={w} result={result} />, true);
                   case "BarChart":
-                    return noted(<BarChart key={JSON.stringify(w.props)} widget={w} result={shown} />);
+                    return noted(<BarChart key={JSON.stringify(w.props)} widget={w} result={result} />);
                   default:
-                    return noted(<DataTable key={JSON.stringify(w.props)} widget={w as Extract<Widget, { component: "DataTable" }>} result={shown} />);
+                    return noted(<DataTable key={JSON.stringify(w.props)} widget={w as Extract<Widget, { component: "DataTable" }>} result={result} />);
                 }
               }}
             />
@@ -246,6 +236,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
         title={titleOf(selected)}
         widget={selected}
         result={states[selected.id]?.result}
+        filters={requestFilters(active)}
         tab={selection.tab}
         mode={mode}
         onTab={(t) => setSelection({ ...selection, tab: t, opener: t })}
@@ -302,8 +293,8 @@ function WidgetFrame({
   const low = widget.component !== "Filter" && widget.confidence !== undefined && widget.confidence < LOW_CONFIDENCE;
   const cancelled = state?.status === "cancelled";
   const failure = state?.status === "error" ? widgetErrorCode(state.code, state.httpStatus) : undefined;
-  // an empty run is the shell's own state; a result narrowed to nothing by a dashboard filter is not (it stays inline in the body)
-  const empty = !!result && result.rowCount === 0 && !cancelled && widget.component !== "Filter";
+  // an empty run is the shell's own state; a result that a dashboard filter emptied is not (it stays inline in the body)
+  const empty = !!result && result.rowCount === 0 && !cancelled && widget.component !== "Filter" && !result.dashboardFilters?.applied.length;
   const shell: ShellState = !state || state.status === "loading" ? (state?.slow ? "slow" : "loading") : failure ? "error" : empty ? "empty" : low && result ? "low_confidence" : "ready";
   const covers = result?.dataBounds?.min && result.dataBounds.max ? dataCoversText(result.dataBounds.min, result.dataBounds.max) : undefined;
   // The shell has no cancelled state: it is shown as ready, with the message and Retry as the body.
