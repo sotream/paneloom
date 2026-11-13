@@ -8,6 +8,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - A Filter widget's choice re-runs its targets with the filter (after 300 ms, aborting runs in flight, four at a time); `narrow()` is removed, so a KPI follows a filter whose column is not in its result. A widget the server could not apply a filter to is marked "<label> does not apply to this widget"; "Applies to N of M widgets" comes from the runs; Query details has a "Dashboard filter" row; Copy for AI and Copy SQL carry the filters. A multiselect has no "(No value)" option
 
+### Dashboard filters on the server (`server-side-dashboard-filters`, backend)
+
+- A run and Copy for AI accept `{ filters: [{ filterId, value }] }`; the server reads the column, control and targets from the stored Filter widget and adds the condition to the widget's query as a bound filter where the widget's table has the column (even if the result does not), the type fits and the column is not hidden. The result says what was applied and skipped (`dashboardFilters`); the extras and notes follow the filter; the stored widget is unchanged; no model sees a filter. `@paneloom/data` exports `isHiddenColumn`
+
 ### Frontend: the design-system line chart (`line-chart-redesign`, frontend)
 
 - The line chart is the design-system `LineChart`: dates as "12 Jan", a dashed partial segment with a hollow point and a tooltip with the data's dates, a hover and keyboard tooltip, end labels or a legend by the width (none for one series), at most four series ("Showing 4 of N series"), one series at the small size (a widget of at most three rows). The partial note reads "Last week is partial · data until 25 Mar". The "Show as table" toggle stays. The own SVG chart and its colours and dashes are removed

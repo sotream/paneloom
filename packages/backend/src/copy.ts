@@ -108,6 +108,8 @@ export type CopyInput = {
   redactColumns: readonly string[];
   /** The generation request, then the instructions of AI edits of this widget, oldest first. */
   requests: readonly RequestLine[];
+  /** Dashboard filters applied to this widget, as sentences ("Plan is Pro"); chosen by the person viewing, not part of the widget. */
+  dashboardFilters?: readonly string[];
 };
 
 /** Schema lines: tables and columns with logical types, without redacted columns. Never a sample value. */
@@ -147,6 +149,7 @@ export function buildForAi(i: CopyInput): string {
   out.push(`Widget: ${widgetTitle(i.widget)}`);
   const shows = whatItShows(i.widget.query);
   if (shows.length > 0) out.push("What it shows:", ...shows);
+  for (const f of i.dashboardFilters ?? []) out.push(`Dashboard filter (chosen by the person viewing the dashboard, not part of the widget): ${oneLine(f)}`);
   // every choice grouped by who made it, never a name: this text leaves the app
   const groups = choiceGroups(i.widget);
   if (groups.user.length > 0) out.push(USER_CHOICES, ...groups.user.map((r) => `- ${r.text}`));
