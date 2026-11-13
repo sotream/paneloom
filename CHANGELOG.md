@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Eval: two cases no longer reject correct answers (`fix-strict-eval-cases`)
+
+- `crm-created-in-month` also allows `between` on `created_at` (the value is still guarded by `result_scalar` in execute mode). The checks `has_component`, `limit_at_most` and `result_values` take `component` as a string or a list (any of them), checked when a case file loads, and `infra-top-3-cpu-hosts` accepts a `DataTable` or a `BarChart` while keeping `limit_at_most` 3 (a limit of 6 is still caught). Eval-only: no prompt text changed and no committed run record edited; the next owner run is the new baseline.
+
 ### Bar chart money: one format per chart (`bar-money-per-chart`)
 
 - A bar chart's value labels in the source's currency share one format, like a table column: if the largest absolute value among the labels is 1,000 or more no label shows fraction digits, otherwise all show the currency's digits; its "Show all" table follows the same rule. This replaces the per-label rule for bar charts; a KPI card keeps its own.

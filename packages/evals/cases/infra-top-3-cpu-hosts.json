@@ -14,7 +14,10 @@
     },
     {
       "type": "has_component",
-      "component": "DataTable"
+      "component": [
+        "DataTable",
+        "BarChart"
+      ]
     },
     {
       "type": "ordered_by",
@@ -23,7 +26,10 @@
     },
     {
       "type": "limit_at_most",
-      "component": "DataTable",
+      "component": [
+        "DataTable",
+        "BarChart"
+      ],
       "n": 3
     },
     {
@@ -34,7 +40,10 @@
     },
     {
       "type": "result_values",
-      "component": "DataTable",
+      "component": [
+        "DataTable",
+        "BarChart"
+      ],
       "values": [
         [
           "db-1",

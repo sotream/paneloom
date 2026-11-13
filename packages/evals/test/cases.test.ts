@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { categories, caseIds, checkTypes, evalCases, helpdeskSamples, schemaForCase, seedCategoryValues, seedSchemas } from "../src/index.js";
+import { categories, caseIds, checkComponent, checkTypes, evalCases, helpdeskSamples, schemaForCase, seedCategoryValues, seedSchemas } from "../src/index.js";
 import { read } from "./helpers.js";
 
 describe("seeds", () => {
@@ -132,5 +132,37 @@ describe("cases", () => {
       const r = validateDashboard(parsed, { schema });
       expect(r.ok, c.id + JSON.stringify(r.ok ? [] : r.errors)).toBe(true);
     }
+  });
+});
+
+describe("the component of a check in a case file", () => {
+  it("accepts a catalog component, and a list for the three checks that take one", () => {
+    expect(() => checkComponent("x", { type: "has_component", component: "KpiCard" })).not.toThrow();
+    expect(() => checkComponent("x", { type: "has_component", component: ["DataTable", "BarChart"] })).not.toThrow();
+    expect(() => checkComponent("x", { type: "limit_at_most", component: ["DataTable", "BarChart"], n: 3 })).not.toThrow();
+    expect(() => checkComponent("x", { type: "result_values", component: ["DataTable", "BarChart"], values: [] })).not.toThrow();
+    expect(() => checkComponent("x", { type: "status", equals: "ok" })).not.toThrow();
+  });
+  it("rejects a name that is not a component, an empty list, and a list on another check", () => {
+    expect(() => checkComponent("x", { type: "has_component", component: "Table" })).toThrow(/not a catalog component/);
+    expect(() => checkComponent("x", { type: "has_component", component: ["DataTable", "Chart"] })).toThrow(/not a catalog component/);
+    expect(() => checkComponent("x", { type: "has_component", component: [] })).toThrow(/empty list/);
+    expect(() => checkComponent("x", { type: "result_scalar", component: ["KpiCard"], value: 1 })).toThrow(/does not take/);
+    expect(() => checkComponent("x", { type: "has_component", component: 3 })).toThrow(/not a catalog component/);
+  });
+});
+
+describe("the two cases that rejected correct answers", () => {
+  const byId = (id: string) => evalCases.find((c) => c.id === id)!;
+  it("crm-created-in-month also allows between on created_at, and still checks the value in execute mode", () => {
+    const any = byId("crm-created-in-month").checks.find((k) => k.type === "filter_on_any")!;
+    expect(any["field"]).toBe("created_at");
+    expect((any["anyOf"] as { op: string }[]).map((a) => a.op)).toEqual(["gte", "gt", "between"]);
+    expect(byId("crm-created-in-month").checks.find((k) => k.type === "result_scalar")).toMatchObject({ component: "KpiCard", value: 48 });
+  });
+  it("infra-top-3-cpu-hosts takes a table or a bar chart and still caps the limit at 3", () => {
+    const checks = byId("infra-top-3-cpu-hosts").checks;
+    for (const type of ["has_component", "limit_at_most", "result_values"]) expect(checks.find((k) => k.type === type)!["component"]).toEqual(["DataTable", "BarChart"]);
+    expect(checks.find((k) => k.type === "limit_at_most")!["n"]).toBe(3);
   });
 });
