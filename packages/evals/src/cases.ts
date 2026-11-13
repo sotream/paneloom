@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { componentNames } from "@paneloom/catalog";
 
 export type Check = { type: string; [key: string]: unknown };
 export const categories = ["kpi", "trend", "comparison", "table", "filters", "mixed_quantities", "ambiguous", "unanswerable", "messy", "injection"] as const;
@@ -29,9 +30,24 @@ export const checkTypes = [
   "assumptions_present", "polarity_set", "polarity_neutral_when_unclear", "polarity_not_inverted",
 ] as const;
 
+/** The checks whose `component` may be a list (any of them matches); every other check names one component. */
+const LIST_OK = new Set(["has_component", "limit_at_most", "result_values"]);
+
+/** A check's `component` is a catalog component, or for the checks above a non-empty list of them. */
+export function checkComponent(id: string, check: Check): void {
+  if (!("component" in check)) return;
+  const v = check["component"];
+  const names = Array.isArray(v) ? v : [v];
+  const bad = (why: string) => new Error(`The case ${id} has a ${check.type} check whose component ${why}.`);
+  if (Array.isArray(v) && !LIST_OK.has(check.type)) throw bad("is a list, which this check does not take");
+  if (names.length === 0) throw bad("is an empty list");
+  if (names.some((n) => typeof n !== "string" || !(componentNames as readonly string[]).includes(n))) throw bad("is not a catalog component");
+}
+
 function load(id: string): EvalCase {
   const c = JSON.parse(readFileSync(new URL(`../cases/${id}.json`, import.meta.url), "utf8")) as EvalCase;
   if (!(categories as readonly string[]).includes(c.category)) throw new Error(`The case ${id} has no valid category.`);
+  for (const check of c.checks) checkComponent(id, check);
   return c;
 }
 

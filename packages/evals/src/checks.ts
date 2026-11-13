@@ -36,6 +36,10 @@ function polarities(widgets: W[]): (string | undefined)[] {
   });
 }
 // a number of three or more digits is a value, not a definition ("12 months" is fine); the notes are never allowed to carry data
+/** The components a check names: `component` is one name or a list of them (any of them matches). */
+export const componentsOf = (check: Record<string, unknown>): string[] => (Array.isArray(check["component"]) ? (check["component"] as string[]) : [String(check["component"])]);
+const componentsText = (check: Record<string, unknown>): string => componentsOf(check).join(" or ");
+
 const DATA_NUMBER = /\d[\d,. ]*\d{2}|\d{3,}/;
 
 export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksContext): Promise<CheckResult> {
@@ -100,8 +104,8 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     }
     case "has_component": {
       const min = (check["min"] as number | undefined) ?? 1;
-      const n = widgets.filter((w) => w.component === check["component"]).length;
-      return n >= min ? pass(type) : fail(type, `${n} ${String(check["component"])} widgets, expected at least ${min}`);
+      const n = widgets.filter((w) => componentsOf(check).includes(w.component)).length;
+      return n >= min ? pass(type) : fail(type, `${n} ${componentsText(check)} widgets, expected at least ${min}`);
     }
     case "widget_count": {
       const n = widgets.length;
@@ -132,9 +136,9 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "has_filter_widget_on":
       return widgets.some((w) => w.component === "Filter" && w.query.dimensions[0]?.field === check["field"]) ? pass(type) : fail(type, `no Filter widget on ${String(check["field"])}`);
     case "limit_at_most": {
-      const ws = widgets.filter((w) => w.component === check["component"]);
+      const ws = widgets.filter((w) => componentsOf(check).includes(w.component));
       const n = check["n"] as number;
-      return ws.length > 0 && ws.every((w) => w.query.limit <= n) ? pass(type) : fail(type, `a ${String(check["component"])} is missing or has a limit above ${n}`);
+      return ws.length > 0 && ws.every((w) => w.query.limit <= n) ? pass(type) : fail(type, `a ${componentsText(check)} is missing or has a limit above ${n}`);
     }
     case "ordered_by":
       return widgets.some((w) =>
@@ -144,8 +148,8 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "result_values":
     case "result_row_count": {
       if (!ctx.execute) return { type, status: "skipped" };
-      const widget = widgets.find((w) => w.component === check["component"]);
-      if (!widget) return fail(type, `no ${String(check["component"])} widget`);
+      const widget = widgets.find((w) => componentsOf(check).includes(w.component));
+      if (!widget) return fail(type, `no ${componentsText(check)} widget`);
       let res: Executed;
       try {
         res = await ctx.execute(widget);

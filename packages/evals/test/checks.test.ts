@@ -86,3 +86,35 @@ describe("execute checks", () => {
     expect(await run({ type: "result_scalar", component: "KpiCard", value: 1 }, ok(), { execute: async () => { throw new Error("boom"); } })).toBe("failed");
   });
 });
+
+describe("a check can name several components (any of them)", () => {
+  // EXAMPLE_DASHBOARD has a KpiCard, a LineChart, a BarChart and a DataTable (limit 100)
+  it("has_component: a string, an array with a match, an array with none, and min", async () => {
+    expect(await run({ type: "has_component", component: "BarChart" })).toBe("passed");
+    expect(await run({ type: "has_component", component: ["Filter", "BarChart"] })).toBe("passed");
+    expect(await run({ type: "has_component", component: ["Filter", "LineChart", "DataTable"], min: 2 })).toBe("passed");
+    expect(await run({ type: "has_component", component: ["Filter"] })).toBe("failed");
+    expect(await run({ type: "has_component", component: [] })).toBe("failed");
+  });
+  it("limit_at_most: every widget of any listed component must be within n, so a real error is still caught", async () => {
+    const d = clone(EXAMPLE_DASHBOARD);
+    for (const w of d.widgets) if (w.component === "BarChart") w.query.limit = 6;
+    expect(await run({ type: "limit_at_most", component: ["DataTable", "BarChart"], n: 6 }, ok(d))).toBe("failed"); // the DataTable has limit 100
+    expect(await run({ type: "limit_at_most", component: "BarChart", n: 3 }, ok(d))).toBe("failed");
+    expect(await run({ type: "limit_at_most", component: ["Filter", "BarChart"], n: 6 }, ok(d))).toBe("passed");
+    for (const w of d.widgets) if (w.component === "BarChart") w.query.limit = 3;
+    expect(await run({ type: "limit_at_most", component: ["Filter", "BarChart"], n: 3 }, ok(d))).toBe("passed");
+    expect(await run({ type: "limit_at_most", component: ["Filter", "KpiCard2"], n: 3 })).toBe("failed"); // no matching widget
+  });
+  it("result_values: the first widget of any listed component is executed", async () => {
+    const ctx = { execute: async () => ({ columns: [{ alias: "host" }, { alias: "value" }], rows: [{ host: "db-1", value: 40.8125 }] }) };
+    expect(await run({ type: "result_values", component: ["DataTable", "BarChart"], values: [["db-1", 40.8125]] }, ok(), ctx)).toBe("passed");
+    expect(await run({ type: "result_values", component: ["Filter", "BarChart"], values: [["db-1", 41]] }, ok(), ctx)).toBe("failed");
+    expect(await run({ type: "result_values", component: ["Filter"], values: [] }, ok(), ctx)).toBe("failed");
+  });
+  it("a failure names the components it looked for", async () => {
+    const r = await evaluateCheck({ type: "has_component", component: ["Filter", "DataTable", "BarChart"], min: 5 } as never, ok(), {});
+    expect(r.status).toBe("failed");
+    expect(JSON.stringify(r)).toContain("Filter or DataTable or BarChart");
+  });
+});
