@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
 import { D, fakeApi } from "./helpers.js";
@@ -93,11 +93,29 @@ describe("the Edit tab", () => {
     expect(await within(panel).findByText("Enter a title of 1 to 80 characters.")).toBeTruthy();
     expect(api.callsTo("PUT", put)).toHaveLength(0);
     await user.type(input, "Won leads{Enter}");
+    // the outcome, not a time: the title is saved once, and the error of the empty title is gone
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
+    await waitFor(() => expect(within(panel).queryByText("Enter a title of 1 to 80 characters.")).toBeNull());
     const b = body(api);
     expect(widgetOf(b, "leads-total").props["title"]).toBe("Won leads");
     expect(widgetOf(b, "leads-total").pinned).toEqual(["/props/title"]);
     expect(b.change).toEqual({ widgetId: "leads-total", action: "edit", field: "title", value: "Won leads" });
+  });
+
+  it("a title is saved once even when the field loses focus during the save", async () => {
+    let release: (v: { body: unknown }) => void = () => {};
+    const { user, api } = setup({ answer: (a) => a.on("PUT", put, () => new Promise((res) => (release = res))) });
+    const panel = await openEdit(user, "Leads");
+    const input = within(panel).getByLabelText("Title");
+    await user.clear(input);
+    await user.type(input, "Won leads{Enter}");
+    await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
+    // the busy field is disabled, which takes its focus away: the blur must not save again
+    fireEvent.blur(input);
+    fireEvent.blur(input);
+    release({ body: saved(D) });
+    await waitFor(() => expect(within(panel).queryByRole("status")).toBeNull());
+    expect(api.callsTo("PUT", put)).toHaveLength(1);
   });
 
   it("a title that has not changed saves nothing", async () => {
