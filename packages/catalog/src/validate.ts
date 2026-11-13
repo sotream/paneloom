@@ -103,6 +103,8 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
       { expected: "1 to 6 assumptions", received: 0 },
     );
 
+  if (w.component === "Filter" && w.periodReading !== undefined) add("invalid_value", "/periodReading", "A Filter has no period to read.", { received: "periodReading" });
+
   if (env.earlier.some((e) => e.id === w.id)) add("duplicate_id", "/id", `Another widget already uses the id "${w.id}".`, { received: w.id });
 
   // data requirements

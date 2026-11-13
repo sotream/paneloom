@@ -65,6 +65,10 @@ const pinnedSchema = z.array(z.string().regex(PINNED_PATH)).max(MAX_PINNED);
 export const MAX_ASSUMPTIONS = 6;
 const assumptionsSchema = z.array(text(1, 160)).max(MAX_ASSUMPTIONS);
 
+/** How the model read a period that the request left open ("February" as 2025). Only a model writes it; words, never a value from the data. */
+export const MAX_PERIOD_READING = 40;
+const periodReadingSchema = z.strictObject({ said: text(1, MAX_PERIOD_READING), chose: text(1, MAX_PERIOD_READING) });
+
 const widgetOf = <C extends string, P extends z.ZodType>(component: C, props: P) =>
   z.strictObject({
     id: z.string().regex(WIDGET_ID),
@@ -75,6 +79,7 @@ const widgetOf = <C extends string, P extends z.ZodType>(component: C, props: P)
     confidence: z.number().min(0).max(1),
     pinned: pinnedSchema.optional(),
     assumptions: assumptionsSchema.optional(),
+    periodReading: periodReadingSchema.optional(),
   });
 
 export const widgetSchema = z.discriminatedUnion("component", [
