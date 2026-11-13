@@ -59,3 +59,10 @@ describe("what a run says", () => {
     expect(unaffectedBy(undefined, active)).toEqual([]);
   });
 });
+
+describe("which skips are sticky", () => {
+  it("type_mismatch depends on the value, so it is re-checked: only the schema reasons stick", () => {
+    const info = { applied: [], skipped: [{ filterId: "a", reason: "type_mismatch" as const }, { filterId: "b", reason: "column_not_in_table" as const }, { filterId: "c", reason: "column_hidden" as const }, { filterId: "d", reason: "not_a_target" as const }] };
+    expect([...structuralSkips(info)].sort()).toEqual(["b", "c"]);
+  });
+});
