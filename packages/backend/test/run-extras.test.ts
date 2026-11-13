@@ -136,3 +136,15 @@ describe("data-quality facts", () => {
     expect(calls).toBe(0);
   });
 });
+
+describe("partial buckets carry the data's dates", () => {
+  const line = { id: "w", component: "LineChart", props: {}, query: { source: "s", table: "t", measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: "created_at", alias: "m", bucket: "month" }], filters: [], orderBy: [], limit: 20 } } as unknown as Widget;
+  const res = (rows: object[]) => ({ columns: [], rows, rowCount: rows.length, truncated: false, durationMs: 1 }) as never;
+  const run = (lo: string, hi: string) => runExtras({ compile: (s: unknown) => s, execute: async () => ({ rows: [{ n_total: 5, n_min: lo, n_max: hi }] }) } as never, {} as never, { tables: [] } as never, line, res([{ m: "2026-01-01" }, { m: "2026-03-01" }]), { timeoutMs: 1000, maxRows: 10 });
+  it("from and until when an end is partial", async () => {
+    expect(await run("2026-01-14", "2026-03-31")).toEqual({ partialBuckets: { first: true, last: false, from: "2026-01-14", until: "2026-03-31" } });
+  });
+  it("no dates when neither end is partial", async () => {
+    expect(await run("2026-01-01", "2026-03-31")).toEqual({ partialBuckets: { first: false, last: false } });
+  });
+});
