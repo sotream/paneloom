@@ -117,6 +117,8 @@ export const SET_MANUALLY = "Set manually";
 export const CHANGE_PERIOD = "Change period";
 export const PERIOD_OUTSIDE_DATA = "This period is outside the data";
 export const dataCoversSpan = (span: string) => `Data covers ${span}.`;
+/** The model's reading of a period the request left open: "AI read “February” as 2025." */
+export const periodReadAs = (said: string, chose: string) => `AI read “${said}” as ${chose}.`;
 export const dataCovers = (range: string) => `Data covers ${range}`;
 const grouped = (n: number) => n.toLocaleString("en-US");
 /** "110 of 150 leads have no amount". */

@@ -22,9 +22,9 @@ describe("paneloom-eval", () => {
   it("a scripted run", async () => {
     const dir = tmp();
     const r = await cli(["run", "--provider", "scripted", "--out", dir]);
-    expect(r).toEqual({ code: 0, out: "Pass rate: 100.0% (58/58)\n", err: "" });
+    expect(r).toEqual({ code: 0, out: "Pass rate: 100.0% (60/60)\n", err: "" });
     const report = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
-    expect(report.summary.passed).toBe(58);
+    expect(report.summary.passed).toBe(60);
     expect(readFileSync(join(dir, "report.md"), "utf8").startsWith("# Paneloom eval report")).toBe(true);
   });
   it("defaults: provider scripted and --out eval-report in the working directory", async () => {

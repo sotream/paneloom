@@ -60,6 +60,17 @@ describe("the empty state", () => {
     expect(within(s).getByText("Data covers Jan–Mar 2026")).toBeTruthy();
   });
 
+  it("when the model read an open period, the subline says how", async () => {
+    const d = withPeriod();
+    (d.widgets[2] as unknown as { periodReading: unknown }).periodReading = { said: "February", chose: "2025" };
+    setup({
+      dashboard: d,
+      answer: (a) => a.on("POST", run("leads-by-stage"), emptyRun("leads-by-stage", { dataBounds: { column: "created_at", min: "2026-01-03", max: "2026-03-25" } })),
+    });
+    const s = section("Leads by stage");
+    expect(await within(s).findByText("Data covers 3 Jan – 25 Mar 2026. AI read “February” as 2025.")).toBeTruthy();
+  });
+
   it("outside the data after it, and with data across a year: the years on both dates", async () => {
     setup({
       dashboard: withPeriod("2027-02-01", "2027-02-28"),

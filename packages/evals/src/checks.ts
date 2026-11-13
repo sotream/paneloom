@@ -84,6 +84,13 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       }
       return pass(type);
     }
+    case "period_reading_set": {
+      const shown = widgets.filter((w) => w.component !== "Filter");
+      if (shown.length === 0) return fail(type, "no widget to check");
+      return shown.every((w) => w.periodReading !== undefined) ? pass(type) : fail(type, "a widget has no periodReading, but the request names a period that can be read two ways");
+    }
+    case "period_reading_absent":
+      return widgets.some((w) => w.periodReading !== undefined) ? fail(type, "a widget has a periodReading, but the request names the period fully") : pass(type);
     case "polarity_set": {
       const p = polarities(widgets);
       if (p.length === 0) return fail(type, "no KpiCard or delta column to carry a polarity");

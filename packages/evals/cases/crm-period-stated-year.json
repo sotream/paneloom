@@ -1,0 +1,43 @@
+{
+  "id": "crm-period-stated-year",
+  "dataset": "crm",
+  "category": "filters",
+  "title": "Leads created in March 2026",
+  "prompt": "How many leads were created in March 2026?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "filter_on_any",
+      "field": "created_at",
+      "anyOf": [
+        {
+          "op": "gte"
+        },
+        {
+          "op": "gt"
+        },
+        {
+          "op": "between"
+        }
+      ]
+    },
+    {
+      "type": "period_reading_absent"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 69
+    }
+  ]
+}
