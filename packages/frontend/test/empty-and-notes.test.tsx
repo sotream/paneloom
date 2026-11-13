@@ -20,9 +20,9 @@ const section = (name: string) => screen.getByRole("region", { name });
 const between = (a: string, b: string) => ({ field: "created_at", op: "between", value: [a, b] });
 
 /** The dashboard with the bar chart "Leads by stage" restricted to a period (so the empty state can offer "Change period"). */
-function withPeriod(): Dashboard {
+function withPeriod(from = "2025-02-01", to = "2025-02-28"): Dashboard {
   const d = clone(D);
-  (d.widgets[2] as unknown as W).query.filters = [between("2025-02-01", "2025-02-28")];
+  (d.widgets[2] as unknown as W).query.filters = [between(from, to)];
   return d;
 }
 const emptyRun = (id: string, extra: object = {}) => ({ body: { ...RUN[id]!, rows: [], rowCount: 0, ...extra } });
@@ -43,10 +43,31 @@ describe("the empty state", () => {
       answer: (a) => a.on("POST", run("leads-by-stage"), emptyRun("leads-by-stage", { dataBounds: { column: "created_at", min: "2026-01-24", max: "2026-03-30" } })),
     });
     const s = section("Leads by stage");
-    expect(await within(s).findByText("No leads from 1 to 28 Feb 2025")).toBeTruthy();
-    expect(within(s).getByText("Data covers Jan–Mar 2026")).toBeTruthy();
+    expect(await within(s).findByText("This period is outside the data")).toBeTruthy();
+    expect(within(s).getByText("Data covers 24 Jan – 30 Mar 2026.")).toBeTruthy();
+    expect(within(s).queryByText(/^No leads/)).toBeNull();
     expect(within(s).getByRole("button", { name: "Change period" })).toBeTruthy();
     expect(within(s).queryByRole("button", { name: "Widen to last 90 days" })).toBeNull();
+  });
+
+  it("a period inside the data with nothing in it keeps the condition title and the month range", async () => {
+    setup({
+      dashboard: withPeriod("2026-02-01", "2026-02-28"),
+      answer: (a) => a.on("POST", run("leads-by-stage"), emptyRun("leads-by-stage", { dataBounds: { column: "created_at", min: "2026-01-24", max: "2026-03-30" } })),
+    });
+    const s = section("Leads by stage");
+    expect(await within(s).findByText("No leads from 1 to 28 Feb 2026")).toBeTruthy();
+    expect(within(s).getByText("Data covers Jan–Mar 2026")).toBeTruthy();
+  });
+
+  it("outside the data after it, and with data across a year: the years on both dates", async () => {
+    setup({
+      dashboard: withPeriod("2027-02-01", "2027-02-28"),
+      answer: (a) => a.on("POST", run("leads-by-stage"), emptyRun("leads-by-stage", { dataBounds: { column: "created_at", min: "2025-12-28", max: "2026-03-25" } })),
+    });
+    const s = section("Leads by stage");
+    expect(await within(s).findByText("This period is outside the data")).toBeTruthy();
+    expect(within(s).getByText("Data covers 28 Dec 2025 – 25 Mar 2026.")).toBeTruthy();
   });
 
   it("without data bounds there is no subline; without a period there is no action", async () => {

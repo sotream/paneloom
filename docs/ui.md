@@ -52,7 +52,7 @@ and not modal; under 640 it is a full-screen modal sheet that traps focus. The g
 An empty run (no rows) is the shell's `empty` state, not a new state: its title names what was asked (`emptyTitle` of the catalog: "No leads from 1 to 28 Feb 2025 where
 stage is won"), its subline says what the data holds ("Data covers Jan–Mar 2026", from the run result's `dataBounds`, month granularity; absent without bounds) and its
 action "Change period" (offered when the query has a period; viewers too) opens the Query tab with the Period row of Choices focused (its "Change" button, or its text for
-a viewer). A result narrowed to nothing by a dashboard filter keeps its inline text, and a Filter widget is never empty. Under a widget, from the run result: a line chart
+a viewer). When the period lies wholly before or after the data's bounds, the state is centred: "This period is outside the data" and "Data covers 3 Jan – 25 Mar 2026." (day granularity, the year once when both dates share it), with the same "Change period" in the footer. A result narrowed to nothing by a dashboard filter keeps its inline text, and a Filter widget is never empty. Under a widget, from the run result: a line chart
 with week, month, quarter or year buckets says "Last week is partial · data until 25 Mar" (also "First month is partial · data from 14 Jan"; a DataNote, besides the chart's own dashed segment and hollow point), and a widget whose sum or avg field has missing
 values says "<missing> of <total> <table> have no <field>" (the KPI card's note; a DataNote under a chart or table; at most two fields).
 A widget that counts rows says "<Column> repeats: <rows> rows, <distinct> distinct" for an id-like column that repeats, and one with an avg (else sum) field says
