@@ -9,7 +9,7 @@ The designer's answers on the line chart: the year on the X axis is noise when r
 - **Variant `area`** stays in the catalog schema and is rendered as a plain line (it already is; now a rule with a test).
 - **Several series need room.** A `LineChart` with more than one measure in a widget of at most 3 rows is invalid: `layout_too_small` with `minH` 4, so the model's repair retry asks for a taller widget. The renderer keeps the small size defensive for saved dashboards: it draws the first series with "Showing 1 of N series", as today (reachable only for dashboards saved before this change).
 - **Show as table** is an icon button in the widget header between Show query and Edit, on a `LineChart` only, `aria-pressed` while the table is shown; it replaces the text button above the chart. The glyph is provisional (the designer draws it later).
-- **Y scale.** The top tick is the nearest round number not below the largest value, from 1, 2, 2.5, 5 times a power of ten. `niceScale` already does this for the small size (max 47 gives 50); a test pins it. At the large size four steps are kept (see design).
+- **Y scale.** The top tick is the nearest round number not below the largest value, from 1, 2, 2.5, 5 times a power of ten. `niceScale` already does this for the small size (max 47 gives 50); a test pins it. At the large size the step count is four or five (see design).
 
 ## Capabilities
 
