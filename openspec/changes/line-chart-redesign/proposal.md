@@ -12,7 +12,7 @@ The designer finished the line chart in Figma (file `W4Mo7g2KGL29K7iuzp0V5u`, "P
 - **Axes:** dates as "12 Jan", not ISO; the outer X labels pinned to the plot edges, the others centred on their point; 4x3 has two ticks per axis.
 - **Series colours:** `data-series-4` and `data-series-5` swap values in the palette; that arrives with the designer's next token export (nothing is hand-edited). The renderer draws at most 4 series.
 - **Run result:** `partialBuckets` also carries the data's first and last day (`from`, `until`) so the tooltip and the note can say "data until 25 Mar"; the extra aggregate that finds them already exists.
-- **Frontend:** `LineChart` renders the design-system component with a `DataNote`; the own chart, its colours/dashes and the "Show as table" toggle go (a visually hidden table stays as the text alternative).
+- **Frontend:** `LineChart` renders the design-system component with a `DataNote`; the own chart, its colours/dashes and its legend go; the visible "Show as table" toggle stays as it is today (an existing feature; its placement in the new design is a question for the designer), and the design-system chart adds a visually hidden table as its own text alternative.
 
 ## Capabilities
 
@@ -22,7 +22,7 @@ The designer finished the line chart in Figma (file `W4Mo7g2KGL29K7iuzp0V5u`, "P
 
 ### Modified Capabilities
 
-- `frontend-components` (see `swap-frontend-charts-and-table`): the line chart is the design-system component; labels rule; series cap; dates; no table toggle.
+- `frontend-components` (see `swap-frontend-charts-and-table`): the line chart is the design-system component; labels rule; series cap; dates; the "Show as table" toggle stays.
 - `widget-run` (see `empty-results-and-data-notes`): `partialBuckets` gains `from` and `until`.
 - `data-notes` (see `empty-results-and-data-notes`): the partial note's wording and dates.
 

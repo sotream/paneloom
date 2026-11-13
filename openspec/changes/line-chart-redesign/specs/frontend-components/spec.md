@@ -2,7 +2,7 @@
 
 ### Requirement: Line chart is the design-system component
 
-The frontend's `LineChart` widget SHALL render the design-system `LineChart` with the measure columns of the run result as series (at most 4, in column order), the time dimension and its bucket for the X labels, `yFormat` and the source's currency for the Y ticks and the tooltip values, and the `partialBuckets` fact for the partial ends, and SHALL measure the widget body and pass its width and height. The frontend's own line chart, its series colours and dash patterns, its legend and its "Show as table" toggle SHALL be removed; the text alternative is the design-system component's visually hidden table. The labels SHALL be chosen by series count and width: one series none; two to four series end labels when the body is at least 560 px wide and the legend otherwise; a body shorter than 200 px (4x3) one series. `showLegend` SHALL stay accepted and SHALL change nothing; `variant: "area"` SHALL stay accepted and SHALL have no visual effect. The frontend SHALL NOT set a threshold (the dashboard contract has none).
+The frontend's `LineChart` widget SHALL render the design-system `LineChart` with the measure columns of the run result as series (at most 4, in column order), the time dimension and its bucket for the X labels, `yFormat` and the source's currency for the Y ticks and the tooltip values, and the `partialBuckets` fact for the partial ends, and SHALL measure the widget body and pass its width and height. The frontend's own line chart, its series colours and dash patterns, and its legend SHALL be removed. The visible "Show as table" toggle SHALL stay as it is today (view-only, not saved; in table view the chart is replaced by the table of the result's columns); the design-system component's visually hidden table is the chart's own text alternative and is separate from it. The labels SHALL be chosen by series count and width: one series none; two to four series end labels when the body is at least 560 px wide and the legend otherwise; a body shorter than 200 px (4x3) one series. `showLegend` SHALL stay accepted and SHALL change nothing; `variant: "area"` SHALL stay accepted and SHALL have no visual effect. The frontend SHALL NOT set a threshold (the dashboard contract has none).
 
 #### Scenario: One series
 
@@ -33,3 +33,8 @@ The frontend's `LineChart` widget SHALL render the design-system `LineChart` wit
 
 - **WHEN** the dimension has a day or week bucket
 - **THEN** the X labels read like "12 Jan", never "2026-01-12"
+
+#### Scenario: Show as table
+
+- **WHEN** the person selects "Show as table" on a line chart
+- **THEN** the chart is replaced by the table of the result's columns and the button reads "Show as chart"; selecting it again restores the chart

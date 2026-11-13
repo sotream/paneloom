@@ -11,6 +11,6 @@
 
 ## 3. Frontend
 
-- [ ] 3.1 `LineChart` widget on the design-system component: series (at most 4), labels rule, dates, `yFormat`, partial facts, notes; the measuring hook; remove the own line chart and the table toggle
+- [ ] 3.1 `LineChart` widget on the design-system component: series (at most 4), labels rule, dates, `yFormat`, partial facts, notes; the measuring hook; remove the own line chart; the "Show as table" toggle stays
 - [ ] 3.2 `data-notes.ts`, `messages.ts`, `types.ts`: the partial note with dates and the cap note; tests; `docs/ui.md`, `docs/catalog.md` (`showLegend` has no effect)
 - [ ] 3.3 `CHANGELOG.md`; `pnpm check` and `pnpm build` pass; the browser check against the Figma frames is manual
