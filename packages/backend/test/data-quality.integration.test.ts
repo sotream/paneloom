@@ -44,11 +44,11 @@ describe("data-quality facts in the run result", () => {
     expect(JSON.stringify(r.repeats)).not.toContain("T-0");
   });
 
-  it("two notes already known (missing and repeats): the non-positive count is not asked for", async () => {
+  it("an avg with missing values and repeats known still reports the non-positive rows (23 of -1)", async () => {
     const r = await run(hdDash, "avg-minutes");
     expect(r.missing).toEqual([{ field: "resolution_minutes", missing: 16, total: 400 }]);
     expect(r.repeats).toEqual([{ column: "ticket_no", rows: 400, distinct: 380 }]);
-    expect(r.nonPositive).toBeUndefined();
+    expect(r.nonPositive).toEqual({ field: "resolution_minutes", count: 23, negativeOnly: false });
   });
 
   it("an avg field with rows of 0 or less reports how many (23 of -1), under the widget's filters", async () => {

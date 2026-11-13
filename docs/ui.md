@@ -52,8 +52,8 @@ a viewer). A result narrowed to nothing by a dashboard filter keeps its inline t
 with week, month, quarter or year buckets says "The first and last weeks may be partial" (a DataNote; no chart marker yet), and a widget whose sum or avg field has missing
 values says "<missing> of <total> <table> have no <field>" (the KPI card's note; a DataNote under a chart or table; at most two fields).
 A widget that counts rows says "<Column> repeats: <rows> rows, <distinct> distinct" for an id-like column that repeats, and one with an avg (else sum) field says
-"<count> <table> have a <field> of 0 or less" (sum: "have a negative <field>"). At most two such data-quality notes per widget, in the order missing, repeats,
-non-positive; the partial-buckets note is separate, and a KPI card shows one line. They are for people only: not sent to a model, not in Copy for AI, not audited.
+"<count> <table> have <field> of 0 or less" (sum: "have a negative <field>"). At most two such data-quality notes per widget, in the order non-positive, missing,
+repeats for an avg and missing, repeats, non-positive otherwise; the partial-buckets note is separate, and a KPI card shows one line. They are for people only: not sent to a model, not in Copy for AI, not audited.
 
 The Query tab, top to bottom: "Copy for AI"; **Choices** ("What AI decided and what you set. Check these first."; "Nothing to check here." when there is
 no row): the stored assumptions, the generated direction lines (a KPI card, and each delta column of a table) and one "<field>: <value>" row for each pinned

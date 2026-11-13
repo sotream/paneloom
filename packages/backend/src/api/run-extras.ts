@@ -45,8 +45,8 @@ type Adapter = DataSourceAdapter<{ url: string; schema?: string }>;
 /**
  * Up to two extra single-row aggregate queries for a run, after the main query has returned and inside the same source call:
  * the data bounds for an empty result with a period, else one that carries the counts and bounds a time series, a sum/avg widget
- * or a row count needs (missing values, distinct ids), and, when fewer than two data-quality notes are known, one that counts the
- * non-positive rows of one avg (else sum) field. Each gets only the time that remains until `deadline` and is skipped if none
+ * or a row count needs (missing values, distinct ids), and one that counts the non-positive rows of one avg field (always) or else sum field (when fewer than two data-quality
+ * notes are known). Each gets only the time that remains until `deadline` and is skipped if none
  * remains; any failure leaves its facts out. It never fails the run and never delays it past the run's own time limit.
  */
 export async function runExtras(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, result: QueryResult, limits: Limits, options: ExtrasOptions = {}): Promise<RunFacts> {
@@ -97,12 +97,12 @@ export async function runExtras(adapter: Adapter, conn: Connection, schema: Sche
       }
     }
 
-    // fewer than two data-quality notes known: count the non-positive rows of the first avg field, else the first sum field
+    // count the non-positive rows of the first avg field (always: its note comes first and fits the cap), else of the first sum field (only when fewer than two notes are known)
     const known = (facts.missing?.length ?? 0) + (facts.repeats?.length ?? 0);
     const avg = q.measures.find((m) => m.agg === "avg" && m.field !== undefined);
     const sum = avg ? undefined : q.measures.find((m) => m.agg === "sum" && m.field !== undefined);
     const target = avg ?? sum;
-    if (known < 2 && target?.field !== undefined) {
+    if ((avg !== undefined || known < 2) && target?.field !== undefined) {
       const negativeOnly = target.agg === "sum";
       try {
         const row = await one({ ...base, measures: [{ agg: "count", alias: "n_bad" }], filters: [...q.filters, { field: target.field, op: negativeOnly ? "lt" : "lte", value: 0 }] });
