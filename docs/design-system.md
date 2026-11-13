@@ -88,6 +88,8 @@ One line of `summary` in `text-subtle`, truncated, and at most one `action`, a `
 
 ### WidgetShell
 
+`filterNote` `{ text, reasons }` adds "· <text>" after the period (the note alone without one), in the period's style, as one tab stop with a tooltip of the reasons, one per line, on hover and keyboard focus; the reasons are also its accessible description and the widget is not dimmed. The `Tooltip` takes a "\n" in its text as a new line.
+
 `state` comes from the query lifecycle and is taken as given; the model only ever sets `low_confidence`. `selected` is a boolean that combines with any state.
 
 | State | Body | Footer |

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
-import { activeFilters, BLANK, filterOptions, relevantFilters, requestFilters, structuralSkips, unaffectedBy } from "../src/canvas/dashboard-filters.js";
+import { activeFilters, BLANK, filterOptions, relevantFilters, requestFilters, structuralSkips, filterNote } from "../src/canvas/dashboard-filters.js";
 
 type FilterWidget = Extract<Widget, { component: "Filter" }>;
 const fw = (id: string, control: string, label = id, targets?: string[]): FilterWidget =>
@@ -53,10 +53,17 @@ describe("what a run says", () => {
     expect(relevantFilters("w1", false, active, new Set(["b"])).map((f) => f.filterId)).toEqual(["a"]);
     expect(relevantFilters("w1", true, active, new Set())).toEqual([]);
   });
-  it("the labels of the chosen filters that do not apply", () => {
+  it("the header note: the chosen filters that were not applied, a reason each; not a target is none", () => {
     const active = [{ filterId: "b", label: "Plan", value: "x" }, { filterId: "zz", label: "Other", value: "x" }];
-    expect(unaffectedBy(info, active)).toEqual(["Plan"]);
-    expect(unaffectedBy(undefined, active)).toEqual([]);
+    expect(filterNote(info, active)).toEqual({ text: "Not filtered by Plan", reasons: ["No Plan column in this table"] });
+    expect(filterNote(undefined, active)).toBeUndefined();
+    const two = { applied: [], skipped: [{ filterId: "a", reason: "type_mismatch" as const, columnType: "date" as const }, { filterId: "h", reason: "column_hidden" as const }, { filterId: "n", reason: "not_a_target" as const }, { filterId: "o", reason: "type_mismatch" as const, columnType: "other" as const }] };
+    const all = [{ filterId: "a", label: "Stage", value: "x" }, { filterId: "h", label: "Owner", value: ["y"] }, { filterId: "n", label: "N", value: "z" }, { filterId: "o", label: "Created", value: { from: "2026-01-01" } }];
+    expect(filterNote(two, all)).toEqual({
+      text: "Not filtered by Stage, Owner, Created",
+      reasons: ["Stage is a date here, the filter is a list", "Owner is hidden in this table", "Created does not fit this column"],
+    });
+    expect(filterNote({ applied: [], skipped: [{ filterId: "a", reason: "type_mismatch" as const, columnType: "number" as const }] }, [{ filterId: "a", label: "Created", value: { from: "2026-01-01" } }])!.reasons).toEqual(["Created is a number here, the filter is a date range"]);
   });
 });
 
