@@ -29,7 +29,7 @@
     },
     "series-4": {
       "$type": "color",
-      "$value": "#3d8b3a",
+      "$value": "#927eec",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--data-series-4)"
@@ -38,7 +38,7 @@
     },
     "series-5": {
       "$type": "color",
-      "$value": "#927eec",
+      "$value": "#3d8b3a",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--data-series-5)"

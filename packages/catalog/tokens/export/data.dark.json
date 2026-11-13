@@ -29,7 +29,7 @@
     },
     "series-4": {
       "$type": "color",
-      "$value": "#4e9e49",
+      "$value": "#7c54be",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--data-series-4)"
@@ -38,7 +38,7 @@
     },
     "series-5": {
       "$type": "color",
-      "$value": "#7c54be",
+      "$value": "#4e9e49",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--data-series-5)"
@@ -101,7 +101,7 @@
     },
     "threshold-hatch": {
       "$type": "color",
-      "$value": "#f0a0404c",
+      "$value": "#f0a0404d",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--data-threshold-hatch)"
