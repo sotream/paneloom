@@ -72,7 +72,7 @@ describe("the widgets use the source's currency", () => {
   });
 
   it("a line chart's axis has no fraction digits from 1,000 up", () => {
-    const widget = { id: "l", component: "LineChart", props: { yFormat: "currency" }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "created", alias: "month", bucket: "month" }], filters: [], orderBy: [], limit: 12 }, layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 } as never;
+    const widget = { id: "l", component: "LineChart", props: { yFormat: "currency" }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "created", alias: "month", bucket: "month" }], filters: [], orderBy: [], limit: 12 }, layout: { col: 0, row: 0, w: 6, h: 4 }, confidence: 0.9 } as never;
     const r = run({ columns: [{ alias: "month", kind: "dimension", type: "timestamp" }, { alias: "total", kind: "measure", type: "number" }], rows: [{ month: "2026-01-01T00:00:00.000Z", total: 1000000 }, { month: "2026-02-01T00:00:00.000Z", total: 2000000 }], rowCount: 2, currency: "USD" });
     const { container } = render(<LineChart widget={widget} result={r} />);
     const axis = [...container.querySelectorAll("text.pl-lc__tick")].map((t) => t.textContent).join(" ");

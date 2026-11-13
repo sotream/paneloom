@@ -11,12 +11,18 @@ const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}))?/;
 
 /** A body this wide (px) has room for end labels; narrower shows a legend. */
 export const END_LABELS_MIN_WIDTH = 560;
-/** A body shorter than this (px) is the 4x3 size: one series. */
-export const SMALL_MAX_HEIGHT = 200;
+/** A widget this many rows high or less is the 4x3 layout of the design: one series. */
+export const SMALL_MAX_ROWS = 3;
+/** A body shorter than this (px) cannot hold two or more rows of ticks whatever the layout. */
+export const MIN_BODY_HEIGHT = 110;
 
-/** How the chart names its series and how many it draws, from the measured body and the number of series. */
-export function labelsFor(width: number, height: number, series: number): { size: LineSize; labels: "none" | "legend" | "end"; shown: number } {
-  if (height < SMALL_MAX_HEIGHT) return { size: "4x3", labels: "none", shown: 1 };
+/**
+ * How the chart names its series and how many it draws. The small size is the designer's 4x3 layout: a widget of at most three rows
+ * (the real body of a 6x4 widget is shorter than the design's 252 px, because the shell, the toggle and the notes take space, so the
+ * height alone cannot tell); a body too short for the ticks is small too.
+ */
+export function labelsFor(width: number, height: number, series: number, rows: number): { size: LineSize; labels: "none" | "legend" | "end"; shown: number } {
+  if (rows <= SMALL_MAX_ROWS || height < MIN_BODY_HEIGHT) return { size: "4x3", labels: "none", shown: 1 };
   const shown = Math.min(series, MAX_SERIES);
   if (shown < 2) return { size: "6x4", labels: "none", shown };
   return { size: "6x4", labels: width >= END_LABELS_MIN_WIDTH ? "end" : "legend", shown };

@@ -6,8 +6,8 @@ import type { RunResult } from "../src/types.js";
 
 type Line = Extract<Widget, { component: "LineChart" }>;
 const measures = ["leads", "deals", "wins", "lost", "stalled", "other"];
-const widget = (n: number): Line =>
-  ({ id: "l", component: "LineChart", props: { title: "Funnel", showLegend: true }, query: { source: "s", table: "t", measures: measures.slice(0, n).map((m) => ({ agg: "count", alias: m })), dimensions: [{ field: "c", alias: "week", bucket: "week" }], filters: [], orderBy: [], limit: 50 } }) as unknown as Line;
+const widget = (n: number, h = 4): Line =>
+  ({ id: "l", component: "LineChart", layout: { col: 0, row: 0, w: 6, h }, props: { title: "Funnel", showLegend: true }, query: { source: "s", table: "t", measures: measures.slice(0, n).map((m) => ({ agg: "count", alias: m })), dimensions: [{ field: "c", alias: "week", bucket: "week" }], filters: [], orderBy: [], limit: 50 } }) as unknown as Line;
 const result = (n: number, partial = false): RunResult => ({
   columns: [{ alias: "week", kind: "dimension", type: "timestamp" }, ...measures.slice(0, n).map((m) => ({ alias: m, kind: "measure" as const, type: "number" }))],
   rows: ["2026-01-05", "2026-01-12", "2026-01-19", "2026-01-26"].map((d, i) => ({ week: `${d}T00:00:00.000Z`, ...Object.fromEntries(measures.slice(0, n).map((m, k) => [m, i + k + 1])) })),
@@ -50,9 +50,18 @@ describe("the line chart widget", () => {
     expect(container.querySelectorAll(".pl-lc__series")).toHaveLength(4);
     expect(screen.getByText("Showing 4 of 6 series")).toBeTruthy();
   });
-  it("a small body: one series and a note when there are more", async () => {
+  it("a 6x4 widget whose body is only about 150 px high: end labels and more than two ticks on each axis", async () => {
+    observe(676, 150);
+    const { container } = render(<LineChart widget={widget(3, 4)} result={result(3)} />);
+    await screen.findByRole("group");
+    expect(container.querySelectorAll(".pl-lc__end-label")).toHaveLength(3);
+    expect(container.querySelectorAll(".pl-lc__grid").length).toBeGreaterThan(1);
+    expect(container.querySelectorAll("text.pl-lc__tick").length).toBeGreaterThan(4);
+    expect(screen.queryByText(/Showing 1 of/)).toBeNull();
+  });
+  it("a 4x3 widget: one series and a note when there are more", async () => {
     observe(360, 164);
-    const { container } = render(<LineChart widget={widget(3)} result={result(3)} />);
+    const { container } = render(<LineChart widget={widget(3, 3)} result={result(3)} />);
     await screen.findByRole("group");
     expect(container.querySelectorAll(".pl-lc__series")).toHaveLength(1);
     expect(screen.getByText("Showing 1 of 3 series")).toBeTruthy();

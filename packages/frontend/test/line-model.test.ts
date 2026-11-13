@@ -32,15 +32,22 @@ describe("dates", () => {
   });
 });
 
-describe("labels by series count and width", () => {
-  it("one series: none", () => expect(labelsFor(568, 252, 1)).toEqual({ size: "6x4", labels: "none", shown: 1 }));
+describe("labels by series count, width and layout", () => {
+  it("one series: none", () => expect(labelsFor(568, 252, 1, 4)).toEqual({ size: "6x4", labels: "none", shown: 1 }));
   it("two to four series: end labels from 560 px, a legend below", () => {
-    expect(labelsFor(568, 252, 3)).toEqual({ size: "6x4", labels: "end", shown: 3 });
-    expect(labelsFor(559, 252, 3)).toEqual({ size: "6x4", labels: "legend", shown: 3 });
-    expect(labelsFor(360, 240, 2)).toEqual({ size: "6x4", labels: "legend", shown: 2 });
+    expect(labelsFor(568, 252, 3, 4)).toEqual({ size: "6x4", labels: "end", shown: 3 });
+    expect(labelsFor(559, 252, 3, 4)).toEqual({ size: "6x4", labels: "legend", shown: 3 });
+    expect(labelsFor(360, 240, 2, 4)).toEqual({ size: "6x4", labels: "legend", shown: 2 });
   });
-  it("more than four: four drawn", () => expect(labelsFor(568, 252, 6).shown).toBe(4));
-  it("a body shorter than 200 px is the small size: one series, no labels", () => expect(labelsFor(360, 164, 3)).toEqual({ size: "4x3", labels: "none", shown: 1 }));
+  it("a 6x4 widget on the real canvas (a body about 150 px high, 676 px wide) is not small", () => {
+    expect(labelsFor(676, 150, 3, 4)).toEqual({ size: "6x4", labels: "end", shown: 3 });
+  });
+  it("more than four: four drawn", () => expect(labelsFor(568, 252, 6, 4).shown).toBe(4));
+  it("a widget of three rows or fewer is the small size: one series, no labels, whatever the body", () => {
+    expect(labelsFor(360, 164, 3, 3)).toEqual({ size: "4x3", labels: "none", shown: 1 });
+    expect(labelsFor(676, 400, 3, 2)).toEqual({ size: "4x3", labels: "none", shown: 1 });
+  });
+  it("a body too short for the ticks is small too", () => expect(labelsFor(676, 100, 3, 4).size).toBe("4x3"));
 });
 
 describe("lineModel", () => {

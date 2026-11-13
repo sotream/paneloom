@@ -56,7 +56,7 @@ export function LineChart({ widget, result }: { widget: Line; result: RunResult 
       ) : (
         <div className="line-chart__box" ref={ref}>
           {size && size.width > 0 && size.height > 0 && (() => {
-            const { size: kind, labels, shown } = labelsFor(size.width, size.height, m.total);
+            const { size: kind, labels, shown } = labelsFor(size.width, size.height, m.total, widget.layout.h);
             const hidden = m.total - shown;
             return (
               <DsLineChart

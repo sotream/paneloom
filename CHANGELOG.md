@@ -6,7 +6,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ### Frontend: the design-system line chart (`line-chart-redesign`, frontend)
 
-- The line chart is the design-system `LineChart`: dates as "12 Jan", a dashed partial segment with a hollow point and a tooltip with the data's dates, a hover and keyboard tooltip, end labels or a legend by the width (none for one series), at most four series ("Showing 4 of N series"), one series at the small size. The partial note reads "Last week is partial · data until 25 Mar". The "Show as table" toggle stays. The own SVG chart and its colours and dashes are removed
+- The line chart is the design-system `LineChart`: dates as "12 Jan", a dashed partial segment with a hollow point and a tooltip with the data's dates, a hover and keyboard tooltip, end labels or a legend by the width (none for one series), at most four series ("Showing 4 of N series"), one series at the small size (a widget of at most three rows). The partial note reads "Last week is partial · data until 25 Mar". The "Show as table" toggle stays. The own SVG chart and its colours and dashes are removed
 
 ### Spec: x label step (`line-chart-x-label-step`)
 

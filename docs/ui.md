@@ -81,7 +81,7 @@ The Edit tab (editors only), top to bottom:
   widget); pressing the pin on an unchanged field pins its value; unpinning removes only the pin. A `409` reloads the dashboard.
 
 The line chart is the design-system `LineChart` with a "Show as table" toggle above it (view state). The widget body is measured and the chart draws at those pixels: one series has no labels; two to four series
-get end labels when the body is at least 560 px wide and a legend above the plot otherwise; a body shorter than 200 px (4x3) draws the first series and says "Showing 1 of N series". At most four series are drawn
+get end labels when the body is at least 560 px wide and a legend above the plot otherwise; a widget of at most three rows (4x3), or a body under 110 px, draws the first series with two ticks per axis and says "Showing 1 of N series". At most four series are drawn
 (`data-series-1` to `data-series-4`); a fifth and later are left out with "Showing 4 of N series". `showLegend` and `variant: "area"` are accepted and change nothing. Dates on the axis read "12 Jan" (the year
 when the range crosses one); hovering a point, or Tab and the arrow keys, shows a crosshair and a tooltip with every series' value, and "Partial week · data until 25 Mar" on a partial end. Text from the model or the data is always rendered as
 text, never as HTML. Failures show fixed sentences (`src/messages.ts`); raw server text, URLs and SQL never
