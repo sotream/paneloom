@@ -66,6 +66,8 @@ export const shortDate = (iso: string, withYear = false): string => xLabel(iso, 
 export type LineModel = {
   series: LineSeriesData[];
   xLabels: string[];
+  /** The year of each point when the range crosses a year (the chart writes it on the first label and where it changes); absent otherwise. */
+  xYears?: number[];
   titles: string[];
   formatY: (n: number) => string;
   partial: { first: boolean; last: boolean; firstNote?: string; lastNote?: string };
@@ -83,6 +85,7 @@ export function lineModel(widget: Line, result: RunResult): LineModel {
   const isos = raw.map((v) => (typeof v === "string" ? v : "")).filter((v) => parts(v) !== null);
   const withYear = crossesYear(isos);
   const label = (v: unknown, f: typeof xLabel) => (typeof v === "string" && parts(v) ? f(v, bucket, withYear) : categoryText(v, bucket, dim?.alias));
+  const years = raw.every((v) => typeof v === "string" && parts(v)) ? raw.map((v) => parts(v as string)!.y) : undefined;
   const fmt = widget.props.yFormat as NumberFormat | undefined;
   const numbers = measures.map((m) => result.rows.map((r) => (r[m.alias] === null || r[m.alias] === undefined || !Number.isFinite(Number(r[m.alias])) ? null : Number(r[m.alias]))));
   const top = Math.max(0, ...numbers.flat().map((v) => (v === null ? 0 : Math.abs(v))));
@@ -104,7 +107,9 @@ export function lineModel(widget: Line, result: RunResult): LineModel {
   const whole = top >= 1000;
   return {
     series,
-    xLabels: raw.map((v) => label(v, xLabel)),
+    // the year is not in the labels: the chart writes it on the first label and where it changes
+    xLabels: raw.map((v) => (typeof v === "string" && parts(v) ? xLabel(v, bucket, false) : label(v, xLabel))),
+    ...(withYear && bucket !== "year" && years && { xYears: years }),
     titles: raw.map((v) => label(v, titleOf)),
     formatY: (n) => formatValue(n, fmt, { currency: result.currency, whole }),
     partial,

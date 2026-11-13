@@ -298,12 +298,18 @@ describe("components", () => {
     const anchors = labels.map((t) => t.getAttribute("text-anchor"));
     expect(anchors[0]).toBe("start");
     expect(anchors[anchors.length - 1]).toBe("end");
-    await user.click(within(s).getByRole("button", { name: "Show as table" }));
+    const toggle = within(s).getByRole("button", { name: "Show as table" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    // the header buttons: Show query, the table toggle, Edit
+    expect(within(s).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent).slice(0, 2)).toEqual(["Show query of Leads per month", "Show as table"]);
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
     const table = within(s).getByRole("table");
     expect(within(table).getAllByRole("row")).toHaveLength(7);
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["month", "lead_count"]);
     expect(within(table).getByText("2026-01-01")).toBeTruthy();
-    await user.click(within(s).getByRole("button", { name: "Show as chart" }));
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(within(s).getByRole("group", { name: "Leads per month: 6 points" })).toBeTruthy();
   });
 
