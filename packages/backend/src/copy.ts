@@ -1,7 +1,11 @@
-import { choiceRows, queryDetails, type Widget } from "@paneloom/catalog";
+import { choiceGroups, queryDetails, type Widget } from "@paneloom/catalog";
 import { displaySql, type Compiled, type Schema } from "@paneloom/data";
 
 type CompiledParam = Compiled["params"][number];
+
+/** The headings of the two groups of choices in `forAi`: what the user set, and what the AI decided. */
+export const USER_CHOICES = "Set by the user (keep):";
+export const AI_CHOICES = "AI assumptions (check):";
 
 /** One line in `forAi` before the SQL: the copied `sql` itself is SQL only. */
 export const SQL_NOTE = "The SQL below is for reading, not for running as is.";
@@ -143,12 +147,10 @@ export function buildForAi(i: CopyInput): string {
   out.push(`Widget: ${widgetTitle(i.widget)}`);
   const shows = whatItShows(i.widget.query);
   if (shows.length > 0) out.push("What it shows:", ...shows);
-  // every choice with its source, never a name: this text leaves the app
-  const rows = choiceRows(i.widget);
-  if (rows.length > 0) {
-    out.push("Choices:");
-    for (const r of rows) out.push(`- ${r.text} (${r.who === "ai" ? "AI" : "set by a person"})`);
-  }
+  // every choice grouped by who made it, never a name: this text leaves the app
+  const groups = choiceGroups(i.widget);
+  if (groups.user.length > 0) out.push(USER_CHOICES, ...groups.user.map((r) => `- ${r.text}`));
+  if (groups.ai.length > 0) out.push(AI_CHOICES, ...groups.ai.map((r) => `- ${r.text}`));
   out.push("", SQL_NOTE, "SQL:", i.sql, "", `Source: ${i.sourceName}`, "", "Schema:", ...schemaLines(i.schema, i.redactColumns));
   return out.join("\n");
 }

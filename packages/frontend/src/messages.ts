@@ -109,9 +109,9 @@ export const CHANGE_BUTTON = "Change";
 export const CHOICES_HEADING = "Choices";
 export const CHOICES_SUBTITLE = "What AI decided and what you set. Check these first.";
 export const CHOICES_EMPTY = "Nothing to check here.";
-/** The badge text of a choice another person made, and when the server knows no one. */
+/** The badge text of a choice another person made, and (`SET_MANUALLY`) when no author is known. */
 export const setBy = (label: string) => `Set by ${label}`;
-export const SET_BY_A_PERSON = "Set by a person";
+export const SET_MANUALLY = "Set manually";
 
 // ---- the empty state and the data notes
 export const CHANGE_PERIOD = "Change period";
