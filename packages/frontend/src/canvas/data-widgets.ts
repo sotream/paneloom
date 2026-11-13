@@ -23,33 +23,43 @@ export type Note = { summary: string; actionLabel?: string };
 
 export type BarModel = { rows: BarChartRow[]; note?: Note };
 
-/** Rows and note of a bar chart. The note's action ("Show all") switches the widget to a table of every row (`allRowsModel`). */
+/** One format for a whole chart or column of money: no fraction digits when the largest absolute value is 1,000 or more, else the currency's own. */
+const chartFraction = (values: readonly number[]): "full" | "none" => (values.some((v) => Math.abs(v) >= 1000) ? "none" : "full");
+
+/**
+ * Rows and note of a bar chart. The note's action ("Show all") switches the widget to a table of every row (`allRowsModel`).
+ * The labels share one money format: the largest absolute value among the labels shown (the "Other" row included) decides.
+ */
 export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarModel {
   const p = widget.props;
   const dim = result.columns.find((c) => c.kind === "dimension");
   const measure = result.columns.find((c) => c.kind === "measure");
   const bucket = widget.query.dimensions.find((d) => d.alias === dim?.alias)?.bucket;
-  const fmt = (v: unknown) => formatValue(v, (p.yFormat as NumberFormat | undefined) ?? "number", { currency: result.currency, fraction: "auto" });
   const items = result.rows.map((r, index) => ({
     index,
     category: dim ? categoryText(r[dim.alias], bucket, dim.alias) : "",
     empty: !!dim && isBlank(r[dim.alias]),
+    raw: measure ? r[measure.alias] : undefined,
     value: measure ? (num(r[measure.alias]) ?? Number.NaN) : Number.NaN,
-    text: fmt(measure ? r[measure.alias] : undefined),
   }));
   const n = items.length;
   const top = p.top ?? DEFAULT_TOP;
-  if (p.categoryOrder === "natural") return { rows: items.map((i) => ({ category: i.category, value: i.text, amount: i.value, ...(i.empty && { empty: true }) })) };
-  // foldOther knows categories, not rows: keep the formatted text by position in a map keyed on the item itself
+  const format = (p.yFormat as NumberFormat | undefined) ?? "number";
+  const fmt = (v: unknown, fraction: "full" | "none") => formatValue(v, format, { currency: result.currency, fraction });
+  if (p.categoryOrder === "natural") {
+    const fraction = chartFraction(items.map((i) => i.value));
+    return { rows: items.map((i) => ({ category: i.category, value: fmt(i.raw, fraction), amount: i.value, ...(i.empty && { empty: true }) })) };
+  }
+  // foldOther knows categories, not rows: keep the item by position in a map keyed on the item itself
   const keyed = items.map((i) => ({ category: `${i.index}`, value: i.value }));
   const byKey = new Map(items.map((i) => [`${i.index}`, i]));
-  const rowsOf = (folded: ReturnType<typeof foldOther>): BarChartRow[] =>
-    folded.map((f) => {
-      const item = byKey.get(f.category);
-      if (f.kind === "other") return { category: f.category, value: fmt(f.value), amount: f.value, kind: "other" };
-      return { category: item?.category ?? "", value: item?.text ?? "–", amount: f.value, ...(item?.empty && { empty: true }) };
-    });
-  const rows = rowsOf(foldOther(keyed, { top, summable: p.summable === true }));
+  const folded = foldOther(keyed, { top, summable: p.summable === true });
+  const fraction = chartFraction(folded.map((f) => f.value));
+  const rows: BarChartRow[] = folded.map((f) => {
+    const item = byKey.get(f.category);
+    if (f.kind === "other") return { category: f.category, value: fmt(f.value, fraction), amount: f.value, kind: "other" };
+    return { category: item?.category ?? "", value: item ? fmt(item.raw, fraction) : "–", amount: f.value, ...(item?.empty && { empty: true }) };
+  });
   if (n <= top) return { rows };
   return {
     rows,
@@ -65,6 +75,8 @@ export function allRowsModel(widget: Of<"BarChart">, result: RunResult): TableMo
     const type = c.kind === "measure" ? yFormat : bucket !== undefined ? "date" : "text";
     return { field: c.alias, label: c.alias, type, priority: 1 as Priority };
   });
+  const measureCol = result.columns.find((c) => c.kind === "measure");
+  const fraction = chartFraction(measureCol ? result.rows.map((r) => num(r[measureCol.alias]) ?? Number.NaN) : []);
   const rows = result.rows.map((r) =>
     Object.fromEntries(
       result.columns.map((c) => {
@@ -74,7 +86,7 @@ export function allRowsModel(widget: Of<"BarChart">, result: RunResult): TableMo
           return [c.alias, isBlank(v) ? { text, muted: true } : text];
         }
         if (missing(v)) return [c.alias, null];
-        return [c.alias, formatValue(v, yFormat, { currency: result.currency, fraction: "auto" })];
+        return [c.alias, formatValue(v, yFormat, { currency: result.currency, fraction })];
       }),
     ),
   );

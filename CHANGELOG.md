@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Bar chart money: one format per chart (`bar-money-per-chart`)
+
+- A bar chart's value labels in the source's currency share one format, like a table column: if the largest absolute value among the labels is 1,000 or more no label shows fraction digits, otherwise all show the currency's digits; its "Show all" table follows the same rule. This replaces the per-label rule for bar charts; a KPI card keeps its own.
+
 ### Money formatting by size (`choices-copy-and-money-format`, part 3)
 
 - A KPI card and a bar label in the source's currency show fraction digits only under 1,000 ("€12.50", "€1,344,500"; rounded, not truncated; `decimals` still wins). A table currency column uses one format for the whole column: the currency's digits for every value when any value has a fraction, otherwise none. The line axis keeps its rule.
