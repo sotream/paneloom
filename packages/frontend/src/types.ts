@@ -75,6 +75,10 @@ export interface RunResult {
   partialBuckets?: { first: boolean; last: boolean };
   /** The fields of sum and avg measures that some of the filtered rows lack (only where `missing` is above 0). */
   missing?: { field: string; missing: number; total: number }[];
+  /** Id-like columns of the widget's table that repeat (distinct below rows). Counts only, never values. */
+  repeats?: { column: string; rows: number; distinct: number }[];
+  /** Rows of the first avg (else sum) field that are 0 or less (negative only for a sum); only above 0. */
+  nonPositive?: { field: string; count: number; negativeOnly: boolean };
 }
 
 export interface Clarification {

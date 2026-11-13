@@ -1,7 +1,7 @@
 /** The notes under a widget that come from the run result's data facts. Pure: no React, no DOM. */
 import type { Widget } from "@paneloom/catalog";
 import { tableNoun } from "@paneloom/catalog/describe-query";
-import { missingNote, partialNote } from "../messages.js";
+import { missingNote, nonPositiveNote, partialNote, repeatsNote } from "../messages.js";
 import type { RunResult } from "../types.js";
 
 /** At most two fields are named; the rest are left out. */
@@ -19,9 +19,24 @@ export function partialBucketsNote(widget: Widget, result: RunResult): string | 
   return bucket === undefined ? undefined : partialNote(bucket, result.partialBuckets);
 }
 
-/** Every note of a widget, in the order they are shown. A KPI card shows only the first (its `note` is one line). */
+/** Repeats, one per column. */
+export function repeatsNotes(result: RunResult): string[] {
+  return (result.repeats ?? []).map((r) => repeatsNote(r.column, r.rows, r.distinct));
+}
+
+/** The rows of an avg or sum field that are 0 or less. */
+export function nonPositiveNotes(widget: Widget, result: RunResult): string[] {
+  const n = result.nonPositive;
+  return n && n.count > 0 ? [nonPositiveNote(n.count, tableNoun(widget.query.table), n.field, n.negativeOnly)] : [];
+}
+
+/** At most two data-quality notes per widget, in the order missing, repeats, non-positive. */
+const MAX_QUALITY = 2;
+
+/** Every note of a widget, in the order they are shown: the partial-buckets note, then up to two data-quality notes. A KPI card shows only the first (its `note` is one line). */
 export function dataNotes(widget: Widget, result: RunResult): string[] {
   const partial = partialBucketsNote(widget, result);
-  const all = [...(partial ? [partial] : []), ...missingNotes(widget, result)];
+  const quality = [...missingNotes(widget, result), ...repeatsNotes(result), ...nonPositiveNotes(widget, result)].slice(0, MAX_QUALITY);
+  const all = [...(partial ? [partial] : []), ...quality];
   return widget.component === "KpiCard" ? all.slice(0, 1) : all;
 }
