@@ -75,7 +75,7 @@ describe("dashboard filters on a run", () => {
     expect((await run("count-all", [{ filterId: "amount-f", value: "200" }])).body.rows[0].n).toBe(1);
     const r = await run("count-all", [{ filterId: "amount-f", value: "abc" }]);
     expect(r.body.rows[0].n).toBe(30);
-    expect(r.body.dashboardFilters).toEqual({ applied: [], skipped: [{ filterId: "amount-f", reason: "type_mismatch" }] });
+    expect(r.body.dashboardFilters).toEqual({ applied: [], skipped: [{ filterId: "amount-f", reason: "type_mismatch", columnType: "number" }] });
   });
 
   it("skipped: not a target, and a table without the column", async () => {

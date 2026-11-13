@@ -1,4 +1,5 @@
 /** Dashboard filters on the client: what the person chose, what is sent to the server, and what the answers say. Pure. */
+import { COLUMN_TYPE_TEXT, NOT_FILTERED_REASON, notFilteredBy } from "../messages.js";
 import type { Widget } from "@paneloom/catalog";
 import type { DashboardFilters, RequestFilter } from "../types.js";
 import { isBlank } from "../charts/format.js";
@@ -63,7 +64,23 @@ export function relevantFilters(widgetId: string, isFilterWidget: boolean, activ
   return active.filter((f) => (!f.targets || f.targets.includes(widgetId)) && !skips.has(f.filterId));
 }
 
-/** The labels of the chosen filters a widget's last result says do not apply to it. */
-export function unaffectedBy(info: DashboardFilters | undefined, active: readonly ActiveFilter[]): string[] {
-  return (info?.skipped ?? []).flatMap((s) => active.filter((f) => f.filterId === s.filterId).map((f) => f.label));
+/**
+ * The header note of a widget: the chosen filters its last result says were not applied (not a target is not one: the author left the widget out),
+ * "Not filtered by Stage, Owner", and one tooltip line for each with its reason. Undefined when there is none.
+ */
+export function filterNote(info: DashboardFilters | undefined, active: readonly ActiveFilter[]): { text: string; reasons: string[] } | undefined {
+  const rows = (info?.skipped ?? []).flatMap((s) => {
+    const f = active.find((a) => a.filterId === s.filterId);
+    return f && s.reason !== "not_a_target" ? [{ s, f, reason: s.reason }] : [];
+  });
+  if (rows.length === 0) return undefined;
+  const kind = (v: ActiveFilter["value"]) => (v !== null && typeof v === "object" && !Array.isArray(v) ? "a date range" : "a list");
+  return {
+    text: notFilteredBy(rows.map((r) => r.f.label)),
+    reasons: rows.map(({ s, f, reason }) =>
+      reason === "type_mismatch"
+        ? NOT_FILTERED_REASON.type_mismatch(f.label, s.columnType && s.columnType !== "other" ? COLUMN_TYPE_TEXT[s.columnType] : undefined, kind(f.value))
+        : NOT_FILTERED_REASON[reason](f.label),
+    ),
+  };
 }

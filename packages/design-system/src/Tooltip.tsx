@@ -3,7 +3,7 @@ import { cloneElement, useCallback, useEffect, useId, useRef, useState, type Key
 export const TOOLTIP_DELAY_MS = 500;
 
 export type TooltipProps = {
-  /** The short text. Empty text renders no tooltip. */
+  /** The short text; a "\n" starts a new line (the tooltip then grows to the lines). Empty text renders no tooltip. */
   text: string;
   /** The one element the tooltip describes. It gets `aria-describedby` while the tooltip is shown. */
   children: ReactElement<{ "aria-describedby"?: string }>;
@@ -60,8 +60,8 @@ export function Tooltip({ text, children }: TooltipProps) {
     >
       {open ? cloneElement(children, { "aria-describedby": id }) : children}
       {open && (
-        <span role="tooltip" id={id} className="pl-tooltip pl-t-label">
-          {text}
+        <span role="tooltip" id={id} className={text.includes("\n") ? "pl-tooltip pl-tooltip--lines pl-t-label" : "pl-tooltip pl-t-label"}>
+          {text.includes("\n") ? text.split("\n").map((line, i) => <span key={i}>{line}</span>) : text}
         </span>
       )}
     </span>
