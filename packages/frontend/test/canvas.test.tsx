@@ -2,7 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
 import { D, fakeApi, never } from "./helpers.js";
-import { answerAll, LEADS, ok, renderCanvas, RUN, STAGES, viewport } from "./canvas-helpers.js";
+import { answerAll, ok, renderCanvas, RUN, STAGES, viewport } from "./canvas-helpers.js";
 
 const section = (name: string) => screen.getByRole("region", { name });
 const run = (id: string) => `/api/v1/dashboards/d1/widgets/${id}/run`;
@@ -451,85 +451,181 @@ describe("components", () => {
 
 describe("filters", () => {
   const filter = (control: string, alias: string, id: string, targets?: string[]) => ({
-    id, component: "Filter", props: { label: control === "select" ? "Stage" : "Created", control, ...(targets ? { targets } : {}) },
+    id, component: "Filter", props: { label: control === "select" ? "Stage" : control === "multiselect" ? "Stages" : "Created", control, ...(targets ? { targets } : {}) },
     query: { source: "crm", table: "leads", measures: [], dimensions: [{ field: alias, alias }], filters: [], orderBy: [], limit: 50 },
     layout: { col: 0, row: 7, w: 3, h: 1 },
   });
+  const optionsResult = (alias: string, values: unknown[]) => ({ body: { columns: [{ alias, kind: "dimension", type: "text" }], rows: values.map((v) => ({ [alias]: v })), rowCount: values.length, truncated: false, durationMs: 1, sql: "x", params: [] } });
+  /** A fake server: every widget answers its fixture; with filters it says which it applied (those of `applies`, by widget id) and skipped. */
+  const serve = (api: ReturnType<typeof fakeApi>, applies: string[] = Object.keys(RUN), extra: Record<string, object> = {}) => {
+    for (const id of Object.keys(RUN)) {
+      api.on("POST", run(id), (call) => {
+        const filters = ((call.body as { filters?: { filterId: string; value: unknown }[] } | undefined)?.filters ?? []);
+        const dashboardFilters = filters.length === 0 ? undefined : {
+          applied: applies.includes(id) ? filters.map((f) => ({ filterId: f.filterId, field: "stage", text: `${f.filterId} is ${JSON.stringify(f.value)}` })) : [],
+          skipped: applies.includes(id) ? [] : filters.map((f) => ({ filterId: f.filterId, reason: "column_not_in_table" })),
+        };
+        return { body: { ...RUN[id]!, ...(extra[id] ?? {}), ...(dashboardFilters && { dashboardFilters }) } };
+      });
+    }
+  };
+  const bodies = (api: ReturnType<typeof fakeApi>, id: string) => api.callsTo("POST", run(id)).map((c) => c.body);
+  const stageFilter = (id = "stage-filter", targets?: string[]) => filter("select", "stage", id, targets);
 
-  it("select narrows matching targets only", async () => {
+  it("a choice re-runs every target with the filter (id and value only), after the debounce; the Filter itself is not re-run; no column is sent", async () => {
     const api = fakeApi();
-    answerAll(api);
-    api.on("POST", run("stage-filter"), { body: { columns: [{ alias: "stage", kind: "dimension", type: "text" }], rows: STAGES.map((s) => ({ stage: s.stage })), rowCount: 4, truncated: false, durationMs: 1, sql: "x", params: [] } });
-    const dash = withWidgets([...clone(D.widgets), filter("select", "stage", "stage-filter")] as Dashboard["widgets"]);
-    const { user } = renderCanvas(api, { dashboard: dash });
+    serve(api);
+    api.on("POST", run("stage-filter"), optionsResult("stage", STAGES.map((s) => s.stage)));
+    const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), stageFilter()] as Dashboard["widgets"]) });
     const f = await screen.findByRole("region", { name: "Stage" });
     const select = await within(f).findByRole("combobox");
-    await within(section("Recent leads")).findByText("25 of 25 rows · sorted by Created, highest first");
-    expect(await within(f).findByText("Applies to 2 of 4 widgets")).toBeTruthy();
-    expect(within(select).getByRole("option", { name: "All" })).toBeTruthy();
+    await within(section("Leads")).findByText("30");
+    expect(within(f).queryByText(/Applies to/)).toBeNull(); // nothing chosen yet
+    expect(bodies(api, "leads-total")).toEqual([undefined]);
     await user.selectOptions(select, "won");
-    expect(within(section("Recent leads")).getByText("12 of 12 rows · sorted by Created, highest first")).toBeTruthy();
-    expect(within(section("Leads")).getByText("30")).toBeTruthy();
-    expect(within(section("Leads by stage")).getAllByRole("listitem")).toHaveLength(1);
+    expect(await within(f).findByText("Applies to 4 of 4 widgets")).toBeTruthy();
+    for (const id of ["leads-total", "leads-per-month", "leads-by-stage", "recent-leads"]) {
+      expect(bodies(api, id)).toEqual([undefined, { filters: [{ filterId: "stage-filter", value: "won" }] }]);
+    }
+    expect(api.callsTo("POST", run("stage-filter"))).toHaveLength(1);
     await user.selectOptions(select, "All");
-    expect(within(section("Recent leads")).getByText("25 of 25 rows · sorted by Created, highest first")).toBeTruthy();
-    expect(within(section("Leads by stage")).getAllByRole("listitem")).toHaveLength(4);
+    await waitFor(() => expect(bodies(api, "leads-total")).toHaveLength(3));
+    expect(bodies(api, "leads-total")[2]).toBeUndefined();
+    await waitFor(() => expect(within(f).queryByText(/Applies to/)).toBeNull());
   });
 
-  it("a row with no value: the option reads (No stage); the target rows are narrowed on the client by the same text", async () => {
+  it("changes within the debounce are one batch with the last value", async () => {
     const api = fakeApi();
-    answerAll(api);
-    const rows = [...STAGES.map((s) => ({ stage: s.stage, lead_count: s.lead_count })), { stage: null, lead_count: 11 }];
-    api.on("POST", run("leads-by-stage"), { body: { ...RUN["leads-by-stage"]!, rows, rowCount: rows.length } });
-    api.on("POST", run("stage-filter"), { body: { columns: [{ alias: "stage", kind: "dimension", type: "text" }], rows: rows.map((r) => ({ stage: r.stage })), rowCount: 5, truncated: false, durationMs: 1, sql: "x", params: [] } });
-    const dash = withWidgets([...clone(D.widgets), filter("select", "stage", "stage-filter")] as Dashboard["widgets"]);
-    const { user } = renderCanvas(api, { dashboard: dash });
+    serve(api);
+    api.on("POST", run("stage-filter"), optionsResult("stage", STAGES.map((s) => s.stage)));
+    renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), stageFilter()] as Dashboard["widgets"]) });
     const f = await screen.findByRole("region", { name: "Stage" });
     const select = await within(f).findByRole("combobox");
-    await within(section("Leads by stage")).findByText("(No stage)");
+    await within(section("Leads")).findByText("30");
+    for (const v of ["new", "qualified", "lost"]) fireEvent.change(select, { target: { value: v } });
+    await waitFor(() => expect(bodies(api, "leads-total")).toHaveLength(2));
+    await new Promise((r) => setTimeout(r, 450));
+    expect(bodies(api, "leads-total")).toEqual([undefined, { filters: [{ filterId: "stage-filter", value: "lost" }] }]);
+  });
+
+  it("a run still in flight is aborted when the value changes again", async () => {
+    const api = fakeApi();
+    serve(api);
+    api.on("POST", run("stage-filter"), optionsResult("stage", STAGES.map((s) => s.stage)));
+    renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), stageFilter()] as Dashboard["widgets"]) });
+    const f = await screen.findByRole("region", { name: "Stage" });
+    const select = await within(f).findByRole("combobox");
+    await within(section("Leads")).findByText("30");
+    api.on("POST", run("leads-total"), never);
+    fireEvent.change(select, { target: { value: "won" } });
+    await waitFor(() => expect(bodies(api, "leads-total")).toHaveLength(2));
+    const first = api.callsTo("POST", run("leads-total"))[1]!;
+    fireEvent.change(select, { target: { value: "lost" } });
+    await waitFor(() => expect(first.signal?.aborted).toBe(true));
+    await waitFor(() => expect(bodies(api, "leads-total")).toHaveLength(3));
+    expect(bodies(api, "leads-total")[2]).toEqual({ filters: [{ filterId: "stage-filter", value: "lost" }] });
+  });
+
+  it("a row with no value: the option reads (No stage) and is sent as null", async () => {
+    const api = fakeApi();
+    serve(api);
+    api.on("POST", run("stage-filter"), optionsResult("stage", [...STAGES.map((s) => s.stage), null]));
+    const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), stageFilter()] as Dashboard["widgets"]) });
+    const f = await screen.findByRole("region", { name: "Stage" });
+    const select = await within(f).findByRole("combobox");
     expect(within(select).getByRole("option", { name: "(No stage)" })).toBeTruthy();
     expect(within(select).queryByRole("option", { name: "null" })).toBeNull();
     await user.selectOptions(select, within(select).getByRole("option", { name: "(No stage)" }));
-    const items = within(section("Leads by stage")).getAllByRole("listitem");
-    expect(items).toHaveLength(1);
-    expect(items[0]!.getAttribute("aria-label")).toBe("(No stage), 11");
+    await waitFor(() => expect(bodies(api, "leads-total")).toHaveLength(2));
+    expect(bodies(api, "leads-total")[1]).toEqual({ filters: [{ filterId: "stage-filter", value: null }] });
   });
 
-  it("explicit targets: applies to 1 of 2", async () => {
+  it("explicit targets: only they are re-run; applies to 1 of 2", async () => {
     const api = fakeApi();
-    answerAll(api);
-    api.on("POST", run("stage-filter"), { body: { columns: [{ alias: "stage", kind: "dimension", type: "text" }], rows: [{ stage: "won" }], rowCount: 1, truncated: false, durationMs: 1, sql: "x", params: [] } });
-    renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), filter("select", "stage", "stage-filter", ["leads-by-stage", "leads-total"])] as Dashboard["widgets"]) });
+    serve(api);
+    api.on("POST", run("stage-filter"), optionsResult("stage", ["won"]));
+    const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), stageFilter("stage-filter", ["leads-by-stage", "leads-total"])] as Dashboard["widgets"]) });
     const f = await screen.findByRole("region", { name: "Stage" });
-    expect(await within(f).findByText("Applies to 1 of 2 widgets")).toBeTruthy();
+    await user.selectOptions(await within(f).findByRole("combobox"), "won");
+    expect(await within(f).findByText("Applies to 2 of 2 widgets")).toBeTruthy();
+    expect(bodies(api, "leads-by-stage")).toHaveLength(2);
+    expect(bodies(api, "leads-total")).toHaveLength(2);
+    expect(bodies(api, "recent-leads")).toHaveLength(1);
+    expect(bodies(api, "leads-per-month")).toHaveLength(1);
   });
 
-  it("date range is inclusive; truncation is noted", async () => {
+  it("a widget the server skipped is marked, keeps its data, and is not re-run when the value changes again", async () => {
     const api = fakeApi();
-    answerAll(api);
-    api.on("POST", run("recent-leads"), { body: { ...RUN["recent-leads"]!, truncated: true } });
-    api.on("POST", run("created-filter"), { body: { columns: [{ alias: "created", kind: "dimension", type: "timestamp" }], rows: [], rowCount: 0, truncated: false, durationMs: 1, sql: "x", params: [] } });
-    const dash = withWidgets([...clone(D.widgets), filter("date_range", "created", "created-filter", ["recent-leads"])] as Dashboard["widgets"]);
-    renderCanvas(api, { dashboard: dash });
+    serve(api, ["leads-by-stage", "recent-leads", "leads-per-month"]);
+    api.on("POST", run("stage-filter"), optionsResult("stage", ["won", "new"]));
+    const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), stageFilter()] as Dashboard["widgets"]) });
+    const f = await screen.findByRole("region", { name: "Stage" });
+    const select = await within(f).findByRole("combobox");
+    await user.selectOptions(select, "won");
+    expect(await within(section("Leads")).findByText("Stage does not apply to this widget")).toBeTruthy();
+    expect(within(section("Leads")).getByText("30")).toBeTruthy();
+    expect(await within(f).findByText("Applies to 3 of 4 widgets")).toBeTruthy();
+    expect(within(section("Leads by stage")).queryByText(/does not apply/)).toBeNull();
+    await user.selectOptions(select, "new");
+    await waitFor(() => expect(bodies(api, "leads-by-stage")).toHaveLength(3));
+    expect(bodies(api, "leads-total")).toHaveLength(2);
+  });
+
+  it("an empty result under a dashboard filter is said inline, not by the shell's period text", async () => {
+    const api = fakeApi();
+    serve(api, undefined, { "leads-by-stage": { rows: [], rowCount: 0 } });
+    api.on("POST", run("stage-filter"), optionsResult("stage", ["won"]));
+    const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), stageFilter()] as Dashboard["widgets"]) });
+    const f = await screen.findByRole("region", { name: "Stage" });
+    await user.selectOptions(await within(f).findByRole("combobox"), "won");
+    expect(await within(section("Leads by stage")).findByText("No data for this widget.")).toBeTruthy();
+  });
+
+  it("a 429 on a re-run shows that widget's error with Retry, never the old rows; the others keep their runs", async () => {
+    const api = fakeApi();
+    serve(api);
+    api.on("POST", run("stage-filter"), optionsResult("stage", ["won"]));
+    const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), stageFilter()] as Dashboard["widgets"]) });
+    const f = await screen.findByRole("region", { name: "Stage" });
+    const select = await within(f).findByRole("combobox");
+    await within(section("Leads")).findByText("30");
+    api.on("POST", run("leads-total"), (call) => ((call.body as { filters?: unknown[] } | undefined)?.filters ? { status: 429, body: { error: "rate_limited" } } : ok("leads-total")));
+    await user.selectOptions(select, "won");
+    expect(await within(section("Leads")).findByRole("button", { name: "Retry" })).toBeTruthy();
+    expect(within(section("Leads")).queryByText("30")).toBeNull();
+    expect(await within(section("Leads by stage")).findAllByRole("listitem")).toHaveLength(4);
+  });
+
+  it("date range: both dates go as one value; a range the wrong way round is not sent; truncation is noted", async () => {
+    const api = fakeApi();
+    serve(api, ["recent-leads"], { "recent-leads": { truncated: true } });
+    api.on("POST", run("created-filter"), optionsResult("created", []));
+    renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), filter("date_range", "created", "created-filter", ["recent-leads"])] as Dashboard["widgets"]) });
     const f = await screen.findByRole("region", { name: "Created" });
     await within(section("Recent leads")).findByText("25 of 25 rows · sorted by Created, highest first");
-    fireEvent.change(within(f).getByLabelText("From"), { target: { value: "2026-01-05" } });
+    fireEvent.change(within(f).getByLabelText("From"), { target: { value: "2026-01-09" } });
     fireEvent.change(within(f).getByLabelText("To"), { target: { value: "2026-01-07" } });
-    expect(within(section("Recent leads")).getByText("3 of 3 rows · sorted by Created, highest first")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 450));
+    expect(bodies(api, "recent-leads")).toHaveLength(1); // the range was the wrong way round: nothing was sent, nothing ran
+    fireEvent.change(within(f).getByLabelText("From"), { target: { value: "2026-01-05" } });
+    await waitFor(() => expect(bodies(api, "recent-leads")).toHaveLength(2));
+    expect(bodies(api, "recent-leads")[1]).toEqual({ filters: [{ filterId: "created-filter", value: { from: "2026-01-05", to: "2026-01-07" } }] });
+    expect(await within(f).findByText("Applies to 1 of 1 widgets")).toBeTruthy();
     expect(within(f).getByText("Some targets show only part of the data.")).toBeTruthy();
-    expect(within(f).getByText("Applies to 1 of 1 widgets")).toBeTruthy();
-    expect(LEADS.filter((r) => r.created >= "2026-01-05" && r.created < "2026-01-08").length).toBe(3);
   });
 
-  it("multiselect is a labelled group", async () => {
+  it("multiselect is a labelled group, sends the values, and offers no no-value option", async () => {
     const api = fakeApi();
-    answerAll(api);
-    api.on("POST", run("stage-filter"), { body: { columns: [{ alias: "stage", kind: "dimension", type: "text" }], rows: [{ stage: "won" }, { stage: "new" }], rowCount: 2, truncated: false, durationMs: 1, sql: "x", params: [] } });
+    serve(api);
+    api.on("POST", run("stage-filter"), optionsResult("stage", ["won", "new", null]));
     const f = filter("multiselect", "stage", "stage-filter", ["leads-by-stage"]);
-    (f.props as { label: string }).label = "Stages";
     const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), f] as Dashboard["widgets"]) });
     const g = await screen.findByRole("group", { name: "Stages" });
+    expect(within(g).queryByRole("checkbox", { name: "(No stages)" })).toBeNull();
+    expect(within(g).getAllByRole("checkbox")).toHaveLength(2);
     await user.click(await within(g).findByRole("checkbox", { name: "won" }));
-    expect(within(section("Leads by stage")).getAllByRole("listitem")).toHaveLength(1);
+    await user.click(within(g).getByRole("checkbox", { name: "new" }));
+    await waitFor(() => expect(bodies(api, "leads-by-stage")).toHaveLength(2));
+    expect(bodies(api, "leads-by-stage")[1]).toEqual({ filters: [{ filterId: "stage-filter", value: ["won", "new"] }] });
   });
 });

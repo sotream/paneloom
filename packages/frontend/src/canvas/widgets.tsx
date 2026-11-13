@@ -5,6 +5,9 @@ import { BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard,
 import { Checkbox, SelectInput, TextInput } from "../ui/index.js";
 import { allRowsModel, barChartModel, dataTableModel } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
+import type { FilterValue } from "./dashboard-filters.js";
+
+export type { FilterValue };
 
 type Of<C extends Widget["component"]> = Extract<Widget, { component: C }>;
 
@@ -94,7 +97,6 @@ export function BarChart({ widget, result }: { widget: Of<"BarChart">; result: R
   );
 }
 
-export type FilterValue = string | string[] | { from: string; to: string };
 
 /** The control of a Filter widget; `values` are the distinct values of its dimension. */
 export function FilterControl({
@@ -113,7 +115,8 @@ export function FilterControl({
   optionText?: (v: string) => string;
   value: FilterValue | undefined;
   onChange: (v: FilterValue) => void;
-  applies: number;
+  /** How many of the `total` targets the server applied the filter to; undefined (nothing chosen) shows no count. */
+  applies?: number | undefined;
   total: number;
   partial: boolean;
 }) {
@@ -162,20 +165,8 @@ export function FilterControl({
           })}
         </div>
       )}
-      <p className="help">{`Applies to ${applies} of ${total} widgets`}</p>
-      {partial && <p className="help">Some targets show only part of the data.</p>}
+      {applies !== undefined && <p className="help">{`Applies to ${applies} of ${total} widgets`}</p>}
+      {applies !== undefined && partial && <p className="help">Some targets show only part of the data.</p>}
     </div>
   );
-}
-
-/** Rows that pass a filter value, compared as text; dates compare as `YYYY-MM-DD`. Empty choices pass everything. */
-export function narrow(rows: Record<string, unknown>[], alias: string, control: string, value: FilterValue | undefined): Record<string, unknown>[] {
-  if (value === undefined) return rows;
-  if (control === "select") return value === "" || typeof value !== "string" ? rows : rows.filter((r) => String(r[alias]) === value);
-  if (control === "multiselect") return Array.isArray(value) && value.length ? rows.filter((r) => value.includes(String(r[alias]))) : rows;
-  if (typeof value !== "object" || Array.isArray(value)) return rows;
-  return rows.filter((r) => {
-    const d = String(r[alias]).slice(0, 10);
-    return (!value.from || d >= value.from) && (!value.to || d <= value.to);
-  });
 }

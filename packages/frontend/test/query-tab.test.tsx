@@ -65,6 +65,32 @@ describe("the Query tab", () => {
     expect(await within(panel).findAllByText("Copied")).toHaveLength(2);
   });
 
+  it("a dashboard filter: its own row, and Copy carries the chosen filters", async () => {
+    const filterWidget = { id: "stage-filter", component: "Filter", props: { label: "Stage", control: "select" }, query: { source: "crm", table: "leads", measures: [], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 50 }, layout: { col: 0, row: 7, w: 3, h: 1 } };
+    const dash = { ...clone(D), widgets: [...clone(D.widgets), filterWidget] } as Dashboard;
+    const { user, api } = setup({
+      dashboard: dash,
+      answer: (a) => {
+        a.on("POST", run("stage-filter"), { body: { columns: [{ alias: "stage", kind: "dimension", type: "text" }], rows: [{ stage: "won" }], rowCount: 1, truncated: false, durationMs: 1, sql: "x", params: [] } });
+        a.on("POST", run("leads-total"), (call) =>
+          (call.body as { filters?: unknown[] } | undefined)?.filters
+            ? { body: { ...RUN["leads-total"]!, dashboardFilters: { applied: [{ filterId: "stage-filter", field: "stage", text: "Stage is won" }], skipped: [] } } }
+            : { body: RUN["leads-total"]! },
+        );
+      },
+    });
+    await user.selectOptions(await within(await screen.findByRole("region", { name: "Stage" })).findByRole("combobox"), "won");
+    await waitFor(() => expect(api.callsTo("POST", run("leads-total"))).toHaveLength(2));
+    const panel = await open(user);
+    expect(await within(panel).findByText("Stage is won")).toBeTruthy();
+    expect(within(panel).getByText("Dashboard filter")).toBeTruthy();
+    expect(within(panel).getByText("Filters").nextElementSibling?.textContent).toBe("None"); // the widget's own filters only
+    vi.spyOn(navigator.clipboard, "writeText");
+    await user.click(within(panel).getByRole("button", { name: /Copy for AI/ }));
+    await waitFor(() => expect(api.callsTo("POST", copy)).toHaveLength(1));
+    expect(api.callsTo("POST", copy)[0]!.body).toEqual({ filters: [{ filterId: "stage-filter", value: "won" }] });
+  });
+
   it("collapses a long SQL to 5 lines and expands it", async () => {
     const sql = Array.from({ length: 7 }, (_, i) => `line ${i + 1}`).join("\n");
     const { user } = setup({ answer: (a) => a.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, sql: "SELECT 1", displaySql: sql } }) });

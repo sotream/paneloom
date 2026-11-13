@@ -57,6 +57,14 @@ export interface RunColumn {
   type: string;
 }
 
+/** A dashboard filter as sent to the server: a Filter widget's id and the chosen value (never a column). `null` is a select's no-value choice. */
+export type RequestFilter = { filterId: string; value: string | null | string[] | { from?: string; to?: string } };
+
+export type DashboardFilters = {
+  applied: { filterId: string; field: string; text: string }[];
+  skipped: { filterId: string; reason: "not_a_target" | "column_not_in_table" | "column_hidden" | "type_mismatch" }[];
+};
+
 export interface RunResult {
   columns: RunColumn[];
   rows: Record<string, unknown>[];
@@ -74,6 +82,8 @@ export interface RunResult {
   /** A line chart with week, month, quarter or year buckets: whether the first and the last bucket are cut. */
   /** `from` and `until` (ISO days, UTC): the data's first and last day, present when an end is partial. */
   partialBuckets?: { first: boolean; last: boolean; from?: string; until?: string };
+  /** Which dashboard filters the server applied to this widget and which it skipped; present when filters with a value were sent. */
+  dashboardFilters?: DashboardFilters;
   /** The fields of sum and avg measures that some of the filtered rows lack (only where `missing` is above 0). */
   missing?: { field: string; missing: number; total: number }[];
   /** Id-like columns of the widget's table that repeat (distinct below rows). Counts only, never values. */

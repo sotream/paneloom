@@ -6,6 +6,7 @@ import type {
   VersionEntry,
   EditResponse,
   GenerateResponse,
+  RequestFilter,
   RunResult,
   SchemaView,
   SettingsView,
@@ -140,11 +141,12 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       request<ChoicesView>("GET", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/choices`, { signal }),
     getVersion: (id: string, version: number, signal?: AbortSignal) =>
       request<{ version: number; reason: string; createdAt: string; dashboard: Dashboard }>("GET", `/dashboards/${enc(id)}/versions/${version}`, { signal }),
-    runWidget: (id: string, widgetId: string, signal?: AbortSignal) =>
-      request<RunResult>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/run`, { signal }),
+    /** Runs a widget; `filters` are the dashboard filters with a value (a Filter widget's id and the chosen value): the server applies them. */
+    runWidget: (id: string, widgetId: string, signal?: AbortSignal, filters?: RequestFilter[]) =>
+      request<RunResult>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/run`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) }),
     /** The two texts of a widget (`forAi`, `sql`), built on the server for the current version. Nothing runs on the source. */
-    copyTexts: (id: string, widgetId: string, signal?: AbortSignal) =>
-      request<{ forAi: string; sql: string }>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/copy`, { signal }),
+    copyTexts: (id: string, widgetId: string, signal?: AbortSignal, filters?: RequestFilter[]) =>
+      request<{ forAi: string; sql: string }>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/copy`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) }),
     /** Saves a new version; `409 version_conflict` when `baseVersion` is no longer current. */
     saveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, change?: VersionChange) =>
       request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: change ? { baseVersion, dashboard, change } : { baseVersion, dashboard } }),

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { InspectorPanel, Tabs, type PanelMode } from "@paneloom/design-system";
 import { useCan } from "../env.js";
-import type { Dashboard, RunResult } from "../types.js";
+import type { Dashboard, RequestFilter, RunResult } from "../types.js";
 import { periodText } from "./period.js";
 import { QueryTab } from "./query-tab.js";
 import { EditTab } from "./edit-tab.js";
@@ -22,6 +22,7 @@ export function WidgetInspector({
   title,
   widget,
   result,
+  filters,
   tab,
   mode,
   onTab,
@@ -38,6 +39,8 @@ export function WidgetInspector({
   widget: Widget;
   /** The last successful run of the widget, if there is one. */
   result?: RunResult | undefined;
+  /** The dashboard filters with a value, sent with Copy for AI and Copy SQL. */
+  filters?: RequestFilter[] | undefined;
   tab: InspectorTab;
   mode: PanelMode;
   onTab: (t: InspectorTab) => void;
@@ -85,6 +88,7 @@ export function WidgetInspector({
             version={version}
             widget={widget}
             result={result}
+            {...(filters && { filters })}
             {...(periodFocus?.widgetId === widget.id && { focusPeriod: periodFocus.n })}
             onChangeNote={(text) => {
               setPrefill({ widgetId: widget.id, text, n: (prefill?.n ?? 0) + 1 });
