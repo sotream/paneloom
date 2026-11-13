@@ -18,19 +18,22 @@ export type Pt = { x: number; y: number };
 const MANTISSAS = [1, 2, 2.5, 5, 10];
 
 /**
- * Ticks for a value axis. Non-negative data start at 0 and get exactly `steps + 1` ticks with a round step (1, 2, 2.5, 5 or 10 times
- * a power of ten) whose top reaches the maximum; data below 0 get the round step of the whole range and the ticks around 0.
+ * Ticks for a value axis. Non-negative data start at 0 and end at the nearest round number not below the largest value (1, 2, 2.5 or 5
+ * times a power of ten, so the scale never cuts the data). With `steps` of 1 (the small size) the ticks are 0 and that top; with more,
+ * the top is split in four equal steps when the step is itself round (1, 2, 2.5 or 5 times a power of ten) and in five otherwise (a top of
+ * 1, 2, 2.5, 5 times a power gives 4 × 0.25, 4 × 0.5, 5 × 0.5, 5 × 1). Data below 0 get the round step of the whole range and the ticks around 0.
  */
 export function niceScale(min: number, max: number, steps: number): { ticks: number[]; min: number; max: number } {
   const lo = Number.isFinite(min) ? Math.min(0, min) : 0;
   const hi = Number.isFinite(max) ? Math.max(0, max) : 0;
   const round = (v: number) => Number(v.toPrecision(12));
   if (lo === 0) {
-    const need = hi / steps || 1 / steps;
-    const exp = Math.floor(Math.log10(need));
-    let step = 0;
-    for (const p of [exp, exp + 1]) for (const m of MANTISSAS) if (step === 0 && m * 10 ** p >= need - 1e-12) step = m * 10 ** p;
-    return { ticks: Array.from({ length: steps + 1 }, (_, i) => round(i * step)), min: 0, max: round(steps * step) };
+    const exp = Math.floor(Math.log10(hi || 1));
+    let top = 0;
+    for (const p of [exp, exp + 1]) for (const m of MANTISSAS) if (top === 0 && m * 10 ** p >= (hi || 1) - 1e-12) top = m * 10 ** p;
+    const isRound = (v: number) => MANTISSAS.some((m) => Math.abs(v / 10 ** Math.floor(Math.log10(v)) - m) < 1e-9);
+    const count = steps <= 1 ? 1 : isRound(top / 4) ? 4 : 5;
+    return { ticks: Array.from({ length: count + 1 }, (_, i) => round((i * top) / count)), min: 0, max: round(top) };
   }
   const need = (hi - lo) / steps;
   const exp = Math.floor(Math.log10(need));
@@ -59,23 +62,47 @@ export const labelWidth = (text: string): number => Math.max(LABEL_BOX, Math.cei
 /**
  * The points whose x labels are drawn: the first (left-aligned at the plot's left edge), then every k-th (centred), the last
  * (right-aligned at the plot's right edge) always. k is the smallest step at which no two label boxes overlap; a box is the width of
- * its label (`widths`, see `labelWidth`; 64 px when not given), which includes an 8 px gap.
+ * its label (`widthsFor` gives the widths of a candidate set of points, see `labelWidth`), which includes an 8 px gap.
  */
-export function xLabelPlan(n: number, left: number, right: number, widths: readonly number[] | number = LABEL_BOX): number[] {
+function planBy(n: number, left: number, right: number, widthsFor: (picked: number[]) => number[]): number[] {
   if (n <= 1) return n === 1 ? [0] : [];
-  const w = (i: number) => (typeof widths === "number" ? widths : (widths[i] ?? LABEL_BOX));
-  const span = (i: number): [number, number] => (i === 0 ? [left, left + w(0)] : i === n - 1 ? [right - w(i), right] : [xOf(i, n, left, right) - w(i) / 2, xOf(i, n, left, right) + w(i) / 2]);
-  const fits = (picked: number[]) => picked.every((idx, j) => j === 0 || span(picked[j - 1]!)[1] <= span(idx)[0]);
+  const spans = (picked: number[]): [number, number][] => {
+    const w = widthsFor(picked);
+    return picked.map((i, j): [number, number] => (i === 0 ? [left, left + w[j]!] : i === n - 1 ? [right - w[j]!, right] : [xOf(i, n, left, right) - w[j]! / 2, xOf(i, n, left, right) + w[j]! / 2]));
+  };
+  const fits = (picked: number[]) => {
+    const sp = spans(picked);
+    return sp.every((x, j) => j === 0 || sp[j - 1]![1] <= x[0]);
+  };
   for (let k = 1; k < n; k++) {
     const picked = [0];
     for (let i = k; i < n - 1; i += k) picked.push(i);
     picked.push(n - 1);
     if (fits(picked)) return picked;
     // a middle label that only touches the last box is dropped rather than thinning everything
-    const trimmed = picked.filter((idx, j) => j === 0 || j === picked.length - 1 || span(idx)[1] <= span(n - 1)[0]);
+    const lastLeft = spans(picked).at(-1)![0];
+    const sp = spans(picked);
+    const trimmed = picked.filter((_, j) => j === 0 || j === picked.length - 1 || sp[j]![1] <= lastLeft);
     if (fits(trimmed)) return trimmed;
   }
-  return span(0)[1] <= span(n - 1)[0] ? [0, n - 1] : [0];
+  const two = spans([0, n - 1]);
+  return two[0]![1] <= two[1]![0] ? [0, n - 1] : [0];
+}
+
+export function xLabelPlan(n: number, left: number, right: number, widths: readonly number[] | number = LABEL_BOX): number[] {
+  return planBy(n, left, right, (picked) => picked.map((i) => (typeof widths === "number" ? widths : (widths[i] ?? LABEL_BOX))));
+}
+
+/** The text of each picked label: the year goes on the first and on each one whose year differs from the previous picked label's. */
+export function axisTexts(labels: readonly string[], years: readonly number[] | undefined, picked: readonly number[]): string[] {
+  return picked.map((i, j) => (years && years[i] !== undefined && (j === 0 || years[i] !== years[picked[j - 1]!]) ? `${labels[i]} ${years[i]}` : (labels[i] ?? "")));
+}
+
+/** The labels drawn on the X axis: which points, and their text with the year only where it is needed (the box of a label with a year is wider). */
+export function xAxisPlan(labels: readonly string[], years: readonly number[] | undefined, left: number, right: number): { index: number; text: string }[] {
+  const picked = planBy(labels.length, left, right, (p) => axisTexts(labels, years, p).map(labelWidth));
+  const texts = axisTexts(labels, years, picked);
+  return picked.map((index, j) => ({ index, text: texts[j]! }));
 }
 
 export type Segments = { solid: Pt[][]; dashed: [Pt, Pt][]; hollow: Pt[] };

@@ -95,7 +95,7 @@ An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received
 | `data_requirement` | the query does not fit the component (measure or dimension count, bucket) |
 | `invalid_target` | a Filter target that is unknown, itself, or another Filter |
 | `layout_out_of_bounds` | the widget leaves the grid |
-| `layout_too_small` | below the component's minimum size |
+| `layout_too_small` | below the component's minimum size, or a LineChart with several measures in fewer than 4 rows (a shorter widget is drawn at the small size, which shows one series) |
 | `layout_too_large` | above the component's maximum size |
 | `layout_overlap` | the widget overlaps an earlier widget |
 | `missing_assumptions` | model output only (option `requireReason`): a widget with `confidence` below `LOW_CONFIDENCE` (0.6) has no assumptions; a `Filter` is exempt, a stored document is never checked |

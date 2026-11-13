@@ -1,5 +1,4 @@
 import { render, screen, within } from "@testing-library/react";
-import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
 import { LineChart } from "../src/canvas/line-chart.js";
@@ -20,11 +19,11 @@ const result: RunResult = {
 
 describe("a line chart point with no time value", () => {
   it("is labelled (No month) on the axis and in the table view; the tooltip keeps the measure alias", async () => {
-    const { container } = render(<LineChart widget={widget} result={result} />);
+    const { container, rerender } = render(<LineChart widget={widget} result={result} />);
     expect([...container.querySelectorAll("text.pl-lc__tick")].map((t) => t.textContent).join(" ")).toContain("(No month)");
     expect(within(container.querySelector(".pl-lc__sr") as HTMLElement).queryByText("leads")).toBeNull();
     expect(within(container.querySelector("table.pl-lc__sr") as HTMLElement).getByText("leads")).toBeTruthy();
-    await userEvent.setup().click(screen.getByRole("button", { name: "Show as table" }));
+    rerender(<LineChart widget={widget} result={result} table />);
     const rows = screen.getAllByRole("row").map((r) => r.textContent);
     expect(rows.some((t) => t?.startsWith("(No month)"))).toBe(true);
     expect(rows.some((t) => t?.startsWith("2026-03-01"))).toBe(true);

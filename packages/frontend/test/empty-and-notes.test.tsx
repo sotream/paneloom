@@ -101,7 +101,7 @@ describe("data notes (pure)", () => {
   });
   it("partial: both, first, last, none, only for a line chart", () => {
     expect(partialNote("week", { first: true, last: true })).toBe("First and last weeks are partial");
-    expect(partialNote("week", { first: true, last: true }, { from: "12 Jan", until: "25 Mar" })).toBe("First and last weeks are partial · data from 12 Jan until 25 Mar");
+    expect(partialNote("week", { first: true, last: true }, { from: "12 Jan", until: "25 Mar" })).toBe("First and last weeks are partial · data 12 Jan – 25 Mar");
     expect(partialNote("month", { first: true, last: false }, { from: "14 Jan" })).toBe("First month is partial · data from 14 Jan");
     expect(partialNote("quarter", { first: false, last: true }, { until: "25 Mar" })).toBe("Last quarter is partial · data until 25 Mar");
     expect(partialNote("week", { first: false, last: true })).toBe("Last week is partial");
@@ -158,7 +158,7 @@ describe("data notes on the canvas", () => {
       },
     });
     expect(await within(section("Leads")).findByText("110 of 150 leads have no amount")).toBeTruthy();
-    expect(await within(section("Leads per month")).findByText("First and last months are partial · data from 14 Jan until 20 Jun")).toBeTruthy();
+    expect(await within(section("Leads per month")).findByText("First and last months are partial · data 14 Jan – 20 Jun")).toBeTruthy();
     expect(await within(section("Leads by stage")).findByText("110 of 150 leads have no amount")).toBeTruthy();
   });
   it("no note when the result has none", async () => {

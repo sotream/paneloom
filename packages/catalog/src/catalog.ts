@@ -36,7 +36,7 @@ const entries: Record<ComponentName, CatalogEntry> = {
   LineChart: {
     name: "LineChart",
     usage:
-      "A trend over time. Use it for one to four measures over exactly one time dimension that has a bucket, such as per day or per month.",
+      "A trend over time. Use it for one to four measures over exactly one time dimension that has a bucket, such as per day or per month. A LineChart with several measures needs a layout at least 4 rows high.",
     variants: ["default", "area"],
     size: { min: { w: 4, h: 3 }, max: { w: 12, h: 8 } },
     data: { measures: { min: 1, max: 4 }, dimensions: { min: 1, max: 1, kind: "time" }, maxTotal: 5 },

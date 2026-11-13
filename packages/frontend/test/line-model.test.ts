@@ -61,6 +61,14 @@ describe("lineModel", () => {
     expect(m.titles[0]).toBe("Week of 12 Jan");
     expect(m.total).toBe(2);
   });
+  it("a range crossing a year: labels have no year, the years go to the chart; inside one year none", () => {
+    const across = lineModel(widget("week"), run([{ d: "2025-12-29", n: 1 }, { d: "2026-01-05", n: 2 }]));
+    expect(across.xLabels).toEqual(["29 Dec", "5 Jan"]);
+    expect(across.xYears).toEqual([2025, 2026]);
+    expect(across.titles[1]).toBe("Week of 5 Jan 2026");
+    expect(lineModel(widget("week"), run([{ d: "2026-01-05", n: 1 }, { d: "2026-01-12", n: 2 }])).xYears).toBeUndefined();
+    expect(lineModel(widget("year"), run([{ d: "2025-01-01", n: 1 }, { d: "2026-01-01", n: 2 }])).xYears).toBeUndefined();
+  });
   it("no time value is (No d)", () => {
     expect(lineModel(widget("week"), run([{ d: null, n: 1 }])).xLabels).toEqual(["(No d)"]);
   });
