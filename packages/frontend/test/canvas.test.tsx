@@ -562,13 +562,43 @@ describe("filters", () => {
     const f = await screen.findByRole("region", { name: "Stage" });
     const select = await within(f).findByRole("combobox");
     await user.selectOptions(select, "won");
-    expect(await within(section("Leads")).findByText("Stage does not apply to this widget")).toBeTruthy();
+    const note = await within(section("Leads")).findByTestId("filter-note");
+    expect(note.textContent).toBe("Not filtered by Stage");
+    await user.hover(note);
+    expect(await within(section("Leads")).findByRole("tooltip")).toBeTruthy();
+    expect(within(section("Leads")).getByRole("tooltip").textContent).toBe("No Stage column in this table");
     expect(within(section("Leads")).getByText("30")).toBeTruthy();
     expect(await within(f).findByText("Applies to 3 of 4 widgets")).toBeTruthy();
-    expect(within(section("Leads by stage")).queryByText(/does not apply/)).toBeNull();
+    expect(within(section("Leads by stage")).queryByTestId("filter-note")).toBeNull();
     await user.selectOptions(select, "new");
     await waitFor(() => expect(bodies(api, "leads-by-stage")).toHaveLength(3));
     expect(bodies(api, "leads-total")).toHaveLength(2);
+  });
+
+  it("the header note names the filter and the reason; not a target shows none; clearing the value removes it", async () => {
+    const api = fakeApi();
+    serve(api);
+    api.on("POST", run("stage-filter"), optionsResult("stage", ["won", "new"]));
+    api.on("POST", run("leads-total"), (call) => {
+      const filters = ((call.body as { filters?: { filterId: string }[] } | undefined)?.filters ?? []);
+      return { body: { ...RUN["leads-total"]!, ...(filters.length > 0 && { dashboardFilters: { applied: [], skipped: [{ filterId: "stage-filter", reason: "type_mismatch", columnType: "date" }] } }) } };
+    });
+    api.on("POST", run("recent-leads"), (call) => {
+      const filters = ((call.body as { filters?: { filterId: string }[] } | undefined)?.filters ?? []);
+      return { body: { ...RUN["recent-leads"]!, ...(filters.length > 0 && { dashboardFilters: { applied: [], skipped: [{ filterId: "stage-filter", reason: "not_a_target" }] } }) } };
+    });
+    const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), stageFilter()] as Dashboard["widgets"]) });
+    const f = await screen.findByRole("region", { name: "Stage" });
+    const select = await within(f).findByRole("combobox");
+    await within(section("Leads")).findByText("30");
+    await user.selectOptions(select, "won");
+    const note = await within(section("Leads")).findByTestId("filter-note");
+    expect(note.textContent).toBe("Not filtered by Stage");
+    await user.hover(note);
+    expect((await within(section("Leads")).findByRole("tooltip")).textContent).toBe("Stage is a date here, the filter is a list");
+    expect(within(section("Recent leads")).queryByTestId("filter-note")).toBeNull();
+    await user.selectOptions(select, "");
+    await waitFor(() => expect(within(section("Leads")).queryByTestId("filter-note")).toBeNull());
   });
 
   it("an empty result under a dashboard filter is said inline, not by the shell's period text", async () => {

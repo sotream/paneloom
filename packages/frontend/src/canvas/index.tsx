@@ -3,7 +3,7 @@ import type { Widget } from "@paneloom/catalog";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, dataSpanText, emptyTitle, periodOf, periodOutsideData } from "@paneloom/catalog/describe-query";
 import { LineChart } from "./line-chart.js";
-import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, dataCovers, dataCoversSpan, noCategory, periodReadAs, unaffectedNote } from "../messages.js";
+import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, dataCovers, dataCoversSpan, noCategory, periodReadAs } from "../messages.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useWidth } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
@@ -11,7 +11,7 @@ import { DataNote, WidgetShell, type PanelMode, type ShellState } from "@paneloo
 import { Button, Notice } from "../ui/index.js";
 import { widgetErrorCode } from "./error-codes.js";
 import { BarChart, DataTable, FilterControl, KpiCard } from "./widgets.js";
-import { activeFilters, filterOptions, requestFilters, unaffectedBy, type FilterValue } from "./dashboard-filters.js";
+import { activeFilters, filterOptions, requestFilters, filterNote, type FilterValue } from "./dashboard-filters.js";
 import { gridColumns } from "./grid.js";
 import { dataNotes } from "./data-notes.js";
 import { WidgetInspector, type InspectorTab, type Selection } from "./inspector.js";
@@ -168,6 +168,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
               key={w.id}
               widget={w}
               state={state}
+              note={filterNote(state?.filtersInfo, active)}
               style={placement(w)}
               selected={selection?.widgetId === w.id}
               tab={selection?.tab}
@@ -194,8 +195,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                 }
                 // the server already applied the dashboard filters: an empty result under a filter is said here, not by the shell's period text
                 if (result.rows.length === 0) return <p>No data for this widget.</p>;
-                const unaffected = unaffectedBy(state?.filtersInfo, active).map(unaffectedNote);
-                const notes = [...unaffected, ...dataNotes(w, result)];
+                const notes = dataNotes(w, result);
                 const noted = (body: React.ReactNode, fill = false) => {
                   const inner = (
                     <>
@@ -262,6 +262,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
 function WidgetFrame({
   widget,
   state,
+  note,
   style,
   selected,
   tab,
@@ -274,6 +275,8 @@ function WidgetFrame({
 }: {
   widget: Widget;
   state: WState | undefined;
+  /** "Not filtered by Stage" and its reasons, for the header. */
+  note: { text: string; reasons: string[] } | undefined;
   style: CSSProperties;
   /** This widget is the one the inspector shows. */
   selected: boolean;
@@ -321,6 +324,7 @@ function WidgetFrame({
       <WidgetShell
         state={shell}
         title={title}
+        {...(note && { filterNote: note })}
         columns={widget.layout.w}
         hasQuery
         queryOpen={selected && tab === "query"}
