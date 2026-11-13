@@ -104,6 +104,16 @@ describe("sizes", () => {
     expect(codes).toContain("layout_too_small");
     expect(codes).toContain("layout_too_large");
   });
+  it("a LineChart with several measures needs four rows (the small size draws one series)", () => {
+    const line = EXAMPLE.widgets.findIndex((w) => w.component === "LineChart");
+    const q = (EXAMPLE.widgets[line] as { query: { measures: { alias: string }[] } }).query;
+    const second = { ...clone(q.measures[0]!), alias: "second" };
+    const at = (h: number, measures: unknown[]) => errorsOf(mutate([`/widgets/${line}/query/measures`, measures], [`/widgets/${line}/layout`, { col: 0, row: 0, w: 6, h }]));
+    const small = at(3, [q.measures[0], second]).filter((e) => e.code === "layout_too_small");
+    expect(small).toEqual([expect.objectContaining({ path: `/widgets/${line}/layout`, expected: { minW: 4, minH: 4 }, received: { w: 6, h: 3 } })]);
+    expect(at(4, [q.measures[0], second]).filter((e) => e.code === "layout_too_small")).toEqual([]);
+    expect(at(3, [q.measures[0]]).filter((e) => e.code === "layout_too_small")).toEqual([]);
+  });
   it("filters at the limits", () => {
     const f = (layout: object) => ({ ...clone(STAGE_FILTER), layout, props: { label: "S", control: "select", targets: ["recent-leads"] } });
     for (const layout of [{ col: 0, row: 3, w: 2, h: 1 }]) {

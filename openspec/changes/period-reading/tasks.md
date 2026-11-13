@@ -1,6 +1,6 @@
 ## 1. Catalog and prompt
 
-- [ ] 1.1 `periodReading` in the schema, validator and description; a person's period change drops it
+- [x] 1.1 `periodReading` in the schema, validator and description (a person's period change has no direct path today, see design 2)
 - [ ] 1.2 The prompt bullet; eval cases; baseline run (the owner's call)
 
 ## 2. Frontend

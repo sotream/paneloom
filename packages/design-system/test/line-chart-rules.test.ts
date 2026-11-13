@@ -1,13 +1,45 @@
 import { describe, expect, it } from "vitest";
-import { breachNote, breaches, endLabelYs, labelWidth, nearestIndex, niceScale, placeTooltip, segmentsOf, xLabelPlan, xOf } from "../src/line-chart.js";
+import { breachNote, breaches, endLabelYs, labelWidth, nearestIndex, niceScale, placeTooltip, segmentsOf, xAxisPlan, xLabelPlan, xOf } from "../src/line-chart.js";
+
+describe("xAxisPlan: the year only on the first label and where it changes", () => {
+  const labels = ["29 Dec", "5 Jan", "12 Jan", "19 Jan", "26 Jan", "2 Feb", "9 Feb"];
+  const years = [2025, 2026, 2026, 2026, 2026, 2026, 2026];
+  it("a range inside one year has none", () => {
+    const plan = xAxisPlan(["1 Feb", "8 Feb", "15 Feb"], undefined, 40, 568);
+    expect(plan.map((p) => p.text)).toEqual(["1 Feb", "8 Feb", "15 Feb"]);
+  });
+  it("the first label and the first of the new year carry it, no other", () => {
+    const plan = xAxisPlan(labels, years, 40, 568);
+    // labels are thinned so the boxes (the wider ones with a year) do not overlap: the first has 2025, the first of 2026 has 2026, no other has a year
+    expect(plan[0]!.text).toBe("29 Dec 2025");
+    expect(plan[1]!.text).toMatch(/^\d+ Jan 2026$/);
+    expect(plan.slice(2).every((p) => !/\d{4}$/.test(p.text))).toBe(true);
+  });
+  it("when the point of the change is thinned out, the next shown label of the year takes it", () => {
+    const many = Array.from({ length: 30 }, (_, i) => `${i + 1} X`);
+    const ys = many.map((_, i) => (i < 3 ? 2025 : 2026));
+    const plan = xAxisPlan(many, ys, 40, 568);
+    const withYear = plan.filter((p) => /\d{4}$/.test(p.text));
+    expect(withYear).toHaveLength(2);
+    expect(withYear[0]!.text.endsWith("2025")).toBe(true);
+    expect(plan[plan.indexOf(withYear[1]!) - 1]!.index).toBeLessThan(3);
+  });
+});
 
 describe("niceScale", () => {
   it("non-negative data: five ticks from 0 with a round step that reaches the maximum", () => {
-    expect(niceScale(0, 30, 4).ticks).toEqual([0, 10, 20, 30, 40]);
+    expect(niceScale(0, 30, 4).ticks).toEqual([0, 10, 20, 30, 40, 50]);
     expect(niceScale(0, 17, 4).ticks).toEqual([0, 5, 10, 15, 20]);
     expect(niceScale(2, 20, 4).ticks).toEqual([0, 5, 10, 15, 20]);
     expect(niceScale(0, 0.9, 4).ticks).toEqual([0, 0.25, 0.5, 0.75, 1]);
     expect(niceScale(0, 0, 4).ticks).toHaveLength(5);
+    // the top is the nearest round number not below the largest value (1, 2, 2.5, 5 × 10^k), at both sizes; four or five steps
+    expect(niceScale(0, 47, 1).ticks).toEqual([0, 50]);
+    expect(niceScale(0, 47, 4).ticks).toEqual([0, 10, 20, 30, 40, 50]);
+    expect(niceScale(0, 80, 4).ticks).toEqual([0, 25, 50, 75, 100]);
+    expect(niceScale(0, 2.3, 4).ticks).toEqual([0, 0.5, 1, 1.5, 2, 2.5]);
+    expect(niceScale(0, 2, 4).ticks).toEqual([0, 0.5, 1, 1.5, 2]);
+    for (const v of [1, 3, 7, 12, 47, 99, 260, 4100]) expect(niceScale(0, v, 4).max).toBeGreaterThanOrEqual(v);
   });
   it("one step for the small size: 0 and a round maximum", () => {
     expect(niceScale(0, 30, 1).ticks).toEqual([0, 50]);

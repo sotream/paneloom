@@ -134,12 +134,12 @@ export const nonPositiveNote = (count: number, noun: string, field: string, nega
   negativeOnly ? `${grouped(count)} ${noun} have a negative ${spaced(field)}` : `${grouped(count)} ${noun} have ${spaced(field)} of 0 or less`;
 /**
  * "Last week is partial · data until 25 Mar", "First month is partial · data from 14 Jan",
- * "First and last weeks are partial · data from 12 Jan until 25 Mar"; without dates just "Last week is partial".
+ * "First and last weeks are partial · data 12 Jan – 25 Mar"; without dates just "Last week is partial".
  * `from` and `until` are written by the caller ("25 Mar").
  */
 export function partialNote(bucket: string, p: { first: boolean; last: boolean }, dates: { from?: string | undefined; until?: string | undefined } = {}): string | undefined {
   const { from, until } = dates;
-  if (p.first && p.last) return `First and last ${bucket}s are partial${from && until ? ` · data from ${from} until ${until}` : ""}`;
+  if (p.first && p.last) return `First and last ${bucket}s are partial${from && until ? ` · data ${from} – ${until}` : ""}`;
   if (p.first) return `First ${bucket} is partial${from ? ` · data from ${from}` : ""}`;
   if (p.last) return `Last ${bucket} is partial${until ? ` · data until ${until}` : ""}`;
   return undefined;

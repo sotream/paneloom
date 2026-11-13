@@ -1,4 +1,4 @@
-import { CircleAlert, CircleDashed, Pencil, RotateCw } from "lucide-react";
+import { CircleAlert, CircleDashed, Pencil, RotateCw, Table2 } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
@@ -35,6 +35,8 @@ export type WidgetShellProps = {
   canEdit?: boolean;
   /** aria-pressed on Edit. Default: the same as `selected`. */
   editPressed?: boolean;
+  /** A chart's "Show as table": an icon button between Show query and Edit, `pressed` while the table is shown. The glyph is provisional. */
+  tableToggle?: { pressed: boolean; onClick: () => void; label: string };
   onShowQuery?: () => void;
   onEdit?: () => void;
   onRetry?: () => void;
@@ -132,6 +134,7 @@ export function WidgetShell(p: WidgetShellProps) {
         {!assembling && (
           <div className="pl-shell__actions">
             {hasQuery && <ShowQuery label={!iconOnlyQuery} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} disabled={p.queryDisabled} />}
+            {p.tableToggle && <IconButton icon={<Table2 className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.tableToggle.label} pressed={p.tableToggle.pressed} onClick={p.tableToggle.onClick} />}
             {p.canEdit && <IconButton icon={<Pencil className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.editLabel ?? "Edit"} pressed={p.editPressed ?? selected} onClick={p.onEdit} />}
           </div>
         )}
