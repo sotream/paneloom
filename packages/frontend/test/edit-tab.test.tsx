@@ -93,7 +93,9 @@ describe("the Edit tab", () => {
     expect(await within(panel).findByText("Enter a title of 1 to 80 characters.")).toBeTruthy();
     expect(api.callsTo("PUT", put)).toHaveLength(0);
     await user.type(input, "Won leads{Enter}");
+    // the outcome, not a time: the title is saved once, and the error of the empty title is gone
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
+    await waitFor(() => expect(within(panel).queryByText("Enter a title of 1 to 80 characters.")).toBeNull());
     const b = body(api);
     expect(widgetOf(b, "leads-total").props["title"]).toBe("Won leads");
     expect(widgetOf(b, "leads-total").pinned).toEqual(["/props/title"]);
