@@ -3,7 +3,7 @@ import type { Widget } from "@paneloom/catalog";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, dataSpanText, emptyTitle, periodOf, periodOutsideData } from "@paneloom/catalog/describe-query";
 import { LineChart } from "./line-chart.js";
-import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, dataCovers, dataCoversSpan, noCategory } from "../messages.js";
+import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, dataCovers, dataCoversSpan, noCategory, periodReadAs } from "../messages.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useWidth } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
@@ -341,7 +341,7 @@ function WidgetFrame({
         onCancel={onCancel}
         {...(failure && { errorCode: failure.code, errorMessage: failure.sentence })}
         {...(empty && { emptyTitle: outside ? PERIOD_OUTSIDE_DATA : emptyTitle(widget.query) })}
-        {...(empty && outside && span && { emptyDetail: dataCoversSpan(span), emptyCentred: true })}
+        {...(empty && outside && span && { emptyDetail: widget.periodReading ? `${dataCoversSpan(span)} ${periodReadAs(widget.periodReading.said, widget.periodReading.chose)}` : dataCoversSpan(span), emptyCentred: true })}
         {...(empty && !outside && covers && { emptyDetail: dataCovers(covers) })}
         {...(empty && period && { emptyAction: { label: CHANGE_PERIOD, onClick: onChangePeriod } })}
         hint={LOW_CONFIDENCE_HINT}
