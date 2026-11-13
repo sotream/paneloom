@@ -29,3 +29,5 @@
 .pl-meter__status { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-text-subtle); white-space: nowrap; }
 .pl-meter--above .pl-meter__status { color: var(--data-semantic-threshold); }
 .pl-meter__limit { color: var(--color-text-subtle); white-space: nowrap; }
+/* A value with a tooltip is focusable: the ring is the one of the controls, with the surface behind it as the gap. */
+.pl-kpi__value[tabindex]:focus-visible { outline: none; border-radius: var(--radius-control); box-shadow: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-accent-fill); }

@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Design system: the KPI value's exact-value tooltip (`choices-copy-and-money-format`, part 2)
+
+- `KpiCard` accepts `valueTitle`, the exact text of a shortened value. When it differs from `value`, the value gets a tooltip with it and takes the keyboard focus (with the control focus ring); otherwise nothing changes and there is no extra tab stop. Nothing passes it yet (the money formatting follows).
+
 ### Source currency: the backend (`source-currency`, part 1)
 
 - A source has an optional `currency`, an ISO 4217 code (migration `0009`), set when a source is created (PostgreSQL and CSV) or changed by an admin with the new `PATCH /sources/:id` (`{ currency }`, the one field a source can change); every source route returns it, and the run result of a widget carries it so the widgets can format money values (the frontend follows). A code is valid when `Intl.supportedValuesOf("currency")` knows it.
