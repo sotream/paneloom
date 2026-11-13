@@ -107,6 +107,12 @@ describe("applyFilters", () => {
     const p = (id: string, value: unknown) => applyFilters(kpi(), parseFilters(body({ filterId: id, value }), ws), schema, []);
     expect(p("tok", "x").result!.skipped[0]!.reason).toBe("column_hidden");
     expect(p("amt", "abc").result!.skipped[0]!.reason).toBe("type_mismatch");
+    // a type_mismatch names the column's type (a timestamp is a date); no other reason does
+    expect(p("amt", "abc").result!.skipped).toEqual([{ filterId: "amt", reason: "type_mismatch", columnType: "number" }]);
+    const odd = applyFilters(kpi(), parse({ filterId: "stage-f", value: "x" }), { tables: [{ name: "leads", columns: [{ name: "stage", type: "other" }] }] } as never, []);
+    expect(odd.result!.skipped).toEqual([{ filterId: "stage-f", reason: "type_mismatch", columnType: "other" }]);
+    expect(p("ca", ["x"]).result!.skipped).toEqual([{ filterId: "ca", reason: "type_mismatch", columnType: "date" }]);
+    expect(p("st", { from: "2026-01-01" }).result!.skipped).toEqual([{ filterId: "st", reason: "type_mismatch", columnType: "text" }]);
     expect(p("amt", "20").query.filters).toEqual([{ field: "amount", op: "eq", value: 20 }]);
     expect(p("cl", "true").query.filters).toEqual([{ field: "closed", op: "eq", value: true }]);
     expect(p("cl", "maybe").result!.skipped[0]!.reason).toBe("type_mismatch");

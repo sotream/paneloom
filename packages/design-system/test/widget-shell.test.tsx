@@ -20,6 +20,36 @@ describe("state list", () => {
   });
 });
 
+describe("filterNote", () => {
+  const note = { text: "Not filtered by Stage, Owner", reasons: ["No Stage column in this table", "Owner is hidden in this table"] };
+  it("is shown after the period, focusable, and is not dimmed", () => {
+    render(shell({ filterNote: note }));
+    const el = screen.getByTestId("filter-note");
+    expect(el.textContent).toBe("· Not filtered by Stage, Owner");
+    expect(el.getAttribute("tabindex")).toBe("0");
+    expect(el.closest(".pl-tooltip-anchor")!.previousElementSibling?.textContent).toBe("Jan – Dec");
+    expect(document.getElementById(el.getAttribute("aria-describedby")!)!.textContent).toBe("No Stage column in this table. Owner is hidden in this table");
+    expect(root().className).not.toContain("dimmed");
+  });
+  it("without a period it is the note alone, no dot", () => {
+    render(shell({ period: undefined, filterNote: { text: "Not filtered by Stage", reasons: ["No Stage column in this table"] } }));
+    expect(screen.getByTestId("filter-note").textContent).toBe("Not filtered by Stage");
+  });
+  it("keyboard focus shows one reason per line", async () => {
+    const user = userEvent.setup();
+    render(shell({ filterNote: note }));
+    await user.tab();
+    const el = screen.getByTestId("filter-note");
+    el.focus();
+    const tip = await screen.findByRole("tooltip");
+    expect([...tip.children].map((c) => c.textContent)).toEqual(note.reasons);
+  });
+  it("not given: no note", () => {
+    render(shell());
+    expect(screen.queryByTestId("filter-note")).toBeNull();
+  });
+});
+
 describe("WidgetShell frame", () => {
   it("ready: header, exactly the given body, no footer, no progress bar", () => {
     render(shell());
