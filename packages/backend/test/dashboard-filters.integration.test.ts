@@ -1,0 +1,156 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { admin, createFixtures, crmBody, startService, type Service } from "./api-harness.js";
+
+let svc: Service;
+let dashId: string;
+const L = (row: number, w = 3, h = 2) => ({ col: 0, row, w, h });
+const q = (over: Record<string, unknown> = {}) => ({ source: "crm", table: "leads", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [], orderBy: [], limit: 20, ...over });
+const kpi = (id: string, query: object, row: number) => ({ id, component: "KpiCard", props: { title: id }, query, layout: L(row), confidence: 0.9 });
+const filter = (id: string, control: string, field: string, label: string, col: number, extra: object = {}) => ({
+  id, component: "Filter", props: { label, control, ...extra }, query: q({ measures: [], dimensions: [{ field, alias: field }], limit: 50 }), layout: { col, row: 0, w: 2, h: 1 }, confidence: 0.9,
+});
+const run = async (id: string, filters?: unknown[]) => svc.api("POST", `/api/v1/dashboards/${dashId}/widgets/${id}/run`, filters ? { filters } : undefined);
+const stage = (value: unknown) => [{ filterId: "stage-f", value }];
+
+beforeAll(async () => {
+  await createFixtures();
+  // leads: ids 1..30, stage new/qualified/won/lost by id % 4 (won 8: ids 2,6,...,30), amount id*10, created 2026-01-15 + id * 9 days
+  await admin("UPDATE crm.leads SET amount = NULL WHERE id <= 12; CREATE TABLE crm.notes (id integer, body text); INSERT INTO crm.notes VALUES (1, 'a'); GRANT SELECT ON crm.notes TO pa_reader", "pa_src");
+  svc = await startService();
+  const src = (await svc.api("POST", "/api/v1/sources", crmBody)).body.id as string;
+  const widgets = [
+    filter("stage-f", "select", "stage", "Stage", 0),
+    filter("stage-m", "multiselect", "stage", "Stages", 2),
+    filter("when", "date_range", "created_at", "Created", 4),
+    filter("amount-f", "select", "amount", "Amount", 6),
+    filter("only-other", "select", "stage", "Other stage", 8, { targets: ["leads-by-stage"] }),
+    kpi("count-all", q(), 2),
+    kpi("count-won", q({ filters: [{ field: "stage", op: "eq", value: "won" }] }), 4),
+    kpi("sum-amount", q({ measures: [{ agg: "sum", field: "amount", alias: "total" }], limit: 1 }), 6),
+    kpi("notes-count", q({ table: "notes" }), 8),
+    { id: "leads-by-stage", component: "BarChart", props: { title: "By stage" }, query: q({ dimensions: [{ field: "stage", alias: "stage" }] }), layout: L(10, 4, 3), confidence: 0.9 },
+  ];
+  const d = await svc.api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: { version: 2, title: "Filters", widgets } });
+  expect(d.status, JSON.stringify(d.body).slice(0, 400)).toBe(201);
+  dashId = d.body.id;
+});
+afterAll(async () => {
+  await svc?.stop();
+});
+
+describe("dashboard filters on a run", () => {
+  it("a KPI whose result has no stage column follows a select filter", async () => {
+    const r = await run("count-all", stage("won"));
+    expect(r.status).toBe(200);
+    expect(r.body.rows[0].n).toBe(8);
+    expect(r.body.columns.map((c: { alias: string }) => c.alias)).toEqual(["n"]);
+    expect(r.body.dashboardFilters).toEqual({ applied: [{ filterId: "stage-f", field: "stage", text: "Stage is won" }], skipped: [] });
+  });
+
+  it("no body, and an empty value, are the widget's own query with no dashboardFilters", async () => {
+    const a = await run("count-all");
+    expect(a.body.rows[0].n).toBe(30);
+    expect(a.body.dashboardFilters).toBeUndefined();
+    const b = await run("count-all", stage(""));
+    expect(b.body.rows[0].n).toBe(30);
+    expect(b.body.dashboardFilters).toBeUndefined();
+  });
+
+  it("multiselect, no value, and a date range on a timestamp column", async () => {
+    expect((await run("count-all", [{ filterId: "stage-m", value: ["new", "lost"] }])).body.rows[0].n).toBe(14);
+    expect((await run("count-all", [{ filterId: "stage-f", value: null }])).body.rows[0].n).toBe(0);
+    // ids 2..8 are created from 2026-02-02 to 2026-03-28
+    const r = await run("count-all", [{ filterId: "when", value: { from: "2026-02-01", to: "2026-03-28" } }]);
+    expect(r.body.rows[0].n).toBe(7);
+    expect(r.body.dashboardFilters.applied[0].text).toBe("Created is from 1 Feb 2026 to 28 Mar 2026");
+    expect((await run("count-all", [{ filterId: "when", value: { from: "2026-02-01", to: "2026-03-27" } }])).body.rows[0].n).toBe(6);
+  });
+
+  it("the widget's own filters stay and are ANDed", async () => {
+    const r = await run("count-won", [{ filterId: "stage-m", value: ["new", "lost"] }]);
+    expect(r.body.rows[0].n).toBe(0);
+  });
+
+  it("a number column converts the value; a bad number is a type mismatch and runs the widget as before", async () => {
+    expect((await run("count-all", [{ filterId: "amount-f", value: "200" }])).body.rows[0].n).toBe(1);
+    const r = await run("count-all", [{ filterId: "amount-f", value: "abc" }]);
+    expect(r.body.rows[0].n).toBe(30);
+    expect(r.body.dashboardFilters).toEqual({ applied: [], skipped: [{ filterId: "amount-f", reason: "type_mismatch" }] });
+  });
+
+  it("skipped: not a target, and a table without the column", async () => {
+    const a = await run("count-all", [{ filterId: "only-other", value: "won" }]);
+    expect(a.body.rows[0].n).toBe(30);
+    expect(a.body.dashboardFilters.skipped).toEqual([{ filterId: "only-other", reason: "not_a_target" }]);
+    const b = await run("notes-count", stage("won"));
+    expect(b.body.rows[0].n).toBe(1);
+    expect(b.body.dashboardFilters.skipped).toEqual([{ filterId: "stage-f", reason: "column_not_in_table" }]);
+  });
+
+  it("a column hidden by Settings is never filtered on", async () => {
+    expect((await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["stage"] })).status).toBe(200);
+    const r = await run("count-all", stage("won"));
+    expect(r.body.rows[0].n).toBe(30);
+    expect(r.body.dashboardFilters.skipped).toEqual([{ filterId: "stage-f", reason: "column_hidden" }]);
+    expect(r.body.sql).not.toContain("stage");
+    await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
+  });
+
+  it("the extras follow the filter: missing values are counted among the filtered rows", async () => {
+    // won ids 2,6,10,14,...,30 (8 rows); ids 2, 6 and 10 have no amount
+    const r = await run("sum-amount", stage("won"));
+    expect(r.body.missing).toEqual([{ field: "amount", missing: 3, total: 8 }]);
+    expect(r.body.rows[0].total).toBe(14 * 10 + 18 * 10 + 22 * 10 + 26 * 10 + 30 * 10);
+  });
+
+  it("the SQL is the SQL that ran; the stored widget and its version do not change; one audit row per run", async () => {
+    const before = (await svc.api("GET", `/api/v1/dashboards/${dashId}`)).body;
+    const r = await run("count-all", stage("won"));
+    expect(r.body.sql).toContain('"stage" = $1');
+    expect(r.body.params).toEqual(["won", 20]);
+    const after = (await svc.api("GET", `/api/v1/dashboards/${dashId}`)).body;
+    expect(after.version).toBe(before.version);
+    expect(JSON.stringify(after.dashboard)).toBe(JSON.stringify(before.dashboard));
+    const runs = (await svc.api("GET", `/api/v1/runs?kind=run&limit=200`)).body.runs as { widgetId: string; sql?: string }[];
+    const mine = runs.filter((x) => x.widgetId === "count-all" && x.sql?.includes('"stage" = $1'));
+    expect(mine.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("a Filter widget's own run takes no dashboard filter and reports none", async () => {
+    const r = await run("stage-m", stage("won"));
+    expect(r.status).toBe(200);
+    expect(r.body.dashboardFilters).toBeUndefined();
+    expect(r.body.rowCount).toBe(30); // the options are never narrowed by a dashboard filter
+  });
+
+  it("bad filters are a 400 before anything runs or a budget unit is taken", async () => {
+    const before = ((await svc.api("GET", `/api/v1/runs?kind=run&limit=200`)).body.runs as unknown[]).length;
+    const a = await run("count-all", [{ filterId: "nope", value: "x" }]);
+    expect(a.status).toBe(400);
+    expect(a.body.error).toBe("invalid_filters");
+    expect(a.body.issues[0].path).toBe("/filters/0/filterId");
+    expect((await run("count-all", [{ filterId: "when", value: { from: "2026-03-01", to: "2026-02-01" } }])).status).toBe(400);
+    const after = ((await svc.api("GET", `/api/v1/runs?kind=run&limit=200`)).body.runs as unknown[]).length;
+    expect(after).toBe(before);
+  });
+});
+
+describe("Copy for AI with dashboard filters", () => {
+  const copy = (filters?: unknown[]) => svc.api("POST", `/api/v1/dashboards/${dashId}/widgets/count-all/copy`, filters ? { filters } : undefined);
+  it("adds the line and the SQL with the condition; nothing without filters; a skipped filter adds nothing", async () => {
+    const a = await copy(stage("won"));
+    expect(a.status).toBe(200);
+    expect(a.body.forAi).toContain("Dashboard filter (chosen by the person viewing the dashboard, not part of the widget): Stage is won");
+    expect(a.body.sql).toContain("'won'");
+    const b = await copy();
+    expect(b.body.forAi).not.toContain("Dashboard filter");
+    const c = await copy([{ filterId: "only-other", value: "won" }]);
+    expect(c.body.forAi).not.toContain("Dashboard filter");
+  });
+  it("a hidden column is never in the text", async () => {
+    await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["stage"] });
+    const a = await copy(stage("won"));
+    expect(a.body.forAi).not.toContain("Dashboard filter");
+    await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
+  });
+});

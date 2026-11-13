@@ -20,4 +20,5 @@ export type { LoadCsvOptions, LoadCsvResult } from "./csv/load.js";
 export { sanitizeIdentifier } from "./csv/sanitize.js";
 export const createAdapterRegistry = makeDefault;
 export type CompiledColumn = import("./types.js").ResultColumn;
+export { isHiddenColumn } from "./hidden.js";
 export { idLikeColumns, MAX_ID_COLUMNS } from "./id-like.js";
