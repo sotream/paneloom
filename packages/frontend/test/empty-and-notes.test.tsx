@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
 import { D, fakeApi } from "./helpers.js";
 import { answerAll, renderCanvas, RUN, viewport } from "./canvas-helpers.js";
-import { dataNotes, missingNotes, partialBucketsNote } from "../src/canvas/data-notes.js";
+import { dataNotes, missingNotes, nonPositiveNotes, partialBucketsNote, repeatsNotes } from "../src/canvas/data-notes.js";
 import { partialNote } from "../src/messages.js";
 
 const real = window.matchMedia;
@@ -112,6 +112,30 @@ describe("data notes (pure)", () => {
     const r = result({ missing: [{ field: "a", missing: 1, total: 2 }, { field: "b", missing: 1, total: 2 }] });
     expect(dataNotes(widget("KpiCard"), r)).toHaveLength(1);
     expect(dataNotes(widget("BarChart"), r)).toHaveLength(2);
+  });
+});
+
+describe("data-quality notes (pure)", () => {
+  const widget = (component: string): never => ({ id: "w", component, props: {}, query: { table: "tickets", filters: [], dimensions: [], measures: [] } }) as never;
+  const result = (over: object): never => ({ columns: [], rows: [], rowCount: 1, truncated: false, durationMs: 1, sql: "", params: [], ...over }) as never;
+  it("repeats: the column named like a person would, grouped digits", () => {
+    expect(repeatsNotes(result({ repeats: [{ column: "ticket_no", rows: 400, distinct: 380 }, { column: "id", rows: 1500, distinct: 1400 }] }))).toEqual(["Ticket no repeats: 400 rows, 380 distinct", "Id repeats: 1,500 rows, 1,400 distinct"]);
+    expect(repeatsNotes(result({}))).toEqual([]);
+  });
+  it("non-positive: avg says 0 or less, sum says negative, nothing at 0", () => {
+    expect(nonPositiveNotes(widget("BarChart"), result({ nonPositive: { field: "resolution_minutes", count: 23, negativeOnly: false } }))).toEqual(["23 tickets have a resolution minutes of 0 or less"]);
+    expect(nonPositiveNotes(widget("BarChart"), result({ nonPositive: { field: "amount", count: 1200, negativeOnly: true } }))).toEqual(["1,200 tickets have a negative amount"]);
+    expect(nonPositiveNotes(widget("BarChart"), result({ nonPositive: { field: "amount", count: 0, negativeOnly: true } }))).toEqual([]);
+  });
+  it("at most two data-quality notes, in the order missing, repeats, non-positive; the partial note is separate", () => {
+    const r = result({ missing: [{ field: "a", missing: 1, total: 2 }], repeats: [{ column: "ticket_no", rows: 4, distinct: 3 }], nonPositive: { field: "b", count: 2, negativeOnly: false } });
+    expect(dataNotes(widget("BarChart"), r)).toEqual(["1 of 2 tickets have no a", "Ticket no repeats: 4 rows, 3 distinct"]);
+    expect(dataNotes(widget("KpiCard"), r)).toHaveLength(1);
+    const line = { ...(widget("LineChart") as object), query: { table: "tickets", filters: [], dimensions: [{ alias: "m", bucket: "month" }], measures: [] } } as never;
+    expect(dataNotes(line, result({ ...(r as object), partialBuckets: { first: true, last: false } }))).toHaveLength(3);
+  });
+  it("only a repeat and a non-positive count: both shown", () => {
+    expect(dataNotes(widget("BarChart"), result({ repeats: [{ column: "ticket_no", rows: 4, distinct: 3 }], nonPositive: { field: "b", count: 2, negativeOnly: false } }))).toHaveLength(2);
   });
 });
 

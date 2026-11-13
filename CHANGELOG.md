@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Data-quality notes on the canvas (`data-quality-notes`, frontend)
+
+- A widget shows up to two data-quality notes in the order missing values, repeating ids ("Ticket no repeats: 400 rows, 380 distinct"), non-positive rows ("23 tickets have a resolution minutes of 0 or less", "2 tickets have a negative amount"); the partial-buckets note stays separate and a KPI card still shows one line. Shown to people only: not sent to a model, not in Copy for AI, not audited
+
 ### Data-quality facts in the run result (`data-quality-notes`, backend)
 
 - The run result can carry `repeats` (id-like columns of the widget's table that repeat, with rows and distinct counts) and `nonPositive` (rows of an avg or sum field that are 0 or less or negative), found by at most two extra aggregates after the main query within its remaining time. Counts and a column name only; hidden and personal columns are never compared; no prompt change. `@paneloom/data` exports `idLikeColumns`
