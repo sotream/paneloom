@@ -37,6 +37,7 @@
 .pl-lc-tooltip__name { --pl-series: var(--data-series-1); display: flex; align-items: center; gap: var(--space-1); height: 16px; color: var(--color-text-muted); white-space: nowrap; }
 .pl-lc-tooltip__swatch { flex: none; width: 8px; height: 8px; border-radius: var(--radius-mark); background: var(--pl-series); }
 .pl-lc-tooltip__value { height: 16px; color: var(--color-text-default); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pl-lc-tooltip__value--breach { color: var(--data-semantic-threshold); }
 
 /* Text for assistive technology only. */
 .pl-lc__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

@@ -49,14 +49,14 @@ describe("tableToggle", () => {
 });
 
 describe("filterNote", () => {
-  const note = { text: "Not filtered by Stage, Owner", reasons: ["No Stage column in this table", "Owner is hidden in this table"] };
+  const note = { text: "Not filtered by Stage, Owner", reasons: ["No Stage column in this table", "Owner isn’t in this widget’s data"] };
   it("is shown after the period, focusable, and is not dimmed", () => {
     render(shell({ filterNote: note }));
     const el = screen.getByTestId("filter-note");
     expect(el.textContent).toBe("· Not filtered by Stage, Owner");
     expect(el.getAttribute("tabindex")).toBe("0");
     expect(el.closest(".pl-tooltip-anchor")!.previousElementSibling?.textContent).toBe("Jan – Dec");
-    expect(document.getElementById(el.getAttribute("aria-describedby")!)!.textContent).toBe("No Stage column in this table. Owner is hidden in this table");
+    expect(document.getElementById(el.getAttribute("aria-describedby")!)!.textContent).toBe("No Stage column in this table. Owner isn’t in this widget’s data");
     expect(root().className).not.toContain("dimmed");
   });
   it("without a period it is the note alone, no dot", () => {

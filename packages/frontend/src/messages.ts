@@ -158,7 +158,7 @@ export const notFilteredBy = (labels: readonly string[]) => `Not filtered by ${l
 /** One line of its tooltip, by the reason the server gave. */
 export const NOT_FILTERED_REASON = {
   column_not_in_table: (label: string) => `No ${label} column in this table`,
-  column_hidden: (label: string) => `${label} is hidden in this table`,
+  column_hidden: (label: string) => `${label} isn’t in this widget’s data`,
   type_mismatch: (label: string, column: string | undefined, filter: string) =>
     column === undefined ? `${label} does not fit this column` : `${label} is ${column} here, the filter is ${filter}`,
 } as const;

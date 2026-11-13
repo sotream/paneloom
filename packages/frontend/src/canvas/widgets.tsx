@@ -75,24 +75,23 @@ export function DataTable({ widget, result }: { widget: Of<"DataTable">; result:
 }
 
 /**
- * The design-system bar chart. "Show all" switches the same widget to a table of every fetched row and "Show as chart" goes back.
- * Which of the two shows is view state: lost on reload and when the widget's props change; it is never saved or sent.
+ * The design-system bar chart. "Show all" and the header's "Show as table" switch the same widget to a table of every fetched row and
+ * "Show as chart" goes back. `table` is the frame's view state (lost on reload; never saved or sent); `onTable` sets it.
  */
-export function BarChart({ widget, result }: { widget: Of<"BarChart">; result: RunResult }) {
-  const [table, setTable] = useState(false);
+export function BarChart({ widget, result, table, onTable }: { widget: Of<"BarChart">; result: RunResult; table: boolean; onTable: (table: boolean) => void }) {
   const { rows, note } = barChartModel(widget, result);
   if (table) {
     const m = allRowsModel(widget, result);
     return (
       <div className="data-table data-table--all">
-        <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => setTable(false) } })} />
+        <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => onTable(false) } })} />
       </div>
     );
   }
   return (
     <DsBarChart
       rows={rows}
-      {...(note && { note: { summary: note.summary, ...(note.actionLabel && { action: { label: note.actionLabel, onClick: () => setTable(true) } }) } })}
+      {...(note && { note: { summary: note.summary, ...(note.actionLabel && { action: { label: note.actionLabel, onClick: () => onTable(true) } }) } })}
     />
   );
 }
