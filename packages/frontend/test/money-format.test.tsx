@@ -112,7 +112,7 @@ describe("the Result row", () => {
     answerAll(api);
     api.on("GET", "/api/v1/sources", { body: { sources: [] } });
     const { user } = renderCanvas(api);
-    await screen.findByText("30");
+    await screen.findAllByText("30");
     await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
     expect(within(screen.getByRole("complementary", { name: "Leads" })).getByText("1 row")).toBeTruthy();
   });

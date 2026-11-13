@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type Keyb
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import {
   BASELINE_GAP, END_LABEL_GAP, END_NARROW, LEGEND_BLOCK, MAX_SERIES, NOTE_BLOCK, PLOT_LEFT, PLOT_TOP, TOOLTIP_MIN_WIDTH,
-  breachNote, breaches, endLabelYs, nearestIndex, niceScale, placeTooltip, segmentsOf, xLabelPlan, xOf, type LineSize, type Pt,
+  breachNote, breaches, endLabelYs, labelWidth, nearestIndex, niceScale, placeTooltip, segmentsOf, xLabelPlan, xOf, type LineSize, type Pt,
 } from "./line-chart.js";
 
 const seriesVar = (n: number): CSSProperties => ({ "--pl-series": `var(--data-series-${n})` }) as CSSProperties;
@@ -107,7 +107,7 @@ export function LineChart(props: LineChartProps) {
   const scale = niceScale(Math.min(0, ...all), Math.max(0, ...all), compact ? 1 : 4);
   const yOf = (v: number) => PLOT_TOP + ((scale.max - v) / (scale.max - scale.min || 1)) * (base - PLOT_TOP);
   const xs = Array.from({ length: n }, (_, i) => xOf(i, n, left, right));
-  const labelPlan = compact ? (n > 1 ? [0, n - 1] : n === 1 ? [0] : []) : xLabelPlan(n, left, right);
+  const labelPlan = compact ? (n > 1 ? [0, n - 1] : n === 1 ? [0] : []) : xLabelPlan(n, left, right, xLabels.map(labelWidth));
   const points = series.map((s) => s.values.map((v, i): Pt | null => (v === null || !Number.isFinite(v) ? null : { x: xs[i]!, y: yOf(v) })));
   const parts = points.map((pts) => segmentsOf(pts, partial));
   const hatchId = `pl-hatch-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;

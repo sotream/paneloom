@@ -100,12 +100,16 @@ describe("data notes (pure)", () => {
     expect(missingNotes(widget("KpiCard"), result({}))).toEqual([]);
   });
   it("partial: both, first, last, none, only for a line chart", () => {
-    expect(partialNote("week", { first: true, last: true })).toBe("The first and last weeks may be partial");
-    expect(partialNote("month", { first: true, last: false })).toBe("The first month may be partial");
-    expect(partialNote("quarter", { first: false, last: true })).toBe("The last quarter may be partial");
+    expect(partialNote("week", { first: true, last: true })).toBe("First and last weeks are partial");
+    expect(partialNote("week", { first: true, last: true }, { from: "12 Jan", until: "25 Mar" })).toBe("First and last weeks are partial · data from 12 Jan until 25 Mar");
+    expect(partialNote("month", { first: true, last: false }, { from: "14 Jan" })).toBe("First month is partial · data from 14 Jan");
+    expect(partialNote("quarter", { first: false, last: true }, { until: "25 Mar" })).toBe("Last quarter is partial · data until 25 Mar");
+    expect(partialNote("week", { first: false, last: true })).toBe("Last week is partial");
     expect(partialNote("month", { first: false, last: false })).toBeUndefined();
     const line = widget("LineChart", { query: { table: "t", filters: [], dimensions: [{ alias: "m", bucket: "month" }], measures: [] } });
-    expect(partialBucketsNote(line, result({ partialBuckets: { first: true, last: true } }))).toBe("The first and last months may be partial");
+    expect(partialBucketsNote(line, result({ partialBuckets: { first: true, last: true } }))).toBe("First and last months are partial");
+    expect(partialBucketsNote(line, result({ partialBuckets: { first: false, last: true, until: "2026-03-25" } }))).toBe("Last month is partial · data until 25 Mar");
+    expect(partialBucketsNote(line, result({ partialBuckets: { first: true, last: false, from: "2025-12-14" } }))).toBe("First month is partial · data from 14 Dec");
     expect(partialBucketsNote(widget("BarChart"), result({ partialBuckets: { first: true, last: true } }))).toBeUndefined();
   });
   it("a KPI card shows one note; a chart shows them all", () => {
@@ -149,18 +153,18 @@ describe("data notes on the canvas", () => {
     setup({
       answer: (a) => {
         a.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, missing: [{ field: "amount", missing: 110, total: 150 }] } });
-        a.on("POST", run("leads-per-month"), { body: { ...RUN["leads-per-month"]!, partialBuckets: { first: true, last: true } } });
+        a.on("POST", run("leads-per-month"), { body: { ...RUN["leads-per-month"]!, partialBuckets: { first: true, last: true, from: "2026-01-14", until: "2026-06-20" } } });
         a.on("POST", run("leads-by-stage"), { body: { ...RUN["leads-by-stage"]!, missing: [{ field: "amount", missing: 110, total: 150 }] } });
       },
     });
     expect(await within(section("Leads")).findByText("110 of 150 leads have no amount")).toBeTruthy();
-    expect(await within(section("Leads per month")).findByText("The first and last months may be partial")).toBeTruthy();
+    expect(await within(section("Leads per month")).findByText("First and last months are partial · data from 14 Jan until 20 Jun")).toBeTruthy();
     expect(await within(section("Leads by stage")).findByText("110 of 150 leads have no amount")).toBeTruthy();
   });
   it("no note when the result has none", async () => {
     setup();
     await within(section("Leads")).findByText("30");
     expect(screen.queryByText(/have no /)).toBeNull();
-    expect(screen.queryByText(/may be partial/)).toBeNull();
+    expect(screen.queryByText(/is partial|are partial/)).toBeNull();
   });
 });
