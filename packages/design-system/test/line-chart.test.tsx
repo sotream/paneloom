@@ -1,0 +1,258 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { ChartTooltip, LegendItem, LineChart, type LineChartProps, type LineSeriesData } from "../src/index.js";
+import { readStyle } from "./helpers.js";
+
+const css = readStyle("line-chart.css");
+const WEEKS = Array.from({ length: 11 }, (_, i) => `${[12, 19, 26, 2, 9, 16, 23, 2, 9, 16, 23][i]} ${i < 3 ? "Jan" : i < 7 ? "Feb" : "Mar"}`);
+const make = (name: string, base: number): LineSeriesData => {
+  const values = Array.from({ length: 11 }, (_, i) => base + (i % 4));
+  return { name, values, texts: values.map(String) };
+};
+const props = (over: Partial<LineChartProps> = {}): LineChartProps => ({
+  width: 568, height: 252, series: [make("New leads", 10)], xLabels: WEEKS, titles: WEEKS.map((w) => `Week of ${w}`), formatY: String, ariaLabel: "New leads per week", ...over,
+});
+const plot = () => screen.getByRole("group", { name: "New leads per week" });
+const seriesGroups = (c: HTMLElement) => [...c.querySelectorAll<SVGGElement>(".pl-lc__series")];
+
+describe("LineChart plot, axes and lines", () => {
+  it("one series at 6x4: five Y ticks, four gridlines, a baseline, dates as '12 Jan', one line, no points", () => {
+    const { container } = render(<LineChart {...props()} />);
+    expect(container.querySelectorAll(".pl-lc__grid")).toHaveLength(4);
+    expect(container.querySelectorAll(".pl-lc__base")).toHaveLength(1);
+    const ticks = [...container.querySelectorAll(".pl-lc__tick")].map((t) => t.textContent);
+    expect(ticks.slice(0, 5)).toEqual(["0", "5", "10", "15", "20"]);
+    expect(ticks).toContain("12 Jan");
+    expect(ticks).not.toContain("2026-01-12");
+    expect(container.querySelectorAll("polyline")).toHaveLength(1);
+    expect(container.querySelectorAll("circle")).toHaveLength(0);
+    const line = container.querySelector(".pl-lc__line") as SVGElement;
+    expect(line.getAttribute("class")).toContain("pl-lc__line");
+  });
+
+  it("the plot starts at x 40, the baseline is 19 px above the plot bottom, the top gridline at y 8", () => {
+    const { container } = render(<LineChart {...props()} />);
+    const base = container.querySelector(".pl-lc__base") as SVGLineElement;
+    expect(base.getAttribute("x1")).toBe("40");
+    expect(base.getAttribute("x2")).toBe("568");
+    expect(Number(base.getAttribute("y1"))).toBe(252 - 19);
+    const top = container.querySelector(".pl-lc__grid") as SVGLineElement;
+    expect(Number(top.getAttribute("y1"))).toBeGreaterThanOrEqual(8);
+  });
+
+  it("the first X label is left-aligned at the plot's left edge, the last right-aligned at its right edge", () => {
+    const { container } = render(<LineChart {...props()} />);
+    const labels = [...container.querySelectorAll<SVGTextElement>("text.pl-lc__tick")].filter((t) => /Jan|Feb|Mar/.test(t.textContent ?? ""));
+    expect(labels[0]!.getAttribute("text-anchor")).toBe("start");
+    expect(labels[0]!.getAttribute("x")).toBe("40");
+    expect(labels[labels.length - 1]!.getAttribute("text-anchor")).toBe("end");
+    expect(labels[labels.length - 1]!.getAttribute("x")).toBe("568");
+    expect(labels[1]!.getAttribute("text-anchor")).toBe("middle");
+  });
+
+  it("a missing value breaks the line: two runs, no marker", () => {
+    const s = make("A", 10);
+    const values = s.values.map((v, i) => (i === 5 ? null : v));
+    const { container } = render(<LineChart {...props({ series: [{ ...s, values }] })} />);
+    expect(container.querySelectorAll("polyline")).toHaveLength(2);
+    expect(container.querySelectorAll("circle")).toHaveLength(0);
+  });
+
+  it("at most four series: five given, four drawn in series-1 to series-4", () => {
+    const five = ["A", "B", "C", "D", "E"].map((n, i) => make(n, 5 + i));
+    const { container } = render(<LineChart {...props({ series: five, labels: "legend" })} />);
+    expect(seriesGroups(container)).toHaveLength(4);
+    expect(seriesGroups(container).map((g) => g.style.getPropertyValue("--pl-series"))).toEqual(["var(--data-series-1)", "var(--data-series-2)", "var(--data-series-3)", "var(--data-series-4)"]);
+    expect(screen.queryByText("E", { selector: ".pl-lc-legend__name" })).toBeNull();
+  });
+
+  it("4x3: two Y ticks, two X ticks, one series, one gridline", () => {
+    const { container } = render(<LineChart {...props({ size: "4x3", width: 360, height: 164, series: [make("A", 10), make("B", 20)], labels: "legend" })} />);
+    const ticks = [...container.querySelectorAll("text.pl-lc__tick")].map((t) => t.textContent);
+    expect(ticks).toHaveLength(4);
+    expect(ticks).toContain("12 Jan");
+    expect(ticks).toContain("23 Mar");
+    expect(container.querySelectorAll(".pl-lc__grid")).toHaveLength(1);
+    expect(seriesGroups(container)).toHaveLength(1);
+    expect(container.querySelector(".pl-lc-legend")).toBeNull();
+  });
+});
+
+describe("partial bucket", () => {
+  const partial = { first: false, last: true, lastNote: "Partial week · data until 25 Mar" };
+  it("every series: a dashed final segment and one hollow 8 px point, no other points", () => {
+    const { container } = render(<LineChart {...props({ series: [make("A", 10), make("B", 5), make("C", 2)], labels: "legend", partial })} />);
+    for (const g of seriesGroups(container)) {
+      expect(g.querySelectorAll(".pl-lc__line--partial")).toHaveLength(1);
+      const hollow = g.querySelectorAll("circle.pl-lc__hollow");
+      expect(hollow).toHaveLength(1);
+      expect(hollow[0]!.getAttribute("r")).toBe("3");
+    }
+    expect(container.querySelectorAll("circle")).toHaveLength(3);
+  });
+  it("both ends partial", () => {
+    const { container } = render(<LineChart {...props({ partial: { first: true, last: true } })} />);
+    expect(container.querySelectorAll(".pl-lc__line--partial")).toHaveLength(2);
+    expect(container.querySelectorAll("circle.pl-lc__hollow")).toHaveLength(2);
+  });
+  it("neither end: solid only", () => {
+    const { container } = render(<LineChart {...props()} />);
+    expect(container.querySelectorAll(".pl-lc__line--partial")).toHaveLength(0);
+  });
+  it("the tooltip on the partial point carries the note", () => {
+    render(<LineChart {...props({ partial })} />);
+    fireEvent.keyDown(plot(), { key: "End" });
+    expect(screen.getByTestId("chart-tooltip").textContent).toContain("Partial week · data until 25 Mar");
+  });
+});
+
+describe("tooltip and crosshair", () => {
+  it("keyboard: focus shows the first point; ArrowRight twice is the third; Home and End; Escape hides", () => {
+    const { container } = render(<LineChart {...props({ series: [make("LinkedIn", 10), make("Website", 5)], labels: "legend" })} />);
+    fireEvent.focus(plot());
+    expect(screen.getByTestId("chart-tooltip").textContent).toContain("Week of 12 Jan");
+    fireEvent.keyDown(plot(), { key: "ArrowRight" });
+    fireEvent.keyDown(plot(), { key: "ArrowRight" });
+    expect(screen.getByTestId("chart-tooltip").textContent).toContain("Week of 26 Jan");
+    expect(container.querySelectorAll("[data-testid=chart-crosshair]")).toHaveLength(1);
+    fireEvent.keyDown(plot(), { key: "End" });
+    expect(screen.getByTestId("chart-tooltip").textContent).toContain("Week of 23 Mar");
+    fireEvent.keyDown(plot(), { key: "Home" });
+    expect(screen.getByTestId("chart-tooltip").textContent).toContain("Week of 12 Jan");
+    fireEvent.keyDown(plot(), { key: "Escape" });
+    expect(screen.queryByTestId("chart-tooltip")).toBeNull();
+    expect(container.querySelector("[data-testid=chart-crosshair]")).toBeNull();
+  });
+  it("one row per series in legend order, with the value", () => {
+    render(<LineChart {...props({ series: [make("LinkedIn", 10), make("Website", 5)], labels: "legend" })} />);
+    fireEvent.focus(plot());
+    const card = screen.getByTestId("chart-tooltip");
+    const names = [...card.querySelectorAll(".pl-lc-tooltip__name")].map((n) => n.textContent);
+    expect(names).toEqual(["LinkedIn", "Website"]);
+    expect([...card.querySelectorAll(".pl-lc-tooltip__value")].map((n) => n.textContent)).toEqual(["10", "5"]);
+  });
+  it("pointer: the point nearest to the pointer; leaving hides", () => {
+    const { container } = render(<LineChart {...props()} />);
+    const el = plot();
+    el.getBoundingClientRect = () => ({ left: 0, top: 0, right: 568, bottom: 216, width: 568, height: 216, x: 0, y: 0, toJSON: () => ({}) });
+    fireEvent.pointerMove(el, { clientX: 40 + 52.8 * 2 + 3, clientY: 50 });
+    expect(screen.getByTestId("chart-tooltip").textContent).toContain("Week of 26 Jan");
+    expect(container.querySelector("circle")).toBeNull(); // no hover dot
+    fireEvent.pointerLeave(el);
+    expect(screen.queryByTestId("chart-tooltip")).toBeNull();
+  });
+  it("blur hides it", () => {
+    render(<LineChart {...props()} />);
+    fireEvent.focus(plot());
+    fireEvent.blur(plot());
+    expect(screen.queryByTestId("chart-tooltip")).toBeNull();
+  });
+  it("the plot is one tab stop; the text goes to a polite live region; a hidden table has every value", () => {
+    const { container } = render(<LineChart {...props({ series: [make("LinkedIn", 10), make("Website", 5)], labels: "legend" })} />);
+    expect(plot().getAttribute("tabindex")).toBe("0");
+    fireEvent.focus(plot());
+    const live = container.querySelector("[aria-live=polite]") as HTMLElement;
+    expect(live.textContent).toBe("Week of 12 Jan: LinkedIn 10, Website 5");
+    const table = within(plot()).getByRole("table", { hidden: true });
+    expect(within(table).getAllByRole("row", { hidden: true })).toHaveLength(12);
+    expect(within(table).getByText("Week of 23 Mar")).toBeTruthy();
+  });
+  it("the card is at least 200 px wide by its CSS", () => {
+    expect(css).toMatch(/\.pl-lc-tooltip \{[^}]*min-width: 200px/);
+    expect(css).toMatch(/\.pl-lc-tooltip \{[^}]*width: max-content/);
+  });
+});
+
+describe("legend and end labels", () => {
+  const three = [make("LinkedIn", 10), make("Website", 6), make("Referral", 2)];
+  it("legend: a row of three items in series order above the plot", () => {
+    const { container } = render(<LineChart {...props({ series: three, labels: "legend" })} />);
+    const items = [...container.querySelectorAll(".pl-lc-legend__item")];
+    expect(items.map((i) => i.textContent)).toEqual(["LinkedIn", "Website", "Referral"]);
+    expect(items.map((i) => (i as HTMLElement).style.getPropertyValue("--pl-series"))).toEqual(["var(--data-series-1)", "var(--data-series-2)", "var(--data-series-3)"]);
+    expect(container.querySelector(".pl-lc__plot")).toHaveProperty("style.height", `${252 - 28}px`);
+  });
+  it("end labels: the plot is 84 px narrower, a tick and a name at each line end", () => {
+    const { container } = render(<LineChart {...props({ series: three, labels: "end" })} />);
+    expect((container.querySelector(".pl-lc__base") as SVGLineElement).getAttribute("x2")).toBe(String(568 - 84));
+    expect(container.querySelectorAll(".pl-lc__end-tick")).toHaveLength(3);
+    expect([...container.querySelectorAll(".pl-lc__end-label")].map((l) => l.textContent)).toEqual(["LinkedIn", "Website", "Referral"]);
+    const label = container.querySelector(".pl-lc__end-label") as HTMLElement;
+    expect(label.style.left).toBe(`${568 - 84 + 16}px`);
+    expect(css).toMatch(/\.pl-lc__end-label \{[^}]*width: 68px[^}]*text-overflow: ellipsis/);
+  });
+  it("end labels that touch are 16 px apart", () => {
+    const a = { name: "A", values: [1, 2, 10], texts: ["1", "2", "10"] };
+    const b = { name: "B", values: [1, 2, 10.2], texts: ["1", "2", "10.2"] };
+    const { container } = render(<LineChart {...props({ series: [a, b], labels: "end", xLabels: ["x", "y", "z"], titles: ["x", "y", "z"] })} />);
+    const tops = [...container.querySelectorAll<HTMLElement>(".pl-lc__end-label")].map((l) => parseFloat(l.style.top));
+    expect(Math.abs(tops[0]! - tops[1]!)).toBeGreaterThanOrEqual(16);
+  });
+  it("one series has neither", () => {
+    const { container } = render(<LineChart {...props({ labels: "legend" })} />);
+    expect(container.querySelector(".pl-lc-legend")).toBeNull();
+    const e = render(<LineChart {...props({ labels: "end" })} />);
+    expect(e.container.querySelector(".pl-lc__end-label")).toBeNull();
+  });
+  it("LegendItem alone", () => {
+    render(<ul><LegendItem name="Website" series={2} /></ul>);
+    expect(screen.getByText("Website")).toBeTruthy();
+  });
+});
+
+describe("threshold", () => {
+  const th = { value: 15, label: "Target 24 h", bad: "above" as const };
+  it("hatched area above the line, a dashed line, the label, a dot with a ring for points beyond", () => {
+    const s = { name: "Avg", values: [10, 12, 18, 14, 20, 11, 9, 8, 7, 6, 5], texts: ["10", "12", "18", "14", "20", "11", "9", "8", "7", "6", "5"] };
+    const { container } = render(<LineChart {...props({ series: [s], threshold: th })} />);
+    expect(screen.getByTestId("chart-threshold")).toBeTruthy();
+    expect(container.querySelector(".pl-lc__wash")).not.toBeNull();
+    expect(container.querySelector("pattern")).not.toBeNull();
+    expect(container.querySelector(".pl-lc__threshold-line")).not.toBeNull();
+    expect(container.querySelector(".pl-lc__threshold-label")!.textContent).toBe("Target 24 h");
+    expect(container.querySelectorAll("circle.pl-lc__breach")).toHaveLength(2);
+    expect(container.querySelector(".pl-lc__breach")!.getAttribute("r")).toBe("5.5");
+    fireEvent.focus(plot());
+    fireEvent.keyDown(plot(), { key: "ArrowRight" });
+    fireEvent.keyDown(plot(), { key: "ArrowRight" });
+    expect(screen.getByTestId("chart-tooltip").textContent).toContain("Above target 24 h");
+  });
+  it("the area is from the top down to the limit when high is bad, from the limit to the baseline when low is bad", () => {
+    const s = { name: "A", values: [10, 20], texts: ["10", "20"] };
+    const high = render(<LineChart {...props({ series: [s], threshold: th, xLabels: ["a", "b"], titles: ["a", "b"] })} />).container.querySelector(".pl-lc__wash") as SVGRectElement;
+    const low = render(<LineChart {...props({ series: [s], threshold: { ...th, bad: "below" }, xLabels: ["a", "b"], titles: ["a", "b"] })} />).container.querySelector(".pl-lc__wash") as SVGRectElement;
+    expect(Number(high.getAttribute("y"))).toBe(8);
+    expect(Number(low.getAttribute("y"))).toBeGreaterThan(8);
+  });
+  it("several series: no threshold", () => {
+    const { container } = render(<LineChart {...props({ series: [make("A", 10), make("B", 20)], threshold: th, labels: "legend" })} />);
+    expect(container.querySelector("[data-testid=chart-threshold]")).toBeNull();
+  });
+  it("the line keeps its series colour", () => {
+    expect(css).toMatch(/\.pl-lc__line \{[^}]*stroke: var\(--pl-series\)/);
+    expect(css).toMatch(/\.pl-lc__threshold-line \{[^}]*stroke-dasharray: 3 2/);
+    expect(css).toMatch(/\.pl-lc__line--partial \{[^}]*stroke-dasharray: 4 3/);
+  });
+});
+
+describe("note and parts", () => {
+  it("a note is pinned under the plot only when given", () => {
+    const { container, rerender } = render(<LineChart {...props()} />);
+    expect(container.querySelector(".pl-lc__note")).toBeNull();
+    rerender(<LineChart {...props({ note: { summary: "Last week is partial · data until 25 Mar" } })} />);
+    expect(container.querySelector(".pl-lc__note")!.textContent).toContain("Last week is partial · data until 25 Mar");
+    expect(container.querySelector(".pl-lc__plot")).toHaveProperty("style.height", `${252 - 36}px`);
+  });
+  it("ChartTooltip: header, rows in two columns, notes", () => {
+    render(<ChartTooltip title="Week of 23 Mar" rows={[{ name: "New leads", series: 1, value: "9" }]} notes={["Partial week · data until 25 Mar"]} />);
+    const card = screen.getByTestId("chart-tooltip");
+    expect(card.textContent).toContain("Week of 23 Mar");
+    expect(card.querySelector(".pl-lc-tooltip__names")!.textContent).toContain("New leads");
+    expect(card.querySelector(".pl-lc-tooltip__values")!.textContent).toContain("9");
+  });
+  it("the stylesheet has no colour literal and no opacity", () => {
+    expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    expect(css).not.toMatch(/\brgba?\(/);
+    expect(css).not.toMatch(/\bopacity\s*:/);
+  });
+});

@@ -1,0 +1,179 @@
+/** Pure rules of the line chart: scale, label thinning, segments, tooltip placement, end labels, breaches. No React, no DOM. */
+
+export const PLOT_LEFT = 40;
+export const PLOT_TOP = 8;
+export const BASELINE_GAP = 19;
+export const LABEL_BOX = 64;
+export const END_NARROW = 84;
+export const LEGEND_BLOCK = 28; // a 20 px row and 8 px to the plot
+export const NOTE_BLOCK = 36; // 8 px and a 28 px DataNote
+export const MAX_SERIES = 4;
+export const END_LABEL_GAP = 16;
+export const TOOLTIP_OFFSET = 8;
+export const TOOLTIP_MIN_WIDTH = 200;
+
+export type LineSize = "6x4" | "4x3";
+export type Pt = { x: number; y: number };
+
+const MANTISSAS = [1, 2, 2.5, 5, 10];
+
+/**
+ * Ticks for a value axis. Non-negative data start at 0 and get exactly `steps + 1` ticks with a round step (1, 2, 2.5, 5 or 10 times
+ * a power of ten) whose top reaches the maximum; data below 0 get the round step of the whole range and the ticks around 0.
+ */
+export function niceScale(min: number, max: number, steps: number): { ticks: number[]; min: number; max: number } {
+  const lo = Number.isFinite(min) ? Math.min(0, min) : 0;
+  const hi = Number.isFinite(max) ? Math.max(0, max) : 0;
+  const round = (v: number) => Number(v.toPrecision(12));
+  if (lo === 0) {
+    const need = hi / steps || 1 / steps;
+    const exp = Math.floor(Math.log10(need));
+    let step = 0;
+    for (const p of [exp, exp + 1]) for (const m of MANTISSAS) if (step === 0 && m * 10 ** p >= need - 1e-12) step = m * 10 ** p;
+    return { ticks: Array.from({ length: steps + 1 }, (_, i) => round(i * step)), min: 0, max: round(steps * step) };
+  }
+  const need = (hi - lo) / steps;
+  const exp = Math.floor(Math.log10(need));
+  let step = 0;
+  for (const p of [exp, exp + 1]) for (const m of MANTISSAS) if (step === 0 && m * 10 ** p >= need - 1e-12) step = m * 10 ** p;
+  const first = Math.floor(lo / step + 1e-12);
+  const last = Math.ceil(hi / step - 1e-12);
+  return { ticks: Array.from({ length: last - first + 1 }, (_, i) => round((first + i) * step)), min: round(first * step), max: round(last * step) };
+}
+
+/** X position of point `i` of `n`: the first at the plot's left edge, the last at its right edge, one point centred. */
+export const xOf = (i: number, n: number, left: number, right: number): number => (n <= 1 ? (left + right) / 2 : left + ((right - left) * i) / (n - 1));
+
+/** The index of the point nearest to `x`. */
+export function nearestIndex(x: number, n: number, left: number, right: number): number {
+  let best = 0;
+  for (let i = 1; i < n; i++) if (Math.abs(xOf(i, n, left, right) - x) < Math.abs(xOf(best, n, left, right) - x)) best = i;
+  return best;
+}
+
+/**
+ * The points whose x labels are drawn: the first (left-aligned at the plot's left edge), then every k-th (centred), the last
+ * (right-aligned at the plot's right edge) always. k is the smallest step at which no two label boxes of `box` px overlap (no overlap).
+ */
+export function xLabelPlan(n: number, left: number, right: number, box = LABEL_BOX): number[] {
+  if (n <= 1) return n === 1 ? [0] : [];
+  const span = (i: number): [number, number] => (i === 0 ? [left, left + box] : i === n - 1 ? [right - box, right] : [xOf(i, n, left, right) - box / 2, xOf(i, n, left, right) + box / 2]);
+  for (let k = 1; k < n; k++) {
+    const picked = [0];
+    for (let i = k; i < n - 1; i += k) picked.push(i);
+    picked.push(n - 1);
+    const ok = picked.every((idx, j) => j === 0 || span(picked[j - 1]!)[1] <= span(idx)[0]);
+    if (ok) return picked;
+    // a middle label that touches only the last box is dropped rather than thinning everything
+    const trimmed = picked.filter((idx, j) => j === 0 || j === picked.length - 1 || span(idx)[1] <= span(n - 1)[0]);
+    if (trimmed.every((idx, j) => j === 0 || span(trimmed[j - 1]!)[1] <= span(idx)[0])) return trimmed;
+  }
+  return span(0)[1] <= span(n - 1)[0] ? [0, n - 1] : [0];
+}
+
+export type Segments = { solid: Pt[][]; dashed: [Pt, Pt][]; hollow: Pt[] };
+
+/**
+ * The drawn parts of one series. A missing value (null) breaks the line. The segment into a partial end is dashed, the partial point is
+ * hollow, no other point is drawn.
+ */
+export function segmentsOf(points: readonly (Pt | null)[], partial: { first: boolean; last: boolean }): Segments {
+  const n = points.length;
+  const out: Segments = { solid: [], dashed: [], hollow: [] };
+  let run: Pt[] = [];
+  const flush = () => {
+    if (run.length > 1) out.solid.push(run);
+    run = [];
+  };
+  for (let i = 0; i < n - 1; i++) {
+    const a = points[i];
+    const b = points[i + 1];
+    if (!a || !b) {
+      flush();
+      continue;
+    }
+    if ((partial.first && i === 0) || (partial.last && i === n - 2)) {
+      flush();
+      out.dashed.push([a, b]);
+      continue;
+    }
+    if (run.length === 0) run.push(a);
+    run.push(b);
+  }
+  flush();
+  if (partial.first && points[0]) out.hollow.push(points[0]);
+  if (partial.last && n > 1 && points[n - 1]) out.hollow.push(points[n - 1]!);
+  return out;
+}
+
+/** Whether a value is strictly on the bad side of the threshold. */
+export const breaches = (value: number | null, threshold: { value: number; bad: "above" | "below" }): boolean =>
+  value !== null && (threshold.bad === "above" ? value > threshold.value : value < threshold.value);
+
+/** "Above target 24 h" from the label "Target 24 h". */
+export const breachNote = (label: string, bad: "above" | "below"): string => `${bad === "above" ? "Above" : "Below"} ${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+
+/**
+ * Vertical centres of the end labels, in the order of `ys`: sorted top to bottom, each at least `gap` below the one above; when the last
+ * would pass `max` the block shifts back up (never above `min`).
+ */
+export function endLabelYs(ys: readonly number[], min: number, max: number, gap = END_LABEL_GAP): number[] {
+  const order = ys.map((y, i) => i).sort((a, b) => ys[a]! - ys[b]! || a - b);
+  const placed: number[] = [];
+  for (const [j, idx] of order.entries()) placed[j] = j === 0 ? Math.max(min, ys[idx]!) : Math.max(ys[idx]!, placed[j - 1]! + gap);
+  for (let j = placed.length - 1; j >= 0; j--) {
+    const limit = j === placed.length - 1 ? max : placed[j + 1]! - gap;
+    if (placed[j]! > limit) placed[j] = limit;
+  }
+  const out: number[] = [];
+  order.forEach((idx, j) => (out[idx] = placed[j]!));
+  return out;
+}
+
+export type Rect = { left: number; top: number; width: number; height: number };
+
+const coveredBy = (r: Rect, lines: readonly (readonly Pt[])[]): number => {
+  let hits = 0;
+  for (const line of lines)
+    for (let i = 0; i < line.length - 1; i++) {
+      const a = line[i]!;
+      const b = line[i + 1]!;
+      const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 4));
+      for (let s = 0; s <= steps; s++) {
+        const x = a.x + ((b.x - a.x) * s) / steps;
+        const y = a.y + ((b.y - a.y) * s) / steps;
+        if (x >= r.left && x <= r.left + r.width && y >= r.top && y <= r.top + r.height) hits++;
+      }
+    }
+  return hits;
+};
+
+const covers = (r: Rect, p: Pt, half = 6): boolean => p.x + half > r.left && p.x - half < r.left + r.width && p.y + half > r.top && p.y - half < r.top + r.height;
+
+/**
+ * Where the tooltip card goes: `offset` px from the crosshair, on the right or the left of it, at heights stepped by 8 px, inside the plot,
+ * never over a hovered point. The candidate that covers the least of the lines wins; ties go to the right side, then to the top.
+ * When none is free of the hovered points the one that covers the fewest is used; when none fits the plot the card is clamped into it.
+ */
+export function placeTooltip(args: { plot: Rect; x: number; size: { width: number; height: number }; points: readonly Pt[]; lines: readonly (readonly Pt[])[]; offset?: number }): Rect & { side: "right" | "left" } {
+  const { plot, x, size, points, lines, offset = TOOLTIP_OFFSET } = args;
+  const clampTop = (t: number) => Math.min(Math.max(t, plot.top), Math.max(plot.top, plot.top + plot.height - size.height));
+  const best: { score: [number, number, number, number]; rect: Rect; side: "right" | "left" }[] = [];
+  const sides: ("right" | "left")[] = ["right", "left"];
+  for (const side of sides) {
+    const left = side === "right" ? x + offset : x - offset - size.width;
+    if (left < plot.left || left + size.width > plot.left + plot.width) continue;
+    for (let top = plot.top; top + size.height <= plot.top + plot.height + 0.5; top += 8) {
+      const rect = { left, top, width: size.width, height: size.height };
+      const over = points.filter((p) => covers(rect, p)).length;
+      best.push({ score: [over, coveredBy(rect, lines), side === "right" ? 0 : 1, top], rect, side });
+    }
+  }
+  if (best.length === 0) {
+    const side = x + offset + size.width <= plot.left + plot.width ? "right" : "left";
+    const left = Math.min(Math.max(side === "right" ? x + offset : x - offset - size.width, plot.left), Math.max(plot.left, plot.left + plot.width - size.width));
+    return { left, top: clampTop(plot.top), width: size.width, height: size.height, side };
+  }
+  best.sort((a, b) => a.score[0] - b.score[0] || a.score[1] - b.score[1] || a.score[2] - b.score[2] || a.score[3] - b.score[3]);
+  return { ...best[0]!.rect, side: best[0]!.side };
+}

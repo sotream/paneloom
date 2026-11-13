@@ -29,6 +29,8 @@ const SHOWN_IN: Record<string, string> = {
   ProgressBar: "WidgetShell",
   Skeleton: "WidgetShell",
   BarRow: "BarChart",
+  LegendItem: "LineChart",
+  ChartTooltip: "LineChart",
   TableCell: "DataTable",
   TableHeaderCell: "DataTable",
   PinIcon: "IconButton",

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 /** A box the size of a widget on the dashboard grid, from the layout tokens: `cols` columns wide, `rows` rows high. */
 export function Frame({ cols, rows, children }: { cols: number; rows: number; children: ReactNode }) {
@@ -13,4 +13,24 @@ export function Row({ children }: { children: ReactNode }) {
 /** Items in a column, with the gutter between them. */
 export function Stack({ children }: { children: ReactNode }) {
   return <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--layout-gutter)" }}>{children}</div>;
+}
+
+/** Measures the box it fills and gives its width and height in px to a chart that draws at explicit sizes. */
+export function Sized({ children }: { children: (size: { width: number; height: number }) => ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => setSize({ width: Math.round(el.clientWidth), height: Math.round(el.clientHeight) });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={ref} style={{ width: "100%", height: "100%", minHeight: 0 }}>
+      {size.width > 0 && children(size)}
+    </div>
+  );
 }
