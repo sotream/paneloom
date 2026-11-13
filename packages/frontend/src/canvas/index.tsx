@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
-import { dataCoversText, emptyTitle, periodOf } from "@paneloom/catalog/describe-query";
+import { dataCoversText, dataSpanText, emptyTitle, periodOf, periodOutsideData } from "@paneloom/catalog/describe-query";
 import { LineChart } from "./line-chart.js";
-import { CHANGE_PERIOD, dataCovers, noCategory, unaffectedNote } from "../messages.js";
+import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, dataCovers, dataCoversSpan, noCategory, unaffectedNote } from "../messages.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useWidth } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
@@ -297,6 +297,11 @@ function WidgetFrame({
   const empty = !!result && result.rowCount === 0 && !cancelled && widget.component !== "Filter" && !result.dashboardFilters?.applied.length;
   const shell: ShellState = !state || state.status === "loading" ? (state?.slow ? "slow" : "loading") : failure ? "error" : empty ? "empty" : low && result ? "low_confidence" : "ready";
   const covers = result?.dataBounds?.min && result.dataBounds.max ? dataCoversText(result.dataBounds.min, result.dataBounds.max) : undefined;
+  // the chosen period lies wholly outside the table's dates: said plainly, centred, with the data's bounds
+  const period = periodOf(widget.query);
+  const bounds = result?.dataBounds?.min && result.dataBounds.max ? { min: result.dataBounds.min, max: result.dataBounds.max } : undefined;
+  const span = bounds && dataSpanText(bounds.min, bounds.max);
+  const outside = empty && !!period && !!bounds && !!span && periodOutsideData(period, bounds.min, bounds.max);
   // The shell has no cancelled state: it is shown as ready, with the message and Retry as the body.
   const body = cancelled ? (
     <div className="actions">
@@ -329,9 +334,10 @@ function WidgetFrame({
         onRetry={onRetry}
         onCancel={onCancel}
         {...(failure && { errorCode: failure.code, errorMessage: failure.sentence })}
-        {...(empty && { emptyTitle: emptyTitle(widget.query) })}
-        {...(empty && covers && { emptyDetail: dataCovers(covers) })}
-        {...(empty && periodOf(widget.query) && { emptyAction: { label: CHANGE_PERIOD, onClick: onChangePeriod } })}
+        {...(empty && { emptyTitle: outside ? PERIOD_OUTSIDE_DATA : emptyTitle(widget.query) })}
+        {...(empty && outside && span && { emptyDetail: dataCoversSpan(span), emptyCentred: true })}
+        {...(empty && !outside && covers && { emptyDetail: dataCovers(covers) })}
+        {...(empty && period && { emptyAction: { label: CHANGE_PERIOD, onClick: onChangePeriod } })}
         hint={LOW_CONFIDENCE_HINT}
         body={body}
       />

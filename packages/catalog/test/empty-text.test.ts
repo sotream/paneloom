@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { choiceRows, dataCoversText, emptyTitle, humanField, periodOf, shortDateRange, shortDateSpan, tableNoun, type QuerySpec } from "../src/index.js";
+import { choiceRows, dataCoversText, dataSpanText, periodOutsideData, emptyTitle, humanField, periodOf, shortDateRange, shortDateSpan, tableNoun, type QuerySpec } from "../src/index.js";
 
 const q = (over: Partial<QuerySpec> = {}): QuerySpec => ({ source: "crm", table: "leads", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [], orderBy: [], limit: 10, ...over }) as QuerySpec;
 const between = (a: string, b: string, field = "created_at") => ({ field, op: "between", value: [a, b] }) as never;
@@ -31,6 +31,22 @@ describe("emptyTitle", () => {
   it("tableNoun and shortDateRange", () => {
     expect(tableNoun("a_b_c")).toBe("a b c");
     expect(shortDateRange("x", "y")).toBe("from x to y");
+  });
+});
+
+describe("periodOutsideData and dataSpanText", () => {
+  it("wholly before or after the data is outside; any overlap, an edge day or an unreadable date is not", () => {
+    const p = { from: "2025-02-01", to: "2025-02-28" };
+    expect(periodOutsideData(p, "2026-01-03", "2026-03-25")).toBe(true);
+    expect(periodOutsideData({ from: "2027-01-01", to: "2027-01-31" }, "2026-01-03", "2026-03-25")).toBe(true);
+    expect(periodOutsideData({ from: "2026-03-25", to: "2026-04-30" }, "2026-01-03", "2026-03-25T10:00:00Z")).toBe(false);
+    expect(periodOutsideData({ from: "2026-02-01", to: "2026-02-28" }, "2026-01-03", "2026-03-25")).toBe(false);
+    expect(periodOutsideData({ from: "x", to: "y" }, "2026-01-03", "2026-03-25")).toBe(false);
+  });
+  it("the span at day granularity: the year once when shared, on both otherwise", () => {
+    expect(dataSpanText("2026-01-03", "2026-03-25")).toBe("3 Jan – 25 Mar 2026");
+    expect(dataSpanText("2025-12-28", "2026-03-25T00:00:00Z")).toBe("28 Dec 2025 – 25 Mar 2026");
+    expect(dataSpanText("x", "2026-03-25")).toBeUndefined();
   });
 });
 
