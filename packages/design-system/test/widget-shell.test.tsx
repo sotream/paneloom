@@ -20,6 +20,22 @@ describe("state list", () => {
   });
 });
 
+describe("tableToggle", () => {
+  it("an icon button between Show query and Edit, aria-pressed follows the prop; absent without the prop", async () => {
+    const onClick = vi.fn();
+    const { rerender } = render(shell({ tableToggle: { pressed: false, onClick, label: "Show as table" } }));
+    expect(buttons()).toEqual(["Show query", "Show as table", "Edit"]);
+    const b = screen.getByRole("button", { name: "Show as table" });
+    expect(b.getAttribute("aria-pressed")).toBe("false");
+    await userEvent.setup().click(b);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    rerender(shell({ tableToggle: { pressed: true, onClick, label: "Show as table" } }));
+    expect(screen.getByRole("button", { name: "Show as table" }).getAttribute("aria-pressed")).toBe("true");
+    rerender(shell());
+    expect(buttons()).toEqual(["Show query", "Edit"]);
+  });
+});
+
 describe("WidgetShell frame", () => {
   it("ready: header, exactly the given body, no footer, no progress bar", () => {
     render(shell());

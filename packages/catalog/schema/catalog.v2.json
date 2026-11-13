@@ -96,7 +96,7 @@
     },
     {
       "name": "LineChart",
-      "usage": "A trend over time. Use it for one to four measures over exactly one time dimension that has a bucket, such as per day or per month.",
+      "usage": "A trend over time. Use it for one to four measures over exactly one time dimension that has a bucket, such as per day or per month. A LineChart with several measures needs a layout at least 4 rows high.",
       "variants": [
         "default",
         "area"

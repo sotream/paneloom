@@ -238,6 +238,9 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
   const { min, max } = entry.size;
   if (l.w < min.w || l.h < min.h)
     add("layout_too_small", "/layout", `${w.component} needs at least ${min.w} x ${min.h} cells.`, { expected: { minW: min.w, minH: min.h }, received: { w: l.w, h: l.h } });
+  // a widget of at most three rows is drawn at the small size, which shows one series
+  if (w.component === "LineChart" && q.measures.length > 1 && l.h < SEVERAL_SERIES_MIN_H)
+    add("layout_too_small", "/layout", `A LineChart with several measures needs at least ${SEVERAL_SERIES_MIN_H} rows.`, { expected: { minW: min.w, minH: SEVERAL_SERIES_MIN_H }, received: { w: l.w, h: l.h } });
   if (l.w > max.w || l.h > max.h)
     add("layout_too_large", "/layout", `${w.component} allows at most ${max.w} x ${max.h} cells.`, { expected: { maxW: max.w, maxH: max.h }, received: { w: l.w, h: l.h } });
   for (const e of env.earlier)
@@ -322,6 +325,9 @@ const crash = (): { ok: false; errors: ValidationIssue[]; truncated: boolean } =
   truncated: false,
   errors: [issue("invalid_type", "", "The input could not be examined.", { expected: "object" })],
 });
+
+/** A LineChart with several measures needs this many rows: a shorter widget is drawn at the small size, which shows one series. */
+const SEVERAL_SERIES_MIN_H = 4;
 
 export function validateDashboard(input: unknown, options: { schema?: SourceSchema; requireReason?: boolean } = {}): ValidationResult {
   try {

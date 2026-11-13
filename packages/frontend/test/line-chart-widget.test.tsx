@@ -36,6 +36,16 @@ describe("the line chart widget", () => {
     await screen.findByRole("group");
     expect([...container.querySelectorAll(".pl-lc-legend__name")].map((l) => l.textContent)).toEqual(["leads", "deals", "wins"]);
   });
+  it('variant "area" is drawn as a plain line: a polyline, no filled shape', async () => {
+    observe(568, 252);
+    const w = widget(1);
+    (w.props as { variant?: string }).variant = "area";
+    const { container } = render(<LineChart widget={w} result={result(1)} />);
+    await screen.findByRole("group");
+    expect(container.querySelectorAll("polyline.pl-lc__line")).toHaveLength(1);
+    expect(container.querySelector("path")).toBeNull();
+    expect(container.querySelector(".pl-lc__area")).toBeNull();
+  });
   it("one series has no legend, even with showLegend", async () => {
     observe(568, 252);
     const { container } = render(<LineChart widget={widget(1)} result={result(1)} />);

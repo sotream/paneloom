@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Line chart follow-ups (`line-chart-followups`)
+
+- The X axis writes the year only on the first label and where it changes (`xYears`), none inside one year; two partial ends read "First and last weeks are partial · data 3 Jan – 25 Mar"; the Y scale's top is the nearest of 1, 2, 2.5, 5 × 10^k not below the largest value (47 gives 50; four or five steps); `variant: "area"` is drawn as a plain line; a LineChart with several measures in fewer than 4 rows is `layout_too_small` (the catalog description and `catalog.v2.json` gain a sentence, so the prompt text changes; the small size still draws the first series for dashboards saved earlier); "Show as table" is an icon button in the widget header (`WidgetShell` `tableToggle`; the glyph is provisional).
+
 ### Line chart colours (`series-colour-swap`)
 
 - The designer's new token export swaps `data-series-4` (Iris) and `data-series-5` (Moss) and strengthens the dark `data-threshold-hatch` to `#F0A0404D`. A `LineChart` with a threshold skips colour slot 2 (lines, legend, end ticks and tooltip swatches use 1, 3, 4, 5) and now draws the threshold with up to four series; the tooltip's breach note names the series ("Beta: above target 24 h"). Design system only: the catalog has no threshold prop, so no widget changes and the prompt does not change.
