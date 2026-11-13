@@ -13,7 +13,9 @@ export const MAX_VALUE_LENGTH = 200;
 export type FilterValue = { control: "select"; value: string | null } | { control: "multiselect"; values: string[] } | { control: "date_range"; from?: string; to?: string };
 export type ParsedFilter = { widget: FilterWidget; value: FilterValue };
 export type SkipReason = "not_a_target" | "column_not_in_table" | "column_hidden" | "type_mismatch";
-export type DashboardFilters = { applied: { filterId: string; field: string; text: string }[]; skipped: { filterId: string; reason: SkipReason }[] };
+export type DashboardFilters = { applied: { filterId: string; field: string; text: string }[]; skipped: { filterId: string; reason: SkipReason; columnType?: ColumnType }[] };
+/** The type of the widget's column, named for a `type_mismatch` (a timestamp is a date; `other` when the source has no logical type for it). */
+export type ColumnType = "text" | "number" | "boolean" | "date" | "other";
 
 const invalidFilters = (issues: Issue[]) => new ApiError(400, "invalid_filters", "The filters are not valid.", { issues });
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -122,7 +124,7 @@ export function applyFilters(widget: Widget, filters: readonly ParsedFilter[], s
   const table = schema.tables.find((t) => t.name === widget.query.table);
   for (const f of filters) {
     const id = f.widget.id;
-    const skip = (reason: SkipReason) => void result.skipped.push({ filterId: id, reason });
+    const skip = (reason: SkipReason, columnType?: ColumnType) => void result.skipped.push({ filterId: id, reason, ...(columnType && { columnType }) });
     const targets = f.widget.props.targets;
     const field = f.widget.query.dimensions[0]?.field ?? "";
     const column = table?.columns.find((c) => c.name === field);
@@ -130,7 +132,7 @@ export function applyFilters(widget: Widget, filters: readonly ParsedFilter[], s
     if (!table || !column) { skip("column_not_in_table"); continue; }
     if (isHiddenColumn(table.name, column.name, hidden)) { skip("column_hidden"); continue; }
     const b = bound(column.name, column.type, f.value);
-    if (!b) { skip("type_mismatch"); continue; }
+    if (!b) { skip("type_mismatch", column.type === "timestamp" ? "date" : column.type); continue; }
     extra.push(b);
     result.applied.push({ filterId: id, field: column.name, text: filterText(f.widget.props.label, f.value) });
   }

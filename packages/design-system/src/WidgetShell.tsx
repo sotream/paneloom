@@ -1,8 +1,9 @@
 import { CircleAlert, CircleDashed, Pencil, RotateCw } from "lucide-react";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
 import { ShowQuery } from "./ShowQuery.js";
+import { Tooltip } from "./Tooltip.js";
 
 /** The seven states of the shell; the same list as `widgetStates` in @paneloom/catalog (a test keeps them equal). */
 export type ShellState = "ready" | "loading" | "assembling" | "error" | "slow" | "empty" | "low_confidence";
@@ -16,6 +17,8 @@ export type WidgetShellProps = {
   /** The heading level of the title, 2 to 4. Default 2. */
   titleLevel?: 2 | 3 | 4;
   period?: string;
+  /** After the period, "Not filtered by Stage": the text and the reasons (one line each) shown in a tooltip on hover and keyboard focus. The widget is not dimmed. */
+  filterNote?: { text: string; reasons: readonly string[] };
   /** Exactly one catalog component. Shown in ready and low_confidence. */
   body?: ReactNode;
   /** The widget width in grid columns; at 4 or fewer, Show query is icon-only. */
@@ -88,6 +91,7 @@ export function WidgetShell(p: WidgetShellProps) {
   const hasQuery = p.hasQuery ?? true;
   const iconOnlyQuery = (p.columns ?? 12) <= 4;
   const centred = state === "loading" || state === "slow";
+  const noteId = useId();
   const hasFooter = state !== "ready" && state !== "loading";
 
   return (
@@ -102,14 +106,27 @@ export function WidgetShell(p: WidgetShellProps) {
       {centred && <ProgressBar />}
 
       <div className="pl-shell__header">
-        <div className="pl-shell__heading">
+        <div className={cx("pl-shell__heading", p.filterNote && !assembling && "pl-shell__heading--note")}>
           <Title className="pl-shell__title pl-t-title">{p.title}</Title>
           {assembling ? (
             <div className="pl-shell__period-slot">
               <Skeleton shape="bar" />
             </div>
           ) : (
-            p.period !== undefined && <p className="pl-shell__period pl-t-axis">{p.period}</p>
+            <div className={p.filterNote ? "pl-shell__meta" : undefined} style={p.filterNote ? undefined : { display: "contents" }}>
+              {p.period !== undefined && <p className="pl-shell__period pl-t-axis">{p.period}</p>}
+              {p.filterNote && (
+                <>
+                  <Tooltip text={p.filterNote.reasons.join("\n")}>
+                    <span className="pl-shell__note pl-t-axis" tabIndex={0} aria-describedby={noteId} data-testid="filter-note">
+                      {p.period !== undefined ? "· " : ""}
+                      {p.filterNote.text}
+                    </span>
+                  </Tooltip>
+                  <span id={noteId} className="pl-shell__sr">{p.filterNote.reasons.join(". ")}</span>
+                </>
+              )}
+            </div>
           )}
         </div>
         {!assembling && (

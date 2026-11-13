@@ -62,7 +62,7 @@ export type RequestFilter = { filterId: string; value: string | null | string[] 
 
 export type DashboardFilters = {
   applied: { filterId: string; field: string; text: string }[];
-  skipped: { filterId: string; reason: "not_a_target" | "column_not_in_table" | "column_hidden" | "type_mismatch" }[];
+  skipped: { filterId: string; reason: "not_a_target" | "column_not_in_table" | "column_hidden" | "type_mismatch"; columnType?: "text" | "number" | "boolean" | "date" | "other" }[];
 };
 
 export interface RunResult {
