@@ -16,7 +16,7 @@ export {
   type ComponentName,
   type SourceSchema,
 } from "./schema.js";
-export { describeQuery, queryDetails, periodOf, emptyTitle, dataCoversText, shortDateRange, shortDateSpan, humanField, tableNoun, type QueryDetails } from "./describe-query.js";
+export { describeQuery, queryDetails, periodOf, emptyTitle, dataCoversText, dataSpanText, periodOutsideData, shortDateRange, shortDateSpan, humanField, tableNoun, type QueryDetails } from "./describe-query.js";
 export { LOW_CONFIDENCE, directionLines, storedAssumptions, shownAssumptions, choiceRows, choiceGroups, currentSortText, sortLabel, aliasName, CATEGORY_ORDER_LABEL, NOT_SORTED, type ChoiceRow } from "./reading.js";
 export { issueCodes, type IssueCode, type ValidationIssue } from "./issues.js";
 export { validateDashboard, validateWidget, type ValidationResult, type WidgetValidationResult } from "./validate.js";

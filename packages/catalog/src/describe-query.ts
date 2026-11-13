@@ -140,6 +140,24 @@ export function shortDateRange(from: string, to: string): string {
   return a && b && a.y === b.y && a.m === b.m && a.d === b.d ? `on ${span}` : `from ${span}`;
 }
 
+const dayNumber = (x: { y: number; m: number; d: number }) => x.y * 10000 + x.m * 100 + x.d;
+
+/** Whether a query's period lies wholly before or after the table's dates (`min`, `max`: ISO dates or date-times); false when either is not a date. */
+export function periodOutsideData(period: { from: string; to: string }, min: string, max: string): boolean {
+  const [a, b, lo, hi] = [ymd(period.from), ymd(period.to), ymd(min), ymd(max)];
+  if (!a || !b || !lo || !hi) return false;
+  return dayNumber(b) < dayNumber(lo) || dayNumber(a) > dayNumber(hi);
+}
+
+/** The span of a table's dates at day granularity: "3 Jan – 25 Mar 2026" (the year once when both dates share it), "28 Dec 2025 – 25 Mar 2026"; undefined when either is not a date. */
+export function dataSpanText(min: string, max: string): string | undefined {
+  const a = ymd(min);
+  const b = ymd(max);
+  if (!a || !b) return undefined;
+  const day = (x: typeof a, year: boolean) => `${x.d} ${MONTH[x.m - 1]}${year ? ` ${x.y}` : ""}`;
+  return a.y === b.y ? `${day(a, false)} – ${day(b, true)}` : `${day(a, true)} – ${day(b, true)}`;
+}
+
 /** A field name as a person reads it: "created_at" is "Created at". */
 export function humanField(field: string): string {
   const words = field.replace(/_/g, " ").trim();

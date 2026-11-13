@@ -99,7 +99,7 @@ One line of `summary` in `text-subtle`, truncated, and at most one `action`, a `
 | `assembling` | skeleton block; the header shows a skeleton period and no actions | progress: `progress.status`, `progress.current`, `progress.step` |
 | `error` | "Query failed", `errorCode` and `errorMessage` as given | Retry |
 | `slow` | progress bar, "Still running" with `elapsed` | Cancel query |
-| `empty` | `emptyTitle` (default "No rows for this period") and `emptyDetail` | `emptyAction` (default "Widen to last 90 days", `onWiden`) |
+| `empty` | `emptyTitle` (default "No rows for this period") and `emptyDetail`; `emptyCentred` centres them in the body | `emptyAction` (default "Widen to last 90 days", `onWiden`) |
 | `low_confidence` | the body, in a dashed frame | the `hint`: the assumption the model made |
 
 The shell prints the error strings it is given and never builds them from an error. Size comes from the container; `columns` only chooses the Show query form. Show query is always in the header, never in the footer.

@@ -20,6 +20,18 @@ describe("state list", () => {
   });
 });
 
+describe("emptyCentred", () => {
+  it("centres the empty message in the body; the footer action is unchanged; without it the message starts at the left", () => {
+    const { rerender } = render(shell({ state: "empty", emptyTitle: "This period is outside the data", emptyDetail: "Data covers 3 Jan – 25 Mar 2026.", emptyCentred: true, emptyAction: { label: "Change period", onClick: () => undefined } }));
+    expect(root().querySelector(".pl-shell__body--centred")).not.toBeNull();
+    expect(root().querySelector(".pl-state--centred")).not.toBeNull();
+    expect(footer()!.textContent).toContain("Change period");
+    rerender(shell({ state: "empty", emptyTitle: "No leads", emptyAction: { label: "Change period", onClick: () => undefined } }));
+    expect(root().querySelector(".pl-shell__body--centred")).toBeNull();
+    expect(root().querySelector(".pl-state--start")).not.toBeNull();
+  });
+});
+
 describe("tableToggle", () => {
   it("an icon button between Show query and Edit, aria-pressed follows the prop; absent without the prop", async () => {
     const onClick = vi.fn();
