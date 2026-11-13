@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Run result: dates of a partial bucket (`line-chart-redesign`, backend)
+
+- `partialBuckets` also carries `from` and `until` (the first and last day of the filtered data, ISO, UTC) when its first or last bucket is partial; from the extra aggregate that already exists, no new query
+
 ### Data-quality notes: order by measure (`data-quality-order`)
 
 - For an average the 0-or-less rows are asked for whatever notes are known and shown first (non-positive, missing, repeats); for a sum or a count the order stays missing, repeats, non-positive and a sum still skips the query when two notes are known. The avg text reads "23 tickets have resolution minutes of 0 or less"

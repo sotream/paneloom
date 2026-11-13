@@ -6,7 +6,8 @@ export type RunFacts = {
   /** The data's own range, for an empty result with a period: min and max of the period's column over the whole table. */
   dataBounds?: { column: string; min: string | null; max: string | null };
   /** For a time series of week, month, quarter or year buckets: whether the first and the last bucket are cut. */
-  partialBuckets?: { first: boolean; last: boolean };
+  /** `from` and `until`: the first and last day (ISO, UTC) of the filtered data, present when an end is partial. */
+  partialBuckets?: { first: boolean; last: boolean; from?: string; until?: string };
   /** For sum and avg of a field: how many of the filtered rows have no value, only where some do not. */
   missing?: { field: string; missing: number; total: number }[];
   /** For a widget that counts rows: the id-like columns of its table that repeat (`rows` above `distinct`), under its filters. */
@@ -87,7 +88,10 @@ export async function runExtras(adapter: Adapter, conn: Connection, schema: Sche
         if (timeSeries) {
           const values = result.rows.map((r) => day(r[series.alias])).filter((v): v is string => v !== null).sort();
           const [lo, hi] = [day(row["n_min"]), day(row["n_max"])];
-          if (values.length > 0 && lo !== null && hi !== null) facts.partialBuckets = partialOf(series.bucket!, values[0]!, values[values.length - 1]!, lo, hi);
+          if (values.length > 0 && lo !== null && hi !== null) {
+            const p = partialOf(series.bucket!, values[0]!, values[values.length - 1]!, lo, hi);
+            facts.partialBuckets = p.first || p.last ? { ...p, from: lo, until: hi } : p;
+          }
         }
         const total = Number(row["n_total"]);
         const missing = fields.map((field, i) => ({ field, missing: total - Number(row[`n_f${i}`]), total })).filter((m) => Number.isFinite(m.missing) && m.missing > 0);
