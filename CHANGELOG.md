@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Fix: a title change is saved once (`title-saved-once`)
+
+- The title field of the Edit tab saved twice when Enter was followed by a blur during the save (the busy field is disabled and loses focus): two versions and two History entries. A commit while a save is in flight now does nothing
+
 ### Dashboard filters on the server (`server-side-dashboard-filters`, frontend)
 
 - A Filter widget's choice re-runs its targets with the filter (after 300 ms, aborting runs in flight, four at a time); `narrow()` is removed, so a KPI follows a filter whose column is not in its result. A widget the server could not apply a filter to is marked "<label> does not apply to this widget"; "Applies to N of M widgets" comes from the runs; Query details has a "Dashboard filter" row; Copy for AI and Copy SQL carry the filters. A multiselect has no "(No value)" option
