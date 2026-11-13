@@ -1,0 +1,42 @@
+/* LineChart, LegendItem, ChartTooltip. Only token variables. Sizes are the design's: plot starts at x 40, legend 20 px, tooltip min 200 px. */
+.pl-lc { position: relative; display: flex; flex-direction: column; box-sizing: border-box; min-width: 0; }
+.pl-lc__plot { position: relative; flex: none; box-sizing: border-box; outline: none; }
+.pl-lc__plot:focus-visible { box-shadow: var(--effect-focus-ring-surface); border-radius: var(--radius-control); }
+.pl-lc__svg { position: absolute; inset: 0; overflow: visible; }
+.pl-lc__grid { stroke: var(--data-chart-grid); stroke-width: 1; shape-rendering: crispEdges; }
+.pl-lc__base { stroke: var(--color-border-strong); stroke-width: 1; shape-rendering: crispEdges; }
+.pl-lc__tick { fill: var(--color-text-subtle); }
+.pl-lc__series { --pl-series: var(--data-series-1); }
+.pl-lc__line { fill: none; stroke: var(--pl-series); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.pl-lc__line--partial { stroke-dasharray: 4 3; stroke-linecap: butt; }
+.pl-lc__hollow { fill: var(--color-surface-default); stroke: var(--pl-series); stroke-width: 2; }
+.pl-lc__breach { fill: var(--data-semantic-threshold); stroke: var(--color-surface-default); stroke-width: 2; }
+.pl-lc__wash { fill: var(--data-threshold-wash); }
+.pl-lc__hatch { stroke: var(--data-threshold-hatch); stroke-width: 1; }
+.pl-lc__threshold-line { stroke: var(--data-semantic-threshold); stroke-width: 1; stroke-dasharray: 3 2; shape-rendering: crispEdges; }
+.pl-lc__threshold-label { fill: var(--data-semantic-threshold); }
+.pl-lc__crosshair { stroke: var(--color-text-subtle); stroke-width: 1; shape-rendering: crispEdges; }
+
+.pl-lc__end-tick { position: absolute; width: 6px; height: 2px; background: var(--pl-series); }
+.pl-lc__end-label { position: absolute; box-sizing: border-box; width: 68px; height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
+
+.pl-lc__card { position: absolute; z-index: 1; pointer-events: none; }
+.pl-lc__note { flex: none; margin-top: auto; padding-top: var(--space-2); }
+
+.pl-lc-legend { display: flex; align-items: center; flex: none; box-sizing: border-box; height: 20px; margin: 0 0 var(--space-2); padding: 0; gap: var(--space-4); list-style: none; overflow: hidden; }
+.pl-lc-legend__item { --pl-series: var(--data-series-1); display: flex; align-items: center; gap: var(--space-1); flex: none; }
+.pl-lc-legend__swatch { flex: none; width: 12px; height: 2px; border-radius: 1px; background: var(--pl-series); }
+.pl-lc-legend__name { color: var(--color-text-muted); white-space: nowrap; }
+
+.pl-lc-tooltip { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-1); width: max-content; min-width: 200px; max-width: 100%; padding: var(--space-2) var(--space-3); background: var(--color-surface-popover); border: 1px solid var(--color-border-strong); border-radius: var(--radius-control); box-shadow: var(--effect-shadow-popover); color: var(--color-text-default); }
+.pl-lc-tooltip__title, .pl-lc-tooltip__note { margin: 0; color: var(--color-text-subtle); white-space: nowrap; }
+.pl-lc-tooltip__rows { display: flex; justify-content: space-between; min-width: 176px; }
+.pl-lc-tooltip__names, .pl-lc-tooltip__values { display: flex; flex-direction: column; gap: var(--space-1); }
+.pl-lc-tooltip__names { padding-right: var(--space-3); }
+.pl-lc-tooltip__values { align-items: flex-end; }
+.pl-lc-tooltip__name { --pl-series: var(--data-series-1); display: flex; align-items: center; gap: var(--space-1); height: 16px; color: var(--color-text-muted); white-space: nowrap; }
+.pl-lc-tooltip__swatch { flex: none; width: 8px; height: 8px; border-radius: var(--radius-mark); background: var(--pl-series); }
+.pl-lc-tooltip__value { height: 16px; color: var(--color-text-default); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Text for assistive technology only. */
+.pl-lc__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

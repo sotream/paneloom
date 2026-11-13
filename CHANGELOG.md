@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Design system: LineChart (`line-chart-redesign`, design system)
+
+- `LineChart`, `LegendItem` and `ChartTooltip`: 1 to 4 series (at most four drawn), dates as "12 Jan", a dashed partial segment with a hollow point, a hover and keyboard tooltip with a crosshair, a legend or end labels, an optional threshold, 6x4 and 4x3, light and dark, with stories. Pure rules exported: `niceScale`, `xLabelPlan`, `segmentsOf`, `placeTooltip`, `endLabelYs`, `breaches`
+
 ### Run result: dates of a partial bucket (`line-chart-redesign`, backend)
 
 - `partialBuckets` also carries `from` and `until` (the first and last day of the filtered data, ISO, UTC) when its first or last bucket is partial; from the extra aggregate that already exists, no new query
