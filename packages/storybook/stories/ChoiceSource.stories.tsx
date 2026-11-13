@@ -21,7 +21,7 @@ export const CustomLabel: Story = {
   render: () => (
     <Stack>
       <ChoiceSource who="you" label="Set by Ana" />
-      <ChoiceSource who="you" label="Set by a person" />
+      <ChoiceSource who="you" label="Set manually" />
     </Stack>
   ),
 };
