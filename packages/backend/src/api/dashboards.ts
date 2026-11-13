@@ -6,6 +6,7 @@ import { takeSourceQuery } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, readDocument, type VersionChange } from "./store.js";
+import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { runExtras } from "./run-extras.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid } from "./util.js";
 
@@ -179,12 +180,14 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const d = await findDashboard(pool, p.id);
       const widget = d.document.widgets.find((w) => w.id === p.widgetId);
       if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
+      const filters = parseFilters(req.body, d.document.widgets);
       const source = await findSource(pool, d.source_id);
       const settings = await getSettings(pool);
       const schema = await introspect(deps, source);
+      const effective = applyFilters(widget, filters, schema, settings.redactColumns);
       let compiled;
       try {
-        compiled = deps.adapter.compile(widget.query, schema);
+        compiled = deps.adapter.compile(effective.query, schema);
       } catch (err) {
         if (err instanceof DataError) throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
         throw err;
@@ -197,6 +200,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const sql = sqlForReading(compiled, source.type === "csv" ? schema.namespace : undefined);
       const forAi = buildForAi({
         widget, sql, sourceName: source.name, schema, redactColumns: settings.redactColumns, requests,
+        dashboardFilters: effective.result?.applied.map((a) => a.text) ?? [],
       });
       return { forAi, sql };
     },
@@ -208,6 +212,8 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const d = await findDashboard(pool, p.id);
       const widget = d.document.widgets.find((w) => w.id === p.widgetId);
       if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
+      // validated before a budget unit is taken or anything runs
+      const filters = parseFilters(req.body, d.document.widgets);
       const source = await findSource(pool, d.source_id);
       const started = performance.now();
       const ac = new AbortController();
@@ -223,15 +229,18 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         const schema = await introspect(deps, source);
         const settings = await getSettings(pool);
         const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal };
+        // the widget's own query plus the dashboard filters that apply to it; the stored widget is not changed
+        const effective = applyFilters(widget, filters, schema, settings.redactColumns);
+        const ran = effective.query === widget.query ? widget : { ...widget, query: effective.query };
         const { result, facts } = await withSource(deps, source, async (conn) => {
-          compiled = deps.adapter.compile(widget.query, schema);
+          compiled = deps.adapter.compile(ran.query, schema);
           const main = await deps.adapter.execute(conn, compiled as never, limits);
           // at most two more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
-          return { result: main, facts: await runExtras(deps.adapter, conn, schema, widget, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs }) };
+          return { result: main, facts: await runExtras(deps.adapter, conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs }) };
         });
         await done("ok", { sql: compiled!.sql, params: compiled!.params });
         const { columns, rows, rowCount, truncated, durationMs } = result;
-        return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled!.sql, displaySql: displaySql(compiled!.sql), params: compiled!.params, currency: source.currency, ...facts };
+        return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled!.sql, displaySql: displaySql(compiled!.sql), params: compiled!.params, currency: source.currency, ...facts, ...(effective.result && { dashboardFilters: effective.result }) };
       } catch (err) {
         const extra = compiled ? { sql: compiled.sql, params: compiled.params } : {};
         if (err instanceof ApiError && err.code === "source_unreachable") {

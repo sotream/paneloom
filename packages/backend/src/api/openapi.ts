@@ -37,10 +37,10 @@ export const operations: Doc = {
     post: { summary: "Revert to an earlier version (as a new version)", body: ["toVersion", "change?"], codes: [200, 400, 404, 409, 413, 415, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/run": {
-    post: { summary: "Run the query of a widget, read-only", codes: [200, 404, 422, 502, 504, ...err] },
+    post: { summary: "Run the query of a widget, read-only; the optional body { filters: [{ filterId, value }] } applies dashboard filters", body: ["filters?"], codes: [200, 400, 404, 422, 502, 504, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/copy": {
-    post: { summary: "Text for another AI tool and the SQL with parameters filled in; compiles the query, runs nothing", codes: [200, 404, 422, 502, ...err] },
+    post: { summary: "Text for another AI tool and the SQL with parameters filled in; compiles the query, runs nothing; takes the same optional filters", body: ["filters?"], codes: [200, 400, 404, 422, 502, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/choices": {
     get: { summary: "Who pinned each pinned field of a widget (you and the label, never an id)", codes: [200, 404, ...err] },
