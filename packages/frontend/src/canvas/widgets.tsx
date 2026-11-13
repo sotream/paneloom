@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
-import { formatValue, type NumberFormat } from "../charts/format.js";
+import { kpiRows, kpiValue } from "./money.js";
 import { BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
 import { Checkbox, SelectInput, TextInput } from "../ui/index.js";
 import { allRowsModel, barChartModel, dataTableModel } from "./data-widgets.js";
@@ -17,17 +17,16 @@ const num = (v: unknown) => (v === null || v === undefined || v === "" || !Numbe
  */
 export function KpiCard({ widget, result, note }: { widget: Of<"KpiCard">; result: RunResult; /** One line under the value, for example how many rows have no value. */ note?: string | undefined }) {
   const col = result.columns.find((c) => c.kind === "measure") ?? result.columns[0];
-  const timeAlias = widget.query.dimensions.find((d) => d.bucket)?.alias;
-  const rows = timeAlias ? [...result.rows].sort((a, b) => String(a[timeAlias] ?? "").localeCompare(String(b[timeAlias] ?? ""))) : result.rows;
+  const rows = kpiRows(widget, result);
   const p = widget.props;
   const values = col ? rows.map((r) => num(r[col.alias])) : [];
   const current = values[values.length - 1] ?? undefined;
   const previous = values.length >= 2 ? values[values.length - 2] : undefined;
-  const last = rows[rows.length - 1];
-  const value = col && last ? formatValue(last[col.alias], (p.format as NumberFormat | undefined) ?? "number", { decimals: p.decimals, unit: p.unit, currency: result.currency }) : "–";
+  const { value, exact } = kpiValue(widget, result);
   return (
     <DsKpiCard
       value={value}
+      {...(exact !== undefined && { valueTitle: exact })}
       variant={p.variant === "compact" ? "compact" : "default"}
       {...(p.polarity !== undefined && { polarity: p.polarity })}
       {...(current !== undefined && { current })}

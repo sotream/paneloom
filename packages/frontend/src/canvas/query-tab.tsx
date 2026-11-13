@@ -7,6 +7,7 @@ import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { CHANGE_BUTTON, CHOICES_EMPTY, CHOICES_HEADING, CHOICES_SUBTITLE, COPY_LOAD_FAILED, NOT_RUN, SET_BY_A_PERSON, setBy } from "../messages.js";
 import type { RunResult } from "../types.js";
+import { kpiValue } from "./money.js";
 import { periodText } from "./period.js";
 import { fieldsOf } from "./settings-model.js";
 
@@ -105,7 +106,7 @@ export function QueryTab({
           {details.grouping !== null && <Row k="Grouping" v={details.grouping} />}
           {details.sort !== null && <Row k="Sort" v={details.sort} />}
           {details.limit !== null && <Row k="Limit" v={details.limit} />}
-          {result && <Row k="Result" v={`${result.rowCount} rows${result.truncated ? ` · first ${result.rowCount} rows only` : ""}`} />}
+          {result && <Row k="Result" v={resultText(widget, result)} />}
         </dl>
       </section>
 
@@ -170,4 +171,14 @@ function Sql({ sql }: { sql: string }) {
       )}
     </>
   );
+}
+
+const rowsText = (n: number) => (n === 1 ? "1 row" : `${n} rows`);
+
+/** "7 rows", "1 row", "7 rows · first 7 rows only"; a currency KPI whose value is shown without cents adds its exact value ("1 row · €1,344,500.00"). */
+function resultText(widget: Widget, result: RunResult): string {
+  const base = `${rowsText(result.rowCount)}${result.truncated ? ` · first ${rowsText(result.rowCount)} only` : ""}`;
+  if (widget.component !== "KpiCard" || result.rowCount !== 1) return base;
+  const exact = kpiValue(widget, result).exact;
+  return exact === undefined ? base : `${base} · ${exact}`;
 }
