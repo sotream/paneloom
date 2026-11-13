@@ -50,6 +50,8 @@ export type WidgetShellProps = {
   emptyTitle?: string;
   /** empty: why nothing is shown, one sentence (for example what range the data covers). */
   emptyDetail?: string;
+  /** empty: centre the title and the detail in the body (for a message that is not a list of conditions). */
+  emptyCentred?: boolean;
   /** empty: the one action. Without it the footer keeps "Widen to last 90 days" (`onWiden`). */
   emptyAction?: { label: string; onClick: () => void };
   /** loading and slow: elapsed time as text, for example "14.2 s". */
@@ -138,7 +140,7 @@ export function WidgetShell(p: WidgetShellProps) {
         )}
       </div>
 
-      <div className={cx("pl-shell__body", centred && "pl-shell__body--centred", hasFooter && "pl-shell__body--with-footer")}>
+      <div className={cx("pl-shell__body", (centred || (state === "empty" && p.emptyCentred)) && "pl-shell__body--centred", hasFooter && "pl-shell__body--with-footer")}>
         {(state === "ready" || state === "low_confidence") && <div className="pl-shell__slot">{p.body}</div>}
         {assembling && <Skeleton shape="block" />}
         {state === "loading" && <CentredMessage message="Running query" meta={p.elapsed} />}
@@ -154,7 +156,7 @@ export function WidgetShell(p: WidgetShellProps) {
           </div>
         )}
         {state === "empty" && (
-          <div className="pl-state pl-state--start">
+          <div className={p.emptyCentred ? "pl-state pl-state--centred pl-state--wrap" : "pl-state pl-state--start"}>
             <p className="pl-state__title pl-t-body-strong">{p.emptyTitle ?? "No rows for this period"}</p>
             {p.emptyDetail !== undefined && <p className="pl-state__detail pl-t-label">{p.emptyDetail}</p>}
           </div>
