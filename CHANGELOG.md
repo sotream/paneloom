@@ -8,6 +8,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - An empty result whose period lies wholly before or after the data's bounds shows, centred, "This period is outside the data" and "Data covers 3 Jan – 25 Mar 2026." with "Change period" in the footer; any other empty result keeps its condition title and month range. `WidgetShell` takes `emptyCentred`. The reason for the period ("AI read “February” as 2025.") is the separate change `period-reading`.
 
+### Line chart follow-ups (`line-chart-followups`)
+
+- The X axis writes the year only on the first label and where it changes (`xYears`), none inside one year; two partial ends read "First and last weeks are partial · data 3 Jan – 25 Mar"; the Y scale's top is the nearest of 1, 2, 2.5, 5 × 10^k not below the largest value (47 gives 50; four or five steps); `variant: "area"` is drawn as a plain line; a LineChart with several measures in fewer than 4 rows is `layout_too_small` (the catalog description and `catalog.v2.json` gain a sentence, so the prompt text changes; the small size still draws the first series for dashboards saved earlier); "Show as table" is an icon button in the widget header (`WidgetShell` `tableToggle`; the glyph is provisional).
+
 ### Dashboard filters: the header note (`filter-not-applied-note`)
 
 - A widget a chosen dashboard filter was not applied to (`column_not_in_table`, `column_hidden`, `type_mismatch`) shows "Not filtered by <label>" in its header with a tooltip of the reasons; `not_a_target` shows nothing. The interim body note is removed. `WidgetShell` takes `filterNote`; the `Tooltip` takes several lines. A `type_mismatch` skip now carries `columnType` (a type name, never a value; `other` when the source has no logical type, which reads "<label> does not fit this column"). The frontend passes no period to the shell today, so the note stands alone in the header. The `column_hidden` wording is provisional until the designer answers.

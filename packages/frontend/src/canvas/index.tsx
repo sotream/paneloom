@@ -177,7 +177,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
               onSelect={() => select(w)}
               onRetry={() => retry(w.id)}
               onCancel={() => cancel(w.id)}
-              renderBody={(result) => {
+              renderBody={(result, table) => {
                 if (filter) {
                   const { values, blank } = filterOptions(result.rows, alias, filter.props.control);
                   return (
@@ -215,7 +215,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                   case "KpiCard":
                     return <KpiCard widget={w} result={result} note={notes[0]} />;
                   case "LineChart":
-                    return noted(<LineChart widget={w} result={result} />, true);
+                    return noted(<LineChart widget={w} result={result} table={table} />, true);
                   case "BarChart":
                     return noted(<BarChart key={JSON.stringify(w.props)} widget={w} result={result} />);
                   default:
@@ -281,7 +281,7 @@ function WidgetFrame({
   /** This widget is the one the inspector shows. */
   selected: boolean;
   tab: InspectorTab | undefined;
-  renderBody: (result: RunResult) => React.ReactNode;
+  renderBody: (result: RunResult, table: boolean) => React.ReactNode;
   onOpen: (kind: InspectorTab) => void;
   /** "Change period" of the empty state: opens the Query tab at the Period row. */
   onChangePeriod: () => void;
@@ -292,6 +292,7 @@ function WidgetFrame({
 }) {
   const title = titleOf(widget);
   const editor = useCan("editor");
+  const [table, setTable] = useState(false);
   const result = state?.status === "ready" ? state.result : undefined;
   const low = widget.component !== "Filter" && widget.confidence !== undefined && widget.confidence < LOW_CONFIDENCE;
   const cancelled = state?.status === "cancelled";
@@ -314,7 +315,7 @@ function WidgetFrame({
   ) : (
     result && (
       <>
-        {renderBody(result)}
+        {renderBody(result, table)}
         {result.truncated && <p className="help">{`Showing the first ${result.rowCount} rows. The source has more.`}</p>}
       </>
     )
@@ -324,6 +325,7 @@ function WidgetFrame({
       <WidgetShell
         state={shell}
         title={title}
+        {...(widget.component === "LineChart" && result && !empty && !cancelled && { tableToggle: { pressed: table, onClick: () => setTable(!table), label: "Show as table" } })}
         {...(note && { filterNote: note })}
         columns={widget.layout.w}
         hasQuery

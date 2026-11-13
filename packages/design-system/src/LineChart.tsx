@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type Keyb
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import {
   BASELINE_GAP, END_LABEL_GAP, END_NARROW, LEGEND_BLOCK, MAX_SERIES, NOTE_BLOCK, PLOT_LEFT, PLOT_TOP, TOOLTIP_MIN_WIDTH,
-  breachNote, breaches, endLabelYs, labelWidth, nearestIndex, niceScale, placeTooltip, segmentsOf, xLabelPlan, xOf, seriesSlot, type LineSize, type Pt,
+  axisTexts, breachNote, breaches, endLabelYs, nearestIndex, niceScale, placeTooltip, segmentsOf, xAxisPlan, xOf, seriesSlot, type LineSize, type Pt,
 } from "./line-chart.js";
 
 const seriesVar = (n: number): CSSProperties => ({ "--pl-series": `var(--data-series-${n})` }) as CSSProperties;
@@ -68,8 +68,10 @@ export type LineChartProps = {
   /** Names of the series: nothing (one series), a legend above the plot, or at the line ends (the plot 84 px narrower). */
   labels?: "none" | "legend" | "end";
   series: readonly LineSeriesData[];
-  /** The x label of each point, already written ("12 Jan"). */
+  /** The x label of each point, already written ("12 Jan"), without the year. */
   xLabels: readonly string[];
+  /** The year of each point, only when the points cross a year: the axis writes it on the first label and where it changes ("29 Dec 2025", "5 Jan 2026"). */
+  xYears?: readonly number[];
   /** The tooltip header of each point ("Week of 23 Mar"). */
   titles: readonly string[];
   /** A value-axis tick as text. */
@@ -109,7 +111,9 @@ export function LineChart(props: LineChartProps) {
   const scale = niceScale(Math.min(0, ...all), Math.max(0, ...all), compact ? 1 : 4);
   const yOf = (v: number) => PLOT_TOP + ((scale.max - v) / (scale.max - scale.min || 1)) * (base - PLOT_TOP);
   const xs = Array.from({ length: n }, (_, i) => xOf(i, n, left, right));
-  const labelPlan = compact ? (n > 1 ? [0, n - 1] : n === 1 ? [0] : []) : xLabelPlan(n, left, right, xLabels.map(labelWidth));
+  const labelPlan = compact
+    ? (n > 1 ? [0, n - 1] : n === 1 ? [0] : []).map((index, j, a) => ({ index, text: axisTexts(xLabels, props.xYears, a)[j]! }))
+    : xAxisPlan(xLabels, props.xYears, left, right);
   const points = series.map((s) => s.values.map((v, i): Pt | null => (v === null || !Number.isFinite(v) ? null : { x: xs[i]!, y: yOf(v) })));
   const parts = points.map((pts) => segmentsOf(pts, partial));
   const hatchId = `pl-hatch-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
@@ -251,7 +255,7 @@ export function LineChart(props: LineChartProps) {
               ))}
             </g>
           ))}
-          {labelPlan.map((i) => (
+          {labelPlan.map(({ index: i, text }) => (
             <text
               key={i}
               x={i === 0 ? left : i === n - 1 ? right : xs[i]}
@@ -260,7 +264,7 @@ export function LineChart(props: LineChartProps) {
               dominantBaseline="hanging"
               className="pl-lc__tick pl-t-axis"
             >
-              {xLabels[i]}
+              {text}
             </text>
           ))}
           {active !== null && <line x1={crossX} x2={crossX} y1={PLOT_TOP} y2={base} className="pl-lc__crosshair" data-testid="chart-crosshair" />}
