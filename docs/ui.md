@@ -156,8 +156,11 @@ no server or network. `test/helpers.tsx` has the fake API; it fails any request 
 A source can have a currency (an ISO 4217 code such as USD, set by an admin in Sources: on the add form, and per source with a select that saves at once; other roles see it as text). The
 select lists "None", the common codes (USD, EUR, GBP, UAH, PLN, JPY, CHF, CAD, AUD), then every other code the browser knows, each as `<code> · <name>`. Money values (a KPI card
 `format` or a chart `yFormat` of `currency`, a table column of type `currency`) go by precedence: the widget's `unit` (`<unit> <number>`, as before), else the source's currency
-through `Intl.NumberFormat` ("$1,344,500.00"; the currency's own fraction digits, or exactly `decimals`), else the plain number. The value axis of a line chart drops the fraction
-digits once its values reach 1,000. The currency comes with each run result.
+through `Intl.NumberFormat`, else the plain number. The digits of a currency value go by the widget: a KPI card and a bar label show the fraction digits only when the value is under
+1,000 ("€12.50", "€1,344,500"; a big amount is rounded, not shown with cents, and `decimals` still sets exactly that many), a table currency column has one format for the whole column (the
+currency's digits for every value when any value of it has a fraction, otherwise none), and the value axis of a line chart drops the digits once its values reach 1,000. A KPI value
+that was shortened has a tooltip with its exact value ("€1,344,500.00", reachable with the keyboard), and the Query tab's Result row gives it too ("1 row · €1,344,500.00"; one row
+reads "1 row"). The currency comes with each run result.
 A category with no value reads "(No <field>)" ("(No owner)", "(No value)" when there is no name) in the subtle text colour in a bar row and a table cell, in the x label of a
 line chart and in a filter option; the field is a table column's label, a chart dimension's alias, or the filter's label. After "Change" on a row that points at a field,
 that field shows the focus ring even though a mouse click came before (`data-focus-ring`, removed on blur).

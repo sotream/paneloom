@@ -48,7 +48,8 @@ describe("the widgets use the source's currency", () => {
       unmount();
       return t;
     };
-    expect(text(kpi({}), total("USD"))).toContain("$1,344,500.00");
+    expect(text(kpi({}), total("USD"))).toContain("$1,344,500");
+    expect(text(kpi({}), total("USD"))).not.toContain("$1,344,500.00");
     expect(text(kpi({ unit: "UAH" }), total("USD"))).toContain("UAH 1,344,500");
     expect(text(kpi({}), total(null))).toContain("1,344,500");
     expect(text(kpi({}), total(null))).not.toContain("$");
@@ -57,9 +58,10 @@ describe("the widgets use the source's currency", () => {
 
   it("a bar chart's values", () => {
     const widget = { id: "b", component: "BarChart", props: { yFormat: "currency" }, query: { source: "s", table: "t", measures: [{ agg: "sum", field: "amount", alias: "total" }], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 10 }, layout: { col: 0, row: 0, w: 6, h: 3 }, confidence: 0.9 } as never;
-    const r = run({ columns: [{ alias: "stage", kind: "dimension", type: "text" }, { alias: "total", kind: "measure", type: "number" }], rows: [{ stage: "won", total: 1200.5 }], rowCount: 1, currency: "EUR" });
-    expect(barChartModel(widget, r).rows[0]!.value).toBe("€1,200.50");
-    expect(barChartModel(widget, { ...r, currency: null }).rows[0]!.value).toBe("1,200.5");
+    const r = run({ columns: [{ alias: "stage", kind: "dimension", type: "text" }, { alias: "total", kind: "measure", type: "number" }], rows: [{ stage: "won", total: 1200.5 }, { stage: "new", total: 890.4 }], rowCount: 2, currency: "EUR" });
+    // per label: the digits only under 1,000
+    expect(barChartModel(widget, r).rows.map((x) => x.value)).toEqual(["€1,201", "€890.40"]);
+    expect(barChartModel(widget, { ...r, currency: null }).rows.map((x) => x.value)).toEqual(["1,200.5", "890.4"]);
   });
 
   it("a table's currency columns, not its number columns", () => {

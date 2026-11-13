@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Money formatting by size (`choices-copy-and-money-format`, part 3)
+
+- A KPI card and a bar label in the source's currency show fraction digits only under 1,000 ("€12.50", "€1,344,500"; rounded, not truncated; `decimals` still wins). A table currency column uses one format for the whole column: the currency's digits for every value when any value has a fraction, otherwise none. The line axis keeps its rule.
+- A shortened KPI value has a tooltip with its exact value, reachable with the keyboard, and the Query tab's Result row shows it ("1 row · €1,344,500.00"); one row now reads "1 row", not "1 rows".
+
 ### Design system: the KPI value's exact-value tooltip (`choices-copy-and-money-format`, part 2)
 
 - `KpiCard` accepts `valueTitle`, the exact text of a shortened value. When it differs from `value`, the value gets a tooltip with it and takes the keyboard focus (with the control focus ring); otherwise nothing changes and there is no extra tab stop. Nothing passes it yet (the money formatting follows).

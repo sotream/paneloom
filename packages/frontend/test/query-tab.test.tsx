@@ -45,7 +45,7 @@ describe("the Query tab", () => {
     expect(await within(panel).findByText("CRM · PostgreSQL")).toBeTruthy();
     expect(within(panel).getByText("All time")).toBeTruthy();
     expect(within(panel).getByText("None")).toBeTruthy();
-    expect(within(panel).getByText("1 rows")).toBeTruthy();
+    expect(within(panel).getByText("1 row")).toBeTruthy();
     expect(within(panel).getByText("SELECT count(*) AS lead_count FROM crm.leads")).toBeTruthy();
     expect(within(panel).getAllByRole("listitem").map((l) => l.textContent)).toContain("$1: 2026-01-01");
     expect(within(panel).getByText("This query is read-only: it runs on a read-only connection.")).toBeTruthy();

@@ -10,8 +10,14 @@ const nf = (n: number, decimals?: number) =>
  * A currency value goes by precedence: the widget's `unit` (as `<unit> <number>`), else the source's `currency` code through
  * `Intl.NumberFormat` (the currency's own number of fraction digits, or exactly `decimals`; `whole` drops them for a
  * crowded axis), else the plain number. A code `Intl` does not know falls back to the plain number.
+ * `fraction` decides the digits of a currency value that has no `decimals`: "full" (the default) the currency's own digits,
+ * "none" a whole number, "auto" the digits only when |value| < 1000 (a big amount is rounded, not shown with cents).
  */
-export function formatValue(v: unknown, format: NumberFormat = "number", o: { decimals?: number; unit?: string; currency?: string | null; whole?: boolean } = {}): string {
+export function formatValue(
+  v: unknown,
+  format: NumberFormat = "number",
+  o: { decimals?: number; unit?: string; currency?: string | null; whole?: boolean; fraction?: "full" | "none" | "auto" } = {},
+): string {
   if (v === null || v === undefined || v === "") return "–";
   const n = Number(v);
   if (!Number.isFinite(n)) return String(v);
@@ -19,7 +25,8 @@ export function formatValue(v: unknown, format: NumberFormat = "number", o: { de
     if (o.unit) return `${o.unit} ${nf(n, o.decimals)}`;
     if (o.currency) {
       try {
-        const digits = o.decimals !== undefined ? { minimumFractionDigits: o.decimals, maximumFractionDigits: o.decimals } : o.whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
+        const none = o.whole || o.fraction === "none" || (o.fraction === "auto" && Math.abs(n) >= 1000);
+        const digits = o.decimals !== undefined ? { minimumFractionDigits: o.decimals, maximumFractionDigits: o.decimals } : none ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
         return new Intl.NumberFormat("en-US", { style: "currency", currency: o.currency, ...digits }).format(n);
       } catch {
         // an unknown code: the plain number below
@@ -53,4 +60,21 @@ export const isBlank = (v: unknown): boolean => v === null || v === undefined ||
 /** The label of a category: `(No <label>)` where there is no value (`label` names the field), otherwise like `formatCell`. */
 export function categoryText(v: unknown, bucket?: string, label?: string): string {
   return isBlank(v) ? noCategory(label) : formatCell(v, bucket);
+}
+
+/** The exact text of a currency value: the source's currency with its own fraction digits ("€1,344,500.00"). Undefined without a currency. */
+export const exactCurrency = (v: unknown, currency: string | null | undefined): string | undefined =>
+  currency ? formatValue(v, "currency", { currency, fraction: "full" }) : undefined;
+
+/** True when a value has a non-zero fraction in the currency's own digits (so a column of them shows the digits). */
+export function hasFraction(v: unknown, currency: string): boolean {
+  const n = Number(v);
+  if (v === null || v === undefined || v === "" || !Number.isFinite(n)) return false;
+  try {
+    const d = new Intl.NumberFormat("en-US", { style: "currency", currency }).resolvedOptions().maximumFractionDigits ?? 2;
+    const scale = 10 ** d;
+    return Math.round(Math.abs(n) * scale) % scale !== 0;
+  } catch {
+    return false;
+  }
 }
