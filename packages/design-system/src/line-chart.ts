@@ -51,22 +51,29 @@ export function nearestIndex(x: number, n: number, left: number, right: number):
   return best;
 }
 
+/** About 6.5 px a character of the `axis` text (11 px, tabular figures): "12 Jan" is about 39 px, "29 Dec 2025" about 72 px. */
+const CHAR_WIDTH = 6.5;
+/** The room a label needs: its estimated text width plus an 8 px gap, never less than the design's 64 px box. */
+export const labelWidth = (text: string): number => Math.max(LABEL_BOX, Math.ceil(text.length * CHAR_WIDTH) + 8);
+
 /**
  * The points whose x labels are drawn: the first (left-aligned at the plot's left edge), then every k-th (centred), the last
- * (right-aligned at the plot's right edge) always. k is the smallest step at which no two label boxes of `box` px overlap (no overlap).
+ * (right-aligned at the plot's right edge) always. k is the smallest step at which no two label boxes overlap; a box is the width of
+ * its label (`widths`, see `labelWidth`; 64 px when not given), which includes an 8 px gap.
  */
-export function xLabelPlan(n: number, left: number, right: number, box = LABEL_BOX): number[] {
+export function xLabelPlan(n: number, left: number, right: number, widths: readonly number[] | number = LABEL_BOX): number[] {
   if (n <= 1) return n === 1 ? [0] : [];
-  const span = (i: number): [number, number] => (i === 0 ? [left, left + box] : i === n - 1 ? [right - box, right] : [xOf(i, n, left, right) - box / 2, xOf(i, n, left, right) + box / 2]);
+  const w = (i: number) => (typeof widths === "number" ? widths : (widths[i] ?? LABEL_BOX));
+  const span = (i: number): [number, number] => (i === 0 ? [left, left + w(0)] : i === n - 1 ? [right - w(i), right] : [xOf(i, n, left, right) - w(i) / 2, xOf(i, n, left, right) + w(i) / 2]);
+  const fits = (picked: number[]) => picked.every((idx, j) => j === 0 || span(picked[j - 1]!)[1] <= span(idx)[0]);
   for (let k = 1; k < n; k++) {
     const picked = [0];
     for (let i = k; i < n - 1; i += k) picked.push(i);
     picked.push(n - 1);
-    const ok = picked.every((idx, j) => j === 0 || span(picked[j - 1]!)[1] <= span(idx)[0]);
-    if (ok) return picked;
-    // a middle label that touches only the last box is dropped rather than thinning everything
+    if (fits(picked)) return picked;
+    // a middle label that only touches the last box is dropped rather than thinning everything
     const trimmed = picked.filter((idx, j) => j === 0 || j === picked.length - 1 || span(idx)[1] <= span(n - 1)[0]);
-    if (trimmed.every((idx, j) => j === 0 || span(trimmed[j - 1]!)[1] <= span(idx)[0])) return trimmed;
+    if (fits(trimmed)) return trimmed;
   }
   return span(0)[1] <= span(n - 1)[0] ? [0, n - 1] : [0];
 }

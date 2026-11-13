@@ -3,6 +3,7 @@ import type { Widget } from "@paneloom/catalog";
 import { tableNoun } from "@paneloom/catalog/describe-query";
 import { missingNote, nonPositiveNote, partialNote, repeatsNote } from "../messages.js";
 import type { RunResult } from "../types.js";
+import { shortDate } from "./line-model.js";
 
 /** At most two fields are named; the rest are left out. */
 const MAX_FIELDS = 2;
@@ -16,7 +17,11 @@ export function missingNotes(widget: Widget, result: RunResult): string[] {
 export function partialBucketsNote(widget: Widget, result: RunResult): string | undefined {
   if (widget.component !== "LineChart" || !result.partialBuckets) return undefined;
   const bucket = widget.query.dimensions.find((d) => d.bucket !== undefined)?.bucket;
-  return bucket === undefined ? undefined : partialNote(bucket, result.partialBuckets);
+  if (bucket === undefined) return undefined;
+  const { from, until } = result.partialBuckets;
+  const years = new Set([from, until].filter((d): d is string => d !== undefined).map((d) => d.slice(0, 4)));
+  const date = (d: string | undefined) => (d === undefined ? undefined : shortDate(d, years.size > 1));
+  return partialNote(bucket, result.partialBuckets, { from: date(from), until: date(until) });
 }
 
 /** Repeats, one per column. */

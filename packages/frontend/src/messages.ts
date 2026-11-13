@@ -128,11 +128,16 @@ export const repeatsNote = (column: string, rows: number, distinct: number) => {
 /** "23 support tickets have resolution minutes of 0 or less" (avg), "2 leads have a negative amount" (sum). */
 export const nonPositiveNote = (count: number, noun: string, field: string, negativeOnly: boolean) =>
   negativeOnly ? `${grouped(count)} ${noun} have a negative ${spaced(field)}` : `${grouped(count)} ${noun} have ${spaced(field)} of 0 or less`;
-/** "The first and last weeks may be partial", "The first month may be partial", "The last quarter may be partial". */
-export function partialNote(bucket: string, p: { first: boolean; last: boolean }): string | undefined {
-  if (p.first && p.last) return `The first and last ${bucket}s may be partial`;
-  if (p.first) return `The first ${bucket} may be partial`;
-  if (p.last) return `The last ${bucket} may be partial`;
+/**
+ * "Last week is partial · data until 25 Mar", "First month is partial · data from 14 Jan",
+ * "First and last weeks are partial · data from 12 Jan until 25 Mar"; without dates just "Last week is partial".
+ * `from` and `until` are written by the caller ("25 Mar").
+ */
+export function partialNote(bucket: string, p: { first: boolean; last: boolean }, dates: { from?: string | undefined; until?: string | undefined } = {}): string | undefined {
+  const { from, until } = dates;
+  if (p.first && p.last) return `First and last ${bucket}s are partial${from && until ? ` · data from ${from} until ${until}` : ""}`;
+  if (p.first) return `First ${bucket} is partial${from ? ` · data from ${from}` : ""}`;
+  if (p.last) return `Last ${bucket} is partial${until ? ` · data until ${until}` : ""}`;
   return undefined;
 }
 

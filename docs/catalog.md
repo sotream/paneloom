@@ -31,6 +31,10 @@ QuerySpec { source, table, measures[], dimensions[], filters[], orderBy[], limit
 
 `polarity` of a `KpiCard` is `higher_is_better`, `lower_is_better` or `neutral`; it tells the card whether a rise is favourable. It is optional, and without it the change is shown as neutral. A dashboard saved without it stays valid. The designer's `none` is `neutral`: the contract keeps `neutral`, because stored dashboards use it. A `BarChart` has no polarity: there is no visual definition of a favourable or unfavourable bar yet.
 
+### LineChart
+
+One to four measures over exactly one time dimension with a bucket. The renderer names the series itself: none for one series, end labels or a legend for two to four by the width of the widget, and a small widget (4 x 3) draws the first series only; at most four series are drawn. So `showLegend` has no effect (it stays accepted so stored dashboards and the prompt are unchanged), and `variant: "area"` has no visual effect until the design has one. A threshold line exists in the design system but not in this contract: nothing in a dashboard sets one.
+
 ### BarChart
 
 One series of bars over one category: one measure, one dimension without a bucket (a trend over time is a `LineChart`; a bucket is an error that says so) and a query `limit` of at most 50 (`/query/limit`; more categories belong in a table). `categoryOrder` is `value_desc` (the default, largest first) or `natural` (the order of the query). `top` is an integer from 3 to 20, the number of bars shown before the rest is folded or cut. `summable` (default false) says that the measure can be summed, a count or a total; with it the rest is folded into `Other`, without it the rest is cut at `top` and the note offers "Show all". Set it only for a count or a total, never for an average, a ratio or a percentage, and leave it off when unsure. `variant` and `showLegend` do not exist: each is an error at `/props/<name>`. The folding itself is code in the design system, not part of the description.

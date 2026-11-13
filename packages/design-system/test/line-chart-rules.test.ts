@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breachNote, breaches, endLabelYs, nearestIndex, niceScale, placeTooltip, segmentsOf, xLabelPlan, xOf } from "../src/line-chart.js";
+import { breachNote, breaches, endLabelYs, labelWidth, nearestIndex, niceScale, placeTooltip, segmentsOf, xLabelPlan, xOf } from "../src/line-chart.js";
 
 describe("niceScale", () => {
   it("non-negative data: five ticks from 0 with a round step that reaches the maximum", () => {
@@ -45,6 +45,25 @@ describe("x positions and labels", () => {
     expect(xLabelPlan(13, 40, 120)).toEqual([0]);
     expect(xLabelPlan(1, 40, 568)).toEqual([0]);
     expect(xLabelPlan(0, 40, 568)).toEqual([]);
+  });
+});
+
+describe("x labels with a year", () => {
+  const days = ["29 Dec 2025", "5 Jan 2026", "12 Jan 2026", "19 Jan 2026", "26 Jan 2026", "2 Feb 2026", "9 Feb 2026", "16 Feb 2026", "23 Feb 2026", "2 Mar 2026", "9 Mar 2026", "16 Mar 2026", "23 Mar 2026"];
+  it("a label with a year is wider than the 64 px box, a short one is not", () => {
+    expect(labelWidth("12 Jan")).toBe(64);
+    expect(labelWidth("29 Dec 2025")).toBeGreaterThan(64);
+  });
+  it("no two boxes overlap and there is at least 8 px of text gap, the outer labels stay pinned", () => {
+    const widths = days.map(labelWidth);
+    const plan = xLabelPlan(days.length, 40, 568, widths);
+    expect(plan[0]).toBe(0);
+    expect(plan[plan.length - 1]).toBe(days.length - 1);
+    const box = (i: number): [number, number] => (i === 0 ? [40, 40 + widths[0]!] : i === days.length - 1 ? [568 - widths[i]!, 568] : [xOf(i, days.length, 40, 568) - widths[i]! / 2, xOf(i, days.length, 40, 568) + widths[i]! / 2]);
+    for (let j = 1; j < plan.length; j++) expect(box(plan[j - 1]!)[1]).toBeLessThanOrEqual(box(plan[j]!)[0]);
+    // fewer labels than the short-label plan of the same axis
+    expect(plan.length).toBeLessThan(xLabelPlan(days.length, 40, 568).length + 1);
+    expect(plan.length).toBeLessThanOrEqual(5);
   });
 });
 

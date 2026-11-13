@@ -11,7 +11,7 @@ export { ThresholdMeter, type ThresholdMeterProps } from "./ThresholdMeter.js";
 export { DataNote, type DataNoteProps } from "./DataNote.js";
 export { BarChart, BarRow, type BarChartProps, type BarChartRow, type BarRowProps } from "./BarChart.js";
 export { LineChart, LegendItem, ChartTooltip, type LineChartProps, type LineSeriesData, type LegendItemProps, type ChartTooltipProps } from "./LineChart.js";
-export { niceScale, xLabelPlan, segmentsOf, placeTooltip, endLabelYs, breaches, breachNote, nearestIndex, xOf, MAX_SERIES, type LineSize } from "./line-chart.js";
+export { niceScale, labelWidth, xLabelPlan, segmentsOf, placeTooltip, endLabelYs, breaches, breachNote, nearestIndex, xOf, MAX_SERIES, type LineSize } from "./line-chart.js";
 export { barRatios, foldOther, type BarItem, type BarKind } from "./bars.js";
 export { DataTable, TableCell, TableHeaderCell, type CellValue, type DataTableProps, type DeltaValue, type TableCellProps, type TableHeaderCellProps } from "./DataTable.js";
 export { MAX_COLUMNS, columnAlign, columnWidths, nextSort, sortRows, visibleRowCount, type ColumnLayout, type ColumnType, type Priority, type Sort, type SortDirection, type TableColumn } from "./table.js";

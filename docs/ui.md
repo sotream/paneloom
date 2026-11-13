@@ -49,7 +49,7 @@ An empty run (no rows) is the shell's `empty` state, not a new state: its title 
 stage is won"), its subline says what the data holds ("Data covers Jan–Mar 2026", from the run result's `dataBounds`, month granularity; absent without bounds) and its
 action "Change period" (offered when the query has a period; viewers too) opens the Query tab with the Period row of Choices focused (its "Change" button, or its text for
 a viewer). A result narrowed to nothing by a dashboard filter keeps its inline text, and a Filter widget is never empty. Under a widget, from the run result: a line chart
-with week, month, quarter or year buckets says "The first and last weeks may be partial" (a DataNote; no chart marker yet), and a widget whose sum or avg field has missing
+with week, month, quarter or year buckets says "Last week is partial · data until 25 Mar" (also "First month is partial · data from 14 Jan"; a DataNote, besides the chart's own dashed segment and hollow point), and a widget whose sum or avg field has missing
 values says "<missing> of <total> <table> have no <field>" (the KPI card's note; a DataNote under a chart or table; at most two fields).
 A widget that counts rows says "<Column> repeats: <rows> rows, <distinct> distinct" for an id-like column that repeats, and one with an avg (else sum) field says
 "<count> <table> have <field> of 0 or less" (sum: "have a negative <field>"). At most two such data-quality notes per widget, in the order non-positive, missing,
@@ -80,7 +80,10 @@ The Edit tab (editors only), top to bottom:
   "Pin <field>", tooltip "Pinned: AI won't change this" / "Not pinned: AI can change this"). A change is one save that also pins the field (at most 8 pins on a
   widget); pressing the pin on an unchanged field pins its value; unpinning removes only the pin. A `409` reloads the dashboard.
 
-The line chart is plain SVG with a "Show as table" toggle (there is no design-system line chart yet). Text from the model or the data is always rendered as
+The line chart is the design-system `LineChart` with a "Show as table" toggle above it (view state). The widget body is measured and the chart draws at those pixels: one series has no labels; two to four series
+get end labels when the body is at least 560 px wide and a legend above the plot otherwise; a widget of at most three rows (4x3), or a body under 110 px, draws the first series with two ticks per axis and says "Showing 1 of N series". At most four series are drawn
+(`data-series-1` to `data-series-4`); a fifth and later are left out with "Showing 4 of N series". `showLegend` and `variant: "area"` are accepted and change nothing. Dates on the axis read "12 Jan" (the year
+when the range crosses one); hovering a point, or Tab and the arrow keys, shows a crosshair and a tooltip with every series' value, and "Partial week · data until 25 Mar" on a partial end. Text from the model or the data is always rendered as
 text, never as HTML. Failures show fixed sentences (`src/messages.ts`); raw server text, URLs and SQL never
 reach the screen except the SQL of a successful run in the inspector's Query tab.
 
