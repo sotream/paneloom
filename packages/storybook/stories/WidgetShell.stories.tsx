@@ -85,6 +85,17 @@ export const Parts: Story = {
   ),
 };
 
+/** A dashboard filter that could not be applied: "Not filtered by" after the period, the reasons in a tooltip (hover or focus the line). */
+export const NotFilteredBy: Story = {
+  render: () => (
+    <Row>
+      <div style={{ width: half }}>
+        <WidgetShell {...base} state="ready" body={<p style={{ margin: 0 }}>Body</p>} filterNote={{ text: "Not filtered by Stage, Owner", reasons: ["Stage is a date here, the filter is a list", "No Owner column in this table"] }} />
+      </div>
+    </Row>
+  ),
+};
+
 /** The empty state with a title that names the condition, a subline with the data's range and its own action. */
 export const EmptyWithCondition: Story = {
   render: () => (

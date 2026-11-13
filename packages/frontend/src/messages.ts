@@ -149,5 +149,13 @@ export const CURRENCY_OTHERS = "All other currencies";
 export const CURRENCY_HELP = "Used to format money values in this source's widgets. A widget's own unit wins.";
 export const CURRENCY_SAVE_FAILED = "The currency could not be saved. It is unchanged.";
 
-/** The interim mark (until the designer draws one) for a widget a chosen dashboard filter does not apply to. */
-export const unaffectedNote = (label: string) => `${label} does not apply to this widget`;
+/** The header note of a widget a chosen dashboard filter was not applied to: "Not filtered by Stage, Owner". */
+export const notFilteredBy = (labels: readonly string[]) => `Not filtered by ${labels.join(", ")}`;
+/** One line of its tooltip, by the reason the server gave. */
+export const NOT_FILTERED_REASON = {
+  column_not_in_table: (label: string) => `No ${label} column in this table`,
+  column_hidden: (label: string) => `${label} is hidden in this table`,
+  type_mismatch: (label: string, column: string | undefined, filter: string) =>
+    column === undefined ? `${label} does not fit this column` : `${label} is ${column} here, the filter is ${filter}`,
+} as const;
+export const COLUMN_TYPE_TEXT = { date: "a date", number: "a number", text: "text", boolean: "yes/no" } as const;

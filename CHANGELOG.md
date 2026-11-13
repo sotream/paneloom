@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dashboard filters: the header note (`filter-not-applied-note`)
+
+- A widget a chosen dashboard filter was not applied to (`column_not_in_table`, `column_hidden`, `type_mismatch`) shows "Not filtered by <label>" in its header with a tooltip of the reasons; `not_a_target` shows nothing. The interim body note is removed. `WidgetShell` takes `filterNote`; the `Tooltip` takes several lines. A `type_mismatch` skip now carries `columnType` (a type name, never a value; `other` when the source has no logical type, which reads "<label> does not fit this column"). The frontend passes no period to the shell today, so the note stands alone in the header. The `column_hidden` wording is provisional until the designer answers.
+
 ### Line chart colours (`series-colour-swap`)
 
 - The designer's new token export swaps `data-series-4` (Iris) and `data-series-5` (Moss) and strengthens the dark `data-threshold-hatch` to `#F0A0404D`. A `LineChart` with a threshold skips colour slot 2 (lines, legend, end ticks and tooltip swatches use 1, 3, 4, 5) and now draws the threshold with up to four series; the tooltip's breach note names the series ("Beta: above target 24 h"). Design system only: the catalog has no threshold prop, so no widget changes and the prompt does not change.
