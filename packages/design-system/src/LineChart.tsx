@@ -2,12 +2,12 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type Keyb
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import {
   BASELINE_GAP, END_LABEL_GAP, END_NARROW, LEGEND_BLOCK, MAX_SERIES, NOTE_BLOCK, PLOT_LEFT, PLOT_TOP, TOOLTIP_MIN_WIDTH,
-  breachNote, breaches, endLabelYs, labelWidth, nearestIndex, niceScale, placeTooltip, segmentsOf, xLabelPlan, xOf, type LineSize, type Pt,
+  breachNote, breaches, endLabelYs, labelWidth, nearestIndex, niceScale, placeTooltip, segmentsOf, xLabelPlan, xOf, seriesSlot, type LineSize, type Pt,
 } from "./line-chart.js";
 
 const seriesVar = (n: number): CSSProperties => ({ "--pl-series": `var(--data-series-${n})` }) as CSSProperties;
 
-export type LegendItemProps = { name: string; /** 1 to 4: `data-series-N`. */ series: number };
+export type LegendItemProps = { name: string; /** The colour slot: `data-series-N`, 1 to 5 (a chart with a threshold uses 1, 3, 4, 5). */ series: number };
 
 /** One series in a legend: a 12 × 2 px line swatch in the series colour and its name. */
 export function LegendItem({ name, series }: LegendItemProps) {
@@ -76,7 +76,7 @@ export type LineChartProps = {
   formatY: (n: number) => string;
   /** Which ends are partial, and the tooltip note for each. */
   partial?: { first: boolean; last: boolean; firstNote?: string; lastNote?: string };
-  /** For one series only: the limit, what it is called, and which side is bad. */
+  /** The limit, what it is called, and which side is bad. */
   threshold?: { value: number; label: string; bad: "above" | "below" };
   /** What the chart did with the data; pinned under the plot, only when given. */
   note?: DataNoteProps;
@@ -86,9 +86,10 @@ export type LineChartProps = {
   initialActive?: number;
 };
 
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const NO_PARTIAL = { first: false, last: false } as const;
 
-/** The body of a WidgetShell for a trend: 1 to 4 series over time, a partial first or last period, a hover tooltip, an optional threshold. */
+/** The body of a WidgetShell for a trend: 1 to 4 series over time, a partial first or last period, a hover tooltip, an optional threshold (which skips colour slot 2). */
 export function LineChart(props: LineChartProps) {
   const { width, height, size = "6x4", labels = "none", xLabels, titles, formatY, threshold, note, ariaLabel } = props;
   const compact = size === "4x3";
@@ -97,7 +98,8 @@ export function LineChart(props: LineChartProps) {
   const n = xLabels.length;
   const legend = labels === "legend" && series.length > 1 && !compact;
   const ends = labels === "end" && series.length > 1 && !compact;
-  const showThreshold = threshold !== undefined && series.length === 1;
+  const showThreshold = threshold !== undefined;
+  const slot = (k: number) => seriesSlot(k, showThreshold);
 
   const plotH = height - (legend ? LEGEND_BLOCK : 0) - (note ? NOTE_BLOCK : 0);
   const left = PLOT_LEFT;
@@ -125,12 +127,14 @@ export function LineChart(props: LineChartProps) {
     if (r.width > 0 && r.height > 0 && (r.width !== card.width || r.height !== card.height)) setCard({ width: r.width, height: r.height });
   });
 
-  const rowsAt = (i: number) => series.map((s, k) => ({ name: s.name, series: k + 1, value: s.texts[i] ?? "" }));
+  const rowsAt = (i: number) => series.map((s, k) => ({ name: s.name, series: slot(k), value: s.texts[i] ?? "" }));
   const notesAt = (i: number) => {
     const out: string[] = [];
     if (partial.first && i === 0 && partial.firstNote) out.push(partial.firstNote);
     if (partial.last && i === n - 1 && partial.lastNote) out.push(partial.lastNote);
-    if (showThreshold && breaches(series[0]!.values[i] ?? null, threshold)) out.push(breachNote(threshold.label, threshold.bad));
+    if (showThreshold) {
+      for (const s of series) if (breaches(s.values[i] ?? null, threshold)) out.push(series.length === 1 ? breachNote(threshold.label, threshold.bad) : `${s.name}: ${lowerFirst(breachNote(threshold.label, threshold.bad))}`);
+    }
     return out;
   };
   const summary = (i: number) => `${titles[i] ?? ""}: ${series.map((s) => `${s.name} ${s.texts[i] ?? ""}`).join(", ")}${notesAt(i).length ? `. ${notesAt(i).join(". ")}` : ""}`;
@@ -172,7 +176,7 @@ export function LineChart(props: LineChartProps) {
       {legend && (
         <ul className="pl-lc-legend">
           {series.map((s, k) => (
-            <LegendItem key={k} name={s.name} series={k + 1} />
+            <LegendItem key={k} name={s.name} series={slot(k)} />
           ))}
         </ul>
       )}
@@ -229,7 +233,7 @@ export function LineChart(props: LineChartProps) {
             </g>
           )}
           {parts.map((p, k) => (
-            <g key={k} className="pl-lc__series" style={seriesVar(k + 1)} data-series={k + 1}>
+            <g key={k} className="pl-lc__series" style={seriesVar(slot(k))} data-series={slot(k)}>
               {p.solid.map((run, j) => (
                 <polyline key={j} points={run.map((q) => `${q.x},${q.y}`).join(" ")} className="pl-lc__line" />
               ))}
@@ -264,7 +268,7 @@ export function LineChart(props: LineChartProps) {
         {ends &&
           series.map((s, k) => (
             <div key={k}>
-              <span className="pl-lc__end-tick" style={{ ...seriesVar(k + 1), left: right + 6, top: (points[k]![n - 1]?.y ?? base) - 1 }} aria-hidden="true" />
+              <span className="pl-lc__end-tick" style={{ ...seriesVar(slot(k)), left: right + 6, top: (points[k]![n - 1]?.y ?? base) - 1 }} aria-hidden="true" />
               <span className="pl-lc__end-label pl-t-axis" style={{ left: right + 16, top: endYs[k]! - 7 }}>{s.name}</span>
             </div>
           ))}

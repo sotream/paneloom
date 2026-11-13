@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Line chart colours (`series-colour-swap`)
+
+- The designer's new token export swaps `data-series-4` (Iris) and `data-series-5` (Moss) and strengthens the dark `data-threshold-hatch` to `#F0A0404D`. A `LineChart` with a threshold skips colour slot 2 (lines, legend, end ticks and tooltip swatches use 1, 3, 4, 5) and now draws the threshold with up to four series; the tooltip's breach note names the series ("Beta: above target 24 h"). Design system only: the catalog has no threshold prop, so no widget changes and the prompt does not change.
+
 ### Fix: a title change is saved once (`title-saved-once`)
 
 - The title field of the Edit tab saved twice when Enter was followed by a blur during the save (the busy field is disabled and loses focus): two versions and two History entries. A commit while a save is in flight now does nothing

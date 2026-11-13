@@ -50,6 +50,7 @@ export function fixtureCss(): string {
       "series-2": color("#808080"),
       "series-3": color("#808080"),
       "series-4": color("#808080"),
+      "series-5": color("#808080"),
       "series-context": color("#808080"),
       "threshold-wash": color("#808080"),
       "threshold-hatch": color("#808080"),
