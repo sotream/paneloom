@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dates in chart tables (`chart-table-dates`)
+
+- The table view of a line or bar chart writes a bucketed date like the axis and tooltip, with the year: "1 Dec 2025" (a week by its start day), "Dec 2025", "Q4 2025", "2025", "1 Dec 2025, 14:00" for an hour; it was `2025-12-01`.
+
 ### Designer round 3 (`designer-round-3`)
 
 - The line chart tooltip colours the values of the series beyond the threshold in `data-semantic-threshold` and says it in one note ("Team B, Team C above target 24 h"), replacing one note per series.

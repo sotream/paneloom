@@ -6,6 +6,7 @@ import type { Widget } from "@paneloom/catalog";
 import { foldOther, sortRows, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
 import { categoryText, formatCell, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
 import { noCategory } from "../messages.js";
+import { chartDimensionText } from "./line-model.js";
 import type { RunResult } from "../types.js";
 
 type Row = Record<string, unknown>;
@@ -82,7 +83,7 @@ export function allRowsModel(widget: Of<"BarChart">, result: RunResult): TableMo
       result.columns.map((c) => {
         const v = r[c.alias];
         if (c.kind === "dimension") {
-          const text = categoryText(v, widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket, c.alias);
+          const text = chartDimensionText(v, widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket, c.alias);
           return [c.alias, isBlank(v) ? { text, muted: true } : text];
         }
         if (missing(v)) return [c.alias, null];

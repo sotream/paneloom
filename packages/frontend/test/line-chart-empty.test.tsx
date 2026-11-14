@@ -26,6 +26,6 @@ describe("a line chart point with no time value", () => {
     rerender(<LineChart widget={widget} result={result} table />);
     const rows = screen.getAllByRole("row").map((r) => r.textContent);
     expect(rows.some((t) => t?.startsWith("(No month)"))).toBe(true);
-    expect(rows.some((t) => t?.startsWith("2026-03-01"))).toBe(true);
+    expect(rows.some((t) => t?.startsWith("Mar 2026"))).toBe(true);
   });
 });

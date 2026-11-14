@@ -60,6 +60,13 @@ export function titleOf(iso: string, bucket: string | undefined, withYear: boole
   return day;
 }
 
+/** A bucketed date in a chart's table view: the axis text with the year ("1 Dec 2025", a week by its start day, "Dec 2025", "Q4 2025", "2025"), an hour like the tooltip ("1 Dec 2025, 14:00"). */
+export const bucketDate = (iso: string, bucket: string): string => (bucket === "hour" ? titleOf(iso, bucket, true) : xLabel(iso, bucket, true));
+
+/** The text of a dimension cell in a chart's table view: a bucketed ISO date as `bucketDate`, anything else as `categoryText`. */
+export const chartDimensionText = (v: unknown, bucket: string | undefined, label?: string): string =>
+  bucket && typeof v === "string" && parts(v) ? bucketDate(v, bucket) : categoryText(v, bucket, label);
+
 /** "25 Mar" for a date of the result's facts (the year when the data crosses one). */
 export const shortDate = (iso: string, withYear = false): string => xLabel(iso, "day", withYear);
 
