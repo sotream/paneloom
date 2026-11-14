@@ -10,6 +10,13 @@ Prompt-to-dashboard for your own data. Connect PostgreSQL or upload a CSV, descr
 
 **Status: private, early version.** It is licensed under Apache-2.0 (see [`LICENSE`](LICENSE)), no container image is published (you build it from this repository), and by default it has one shared access token. Sign-in through an OpenID Connect provider with roles is built (`AUTH_MODE=oidc`, see [`docs/security.md`](docs/security.md)) but has not been tried with a real provider yet. The look is an interim theme; the designed components come later. See [`docs/release-checklist.md`](docs/release-checklist.md) for what is done and what is open. What must be true before production is in [`docs/go-live.md`](docs/go-live.md).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
+  <img src="docs/images/dashboard-light.png" alt="A Paneloom dashboard called Sales pipeline: three KPI cards (new leads, quoted value and average deal, each with its change from the month before) and a source filter above a line chart of leads and quotes per week, a bar chart of leads by stage and a table of won deals.">
+</picture>
+
+The dashboard above is the CRM seed of the eval suite ([`docs/model.md`](docs/model.md)) read through a read-only role; the widgets were placed through the API, so no model was involved.
+
 ## Run it
 
 You need Docker and a model that [Ollama](https://ollama.com) can serve. Use the token below only on your own machine.

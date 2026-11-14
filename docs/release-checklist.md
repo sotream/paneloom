@@ -12,7 +12,7 @@ take) and `open: later` (needs its own change). What stands between a green repo
 | Designer credit approved | done | The wording is approved by her (2026-11-07, no email, no Figma link) and is in `README.md`, `AUTHORS`, `docs/README.md` and `NOTICE` (copyright line, agreed in writing). The Storybook intro gets it when Storybook exists. |
 | Threat model reviewed | open: owner | Written in `docs/threat-model.md` and kept honest by `packages/backend/test/docs.test.ts`; a review by the owner is still needed. |
 | Secrets history scan | done | `scripts/scan-secrets.sh` (tree and history, test in `packages/backend/test/scan-secrets.test.ts`), run by the CI job `audit`. It knows only a few shapes: a floor, not a guarantee. |
-| README with a screenshot or GIF | open: later | Needs the designed look (group 5); `README.md` is written without one. |
+| README with a screenshot or GIF | done | `README.md` shows a dashboard in light and dark (`docs/images/dashboard-light.png`, `dashboard-dark.png`, 1440 px wide, from a built app on the CRM eval seed; no token or connection string in them). Retake them when the look changes. |
 | `docker compose up` verified from a fresh clone | done | `scripts/smoke-compose.sh`, run by the CI job `compose`. |
 | Security policy link working | open: owner | `SECURITY.md` exists; the link and private reporting can only be checked once the repository is public. |
 | Branch protection on | open: owner | A repository setting. The exact steps and the required checks are in [ci-gates.md](ci-gates.md); this stays open until the owner says they are done and the failing-pull-request check was made. |
