@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
-import { labelsFor, lineModel, titleOf, xLabel } from "../src/canvas/line-model.js";
+import { bucketDate, chartDimensionText, labelsFor, lineModel, titleOf, xLabel } from "../src/canvas/line-model.js";
 import type { RunResult } from "../src/types.js";
 
 type Line = Extract<Widget, { component: "LineChart" }>;
@@ -82,5 +82,24 @@ describe("lineModel", () => {
     expect(m.partial).toEqual({ first: true, last: true, firstNote: "Partial week · data from 14 Jan", lastNote: "Partial week · data until 29 Jan" });
     expect(lineModel(widget("week"), run(rows, { partialBuckets: { first: false, last: false } })).partial).toEqual({ first: false, last: false });
     expect(lineModel(widget("week"), run(rows, { partialBuckets: { first: false, last: true } })).partial.lastNote).toBe("Partial week");
+  });
+});
+
+describe("dates in a chart's table view", () => {
+  it("read like the axis with the year, a week by its start day", () => {
+    expect(bucketDate("2025-12-01", "day")).toBe("1 Dec 2025");
+    expect(bucketDate("2025-12-01", "week")).toBe("1 Dec 2025");
+    expect(bucketDate("2025-12-01", "month")).toBe("Dec 2025");
+    expect(bucketDate("2025-10-01", "quarter")).toBe("Q4 2025");
+    expect(bucketDate("2025-01-01", "year")).toBe("2025");
+  });
+  it("an hour reads like the tooltip", () => {
+    expect(bucketDate("2025-12-01T14:00:00", "hour")).toBe("1 Dec 2025, 14:00");
+  });
+  it("a blank value keeps its no-value text and a value that is not an ISO date stays", () => {
+    expect(chartDimensionText(null, "month", "month")).toBe("(No month)");
+    expect(chartDimensionText("next week", "week")).toBe("next week");
+    expect(chartDimensionText("2025-12-01", undefined)).toBe("2025-12-01");
+    expect(chartDimensionText("2025-12-01", "month")).toBe("Dec 2025");
   });
 });

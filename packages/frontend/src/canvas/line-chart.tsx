@@ -3,8 +3,8 @@ import type { Widget } from "@paneloom/catalog";
 import { LineChart as DsLineChart } from "@paneloom/design-system";
 import { Table } from "../ui/index.js";
 import type { RunResult } from "../types.js";
-import { categoryText, formatCell } from "../charts/format.js";
-import { labelsFor, lineModel } from "./line-model.js";
+import { formatCell } from "../charts/format.js";
+import { chartDimensionText, labelsFor, lineModel } from "./line-model.js";
 
 type Line = Extract<Widget, { component: "LineChart" }>;
 
@@ -18,7 +18,7 @@ function ChartTable({ result, widget }: { result: RunResult; widget: Line }) {
       rows={result.rows.map((r) =>
         result.columns.map((c) => {
           const bucket = widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket;
-          return c.kind === "dimension" ? categoryText(r[c.alias], bucket, c.alias) : formatCell(r[c.alias], bucket);
+          return c.kind === "dimension" ? chartDimensionText(r[c.alias], bucket, c.alias) : formatCell(r[c.alias], bucket);
         }),
       )}
     />

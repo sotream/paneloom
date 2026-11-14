@@ -307,7 +307,8 @@ describe("components", () => {
     const table = within(s).getByRole("table");
     expect(within(table).getAllByRole("row")).toHaveLength(7);
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["month", "lead_count"]);
-    expect(within(table).getByText("2026-01-01")).toBeTruthy();
+    expect(within(table).getByText("Jan 2026")).toBeTruthy();
+    expect(within(table).queryByText("2026-01-01")).toBeNull();
     await user.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(within(s).getByRole("group", { name: "Leads per month: 6 points" })).toBeTruthy();

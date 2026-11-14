@@ -211,3 +211,11 @@ describe("a category with no value is labelled (No <field>)", () => {
     expect(m.rows.map((x) => x.name)).toEqual(["a", "b", { text: "(No NAME)", muted: true }]);
   });
 });
+
+describe("allRowsModel dates", () => {
+  it("a bucketed date dimension reads like the axis with the year", () => {
+    const w = { id: "b", component: "BarChart", props: {}, query: query([{ field: "created", alias: "week", bucket: "week" }]), layout } as unknown as Bar;
+    const r = run([{ alias: "week", kind: "dimension", type: "date" }, { alias: "n", kind: "measure", type: "number" }], [{ week: "2025-12-01", n: 3 }]);
+    expect(allRowsModel(w, r).rows[0]).toEqual({ week: "1 Dec 2025", n: "3" });
+  });
+});
