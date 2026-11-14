@@ -316,6 +316,20 @@ describe("DataTable", () => {
     expect(container.querySelector(".pl-note")?.textContent).toBe("1 of 1 · 2 columns hidden");
   });
 
+  it("with scrollLabel the rows scroll inside a focusable named region; without it they are cut as before", () => {
+    const { container, rerender } = render(<DataTable columns={columns} rows={rows} summary="3 of 3" />);
+    const plain = container.querySelector(".pl-table__scroll") as HTMLElement;
+    expect(plain.getAttribute("role")).toBeNull();
+    expect(plain.getAttribute("tabindex")).toBeNull();
+    rerender(<DataTable columns={columns} rows={rows} summary="3 of 3" scrollLabel="Leads table" />);
+    const region = screen.getByRole("region", { name: "Leads table" });
+    expect(region.className).toContain("pl-table__scroll--auto");
+    expect(region.getAttribute("tabindex")).toBe("0");
+    expect(css).toMatch(/\.pl-table__scroll--auto \{[^}]*overflow-y: auto/);
+    expect(css).toMatch(/\.pl-table__scroll--auto:focus-visible \{[^}]*box-shadow: inset 0 0 0 2px var\(--color-accent-fill\)/);
+    expect(css).toMatch(/\.pl-table__scroll--auto \.pl-th \{[^}]*position: sticky/);
+  });
+
   it("a narrow table drops priority 3, then 2, and the note says how many are hidden", () => {
     // minimums: Customer 120, MRR 78, Plan 120, Change 78 = 396
     const { container } = render(<DataTable columns={columns} rows={rows} width={389} summary="3 of 3,412" />);

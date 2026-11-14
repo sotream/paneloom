@@ -98,7 +98,7 @@ export function ChartTableView({ widget, result, onTable }: { widget: Of<"BarCha
   return (
     <div className="chart-table">
       <div className="data-table data-table--all">
-        <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => onTable(false) } })} />
+        <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} scrollLabel={`${widget.props.title ?? (widget.component === "LineChart" ? "Line chart" : "Bar chart")} table`} {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => onTable(false) } })} />
       </div>
     </div>
   );

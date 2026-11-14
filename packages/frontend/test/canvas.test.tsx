@@ -347,6 +347,11 @@ describe("components", () => {
     const card = s.querySelector(".pl-shell__slot")!;
     expect(card.querySelectorAll(".data-table--all")).toHaveLength(1);
     expect(card.querySelector(".noted--fill > .line-chart > .chart-table > .data-table--all")).not.toBeNull();
+    // every row is reachable: the rows scroll inside a focusable, named region (not clipped), and its overflow is auto
+    const region = within(s).getByRole("region", { name: "Leads per month table" });
+    expect(region.getAttribute("tabindex")).toBe("0");
+    expect(region.className).toContain("pl-table__scroll--auto");
+    expect(within(region).getAllByRole("row")).toHaveLength(16);
   });
 
   describe("bar chart", () => {

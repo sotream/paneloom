@@ -103,6 +103,11 @@ export type DataTableProps = {
   summary: string;
   /** For example "Show all". */
   action?: DataNoteProps["action"];
+  /**
+   * For a table that holds more rows than its height shows (the table view of a chart): the rows scroll inside the table, the header stays,
+   * and the scroll area is a focusable region named by this text, so a keyboard can reach every row. Without it the rows are cut, as before.
+   */
+  scrollLabel?: string;
 };
 
 const isDelta = (v: CellValue): v is DeltaValue => typeof v === "object" && v !== null && !("text" in v);
@@ -124,7 +129,7 @@ function useMeasuredWidth(ref: React.RefObject<HTMLElement | null>, enabled: boo
 }
 
 /** The body of a WidgetShell: a header row, body rows and a note that is always there. */
-export function DataTable({ columns, rows, sort, onSortChange, width, summary, action }: DataTableProps) {
+export function DataTable({ columns, rows, sort, onSortChange, width, summary, action, scrollLabel }: DataTableProps) {
   const ref = useRef<HTMLDivElement>(null);
   const measured = useMeasuredWidth(ref, width === undefined);
   const { columns: shown, widths, hidden } = columnWidths(columns, rows, width ?? measured ?? Number.NaN);
@@ -132,7 +137,7 @@ export function DataTable({ columns, rows, sort, onSortChange, width, summary, a
   const tableWidth = widths.reduce((s, w) => s + w, 0);
   return (
     <div className="pl-table" ref={ref}>
-      <div className="pl-table__scroll">
+      <div className={scrollLabel === undefined ? "pl-table__scroll" : "pl-table__scroll pl-table__scroll--auto"} {...(scrollLabel !== undefined && { role: "region", tabIndex: 0, "aria-label": scrollLabel })}>
         <table className="pl-table__table" style={{ width: tableWidth }}>
           <colgroup>
             {shown.map((c, i) => (
