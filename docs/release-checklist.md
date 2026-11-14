@@ -30,7 +30,7 @@ take) and `open: later` (needs its own change). What stands between a green repo
 | Issue and pull request templates | done | `.github/ISSUE_TEMPLATE/bug.yml`, `.github/ISSUE_TEMPLATE/feature.yml`, `.github/pull_request_template.md`. |
 | Changelog | done | `CHANGELOG.md`. |
 | Fonts and assets self-hosted | done | `packages/frontend/test/build.test.ts` fails on any external URL in the built app. |
-| Figma-derived tokens and components published with the designer's consent | open: owner | Consent is hers to give (D4); nothing derived from the Figma file is in the repository yet. |
+| Figma-derived tokens and components published with the designer's consent | open: owner | The designer's token export (2026-11-07, unchanged) is in `packages/catalog/tokens/export/` and the design system follows her frames; consent to publish is hers to give (D4). No Figma file or frame link is committed. |
 
 ## Production requirements (spec section 11)
 
