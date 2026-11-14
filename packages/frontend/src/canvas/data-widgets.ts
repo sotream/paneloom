@@ -68,16 +68,17 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarMod
   };
 }
 
-/** Every fetched row of a bar chart as a table, for "Show all": the columns of the run result, the alias as header, the measure in the chart's `yFormat`. */
-export function allRowsModel(widget: Of<"BarChart">, result: RunResult): TableModel {
+/** Every fetched row of a bar or line chart as a table ("Show all", "Show as table"): the columns of the run result, the alias as header ("Week of" for a week bucket), every measure in the chart's `yFormat`. */
+export function allRowsModel(widget: Of<"BarChart"> | Of<"LineChart">, result: RunResult): TableModel {
   const yFormat = (widget.props.yFormat as NumberFormat | undefined) ?? "number";
   const columns: TableColumn[] = result.columns.map((c) => {
     const bucket = c.kind === "dimension" ? widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket : undefined;
-    const type = c.kind === "measure" ? yFormat : bucket !== undefined ? "date" : "text";
+    // a date is written out as text ("1 Dec 2025"), so it is a text column: left-aligned, and the one that takes the spare width
+    const type = c.kind === "measure" ? yFormat : "text";
     return { field: c.alias, label: chartColumnLabel(c.alias, bucket), type, priority: 1 as Priority };
   });
-  const measureCol = result.columns.find((c) => c.kind === "measure");
-  const fraction = chartFraction(measureCol ? result.rows.map((r) => num(r[measureCol.alias]) ?? Number.NaN) : []);
+  const measureAliases = result.columns.filter((c) => c.kind === "measure").map((c) => c.alias);
+  const fraction = chartFraction(result.rows.flatMap((r) => measureAliases.map((a) => num(r[a]) ?? Number.NaN)));
   const rows = result.rows.map((r) =>
     Object.fromEntries(
       result.columns.map((c) => {
