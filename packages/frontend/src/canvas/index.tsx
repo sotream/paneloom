@@ -215,7 +215,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                   case "KpiCard":
                     return <KpiCard widget={w} result={result} note={notes[0]} />;
                   case "LineChart":
-                    return noted(<LineChart widget={w} result={result} table={table} />, true);
+                    return noted(<LineChart widget={w} result={result} table={table} onTable={setTable} />, true);
                   case "BarChart":
                     return noted(<BarChart widget={w} result={result} table={table} onTable={setTable} />);
                   default:

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
@@ -313,9 +315,43 @@ describe("components", () => {
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["month", "lead_count"]);
     expect(within(table).getByText("Jan 2026")).toBeTruthy();
     expect(within(table).queryByText("2026-01-01")).toBeNull();
-    await user.click(toggle);
+    // the same table as a bar chart's: the design-system table, numbers right-aligned by type, the note and the way back
+    expect(table.closest(".chart-table > .data-table.data-table--all")).not.toBeNull();
+    expect(table.querySelector("td.pl-td--number")).not.toBeNull();
+    expect(within(s).getByText("All 6 rows")).toBeTruthy();
+    await user.click(within(s).getByRole("button", { name: "Show as chart" }));
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(within(s).getByRole("group", { name: "Leads per month: 6 points" })).toBeTruthy();
+    await user.click(toggle);
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("the table view of a line chart does not grow the card: it is bounded by the same wrappers and rules as a bar chart's", async () => {
+    // jsdom has no layout, so the bound is checked where it comes from: the table fills the widget body (a flex child with the
+    // body's height) and scrolls itself, as the bar chart's does, whatever the number of rows
+    const css = readFileSync(join(__dirname, "../src/canvas/canvas.css"), "utf8");
+    expect(css).toMatch(/\.data-table \{[^}]*height: 100%[^}]*min-height: 0/);
+    expect(css).toMatch(/\.data-table--all \{[^}]*overflow: auto/);
+    expect(css).toMatch(/\.chart-table \{[^}]*position: relative[^}]*height: 100%/);
+    expect(css).toMatch(/\.chart-table > \.data-table \{[^}]*position: absolute[^}]*inset: 0/);
+    const api = fakeApi();
+    answerAll(api);
+    const rows = Array.from({ length: 15 }, (_, i) => ({ month: `2026-01-${String(i + 1).padStart(2, "0")}`, lead_count: i + 1 }));
+    api.on("POST", run("leads-per-month"), { body: { ...RUN["leads-per-month"]!, rows, rowCount: 15 } });
+    const { user } = renderCanvas(api);
+    const s = section("Leads per month");
+    await within(s).findByRole("group", { name: /Leads per month/ });
+    await user.click(within(s).getByRole("button", { name: "Show as table" }));
+    expect(within(s).getByText("All 15 rows")).toBeTruthy();
+    const card = s.querySelector(".pl-shell__slot")!;
+    expect(card.querySelectorAll(".data-table--all")).toHaveLength(1);
+    expect(card.querySelector(".noted--fill > .line-chart > .chart-table > .data-table--all")).not.toBeNull();
+    // every row is reachable: the rows scroll inside a focusable, named region (not clipped), and its overflow is auto
+    const region = within(s).getByRole("region", { name: "Leads per month table" });
+    expect(region.getAttribute("tabindex")).toBe("0");
+    expect(region.className).toContain("pl-table__scroll--auto");
+    expect(within(region).getAllByRole("row")).toHaveLength(16);
   });
 
   describe("bar chart", () => {
