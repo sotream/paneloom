@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Accessibility check in CI (`design-system-a11y-ci`)
+
+- CI job `a11y` runs axe-core (WCAG 2.2 AA) over every Storybook story in the light and dark themes, offline, with pinned dependencies and a reviewed allowlist that fails on new and on stale entries. One finding is a story fix (`BarRow` shown outside a list); one contrast pair (dark tooltip title and note, 4.45:1) is reported to the designer.
+
 ### Dates in chart tables (`chart-table-dates`)
 
 - The table view of a line or bar chart writes a bucketed date like the axis and tooltip, with the year: "1 Dec 2025" (a week by its start day), "Dec 2025", "Q4 2025", "2025", "1 Dec 2025, 14:00" for an hour; it was `2025-12-01`.

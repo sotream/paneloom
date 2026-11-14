@@ -54,5 +54,5 @@ take) and `open: later` (needs its own change). What stands between a green repo
 | SBOM for the image | done | The CI job `image` writes an SPDX document for the scanned amd64 image, `scripts/check-sbom.sh` checks it and it is kept as the build artifact `sbom-spdx` for 30 days. Not signed, not published. |
 | Signed container images, SBOM published with them | open: later | Needs a release pipeline and the owner's registry. |
 | Support policy | done | `docs/support.md`, linked from `SECURITY.md`; a docs test keeps its Node and PostgreSQL versions true. It promises nothing beyond the latest commit of `main` until a first release. |
-| WCAG 2.2 AA and light and dark checked in CI for the design system | open: later | Group 5. The interim app theme has a contrast test (`packages/frontend/test/theme.test.ts`). |
+| WCAG 2.2 AA and light and dark checked in CI for the design system | done | CI job `a11y`: axe-core over every story in both themes (`docs/design-system.md`, "Accessibility check"). Known findings are reported to the designer and allowlisted; a tool covers only part of WCAG, so a person's keyboard and screen-reader review stays a separate step. The interim app theme has a contrast test (`packages/frontend/test/theme.test.ts`). |
 | Docs site (D7) | open: later | Tooling not chosen. |
