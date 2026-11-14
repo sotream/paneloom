@@ -308,6 +308,14 @@ describe("DataTable", () => {
     expect(onClick).toHaveBeenCalled();
   });
 
+  it("columns dropped by the cap of 8 count in the note, also when all are priority 1", () => {
+    const ones = Array.from({ length: 10 }, (_, i) => ({ field: `c${i}`, label: `Col ${i}`, type: "number" as const, priority: 1 as const }));
+    const data = [Object.fromEntries(ones.map((c) => [c.field, "1"]))];
+    const { container } = render(<DataTable columns={ones} rows={data} width={10_000} summary="1 of 1" />);
+    expect(screen.getAllByRole("columnheader")).toHaveLength(8);
+    expect(container.querySelector(".pl-note")?.textContent).toBe("1 of 1 · 2 columns hidden");
+  });
+
   it("a narrow table drops priority 3, then 2, and the note says how many are hidden", () => {
     // minimums: Customer 120, MRR 78, Plan 120, Change 78 = 396
     const { container } = render(<DataTable columns={columns} rows={rows} width={389} summary="3 of 3,412" />);

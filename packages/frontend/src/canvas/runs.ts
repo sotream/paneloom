@@ -15,6 +15,8 @@ export interface WState {
   /** Set when the call started; queued widgets have none. */
   startedAt?: number;
   slow?: boolean;
+  /** A cancelled run: how long it had been going, so the card can say "You stopped it after 4 s.". Absent when it had not started. */
+  elapsedMs?: number;
   result?: RunResult;
   code?: string;
   /** The HTTP status of a failed run, so a 429 shows the rate-limit code. */
@@ -171,7 +173,8 @@ export function useRuns(dashboardId: string, widgets: Widget[], filters: readonl
   const cancel = useCallback(
     (id: string) => {
       live.current.get(id)?.ctl?.abort();
-      patch(id, { status: "cancelled" });
+      const at = latest.current.now();
+      patch(id, (s) => ({ status: "cancelled", ...(s?.startedAt !== undefined && { elapsedMs: at - s.startedAt }) }));
     },
     [patch],
   );

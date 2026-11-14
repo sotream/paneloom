@@ -3,7 +3,7 @@ import type { Widget } from "@paneloom/catalog";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, dataSpanText, emptyTitle, periodOf, periodOutsideData } from "@paneloom/catalog/describe-query";
 import { LineChart } from "./line-chart.js";
-import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, dataCovers, dataCoversSpan, noCategory, periodReadAs } from "../messages.js";
+import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, QUERY_CANCELLED, cancelledDetail, dataCovers, dataCoversSpan, noCategory, periodReadAs } from "../messages.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useWidth } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
@@ -299,27 +299,21 @@ function WidgetFrame({
   const failure = state?.status === "error" ? widgetErrorCode(state.code, state.httpStatus) : undefined;
   // an empty run is the shell's own state; a result that a dashboard filter emptied is not (it stays inline in the body)
   const empty = !!result && result.rowCount === 0 && !cancelled && widget.component !== "Filter" && !result.dashboardFilters?.applied.length;
-  const shell: ShellState = !state || state.status === "loading" ? (state?.slow ? "slow" : "loading") : failure ? "error" : empty ? "empty" : low && result ? "low_confidence" : "ready";
+  const shell: ShellState = cancelled ? "empty" : !state || state.status === "loading" ? (state?.slow ? "slow" : "loading") : failure ? "error" : empty ? "empty" : low && result ? "low_confidence" : "ready";
   const covers = result?.dataBounds?.min && result.dataBounds.max ? dataCoversText(result.dataBounds.min, result.dataBounds.max) : undefined;
   // the chosen period lies wholly outside the table's dates: said plainly, centred, with the data's bounds
   const period = periodOf(widget.query);
   const bounds = result?.dataBounds?.min && result.dataBounds.max ? { min: result.dataBounds.min, max: result.dataBounds.max } : undefined;
   const span = bounds && dataSpanText(bounds.min, bounds.max);
   const outside = empty && !!period && !!bounds && !!span && periodOutsideData(period, bounds.min, bounds.max);
-  // The shell has no cancelled state: it is shown as ready, with the message and Retry as the body.
-  const body = cancelled ? (
-    <div className="actions">
-      <span>Cancelled.</span>
-      <Button onClick={onRetry}>Retry</Button>
-    </div>
-  ) : (
-    result && (
+  // The shell has no cancelled state: a cancelled widget is its centred empty state, with Retry as its action.
+  const body =
+    result && !cancelled ? (
       <>
         {renderBody(result, table, setTable)}
         {result.truncated && <p className="help">{`Showing the first ${result.rowCount} rows. The source has more.`}</p>}
       </>
-    )
-  );
+    ) : undefined;
   return (
     <section aria-label={title} style={style} className="widget" data-widget-id={widget.id} onClick={(e) => !(e.target as Element).closest(INTERACTIVE) && onSelect()}>
       <WidgetShell
@@ -340,6 +334,7 @@ function WidgetFrame({
         onRetry={onRetry}
         onCancel={onCancel}
         {...(failure && { errorCode: failure.code, errorMessage: failure.sentence })}
+        {...(cancelled && { emptyTitle: QUERY_CANCELLED, emptyDetail: cancelledDetail(state?.elapsedMs), emptyCentred: true, emptyAction: { label: "Retry", onClick: onRetry } })}
         {...(empty && { emptyTitle: outside ? PERIOD_OUTSIDE_DATA : emptyTitle(widget.query) })}
         {...(empty && outside && span && { emptyDetail: widget.periodReading ? `${dataCoversSpan(span)} ${periodReadAs(widget.periodReading.said, widget.periodReading.chose)}` : dataCoversSpan(span), emptyCentred: true })}
         {...(empty && !outside && covers && { emptyDetail: dataCovers(covers) })}
