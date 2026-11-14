@@ -54,7 +54,7 @@ const preview: Preview = {
       },
     },
   },
-  parameters: { layout: "fullscreen", controls: { disable: true }, actions: { disable: true } },
+  parameters: { layout: "fullscreen", controls: { disable: true }, actions: { disable: true }, options: { storySort: { order: ["Introduction"] } } },
 };
 
 export default preview;

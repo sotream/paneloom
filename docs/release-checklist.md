@@ -9,7 +9,7 @@ take) and `open: later` (needs its own change). What stands between a green repo
 | Item | State | Evidence or reason |
 | --- | --- | --- |
 | Licence chosen (D4) | done | Apache-2.0: `LICENSE` has the full text and the README names it (owner's decision, 2026-11-07). The copyright line and the designer's name next to the owner are in `NOTICE` (agreed by both, 2026-11-07); D4 in `docs/spec.md`. |
-| Designer credit approved | done | The wording is approved by her (2026-11-07, no email, no Figma link) and is in `README.md`, `AUTHORS`, `docs/README.md` and `NOTICE` (copyright line, agreed in writing). The Storybook intro gets it when Storybook exists. |
+| Designer credit approved | done | The wording is approved by her (2026-11-07, no email, no Figma link) and is in `README.md`, `AUTHORS`, `docs/README.md` and `NOTICE` (copyright line, agreed in writing). The Storybook introduction page (`packages/storybook/stories/Introduction.stories.tsx`) carries the same credit text. |
 | Threat model reviewed | open: owner | Written in `docs/threat-model.md` and kept honest by `packages/backend/test/docs.test.ts`; a review by the owner is still needed. |
 | Secrets history scan | done | `scripts/scan-secrets.sh` (tree and history, test in `packages/backend/test/scan-secrets.test.ts`), run by the CI job `audit`. It knows only a few shapes: a floor, not a guarantee. |
 | README with a screenshot or GIF | done | `README.md` shows a dashboard in light and dark (`docs/images/dashboard-light.png`, `dashboard-dark.png`, 1440 px wide, from a built app on the helpdesk eval seed; no token or connection string in them). Retake them when the look changes. |
@@ -30,7 +30,7 @@ take) and `open: later` (needs its own change). What stands between a green repo
 | Issue and pull request templates | done | `.github/ISSUE_TEMPLATE/bug.yml`, `.github/ISSUE_TEMPLATE/feature.yml`, `.github/pull_request_template.md`. |
 | Changelog | done | `CHANGELOG.md`. |
 | Fonts and assets self-hosted | done | `packages/frontend/test/build.test.ts` fails on any external URL in the built app. |
-| Figma-derived tokens and components published with the designer's consent | open: owner | The designer's token export (2026-11-07, unchanged) is in `packages/catalog/tokens/export/` and the design system follows her frames; consent to publish is hers to give (D4). No Figma file or frame link is committed. |
+| Figma-derived tokens and components published with the designer's consent | done | She agreed in writing on 2026-11-14 to publish the tokens and components with the repository under Apache-2.0 and `NOTICE`. The token export (`packages/catalog/tokens/export/`, unchanged) and the components that follow her frames are published with it; the Figma file itself stays private and no Figma file or frame link is committed. |
 
 ## Production requirements (spec section 11)
 
