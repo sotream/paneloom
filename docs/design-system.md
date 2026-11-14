@@ -128,6 +128,13 @@ Questions from the spec that her file does not settle. The code takes the simple
 - Body cells and bar labels show their Tooltip on hover only: the text is not a tab stop, to keep 40 cells out of the tab order. Header cells are buttons, so they show it on focus as well.
 - The spec says 8 rows fit "when the body height is 340 - 28 - 8 = 304 px", but its formula floor((height - 32 - 8 - 28) / 32) gives 7 for 304 and 8 from 324. The code follows the formula; if 304 should give 8, the height passed is the table area without the note.
 - More than 8 priority-1 columns: the cap of 8 wins and the rightmost are dropped.
+- Dark theme, tooltip title and note: `color-text-subtle` (`#8f8c85`) on `color-surface-popover` (`#26272b`) is 4.45:1, under the 4.5:1 of WCAG 2.2 AA for small text. Found by the accessibility check in the stories `LineChart / Parts`, `Tooltip on partial point` and `Tooltip several over target` (dark only; the light pair passes). It is a token pair, so it is allowlisted as a reported exception and no value was changed.
+
+## Accessibility check
+
+`pnpm --filter @paneloom/storybook a11y` builds Storybook and runs axe-core (WCAG 2.2 A and AA rule sets) over every story in the light and in the dark theme, in a headless Chromium driven by `playwright-core`; CI job `a11y` runs it in the Playwright image of the same version, pinned by digest. Set `A11Y_BROWSER` to a Chromium path to run it locally. It is offline after install: the static build is served from `127.0.0.1`, no browser is downloaded and a request to another origin fails the run. It fails on a violation with no entry in `packages/storybook/a11y/allowlist.json` (story, theme, rule, reason) and on an entry with no violation. A colour or token finding is not fixed in code: it is listed under "Open points for the designer" and allowlisted with a reason that points there. Any other finding is a code defect and is fixed.
+
+axe-core and `@axe-core/playwright` are MPL-2.0 (file-level copyleft; used unmodified as development dependencies that are not shipped); `playwright-core` is Apache-2.0. All three are pinned to exact versions. What it does not cover: the states a story does not render (a hover tooltip, an open menu), screen-reader and keyboard review by a person, and the frontend app's own pages. axe finds only what a tool can decide, so this is a floor, not a conformance claim.
 
 ## Tests
 

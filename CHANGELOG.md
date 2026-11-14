@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Accessibility check in CI (`design-system-a11y-ci`)
+
+- CI job `a11y` runs axe-core (WCAG 2.2 AA) over every Storybook story in the light and dark themes, offline, with pinned dependencies and a reviewed allowlist that fails on new and on stale entries. One finding is a story fix (`BarRow` shown outside a list); one contrast pair (dark tooltip title and note, 4.45:1) is reported to the designer.
+
 ### Designer round 3 (`designer-round-3`)
 
 - The line chart tooltip colours the values of the series beyond the threshold in `data-semantic-threshold` and says it in one note ("Team B, Team C above target 24 h"), replacing one note per series.
