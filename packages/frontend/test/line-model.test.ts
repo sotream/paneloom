@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
-import { bucketDate, chartDimensionText, labelsFor, lineModel, titleOf, xLabel } from "../src/canvas/line-model.js";
+import { bucketDate, chartColumnLabel, chartDimensionText, labelsFor, lineModel, titleOf, xLabel } from "../src/canvas/line-model.js";
 import type { RunResult } from "../src/types.js";
 
 type Line = Extract<Widget, { component: "LineChart" }>;
@@ -101,5 +101,13 @@ describe("dates in a chart's table view", () => {
     expect(chartDimensionText("next week", "week")).toBe("next week");
     expect(chartDimensionText("2025-12-01", undefined)).toBe("2025-12-01");
     expect(chartDimensionText("2025-12-01", "month")).toBe("Dec 2025");
+  });
+});
+
+describe("chart table headers", () => {
+  it("a week bucket is headed Week of, anything else keeps the alias", () => {
+    expect(chartColumnLabel("week", "week")).toBe("Week of");
+    expect(chartColumnLabel("month", "month")).toBe("month");
+    expect(chartColumnLabel("leads", undefined)).toBe("leads");
   });
 });

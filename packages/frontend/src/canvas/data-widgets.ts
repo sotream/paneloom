@@ -6,7 +6,7 @@ import type { Widget } from "@paneloom/catalog";
 import { foldOther, sortRows, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
 import { categoryText, formatCell, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
 import { noCategory } from "../messages.js";
-import { chartDimensionText } from "./line-model.js";
+import { chartColumnLabel, chartDimensionText } from "./line-model.js";
 import type { RunResult } from "../types.js";
 
 type Row = Record<string, unknown>;
@@ -74,7 +74,7 @@ export function allRowsModel(widget: Of<"BarChart">, result: RunResult): TableMo
   const columns: TableColumn[] = result.columns.map((c) => {
     const bucket = c.kind === "dimension" ? widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket : undefined;
     const type = c.kind === "measure" ? yFormat : bucket !== undefined ? "date" : "text";
-    return { field: c.alias, label: c.alias, type, priority: 1 as Priority };
+    return { field: c.alias, label: chartColumnLabel(c.alias, bucket), type, priority: 1 as Priority };
   });
   const measureCol = result.columns.find((c) => c.kind === "measure");
   const fraction = chartFraction(measureCol ? result.rows.map((r) => num(r[measureCol.alias]) ?? Number.NaN) : []);

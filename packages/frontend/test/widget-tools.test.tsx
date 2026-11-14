@@ -181,6 +181,10 @@ describe("point edit and undo", () => {
     expect(api.callsTo("POST", edit)[0]?.signal?.aborted).toBe(true);
     expect((screen.getByLabelText("What should change?") as HTMLTextAreaElement).value).toBe("slow");
     expect(screen.queryByRole("alert")).toBeNull();
+    // the widget and its data are as they were: no cancelled card, no new run, no new version
+    expect(within(section("Leads")).getByText("30")).toBeTruthy();
+    expect(screen.queryByText("Query cancelled")).toBeNull();
+    expect(api.calls.filter((c) => c.method === "PUT" || c.path.endsWith("/revert"))).toHaveLength(0);
   });
 
   it("length limit", async () => {
