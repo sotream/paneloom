@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### One table mode for every chart (`chart-table-one-mode`)
+
+- A line chart's "Show as table" is the same design-system table as a bar chart's: full width, right-aligned numbers, "All N rows" and "Show as chart". Both tables stay inside the widget's height and scroll (a 6x4 line chart with 13 rows used to grow to 648 px).
+
 ### Designer round 4, part one (`designer-round-4`)
 
 - A cancelled widget is the centred empty state: "Query cancelled", "You stopped it after 4 s." and Retry in the footer, instead of a ready card saying "Cancelled.".

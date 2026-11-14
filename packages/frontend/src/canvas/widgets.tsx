@@ -80,14 +80,7 @@ export function DataTable({ widget, result }: { widget: Of<"DataTable">; result:
  */
 export function BarChart({ widget, result, table, onTable }: { widget: Of<"BarChart">; result: RunResult; table: boolean; onTable: (table: boolean) => void }) {
   const { rows, note } = barChartModel(widget, result);
-  if (table) {
-    const m = allRowsModel(widget, result);
-    return (
-      <div className="data-table data-table--all">
-        <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => onTable(false) } })} />
-      </div>
-    );
-  }
+  if (table) return <ChartTableView widget={widget} result={result} onTable={onTable} />;
   return (
     <DsBarChart
       rows={rows}
@@ -96,6 +89,20 @@ export function BarChart({ widget, result, table, onTable }: { widget: Of<"BarCh
   );
 }
 
+/**
+ * The table view of a chart, the same for every chart: the design-system table of every fetched row, at the width of the widget and inside its
+ * height (it scrolls), with the note "All <n> rows" and the action "Show as chart", which calls `onTable(false)`.
+ */
+export function ChartTableView({ widget, result, onTable }: { widget: Of<"BarChart"> | Of<"LineChart">; result: RunResult; onTable: (table: boolean) => void }) {
+  const m = allRowsModel(widget, result);
+  return (
+    <div className="chart-table">
+      <div className="data-table data-table--all">
+        <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => onTable(false) } })} />
+      </div>
+    </div>
+  );
+}
 
 /** The control of a Filter widget; `values` are the distinct values of its dimension. */
 export function FilterControl({
