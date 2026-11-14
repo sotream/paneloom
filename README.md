@@ -12,10 +12,10 @@ Prompt-to-dashboard for your own data. Connect PostgreSQL or upload a CSV, descr
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
-  <img src="docs/images/dashboard-light.png" alt="A Paneloom dashboard called Sales pipeline: three KPI cards (new leads, quoted value and average deal, each with its change from the month before) and a source filter above a line chart of leads and quotes per week, a bar chart of leads by stage and a table of won deals.">
+  <img src="docs/images/dashboard-light.png" alt="A Paneloom dashboard called Support desk: three KPI cards (tickets, average resolution time, chat tickets, each with its change from the month before) and a channel filter above a line chart of resolution time per week (fastest, average and slowest), a bar chart of tickets by channel, a phone-tickets card and a table of recent slow tickets.">
 </picture>
 
-The dashboard above is the CRM seed of the eval suite ([`docs/model.md`](docs/model.md)) read through a read-only role; the widgets were placed through the API, so no model was involved.
+The dashboard above is the helpdesk seed of the eval suite ([`docs/model.md`](docs/model.md)) read through a read-only role; the widgets were placed through the API, so no model was involved.
 
 ## Run it
 
