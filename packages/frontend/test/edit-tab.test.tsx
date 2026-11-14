@@ -116,6 +116,10 @@ describe("the Edit tab", () => {
     release({ body: saved(D) });
     await waitFor(() => expect(within(panel).queryByRole("status")).toBeNull());
     expect(api.callsTo("PUT", put)).toHaveLength(1);
+    // a late blur, after the save is done and before the new title has reached the field (here it never does: the answer keeps the old one)
+    fireEvent.blur(input);
+    await Promise.resolve();
+    expect(api.callsTo("PUT", put)).toHaveLength(1);
   });
 
   it("a title that has not changed saves nothing", async () => {
