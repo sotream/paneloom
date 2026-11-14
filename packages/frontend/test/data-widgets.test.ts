@@ -217,5 +217,6 @@ describe("allRowsModel dates", () => {
     const w = { id: "b", component: "BarChart", props: {}, query: query([{ field: "created", alias: "week", bucket: "week" }]), layout } as unknown as Bar;
     const r = run([{ alias: "week", kind: "dimension", type: "date" }, { alias: "n", kind: "measure", type: "number" }], [{ week: "2025-12-01", n: 3 }]);
     expect(allRowsModel(w, r).rows[0]).toEqual({ week: "1 Dec 2025", n: "3" });
+    expect(allRowsModel(w, r).columns.map((c) => c.label)).toEqual(["Week of", "n"]);
   });
 });

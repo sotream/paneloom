@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Designer round 4, part one (`designer-round-4`)
+
+- A cancelled widget is the centred empty state: "Query cancelled", "You stopped it after 4 s." and Retry in the footer, instead of a ready card saying "Cancelled.".
+- The date column of a weekly chart table is headed "Week of".
+- Tests for what was already right: the "Show as table" tooltip, the "N columns hidden" note for columns cut by the cap of 8, and a cancelled refine leaving the widget as it was.
+
 ### Accessibility check in CI (`design-system-a11y-ci`)
 
 - CI job `a11y` runs axe-core (WCAG 2.2 AA) over every Storybook story in the light and dark themes, offline, with pinned dependencies and a reviewed allowlist that fails on new and on stale entries. One finding is a story fix (`BarRow` shown outside a list); one contrast pair (dark tooltip title and note, 4.45:1) is reported to the designer.

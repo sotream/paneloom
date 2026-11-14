@@ -163,3 +163,8 @@ export const NOT_FILTERED_REASON = {
     column === undefined ? `${label} does not fit this column` : `${label} is ${column} here, the filter is ${filter}`,
 } as const;
 export const COLUMN_TYPE_TEXT = { date: "a date", number: "a number", text: "text", boolean: "yes/no" } as const;
+
+/** A cancelled widget: the title and the detail ("You stopped it after 4 s."; whole seconds, at least 1; no time when the run had not started). */
+export const QUERY_CANCELLED = "Query cancelled";
+export const cancelledDetail = (elapsedMs: number | undefined): string =>
+  elapsedMs === undefined ? "You stopped it." : `You stopped it after ${Math.max(1, Math.round(elapsedMs / 1000))} s.`;

@@ -1,4 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { widgetStates } from "@paneloom/catalog";
 import { describe, expect, it, vi } from "vitest";
@@ -45,6 +47,20 @@ describe("tableToggle", () => {
     expect(screen.getByRole("button", { name: "Show as table" }).getAttribute("aria-pressed")).toBe("true");
     rerender(shell());
     expect(buttons()).toEqual(["Show query", "Edit"]);
+  });
+  it("its tooltip reads like its name, and pressed uses the accent wash like a pressed Show query", () => {
+    vi.useFakeTimers();
+    try {
+      render(shell({ tableToggle: { pressed: false, onClick: vi.fn(), label: "Show as table" } }));
+      fireEvent.pointerEnter(screen.getByRole("button", { name: "Show as table" }).parentElement as HTMLElement);
+      act(() => void vi.advanceTimersByTime(600));
+      expect(screen.getByRole("tooltip").textContent).toBe("Show as table");
+    } finally {
+      vi.useRealTimers();
+    }
+    const controls = readFileSync(join(__dirname, "../src/styles/controls.css"), "utf8");
+    expect(controls).toMatch(/\.pl-icon-button\[aria-pressed="true"\] \{[^}]*background: var\(--color-accent-wash\)/);
+    expect(controls).toMatch(/\.pl-button--ghost\[aria-expanded="true"\] \{[^}]*background: var\(--color-accent-wash\)/);
   });
 });
 

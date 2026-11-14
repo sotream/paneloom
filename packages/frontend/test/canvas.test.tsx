@@ -200,7 +200,11 @@ describe("progressive loading", () => {
     expect(await within(s).findByText("Still running")).toBeTruthy();
     await user.click(within(s).getByRole("button", { name: "Cancel query" }));
     expect(api.calls.find((c) => c.path === run("leads-total"))?.signal?.aborted).toBe(true);
-    expect(within(s).getByText("Cancelled.")).toBeTruthy();
+    // the centred empty state: no new shell state, the elapsed whole seconds, Retry in the footer
+    expect(within(s).getByText("Query cancelled")).toBeTruthy();
+    expect(within(s).getByText("You stopped it after 3 s.")).toBeTruthy();
+    expect(within(s).queryByText("Cancelled.")).toBeNull();
+    expect(s.querySelector(".pl-state--centred")).not.toBeNull();
     await user.click(within(s).getByRole("button", { name: "Retry" }));
     expect(await within(s).findByText("30")).toBeTruthy();
   });

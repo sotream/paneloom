@@ -4,7 +4,7 @@ import { LineChart as DsLineChart } from "@paneloom/design-system";
 import { Table } from "../ui/index.js";
 import type { RunResult } from "../types.js";
 import { formatCell } from "../charts/format.js";
-import { chartDimensionText, labelsFor, lineModel } from "./line-model.js";
+import { chartColumnLabel, chartDimensionText, labelsFor, lineModel } from "./line-model.js";
 
 type Line = Extract<Widget, { component: "LineChart" }>;
 
@@ -14,7 +14,7 @@ const DEFAULT_SIZE = { width: 568, height: 252 };
 function ChartTable({ result, widget }: { result: RunResult; widget: Line }) {
   return (
     <Table
-      head={result.columns.map((c) => c.alias)}
+      head={result.columns.map((c) => chartColumnLabel(c.alias, c.kind === "dimension" ? widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket : undefined))}
       rows={result.rows.map((r) =>
         result.columns.map((c) => {
           const bucket = widget.query.dimensions.find((d) => d.alias === c.alias)?.bucket;
