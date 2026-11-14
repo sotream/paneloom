@@ -177,25 +177,33 @@ function TitleField({ field, widget, busy, pin, onCommit }: { field: Field; widg
   const current = titleOf(widget);
   const [draft, setDraft] = useState(current);
   const [error, setError] = useState<string>();
+  // The draft last sent: a blur after the save is done but before the new title reaches `current` must not send it again.
+  // Cleared when `current` changes and when a save fails.
+  const sent = useRef<string | undefined>(undefined);
   // another version of the widget (a save, an undo, an AI edit) replaces the draft
   useEffect(() => {
     setDraft(current);
     setError(undefined);
+    sent.current = undefined;
   }, [current, widget.id]);
 
   // A save in flight blocks another commit: the busy field is disabled, which makes it lose focus, and that blur would commit the same
   // draft again while `current` still holds the old title. A ref, so it holds within the same tick.
   const saving = useRef(false);
   async function commit() {
-    if (saving.current || draft === current) return;
+    if (saving.current || draft === current || draft === sent.current) return;
     if (draft.length > 80 || (draft === "" && titleRequired(widget))) {
       setError(TITLE_INVALID);
       return;
     }
     setError(undefined);
     saving.current = true;
+    sent.current = draft;
     try {
-      if (!(await onCommit(draft))) setDraft(current);
+      if (!(await onCommit(draft))) {
+        sent.current = undefined;
+        setDraft(current);
+      }
     } finally {
       saving.current = false;
     }
