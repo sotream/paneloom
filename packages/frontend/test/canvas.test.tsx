@@ -778,6 +778,19 @@ describe("filters", () => {
     expect((t as HTMLButtonElement).disabled).toBe(true);
   });
 
+  it("the grid closes a row only a filter covered, and keeps a row it shares with a card", async () => {
+    const api = fakeApi();
+    serve(api);
+    api.on("POST", run("stage-filter"), optionsResult("stage", ["won"]));
+    const card = (id: string, row: number) => ({ ...clone(D.widgets[0]!), id, props: { title: id }, layout: { col: 0, row, w: 3, h: 1 } });
+    const alone = { ...stageFilter(), layout: { col: 0, row: 1, w: 3, h: 1 } };
+    const beside = { ...stageFilter("beside-filter"), layout: { col: 3, row: 2, w: 3, h: 1 } };
+    renderCanvas(api, { dashboard: withWidgets([card("A", 0), alone, card("B", 2), beside, card("C", 3)] as Dashboard["widgets"]) });
+    await screen.findByRole("group", { name: "Filters" });
+    const row = (id: string) => (section(id).style.gridRow);
+    expect([row("A"), row("B"), row("C")]).toEqual(["1 / span 1", "2 / span 1", "3 / span 1"]); // row 1 is closed; row 2 (a filter beside B) is not a hole of its own
+  });
+
   it("a filter re-run that the person cancels shows Query cancelled, never the old rows", async () => {
     const api = fakeApi();
     serve(api);
