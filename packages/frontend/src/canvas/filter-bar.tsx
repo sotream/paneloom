@@ -1,6 +1,6 @@
 import type { Widget } from "@paneloom/catalog";
 import { FilterBar, FilterMultiSelect, FilterSelect, IconButton, PencilIcon, sortValues, type FilterChoice } from "@paneloom/design-system";
-import { noCategory } from "../messages.js";
+import { noCategory, valuesCutNote } from "../messages.js";
 import { useCan } from "../env.js";
 import { TextInput } from "../ui/index.js";
 import { filterOptions, type ActiveFilter, type FilterValue } from "./dashboard-filters.js";
@@ -14,6 +14,15 @@ export function choicesOf(widget: FilterWidget, state: WState | undefined): Filt
   const { values, blank } = filterOptions(state.result.rows, widget.query.dimensions[0]?.alias ?? "", widget.props.control);
   const text = (v: string) => (blank.has(v) ? noCategory(widget.props.label) : v);
   return [...sortValues(values.filter((v) => !blank.has(v))), ...values.filter((v) => blank.has(v))].map((v) => ({ value: v, label: text(v) }));
+}
+
+/** The note of a list cut at its limit: the run counted more distinct values than the non-null ones listed. Undefined when the list is complete. */
+export function cutNote(widget: FilterWidget, state: WState | undefined): string | undefined {
+  const total = state?.status === "ready" ? state.result?.valuesTotal : undefined;
+  if (total === undefined) return undefined;
+  const { values, blank } = filterOptions(state!.result!.rows, widget.query.dimensions[0]?.alias ?? "", widget.props.control);
+  const shown = values.filter((v) => !blank.has(v)).length; // the "(No <label>)" row is not a value
+  return total > shown ? valuesCutNote(shown, total) : undefined;
 }
 
 /** "Applies to N of M widgets": over the filters that have a value, the widgets they target (M) and those the server applied one to (N). */
@@ -48,11 +57,12 @@ function One({ widget, state, value, onChange }: { widget: FilterWidget; state: 
     );
   }
   const options = choicesOf(widget, state);
+  const note = cutNote(widget, state);
   const unavailable = !state || state.status === "loading" ? "Loading" : !options || options.length === 0 ? "No values" : undefined;
   if (control === "select") {
-    return <FilterSelect label={label} options={options ?? []} value={typeof value === "string" && value !== "" ? value : undefined} onChange={(v) => onChange(v ?? "")} {...(unavailable && { unavailable })} />;
+    return <FilterSelect label={label} options={options ?? []} value={typeof value === "string" && value !== "" ? value : undefined} onChange={(v) => onChange(v ?? "")} note={note} {...(unavailable && { unavailable })} />;
   }
-  return <FilterMultiSelect label={label} options={options ?? []} value={Array.isArray(value) ? value : []} onApply={onChange} {...(unavailable && { unavailable })} />;
+  return <FilterMultiSelect label={label} options={options ?? []} value={Array.isArray(value) ? value : []} onApply={onChange} note={note} {...(unavailable && { unavailable })} />;
 }
 
 /**
