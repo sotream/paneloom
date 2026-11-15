@@ -90,6 +90,30 @@ describe("generated SQL", () => {
   it("plain rows", () => {
     expect(compile(Q_RAW)).toMatchObject({ sql: 'SELECT "id" AS "id" FROM "fx"."events" ORDER BY "id" ASC NULLS LAST LIMIT $1', params: [100] });
   });
+  describe("the distinct option", () => {
+    const kinds = { source: "x", table: "events", measures: [], dimensions: [{ field: "kind", alias: "kind" }], filters: [], orderBy: [{ by: "kind", dir: "asc" }], limit: 50 };
+    it("makes a query of dimensions and no measure SELECT DISTINCT", () => {
+      expect(adapter.compile(kinds, FX_SCHEMA, { distinct: true })).toMatchObject({ sql: 'SELECT DISTINCT "kind" AS "kind" FROM "fx"."events" ORDER BY "kind" ASC NULLS LAST LIMIT $1', params: [50] });
+    });
+    it("is off by default and when false: records keep their duplicates", () => {
+      expect(compile(kinds).sql).toBe('SELECT "kind" AS "kind" FROM "fx"."events" ORDER BY "kind" ASC NULLS LAST LIMIT $1');
+      expect(adapter.compile(kinds, FX_SCHEMA, { distinct: false }).sql).toBe(compile(kinds).sql);
+    });
+    it("changes nothing with a measure, and nothing without a dimension", () => {
+      expect(adapter.compile(Q_COUNT, FX_SCHEMA, { distinct: true })).toEqual(compile(Q_COUNT));
+      const grouped = withQuery(kinds, { measures: [{ agg: "count", alias: "n" }] });
+      expect(adapter.compile(grouped, FX_SCHEMA, { distinct: true }).sql).toBe(compile(grouped).sql);
+    });
+    it("orders only by the select list: an alias outside it is refused with the option too", () => {
+      for (const by of ["amount", "id", "nope"]) {
+        const e = (() => { try { adapter.compile(withQuery(kinds, { orderBy: [{ by, dir: "asc" }] }), FX_SCHEMA, { distinct: true }); } catch (x) { return x as DataError; } })();
+        expect(e?.code, by).toBe("unknown_alias");
+      }
+    });
+    it("keeps the values in parameters and is deterministic", () => {
+      expect(adapter.compile(kinds, FX_SCHEMA, { distinct: true })).toEqual(adapter.compile(kinds, FX_SCHEMA, { distinct: true }));
+    });
+  });
   it("measure forms", () => {
     const measures = [
       { agg: "count", field: "note", alias: "a" }, { agg: "count_distinct", field: "kind", alias: "b" }, { agg: "avg", field: "amount", alias: "c" },

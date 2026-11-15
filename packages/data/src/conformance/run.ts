@@ -187,6 +187,22 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
       }
       await intact();
     } },
+    { id: "compile.distinct", title: "the distinct option makes limit count distinct rows", fn: async () => {
+      const sc = await schema();
+      const kinds = q({ dimensions: [dim("kind")], orderBy: [{ by: "kind", dir: "asc" }], limit: 10 });
+      const out = (spec: Spec, limit?: number) => adapter.execute(conn!, adapter.compile({ ...spec, ...(limit && { limit }) }, sc, { distinct: true }), { ...defaultLimits });
+      expectEqual((await out(kinds)).rows, [{ kind: "purchase" }, { kind: "refund" }, { kind: "signup" }], "distinct kinds");
+      expectEqual((await out(kinds, 2)).rows, [{ kind: "purchase" }, { kind: "refund" }], "distinct kinds, limit 2 counts values");
+      const nulls = q({ dimensions: [dim("note")], orderBy: [{ by: "note", dir: "asc" }], limit: 100 });
+      const noted = (await out(nulls)).rows;
+      if (noted.filter((r) => r["note"] === null).length !== 1) throw new Error(`a null is not one row: ${show(noted)}`);
+      expectEqual((await rowsOf(q({ dimensions: [dim("kind")], limit: 100 }))).length, 12, "without the option the rows stay records");
+      // an order by something that is not in the select list is still refused, with the option too
+      await expectDataError(async () => adapter.compile(q({ dimensions: [dim("kind")], orderBy: [{ by: "amount", dir: "asc" }] }), sc, { distinct: true }), "unknown_alias", "order by a column that is not selected");
+      // with a measure the option changes nothing
+      const grouped = q({ dimensions: [dim("kind")], measures: [{ agg: "count", alias: "n" }], orderBy: [{ by: "kind", dir: "asc" }] });
+      expectEqual(adapter.compile(grouped, sc, { distinct: true }).sql, adapter.compile(grouped, sc).sql, "a measure: same SQL");
+    } },
     { id: "execute.results", title: "results are right", fn: async () => {
       const cases: [string, Spec, unknown][] = [
         ["A", count(), [{ n: 12 }]],

@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### A Filter lists every value (`filter-distinct-values`)
+
+- A Filter's query has no measure, so it was not grouped and `limit` counted rows: on the crm seed a Stage filter at limit 50 offered only "new". A Filter now runs as `SELECT DISTINCT`, so `limit` counts values. Other widgets, including a table of records, are compiled as before. The adapter's `compile` takes `{ distinct }` and the conformance suite has a 19th check, `compile.distinct`.
+
 ### Dashboard filters, new components (`filter-components`, `designer-round-5`)
 
 - The `Filter` widget is drawn with the designer's new components, in a bar above the grid: a single choice (`select`) is a menu that applies at once with "All" first, several (`multiselect`) a popover with "Select all", "Clear" and "Apply". Values are alphabetical. The bar shows "Applies to N of M widgets" and "Reset" on the right; each filter has a pencil that opens its inspector; a row only a filter covered is closed in the grid.

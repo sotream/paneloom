@@ -10,7 +10,7 @@ Today the service builds the Ollama provider in `packages/backend/src/lifecycle.
 
 ## A data connector
 
-A connector implements `DataSourceAdapter` from `@paneloom/data`: `type`, `capabilities`, `connect`, `introspect`, `compile(spec, schema)`, `execute`. It must be read-only by construction. Prove it with the conformance suite (`runConformance`, 18 checks including the injection corpus and the write attempt). Register it with `createAdapterRegistry().register(adapter)`. Writing guide: [data-sources.md](data-sources.md). The service currently creates the PostgreSQL adapter directly in `lifecycle.ts`, and source records have the types `postgres` and `csv`, so a new type also needs the API validation in `packages/backend/src/api` and the connect form in the app.
+A connector implements `DataSourceAdapter` from `@paneloom/data`: `type`, `capabilities`, `connect`, `introspect`, `compile(spec, schema, options)` (`options.distinct`: SELECT DISTINCT for a query of dimensions and no measure), `execute`. It must be read-only by construction. Prove it with the conformance suite (`runConformance`, 19 checks including the injection corpus and the write attempt). Register it with `createAdapterRegistry().register(adapter)`. Writing guide: [data-sources.md](data-sources.md). The service currently creates the PostgreSQL adapter directly in `lifecycle.ts`, and source records have the types `postgres` and `csv`, so a new type also needs the API validation in `packages/backend/src/api` and the connect form in the app.
 
 ## A catalog component
 

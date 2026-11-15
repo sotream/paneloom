@@ -1,7 +1,7 @@
 import pg from "pg";
 import { compileQuery } from "../compile.js";
 import { DataError } from "../errors.js";
-import type { Capabilities, Compiled, Connection, DataSourceAdapter, IntrospectOptions, Limits, QueryResult, Schema } from "../types.js";
+import type { Capabilities, CompileOptions, Compiled, Connection, DataSourceAdapter, IntrospectOptions, Limits, QueryResult, Schema } from "../types.js";
 import { clientConfig, executeOn, isPostgresConnection, mapPgError, PostgresConnection, type PostgresConfig } from "./connection.js";
 import { introspect } from "./introspect.js";
 
@@ -75,7 +75,7 @@ export function createPostgresAdapter(options?: { capabilities?: Capabilities })
       return new PostgresConnection(pool, schema, cfg);
     },
     introspect: (conn: Connection, opts?: IntrospectOptions): Promise<Schema> => introspect(own(conn), opts),
-    compile: (spec: unknown, schema: Schema): Compiled => compileQuery(spec, schema, capabilities),
+    compile: (spec: unknown, schema: Schema, options?: CompileOptions): Compiled => compileQuery(spec, schema, capabilities, options),
     execute: (conn: Connection, compiled: Compiled, limits: Limits): Promise<QueryResult> => executeOn(own(conn), compiled, limits),
   };
 }
