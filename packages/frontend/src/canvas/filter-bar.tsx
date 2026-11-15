@@ -1,0 +1,95 @@
+import type { Widget } from "@paneloom/catalog";
+import { FilterBar, FilterMultiSelect, FilterSelect, IconButton, PencilIcon, sortValues, type FilterChoice } from "@paneloom/design-system";
+import { noCategory } from "../messages.js";
+import { useCan } from "../env.js";
+import { TextInput } from "../ui/index.js";
+import { filterOptions, type ActiveFilter, type FilterValue } from "./dashboard-filters.js";
+import type { WState } from "./runs.js";
+
+export type FilterWidget = Extract<Widget, { component: "Filter" }>;
+
+/** The values of a Filter's last run in the order the controls show them: alphabetical, "(No <label>)" last. */
+export function choicesOf(widget: FilterWidget, state: WState | undefined): FilterChoice[] | undefined {
+  if (state?.status !== "ready" || !state.result) return undefined;
+  const { values, blank } = filterOptions(state.result.rows, widget.query.dimensions[0]?.alias ?? "", widget.props.control);
+  const text = (v: string) => (blank.has(v) ? noCategory(widget.props.label) : v);
+  return [...sortValues(values.filter((v) => !blank.has(v))), ...values.filter((v) => blank.has(v))].map((v) => ({ value: v, label: text(v) }));
+}
+
+/** "Applies to N of M widgets": over the filters that have a value, the widgets they target (M) and those the server applied one to (N). */
+export function appliesTo(filters: readonly FilterWidget[], active: readonly ActiveFilter[], widgets: readonly Widget[], states: Readonly<Record<string, WState | undefined>>) {
+  const targeted = new Set<string>();
+  const applied = new Set<string>();
+  let partial = false;
+  for (const f of filters) {
+    if (!active.some((a) => a.filterId === f.id)) continue;
+    for (const w of widgets) {
+      if (w.component === "Filter" || w.id === f.id || (f.props.targets && !f.props.targets.includes(w.id))) continue;
+      targeted.add(w.id);
+      if (states[w.id]?.filtersInfo?.applied.some((a) => a.filterId === f.id)) {
+        applied.add(w.id);
+        if (states[w.id]?.result?.truncated) partial = true;
+      }
+    }
+  }
+  return active.length === 0 ? undefined : { applied: applied.size, total: targeted.size, partial };
+}
+
+function One({ widget, state, value, onChange }: { widget: FilterWidget; state: WState | undefined; value: FilterValue | undefined; onChange: (v: FilterValue) => void }) {
+  const { label, control } = widget.props;
+  if (control === "date_range") {
+    const cur = value && typeof value === "object" && !Array.isArray(value) ? value : { from: "", to: "" };
+    return (
+      <div className="date-range">
+        {(["from", "to"] as const).map((k) => (
+          <TextInput key={k} type="date" label={k === "from" ? `${label} from` : `${label} to`} value={cur[k]} onChange={(e) => onChange({ ...cur, [k]: e.target.value })} />
+        ))}
+      </div>
+    );
+  }
+  const options = choicesOf(widget, state);
+  const unavailable = !state || state.status === "loading" ? "Loading" : !options || options.length === 0 ? "No values" : undefined;
+  if (control === "select") {
+    return <FilterSelect label={label} options={options ?? []} value={typeof value === "string" && value !== "" ? value : undefined} onChange={(v) => onChange(v ?? "")} {...(unavailable && { unavailable })} />;
+  }
+  return <FilterMultiSelect label={label} options={options ?? []} value={Array.isArray(value) ? value : []} onApply={onChange} {...(unavailable && { unavailable })} />;
+}
+
+/**
+ * The filters of a dashboard in one bar above the grid (the grid does not draw them). Each has a pencil that opens its
+ * inspector; "Applies to" and "Reset" are on the right.
+ */
+export function CanvasFilters({
+  filters,
+  widgets,
+  states,
+  values,
+  active,
+  onValue,
+  onReset,
+  onEdit,
+}: {
+  filters: readonly FilterWidget[];
+  widgets: readonly Widget[];
+  states: Readonly<Record<string, WState | undefined>>;
+  values: Readonly<Record<string, FilterValue>>;
+  active: readonly ActiveFilter[];
+  onValue: (id: string, v: FilterValue) => void;
+  onReset: () => void;
+  onEdit: (w: FilterWidget) => void;
+}) {
+  const editor = useCan("editor");
+  if (filters.length === 0) return null;
+  const a = appliesTo(filters, active, widgets, states);
+  const note = a && `Applies to ${a.applied} of ${a.total} widgets${a.partial ? ". Some show only part of the data." : ""}`;
+  return (
+    <FilterBar note={note} onReset={onReset} resetDisabled={active.length === 0}>
+      {filters.map((f) => (
+        <div key={f.id} className="filter-item" data-widget-id={f.id}>
+          <One widget={f} state={states[f.id]} value={values[f.id]} onChange={(v) => onValue(f.id, v)} />
+          {editor && <IconButton icon={<PencilIcon />} aria-label={`Edit ${f.props.label} with AI`} data-edit-filter="" onClick={() => onEdit(f)} />}
+        </div>
+      ))}
+    </FilterBar>
+  );
+}

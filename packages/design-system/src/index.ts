@@ -22,3 +22,10 @@ export { CopyButton, COPIED_MS, COPY_FAILED, type CopyButtonProps } from "./Copy
 export { PinIcon, PinFilledIcon, UndoIcon, SortDescIcon, SortAscIcon, type IconProps } from "./icons.js";
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from "./SegmentedControl.js";
 export { ChoiceSource, type ChoiceSourceProps } from "./ChoiceSource.js";
+export { FilterTrigger, type FilterTriggerProps } from "./FilterTrigger.js";
+export { FilterSelect, type FilterChoice, type FilterSelectProps } from "./FilterSelect.js";
+export { FilterMultiSelect, type FilterMultiSelectProps } from "./FilterMultiSelect.js";
+export { FilterOption, type FilterOptionProps } from "./FilterOption.js";
+export { FilterBar, type FilterBarProps } from "./FilterBar.js";
+export { sortValues, triggerValue, MENU_ROWS } from "./filter.js";
+export { CheckIcon, ChevronDownIcon, MixedIcon, PencilIcon } from "./icons.js";

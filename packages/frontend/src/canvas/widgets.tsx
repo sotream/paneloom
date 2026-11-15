@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { kpiRows, kpiValue } from "./money.js";
 import { BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
-import { Checkbox, SelectInput, TextInput } from "../ui/index.js";
 import { allRowsModel, barChartModel, dataTableModel } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
 import type { FilterValue } from "./dashboard-filters.js";
@@ -100,79 +99,6 @@ export function ChartTableView({ widget, result, onTable }: { widget: Of<"BarCha
       <div className="data-table data-table--all">
         <DsDataTable columns={m.columns} rows={m.rows} summary={m.summary} scrollLabel={`${widget.props.title ?? (widget.component === "LineChart" ? "Line chart" : "Bar chart")} table`} {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => onTable(false) } })} />
       </div>
-    </div>
-  );
-}
-
-/** The control of a Filter widget; `values` are the distinct values of its dimension. */
-export function FilterControl({
-  widget,
-  values,
-  optionText = (v) => v,
-  value,
-  onChange,
-  applies,
-  total,
-  partial,
-}: {
-  widget: Of<"Filter">;
-  values: string[];
-  /** The text of an option; the value that matches stays `v`. */
-  optionText?: (v: string) => string;
-  value: FilterValue | undefined;
-  onChange: (v: FilterValue) => void;
-  /** How many of the `total` targets the server applied the filter to; undefined (nothing chosen) shows no count. */
-  applies?: number | undefined;
-  total: number;
-  partial: boolean;
-}) {
-  const { label, control } = widget.props;
-  return (
-    <div className="filter">
-      {control === "select" && (
-        <SelectInput label={label} value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value)}>
-          <option value="">All</option>
-          {values.map((v) => (
-            <option key={v} value={v}>
-              {optionText(v)}
-            </option>
-          ))}
-        </SelectInput>
-      )}
-      {control === "multiselect" && (
-        <fieldset>
-          <legend>{label}</legend>
-          {values.map((v) => {
-            const chosen = Array.isArray(value) ? value : [];
-            return (
-              <Checkbox
-                key={v}
-                label={optionText(v)}
-                checked={chosen.includes(v)}
-                onChange={(e) => onChange(e.target.checked ? [...chosen, v] : chosen.filter((x) => x !== v))}
-              />
-            );
-          })}
-        </fieldset>
-      )}
-      {control === "date_range" && (
-        <div className="date-range">
-          {(["from", "to"] as const).map((k) => {
-            const cur = value && typeof value === "object" && !Array.isArray(value) ? value : { from: "", to: "" };
-            return (
-              <TextInput
-                key={k}
-                type="date"
-                label={k === "from" ? "From" : "To"}
-                value={cur[k]}
-                onChange={(e) => onChange({ ...cur, [k]: e.target.value })}
-              />
-            );
-          })}
-        </div>
-      )}
-      {applies !== undefined && <p className="help">{`Applies to ${applies} of ${total} widgets`}</p>}
-      {applies !== undefined && partial && <p className="help">Some targets show only part of the data.</p>}
     </div>
   );
 }

@@ -79,7 +79,8 @@ describe("the Query tab", () => {
         );
       },
     });
-    await user.selectOptions(await within(await screen.findByRole("region", { name: "Stage" })).findByRole("combobox"), "won");
+    await user.click(await within(await screen.findByRole("group", { name: "Filters" })).findByRole("combobox", { name: "Stage" }));
+    await user.click(await screen.findByRole("option", { name: "won" }));
     await waitFor(() => expect(api.callsTo("POST", run("leads-total"))).toHaveLength(2));
     const panel = await open(user);
     expect(await within(panel).findByText("Stage is won")).toBeTruthy();
