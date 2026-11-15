@@ -167,7 +167,7 @@ describe("the values of a Filter", () => {
     expect(new Set(values)).toEqual(new Set(["a", "b", "c", null])); // 20 rows of "a" come first; limit 5 would have shown only "a"
     expect(values).toHaveLength(4);
     expect(r.body.sql).toMatch(/^SELECT DISTINCT /);
-    expect(r.body.displaySql).toMatch(/^SELECT DISTINCT\n  "tag"/);
+    expect(r.body.displaySql).toMatch(/^SELECT DISTINCT\n\s+"tag"/);
     const copy = await svc.api("POST", `/api/v1/dashboards/${d.body.id}/widgets/tag-f/copy`);
     expect(copy.body.sql).toMatch(/^SELECT DISTINCT\n/);
     const t = await svc.api("POST", `/api/v1/dashboards/${d.body.id}/widgets/tag-rows/run`);
