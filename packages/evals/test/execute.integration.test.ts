@@ -8,10 +8,10 @@ import { read } from "./helpers.js";
 import { writerUrl } from "./env.js";
 
 describe("execute mode", () => {
-  it("all 50 cases pass against the real seeds", async () => {
+  it("every case passes against the real seeds", async () => {
     const r = await runEvals({ cases: evalCases, provider: scriptedProviderForCase, mode: "execute", databaseUrl: writerUrl() });
     expect(r.cases.filter((c) => c.outcome !== "passed").map((c) => [c.id, c.checks.filter((k) => k.status === "failed")])).toEqual([]);
-    expect(r.summary).toMatchObject({ total: 50, passed: 50, skippedChecks: 0 });
+    expect(r.summary).toMatchObject({ total: evalCases.length, passed: evalCases.length, skippedChecks: 0 });
     expect(r.mode).toBe("execute");
   });
   it("a wrong expected value fails", async () => {
@@ -33,7 +33,7 @@ describe("execute mode", () => {
     let out = "";
     const code = await runCli(["run", "--execute", "--out", dir], { PANELOOM_EVAL_DATABASE_URL: writerUrl() }, { out: (t) => (out += t), err: () => undefined });
     expect(code).toBe(0);
-    expect(out).toBe("Pass rate: 100.0% (50/50)\n");
+    expect(out).toBe(`Pass rate: 100.0% (${evalCases.length}/${evalCases.length})\n`);
     expect(JSON.parse(readFileSync(join(dir, "report.json"), "utf8")).summary.skippedChecks).toBe(0);
   });
 });
