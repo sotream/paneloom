@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Colour export 2026-11-15
+
+- The designer's new colour export replaces the old one: new `border-control` and `surface-scrim` tokens, dark `text-subtle` lightened to #94918A (4.74:1 on the popover surface), a description on every token, uppercase hex. The three allowlisted dark tooltip contrast findings are gone; the allowlist is empty.
+
 ### One table mode for every chart (`chart-table-one-mode`)
 
 - A line chart's "Show as table" is the same design-system table as a bar chart's: full width, right-aligned numbers, "All N rows" and "Show as chart". Both tables stay inside the widget's height and scroll (a 6x4 line chart with 13 rows used to grow to 648 px).
