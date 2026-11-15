@@ -4,14 +4,14 @@ import { runConformance } from "../src/conformance/index.js";
 import { unsafeExecuteForTests } from "../src/testing/index.js";
 import { adapter, postgresSubject } from "./subject.js";
 
-const IDS = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "execute.results", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
+const IDS = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "compile.distinct", "execute.results", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
 
 describe("the Postgres adapter", () => {
   it("passes the suite", async () => {
     const subject = postgresSubject();
     const report = await runConformance(subject);
     expect(report.results.filter((r) => r.status === "failed")).toEqual([]);
-    expect(report).toMatchObject({ adapterType: "postgres", ok: true, failed: 0, skipped: 1, passed: 17 });
+    expect(report).toMatchObject({ adapterType: "postgres", ok: true, failed: 0, skipped: 1, passed: 18 });
     expect(report.results.map((r) => r.id)).toEqual(IDS);
     const skipped = report.results.filter((r) => r.status === "skipped");
     expect(skipped.map((r) => r.id)).toEqual(["compile.unsupported-capability"]);
@@ -37,16 +37,17 @@ const wrap = (real: DataSourceAdapter<never>, over: Partial<DataSourceAdapter<ne
   capabilities: real.capabilities,
   connect: (c) => real.connect(c),
   introspect: (c, o) => real.introspect(c, o),
-  compile: (s, sc) => real.compile(s, sc),
+  compile: (s, sc, o) => real.compile(s, sc, o),
   execute: (c, q, l) => real.execute(c, q, l),
   ...over,
 });
 
 const mutants: Mutant[] = [
+  { name: "compile ignores the distinct option", failing: ["compile.distinct"], wrap: (r) => wrap(r, { compile: (s, sc) => r.compile(s, sc) }) },
   { name: "execute ignores maxRows", failing: ["execute.row-cap"], wrap: (r) => wrap(r, { execute: (c, q, l: Limits) => r.execute(c, q, { ...l, maxRows: 100000 }) }) },
   {
     name: "compile puts values into the SQL", failing: ["compile.parameters-only", "compile.injection-corpus"],
-    wrap: (r) => wrap(r, { compile: (s, sc) => { const c = r.compile(s, sc); return { ...c, sql: c.sql.replace(/\$(\d+)/g, (_, n: string) => JSON.stringify(c.params[Number(n) - 1])) } as Compiled; } }),
+    wrap: (r) => wrap(r, { compile: (s, sc, o) => { const c = r.compile(s, sc, o); return { ...c, sql: c.sql.replace(/\$(\d+)/g, (_, n: string) => JSON.stringify(c.params[Number(n) - 1])) } as Compiled; } }),
   },
   { name: "execute runs forged objects", failing: ["readonly.forged-compiled"], wrap: (r) => wrap(r, { execute: async (c, q, l) => { try { return await r.execute(c, q, l); } catch (e) { if (e instanceof DataError && ["invalid_compiled", "not_a_select"].includes(e.code)) return { columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 0 }; throw e; } } }) },
   { name: "execute ignores the signal", failing: ["execute.cancel"], wrap: (r) => wrap(r, { execute: (c, q, l) => { const { signal: _s, ...rest } = l; void _s; return r.execute(c, q, rest); } }) },
@@ -56,7 +57,7 @@ const mutants: Mutant[] = [
   },
   {
     name: "compile accepts unknown tables", failing: ["compile.rejects-unknown", "compile.injection-corpus"],
-    wrap: (r) => wrap(r, { compile: (s, sc) => { try { return r.compile(s, sc); } catch (e) { if (e instanceof DataError && e.code === "unknown_table") { const t = sc.tables[0]!; return r.compile(s, { ...sc, tables: [...sc.tables, { ...t, name: (s as { table: string }).table }] }); } throw e; } } }),
+    wrap: (r) => wrap(r, { compile: (s, sc, o) => { try { return r.compile(s, sc, o); } catch (e) { if (e instanceof DataError && e.code === "unknown_table") { const t = sc.tables[0]!; return r.compile(s, { ...sc, tables: [...sc.tables, { ...t, name: (s as { table: string }).table }] }); } throw e; } } }),
   },
   { name: "introspect always includes samples", failing: ["introspect.shape"], wrap: (r) => wrap(r, { introspect: async (c, o) => { const s = await r.introspect(c, o); for (const t of s.tables) for (const col of t.columns) col.samples = ["x"]; return s; } }) },
   {

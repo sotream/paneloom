@@ -15,7 +15,7 @@ const stage = (value: unknown) => [{ filterId: "stage-f", value }];
 beforeAll(async () => {
   await createFixtures();
   // leads: ids 1..30, stage new/qualified/won/lost by id % 4 (won 8: ids 2,6,...,30), amount id*10, created 2026-01-15 + id * 9 days
-  await admin("UPDATE crm.leads SET amount = NULL WHERE id <= 12; CREATE TABLE crm.notes (id integer, body text); INSERT INTO crm.notes VALUES (1, 'a'); GRANT SELECT ON crm.notes TO pa_reader", "pa_src");
+  await admin("UPDATE crm.leads SET amount = NULL WHERE id <= 12; CREATE TABLE crm.notes (id integer, body text); INSERT INTO crm.notes VALUES (1, 'a'); GRANT SELECT ON crm.notes TO pa_reader; CREATE TABLE crm.tags (tag text); INSERT INTO crm.tags SELECT 'a' FROM generate_series(1, 20); INSERT INTO crm.tags VALUES ('b'), ('c'), (NULL); GRANT SELECT ON crm.tags TO pa_reader", "pa_src");
   svc = await startService();
   const src = (await svc.api("POST", "/api/v1/sources", crmBody)).body.id as string;
   const widgets = [
@@ -120,7 +120,7 @@ describe("dashboard filters on a run", () => {
     const r = await run("stage-m", stage("won"));
     expect(r.status).toBe(200);
     expect(r.body.dashboardFilters).toBeUndefined();
-    expect(r.body.rowCount).toBe(30); // the options are never narrowed by a dashboard filter
+    expect(r.body.rowCount).toBe(4); // the options are never narrowed by a dashboard filter: all 4 distinct stages (30 rows before the Filter ran as SELECT DISTINCT)
   });
 
   it("bad filters are a 400 before anything runs or a budget unit is taken", async () => {
@@ -152,5 +152,26 @@ describe("Copy for AI with dashboard filters", () => {
     const a = await copy(stage("won"));
     expect(a.body.forAi).not.toContain("Dashboard filter");
     await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
+  });
+});
+
+describe("the values of a Filter", () => {
+  it("are distinct: limit counts values, not rows, and Copy SQL says SELECT DISTINCT; another widget is not made distinct", async () => {
+    const src = (await svc.api("GET", `/api/v1/dashboards/${dashId}`)).body.sourceId as string;
+    const tag = { ...filter("tag-f", "select", "tag", "Tag", 0), query: q({ table: "tags", measures: [], dimensions: [{ field: "tag", alias: "tag" }], limit: 5 }) };
+    const rows = { id: "tag-rows", component: "DataTable", props: { title: "Tag rows", columns: [{ field: "tag", label: "Tag", type: "text", priority: 1 }] }, query: q({ table: "tags", measures: [], dimensions: [{ field: "tag", alias: "tag" }], limit: 100 }), layout: L(2, 4, 3), confidence: 0.9 };
+    const d = await svc.api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: { version: 2, title: "Tags", widgets: [tag, rows] } });
+    expect(d.status, JSON.stringify(d.body).slice(0, 300)).toBe(201);
+    const r = await svc.api("POST", `/api/v1/dashboards/${d.body.id}/widgets/tag-f/run`);
+    const values = (r.body.rows as { tag: string | null }[]).map((x) => x.tag);
+    expect(new Set(values)).toEqual(new Set(["a", "b", "c", null])); // 20 rows of "a" come first; limit 5 would have shown only "a"
+    expect(values).toHaveLength(4);
+    expect(r.body.sql).toMatch(/^SELECT DISTINCT /);
+    expect(r.body.displaySql).toMatch(/^SELECT DISTINCT\n  "tag"/);
+    const copy = await svc.api("POST", `/api/v1/dashboards/${d.body.id}/widgets/tag-f/copy`);
+    expect(copy.body.sql).toMatch(/^SELECT DISTINCT\n/);
+    const t = await svc.api("POST", `/api/v1/dashboards/${d.body.id}/widgets/tag-rows/run`);
+    expect(t.body.sql).not.toMatch(/DISTINCT/);
+    expect(t.body.rowCount).toBe(23); // records stay records
   });
 });

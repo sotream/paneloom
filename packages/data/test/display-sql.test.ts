@@ -14,6 +14,11 @@ describe("displaySql", () => {
     );
   });
 
+  it("keeps DISTINCT on the SELECT line", () => {
+    expect(displaySql('SELECT DISTINCT "stage" AS "stage" FROM "crm"."leads" ORDER BY "stage" ASC NULLS LAST LIMIT $1')).toBe(
+      'SELECT DISTINCT\n  "stage" AS "stage"\nFROM "crm"."leads"\nORDER BY "stage" ASC NULLS LAST\nLIMIT $1',
+    );
+  });
   it("puts each item of a longer ORDER BY on its own line", () => {
     const sql = `SELECT "a" AS "a", count(*) AS "n" FROM "s"."t" GROUP BY 1 ORDER BY "n" DESC NULLS LAST, "a" ASC NULLS LAST LIMIT $1`;
     expect(displaySql(sql)).toBe(['SELECT', '  "a" AS "a",', '  count(*) AS "n"', 'FROM "s"."t"', "GROUP BY 1", "ORDER BY", '  "n" DESC NULLS LAST,', '  "a" ASC NULLS LAST', "LIMIT $1"].join("\n"));

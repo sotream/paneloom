@@ -88,5 +88,5 @@ export function displaySql(sql: string): string {
     i += r.startsWith(",") ? 2 : r === "\nORDER BY\n  " ? " ORDER BY ".length : r === "\n  AND " ? " AND ".length : clauses.find((c) => c.at === i)!.text.length;
   }
   // SELECT: items start on their own line
-  return out.replace(/^SELECT /, "SELECT\n  ");
+  return out.replace(/^SELECT (DISTINCT )?/, (_, d: string | undefined) => `SELECT${d ? " DISTINCT" : ""}\n  `);
 }

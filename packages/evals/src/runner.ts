@@ -79,7 +79,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
         if (mode === "execute")
           ctx.execute = async (widget) => {
             const { conn, schema } = await access(c.dataset);
-            const res = await adapter.execute(conn, adapter.compile(widget.query, schema), { ...defaultLimits });
+            const res = await adapter.execute(conn, adapter.compile(widget.query, schema, { distinct: widget.component === "Filter" }), { ...defaultLimits });
             return { columns: res.columns, rows: res.rows };
           };
         let one: CaseResult;
