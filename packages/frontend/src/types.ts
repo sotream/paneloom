@@ -90,6 +90,8 @@ export interface RunResult {
   repeats?: { column: string; rows: number; distinct: number }[];
   /** Rows of the first avg (else sum) field that are 0 or less (negative only for a sum); only above 0. */
   nonPositive?: { field: string; count: number; negativeOnly: boolean };
+  /** A Filter whose list reached its cap: the distinct non-null values its column has. Absent when the list is not cut or the count failed. */
+  valuesTotal?: number;
 }
 
 export interface Clarification {

@@ -15,6 +15,8 @@ export type FilterMultiSelectProps = {
   onApply(value: string[]): void;
   /** Says why there is nothing to choose ("No values", "Loading"): the trigger is disabled. */
   unavailable?: string;
+  /** A non-interactive row above the footer, for example "First 50 of 312 values". It is not a row of the list. */
+  note?: string | undefined;
 };
 
 /**
@@ -22,7 +24,7 @@ export type FilterMultiSelectProps = {
  * per value and a footer with "Clear" and "Apply". Changes are a draft until "Apply"; Esc, a click outside and Tab
  * leaving the popover discard it. The rows are one tab stop (roving focus).
  */
-export function FilterMultiSelect({ label, options, value, onApply, unavailable }: FilterMultiSelectProps) {
+export function FilterMultiSelect({ label, options, value, onApply, unavailable, note }: FilterMultiSelectProps) {
   const uid = useId();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>([]);
@@ -97,13 +99,14 @@ export function FilterMultiSelect({ label, options, value, onApply, unavailable 
       />
       {open && (
         <div id={`${uid}-pop`} role="dialog" aria-label={label} className="pl-filter-popover" onKeyDown={onPopoverKey}>
-          <div role="group" aria-label={label} className="pl-filter-popover__list" ref={list} style={{ maxHeight: `calc(${MENU_ROWS} * var(--size-control-m) + var(--size-control-m))` }}>
+          <div role="group" aria-label={label} aria-describedby={note ? `${uid}-note` : undefined} className="pl-filter-popover__list" ref={list} style={{ maxHeight: `calc(${MENU_ROWS} * var(--size-control-m) + var(--size-control-m))` }}>
             <FilterOption kind="selectAll" label="Select all" checked={all ? true : draft.length > 0 ? "mixed" : false} tabIndex={stop === 0 ? 0 : -1} onToggle={toggleAll} onFocus={() => setStop(0)} />
             <div className="pl-filter-popover__divider" role="separator" />
             {options.map((o, i) => (
               <FilterOption key={o.value} label={o.label} checked={draft.includes(o.value)} tabIndex={stop === i + 1 ? 0 : -1} onToggle={() => toggle(o.value)} onFocus={() => setStop(i + 1)} />
             ))}
           </div>
+          {note && <div id={`${uid}-note`} className="pl-filter-note pl-t-label">{note}</div>}
           <div className="pl-filter-popover__footer">
             <span className="pl-filter-popover__summary pl-t-label" aria-live="polite">{draft.length === 0 ? "None selected" : `${draft.length} of ${options.length} selected`}</span>
             <Button variant="ghost" size="s" onClick={() => setDraft([])}>Clear</Button>

@@ -148,3 +148,61 @@ describe("partial buckets carry the data's dates", () => {
     expect(await run("2026-01-01", "2026-03-31")).toEqual({ partialBuckets: { first: false, last: false } });
   });
 });
+
+describe("a Filter's value count", () => {
+  const S3 = { tables: [{ name: "leads", columns: [{ name: "name", type: "text" }, { name: "stage", type: "text" }] }] } as never;
+  const filter = (over: Record<string, unknown> = {}, col = "name") =>
+    ({ id: "f", component: "Filter", props: { label: "Name", control: "select" }, query: { source: "crm", table: "leads", measures: [], dimensions: [{ field: col, alias: col }], filters: [{ field: "stage", op: "eq", value: "won" }], orderBy: [], limit: 50, ...over } }) as unknown as Widget;
+  const rowsOf = (n: number, withNull = false) => ({ columns: [], rows: [...Array.from({ length: n }, (_, i) => ({ name: `n${i}` })), ...(withNull ? [{ name: null }] : [])], rowCount: n + (withNull ? 1 : 0), truncated: false, durationMs: 1 }) as never;
+  const go = (widget: Widget, result: never, total: unknown = 312, limits = { timeoutMs: 1000, maxRows: 10000 }, hidden: string[] = []) => {
+    const specs: Record<string, unknown>[] = [];
+    const adapter = { compile: (s: unknown) => { specs.push(s as never); return s; }, execute: async () => ({ rows: [{ n_values: total }] }) } as never;
+    return runExtras(adapter, {} as never, S3, widget, result, limits, { hidden }).then((facts) => ({ facts, specs }));
+  };
+  it("rows at the limit: one count(DISTINCT column) under the Filter's own conditions", async () => {
+    const { facts, specs } = await go(filter(), rowsOf(50));
+    expect(facts).toEqual({ valuesTotal: 312 });
+    expect(specs).toHaveLength(1);
+    expect(specs[0]).toMatchObject({ table: "leads", measures: [{ agg: "count_distinct", field: "name" }], dimensions: [], filters: [{ field: "stage", op: "eq", value: "won" }], limit: 1 });
+  });
+  it("fewer rows than the limit: every value is listed, no query", async () => {
+    const { facts, specs } = await go(filter(), rowsOf(4));
+    expect(facts).toEqual({});
+    expect(specs).toHaveLength(0);
+  });
+  it("49 values and a null make 50 rows at limit 50: the count is 49 (nulls are not counted), so the listed 49 equal it", async () => {
+    const { facts } = await go(filter(), rowsOf(49, true), 49);
+    expect(facts).toEqual({ valuesTotal: 49 });
+  });
+  it("exactly the limit in values: the total equals the listed rows", async () => {
+    expect((await go(filter(), rowsOf(50), 50)).facts).toEqual({ valuesTotal: 50 });
+  });
+  it("the server's row cap below the Filter's limit is the cap that counts", async () => {
+    const lowCap = { timeoutMs: 1000, maxRows: 20 };
+    const capped = { ...(rowsOf(20) as object), truncated: true } as never;
+    const { facts, specs } = await go(filter({ limit: 50 }), capped, 312, lowCap);
+    expect(facts).toEqual({ valuesTotal: 312 }); // 20 rows < limit 50, but they are the cap
+    expect(specs).toHaveLength(1);
+    expect((await go(filter({ limit: 50 }), rowsOf(19), 312, lowCap)).specs).toHaveLength(0); // below the cap and the limit
+  });
+  it("a hidden column is not counted, however it is listed", async () => {
+    for (const hidden of ["name", "leads.name", "*.name"]) {
+      const { facts, specs } = await go(filter(), rowsOf(50), 312, undefined, [hidden]);
+      expect(facts, hidden).toEqual({});
+      expect(specs, hidden).toHaveLength(0);
+    }
+    expect((await go(filter({}, "stage"), rowsOf(50), 312, undefined, ["leads.name"])).facts).toEqual({ valuesTotal: 312 });
+    expect((await go(filter({}, "api_key"), rowsOf(50), 312)).facts).toEqual({}); // the default redaction pattern
+  });
+  it("a failed or time-less count leaves the fact out", async () => {
+    const adapter = { compile: (s: unknown) => s, execute: async () => { throw new Error("timeout"); } } as never;
+    expect(await runExtras(adapter, {} as never, S3, filter(), rowsOf(50), { timeoutMs: 1000, maxRows: 10000 })).toEqual({});
+    expect((await go(filter(), rowsOf(50), "not a number")).facts).toEqual({});
+    const late = { compile: (s: unknown) => s, execute: async () => ({ rows: [{ n_values: 9 }] }) } as never;
+    expect(await runExtras(late, {} as never, S3, filter(), rowsOf(50), { timeoutMs: 1000, maxRows: 10000 }, { deadline: performance.now() - 1 })).toEqual({});
+  });
+  it("another widget never gets it", async () => {
+    const bar = { ...filter(), component: "BarChart" } as unknown as Widget;
+    expect((await go(bar, rowsOf(50))).facts).not.toHaveProperty("valuesTotal");
+  });
+});

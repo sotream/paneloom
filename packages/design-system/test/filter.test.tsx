@@ -247,3 +247,43 @@ describe("filter and form styles use the new tokens", () => {
     expect(readStyle("segmented.css")).toMatch(/\.pl-segmented__group \{[^}]*border: 1px solid var\(--color-border-control\)/);
   });
 });
+
+describe("the note of a cut list", () => {
+  const MANY = Array.from({ length: 4 }, (_, i) => ({ value: `v${i}`, label: `v${i}` }));
+  it("is the last row of the menu, described-by, never an option and never highlighted", async () => {
+    const user = userEvent.setup();
+    render(<FilterSelect label="Name" options={MANY} value={undefined} onChange={() => undefined} note="First 4 of 312 values" />);
+    await user.click(screen.getByRole("combobox"));
+    const list = screen.getByRole("listbox");
+    const note = screen.getByText("First 4 of 312 values");
+    expect(list.getAttribute("aria-describedby")).toBe(note.id);
+    expect(list.contains(note)).toBe(false);
+    expect(screen.getAllByRole("option")).toHaveLength(5); // All and 4 values
+    await user.keyboard("{End}{ArrowDown}{ArrowDown}");
+    const hi = document.querySelectorAll(".pl-filter-menu-item--highlighted");
+    expect(hi).toHaveLength(1);
+    expect(hi[0]!.textContent).toBe("v3");
+    await user.click(note); // a click on the note changes nothing and does not close the menu
+    expect(screen.getByRole("listbox")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
+  });
+  it("is absent without the prop, and the trigger text does not change", async () => {
+    const user = userEvent.setup();
+    render(<FilterSelect label="Name" options={MANY} value="v1" onChange={() => undefined} />);
+    await user.click(screen.getByRole("combobox"));
+    expect(document.querySelector(".pl-filter-note")).toBeNull();
+    expect(screen.getByRole("combobox").textContent).toContain("v1");
+  });
+  it("sits above the footer of the popover and is not counted in n of m selected", async () => {
+    const user = userEvent.setup();
+    render(<FilterMultiSelect label="Name" options={MANY} value={[]} onApply={() => undefined} note="First 4 of 312 values" />);
+    await user.click(screen.getByRole("button", { name: /Name/ }));
+    const note = screen.getByText("First 4 of 312 values");
+    const footer = document.querySelector(".pl-filter-popover__footer")!;
+    expect(note.nextElementSibling).toBe(footer);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(5); // Select all and 4
+    await user.click(screen.getByRole("checkbox", { name: "v1" }));
+    expect(screen.getByText("1 of 4 selected")).toBeTruthy();
+    expect(screen.getByRole("group").getAttribute("aria-describedby")).toBe(note.id);
+  });
+});

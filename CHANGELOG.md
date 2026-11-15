@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### A cut filter list says so (`filter-values-limit`)
+
+- A Filter that lists as many values as its limit now counts its column's distinct values (one extra query, same time budget, never fails the run) and, when there are more, ends the list with "First 50 of 312 values". The trigger is unchanged; a search in the list is a possible next step. The owner decided that a Filter's default limit stays as it is (50 in the examples): no prompt or model change.
+
 ### A Filter lists every value (`filter-distinct-values`)
 
 - A Filter's query has no measure, so it was not grouped and `limit` counted rows: on the crm seed a Stage filter at limit 50 offered only "new". A Filter now runs as `SELECT DISTINCT`, so `limit` counts values. Other widgets, including a table of records, are compiled as before. The adapter's `compile` takes `{ distinct }` and the conformance suite has a 19th check, `compile.distinct`.
