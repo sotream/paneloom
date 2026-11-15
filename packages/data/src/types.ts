@@ -53,11 +53,19 @@ export interface Connection {
   close(): Promise<void>;
 }
 
+/**
+ * `distinct`: a query with dimensions and no measure compiles to SELECT DISTINCT, so `limit` counts distinct rows (a Filter's values).
+ * It has no effect on a query with a measure (it already groups) or without a dimension, and it is off by default: a list of records keeps its duplicates.
+ */
+export interface CompileOptions {
+  distinct?: boolean;
+}
+
 export interface DataSourceAdapter<Config = unknown> {
   readonly type: string;
   readonly capabilities: Capabilities;
   connect(config: Config): Promise<Connection>;
   introspect(connection: Connection, options?: IntrospectOptions): Promise<Schema>;
-  compile(spec: QuerySpec | unknown, schema: Schema): Compiled;
+  compile(spec: QuerySpec | unknown, schema: Schema, options?: CompileOptions): Compiled;
   execute(connection: Connection, compiled: Compiled, limits: Limits): Promise<QueryResult>;
 }

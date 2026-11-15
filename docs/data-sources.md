@@ -67,7 +67,7 @@ Every function rejects with a `DataError` (`code`, a one-line `message`, optiona
 
 ## Writing an adapter
 
-Implement `DataSourceAdapter`: `type`, `capabilities`, `connect`, `introspect`, `compile(spec, schema)`, `execute`. Register it with `createAdapterRegistry().register(adapter)`. Prove it with the conformance suite:
+Implement `DataSourceAdapter`: `type`, `capabilities`, `connect`, `introspect`, `compile(spec, schema, options)`, `execute`. Register it with `createAdapterRegistry().register(adapter)`. Prove it with the conformance suite:
 
 ```ts
 import { runConformance } from "@paneloom/data/conformance";
@@ -83,4 +83,4 @@ const report = await runConformance({
 console.log(report.ok, report.results);
 ```
 
-The suite does not need a test runner. The 18 checks, in order: `introspect.shape`, `introspect.samples`, `compile.shape`, `compile.rejects-unknown`, `compile.unsupported-capability`, `compile.parameters-only`, `compile.injection-corpus`, `execute.results`, `execute.types`, `execute.row-cap`, `execute.timeout`, `execute.cancel`, `execute.reusable`, `readonly.forged-compiled`, `readonly.write-forms`, `readonly.attempt-write`, `connect.invalid`, `close.idempotent`. A check that needs a missing optional hook is reported as skipped.
+The suite does not need a test runner. The 19 checks, in order: `introspect.shape`, `introspect.samples`, `compile.shape`, `compile.rejects-unknown`, `compile.unsupported-capability`, `compile.parameters-only`, `compile.injection-corpus`, `compile.distinct`, `execute.results`, `execute.types`, `execute.row-cap`, `execute.timeout`, `execute.cancel`, `execute.reusable`, `readonly.forged-compiled`, `readonly.write-forms`, `readonly.attempt-write`, `connect.invalid`, `close.idempotent`. A check that needs a missing optional hook is reported as skipped.

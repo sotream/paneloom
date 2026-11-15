@@ -187,7 +187,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const effective = applyFilters(widget, filters, schema, settings.redactColumns);
       let compiled;
       try {
-        compiled = deps.adapter.compile(effective.query, schema);
+        compiled = deps.adapter.compile(effective.query, schema, { distinct: widget.component === "Filter" });
       } catch (err) {
         if (err instanceof DataError) throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
         throw err;
@@ -233,7 +233,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         const effective = applyFilters(widget, filters, schema, settings.redactColumns);
         const ran = effective.query === widget.query ? widget : { ...widget, query: effective.query };
         const { result, facts } = await withSource(deps, source, async (conn) => {
-          compiled = deps.adapter.compile(ran.query, schema);
+          compiled = deps.adapter.compile(ran.query, schema, { distinct: ran.component === "Filter" });
           const main = await deps.adapter.execute(conn, compiled as never, limits);
           // at most two more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
           return { result: main, facts: await runExtras(deps.adapter, conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs }) };

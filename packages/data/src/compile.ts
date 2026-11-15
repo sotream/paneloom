@@ -1,6 +1,6 @@
 import { querySpecSchema, type QuerySpec } from "@paneloom/catalog";
 import { DataError, type DataErrorCode } from "./errors.js";
-import type { Capabilities, Compiled, CompiledParam, LogicalType, ResultColumn, Schema } from "./types.js";
+import type { Capabilities, CompileOptions, Compiled, CompiledParam, LogicalType, ResultColumn, Schema } from "./types.js";
 
 type Measure = QuerySpec["measures"][number];
 type Condition = QuerySpec["filters"][number];
@@ -60,7 +60,7 @@ function freezeCompiled(sql: string, params: CompiledParam[], columns: ResultCol
   return out;
 }
 
-export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabilities): Compiled {
+export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabilities, options: CompileOptions = {}): Compiled {
   if (typeof schema !== "object" || schema === null || !Array.isArray((schema as Schema).tables))
     throw new DataError("invalid_config", "The schema is not a Schema.");
   const q = parseSpec(spec);
@@ -140,7 +140,9 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
     out.push({ alias: m.alias, kind: "measure", type: m.agg === "min" || m.agg === "max" ? (t ?? "number") : "number" });
   });
 
-  let sql = `SELECT ${select.join(", ")} FROM ${quote(schema.namespace)}.${quote(q.table)}`;
+  // ORDER BY names an alias of the select list (checked above: every `by` is an alias of the query, and without a measure the aliases are the dimensions), as SELECT DISTINCT requires
+  const distinct = options.distinct === true && q.dimensions.length > 0 && q.measures.length === 0;
+  let sql = `SELECT ${distinct ? "DISTINCT " : ""}${select.join(", ")} FROM ${quote(schema.namespace)}.${quote(q.table)}`;
   if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, param, types.filters[k]!)).join(" AND ");
   if (q.measures.length > 0 && q.dimensions.length > 0) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");
   if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => `${quote(o.by)} ${o.dir === "asc" ? "ASC" : "DESC"} NULLS LAST`).join(", ");
