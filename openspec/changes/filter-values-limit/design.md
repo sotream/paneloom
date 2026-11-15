@@ -1,0 +1,18 @@
+## Context
+
+`filter-distinct-values` makes a Filter run as `SELECT DISTINCT col ... LIMIT <limit>`. When the column has more distinct values than the limit, the run returns exactly `limit` rows and cuts the rest in SQL. The run result's `truncated` does not tell: it is true only when the rows exceed the server's `queryMaxRows` (10000), not the query's own `limit`. `rowCount === limit` is ambiguous too: a column with exactly 50 distinct values also returns 50 rows.
+
+## Decisions
+
+1. **Know it exactly, with one more query.** For a `Filter` whose `rowCount` equals its `limit` (and only then: a Filter that returned fewer rows has every value), the run does one extra aggregate in the same source call and time budget as the other run facts (`runExtras`): `count(DISTINCT <column>)` over the Filter's own table and conditions. It never fails the run: on a failure or no time left the fact is left out and no note is shown. The SQL that ran and the audit row are unchanged (the main query is not rewritten, for example to `limit + 1`, so the Query tab's SQL and limit stay true).
+2. **The fact.** `valuesTotal` (integer) in the run result of a Filter, present only when `rowCount === limit` and the count succeeded. Nulls are not counted (`count(DISTINCT)` skips them); the list may show one more row, "(No <label>)", which is not part of the count and not of the comparison. The listed values are the rows that are not null.
+3. **When the note shows.** `valuesTotal` greater than the number of listed non-null values. Equal (exactly 50 values): no note.
+4. **The note (provisional, the designer's call).** A non-interactive row at the end of the list in `text-subtle`, outside the scrolling list so it stays visible: "First 50 of 312 values" ("First 50 values" if the total were unknown; it is not shown then). It is not an option: not focusable, not in the arrow-key order, not selectable; the list is described by it (`aria-describedby`) so a screen reader hears it on opening. In the multi-value popover it sits above the footer. The trigger and its "All" text stay as they are. The numbers are digit-grouped by the app's number format. Contrast: `text-subtle` on `surface-popover`, which the colour export keeps at 4.5:1 in both themes (a test already checks it).
+5. **Which values are first.** The ones the query returns: its own `orderBy` (the dimension, up or down) or, with none, the database's order; the control then sorts the listed values alphabetically. So "first 50" is first in the query's order, not the first 50 alphabetically, unless the query is ordered by the column. The note says "First", not "Top". Said here so nobody expects more.
+6. **What a person does when their value is missing.** Today: edit the filter ("Edit <label> with AI") and ask for a narrower column, a bigger limit, or a filter on the Filter's own query (for example a period); or use a date range. The list has no search. **Search in the list is the possible next step** (a text field at the top of the menu and popover that filters the listed values; for a column cut at the limit it would have to ask the server, since the missing values are not in the page). It is not part of this change and the note does not promise it.
+7. **Not a new state or protocol.** No schema field of a stored dashboard changes; `valuesTotal` is a run fact like `repeats` and `dataBounds`.
+
+## Open questions
+
+- For the designer: placement (end of the list, outside the scroll; or in the trigger's tooltip; or above the list), wording ("First 50 of 312 values"), and whether the popover's footer summary should say it too.
+- For the owner: should the Filter's own limit default higher (the model chooses it, 50 in the examples)? Not changed here.
