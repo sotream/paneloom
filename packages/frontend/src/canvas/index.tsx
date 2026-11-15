@@ -3,15 +3,16 @@ import type { Widget } from "@paneloom/catalog";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, dataSpanText, emptyTitle, periodOf, periodOutsideData } from "@paneloom/catalog/describe-query";
 import { LineChart } from "./line-chart.js";
-import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, QUERY_CANCELLED, cancelledDetail, dataCovers, dataCoversSpan, noCategory, periodReadAs } from "../messages.js";
+import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, QUERY_CANCELLED, cancelledDetail, dataCovers, dataCoversSpan, periodReadAs } from "../messages.js";
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useWidth } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
 import { DataNote, WidgetShell, type PanelMode, type ShellState } from "@paneloom/design-system";
 import { Button, Notice } from "../ui/index.js";
 import { widgetErrorCode } from "./error-codes.js";
-import { BarChart, DataTable, FilterControl, KpiCard } from "./widgets.js";
-import { activeFilters, filterOptions, requestFilters, filterNote, type FilterValue } from "./dashboard-filters.js";
+import { BarChart, DataTable, KpiCard } from "./widgets.js";
+import { CanvasFilters } from "./filter-bar.js";
+import { activeFilters, requestFilters, filterNote, type FilterValue } from "./dashboard-filters.js";
 import { gridColumns } from "./grid.js";
 import { dataNotes } from "./data-notes.js";
 import { WidgetInspector, type InspectorTab, type Selection } from "./inspector.js";
@@ -67,9 +68,9 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
 
   const selected = selection && widgets.find((w) => w.id === selection.widgetId);
   const openerOf = (s: NonNullable<Selection>) =>
-    [...(layoutRef.current?.querySelectorAll<HTMLElement>(`[data-widget-id="${CSS.escape(s.widgetId)}"] .pl-shell__actions button`) ?? [])].find((b) =>
+    [...(layoutRef.current?.querySelectorAll<HTMLElement>(`[data-widget-id="${CSS.escape(s.widgetId)}"] .pl-shell__actions button, [data-widget-id="${CSS.escape(s.widgetId)}"] [data-edit-filter]`) ?? [])].find((b) =>
       (b.getAttribute("aria-label") ?? "").startsWith(s.opener === "query" ? "Show query" : "Edit"),
-    );
+    ) ?? layoutRef.current?.querySelector<HTMLElement>(`[data-widget-id="${CSS.escape(s.widgetId)}"] [data-edit-filter]`) ?? undefined;
   function close() {
     if (selection) restore.current = () => openerOf(selection);
     setSelection(undefined);
@@ -125,9 +126,12 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
     }
   }
 
-  const aliasOf = (w: Widget) => w.query.dimensions[0]?.alias ?? "";
-  const targetsOf = (f: (typeof filterWidgets)[number]) =>
-    widgets.filter((w) => w.component !== "Filter" && w.id !== f.id && (f.props.targets ? f.props.targets.includes(w.id) : true));
+  // The grid does not draw the Filters (the bar does). A row that only a Filter covered is closed: later widgets move up by that many rows.
+  const cards = widgets.filter((w) => w.component !== "Filter");
+  const covered = (ws: Widget[]) => new Set(ws.flatMap((w) => Array.from({ length: w.layout.h }, (_, i) => w.layout.row + i)));
+  const cardRows = covered(cards);
+  const closed = [...covered(filterWidgets)].filter((r) => !cardRows.has(r));
+  const shift = (row: number) => closed.filter((r) => r < row).length;
 
   const gridStyle: CSSProperties = {
     display: "grid",
@@ -140,7 +144,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
     const { col, row, w: cw, h } = w.layout;
     const min = `calc(var(--layout-row-unit) * ${h})`;
     return columns === 12
-      ? { gridColumn: `${col + 1} / span ${cw}`, gridRow: `${row + 1} / span ${h}` }
+      ? { gridColumn: `${col + 1} / span ${cw}`, gridRow: `${row - shift(row) + 1} / span ${h}` }
       : { gridColumn: columns === 6 ? `span ${Math.min(6, Math.ceil(cw / 2))}` : "span 1", minHeight: min };
   };
 
@@ -154,15 +158,19 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
         )}
       </div>
       {note?.tone === "danger" && <Notice tone="danger">{note.text}</Notice>}
+      <CanvasFilters
+        filters={filterWidgets}
+        widgets={widgets}
+        states={states}
+        values={filters}
+        active={active}
+        onValue={(id, v) => setFilters({ ...filters, [id]: v })}
+        onReset={() => setFilters({})}
+        onEdit={(f) => open(f, "edit")}
+      />
       <div className="canvas-grid" style={gridStyle}>
-        {widgets.map((w) => {
-          const filter = w.component === "Filter" ? w : undefined;
+        {cards.map((w) => {
           const state = states[w.id];
-          const targets = filter ? targetsOf(filter) : [];
-          const alias = aliasOf(w);
-          // the targets the server applied this filter to, by what their last runs said (shown once a value is chosen)
-          const applicable = filter ? targets.filter((t) => states[t.id]?.filtersInfo?.applied.some((a) => a.filterId === filter.id)) : [];
-          const chosen = filter ? active.some((f) => f.filterId === filter.id) : false;
           return (
             <WidgetFrame
               key={w.id}
@@ -178,21 +186,6 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
               onRetry={() => retry(w.id)}
               onCancel={() => cancel(w.id)}
               renderBody={(result, table, setTable) => {
-                if (filter) {
-                  const { values, blank } = filterOptions(result.rows, alias, filter.props.control);
-                  return (
-                    <FilterControl
-                      widget={filter}
-                      values={values}
-                      optionText={(v) => (blank.has(v) ? noCategory(filter.props.label) : v)}
-                      value={filters[w.id]}
-                      onChange={(v) => setFilters({ ...filters, [w.id]: v })}
-                      applies={chosen ? applicable.length : undefined}
-                      total={targets.length}
-                      partial={applicable.some((t) => states[t.id]?.result?.truncated)}
-                    />
-                  );
-                }
                 // the server already applied the dashboard filters: an empty result under a filter is said here, not by the shell's period text
                 if (result.rows.length === 0) return <p>No data for this widget.</p>;
                 const notes = dataNotes(w, result);

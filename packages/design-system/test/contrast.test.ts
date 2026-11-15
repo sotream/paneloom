@@ -28,3 +28,16 @@ describe("text-subtle on the widget surface (the Other label, the note, the tabl
     });
   }
 });
+
+describe("the new colour export (round 5)", () => {
+  for (const theme of ["light", "dark"] as const) {
+    it(`border-control is at least 3:1 on every surface in the ${theme} theme`, () => {
+      for (const s of ["surface-canvas", "surface-default", "surface-sunken", "surface-popover"]) {
+        expect(ratio(hex(theme, "border-control"), hex(theme, s)), s).toBeGreaterThanOrEqual(3);
+      }
+    });
+    it(`text-subtle is at least 4.5:1 on the popover surface in the ${theme} theme`, () => {
+      expect(ratio(hex(theme, "text-subtle"), hex(theme, "surface-popover"))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});

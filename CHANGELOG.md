@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dashboard filters, new components (`filter-components`, `designer-round-5`)
+
+- The `Filter` widget is drawn with the designer's new components, in a bar above the grid: a single choice (`select`) is a menu that applies at once with "All" first, several (`multiselect`) a popover with "Select all", "Clear" and "Apply". Values are alphabetical. The bar shows "Applies to N of M widgets" and "Reset" on the right; each filter has a pencil that opens its inspector; a row only a filter covered is closed in the grid.
+- New design-system components `FilterTrigger`, `FilterSelect`, `FilterMultiSelect`, `FilterOption`, `FilterBar` with stories in both themes and keyboard tests.
+- The new `border-control` token is used on fields, selects, the segmented control, checkboxes, filter triggers and the secondary button (disabled keeps `border-default`); modal dialogs sit on `surface-scrim`.
+
 ### Colour export 2026-11-15
 
 - The designer's new colour export replaces the old one: new `border-control` and `surface-scrim` tokens, dark `text-subtle` lightened to #94918A (4.74:1 on the popover surface), a description on every token, uppercase hex. The three allowlisted dark tooltip contrast findings are gone; the allowlist is empty.
