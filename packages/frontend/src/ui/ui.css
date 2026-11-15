@@ -29,7 +29,7 @@ a { color: var(--color-accent-text); }
 .field { display: flex; flex-direction: column; gap: var(--space-1); margin-bottom: var(--space-3); }
 .field-check { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .field-check .help, .field-check .field-error { flex-basis: 100%; }
-.field input:not([type="checkbox"]), .field select, .field textarea { font: inherit; padding: var(--space-2); border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); background: var(--color-surface-default); color: var(--color-text-default); max-width: 100%; }
+.field input:not([type="checkbox"]), .field select, .field textarea { font: inherit; padding: var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-widget); background: var(--color-surface-default); color: var(--color-text-default); max-width: 100%; }
 .field textarea { min-height: 7rem; resize: vertical; }
 .help { margin: 0; color: var(--color-text-muted); font-size: 0.9rem; }
 .field-error { margin: 0; color: var(--color-status-error); font-size: 0.9rem; }
@@ -51,7 +51,7 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border-default); }
 th { background: var(--color-surface-sunken); }
 
-.backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); display: flex; align-items: center; justify-content: center; padding: var(--space-4); z-index: 10; overflow: auto; }
+.backdrop { position: fixed; inset: 0; background: var(--color-surface-scrim); display: flex; align-items: center; justify-content: center; padding: var(--space-4); z-index: 10; overflow: auto; }
 .dialog { background: var(--color-surface-popover); color: var(--color-text-default); border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); padding: var(--space-6); width: min(36rem, 100%); max-height: 100%; overflow: auto; }
 .dialog h2 { margin-top: 0; }
 

@@ -34,7 +34,7 @@ export function fixtureCss(): string {
     color: c([
       "text-default", "text-muted", "text-subtle", "text-inverse", "surface-default", "surface-canvas", "surface-sunken",
       "surface-inverse", "surface-inverse-hover", "surface-inverse-disabled", "surface-skeleton", "surface-skeleton-strong", "surface-popover",
-      "border-default", "border-strong", "accent-fill", "accent-wash", "status-error", "icon-default", "icon-muted", "icon-subtle",
+      "border-default", "border-strong", "border-control", "surface-scrim", "icon-inverse", "accent-fill", "accent-wash", "status-error", "icon-default", "icon-muted", "icon-subtle",
     ]),
     dimension: Object.fromEntries(
       ["space-1", "space-2", "space-3", "space-4", "space-7", "size-control-m", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding"].map(

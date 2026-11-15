@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Pin, Undo2 } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronDown, Minus, Pencil, Pin, Undo2 } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -18,3 +18,15 @@ export const SortDescIcon = ({ size = 16, className = "pl-icon" }: IconProps) =>
 
 /** Sorted upwards (Lucide `arrow-up-narrow-wide`): lowest first, or ascending. */
 export const SortAscIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUpNarrowWide size={size} className={className} aria-hidden="true" />;
+
+/** A check mark (Lucide `check`): the current item of a menu, a checked box. */
+export const CheckIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Check size={size} className={className} aria-hidden="true" />;
+
+/** The chevron of a field that opens a list (Lucide `chevron-down`). */
+export const ChevronDownIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronDown size={size} className={className} aria-hidden="true" />;
+
+/** A dash (Lucide `minus`): a box that is partly checked. */
+export const MixedIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Minus size={size} className={className} aria-hidden="true" />;
+
+/** The pencil (Lucide `pencil`): edit. */
+export const PencilIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pencil size={size} className={className} aria-hidden="true" />;

@@ -1,0 +1,70 @@
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { CheckIcon, ChevronDownIcon, FilterBar, FilterMultiSelect, FilterOption, FilterSelect, FilterTrigger, MixedIcon, PencilIcon } from "@paneloom/design-system";
+import { Row, Stack } from "./frame.js";
+
+const meta = { title: "Filter", parameters: { design: { figma: "FilterTrigger" } } } satisfies Meta;
+export default meta;
+type Story = StoryObj;
+
+const OWNERS = ["ann", "bob", "cy", "dee"].map((v) => ({ value: v, label: v }));
+const PLANS = ["Enterprise", "Free", "Pro", "Team"].map((v) => ({ value: v, label: v }));
+const MANY = Array.from({ length: 12 }, (_, i) => ({ value: `Region ${i + 1}`, label: `Region ${i + 1}` }));
+
+function One({ initial, options = OWNERS, label = "Owner" }: { initial?: string; options?: typeof OWNERS; label?: string }) {
+  const [v, setV] = useState<string | undefined>(initial);
+  return <FilterSelect label={label} options={options} value={v} onChange={setV} />;
+}
+function Several({ initial = [], label = "Plan" }: { initial?: string[]; label?: string }) {
+  const [v, setV] = useState<string[]>(initial);
+  return <FilterMultiSelect label={label} options={PLANS} value={v} onApply={setV} />;
+}
+
+export const TriggerStates: Story = {
+  render: () => (
+    <Stack>
+      <Row><FilterTrigger label="Owner" value="All" /><FilterTrigger label="Owner" value="ann" applied /></Row>
+      <Row><FilterTrigger label="Owner" value="All" open /><FilterTrigger label="Owner" value="ann" applied open /></Row>
+      <Row><FilterTrigger label="Country" value="No values" disabled /></Row>
+    </Stack>
+  ),
+};
+
+export const SingleChoice: Story = { render: () => <div style={{ minHeight: 220 }}><One initial="bob" /></div>, parameters: { docs: { description: { story: "Click to open: a menu, no footer, the check on the current value." } } } };
+
+export const SingleChoiceLongList: Story = { render: () => <div style={{ minHeight: 320 }}><One options={MANY} label="Region" /></div> };
+
+export const SeveralValues: Story = { render: () => <div style={{ minHeight: 320 }}><Several initial={["Free", "Pro"]} /></div> };
+
+export const Options: Story = {
+  render: () => (
+    <Stack>
+      <div style={{ width: 280 }}>
+        <FilterOption kind="selectAll" label="Select all" checked="mixed" onToggle={() => undefined} />
+        <FilterOption label="Pro" checked onToggle={() => undefined} />
+        <FilterOption label="Free" checked={false} onToggle={() => undefined} />
+        <FilterOption label="With a count (never used by the Filter widget)" checked={false} count={12} showCount onToggle={() => undefined} />
+      </div>
+    </Stack>
+  ),
+};
+
+export const Bar: Story = {
+  render: () => (
+    <FilterBar note="Applies to 2 of 3 widgets" onReset={() => undefined}>
+      <One initial="ann" />
+      <Several initial={["Pro", "Team"]} />
+    </FilterBar>
+  ),
+};
+
+export const Icons: Story = {
+  render: () => (
+    <Row>
+      <CheckIcon />
+      <ChevronDownIcon />
+      <MixedIcon />
+      <PencilIcon />
+    </Row>
+  ),
+};
