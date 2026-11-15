@@ -121,6 +121,8 @@ export const dataCoversSpan = (span: string) => `Data covers ${span}.`;
 export const periodReadAs = (said: string, chose: string) => `AI read “${said}” as ${chose}.`;
 export const dataCovers = (range: string) => `Data covers ${range}`;
 const grouped = (n: number) => n.toLocaleString("en-US");
+/** "First 50 of 312 values": the list of a Filter is cut at its limit. */
+export const valuesCutNote = (shown: number, total: number) => `First ${grouped(shown)} of ${grouped(total)} values`;
 /** "110 of 150 leads have no amount". */
 export const missingNote = (missing: number, total: number, noun: string, field: string) => `${grouped(missing)} of ${grouped(total)} ${noun} have no ${field.replace(/_/g, " ")}`;
 const spaced = (field: string) => field.replace(/_/g, " ");

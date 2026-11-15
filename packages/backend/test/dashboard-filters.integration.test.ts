@@ -174,4 +174,21 @@ describe("the values of a Filter", () => {
     expect(t.body.sql).not.toMatch(/DISTINCT/);
     expect(t.body.rowCount).toBe(23); // records stay records
   });
+
+  it("a Filter cut at its limit reports valuesTotal; one that is not cut does not", async () => {
+    const src = (await svc.api("GET", `/api/v1/dashboards/${dashId}`)).body.sourceId as string;
+    const f = (id: string, field: string, limit: number, extra: object = {}) => ({ ...filter(id, "select", field, id, 0), query: q({ measures: [], dimensions: [{ field, alias: field }], limit, ...extra }) });
+    const widgets = [
+      f("ids-cut", "id", 5), f("ids-exact", "id", 30), f("ids-won", "id", 3, { filters: [{ field: "stage", op: "eq", value: "won" }] }), f("stage-all", "stage", 50),
+    ].map((w, i) => ({ ...w, layout: { col: i % 4 * 2, row: 0, w: 2, h: 1 } }));
+    const d = await svc.api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: { version: 2, title: "Cut", widgets } });
+    expect(d.status, JSON.stringify(d.body).slice(0, 300)).toBe(201);
+    const r = async (id: string) => (await svc.api("POST", `/api/v1/dashboards/${d.body.id}/widgets/${id}/run`)).body;
+    const cut = await r("ids-cut");
+    expect(cut.rowCount).toBe(5);
+    expect(cut.valuesTotal).toBe(30);
+    expect((await r("ids-exact")).valuesTotal).toBe(30); // exactly the limit: total equals the rows
+    expect((await r("ids-won")).valuesTotal).toBe(8); // under the Filter's own condition: 8 won leads
+    expect((await r("stage-all")).valuesTotal).toBeUndefined(); // 4 values, limit 50
+  });
 });

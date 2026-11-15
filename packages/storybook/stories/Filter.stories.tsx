@@ -11,13 +11,13 @@ const OWNERS = ["ann", "bob", "cy", "dee"].map((v) => ({ value: v, label: v }));
 const PLANS = ["Enterprise", "Free", "Pro", "Team"].map((v) => ({ value: v, label: v }));
 const MANY = Array.from({ length: 12 }, (_, i) => ({ value: `Region ${i + 1}`, label: `Region ${i + 1}` }));
 
-function One({ initial, options = OWNERS, label = "Owner" }: { initial?: string; options?: typeof OWNERS; label?: string }) {
+function One({ initial, options = OWNERS, label = "Owner", note }: { initial?: string; options?: typeof OWNERS; label?: string; note?: string }) {
   const [v, setV] = useState<string | undefined>(initial);
-  return <FilterSelect label={label} options={options} value={v} onChange={setV} />;
+  return <FilterSelect label={label} options={options} value={v} onChange={setV} note={note} />;
 }
-function Several({ initial = [], label = "Plan" }: { initial?: string[]; label?: string }) {
+function Several({ initial = [], label = "Plan", note }: { initial?: string[]; label?: string; note?: string }) {
   const [v, setV] = useState<string[]>(initial);
-  return <FilterMultiSelect label={label} options={PLANS} value={v} onApply={setV} />;
+  return <FilterMultiSelect label={label} options={PLANS} value={v} onApply={setV} note={note} />;
 }
 
 export const TriggerStates: Story = {
@@ -68,3 +68,7 @@ export const Icons: Story = {
     </Row>
   ),
 };
+
+export const CutList: Story = { render: () => <div style={{ minHeight: 360 }}><One options={MANY} label="Region" note="First 12 of 312 values" /></div> };
+
+export const CutListSeveralValues: Story = { render: () => <div style={{ minHeight: 360 }}><Several note="First 4 of 312 values" /></div> };

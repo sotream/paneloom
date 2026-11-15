@@ -14,6 +14,8 @@ export type FilterSelectProps = {
   onChange(value: string | undefined): void;
   /** Says why there is nothing to choose ("No values", "Loading"): the trigger is disabled. */
   unavailable?: string;
+  /** A non-interactive last row of the open menu, for example "First 50 of 312 values". It is not an option. */
+  note?: string | undefined;
 };
 
 /**
@@ -21,7 +23,7 @@ export type FilterSelectProps = {
  * the focus and names the highlighted option in `aria-activedescendant`; the menu is a `listbox` of `option`s.
  * A click or Enter chooses and closes; there is no footer and no Apply.
  */
-export function FilterSelect({ label, options, value, onChange, unavailable }: FilterSelectProps) {
+export function FilterSelect({ label, options, value, onChange, unavailable, note }: FilterSelectProps) {
   const uid = useId();
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
@@ -91,28 +93,31 @@ export function FilterSelect({ label, options, value, onChange, unavailable }: F
         onBlur={() => setOpen(false)}
       />
       {open && (
-        <div
-          id={`${uid}-list`}
-          role="listbox"
-          aria-label={label}
-          className="pl-filter-menu"
-          style={{ maxHeight: `calc(${MENU_ROWS} * var(--size-control-m) + 2 * var(--space-1))` }}
-          onMouseDown={(e) => e.preventDefault()}
-        >
-          {items.map((o, i) => (
-            <div
-              key={o.value}
-              id={optId(i)}
-              role="option"
-              aria-selected={i === current}
-              className={`pl-filter-menu-item pl-t-control${i === hi ? " pl-filter-menu-item--highlighted" : ""}`}
-              onMouseMove={() => { if (hi !== i) setHi(i); }}
-              onClick={() => choose(i)}
-            >
-              <span className="pl-filter-menu-item__label">{o.label}</span>
-              {i === current && <CheckIcon />}
-            </div>
-          ))}
+        <div className="pl-filter-menu" onMouseDown={(e) => e.preventDefault()}>
+          <div
+            id={`${uid}-list`}
+            role="listbox"
+            aria-label={label}
+            aria-describedby={note ? `${uid}-note` : undefined}
+            className="pl-filter-menu__list"
+            style={{ maxHeight: `calc(${MENU_ROWS} * var(--size-control-m) + 2 * var(--space-1))` }}
+          >
+            {items.map((o, i) => (
+              <div
+                key={o.value}
+                id={optId(i)}
+                role="option"
+                aria-selected={i === current}
+                className={`pl-filter-menu-item pl-t-control${i === hi ? " pl-filter-menu-item--highlighted" : ""}`}
+                onMouseMove={() => { if (hi !== i) setHi(i); }}
+                onClick={() => choose(i)}
+              >
+                <span className="pl-filter-menu-item__label">{o.label}</span>
+                {i === current && <CheckIcon />}
+              </div>
+            ))}
+          </div>
+          {note && <div id={`${uid}-note`} className="pl-filter-note pl-t-label">{note}</div>}
         </div>
       )}
     </div>
