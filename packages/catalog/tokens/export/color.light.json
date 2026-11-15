@@ -2,7 +2,8 @@
   "color": {
     "surface-canvas": {
       "$type": "color",
-      "$value": "#f2efe8",
+      "$value": "#F2EFE8",
+      "$description": "Page background behind the dashboard grid.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-surface-canvas)"
@@ -11,7 +12,8 @@
     },
     "surface-default": {
       "$type": "color",
-      "$value": "#f8f6f1",
+      "$value": "#F8F6F1",
+      "$description": "Widget and card surface.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-surface-default)"
@@ -20,7 +22,8 @@
     },
     "surface-sunken": {
       "$type": "color",
-      "$value": "#ece8df",
+      "$value": "#ECE8DF",
+      "$description": "Inset areas, hover fill, skeletons. shadcn \"accent\" (hover bg) maps here.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-surface-sunken)"
@@ -29,7 +32,8 @@
     },
     "surface-popover": {
       "$type": "color",
-      "$value": "#ffffff",
+      "$value": "#FFFFFF",
+      "$description": "Tooltips and popovers — the only surface with a shadow.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-surface-popover)"
@@ -38,7 +42,8 @@
     },
     "text-default": {
       "$type": "color",
-      "$value": "#17181a",
+      "$value": "#17181A",
+      "$description": "Ink. 16.5:1 light / 13.7:1 dark on surface.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-text-default)"
@@ -47,7 +52,8 @@
     },
     "text-muted": {
       "$type": "color",
-      "$value": "#4a4943",
+      "$value": "#4A4943",
+      "$description": "Ink 2. 8.4:1 / 8.1:1.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-text-muted)"
@@ -56,7 +62,8 @@
     },
     "text-subtle": {
       "$type": "color",
-      "$value": "#67645c",
+      "$value": "#67645C",
+      "$description": "Ink 3. Labels, axes, meta. On surface-default 5.4:1 light / 5.2:1 dark; on surface-popover ≥4.5:1 in both themes (dark 4.74). Dark value #94918A since 14 Nov 2026 (was #8F8C85, 4.45:1 on popover).",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-text-subtle)"
@@ -65,7 +72,8 @@
     },
     "text-inverse": {
       "$type": "color",
-      "$value": "#f8f6f1",
+      "$value": "#F8F6F1",
+      "$description": "Text on primary (ink-filled) buttons.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-text-inverse)"
@@ -74,7 +82,8 @@
     },
     "border-default": {
       "$type": "color",
-      "$value": "#dcd7cc",
+      "$value": "#DCD7CC",
+      "$description": "Hairline 1px. Elevation is a line, not a shadow.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-border-default)"
@@ -83,7 +92,8 @@
     },
     "border-strong": {
       "$type": "color",
-      "$value": "#b8b1a3",
+      "$value": "#B8B1A3",
+      "$description": "Structural lines: popover and tooltip outline, table header rule, chart baseline, low_confidence dashed frame. Below 3:1 on canvas, so not for control borders — those use border-control.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-border-strong)"
@@ -92,7 +102,8 @@
     },
     "accent-fill": {
       "$type": "color",
-      "$value": "#d4401a",
+      "$value": "#D4401A",
+      "$description": "Vermilion. Focus ring, selection, active control, progress. Never inside a plot, never a series, never a status.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-accent-fill)"
@@ -101,7 +112,8 @@
     },
     "accent-text": {
       "$type": "color",
-      "$value": "#b8360f",
+      "$value": "#B8360F",
+      "$description": "Accent as text/link (Show query).",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-accent-text)"
@@ -110,7 +122,8 @@
     },
     "accent-wash": {
       "$type": "color",
-      "$value": "#d4401a1a",
+      "$value": "#D4401A1A",
+      "$description": "Selected background.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-accent-wash)"
@@ -119,7 +132,8 @@
     },
     "surface-skeleton": {
       "$type": "color",
-      "$value": "#e8e3d9",
+      "$value": "#E8E3D9",
+      "$description": "Skeleton placeholder while a widget assembles.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-surface-skeleton)"
@@ -128,7 +142,8 @@
     },
     "surface-skeleton-strong": {
       "$type": "color",
-      "$value": "#dfd9cd",
+      "$value": "#DFD9CD",
+      "$description": "Skeleton highlight / second tone.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-surface-skeleton-strong)"
@@ -137,7 +152,8 @@
     },
     "status-error": {
       "$type": "color",
-      "$value": "#b42850",
+      "$value": "#B42850",
+      "$description": "UI error state (failed query icon). Same value as data/semantic-unfavourable, kept separate: data colours never enter UI chrome.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-status-error)"
@@ -146,7 +162,8 @@
     },
     "text-on-accent": {
       "$type": "color",
-      "$value": "#ffffff",
+      "$value": "#FFFFFF",
+      "$description": "Text and icons on accent-fill (e.g. calendar range ends).",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-text-on-accent)"
@@ -156,6 +173,7 @@
     "surface-inverse": {
       "$type": "color",
       "$value": "{color.text-default}",
+      "$description": "Inverted surface: Primary button fill. Alias of text-default — one ink value, two roles. Text on it: text-inverse.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-surface-inverse)"
@@ -165,6 +183,7 @@
     "surface-inverse-hover": {
       "$type": "color",
       "$value": "{color.text-muted}",
+      "$description": "Primary button hover fill. Alias of text-muted.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-surface-inverse-hover)"
@@ -174,6 +193,7 @@
     "icon-default": {
       "$type": "color",
       "$value": "{color.text-default}",
+      "$description": "Icon colour. Alias of text-default.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-icon-default)"
@@ -183,6 +203,7 @@
     "icon-muted": {
       "$type": "color",
       "$value": "{color.text-muted}",
+      "$description": "Icon colour. Alias of text-muted.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-icon-muted)"
@@ -192,6 +213,7 @@
     "icon-subtle": {
       "$type": "color",
       "$value": "{color.text-subtle}",
+      "$description": "Icon colour. Alias of text-subtle.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-icon-subtle)"
@@ -201,6 +223,7 @@
     "icon-inverse": {
       "$type": "color",
       "$value": "{color.text-inverse}",
+      "$description": "Icon colour. Alias of text-inverse.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-icon-inverse)"
@@ -210,9 +233,30 @@
     "surface-inverse-disabled": {
       "$type": "color",
       "$value": "{color.border-strong}",
+      "$description": "Primary button disabled fill. Alias of border-strong. Text: text-muted (≈4.2:1).",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--color-surface-inverse-disabled)"
+        }
+      }
+    },
+    "border-control": {
+      "$type": "color",
+      "$value": "#8A8478",
+      "$description": "Borders of controls: input fields, selects, segmented controls, checkboxes, filter triggers and secondary buttons. ≥3:1 against surface-canvas, surface-default, surface-sunken and surface-popover in both themes (WCAG 1.4.11). Structural lines stay on border-strong.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--color-border-control)"
+        }
+      }
+    },
+    "surface-scrim": {
+      "$type": "color",
+      "$value": "#17181A66",
+      "$description": "Dims the page behind a modal dialog. Not for panels or popovers: the inspector and menus sit beside or above content without a scrim.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--color-surface-scrim)"
         }
       }
     }
