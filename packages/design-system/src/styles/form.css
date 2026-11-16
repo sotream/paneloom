@@ -1,0 +1,91 @@
+/* TextField, PasswordField, FormField, Switch, FileDrop and `pl-field-native` (a native select or textarea in a FormField). Only token variables.
+   The focus ring is the Button's (`--pl-ring`, defined in controls.css). The one literal sizes are the Switch's own geometry, named below, and the
+   1 px and 2 px of a border, an inset border and the bar (a test checks that nothing else is a literal). No opacity, no colour, no time or curve literal. */
+
+/* The text input and the native select and textarea that match it. */
+.pl-textfield, .pl-field-native {
+  display: block; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 0 var(--space-3);
+  background: var(--color-surface-default); border: 1px solid var(--color-border-control); border-radius: var(--radius-control);
+  color: var(--color-text-default);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.pl-textfield, select.pl-field-native { height: var(--size-control-m); }
+textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding: var(--space-2) var(--space-3); resize: vertical; }
+.pl-textfield::placeholder, .pl-field-native::placeholder { color: var(--color-text-subtle); }
+.pl-textfield:hover:not(:disabled):not([aria-invalid="true"]), .pl-field-native:hover:not(:disabled):not([aria-invalid="true"]) { border-color: var(--color-icon-muted); }
+.pl-textfield:focus-visible, .pl-field-native:focus-visible { outline: none; box-shadow: var(--pl-ring); }
+/* An error: a status-error border and no ring. In focus the border is 2 px, an inset shadow over the 1 px border, so the box does not change size and nothing is drawn outside it. */
+.pl-textfield[aria-invalid="true"], .pl-field-native[aria-invalid="true"] { border-color: var(--color-status-error); }
+.pl-textfield[aria-invalid="true"]:focus-visible, .pl-field-native[aria-invalid="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--color-status-error); }
+/* Disabled comes last: it wins over an error. */
+.pl-textfield:disabled, .pl-field-native:disabled { background: transparent; border-color: var(--color-border-default); color: var(--color-text-subtle); cursor: not-allowed; }
+
+/* PasswordField: the eye button sits inside the input at its right end; the input's padding makes room, and the field does not clip its ring. */
+.pl-password { position: relative; display: block; width: 100%; }
+.pl-password .pl-textfield { padding-right: calc(var(--size-control-s) + var(--space-2)); }
+.pl-password__eye { --ring-offset: var(--color-surface-default); position: absolute; top: 0; bottom: 0; right: var(--space-1); display: flex; align-items: center; }
+
+/* FormField: a label, the control and one line, `space-2` apart. */
+.pl-field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.pl-field__label { color: var(--color-text-muted); }
+.pl-field__line { display: flex; align-items: flex-start; gap: var(--space-1); margin: 0; color: var(--color-text-subtle); }
+.pl-field__line--error { color: var(--color-status-error); }
+
+/* Switch. The geometry is the designer's, in pixels, and no size token matches it (the control tokens are 28 and 32 px high): these named properties
+   are the only literal sizes. The track is 28 x 16 with its 1 px border; the thumb is 10 px, `inset` inside the border, and moves `travel`. */
+.pl-switch {
+  --pl-switch-width: 28px; --pl-switch-height: 16px; --pl-switch-thumb: 10px; --pl-switch-inset: 2px; --pl-switch-travel: 12px;
+  appearance: none; -webkit-appearance: none; position: relative; flex: none; box-sizing: border-box; margin: 0;
+  width: var(--pl-switch-width); height: var(--pl-switch-height);
+  background: var(--color-surface-sunken); border: 1px solid var(--color-border-control); border-radius: calc(var(--pl-switch-height) / 2); cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.pl-switch::before {
+  content: ""; position: absolute; top: var(--pl-switch-inset); left: var(--pl-switch-inset);
+  width: var(--pl-switch-thumb); height: var(--pl-switch-thumb); border-radius: 50%; background: var(--color-border-control);
+  transition: transform var(--motion-duration-fast) var(--motion-ease-standard), background-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.pl-switch:checked { background: var(--color-accent-fill); border-color: var(--color-accent-fill); }
+.pl-switch:checked::before { transform: translateX(var(--pl-switch-travel)); background: var(--color-text-on-accent); }
+.pl-switch:not(:checked):hover:not(:disabled) { border-color: var(--color-icon-muted); }
+.pl-switch:focus-visible { outline: none; box-shadow: var(--pl-ring); }
+.pl-switch:disabled { background: transparent; border-color: var(--color-border-default); cursor: not-allowed; }
+.pl-switch:disabled::before { background: var(--color-border-default); }
+.pl-switch:disabled:checked { background: var(--color-surface-inverse-disabled); border-color: var(--color-surface-inverse-disabled); }
+.pl-switch:disabled:checked::before { background: var(--color-surface-default); }
+
+.pl-switch-field { display: grid; grid-template-columns: auto 1fr; column-gap: var(--space-2); row-gap: var(--space-1); align-items: center; }
+.pl-switch-field__label { color: var(--color-text-muted); cursor: pointer; }
+.pl-switch:disabled + .pl-switch-field__label { color: var(--color-text-subtle); cursor: not-allowed; }
+.pl-switch-field__help { grid-column: 2; margin: 0; color: var(--color-text-subtle); }
+
+/* FileDrop. The input is in the layout and focusable, but not seen: its label is the visible button. */
+.pl-filedrop {
+  position: relative; display: flex; flex-direction: column; gap: var(--space-3); box-sizing: border-box; padding: var(--space-4);
+  background-color: var(--color-surface-default); border: 1px dashed var(--color-border-control); border-radius: var(--radius-control); color: var(--color-text-muted);
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.pl-filedrop__input { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); }
+.pl-filedrop__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); min-width: 0; }
+.pl-filedrop__row--empty { justify-content: center; }
+.pl-filedrop__row .pl-icon { color: var(--color-icon-default); }
+.pl-filedrop__row--empty .pl-icon { color: var(--color-icon-muted); }
+.pl-filedrop__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
+.pl-filedrop__size { flex: none; color: var(--color-text-subtle); }
+.pl-filedrop__prompt { color: var(--color-text-muted); }
+.pl-filedrop__button { cursor: pointer; }
+.pl-filedrop__input:focus-visible ~ .pl-filedrop__row .pl-filedrop__button { box-shadow: var(--pl-ring); }
+.pl-filedrop__bar { position: relative; height: 2px; }
+.pl-filedrop__status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pl-filedrop[data-state="error"] { border-color: var(--color-status-error); }
+.pl-filedrop[data-dragover="true"] { border-color: var(--color-icon-default); background-image: linear-gradient(var(--color-accent-wash), var(--color-accent-wash)); }
+.pl-filedrop[data-disabled="true"] { border-color: var(--color-border-default); color: var(--color-text-subtle); }
+.pl-filedrop[data-disabled="true"] .pl-filedrop__prompt, .pl-filedrop[data-disabled="true"] .pl-icon { color: var(--color-text-subtle); }
+.pl-filedrop__input:disabled ~ .pl-filedrop__row .pl-filedrop__button { background: transparent; border-color: var(--color-border-default); color: var(--color-text-subtle); cursor: not-allowed; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* The thumb is at its place at once; the colours of the track, the border and the thumb keep their fade over fast. */
+  .pl-switch::before { transition: background-color var(--motion-duration-fast) var(--motion-ease-standard); }
+}

@@ -1,15 +1,15 @@
 ## 1. Design system
 
-- [ ] 1.1 Icons `EyeIcon`, `EyeOffIcon`, `UploadIcon`, `FileTextIcon`, `CircleAlertIcon` (Lucide, `aria-hidden`); a test that `TrashIcon` is `trash-2` and the moon and sun are `moon` and `sun`
-- [ ] 1.2 `styles/form.css` (imported in `styles.css`): tokens only; the Switch geometry as named properties; reduced-motion variants
-- [ ] 1.3 `TextField` (`state` default and error, ref, 2 px inset border in focus when in error, no outer ring) and the test of states and of `aria-invalid`
-- [ ] 1.4 `FormField` (render-prop child, one line, hint or error, `required` and `optional`, ids) and tests: the hint, the error replaces it, never both, no `role` and no `aria-errormessage`, `space-2` gap
-- [ ] 1.5 `PasswordField` (required `autoComplete`, eye button with swapping name and icon, `noun`, reset on focus out of the group, on submit and on unmount) and tests: masked, reveal, no persistence, the canary is only in the input
-- [ ] 1.6 `Switch` (native checkbox with `role="switch"`, geometry, colours, label, help, motion) and tests: Space toggles, Enter does not, label click, `disabled`, transitions on the thumb with normal motion and none with reduced motion
-- [ ] 1.7 `FileDrop` (hidden native input with the label as a Button, states, `onFiles`, `onCancel`, window drop guard, status region, indeterminate bar with the reduced-motion variant) and tests: keyboard, dragover with children, one and two files, announcements, uploading, error look
-- [ ] 1.8 Contrast tests in `contrast.test.ts` for the pairs of the spec, both themes, and the "no literals" scan of `form.css`
-- [ ] 1.9 Stories `TextField`, `PasswordField`, `FormField`, `Switch`, `FileDrop` with every state, no secret-like values; the `a11y` job and the layout check green without new allowlist entries; the Storybook test passes
-- [ ] 1.10 `docs/design-system.md`: the five components, the five icons, the Switch row of the motion table, the focus decision for an error field
+- [x] 1.1 Icons `EyeIcon`, `EyeOffIcon`, `UploadIcon`, `FileTextIcon`, `CircleAlertIcon` (Lucide, `aria-hidden`); a test that `TrashIcon` is `trash-2` and the moon and sun are `moon` and `sun`
+- [x] 1.2 `styles/form.css` (imported in `styles.css`): tokens only; the Switch geometry as named properties; reduced-motion variants
+- [x] 1.3 `TextField` (`state` default and error, ref, 2 px inset border in focus when in error, no outer ring) and the test of states and of `aria-invalid`
+- [x] 1.4 `FormField` (render-prop child, one line, hint or error, `required` and `optional`, ids) and tests: the hint, the error replaces it, never both, no `role` and no `aria-errormessage`, `space-2` gap
+- [x] 1.5 `PasswordField` (required `autoComplete`, eye button with swapping name and icon, `noun`, reset on focus out of the group, on submit and on unmount) and tests: masked, reveal, no persistence, the canary is only in the input
+- [x] 1.6 `Switch` (native checkbox with `role="switch"`, geometry, colours, label, help, motion) and tests: Space toggles, Enter does not, label click, `disabled`, transitions on the thumb with normal motion and none with reduced motion
+- [x] 1.7 `FileDrop` (hidden native input with the label as a Button, states, `onFiles`, `onCancel`, window drop guard, status region, indeterminate bar with the reduced-motion variant) and tests: keyboard, dragover with children, one and two files, announcements, uploading, error look
+- [x] 1.8 Contrast tests in `contrast.test.ts` for the pairs of the spec, both themes, and the "no literals" scan of `form.css`
+- [x] 1.9 Stories `TextField`, `PasswordField`, `FormField`, `Switch`, `FileDrop` with every state, no secret-like values; the `a11y` job and the layout check green without new allowlist entries; the Storybook test passes
+- [x] 1.10 `docs/design-system.md`: the five components, the five icons, the Switch row of the motion table, the focus decision for an error field
 
 ## 2. Backend
 

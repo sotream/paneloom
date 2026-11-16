@@ -1,5 +1,6 @@
-import { CircleAlert, CircleDashed, Pencil, RotateCw, Table2 } from "lucide-react";
+import { CircleDashed, Pencil, RotateCw, Table2 } from "lucide-react";
 import { useId, type CSSProperties, type ReactNode } from "react";
+import { CircleAlertIcon } from "./icons.js";
 import { usePresence } from "./presence.js";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
@@ -163,7 +164,7 @@ export function WidgetShell(p: WidgetShellProps) {
         {state === "error" && (
           <div className="pl-state pl-state--start" role="alert">
             <div className="pl-state__title-row">
-              <CircleAlert className="pl-icon pl-state__icon" size={16} aria-hidden="true" />
+              <CircleAlertIcon className="pl-icon pl-state__icon" />
               <p className="pl-state__title pl-t-body-strong">Query failed</p>
             </div>
             {p.errorCode !== undefined && <p className="pl-state__code pl-t-code">{p.errorCode}</p>}
