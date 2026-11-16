@@ -216,6 +216,18 @@ describe("csv", () => {
     await c.end();
   });
 
+  it("answers a rejected file with reason and row, and no cell", async () => {
+    const wide = `${Array.from({ length: 201 }, (_, i) => `c${i}`).join(",")}\n1\n`;
+    const bad = await upload("key=bad&name=B", "a,b\n1,2,3\n");
+    const empty = await upload("key=empty&name=E", "");
+    const w = await upload("key=wide&name=W", wide);
+    expect([w.status, w.body.error, w.body.reason]).toEqual([422, "csv_invalid", "csv_too_many_columns"]);
+    expect([bad.status, bad.body.error, bad.body.reason, bad.body.row]).toEqual([422, "csv_invalid", "csv_malformed", 2]);
+    expect([empty.status, empty.body.error, empty.body.reason, empty.body.row]).toEqual([422, "csv_invalid", "csv_empty", undefined]);
+    expect(Object.keys(bad.body).sort()).toEqual(["error", "message", "reason", "row"]);
+    expect(JSON.stringify(bad.body)).not.toMatch(/[123],[123]/);
+  });
+
   it("rejects wrong types, bad keys and oversized files, and leaves nothing", async () => {
     expect((await upload("key=a&name=A", "{}", "application/json")).body.error).toBe("unsupported_media_type");
     expect((await upload("key=A&name=A", CSV)).body.error).toBe("invalid_request");

@@ -188,6 +188,14 @@ async function settingsBody(deps: ApiDeps) {
 export type Handler = (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 export type Route = (path: string, handlers: Partial<Record<"GET" | "POST" | "PUT" | "PATCH" | "DELETE", Handler>>) => void;
 
+/** The answer for a loader error of the CSV upload. Every code but two is `422 csv_invalid` with `reason` (the code) and `row` (1-based, header is 1); never a cell. */
+export function csvUploadError(err: DataError): ApiError {
+  if (err.code === "csv_too_large") return new ApiError(413, "payload_too_large", "The file is too large.");
+  if (err.code === "connection_failed") return new ApiError(503, "csv_disabled", "The sandbox database is not available.");
+  const row = err.details?.["row"];
+  return new ApiError(422, "csv_invalid", `The file was rejected (${err.code}).`, { reason: err.code, ...(typeof row === "number" ? { row } : {}) });
+}
+
 /** `POST /api/v1/sources/csv`: the raw body is the file. */
 export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
   void app.register(async (csv) => {
@@ -223,9 +231,7 @@ export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
           });
         } catch (err) {
           if (err instanceof DataError) {
-            if (err.code === "csv_too_large") throw new ApiError(413, "payload_too_large", "The file is too large.");
-            if (err.code === "connection_failed") throw new ApiError(503, "csv_disabled", "The sandbox database is not available.");
-            throw new ApiError(422, "csv_invalid", `The file was rejected (${err.code}).`);
+            throw csvUploadError(err);
           }
           throw err;
         }
