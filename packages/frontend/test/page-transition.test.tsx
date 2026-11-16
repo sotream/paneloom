@@ -46,14 +46,15 @@ describe("page transition", () => {
     expect(document.querySelector(".route-view")!.getAttribute("data-phase")).toBe("idle");
   });
 
-  it("the CSS: exit over fast, enter over base with a 4 px rise, the line over fast; reduced motion is a fade over fast with no rise", () => {
-    expect(css).toMatch(/\[data-phase="exit"\] \{ animation: route-out var\(--motion-duration-fast\)/);
-    expect(css).toMatch(/\[data-phase="enter"\] \{ animation: route-in var\(--motion-duration-base\)/);
-    expect(css).toMatch(/@keyframes route-in \{ from \{ opacity: 0; transform: translateY\(4px\); \}/);
+  it("the CSS: exit over fast, enter over base with the 4 px rise of the design system, the line over fast; reduced motion is a fade over fast with no rise", () => {
+    expect(css).toMatch(/\[data-phase="exit"\] \{[^}]*animation: pl-out-fade var\(--motion-duration-fast\)/);
+    expect(css).toMatch(/\[data-phase="enter"\] \{ animation: pl-in-rise var\(--motion-duration-base\)/);
+    const motion = readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/motion.css"), "utf8");
+    expect(motion).toMatch(/@keyframes pl-in-rise \{ from \{ opacity: 0; transform: translateY\(var\(--pl-enter-y, 4px\)\); \}/);
     expect(css).toMatch(/\.nav-line\[data-ready="true"\] \{[^}]*transition: transform var\(--motion-duration-fast\)[^}]*width var\(--motion-duration-fast\)/);
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce) {\n  .route-view"));
-    expect(reduced).toMatch(/animation: route-fade var\(--motion-duration-fast\) linear/);
-    expect(reduced.split("}")[0]).not.toContain("translate");
+    expect(reduced).toMatch(/animation: pl-in-fade var\(--motion-duration-fast\)/);
+    expect(reduced.split("}")[0]).not.toContain("rise");
     expect(css).toMatch(/::view-transition-group\(root\) \{ animation-duration: var\(--motion-duration-base\)/);
   });
 

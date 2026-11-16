@@ -127,7 +127,11 @@ describe("danger item and divider styles", () => {
   it("the divider is 1 px border-default with space-1 above and below", () => {
     expect(css).toMatch(/\.pl-menu-divider \{[^}]*height: 1px; margin: var\(--space-1\) 0; background: var\(--color-border-default\)/);
   });
-  it("the reduced-motion variant is a fade over the fast duration", () => {
-    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{[^}]*pl-menu-fade var\(--motion-duration-fast\)/);
+  it("enters with the shift from the trigger and exits with a fade (motion.css), a fade only with reduced motion", () => {
+    const motion = readStyle("motion.css");
+    expect(motion).toMatch(/\.pl-menu__popover\[data-state="open"\][^{]*\{ animation: pl-in-rise var\(--motion-duration-base\)/);
+    expect(motion).toMatch(/\.pl-menu__popover\[data-state="closed"\][^{]*\{ pointer-events: none; animation: pl-out-fade var\(--motion-duration-fast\)/);
+    const reduced = motion.slice(motion.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced).toMatch(/\.pl-menu__popover\[data-state="open"\][^{]*\{ animation: pl-in-fade var\(--motion-duration-fast\)/);
   });
 });

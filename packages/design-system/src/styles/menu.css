@@ -8,7 +8,6 @@
   --ring-offset: var(--color-surface-popover);
   position: absolute; z-index: 30; top: calc(100% + var(--space-1)); box-sizing: border-box; min-width: 200px; max-width: 320px;
   background: var(--color-surface-popover); border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); box-shadow: var(--effect-shadow-popover);
-  animation: pl-menu-in var(--motion-duration-base) var(--motion-ease-enter);
 }
 .pl-menu__popover--end { right: 0; }
 .pl-menu__popover--start { left: 0; }
@@ -27,10 +26,4 @@
 .pl-menu-item--danger, .pl-menu-item--danger .pl-icon { color: var(--color-status-error); }
 
 .pl-menu-divider { height: 1px; margin: var(--space-1) 0; background: var(--color-border-default); }
-
-@keyframes pl-menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
-@keyframes pl-menu-fade { from { opacity: 0; } to { opacity: 1; } }
-/* Reduced motion: no rise, a fade over the fast duration. */
-@media (prefers-reduced-motion: reduce) {
-  .pl-menu__popover { animation: pl-menu-fade var(--motion-duration-fast) linear; }
-}
+/* Enter and exit (a 4 px shift from the trigger, a fade) and the reduced-motion variant are in motion.css. */

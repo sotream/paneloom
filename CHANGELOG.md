@@ -4,6 +4,17 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Top bar, routes, Settings tabs, dashboard cards and header (`app-navigation`, designer round 7)
+
+- **Navigation.** The top bar is the brand, Dashboards and Sources, the primary New dashboard button (editors and admins, every page), a theme toggle (moon in light, sun in dark; until pressed the theme follows the system; the choice is kept in `localStorage`, guarded, and Settings -> General offers System, Light and Dark) and an account menu (name, role, "Signed in with an access token", Settings, Sign out; "static token" is no longer a name). The current section has a 2 px accent line under it that moves between the links, not a pill. Build, Settings and Access leave the bar.
+- **Routes.** `#/dashboards`, `#/dashboards/new` (what Build was), `#/dashboards/<id>`, `#/settings/general|data-privacy|access-tokens`. `#/build`, `#/build/<id>`, `#/access` and `#/settings` redirect with `replaceState`, so saved links work and Back skips them. Settings is one screen with the design-system tabs; Access tokens is for admins.
+- **Dashboards page** is cards with a grey layout thumbnail (`LayoutThumbnail`), the title, the source, the widget count and the update time; the card's "⋯" menu is a sibling of its link. `GET /api/v1/dashboards` gains `layout` (`x`, `y`, `w`, `h`, `type` per widget) and `widgetCount`, nothing else about the widgets. "Connect data first" with no sources.
+- **Dashboard page** has a header: "‹ Dashboards", the title, source, widget count and update time, and a "⋯" menu: Rename (`PUT`), Duplicate (`POST` of the same content titled "<title> (copy)"), Copy link, Copy for AI (the text of each widget), Version history (read-only list), a divider, Delete dashboard. No new endpoint.
+- **Design system.** New `Menu`, `MenuItem` (`tone="danger"`, `keepOpen`), `MenuDivider` (menu button pattern: arrows, Home, End, letters, Escape, Tab; enter and exit with `usePresence`), `LayoutThumbnail`, icons `MoonIcon`, `SunIcon`, `TrashIcon`, `LinkIcon`; stories (`Menu` open for the accessibility check, `LayoutThumbnail`, `HeaderIconOrder`).
+- **Widget header.** The icons that change the view in place (Show as table) come first, then a divider, then Show query and Edit; the divider only when both groups exist. This replaces the order of 13 to 14 November. There is no sort icon in the header yet.
+- **Page transitions.** The old content fades out over fast and the new fades in over base with a 4 px rise; a theme switch cross-fades with View Transitions; reduced motion is a fade over fast, no rise, the line appears in place, the theme switch is plain.
+- The layout check opens `#/dashboards/<id>`. Not done here: the `docs/spec.md` sentence of task 5.1 (owner's file).
+
 ### `usePresence` cannot leave an element mounted
 
 - A closing element now also unmounts on `animationcancel` and after the element's own animation duration plus delay plus 100 ms (`--motion-duration-fast` when it cannot be read); a child's cancel is ignored, so a closed menu does not stay in the document when `animationend` never fires (an ancestor with `display: none`, a hidden tab).

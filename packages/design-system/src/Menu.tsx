@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Ellipsis } from "lucide-react";
 import { ChevronDownIcon } from "./icons.js";
+import { usePresence } from "./presence.js";
 import { Tooltip } from "./Tooltip.js";
 
 const Close = createContext<() => void>(() => {});
@@ -39,6 +40,7 @@ export function Menu({ label, trigger = "icon", text, tooltip, align = "end", he
   const button = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const first = useRef<"first" | "last">("first");
+  const presence = usePresence<HTMLDivElement>(open);
 
   const show = (at: "first" | "last") => {
     first.current = at;
@@ -125,8 +127,8 @@ export function Menu({ label, trigger = "icon", text, tooltip, align = "end", he
           </button>
         </Tooltip>
       )}
-      {open && (
-        <div className={`pl-menu__popover pl-menu__popover--${align}`}>
+      {presence.mounted && (
+        <div ref={presence.ref} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} className={`pl-menu__popover pl-menu__popover--${align}`}>
           {header && <div className="pl-menu__header pl-t-label">{header}</div>}
           <div ref={menu} id={`${uid}-menu`} role="menu" aria-label={label} className="pl-menu__list" onKeyDown={onMenuKey}>
             <Close.Provider value={() => close(true)}>{children}</Close.Provider>

@@ -27,14 +27,11 @@ a { color: var(--color-accent-text); }
 .topbar-panel.narrow .nav-line { display: none; }
 .topbar-panel.narrow .topbar-end { margin-left: 0; flex-wrap: wrap; }
 
-/* a page change: the old content fades out over fast, the new fades in over base with a 4 px rise; with reduced motion only a fade over fast */
-.route-view[data-phase="exit"] { animation: route-out var(--motion-duration-fast) var(--motion-ease-exit) forwards; pointer-events: none; }
-.route-view[data-phase="enter"] { animation: route-in var(--motion-duration-base) var(--motion-ease-enter); }
-@keyframes route-out { from { opacity: 1; } to { opacity: 0; } }
-@keyframes route-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@keyframes route-fade { from { opacity: 0; } to { opacity: 1; } }
+/* a page change: the old content fades out over fast, the new fades in over base with a 4 px rise; with reduced motion only a fade over fast (keyframes of the design system's motion.css) */
+.route-view[data-phase="exit"] { pointer-events: none; animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
+.route-view[data-phase="enter"] { animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter); }
 @media (prefers-reduced-motion: reduce) {
-  .route-view[data-phase="enter"] { animation: route-fade var(--motion-duration-fast) linear; }
+  .route-view[data-phase="enter"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter); }
 }
 /* a theme switch is a cross-fade of the page over base (View Transitions; none with reduced motion, where the app does not start one) */
 ::view-transition-group(root) { animation-duration: var(--motion-duration-base); }
