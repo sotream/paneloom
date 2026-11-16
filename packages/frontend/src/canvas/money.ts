@@ -3,6 +3,23 @@ import type { Widget } from "@paneloom/catalog";
 import { exactCurrency, formatValue, type NumberFormat } from "../charts/format.js";
 import type { RunResult } from "../types.js";
 
+/**
+ * What a KPI card compares. Without a date range: its last time bucket and the one before it. Under a date range with both ends (`result.comparison`): the measure
+ * over the whole range (the one row of a card with no bucket, or the run's `total` for a card with one) against the previous period of the same length;
+ * with no previous value, nothing to compare (the delta reads "No comparison"). A bucketed card whose total could not be read keeps its last bucket and compares nothing.
+ */
+export function kpiCompare(widget: Extract<Widget, { component: "KpiCard" }>, result: RunResult, values: (number | null | undefined)[]): { current: number | undefined; previous: number | undefined } {
+  const c = result.comparison;
+  const at = (i: number) => values[i] ?? undefined;
+  if (!c) return { current: at(values.length - 1), previous: values.length >= 2 ? at(values.length - 2) : undefined };
+  const bucketed = widget.query.dimensions.some((d) => d.bucket !== undefined);
+  const current = bucketed ? (typeof c.total === "number" ? c.total : at(values.length - 1)) : at(values.length - 1);
+  let previous = typeof c.previous.value === "number" && (!bucketed || typeof c.total === "number") ? c.previous.value : undefined;
+  // nothing in either period is nothing to compare, not a change of 0
+  if (previous === 0 && (current === 0 || current === undefined)) previous = undefined;
+  return { current, previous };
+}
+
 /** The row a KPI card shows: the last one, in time order (oldest first) when the query has a time bucket. */
 export function kpiRows(widget: Extract<Widget, { component: "KpiCard" }>, result: RunResult): Record<string, unknown>[] {
   const timeAlias = widget.query.dimensions.find((d) => d.bucket)?.alias;
@@ -19,7 +36,9 @@ export function kpiValue(widget: Extract<Widget, { component: "KpiCard" }>, resu
   if (!col || !last) return { value: "–" };
   const p = widget.props;
   const format = (p.format as NumberFormat | undefined) ?? "number";
-  const v = last[col.alias];
+  // under a date range a card with a time bucket shows the measure over the whole range, not its last bucket
+  const total = result.comparison?.total;
+  const v = typeof total === "number" ? total : last[col.alias];
   const value = formatValue(v, format, { decimals: p.decimals, unit: p.unit, currency: result.currency, fraction: "auto" });
   const exact = format === "currency" && p.unit === undefined && p.decimals === undefined ? exactCurrency(v, result.currency) : undefined;
   return exact !== undefined && exact !== value ? { value, exact } : { value };

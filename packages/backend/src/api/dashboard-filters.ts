@@ -1,4 +1,4 @@
-import type { Widget } from "@paneloom/catalog";
+import { periodFilterIndex, type Widget } from "@paneloom/catalog";
 import { isHiddenColumn, type Schema } from "@paneloom/data";
 import { ApiError, type Issue } from "./util.js";
 
@@ -13,7 +13,9 @@ export const MAX_VALUE_LENGTH = 200;
 export type FilterValue = { control: "select"; value: string | null } | { control: "multiselect"; values: string[] } | { control: "date_range"; from?: string; to?: string };
 export type ParsedFilter = { widget: FilterWidget; value: FilterValue };
 export type SkipReason = "not_a_target" | "column_not_in_table" | "column_hidden" | "type_mismatch";
-export type DashboardFilters = { applied: { filterId: string; field: string; text: string }[]; skipped: { filterId: string; reason: SkipReason; columnType?: ColumnType }[] };
+/** `period`: a date range that replaced the widget's own period (the range that ran and its column, ISO days). */
+export type AppliedFilter = { filterId: string; field: string; text: string; period?: { field: string; from: string; to: string } };
+export type DashboardFilters = { applied: AppliedFilter[]; skipped: { filterId: string; reason: SkipReason; columnType?: ColumnType }[] };
 /** The type of the widget's column, named for a `type_mismatch` (a timestamp is a date; `other` when the source has no logical type for it). */
 export type ColumnType = "text" | "number" | "boolean" | "date" | "other";
 
@@ -116,25 +118,35 @@ function bound(field: string, type: string, v: FilterValue): Bound | undefined {
  * skipped (the first reason that holds: not a target, the column is not in the widget's table, the column is hidden, the value does not fit the type).
  * The stored widget is not changed. A Filter widget takes none.
  */
-export function applyFilters(widget: Widget, filters: readonly ParsedFilter[], schema: Schema, hidden: readonly string[]): { query: Query; result: DashboardFilters | undefined } {
+export function applyFilters(widget: Widget, filters: readonly ParsedFilter[], schema: Schema, hidden: readonly string[]): { query: Query; result: DashboardFilters | undefined; dateRange?: { field: string; from: string; to: string } } {
   // a Filter widget's own run (its options) takes no dashboard filter and reports none
   if (filters.length === 0 || widget.component === "Filter") return { query: widget.query, result: undefined };
   const result: DashboardFilters = { applied: [], skipped: [] };
   const extra: Bound[] = [];
+  let kept = widget.query.filters;
+  let dateRange: { field: string; from: string; to: string } | undefined;
   const table = schema.tables.find((t) => t.name === widget.query.table);
   for (const f of filters) {
     const id = f.widget.id;
     const skip = (reason: SkipReason, columnType?: ColumnType) => void result.skipped.push({ filterId: id, reason, ...(columnType && { columnType }) });
     const targets = f.widget.props.targets;
     const field = f.widget.query.dimensions[0]?.field ?? "";
-    const column = table?.columns.find((c) => c.name === field);
+    // a date range replaces the widget's own period: it is applied on the widget's period column, and the period leaves the query
+    const pi = f.value.control === "date_range" ? periodFilterIndex({ ...widget.query, filters: kept }) : -1;
+    const periodFilter = pi >= 0 ? kept[pi] : undefined;
+    const column = table?.columns.find((c) => c.name === (periodFilter ? periodFilter.field : field));
     if (targets && !targets.includes(widget.id)) { skip("not_a_target"); continue; }
     if (!table || !column) { skip("column_not_in_table"); continue; }
     if (isHiddenColumn(table.name, column.name, hidden)) { skip("column_hidden"); continue; }
     const b = bound(column.name, column.type, f.value);
     if (!b) { skip("type_mismatch", column.type === "timestamp" ? "date" : column.type); continue; }
+    if (periodFilter) kept = kept.filter((_, i) => i !== pi);
     extra.push(b);
-    result.applied.push({ filterId: id, field: column.name, text: filterText(f.widget.props.label, f.value) });
+    const v = f.value;
+    const range = v.control === "date_range" && v.from !== undefined && v.to !== undefined ? { field: column.name, from: v.from, to: v.to } : undefined;
+    if (range && dateRange === undefined) dateRange = range;
+    result.applied.push({ filterId: id, field: column.name, text: filterText(f.widget.props.label, f.value), ...(periodFilter && range && { period: range }) });
   }
-  return { query: extra.length > 0 ? { ...widget.query, filters: [...widget.query.filters, ...extra] } : widget.query, result };
+  const query = extra.length > 0 ? { ...widget.query, filters: [...kept, ...extra] } : widget.query;
+  return { query, result, ...(dateRange && { dateRange }) };
 }

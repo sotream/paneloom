@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### A date range replaces the period (`date-range-filter`, server and run side)
+
+- **A change of meaning.** A `date_range` Filter used to be added to a widget's own conditions; it now replaces the period the AI chose: on a widget with a period the period is removed and the range is applied on the widget's own period column, a widget with no period but with the Filter's column is filtered on it, and any other widget is skipped ("Not filtered by <label>"). Stored Filters and the request format are unchanged. The run says which range ran (`dashboardFilters.applied[].period`) and the header, the period-outside-data state and the Query tab's Period show it. A date Filter's own run is now one `min`/`max` aggregate (no list of dates) returning `dataBounds`.
+- A KPI card under a range with both ends shows the measure over the whole range and compares it with the previous period of the same length (`comparison`: one cheap aggregate, two for a card with a time bucket); with no previous value it says "No comparison". Without a range nothing changes. The calendar controls come in the next change.
+
 ### One natural order for values (`designer-round-6`, part b)
 
 - An enum column's values are in the enum's own order (introspection reads `pg_enum.enumsortorder`; the run result carries it as `enumOrder`; nothing goes to the model). Numbers sort by size, dates in time, other text A to Z. Filter lists and a bar chart's "Natural order" use the same rule; the bar chart's direction toggle reverses it, and categories with no value are last in either direction. A bar chart sorted by its measure keeps the order of its rows.

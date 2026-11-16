@@ -1,5 +1,5 @@
 import { periodOf, type Widget } from "@paneloom/catalog";
-import { idLikeColumns, type Connection, type DataSourceAdapter, type Limits, type QueryResult, type Schema } from "@paneloom/data";
+import { idLikeColumns, isHiddenColumn, type Connection, type DataSourceAdapter, type Limits, type QueryResult, type Schema } from "@paneloom/data";
 
 /** What a run can tell besides its rows (`empty-results-and-data-notes`). Every field is optional and may be left out. */
 export type RunFacts = {
@@ -14,10 +14,12 @@ export type RunFacts = {
   repeats?: { column: string; rows: number; distinct: number }[];
   /** For an avg (rows where the field is 0 or less) or else a sum (only negative rows) field: how many filtered rows. Only above 0. */
   nonPositive?: { field: string; count: number; negativeOnly: boolean };
+  /** For a KpiCard under a date range with both ends: the measure over the previous period of the same length, and, for a card with a time bucket, over the range itself. */
+  comparison?: { previous: { from: string; to: string; value: number | null }; total?: number | null };
 };
 
 /** What the extras may use besides the widget: the columns that are hidden (never looked at) and the moment the run must be done by. */
-export type ExtrasOptions = { hidden?: readonly string[]; deadline?: number };
+export type ExtrasOptions = { hidden?: readonly string[]; deadline?: number; dateRange?: { field: string; from: string; to: string } };
 
 const COARSE = new Set(["week", "month", "quarter", "year"]);
 const day = (v: unknown): string | null => (v === null || v === undefined ? null : String(v).slice(0, 10));
@@ -51,6 +53,69 @@ type Adapter = DataSourceAdapter<{ url: string; schema?: string }>;
  * remains; any failure leaves its facts out. It never fails the run and never delays it past the run's own time limit.
  */
 export async function runExtras(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, result: QueryResult, limits: Limits, options: ExtrasOptions = {}): Promise<RunFacts> {
+  const facts = await ownFacts(adapter, conn, schema, widget, result, limits, options);
+  // under a date range the canvas must tell a range wholly outside the data from an empty one (a count over no rows is still a row of 0): the bounds of the period column
+  const bounds = facts.dataBounds === undefined ? await boundsFact(adapter, conn, schema, widget, limits, options) : undefined;
+  const comparison = await comparisonFact(adapter, conn, schema, widget, limits, options);
+  return { ...facts, ...(bounds && { dataBounds: bounds }), ...(comparison && { comparison }) };
+}
+
+/** The table's own first and last day of the range's column, no filter, for a widget a date range was applied to (not a Filter, whose own run is that aggregate); never fails the run. */
+async function boundsFact(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, limits: Limits, options: ExtrasOptions): Promise<RunFacts["dataBounds"] | undefined> {
+  const range = options.dateRange;
+  if (!range || widget.component === "Filter") return undefined;
+  const q = widget.query;
+  if (isHiddenColumn(q.table, range.field, options.hidden ?? [])) return undefined;
+  try {
+    const left = options.deadline === undefined ? limits.timeoutMs : Math.min(limits.timeoutMs, options.deadline - performance.now());
+    if (left < 1) return undefined;
+    const spec = { source: q.source, table: q.table, measures: [{ agg: "min", field: range.field, alias: "lo" }, { agg: "max", field: range.field, alias: "hi" }], dimensions: [], filters: [], orderBy: [], limit: 1 };
+    const row = (await adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) })).rows[0] as Record<string, unknown> | undefined;
+    const day = (v: unknown) => (v === null || v === undefined ? null : String(v).slice(0, 10));
+    return { column: range.field, min: day(row?.["lo"]), max: day(row?.["hi"]) };
+  } catch {
+    return undefined;
+  }
+}
+
+const DAY_MS = 86_400_000;
+const addDays = (iso: string, n: number) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+/** The days of a range, both ends included. */
+const daysIn = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS) + 1;
+
+/**
+ * A KpiCard under a date range with both ends: the measure over the previous period of the same length ([from - len, from - 1], len = the days of the range,
+ * inclusive) and, for a card with a time bucket (its rows are buckets, so none holds the total), over the range itself. One single-row aggregate each, within
+ * the run's remaining time; a hidden measure column is never read; a failure leaves that value null. It never fails the run.
+ */
+async function comparisonFact(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, limits: Limits, options: ExtrasOptions): Promise<RunFacts["comparison"] | undefined> {
+  const range = options.dateRange;
+  if (widget.component !== "KpiCard" || !range) return undefined;
+  const q = widget.query;
+  const m = q.measures[0];
+  if (!m || (m.field !== undefined && isHiddenColumn(q.table, m.field, options.hidden ?? []))) return undefined;
+  const length = daysIn(range.from, range.to);
+  if (!Number.isFinite(length) || length < 1) return undefined;
+  const previous = { from: addDays(range.from, -length), to: addDays(range.from, -1) };
+  const swap = (from: string, to: string) => q.filters.map((f) => (f.op === "between" && f.field === range.field && f.value[0] === range.from && f.value[1] === range.to ? { ...f, value: [from, to] as [string, string] } : f));
+  const value = async (filters: typeof q.filters): Promise<number | null> => {
+    try {
+      const left = options.deadline === undefined ? limits.timeoutMs : Math.min(limits.timeoutMs, options.deadline - performance.now());
+      if (left < 1) return null;
+      const spec = { source: q.source, table: q.table, measures: [m], dimensions: [], filters, orderBy: [], limit: 1 };
+      const row = (await adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) })).rows[0] as Record<string, unknown> | undefined;
+      const n = row?.[m.alias] === null || row?.[m.alias] === undefined ? Number.NaN : Number(row[m.alias]);
+      return Number.isFinite(n) ? n : null;
+    } catch {
+      return null;
+    }
+  };
+  const out: NonNullable<RunFacts["comparison"]> = { previous: { ...previous, value: await value(swap(previous.from, previous.to)) } };
+  if (q.dimensions.some((d) => d.bucket !== undefined)) out.total = await value(q.filters);
+  return out;
+}
+
+async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, result: QueryResult, limits: Limits, options: ExtrasOptions): Promise<RunFacts> {
   try {
     const q = widget.query;
     const base = { source: q.source, table: q.table, dimensions: [], orderBy: [], limit: 1 };

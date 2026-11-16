@@ -63,7 +63,8 @@ export interface RunColumn {
 export type RequestFilter = { filterId: string; value: string | null | string[] | { from?: string; to?: string } };
 
 export type DashboardFilters = {
-  applied: { filterId: string; field: string; text: string }[];
+  /** `period`: a date range that replaced the widget's own period (the range that ran and its column, ISO days). */
+  applied: { filterId: string; field: string; text: string; period?: { field: string; from: string; to: string } }[];
   skipped: { filterId: string; reason: "not_a_target" | "column_not_in_table" | "column_hidden" | "type_mismatch"; columnType?: "text" | "number" | "boolean" | "date" | "other" }[];
 };
 
@@ -92,6 +93,8 @@ export interface RunResult {
   repeats?: { column: string; rows: number; distinct: number }[];
   /** Rows of the first avg (else sum) field that are 0 or less (negative only for a sum); only above 0. */
   nonPositive?: { field: string; count: number; negativeOnly: boolean };
+  /** A KpiCard under a date range with both ends: the measure over the previous period of the same length, and, for a card with a time bucket, over the range. */
+  comparison?: { previous: { from: string; to: string; value: number | null }; total?: number | null };
 }
 
 export interface Clarification {
