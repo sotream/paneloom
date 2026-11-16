@@ -151,7 +151,7 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, param, types.filters[k]!)).join(" AND ");
   if (q.measures.length > 0 && q.dimensions.length > 0) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");
   if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => `${quote(o.by)} ${o.dir === "asc" ? "ASC" : "DESC"} NULLS LAST`).join(", ");
-  sql += ` LIMIT ${param(q.limit)}`;
+  sql += ` LIMIT ${param(options.extraRow === true ? q.limit + 1 : q.limit)}`;
   return freezeCompiled(sql, params, out);
 }
 

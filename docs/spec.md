@@ -112,7 +112,7 @@ Groups 1 to 4 do not depend on the designer's finished components. Group 5 does.
 
 ### Progress (updated 2026-11-16)
 
-Groups 1 to 4 were done in the first build session (pause agreed by the owner after group 4). Since then groups 6 and 7 were built against the catalog contract, the token pipeline was finished, and group 5 started when the designer delivered her first Figma components.
+Groups 1 to 4 were done in the first build session (pause agreed by the owner after group 4). Since then groups 6 and 7 were built, the token pipeline was finished, and group 5 followed the designer's deliveries, round by round (her colour export of 2026-11-15 is the latest). What is left is in the table: what only the owner can do, and what waits for the designer.
 
 | Group | State | Where |
 | --- | --- | --- |
@@ -129,10 +129,10 @@ The `tasks.md` files of the changes of groups 6 and 7 still show open boxes alth
 Acceptance tests: until PRs #26 to #34 the acceptance suite (1192 black-box tests written from the specs) was kept in a separate private repository, `sotream/paneloom-acceptance`. Its tests are now part of this repository: about two thirds were already proven by the product's own tests, and the rest were moved as ordinary tests into `packages/*/test` and `scripts/` (the spec-built injection corpus in `packages/data/test/spec-corpus.ts`, the `check-ecs.sh` mutations in `packages/backend/test/scripts.test.ts`, the image and Compose checks in `scripts/check-image.sh`, `scripts/smoke-image.sh`, `scripts/test-smoke-image.sh` and `scripts/smoke-compose.sh`). They run in the CI jobs `check`, `integration`, `data`, `evals`, `image` and `compose`. The separate repository is no longer needed.
 
 Where to start next session:
-1. Pull `main`; run `pnpm check` (no Docker or PostgreSQL), and with PostgreSQL 16+ and Docker `TEST_DATABASE_URL=... pnpm test:integration`, `pnpm --filter @paneloom/data test:integration` and `pnpm --filter @paneloom/evals test:integration`; the image and Compose scripts are in `scripts/` (see `CONTRIBUTING.md` and `deploy/README.md`).
-2. Group 5: `DataTable` and `BarChart` as the designer delivers them; the open questions of `add-kpi-card` (meter scale, neutral polarity, sizes, catalog props `polarity` and threshold, zero previous) are in its `design.md` and decided there as defaults. The designer's token exports live in the git-ignored `design-exports/` folder; the converter reads a folder: `node packages/catalog/dist/tokens-cli.js design-exports/<export> <out.css>`.
+1. Pull `main`; run `pnpm check` (no Docker or PostgreSQL), and with PostgreSQL 16+ and Docker `TEST_DATABASE_URL=... pnpm test:integration`, `pnpm --filter @paneloom/data test:integration` and `pnpm --filter @paneloom/evals test:integration`; the image and Compose scripts are in `scripts/` (see `CONTRIBUTING.md` and `deploy/README.md`). The accessibility check of the design system is `pnpm --filter @paneloom/storybook a11y` (set `A11Y_BROWSER` to a Chromium path).
+2. Group 5: the designer's next deliveries (the date range filter, a value order for filters, form, dialog and notice components) arrive as a new export or Figma frames; a colour or token change comes as a whole export that replaces `packages/catalog/tokens/export/` in one pull request (see its README), never edited by hand.
 3. Per group, the same loop: the agent session writes the OpenSpec change, the owner approves and merges it, the agent implements, CI runs, the owner merges. Commits and pull requests carry no AI attribution.
-4. Then swap the design-system components into the frontend and drop the interim theme (`packages/frontend/src/theme.css`).
+4. Then give the frontend's forms, dialogs and notices design-system components, as the designer draws them.
 
 Decisions taken during the build: image size limit is 250 MB uncompressed (distroless arm64 base is about 211 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (seven workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
 

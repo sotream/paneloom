@@ -62,6 +62,8 @@ export interface Connection {
  */
 export interface CompileOptions {
   distinct?: boolean;
+  /** Ask the database for one row more than `limit` (added after the spec's own limit is validated), to tell whether more rows exist. The caller trims the extra row. */
+  extraRow?: boolean;
 }
 
 export interface DataSourceAdapter<Config = unknown> {

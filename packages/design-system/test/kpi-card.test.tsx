@@ -68,6 +68,10 @@ describe("computeDelta: designer answers", () => {
     expect(computeDelta(100.3, 100, "higher_is_better")).toEqual({ change: "neutral", direction: "flat", text: "+0.3%" });
     expect(computeDelta(99.7, 100, "lower_is_better")).toEqual({ change: "neutral", direction: "flat", text: "-0.3%" });
     expect(computeDelta(100.5, 100, "higher_is_better").direction).toBe("up");
+    // the boundary is strict: 0.49 % is flat, 0.5 % moves
+    expect(computeDelta(100.49, 100, "higher_is_better").direction).toBe("flat");
+    expect(computeDelta(99.51, 100, "higher_is_better").direction).toBe("flat");
+    expect(computeDelta(99.5, 100, "higher_is_better").direction).toBe("down");
   });
   it("a previous of 0 shows the absolute change with the unit, direction and colour as usual", () => {
     expect(computeDelta(12, 0, "higher_is_better")).toEqual({ change: "favourable", direction: "up", text: "+12" });
