@@ -90,7 +90,7 @@ describe("Button", () => {
 
 describe("focus ring", () => {
   it("is one shape: a 2 px gap from --ring-offset (canvas by default), then a 4 px accent ring", () => {
-    expect(rule(".pl-button, .pl-icon-button")).toContain(
+    expect(rule(".pl-button, .pl-icon-button, .pl-textfield, .pl-field-native, .pl-switch, .pl-filedrop__button")).toContain(
       "--pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-canvas)), 0 0 0 4px var(--color-accent-fill)",
     );
     expect(controls).not.toContain("--focus-ring");

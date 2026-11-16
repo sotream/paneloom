@@ -29,7 +29,12 @@ export { FilterMultiSelect, type FilterMultiSelectProps } from "./FilterMultiSel
 export { FilterOption, type FilterOptionProps } from "./FilterOption.js";
 export { FilterBar, type FilterBarProps } from "./FilterBar.js";
 export { compareText, sortValues, triggerValue, MENU_ROWS } from "./filter.js";
-export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SparklesIcon, PanelCloseIcon, CloseIcon } from "./icons.js";
+export { TextField, type FieldState, type TextFieldProps } from "./TextField.js";
+export { PasswordField, type PasswordFieldProps } from "./PasswordField.js";
+export { FormField, type FieldControlProps, type FormFieldProps } from "./FormField.js";
+export { Switch, type SwitchProps } from "./Switch.js";
+export { FileDrop, formatFileSize, type FileDropProps } from "./FileDrop.js";
+export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon, ArrowUpIcon, SparklesIcon, PanelCloseIcon, CloseIcon, EyeIcon, EyeOffIcon, UploadIcon, FileTextIcon, CircleAlertIcon } from "./icons.js";
 export { CalendarDay, type CalendarDayKind, type CalendarDayProps } from "./CalendarDay.js";
 export { Calendar, openingMonth, type CalendarProps } from "./Calendar.js";
 export { DateFilterPopover, type DateFilterPopoverProps } from "./DateFilterPopover.js";

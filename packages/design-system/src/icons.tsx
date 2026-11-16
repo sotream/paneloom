@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, Link, Minus, Moon, PanelLeftClose, Pencil, Pin, Sparkles, Sun, Trash2, Undo2, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Eye, EyeOff, FileText, Link, Minus, Moon, PanelLeftClose, Pencil, Pin, Sparkles, Sun, Trash2, Undo2, Upload, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -54,3 +54,10 @@ export const PanelCloseIcon = ({ size = 16, className = "pl-icon" }: IconProps) 
 
 /** Lucide `x`: clear (the scope chip). */
 export const CloseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <X size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `eye` and `eye-off`: show and hide a secret value (PasswordField). `upload` and `file-text`: the drop zone. `circle-alert`: the error line of a field. */
+export const EyeIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Eye size={size} className={className} aria-hidden="true" />;
+export const EyeOffIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <EyeOff size={size} className={className} aria-hidden="true" />;
+export const UploadIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Upload size={size} className={className} aria-hidden="true" />;
+export const FileTextIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <FileText size={size} className={className} aria-hidden="true" />;
+export const CircleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <CircleAlert size={size} className={className} aria-hidden="true" />;

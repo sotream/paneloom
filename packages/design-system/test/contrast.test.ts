@@ -54,3 +54,48 @@ describe("the danger button (round 7)", () => {
     });
   }
 });
+
+describe("the form components (form-components)", () => {
+  /** A token's value as `#rrggbb`, following `{color.x}` aliases; an 8-digit value is composited over `over`. */
+  const colour = (theme: "light" | "dark", name: string, over?: string): string => {
+    let v = hex(theme, name);
+    for (let i = 0; i < 5 && v.startsWith("{color."); i++) v = hex(theme, v.slice(7, -1));
+    if (v.length === 9) {
+      if (over === undefined) throw new Error(`${name} has an alpha: say what it is over`);
+      const a = Number.parseInt(v.slice(7, 9), 16) / 255;
+      const mix = [1, 3, 5].map((i) => Math.round(a * Number.parseInt(v.slice(i, i + 2), 16) + (1 - a) * Number.parseInt(over.slice(i, i + 2), 16)).toString(16).padStart(2, "0"));
+      return `#${mix.join("")}`;
+    }
+    return v;
+  };
+
+  // [what it is for, foreground, background, limit]: text 4.5, a border, an icon or a thumb 3. A failure names the pair.
+  const pairs: [string, string, string, number][] = [
+    ["error text and its icon on the field surface", "status-error", "surface-default", 4.5],
+    ["hint and placeholder", "text-subtle", "surface-default", 4.5],
+    ["label", "text-muted", "surface-default", 4.5],
+    ["field border, drop outline, switch track against the page", "border-control", "surface-default", 3],
+    ["off thumb on the off track (the thinnest margin: 3.04 in the light theme)", "border-control", "surface-sunken", 3],
+    ["error border", "status-error", "surface-default", 3],
+    ["on track against the page", "accent-fill", "surface-default", 3],
+    ["on thumb on the on track", "text-on-accent", "accent-fill", 3],
+  ];
+  for (const theme of ["light", "dark"] as const) {
+    for (const [what, fg, bg, limit] of pairs) {
+      it(`${what}: ${fg} on ${bg} is at least ${limit}:1 in the ${theme} theme`, () => {
+        expect(ratio(colour(theme, fg), colour(theme, bg)), `${fg} on ${bg}`).toBeGreaterThanOrEqual(limit);
+      });
+    }
+    it(`the dragover border: icon-default on accent-wash over surface-default is at least 3:1 in the ${theme} theme`, () => {
+      const surface = colour(theme, "surface-default");
+      expect(ratio(colour(theme, "icon-default"), colour(theme, "accent-wash", surface))).toBeGreaterThanOrEqual(3);
+    });
+  }
+
+  it("the alias and alpha resolution works (the check is not vacuous)", () => {
+    expect(colour("light", "icon-default")).toBe(colour("light", "text-default"));
+    expect(colour("light", "accent-wash", "#ffffff")).toMatch(/^#f[a-f0-9]{5}$/);
+    expect(colour("light", "accent-wash", "#ffffff")).not.toBe("#ffffff");
+    expect(() => colour("light", "accent-wash")).toThrow();
+  });
+});
