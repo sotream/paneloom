@@ -436,6 +436,27 @@ describe("generate and edit", () => {
     await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
   });
 
+  it("tells the model how many distinct values a column has when it has more than 20 (a generation only), and nothing for a hidden column", async () => {
+    const columns = () => {
+      const body = svc.fake.requests.find((q) => q.path === "/api/chat")!.body as { messages: { role: string; content: string }[] };
+      const text = body.messages.find((m) => m.role === "user")!.content;
+      const block = text.slice(text.indexOf("<schema>") + 8, text.indexOf("</schema>"));
+      return (JSON.parse(block) as { tables: { name: string; columns: { name: string; distinct?: number }[] }[] }).tables.find((t) => t.name === "leads")!.columns;
+    };
+    svc.fake.requests.length = 0;
+    svc.script([json(D)]);
+    await generate();
+    const c = columns();
+    expect(c.find((x) => x.name === "id")!.distinct).toBe(30); // 30 leads, 30 ids: more than the 20 a values list holds, exact (a table never analysed is counted)
+    expect(c.find((x) => x.name === "stage")).not.toHaveProperty("distinct"); // 4 values: the values list says it
+    await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["id"] });
+    svc.fake.requests.length = 0;
+    svc.script([json(D)]);
+    await generate();
+    expect(columns().find((x) => x.name === "id")).not.toHaveProperty("distinct");
+    await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
+  });
+
   it("sends the values of a category column with samples off, none when the setting is off or the column is hidden, and no sample value of free text", async () => {
     const ask = async (settings: Record<string, unknown>) => {
       await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], ...settings });
@@ -551,7 +572,7 @@ describe("audit log", () => {
     const kinds = new Set(all.body.runs.map((r: { kind: string }) => r.kind));
     expect([...kinds].sort()).toEqual(["edit", "generate", "run"]);
     const gen = all.body.runs.find((r: { kind: string; status: string }) => r.kind === "generate" && r.status === "ok");
-    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@5"] });
+    expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@6"] });
     const run = all.body.runs.find((r: { kind: string }) => r.kind === "run");
     expect(run.sql).toMatch(/^SELECT/);
     const text = JSON.stringify(all.body);

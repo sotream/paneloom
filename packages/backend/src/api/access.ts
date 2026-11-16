@@ -46,7 +46,7 @@ export async function withSource<T>(
   }
 }
 
-export type IntrospectOpts = { samples?: number; values?: boolean; redactColumns?: string[] };
+export type IntrospectOpts = { samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[] };
 
 export function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts = {}, onUnreachable?: () => ApiError): Promise<Schema> {
   return withSource(
@@ -58,6 +58,7 @@ export function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpt
           redactDefaults: true,
           ...(opts.samples ? { samples: opts.samples } : {}),
           ...(opts.values ? { values: true } : {}),
+          ...(opts.distinct ? { distinct: true } : {}),
           // a bare name redacts that column in every table; `table.column` redacts one
           ...(opts.redactColumns?.length ? { redactColumns: opts.redactColumns.map((c) => (c.includes(".") ? c : `*.${c}`)) } : {}),
         });

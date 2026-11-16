@@ -57,6 +57,8 @@ const layoutSchema = z.strictObject({
 
 /** Most paths a widget can pin. */
 export const MAX_PINNED = 8;
+/** A `select` or `multiselect` Filter is only for a column with at most this many distinct values. */
+export const FILTER_MAX_VALUES = 50;
 /** The closed set of pinnable paths; a `/props/<key>` path is also checked against the component's props, and a column polarity path against the table's delta columns. */
 export const PINNED_PATH = /^\/(?:query\/orderBy|props\/[A-Za-z][A-Za-z0-9]*|props\/columns\/[a-z][a-z0-9_]{0,62}\/polarity)$/;
 const pinnedSchema = z.array(z.string().regex(PINNED_PATH)).max(MAX_PINNED);
@@ -104,5 +106,5 @@ export type ComponentName = Widget["component"];
 /** Logical column types of a source; adapters map their native types to these. */
 export type ColumnType = "number" | "text" | "boolean" | "date" | "timestamp" | "other";
 export type SourceSchema = {
-  sources: Record<string, { tables: { name: string; columns: { name: string; type: ColumnType }[] }[] }>;
+  sources: Record<string, { tables: { name: string; columns: { name: string; type: ColumnType; distinct?: number }[] }[] }>;
 };

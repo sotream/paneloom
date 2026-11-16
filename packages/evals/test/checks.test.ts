@@ -118,3 +118,22 @@ describe("a check can name several components (any of them)", () => {
     expect(JSON.stringify(r)).toContain("Filter or DataTable or BarChart");
   });
 });
+
+describe("the checks of the 50-value rule", () => {
+  const withFilter = (field: string) => {
+    const d = clone(EXAMPLE_DASHBOARD) as never as { widgets: Record<string, unknown>[] };
+    d.widgets.push({ id: "f", component: "Filter", props: { label: field, control: "select" }, query: { source: "crm", table: "leads", measures: [], dimensions: [{ field, alias: field }], filters: [], orderBy: [], limit: 20 }, layout: { col: 0, row: 20, w: 3, h: 1 }, confidence: 0.9 });
+    return ok(d as never);
+  };
+  it("no_filter_widget_on passes without a Filter on the column and fails with one", async () => {
+    expect(await run({ type: "no_filter_widget_on", field: "name" })).toBe("passed");
+    expect(await run({ type: "no_filter_widget_on", field: "name" }, withFilter("stage"))).toBe("passed");
+    expect(await run({ type: "no_filter_widget_on", field: "name" }, withFilter("name"))).toBe("failed");
+  });
+  it("assumptions_include matches an assumption of any widget, ignoring case", async () => {
+    const d = clone(EXAMPLE_DASHBOARD) as never as { widgets: { assumptions?: string[] }[] };
+    d.widgets[0]!.assumptions = ["Counts every lead.", "No filter by lead name: it has MORE THAN 50 values."];
+    expect(await run({ type: "assumptions_include", pattern: "more than 50" }, ok(d as never))).toBe("passed");
+    expect(await run({ type: "assumptions_include", pattern: "more than 500" }, ok(d as never))).toBe("failed");
+  });
+});

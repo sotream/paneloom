@@ -117,6 +117,17 @@ export const seedCategoryValues: Record<"crm" | "infra" | "helpdesk", Record<str
 };
 
 /**
+ * How many distinct values the columns with more than 20 have, as `introspect(conn, { distinct: true })` reports them for the loaded seeds:
+ * exact up to 50, and 51 for "more than 50" (the bounded count stops there; statistics, when the table was analysed, may say more).
+ * Only a number is sent, never a value. `seeds.integration.test.ts` checks this table against the loaded seeds.
+ */
+export const seedDistinct: Record<"crm" | "infra" | "helpdesk", Record<string, number>> = {
+  crm: { id: 51, name: 51, email: 51, amount: 21, created_at: 51, closed_at: 25 },
+  infra: { id: 51, value: 51, ts: 48 },
+  helpdesk: { id: 51, ticket_no: 51, requester: 40, resolution_minutes: 51, created_at: 51, created_text: 51 },
+};
+
+/**
  * The schema given to the model for a case: the plain schema, plus the category values the way the app sends them (on by default;
  * `categoryValues: false` is the schema before that feature), plus sample values when the case asks for them. A column with values has no samples.
  */
@@ -124,12 +135,15 @@ export function schemaForCase(c: { dataset: "crm" | "infra" | "helpdesk"; includ
   const base = seedSchemas[c.dataset];
   const values = options.categoryValues === false ? {} : seedCategoryValues[c.dataset];
   const samples = c.includeSamples && c.dataset === "helpdesk" ? helpdeskSamples : {};
-  if (Object.keys(values).length === 0 && Object.keys(samples).length === 0) return base;
+  const distinct = seedDistinct[c.dataset];
   return {
     ...base,
     tables: base.tables.map((t) => ({
       ...t,
-      columns: t.columns.map((col) => (values[col.name] ? { ...col, values: values[col.name]! } : samples[col.name] ? { ...col, samples: samples[col.name]! } : col)),
+      columns: t.columns.map((col) => {
+        const withCount = distinct[col.name] !== undefined ? { ...col, distinct: distinct[col.name]! } : col;
+        return values[col.name] ? { ...withCount, values: values[col.name]! } : samples[col.name] ? { ...withCount, samples: samples[col.name]! } : withCount;
+      }),
     })),
   };
 }

@@ -1,0 +1,24 @@
+{
+  "id": "crm-filter-by-stage-stays",
+  "dataset": "crm",
+  "category": "filters",
+  "title": "A filter on a column with few values",
+  "prompt": "Show the number of leads and a filter for the stage.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_filter_widget_on",
+      "field": "stage"
+    },
+    {
+      "type": "widget_count",
+      "min": 2
+    }
+  ]
+}

@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### A list filter only on a column with few values (`designer-round-6`, part c)
+
+- The schema now carries how many distinct values a column has (`distinct`: the planner's statistics in one query, and for a column with no estimate or one between 25 and 100 an exact count bounded to 51, 2 s per column, 10 s and 40 columns in all; a hidden column none; asked for by the generation route only). The prompt (version 6) tells the model a `select` or `multiselect` Filter is only for a column with at most 50 values, to say so in the assumptions of the widget it would have controlled, or in a clarification when the whole request is that filter; the validator reports `filter_too_many_values` for a generated dashboard that does it anyway, and the repair retry asks the model to leave the Filter out. A stored dashboard is not re-judged. Three eval cases (63 in all): a filter on the lead name must be left out and said so, one on the stage stays, a request that is only the lead-name filter gets a clarification. The billed before/after run is the owner's and is recorded under `docs/eval-runs/`.
+
 ### A cut filter list says so (`filter-values-limit`)
 
 - A Filter that lists as many values as its limit now counts its column's distinct values (one extra query, same time budget, never fails the run) and, when there are more, ends the list with "First 50 of 312 values". The trigger is unchanged; a search in the list is a possible next step. The owner decided that a Filter's default limit stays as it is (50 in the examples): no prompt or model change.

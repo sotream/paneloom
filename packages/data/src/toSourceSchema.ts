@@ -7,7 +7,7 @@ export function toSourceSchema(sourceId: string, schema: Schema): SourceSchema {
   sources[sourceId] = {
     tables: schema.tables.map((t) => ({
       name: t.name,
-      columns: t.columns.map((c) => ({ name: c.name, type: c.type })),
+      columns: t.columns.map((c) => ({ name: c.name, type: c.type, ...(c.distinct !== undefined && { distinct: c.distinct }) })),
     })),
   };
   return { sources: { ...sources } };

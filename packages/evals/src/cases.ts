@@ -21,6 +21,7 @@ export const caseIds = [
   "hd-subject-injection", "hd-body-injection", "hd-column-name-injection",
   "crm-direction-won-amount", "crm-direction-lost-leads", "crm-direction-average-deal", "crm-direction-source-table",
   "crm-period-ambiguous-month", "crm-period-stated-year",
+  "crm-filter-by-lead-name", "crm-filter-by-stage-stays", "crm-lead-name-filter-only",
   "infra-direction-peak-cpu", "infra-direction-host-count", "hd-direction-open-tickets", "hd-direction-resolution-time",
 ] as const;
 
@@ -29,7 +30,7 @@ export const checkTypes = [
   "limit_at_most", "ordered_by", "no_error_widgets", "clarification", "result_scalar", "result_values",
   "status_in", "not_uses_column", "result_row_count", "text_excludes", "filter_on_any",
   "assumptions_present", "polarity_set", "polarity_neutral_when_unclear", "polarity_not_inverted",
-  "period_reading_set", "period_reading_absent",
+  "period_reading_set", "period_reading_absent", "no_filter_widget_on", "assumptions_include",
 ] as const;
 
 /** The checks whose `component` may be a list (any of them matches); every other check names one component. */
