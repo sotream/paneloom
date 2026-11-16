@@ -1,7 +1,7 @@
 import { dateBounds, filterCompileOptions, filterRunQuery, trimFilterResult } from "./filter-run.js";
 import type { FastifyInstance } from "fastify";
 import { DataError, displaySql } from "@paneloom/data";
-import { buildForAi, sqlForReading, type RequestLine } from "../copy.js";
+import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
 import { audit, checkDocument, introspect, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
@@ -211,11 +211,11 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       );
       const requests: RequestLine[] = rows.map((r) => ({ kind: r.widget_id === null ? "request" : "edit", text: r.request }));
       const sql = sqlForReading(compiled, source.type === "csv" ? schema.namespace : undefined);
-      const forAi = buildForAi({
+      const { forAi, parts } = buildForAiParts({
         widget, sql, sourceName: source.name, schema, redactColumns: settings.redactColumns, requests,
         dashboardFilters: effective.result?.applied.map((a) => a.text) ?? [],
       });
-      return { forAi, sql };
+      return { forAi, sql, parts };
     },
   });
 

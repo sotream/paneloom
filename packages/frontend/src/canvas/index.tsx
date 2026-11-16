@@ -7,7 +7,7 @@ import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, QUERY_CANCELLED, cancelledDetail, d
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useTopbarHeight, useWidth } from "../hooks.js";
 import { pushFrom } from "../chat/model.js";
-import type { DashboardRecord, RunResult } from "../types.js";
+import type { DashboardRecord, RequestFilter, RunResult } from "../types.js";
 import { DataNote, WidgetShell, usePresence, type PanelMode, type ShellState } from "@paneloom/design-system";
 import { widgetErrorCode } from "./error-codes.js";
 import { BarChart, DataTable, KpiCard } from "./widgets.js";
@@ -39,13 +39,15 @@ export interface DashboardCanvasProps {
   washed?: { ids: string[] } | undefined;
   /** "Change" on an assumption of the Query tab: the sentence goes to the chat box, scoped to that widget. */
   onAsk?: (widgetId: string, text: string) => void;
+  /** Kept up to date with the dashboard filters that have a value, for the page's menu ("Copy for AI" on the whole dashboard); emptied when the canvas goes. */
+  filtersRef?: { current: RequestFilter[] };
 }
 
 export const titleOf = (w: Widget) => ("label" in w.props ? w.props.label : w.props.title) ?? { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Data table", Filter: "Filter" }[w.component];
 
 const byPosition = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
 
-export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, washed, onAsk }: DashboardCanvasProps) {
+export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, washed, onAsk, filtersRef }: DashboardCanvasProps) {
   const { api } = useEnv();
   const [cur, setCur] = useState<Rec>(record);
   // The parent passing another dashboard, or a newer version of this one, replaces what is shown.
@@ -72,6 +74,8 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   const filterWidgets = widgets.filter((w): w is Extract<Widget, { component: "Filter" }> => w.component === "Filter");
   const active = activeFilters(filterWidgets, filters);
   const { states, retry, cancel } = useRuns(cur.id, widgets, active);
+  if (filtersRef) filtersRef.current = requestFilters(active);
+  useEffect(() => () => void (filtersRef && (filtersRef.current = [])), [filtersRef]);
 
   const selected = selection && widgets.find((w) => w.id === selection.widgetId);
 

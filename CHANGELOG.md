@@ -17,6 +17,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Review fixes:** after a failed submit of Upload, Connect or the token form focus no longer falls to the page (the disabled button dropped it): it goes to the first invalid control (the file input for a problem of the file), else to the first control of the form (`refocus` in `forms.ts`). `Dialog` closes on Escape from anywhere on the page (one document listener; an overlay inside that handled the key, such as a menu, keeps it; only the topmost of stacked dialogs closes). The scrim and the dialog now stack above the top bar (layers are variables `--z-*` at the top of `ui.css`; the top bar was clickable behind the scrim). "Show sample values" on the source overview is a `Switch`, so no screen uses `Checkbox` (still exported). The layout check opens a dialog in Chromium and verifies that the top bar is under the scrim.
 - Tasks 3.1 to 3.7 of `form-components` ticked (4.2, the manual pass, is open).
 
+### Dashboard Copy for AI (`copy-for-ai-dashboard`)
+
+- The dashboard menu's "Copy for AI" puts the dashboard title, the opening line and the generation request lines once at the top (they were repeated for every widget), then one line with the dashboard filters the person has chosen ("Filters (...): Stage is won", or "No filters applied"), then the widgets. The filters are sent to the copy route as the inspector's Copy for AI sends them, so the line is what the server applied: no hidden column, no skipped filter, no row.
+- A widget whose copy failed becomes the line `Widget "<title>": could not be copied (<class>)` (a class such as "server error" or "query rejected", never a message); the item says "Could not copy" only when every widget failed.
+- The clipboard write (Copy for AI and Copy link) starts in the click with a promise-valued `ClipboardItem`, as Safari requires, and falls back to `writeText` where `ClipboardItem` does not exist.
+- `POST /api/v1/dashboards/{id}/widgets/{widgetId}/copy` answers an additional `parts` (`{ opening, requests, filters, widget }`, `forAi` in pieces); `forAi` and `sql` are unchanged. OpenAPI and `docs/api.md` updated. No data rule changed: the text still holds no row and no sample, hidden columns stay out, a viewer may copy.
+
 ### Designer's answers of 2026-11-16 (`designer-answers-2026-11-16`)
 
 - **Pressed state:** `Button` and `IconButton` scale to 0.98 while pressed, over `--motion-duration-fast` and `--motion-ease-standard`, with no colour change; a disabled one does not scale; with reduced motion there is no transform. Menu items and dashboard cards have none.
