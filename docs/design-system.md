@@ -36,7 +36,7 @@ Not a catalog entry: the model never emits these, so they are not part of the da
 
 Hover and focus are CSS (`:hover`, `:focus-visible`), not props, so no ring appears after a click. Disabled is the native `disabled` attribute, changes colour only, never opacity, and does not react to hover. Application state is a prop (`pressed`, `selected`); a Figma variant that only describes interaction is CSS.
 
-The focus ring is one shape: a 2 px gap in the colour of the surface behind the control, then a 4 px accent ring. The gap colour is the variable `--ring-offset`, which defaults to the canvas colour. A surface that is not the canvas sets it to its own fill: `WidgetShell` does (`--color-surface-default`), and a popover must set `--color-surface-popover`. Figma has two ring styles only because it cannot read the parent's fill.
+The focus ring is one shape: a 2 px gap in the colour of the surface behind the control, then a 4 px accent ring. The gap colour is the variable `--ring-offset`, which defaults to the canvas colour. A surface that is not the canvas sets it to its own fill: `WidgetShell` does (`--color-surface-default`), and a popover must set `--color-surface-popover`: `.pl-filter-popover` does (a test keeps it; the Storybook story `Filter / Popover focus` shows the ring of Clear and Apply). Figma has two ring styles only because it cannot read the parent's fill.
 
 ### KpiCard
 
