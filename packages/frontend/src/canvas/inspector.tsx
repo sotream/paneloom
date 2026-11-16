@@ -4,6 +4,7 @@ import { InspectorPanel, Tabs, type PanelMode } from "@paneloom/design-system";
 import { useCan } from "../env.js";
 import type { Dashboard, RequestFilter, RunResult } from "../types.js";
 import { periodText } from "./period.js";
+import { withAppliedPeriod } from "./effective.js";
 import { QueryTab } from "./query-tab.js";
 import { EditTab } from "./edit-tab.js";
 import type { FocusRequest } from "./settings.js";
@@ -67,7 +68,7 @@ export function WidgetInspector({
   const value = editor ? tab : "query";
   const mine = prefill?.widgetId === widget.id ? prefill : undefined;
   return (
-    <InspectorPanel title={title} meta={`${componentLabel(widget.component)} · ${periodText(widget)}`} mode={mode} onClose={onClose}>
+    <InspectorPanel title={title} meta={`${componentLabel(widget.component)} · ${periodText(withAppliedPeriod(widget, result))}`} mode={mode} onClose={onClose}>
       <Tabs label={`${title} inspector`} items={items} value={value} onChange={(id) => onTab(id as InspectorTab)}>
         {value === "edit" ? (
           <EditTab

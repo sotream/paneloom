@@ -51,9 +51,44 @@ describe("compareReports", () => {
     expect(cmp(before, report([["a", 4, 5], ["b", 3, 5]]), { requireGain: true }).code).toBe(1);
     expect(cmp(before, report([["a", 5, 5], ["b", 3, 5]]), { requireGain: true }).code).toBe(0);
   });
-  it("the gain is measured on the cases both reports have", () => {
+  it("the gain is measured on the cases both reports have: a new case that passes is no gain, and the verdict says so", () => {
     const r = cmp(report([["a", 3, 5]]), report([["a", 3, 5], ["n", 5, 5]]), { requireGain: true });
-    expect(r.code).toBe(1);
+    expect(r.text).toContain("No gain on the common cases (60.0% to 60.0%)");
+    expect(r.text).not.toContain("the overall pass rate did not rise"); // the new case is judged by its own rule
+  });
+  describe("--require-gain with new cases (the owner's rule, 2026-11-16)", () => {
+    const before = report([["a", 4, 5], ["b", 5, 5]]);
+    it("no gain on the common cases, no drop, and every new case at least 4 of 5: accepted", () => {
+      const r = cmp(before, report([["a", 4, 5], ["b", 5, 5], ["n1", 5, 5], ["n2", 4, 5]]), { requireGain: true });
+      expect(r.code).toBe(0);
+      expect(r.text).toContain("accepted as a change with new cases");
+      expect(r.text).toContain("n2 4/5");
+    });
+    it("a new case at 3 of 5: exit 1, and the case is named", () => {
+      const r = cmp(before, report([["a", 4, 5], ["b", 5, 5], ["n1", 5, 5], ["n2", 3, 5]]), { requireGain: true });
+      expect(r.code).toBe(1);
+      expect(r.text).toContain("a new case passes fewer than 4 of 5 runs: n2 3/5");
+    });
+    it("no new cases and no gain: exit 1, as before", () => {
+      const r = cmp(before, report([["a", 4, 5], ["b", 5, 5]]), { requireGain: true });
+      expect(r.code).toBe(1);
+      expect(r.text).toContain("did not rise");
+    });
+    it("a drop still blocks, new cases or not", () => {
+      const r = cmp(before, report([["a", 4, 5], ["b", 3, 5], ["n1", 5, 5]]), { requireGain: true });
+      expect(r.code).toBe(1);
+      expect(r.text).toContain("1 case dropped. Not accepted.");
+    });
+    it("a gain with a weak new case is accepted as before (the new-case rule is the way out of the gain, not an extra gate)", () => {
+      expect(cmp(report([["a", 3, 5]]), report([["a", 5, 5], ["n", 2, 5]]), { requireGain: true }).code).toBe(0);
+    });
+    it("without --require-gain nothing changes", () => {
+      expect(cmp(before, report([["a", 4, 5], ["b", 5, 5], ["n", 1, 5]])).code).toBe(0);
+    });
+    it("compared exactly across repeats: 8 of 10 passes, 7 of 10 does not", () => {
+      expect(cmp(before, report([["a", 4, 5], ["b", 5, 5], ["n", 8, 10]]), { requireGain: true }).code).toBe(0);
+      expect(cmp(before, report([["a", 4, 5], ["b", 5, 5], ["n", 7, 10]]), { requireGain: true }).code).toBe(1);
+    });
   });
   it("not enough repeats is exit 2 and says why", () => {
     const r = cmp(report([["a", 1, 1]]), report([["a", 5, 5]]), { minRepeat: 5 });
