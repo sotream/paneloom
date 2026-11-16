@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Schema } from "@paneloom/data";
-import { FOR_AI_OPENING, SQL_NOTE, buildForAi, fillParams, literal, sqlForReading, whatItShows, widgetTitle, type CopyInput } from "../src/copy.js";
+import { FOR_AI_OPENING, SQL_NOTE, buildForAi, buildForAiParts, fillParams, literal, sqlForReading, whatItShows, widgetTitle, type CopyInput } from "../src/copy.js";
 
 describe("literal", () => {
   it("writes every parameter type", () => {
@@ -155,6 +155,37 @@ describe("buildForAi", () => {
   });
   it("shows a source name as stored", () => {
     expect(buildForAi(input({ sourceName: "<b>${x}</b>" }))).toContain("Source: <b>${x}</b>");
+  });
+});
+
+describe("buildForAiParts", () => {
+  const filtered = input({ dashboardFilters: ["Stage is won"] });
+  it("forAi is unchanged and is the text of buildForAi", () => {
+    expect(buildForAiParts(filtered).forAi).toBe(buildForAi(filtered));
+    expect(buildForAi(filtered)).toContain("Dashboard filter (chosen by the person viewing the dashboard, not part of the widget): Stage is won");
+  });
+  it("splits the opening, the generation requests and the filters from the widget, which keeps the edit instructions", () => {
+    const { parts } = buildForAiParts(filtered);
+    expect(parts.opening).toBe(FOR_AI_OPENING);
+    expect(parts.requests).toEqual(["Request: Show leads per stage"]);
+    expect(parts.filters).toEqual(["Stage is won"]);
+    expect(parts.widget.startsWith("Edit instruction: Make it a bar chart please\nWidget: Leads by stage\n")).toBe(true);
+    expect(parts.widget).not.toContain(FOR_AI_OPENING);
+    expect(parts.widget).not.toContain("Request:");
+    expect(parts.widget).not.toContain("Dashboard filter");
+    expect(parts.widget).toContain("SQL:\nSELECT 1");
+  });
+  it("holds no sample and no redacted column, as the text does", () => {
+    const { parts } = buildForAiParts(input({ redactColumns: ["email"] }));
+    const all = JSON.stringify(parts);
+    expect(all).not.toContain("CANARY-SAMPLE");
+    expect(all).not.toContain("email:");
+  });
+  it("has no request or filter lines when there are none", () => {
+    const { parts } = buildForAiParts(input({ requests: [] }));
+    expect(parts.requests).toEqual([]);
+    expect(parts.filters).toEqual([]);
+    expect(parts.widget.startsWith("Widget:")).toBe(true);
   });
 });
 
