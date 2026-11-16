@@ -28,3 +28,22 @@ A `Filter` with `control: "date_range"` SHALL be drawn in the `FilterBar` as a `
 
 - **WHEN** a person presses "Reset"
 - **THEN** the date filter reads "Per widget" and the widgets return to their own periods
+
+### Requirement: A KpiCard under a date range
+
+While `comparison` is present, a `KpiCard` SHALL show as its value the measure over the whole range (`comparison.total`, or its one row when it has no time bucket), its delta SHALL compare that value with `comparison.previous.value` (the previous period of the same length, right before the range), and its sparkline SHALL stay the buckets inside the range. With no `previous.value` the delta SHALL read "No comparison". Without `comparison` the card SHALL show the last bucket and the bucket before it, as before.
+
+#### Scenario: Last 30 days
+
+- **WHEN** a card with a monthly bucket is shown under "Last 30 days"
+- **THEN** its value is the total of those 30 days, its delta is against the 30 days before them and it does not read "No comparison"
+
+#### Scenario: No previous
+
+- **WHEN** the previous period has no rows
+- **THEN** the card shows its value and "No comparison"
+
+#### Scenario: Per widget
+
+- **WHEN** the date filter reads "Per widget"
+- **THEN** a card shows its last bucket and the one before, as before
