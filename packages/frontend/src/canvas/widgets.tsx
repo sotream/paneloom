@@ -28,7 +28,7 @@ export function KpiCard({ widget, result, note }: { widget: Of<"KpiCard">; resul
     <DsKpiCard
       value={value}
       {...(exact !== undefined && { valueTitle: exact })}
-      variant={p.variant === "compact" ? "compact" : "default"}
+      variant={p.variant === "compact" || widget.layout.h <= 2 ? "compact" : "default"}
       {...(p.polarity !== undefined && { polarity: p.polarity })}
       {...(current !== undefined && { current })}
       {...(previous !== undefined && { previous })}
@@ -41,6 +41,8 @@ export function KpiCard({ widget, result, note }: { widget: Of<"KpiCard">; resul
 /**
  * The design-system table. The sort and "Show all" are view state (`useState`): not saved, not sent, not stored.
  * The body is measured for the rows that fit; while its height is unknown (first render, no ResizeObserver) all rows show.
+ * The table is out of the flow inside a box that takes the widget's height (`.table-fill`): what it holds never makes the box, the grid row or the widgets
+ * beside it taller, and the measured height is the box's, not the table's (a table that sets its own height would measure itself).
  */
 export function DataTable({ widget, result }: { widget: Of<"DataTable">; result: RunResult }) {
   const [sort, setSort] = useState<Sort | null>(widget.props.sort ?? null);
@@ -59,15 +61,17 @@ export function DataTable({ widget, result }: { widget: Of<"DataTable">; result:
   }, []);
   const m = dataTableModel(widget, result, { sort, height, showAll });
   return (
-    <div className={showAll ? "data-table data-table--all" : "data-table"} ref={ref}>
-      <DsDataTable
-        columns={m.columns}
-        rows={m.rows}
-        sort={sort}
-        onSortChange={setSort}
-        summary={m.summary}
-        {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => setShowAll(!showAll) } })}
-      />
+    <div className="table-fill" ref={ref}>
+      <div className={showAll ? "data-table data-table--all" : "data-table"}>
+        <DsDataTable
+          columns={m.columns}
+          rows={m.rows}
+          sort={sort}
+          onSortChange={setSort}
+          summary={m.summary}
+          {...(m.actionLabel && { action: { label: m.actionLabel, onClick: () => setShowAll(!showAll) } })}
+        />
+      </div>
     </div>
   );
 }

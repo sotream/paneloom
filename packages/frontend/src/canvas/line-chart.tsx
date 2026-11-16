@@ -36,6 +36,7 @@ export function LineChart({ widget, result, table = false, onTable = () => undef
         <ChartTableView widget={widget} result={result} onTable={onTable} />
       ) : (
         <div className="line-chart__box" ref={ref}>
+          <div className="line-chart__fill">
           {size && size.width > 0 && size.height > 0 && (() => {
             const { size: kind, labels, shown } = labelsFor(size.width, size.height, m.total, widget.layout.h);
             const hidden = m.total - shown;
@@ -56,6 +57,7 @@ export function LineChart({ widget, result, table = false, onTable = () => undef
               />
             );
           })()}
+          </div>
         </div>
       )}
     </div>

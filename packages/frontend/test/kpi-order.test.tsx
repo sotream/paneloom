@@ -5,11 +5,12 @@ import { describe, expect, it } from "vitest";
 import { KpiCard } from "../src/canvas/widgets.js";
 import type { RunResult } from "../src/types.js";
 
-const widget = (over: { props?: object; bucket?: boolean } = {}) =>
+const widget = (over: { props?: object; bucket?: boolean; h?: number } = {}) =>
   ({
     id: "mrr",
     component: "KpiCard",
     props: { title: "MRR", ...over.props },
+    layout: { col: 0, row: 0, w: 3, h: over.h ?? 3 },
     query: { dimensions: over.bucket === false ? [] : [{ alias: "month", bucket: "month" }], measures: [{ alias: "total" }] },
   }) as never;
 
