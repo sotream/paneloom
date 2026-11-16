@@ -18,15 +18,15 @@
 
 ## 3. Frontend
 
-- [ ] 3.1 `ui`: `TextInput`, `PasswordInput`, `TextArea`, `SelectInput`, `FileInput`, `Switch` from the design-system parts; `pl-field-native` for the select and textarea; remove the old field markup and rules; `imports.test.ts` and the primary-button test still pass
-- [ ] 3.2 Validation policy in one small helper (blur for format, submit for empty, first invalid focus, server error on a field) and its unit tests
-- [ ] 3.3 Connect PostgreSQL: the fields, the messages of the table, `Connect` not disabled by input, the URL as a `PasswordInput`; the secret stays out of the DOM
-- [ ] 3.4 Upload CSV: `FileInput`, the client checks, the states, Cancel, the error table in `messages.ts` and a test over `dataErrorCodes`
-- [ ] 3.5 Token form and sign-in: "Token name" and its message, "Create token" not disabled by input; "Access token" as a `PasswordInput` with `noun` "token"
-- [ ] 3.6 Settings: the two switches (the `PUT` with the saved other values, optimistic with revert, ignore during a save, status and alert), "Columns to hide" in its own form with "Save hidden columns"; update `settings.test.tsx`, `access.test.tsx`, `currency.test.tsx` and the others that name the old controls
-- [ ] 3.7 `docs/ui.md` and `CHANGELOG.md`
+- [x] 3.1 `ui`: `TextInput`, `PasswordInput`, `TextArea`, `SelectInput`, `FileInput`, `Switch` from the design-system parts; `pl-field-native` for the select and textarea; remove the old field markup and rules; `imports.test.ts` and the primary-button test still pass
+- [x] 3.2 Validation policy in one small helper (blur for format, submit for empty, first invalid focus, server error on a field) and its unit tests
+- [x] 3.3 Connect PostgreSQL: the fields, the messages of the table, `Connect` not disabled by input, the URL as a `PasswordInput`; the secret stays out of the DOM
+- [x] 3.4 Upload CSV: `FileInput`, the client checks, the states, Cancel, the error table in `messages.ts` and a test over `dataErrorCodes`
+- [x] 3.5 Token form and sign-in: "Token name" and its message, "Create token" not disabled by input; "Access token" as a `PasswordInput` with `noun` "token"
+- [x] 3.6 Settings: the two switches (the `PUT` with the saved other values, optimistic with revert, ignore during a save, status and alert), "Columns to hide" in its own form with "Save hidden columns"; update `settings.test.tsx`, `access.test.tsx`, `currency.test.tsx` and the others that name the old controls
+- [x] 3.7 `docs/ui.md` and `CHANGELOG.md`
 
 ## 4. Closing
 
-- [ ] 4.1 `pnpm check`, `pnpm build`, the `a11y` job and the layout check
+- [x] 4.1 `pnpm check`, `pnpm build`, the `a11y` job and the layout check
 - [ ] 4.2 By hand: keyboard-only pass through the three forms and the upload zone; VoiceOver and one more screen reader on the error lines, the switch and the status region (the double reading noted in the design); Safari and Firefox for the inset error border and the switch

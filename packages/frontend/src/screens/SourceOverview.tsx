@@ -3,7 +3,7 @@ import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { errorText } from "../messages.js";
-import { Badge, Button, Checkbox, Notice, Screen, Skeleton, Table } from "../ui/index.js";
+import { Badge, Button, Notice, Screen, Skeleton, Switch, Table } from "../ui/index.js";
 
 const cut = (v: unknown) => {
   const s = String(v);
@@ -30,7 +30,7 @@ export function SourceOverview({ id }: { id?: string }) {
       <p>
         <a href="#/sources">Back to sources</a>
       </p>
-      <Checkbox
+      <Switch
         label="Show sample values"
         help={'Sample values are shown here only. They go to the model only if you turn on "Send sample values" in Settings.'}
         checked={samples}

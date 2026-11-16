@@ -49,18 +49,26 @@ async function fill(user: ReturnType<typeof renderApp>["user"], o: { key?: strin
   if (o.key !== undefined) await user.type(screen.getByLabelText("Key"), o.key);
   if (o.name !== undefined) await user.type(screen.getByLabelText("Name"), o.name);
   if (o.url !== undefined) await user.type(screen.getByLabelText("Connection URL"), o.url);
-  if (o.schema !== undefined) await user.type(screen.getByLabelText("Schema"), o.schema);
+  if (o.schema !== undefined) await user.type(screen.getByLabelText("Schema (optional)"), o.schema);
 }
+
+const KEY_EMPTY = "Enter a key: lowercase letters, digits and underscores, up to 32.";
+const KEY_INVALID = "Use up to 32 lowercase letters, digits or underscores, starting with a letter.";
+const UNREACHABLE = "Could not connect with these details. Check the URL, the role and the schema.";
+const connect = () => screen.getByRole("button", { name: "Connect" }) as HTMLButtonElement;
 
 describe("connect PostgreSQL", () => {
   it("connects", async () => {
     const api = setup();
     api.on("POST", S, { status: 201, body: SRC });
     const { user } = await openConnect(api);
-    expect((screen.getByLabelText("Connection URL") as HTMLInputElement).type).toBe("password");
+    const url = screen.getByLabelText("Connection URL") as HTMLInputElement;
+    expect(url.type).toBe("password");
+    expect(url.getAttribute("autocomplete")).toBe("off");
+    expect(screen.getByRole("button", { name: "Show password" })).toBeTruthy();
     expect(screen.getByText(/CREATE ROLE paneloom_reader/)).toBeTruthy();
     await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw@h/db", schema: "crm" });
-    await user.click(screen.getByRole("button", { name: "Connect" }));
+    await user.click(connect());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(api.callsTo("POST", S)[0]?.body).toEqual({ key: "crm", name: "CRM", type: "postgres", url: "postgres://r:pw@h/db", schema: "crm" });
     const item = screen.getByText("CRM").closest("li");
@@ -73,73 +81,191 @@ describe("connect PostgreSQL", () => {
     api.on("POST", S, { status: 201, body: SRC });
     const { user } = await openConnect(api);
     await fill(user, { key: "crm", name: "CRM", url: "postgres://h/db" });
-    await user.click(screen.getByRole("button", { name: "Connect" }));
+    await user.click(connect());
     await waitFor(() => expect(api.callsTo("POST", S)).toHaveLength(1));
     expect(api.callsTo("POST", S)[0]?.body).not.toHaveProperty("schema");
   });
 
-  it("validates the key", async () => {
-    const { user } = await openConnect(setup());
-    await fill(user, { key: "CRM", name: "n", url: "u" });
-    expect(screen.getByText("Use lowercase letters, digits and underscore, starting with a letter.")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Connect" }) as HTMLButtonElement).disabled).toBe(true);
+  it("marks what is required and what is optional, with no asterisk", async () => {
+    const { dialog } = await openConnect(setup());
+    for (const n of ["Key", "Name", "Connection URL"]) expect(within(dialog).getByLabelText(n).getAttribute("aria-required")).toBe("true");
+    expect(within(dialog).getByRole("textbox", { name: "Schema (optional)" })).toBeTruthy();
+    expect(within(dialog).getByLabelText("Schema (optional)").getAttribute("aria-required")).toBeNull();
+    expect(dialog.textContent).not.toContain("*");
   });
 
-  it("failures keep values but clear the URL", async () => {
+  it("a format error shows when the field is left, in place of the hint; nothing while typing; it follows the value", async () => {
+    const { user } = await openConnect(setup());
+    const key = screen.getByLabelText("Key");
+    await user.type(key, "C");
+    expect(screen.queryByText(KEY_INVALID)).toBeNull();
+    expect(screen.getByText("Lowercase letters, digits, underscore, up to 32.")).toBeTruthy();
+    await user.type(key, "RM");
+    await user.tab();
+    expect(screen.getByText(KEY_INVALID)).toBeTruthy();
+    expect(screen.queryByText("Lowercase letters, digits, underscore, up to 32.")).toBeNull();
+    expect(key.getAttribute("aria-invalid")).toBe("true");
+    expect(connect().disabled).toBe(false);
+    await user.clear(key);
+    await user.type(key, "crm");
+    expect(screen.queryByText(KEY_INVALID)).toBeNull();
+    expect(key.getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("an empty submit sends nothing, shows every message and focuses the first invalid field", async () => {
+    const api = setup();
+    const { user } = await openConnect(api);
+    expect(connect().disabled).toBe(false);
+    await user.click(connect());
+    expect(screen.getByText(KEY_EMPTY)).toBeTruthy();
+    expect(screen.getByText("Enter a name for this source.")).toBeTruthy();
+    expect(screen.getByText("Enter the connection URL of the database.")).toBeTruthy();
+    expect(api.callsTo("POST", S)).toHaveLength(0);
+    expect(document.activeElement).toBe(screen.getByLabelText("Key"));
+    await fill(user, { key: "crm" });
+    await user.click(connect());
+    expect(document.activeElement).toBe(screen.getByLabelText("Name"));
+    expect(screen.queryByText(KEY_EMPTY)).toBeNull();
+  });
+
+  it("an invalid key on submit puts focus on it and sends nothing", async () => {
+    const api = setup();
+    const { user } = await openConnect(api);
+    await fill(user, { key: "CRM", name: "n", url: "u" });
+    await user.click(connect());
+    expect(screen.getByText(KEY_INVALID)).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Key"));
+    expect(api.callsTo("POST", S)).toHaveLength(0);
+  });
+
+  it("a taken key is the error of Key with focus on it, then 422 is the alert; values stay and the URL is cleared", async () => {
     const api = setup();
     let n = 0;
     api.on("POST", S, () => (n++ === 0 ? { status: 409, body: { error: "source_key_taken" } } : { status: 422, body: { error: "source_unreachable" } }));
     const { user } = await openConnect(api);
     await fill(user, { key: "crm", name: "CRM", url: "postgres://h/db" });
-    await user.click(screen.getByRole("button", { name: "Connect" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("That key is already used.");
+    await user.click(connect());
+    expect(await screen.findByText("That key is already used. Choose another one.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Key")));
     expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("crm");
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("CRM");
     expect((screen.getByLabelText("Connection URL") as HTMLInputElement).value).toBe("");
+    expect(screen.queryByText("Enter the connection URL of the database.")).toBeNull();
     await fill(user, { url: "postgres://h/db" });
-    await user.click(screen.getByRole("button", { name: "Connect" }));
-    await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toBe("Could not connect with these details. Check the URL, the role and the schema."),
-    );
+    await user.click(connect());
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(UNREACHABLE));
+    expect(screen.queryByText("That key is already used. Choose another one.")).toBeNull();
+    expect(screen.getByLabelText("Key").getAttribute("aria-invalid")).toBeNull();
   });
 
-  it("400 and other failures", async () => {
+  it("editing Key clears the server error", async () => {
     const api = setup();
-    let n = 0;
-    api.on("POST", S, () => (n++ === 0 ? { status: 400, body: { error: "invalid_request" } } : { status: 500 }));
+    api.on("POST", S, { status: 409, body: { error: "source_key_taken" } });
     const { user } = await openConnect(api);
     await fill(user, { key: "crm", name: "CRM", url: "u" });
-    await user.click(screen.getByRole("button", { name: "Connect" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("Some details are not valid.");
+    await user.click(connect());
+    await screen.findByText("That key is already used. Choose another one.");
+    await user.type(screen.getByLabelText("Key"), "2");
+    expect(screen.queryByText("That key is already used. Choose another one.")).toBeNull();
+  });
+
+  it("a 400 names the field by the path of the issue, else it is the alert; others are the generic one", async () => {
+    const api = setup();
+    const answers = [
+      { status: 400, body: { error: "invalid_request", issues: [{ path: "/name", message: "Must be 1 to 80 characters." }] } },
+      { status: 400, body: { error: "invalid_request" } },
+      { status: 500 },
+    ];
+    let n = 0;
+    api.on("POST", S, () => answers[n++] ?? { status: 500 });
+    const { user } = await openConnect(api);
+    await fill(user, { key: "crm", name: "CRM", url: "u" });
+    await user.click(connect());
+    expect(await screen.findByText("Enter a name for this source.")).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Name")));
     await fill(user, { url: "u" });
-    await user.click(screen.getByRole("button", { name: "Connect" }));
+    await user.click(connect());
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Some details are not valid. Check the key and the name."));
+    await fill(user, { url: "u" });
+    await user.click(connect());
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Something went wrong. Try again."));
   });
 
-  it("secret stays out of the DOM", async () => {
+  it("shows and hides the URL, and the secret stays out of the DOM", async () => {
     const api = setup();
     api.on("POST", S, { status: 201, body: SRC });
     const { user } = await openConnect(api);
     await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw-canary@h/db" });
-    await user.click(screen.getByRole("button", { name: "Connect" }));
+    const url = screen.getByLabelText("Connection URL") as HTMLInputElement;
+    await user.click(screen.getByRole("button", { name: "Show password" }));
+    expect(url.type).toBe("text");
+    await user.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(url.type).toBe("password");
+    await user.click(connect());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(document.body.innerHTML).not.toContain("pw-canary");
+  });
+
+  it("the URL is empty after a failure and the secret is not in the DOM", async () => {
+    const api = setup();
+    api.on("POST", S, { status: 422, body: { error: "source_unreachable" } });
+    const { user } = await openConnect(api);
+    await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw-canary@h/db" });
+    await user.click(connect());
+    await screen.findByRole("alert");
+    expect((screen.getByLabelText("Connection URL") as HTMLInputElement).value).toBe("");
     expect(document.body.innerHTML).not.toContain("pw-canary");
   });
 });
 
 const csv = () => new File(["a,b,c\n1,2,3\n"], "sales.csv", { type: "text/csv" });
+const fileInput = (root: HTMLElement | Document = document) => within(root as HTMLElement).getByLabelText("CSV file", { selector: "input" }) as HTMLInputElement;
 
-async function openUpload(api: ReturnType<typeof fakeApi>) {
+async function openUpload(api: ReturnType<typeof fakeApi>, file: File | null = csv()) {
   const r = renderApp(api, { hash: "#/sources" });
   await r.user.click(await screen.findByRole("button", { name: "Upload CSV" }));
   expect(screen.getByRole("dialog", { name: "Upload CSV" })).toBeTruthy();
-  const input = screen.getByLabelText("CSV file") as HTMLInputElement;
+  const input = fileInput();
   expect(input.accept).toBe(".csv,text/csv");
-  await r.user.upload(input, csv());
+  expect(input.getAttribute("aria-required")).toBe("true");
+  if (file) await r.user.upload(input, file);
   return r;
 }
+const zoneLine = () => document.getElementById(fileInput().getAttribute("aria-describedby") ?? "")?.textContent;
+
+describe("connect PostgreSQL: focus after a failure", () => {
+  it("a failure shown as a notice (422) leaves focus inside the dialog, and Escape closes it", async () => {
+    const api = setup();
+    api.on("POST", S, async () => {
+      await new Promise((r) => setTimeout(r, 0));
+      (document.activeElement as HTMLElement | null)?.blur(); // the disabled button loses focus
+      return { status: 422, body: { error: "source_unreachable" } };
+    });
+    const { user, dialog } = await openConnect(api);
+    await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw@h/db" });
+    await user.click(connect());
+    expect((await screen.findByRole("alert")).textContent).toBe(UNREACHABLE);
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
 
 describe("upload a CSV", () => {
+  it("shows the hint, chooses a file and prefills the key and the name", async () => {
+    const { user } = await openUpload(setup(), null);
+    expect(screen.getByRole("group", { name: "CSV file" })).toBeTruthy();
+    expect(zoneLine()).toBe("One .csv file, up to 50 MB, 1,000,000 rows and 200 columns.");
+    expect(document.activeElement).toBe(fileInput());
+    await user.upload(fileInput(), csv());
+    expect(screen.getByText("sales.csv")).toBeTruthy();
+    expect(screen.getByText("Choose another file")).toBeTruthy();
+    expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("sales");
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("sales");
+  });
+
   it("uploads", async () => {
     const api = setup();
     api.on("POST", `${S}/csv`, { status: 201, body: { ...SALES, dataset: { table: "sales", rowCount: 2, columns: [1, 2, 3] } } });
@@ -155,39 +281,212 @@ describe("upload a CSV", () => {
     expect(screen.getByText("2 rows, 3 columns")).toBeTruthy();
   });
 
-  it("cancels an upload", async () => {
+  it("with no file: no call, the zone says so and focus is on it; the button was not disabled", async () => {
+    const api = setup();
+    const { user } = await openUpload(api, null);
+    const button = screen.getByRole("button", { name: "Upload" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    await user.click(button);
+    expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(0);
+    expect(zoneLine()).toBe("Choose a CSV file to upload.");
+    expect(fileInput().getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(fileInput());
+    expect(screen.getByLabelText("Key").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByLabelText("Name").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("key and name: the format error on blur, empty ones on submit, focus on the first invalid", async () => {
+    const api = setup();
+    const { user } = await openUpload(api);
+    const key = screen.getByLabelText("Key") as HTMLInputElement;
+    await user.clear(key);
+    await user.type(key, "S");
+    expect(key.getAttribute("aria-invalid")).toBeNull();
+    await user.tab();
+    expect(document.getElementById(key.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "Use up to 32 lowercase letters, digits or underscores, starting with a letter.",
+    );
+    await user.clear(key);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    expect(document.getElementById(key.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Enter a key: lowercase letters, digits and underscores, up to 32.");
+    expect(document.activeElement).toBe(key);
+    await user.type(key, "sales");
+    expect(key.getAttribute("aria-invalid")).toBeNull();
+    const name = screen.getByLabelText("Name") as HTMLInputElement;
+    await user.clear(name);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    expect(document.getElementById(name.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Enter a name for this source.");
+    expect(document.activeElement).toBe(name);
+    expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(0);
+  });
+
+  it("the checks of the screen, with no request: two files, not a CSV, empty, too large", async () => {
+    const api = setup();
+    await openUpload(api, null);
+    const zone = screen.getByRole("group", { name: "CSV file" });
+    // two files dropped on the zone
+    const dropped = (files: File[]) => {
+      const e = new Event("drop", { bubbles: true, cancelable: true });
+      Object.defineProperty(e, "dataTransfer", { value: { types: ["Files"], files } });
+      zone.dispatchEvent(e);
+    };
+    dropped([csv(), csv()]);
+    expect(await screen.findByText("Drop one file at a time. Choose the file you want to upload.")).toBeTruthy();
+    dropped([new File(["x"], "notes.txt", { type: "text/plain" })]);
+    expect(await screen.findByText("That is not a CSV file. Choose a file that ends in .csv. In a spreadsheet, use Save as and pick CSV.")).toBeTruthy();
+    dropped([new File([], "empty.csv", { type: "text/csv" })]);
+    expect(await screen.findByText("The file is empty. Choose a file whose first line holds the column names.")).toBeTruthy();
+    const big = new File(["x"], "big.csv", { type: "text/csv" });
+    Object.defineProperty(big, "size", { value: 52_428_801 });
+    dropped([big]);
+    expect(await screen.findByText(/^That file is larger than 50 MB\./)).toBeTruthy();
+    // no file is kept
+    expect(screen.queryByText("big.csv")).toBeNull();
+    expect(screen.getByText("Choose file")).toBeTruthy();
+    expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(0);
+  });
+
+  it("an upload shows the file, a progress bar and Cancel; Cancel aborts, shows the file again and no error", async () => {
     const api = setup();
     api.on("POST", `${S}/csv`, never);
     const { user } = await openUpload(api);
     await user.click(screen.getByRole("button", { name: "Upload" }));
-    expect(screen.getByText(/Uploading\.\.\./)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Cancel upload" }));
+    expect(screen.getByRole("progressbar", { name: "Uploading sales.csv" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Upload" }) as HTMLButtonElement).disabled).toBe(true);
+    const cancel = within(screen.getByRole("group", { name: "CSV file" })).getByRole("button", { name: "Cancel" });
+    await user.click(cancel);
     expect(api.callsTo("POST", `${S}/csv`)[0]?.signal?.aborted).toBe(true);
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByText("sales.csv")).toBeTruthy();
+    expect(screen.getByText("Choose another file")).toBeTruthy();
     expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("sales");
+    await waitFor(() => expect(document.activeElement).toBe(fileInput()));
   });
 
-  it("failures", async () => {
+  it("a problem of the file is the error of the zone, with its advice, and the form keeps its values", async () => {
     const api = setup();
     const answers = [
-      { status: 413, body: {} },
-      { status: 415, body: {} },
+      { status: 413, body: { error: "payload_too_large" } },
+      { status: 415, body: { error: "unsupported_media_type" } },
+      { status: 422, body: { error: "csv_invalid", reason: "csv_empty" } },
+      { status: 422, body: { error: "csv_invalid", reason: "csv_malformed", row: 7 } },
+      { status: 422, body: { error: "csv_invalid", reason: "csv_malformed" } },
       { status: 422, body: { error: "csv_invalid" } },
-      { status: 503, body: { error: "csv_disabled" } },
+      { status: 422, body: { error: "csv_invalid", reason: "csv_not_a_known_code" } },
     ];
     let n = 0;
     api.on("POST", `${S}/csv`, () => answers[n++] ?? { status: 500 });
     const { user } = await openUpload(api);
     const want = [
-      "That file is too large. The limit is 50 MB.",
-      "Only CSV files can be uploaded.",
-      "That file could not be read as CSV.",
-      "CSV upload is not set up on this server.",
+      /^That file is larger than 50 MB\. Remove columns or rows you do not need, or split it into smaller files\.$/,
+      /^Only CSV files can be uploaded\. Choose a file that ends in \.csv\.$/,
+      /^The file is empty\. Choose a file whose first line holds the column names\.$/,
+      /^Row 7 could not be read\. Row 1 is the column names\. Check that values/,
+      /^The file could not be read as CSV\. Open it in a spreadsheet, look for a stray quotation mark/,
+      /^That file could not be read as CSV\. Open it in a spreadsheet, check it/,
+      /^That file could not be read as CSV\. Open it in a spreadsheet, check it/,
+    ];
+    for (const w of want) {
+      await user.click(screen.getByRole("button", { name: "Upload" }));
+      await waitFor(() => expect(zoneLine()).toMatch(w));
+      expect(fileInput().getAttribute("aria-invalid")).toBe("true");
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("sales");
+      // choosing the file again clears the error
+    }
+    expect(JSON.stringify([...document.querySelectorAll("p")].map((p) => p.textContent))).not.toMatch(/csv_|payload_too_large|unsupported_media_type/);
+  });
+
+  it("a problem of the server is a notice of the form and the file stays", async () => {
+    const api = setup();
+    const answers = [
+      { status: 503, body: { error: "csv_disabled" } },
+      { status: 422, body: { error: "csv_invalid", reason: "permission_denied" } },
+      { status: 403, body: { error: "forbidden" } },
+      { status: 429, body: {} },
+      { status: 400, body: { error: "invalid_request", issues: [{ path: "/colour" }] } },
+      { status: 500, body: {} },
+    ];
+    let n = 0;
+    api.on("POST", `${S}/csv`, () => answers[n++] ?? { status: 500 });
+    const { user } = await openUpload(api);
+    const want = [
+      "CSV upload is not set up on this server. Ask an admin to check the sandbox database settings.",
+      "The server could not store this file. The file may be fine. Try again, and if it keeps failing ask an admin to check the sandbox database.",
+      "Only an admin can add a source.",
+      "Too many requests. Wait a moment and try again.",
+      "Some details are not valid. Check the key and the name.",
+      "Something went wrong. Try again.",
     ];
     for (const w of want) {
       await user.click(screen.getByRole("button", { name: "Upload" }));
       await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(w));
+      expect(fileInput().getAttribute("aria-invalid")).toBeNull();
+      expect(screen.getByText("sales.csv")).toBeTruthy();
     }
+  });
+
+  // Chromium drops focus to the page when the focused button is disabled while the request runs: the failed submit must put it back inside the dialog
+  const dropsFocus = (answer: { status: number; body: unknown }) => async () => {
+    await new Promise((r) => setTimeout(r, 0));
+    (document.activeElement as HTMLElement | null)?.blur();
+    return answer;
+  };
+
+  it("after a failed upload (422 csv_malformed) focus is on the file control, inside the dialog, and Escape closes it", async () => {
+    const api = setup();
+    api.on("POST", `${S}/csv`, dropsFocus({ status: 422, body: { error: "csv_invalid", reason: "csv_malformed", row: 7 } }));
+    const { user } = await openUpload(api);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    await waitFor(() => expect(zoneLine()).toMatch(/^Row 7 could not be read/));
+    await waitFor(() => expect(document.activeElement).toBe(fileInput()));
+    expect(screen.getByRole("dialog", { name: "Upload CSV" }).contains(document.activeElement)).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("after a failed upload shown as a notice (503) focus is inside the dialog too", async () => {
+    const api = setup();
+    api.on("POST", `${S}/csv`, dropsFocus({ status: 503, body: { error: "csv_disabled" } }));
+    const { user } = await openUpload(api);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    await screen.findByRole("alert");
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Upload CSV" }).contains(document.activeElement)).toBe(true));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a network failure says the upload did not arrive", async () => {
+    const api = setup();
+    api.on("POST", `${S}/csv`, () => {
+      throw new TypeError("fetch failed");
+    });
+    const { user } = await openUpload(api);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The upload did not reach the server. Check your connection and try again.");
+  });
+
+  it("a key taken is the error of Key with focus on it; editing clears it; the name error of a 400 is on Name", async () => {
+    const api = setup();
+    const answers = [
+      { status: 409, body: { error: "source_key_taken" } },
+      { status: 400, body: { error: "invalid_request", issues: [{ path: "/name" }] } },
+    ];
+    let n = 0;
+    api.on("POST", `${S}/csv`, () => answers[n++] ?? { status: 500 });
+    const { user } = await openUpload(api);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    const key = screen.getByLabelText("Key") as HTMLInputElement;
+    await waitFor(() => expect(document.getElementById(key.getAttribute("aria-describedby") ?? "")?.textContent).toBe("That key is already used. Choose another one."));
+    expect(document.activeElement).toBe(key);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await user.type(key, "2");
+    expect(key.getAttribute("aria-invalid")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    const name = screen.getByLabelText("Name");
+    await waitFor(() => expect(name.getAttribute("aria-invalid")).toBe("true"));
+    expect(document.activeElement).toBe(name);
   });
 });
 

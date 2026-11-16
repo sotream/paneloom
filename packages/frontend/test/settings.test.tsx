@@ -1,4 +1,5 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import type { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { fakeApi, renderApp } from "./helpers.js";
 
@@ -64,50 +65,229 @@ describe("where data goes", () => {
   });
 });
 
-describe("sample values and hidden columns", () => {
-  it("saves", async () => {
-    const api = setup();
-    api.on("PUT", P, { body: { ...withModel({ categories: { schema: true, request: true, samples: true, categoryValues: true } }), includeSamples: true } });
-    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
-    await user.click(await screen.findByLabelText("Send sample values to the model"));
-    await user.type(screen.getByLabelText("Columns to hide"), "email{Enter}leads.name{Enter}");
-    await user.click(screen.getByRole("button", { name: "Save settings" }));
-    expect(await screen.findByText("Settings saved.")).toBeTruthy();
-    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email", "leads.name"], categoryValues: true });
-    expect(screen.getByText("Sample values: sent")).toBeTruthy();
+const sw = (name: string) => screen.getByRole("switch", { name }) as HTMLInputElement;
+const SAMPLES = "Send sample values to the model";
+const CATEGORY = "Send category values";
+const on = (extra: object = {}) => ({ ...withModel({ categories: { schema: true, request: true, samples: true, categoryValues: true }, ...extra }), includeSamples: true });
+const REMOTE = { location: "remote", target: "api.example.test", allowRemote: true };
+
+describe("the privacy switches apply at once", () => {
+  it("are switches with their help text, in the state saved", async () => {
+    renderApp(setup(), { hash: "#/settings/data-privacy" });
+    await screen.findByRole("switch", { name: SAMPLES });
+    expect(sw(SAMPLES).checked).toBe(false);
+    expect(sw(CATEGORY).checked).toBe(true);
+    expect(sw(SAMPLES).getAttribute("aria-describedby")).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save settings" })).toBeNull();
   });
 
-  it("an admin turns category values off with the switch, and the line follows", async () => {
+  it("a toggle sends the new value with the saved others, shows the status and the lines follow", async () => {
+    const api = setup({ ...SET, redactColumns: ["email"] });
+    api.on("PUT", P, { body: on({}) });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: SAMPLES }));
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Settings saved.");
+    expect(api.callsTo("PUT", P)).toHaveLength(1);
+    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email"], categoryValues: true });
+    expect(sw(SAMPLES).checked).toBe(true);
+    expect(screen.getByText("Sample values: sent")).toBeTruthy();
+    expect(document.activeElement).toBe(sw(SAMPLES));
+  });
+
+  it("turns category values off, and the line follows", async () => {
     const api = setup();
     api.on("PUT", P, { body: { ...withModel({ categories: { schema: true, request: true, samples: false, categoryValues: false } }), categoryValues: false } });
     const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
-    const box = (await screen.findByLabelText("Send category values")) as HTMLInputElement;
-    expect(box.checked).toBe(true);
-    await user.click(box);
-    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    await user.click(await screen.findByRole("switch", { name: CATEGORY }));
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
     expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: false });
+    expect(sw(CATEGORY).checked).toBe(false);
     expect(screen.getByText("Category values: not sent")).toBeTruthy();
   });
 
-  it("validates", async () => {
+  it("does not send the text typed in Columns to hide", async () => {
+    const api = setup({ ...SET, redactColumns: ["email"] });
+    api.on("PUT", P, { body: on() });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.type(await screen.findByLabelText("Columns to hide"), "{Enter}phone");
+    await user.click(sw(SAMPLES));
+    await screen.findByText("Settings saved.");
+    expect((api.callsTo("PUT", P)[0]?.body as { redactColumns: string[] }).redactColumns).toEqual(["email"]);
+    expect((screen.getByLabelText("Columns to hide") as HTMLTextAreaElement).value).toBe("email\nphone");
+  });
+
+  it("goes back on a failure, says so, and keeps focus on the switch", async () => {
+    const api = setup();
+    api.on("PUT", P, { status: 500, body: {} });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: SAMPLES }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The setting was not saved. It is unchanged. Try again.");
+    expect(sw(SAMPLES).checked).toBe(false);
+    expect(screen.getByText("Sample values: not sent")).toBeTruthy();
+    expect(screen.queryByText("Settings saved.")).toBeNull();
+    expect(document.activeElement).toBe(sw(SAMPLES));
+  });
+
+  it("says that a 400 is not valid", async () => {
+    const api = setup();
+    api.on("PUT", P, { status: 400, body: { error: "invalid_request" } });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: CATEGORY }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Some settings are not valid.");
+    expect(sw(CATEGORY).checked).toBe(true);
+  });
+
+  it("shows the new state during the save and ignores a toggle made meanwhile", async () => {
+    const api = setup();
+    let answer: (a: { body: unknown }) => void = () => {};
+    api.on("PUT", P, () => new Promise((r) => (answer = r)));
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: SAMPLES }));
+    expect(sw(SAMPLES).checked).toBe(true);
+    await user.click(sw(SAMPLES));
+    await user.click(sw(CATEGORY));
+    expect(api.callsTo("PUT", P)).toHaveLength(1);
+    expect(sw(SAMPLES).checked).toBe(true);
+    expect(sw(CATEGORY).checked).toBe(true);
+    expect(sw(SAMPLES).disabled).toBe(false);
+    answer({ body: on() });
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    expect(api.callsTo("PUT", P)).toHaveLength(1);
+  });
+});
+
+describe("hidden columns have a form of their own", () => {
+  it("saves with the saved switch values", async () => {
+    const api = setup({ ...SET, includeSamples: true });
+    api.on("PUT", P, { body: { ...on(), redactColumns: ["email", "leads.name"] } });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.type(await screen.findByLabelText("Columns to hide"), "email{Enter}leads.name{Enter}");
+    await user.click(screen.getByRole("button", { name: "Save hidden columns" }));
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email", "leads.name"], categoryValues: true });
+  });
+
+  it("validates: the message, focus on the field and no call", async () => {
     const api = setup();
     const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
     await user.click(await screen.findByLabelText("Columns to hide"));
     await user.paste("a".repeat(129));
-    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    await user.click(screen.getByRole("button", { name: "Save hidden columns" }));
     expect(screen.getByText("Use up to 100 lines of 1 to 128 characters.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Columns to hide"));
     expect(api.callsTo("PUT", P)).toHaveLength(0);
   });
 
-  it("failure keeps the form", async () => {
+  it("keeps the form on a failure", async () => {
     const api = setup();
     api.on("PUT", P, { status: 400, body: { error: "invalid_request" } });
     const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
     await user.type(await screen.findByLabelText("Columns to hide"), "email");
-    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    await user.click(screen.getByRole("button", { name: "Save hidden columns" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Some settings are not valid.");
     expect((screen.getByLabelText("Columns to hide") as HTMLTextAreaElement).value).toBe("email");
+  });
+});
+
+describe("turning a switch on with a remote model asks first", () => {
+  const remote = () => setup(withModel(REMOTE));
+
+  it("off applies at once, with no dialog", async () => {
+    const api = setup({ ...withModel(REMOTE), includeSamples: true });
+    api.on("PUT", P, { body: { ...withModel(REMOTE), includeSamples: false } });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: SAMPLES }));
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true });
+  });
+
+  it("on with a local model applies at once, with no dialog", async () => {
+    const api = setup();
+    api.on("PUT", P, { body: on() });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: SAMPLES }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    await screen.findByText("Settings saved.");
+    expect(api.callsTo("PUT", P)).toHaveLength(1);
+  });
+
+  it("on with a remote model: the dialog opens with focus on Cancel and nothing is sent; Turn on saves", async () => {
+    const api = remote();
+    api.on("PUT", P, { body: on(REMOTE) });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: SAMPLES }));
+    const dialog = screen.getByRole("alertdialog", { name: "Send sample values to api.example.test?" });
+    expect(within(dialog).getByText("Sample values will be sent to api.example.test.")).toBeTruthy();
+    expect(dialog.getAttribute("aria-describedby")).toBe(within(dialog).getByText("Sample values will be sent to api.example.test.").id);
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(api.callsTo("PUT", P)).toHaveLength(0);
+    expect(sw(SAMPLES).checked).toBe(false);
+    // a second toggle while the dialog is open is ignored
+    await user.click(sw(CATEGORY));
+    expect(api.callsTo("PUT", P)).toHaveLength(0);
+    await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(sw(SAMPLES).checked).toBe(true);
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    expect(api.callsTo("PUT", P)).toHaveLength(1);
+    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: true, redactColumns: [], categoryValues: true });
+    expect(document.activeElement).toBe(sw(SAMPLES));
+  });
+
+  it.each([
+    ["Cancel", async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole("button", { name: "Cancel" }))],
+    ["Escape", async (user: ReturnType<typeof userEvent.setup>) => user.keyboard("{Escape}")],
+    [
+      "the scrim",
+      async (user: ReturnType<typeof userEvent.setup>) => {
+        const scrim = screen.getByRole("alertdialog").parentElement as HTMLElement;
+        await user.pointer([{ keys: "[MouseLeft>]", target: scrim }, { keys: "[/MouseLeft]", target: scrim }]);
+      },
+    ],
+  ])("%s leaves the switch off, sends nothing and returns focus to the switch", async (_name, close) => {
+    const api = remote();
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: SAMPLES }));
+    await close(user);
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(sw(SAMPLES).checked).toBe(false);
+    expect(api.callsTo("PUT", P)).toHaveLength(0);
+    expect(document.activeElement).toBe(sw(SAMPLES));
+    expect(screen.queryByText("Settings saved.")).toBeNull();
+  });
+
+  it("a press inside the dialog that ends on the scrim does not close it", async () => {
+    const { user } = renderApp(remote(), { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: SAMPLES }));
+    const dialog = screen.getByRole("alertdialog");
+    await user.pointer([{ keys: "[MouseLeft>]", target: dialog }, { keys: "[/MouseLeft]", target: dialog.parentElement as HTMLElement }]);
+    expect(screen.getByRole("alertdialog")).toBeTruthy();
+  });
+
+  it("asks about category values in its own words", async () => {
+    const api = setup({ ...withModel(REMOTE), categoryValues: false });
+    api.on("PUT", P, { body: withModel(REMOTE) });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: CATEGORY }));
+    const dialog = screen.getByRole("alertdialog", { name: "Send category values to api.example.test?" });
+    expect(within(dialog).getByText("Category values will be sent to api.example.test.")).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
+    await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
+    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true });
+  });
+
+  it("a failed save after confirming puts the switch back and shows the alert", async () => {
+    const api = remote();
+    api.on("PUT", P, { status: 500, body: {} });
+    const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
+    await user.click(await screen.findByRole("switch", { name: SAMPLES }));
+    await user.click(screen.getByRole("button", { name: "Turn on" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The setting was not saved. It is unchanged. Try again.");
+    expect(sw(SAMPLES).checked).toBe(false);
+    expect(screen.getByText("Sample values: not sent")).toBeTruthy();
   });
 });
 

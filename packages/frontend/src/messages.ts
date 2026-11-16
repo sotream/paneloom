@@ -28,7 +28,16 @@ export const sourceErrors: Record<string, string> = {
 };
 
 export const KEY_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
-export const KEY_HELP = "Use lowercase letters, digits and underscore, starting with a letter.";
+
+/** The messages of the forms (form-components): what is wrong and how to fix it, one sentence, no code. */
+export const KEY_EMPTY = "Enter a key: lowercase letters, digits and underscores, up to 32.";
+export const KEY_INVALID = "Use up to 32 lowercase letters, digits or underscores, starting with a letter.";
+export const KEY_TAKEN = "That key is already used. Choose another one.";
+export const NAME_EMPTY = "Enter a name for this source.";
+export const URL_EMPTY = "Enter the connection URL of the database.";
+export const TOKEN_NAME_EMPTY = "Enter a name for the token, so you can tell it apart later.";
+export const SOURCE_UNREACHABLE = "Could not connect with these details. Check the URL, the role and the schema.";
+export const DETAILS_INVALID = "Some details are not valid. Check the key and the name.";
 
 /** The inspector's Query tab. */
 export const NOT_RUN = "Run the widget to see its SQL.";
@@ -177,3 +186,81 @@ export const CHAT_FAILED = "The model could not give a valid answer. Nothing was
 export const CHAT_UNDO_FAILED = "The change could not be undone.";
 export const CHAT_REMOVE_FAILED = "The widgets could not be removed.";
 export const CHAT_LOAD_FAILED = "The conversation could not be loaded.";
+
+// ---- the Settings switches (they apply at once)
+export const SETTING_NOT_SAVED = "The setting was not saved. It is unchanged. Try again.";
+export const SETTINGS_INVALID = "Some settings are not valid.";
+
+// ---- Upload CSV: what the screen checks before it sends, and what each failure of the server says (design of `form-components`, section 8)
+export const CSV_HINT = "One .csv file, up to 50 MB, 1,000,000 rows and 200 columns.";
+export const CSV_MAX_BYTES = 52_428_800;
+export const CSV_REQUIRED = "Choose a CSV file to upload.";
+const CSV_ONE_FILE = "Drop one file at a time. Choose the file you want to upload.";
+const CSV_NOT_CSV = "That is not a CSV file. Choose a file that ends in .csv. In a spreadsheet, use Save as and pick CSV.";
+const CSV_TOO_LARGE = "That file is larger than 50 MB. Remove columns or rows you do not need, or split it into smaller files.";
+const CSV_EMPTY = "The file is empty. Choose a file whose first line holds the column names.";
+const CSV_UNREADABLE = "That file could not be read as CSV. Open it in a spreadsheet, check it, and save it again as CSV.";
+const CSV_NOT_STORED = "The server could not store this file. The file may be fine. Try again, and if it keeps failing ask an admin to check the sandbox database.";
+
+/** Problems of the file itself, by the `reason` of a `422 csv_invalid` (the loader's `DataError` code). `csv_malformed` has its own text when the row is known. */
+export const csvReasonText: Record<string, string> = {
+  csv_empty: CSV_EMPTY,
+  csv_too_large: CSV_TOO_LARGE,
+  csv_too_many_rows: "The file has more than 1,000,000 rows. Split it into smaller files, or keep only the rows you need.",
+  csv_too_many_columns: "The file has more than 200 columns. Remove the columns you do not need.",
+  csv_cell_too_large: "A cell or a column name holds more than 64 KB of text. Shorten it or remove that column.",
+  csv_malformed: "The file could not be read as CSV. Open it in a spreadsheet, look for a stray quotation mark, and save it again as CSV.",
+  csv_invalid_encoding: "The file has characters that cannot be read, so it may not be a text file. Open it in a spreadsheet and save it again as CSV (UTF-8).",
+};
+const csvMalformedAt = (row: number) =>
+  `Row ${row} could not be read. Row 1 is the column names. Check that values are separated by commas, that a value with a comma is in quotes, and that every opening quote has a closing one.`;
+/** The sandbox failed, not the file: shown as a notice of the form, and the file stays chosen. */
+export const csvServerReasons: readonly string[] = [
+  "permission_denied",
+  "execution_failed",
+  "sandbox_is_internal_store",
+  "dataset_exists",
+  "dataset_not_found",
+  "invalid_dataset_id",
+  "invalid_config",
+];
+
+/** The first problem of the files the person chose or dropped, or undefined when one file can be uploaded. */
+export function csvFileProblem(files: readonly File[]): string | undefined {
+  if (files.length > 1) return CSV_ONE_FILE;
+  const f = files[0];
+  if (!f) return undefined;
+  if (!/\.csv$/i.test(f.name) && f.type !== "text/csv") return CSV_NOT_CSV;
+  if (f.size === 0) return CSV_EMPTY;
+  if (f.size > CSV_MAX_BYTES) return CSV_TOO_LARGE;
+  return undefined;
+}
+
+/** Where a failed upload is shown: on the zone, on a field, or as the notice at the top of the form. */
+export type CsvFailure = { at: "file" | "key" | "name" | "form"; text: string };
+
+export function csvFailure(e: unknown): CsvFailure {
+  if (!(e instanceof ApiError)) return { at: "form", text: GENERIC };
+  if (e.status === 429) return { at: "form", text: RATE_LIMITED };
+  if (e.status === 0) return { at: "form", text: "The upload did not reach the server. Check your connection and try again." };
+  if (e.status === 413) return { at: "file", text: CSV_TOO_LARGE };
+  if (e.status === 415) return { at: "file", text: "Only CSV files can be uploaded. Choose a file that ends in .csv." };
+  if (e.status === 403) return { at: "form", text: "Only an admin can add a source." };
+  if (e.status === 409) return { at: "key", text: KEY_TAKEN };
+  if (e.status === 503) return { at: "form", text: "CSV upload is not set up on this server. Ask an admin to check the sandbox database settings." };
+  if (e.status === 422 && e.code === "csv_invalid") {
+    const reason = e.body?.["reason"];
+    const row = e.body?.["row"];
+    if (typeof reason === "string" && csvServerReasons.includes(reason)) return { at: "form", text: CSV_NOT_STORED };
+    if (reason === "csv_malformed" && typeof row === "number") return { at: "file", text: csvMalformedAt(row) };
+    return { at: "file", text: (typeof reason === "string" && Object.hasOwn(csvReasonText, reason) ? csvReasonText[reason] : undefined) ?? CSV_UNREADABLE };
+  }
+  if (e.status === 400) {
+    const issues = e.body?.["issues"];
+    const paths = Array.isArray(issues) ? issues.map((i) => (i as { path?: unknown } | null)?.path) : [];
+    if (paths.includes("/key")) return { at: "key", text: KEY_INVALID };
+    if (paths.includes("/name")) return { at: "name", text: NAME_EMPTY };
+    return { at: "form", text: DETAILS_INVALID };
+  }
+  return { at: "form", text: GENERIC };
+}

@@ -1,14 +1,15 @@
 import { Tabs } from "@paneloom/design-system";
-import { useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CATEGORY_VALUES_HELP, errorText } from "../messages.js";
+import { ApiError } from "../api.js";
+import { CATEGORY_VALUES_HELP, errorText, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
 import type { SettingsView } from "../types.js";
 import type { SettingsTab } from "../router.js";
 import { useTheme, type ThemeChoice } from "../theme.js";
 import { AccessTokens } from "./Access.js";
 import { NotFound } from "./NotFound.js";
-import { Button, Checkbox, Notice, Screen, Skeleton, TextArea } from "../ui/index.js";
+import { Button, Dialog, Notice, Screen, Skeleton, Switch, TextArea } from "../ui/index.js";
 
 const LINES = "Use up to 100 lines of 1 to 128 characters.";
 
@@ -79,29 +80,96 @@ function General({ model }: { model: SettingsView["model"] | undefined }) {
   );
 }
 
+type SwitchKey = "includeSamples" | "categoryValues";
+
+const SWITCHES: Record<SwitchKey, { label: string; help: string; what: string }> = {
+  includeSamples: {
+    label: "Send sample values to the model",
+    help: "Up to 5 example values per column help the model, and they leave this machine if the model is remote.",
+    what: "Sample values",
+  },
+  categoryValues: { label: "Send category values", help: CATEGORY_VALUES_HELP, what: "Category values" },
+};
+
+/** The question before a privacy switch is turned on with a remote model. Focus starts on Cancel; Escape, the scrim and Cancel close it. */
+function ConfirmSend({ which, target, onConfirm, onCancel }: { which: SwitchKey; target: string; onConfirm: () => void; onCancel: () => void }) {
+  const text = `${SWITCHES[which].what} will be sent to ${target}.`;
+  return (
+    <Dialog title={`Send ${SWITCHES[which].what.toLowerCase()} to ${target}?`} role="alertdialog" describedBy="send-confirm-text" onClose={onCancel}>
+      <p id="send-confirm-text">{text}</p>
+      <div className="actions">
+        <Button variant="primary" onClick={onConfirm}>
+          Turn on
+        </Button>
+        <Button onClick={onCancel} data-autofocus>
+          Cancel
+        </Button>
+      </div>
+    </Dialog>
+  );
+}
+
 function SettingsBody({ initial }: { initial: SettingsView }) {
   const { api } = useEnv();
   const admin = useCan("admin");
   const [shown, setShown] = useState(initial);
-  const [samples, setSamples] = useState(initial.includeSamples);
-  const [categoryValues, setCategoryValues] = useState(initial.categoryValues);
+  const [pending, setPending] = useState<{ key: SwitchKey; value: boolean }>();
+  const [asking, setAsking] = useState<SwitchKey>();
   const [hide, setHide] = useState(initial.redactColumns.join("\n"));
   const [problem, setProblem] = useState<string>();
-  const [status, setStatus] = useState<"saved" | string>();
+  const [switchStatus, setSwitchStatus] = useState<"saved" | string>();
+  const [hideStatus, setHideStatus] = useState<"saved" | string>();
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+  const hideForm = useRef<HTMLFormElement>(null);
+  const refs: Record<SwitchKey, RefObject<HTMLInputElement | null>> = { includeSamples: useRef<HTMLInputElement>(null), categoryValues: useRef<HTMLInputElement>(null) };
   const m = shown.model;
 
-  async function save() {
+  // focus returns to the switch when the question closes
+  const asked = useRef<SwitchKey>(undefined);
+  useEffect(() => {
+    if (asking) asked.current = asking;
+    else if (asked.current) refs[asked.current].current?.focus();
+  }, [asking]);
+
+  /** A switch applies at once: the new value and the saved other values go in one PUT; the switch shows the new state meanwhile and goes back on failure. */
+  async function apply(key: SwitchKey, value: boolean) {
+    saving.current = true;
+    setSwitchStatus(undefined);
+    setHideStatus(undefined);
+    setPending({ key, value });
+    try {
+      setShown(await api.putSettings({ includeSamples: shown.includeSamples, redactColumns: shown.redactColumns, categoryValues: shown.categoryValues, [key]: value }));
+      setSwitchStatus("saved");
+    } catch (err) {
+      setSwitchStatus(err instanceof ApiError && err.status === 400 ? SETTINGS_INVALID : SETTING_NOT_SAVED);
+    }
+    setPending(undefined);
+    saving.current = false;
+  }
+
+  function toggle(key: SwitchKey, value: boolean) {
+    if (saving.current || asking) return;
+    if (value && m.location === "remote") return setAsking(key);
+    void apply(key, value);
+  }
+
+  async function saveHidden() {
     const lines = hide.split("\n").map((l) => l.trim()).filter(Boolean);
-    setStatus(undefined);
-    if (lines.length > 100 || lines.some((l) => l.length > 128)) return setProblem(LINES);
+    setHideStatus(undefined);
+    setSwitchStatus(undefined);
+    if (lines.length > 100 || lines.some((l) => l.length > 128)) {
+      setProblem(LINES);
+      hideForm.current?.querySelector("textarea")?.focus();
+      return;
+    }
     setProblem(undefined);
     setBusy(true);
     try {
-      setShown(await api.putSettings({ includeSamples: samples, redactColumns: lines, categoryValues }));
-      setStatus("saved");
+      setShown(await api.putSettings({ includeSamples: shown.includeSamples, redactColumns: lines, categoryValues: shown.categoryValues }));
+      setHideStatus("saved");
     } catch (err) {
-      setStatus(errorText(err, { "400": "Some settings are not valid." }));
+      setHideStatus(errorText(err, { "400": SETTINGS_INVALID }));
     }
     setBusy(false);
   }
@@ -140,37 +208,55 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
         </section>
       )}
       {admin && (
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void save();
-        }}
-      >
-        <Checkbox
-          label="Send sample values to the model"
-          help="Up to 5 example values per column help the model, and they leave this machine if the model is remote."
-          checked={samples}
-          onChange={(e) => setSamples(e.target.checked)}
-        />
-        <Checkbox
-          label="Send category values"
-          help={CATEGORY_VALUES_HELP}
-          checked={categoryValues}
-          onChange={(e) => setCategoryValues(e.target.checked)}
-        />
-        <TextArea
-          label="Columns to hide"
-          help="A column name hides it everywhere. Use table.column for one table. Hidden columns never send sample values."
-          error={problem}
-          value={hide}
-          onChange={(e) => setHide(e.target.value)}
-        />
-        <Button type="submit" variant="primary" disabled={busy}>
-          Save settings
-        </Button>
-        {status === "saved" && <Notice tone="success">Settings saved.</Notice>}
-        {status && status !== "saved" && <Notice tone="danger">{status}</Notice>}
-      </form>
+        <>
+          <div>
+            {(Object.keys(SWITCHES) as SwitchKey[]).map((key) => (
+              <Switch
+                key={key}
+                ref={refs[key]}
+                label={SWITCHES[key].label}
+                help={SWITCHES[key].help}
+                checked={pending?.key === key ? pending.value : shown[key]}
+                onChange={(e) => toggle(key, e.target.checked)}
+              />
+            ))}
+          </div>
+          {switchStatus === "saved" && <Notice tone="success">Settings saved.</Notice>}
+          {switchStatus && switchStatus !== "saved" && <Notice tone="danger">{switchStatus}</Notice>}
+          <form
+            ref={hideForm}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void saveHidden();
+            }}
+          >
+            <TextArea
+              label="Columns to hide"
+              help="A column name hides it everywhere. Use table.column for one table. Hidden columns never send sample values."
+              error={problem}
+              value={hide}
+              onChange={(e) => setHide(e.target.value)}
+            />
+            <div>
+              <Button type="submit" variant="primary" disabled={busy}>
+                Save hidden columns
+              </Button>
+            </div>
+            {hideStatus === "saved" && <Notice tone="success">Settings saved.</Notice>}
+            {hideStatus && hideStatus !== "saved" && <Notice tone="danger">{hideStatus}</Notice>}
+          </form>
+          {asking && (
+            <ConfirmSend
+              which={asking}
+              target={m.target}
+              onCancel={() => setAsking(undefined)}
+              onConfirm={() => {
+                setAsking(undefined);
+                void apply(asking, true);
+              }}
+            />
+          )}
+        </>
       )}
     </>
   );
