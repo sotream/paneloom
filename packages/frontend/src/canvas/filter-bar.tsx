@@ -16,13 +16,11 @@ export function choicesOf(widget: FilterWidget, state: WState | undefined): Filt
   return [...sortValues(values.filter((v) => !blank.has(v))), ...values.filter((v) => blank.has(v))].map((v) => ({ value: v, label: text(v) }));
 }
 
-/** The note of a list cut at its limit: the run counted more distinct values than the non-null ones listed. Undefined when the list is complete. */
+/** The note of a list cut at its limit (the run says `truncated`: the extra row came): how many values are listed. Undefined when the list is complete. */
 export function cutNote(widget: FilterWidget, state: WState | undefined): string | undefined {
-  const total = state?.status === "ready" ? state.result?.valuesTotal : undefined;
-  if (total === undefined) return undefined;
-  const { values, blank } = filterOptions(state!.result!.rows, widget.query.dimensions[0]?.alias ?? "", widget.props.control);
-  const shown = values.filter((v) => !blank.has(v)).length; // the "(No <label>)" row is not a value
-  return total > shown ? valuesCutNote(shown, total) : undefined;
+  if (state?.status !== "ready" || !state.result?.truncated) return undefined;
+  const { values, blank } = filterOptions(state.result.rows, widget.query.dimensions[0]?.alias ?? "", widget.props.control);
+  return valuesCutNote(values.filter((v) => !blank.has(v)).length); // the "(No <label>)" row is not a value
 }
 
 /** "Applies to N of M widgets": over the filters that have a value, the widgets they target (M) and those the server applied one to (N). */
