@@ -179,9 +179,10 @@ describe("a category with no value is labelled (No <field>)", () => {
       [{ stage: null, n: 11 }, { stage: undefined, n: 10 }, { stage: "", n: 9 }, { stage: "  ", n: 8 }, { stage: "won", n: 7 }],
     );
     const m = barChartModel(bar({ categoryOrder: "natural" }), r);
-    expect(m.rows.map((x) => x.category)).toEqual(["(No stage)", "(No stage)", "(No stage)", "(No stage)", "won"]);
-    expect(m.rows.map((x) => x.empty ?? false)).toEqual([true, true, true, true, false]);
-    expect(m.rows[0]).toMatchObject({ category: "(No stage)", value: "11", amount: 11, empty: true });
+    // natural order puts the categories with no value last (they keep the order they came in)
+    expect(m.rows.map((x) => x.category)).toEqual(["won", "(No stage)", "(No stage)", "(No stage)", "(No stage)"]);
+    expect(m.rows.map((x) => x.empty ?? false)).toEqual([false, true, true, true, true]);
+    expect(m.rows[1]).toMatchObject({ category: "(No stage)", value: "11", amount: 11, empty: true });
   });
   it("the label survives the top and Other folding", () => {
     const r = run(

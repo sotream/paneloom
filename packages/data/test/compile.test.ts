@@ -120,6 +120,14 @@ describe("generated SQL", () => {
       expect(adapter.compile(kinds, FX_SCHEMA, { distinct: true })).toEqual(adapter.compile(kinds, FX_SCHEMA, { distinct: true }));
     });
   });
+  it("a dimension on an enum column carries its labels as enumOrder; a bucket or another column does not", () => {
+    const schema = { ...FX_SCHEMA, tables: FX_SCHEMA.tables.map((t) => (t.name === "events" ? { ...t, columns: t.columns.map((c) => (c.name === "kind" ? { ...c, enumValues: ["signup", "purchase", "refund"] } : c)) } : t)) } as typeof FX_SCHEMA;
+    const spec = withQuery(Q_RAW, { dimensions: [{ field: "kind", alias: "k" }], orderBy: [] });
+    const c = adapter.compile(spec, schema);
+    expect(c.columns).toEqual([{ alias: "k", kind: "dimension", type: "text", enumOrder: ["signup", "purchase", "refund"] }]);
+    expect(deepFrozen(c)).toBe(true);
+    expect(adapter.compile(withQuery(Q_RAW, { dimensions: [{ field: "id", alias: "i" }], orderBy: [] }), schema).columns).toEqual([{ alias: "i", kind: "dimension", type: "number" }]);
+  });
   it("measure forms", () => {
     const measures = [
       { agg: "count", field: "note", alias: "a" }, { agg: "count_distinct", field: "kind", alias: "b" }, { agg: "avg", field: "amount", alias: "c" },

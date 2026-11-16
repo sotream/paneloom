@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### One natural order for values (`designer-round-6`, part b)
+
+- An enum column's values are in the enum's own order (introspection reads `pg_enum.enumsortorder`; the run result carries it as `enumOrder`; nothing goes to the model). Numbers sort by size, dates in time, other text A to Z. Filter lists and a bar chart's "Natural order" use the same rule; the bar chart's direction toggle reverses it, and categories with no value are last in either direction. A bar chart sorted by its measure keeps the order of its rows.
+
 ### A cut filter list holds the first values, A–Z (`designer-round-6`, parts a and d)
 
 - A Filter's run is ordered by its column ascending, whatever its stored query says, and asks for one row more than its limit: more than the limit means the list is cut (`truncated`). The extra count query and `valuesTotal` of the previous change are gone. The note under a cut list reads "Showing first 50 values, A–Z", on its own row under a divider. The SQL of such a run (Query tab, Copy SQL, audit) says `ORDER BY ... ASC` and a `LIMIT` one above the Filter's limit, because that is what ran.

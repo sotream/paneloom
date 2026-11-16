@@ -18,6 +18,8 @@ export type SchemaColumn = {
   samples?: (string | number | boolean)[];
   /** All the distinct values of a category column (a text column with at most 20 short values); present only when asked for with `values: true`. */
   values?: string[];
+  /** An enum column: its labels in declaration order (`pg_enum.enumsortorder`), at most 200. Never sent to the model. */
+  enumValues?: string[];
   redacted?: true;
 };
 export type SchemaTable = {
@@ -29,7 +31,8 @@ export type Schema = { namespace: string; tables: SchemaTable[]; truncated: bool
 
 export type IntrospectOptions = { samples?: number; values?: boolean; redactColumns?: string[]; redactDefaults?: boolean };
 
-export type ResultColumn = { alias: string; kind: "dimension" | "measure"; type: LogicalType };
+/** `enumOrder`: a dimension on an enum column carries its labels in declaration order, the natural order of its values. */
+export type ResultColumn = { alias: string; kind: "dimension" | "measure"; type: LogicalType; enumOrder?: string[] };
 export type CompiledParam = string | number | boolean | string[] | number[] | boolean[];
 export type Compiled = {
   readonly sql: string;

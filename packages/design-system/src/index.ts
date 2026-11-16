@@ -27,5 +27,5 @@ export { FilterSelect, type FilterChoice, type FilterSelectProps } from "./Filte
 export { FilterMultiSelect, type FilterMultiSelectProps } from "./FilterMultiSelect.js";
 export { FilterOption, type FilterOptionProps } from "./FilterOption.js";
 export { FilterBar, type FilterBarProps } from "./FilterBar.js";
-export { sortValues, triggerValue, MENU_ROWS } from "./filter.js";
+export { compareText, sortValues, triggerValue, MENU_ROWS } from "./filter.js";
 export { CheckIcon, ChevronDownIcon, MixedIcon, PencilIcon } from "./icons.js";
