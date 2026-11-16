@@ -41,3 +41,16 @@ describe("the new colour export (round 5)", () => {
     });
   }
 });
+
+describe("the danger button (round 7)", () => {
+  for (const theme of ["light", "dark"] as const) {
+    it(`text-on-accent is at least 4.5:1 on status-error and on status-error-hover in the ${theme} theme`, () => {
+      for (const fill of ["status-error", "status-error-hover"]) {
+        expect(ratio(hex(theme, "text-on-accent"), hex(theme, fill)), fill).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+    it(`the danger menu item (status-error) is at least 4.5:1 on the popover surface in the ${theme} theme`, () => {
+      expect(ratio(hex(theme, "status-error"), hex(theme, "surface-popover"))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});

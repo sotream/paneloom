@@ -150,7 +150,10 @@ describe("the role decides what is shown", () => {
     await user.click(await screen.findByRole("button", { name: "Admin" }));
     expect(screen.queryByText("static token")).toBeNull();
     expect(screen.getByText("Signed in with an access token")).toBeTruthy();
-    expect(screen.getAllByText("Admin").length).toBeGreaterThanOrEqual(2);
+    // the name of a static token is its role: the header shows it once, not twice
+    const header = document.querySelector<HTMLElement>(".pl-menu__header")!;
+    expect(within(header).getAllByText("Admin")).toHaveLength(1);
+    expect(header.textContent).toBe("AdminSigned in with an access token");
     expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Settings", "Sign out"]);
   });
 
@@ -161,6 +164,7 @@ describe("the role decides what is shown", () => {
     await user.click(await screen.findByRole("button", { name: "Ada Lovelace" }));
     expect(screen.queryByText("Signed in with an access token")).toBeNull();
     expect(screen.getByText("Editor")).toBeTruthy();
+    expect(within(document.querySelector<HTMLElement>(".pl-menu__header")!).getByText("Ada Lovelace")).toBeTruthy();
   });
 });
 

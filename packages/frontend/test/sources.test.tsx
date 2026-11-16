@@ -191,50 +191,147 @@ describe("upload a CSV", () => {
   });
 });
 
-describe("delete a source", () => {
-  it("deletes", async () => {
+const DASH = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `d${i + 1}`, sourceId: "s1", title: `Dash ${i + 1}`, version: 1, updatedAt: "2026-10-01T10:00:00.000Z", widgetCount: 1, layout: [] }));
+const LIST = "/api/v1/dashboards";
+
+async function openDelete(api: ReturnType<typeof fakeApi>, name = "CRM") {
+  const r = renderApp(api, { hash: "#/sources" });
+  const trigger = await screen.findByRole("button", { name: `Actions for ${name}` });
+  await r.user.click(trigger);
+  await r.user.click(screen.getByRole("menuitem", { name: "Delete source" }));
+  return { ...r, trigger, dialog: await screen.findByRole("alertdialog", { name: `Delete ${name}?` }) };
+}
+
+describe("source row menu", () => {
+  it("has Delete last, after a divider, with the trash icon in the danger tone", async () => {
+    const { user } = renderApp(setup([SRC]), { hash: "#/sources" });
+    await user.click(await screen.findByRole("button", { name: "Actions for CRM" }));
+    const items = screen.getAllByRole("menuitem");
+    expect(items.map((i) => i.textContent)).toEqual(["View data", "Delete source"]);
+    const del = items[1]!;
+    expect(del.className).toContain("pl-menu-item--danger");
+    expect(del.querySelector("svg")).not.toBeNull();
+    expect(del.previousElementSibling?.getAttribute("role")).toBe("separator");
+  });
+
+  it("is not shown to an editor", async () => {
     const api = setup([SRC]);
+    api.on("GET", "/api/v1/session", { body: { actor: { kind: "token", role: "editor", label: "Ed" } } });
+    renderApp(api, { hash: "#/sources" });
+    await screen.findByText("CRM");
+    expect(screen.queryByRole("button", { name: "Actions for CRM" })).toBeNull();
+  });
+});
+
+describe("delete a source", () => {
+  it("none: no sentence, the button says Delete source, a request with dashboards=0", async () => {
+    const api = setup([SRC]);
+    api.on("GET", LIST, { body: { dashboards: [] } });
     api.on("DELETE", `${S}/s1`, { status: 204 });
-    const { user } = renderApp(api, { hash: "#/sources" });
-    await user.click(await screen.findByRole("button", { name: "Delete CRM" }));
-    const d = screen.getByRole("alertdialog", { name: "Delete CRM?" });
-    expect(within(d).getByText("This removes the connection. Dashboards that use it must be deleted first.")).toBeTruthy();
-    expect(document.activeElement).toBe(within(d).getByRole("button", { name: "Cancel" }));
-    await user.click(within(d).getByRole("button", { name: "Delete" }));
+    const { user, dialog } = await openDelete(api);
+    expect(api.callsTo("GET", LIST)[0]!.query.get("sourceId")).toBe("s1");
+    const button = await within(dialog).findByRole("button", { name: "Delete source" });
+    expect(within(dialog).queryByText(/use this source/)).toBeNull();
+    expect(within(dialog).queryByRole("list")).toBeNull();
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(button.className).toContain("pl-button--danger");
+    await user.click(button);
     await waitFor(() => expect(screen.queryByText("CRM")).toBeNull());
-    expect(api.callsTo("DELETE", `${S}/s1`)).toHaveLength(1);
+    expect(api.callsTo("DELETE", `${S}/s1`)[0]!.query.get("dashboards")).toBe("0");
     expect(screen.getByText(/No data source yet/)).toBeTruthy();
   });
 
-  it("in use", async () => {
+  it("three: the sentence, the list, the count in the button and in the request", async () => {
     const api = setup([SRC]);
-    api.on("DELETE", `${S}/s1`, { status: 409, body: { error: "source_in_use" } });
-    const { user } = renderApp(api, { hash: "#/sources" });
-    await user.click(await screen.findByRole("button", { name: "Delete CRM" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("This source has dashboards. Delete them first.");
-    expect(screen.getByText("CRM")).toBeTruthy();
+    api.on("GET", LIST, { body: { dashboards: DASH(3) } });
+    api.on("DELETE", `${S}/s1`, { status: 204 });
+    const { user, dialog } = await openDelete(api);
+    expect(await within(dialog).findByText("3 dashboards use this source and will be deleted too:")).toBeTruthy();
+    expect(within(dialog).getAllByRole("listitem").map((i) => i.textContent)).toEqual(["Dash 1", "Dash 2", "Dash 3"]);
+    expect(dialog.getAttribute("aria-describedby")).toBeTruthy();
+    expect(document.getElementById(dialog.getAttribute("aria-describedby")!)!.textContent).toContain("Dash 3");
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
+    await user.click(within(dialog).getByRole("button", { name: "Delete source and 3 dashboards" }));
+    await waitFor(() => expect(screen.queryByText("CRM")).toBeNull());
+    expect(api.callsTo("DELETE", `${S}/s1`)[0]!.query.get("dashboards")).toBe("3");
   });
 
-  it("escape cancels and returns focus", async () => {
+  it("one: singular", async () => {
     const api = setup([SRC]);
-    const { user } = renderApp(api, { hash: "#/sources" });
-    const btn = await screen.findByRole("button", { name: "Delete CRM" });
-    await user.click(btn);
+    api.on("GET", LIST, { body: { dashboards: DASH(1) } });
+    const { dialog } = await openDelete(api);
+    expect(await within(dialog).findByText("1 dashboard uses this source and will be deleted too:")).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: "Delete source and 1 dashboard" })).toBeTruthy();
+  });
+
+  it("130: lists 100, then 'and 30 more', and the button says 130", async () => {
+    const api = setup([SRC]);
+    api.on("GET", LIST, { body: { dashboards: DASH(130) } });
+    const { dialog } = await openDelete(api);
+    await within(dialog).findByText("130 dashboards use this source and will be deleted too:");
+    const items = within(dialog).getAllByRole("listitem");
+    expect(items).toHaveLength(101);
+    expect(items[100]!.textContent).toBe("and 30 more");
+    expect(within(dialog).getByRole("button", { name: "Delete source and 130 dashboards" })).toBeTruthy();
+  });
+
+  it("a CSV source says that its data goes too", async () => {
+    const api = setup([SALES]);
+    api.on("GET", LIST, { body: { dashboards: [] } });
+    const { dialog } = await openDelete(api, "Sales");
+    expect(within(dialog).getByText("The uploaded data is removed too.")).toBeTruthy();
+  });
+
+  it("the button waits for the list, and a failed list cannot be confirmed", async () => {
+    const api = setup([SRC]);
+    api.on("GET", LIST, { status: 500 });
+    const { dialog } = await openDelete(api);
+    expect((await within(dialog).findByRole("alert")).textContent).toBe("The dashboards of this source could not be loaded.");
+    expect((within(dialog).getByRole("button", { name: "Delete source" }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("changed list: shows the new list and count, deletes nothing, and the next confirm sends the new count", async () => {
+    const api = setup([SRC]);
+    api.on("GET", LIST, { body: { dashboards: DASH(2) } });
+    let n = 0;
+    api.on("DELETE", `${S}/s1`, () => (++n === 1 ? { status: 409, body: { error: "dashboards_changed", dashboards: DASH(3).map(({ id, title }) => ({ id, title })) } } : { status: 204 }));
+    const { user, dialog } = await openDelete(api);
+    await user.click(await within(dialog).findByRole("button", { name: "Delete source and 2 dashboards" }));
+    expect(await within(dialog).findByText("The dashboards changed. Check the list and confirm again.")).toBeTruthy();
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
+    expect(screen.getByText("CRM", { selector: "strong" })).toBeTruthy();
+    await user.click(within(dialog).getByRole("button", { name: "Delete source and 3 dashboards" }));
+    await waitFor(() => expect(screen.queryByText("CRM", { selector: "strong" })).toBeNull());
+    expect(api.callsTo("DELETE", `${S}/s1`).map((c) => c.query.get("dashboards"))).toEqual(["2", "3"]);
+  });
+
+  it("escape and the scrim's cancel send no request, and focus returns to the menu button", async () => {
+    const api = setup([SRC]);
+    api.on("GET", LIST, { body: { dashboards: DASH(1) } });
+    const { user, trigger } = await openDelete(api);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(api.callsTo("DELETE", `${S}/s1`)).toHaveLength(0);
-    expect(document.activeElement).toBe(btn);
+    expect(document.activeElement).toBe(trigger);
   });
 
   it("404 removes silently", async () => {
     const api = setup([SRC]);
+    api.on("GET", LIST, { body: { dashboards: [] } });
     api.on("DELETE", `${S}/s1`, { status: 404, body: { error: "source_not_found" } });
-    const { user } = renderApp(api, { hash: "#/sources" });
-    await user.click(await screen.findByRole("button", { name: "Delete CRM" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    const { user, dialog } = await openDelete(api);
+    await user.click(await within(dialog).findByRole("button", { name: "Delete source" }));
     await waitFor(() => expect(screen.queryByText("CRM")).toBeNull());
     expect(screen.queryByRole("alert")).toBeNull();
   });
-});
 
+  it("another failure shows an error and keeps the source", async () => {
+    const api = setup([SRC]);
+    api.on("GET", LIST, { body: { dashboards: [] } });
+    api.on("DELETE", `${S}/s1`, { status: 500 });
+    const { user, dialog } = await openDelete(api);
+    await user.click(await within(dialog).findByRole("button", { name: "Delete source" }));
+    expect(await within(dialog).findByRole("alert")).toBeTruthy();
+    expect(screen.getByText("CRM", { selector: "strong" })).toBeTruthy();
+  });
+});

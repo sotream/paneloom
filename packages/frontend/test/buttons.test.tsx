@@ -8,14 +8,14 @@ describe("Button and LinkButton come from the design system", () => {
     ["primary", "pl-button--primary"],
     ["secondary", "pl-button--secondary"],
     ["link", "pl-button--ghost"],
-    ["danger", "pl-button--secondary"],
+    ["danger", "pl-button--danger"],
   ] as const)("variant %s renders %s", (variant, cls) => {
     render(<Button variant={variant}>Go</Button>);
     const b = screen.getByRole("button", { name: "Go" });
     expect(b.classList.contains("pl-button")).toBe(true);
     expect(b.classList.contains(cls)).toBe(true);
     expect(b.classList.contains("pl-button--m")).toBe(true);
-    expect(b.classList.contains("btn-danger")).toBe(variant === "danger");
+    expect(b.classList.contains("btn-danger")).toBe(false);
   });
 
   it("defaults to secondary and type button, and forwards props", async () => {

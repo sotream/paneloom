@@ -26,6 +26,24 @@ export const Variants: Story = {
   ),
 };
 
+/** The confirm button of a destructive dialog, nowhere else: "Delete dashboard", "Delete source and 2 dashboards". Hover it for status-error-hover; the stories are shown in both themes. */
+export const Danger: Story = {
+  render: () => (
+    <Stack>
+      {(["m", "s"] as const).map((size) => (
+        <Row key={size}>
+          <Button variant="danger" size={size}>
+            {`Delete dashboard ${size}`}
+          </Button>
+          <Button variant="danger" size={size} disabled>
+            {`Disabled ${size}`}
+          </Button>
+        </Row>
+      ))}
+    </Stack>
+  ),
+};
+
 export const WithIcon: Story = {
   render: () => (
     <Row>
