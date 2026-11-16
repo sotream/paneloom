@@ -13,12 +13,14 @@ a { color: var(--color-accent-text); }
 .topbar-panel { display: flex; flex: 1; align-items: center; align-self: stretch; gap: var(--space-4); min-width: 0; }
 .topbar-end { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
 .topbar nav { position: relative; display: flex; align-self: stretch; gap: var(--space-2); }
-.topbar nav a { display: flex; align-items: center; padding: 0 var(--space-3); text-decoration: none; color: var(--color-text-muted); }
+.topbar nav a { display: flex; align-items: center; padding: 0 var(--space-3); text-decoration: none; color: var(--color-text-muted); transition: color var(--motion-duration-fast) var(--motion-ease-standard); }
 .topbar nav a:hover, .topbar nav a[aria-current="page"] { color: var(--color-text-default); }
 .topbar nav a:focus-visible { outline-offset: -3px; }
-/* the 2 px line under the current section: one element that moves between the links (the global reduced-motion rule lets it appear in place) */
+/* the 2 px line under the current section: one element that moves between the links (with reduced motion it does not slide: it fades out, and in again at its new place, see topbar.tsx) */
 .nav-line { position: absolute; left: 0; bottom: -1px; height: 2px; width: 0; background: var(--color-accent-fill); pointer-events: none; }
 .nav-line[data-ready="true"] { transition: transform var(--motion-duration-fast) var(--motion-ease-standard), width var(--motion-duration-fast) var(--motion-ease-standard); }
+@media (prefers-reduced-motion: reduce) { .nav-line[data-ready="true"] { transition: opacity var(--motion-duration-fast) var(--motion-ease-standard); } }
+.nav-line[data-fading="true"] { opacity: 0; }
 .nav-line[data-on="false"] { visibility: hidden; }
 .topbar-panel.narrow { flex-basis: 100%; flex-direction: column; align-items: stretch; align-self: auto; padding-bottom: var(--space-3); }
 .topbar-panel.narrow nav { flex-direction: column; align-self: auto; }
@@ -33,8 +35,9 @@ a { color: var(--color-accent-text); }
 @media (prefers-reduced-motion: reduce) {
   .route-view[data-phase="enter"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter); }
 }
-/* a theme switch is a cross-fade of the page over base (View Transitions; none with reduced motion, where the app does not start one) */
+/* a theme switch is a cross-fade of the page over base, over fast with reduced motion (View Transitions; a plain switch where there are none) */
 ::view-transition-group(root) { animation-duration: var(--motion-duration-base); }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(root) { animation-duration: var(--motion-duration-fast); } }
 
 .screen { padding: var(--space-6) var(--space-4); max-width: 1400px; width: 100%; margin: 0 auto; }
 .screen:focus { outline: none; }
@@ -112,13 +115,14 @@ code { font-family: var(--typography-code-font-family); }
 .dcard { position: relative; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); transition: transform var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard); }
 .dcard:hover { border-color: var(--color-border-strong); box-shadow: var(--effect-shadow-popover); transform: translateY(-2px); }
 @media (prefers-reduced-motion: reduce) { .dcard:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .dcard { transition: box-shadow var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard); } }
 .dcard__title { margin: 0; font-size: 1rem; }
 .dcard__link { color: var(--color-text-default); text-decoration: none; }
 .dcard__link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-widget); }
 .dcard__link:focus-visible { outline: none; }
 .dcard__link:focus-visible::after { outline: 3px solid var(--color-accent-fill); outline-offset: 2px; }
 .dcard__body .help { margin-top: var(--space-1); }
-.dcard__menu { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 1; opacity: 0; }
+.dcard__menu { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 1; opacity: 0; transition: opacity var(--motion-duration-fast) var(--motion-ease-standard); }
 .dcard:hover .dcard__menu, .dcard:focus-within .dcard__menu { opacity: 1; }
 @media (hover: none) { .dcard__menu { opacity: 1; } }
 .dcard__menu .pl-icon-button { background: var(--color-surface-default); border-color: var(--color-border-default); }

@@ -46,10 +46,10 @@ A line chart SHALL draw from left to right, its dashed incomplete-bucket segment
 - **WHEN** a line chart with a dashed last segment first appears
 - **THEN** the solid line and the dashed segment draw together, left to right
 
-#### Scenario: A table first appears
+#### Scenario: A table or a KPI card first appears
 
-- **WHEN** a table widget first appears
-- **THEN** it only fades in
+- **WHEN** a table widget or a KPI card first appears
+- **THEN** it has no draw and no growth and appears like any widget (fade and 4 px rise)
 
 ### Requirement: New data after a filter or refine
 

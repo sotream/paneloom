@@ -96,6 +96,7 @@ export function Dashboards() {
         <ConfirmDelete
           title={`Delete ${target.title}?`}
           text="This removes the dashboard and its history."
+          confirm="Delete dashboard"
           busy={busy}
           error={error}
           onConfirm={() => void remove(target.id)}

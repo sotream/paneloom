@@ -60,6 +60,7 @@
 .pl-msgbox__caption { margin: 0; color: var(--color-text-muted); }
 
 @media (prefers-reduced-motion: reduce) {
+  .pl-chat { transition: none; } /* the width does not animate */
   .pl-chat[data-collapsed="false"] .pl-chat__panel { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-msg--enter { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
   /* the dot does not grow and shrink: its opacity pulses */

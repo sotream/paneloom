@@ -37,16 +37,14 @@ export function initTheme() {
   apply(current());
 }
 
-const reduced = () => typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Sets the theme: stored (guarded), put on the root and announced. The page cross-fades where View Transitions exist and motion is allowed. */
+/** Sets the theme: stored (guarded), put on the root and announced. The page cross-fades where View Transitions exist (over fast with reduced motion, see ui.css). */
 export function setTheme(c: ThemeChoice) {
   if (c === current()) return;
   choice = c;
   write(c);
   const change = () => apply(c);
   const vt = (document as Document & { startViewTransition?: (cb: () => void) => unknown }).startViewTransition;
-  if (typeof vt === "function" && !reduced()) vt.call(document, change);
+  if (typeof vt === "function") vt.call(document, change);
   else change();
   listeners.forEach((l) => l());
 }

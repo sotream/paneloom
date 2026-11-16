@@ -120,7 +120,7 @@ describe("the dashboard page header", () => {
     await open(user);
     await user.click(screen.getByRole("menuitem", { name: "Delete dashboard" }));
     const d = screen.getByRole("alertdialog", { name: "Delete CRM overview?" });
-    await user.click(within(d).getByRole("button", { name: "Delete" }));
+    await user.click(within(d).getByRole("button", { name: "Delete dashboard" }));
     await waitFor(() => expect(window.location.hash).toBe("#/dashboards"));
     expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1);
   });
