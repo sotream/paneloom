@@ -330,10 +330,15 @@ describe("motion", () => {
     expect(css).toContain("background-attachment: fixed");
   });
 
-  it("under prefers-reduced-motion the indicator is static and the shimmer is off", () => {
+  it("under prefers-reduced-motion the indicator spans the bar and pulses, and the shimmer is off", () => {
     const block = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
     expect(block).toMatch(/\.pl-skeleton::after \{[^}]*animation: none/);
-    expect(block).toMatch(/\.pl-progress__indicator \{[^}]*animation: none/);
+    const bar = /\.pl-progress__indicator \{([^}]*)\}/.exec(block)?.[1] ?? "";
+    expect(bar).toContain("width: 100%");
+    expect(bar).toContain("transform: none");
+    expect(bar).toMatch(/animation: pl-progress-pulse 2s /);
+    expect(block).not.toMatch(/translateX/);
+    expect(css).toMatch(/@keyframes pl-progress-pulse \{[^}]*opacity/);
   });
 });
 
