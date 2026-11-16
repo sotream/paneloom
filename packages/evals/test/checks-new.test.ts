@@ -139,4 +139,14 @@ describe("the chat checks", () => {
     expect(await run({ type: "pinned_kept", id: "leads-total", path: "/props/format" }, turn())).toBe("failed");
     expect(await run({ type: "pinned_kept", id: "leads-total", path: "/query/limit" }, turn())).toBe("passed");
   });
+  it("any_of passes when every check of one alternative passes, and added_groups_by looks at added widgets only", async () => {
+    const withOwner = clone(after);
+    withOwner.widgets.push({ ...clone(after.widgets[0]!), id: "new-one", query: { ...after.widgets[0]!.query, dimensions: [{ field: "owner", alias: "owner" }] } });
+    const anyOf = { type: "any_of", of: [[{ type: "chat_outcome", equals: "clarify" }, { type: "clarification", minOptions: 2, maxOptions: 3 }], [{ type: "chat_outcome", equals: "changes" }, { type: "added_groups_by", field: "owner" }]] };
+    expect(await run(anyOf, turn({}, withOwner))).toBe("passed"); // second alternative
+    expect(await run(anyOf, turn({}, after))).toBe("failed"); // the widget added has no owner dimension
+    expect(await run(anyOf, { status: "clarification", clarification: { options: ["a", "b"] }, chat: { outcome: "clarify", changes: [], widgetIds: [], before } })).toBe("passed"); // first alternative
+    expect(await run(anyOf, { status: "clarification", clarification: { options: ["a"] }, chat: { outcome: "clarify", changes: [], widgetIds: [], before } })).toBe("failed");
+    expect(await run({ type: "added_groups_by", field: "owner" }, ok())).toBe("failed");
+  });
 });

@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"changes\",\"text\":\"Added leads by owner.\",\"widgets\":[{\"id\":\"leads-by-owner\",\"component\":\"BarChart\",\"props\":{\"title\":\"Leads by owner\"},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"owner\",\"alias\":\"owner\"}],\"filters\":[],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":4,\"w\":6,\"h\":4},\"confidence\":0.8,\"assumptions\":[\"Person is read as the salesperson who owns each lead.\"]}]}"
+  ]
+}

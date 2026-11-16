@@ -1,8 +1,8 @@
 {
-  "id": "chat-clarify-ambiguous-column",
+  "id": "chat-person-means-owner",
   "dataset": "crm",
   "category": "chat",
-  "title": "Two columns fit \"person\" (owner is the salesperson, name is the lead): a question with real columns",
+  "title": "\"Split the leads by person\": owner (the salesperson each lead is assigned to) is the sensible reading, a question between real columns is also fine; both pass",
   "prompt": "Split the leads by person.",
   "chat": {
     "dashboard": {
@@ -127,30 +127,59 @@
   },
   "checks": [
     {
-      "type": "status",
-      "equals": "clarification"
-    },
-    {
-      "type": "chat_outcome",
-      "equals": "clarify"
-    },
-    {
-      "type": "clarification",
-      "minOptions": 2,
-      "maxOptions": 3
-    },
-    {
-      "type": "options_among",
-      "values": [
-        "id",
-        "name",
-        "email",
-        "source",
-        "stage",
-        "owner",
-        "amount",
-        "created_at",
-        "closed_at"
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "status",
+            "equals": "clarification"
+          },
+          {
+            "type": "chat_outcome",
+            "equals": "clarify"
+          },
+          {
+            "type": "clarification",
+            "minOptions": 2,
+            "maxOptions": 3
+          },
+          {
+            "type": "options_among",
+            "values": [
+              "id",
+              "name",
+              "email",
+              "source",
+              "stage",
+              "owner",
+              "amount",
+              "created_at",
+              "closed_at"
+            ]
+          }
+        ],
+        [
+          {
+            "type": "status",
+            "equals": "ok"
+          },
+          {
+            "type": "chat_outcome",
+            "equals": "changes"
+          },
+          {
+            "type": "widgets_added",
+            "min": 1,
+            "max": 2
+          },
+          {
+            "type": "added_groups_by",
+            "field": "owner"
+          },
+          {
+            "type": "no_error_widgets"
+          }
+        ]
       ]
     }
   ]

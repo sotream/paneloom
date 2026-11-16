@@ -79,6 +79,23 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const bad = (o.clarification?.options ?? []).find((x) => !values.includes(x));
       return bad === undefined ? pass(type) : fail(type, `the option "${bad}" is not a column of the table`);
     }
+    case "any_of": {
+      // `of` is a list of alternatives, each a list of checks; the check passes when every check of one alternative passes
+      const alts = Array.isArray(check["of"]) ? (check["of"] as Check[][]) : [];
+      const failed: string[] = [];
+      for (const alt of alts) {
+        const rs = await Promise.all(alt.map((c) => evaluateCheck(c, o, ctx)));
+        const bad = rs.find((r) => r.status === "failed");
+        if (!bad) return pass(type);
+        failed.push(`${bad.type}: ${bad.detail ?? ""}`);
+      }
+      return fail(type, `no alternative holds (${failed.join("; ")})`);
+    }
+    case "added_groups_by": {
+      if (!o.chat) return fail(type, "the result is not a chat turn");
+      const added = new Set(o.chat.changes.filter((c) => c.action === "added").map((c) => c.id));
+      return widgets.some((w) => added.has(w.id) && w.query.dimensions.some((d) => d.field === check["field"])) ? pass(type) : fail(type, `no added widget groups by ${String(check["field"])}`);
+    }
     case "widgets_added": {
       if (!o.chat) return fail(type, "the result is not a chat turn");
       const n = o.chat.changes.filter((c) => c.action === "added").length;
