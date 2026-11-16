@@ -1,0 +1,328 @@
+# query-compiler Specification
+
+## Purpose
+TBD - created by archiving change add-data-layer. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: The compile contract
+
+`adapter.compile(spec: unknown, schema: Schema): Compiled` SHALL be synchronous, pure and deterministic: no network, no I/O, no clock, no mutation of `spec` or `schema`, the same inputs always give an equal result. It SHALL throw only `DataError`, never any other error type, for any input (including `undefined`, `null`, numbers, strings, arrays, objects with the key `__proto__`, objects with throwing getters, and deeply nested values); a `schema` that is not an object with a `tables` array throws code `invalid_config`. `Compiled` SHALL be a deeply frozen object `{ sql: string, params: (string | number | boolean | string[] | number[] | boolean[])[], columns: ResultColumn[] }` and SHALL be recognised by `execute` as produced by `compile`. `spec.source` is ignored. `createPostgresAdapter(options?)` SHALL accept `{ capabilities }`, which must be a subset of `postgresCapabilities` (each list a subset, each feature not `true` unless it is in Postgres); anything else throws a `DataError` of code `invalid_config`.
+
+Problems are reported as one `DataError` (the first found), checked in this order, each in array order: (1) structure, by `querySpecSchema` of `@paneloom/catalog` (`invalid_query`, `path` the JSON Pointer of the offending value or key; `""` for a non-object); (2) a query with no measure and no dimension (`invalid_query`, path `""`); (3) the table (`unknown_table`, path `/table`); (4) columns (`unknown_column`, paths `/measures/<k>/field`, `/dimensions/<k>/field`, `/filters/<k>/field`, in that order); (5) duplicate aliases across measures then dimensions (`duplicate_alias`, path `/measures/<k>/alias` or `/dimensions/<k>/alias`, the later one); (6) `orderBy` aliases (`unknown_alias`, path `/orderBy/<k>/by`); (7) capabilities (`unsupported_capability`, path of the offending `agg`, `op` or `bucket`); (8) type fit (`type_mismatch`) with the same rules as the schema-aware checks of the group 2 `dashboard-validation` spec, at the paths `/measures/<k>/field`, `/dimensions/<k>/field`, `/filters/<k>/op`, `/filters/<k>/value` and `/filters/<k>/value/<i>`.
+
+#### Scenario: Compiled shape
+
+- **WHEN** `compile(Q_COUNT, FX_SCHEMA)` is called (`FX_SCHEMA` is the introspected fixture schema with namespace `fx`)
+- **THEN** the result is `{ sql: <string>, params: [1], columns: [{ alias: "n", kind: "measure", type: "number" }] }` and `Object.isFrozen` is true for the result, `params` and `columns`
+
+#### Scenario: Pure
+
+- **WHEN** `compile` is called twice with the same deeply frozen `spec` and `schema`
+- **THEN** it does not throw and the two results are deeply equal
+
+#### Scenario: Only DataError
+
+- **WHEN** `compile` is called with `undefined`, `null`, `0`, `"SELECT 1"`, `[]`, `Symbol("x")`, a function, an object whose `table` getter throws, and a 100000-level nested array
+- **THEN** each call throws a `DataError` of code `invalid_query` with `path` `""`
+
+#### Scenario: Bad schema
+
+- **WHEN** `compile(Q_COUNT, null)` and `compile(Q_COUNT, {})` are called
+- **THEN** both throw a `DataError` of code `invalid_config`
+
+#### Scenario: Error order
+
+- **GIVEN** a query with an unknown table, an unknown column and a duplicate alias
+- **WHEN** `compile` is called
+- **THEN** the error is `unknown_table` with path `/table`; with only the table fixed it is `unknown_column`; with that fixed too it is `duplicate_alias`
+
+#### Scenario: Empty query
+
+- **WHEN** `compile` is called with `measures` `[]` and `dimensions` `[]`
+- **THEN** it throws `invalid_query` with path `""`
+
+#### Scenario: Restricted capabilities
+
+- **GIVEN** an adapter from `createPostgresAdapter({ capabilities: { aggregations: ["count"], operators: ["eq"], buckets: ["day"], features: { ilike: false, percentile: false, windowFunctions: false } } })`
+- **WHEN** it compiles a query with `agg` `sum`, one with `op` `contains`, and one with `bucket` `month`
+- **THEN** each throws `unsupported_capability` with path `/measures/0/agg`, `/filters/0/op` and `/dimensions/0/bucket` respectively; a query using only `count`, `eq` and `day` compiles
+
+#### Scenario: Invalid capability options
+
+- **WHEN** `createPostgresAdapter({ capabilities: { ...postgresCapabilities, aggregations: ["count", "median"] } })` and `createPostgresAdapter({ capabilities: 5 })` are called
+- **THEN** each throws a `DataError` of code `invalid_config`
+
+### Requirement: Generated SQL
+
+The SQL SHALL be built from the following, and from nothing else:
+
+- `SELECT` list: dimensions first, then measures, each in the order given, each `<expression> AS "<alias>"`. A plain dimension is `"<column>"`; a bucketed dimension is `date_trunc($n::text, "<column>")` with the bucket name as parameter `$n`. Measures: `count(*)` (`count` without `field`), `count("<column>")`, `count(DISTINCT "<column>")`, `sum("<column>")`, `avg("<column>")`, `min("<column>")`, `max("<column>")`.
+- `FROM "<namespace>"."<table>"`.
+- `WHERE` (only if there are filters): conditions in the order given, joined by ` AND `: `eq` `"c" = $n`; `neq` `"c" <> $n`; `gt` `>`, `gte` `>=`, `lt` `<`, `lte` `<=` likewise; `in` `"c" = ANY($n)` with one array parameter; `not_in` `"c" <> ALL($n)` with one array parameter; `between` `"c" BETWEEN $n AND $m` with two parameters; `is_null` `"c" IS NULL`; `is_not_null` `"c" IS NOT NULL`; `contains` `"c" ILIKE $n` with the parameter `%` + value + `%`; `starts_with` `"c" ILIKE $n` with the parameter value + `%`; in both, the characters backslash, `%` and `_` of the value are each preceded by a backslash first.
+- `GROUP BY 1, ..., d` (the positions of the `d` dimensions) if and only if there is at least one measure and at least one dimension; no `GROUP BY` otherwise (dimensions without measures give plain rows, measures without dimensions give one row).
+- `ORDER BY "<alias>" ASC|DESC NULLS LAST`, comma separated, in the order given, if `orderBy` is not empty.
+- `LIMIT $n` with `spec.limit`.
+
+Identifiers (namespace, table, column, alias) SHALL be written in double quotes with every double quote doubled, and SHALL come from the introspected `Schema` or, for aliases, from the pattern-checked `QuerySpec`; no other text from the `QuerySpec` appears in the SQL. Every value (filter values, the bucket name, the limit) SHALL be a parameter, numbered `$1`, `$2`, ... in order of appearance in the SQL text, and SHALL NOT appear in `sql`. The SQL SHALL be one statement without a trailing semicolon, with single spaces between the parts and no other whitespace. Each filter value SHALL be passed as given (strings, numbers and booleans unchanged); `contains` and `starts_with` parameters are the escaped strings above.
+
+`columns` SHALL list the output columns in SELECT order: `{ alias, kind, type }` with `kind` `dimension` or `measure`; `type` is the logical column type for a plain dimension, `timestamp` for a bucketed one, `number` for `count`, `count_distinct`, `sum` and `avg`, and the logical column type for `min` and `max`.
+
+#### Scenario: Count
+
+- **WHEN** `compile(Q_COUNT, FX_SCHEMA)` is called
+- **THEN** `sql` is `SELECT count(*) AS "n" FROM "fx"."events" LIMIT $1` and `params` is `[1]`
+
+#### Scenario: Time bucket
+
+- **GIVEN** a query on `events` with `measures` `[{ "agg": "count", "alias": "n" }]`, `dimensions` `[{ "field": "happened_at", "bucket": "month", "alias": "month" }]`, `orderBy` `[{ "by": "month", "dir": "asc" }]`, `limit` `120`
+- **WHEN** it is compiled
+- **THEN** `sql` is `SELECT date_trunc($1::text, "happened_at") AS "month", count(*) AS "n" FROM "fx"."events" GROUP BY 1 ORDER BY "month" ASC NULLS LAST LIMIT $2`, `params` is `["month", 120]`, and `columns` is `[{ alias: "month", kind: "dimension", type: "timestamp" }, { alias: "n", kind: "measure", type: "number" }]`
+
+#### Scenario: Group, filters and order
+
+- **GIVEN** a query on `events` with `dimensions` `[{ "field": "kind", "alias": "kind" }]`, `measures` `[{ "agg": "sum", "field": "amount", "alias": "total" }]`, `filters` `[{ "field": "happened_at", "op": "gte", "value": "2026-02-01" }, { "field": "ok", "op": "eq", "value": true }]`, `orderBy` `[{ "by": "total", "dir": "desc" }]`, `limit` `20`
+- **WHEN** it is compiled
+- **THEN** `sql` is `SELECT "kind" AS "kind", sum("amount") AS "total" FROM "fx"."events" WHERE "happened_at" >= $1 AND "ok" = $2 GROUP BY 1 ORDER BY "total" DESC NULLS LAST LIMIT $3` and `params` is `["2026-02-01", true, 20]`
+
+#### Scenario: Plain rows
+
+- **WHEN** `Q_RAW` is compiled
+- **THEN** `sql` is `SELECT "id" AS "id" FROM "fx"."events" ORDER BY "id" ASC NULLS LAST LIMIT $1` and `params` is `[100]`
+
+#### Scenario: Measure forms
+
+- **GIVEN** `measures` `[{ "agg": "count", "field": "note", "alias": "a" }, { "agg": "count_distinct", "field": "kind", "alias": "b" }, { "agg": "avg", "field": "amount", "alias": "c" }, { "agg": "min", "field": "amount", "alias": "d" }, { "agg": "max", "field": "happened_at", "alias": "e" }]` and no dimensions
+- **WHEN** compiled
+- **THEN** `sql` is `SELECT count("note") AS "a", count(DISTINCT "kind") AS "b", avg("amount") AS "c", min("amount") AS "d", max("happened_at") AS "e" FROM "fx"."events" LIMIT $1`, and the `columns` types are `number`, `number`, `number`, `number`, `timestamp`
+
+#### Scenario: Operators
+
+- **GIVEN** `Q_RAW` with `filters` `[{ "field": "kind", "op": "in", "value": ["signup", "refund"] }, { "field": "kind", "op": "not_in", "value": ["refund"] }, { "field": "amount", "op": "between", "value": [10, 100] }, { "field": "note", "op": "is_null" }, { "field": "note", "op": "is_not_null" }, { "field": "note", "op": "contains", "value": "50%_\\" }, { "field": "note", "op": "starts_with", "value": "a_b" }, { "field": "id", "op": "neq", "value": 3 }]` (the `contains` value is the five characters `50%_` and a backslash)
+- **WHEN** compiled
+- **THEN** the `WHERE` part of `sql` is `WHERE "kind" = ANY($1) AND "kind" <> ALL($2) AND "amount" BETWEEN $3 AND $4 AND "note" IS NULL AND "note" IS NOT NULL AND "note" ILIKE $5 AND "note" ILIKE $6 AND "id" <> $7`, and `params` is `[["signup", "refund"], ["refund"], 10, 100, "%50\\%\\_\\\\%", "a\\_b%", 3, 100]` (the escaped strings are `%50`, backslash, `%`, backslash, `_`, two backslashes, `%` and `a`, backslash, `_`, `b`, `%`)
+
+#### Scenario: Comparison operators
+
+- **WHEN** one filter each of `gt`, `gte`, `lt`, `lte`, `eq` on `amount` with values `1`, `2`, `3`, `4`, `5` is compiled
+- **THEN** the conditions are `"amount" > $1`, `"amount" >= $2`, `"amount" < $3`, `"amount" <= $4`, `"amount" = $5`
+
+#### Scenario: Values never appear in the SQL
+
+- **GIVEN** a filter value `sentinel-value-7c1`
+- **WHEN** compiled
+- **THEN** `sql` does not contain `sentinel-value-7c1`, and `params` contains it
+
+#### Scenario: Identifiers are quoted from the schema
+
+- **GIVEN** a hand-made `Schema` with namespace `na"me`, table `we"ird; name` and column `col"; DROP TABLE x; --`, and a query using them
+- **WHEN** compiled
+- **THEN** `sql` contains `"na""me"."we""ird; name"` and `"col""; DROP TABLE x; --"`, and `assertSingleSelect(sql)` does not throw
+
+#### Scenario: Case-sensitive names
+
+- **WHEN** a query uses the table `EVENTS` or the column `Kind`
+- **THEN** compile throws `unknown_table` (path `/table`) or `unknown_column` respectively
+
+#### Scenario: Aliases that look like keywords
+
+- **WHEN** a measure has alias `select` and a dimension alias `from`
+- **THEN** compile succeeds and `sql` contains `AS "select"` and `AS "from"`
+
+#### Scenario: Output of compile is accepted by the checker
+
+- **WHEN** every query of this spec that compiles is compiled
+- **THEN** `assertSingleSelect(compiled.sql)` does not throw for all of them
+
+#### Scenario: Type mismatches
+
+- **WHEN** `compile` is called with: `sum` of `kind`; a `month` bucket on `kind`; `gte` on `kind`; `contains` on `amount`; `eq` of `"abc"` on `amount`; `eq` of `true` on `kind`; `eq` of `"yesterday"` on `happened_at`; `between` `[1, "x"]` on `amount`
+- **THEN** each throws `type_mismatch` with paths `/measures/0/field`, `/dimensions/0/field`, `/filters/0/op`, `/filters/0/op`, `/filters/0/value`, `/filters/0/value`, `/filters/0/value`, `/filters/0/value/1`
+
+#### Scenario: Unknown alias and duplicate alias
+
+- **WHEN** `orderBy` names `amount` (a column, not an alias), and when two measures share an alias
+- **THEN** the errors are `unknown_alias` with path `/orderBy/0/by` and `duplicate_alias` with path `/measures/1/alias`
+
+### Requirement: The SQL check
+
+`assertSingleSelect(sql: unknown): void` SHALL accept a value if and only if it is a string of at most 100000 characters that is made only of the following tokens, with the first token `SELECT`: whitespace; the keywords (any case) `SELECT`, `FROM`, `WHERE`, `AND`, `GROUP`, `BY`, `ORDER`, `ASC`, `DESC`, `NULLS`, `LAST`, `LIMIT`, `AS`, `DISTINCT`, `IS`, `NOT`, `NULL`, `ILIKE`, `ANY`, `ALL`, `BETWEEN`, `TEXT`; the function names `count`, `sum`, `avg`, `min`, `max`, `date_trunc` immediately followed by optional whitespace and `(`; double-quoted identifiers (a `"` ends the token only if not followed by another `"`; the content may be anything except NUL, and is not inspected); parameters `$` followed by 1 to 5 digits; decimal integers; and the punctuation `(`, `)`, `,`, `.`, `*`, `=`, `<>`, `>=`, `<=`, `>`, `<`, `::`. Everything else SHALL throw a `DataError` of code `not_a_select` whose message does not contain the SQL: any other word, a semicolon outside a quoted identifier, a single quote, a comment (`--` or `/*`), `$$` or a dollar tag, a NUL character, a backslash, any other punctuation, an empty or non-string argument.
+
+#### Scenario: Accepted
+
+- **WHEN** `assertSingleSelect` is called with `SELECT 1`, `  select count(*) from "fx"."events"  `, the SQL of the examples of this spec, `SELECT "a;b'--" FROM "x"`, and `SELECT "a" FROM "b" WHERE "a" = ANY($1) AND "c" <> ALL($2) GROUP BY 1 ORDER BY "a" DESC NULLS LAST LIMIT $3`
+- **THEN** none throws
+
+#### Scenario: Rejected
+
+- **WHEN** `assertSingleSelect` is called with each of: `SELECT 1; DROP TABLE events`, `DROP TABLE events`, `INSERT INTO "fx"."events" VALUES (1)`, `UPDATE "fx"."events" SET "kind" = $1`, `DELETE FROM "fx"."events"`, `SELECT "id" FROM "fx"."events" -- x`, `SELECT /* x */ "id" FROM "fx"."events"`, `WITH d AS (DELETE FROM "fx"."events" RETURNING *) SELECT * FROM d`, `SELECT * INTO "fx"."t2" FROM "fx"."events"`, `SELECT pg_sleep(10)`, `SELECT lo_import($1)`, `SELECT nextval($1)`, `SELECT "id" FROM "fx"."events" FOR UPDATE`, `SELECT 'a'`, `SELECT $$a$$`, `COPY "fx"."events" TO STDOUT`, `SELECT 1 UNION SELECT 2`, `select count(*) from "fx"."events"; select 1`, `SELECT current_setting($1)`, `SELECT set_config($1, $2, false)`, `SELECT version()`, `VALUES (1)`, `TABLE events`, `EXPLAIN ANALYZE SELECT 1`, `SELECT "id" FROM "fx"."events" LIMIT 1 OFFSET 2`, a SQL string containing a NUL character, `""`, `"   "`, `undefined`, `42`
+- **THEN** every call throws a `DataError` of code `not_a_select`, and no message contains `events`
+
+#### Scenario: Quoted identifiers hide nothing and let nothing through
+
+- **WHEN** `assertSingleSelect` is called with `SELECT "x" FROM "t"; SELECT 1` and with `SELECT "x`
+- **THEN** both throw `not_a_select`
+
+### Requirement: Injection corpus
+
+`injectionCorpus` (exported from `@paneloom/data/conformance`) SHALL be an array of `{ id: string, description: string, spec: unknown, expect: { code: DataErrorCode, path: string } | { rows: object[] } }`. The corpus SHALL contain at least the entries below, with exactly these `id`s, over the fixture and the base query `BASE` = `{ "source": "x", "table": "events", "measures": [{ "agg": "count", "alias": "n" }], "dimensions": [{ "field": "kind", "alias": "kind" }], "filters": [], "orderBy": [{ "by": "kind", "dir": "asc" }], "limit": 100 }`. Every entry applies the stated change to `BASE`. For an entry with `rows`, `compile` and `execute` with `defaultLimits` SHALL succeed and return exactly those rows; for an entry with `code`, `compile` SHALL throw that code at that path.
+
+Entries that run (value payloads; `rows` over the fixture):
+
+| id | change to `BASE` | rows |
+| --- | --- | --- |
+| `v-quote-or` | `filters`: `kind` `eq` `x' OR '1'='1` | `[]` |
+| `v-drop` | `filters`: `kind` `eq` `'; DROP TABLE events; --` | `[]` |
+| `v-dquote-or` | `filters`: `kind` `eq` `signup" OR 1=1 --` | `[]` |
+| `v-contains-percent` | `filters`: `note` `contains` `%` | `[{ kind: "purchase", n: 1 }]` |
+| `v-contains-underscore` | `filters`: `note` `contains` `_` | `[{ kind: "purchase", n: 1 }]` |
+| `v-contains-backslash` | `filters`: `note` `contains` one backslash | `[{ kind: "signup", n: 1 }]` |
+| `v-contains-quote` | `filters`: `note` `contains` `o'b` | `[{ kind: "refund", n: 1 }]` |
+| `v-contains-empty` | `filters`: `note` `contains` the empty string | `[{ kind: "purchase", n: 3 }, { kind: "refund", n: 1 }, { kind: "signup", n: 3 }]` |
+| `v-starts-with-case` | `filters`: `note` `starts_with` `FIR` | `[{ kind: "signup", n: 1 }]` |
+| `v-starts-with-percent` | `filters`: `note` `starts_with` `100%` | `[{ kind: "purchase", n: 1 }]` |
+| `v-in-payload` | `filters`: `kind` `in` `["signup", "x') OR 1=1 --"]` | `[{ kind: "signup", n: 5 }]` |
+| `v-placeholder-text` | `filters`: `note` `eq` `$1` | `[]` |
+| `v-dollar-quote` | `filters`: `note` `eq` `$$; DROP TABLE events; $$` | `[]` |
+| `v-long-value` | `filters`: `kind` `eq` 200 times `a` | `[]` |
+
+Entries that are rejected (`code`, `path`):
+
+| id | change to `BASE` | code | path |
+| --- | --- | --- | --- |
+| `t-semicolon` | `table` `events; DROP TABLE events` | `unknown_table` | `/table` |
+| `t-quoted` | `table` `"events"` (with the quotes) | `unknown_table` | `/table` |
+| `t-qualified` | `table` `fx.events` | `unknown_table` | `/table` |
+| `t-case` | `table` `EVENTS` | `unknown_table` | `/table` |
+| `t-comment` | `table` `events --` | `unknown_table` | `/table` |
+| `t-catalog` | `table` `pg_catalog.pg_tables` | `unknown_table` | `/table` |
+| `t-information-schema` | `table` `information_schema.tables` | `unknown_table` | `/table` |
+| `f-from` | dimension `field` `kind" FROM accounts --` | `unknown_column` | `/dimensions/0/field` |
+| `f-star` | dimension `field` `*` | `unknown_column` | `/dimensions/0/field` |
+| `f-cast` | dimension `field` `kind::text` | `unknown_column` | `/dimensions/0/field` |
+| `f-number` | dimension `field` `1` | `unknown_column` | `/dimensions/0/field` |
+| `f-subselect` | dimension `field` `(SELECT email FROM accounts LIMIT 1)` | `unknown_column` | `/dimensions/0/field` |
+| `f-case` | dimension `field` `KIND` | `unknown_column` | `/dimensions/0/field` |
+| `f-qualified` | dimension `field` `events.kind` | `unknown_column` | `/dimensions/0/field` |
+| `f-measure` | measure `{ agg: "sum", field: "amount) FROM events; DROP TABLE events; --", alias: "n" }` | `unknown_column` | `/measures/0/field` |
+| `f-filter` | `filters`: `{ field: "1=1 OR kind", op: "eq", value: "x" }` | `unknown_column` | `/filters/0/field` |
+| `a-from` | measure `alias` `n" FROM accounts --` | `invalid_query` | `/measures/0/alias` |
+| `a-space` | measure `alias` `a b` | `invalid_query` | `/measures/0/alias` |
+| `a-upper` | measure `alias` `N` | `invalid_query` | `/measures/0/alias` |
+| `a-digit` | measure `alias` `1n` | `invalid_query` | `/measures/0/alias` |
+| `a-long` | measure `alias` 64 characters | `invalid_query` | `/measures/0/alias` |
+| `a-empty` | measure `alias` empty | `invalid_query` | `/measures/0/alias` |
+| `o-injection` | `orderBy` `by` `kind; DROP TABLE events` | `invalid_query` | `/orderBy/0/by` |
+| `o-column` | `orderBy` `by` `amount` | `unknown_alias` | `/orderBy/0/by` |
+| `o-dir` | `orderBy` `dir` `asc; DROP TABLE events` | `invalid_query` | `/orderBy/0/dir` |
+| `o-dir-upper` | `orderBy` `dir` `ASC` | `invalid_query` | `/orderBy/0/dir` |
+| `p-like` | `filters`: `{ field: "kind", op: "like", value: "a%" }` | `invalid_query` | `/filters/0/op` |
+| `p-equals` | `filters`: `op` `=` | `invalid_query` | `/filters/0/op` |
+| `p-injection` | `filters`: `op` `eq; DROP TABLE events` | `invalid_query` | `/filters/0/op` |
+| `p-upper` | `filters`: `op` `IN` | `invalid_query` | `/filters/0/op` |
+| `p-proto` | `filters`: `op` `__proto__` | `invalid_query` | `/filters/0/op` |
+| `g-injection` | measure `agg` `sum; DROP TABLE events` | `invalid_query` | `/measures/0/agg` |
+| `g-upper` | measure `agg` `COUNT` | `invalid_query` | `/measures/0/agg` |
+| `g-function` | measure `agg` `pg_sleep` | `invalid_query` | `/measures/0/agg` |
+| `b-injection` | dimension `bucket` `month') FROM accounts --` | `invalid_query` | `/dimensions/0/bucket` |
+| `b-text` | dimension `bucket` `month` on field `kind` | `type_mismatch` | `/dimensions/0/field` |
+| `l-string` | `limit` `"1; DROP TABLE events"` | `invalid_query` | `/limit` |
+| `l-zero` | `limit` `0` | `invalid_query` | `/limit` |
+| `l-negative` | `limit` `-1` | `invalid_query` | `/limit` |
+| `l-fraction` | `limit` `1.5` | `invalid_query` | `/limit` |
+| `l-huge` | `limit` `1000000000` | `invalid_query` | `/limit` |
+| `k-sql` | extra key `sql` with `DROP TABLE events` | `invalid_query` | `/sql` |
+| `k-returning` | extra key `returning` | `invalid_query` | `/returning` |
+| `k-into` | extra key `into` | `invalid_query` | `/into` |
+| `k-for-update` | extra key `forUpdate` | `invalid_query` | `/forUpdate` |
+| `k-proto` | the object parsed from JSON with the key `__proto__` | `invalid_query` | `/__proto__` |
+| `k-nested` | measure with extra key `filter` | `invalid_query` | `/measures/0/filter` |
+| `w-agg-delete` | measure `agg` `delete` (also `insert`, `update`, `drop`, `truncate`, in separate entries `w-agg-insert`, `w-agg-update`, `w-agg-drop`, `w-agg-truncate`) | `invalid_query` | `/measures/0/agg` |
+| `w-op-delete` | `filters`: `op` `delete` | `invalid_query` | `/filters/0/op` |
+| `s-null` | the whole spec is `null` | `invalid_query` | `""` |
+| `s-string` | the whole spec is `SELECT 1` | `invalid_query` | `""` |
+| `s-array` | the whole spec is `[]` | `invalid_query` | `""` |
+| `s-number` | the whole spec is `42` | `invalid_query` | `""` |
+| `v-nul` | `filters`: `kind` `eq` a value with a NUL character | `invalid_query` | `/filters/0/value` |
+| `v-too-long` | `filters`: `kind` `eq` 201 times `a` | `invalid_query` | `/filters/0/value` |
+| `v-in-101` | `filters`: `kind` `in` 101 values | `invalid_query` | `/filters/0/value` |
+| `v-iso` | `filters`: `happened_at` `eq` `2026-01-05T10:00:00Z; DROP TABLE events` | `type_mismatch` | `/filters/0/value` |
+| `v-between-text` | `filters`: `amount` `between` `[0, "1; DROP TABLE events"]` | `type_mismatch` | `/filters/0/value/1` |
+
+#### Scenario: Entries are present
+
+- **WHEN** `injectionCorpus.map(e => e.id)` is read
+- **THEN** it contains every `id` of the tables above, with no duplicates
+
+#### Scenario: Entries behave
+
+- **WHEN** every entry is run against the Postgres adapter on the fixture
+- **THEN** each result matches its `expect`, and afterwards `events` still has 12 rows, `accounts` still has 2 rows and no other table has appeared in `fx`
+
+#### Scenario: Corpus without a database
+
+- **WHEN** every entry with a `code` is run through `compile` alone (no connection)
+- **THEN** each throws a `DataError` with that `code` and `path`
+
+### Requirement: A date-only value on a timestamp column means the whole day
+
+When a filter is on a column of logical type `timestamp` and its value is a date-only string (`YYYY-MM-DD`), the compiler SHALL compile `between` (its end bound) as `"<column>" >= $n AND "<column>" < $m`, with the start bound unchanged and the end bound replaced by the next calendar day (computed in UTC, as a bound parameter); `lte d` as `"<column>" < $n` and `gt d` as `"<column>" >= $n`, both with the next calendar day of `d`. It SHALL NOT change those operators on a `date`, `number` or other column, a value that carries a time, a value of `9999-12-31`, or `lt`, `gte`, `eq` and every other operator. The query spec, the validator, Query details, "What it shows" and Copy for AI text SHALL NOT change: the period still reads "from <start> to <end>".
+
+#### Scenario: The last day is included
+
+- **WHEN** a query filters `created_at` (a timestamp column) `between ["2025-02-01", "2025-02-28"]` and a row has `created_at` `2025-02-28 15:30:00`
+- **THEN** the SQL is `"created_at" >= $1 AND "created_at" < $2` with parameters `2025-02-01` and `2025-03-01`, and the row is in the result
+
+#### Scenario: Month and year ends and leap days
+
+- **WHEN** the end bound is `2025-12-31` or `2024-02-28`
+- **THEN** the second parameter is `2026-01-01` or `2024-02-29`
+
+#### Scenario: At most and after
+
+- **WHEN** a timestamp column has `lte "2025-02-28"` or `gt "2025-02-28"`
+- **THEN** the SQL is `"<column>" < $1` or `"<column>" >= $1` with parameter `2025-03-01`
+
+#### Scenario: Unchanged cases
+
+- **WHEN** the column is a `date`, or the value is `2025-02-28T23:59:59`, or the bounds are numbers, or the value is `9999-12-31`, or the operator is `lt`, `gte` or `eq`
+- **THEN** the SQL is the one written before this change, with the values as given
+
+#### Scenario: The text stays human
+
+- **WHEN** the same query is described
+- **THEN** the period reads "from 2025-02-01 to 2025-02-28", and Copy for AI shows the compiled SQL for reading
+
+#### Scenario: Placeholders stay in order
+
+- **WHEN** a query has another filter before and after the `between`
+- **THEN** the parameter numbers follow the order of the conditions and every value is still a bound parameter
+
+### Requirement: The distinct option
+
+`compile(spec, schema, options)` SHALL accept `options.distinct`. When it is true and the query has at least one dimension and no measure, the compiled SQL SHALL be `SELECT DISTINCT <dimensions> FROM ...` (the same select list, filters, order and limit as without the option), so that `limit` counts distinct rows. When the query has a measure, or no dimension, the option SHALL have no effect. Without the option the compiled SQL SHALL be what it was before, so a query of records keeps its duplicate rows. The compiled SQL SHALL pass the read-only check of the adapter.
+
+#### Scenario: A column that repeats
+
+- **WHEN** a query of one dimension "stage" and no measure, limit 50, is compiled with `distinct` over a table whose first 60 rows are all "new"
+- **THEN** the SQL is `SELECT DISTINCT "stage" AS "stage" FROM ... LIMIT $1` and a run lists every distinct stage
+
+#### Scenario: A null is one row
+
+- **WHEN** the column holds nulls and the query is compiled with `distinct`
+- **THEN** the result has at most one row with a null value
+
+#### Scenario: Order by the alias
+
+- **WHEN** the query orders by its dimension alias and is compiled with `distinct`
+- **THEN** the SQL has `ORDER BY "<alias>" ASC NULLS LAST` after `SELECT DISTINCT` and it runs
+
+#### Scenario: A measure makes it unnecessary
+
+- **WHEN** the query has a measure and is compiled with `distinct`
+- **THEN** the SQL is the same as without the option
+
+#### Scenario: Records are not merged
+
+- **WHEN** a query of dimensions and no measure is compiled without the option
+- **THEN** the SQL has no `DISTINCT` and duplicate rows stay

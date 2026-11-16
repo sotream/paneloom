@@ -1,0 +1,164 @@
+# widget-shell Specification
+
+## Purpose
+TBD - created by archiving change add-design-system-foundations. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: Shell frame
+
+`WidgetShell` SHALL render one widget as a frame with fill `surface-default`, a 1 px inside border `border-default`, radius `radius-widget`, content clipped, a header, a body and, in some states, a footer. The body SHALL have `layout-widget-padding` on the sides and bottom and `space-2` on top. The shell SHALL set `--ring-offset: var(--color-surface-default)` so that the focus ring of every control inside it matches the shell's fill. Its size SHALL come from its container, not from a prop.
+
+#### Scenario: Frame
+
+- **WHEN** a shell is rendered in state `ready` with a body
+- **THEN** the root uses only the variables above, contains the header and exactly the given body, and has no footer
+
+#### Scenario: Ring offset
+
+- **WHEN** a control inside the shell is focused by keyboard
+- **THEN** the gap of its ring is `surface-default`
+
+### Requirement: Header
+
+The header SHALL be 56 px high and show the `title` on one line that truncates (text style `title`) and the `period` under it (style `axis`, tabular numbers). It SHALL show ShowQuery whenever the widget has a query, in its label-less form when `columns` is 4 or fewer, and an Edit IconButton (pencil icon, label "Edit") only when `canEdit`. In state `assembling` the title SHALL stay, the period SHALL be a Skeleton bar of 96 x 10 px in a 14 px slot, and there SHALL be no actions.
+
+#### Scenario: Narrow widget
+
+- **WHEN** `columns` is 4 and the widget has a query
+- **THEN** ShowQuery is the icon-only form with the accessible name "Show query"
+
+#### Scenario: Assembling
+
+- **WHEN** the state is `assembling`
+- **THEN** the header has the title, a period skeleton and no buttons
+
+### Requirement: States
+
+The shell SHALL support the states `ready`, `loading`, `assembling`, `error`, `slow`, `empty` and `low_confidence`, taken as given. `ready` SHALL show exactly one body. `loading` SHALL show a ProgressBar on top and a centred StateMessage. `slow` SHALL be as `loading` with the elapsed time and a footer action "Cancel query". `assembling` SHALL show the header skeleton, a Skeleton block as the body and a footer with the progress status and step count. `error` and `empty` SHALL show a start-aligned StateMessage and one footer action each: "Retry" for `error`, "Widen to last 90 days" for `empty`. `low_confidence` SHALL show the body, a dashed `border-strong` frame and a footer Hint with the assumption text. Every footer action SHALL be at the right and SHALL be a `secondary` Button: there is no primary button inside a widget. `ready` and `loading` SHALL have no footer. Show query SHALL never be in the footer.
+
+#### Scenario: Footer action variant
+
+- **WHEN** the state is `error`
+- **THEN** the footer has one "Retry" button of the variant `secondary`, and no `primary` button exists in the shell
+
+### Requirement: Selection
+
+`selected` SHALL be a boolean prop that combines with every state: the border becomes `accent-fill` (dashed is kept in `low_confidence`), the `open-ring` effect is added, the Edit IconButton is `pressed`, and an 8 px resize handle with a 1 px `accent-fill` border and `radius-mark` appears at the bottom right. In `assembling` the header SHALL stay the skeleton header without actions, selected or not, because there is nothing to show or edit before the query is done.
+
+#### Scenario: Selected
+
+- **WHEN** `selected` is true in state `ready`
+- **THEN** the border colour is `accent-fill`, `box-shadow` is the `open-ring`, Edit has `aria-pressed="true"` and the handle is present; with `selected` false none of these is present
+
+### Requirement: Motion
+
+The ProgressBar SHALL be 2 px high with a `border-default` track and an `accent-fill` indicator of about 30 % width that slides left to right in 1.2 s, ease-in-out, infinitely. A Skeleton SHALL be filled with `surface-skeleton` and a band of `surface-skeleton-strong` of about 40 % width, fading to transparent, that moves left to right in 1.5 s, linearly, infinitely, synchronised across skeletons. Under `prefers-reduced-motion: reduce` the indicator SHALL be static and the shimmer off.
+
+#### Scenario: Reduced motion
+
+- **WHEN** the stylesheet is read for `prefers-reduced-motion: reduce`
+- **THEN** it sets `animation: none` for the indicator and the shimmer
+
+### Requirement: Token use and drift
+
+The package stylesheets SHALL reference colours, sizes, radii, spaces, text styles and effects only through the exported variables. Every `var(--name)` they use SHALL exist in the CSS the converter generates, otherwise the test fails and names the variable and the file.
+
+#### Scenario: A renamed token
+
+- **WHEN** a stylesheet uses `--color-surface-sunkn`
+- **THEN** the drift test fails naming `--color-surface-sunkn` and the file
+
+### Requirement: Catalog state list
+
+`widgetStates` in `@paneloom/catalog` SHALL list the seven states with a meaning and the shell props of each, and `docs/catalog.md` SHALL show them. Adding states SHALL NOT change the dashboard description or its version.
+
+#### Scenario: The list
+
+- **WHEN** `Object.keys(widgetStates)` is read
+- **THEN** it is `ready`, `loading`, `assembling`, `error`, `slow`, `empty`, `low_confidence`
+
+### Requirement: Accessible header parts
+
+`WidgetShell` SHALL render its title as a heading element, level 2 by default and level 2, 3 or 4 through `titleLevel`, with the classes and the look it has as a paragraph. It SHALL take `showQueryLabel` and `editLabel` and use them as the accessible names of the Show query and Edit buttons, keeping "Show query" and "Edit" when they are not given. It SHALL set `aria-expanded` on Show query from `queryOpen`, and with `queryDisabled` SHALL render Show query with the native `disabled` attribute instead of leaving it out; `hasQuery` false still leaves it out. The error state SHALL put its message in an element with `role="alert"`; no other state SHALL.
+
+#### Scenario: Two widgets on a page
+
+- **WHEN** two shells have the titles "Leads" and "Revenue" and the label props "Show query of Leads" and "Show query of Revenue"
+- **THEN** the page has two buttons with those two names, and each title is a level 2 heading
+
+#### Scenario: Expanded state
+
+- **WHEN** `queryOpen` is true
+- **THEN** Show query has `aria-expanded="true"`; with `queryOpen` false it has `"false"`; without the prop it has no `aria-expanded`
+
+#### Scenario: Disabled before a result
+
+- **WHEN** `hasQuery` and `queryDisabled` are true
+- **THEN** a Show query button exists and is disabled; with `hasQuery` false there is none
+
+#### Scenario: The error is announced
+
+- **WHEN** the state is `error`
+- **THEN** the message is inside an element with `role="alert"`, and a `ready` shell has no element with that role
+
+### Requirement: The empty state's title and action are props
+
+`WidgetShell` SHALL accept `emptyTitle` (default "No rows for this period") and `emptyAction` (`{ label, onClick }`). In the `empty` state the title SHALL be `emptyTitle`, the subline `emptyDetail` when given, and the footer button `emptyAction` when given; without `emptyAction` the footer SHALL keep today's "Widen to last 90 days" with `onWiden`.
+
+#### Scenario: Custom text and action
+
+- **WHEN** the state is `empty` with `emptyTitle` "No leads from 1 to 28 Feb 2025", `emptyDetail` "Data covers Jan–Mar 2026" and `emptyAction` "Change period"
+- **THEN** the shell shows those three texts and the button calls the action
+
+#### Scenario: Defaults
+
+- **WHEN** the state is `empty` with none of the new props
+- **THEN** the shell is as before
+
+### Requirement: Filter note in the header
+
+`WidgetShell` SHALL accept `filterNote` `{ text, reasons }`. When given, the header SHALL show `text` ("Not filtered by Stage") right after the period, separated by "· ", in the period's style (`axis`, `text-subtle`), on one line cut with an ellipsis; without a period it SHALL show the note alone. The note SHALL be focusable (one tab stop) and SHALL show a `Tooltip` with every reason on its own line on hover and on keyboard focus; the reasons SHALL also be its accessible description. The shell SHALL NOT dim the widget, change its body or add an action for it.
+
+#### Scenario: A note after the period
+
+- **WHEN** a shell has the period "Last 90 days" and the note "Not filtered by Stage"
+- **THEN** the header reads "Last 90 days · Not filtered by Stage" and the body is unchanged
+
+#### Scenario: The reasons
+
+- **WHEN** the note is hovered or focused with the keyboard
+- **THEN** a tooltip lists the reasons, one per line
+
+#### Scenario: No note
+
+- **WHEN** `filterNote` is not given
+- **THEN** the header is as before
+
+### Requirement: Table toggle in the header
+
+`WidgetShell` SHALL accept `tableToggle` `{ pressed, onClick, label }`. When given, the header actions SHALL show an icon button (a neutral table glyph, provisional) between Show query and Edit, with the accessible name `label` and `aria-pressed` equal to `pressed`; without it the header SHALL be as before. The button SHALL have no menu. The shell SHALL NOT know which widget it is on: a `LineChart` and a `BarChart` give the same props.
+
+#### Scenario: Between Show query and Edit
+
+- **WHEN** a shell has Show query, `tableToggle` and Edit
+- **THEN** the header actions are in that order and the toggle exposes `aria-pressed`
+
+#### Scenario: Not given
+
+- **WHEN** `tableToggle` is absent
+- **THEN** the header actions are as before
+
+### Requirement: A centred empty message
+
+`WidgetShell` SHALL accept `emptyCentred`. In the `empty` state with it the title and the detail SHALL be centred horizontally and vertically in the body (text centred, the title in `body-strong`, the detail in `label`); the footer and its action SHALL be unchanged. Without it the empty state SHALL be as before.
+
+#### Scenario: Centred
+
+- **WHEN** the state is `empty` with `emptyCentred`, a title and a detail
+- **THEN** both are centred in the body and the action is in the footer
+
+#### Scenario: Not set
+
+- **WHEN** `emptyCentred` is absent
+- **THEN** the empty state is as before
