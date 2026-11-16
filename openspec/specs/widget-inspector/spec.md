@@ -1,0 +1,361 @@
+# widget-inspector Specification
+
+## Purpose
+TBD - created by archiving change add-widget-inspector. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: Tabs
+
+`Tabs` SHALL follow the WAI-ARIA tabs pattern: `tablist`, `tab`, `tabpanel`, a panel labelled by its tab, a roving tabindex. ArrowLeft and ArrowRight SHALL move and activate, wrapping at the ends; Home and End SHALL go to the first and last tab.
+
+#### Scenario: Wrap
+
+- **WHEN** focus is on the last tab and ArrowRight is pressed
+- **THEN** the first tab is selected and its panel is shown
+
+#### Scenario: Home and End
+
+- **WHEN** Home, then End, is pressed
+- **THEN** the first, then the last tab is selected
+
+### Requirement: Inspector panel
+
+`InspectorPanel` SHALL show a header with title, meta line and a close button labelled `Close <title>`, and SHALL call `onClose` on `Esc` from anywhere inside. In mode `sheet` it SHALL be a modal `dialog` that traps focus and moves focus inside; in `push` and `overlay` it SHALL be `complementary`, labelled by the title, not modal, with no scrim and no focus trap. The panel is 400 px wide and full height.
+
+#### Scenario: Escape
+
+- **WHEN** `Esc` is pressed inside the panel
+- **THEN** `onClose` is called
+
+#### Scenario: Sheet
+
+- **WHEN** the mode is `sheet`
+- **THEN** the panel is a `dialog` with focus inside it
+
+#### Scenario: Overlay
+
+- **WHEN** the mode is `overlay`
+- **THEN** the panel is not modal and the canvas stays in the tab order
+
+### Requirement: Copy button
+
+`CopyButton` SHALL call `getText`, write the result to the clipboard and show the `check` icon and "Copied" for 2000 ms in a `role="status"`. When `navigator.clipboard` is missing or the write rejects it SHALL show "Could not copy. Select the text and copy it by hand." and SHALL NOT show "Copied" or throw.
+
+#### Scenario: Copied
+
+- **WHEN** `getText` resolves and the clipboard accepts it
+- **THEN** "Copied" shows, and is gone after 2 s
+
+#### Scenario: Clipboard denied
+
+- **WHEN** the clipboard write rejects, or `navigator.clipboard` is undefined
+- **THEN** the fixed sentence shows and "Copied" does not
+
+### Requirement: Selection and modes
+
+"Show query" SHALL open the panel on Query; "Edit with AI" SHALL open it on Edit. The source widget SHALL have the `selected` state and the opener `aria-pressed="true"`. Clicking another widget, or its Show query or Edit button, while open SHALL switch the panel to that widget and keep the tab. Close or `Esc` SHALL return focus to the opener. By viewport: ≥ 1024 `push` (the canvas shrinks by 400), 640–1023 `overlay`, below 640 `sheet`. The header meta SHALL read `<component label> · <period or "All time">`. A viewer SHALL have no Edit tab. The Edit tab SHALL hold the existing `EditForm` unchanged.
+
+#### Scenario: Open and switch
+
+- **WHEN** the user opens "Show query of X" and then clicks widget Y
+- **THEN** the Query tab is selected, the opener has `aria-pressed`, and the heading changes to Y
+
+#### Scenario: Focus returns
+
+- **WHEN** `Esc` is pressed
+- **THEN** the panel closes and focus is on the opener
+
+#### Scenario: Viewer
+
+- **WHEN** the role is `viewer`
+- **THEN** there is no Edit tab and no "Edit with AI" button
+
+#### Scenario: Modes
+
+- **WHEN** the viewport is 1280, 800 and 375
+- **THEN** the panel is `push`, `overlay` and a `dialog`
+
+### Requirement: Grid by canvas width
+
+Grid columns SHALL follow the canvas width, not the viewport: ≥ 960 gives 12, 600–959 gives 6, below 600 gives 1. The 6-column and 1-column placements stay as they are.
+
+#### Scenario: Breakpoints
+
+- **WHEN** the canvas is 1040, 880 and 500 wide
+- **THEN** the grid has 12, 6 and 1 columns
+
+#### Scenario: Panel open at 1440
+
+- **WHEN** the viewport is 1440 and the panel is open
+- **THEN** the canvas is 1040 wide and keeps 12 columns with no horizontal scroll
+
+### Requirement: Query tab
+
+The Query tab SHALL show, in order: "Copy for AI" (the text is fetched from the copy route on click, not on open); Assumptions with the subheading "What the AI decided on its own. Check these first." and, with none, "The AI left no notes for this widget."; Query details (Source as `name · PostgreSQL|CSV`, Period or "All time", Filters or "None", Aggregation, Grouping, Sort and Limit when not null, Result as `<rowCount> rows` plus `· first <n> rows only` when truncated); SQL (the `displaySql` of the run result, collapsed to 5 lines, with "Show full query · <n> lines" and "Show less", and a "Copy SQL" that copies `sql` from the copy route); Parameters (`$n` and value, or "No parameters."); and "This query is read-only: it runs on a read-only connection." Model and data text SHALL render as text, never HTML.
+
+#### Scenario: Copy actions
+
+- **WHEN** the user clicks "Copy for AI", and then "Copy SQL"
+- **THEN** a `POST` to the copy route is made and the clipboard gets `forAi`, then `sql`
+
+#### Scenario: Collapsed SQL
+
+- **WHEN** the display SQL has 8 lines
+- **THEN** 5 show, with the toggle "Show full query · 8 lines"
+
+#### Scenario: No assumptions
+
+- **WHEN** the widget has no assumptions
+- **THEN** the empty-state sentence shows
+
+#### Scenario: No run result
+
+- **WHEN** the widget has no run result, or the run failed
+- **THEN** SQL and Parameters show "Run the widget to see its SQL.", while details and Copy for AI still work
+
+### Requirement: Change an assumption or polarity
+
+Each assumption SHALL have a "Change" button, hidden for a viewer, that opens the Edit tab with `Change this: "<sentence>". Instead: ` prefilled. A KPI card SHALL also show a "Direction" row (`Higher is better`, `Lower is better`, `Neutral`) with a "Change" select that saves `props.polarity` and adds `/props/polarity` to `pinned` through `PUT /dashboards/{id}` with `baseVersion`; on `409` it SHALL reload the dashboard and show the fixed conflict sentence.
+
+#### Scenario: Assumption
+
+- **WHEN** an editor clicks "Change" on an assumption
+- **THEN** the Edit tab opens with the prefilled instruction
+
+#### Scenario: Polarity pinned
+
+- **WHEN** an editor selects `Lower is better`
+- **THEN** the `PUT` body has `props.polarity` and `pinned` including `/props/polarity`
+
+#### Scenario: Conflict
+
+- **WHEN** the `PUT` answers `409`
+- **THEN** the dashboard reloads and the conflict sentence shows
+
+#### Scenario: Viewer
+
+- **WHEN** the role is `viewer`
+- **THEN** no "Change" button is shown, and "Copy for AI" still works
+
+### Requirement: Widget changes while open
+
+When the open widget is removed (an AI edit, "Undo last change", a delete elsewhere) the panel SHALL close and focus SHALL go to the canvas `h1`. When its dashboard version changes the copy texts SHALL be fetched again, and an older version's SQL SHALL NOT be shown.
+
+#### Scenario: Removed
+
+- **WHEN** the open widget no longer exists after a reload
+- **THEN** the panel closes and focus is on the `h1`
+
+#### Scenario: Version change
+
+- **WHEN** an applied edit raises the version by one
+- **THEN** the next copy fetches again
+
+### Requirement: The Edit tab has three sections
+
+The Edit tab SHALL show, top to bottom, "Refine this widget" (the AI field and a submit button labelled "Refine", behaving as the present Edit form), "History" and "Settings". The Direction select SHALL NOT be in the Query tab. The direction line the Query tab shows from `props.polarity` SHALL have a "Change" button for editors that opens the Edit tab with the "Which change is good" field of that line (the column's row for a table) focused and not the AI field; viewers SHALL see the line without the button.
+
+#### Scenario: The order
+
+- **WHEN** an editor opens the Edit tab
+- **THEN** "Refine this widget", "History" and "Settings" appear in that order
+
+#### Scenario: Change on the direction line
+
+- **WHEN** an editor presses "Change" on the line "Higher is better" of a KPI card
+- **THEN** the Edit tab opens with the "Which change is good" control focused
+
+### Requirement: Settings in the Edit tab
+
+"Settings" SHALL have the subtitle "Apply at once. Edited fields are pinned, so AI won't change them." and the fields of the widget's type, hidden (not disabled) where the type lacks them: **Title** (always; a text field; `/props/title`, for a `Filter` `/props/label`; 1 to 80 characters, applied on blur or Enter; an empty value removes the prop where it is optional and is an error where it is required), **Which change is good** (a `SegmentedControl` of "Higher is better", "Lower is better", "Neutral"; a `KpiCard`: `/props/polarity`; a `DataTable`: one row per `delta` column, `/props/columns/<field>/polarity`), and **Sort** (a `BarChart`: `props.categoryOrder`, "Largest first" (`value_desc`) or "Natural order" (`natural`), pinned as `/props/categoryOrder`; a `DataTable`: the first entry of `query.orderBy` from the aliases of the query, with `props.sort` set in step, pinned as `/query/orderBy` and `/props/sort`; the control follows the design system's `Select` until the designer draws it). Every change SHALL be one save of the dashboard with `baseVersion` and SHALL add the field's paths to `pinned`. A conflict SHALL reload the dashboard and say so; a failure SHALL keep the old value.
+
+#### Scenario: Fields by type
+
+- **WHEN** the Edit tab opens for a `KpiCard`, a `BarChart`, a `DataTable` with a delta column, a `DataTable` without one, a `LineChart` and a `Filter`
+- **THEN** the fields shown are: Title and Which change is good; Title and Sort; Title, Which change is good and Sort; Title and Sort; Title; Title
+
+#### Scenario: A manual edit pins
+
+- **WHEN** a person selects "Lower is better" on a KPI card
+- **THEN** one save writes `polarity` `lower_is_better` and adds `/props/polarity` to `pinned`, and the pin shows pressed
+
+#### Scenario: Sort on a bar chart
+
+- **WHEN** a person chooses "Natural order" on a `BarChart`
+- **THEN** one save sets `props.categoryOrder` to `natural` and pins `/props/categoryOrder`, and `query.orderBy` is unchanged
+
+#### Scenario: Sort on a table
+
+- **WHEN** a person chooses "Total, highest first" on a `DataTable` whose column `total` exists
+- **THEN** one save sets `query.orderBy[0]` to `{ by: "total", dir: "desc" }` and `props.sort` to `{ field: "total", direction: "desc" }`, and pins `/query/orderBy` and `/props/sort`
+
+#### Scenario: A title that is not valid
+
+- **WHEN** the Title of a `KpiCard` is emptied
+- **THEN** the field shows "Enter a title of 1 to 80 characters." and nothing is saved
+
+### Requirement: A pin toggle after each field label
+
+Each Settings field SHALL have, right after its label, an `IconButton` with `aria-pressed`: pressed (filled pin) when all of the field's paths are pinned, not pressed (outline pin) otherwise. Its tooltip SHALL read "Pinned: AI won't change this" or "Not pinned: AI can change this", and its accessible name SHALL be fixed and include the field ("Pin Which change is good", "Pin Which change is good, <column label>", "Pin Title", "Pin Sort"). Pressing it on an unchanged field SHALL pin the present value; pressing it on a pinned field SHALL remove only the pin and leave the value and every other field unchanged. At 8 pins the toggle SHALL NOT pin and SHALL say "You can pin at most 8 fields on one widget."
+
+#### Scenario: Pin an AI value
+
+- **WHEN** the toggle of "Title" is pressed on an unchanged title
+- **THEN** `/props/title` is added to `pinned` in one save and the title is unchanged
+
+#### Scenario: Unpin
+
+- **WHEN** the toggle of a pinned field is pressed
+- **THEN** the path leaves `pinned`, the value stays, and the history shows `Unpinned "<field label>"` by "You"
+
+### Requirement: History with Undo of this widget's latest entry
+
+The "History" section SHALL list the latest 20 versions of this widget, newest first, each with its text on the left and "<who> · <when>" on the right ("You · now", "AI · 6 min ago"): `Created from "<request>"` (AI, the generation), `Set "<value>"` (You, a manual field change; the new title for the title), `Pinned "<field label>"` and `Unpinned "<field label>"` (You), `Changed from "<request>"` (AI, a Refine), `Undid "<field label>"` or `Undid the AI edit` (You, an undo). Its header row SHALL hold a ghost `IconButton` with the `undo-2` icon named `Undo: <text of the latest entry>`. Undo SHALL be enabled when the latest entry is a manual change, a pin toggle or an AI edit and an earlier version holds the widget; it SHALL save the current dashboard (by the ordinary save with `baseVersion`, a conflict handled as for any save) with only this widget replaced by its copy from the version before that entry, value and `pinned` list included, recording an `undo` entry. It SHALL work when another widget changed later and SHALL NOT change any other widget. An undo SHALL NOT be undoable, there SHALL be no redo and no Undo of an older entry, and the button SHALL then be disabled with "Nothing to undo.".
+
+#### Scenario: Undo the last manual change
+
+- **WHEN** a person unpins "Which change is good" and presses Undo
+- **THEN** the pin is pressed again, the history shows `Undid "Which change is good"` by "You", and the other widgets are untouched
+
+#### Scenario: Another widget changed later
+
+- **WHEN** another widget was saved after this widget's latest entry and Undo is pressed
+- **THEN** only this widget goes back; the other widget keeps its newer state
+
+#### Scenario: An undo is not undone
+
+- **WHEN** the latest entry is an undo
+- **THEN** Undo is disabled with "Nothing to undo."
+
+#### Scenario: AI entries
+
+- **WHEN** the widget was created by generation and later edited with Refine
+- **THEN** the history shows `Changed from "<request>"` (AI) above `Created from "<request>"` (AI), and Undo reverts the Refine, not the creation
+
+### Requirement: The Query tab lists Choices
+
+The Query tab SHALL show a "Choices" section (it was "Assumptions") with the subtitle "What AI decided and what you set. Check these first.", listing in this order the widget's stored assumptions, its generated direction lines and one row "<field label>: <value>" for every pinned field that the Settings section can set (Title, Sort) and that is not a direction; a pinned direction SHALL be the direction line, not a second row. Each row SHALL have a `ChoiceSource` badge before its "Change" button. The source SHALL be taken from the pinned list: a path in `pinned` is the person's (`you`), including a pin pressed on an unchanged AI value, otherwise the AI's; the AI's assumptions are always the AI's; a direction line follows the pin of `/props/polarity` or of its column's `/props/columns/<field>/polarity`. For a person's choice the badge SHALL read "You" when the person is the caller, otherwise "Set by <label>", and "Set by a person" when the server knows no actor. "Change" SHALL be on every row for editors only: on an assumption it opens the Edit tab with the AI field prefilled, on any other row it opens the Edit tab with the matching Settings field focused. With no row the section SHALL say "Nothing to check here.".
+
+#### Scenario: A mixed widget
+
+- **WHEN** a KPI card has one assumption, an unpinned direction and a pinned title "Won leads"
+- **THEN** the rows are the assumption (AI), "Direction unclear: a rise is not marked as good or bad" (AI) and "Title: Won leads" (You), each with its badge and, for an editor, "Change"
+
+#### Scenario: A pinned direction
+
+- **WHEN** `/props/polarity` is pinned and the direction is "Lower is better"
+- **THEN** the direction line "Lower is better" has the source "You" and there is no separate "Which change is good" row
+
+#### Scenario: A table with two delta columns
+
+- **WHEN** only the first delta column's polarity is pinned
+- **THEN** its line is "You" and the second column's line is "AI"
+
+#### Scenario: Another person's choice, for a viewer
+
+- **WHEN** a viewer opens the Query tab and the title was pinned by a person named Ana
+- **THEN** the row's badge reads "Set by Ana" and there is no "Change"
+
+#### Scenario: No known actor
+
+- **WHEN** the pin comes from a version with no recorded actor
+- **THEN** the badge reads "Set by a person"
+
+#### Scenario: Change opens the right field
+
+- **WHEN** an editor presses "Change" on "Title: Won leads"
+- **THEN** the Edit tab opens with the Title field focused, and on an assumption it opens with the AI field prefilled
+
+### Requirement: A Period row in Choices, and "Change period" leads to it
+
+The Query tab SHALL show, for a widget whose query has a period, a row "Period: <the period as `describeQuery` writes it>" with the source AI, after the direction lines, whose "Change" (editors) opens the Edit tab with the AI field prefilled `Change this: "Period: <text>". Instead: `. The row SHALL NOT be in Copy for AI. The empty state's "Change period" SHALL open the inspector on the Query tab, scroll the Choices list to this row and focus its "Change" button (a viewer, who has none, gets the row's text focused).
+
+#### Scenario: From the empty state
+
+- **WHEN** an editor presses "Change period" on an empty widget
+- **THEN** the Query tab opens with the Period row in view and its "Change" button focused
+
+#### Scenario: Not copied
+
+- **WHEN** the widget is copied for AI
+- **THEN** the "Choices:" section has no Period line (the period is in "What it shows")
+
+### Requirement: Sort by, with a direction toggle
+
+The Sort field of the Settings section SHALL be a select labelled "Sort by" followed by an icon toggle for the direction (`arrow-down-wide-narrow` when descending, `arrow-up-narrow-wide` when ascending), named `Sort direction: <text>` with that text as its tooltip ("Highest first" or "Lowest first" for a measure, "Descending" or "Ascending" for a category), hidden when "Natural order" is chosen. A `BarChart` SHALL offer its measure, its category (alphabetical) and "Natural order"; a `DataTable` SHALL offer every measure and dimension and no "Natural order". Sort by SHALL write `query.orderBy` and, for a `BarChart`, `categoryOrder` as follows: a measure descending sets `orderBy` to that one entry and `categoryOrder` to `value_desc`; a measure ascending or a category in either direction sets that one entry and `natural`; "Natural order" sets `orderBy` to none and `natural`. For a `DataTable` it SHALL replace the first `orderBy` entry (keeping later entries that name another alias) and keep `props.sort` in step. The control SHALL read a stored `BarChart` with `categoryOrder` `value_desc` as its measure descending, `natural` as `orderBy[0]` or "Natural order" when there is none, and a `DataTable` as `orderBy[0]`. The pins of the field SHALL be `/query/orderBy` with `/props/categoryOrder` for a bar chart and `/query/orderBy` with `/props/sort` for a table, and the toggle shall be pressed only when all are pinned. The prop `categoryOrder` SHALL keep its two values.
+
+#### Scenario: A bar chart sorted by its measure ascending
+
+- **WHEN** a person chooses the measure and presses the direction toggle on a bar chart
+- **THEN** one save sets `orderBy` to the measure ascending and `categoryOrder` to `natural`, pins `/query/orderBy` and `/props/categoryOrder`, and the toggle shows `arrow-up-narrow-wide` with the tooltip "Lowest first"
+
+#### Scenario: Natural order
+
+- **WHEN** a person chooses "Natural order"
+- **THEN** `orderBy` is empty, `categoryOrder` is `natural` and the direction toggle is hidden
+
+#### Scenario: A stored dashboard
+
+- **WHEN** a bar chart has `categoryOrder` `value_desc` and no `orderBy`
+- **THEN** the control shows the measure with the descending toggle
+
+#### Scenario: A table
+
+- **WHEN** a person chooses a column on a table with `orderBy` `[a desc, b asc]`
+- **THEN** the first entry becomes that column and the later entry for another alias stays, and `props.sort` follows
+
+### Requirement: The history text of an AI refine
+
+An entry made by an AI edit SHALL read `Refined: "<request>"`; the generation entry SHALL keep `Created from "<request>"`. A Sort by change SHALL read `Set "<name>, <direction text>"` or `Set "Natural order"`, and the Choices row `Sort: <name>, <direction text>` or `Sort: Natural order`.
+
+#### Scenario: The pair
+
+- **WHEN** a widget was generated and then refined
+- **THEN** the history shows `Refined: "<request>"` above `Created from "<request>"`
+
+### Requirement: The focus ring shows after "Change"
+
+A Settings control focused by "Change" (the direction line, a Title row or a Sort row) SHALL show the focus ring (the `focus-ring-surface` shape), also though the focus is programmatic and a mouse click came before; the ring SHALL go away on blur, a keyboard user's own focus ring SHALL be unchanged and a mouse click on a segment SHALL still show none.
+
+#### Scenario: Change on the direction line
+
+- **WHEN** an editor presses "Change" on the direction line with the mouse
+- **THEN** the selected segment of "Which change is good" has focus and shows the ring, and loses it on blur
+
+### Requirement: An unknown author reads "Set manually"
+
+The badge of a person's choice SHALL read "You" for the caller's own pin, "Set by <name>" for another known person and "Set manually" when no author is known or the request for them failed; "Set by a person" SHALL NOT be used.
+
+#### Scenario: No known author
+
+- **WHEN** the choices route answers `by: null` for a pinned title
+- **THEN** the badge reads "Set manually"
+
+### Requirement: The Result row says "1 row" and gives a currency KPI's exact value
+
+The "Result" row of Query details SHALL read "1 row" for one row (it read "1 rows") and "<n> rows" otherwise, with the truncation text unchanged. For a widget that is a currency KPI whose value is shown with its fraction digits cut, it SHALL read `1 row · <exact value>`, the exact value being the currency format with the currency's own fraction digits ("1 row · €1,344,500.00").
+
+#### Scenario: A KPI
+
+- **WHEN** a KPI card shows "€1,344,500" for the value 1344500
+- **THEN** the Result row reads "1 row · €1,344,500.00"
+
+#### Scenario: Other widgets
+
+- **WHEN** a bar chart returns 7 rows, or a KPI shows "€12.50"
+- **THEN** the Result row reads "7 rows", or "1 row"
+
+### Requirement: A title change is saved once
+
+The title field of the Edit tab's Settings SHALL save a changed title once. While a save of the title is in flight, a further commit of the field (the Enter key or the loss of focus, which the busy field causes by becoming disabled) SHALL do nothing; it SHALL be released when the save settles, and a failed save SHALL still restore the field to the widget's title. A commit of an unchanged title SHALL save nothing, and an invalid title SHALL show its error and save nothing, as before.
+
+#### Scenario: Enter and then blur
+
+- **WHEN** the person changes the title, presses Enter, and the field loses focus before the save has finished
+- **THEN** exactly one save is sent, and the dashboard has one new version and one History entry for it
+
+#### Scenario: A failed save
+
+- **WHEN** the save of the title fails
+- **THEN** the field shows the widget's title again, and a later change can be saved

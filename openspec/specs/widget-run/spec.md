@@ -1,0 +1,164 @@
+# widget-run Specification
+
+## Purpose
+TBD - created by archiving change empty-results-and-data-notes. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: The run result can carry three data facts
+
+`POST /api/v1/dashboards/:id/widgets/:widgetId/run` SHALL return, besides today's fields, these optional fields. **`dataBounds`** `{ column, min, max }` (ISO dates or `null`) when `rowCount` is 0 and the query has a period on a `date` or `timestamp` column: the minimum and maximum of that column over the whole table, with no filter. **`partialBuckets`** `{ first, last, from?, until? }` for a `LineChart` with a time-bucketed dimension and at least one row and no truncation: for a `week`, `month`, `quarter` or `year` bucket, `first` is true when the minimum date of the widget's filtered rows is after the first bucket's first day and `last` is true when the maximum date is before the last bucket's last day (UTC, day granularity), and `from` and `until` are that minimum and maximum date as ISO days (UTC), present when `first` or `last` is true; for an `hour` or `day` bucket both are false and there are no dates. **`missing`** `[{ field, missing, total }]` for the distinct fields of `sum` and `avg` measures, only entries with `missing` above 0, where `total` is the count of the widget's filtered rows and `missing` is `total` minus the count of that field. They SHALL come from at most one extra aggregate query per run, executed inside the run's source call with its timeout, row limit and abort signal, taking no extra budget unit and writing no extra audit row. A failed, timed-out or rejected extra query SHALL leave the fields out and SHALL NOT fail the run. `sql`, `displaySql` and `params` SHALL stay those of the widget's own query.
+
+#### Scenario: Empty with a period
+
+- **WHEN** a widget with the period 1 to 28 Feb 2025 returns no rows
+- **THEN** the result has `dataBounds` with the table's first and last date of that column, and the audit log has one run row
+
+#### Scenario: Partial edges
+
+- **WHEN** a monthly line chart's filtered data begins on 14 January and ends on 31 March
+- **THEN** `partialBuckets` is `{ first: true, last: false, from: "2026-01-14", until: "2026-03-31" }`
+
+#### Scenario: Day buckets
+
+- **WHEN** the bucket is `day`
+- **THEN** `partialBuckets` is `{ first: false, last: false }` with no dates
+
+#### Scenario: Missing values
+
+- **WHEN** a KPI sums `amount`, 150 rows match and 40 have an amount
+- **THEN** `missing` is `[{ field: "amount", missing: 110, total: 150 }]`, and it is absent when every row has one
+
+#### Scenario: The extra query fails
+
+- **WHEN** the extra query times out
+- **THEN** the run still returns its rows with none of the three fields
+
+### Requirement: The run result carries the source's currency
+
+The result of `POST /api/v1/dashboards/:id/widgets/:widgetId/run` SHALL include `currency`, the source's code or `null`.
+
+#### Scenario: A source with a currency
+
+- **WHEN** a widget of a source with currency `UAH` is run
+- **THEN** the result has `currency` "UAH"
+
+#### Scenario: A source without one
+
+- **WHEN** the source has none
+- **THEN** `currency` is `null`
+
+### Requirement: The run result can carry two data-quality facts
+
+For a non-empty result, the run result SHALL be able to carry **`repeats`** `[{ column, rows, distinct }]` and **`nonPositive`** `{ field, count, negativeOnly }`, as `data-quality-notes` defines them, with one change to when the second extra aggregate (the count of the non-positive rows with one more filter) runs: it SHALL run whenever the target is an `avg` field, whatever data-quality notes are already known, and for a `sum` target only when fewer than two data-quality notes are known from the first aggregate. Everything else SHALL stay as defined there: at most two extra aggregates per run in all, executed after the main query inside the run's source call with its row limit and abort signal and only the time that remains of the run's timeout, no budget unit, no audit row, a failed or skipped extra query leaves its facts out without failing the run, the widget's `sql`, `displaySql` and `params` unchanged, and no use of the facts by a model or in Copy for AI.
+
+#### Scenario: An average with two notes known
+
+- **WHEN** a widget averages `resolution_minutes`, and the first extra query already shows missing values and repeats
+- **THEN** the non-positive query still runs and `nonPositive` is present when the count is above 0
+
+#### Scenario: A sum with two notes known
+
+- **WHEN** a widget sums a field and the first extra query already shows two data-quality notes
+- **THEN** the non-positive query is not run
+
+#### Scenario: Not enough time left
+
+- **WHEN** the main query used almost all of the run's timeout
+- **THEN** the extra queries are skipped and the run returns at once without the facts
+
+### Requirement: A Filter's values are distinct
+
+The run and the copy endpoints SHALL compile the query of a widget whose component is `Filter` with `distinct: true`, and the query of any other widget without it. The `sql` and `displaySql` of the run result, the audit row and Copy SQL SHALL be that compiled SQL. The stored query SHALL NOT change.
+
+#### Scenario: A Stage filter on the seed
+
+- **WHEN** a Filter on `stage` with limit 50 is run on a table of 200 rows whose first 60 are "new"
+- **THEN** the result has one row per distinct stage, not 50 rows of "new"
+
+#### Scenario: A table of records
+
+- **WHEN** a DataTable with dimensions and no measure is run
+- **THEN** its SQL has no `DISTINCT`
+
+#### Scenario: Copy SQL
+
+- **WHEN** Copy SQL is used on a Filter
+- **THEN** it carries `SELECT DISTINCT`
+
+### Requirement: A Filter's run is ordered A to Z and asks for one value more than its limit
+
+The run and copy endpoints SHALL compile the query of a `Filter` with `ORDER BY <its dimension alias> ASC` (whatever `orderBy` is stored; the stored query SHALL NOT change) and with `LIMIT limit + 1`, and SHALL return at most `limit` rows. When the database returned more than `limit` rows, or the server's own row cap was reached, the result SHALL carry `truncated: true`; otherwise it SHALL NOT. The `sql`, `displaySql`, `params` and the audit row SHALL be what ran, with the extra row in the limit parameter. A widget that is not a Filter SHALL be compiled as before.
+
+#### Scenario: A cut list
+
+- **WHEN** a Filter with limit 50 on a column of 312 distinct values runs
+- **THEN** the result has 50 rows, the first 50 values in ascending order, and `truncated` is true
+
+#### Scenario: Exactly the limit
+
+- **WHEN** a Filter with limit 50 on a column of exactly 50 distinct values runs
+- **THEN** the result has 50 rows and `truncated` is false
+
+#### Scenario: The model's order is not used
+
+- **WHEN** a stored Filter has `orderBy` by its dimension descending
+- **THEN** the SQL that ran has `ORDER BY ... ASC` and the stored query still says descending
+
+#### Scenario: The maximum limit
+
+- **WHEN** a Filter has limit 10000
+- **THEN** the database is asked for 10001 rows, at most 10000 are returned and `truncated` follows the extra row or the server's cap
+
+#### Scenario: The SQL is true
+
+- **WHEN** Copy SQL is used on a Filter with limit 50
+- **THEN** it carries `SELECT DISTINCT`, `ORDER BY ... ASC` and the limit parameter 51
+
+### Requirement: A date Filter's run returns the data's bounds
+
+The run of a widget whose component is `Filter` and whose `control` is `date_range` SHALL execute one aggregate, `min` and `max` of its dimension's column under its own conditions, and SHALL return no rows (`columns: []`, `rows: []`, `rowCount: 0`, `truncated: false`) and `dataBounds { column, min, max }` (ISO days, `null` for a table with no value). The `sql`, `displaySql`, `params` and the audit row SHALL be that aggregate. A hidden column SHALL give no bounds. A `select` or `multiselect` Filter SHALL be run as before.
+
+#### Scenario: The bounds
+
+- **WHEN** a date Filter on `created_at` runs and the data spans 3 Jan to 25 Mar 2026
+- **THEN** the result has no rows and `dataBounds` is `{ column: "created_at", min: "2026-01-03", max: "2026-03-25" }`
+
+#### Scenario: An empty table
+
+- **WHEN** the table has no rows
+- **THEN** `min` and `max` are `null`
+
+#### Scenario: A hidden column
+
+- **WHEN** the Filter's column is hidden
+- **THEN** the result has no `dataBounds` and the aggregate does not read the column
+
+### Requirement: A KpiCard under a date range carries its comparison
+
+When a date filter with both ends has replaced the period of a `KpiCard` (or been added on its column), the run result SHALL carry `comparison: { previous: { from, to, value }, total? }`. `previous.from` and `previous.to` SHALL be the days `[from - len, from - 1]` where `len` is the number of days of the range, inclusive, and `previous.value` the card's measure over them under the card's other conditions. `total` SHALL be present only when the card has a time bucket, and SHALL be the measure over `[from, to]` with no bucket. Each SHALL be one single-row aggregate in the same source call, within the run's remaining time; a failure, no time left, a hidden measure column or no rows SHALL leave that value `null` or the fact out and SHALL NOT fail the run. A range with one end, a card the filter was skipped for, and a run with no date filter SHALL have no `comparison`. The main query, its SQL and the audit row of the run SHALL NOT change.
+
+#### Scenario: Last 7 days on a monthly card
+
+- **WHEN** a card with a monthly bucket runs with the range 20 to 26 Mar 2026
+- **THEN** `comparison.previous` is 13 to 19 Mar 2026 and `comparison.total` the measure over 20 to 26 Mar
+
+#### Scenario: A card with no bucket
+
+- **WHEN** a card with no time dimension runs with the range 1 to 31 Mar 2026
+- **THEN** its one row is the value, `comparison.previous` covers 29 Jan to 28 Feb 2026 (31 days) and there is no `total`
+
+#### Scenario: A measure that is not additive
+
+- **WHEN** the card's measure is `avg` or `count_distinct`
+- **THEN** `total` is a query over the range, not a sum or mean of the buckets
+
+#### Scenario: Nothing to compare with
+
+- **WHEN** the previous period query fails, runs out of time or finds no rows
+- **THEN** the run succeeds and `previous.value` is `null`
+
+#### Scenario: Without a range
+
+- **WHEN** no date filter is active
+- **THEN** there is no `comparison` and the card behaves as before

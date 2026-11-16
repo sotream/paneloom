@@ -1,0 +1,167 @@
+# copy-for-ai Specification
+
+## Purpose
+TBD - created by archiving change add-query-details-and-copy-for-ai. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: The request is kept with the version
+
+A generation SHALL store its request text, and an AI edit its instruction and the id of the widget it targeted, with the dashboard version it made. A manual save and a revert SHALL store neither. An earlier version SHALL have none.
+
+#### Scenario: A generation
+
+- **WHEN** a dashboard is generated from a request
+- **THEN** its first version holds that request and no widget id
+
+#### Scenario: An AI edit
+
+- **WHEN** a widget is edited with an instruction
+- **THEN** the new version holds the instruction and the widget's id
+
+### Requirement: Copy endpoint
+
+`POST /api/v1/dashboards/{id}/widgets/{widgetId}/copy` SHALL return `forAi` and `sql` as text for the widget in the dashboard's current version. It SHALL compile the stored query, SHALL NOT execute anything on the source and SHALL NOT read any row. It SHALL need the `viewer` role, answer `404` for an unknown dashboard or widget, and not change anything.
+
+#### Scenario: A copy
+
+- **WHEN** a viewer asks for a widget's copy
+- **THEN** the answer has `forAi` and `sql`, and the source received no query
+
+#### Scenario: An unknown widget
+
+- **WHEN** the widget id is not in the dashboard
+- **THEN** the answer is `404 widget_not_found`
+
+### Requirement: SQL for reading
+
+`sql` SHALL be the display form of the widget's SQL with every parameter filled in as a literal and nothing else: no header or comment line. Strings SHALL be single-quoted with quotes doubled, numbers and booleans written as they are, `null` as `NULL`, dates and timestamps as quoted ISO strings and lists as parenthesised lists. The technical schema qualifier of the source SHALL NOT appear.
+
+#### Scenario: A string with a quote
+
+- **WHEN** a filter value is `O'Neil`
+- **THEN** the SQL has `'O''Neil'`
+
+#### Scenario: A CSV source
+
+- **WHEN** the table lives in the schema `csv_ab12cd34`
+- **THEN** that qualifier is not in the text
+
+#### Scenario: SQL only
+
+- **WHEN** the copy route answers
+- **THEN** the first line of `sql` is `SELECT` and the text has several lines
+
+### Requirement: Text for another AI tool
+
+`forAi` SHALL hold, in this order: the opening line, the request lines (the generation request, then the instructions of AI edits of this widget), the widget's title, a "What it shows" block, its assumptions, the line `The SQL below is for reading, not for running as is.`, `sql`, the source's human name, and the schema of the source as tables and columns with logical types. The request lines SHALL be present for every role, `viewer` included, and SHALL be absent for every role when the dashboard has no stored request. The "What it shows" block SHALL be `What it shows:` followed by one line `- <Period|Filters|Aggregation|Grouping|Sort|Limit>: <text>` for each non-empty entry of `queryDetails`, built from the stored query without a model. Columns that the settings redact SHALL be left out. It SHALL NOT contain any sample value or result row, whatever the `includeSamples` setting is.
+
+#### Scenario: A viewer gets the request
+
+- **WHEN** a viewer asks for the copy of a widget of a dashboard that was generated from a request
+- **THEN** `forAi` has the line `Request: <the request>` and is otherwise the same as an editor's
+
+#### Scenario: Edit instructions for every role
+
+- **WHEN** the widget was changed twice with AI instructions
+- **THEN** `forAi` of a viewer, an editor and an admin has the two `Edit instruction:` lines after the request, oldest first
+
+#### Scenario: No stored request
+
+- **WHEN** the dashboard has no stored request (written by hand, or made before requests were kept)
+- **THEN** `forAi` has no request line and no empty section, for every role
+
+#### Scenario: A redacted column
+
+- **WHEN** a column is in the redacted list
+- **THEN** its name is not in the schema part
+
+#### Scenario: Samples switched on
+
+- **WHEN** `includeSamples` is on
+- **THEN** `forAi` still holds no sample value
+
+### Requirement: Opening line
+
+`forAi` SHALL start with one fixed opening line (default: "Help me understand and check this dashboard widget. Its query and schema are below; no data is included."), for every role including `viewer`. Everything after it SHALL stay as the existing requirement says; the line SHALL be a constant next to the text builder.
+
+#### Scenario: Editor text
+
+- **WHEN** an editor calls the copy route
+- **THEN** `forAi` starts with the opening line and the rest is unchanged
+
+#### Scenario: Viewer text
+
+- **WHEN** a viewer calls the copy route
+- **THEN** `forAi` starts with the opening line and has no request lines
+
+### Requirement: The generated direction line is copied
+
+The "Assumptions:" section of the text built for another AI tool SHALL list the model's assumptions and then the generated direction lines of `widget-assumptions` (same helper, same strings, the legacy direction sentence hidden as there), each as `- <line>`. The section SHALL appear when either exists.
+
+#### Scenario: A KpiCard
+
+- **WHEN** a `KpiCard` with `polarity` `higher_is_better` and one assumption is copied
+- **THEN** the section is "Assumptions:", "- <the assumption>", "- Higher is better"
+
+#### Scenario: Only a generated line
+
+- **WHEN** a `KpiCard` with no assumptions and no polarity is copied
+- **THEN** the section holds "- Direction unclear: a rise is not marked as good or bad"
+
+#### Scenario: A chart
+
+- **WHEN** a `BarChart` with no assumptions is copied
+- **THEN** there is no "Assumptions:" section, as before
+
+### Requirement: Copy for AI lists Choices with their source, without names
+
+The section of the text built for another AI tool that was "Assumptions:" SHALL be "Choices:" and SHALL list the widget's choice rows (stored assumptions, direction lines, pinned Title and Sort rows, in that order) as `- <text> (AI)` or `- <text> (set by a person)`, by the source of the row, and SHALL NOT contain any name or label of an actor. The section SHALL appear when there is any row. The rest of the text SHALL be unchanged.
+
+#### Scenario: A mixed widget
+
+- **WHEN** a KPI card with the assumption "Counts leads.", a pinned direction "Lower is better" and a pinned title "Won leads" is copied
+- **THEN** the section is "Choices:", "- Counts leads. (AI)", "- Lower is better (set by a person)", "- Title: Won leads (set by a person)"
+
+#### Scenario: No names
+
+- **WHEN** a person named Ana pinned the title
+- **THEN** the copied text does not contain "Ana"
+
+### Requirement: Copy for AI groups the choices by source
+
+The section of the text built for another AI tool that was "Choices:" SHALL be replaced by up to two groups, in this order and with exactly these headings: "Set by the user (keep):" and "AI assumptions (check):". Each group SHALL list its rows as `- <text>`, the rows being those of `choiceRows` (the stored assumptions, the direction lines, and the pinned Title and Sort rows): a row of a pinned path SHALL be in the first group and every other row in the second, each in the order of `choiceRows`. A group with no rows SHALL be left out with its heading, there SHALL be no section when there are no rows, there SHALL be no suffix such as "(AI)" and no name of any person, and the period row SHALL NOT be in it. The rest of the text SHALL be unchanged.
+
+#### Scenario: Both groups
+
+- **WHEN** a KPI card with the assumption "A lead counts in the month it was created" and a pinned direction "Higher is better" is copied
+- **THEN** the section reads "Set by the user (keep):", "- Higher is better", "AI assumptions (check):", "- A lead counts in the month it was created"
+
+#### Scenario: One group
+
+- **WHEN** the widget has only AI rows, or only pinned ones
+- **THEN** only that group is printed
+
+#### Scenario: Nothing to say
+
+- **WHEN** a widget has no rows
+- **THEN** the text has neither heading
+
+#### Scenario: No names
+
+- **WHEN** a person named Ana pinned the title
+- **THEN** the copied text does not contain "Ana"
+
+### Requirement: Copy for AI can carry the dashboard filters
+
+`POST /api/v1/dashboards/:id/widgets/:widgetId/copy` SHALL accept the same optional `filters`, validate and apply them as the run does, and when at least one is applied SHALL add the line "Dashboard filter (chosen by the person viewing the dashboard, not part of the widget): <text>" under "What it shows" and SHALL show the SQL with the condition. A skipped filter SHALL add nothing. A hidden column SHALL never be filtered, so never appear. The frontend SHALL send the filters only when "Copy for AI" is used on a widget; the model flows (`generate`, `edit`) SHALL NOT take filters and no filter SHALL reach a model.
+
+#### Scenario: Copy on a filtered KPI
+
+- **WHEN** the plan filter is "Pro" and Copy for AI is used on the KPI
+- **THEN** the text has the line "Dashboard filter (chosen by the person viewing the dashboard, not part of the widget): Plan is Pro" and the SQL with `plan`
+
+#### Scenario: The edit flow
+
+- **WHEN** a widget is edited with the plan filter chosen
+- **THEN** the request to the model has no filter

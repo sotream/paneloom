@@ -1,0 +1,44 @@
+# sql-display Specification
+
+## Purpose
+TBD - created by archiving change polish-widget-inspector. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: Display form of SQL
+
+`displaySql(sql)` SHALL return the compiled SQL laid out one clause per line: `SELECT` with one item per line indented two spaces, `FROM`, `WHERE` with each `AND` on its own line indented two spaces, `GROUP BY`, `ORDER BY` and `LIMIT` on their own lines. It SHALL split only at nesting depth 0 and outside quoted identifiers and string literals, SHALL change nothing but whitespace, and SHALL return an input of an unrecognised shape unchanged. It SHALL NOT call a model or a database. The executed SQL SHALL stay byte-for-byte what the compiler returns.
+
+#### Scenario: Layout
+
+- **WHEN** the compiled SQL is `SELECT "stage" AS "stage", COUNT(*) AS "leads" FROM "crm"."leads" WHERE "amount" > $1 AND "stage" = $2 GROUP BY "stage" ORDER BY "leads" DESC LIMIT $3`
+- **THEN** the display form has `SELECT`, two indented select lines, `FROM`, `WHERE "amount" > $1`, `  AND "stage" = $2`, `GROUP BY`, `ORDER BY` and `LIMIT` each on its own line
+
+#### Scenario: Only whitespace changes
+
+- **WHEN** `displaySql` runs on the compiled SQL of every compiler fixture
+- **THEN** the input and the output are equal once whitespace runs are removed, and the compiler's own expectations pass unchanged
+
+#### Scenario: Commas and keywords inside a call or a name
+
+- **WHEN** a select item is `date_trunc($1::text, "created_at")` or a column is named `"from, where"`
+- **THEN** it stays on one line
+
+#### Scenario: Unknown shape
+
+- **WHEN** the SQL has a subquery
+- **THEN** it is returned unchanged
+
+### Requirement: Display SQL in the run result and the Query tab
+
+The run result SHALL carry `displaySql` next to `sql` wherever it carries `sql`. The Query tab SHALL show `displaySql`, keep the Parameters list, and apply the 5-line collapse to it.
+
+#### Scenario: Collapse
+
+- **WHEN** a widget's display SQL has 8 lines
+- **THEN** the Query tab shows 5 lines and the toggle "Show full query · 8 lines"
+
+#### Scenario: Executed SQL
+
+- **WHEN** the widget runs
+- **THEN** the query sent to the source is the compiler's `sql`, not the display form
