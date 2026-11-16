@@ -4,6 +4,22 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### `usePresence` cannot leave an element mounted
+
+- A closing element now also unmounts on `animationcancel` and after the element's own animation duration plus delay plus 100 ms (`--motion-duration-fast` when it cannot be read); a child's cancel is ignored, so a closed menu does not stay in the document when `animationend` never fires (an ancestor with `display: none`, a hidden tab).
+
+### Deleting a source deletes its dashboards, backend (`source-delete-cascade`, designer-round-7, C 1 of 2)
+
+- `DELETE /api/v1/sources/{id}?dashboards=N` deletes the source and its `N` dashboards (with versions) in one transaction; a different number answers `409 dashboards_changed` with the current `{ id, title }` list and deletes nothing; without `dashboards` a source that has dashboards still answers `409 source_in_use`. The row lock on the source makes a dashboard created meanwhile wait, so the count cannot go stale inside the transaction. A CSV source's dataset is dropped after the commit and idempotently; a failure no longer fails the request, it logs an `error` with the source and dataset ids (an orphan dataset, never a dashboard without data).
+- New audit kind `delete`: one entry for the source and one per dashboard, with the actor; `GET /api/v1/runs?kind=delete` is valid. Migration `0010_audit_delete.sql` widens the `kind` check of `audit` (a brief lock on the table, which is small).
+- `GET /api/v1/dashboards?sourceId=` lists the dashboards of one source. The dialog, the danger button and the source row menu come in part 2.
+
+### Widget animations (`widget-animations`, designer round 7)
+
+- Motion, with tokens only (a test fails on a literal duration or `cubic-bezier(` in a design-system or frontend stylesheet; the 1200 ms highlight hold is `HIGHLIGHT_HOLD_MS` in the canvas code). Widgets fade in and rise 4 px when ready, staggered 60 ms in layout order (at most four steps) when ready together, never held back; a chart draws once (a line with its dashed segment left to right, bars from the axis) when a dashboard is assembled or opened, a table and a KPI only fade in; new data after a filter or a refine fades in without a redraw; a skeleton cross-fades to its content; chart and table cross-fade; a sort moves the bars (design-system `BarChart`); menus, popovers and tooltips fade (menus move 4 px from the trigger) and stay mounted for their exit; the inspector slides in while the canvas shrinks in step and leaves with a fade; a dialog scales from 0.98 to 1 over a fading scrim; a widget changed through the chat gets an `accent-wash` highlight (in, 1200 ms hold, out) separate from selected; hover, press, focus, checkbox and tab underline change over `--motion-duration-fast`.
+- Reduced motion: every keyframe animation has its own variant (opacity over fast, no shift, scale, draw, growth, slide or stagger); a sort is a cross-fade; the canvas width changes at once. The global rule that limits transitions to opacity makes colour and focus changes instant under reduced motion (accepted by the owner).
+- New in `@paneloom/design-system`: `usePresence`, `useReducedMotion`, `animates`; `WidgetShell` props `appear`, `staggerIndex`, `highlight`, `onHighlightEnd`; `draw` on `LineChart` and `BarChart`; `Motion` stories (at rest, played by a button). Not done: the exit animation of the dialog (its six call sites unmount it themselves), and animations that belong to `app-navigation` and `chat-panel`.
+
 ### Token export 2026-11-16, motion tokens and reduced motion (`motion-tokens`)
 
 - The designer's export of 2026-11-16: the new colour token `status-error-hover` (light `#951E42`, dark `#F48CA4`) and a new collection `motion` (`motion.json`): durations `--motion-duration-fast|base|slow|chart`, `--motion-stagger` and easing curves `--motion-ease-standard|enter|exit`.

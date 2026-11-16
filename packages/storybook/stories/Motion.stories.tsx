@@ -1,0 +1,181 @@
+import { useEffect, useState, type ReactNode } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { BarChart, Button, KpiCard, LineChart, WidgetShell, barRatios } from "@paneloom/design-system";
+import { Frame, Row, Sized, Stack } from "./frame.js";
+
+const meta = { title: "Motion", parameters: { design: { figma: "WidgetShell" } } } satisfies Meta;
+export default meta;
+type Story = StoryObj;
+
+/**
+ * Every story is at rest when it opens and plays on the button, so a screenshot or an accessibility check never catches it half way.
+ * Under `prefers-reduced-motion: reduce` (the system setting, or rendering emulation in the browser's tools) nothing moves in any of them:
+ * the same change is an opacity fade over the fast duration.
+ */
+function Replay({ label = "Play", children }: { label?: string; children: (n: number) => ReactNode }) {
+  const [n, setN] = useState(0);
+  return (
+    <Stack>
+      <div>
+        <Button variant="secondary" onClick={() => setN(n + 1)}>{label}</Button>
+      </div>
+      <div key={n}>{children(n)}</div>
+    </Stack>
+  );
+}
+
+const kpi = <KpiCard value="1,284" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={[40, 44, 43, 50, 52, 49, 58, 61]} />;
+const countries: [string, string, number][] = [["United States", "$58,420", 58420], ["United Kingdom", "$26,910", 26910], ["Germany", "$19,870", 19870], ["Canada", "$13,440", 13440], ["Netherlands", "$12,650", 12650]];
+const rows = (order: typeof countries) => {
+  const ratios = barRatios(order.map((c) => c[2]));
+  return order.map((c, i) => ({ category: c[0], value: c[1], amount: ratios[i] ?? 0 }));
+};
+
+/** Widgets that become ready together fade in and rise 4 px, 60 ms apart in layout order, at most four steps: 0, 1, 2, 3, 3, 3. The content is shown as soon as it is ready; only the start of the animation is offset. */
+export const WidgetAppearAndStagger: Story = {
+  render: () => (
+    <Replay>
+      {(n) => (
+        <Row>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Frame key={i} cols={3} rows={2}>
+              <WidgetShell title={`Widget ${i + 1}`} period="Last 8 months" columns={3} body={kpi} {...(n > 0 && { appear: "rise" as const, staggerIndex: i })} />
+            </Frame>
+          ))}
+        </Row>
+      )}
+    </Replay>
+  ),
+};
+
+/** The skeleton of an assembling widget cross-fades to the content over base; the content is already there. */
+export const SkeletonToContent: Story = {
+  render: () => {
+    function Demo() {
+      const [ready, setReady] = useState(false);
+      return (
+        <Stack>
+          <div>
+            <Button variant="secondary" onClick={() => setReady(!ready)}>{ready ? "Back to the skeleton" : "Content is ready"}</Button>
+          </div>
+          <Frame cols={4} rows={3}>
+            <WidgetShell title="Leads" period="Last 8 months" columns={4} state={ready ? "ready" : "assembling"} progress={{ status: "2 of 3 done", current: "choosing chart", step: "2/3" }} body={kpi} {...(ready && { appear: "rise" as const })} />
+          </Frame>
+        </Stack>
+      );
+    }
+    return <Demo />;
+  },
+};
+
+const weeks = ["12 Jan", "19 Jan", "26 Jan", "2 Feb", "9 Feb", "16 Feb", "23 Feb", "2 Mar", "9 Mar", "16 Mar", "23 Mar"];
+const leads = [22, 19, 25, 6, 4, 21, 27, 24, 30, 28, 9];
+
+/** The first appearance of a chart, when a dashboard is assembled or opened: the line, with its dashed last week, is drawn left to right and the bars grow from the axis, over the chart duration. A table and a KPI only fade in. */
+export const ChartFirstDraw: Story = {
+  render: () => (
+    <Replay>
+      {(n) => (
+        <Row>
+          <Frame cols={6} rows={4}>
+            <WidgetShell
+              title="New leads per week"
+              period="Jan to Mar 2026"
+              columns={6}
+              body={
+                <Sized>
+                  {(size) => (
+                    <LineChart {...size} draw={n > 0} series={[{ name: "New leads", values: leads, texts: leads.map(String) }]} xLabels={weeks} titles={weeks.map((w) => `Week of ${w}`)} formatY={String} partial={{ first: false, last: true, lastNote: "Partial week" }} ariaLabel="New leads per week" />
+                  )}
+                </Sized>
+              }
+            />
+          </Frame>
+          <Frame cols={6} rows={4}>
+            <WidgetShell title="MRR by country" period="Nov 2026" columns={6} body={<BarChart rows={rows(countries)} draw={n > 0} />} />
+          </Frame>
+        </Row>
+      )}
+    </Replay>
+  ),
+};
+
+/** A sort that needs no new query: each bar moves to its new place over slow, no bar changes length. Under reduced motion the rows fade out, are placed, and fade in. */
+export const BarSort: Story = {
+  render: () => {
+    function Demo() {
+      const [byName, setByName] = useState(false);
+      const order = byName ? [...countries].sort((a, b) => a[0].localeCompare(b[0])) : countries;
+      return (
+        <Stack>
+          <div>
+            <Button variant="secondary" onClick={() => setByName(!byName)}>{byName ? "Sort by value" : "Sort by name"}</Button>
+          </div>
+          <Frame cols={6} rows={4}>
+            <WidgetShell title="MRR by country" period="Nov 2026" columns={6} body={<BarChart rows={rows(order)} />} />
+          </Frame>
+        </Stack>
+      );
+    }
+    return <Demo />;
+  },
+};
+
+/** After a filter or a refine: the loading state as before, then the new data fades in over base, with no redraw and no growth. */
+export const NewDataFades: Story = {
+  render: () => {
+    function Demo() {
+      const [state, setState] = useState<"ready" | "loading">("ready");
+      const [runs, setRuns] = useState(0);
+      useEffect(() => {
+        if (state !== "loading") return;
+        const t = setTimeout(() => setState("ready"), 900);
+        return () => clearTimeout(t);
+      }, [state]);
+      return (
+        <Stack>
+          <div>
+            <Button variant="secondary" disabled={state === "loading"} onClick={() => { setRuns(runs + 1); setState("loading"); }}>Run again (a new query)</Button>
+          </div>
+          <Frame cols={6} rows={4}>
+            <WidgetShell title="MRR by country" period="Nov 2026" columns={6} state={state} elapsed="0.4 s" body={<BarChart rows={rows(countries.map((c) => [c[0], c[1], c[2] + runs * 3000] as (typeof countries)[number]))} />} {...(runs > 0 && { appear: "fade" as const })} />
+          </Frame>
+        </Stack>
+      );
+    }
+    return <Demo />;
+  },
+};
+
+/** A widget changed through the chat: a wash of `accent-wash` over the body, in over base, held 1200 ms, out over slow. The widget does not move, and the wash is separate from the selected state (here both are on). */
+export const HighlightOfAChangedWidget: Story = {
+  render: () => {
+    function Demo() {
+      const [phase, setPhase] = useState<"in" | "out">();
+      const [timer, setTimer] = useState<ReturnType<typeof setTimeout>>();
+      useEffect(() => () => clearTimeout(timer), [timer]);
+      return (
+        <Stack>
+          <div>
+            <Button variant="secondary" onClick={() => setPhase("in")}>Change the widget</Button>
+          </div>
+          <Frame cols={4} rows={3}>
+            <WidgetShell
+              title="Leads"
+              period="Last 8 months"
+              columns={4}
+              selected
+              body={kpi}
+              {...(phase && {
+                highlight: phase,
+                // the hold is a timer in the canvas code (HIGHLIGHT_HOLD_MS); the same value here
+                onHighlightEnd: (ended: "in" | "out") => (ended === "in" ? setTimer(setTimeout(() => setPhase("out"), 1200)) : setPhase(undefined)),
+              })}
+            />
+          </Frame>
+        </Stack>
+      );
+    }
+    return <Demo />;
+  },
+};

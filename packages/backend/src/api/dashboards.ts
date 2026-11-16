@@ -43,11 +43,14 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
   const pool = deps.pool;
 
   route("/api/v1/dashboards", {
-    GET: async () => {
+    GET: async (req) => {
+      const sourceId = (req.query as Record<string, unknown>)["sourceId"];
+      if (sourceId !== undefined && !isUuid(sourceId)) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
       const { rows } = await pool.query(
         `SELECT d.id, d.source_id, d.title, d.current_version, d.updated_at, v.document
            FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
-          ORDER BY d.updated_at DESC, d.id`,
+          ${sourceId === undefined ? "" : "WHERE d.source_id = $1"} ORDER BY d.updated_at DESC, d.id`,
+        sourceId === undefined ? [] : [sourceId],
       );
       return {
         dashboards: rows.map((r) => {

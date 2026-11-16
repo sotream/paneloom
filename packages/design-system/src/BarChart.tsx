@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { animates, useReducedMotion } from "./presence.js";
 import { barRatios, type BarKind } from "./bars.js";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
 import { Tooltip } from "./Tooltip.js";
@@ -39,16 +40,82 @@ export type BarChartProps = {
   rows: readonly BarChartRow[];
   /** What the chart did with the data; shown under the rows only when given. */
   note?: DataNoteProps;
+  /** Play the first draw: the bars grow from the axis over `--motion-duration-chart`. The caller sets it only the first time the chart has data. */
+  draw?: boolean;
 };
 
-/** The body of a WidgetShell: one series, horizontal bars, the length computed from `amount`. */
-export function BarChart({ rows, note }: BarChartProps) {
-  const ratios = barRatios(rows.map((r) => r.amount));
+/** One key per row: the category, numbered when it repeats, so a reorder moves the rows instead of rewriting them. */
+export function rowKeys(rows: readonly { category: string }[]): string[] {
+  const seen = new Map<string, number>();
+  return rows.map((r) => {
+    const n = seen.get(r.category) ?? 0;
+    seen.set(r.category, n + 1);
+    return n === 0 ? r.category : `${r.category}\u0000${n}`;
+  });
+}
+
+const sameRows = (a: readonly { category: string }[], b: readonly { category: string }[]) => a.length === b.length && rowKeys(a).every((k, i) => k === rowKeys(b)[i]);
+const sameSet = (a: readonly { category: string }[], b: readonly { category: string }[]) => a.length === b.length && [...rowKeys(a)].sort().join("\u0001") === [...rowKeys(b)].sort().join("\u0001");
+
+/**
+ * The body of a WidgetShell: one series, horizontal bars, the length computed from `amount`. When the same categories come in another order
+ * (a sort that needs no new query) each bar moves to its new place over `--motion-duration-slow`; under reduced motion nothing moves: the rows
+ * fade out, are placed, and fade in.
+ */
+export function BarChart({ rows, note, draw = false }: BarChartProps) {
+  const reduced = useReducedMotion();
+  const last = useRef(rows);
+  const [phase, setPhase] = useState<"out" | "in" | undefined>();
+  const [held, setHeld] = useState(rows);
+  if (reduced && !phase && !sameRows(last.current, rows) && sameSet(last.current, rows)) {
+    setHeld(last.current);
+    setPhase("out");
+  }
+  const shown = phase === "out" ? held : rows;
+  const list = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    if (phase !== "out") last.current = rows;
+  });
+  // no animation to wait for (no stylesheet): the phases pass at once
+  useLayoutEffect(() => {
+    if (phase && !animates(list.current)) setPhase(phase === "out" ? "in" : undefined);
+  }, [phase]);
+
+  // A sort without a new query: the rows move. First, last, invert, play (`offsetTop` ignores the shift of a move that is still running).
+  const tops = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const next = new Map<string, number>();
+    const keys = rowKeys(shown);
+    Array.from((list.current?.children ?? []) as Iterable<HTMLElement>).forEach((el, i) => {
+      const key = keys[i];
+      if (key === undefined) return;
+      next.set(key, el.offsetTop);
+      const before = tops.current.get(key);
+      if (reduced || before === undefined || before === el.offsetTop) return;
+      el.classList.remove("pl-bar-row--moving");
+      el.style.transform = `translateY(${before - el.offsetTop}px)`;
+      void el.offsetHeight;
+      el.classList.add("pl-bar-row--moving");
+      el.style.transform = "";
+      el.addEventListener("transitionend", () => el.classList.remove("pl-bar-row--moving"), { once: true });
+    });
+    tops.current = next;
+  });
+
+  const ratios = barRatios(shown.map((r) => r.amount));
+  const keys = rowKeys(shown);
   return (
-    <div className="pl-bar-chart">
-      <ul className="pl-bar-chart__rows">
-        {rows.map((r, i) => (
-          <BarRow key={`${i}-${r.category}`} category={r.category} value={r.value} ratio={ratios[i] ?? 0} {...(r.kind !== undefined && { kind: r.kind })} {...(r.empty && { empty: true })} />
+    <div className={draw ? "pl-bar-chart pl-bar-chart--grow" : "pl-bar-chart"}>
+      <ul
+        className="pl-bar-chart__rows"
+        ref={list}
+        {...(phase && { "data-phase": phase })}
+        onAnimationEnd={(e) => {
+          if (e.target === e.currentTarget && phase) setPhase(phase === "out" ? "in" : undefined);
+        }}
+      >
+        {shown.map((r, i) => (
+          <BarRow key={keys[i]} category={r.category} value={r.value} ratio={ratios[i] ?? 0} {...(r.kind !== undefined && { kind: r.kind })} {...(r.empty && { empty: true })} />
         ))}
       </ul>
       {note && (

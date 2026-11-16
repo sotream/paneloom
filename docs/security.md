@@ -31,7 +31,7 @@ Roles are global: `viewer` reads dashboards and runs widgets; `editor` also gene
 
 API tokens are for scripts and other services (both modes): an admin creates one with a name, a role and an optional expiry (`POST /api/v1/tokens`), the value is shown once, only its SHA-256 is stored, and revoking takes effect at once. A bearer JWT from the same issuer also works on the API in `oidc` mode. The audit log names who acted (`actor`). The static `AUTH_TOKEN` stays an admin credential if set; unset it in `oidc` mode to switch it off.
 - Failed sign-ins are limited per client address (10 a minute by default) and requests per actor; see `docs/operations.md`. Behind a proxy set `TRUST_PROXY`.
-- The audit log (`GET /api/v1/runs`) holds request text and executed SQL, never sample values, rows or model output.
+- The audit log (`GET /api/v1/runs`) holds request text and executed SQL, never sample values, rows or model output. Deleting a source writes entries of kind `delete` (admin only, like the log): one for the source ("Deleted source <name> with N dashboards") and one per deleted dashboard ("Deleted dashboard <title>"), with the actor. Titles are the person's own words, as the request text already is; no row or sample value is recorded. The deletion needs the `admin` role: an `editor` can delete dashboards but not a source, so a cascade never removes what an admin owns.
 - Secrets can be passed as files (`NAME_FILE`) for Kubernetes and ECS. Never put them in an image.
 
 ## The app

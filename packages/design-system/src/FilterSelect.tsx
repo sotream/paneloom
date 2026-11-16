@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { FilterTrigger } from "./FilterTrigger.js";
 import { CheckIcon } from "./icons.js";
 import { MENU_ROWS } from "./filter.js";
+import { usePresence } from "./presence.js";
 
 export type FilterChoice = { value: string; label: string };
 
@@ -28,6 +29,7 @@ export function FilterSelect({ label, options, value, onChange, unavailable, not
   const [open, setOpen] = useState(false);
   const [hi, setHi] = useState(0);
   const root = useRef<HTMLDivElement>(null);
+  const presence = usePresence<HTMLDivElement>(open);
   const items: FilterChoice[] = [{ value: "", label: "All" }, ...options];
   const current = Math.max(0, items.findIndex((o) => (o.value === "" ? value === undefined : o.value === value)));
   const shown = value === undefined ? "All" : (options.find((o) => o.value === value)?.label ?? value);
@@ -92,8 +94,8 @@ export function FilterSelect({ label, options, value, onChange, unavailable, not
         onKeyDown={onKeyDown}
         onBlur={() => setOpen(false)}
       />
-      {open && (
-        <div className="pl-filter-menu" onMouseDown={(e) => e.preventDefault()}>
+      {presence.mounted && (
+        <div className="pl-filter-menu" ref={presence.ref} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} onMouseDown={(e) => e.preventDefault()}>
           <div
             id={`${uid}-list`}
             role="listbox"

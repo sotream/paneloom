@@ -108,7 +108,34 @@ The shell prints the error strings it is given and never builds them from an err
 
 Accessible parts: the title is a heading, level 2 by default and 2 to 4 through `titleLevel`, with the same look. `showQueryLabel` and `editLabel` set the accessible names of the two header buttons (defaults "Show query" and "Edit"), so several widgets on a page can be told apart; `queryOpen` sets `aria-expanded` on Show query (no attribute when not given); `queryDisabled` shows Show query disabled instead of leaving it out (`hasQuery` false still leaves it out). The error state's message block has `role="alert"`; no other state does. `ShowQuery` takes `ariaLabel`, `expanded` and `disabled` in both forms.
 
-Motion: the progress bar slides left to right (1.2 s) and the skeleton shimmer moves left to right (1.5 s, in step across the screen). With `prefers-reduced-motion` the shimmer stops, the progress bar stays full width and pulses in opacity over 2 s (a static 30% bar looked like stuck progress), and `styles/reduced-motion.css` limits every transition to opacity over `--motion-duration-fast`, so transform, width, clip-path and top never animate. The motion tokens (`--motion-duration-*`, `--motion-stagger`, `--motion-ease-*`) come from the export; the animations that use them are the `widget-animations` change.
+Motion of the progress bar and the skeleton: the progress bar slides left to right (1.2 s) and the skeleton shimmer moves left to right (1.5 s, in step across the screen); both are ambient loops and have no motion token. With `prefers-reduced-motion` the shimmer stops and the progress bar stays full width and pulses in opacity over 2 s (a static 30% bar looked like stuck progress). The rest of the motion is in [Motion](#motion).
+
+## Motion
+
+The animations of the `widget-animations` change. Every duration and curve is a motion token (`--motion-duration-fast|base|slow|chart`, `--motion-stagger`, `--motion-ease-standard|enter|exit`); a test (`test/motion.test.ts`) fails on a literal `ms`, `s` or `cubic-bezier(` in a design-system stylesheet, and names the file. The only number without a token is the 1200 ms hold of the highlight, which is `HIGHLIGHT_HOLD_MS` in the canvas code (`packages/frontend/src/canvas/motion.ts`), not in a stylesheet; a looping ambient animation (shimmer, progress bar) is not a transition and is exempt. The keyframes and their classes are in `styles/motion.css`. Nothing delays content: an animation only decorates the appearance of what is already there, and the stagger only offsets the start of widgets that became ready together.
+
+| What | How | Duration, curve |
+| --- | --- | --- |
+| A widget's content when it is ready (`WidgetShell` `appear="rise"`, `staggerIndex`) | fade and a 4 px rise; widgets ready in the same render start `--motion-stagger` apart in layout order, at most four steps (0, 1, 2, 3, then 3) | base, enter |
+| New data after a filter or a refine (`appear="fade"`) | the loading state as before, then a fade, no redraw, no stagger | base, standard |
+| Skeleton to content | the skeleton of an assembling widget stays out of the flow and fades out as the content fades in (`.pl-leave`) | base, exit |
+| Chart first draw (`LineChart` and `BarChart` `draw`) | the line with its dashed segment is revealed left to right (`clip-path` on the series group); bars grow from the axis (`transform: scaleX`, the bars are horizontal); a table and a KPI only fade in; a KPI value never counts up | chart, standard |
+| Sort without a new query | each bar moves to its place (`BarChart`: the inverse shift is set, then removed, so `transform` transitions); no bar changes length | slow, standard |
+| Chart and table | cross-fade (`ViewSwap` in the canvas): the old view fades out out of the flow while the new fades in | base |
+| Menus and popovers (`FilterSelect`, `FilterMultiSelect`, `DateRangeFilter`) | fade in and move 4 px from the trigger to their place (they open below it, so the shift is upwards-to-place from the trigger side, `--pl-enter-y`); out is opacity only | in: base, enter; out: fast, exit |
+| Tooltip | fade in and out, no shift | in: base, enter; out: fast, exit |
+| Inspector | slides in from the right; the canvas padding shrinks in step (the one layout animation); leaves with a fade | in: slow, standard; out: fast, exit |
+| Dialog and sheet | scale 0.98 to 1 and fade in; the scrim fades in over the same time | slow, enter |
+| Highlight of a widget changed through the chat (`WidgetShell` `highlight`) | an `accent-wash` fill over the body: in, held 1200 ms, out; not the selected state (separate attribute, both can be on) | in: base; out: slow |
+| Hover, press, focus, checkbox, tab underline | background, border, colour and ring | fast, standard |
+
+Exits keep the element mounted: `usePresence(open)` returns `mounted`, `state` (`open` or `closed`, put on the element as `data-state`), a `ref` and `onAnimationEnd`; the stylesheet starts the exit on `closed` and the hook unmounts the element when its own animation ends (a child's is ignored). Where no animation is attached (a unit test, `animation: none`) it unmounts at once. While a closing inspector is `inert` it neither pulls focus back nor answers Esc, so focus returns to the trigger at once.
+
+The first-draw flag is the canvas's view state of a widget (`useDrawOnce`, a ref, not stored): the first chart mount that has data draws; a new query, a filter, a refine, a sort, a chart to table switch and back, or a resize never draws again. The stagger index is computed, not stored (`staggerSteps`): widgets that have data and no step yet in one render take 0, 1, 2, 3, 3, 3 in layout order; a widget that becomes ready later starts at 0.
+
+**Reduced motion** (`prefers-reduced-motion: reduce`, the designer's point 3): all movement is removed (shifts, scale, draw, growth, slide, bar move, stagger, shimmer) and a state change is an opacity change over `--motion-duration-fast`, not an instant one. Every keyframe animation has its own reduced variant in `motion.css` (a test checks that each has one, and that a variant uses only the opacity keyframes). A sort is a cross-fade: the rows fade out, are placed, fade in. The width of the canvas changes at once and the inspector's content fades in. `styles/reduced-motion.css` forces every transition to `transition-property: opacity` over fast; **so under reduced motion colour, border and ring changes on hover and focus are instant** (the global rule outranks the component's own transition; the owner accepted this). The layout check and the accessibility check run with reduced motion forced on, so animations cannot change a measurement or a contrast.
+
+Stories (`Motion`) are at rest when they open and play on a button.
 
 ## Storybook
 

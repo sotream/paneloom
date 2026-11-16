@@ -34,7 +34,7 @@ describe("a store written before migration 0009", () => {
     expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const m = spawnCli(["migrate"], { DATABASE_URL });
     expect(await m.exit, m.stderr()).toBe(0);
-    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect((await withClient(async (x) => (await x.query("SELECT currency FROM sources")).rows)).every((r: { currency: unknown }) => r.currency === null)).toBe(true);
   });
 
