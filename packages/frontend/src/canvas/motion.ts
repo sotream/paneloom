@@ -2,12 +2,12 @@ import { useEffect, useRef, useState, type MutableRefObject } from "react";
 
 /** How long the wash of a widget changed through the chat is held, in ms. The designer's value; it has no motion token, so it is here and not in a stylesheet. */
 export const HIGHLIGHT_HOLD_MS = 1200;
-/** The stagger has at most four steps: 0, 1, 2 and 3. */
-export const MAX_STAGGER_STEP = 3;
+/** The stagger has at most five positions (steps 0 to 4): the delay is min(i, 4) x 60 ms, at most 240 ms. */
+export const MAX_STAGGER_STEP = 4;
 
 /**
  * The stagger step of each widget. `ready` lists, in layout order (row, then column), the widgets that have data; the ones that are not in `known` yet
- * became ready in this same frame and take the steps 0, 1, 2, 3, 3, 3 in order. A widget that has a step keeps it, and one that becomes ready later starts at 0.
+ * became ready in this same frame and take the steps 0, 1, 2, 3, 4, 4, ... in order. A widget that has a step keeps it, and one that becomes ready later starts at 0.
  */
 export function staggerSteps(ready: readonly string[], known: ReadonlyMap<string, number>): Map<string, number> {
   const steps = new Map(known);

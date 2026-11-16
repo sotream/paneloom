@@ -24,8 +24,11 @@ describe("LayoutThumbnail", () => {
     expect(container.querySelectorAll("rect")).toHaveLength(0);
   });
 
-  it("is grey: border-strong on surface-sunken, from tokens", () => {
+  it("the whole drawing is surface-sunken with a 1 px border-default outline; the widgets are filled border-strong with no stroke; all from tokens", () => {
     const css = readStyle("layout-thumbnail.css");
-    expect(css).toMatch(/fill: var\(--color-surface-sunken\); stroke: var\(--color-border-strong\)/);
+    expect(css).toMatch(/\.pl-thumb \{[^}]*background: var\(--color-surface-sunken\); border: 1px solid var\(--color-border-default\)/);
+    expect(css).toMatch(/\.pl-thumb__rect \{ fill: var\(--color-border-strong\); \}/);
+    expect(css).toMatch(/\.pl-thumb__icon \{ color: var\(--color-icon-muted\); \}/);
+    expect(css).not.toMatch(/stroke|#[0-9a-f]{3,6}|rgb/i);
   });
 });

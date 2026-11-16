@@ -18,7 +18,7 @@ const MAX_H = 81;
 
 /**
  * The layout of a dashboard as a drawing: a rounded rectangle per widget at its place on the 12-column grid, with a small icon of its
- * component, in neutral grey (`border-strong` on `surface-sunken`). It shows no data and carries no text, so it is hidden from assistive technology;
+ * component, filled `border-strong`, on a drawing that is `surface-sunken` as a whole with a 1 px `border-default` outline. It shows no data and carries no text, so it is hidden from assistive technology;
  * the card around it names the dashboard.
  */
 export function LayoutThumbnail({ widgets }: LayoutThumbnailProps) {

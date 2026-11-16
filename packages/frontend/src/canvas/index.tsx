@@ -287,7 +287,7 @@ function WidgetFrame({
   state: WState | undefined;
   /** "Not filtered by Stage" and its reasons, for the header. */
   note: { text: string; reasons: string[] } | undefined;
-  /** The stagger step (0 to 3) of the first appearance of the content. */
+  /** The stagger step (0 to 4) of the first appearance of the content. */
   step: number;
   /** How many times this widget was changed through the chat (the wash plays once the new data is shown). */
   highlight: number;

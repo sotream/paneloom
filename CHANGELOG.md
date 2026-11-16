@@ -11,6 +11,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - The clipboard write (Copy for AI and Copy link) starts in the click with a promise-valued `ClipboardItem`, as Safari requires, and falls back to `writeText` where `ClipboardItem` does not exist.
 - `POST /api/v1/dashboards/{id}/widgets/{widgetId}/copy` answers an additional `parts` (`{ opening, requests, filters, widget }`, `forAi` in pieces); `forAi` and `sql` are unchanged. OpenAPI and `docs/api.md` updated. No data rule changed: the text still holds no row and no sample, hidden columns stay out, a viewer may copy.
 
+### Designer's answers of 2026-11-16 (`designer-answers-2026-11-16`)
+
+- **Pressed state:** `Button` and `IconButton` scale to 0.98 while pressed, over `--motion-duration-fast` and `--motion-ease-standard`, with no colour change; a disabled one does not scale; with reduced motion there is no transform. Menu items and dashboard cards have none.
+- **No sort icon in the widget header:** the "a sort icon will join Show as table" sentences and comments are gone; the order is Show as table, divider, Show query, Edit, and sort stays in the inspector. No code logic changed (the divider never depended on a sort slot).
+- **Layout thumbnail:** the whole drawing is `surface-sunken` with a 1 px `border-default` outline and the widget rectangles are filled `border-strong`; the type icon stays `icon-muted` (4.2:1 on the fill in both themes, now tested).
+- **Stagger:** five positions, 0 to 4 (`min(i, 4)` x 60 ms, at most 240 ms); widgets after the fifth appear with the fifth.
+- **Copy for AI and Version history** stay in the dashboard menu (both work end to end; no change). "Header" means only the top bar: `docs/ui.md` names the row under it the page title row.
+
 ### Form components in the design system (`form-components`, designer round 7 point 11, part 1 of 3)
 
 - **Components:** `TextField` (with `state="error"`), `PasswordField`, `FormField`, `Switch` and `FileDrop` (default, dragover, selected, uploading, error, disabled) in `@paneloom/design-system`, with `styles/form.css`, and the icons `EyeIcon`, `EyeOffIcon`, `UploadIcon`, `FileTextIcon`, `CircleAlertIcon` (Lucide; the widget's error state uses the last one). Tokens only: no colour, opacity or duration literal; the Switch's 28 x 16 geometry is five named properties in one rule.
@@ -88,7 +96,7 @@ The server and model half of the assistant panel; the panel itself (frontend) is
 - **Dashboards page** is cards with a grey layout thumbnail (`LayoutThumbnail`), the title, the source, the widget count and the update time; the card's "⋯" menu is a sibling of its link. `GET /api/v1/dashboards` gains `layout` (`x`, `y`, `w`, `h`, `type` per widget) and `widgetCount`, nothing else about the widgets. "Connect data first" with no sources.
 - **Dashboard page** has a header: "‹ Dashboards", the title, source, widget count and update time, and a "⋯" menu: Rename (`PUT`), Duplicate (`POST` of the same content titled "<title> (copy)"), Copy link, Copy for AI (the text of each widget), Version history (read-only list), a divider, Delete dashboard. No new endpoint.
 - **Design system.** New `Menu`, `MenuItem` (`tone="danger"`, `keepOpen`), `MenuDivider` (menu button pattern: arrows, Home, End, letters, Escape, Tab; enter and exit with `usePresence`), `LayoutThumbnail`, icons `MoonIcon`, `SunIcon`, `TrashIcon`, `LinkIcon`; stories (`Menu` open for the accessibility check, `LayoutThumbnail`, `HeaderIconOrder`).
-- **Widget header.** The icons that change the view in place (Show as table) come first, then a divider, then Show query and Edit; the divider only when both groups exist. This replaces the order of 13 to 14 November. There is no sort icon in the header yet.
+- **Widget header.** The icons that change the view in place (Show as table) come first, then a divider, then Show query and Edit; the divider only when both groups exist. This replaces the order of 13 to 14 November. There is no sort icon in the header.
 - **Page transitions.** The old content fades out over fast and the new fades in over base with a 4 px rise; a theme switch cross-fades with View Transitions; reduced motion is a fade over fast, no rise, the line appears in place, the theme switch is plain.
 - The layout check opens `#/dashboards/<id>`. Not done here: the `docs/spec.md` sentence of task 5.1 (owner's file).
 

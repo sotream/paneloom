@@ -1,0 +1,147 @@
+# app-navigation Specification
+
+## Purpose
+TBD - created by archiving change app-navigation. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: Top bar
+
+The top bar SHALL show the brand, the links Dashboards and Sources, a primary New dashboard button on the right for roles `editor` and `admin` on every page, a theme toggle and an account menu. It SHALL NOT show links to Build, Settings or Access. The current section's link SHALL carry `aria-current="page"` and a 2 px `accent-fill` line under it (not a filled pill); Settings SHALL have no line.
+
+#### Scenario: A viewer
+
+- **WHEN** a `viewer` is signed in
+- **THEN** the bar has Dashboards, Sources, the theme toggle and the account menu, and no New dashboard button
+
+#### Scenario: Active section
+
+- **WHEN** the person is on Sources
+- **THEN** a 2 px accent line is under Sources only, and on `#/settings/general` no line shows
+
+#### Scenario: An editor
+
+- **WHEN** an `editor` is signed in
+- **THEN** the bar also has the New dashboard button, which goes to `#/dashboards/new`
+
+### Requirement: Account menu
+
+The account menu SHALL be a menu button showing the person's name. It SHALL show the name, the role, in token mode the line "Signed in with an access token", then Settings and Sign out as menu items (no framed button). It SHALL NOT use "static token" as a name. It SHALL open with Enter, Space or ArrowDown, move with the arrow keys, Home and End, close with Escape and return focus to its button.
+
+#### Scenario: Sign out
+
+- **WHEN** the person chooses Sign out
+- **THEN** they are signed out as the Sign out button does today (a cookie session goes to `/auth/logout`)
+
+#### Scenario: Escape
+
+- **WHEN** the menu is open and the person presses Escape
+- **THEN** the menu closes and the button has focus
+
+### Requirement: Theme toggle
+
+The theme toggle SHALL be an icon button between New dashboard and the account menu, showing a moon in the light theme and a sun in the dark theme, with a tooltip and an `aria-label` that name its action ("Switch to dark theme" or "Switch to light theme"). Pressing it SHALL store Light or Dark in the browser. Until it is pressed the theme SHALL follow `prefers-color-scheme`. Settings -> General SHALL offer System, Light and Dark. A browser that blocks storage SHALL still switch the theme for the page's life.
+
+#### Scenario: First visit
+
+- **WHEN** a browser prefers dark and has no stored choice
+- **THEN** the app is dark and the toggle offers "Switch to light theme"
+
+#### Scenario: Back to System
+
+- **WHEN** the person chose Dark with the toggle and then selects System in Settings -> General
+- **THEN** the stored choice is cleared and the theme follows `prefers-color-scheme` again
+
+#### Scenario: Storage blocked
+
+- **WHEN** reading or writing storage throws
+- **THEN** the toggle still works and nothing is shown as an error
+
+### Requirement: Routes and old links
+
+The app SHALL serve `#/dashboards`, `#/dashboards/new`, `#/dashboards/<id>`, `#/sources`, `#/sources/<id>` and `#/settings/<tab>` with the tabs `general`, `data-privacy` and `access-tokens`. `#/build`, `#/build/<id>`, `#/access` and `#/settings` SHALL redirect, replacing the history entry, to `#/dashboards/new`, `#/dashboards/<id>`, `#/settings/access-tokens` and `#/settings/general`.
+
+#### Scenario: An old dashboard link
+
+- **WHEN** the app opens `#/build/abc`
+- **THEN** the address becomes `#/dashboards/abc` and that dashboard shows, and Back does not return to `#/build/abc`
+
+#### Scenario: A tab the role may not see
+
+- **WHEN** a non-admin opens `#/settings/access-tokens`
+- **THEN** the app shows the not-found screen
+
+### Requirement: Settings tabs
+
+Settings SHALL be one screen with the tabs General, Data & privacy and Access tokens, using the design-system tabs pattern (arrow keys between tabs, one tab stop). The Access tokens tab SHALL be present for `admin` only and hold what the Access screen holds. The active tab SHALL be in the hash.
+
+#### Scenario: Switching tabs
+
+- **WHEN** an admin selects Access tokens
+- **THEN** the address is `#/settings/access-tokens` and a reload shows the same tab
+
+### Requirement: Dashboards page
+
+The Dashboards page SHALL list dashboards as cards. A card SHALL show a layout thumbnail, the title, the source name, the widget count and the update time, and SHALL link to the dashboard. The thumbnail SHALL show each widget as a rectangle at its position and size on the 12-column grid with an icon of its type, in neutral grey (`border-strong` on `surface-sunken`), SHALL carry no title, query or data and SHALL be hidden from assistive technology. On hover the card SHALL take the `border-strong` border and `shadow-popover` and lift 2 px (no lift with reduced motion). The card's ⋯ menu button SHALL show on hover and on focus within the card and SHALL be a sibling of the link, not inside it. The list endpoint SHALL return each dashboard's `layout` and `widgetCount`. A page with no dashboards SHALL say so and, for an editor, offer New dashboard; with no sources it SHALL say "Connect data first" and link to Sources.
+
+#### Scenario: A card
+
+- **WHEN** a dashboard has a KPI at the top and a wide chart below
+- **THEN** its thumbnail shows a small rectangle above a wide one in the same proportions as the grid
+
+#### Scenario: No sources
+
+- **WHEN** there are no sources
+- **THEN** the empty state says "Connect data first" and its link goes to `#/sources`
+
+#### Scenario: Menu on a card
+
+- **WHEN** keyboard focus reaches a card's ⋯ button
+- **THEN** the button is visible, and it is not a descendant of the card's link
+
+#### Scenario: Empty
+
+- **WHEN** there are no dashboards and the person is a `viewer`
+- **THEN** the page says there are none and offers no button
+
+### Requirement: Dashboard page header
+
+The dashboard page SHALL have a header with a "‹ Dashboards" link back, the title, a metadata row (source name, widget count, update time) and a ⋯ menu button named "Dashboard actions". The menu SHALL hold, in order, Rename, Duplicate, Copy link, Copy for AI, Version history, a divider and Delete dashboard (danger tone, last). Rename, Duplicate and Delete dashboard SHALL be present for `editor` and `admin` only; an action the role may not use SHALL be absent. Rename SHALL save the new title as a new version of the same dashboard. Duplicate SHALL create a new dashboard with the same source and content, titled "<title> (copy)", and open it. Copy link SHALL copy the dashboard's address. Delete SHALL ask for confirmation as the Dashboards page does today.
+
+#### Scenario: A viewer
+
+- **WHEN** a `viewer` opens the menu
+- **THEN** it holds Copy link, Copy for AI and Version history and no Rename, Duplicate, divider or Delete
+
+#### Scenario: Duplicate
+
+- **WHEN** an editor chooses Duplicate on "Shop sales"
+- **THEN** a new dashboard "Shop sales (copy)" exists on the same source with the same widgets, and the app opens it
+
+### Requirement: Widget header icon order
+
+The widget header SHALL show the icons that change the view in place first (the sort icon, then Show as table), then a divider, then the icons that open the inspector (Show query, Edit). The divider SHALL be shown only when both groups are present. Keyboard order SHALL follow the visual order.
+
+#### Scenario: A chart
+
+- **WHEN** a line chart's header is shown to an editor
+- **THEN** the order is the sort icon, Show as table, a divider, Show query, Edit
+
+#### Scenario: A KPI card
+
+- **WHEN** a KPI card's header is shown
+- **THEN** it has Show query and Edit and no divider
+
+### Requirement: Page transitions
+
+On a route change the top bar and the page header SHALL NOT animate. The old content SHALL fade out over `--motion-duration-fast`, the new content SHALL fade in over `--motion-duration-base` with a 4 px rise, and the active-section line SHALL move over `--motion-duration-fast`. A theme switch SHALL cross-fade the page over `--motion-duration-base` using View Transitions where the browser has them, and switch plainly where it does not. With reduced motion the content change SHALL be opacity only over `--motion-duration-fast` (no rise), the line SHALL appear in place and the theme switch SHALL be plain.
+
+#### Scenario: Navigating
+
+- **WHEN** the person goes from Dashboards to Sources
+- **THEN** the bar stays mounted, the old list fades out, the Sources content fades in with a 4 px rise and the line moves under Sources
+
+#### Scenario: Reduced motion
+
+- **WHEN** the person prefers reduced motion and navigates
+- **THEN** no element moves; the content fades over fast
