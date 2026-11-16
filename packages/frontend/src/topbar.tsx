@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { IconButton, MoonIcon, SunIcon } from "@paneloom/design-system";
+import { IconButton, MoonIcon, SunIcon, useReducedMotion } from "@paneloom/design-system";
 import { useCan } from "./env.js";
 import { useTheme } from "./theme.js";
 import type { Route } from "./router.js";
@@ -21,11 +21,19 @@ export function sectionOf(route: Route): "dashboards" | "sources" | undefined {
 
 /**
  * The two section links. The active one has `aria-current="page"` and a 2 px `accent-fill` line under it: one element that moves between
- * the links (over the fast duration; with reduced motion it appears in place, see `reduced-motion.css`).
+ * the links (over the fast duration; with reduced motion it does not slide: it fades out and in again at its new place).
  */
 export function SectionNav({ active, narrow, onNavigate }: { active: string | undefined; narrow: boolean; onNavigate: (href: string) => void }) {
   const nav = useRef<HTMLElement>(null);
-  const [line, setLine] = useState<{ left: number; width: number }>();
+  const [target, setTarget] = useState<{ left: number; width: number }>();
+  // with reduced motion the line shown stays at the old place while it fades out, then takes the target and fades in
+  const reduced = useReducedMotion();
+  const [shown, setShown] = useState<{ left: number; width: number }>();
+  const moving = reduced && shown !== undefined && target !== undefined && (shown.left !== target.left || shown.width !== target.width);
+  useEffect(() => {
+    if (!moving) setShown(target);
+  }, [moving, target]);
+  const line = reduced ? shown : target;
   // the line is placed without a transition on load; it moves only after the first paint
   const [ready, setReady] = useState(false);
   useEffect(() => {
@@ -35,7 +43,7 @@ export function SectionNav({ active, narrow, onNavigate }: { active: string | un
   useLayoutEffect(() => {
     const measure = () => {
       const a = nav.current?.querySelector<HTMLElement>('a[aria-current="page"]');
-      setLine(a ? { left: a.offsetLeft, width: a.offsetWidth } : undefined);
+      setTarget(a ? { left: a.offsetLeft, width: a.offsetWidth } : undefined);
     };
     measure();
     window.addEventListener("resize", measure);
@@ -54,7 +62,7 @@ export function SectionNav({ active, narrow, onNavigate }: { active: string | un
           {label}
         </a>
       ))}
-      <span className="nav-line" aria-hidden="true" data-on={line ? "true" : "false"} data-ready={ready} style={line ? { transform: `translateX(${line.left}px)`, width: line.width } : undefined} />
+      <span className="nav-line" aria-hidden="true" data-on={line ? "true" : "false"} data-ready={ready} data-fading={moving} onTransitionEnd={() => moving && setShown(target)} style={line ? { transform: `translateX(${line.left}px)`, width: line.width } : undefined} />
     </nav>
   );
 }

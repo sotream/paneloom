@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { fakeApi, renderApp, SRC } from "./helpers.js";
 
@@ -46,6 +46,28 @@ describe("page transition", () => {
     expect(document.querySelector(".route-view")!.getAttribute("data-phase")).toBe("idle");
   });
 
+  it("with reduced motion the nav line fades out where it was, then fades in at the new link, and never slides", async () => {
+    const mm = window.matchMedia;
+    window.matchMedia = ((q: string) => ({ matches: q.includes("prefers-reduced-motion"), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
+    try {
+      const { user } = renderApp(api(), { hash: "#/dashboards" });
+      await screen.findByRole("heading", { name: "Dashboards" });
+      const line = () => document.querySelector<HTMLElement>(".nav-line")!;
+      expect(line().getAttribute("data-fading")).toBe("false");
+      const a = document.querySelector<HTMLElement>('a[aria-current="page"]')!;
+      Object.defineProperty(HTMLElement.prototype, "offsetLeft", { configurable: true, get() { return this === a ? 0 : 120; } });
+      await user.click(screen.getByRole("link", { name: "Sources" }));
+      await waitFor(() => expect(line().getAttribute("data-fading")).toBe("true"));
+      expect(line().style.transform).toBe("translateX(0px)"); // still at the old place
+      fireEvent.transitionEnd(line());
+      await waitFor(() => expect(line().getAttribute("data-fading")).toBe("false"));
+      expect(line().style.transform).toBe("translateX(120px)");
+    } finally {
+      window.matchMedia = mm;
+      delete (HTMLElement.prototype as unknown as { offsetLeft?: unknown }).offsetLeft;
+    }
+  });
+
   it("the CSS: exit over fast, enter over base with the 4 px rise of the design system, the line over fast; reduced motion is a fade over fast with no rise", () => {
     expect(css).toMatch(/\[data-phase="exit"\] \{[^}]*animation: pl-out-fade var\(--motion-duration-fast\)/);
     expect(css).toMatch(/\[data-phase="enter"\] \{ animation: pl-in-rise var\(--motion-duration-base\)/);
@@ -56,6 +78,17 @@ describe("page transition", () => {
     expect(reduced).toMatch(/animation: pl-in-fade var\(--motion-duration-fast\)/);
     expect(reduced.split("}")[0]).not.toContain("rise");
     expect(css).toMatch(/::view-transition-group\(root\) \{ animation-duration: var\(--motion-duration-base\)/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ ::view-transition-group\(root\) \{ animation-duration: var\(--motion-duration-fast\)/);
+  });
+
+  it("the CSS under reduced motion: the line does not slide (opacity only), and these hover and focus selectors carry a token transition", () => {
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.nav-line\[data-ready="true"\] \{ transition: opacity var\(--motion-duration-fast\)/);
+    expect(css).toMatch(/\.nav-line\[data-fading="true"\] \{ opacity: 0; \}/);
+    expect(css).toMatch(/\.topbar nav a \{[^}]*transition: color var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
+    expect(css).toMatch(/\.dcard__menu \{[^}]*transition: opacity var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.dcard \{ transition: box-shadow/);
+    const canvas = readFileSync(resolve(import.meta.dirname, "../src/canvas/canvas.css"), "utf8");
+    expect(canvas).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.canvas-layout, \.canvas-layout--push \{ transition: none; \} \}/);
   });
 
   it("with reduced motion a card does not lift", () => {

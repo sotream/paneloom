@@ -57,7 +57,7 @@ describe("dashboards page", () => {
     await user.click(items[1]!);
     const d = screen.getByRole("alertdialog", { name: "Delete CRM overview?" });
     expect(within(d).getByText("This removes the dashboard and its history.")).toBeTruthy();
-    await user.click(within(d).getByRole("button", { name: "Delete" }));
+    await user.click(within(d).getByRole("button", { name: "Delete dashboard" }));
     await waitFor(() => expect(screen.queryByRole("link", { name: "CRM overview" })).toBeNull());
     expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Pipeline" })).toBeTruthy();
@@ -81,7 +81,7 @@ describe("dashboards page", () => {
     const { user } = renderApp(api, { hash: "#/dashboards" });
     await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete dashboard" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete dashboard" }));
     expect(await screen.findByText("Too many requests. Wait a moment and try again.")).toBeTruthy();
     expect(screen.queryByText(/CANARY/)).toBeNull();
     expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1);

@@ -138,6 +138,7 @@ export function useDashboardHeader(p: {
         <ConfirmDelete
           title={`Delete ${record.title}?`}
           text="This removes the dashboard and its history."
+          confirm="Delete dashboard"
           busy={busy}
           error={error}
           onConfirm={() => void remove()}

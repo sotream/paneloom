@@ -73,12 +73,34 @@ describe("reduced motion", () => {
     }
   });
 
-  it("the global rule keeps opacity transitions on the fast duration and zeroes the stagger", () => {
-    const css = readStyle("reduced-motion.css");
-    expect(css).toMatch(/transition-property:\s*opacity\s*!important/);
-    expect(css).toMatch(/transition-duration:\s*var\(--motion-duration-fast\)\s*!important/);
-    expect(css).toMatch(/transition-delay:\s*0s\s*!important/);
-    expect(readStyle("motion.css")).not.toMatch(/\bstagger\b[^;]*reduce/); // the stagger is zeroed by the variant of .pl-appear itself
-    expect(block(readStyle("motion.css"))).toMatch(/\.pl-appear \{ animation: pl-in-fade var\(--motion-duration-fast\)/);
+  /** Rules of a stylesheet (outside the reduced block) whose transition moves something, with the rule text. */
+  const moving = (css: string) => {
+    const at = css.indexOf("@media (prefers-reduced-motion: reduce)");
+    const plain = at < 0 ? css : css.slice(0, at);
+    return [...plain.matchAll(/([^{}]+)\{([^{}]*\btransition\s*:[^;}]*\b(?:transform|width|padding[a-z-]*|clip-path|top|left)\b[^;}]*)/g)].map((m) => m[1]!.trim());
+  };
+
+  it("no transition of transform, width, padding, clip-path or top survives under reduced motion; there is no global opacity-only rule", () => {
+    expect(styleFiles).not.toContain("reduced-motion.css");
+    for (const f of styleFiles) {
+      const css = readStyle(f);
+      for (const selector of moving(css)) {
+        const rule = block(css).match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)`));
+        expect(rule, `${f}: ${selector}`).not.toBeNull();
+        expect(rule![1], `${f}: ${selector}`).not.toMatch(/transition\s*:[^;]*\b(?:transform|width|padding|clip-path|top|left)\b/);
+      }
+    }
+  });
+
+  it("colour transitions stay under reduced motion, over the fast token, and the stagger is zeroed by .pl-appear's own variant", () => {
+    const motion = readStyle("motion.css");
+    expect(motion).toMatch(/\.pl-button[^{]*\{\s*transition: background-color var\(--motion-duration-fast\)/);
+    expect(block(motion)).not.toMatch(/transition-property/);
+    expect(block(motion)).toMatch(/\.pl-appear \{ animation: pl-in-fade var\(--motion-duration-fast\)/);
+  });
+
+  it("hover and focus of the summary row, the chip's clear, the message box and the card menu fade over fast", () => {
+    const motion = readStyle("motion.css");
+    for (const sel of [".pl-summary__row", ".pl-chip__clear", ".pl-msgbox__field"]) expect(motion).toMatch(new RegExp(`\\${sel}[^{]*\\{\\s*transition: [^;]*var\\(--motion-duration-fast\\) var\\(--motion-ease-standard\\)`));
   });
 });
