@@ -5,7 +5,9 @@ import { useCopy, useCopyLink } from "../copy.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { SETTINGS_CONFLICT, errorText, history, relativeTime } from "../messages.js";
-import type { Dashboard, VersionEntry } from "../types.js";
+import { titleOf } from "../canvas/index.js";
+import type { Dashboard, RequestFilter, VersionEntry } from "../types.js";
+import { dashboardText, type WidgetCopy } from "./dashboard-copy.js";
 import { Button, ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Notice, Skeleton } from "../ui/index.js";
 
 /** The title limit of the catalog. */
@@ -32,6 +34,8 @@ export function useDashboardHeader(p: {
   sourceName: string;
   updatedAt: string | undefined;
   onRecord: (r: { id: string; version: number; dashboard: Dashboard }) => void;
+  /** The dashboard filters the person has chosen, as the canvas keeps them (what the inspector's Copy for AI sends too). */
+  filters?: { current: RequestFilter[] };
 }) {
   const { api, now, navigate, replace } = useEnv();
   const editor = useCan("editor");
@@ -42,10 +46,21 @@ export function useDashboardHeader(p: {
   const [error, setError] = useState<string>();
   const link = useCopyLink(record?.id ?? "");
   const forAi = useCopy("Copy for AI", async () => {
-    if (!record) return "";
-    // the widgets' own texts, one after the other; a Filter has no query worth reading on its own
+    if (!record) throw new Error("no dashboard");
+    // the widgets' own texts, asked together with the filters chosen now; a Filter has no query worth reading on its own
+    const filters = p.filters?.current;
     const widgets = record.dashboard.widgets.filter((w) => w.component !== "Filter");
-    return (await Promise.all(widgets.map((w) => api.copyTexts(record.id, w.id)))).map((t) => t.forAi).join("\n\n---\n\n");
+    const got: WidgetCopy[] = await Promise.all(
+      widgets.map((w) =>
+        api.copyTexts(record.id, w.id, undefined, filters).then(
+          (texts) => ({ title: titleOf(w), texts }),
+          (error: unknown) => ({ title: titleOf(w), error }),
+        ),
+      ),
+    );
+    const text = dashboardText(record.title, got);
+    if (text === undefined) throw new Error("no widget could be copied");
+    return text;
   });
 
   async function duplicate() {

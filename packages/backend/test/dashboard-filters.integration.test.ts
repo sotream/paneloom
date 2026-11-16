@@ -142,7 +142,9 @@ describe("Copy for AI with dashboard filters", () => {
     expect(a.status).toBe(200);
     expect(a.body.forAi).toContain("Dashboard filter (chosen by the person viewing the dashboard, not part of the widget): Stage is won");
     expect(a.body.sql).toContain("'won'");
+    expect(a.body.parts.filters).toEqual(["Stage is won"]);
     const b = await copy();
+    expect(b.body.parts.filters).toEqual([]);
     expect(b.body.forAi).not.toContain("Dashboard filter");
     const c = await copy([{ filterId: "only-other", value: "won" }]);
     expect(c.body.forAi).not.toContain("Dashboard filter");
@@ -151,6 +153,7 @@ describe("Copy for AI with dashboard filters", () => {
     await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["stage"] });
     const a = await copy(stage("won"));
     expect(a.body.forAi).not.toContain("Dashboard filter");
+    expect(a.body.parts.filters).toEqual([]);
     await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
   });
 });

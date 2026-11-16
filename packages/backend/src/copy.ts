@@ -140,20 +140,39 @@ export function whatItShows(query: Widget["query"]): string[] {
   return parts.flatMap(([k, v]) => (v === null ? [] : [`- ${k}: ${v}`]));
 }
 
-/** The text for another AI tool: the opening line, request lines (every role), title, what it shows, assumptions, a note that the SQL is for reading, SQL, source name, schema. No data. */
-export function buildForAi(i: CopyInput): string {
-  const out: string[] = [FOR_AI_OPENING, ""];
-  const head = out.length;
-  for (const r of i.requests) out.push(r.kind === "request" ? `Request: ${oneLine(r.text)}` : `Edit instruction: ${oneLine(r.text)}`);
-  if (out.length > head) out.push("");
-  out.push(`Widget: ${widgetTitle(i.widget)}`);
+/** The pieces of the text, for a caller that puts several widgets in one text: the opening, the generation requests and the filters once, `widget` once for each. */
+export type ForAiParts = {
+  opening: string;
+  /** The `Request: <text>` lines (the generation requests); the instructions of AI edits stay in `widget`. */
+  requests: string[];
+  /** The dashboard filters applied to this widget, as sentences ("Plan is Pro"). */
+  filters: string[];
+  /** The text from the edit instructions on, without the opening, the request lines and the filter lines. */
+  widget: string;
+};
+
+/** The text for another AI tool: the opening line, request lines (every role), title, what it shows, assumptions, a note that the SQL is for reading, SQL, source name, schema. No data. `parts` is the same text in pieces. */
+export function buildForAiParts(i: CopyInput): { forAi: string; parts: ForAiParts } {
+  const line = (r: RequestLine) => (r.kind === "request" ? `Request: ${oneLine(r.text)}` : `Edit instruction: ${oneLine(r.text)}`);
+  const requests = i.requests.map(line);
+  const generated = i.requests.filter((r) => r.kind === "request").map(line);
+  const edits = i.requests.filter((r) => r.kind === "edit").map(line);
+  const head = [`Widget: ${widgetTitle(i.widget)}`];
   const shows = whatItShows(i.widget.query);
-  if (shows.length > 0) out.push("What it shows:", ...shows);
-  for (const f of i.dashboardFilters ?? []) out.push(`Dashboard filter (chosen by the person viewing the dashboard, not part of the widget): ${oneLine(f)}`);
+  if (shows.length > 0) head.push("What it shows:", ...shows);
+  const filters = (i.dashboardFilters ?? []).map(oneLine);
   // every choice grouped by who made it, never a name: this text leaves the app
+  const tail: string[] = [];
   const groups = choiceGroups(i.widget);
-  if (groups.user.length > 0) out.push(USER_CHOICES, ...groups.user.map((r) => `- ${r.text}`));
-  if (groups.ai.length > 0) out.push(AI_CHOICES, ...groups.ai.map((r) => `- ${r.text}`));
-  out.push("", SQL_NOTE, "SQL:", i.sql, "", `Source: ${i.sourceName}`, "", "Schema:", ...schemaLines(i.schema, i.redactColumns));
-  return out.join("\n");
+  if (groups.user.length > 0) tail.push(USER_CHOICES, ...groups.user.map((r) => `- ${r.text}`));
+  if (groups.ai.length > 0) tail.push(AI_CHOICES, ...groups.ai.map((r) => `- ${r.text}`));
+  tail.push("", SQL_NOTE, "SQL:", i.sql, "", `Source: ${i.sourceName}`, "", "Schema:", ...schemaLines(i.schema, i.redactColumns));
+  const filterLines = filters.map((f) => `Dashboard filter (chosen by the person viewing the dashboard, not part of the widget): ${f}`);
+  const forAi = [FOR_AI_OPENING, "", ...requests, ...(requests.length > 0 ? [""] : []), ...head, ...filterLines, ...tail].join("\n");
+  return {
+    forAi,
+    parts: { opening: FOR_AI_OPENING, requests: generated, filters, widget: [...edits, ...head, ...tail].join("\n") },
+  };
 }
+
+export const buildForAi = (i: CopyInput): string => buildForAiParts(i).forAi;

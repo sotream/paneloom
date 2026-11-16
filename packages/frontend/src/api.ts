@@ -19,6 +19,9 @@ import type {
 export const TOKEN_KEY = "paneloom.token";
 
 /** A failed call: `status` 0 means the network, `code` is the API's `error` field when there was one. */
+/** `forAi` in pieces: the opening and the generation requests once for a dashboard, the filters applied to the widget, and the rest of the widget's text. */
+export type CopyTexts = { forAi: string; sql: string; parts: { opening: string; requests: string[]; filters: string[]; widget: string } };
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -152,9 +155,9 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** Runs a widget; `filters` are the dashboard filters with a value (a Filter widget's id and the chosen value): the server applies them. */
     runWidget: (id: string, widgetId: string, signal?: AbortSignal, filters?: RequestFilter[]) =>
       request<RunResult>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/run`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) }),
-    /** The two texts of a widget (`forAi`, `sql`), built on the server for the current version. Nothing runs on the source. */
+    /** The texts of a widget (`forAi`, `sql`, and `parts`: `forAi` in pieces, for a text of several widgets), built on the server for the current version. Nothing runs on the source. */
     copyTexts: (id: string, widgetId: string, signal?: AbortSignal, filters?: RequestFilter[]) =>
-      request<{ forAi: string; sql: string }>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/copy`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) }),
+      request<CopyTexts>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/copy`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) }),
     /** Saves a new version; `409 version_conflict` when `baseVersion` is no longer current. */
     saveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, change?: VersionChange) =>
       request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: change ? { baseVersion, dashboard, change } : { baseVersion, dashboard } }),

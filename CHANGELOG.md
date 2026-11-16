@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dashboard Copy for AI (`copy-for-ai-dashboard`)
+
+- The dashboard menu's "Copy for AI" puts the dashboard title, the opening line and the generation request lines once at the top (they were repeated for every widget), then one line with the dashboard filters the person has chosen ("Filters (...): Stage is won", or "No filters applied"), then the widgets. The filters are sent to the copy route as the inspector's Copy for AI sends them, so the line is what the server applied: no hidden column, no skipped filter, no row.
+- A widget whose copy failed becomes the line `Widget "<title>": could not be copied (<class>)` (a class such as "server error" or "query rejected", never a message); the item says "Could not copy" only when every widget failed.
+- The clipboard write (Copy for AI and Copy link) starts in the click with a promise-valued `ClipboardItem`, as Safari requires, and falls back to `writeText` where `ClipboardItem` does not exist.
+- `POST /api/v1/dashboards/{id}/widgets/{widgetId}/copy` answers an additional `parts` (`{ opening, requests, filters, widget }`, `forAi` in pieces); `forAi` and `sql` are unchanged. OpenAPI and `docs/api.md` updated. No data rule changed: the text still holds no row and no sample, hidden columns stay out, a viewer may copy.
+
 ### Form components in the design system (`form-components`, designer round 7 point 11, part 1 of 3)
 
 - **Components:** `TextField` (with `state="error"`), `PasswordField`, `FormField`, `Switch` and `FileDrop` (default, dragover, selected, uploading, error, disabled) in `@paneloom/design-system`, with `styles/form.css`, and the icons `EyeIcon`, `EyeOffIcon`, `UploadIcon`, `FileTextIcon`, `CircleAlertIcon` (Lucide; the widget's error state uses the last one). Tokens only: no colour, opacity or duration literal; the Switch's 28 x 16 geometry is five named properties in one rule.
