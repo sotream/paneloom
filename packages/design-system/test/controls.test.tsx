@@ -23,7 +23,7 @@ describe("Button", () => {
     expect(b.className).toContain("pl-button--m");
   });
 
-  it.each(["primary", "secondary", "ghost"] as const)("has the class of variant %s and of both sizes", (variant) => {
+  it.each(["primary", "secondary", "ghost", "danger"] as const)("has the class of variant %s and of both sizes", (variant) => {
     for (const size of ["m", "s"] as const) {
       const { unmount } = render(<Button variant={variant} size={size}>Go</Button>);
       const b = screen.getByRole("button");
@@ -62,6 +62,14 @@ describe("Button", () => {
     expect(rule(".pl-button--ghost:disabled")).toContain("var(--color-text-subtle)");
     expect(rule(".pl-button--primary:disabled")).toContain("var(--color-surface-inverse-disabled)");
     expect(controls).toContain(":hover:not(:disabled)");
+  });
+
+  it("danger: status-error fill, status-error-hover on hover, text-on-accent text, disabled like primary", () => {
+    expect(rule(".pl-button--danger")).toContain("background: var(--color-status-error)");
+    expect(rule(".pl-button--danger")).toContain("color: var(--color-text-on-accent)");
+    expect(rule(".pl-button--danger:hover:not(:disabled)")).toContain("background: var(--color-status-error-hover)");
+    expect(rule(".pl-button--danger:disabled")).toBe(rule(".pl-button--primary:disabled").replace("primary", "danger"));
+    expect(rule(".pl-button--danger:focus-visible")).toContain("box-shadow: var(--pl-ring)");
   });
 
   it("focus is :focus-visible with the one ring, so a click shows none", () => {

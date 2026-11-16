@@ -51,7 +51,7 @@ function Tokens() {
                   {t.revokedAt && <span className="help">{`Revoked ${when(t.revokedAt, "")}`}</span>}
                 </span>
                 {!t.revokedAt && (
-                  <Button variant="danger" aria-label={`Revoke ${t.name}`} onClick={() => setRevoking(t)}>
+                  <Button aria-label={`Revoke ${t.name}`} onClick={() => setRevoking(t)}>
                     Revoke
                   </Button>
                 )}

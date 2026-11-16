@@ -51,6 +51,8 @@ try {
       await page.goto(`${origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${theme}`, { waitUntil: "load" });
       await page.waitForSelector("#storybook-root > *", { timeout: 15_000 });
       await page.evaluate(() => document.fonts.ready);
+      // an entering menu or dialog is mid-fade for a moment, and axe would measure the blended colours: wait for the animations
+      await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => undefined))));
       const failed = await page.evaluate(() => document.body.classList.contains("sb-show-errordisplay"));
       if (failed) throw new Error(`story ${id} [${theme}] did not render`);
       const result = await new AxeBuilder({ page }).withTags([...WCAG_TAGS]).disableRules([...OFF_RULES]).analyze();
