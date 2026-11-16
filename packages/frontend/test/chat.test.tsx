@@ -53,7 +53,7 @@ describe("a new dashboard", () => {
     api.on("GET", `/api/v1/sources/${SRC.id}/suggestions`, { body: { suggestions: ["Total leads", "Leads by stage"] } });
     renderApp(api, { hash: "#/dashboards/new" });
     const field = await box();
-    expect(api.callsTo("POST", "/api/v1/dashboards")[0]?.body).toEqual({ sourceId: "s1", dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } });
+    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 1))[0]?.body).toEqual({ sourceId: "s1", dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } });
     expect(window.location.hash).toBe(`#/dashboards/${EMPTY_ID}`);
     await waitFor(() => expect(panel().getAttribute("data-state")).toBe("new"));
     expect(within(panel()).getByText("Describe the dashboard you want")).toBeTruthy();
@@ -84,8 +84,8 @@ describe("a new dashboard", () => {
     await box();
     await user.selectOptions(await within(panel()).findByLabelText("Data source"), "s2");
     await waitFor(() => expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(2));
-    expect(api.callsTo("DELETE", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(1);
-    expect(api.callsTo("POST", "/api/v1/dashboards")[1]?.body).toMatchObject({ sourceId: "s2" });
+    await waitFor(() => expect(api.callsTo("DELETE", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(1));
+    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 2))[1]?.body).toMatchObject({ sourceId: "s2" });
     expect(window.localStorage.getItem("paneloom.chat.source")).toBe("s2");
   });
 
@@ -102,7 +102,7 @@ describe("a new dashboard", () => {
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
     await box();
     await user.click(screen.getByRole("link", { name: "Dashboards" }));
-    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(1);
+    await waitFor(() => expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(1));
     expect(api.callsTo("DELETE", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
   });
 });
@@ -118,7 +118,7 @@ describe("one conversation builds and edits", () => {
     api.on("POST", chat, { body: changesAnswer(2) });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
     await send(user, "Leads by stage");
-    expect(api.callsTo("POST", chat)[0]?.body).toEqual({ message: "Leads by stage", baseVersion: 1 });
+    expect((await api.waitForCalls("POST", chat, 1))[0]?.body).toEqual({ message: "Leads by stage", baseVersion: 1 });
     const log = screen.getByRole("log", { name: "Conversation" });
     expect(await within(log).findByText("I added two widgets.")).toBeTruthy();
     expect(within(log).getByText("Leads by stage", { selector: ".pl-msg--user *, .pl-msg--user" })).toBeTruthy();
@@ -180,7 +180,7 @@ describe("one conversation builds and edits", () => {
     expect(await within(panel()).findByRole("button", { name: "city" })).toBeTruthy();
     await user.click(within(panel()).getByRole("button", { name: "channel" }));
     await waitFor(() => expect(api.callsTo("POST", chat)).toHaveLength(2));
-    expect(api.callsTo("POST", chat)[1]?.body).toEqual({ message: "channel", baseVersion: 1 });
+    expect((await api.waitForCalls("POST", chat, 2))[1]?.body).toEqual({ message: "channel", baseVersion: 1 });
     // answered: the buttons are gone
     await waitFor(() => expect(within(panel()).queryByRole("button", { name: "city" })).toBeNull());
   });
@@ -204,7 +204,7 @@ describe("undo of a turn", () => {
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
     await send(user, "Leads by stage");
     await user.click(await within(panel()).findByRole("button", { name: "Undo" }));
-    expect(api.callsTo("POST", `/api/v1/dashboards/${EMPTY_ID}/revert`)[0]?.body).toEqual({ toVersion: 1 });
+    expect((await api.waitForCalls("POST", `/api/v1/dashboards/${EMPTY_ID}/revert`, 1))[0]?.body).toEqual({ toVersion: 1 });
     expect(await within(panel()).findByText("Undone")).toBeTruthy();
     expect(within(panel()).queryByRole("button", { name: "Undo" })).toBeNull();
     await waitFor(() => expect(screen.queryByRole("region", { name: "Leads" })).toBeNull());
@@ -247,7 +247,7 @@ describe("removal", () => {
     expect(api.callsTo("PUT", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
     expect(screen.getByRole("region", { name: "Recent leads" })).toBeTruthy();
     await user.click(apply);
-    const put = api.callsTo("PUT", `/api/v1/dashboards/${EMPTY_ID}`)[0]?.body as { baseVersion: number; dashboard: typeof D };
+    const put = (await api.waitForCalls("PUT", `/api/v1/dashboards/${EMPTY_ID}`, 1))[0]?.body as { baseVersion: number; dashboard: typeof D };
     expect(put.baseVersion).toBe(2);
     expect(put.dashboard.widgets.map((w) => w.id)).toEqual(rest.widgets.map((w) => w.id));
     expect(await within(panel()).findByText("Removed")).toBeTruthy();
@@ -267,7 +267,7 @@ describe("a stale or failed turn", () => {
     expect(panel().getAttribute("data-state")).toBe("error");
     await user.click(within(panel()).getByRole("button", { name: "Send again" }));
     await waitFor(() => expect(api.callsTo("POST", chat)).toHaveLength(2));
-    expect(api.callsTo("POST", chat)[1]?.body).toEqual({ message: "Leads by stage", baseVersion: 4 });
+    expect((await api.waitForCalls("POST", chat, 2))[1]?.body).toEqual({ message: "Leads by stage", baseVersion: 4 });
     expect(await within(panel()).findByText("I added two widgets.")).toBeTruthy();
     // the message is shown once
     expect(within(panel()).getAllByText("Leads by stage", { selector: ".pl-msg--user, .pl-msg--user *" })).toHaveLength(1);
@@ -323,12 +323,12 @@ describe("the selected widget", () => {
     api.on("POST", chat, { body: { ...changesAnswer(3), user: userMsg("u2", "Use the average", "leads-by-stage") } });
     await send(user, "Use the average");
     await waitFor(() => expect(api.callsTo("POST", chat)).toHaveLength(2));
-    expect(api.callsTo("POST", chat)[1]?.body).toEqual({ message: "Use the average", baseVersion: 2, widgetId: "leads-by-stage" });
+    expect((await api.waitForCalls("POST", chat, 2))[1]?.body).toEqual({ message: "Use the average", baseVersion: 2, widgetId: "leads-by-stage" });
     await user.click(within(panel()).getByRole("button", { name: "Clear selected widget Leads by stage" }));
     expect(within(panel()).queryByText("Leads by stage", { selector: ".pl-chip__title" })).toBeNull();
     await send(user, "Add a table");
     await waitFor(() => expect(api.callsTo("POST", chat)).toHaveLength(3));
-    expect(api.callsTo("POST", chat)[2]?.body).toEqual({ message: "Add a table", baseVersion: 3 });
+    expect((await api.waitForCalls("POST", chat, 3))[2]?.body).toEqual({ message: "Add a table", baseVersion: 3 });
   });
 
   it("Show query and Edit scope the widget too", async () => {

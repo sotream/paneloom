@@ -70,7 +70,7 @@ describe("connect PostgreSQL", () => {
     await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw@h/db", schema: "crm" });
     await user.click(connect());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(api.callsTo("POST", S)[0]?.body).toEqual({ key: "crm", name: "CRM", type: "postgres", url: "postgres://r:pw@h/db", schema: "crm" });
+    expect((await api.waitForCalls("POST", S, 1))[0]?.body).toEqual({ key: "crm", name: "CRM", type: "postgres", url: "postgres://r:pw@h/db", schema: "crm" });
     const item = screen.getByText("CRM").closest("li");
     expect(item).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(item));
@@ -83,7 +83,7 @@ describe("connect PostgreSQL", () => {
     await fill(user, { key: "crm", name: "CRM", url: "postgres://h/db" });
     await user.click(connect());
     await waitFor(() => expect(api.callsTo("POST", S)).toHaveLength(1));
-    expect(api.callsTo("POST", S)[0]?.body).not.toHaveProperty("schema");
+    expect((await api.waitForCalls("POST", S, 1))[0]?.body).not.toHaveProperty("schema");
   });
 
   it("marks what is required and what is optional, with no asterisk", async () => {
@@ -273,7 +273,7 @@ describe("upload a CSV", () => {
     expect(screen.getByText("The file is stored in this server's sandbox database. Formulas are not run.")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    const c = api.callsTo("POST", `${S}/csv`)[0];
+    const c = (await api.waitForCalls("POST", `${S}/csv`, 1))[0];
     expect(c?.query.get("key")).toBe("sales");
     expect(c?.query.get("name")).toBe("sales");
     expect(c?.headers["content-type"]).toBe("text/csv");
@@ -355,7 +355,7 @@ describe("upload a CSV", () => {
     expect((screen.getByRole("button", { name: "Upload" }) as HTMLButtonElement).disabled).toBe(true);
     const cancel = within(screen.getByRole("group", { name: "CSV file" })).getByRole("button", { name: "Cancel" });
     await user.click(cancel);
-    expect(api.callsTo("POST", `${S}/csv`)[0]?.signal?.aborted).toBe(true);
+    expect((await api.waitForCalls("POST", `${S}/csv`, 1))[0]?.signal?.aborted).toBe(true);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.getByText("sales.csv")).toBeTruthy();
@@ -528,7 +528,7 @@ describe("delete a source", () => {
     api.on("GET", LIST, { body: { dashboards: [] } });
     api.on("DELETE", `${S}/s1`, { status: 204 });
     const { user, dialog } = await openDelete(api);
-    expect(api.callsTo("GET", LIST)[0]!.query.get("sourceId")).toBe("s1");
+    expect((await api.waitForCalls("GET", LIST, 1))[0]!.query.get("sourceId")).toBe("s1");
     const button = await within(dialog).findByRole("button", { name: "Delete source" });
     expect(within(dialog).queryByText(/use this source/)).toBeNull();
     expect(within(dialog).queryByRole("list")).toBeNull();
@@ -536,7 +536,7 @@ describe("delete a source", () => {
     expect(button.className).toContain("pl-button--danger");
     await user.click(button);
     await waitFor(() => expect(screen.queryByText("CRM")).toBeNull());
-    expect(api.callsTo("DELETE", `${S}/s1`)[0]!.query.get("dashboards")).toBe("0");
+    expect((await api.waitForCalls("DELETE", `${S}/s1`, 1))[0]!.query.get("dashboards")).toBe("0");
     expect(screen.getByText(/No data source yet/)).toBeTruthy();
   });
 
@@ -552,7 +552,7 @@ describe("delete a source", () => {
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
     await user.click(within(dialog).getByRole("button", { name: "Delete source and 3 dashboards" }));
     await waitFor(() => expect(screen.queryByText("CRM")).toBeNull());
-    expect(api.callsTo("DELETE", `${S}/s1`)[0]!.query.get("dashboards")).toBe("3");
+    expect((await api.waitForCalls("DELETE", `${S}/s1`, 1))[0]!.query.get("dashboards")).toBe("3");
   });
 
   it("one: singular", async () => {

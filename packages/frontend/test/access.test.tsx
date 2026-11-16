@@ -34,7 +34,7 @@ describe("sign-in with an identity provider", () => {
     expect(await screen.findByRole("heading", { name: "Dashboards" })).toBeTruthy();
     expect(screen.getByText("Ada Lovelace")).toBeTruthy();
     // a cookie session sends no token
-    expect(a.callsTo("GET", "/api/v1/session")[0]?.headers["authorization"]).toBeUndefined();
+    expect((await a.waitForCalls("GET", "/api/v1/session", 1))[0]?.headers["authorization"]).toBeUndefined();
   });
 
   it("sends the CSRF value on changes made with a cookie session, never a token", async () => {
@@ -45,7 +45,7 @@ describe("sign-in with an identity provider", () => {
     await user.click(screen.getByRole("menuitem", { name: "Delete dashboard" }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete dashboard" }));
     await waitFor(() => expect(a.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1));
-    const call = a.callsTo("DELETE", "/api/v1/dashboards/d1")[0]!;
+    const call = (await a.waitForCalls("DELETE", "/api/v1/dashboards/d1", 1))[0]!;
     expect(call.headers["x-paneloom-csrf"]).toBe("csrf-1");
     expect(call.headers["authorization"]).toBeUndefined();
     expect(window.localStorage.length).toBe(0);
@@ -196,7 +196,7 @@ describe("API tokens screen", () => {
     await user.click(screen.getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Token created" });
     expect(within(dialog).getByText(SECRET)).toBeTruthy();
-    expect(a.callsTo("POST", "/api/v1/tokens")[0]!.body).toEqual({ name: "ci", role: "viewer" });
+    expect((await a.waitForCalls("POST", "/api/v1/tokens", 1))[0]!.body).toEqual({ name: "ci", role: "viewer" });
     await user.click(within(dialog).getByRole("button", { name: "Done" }));
     expect(document.body.innerHTML).not.toContain(SECRET);
     expect(await screen.findByText("ci")).toBeTruthy();

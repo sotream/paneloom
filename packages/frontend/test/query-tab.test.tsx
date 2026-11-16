@@ -61,7 +61,7 @@ describe("the Query tab", () => {
     await waitFor(() => expect(spy).toHaveBeenCalledWith("FOR AI TEXT"));
     await user.click(within(panel).getByRole("button", { name: /Copy SQL/ }));
     await waitFor(() => expect(spy).toHaveBeenCalledWith("SQL TEXT"));
-    expect(api.callsTo("POST", copy)).toHaveLength(2);
+    await waitFor(() => expect(api.callsTo("POST", copy)).toHaveLength(2));
     expect(await within(panel).findAllByText("Copied")).toHaveLength(2);
   });
 
@@ -89,7 +89,7 @@ describe("the Query tab", () => {
     vi.spyOn(navigator.clipboard, "writeText");
     await user.click(within(panel).getByRole("button", { name: /Copy for AI/ }));
     await waitFor(() => expect(api.callsTo("POST", copy)).toHaveLength(1));
-    expect(api.callsTo("POST", copy)[0]!.body).toEqual({ filters: [{ filterId: "stage-filter", value: "won" }] });
+    expect((await api.waitForCalls("POST", copy, 1))[0]!.body).toEqual({ filters: [{ filterId: "stage-filter", value: "won" }] });
   });
 
   it("collapses a long SQL to 5 lines and expands it", async () => {
@@ -155,7 +155,7 @@ describe("the Query tab", () => {
     const spy = vi.spyOn(navigator.clipboard, "writeText");
     await user.click(within(panel).getByRole("button", { name: /Copy for AI/ }));
     await waitFor(() => expect(spy).toHaveBeenCalledWith("FOR AI TEXT"));
-    expect(api.callsTo("POST", copy)).toHaveLength(1);
+    await waitFor(() => expect(api.callsTo("POST", copy)).toHaveLength(1));
   });
 
   it("a viewer has no Change, no direction select, and still copies", async () => {

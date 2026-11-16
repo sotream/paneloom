@@ -98,7 +98,7 @@ describe("the History section", () => {
     expect(undo.getAttribute("aria-disabled")).toBe("false");
     await user.click(undo);
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
-    const call = api.callsTo("PUT", put)[0]!.body as { baseVersion: number; dashboard: Dashboard; change: unknown };
+    const call = (await api.waitForCalls("PUT", put, 1))[0]!.body as { baseVersion: number; dashboard: Dashboard; change: unknown };
     expect(call.baseVersion).toBe(3);
     expect(call.change).toEqual({ widgetId: W0, action: "undo", field: "polarity" });
     expect(call.dashboard.widgets[0]).toEqual(D.widgets[0]);
@@ -116,7 +116,7 @@ describe("the History section", () => {
     const panel = await openEdit(user);
     await user.click(await within(panel).findByRole("button", { name: 'Undo: Refined: "change it"' }));
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
-    expect((api.callsTo("PUT", put)[0]!.body as { change: unknown }).change).toEqual({ widgetId: W0, action: "undo" });
+    expect(((await api.waitForCalls("PUT", put, 1))[0]!.body as { change: unknown }).change).toEqual({ widgetId: W0, action: "undo" });
   });
 
   it("an undo, or the creation, is not undoable", async () => {
@@ -163,7 +163,7 @@ describe("the History section", () => {
     const { user, api } = setup([]);
     await openEdit(user);
     await waitFor(() => expect(api.callsTo("GET", versions).length).toBeGreaterThan(0));
-    expect(api.callsTo("GET", versions)[0]!.query.get("widgetId")).toBe(W0);
+    expect((await api.waitForCalls("GET", versions, 1))[0]!.query.get("widgetId")).toBe(W0);
   });
 });
 

@@ -89,8 +89,8 @@ describe("the privacy switches apply at once", () => {
     await user.click(await screen.findByRole("switch", { name: SAMPLES }));
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("Settings saved.");
-    expect(api.callsTo("PUT", P)).toHaveLength(1);
-    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email"], categoryValues: true });
+    await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email"], categoryValues: true });
     expect(sw(SAMPLES).checked).toBe(true);
     expect(screen.getByText("Sample values: sent")).toBeTruthy();
     expect(document.activeElement).toBe(sw(SAMPLES));
@@ -102,7 +102,7 @@ describe("the privacy switches apply at once", () => {
     const { user } = renderApp(api, { hash: "#/settings/data-privacy" });
     await user.click(await screen.findByRole("switch", { name: CATEGORY }));
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
-    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: false });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: false });
     expect(sw(CATEGORY).checked).toBe(false);
     expect(screen.getByText("Category values: not sent")).toBeTruthy();
   });
@@ -114,7 +114,7 @@ describe("the privacy switches apply at once", () => {
     await user.type(await screen.findByLabelText("Columns to hide"), "{Enter}phone");
     await user.click(sw(SAMPLES));
     await screen.findByText("Settings saved.");
-    expect((api.callsTo("PUT", P)[0]?.body as { redactColumns: string[] }).redactColumns).toEqual(["email"]);
+    expect(((await api.waitForCalls("PUT", P, 1))[0]?.body as { redactColumns: string[] }).redactColumns).toEqual(["email"]);
     expect((screen.getByLabelText("Columns to hide") as HTMLTextAreaElement).value).toBe("email\nphone");
   });
 
@@ -148,13 +148,13 @@ describe("the privacy switches apply at once", () => {
     expect(sw(SAMPLES).checked).toBe(true);
     await user.click(sw(SAMPLES));
     await user.click(sw(CATEGORY));
-    expect(api.callsTo("PUT", P)).toHaveLength(1);
+    await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
     expect(sw(SAMPLES).checked).toBe(true);
     expect(sw(CATEGORY).checked).toBe(true);
     expect(sw(SAMPLES).disabled).toBe(false);
     answer({ body: on() });
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
-    expect(api.callsTo("PUT", P)).toHaveLength(1);
+    await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
   });
 });
 
@@ -166,7 +166,7 @@ describe("hidden columns have a form of their own", () => {
     await user.type(await screen.findByLabelText("Columns to hide"), "email{Enter}leads.name{Enter}");
     await user.click(screen.getByRole("button", { name: "Save hidden columns" }));
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
-    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email", "leads.name"], categoryValues: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: ["email", "leads.name"], categoryValues: true });
   });
 
   it("validates: the message, focus on the field and no call", async () => {
@@ -201,7 +201,7 @@ describe("turning a switch on with a remote model asks first", () => {
     await user.click(await screen.findByRole("switch", { name: SAMPLES }));
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true });
   });
 
   it("on with a local model applies at once, with no dialog", async () => {
@@ -211,7 +211,7 @@ describe("turning a switch on with a remote model asks first", () => {
     await user.click(await screen.findByRole("switch", { name: SAMPLES }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
     await screen.findByText("Settings saved.");
-    expect(api.callsTo("PUT", P)).toHaveLength(1);
+    await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
   });
 
   it("on with a remote model: the dialog opens with focus on Cancel and nothing is sent; Turn on saves", async () => {
@@ -232,8 +232,8 @@ describe("turning a switch on with a remote model asks first", () => {
     expect(screen.queryByRole("alertdialog")).toBeNull();
     expect(sw(SAMPLES).checked).toBe(true);
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
-    expect(api.callsTo("PUT", P)).toHaveLength(1);
-    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: true, redactColumns: [], categoryValues: true });
+    await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: true, redactColumns: [], categoryValues: true });
     expect(document.activeElement).toBe(sw(SAMPLES));
   });
 
@@ -276,7 +276,7 @@ describe("turning a switch on with a remote model asks first", () => {
     expect(within(dialog).getByText("Category values will be sent to api.example.test.")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
     await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
-    expect(api.callsTo("PUT", P)[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true });
+    expect((await api.waitForCalls("PUT", P, 1))[0]?.body).toEqual({ includeSamples: false, redactColumns: [], categoryValues: true });
   });
 
   it("a failed save after confirming puts the switch back and shows the alert", async () => {

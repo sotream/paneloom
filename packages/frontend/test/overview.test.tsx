@@ -36,7 +36,7 @@ describe("data overview", () => {
     const rows = within(sec).getAllByRole("row").map((r) => within(r).queryAllByRole("cell").map((c) => c.textContent).join(" "));
     expect(rows).toContain("id number no");
     expect(rows).toContain("stage text yes");
-    expect(api.callsTo("GET", `${P}/schema`)[0]?.query.has("samples")).toBe(false);
+    expect((await api.waitForCalls("GET", `${P}/schema`, 1))[0]?.query.has("samples")).toBe(false);
   });
 
   it("samples", async () => {
