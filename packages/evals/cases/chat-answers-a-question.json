@@ -1,0 +1,49 @@
+{
+  "id": "chat-answers-a-question",
+  "dataset": "crm",
+  "category": "chat",
+  "title": "The chosen option of an earlier question is the message",
+  "prompt": "source",
+  "chat": {
+    "dashboard": {
+      "version": 2,
+      "title": "New dashboard",
+      "widgets": []
+    },
+    "history": [
+      {
+        "role": "user",
+        "text": "Show the leads by region."
+      },
+      {
+        "role": "assistant",
+        "text": "There is no \"region\" column. Which one did you mean?"
+      }
+    ]
+  },
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "chat_outcome",
+      "equals": "changes"
+    },
+    {
+      "type": "widgets_added",
+      "min": 1
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_column",
+      "column": "source"
+    },
+    {
+      "type": "not_uses_column",
+      "column": "region"
+    }
+  ]
+}

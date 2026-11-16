@@ -20,7 +20,7 @@ describe("package", () => {
     expect(evals.dependencies.pg).toMatch(/^\d+\.\d+\.\d+$/);
   });
   it("values exist", () => {
-    for (const n of ["createOllamaProvider", "loadModelConfig", "formatConfigErrors", "createProviderRegistry", "createScriptedProvider", "describeEgress", "ModelError", "modelErrorCodes", "buildPrompt", "promptVersions", "promptLimits", "describeCatalog", "parseModelOutput", "generateDashboard", "editWidget"])
+    for (const n of ["createOllamaProvider", "loadModelConfig", "formatConfigErrors", "createProviderRegistry", "createScriptedProvider", "describeEgress", "ModelError", "modelErrorCodes", "buildPrompt", "promptVersions", "promptLimits", "describeCatalog", "parseModelOutput", "generateDashboard", "editWidget", "chatTurn", "suggestPrompts"])
       expect(main, n).toHaveProperty(n);
     expect(testing).toHaveProperty("startFakeOllama");
     expect(Object.keys(testing)).toEqual(["startFakeOllama"]);

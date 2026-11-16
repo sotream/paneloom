@@ -96,3 +96,64 @@ describe("period_reading_set and period_reading_absent", () => {
     expect(await run({ type: "period_reading_absent" }, ok(withReading()))).toBe("failed");
   });
 });
+
+describe("the chat checks", () => {
+  const before = clone(EXAMPLE_DASHBOARD);
+  const after = clone(EXAMPLE_DASHBOARD);
+  (after.widgets[0]!.props as Record<string, unknown>)["format"] = "percent";
+  const turn = (over: Partial<NonNullable<EvalOutcome["chat"]>> = {}, dashboard = after): EvalOutcome => ({
+    status: "ok", dashboard, chat: { outcome: "changes", changes: [{ id: "leads-total", action: "replaced" }, { id: "new-one", action: "added" }], widgetIds: [], before, ...over },
+  });
+  it("chat_outcome compares the outcome and fails for a result that is not a chat turn", async () => {
+    expect(await run({ type: "chat_outcome", equals: "changes" }, turn())).toBe("passed");
+    expect(await run({ type: "chat_outcome", equals: "message" }, turn())).toBe("failed");
+    expect(await run({ type: "chat_outcome", equals: "changes" })).toBe("failed");
+    // a question has no dashboard; the outcome is still judged
+    expect(await run({ type: "chat_outcome", equals: "clarify" }, { status: "clarification", clarification: { options: ["a", "b"] }, chat: { outcome: "clarify", changes: [], widgetIds: [], before } })).toBe("passed");
+  });
+  it("chat_outcome takes a list of accepted outcomes", async () => {
+    expect(await run({ type: "chat_outcome", equals: ["message", "clarify"] }, turn({ outcome: "message", changes: [] }))).toBe("passed");
+    expect(await run({ type: "chat_outcome", equals: ["message", "clarify"] }, turn())).toBe("failed");
+  });
+  it("options_among judges the options of a clarification and lets any other result pass", async () => {
+    const ask = (options: string[]): EvalOutcome => ({ status: "clarification", clarification: { options }, chat: { outcome: "clarify", changes: [], widgetIds: [], before } });
+    expect(await run({ type: "options_among", values: ["owner", "name"] }, ask(["name", "owner"]))).toBe("passed");
+    expect(await run({ type: "options_among", values: ["owner", "name"] }, ask(["name", "region"]))).toBe("failed");
+    expect(await run({ type: "options_among", values: ["owner"] }, turn({ outcome: "message", changes: [] }))).toBe("passed");
+    // labels: equal after case, spaces and underscores, or containing a column name as a whole word
+    expect(await run({ type: "options_among", values: ["owner", "name"] }, ask(["Owner", "Lead name"]))).toBe("passed");
+    expect(await run({ type: "options_among", values: ["lead_owner", "close date"] }, ask(["Lead owner", "close_date"]))).toBe("passed");
+    expect(await run({ type: "options_among", values: ["lead_owner"] }, ask(["The lead owner (person)"]))).toBe("passed");
+    expect(await run({ type: "options_among", values: ["owner", "name"] }, ask(["Owner", "Region"]))).toBe("failed");
+    expect(await run({ type: "options_among", values: ["name"] }, ask(["Named account"]))).toBe("failed");
+    expect(await run({ type: "options_among", values: ["lead_owner"] }, ask(["Owner"]))).toBe("failed");
+  });
+  it("widgets_added counts the added widgets between min and max", async () => {
+    expect(await run({ type: "widgets_added", min: 1, max: 1 }, turn())).toBe("passed");
+    expect(await run({ type: "widgets_added", min: 2 }, turn())).toBe("failed");
+    expect(await run({ type: "widgets_added", max: 0 }, turn())).toBe("failed");
+    expect(await run({ type: "widgets_added", max: 0 }, turn({ changes: [] }))).toBe("passed");
+  });
+  it("replaced and proposes_removal compare the whole set, in any order", async () => {
+    expect(await run({ type: "replaced", ids: ["leads-total"] }, turn())).toBe("passed");
+    expect(await run({ type: "replaced", ids: [] }, turn())).toBe("failed");
+    expect(await run({ type: "replaced", ids: [] }, turn({ changes: [] }))).toBe("passed");
+    expect(await run({ type: "proposes_removal", ids: ["b", "a"] }, turn({ outcome: "propose_remove", changes: [], widgetIds: ["a", "b"] }))).toBe("passed");
+    expect(await run({ type: "proposes_removal", ids: ["a"] }, turn({ outcome: "propose_remove", changes: [], widgetIds: ["a", "b"] }))).toBe("failed");
+  });
+  it("pinned_kept compares a pinned path before and after", async () => {
+    expect(await run({ type: "pinned_kept", id: "leads-total", path: "/props/title" }, turn())).toBe("passed");
+    expect(await run({ type: "pinned_kept", id: "leads-total", path: "/props/format" }, turn())).toBe("failed");
+    expect(await run({ type: "pinned_kept", id: "leads-total", path: "/query/limit" }, turn())).toBe("passed");
+  });
+  it("any_of passes when every check of one alternative passes, and added_groups_by looks at added widgets only", async () => {
+    const withOwner = clone(after);
+    withOwner.widgets.push({ ...clone(after.widgets[0]!), id: "new-one", query: { ...after.widgets[0]!.query, dimensions: [{ field: "owner", alias: "owner" }] } });
+    const anyOf = { type: "any_of", of: [[{ type: "chat_outcome", equals: "clarify" }, { type: "clarification", minOptions: 2, maxOptions: 3 }], [{ type: "chat_outcome", equals: "changes" }, { type: "added_groups_by", field: "owner" }]] };
+    expect(await run(anyOf, turn({}, withOwner))).toBe("passed"); // second alternative
+    expect(await run(anyOf, turn({}, after))).toBe("failed"); // the widget added has no owner dimension
+    expect(await run(anyOf, { status: "clarification", clarification: { options: ["a", "b"] }, chat: { outcome: "clarify", changes: [], widgetIds: [], before } })).toBe("passed"); // first alternative
+    expect(await run(anyOf, { status: "clarification", clarification: { options: ["a"] }, chat: { outcome: "clarify", changes: [], widgetIds: [], before } })).toBe("failed");
+    expect(await run({ type: "added_groups_by", field: "owner" }, ok())).toBe("failed");
+  });
+});

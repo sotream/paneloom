@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"changes\",\"text\":\"Showed the leads by source.\",\"title\":\"Leads by source\",\"widgets\":[{\"id\":\"leads-by-source\",\"component\":\"BarChart\",\"props\":{\"title\":\"Leads by source\",\"summable\":true},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"source\",\"alias\":\"source\"}],\"filters\":[],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":6,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Leads counted by their source.\"]}]}"
+  ]
+}

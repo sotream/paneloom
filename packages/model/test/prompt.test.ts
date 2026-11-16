@@ -44,7 +44,7 @@ describe("ids and shapes", () => {
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
     expect(results.map((r) => r.id)).toEqual(["generate@6", "repair@6", "edit@6", "edit-repair@6"]);
-    expect(promptVersions).toEqual({ generate: 6, repair: 6, edit: 6, "edit-repair": 6 });
+    expect(promptVersions).toEqual({ generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 4, "chat-repair": 4 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -353,7 +353,7 @@ describe("limits and input checks", () => {
   });
 
   it("limits", () => {
-    expect(promptLimits).toEqual({ requestChars: 2000, instructionChars: 1000, budgetChars: 18000, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, valuesPerColumn: 20, valueChars: 64, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50 });
+    expect(promptLimits).toEqual({ requestChars: 2000, instructionChars: 1000, budgetChars: 18000, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, valuesPerColumn: 20, valueChars: 64, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50, chatBudgetChars: 24000, historyTurns: 12, historyTextChars: 400, dashboardChars: 6000 });
   });
   it("long requests", () => {
     expect(() => buildPrompt(gen({ request: "a".repeat(2000) }))).not.toThrow();

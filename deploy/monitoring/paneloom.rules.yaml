@@ -31,7 +31,7 @@ groups:
       - alert: PaneloomSlowRequests
         expr: |
           histogram_quantile(0.95,
-            sum by (le) (rate(paneloom_http_request_duration_seconds_bucket{route!~"/api/v1/generate|/api/v1/dashboards/:id/widgets/:widgetId/edit"}[5m]))
+            sum by (le) (rate(paneloom_http_request_duration_seconds_bucket{route!~"/api/v1/generate|/api/v1/dashboards/:id/widgets/:widgetId/edit|/api/v1/dashboards/:id/chat"}[5m]))
           ) > 2.5
         for: 10m
         labels: { severity: ticket }

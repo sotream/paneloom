@@ -124,6 +124,8 @@ export async function addVersion(
   made?: VersionRequest,
   change?: VersionChange,
   actor?: VersionActor,
+  /** Runs in the same transaction, after the version is written (the chat turn stores its messages with it). */
+  inTx?: (c: pg.PoolClient) => Promise<void>,
 ): Promise<boolean> {
   const c = await pool.connect();
   try {
@@ -151,6 +153,7 @@ export async function addVersion(
         actor?.label ?? null,
       ],
     );
+    await inTx?.(c);
     await c.query("COMMIT");
     return true;
   } catch (err) {

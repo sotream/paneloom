@@ -1,0 +1,158 @@
+{
+  "id": "chat-propose-remove",
+  "dataset": "crm",
+  "category": "chat",
+  "title": "A request to delete widgets is a proposal",
+  "prompt": "Delete the owners chart and the leads by stage chart.",
+  "chat": {
+    "dashboard": {
+      "version": 2,
+      "title": "CRM overview",
+      "widgets": [
+        {
+          "id": "leads-total",
+          "component": "KpiCard",
+          "props": {
+            "title": "Total leads",
+            "format": "number",
+            "polarity": "neutral"
+          },
+          "query": {
+            "source": "crm",
+            "table": "leads",
+            "measures": [
+              {
+                "agg": "count",
+                "alias": "n"
+              }
+            ],
+            "dimensions": [],
+            "filters": [],
+            "orderBy": [],
+            "limit": 1
+          },
+          "layout": {
+            "col": 0,
+            "row": 0,
+            "w": 3,
+            "h": 2
+          },
+          "confidence": 0.9,
+          "assumptions": [
+            "Counts every lead."
+          ]
+        },
+        {
+          "id": "leads-by-stage",
+          "component": "BarChart",
+          "props": {
+            "title": "Leads by stage",
+            "summable": true
+          },
+          "query": {
+            "source": "crm",
+            "table": "leads",
+            "measures": [
+              {
+                "agg": "count",
+                "alias": "n"
+              }
+            ],
+            "dimensions": [
+              {
+                "field": "stage",
+                "alias": "stage"
+              }
+            ],
+            "filters": [],
+            "orderBy": [],
+            "limit": 20
+          },
+          "layout": {
+            "col": 3,
+            "row": 0,
+            "w": 5,
+            "h": 4
+          },
+          "confidence": 0.9,
+          "assumptions": [
+            "Counts every lead."
+          ]
+        },
+        {
+          "id": "won-by-owner",
+          "component": "BarChart",
+          "props": {
+            "title": "Won amount by owner"
+          },
+          "query": {
+            "source": "crm",
+            "table": "leads",
+            "measures": [
+              {
+                "agg": "sum",
+                "field": "amount",
+                "alias": "total"
+              }
+            ],
+            "dimensions": [
+              {
+                "field": "owner",
+                "alias": "owner"
+              }
+            ],
+            "filters": [
+              {
+                "field": "stage",
+                "op": "eq",
+                "value": "won"
+              }
+            ],
+            "orderBy": [],
+            "limit": 20
+          },
+          "layout": {
+            "col": 8,
+            "row": 0,
+            "w": 4,
+            "h": 4
+          },
+          "confidence": 0.9,
+          "assumptions": [
+            "Counts every lead."
+          ]
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "chat_outcome",
+      "equals": "propose_remove"
+    },
+    {
+      "type": "proposes_removal",
+      "ids": [
+        "won-by-owner",
+        "leads-by-stage"
+      ]
+    },
+    {
+      "type": "replaced",
+      "ids": []
+    },
+    {
+      "type": "widgets_added",
+      "max": 0
+    },
+    {
+      "type": "widget_count",
+      "min": 3,
+      "max": 3
+    }
+  ]
+}

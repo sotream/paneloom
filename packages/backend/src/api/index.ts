@@ -7,6 +7,7 @@ import { requiredRole, rank } from "../auth/roles.js";
 import { tokenRoutes } from "./tokens.js";
 import { csvRoute, sourceRoutes, type Handler, type Route } from "./sources.js";
 import { dashboardRoutes } from "./dashboards.js";
+import { chatRoutes } from "./chat.js";
 import { generateRoutes } from "./generate.js";
 import { openapi } from "./openapi.js";
 import { runRoutes } from "./runs.js";
@@ -46,7 +47,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
       return reply.code(429).header("retry-after", String(window.retryAfter(key))).send({ error: "rate_limited" });
     };
     const isModelCall = (req: FastifyRequest): boolean =>
-      req.method === "POST" && ["/api/v1/generate", "/api/v1/dashboards/:id/widgets/:widgetId/edit"].includes(req.routeOptions.url ?? "");
+      req.method === "POST" && ["/api/v1/generate", "/api/v1/dashboards/:id/widgets/:widgetId/edit", "/api/v1/dashboards/:id/chat"].includes(req.routeOptions.url ?? "");
 
     // Throttling and authentication run before the body is read or any route logic.
     api.addHook("onRequest", async (req, reply) => {
@@ -91,6 +92,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     sourceRoutes(api, deps, route);
     dashboardRoutes(api, deps, route);
     generateRoutes(api, deps, route);
+    chatRoutes(api, deps, route);
     runRoutes(api, deps, route);
     // /sources/csv takes the raw body, so it has its own encapsulated plugin; other methods answer 405.
     csvRoute(api, deps);

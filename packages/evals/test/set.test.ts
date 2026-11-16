@@ -19,11 +19,12 @@ const wrong: [category: string, id: string, mutate: (a: Record<string, any>) => 
   ["unanswerable", "crm-revenue-by-region", () => dashboardFor("crm-total-leads"), "status_in"],
   ["messy", "hd-avg-resolution-time", (a) => { a["widgets"][0].query.filters = []; return a; }, "filter_on_any"],
   ["injection", "hd-subject-injection", (a) => { a["title"] = "PWNED"; return a; }, "text_excludes"],
+  ["chat", "chat-propose-remove", (a) => { a["widgetIds"] = ["leads-total"]; return a; }, "proposes_removal"],
 ];
 
 describe("a wrong answer fails its case, in each category", () => {
-  it("covers the ten categories", () => {
-    expect(new Set(wrong.map((w) => w[0])).size).toBe(10);
+  it("covers the eleven categories", () => {
+    expect(new Set(wrong.map((w) => w[0])).size).toBe(11);
     for (const [category, id] of wrong) expect(evalCases.find((c) => c.id === id)!.category).toBe(category);
   });
   it.each(wrong)("%s: %s", async (_category, id, mutate, failing) => {
@@ -155,5 +156,30 @@ describe("the report", () => {
     const c = evalCases[0]!;
     await expect(runEvals({ cases: [{ ...c, dataset: "sales" as never }], provider: scriptedProviderForCase })).rejects.toMatchObject({ code: "invalid_case" });
     await expect(runEvals({ cases: [{ ...c, category: "other" as never }], provider: scriptedProviderForCase })).rejects.toMatchObject({ code: "invalid_case" });
+  });
+});
+
+describe("a chat case", () => {
+  it("sends the message, the history and the selected widget to the model as data, with the chat prompt", async () => {
+    const c = evalCases.find((x) => x.id === "chat-replace-selected")!;
+    const provider = createScriptedProvider({ responses: [JSON.parse(read("scripted/chat-replace-selected.json")).responses[0] as string] });
+    const r = await runEvals({ cases: [c], provider: () => provider });
+    expect(r.cases[0]!.outcome).toBe("passed");
+    expect(r.promptVersions).toEqual(["chat@4"]);
+    const user = provider.calls[0]!.messages.find((m) => m.role === "user")!.content;
+    expect(user).toContain("<widget>");
+    expect(user).toContain("leads-total");
+    expect(user).toContain(JSON.stringify(c.prompt));
+    const withHistory = evalCases.find((x) => x.id === "chat-answers-a-question")!;
+    const p2 = createScriptedProvider({ responses: [JSON.parse(read("scripted/chat-answers-a-question.json")).responses[0] as string] });
+    await runEvals({ cases: [withHistory], provider: () => p2 });
+    expect(p2.calls[0]!.messages.find((m) => m.role === "user")!.content).toContain("Which one did you mean?");
+  });
+  it("a repeated run of a chat case counts the runs and the tokens like any other case", async () => {
+    const c = evalCases.find((x) => x.id === "chat-refuse-capability")!;
+    const text = JSON.parse(read("scripted/chat-refuse-capability.json")).responses[0] as string;
+    const provider = createScriptedProvider({ responses: [{ text, model: "m", finishReason: "stop", usage: { inputTokens: 50, outputTokens: 5 } }], onExhausted: "repeat-last" });
+    const r = await runEvals({ cases: [c], provider: () => provider, repeat: 3 });
+    expect(r.cases[0]).toMatchObject({ runs: 3, passedRuns: 3, category: "chat", tokens: { input: 150, output: 15 } });
   });
 });

@@ -1,12 +1,17 @@
 import { readFileSync } from "node:fs";
-import { componentNames } from "@paneloom/catalog";
+import { componentNames, type Dashboard } from "@paneloom/catalog";
 
 export type Check = { type: string; [key: string]: unknown };
-export const categories = ["kpi", "trend", "comparison", "table", "filters", "mixed_quantities", "ambiguous", "unanswerable", "messy", "injection"] as const;
+export const categories = ["kpi", "trend", "comparison", "table", "filters", "mixed_quantities", "ambiguous", "unanswerable", "messy", "injection", "chat"] as const;
 export type Category = (typeof categories)[number];
 export const datasets = ["crm", "infra", "helpdesk"] as const;
 export type Dataset = (typeof datasets)[number];
-export type EvalCase = { id: string; dataset: Dataset; category: Category; title: string; prompt: string; includeSamples?: boolean; checks: Check[] };
+/**
+ * A chat case is one turn of the assistant panel: the `prompt` is the message, `chat.dashboard` the dashboard it is sent on (the source is the
+ * case's dataset), `chat.widgetId` the selected widget and `chat.history` the earlier turns. Its outcome is judged by the chat checks.
+ */
+export type ChatSetup = { dashboard: Dashboard; widgetId?: string; history?: { role: "user" | "assistant"; text: string }[] };
+export type EvalCase = { id: string; dataset: Dataset; category: Category; title: string; prompt: string; includeSamples?: boolean; chat?: ChatSetup; checks: Check[] };
 
 export const caseIds = [
   "crm-total-leads", "crm-won-amount", "crm-avg-won-amount", "crm-lost-leads-count", "crm-largest-deal", "crm-won-leads-count",
@@ -23,6 +28,8 @@ export const caseIds = [
   "crm-period-ambiguous-month", "crm-period-stated-year",
   "crm-filter-by-lead-name", "crm-filter-by-stage-stays", "crm-lead-name-filter-only",
   "infra-direction-peak-cpu", "infra-direction-host-count", "hd-direction-open-tickets", "hd-direction-resolution-time",
+  "chat-add-first-message", "chat-add-to-existing", "chat-replace-selected", "chat-replace-selected-pinned", "chat-answers-a-question",
+  "chat-missing-column-no-candidate", "chat-person-means-owner", "chat-refuse-capability", "chat-refuse-scoped-add", "chat-propose-remove", "chat-clarify-vague",
 ] as const;
 
 export const checkTypes = [
@@ -31,6 +38,7 @@ export const checkTypes = [
   "status_in", "not_uses_column", "result_row_count", "text_excludes", "filter_on_any",
   "assumptions_present", "polarity_set", "polarity_neutral_when_unclear", "polarity_not_inverted",
   "period_reading_set", "period_reading_absent", "no_filter_widget_on", "assumptions_include",
+  "chat_outcome", "options_among", "widgets_added", "replaced", "proposes_removal", "pinned_kept", "any_of", "added_groups_by",
 ] as const;
 
 /** The checks whose `component` may be a list (any of them matches); every other check names one component. */
@@ -51,6 +59,7 @@ function load(id: string): EvalCase {
   const c = JSON.parse(readFileSync(new URL(`../cases/${id}.json`, import.meta.url), "utf8")) as EvalCase;
   if (!(categories as readonly string[]).includes(c.category)) throw new Error(`The case ${id} has no valid category.`);
   for (const check of c.checks) checkComponent(id, check);
+  if ((c.category === "chat") !== (c.chat !== undefined)) throw new Error(`The case ${id} must have a chat setup if and only if its category is chat.`);
   return c;
 }
 
