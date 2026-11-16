@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### One natural order for values (`designer-round-6`, part b)
+
+- An enum column's values are in the enum's own order (introspection reads `pg_enum.enumsortorder`; the run result carries it as `enumOrder`; nothing goes to the model). Numbers sort by size, dates in time, other text A to Z. Filter lists and a bar chart's "Natural order" use the same rule; the bar chart's direction toggle reverses it, and categories with no value are last in either direction. A bar chart sorted by its measure keeps the order of its rows.
+
 ### A cut filter list says so (`filter-values-limit`)
 
 - A Filter that lists as many values as its limit now counts its column's distinct values (one extra query, same time budget, never fails the run) and, when there are more, ends the list with "First 50 of 312 values". The trigger is unchanged; a search in the list is a possible next step. The owner decided that a Filter's default limit stays as it is (50 in the examples): no prompt or model change.

@@ -55,6 +55,8 @@ export interface RunColumn {
   alias: string;
   kind: "dimension" | "measure";
   type: string;
+  /** A dimension on an enum column: its labels in declaration order, the natural order of its values. */
+  enumOrder?: string[];
 }
 
 /** A dashboard filter as sent to the server: a Filter widget's id and the chosen value (never a column). `null` is a select's no-value choice. */

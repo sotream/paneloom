@@ -54,7 +54,10 @@ function parseSpec(spec: unknown): QuerySpec {
 
 function freezeCompiled(sql: string, params: CompiledParam[], columns: ResultColumn[]): Compiled {
   for (const p of params) if (Array.isArray(p)) Object.freeze(p);
-  for (const c of columns) Object.freeze(c);
+  for (const c of columns) {
+    if (c.enumOrder) Object.freeze(c.enumOrder);
+    Object.freeze(c);
+  }
   const out = Object.freeze({ sql, params: Object.freeze(params), columns: Object.freeze(columns) });
   produced.add(out);
   return out;
@@ -69,6 +72,7 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   const table = schema.tables.find((t) => t.name === q.table);
   if (!table) return fail("unknown_table", "The table is not in the schema.", "/table");
   const columns = new Map(table.columns.map((c) => [c.name, c.type]));
+  const columnsInfo = new Map(table.columns.map((c) => [c.name, c]));
   const typeOf = (field: string, path: string): LogicalType => columns.get(field) ?? fail("unknown_column", "The column is not in the table.", path);
 
   const types = {
@@ -130,7 +134,8 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
     const col = quote(d.field);
     const expr = d.bucket !== undefined ? `date_trunc(${param(d.bucket)}::text, ${col})` : col;
     select.push(`${expr} AS ${quote(d.alias)}`);
-    out.push({ alias: d.alias, kind: "dimension", type: d.bucket !== undefined ? "timestamp" : types.dimensions[k]! });
+    const labels = d.bucket === undefined ? columnsInfo.get(d.field)?.enumValues : undefined;
+    out.push({ alias: d.alias, kind: "dimension", type: d.bucket !== undefined ? "timestamp" : types.dimensions[k]!, ...(labels && { enumOrder: [...labels] }) });
   });
   q.measures.forEach((m: Measure, k) => {
     const col = m.field === undefined ? "*" : quote(m.field);

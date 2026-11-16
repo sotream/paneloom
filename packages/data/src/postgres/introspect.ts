@@ -5,6 +5,7 @@ import { assertOpen, mapPgError, namespaceOf, withTransaction, type PostgresConn
 
 const MAX_TABLES = 500;
 const MAX_COLUMNS = 200;
+const MAX_ENUM_LABELS = 200;
 export const SENSITIVE = /pass(word)?|passwd|secret|token|api[_-]?key|ssn|card|cvv|iban|private[_-]?key/i;
 const NUMBERS = new Set(["int2", "int4", "int8", "float4", "float8", "numeric"]);
 const TEXTS = new Set(["text", "varchar", "bpchar", "name", "uuid"]);
@@ -79,10 +80,10 @@ export async function introspect(conn: PostgresConnection, options?: IntrospectO
       let truncated = tables.rows.length > MAX_TABLES;
       const listed = tables.rows.slice(0, MAX_TABLES);
       const cols = listed.length === 0 ? { rows: [] } : await client.query<{
-        attrelid: string; attname: string; attnotnull: boolean; native: string; typname: string; typtype: string;
+        attrelid: string; attname: string; attnotnull: boolean; native: string; typname: string; typtype: string; baseoid: string;
       }>(
         `SELECT a.attrelid::text AS attrelid, a.attname, a.attnotnull, format_type(a.atttypid, a.atttypmod) AS native,
-                bt.typname, bt.typtype::text AS typtype
+                bt.typname, bt.typtype::text AS typtype, bt.oid::text AS baseoid
          FROM pg_attribute a
          JOIN pg_type t ON t.oid = a.atttypid
          JOIN pg_type bt ON bt.oid = CASE WHEN t.typtype = 'd' THEN t.typbasetype ELSE t.oid END
@@ -96,6 +97,16 @@ export async function introspect(conn: PostgresConnection, options?: IntrospectO
         columns: [],
       }));
       const byOid = new Map(listed.map((t, i) => [t.oid, out[i]!]));
+      // the labels of every enum type used, in declaration order
+      const enumOids = [...new Set(cols.rows.filter((c) => c.typtype === "e").map((c) => c.baseoid))];
+      const labels = new Map<string, string[]>();
+      if (enumOids.length > 0) {
+        const res = await client.query<{ oid: string; label: string }>(
+          "SELECT enumtypid::text AS oid, enumlabel AS label FROM pg_enum WHERE enumtypid = ANY($1::oid[]) ORDER BY enumtypid, enumsortorder",
+          [enumOids],
+        );
+        for (const r of res.rows) labels.set(r.oid, [...(labels.get(r.oid) ?? []), r.label]);
+      }
       for (const c of cols.rows) {
         const table = byOid.get(c.attrelid)!;
         if (table.columns.length >= MAX_COLUMNS) {
@@ -108,8 +119,12 @@ export async function introspect(conn: PostgresConnection, options?: IntrospectO
           nativeType: c.native,
           nullable: !c.attnotnull,
         };
+        const enumLabels = c.typtype === "e" ? labels.get(c.baseoid) : undefined;
+        if (enumLabels && enumLabels.length <= MAX_ENUM_LABELS) col.enumValues = enumLabels;
         table.columns.push(col);
       }
+      // a hidden column shows nothing about its values, labels included
+      for (const t of out) for (const c of t.columns) if (c.enumValues && isHidden(opts, t.name, c)) delete c.enumValues;
       if (opts.samples > 0) await sample(client, namespaceOf(conn), out, opts);
       if (opts.values) await categoryValues(client, namespaceOf(conn), out, opts);
       return { namespace: namespaceOf(conn), tables: out, truncated };
