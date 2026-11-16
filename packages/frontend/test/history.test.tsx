@@ -71,11 +71,11 @@ describe("the History section", () => {
     expect(items(panel)).toEqual(['Refined: "show it as a total"AI · 6 min ago', 'Set "Won leads"You · now', 'Created from "leads"AI · 2 h ago']);
   });
 
-  it("an empty history says so, and Undo is disabled with its tooltip text", async () => {
+  it("an empty history says so and has no Undo button", async () => {
     const { user } = setup([]);
     const panel = await openEdit(user);
     expect(await within(panel).findByText("No changes yet.")).toBeTruthy();
-    expect(within(panel).getByRole("button", { name: "Undo" }).getAttribute("aria-disabled")).toBe("true");
+    expect(within(panel).queryByRole("button", { name: /Undo/ })).toBeNull();
   });
 
   it("Undo restores this widget from the version before its latest entry and keeps the others; the entry is an undo", async () => {
@@ -176,8 +176,8 @@ describe("the History section's look", () => {
     expect(undo.className).toContain("pl-button--ghost");
     expect(undo.querySelector("svg")).toBeTruthy();
   });
-  it("a disabled Undo keeps its visible text as its name", async () => {
-    const { user } = setup([]);
+  it("a disabled Undo (only the creation in the history) keeps its visible text as its name", async () => {
+    const { user } = setup([entry(1, { reason: "generate", request: "leads", widgetId: null })]);
     const panel = await openEdit(user);
     const undo = within(panel).getByRole("button", { name: "Undo" });
     expect(undo.textContent).toBe("Undo");

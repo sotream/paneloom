@@ -67,6 +67,8 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
   const entries = list.state === "ok" ? list.data.versions.slice(0, SHOWN) : [];
   const latest = entries[0];
   const can = undoable(latest);
+  // nothing to undo and nothing to show: no button next to "No changes yet."
+  const empty = list.state === "ok" && entries.length === 0;
   const latestText = latest ? entryText(latest, widget).text : "";
 
   async function undo(entry: VersionEntry) {
@@ -97,7 +99,8 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
     <section className="history" aria-labelledby="history-heading">
       <div className="history__head">
         <h3 id="history-heading">{HISTORY_HEADING}</h3>
-        <Tooltip text={can ? undoName(latestText) : NOTHING_TO_UNDO}>
+        {!empty && (
+          <Tooltip text={can ? undoName(latestText) : NOTHING_TO_UNDO}>
           <Button
             variant="ghost"
             size="s"
@@ -110,7 +113,8 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
           >
             Undo
           </Button>
-        </Tooltip>
+          </Tooltip>
+        )}
       </div>
       {list.state === "error" ? (
         <p className="help">{HISTORY_FAILED}</p>
