@@ -6,15 +6,15 @@
 
 ## 2. Design system
 
-- [ ] 2.1 `Button` `variant="danger"` (m, s, all states; confirm button of a destructive dialog only), `MenuItem` `tone="danger"` and `MenuDivider`, with stories in both themes
+- [x] 2.1 `Button` `variant="danger"` (m, s, all states; confirm button of a destructive dialog only), `MenuItem` `tone="danger"` and `MenuDivider`, with stories in both themes
 
 ## 3. Frontend
 
-- [ ] 3.1 The source deletion dialog with the list, the count, focus on Cancel, the changed-list state
-- [ ] 3.2 The source row's ⋯ menu (admin only) with Delete last, after a MenuDivider, trash-2 in the danger tone
-- [ ] 3.3 The confirm buttons of the existing destructive dialogs use the danger variant
+- [x] 3.1 The source deletion dialog with the list, the count, focus on Cancel, the changed-list state
+- [x] 3.2 The source row's ⋯ menu (admin only) with Delete last, after a MenuDivider, trash-2 in the danger tone
+- [x] 3.3 The confirm buttons of the existing destructive dialogs use the danger variant
 
 ## 4. Docs and closing
 
-- [ ] 4.1 `docs/api.md`, `docs/security.md`, `docs/ui.md`, `CHANGELOG.md`
-- [ ] 4.2 `pnpm check`, `pnpm build`, a11y job pass
+- [x] 4.1 `docs/api.md`, `docs/security.md`, `docs/ui.md`, `CHANGELOG.md`
+- [x] 4.2 `pnpm check`, `pnpm build`, a11y job pass

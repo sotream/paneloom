@@ -11,7 +11,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
-import { Button as DsButton, type ButtonProps } from "@paneloom/design-system";
+import { animates, Button as DsButton, type ButtonProps } from "@paneloom/design-system";
 
 export { Menu, MenuDivider, MenuItem } from "@paneloom/design-system";
 
@@ -58,15 +58,11 @@ export function Screen({
   );
 }
 
-/** Frontend variant -> design-system variant. The design system has no danger variant: danger is secondary plus the error colour (`btn-danger` in ui.css). */
-const VARIANT = { primary: "primary", secondary: "secondary", danger: "secondary", link: "ghost" } as const;
+/** Frontend variant -> design-system variant. `danger` is the confirm button of a destructive dialog only; an inline control that opens a dialog is a menu item or a plain button. */
+const VARIANT = { primary: "primary", secondary: "secondary", danger: "danger", link: "ghost" } as const;
 
-export function Button({
-  variant = "secondary",
-  className,
-  ...p
-}: Omit<ButtonProps, "variant" | "size" | "icon"> & { variant?: keyof typeof VARIANT }) {
-  return <DsButton {...p} variant={VARIANT[variant]} className={[variant === "danger" ? "btn-danger" : "", className].filter(Boolean).join(" ") || undefined} />;
+export function Button({ variant = "secondary", ...p }: Omit<ButtonProps, "variant" | "size" | "icon"> & { variant?: keyof typeof VARIANT }) {
+  return <DsButton {...p} variant={VARIANT[variant]} />;
 }
 
 /** A link that looks like a button, for navigation that leaves the app (the sign-in). The design-system Button is a native button only, so the anchor carries its class names. */
@@ -226,18 +222,54 @@ export function Table({
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
-/** Modal: focus goes to `[data-autofocus]` (else the first control), Tab stays inside, Escape closes, focus returns on close. */
+/** Longest a leaving dialog is kept when `animationend` never comes (the fast duration is 120 ms). */
+const LEAVE_FALLBACK_MS = 300;
+
+/**
+ * The exit of a dialog. The six call sites unmount `<Dialog>` themselves, so there is no component left to keep it mounted (`usePresence`
+ * needs one): the unmounted element is cloned, marked closed (`.backdrop[data-state="closed"]` fades it out over fast, with the exit curve,
+ * in ui.css), made inert and hidden from assistive technology, and removed when its animation ends. Nothing animates (no stylesheet, a test): no clone.
+ */
+function leave(el: HTMLElement) {
+  if (el.isConnected) return; // a development remount, not a close
+  const ghost = el.cloneNode(true) as HTMLElement;
+  const fields = (root: HTMLElement) => [...root.querySelectorAll<HTMLInputElement>("input:not([type=file]), textarea, select")];
+  const live = fields(el);
+  fields(ghost).forEach((f, i) => {
+    f.value = live[i]?.value ?? "";
+    f.checked = live[i]?.checked ?? false;
+  });
+  ghost.setAttribute("data-state", "closed");
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.setAttribute("inert", "");
+  document.body.appendChild(ghost);
+  if (!animates(ghost)) return ghost.remove();
+  const done = (e?: Event) => {
+    if (!e || e.target === ghost) ghost.remove();
+  };
+  ghost.addEventListener("animationend", done);
+  ghost.addEventListener("animationcancel", done);
+  setTimeout(() => done(), LEAVE_FALLBACK_MS);
+}
+
+/**
+ * Modal: focus goes to `[data-autofocus]` (else the first control), Tab stays inside, Escape closes, focus returns on close at once;
+ * the dialog then fades out over the fast duration (see `leave`). `describedBy` is the id of the text that explains it.
+ */
 export function Dialog({
   title,
   role = "dialog",
+  describedBy,
   onClose,
   children,
 }: {
   title: string;
   role?: "dialog" | "alertdialog";
+  describedBy?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
+  const backdrop = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const close = useRef(onClose);
@@ -246,7 +278,11 @@ export function Dialog({
     const before = document.activeElement as HTMLElement | null;
     const el = box.current;
     (el?.querySelector<HTMLElement>("[data-autofocus]") ?? el?.querySelector<HTMLElement>(FOCUSABLE) ?? el)?.focus();
-    return () => before?.focus();
+    const outer = backdrop.current;
+    return () => {
+      before?.focus();
+      if (outer) leave(outer);
+    };
   }, []);
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "Escape") {
@@ -267,8 +303,8 @@ export function Dialog({
     }
   };
   return (
-    <div className="backdrop">
-      <div ref={box} role={role} aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="dialog" onKeyDown={onKey}>
+    <div ref={backdrop} className="backdrop">
+      <div ref={box} role={role} aria-modal="true" aria-labelledby={titleId} aria-describedby={describedBy} tabIndex={-1} className="dialog" onKeyDown={onKey}>
         <h2 id={titleId}>{title}</h2>
         {children}
       </div>
@@ -276,29 +312,41 @@ export function Dialog({
   );
 }
 
-/** Confirmation of a delete; focus starts on Cancel. */
+/** Confirmation of a delete; focus starts on Cancel. `children` (a list) follow the text; both are what the dialog's description reads. */
 export function ConfirmDelete({
   title,
   text,
+  children,
+  confirm = "Delete",
   busy,
+  disabled,
   error,
   onConfirm,
   onCancel,
 }: {
   title: string;
-  text: string;
+  text?: ReactNode;
+  children?: ReactNode;
+  /** The label of the danger button. */
+  confirm?: string;
   busy?: boolean;
+  /** The confirm button cannot be used yet (something is still loading). */
+  disabled?: boolean;
   error?: string;
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const described = useId();
   return (
-    <Dialog title={title} role="alertdialog" onClose={onCancel}>
-      <p>{text}</p>
+    <Dialog title={title} role="alertdialog" describedBy={described} onClose={onCancel}>
+      <div id={described}>
+        {text && <p>{text}</p>}
+        {children}
+      </div>
       {error && <Notice tone="danger">{error}</Notice>}
       <div className="actions">
-        <Button variant="danger" onClick={onConfirm} disabled={busy}>
-          Delete
+        <Button variant="danger" onClick={onConfirm} disabled={busy || disabled}>
+          {confirm}
         </Button>
         <Button onClick={onCancel} data-autofocus>
           Cancel

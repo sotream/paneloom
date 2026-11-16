@@ -5,7 +5,8 @@ import { useLoad } from "../hooks.js";
 import { currencyGroups } from "../currencies.js";
 import { CURRENCY_COMMON, CURRENCY_HELP, CURRENCY_LABEL, CURRENCY_NONE, CURRENCY_OTHERS, CURRENCY_SAVE_FAILED, errorText, KEY_HELP, KEY_PATTERN } from "../messages.js";
 import type { SourceView } from "../types.js";
-import { Badge, Button, ConfirmDelete, Dialog, Notice, Screen, SelectInput, TextInput } from "../ui/index.js";
+import { TrashIcon } from "@paneloom/design-system";
+import { Badge, Button, ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Notice, Screen, SelectInput, TextInput } from "../ui/index.js";
 
 const KEY_TAKEN = "That key is already used.";
 
@@ -123,9 +124,13 @@ export function Sources() {
                 View data
               </a>
               {admin && (
-                <Button variant="danger" aria-label={`Delete ${s.name}`} onClick={() => setDialog(s)}>
-                  Delete
-                </Button>
+                <Menu label={`Actions for ${s.name}`}>
+                  <MenuItem href={`#/sources/${encodeURIComponent(s.id)}`}>View data</MenuItem>
+                  <MenuDivider />
+                  <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog(s)}>
+                    Delete source
+                  </MenuItem>
+                </Menu>
               )}
             </li>
           ))}
@@ -287,30 +292,62 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
   );
 }
 
+/** Titles listed in the dialog; the count (and the button) are always exact. */
+const LIST_CAP = 100;
+const plural = (n: number) => `${n} ${n === 1 ? "dashboard" : "dashboards"}`;
+
+/** What deleting a source takes with it, shown before the person confirms: the dashboards (loaded here) and, for a CSV, the uploaded data. */
 function DeleteSource({ source, onCancel, onDeleted }: { source: SourceView; onCancel: () => void; onDeleted: () => void }) {
   const { api } = useEnv();
+  const [load] = useLoad(async (signal) => (await api.listDashboards(signal, source.id)).dashboards.map((d) => ({ id: d.id, title: d.title })), [source.id]);
+  const [changed, setChanged] = useState<{ id: string; title: string }[]>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState(false);
+  const list = changed ?? (load.state === "ok" ? load.data : undefined);
   async function remove() {
+    if (!list) return;
     setBusy(true);
     setError(undefined);
+    setNotice(false);
     try {
-      await api.deleteSource(source.id);
+      await api.deleteSource(source.id, list.length);
       onDeleted();
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) return onDeleted();
       setBusy(false);
-      setError(errorText(err, { source_in_use: "This source has dashboards. Delete them first.", "409": "This source has dashboards. Delete them first." }));
+      const fresh = err instanceof ApiError && err.code === "dashboards_changed" ? err.body?.["dashboards"] : undefined;
+      if (Array.isArray(fresh)) {
+        setChanged(fresh.map((d: { id: string; title: string }) => ({ id: String(d.id), title: String(d.title) })));
+        setNotice(true);
+      } else setError(errorText(err));
     }
   }
   return (
     <ConfirmDelete
       title={`Delete ${source.name}?`}
-      text="This removes the connection. Dashboards that use it must be deleted first."
+      text={source.type === "csv" ? undefined : "This removes the connection."}
+      confirm={list === undefined || list.length === 0 ? "Delete source" : `Delete source and ${plural(list.length)}`}
       busy={busy}
-      error={error}
+      disabled={list === undefined}
+      error={error ?? (load.state === "error" && !changed ? "The dashboards of this source could not be loaded." : undefined)}
       onConfirm={() => void remove()}
       onCancel={onCancel}
-    />
+    >
+      {list === undefined && load.state === "loading" && <p className="help">Loading dashboards...</p>}
+      {list && list.length > 0 && (
+        <>
+          <p>{`${plural(list.length)} ${list.length === 1 ? "uses" : "use"} this source and will be deleted too:`}</p>
+          <ul className="dialog-list" tabIndex={0} aria-label="Dashboards that will be deleted">
+            {list.slice(0, LIST_CAP).map((d) => (
+              <li key={d.id}>{d.title}</li>
+            ))}
+            {list.length > LIST_CAP && <li>{`and ${list.length - LIST_CAP} more`}</li>}
+          </ul>
+        </>
+      )}
+      {source.type === "csv" && <p>The uploaded data is removed too.</p>}
+      {notice && <Notice>The dashboards changed. Check the list and confirm again.</Notice>}
+    </ConfirmDelete>
   );
 }
