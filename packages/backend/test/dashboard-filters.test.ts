@@ -125,3 +125,56 @@ describe("applyFilters", () => {
     expect(r.query).toBe(widgets[0]!.query);
   });
 });
+
+describe("a date range replaces the widget's period", () => {
+  const range = (from?: string, to?: string) => parseFilters(body({ filterId: "when", value: { ...(from && { from }), ...(to && { to }) } }), widgets);
+  const withPeriod = (field = "created_at", extra: unknown[] = []): Widget => kpi("leads", [{ field, op: "between", value: ["2025-10-01", "2025-12-31"] }, ...extra]);
+  const sc = { tables: [{ name: "leads", columns: [...(schema as { tables: { columns: unknown[] }[] }).tables[0]!.columns, { name: "closed_at", type: "timestamp" }] }, ...((schema as { tables: unknown[] }).tables.slice(1))] } as unknown as Schema;
+  it("the period between leaves the query and the range is applied on the widget's period column; the other conditions stay; the period is reported", () => {
+    const w = withPeriod("created_at", [{ field: "stage", op: "eq", value: "won" }]);
+    const r = applyFilters(w, range("2026-03-02", "2026-03-22"), sc, []);
+    expect(r.query.filters).toEqual([{ field: "stage", op: "eq", value: "won" }, { field: "created_at", op: "between", value: ["2026-03-02", "2026-03-22"] }]);
+    expect(r.result!.applied[0]).toMatchObject({ filterId: "when", field: "created_at", period: { field: "created_at", from: "2026-03-02", to: "2026-03-22" } });
+    expect(r.dateRange).toEqual({ field: "created_at", from: "2026-03-02", to: "2026-03-22" });
+    expect(w.query.filters).toHaveLength(2); // the stored widget is not changed
+    expect((w.query.filters[0] as { value: string[] }).value).toEqual(["2025-10-01", "2025-12-31"]);
+  });
+  it("the Filter's own column does not decide: a closed_at Filter applies on the widget's created_at period", () => {
+    const ws = [filterWidget("when", "date_range", "closed_at")];
+    const f = parseFilters(body({ filterId: "when", value: { from: "2026-03-02", to: "2026-03-22" } }), ws);
+    const r = applyFilters(withPeriod("created_at"), f, sc, []);
+    expect(r.query.filters).toEqual([{ field: "created_at", op: "between", value: ["2026-03-02", "2026-03-22"] }]);
+    expect(r.result!.applied[0]!.field).toBe("created_at");
+  });
+  it("a range with one end replaces the period by gte or lte, and reports no period (it has no length)", () => {
+    const r = applyFilters(withPeriod(), range("2026-03-02"), sc, []);
+    expect(r.query.filters).toEqual([{ field: "created_at", op: "gte", value: "2026-03-02" }]);
+    expect(r.result!.applied[0]).not.toHaveProperty("period");
+    expect(r.dateRange).toBeUndefined();
+    expect(applyFilters(withPeriod(), range(undefined, "2026-03-22"), sc, []).query.filters).toEqual([{ field: "created_at", op: "lte", value: "2026-03-22" }]);
+  });
+  it("no period but the Filter's column in the table: the range is added on it, as before, with no period reported", () => {
+    const r = applyFilters(kpi("leads", [{ field: "stage", op: "eq", value: "won" }]), range("2026-03-02", "2026-03-22"), sc, []);
+    expect(r.query.filters).toEqual([{ field: "stage", op: "eq", value: "won" }, { field: "created_at", op: "between", value: ["2026-03-02", "2026-03-22"] }]);
+    expect(r.result!.applied[0]).not.toHaveProperty("period");
+    expect(r.dateRange).toEqual({ field: "created_at", from: "2026-03-02", to: "2026-03-22" });
+  });
+  it("neither a period nor the Filter's column: skipped as column_not_in_table, the query unchanged", () => {
+    const w = kpi("notes");
+    const r = applyFilters(w, range("2026-03-02", "2026-03-22"), sc, []);
+    expect(r.result!.skipped).toEqual([{ filterId: "when", reason: "column_not_in_table" }]);
+    expect(r.query).toBe(w.query);
+  });
+  it("the reasons keep their order: not a target, hidden, type mismatch come first", () => {
+    const ws = [filterWidget("when", "date_range", "created_at", { targets: ["other"] })];
+    const f = parseFilters(body({ filterId: "when", value: { from: "2026-03-02", to: "2026-03-22" } }), ws);
+    expect(applyFilters(withPeriod(), f, sc, []).result!.skipped).toEqual([{ filterId: "when", reason: "not_a_target" }]);
+    expect(applyFilters(withPeriod(), range("2026-03-02", "2026-03-22"), sc, ["created_at"]).result!.skipped).toEqual([{ filterId: "when", reason: "column_hidden" }]);
+    const bad = kpi("leads", [{ field: "amount", op: "between", value: ["2025-10-01", "2025-12-31"] }]);
+    expect(applyFilters(bad, range("2026-03-02", "2026-03-22"), sc, []).result!.skipped).toEqual([{ filterId: "when", reason: "type_mismatch", columnType: "number" }]);
+  });
+  it("a bucketed widget's period (a between on its bucketed field) is replaced too", () => {
+    const w = { ...kpi("leads", [{ field: "created_at", op: "between", value: ["2025-10-01T00:00:00.000Z", "2025-12-31T00:00:00.000Z"] }]), query: { ...kpi().query, table: "leads", dimensions: [{ field: "created_at", alias: "m", bucket: "month" }], filters: [{ field: "created_at", op: "between", value: ["2025-10-01T00:00:00.000Z", "2025-12-31T00:00:00.000Z"] }] } } as unknown as Widget;
+    expect(applyFilters(w, range("2026-03-02", "2026-03-22"), sc, []).query.filters).toEqual([{ field: "created_at", op: "between", value: ["2026-03-02", "2026-03-22"] }]);
+  });
+});

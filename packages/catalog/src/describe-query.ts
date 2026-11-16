@@ -101,13 +101,19 @@ export function queryDetails(query: QuerySpec): QueryDetails {
 
 /** The period of a query: its first two-bound filter on a bucketed field or on date-like bounds, or null. */
 export function periodOf(query: QuerySpec): { field: string; from: string; to: string } | null {
+  const i = periodFilterIndex(query);
+  const f = i < 0 ? undefined : query.filters[i];
+  return f && f.op === "between" ? { field: f.field, from: show(f.value[0]!), to: show(f.value[1]!) } : null;
+}
+
+/** The position in `query.filters` of the filter that is the query's period (see `periodOf`), or -1. */
+export function periodFilterIndex(query: QuerySpec): number {
   const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => d.field));
-  for (const f of query.filters) {
-    if (f.op !== "between") continue;
+  return query.filters.findIndex((f) => {
+    if (f.op !== "between") return false;
     const [a, b] = f.value;
-    if (bucketed.has(f.field) || (typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b))) return { field: f.field, from: show(a!), to: show(b!) };
-  }
-  return null;
+    return bucketed.has(f.field) || (typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b));
+  });
 }
 
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;

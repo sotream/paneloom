@@ -1,4 +1,4 @@
-import { filterCompileOptions, filterRunQuery, trimFilterResult } from "./filter-run.js";
+import { dateBounds, filterCompileOptions, filterRunQuery, trimFilterResult } from "./filter-run.js";
 import type { FastifyInstance } from "fastify";
 import { DataError, displaySql } from "@paneloom/data";
 import { buildForAi, sqlForReading, type RequestLine } from "../copy.js";
@@ -188,7 +188,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const effective = applyFilters(widget, filters, schema, settings.redactColumns);
       let compiled;
       try {
-        compiled = deps.adapter.compile(filterRunQuery(widget, effective.query), schema, filterCompileOptions(widget));
+        compiled = deps.adapter.compile(filterRunQuery(widget, effective.query, settings.redactColumns), schema, filterCompileOptions(widget));
       } catch (err) {
         if (err instanceof DataError) throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
         throw err;
@@ -234,10 +234,13 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         const effective = applyFilters(widget, filters, schema, settings.redactColumns);
         const ran = effective.query === widget.query ? widget : { ...widget, query: effective.query };
         const { result, facts } = await withSource(deps, source, async (conn) => {
-          compiled = deps.adapter.compile(filterRunQuery(ran, ran.query), schema, filterCompileOptions(ran));
-          const main = trimFilterResult(ran, ran.query.limit, await deps.adapter.execute(conn, compiled as never, limits));
-          // at most two more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
-          return { result: main, facts: await runExtras(deps.adapter, conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs }) };
+          compiled = deps.adapter.compile(filterRunQuery(ran, ran.query, settings.redactColumns), schema, filterCompileOptions(ran));
+          const raw = await deps.adapter.execute(conn, compiled as never, limits);
+          const main = trimFilterResult(ran, ran.query.limit, raw);
+          const bounds = dateBounds(ran, ran.query, raw, settings.redactColumns);
+          // a few more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
+          const extras = await runExtras(deps.adapter, conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs, ...(effective.dateRange && { dateRange: effective.dateRange }) });
+          return { result: main, facts: { ...extras, ...(bounds && { dataBounds: bounds }) } };
         });
         await done("ok", { sql: compiled!.sql, params: compiled!.params });
         const { columns, rows, rowCount, truncated, durationMs } = result;

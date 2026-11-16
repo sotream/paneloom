@@ -205,4 +205,72 @@ describe("the values of a Filter", () => {
     const copy = await svc.api("POST", `/api/v1/dashboards/${d.body.id}/widgets/ids-cut/copy`);
     expect(copy.body.sql).toMatch(/SELECT DISTINCT[\s\S]*ORDER BY "id" ASC/);
   });
+
+describe("a date range replaces the period", () => {
+  const day = (id: number) => new Date(Date.UTC(2026, 0, 15) + id * 9 * 86_400_000).toISOString().slice(0, 10); // created_at of lead `id` (30 leads)
+  const inRange = (from: string, to: string) => Array.from({ length: 30 }, (_, k) => k + 1).filter((id) => day(id) >= from && day(id) <= to).length;
+  let dash: string;
+  const period = (from: string, to: string) => ({ field: "created_at", op: "between", value: [from, to] });
+  const card = (id: string, over: Record<string, unknown>, row: number) => kpi(id, q({ filters: [period("2026-01-01", "2026-01-31")], ...over }), row);
+  const dateFilter = (id: string, field: string, col: number) => ({ ...filter(id, "date_range", field, "When", col), query: q({ measures: [], dimensions: [{ field, alias: field }], limit: 50 }) });
+  const runDash = async (id: string, from?: string, to?: string) => (await svc.api("POST", `/api/v1/dashboards/${dash}/widgets/${id}/run`, from ? { filters: [{ filterId: "when", value: { from, ...(to && { to }) } }] } : undefined)).body;
+
+  beforeAll(async () => {
+    const src = (await svc.api("GET", `/api/v1/dashboards/${dashId}`)).body.sourceId as string;
+    const widgets = [
+      dateFilter("when", "created_at", 0),
+      card("count-period", {}, 2),
+      card("count-bucketed", { dimensions: [{ field: "created_at", alias: "m", bucket: "month" }], orderBy: [{ by: "m", dir: "asc" }], limit: 12 }, 4),
+      card("sum-period", { measures: [{ agg: "sum", field: "amount", alias: "total" }], limit: 1 }, 6),
+      kpi("count-all", q(), 8),
+      kpi("notes-count", q({ table: "notes" }), 10),
+    ];
+    const d = await svc.api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: { version: 2, title: "Dates", widgets } });
+    expect(d.status, JSON.stringify(d.body).slice(0, 300)).toBe(201);
+    dash = d.body.id;
+  });
+
+  it("the date Filter's own run is one min/max aggregate: no rows, the bounds of its column", async () => {
+    const r = await runDash("when");
+    expect([r.rows, r.rowCount, r.truncated]).toEqual([[], 0, false]);
+    expect(r.dataBounds).toEqual({ column: "created_at", min: day(1), max: day(30) });
+    expect(r.sql).toMatch(/min\("created_at"\)/);
+    expect(r.sql).not.toMatch(/DISTINCT/);
+  });
+
+  it("a widget with a period: the range replaces it, on the widget's own column; the run says which period ran", async () => {
+    const own = await runDash("count-period");
+    expect(own.rows[0].n).toBe(inRange("2026-01-01", "2026-01-31")); // the AI's period, no date filter
+    expect(own.dashboardFilters).toBeUndefined();
+    const r = await runDash("count-period", "2026-02-01", "2026-04-30");
+    expect(r.rows[0].n).toBe(inRange("2026-02-01", "2026-04-30"));
+    expect(r.rows[0].n).toBeGreaterThan(0); // an AND with January would have been empty
+    expect(r.dashboardFilters.applied[0]).toMatchObject({ filterId: "when", field: "created_at", period: { field: "created_at", from: "2026-02-01", to: "2026-04-30" } });
+    expect(r.params).toContain("2026-02-01");
+    expect(r.params).not.toContain("2026-01-01"); // the old period is gone from the SQL that ran
+    expect(JSON.stringify((await svc.api("GET", `/api/v1/dashboards/${dash}`)).body.dashboard.widgets.find((w: { id: string }) => w.id === "count-period").query.filters)).toContain("2026-01-01"); // the stored widget is not changed
+  });
+
+  it("a widget without a period but with the Filter's column is filtered on it; one without either is skipped", async () => {
+    const all = await runDash("count-all", "2026-02-01", "2026-04-30");
+    expect(all.rows[0].n).toBe(inRange("2026-02-01", "2026-04-30"));
+    expect(all.dashboardFilters.applied[0]).not.toHaveProperty("period");
+    const notes = await runDash("notes-count", "2026-02-01", "2026-04-30");
+    expect(notes.rows[0].n).toBe(1);
+    expect(notes.dashboardFilters.skipped).toEqual([{ filterId: "when", reason: "column_not_in_table" }]);
+  });
+
+  it("a KPI under a range compares with the previous period of the same length (a card with no bucket: one query; a bucketed card: also the range total)", async () => {
+    // 1 Mar to 31 Mar (31 days): the previous period is 29 Jan to 28 Feb
+    const r = await runDash("count-period", "2026-03-01", "2026-03-31");
+    expect(r.comparison).toEqual({ previous: { from: "2026-01-29", to: "2026-02-28", value: inRange("2026-01-29", "2026-02-28") } });
+    const b = await runDash("count-bucketed", "2026-03-01", "2026-03-31");
+    expect(b.comparison.total).toBe(inRange("2026-03-01", "2026-03-31")); // the total over the range, not a bucket
+    expect(b.comparison.previous.value).toBe(inRange("2026-01-29", "2026-02-28"));
+    expect(b.sql).toMatch(/date_trunc/); // the main query is still the buckets
+    expect((await runDash("count-period", "2026-03-01")).comparison).toBeUndefined(); // a range with one end has no length
+    expect((await runDash("count-period")).comparison).toBeUndefined(); // no range
+    expect((await runDash("notes-count", "2026-03-01", "2026-03-31")).comparison).toBeUndefined(); // skipped: no comparison
+  });
+});
 });
