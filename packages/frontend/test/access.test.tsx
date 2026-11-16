@@ -90,10 +90,11 @@ describe("the role decides what is shown", () => {
     expect(screen.queryByRole("tab", { name: "Access tokens" })).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Data & privacy" }));
     expect(await screen.findByText("Only an admin can change these.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Save settings" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save hidden columns" })).toBeNull();
     // the state is shown, there is no switch
     expect(screen.getByText("Category values: sent")).toBeTruthy();
     expect(screen.getByText("Category values to the model: on")).toBeTruthy();
+    expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByLabelText("Send category values")).toBeNull();
     expect(screen.getByText("Hidden columns: email")).toBeTruthy();
   });
@@ -203,6 +204,36 @@ describe("API tokens screen", () => {
     await user.click(screen.getByRole("button", { name: "Revoke nightly" }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Revoke" }));
     await waitFor(() => expect(a.callsTo("DELETE", "/api/v1/tokens/t1")).toHaveLength(1));
+  });
+
+  it("Create token is not disabled by an empty name: no request, the message, and focus on the field", async () => {
+    const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: [] } }));
+    const { user } = renderApp(a, { hash: "#/access" });
+    const create = (await screen.findByRole("button", { name: "Create token" })) as HTMLButtonElement;
+    expect(create.disabled).toBe(false);
+    await user.click(create);
+    expect(screen.getByText("Enter a name for the token, so you can tell it apart later.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Token name"));
+    expect(screen.getByLabelText("Token name").getAttribute("aria-invalid")).toBe("true");
+    expect(a.callsTo("POST", "/api/v1/tokens")).toHaveLength(0);
+    await user.type(screen.getByLabelText("Token name"), "ci");
+    expect(screen.queryByText("Enter a name for the token, so you can tell it apart later.")).toBeNull();
+  });
+
+  it("a failed Create token (400) shows the notice and puts focus back in the form", async () => {
+    const a = api("admin", (x) => {
+      x.on("GET", "/api/v1/tokens", { body: { tokens: [] } });
+      x.on("POST", "/api/v1/tokens", async () => {
+        await new Promise((r) => setTimeout(r, 0));
+        (document.activeElement as HTMLElement | null)?.blur(); // the disabled button loses focus
+        return { status: 400, body: { error: "invalid_request" } };
+      });
+    });
+    const { user } = renderApp(a, { hash: "#/access" });
+    await user.type(await screen.findByLabelText("Token name"), "ci");
+    await user.click(screen.getByRole("button", { name: "Create token" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The name or the expiry is not valid.");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Token name")));
   });
 
   it("is not found for a person who is not an admin, and asks for nothing", async () => {
