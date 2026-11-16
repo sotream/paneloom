@@ -11,7 +11,7 @@ The implementation SHALL satisfy every requirement and every scenario of `add-sk
 
 #### Scenario: Every scenario of the original change
 
-- **GIVEN** the specification files under `openspec/changes/add-skeleton-and-container/specs/`
+- **GIVEN** the specification files under `openspec/specs/`
 - **WHEN** each scenario is executed as written
 - **THEN** its outcome matches, for all ten capabilities
 
