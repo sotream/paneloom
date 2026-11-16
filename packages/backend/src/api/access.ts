@@ -80,7 +80,7 @@ export async function checkDocument(deps: ApiDeps, source: SourceRow, doc: unkno
 }
 
 export type AuditEntry = {
-  kind: "generate" | "edit" | "run";
+  kind: "generate" | "edit" | "run" | "delete";
   status: string;
   durationMs: number;
   sourceId: string;
@@ -95,20 +95,28 @@ export type AuditEntry = {
   actor?: Actor | null;
 };
 
+/** Anything that runs a query: the pool, or a client inside a transaction. */
+type Db = { query: (text: string, values: unknown[]) => Promise<unknown> };
+
+/** Inserts one audit row; throws on failure (inside a transaction that must roll back). */
+export async function insertAudit(db: Db, e: AuditEntry): Promise<void> {
+  await db.query(
+    `INSERT INTO audit (id, kind, status, duration_ms, source_id, dashboard_id, widget_id, text, sql, params, model, prompt_ids, trace_id, actor_id, actor_kind, actor_label)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
+    [
+      randomUUID(), e.kind, e.status, Math.round(e.durationMs), e.sourceId, e.dashboardId, e.widgetId ?? null, e.text ?? null,
+      e.sql ?? null, e.params === undefined ? null : JSON.stringify(e.params), e.model ?? null,
+      e.promptIds ? JSON.stringify(e.promptIds) : null, e.traceId ?? null,
+      e.actor?.id ?? null, e.actor?.kind ?? null, e.actor?.label ?? null,
+    ],
+  );
+}
+
 /** One audit row; a failure is logged without content and never changes the answer. */
 export async function audit(deps: ApiDeps, e: AuditEntry): Promise<void> {
   deps.metrics.run(e.kind, e.status, e.durationMs / 1000);
   try {
-    await deps.pool.query(
-      `INSERT INTO audit (id, kind, status, duration_ms, source_id, dashboard_id, widget_id, text, sql, params, model, prompt_ids, trace_id, actor_id, actor_kind, actor_label)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)`,
-      [
-        randomUUID(), e.kind, e.status, Math.round(e.durationMs), e.sourceId, e.dashboardId, e.widgetId ?? null, e.text ?? null,
-        e.sql ?? null, e.params === undefined ? null : JSON.stringify(e.params), e.model ?? null,
-        e.promptIds ? JSON.stringify(e.promptIds) : null, e.traceId ?? null,
-        e.actor?.id ?? null, e.actor?.kind ?? null, e.actor?.label ?? null,
-      ],
-    );
+    await insertAudit(deps.pool, e);
   } catch (err) {
     deps.log.error({ err: { name: (err as Error).name } }, "audit write failed");
   }
