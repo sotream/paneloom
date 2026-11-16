@@ -6,7 +6,7 @@ import { COLLAPSED_KEY, emptyDashboard, LAST_SOURCE_KEY, PANEL_WIDTH, SHEET_BELO
 import { useCan, useEnv } from "../env.js";
 import { useLoad, useMedia, useTopbarHeight } from "../hooks.js";
 import { errorText, sourceErrors } from "../messages.js";
-import type { DashboardRecord } from "../types.js";
+import type { DashboardRecord, RequestFilter } from "../types.js";
 import { Button, Notice, Screen, Skeleton } from "../ui/index.js";
 import { useDashboardHeader } from "./dashboard-header.js";
 
@@ -130,11 +130,14 @@ export function Dashboard({ id }: { id?: string }) {
       return undefined;
     }
   }
+  // the canvas keeps the dashboard filters; the menu's Copy for AI reads them when it is clicked
+  const chosenFilters = useRef<RequestFilter[]>([]);
   const header = useDashboardHeader({
     record: id ? shown : null,
     sourceName: list.find((s) => s.id === shown?.sourceId)?.name ?? "",
     updatedAt: shown?.updatedAt,
     onRecord,
+    filters: chosenFilters,
   });
 
   if (notFound) {
@@ -221,6 +224,7 @@ export function Dashboard({ id }: { id?: string }) {
               onScope={setScopeId}
               hoverId={hoverId}
               washed={washed}
+              filtersRef={chosenFilters}
               onAsk={(widgetId, text) => {
                 setScopeId(widgetId);
                 setDraft((d) => ({ text, n: (d?.n ?? 0) + 1 }));

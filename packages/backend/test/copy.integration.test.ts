@@ -98,7 +98,9 @@ describe("copy", () => {
     const auditBefore = (await withClient((c) => c.query("SELECT count(*)::int AS n FROM audit"))).rows[0].n;
     const r = await api("POST", `/api/v1/dashboards/${id}/widgets/oneil/copy`);
     expect(r.status).toBe(200);
-    expect(Object.keys(r.body).sort()).toEqual(["forAi", "sql"]);
+    expect(Object.keys(r.body).sort()).toEqual(["forAi", "parts", "sql"]);
+    expect(Object.keys(r.body.parts).sort()).toEqual(["filters", "opening", "requests", "widget"]);
+    expect(JSON.stringify(r.body.parts)).not.toContain("CANARY-SAMPLE");
     await settle();
     expect(await scans()).toBe(s1); // the table was not read
 
@@ -145,6 +147,9 @@ describe("copy", () => {
     expect(v.body.forAi).toBe(e.body.forAi);
     expect(v.body.forAi).toContain("O'Neil"); // the request is in the text: that is the point
     expect(v.body.sql).toBe(a.body.sql);
+    expect(v.body.parts.requests).toEqual([`Request: ${REQUEST}`]);
+    expect(v.body.parts.widget).toContain("Edit instruction: Rename it to Total leads");
+    expect(v.body.parts).toEqual(e.body.parts);
   });
 
   it("leaves out redacted columns and holds no sample whatever includeSamples is", async () => {

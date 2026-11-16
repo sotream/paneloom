@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { D, fakeApi, renderApp, SRC } from "./helpers.js";
 import { copyTitle } from "../src/screens/dashboard-header.js";
 
@@ -87,19 +87,14 @@ describe("the dashboard page header", () => {
     expect(copyTitle("Shop sales")).toBe("Shop sales (copy)");
   });
 
-  it("Copy link says Copied in the item; Copy for AI copies each widget's text", async () => {
-    const api = setup();
-    for (const w of D.widgets) api.on("POST", `/api/v1/dashboards/d1/widgets/${w.id}/copy`, { body: { forAi: `text of ${w.id}`, sql: "SELECT 1" } });
-    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+  it("Copy link says Copied in the item", async () => {
+    const { user } = renderApp(setup(), { hash: "#/dashboards/d1" });
     let written = "";
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t: string) => void (written = t) } });
     await open(user);
     await user.click(screen.getByRole("menuitem", { name: "Copy link" }));
     expect(await screen.findByRole("menuitem", { name: "Copied" })).toBeTruthy();
     expect(written).toMatch(/#\/dashboards\/d1$/);
-    await user.click(screen.getByRole("menuitem", { name: "Copy for AI" }));
-    await waitFor(() => expect(written).toContain("text of"));
-    expect(written.split("\n\n---\n\n")).toHaveLength(D.widgets.filter((w) => w.component !== "Filter").length);
   });
 
   it("Version history lists the versions, newest first", async () => {
@@ -123,5 +118,153 @@ describe("the dashboard page header", () => {
     await user.click(within(d).getByRole("button", { name: "Delete dashboard" }));
     await waitFor(() => expect(window.location.hash).toBe("#/dashboards"));
     expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1);
+  });
+});
+
+describe("Copy for AI on the dashboard", () => {
+  const OPEN = "Help me understand and check this dashboard widget. Its query and schema are below; no data is included.";
+  const STAGE = { id: "stage-filter", component: "Filter", props: { label: "Stage", control: "select" }, query: { source: "crm", table: "leads", measures: [], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 50 }, layout: { col: 0, row: 7, w: 3, h: 1 } };
+  const copyPath = (id: string) => `/api/v1/dashboards/d1/widgets/${id}/copy`;
+  const titleOfWidget = (w: (typeof D.widgets)[number]) => (w.props as { title: string }).title;
+  const texts = (w: (typeof D.widgets)[number], filters: string[]) => ({
+    forAi: "unused",
+    sql: "SELECT 1",
+    parts: { opening: OPEN, requests: ["Request: Leads per month"], filters, widget: `Widget: ${titleOfWidget(w)}\nSQL:\nSELECT 1` },
+  });
+  /** The widgets of the dashboard, with a Stage filter; each copy answers, or fails with a status; `gate` holds the answers back. */
+  function serve(opts: { fail?: Record<string, number>; gate?: Promise<void>; role?: string } = {}) {
+    const api = setup(opts.role);
+    api.on("GET", "/api/v1/dashboards/d1", { body: { ...REC, dashboard: { ...D, widgets: [...D.widgets, STAGE] } } });
+    api.on("POST", "/api/v1/dashboards/d1/widgets/stage-filter/run", { body: { columns: [{ alias: "stage", kind: "dimension", type: "text" }], rows: [{ stage: "won" }, { stage: "lost" }], rowCount: 2, truncated: false, durationMs: 1, sql: "x", params: [] } });
+    for (const w of D.widgets) {
+      api.on("POST", copyPath(w.id), async (call) => {
+        await opts.gate;
+        const status = opts.fail?.[w.id];
+        if (status) return { status, body: { error: "boom", message: "connect failed for the source, details withheld-in-test" } };
+        const chosen = (call.body as { filters?: { value: string }[] } | undefined)?.filters ?? [];
+        return { body: texts(w, chosen.length > 0 ? [`Stage is ${chosen[0]!.value}`] : []) };
+      });
+    }
+    return api;
+  }
+  /** A clipboard with `writeText` only (no `ClipboardItem`, as in jsdom): the text lands in `out.text`. */
+  function textClipboard() {
+    const out = { text: undefined as string | undefined, writes: 0 };
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t: string) => void ((out.text = t), out.writes++) } });
+    return out;
+  }
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says the title, the opening and the request once, 'No filters applied', then each widget, in order", async () => {
+    const { user } = renderApp(serve(), { hash: "#/dashboards/d1" });
+    const out = textClipboard();
+    await open(user);
+    await user.click(screen.getByRole("menuitem", { name: "Copy for AI" }));
+    expect(await screen.findByRole("menuitem", { name: "Copied" })).toBeTruthy();
+    const t = out.text!;
+    expect(t.split("\n")[0]).toBe("Dashboard: CRM overview");
+    expect(t.split(OPEN)).toHaveLength(2);
+    expect(t.split("Request: Leads per month")).toHaveLength(2);
+    expect(t).toContain("\nNo filters applied\n");
+    const blocks = t.split("\n\n---\n\n");
+    expect(blocks).toHaveLength(D.widgets.length);
+    expect(blocks.map((b) => /Widget: (.*)/.exec(b)![1])).toEqual(D.widgets.map(titleOfWidget));
+    expect(blocks[0]).toContain("No filters applied\n\nWidget: Leads");
+    expect(t).not.toContain("Filter widget");
+  });
+
+  it("says the chosen filter once, as the server applied it, and sends it the way the inspector does", async () => {
+    const api = serve();
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    const out = textClipboard();
+    const f = await screen.findByRole("group", { name: "Filters" });
+    await user.click(await within(f).findByRole("combobox", { name: "Stage" }));
+    await user.click(await screen.findByRole("option", { name: "won" }));
+    await within(f).findByText(/Applies to/);
+    await open(user);
+    await user.click(screen.getByRole("menuitem", { name: "Copy for AI" }));
+    await screen.findByRole("menuitem", { name: "Copied" });
+    for (const w of D.widgets) expect(api.callsTo("POST", copyPath(w.id)).at(-1)!.body).toEqual({ filters: [{ filterId: "stage-filter", value: "won" }] });
+    const t = out.text!;
+    expect(t.split("Stage is won")).toHaveLength(2);
+    expect(t).toContain("Filters (chosen by the person viewing the dashboard, not part of the widgets): Stage is won");
+    expect(t).not.toContain("No filters applied");
+  });
+
+  it("a failed widget is a one-line note with a class of reason and no secret; the rest is copied", async () => {
+    const { user } = renderApp(serve({ fail: { "leads-per-month": 500, "recent-leads": 422 } }), { hash: "#/dashboards/d1" });
+    const out = textClipboard();
+    await open(user);
+    await user.click(screen.getByRole("menuitem", { name: "Copy for AI" }));
+    expect(await screen.findByRole("menuitem", { name: "Copied" })).toBeTruthy();
+    const t = out.text!;
+    expect(t).toContain('Widget "Leads per month": could not be copied (server error)');
+    expect(t).toContain('Widget "Recent leads": could not be copied (query rejected)');
+    expect(t).toContain("Widget: Leads\n");
+    expect(t).not.toContain("withheld-in-test");
+    expect(t).not.toContain("boom");
+  });
+
+  it("says 'Could not copy' and writes nothing when every widget failed", async () => {
+    const { user } = renderApp(serve({ fail: Object.fromEntries(D.widgets.map((w) => [w.id, 500])) }), { hash: "#/dashboards/d1" });
+    const out = textClipboard();
+    await open(user);
+    await user.click(screen.getByRole("menuitem", { name: "Copy for AI" }));
+    expect(await screen.findByRole("menuitem", { name: "Could not copy" })).toBeTruthy();
+    expect(out.writes).toBe(0);
+  });
+
+  it("starts the write in the click, with a promise of the text, when ClipboardItem exists (Safari)", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    class Item {
+      constructor(readonly items: Record<string, Promise<Blob>>) {}
+    }
+    vi.stubGlobal("ClipboardItem", Item);
+    const written: Item[] = [];
+    // like a browser: the write is done when the blob is
+    const write = vi.fn(async (items: Item[]) => {
+      written.push(...items);
+      await Promise.all(items.map((i) => i.items["text/plain"]));
+    });
+    const { user } = renderApp(serve({ gate }), { hash: "#/dashboards/d1" });
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write, writeText: vi.fn() } });
+    await open(user);
+    await user.click(screen.getByRole("menuitem", { name: "Copy for AI" }));
+    // the answers are still held back, and the write has begun
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("menuitem", { name: "Copy for AI" })).toBeTruthy();
+    release();
+    expect(await screen.findByRole("menuitem", { name: "Copied" })).toBeTruthy();
+    const blob = await written[0]!.items["text/plain"]!;
+    expect(blob.type).toBe("text/plain");
+    const text = await new Promise<string>((r) => {
+      const fr = new FileReader();
+      fr.onload = () => r(String(fr.result));
+      fr.readAsText(blob);
+    });
+    expect(text).toContain("Dashboard: CRM overview");
+    expect(navigator.clipboard.writeText).not.toHaveBeenCalled();
+  });
+
+  it("falls back to writeText without ClipboardItem; the menu stays open and the label goes back", async () => {
+    expect(typeof ClipboardItem).toBe("undefined");
+    const { user } = renderApp(serve(), { hash: "#/dashboards/d1" });
+    const out = textClipboard();
+    await open(user);
+    await user.click(screen.getByRole("menuitem", { name: "Copy for AI" }));
+    expect(await screen.findByRole("menuitem", { name: "Copied" })).toBeTruthy();
+    expect(screen.getByRole("menu")).toBeTruthy();
+    expect(out.writes).toBe(1);
+    expect(await screen.findByRole("menuitem", { name: "Copy for AI" }, { timeout: 3500 })).toBeTruthy();
+  });
+
+  it("a viewer can use it", async () => {
+    const { user } = renderApp(serve(), { hash: "#/dashboards/d1" });
+    const out = textClipboard();
+    await open(user);
+    await user.click(screen.getByRole("menuitem", { name: "Copy for AI" }));
+    await screen.findByRole("menuitem", { name: "Copied" });
+    expect(out.text).toContain("Dashboard: CRM overview");
   });
 });

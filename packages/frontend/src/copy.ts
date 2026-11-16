@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { COPIED_MS } from "@paneloom/design-system";
 
+/**
+ * Starts a clipboard write now, in the click's own turn, with the text still to come: Safari refuses a write that begins after an `await`.
+ * Browsers with `ClipboardItem` take the promise of the text; the others (and jsdom) wait for it and use `writeText`.
+ */
+export function writeClipboard(text: Promise<string> | string): Promise<void> {
+  const pending = Promise.resolve(text);
+  if (typeof ClipboardItem !== "undefined" && typeof navigator.clipboard?.write === "function") {
+    return navigator.clipboard.write([new ClipboardItem({ "text/plain": pending.then((t) => new Blob([t], { type: "text/plain" })) })]);
+  }
+  return pending.then((t) => navigator.clipboard.writeText(t));
+}
+
 /** Copies text; the label of the item that asked says "Copied" (or "Could not copy") for a moment and then goes back to `idle`. */
 export function useCopy(idle: string, getText: () => Promise<string> | string) {
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
@@ -10,7 +22,7 @@ export function useCopy(idle: string, getText: () => Promise<string> | string) {
     void (async () => {
       let next: "copied" | "failed" = "copied";
       try {
-        await navigator.clipboard.writeText(await getText());
+        await writeClipboard(getText()); // called, and the write started, before any await
       } catch {
         next = "failed";
       }
