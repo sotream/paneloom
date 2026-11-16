@@ -27,12 +27,12 @@ function withPeriod(from = "2025-02-01", to = "2025-02-28"): Dashboard {
 }
 const emptyRun = (id: string, extra: object = {}) => ({ body: { ...RUN[id]!, rows: [], rowCount: 0, ...extra } });
 
-function setup(o: { dashboard?: Dashboard; role?: "viewer" | "editor"; answer?: (api: ReturnType<typeof fakeApi>) => void } = {}) {
+function setup(o: { dashboard?: Dashboard; role?: "viewer" | "editor"; onAsk?: (widgetId: string, text: string) => void; answer?: (api: ReturnType<typeof fakeApi>) => void } = {}) {
   const api = fakeApi();
   answerAll(api);
   api.on("GET", "/api/v1/sources", { body: { sources: [{ id: "s1", key: "crm", name: "CRM", type: "postgres", createdAt: "x" }] } });
   o.answer?.(api);
-  const r = renderCanvas(api, { dashboard: o.dashboard ?? D, ...(o.role && { role: o.role }) });
+  const r = renderCanvas(api, { dashboard: o.dashboard ?? D, ...(o.role && { role: o.role }), ...(o.onAsk && { onAsk: o.onAsk }) });
   return { api, ...r };
 }
 
@@ -114,12 +114,13 @@ describe("the empty state", () => {
     expect(within(panel).queryByRole("button", { name: /^Change/ })).toBeNull();
   });
 
-  it("the Period row's Change opens the AI field prefilled", async () => {
-    const { user } = setup({ dashboard: withPeriod(), answer: (a) => a.on("POST", run("leads-by-stage"), emptyRun("leads-by-stage")) });
+  it("the Period row's Change puts the sentence in the Ask AI box", async () => {
+    const asked: unknown[][] = [];
+    const { user } = setup({ dashboard: withPeriod(), onAsk: (...a) => asked.push(a), answer: (a) => a.on("POST", run("leads-by-stage"), emptyRun("leads-by-stage")) });
     await user.click(await within(section("Leads by stage")).findByRole("button", { name: "Change period" }));
     const panel = screen.getByRole("complementary", { name: "Leads by stage" });
     await user.click(await within(panel).findByRole("button", { name: /^Change: Period:/ }));
-    expect((screen.getByLabelText("What should change?") as HTMLTextAreaElement).value).toBe('Change this: "Period: Created at, 1 to 28 Feb 2025". Instead: ');
+    expect(asked).toEqual([["leads-by-stage", 'Change this: "Period: Created at, 1 to 28 Feb 2025". Instead: ']]);
   });
 });
 

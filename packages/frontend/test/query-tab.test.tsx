@@ -23,13 +23,13 @@ const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const Dn: Dashboard = clone(D);
 (Dn.widgets[0] as { assumptions?: string[] }).assumptions = ["Latest month is Nov 2026", "Excludes trial accounts"];
 
-function setup(o: { dashboard?: Dashboard; role?: "viewer" | "editor"; answer?: (api: ReturnType<typeof fakeApi>) => void } = {}) {
+function setup(o: { dashboard?: Dashboard; role?: "viewer" | "editor"; onAsk?: (widgetId: string, text: string) => void; answer?: (api: ReturnType<typeof fakeApi>) => void } = {}) {
   const api = fakeApi();
   answerAll(api);
   api.on("POST", copy, { body: TEXTS });
   api.on("GET", "/api/v1/sources", { body: { sources: [{ id: "s1", key: "crm", name: "CRM", type: "postgres", createdAt: "x" }] } });
   o.answer?.(api);
-  const r = renderCanvas(api, { dashboard: o.dashboard ?? D, ...(o.role && { role: o.role }) });
+  const r = renderCanvas(api, { dashboard: o.dashboard ?? D, ...(o.role && { role: o.role }), ...(o.onAsk && { onAsk: o.onAsk }) });
   return { api, ...r };
 }
 async function open(user: ReturnType<typeof setup>["user"]) {
@@ -114,7 +114,6 @@ describe("the Query tab", () => {
     expect(within(edit).getByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
     const radio = within(edit).getByRole("radio", { name: "Neutral" });
     expect(document.activeElement).toBe(radio);
-    expect(document.activeElement).not.toBe(screen.getByLabelText("What should change?"));
   });
 
   it("a stored direction sentence is hidden, other notes stay, and the line follows polarity", async () => {
@@ -136,15 +135,14 @@ describe("the Query tab", () => {
     expect(within(panel).getByText("Nothing to check here.")).toBeTruthy();
   });
 
-  it("Change on an assumption opens Edit with the sentence prefilled", async () => {
-    const { user } = setup({ dashboard: Dn });
+  it("Change on an assumption puts the sentence in the Ask AI box, scoped to the widget; the inspector stays on Query", async () => {
+    const asked: unknown[][] = [];
+    const { user } = setup({ dashboard: Dn, onAsk: (...a) => asked.push(a) });
     const panel = await open(user);
     await user.click(within(panel).getByRole("button", { name: "Change: Excludes trial accounts" }));
-    expect(screen.getByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
-    expect((screen.getByLabelText("What should change?") as HTMLTextAreaElement).value).toBe('Change this: "Excludes trial accounts". Instead: ');
-    const field = screen.getByLabelText("What should change?") as HTMLTextAreaElement;
-    expect(document.activeElement).toBe(field);
-    expect([field.selectionStart, field.selectionEnd]).toEqual([field.value.length, field.value.length]);
+    expect(asked).toEqual([["leads-total", 'Change this: "Excludes trial accounts". Instead: ']]);
+    expect(screen.getByRole("tab", { name: "Query", selected: true })).toBeTruthy();
+    expect(screen.queryByLabelText("What should change?")).toBeNull();
   });
 
   it("without a run result the SQL and parameters say so, while details and Copy for AI work", async () => {
@@ -173,16 +171,6 @@ describe("the Query tab", () => {
 });
 
 describe("the Query tab, more", () => {
-  it("a prefilled Edit text is gone the next time Edit is opened", async () => {
-    const { user } = setup({ dashboard: Dn });
-    const panel = await open(user);
-    await user.click(within(panel).getByRole("button", { name: "Change: Excludes trial accounts" }));
-    expect((screen.getByLabelText("What should change?") as HTMLTextAreaElement).value).toContain("Excludes trial accounts");
-    await user.click(screen.getByRole("tab", { name: "Query" }));
-    await user.click(screen.getByRole("tab", { name: "Edit" }));
-    expect((screen.getByLabelText("What should change?") as HTMLTextAreaElement).value).toBe("");
-  });
-
   it("a copy that cannot be fetched says so, not that the clipboard failed", async () => {
     const { user } = setup({ answer: (a) => a.on("POST", copy, { status: 500, body: { error: "x" } }) });
     const panel = await open(user);

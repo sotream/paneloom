@@ -69,3 +69,15 @@ export function useWidth(ref: RefObject<HTMLElement | null>): number {
   }, [ref]);
   return w;
 }
+
+/** The height of the (sticky) app header in px, kept current on resize; what a panel under it starts below. */
+export function useTopbarHeight(): number {
+  const [h, setH] = useState(0);
+  useLayoutEffect(() => {
+    const measure = () => setH(document.querySelector<HTMLElement>(".topbar")?.offsetHeight ?? 0);
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, []);
+  return h;
+}

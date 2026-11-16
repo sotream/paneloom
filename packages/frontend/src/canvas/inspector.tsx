@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { InspectorPanel, Tabs, type PanelMode } from "@paneloom/design-system";
 import { useCan } from "../env.js";
@@ -28,7 +28,7 @@ export function WidgetInspector({
   mode,
   onTab,
   onClose,
-  onApplied,
+  onAsk,
   onSaved,
   onGone,
   periodFocus,
@@ -46,7 +46,8 @@ export function WidgetInspector({
   mode: PanelMode;
   onTab: (t: InspectorTab) => void;
   onClose: () => void;
-  onApplied: (version: number, dashboard: Dashboard) => void;
+  /** "Change" on an assumption: the sentence goes to the chat box. */
+  onAsk: (text: string) => void;
   /** A manual save (Settings, a pin, Undo) went through. */
   onSaved: (version: number, dashboard: Dashboard) => void;
   onGone: () => void;
@@ -54,32 +55,22 @@ export function WidgetInspector({
   periodFocus?: { widgetId: string; n: number } | undefined;
 }) {
   const editor = useCan("editor");
-  // text for the Edit field, set by "Change" on an assumption; a new one makes a fresh form
-  const [prefill, setPrefill] = useState<{ widgetId: string; text: string; n: number }>();
   // a Settings field to focus when the Edit tab opens ("Change" on the direction line of the Query tab)
   const [focus, setFocus] = useState<FocusRequest>();
-  // the prefilled text belongs to one visit of the Edit tab: leaving it, or another widget, drops it
-  useEffect(() => {
-    if (tab !== "edit") setPrefill(undefined);
-  }, [tab]);
   const items = editor
     ? [{ id: "query", label: "Query" }, { id: "edit", label: "Edit" }]
     : [{ id: "query", label: "Query" }];
   const value = editor ? tab : "query";
-  const mine = prefill?.widgetId === widget.id ? prefill : undefined;
   return (
     <InspectorPanel title={title} meta={`${componentLabel(widget.component)} · ${periodText(withAppliedPeriod(widget, result))}`} mode={mode} onClose={onClose}>
       <Tabs label={`${title} inspector`} items={items} value={value} onChange={(id) => onTab(id as InspectorTab)}>
         {value === "edit" ? (
           <EditTab
-            formKey={`${widget.id}:${mine?.n ?? 0}`}
             dashboardId={dashboardId}
             version={version}
             dashboard={dashboard}
             widget={widget}
-            initial={mine?.text ?? ""}
             focus={focus}
-            onApplied={onApplied}
             onSaved={onSaved}
             onGone={onGone}
           />
@@ -91,10 +82,7 @@ export function WidgetInspector({
             result={result}
             {...(filters && { filters })}
             {...(periodFocus?.widgetId === widget.id && { focusPeriod: periodFocus.n })}
-            onChangeNote={(text) => {
-              setPrefill({ widgetId: widget.id, text, n: (prefill?.n ?? 0) + 1 });
-              onTab("edit");
-            }}
+            onChangeNote={onAsk}
             onChangeField={(field) => {
               setFocus({ widgetId: widget.id, field, n: (focus?.n ?? 0) + 1 });
               onTab("edit");

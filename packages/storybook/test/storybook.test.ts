@@ -59,6 +59,18 @@ const SHOWN_IN: Record<string, string> = {
   LinkIcon: "Menu",
   MenuItem: "Menu",
   MenuDivider: "Menu",
+  ChatPanel: "Chat",
+  ChatLog: "Chat",
+  ChatMessage: "Chat",
+  ChatSteps: "Chat",
+  ChatSummary: "Chat",
+  ChatOptions: "Chat",
+  ScopeChip: "Chat",
+  MessageBox: "Chat",
+  ArrowUpIcon: "Chat",
+  SparklesIcon: "Chat",
+  PanelCloseIcon: "Chat",
+  CloseIcon: "Chat",
 };
 
 describe("stories", () => {

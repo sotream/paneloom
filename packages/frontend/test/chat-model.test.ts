@@ -1,0 +1,78 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { DASHBOARD_VERSION } from "@paneloom/catalog";
+import { D } from "./helpers.js";
+import { COLLAPSED_KEY, emptyDashboard, pushFrom, readStored, removalApplied, restoredLines, stepsOf, summaryRows, withoutWidgets, writeStored } from "../src/chat/model.js";
+import type { ChatMessageView } from "../src/types.js";
+
+const changes: ChatMessageView = {
+  id: "m2", role: "assistant", text: "Done.", at: "x", outcome: "changes", version: 5,
+  detail: { changes: [{ id: "a", action: "added", title: "Revenue" }, { id: "b", action: "replaced", title: "Leads" }], restored: [{ widgetId: "b", paths: ["/props/title", "/query/limit"] }] },
+};
+
+describe("the conversation helpers", () => {
+  it("the summary is one row per widget by title", () => {
+    expect(summaryRows(changes)).toEqual([{ id: "a", title: "Revenue", action: "Added" }, { id: "b", title: "Leads", action: "Replaced" }]);
+    expect(summaryRows({ ...changes, detail: undefined })).toEqual([]);
+  });
+
+  it("steps are what happened: a pending turn is one working step, a change reads, builds and stores", () => {
+    expect(stepsOf(undefined)).toEqual([{ label: "Reading your request", done: false }]);
+    expect(stepsOf({ ...changes, outcome: "message" })).toEqual([{ label: "Read your request", done: true }]);
+    expect(stepsOf(changes).map((s) => s.label)).toEqual(["Read your request", "Built and checked 2 widgets", "Saved version 5"]);
+    expect(stepsOf(changes).every((s) => s.done)).toBe(true);
+    expect(stepsOf({ ...changes, detail: { changes: [changes.detail!.changes![0]!] } })[1]?.label).toBe("Built and checked 1 widget");
+  });
+
+  it("lists the pinned paths that were put back, by widget title", () => {
+    expect(restoredLines(changes, (id) => (id === "b" ? "Leads" : id))).toEqual(["Leads: /props/title, /query/limit"]);
+  });
+
+  it("a removal is applied once none of its widgets is on the dashboard", () => {
+    expect(removalApplied(["leads-total"], D)).toBe(false);
+    expect(removalApplied(["leads-total"], withoutWidgets(D, ["leads-total"]))).toBe(true);
+    expect(withoutWidgets(D, ["leads-total", "leads-by-stage"]).widgets.map((w) => w.id)).toEqual(D.widgets.map((w) => w.id).filter((id) => id !== "leads-total" && id !== "leads-by-stage"));
+  });
+
+  it("a Filter loses a removed target, and goes with its last one", () => {
+    const filter = { id: "f", component: "Filter", props: { label: "Stage", field: "stage", targets: ["a", "b"] }, layout: { col: 0, row: 0, w: 3, h: 1 } };
+    const base = { ...D, widgets: [filter, ...D.widgets] } as never as typeof D;
+    const one = withoutWidgets(base, ["a"]).widgets.find((w) => w.id === "f") as unknown as { props: { targets: string[] } };
+    expect(one.props.targets).toEqual(["b"]);
+    expect(withoutWidgets(base, ["a", "b"]).widgets.some((w) => w.id === "f")).toBe(false);
+    // no explicit targets: every widget, so it stays
+    const open = { ...D, widgets: [{ ...filter, props: { label: "Stage", field: "stage" } }, ...D.widgets] } as never as typeof D;
+    expect(withoutWidgets(open, ["leads-total"]).widgets.some((w) => w.id === "f")).toBe(true);
+  });
+
+  it("an empty dashboard is valid for the catalog's own version", () => {
+    expect(emptyDashboard("x")).toEqual({ version: DASHBOARD_VERSION, title: "x", widgets: [] });
+  });
+});
+
+describe("the inspector rule", () => {
+  it("the inspector sits beside the canvas only while the canvas keeps 960 px", () => {
+    // window - panel - 32 page padding - 400 inspector >= 960
+    expect(pushFrom(0)).toBe(1392);
+    expect(pushFrom(48)).toBe(1440);
+    expect(pushFrom(340)).toBe(1732);
+    expect(1280 >= pushFrom(340)).toBe(false);
+  });
+});
+
+describe("what the browser remembers", () => {
+  afterEach(() => vi.restoreAllMocks());
+  it("reads and writes, and works when storage is blocked", () => {
+    writeStored(COLLAPSED_KEY, "1");
+    expect(readStored(COLLAPSED_KEY)).toBe("1");
+    writeStored(COLLAPSED_KEY, null);
+    expect(readStored(COLLAPSED_KEY)).toBeNull();
+    vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(readStored(COLLAPSED_KEY)).toBeNull();
+    expect(() => writeStored(COLLAPSED_KEY, "1")).not.toThrow();
+  });
+});

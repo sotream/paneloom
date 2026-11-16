@@ -46,7 +46,7 @@ export function viewport(width: number) {
   }) as unknown as typeof window.matchMedia;
 }
 
-type CanvasOptions = { dashboard?: Dashboard; version?: number; now?: () => number; onRecord?: (r: unknown) => void; id?: string; role?: Role; heading?: boolean };
+type CanvasOptions = { dashboard?: Dashboard; version?: number; now?: () => number; onRecord?: (r: unknown) => void; onAsk?: (widgetId: string, text: string) => void; onScope?: (widgetId: string) => void; id?: string; role?: Role; heading?: boolean };
 
 export function renderCanvas(api: ReturnType<typeof fakeApi>, o: CanvasOptions = {}) {
   const env = {
@@ -60,7 +60,7 @@ export function renderCanvas(api: ReturnType<typeof fakeApi>, o: CanvasOptions =
   const tree = (p: CanvasOptions) => (
     <EnvContext.Provider value={env}>
       {p.heading && <h1 tabIndex={-1}>Overview</h1>}
-      <DashboardCanvas record={{ id: p.id ?? "d1", version: p.version ?? 3, dashboard: p.dashboard ?? D }} onRecord={p.onRecord} />
+      <DashboardCanvas record={{ id: p.id ?? "d1", version: p.version ?? 3, dashboard: p.dashboard ?? D }} onRecord={p.onRecord} onAsk={p.onAsk} onScope={p.onScope} />
     </EnvContext.Provider>
   );
   const view = render(tree(o));
