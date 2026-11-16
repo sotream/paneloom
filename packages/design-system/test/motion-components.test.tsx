@@ -151,13 +151,13 @@ describe("WidgetShell appear", () => {
   const body = <p>content</p>;
   const slot = () => screen.getByText("content").parentElement as HTMLElement;
 
-  it("a first appearance is a rise with its stagger step; the step is at most 3", () => {
+  it("a first appearance is a rise with its stagger step; the step is at most 4", () => {
     const { rerender } = render(<WidgetShell title="T" body={body} appear="rise" staggerIndex={2} />);
     expect(slot().className).toContain("pl-appear");
     expect(slot().className).not.toContain("pl-appear--fade");
     expect(slot().style.getPropertyValue("--stagger-index")).toBe("2");
     rerender(<WidgetShell title="T" body={body} appear="rise" staggerIndex={5} />);
-    expect(slot().style.getPropertyValue("--stagger-index")).toBe("3");
+    expect(slot().style.getPropertyValue("--stagger-index")).toBe("4");
   });
 
   it("new data after a run is a fade with no stagger", () => {

@@ -19,7 +19,12 @@
     color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
 
-/* A widget's content appears when it is ready; --stagger-index (0 to 3) is set by the canvas for widgets ready in the same frame. */
+/* The pressed state of Button and IconButton (controls.css): its transform goes over the same fast token. Only without a reduced-motion preference: under it there is no transform. */
+@media (prefers-reduced-motion: no-preference) {
+  .pl-button, .pl-icon-button { transition-property: background-color, border-color, color, box-shadow, transform; }
+}
+
+/* A widget's content appears when it is ready; --stagger-index (0 to 4) is set by the canvas for widgets ready in the same frame. */
 .pl-appear { --stagger-index: 0; animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; animation-delay: calc(var(--stagger-index) * var(--motion-stagger)); }
 /* New data after a filter or a refine, and the incoming view of a chart/table switch: a fade only. */
 .pl-appear--fade { animation: pl-in-fade var(--motion-duration-base) var(--motion-ease-standard) backwards; }

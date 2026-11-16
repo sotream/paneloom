@@ -118,7 +118,7 @@ export const EmptyWithCondition: Story = {
   ),
 };
 
-/** The header icons: those that change the view in place first (Show as table; a sort icon will join it), a divider, then those that open the inspector (Show query, Edit). The divider is shown only when both groups are present. */
+/** The header icons: those that change the view in place first (Show as table), a divider, then those that open the inspector (Show query, Edit). The divider is shown only when both groups are present. */
 export const HeaderIconOrder: Story = {
   render: () => (
     <Row>

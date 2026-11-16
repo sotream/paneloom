@@ -64,7 +64,7 @@ export type WidgetShellProps = {
   hint?: string;
   /** How the content appears when it is ready: `rise` the first time (fade and a 4 px rise), `fade` when new data arrives after a filter or a refine. Absent: no animation. */
   appear?: "rise" | "fade";
-  /** With `appear: "rise"`: the step (0 to 3) of the stagger among widgets that became ready together; the delay is the step times `--motion-stagger`. */
+  /** With `appear: "rise"`: the step (0 to 4) of the stagger among widgets that became ready together; the delay is the step times `--motion-stagger`. */
   staggerIndex?: number;
   /** A wash over the body for a widget changed through the chat: `in` fades it in and holds it, `out` fades it out. The caller times the hold and answers `onHighlightEnd`. Separate from `selected`. */
   highlight?: "in" | "out";
@@ -107,7 +107,7 @@ export function WidgetShell(p: WidgetShellProps) {
   // the skeleton of an assembling widget cross-fades to its content: it stays, out of the flow, while it fades
   const skeleton = usePresence<HTMLDivElement>(assembling);
   const slotClass = cx("pl-shell__slot", p.appear && "pl-appear", p.appear === "fade" && "pl-appear--fade");
-  const slotStyle = p.appear === "rise" && p.staggerIndex ? ({ "--stagger-index": Math.min(3, p.staggerIndex) } as CSSProperties) : undefined;
+  const slotStyle = p.appear === "rise" && p.staggerIndex ? ({ "--stagger-index": Math.min(4, p.staggerIndex) } as CSSProperties) : undefined;
 
   return (
     <section
@@ -146,7 +146,7 @@ export function WidgetShell(p: WidgetShellProps) {
         </div>
         {!assembling && (
           <div className="pl-shell__actions">
-            {/* The icons that change the view in place come first (a sort icon will join Show as table here), then a divider, then the icons that open the inspector. */}
+            {/* The icons that change the view in place come first (Show as table), then a divider, then the icons that open the inspector. */}
             {p.tableToggle && <IconButton icon={<Table2 className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.tableToggle.label} pressed={p.tableToggle.pressed} onClick={p.tableToggle.onClick} />}
             {p.tableToggle && (hasQuery || p.canEdit) && <span role="separator" aria-orientation="vertical" className="pl-shell__divider" />}
             {hasQuery && <ShowQuery label={!iconOnlyQuery} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} disabled={p.queryDisabled} />}

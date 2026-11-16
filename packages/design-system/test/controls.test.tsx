@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { Button, IconButton, ShowQuery } from "../src/index.js";
-import { readStyle } from "./helpers.js";
+import { readStyle, styleFiles } from "./helpers.js";
 
 const controls = readStyle("controls.css");
 const rule = (selector: string) => {
@@ -192,5 +192,30 @@ describe("ShowQuery", () => {
     rerender(<ShowQuery label={false} onClick={onClick} />);
     await user.click(screen.getByRole("button"));
     expect(onClick).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("pressed state", () => {
+  const motion = readStyle("motion.css");
+  const noPref = (css: string) => css.slice(css.indexOf("@media (prefers-reduced-motion: no-preference)"));
+
+  it("Button and IconButton scale to 0.98 while pressed, only when not disabled, and nothing else changes", () => {
+    const block = noPref(controls);
+    expect(block).toMatch(/\.pl-button:active:not\(:disabled\), \.pl-icon-button:active:not\(:disabled\) \{ transform: scale\(0\.98\); \}/);
+    // no colour, background, border or shadow on :active, and the rule is the only :active in the file
+    expect(controls.match(/:active/g)).toHaveLength(2);
+    expect(block).not.toMatch(/:active[^}]*(?:background|color|border|box-shadow)/);
+  });
+
+  it("the transform goes over the fast token and the standard curve", () => {
+    expect(controls.slice(0, controls.indexOf("@media"))).not.toContain("transform");
+    expect(motion).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.pl-button, \.pl-icon-button \{ transition-property: [^;]*\btransform\b/);
+    expect(motion).toMatch(/\.pl-button[^{]*\{\s*transition: background-color var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
+  });
+
+  it("under reduced motion there is no pressed transform at all, and no stylesheet gives a menu item or a card one", () => {
+    expect(controls.slice(0, controls.indexOf("@media (prefers-reduced-motion: no-preference)"))).not.toContain("scale(");
+    expect(controls).not.toContain("prefers-reduced-motion: reduce");
+    for (const f of styleFiles) if (f !== "controls.css") expect(readStyle(f), f).not.toMatch(/:active/);
   });
 });
