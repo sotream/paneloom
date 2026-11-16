@@ -5,12 +5,12 @@ import { BarChart, LineChart, Tooltip, WidgetShell, TOOLTIP_DELAY_MS, usePresenc
 import { rowKeys } from "../src/BarChart.js";
 
 /** jsdom has no stylesheet: say that every element has an animation attached, as it has in the browser. */
-const withAnimations = () => {
+const withAnimations = (timing: { animationDuration?: string; animationDelay?: string } = {}) => {
   const real = window.getComputedStyle.bind(window);
   vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
     const style = real(el, pseudo);
     return new Proxy(style, {
-      get: (t, k) => (k === "animationName" ? "pl-out-fade" : typeof Reflect.get(t, k, t) === "function" ? (Reflect.get(t, k, t) as () => unknown).bind(t) : Reflect.get(t, k, t)),
+      get: (t, k) => (k === "animationName" ? "pl-out-fade" : typeof k === "string" && k in timing ? timing[k as keyof typeof timing] : typeof Reflect.get(t, k, t) === "function" ? (Reflect.get(t, k, t) as () => unknown).bind(t) : Reflect.get(t, k, t)),
     });
   });
 };
@@ -65,6 +65,52 @@ describe("usePresence: the enter/exit helper", () => {
     expect(screen.getByTestId("el").getAttribute("data-state")).toBe("open");
     animationEnd(screen.getByTestId("el"));
     expect(screen.queryByTestId("el")).not.toBeNull();
+  });
+
+  it("unmounts on animationcancel", () => {
+    withAnimations();
+    render(<Probe />);
+    fireEvent.click(screen.getByText("toggle"));
+    fireEvent(screen.getByTestId("el"), new Event("animationcancel"));
+    expect(screen.queryByTestId("el")).toBeNull();
+  });
+
+  it("unmounts after the fast duration plus 100 ms when animationend never comes", () => {
+    vi.useFakeTimers();
+    try {
+      withAnimations();
+      render(<Probe />);
+      fireEvent.click(screen.getByText("toggle"));
+      act(() => void vi.advanceTimersByTime(219));
+      expect(screen.queryByTestId("el")).not.toBeNull();
+      act(() => void vi.advanceTimersByTime(2));
+      expect(screen.queryByTestId("el")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("ignores the animationcancel of a child", () => {
+    withAnimations();
+    render(<Probe />);
+    fireEvent.click(screen.getByText("toggle"));
+    fireEvent(screen.getByTestId("child"), new Event("animationcancel", { bubbles: true }));
+    expect(screen.queryByTestId("el")).not.toBeNull();
+  });
+
+  it("waits for the element's own duration plus delay (the longest of a list) plus 100 ms", () => {
+    vi.useFakeTimers();
+    try {
+      withAnimations({ animationDuration: "0.2s, 320ms", animationDelay: "0s, 60ms" });
+      render(<Probe />);
+      fireEvent.click(screen.getByText("toggle"));
+      act(() => void vi.advanceTimersByTime(479));
+      expect(screen.queryByTestId("el")).not.toBeNull();
+      act(() => void vi.advanceTimersByTime(2));
+      expect(screen.queryByTestId("el")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("where nothing animates (no stylesheet) closing unmounts at once", () => {

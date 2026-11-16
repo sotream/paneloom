@@ -7,6 +7,28 @@ export function animates(el: Element | null): boolean {
   return name !== "" && name !== "none";
 }
 
+const toMs = (t: string): number => {
+  const n = parseFloat(t);
+  return Number.isFinite(n) ? (t.trim().endsWith("ms") ? n : n * 1000) : Number.NaN;
+};
+
+/** How long the element's own exit animation takes: the longest duration plus its delay over the comma lists; the fast duration when that cannot be read. */
+function exitMs(el: Element | null): number {
+  if (!el) return fastMs();
+  const style = getComputedStyle(el);
+  const durations = style.animationDuration.split(",").map(toMs);
+  const delays = style.animationDelay.split(",").map(toMs);
+  const totals = durations.map((d, i) => d + (delays[i % delays.length] ?? 0)).filter((n) => Number.isFinite(n) && n > 0);
+  return totals.length > 0 ? Math.max(...totals) : fastMs();
+}
+
+/** `--motion-duration-fast` in ms (120 when it cannot be read). */
+function fastMs(): number {
+  const v = typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--motion-duration-fast").trim();
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? (v.endsWith("ms") ? n : v.endsWith("s") ? n * 1000 : 120) : 120;
+}
+
 export type Presence<T extends HTMLElement> = {
   /** Render the element while this is true. */
   mounted: boolean;
@@ -26,7 +48,20 @@ export function usePresence<T extends HTMLElement = HTMLElement>(open: boolean):
   const ref = useRef<T>(null);
   if (open && !mounted) setMounted(true);
   useLayoutEffect(() => {
-    if (!open && mounted && !animates(ref.current)) setMounted(false);
+    const el = ref.current;
+    if (open || !mounted) return;
+    if (!animates(el)) return setMounted(false);
+    // `animationend` never fires when the animation is cancelled, an ancestor is display:none or the tab is hidden:
+    // a cancel and a timer of the fast duration plus 100 ms unmount the element anyway.
+    const done = () => setMounted(false);
+    // animationcancel bubbles: a child's cancelled animation (a bar, a line draw) must not unmount the parent
+    const cancelled = (e: Event) => e.target === el && done();
+    el?.addEventListener("animationcancel", cancelled);
+    const timer = setTimeout(done, exitMs(el) + 100);
+    return () => {
+      el?.removeEventListener("animationcancel", cancelled);
+      clearTimeout(timer);
+    };
   }, [open, mounted]);
   return {
     mounted: mounted || open,
