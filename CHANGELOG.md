@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Token export 2026-11-16, motion tokens and reduced motion (`motion-tokens`)
+
+- The designer's export of 2026-11-16: the new colour token `status-error-hover` (light `#951E42`, dark `#F48CA4`) and a new collection `motion` (`motion.json`): durations `--motion-duration-fast|base|slow|chart`, `--motion-stagger` and easing curves `--motion-ease-standard|enter|exit`.
+- The converter accepts `$type: cubicBezier` (four finite numbers, x values from 0 to 1, written `cubic-bezier(a, b, c, d)`; anything else is an error that names the token) and drops the root `motion` from the name, as it does for `dimension`.
+- With `prefers-reduced-motion` the progress bar no longer shows a static 30% / 93% bar: it stays full width and pulses in opacity over 2 s, and transitions are limited to opacity over `--motion-duration-fast`.
+
 ### Widgets keep their grid height (layout fixes)
 
 - A standalone table is as high as its grid cell (`h` rows) and shows the rows that fit, with "All N rows" for the rest: it used to measure its own height, so it grew to show all 100 rows and moved its neighbours. A 2-row KPI card is the compact card (a default card needs its 3 rows for the sparkline, and made its row, and every widget spanning it, taller). The note beside a KPI's change is cut with an ellipsis and its tooltip is the whole text (it stuck out past the card); a line chart draws in a box that is out of the flow.

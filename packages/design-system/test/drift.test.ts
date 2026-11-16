@@ -40,7 +40,8 @@ describe("token drift", () => {
       const css = readStyle(f);
       expect(css, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
       expect(css, f).not.toMatch(/\brgba?\(/);
-      expect(css, f).not.toMatch(/\bopacity\s*:/);
+      // an opacity inside a keyframe is the designer's fade or pulse (motion), not a state colour
+      expect(css.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ""), f).not.toMatch(/\bopacity\s*:/);
     }
   });
 });

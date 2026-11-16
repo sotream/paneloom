@@ -259,6 +259,16 @@
           "WEB": "var(--color-surface-scrim)"
         }
       }
+    },
+    "status-error-hover": {
+      "$type": "color",
+      "$value": "#951E42",
+      "$description": "Danger button hover fill. Light: darker than status-error (white text 8.3:1); dark: lighter (dark text 7.7:1).",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--color-status-error-hover)"
+        }
+      }
     }
   }
 }

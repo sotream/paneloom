@@ -108,7 +108,7 @@ The shell prints the error strings it is given and never builds them from an err
 
 Accessible parts: the title is a heading, level 2 by default and 2 to 4 through `titleLevel`, with the same look. `showQueryLabel` and `editLabel` set the accessible names of the two header buttons (defaults "Show query" and "Edit"), so several widgets on a page can be told apart; `queryOpen` sets `aria-expanded` on Show query (no attribute when not given); `queryDisabled` shows Show query disabled instead of leaving it out (`hasQuery` false still leaves it out). The error state's message block has `role="alert"`; no other state does. `ShowQuery` takes `ariaLabel`, `expanded` and `disabled` in both forms.
 
-Motion: the progress bar slides left to right (1.2 s) and the skeleton shimmer moves left to right (1.5 s, in step across the screen); with `prefers-reduced-motion` both stop.
+Motion: the progress bar slides left to right (1.2 s) and the skeleton shimmer moves left to right (1.5 s, in step across the screen). With `prefers-reduced-motion` the shimmer stops, the progress bar stays full width and pulses in opacity over 2 s (a static 30% bar looked like stuck progress), and `styles/reduced-motion.css` limits every transition to opacity over `--motion-duration-fast`, so transform, width, clip-path and top never animate. The motion tokens (`--motion-duration-*`, `--motion-stagger`, `--motion-ease-*`) come from the export; the animations that use them are the `widget-animations` change.
 
 ## Storybook
 
