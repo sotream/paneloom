@@ -54,7 +54,8 @@ a { color: var(--color-accent-text); }
 .field-check { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .field-check .help, .field-check .field-error { flex-basis: 100%; }
 .field input:not([type="checkbox"]), .field select, .field textarea { font: inherit; padding: var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-widget); background: var(--color-surface-default); color: var(--color-text-default); max-width: 100%; }
-.field textarea { min-height: 7rem; resize: vertical; }
+/* A form field of the design system: the space between two of them (the field itself has none). */
+.pl-field { margin-bottom: var(--space-3); }
 .help { margin: 0; color: var(--color-text-muted); font-size: 0.9rem; }
 .field-error { margin: 0; color: var(--color-status-error); font-size: 0.9rem; }
 
@@ -133,7 +134,7 @@ code { font-family: var(--typography-code-font-family); }
 .dash-chat { position: sticky; flex: none; }
 .dash-empty { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
 .chat-intro { flex: none; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4) 0; }
-.chat-intro .field { margin-bottom: 0; }
+.chat-intro .pl-field { margin-bottom: 0; }
 .chat-intro__prompt { margin: 0; font-weight: 600; }
 .chat-intro__suggestions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .chat-intro__suggestions .pl-button { height: auto; min-height: var(--size-control-s); padding-block: var(--space-1); white-space: normal; text-align: left; }

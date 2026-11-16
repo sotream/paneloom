@@ -205,6 +205,20 @@ describe("API tokens screen", () => {
     await waitFor(() => expect(a.callsTo("DELETE", "/api/v1/tokens/t1")).toHaveLength(1));
   });
 
+  it("Create token is not disabled by an empty name: no request, the message, and focus on the field", async () => {
+    const a = api("admin", (x) => x.on("GET", "/api/v1/tokens", { body: { tokens: [] } }));
+    const { user } = renderApp(a, { hash: "#/access" });
+    const create = (await screen.findByRole("button", { name: "Create token" })) as HTMLButtonElement;
+    expect(create.disabled).toBe(false);
+    await user.click(create);
+    expect(screen.getByText("Enter a name for the token, so you can tell it apart later.")).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Token name"));
+    expect(screen.getByLabelText("Token name").getAttribute("aria-invalid")).toBe("true");
+    expect(a.callsTo("POST", "/api/v1/tokens")).toHaveLength(0);
+    await user.type(screen.getByLabelText("Token name"), "ci");
+    expect(screen.queryByText("Enter a name for the token, so you can tell it apart later.")).toBeNull();
+  });
+
   it("is not found for a person who is not an admin, and asks for nothing", async () => {
     const a = api("editor");
     renderApp(a, { hash: "#/settings/access-tokens" });

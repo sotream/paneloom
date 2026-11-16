@@ -8,7 +8,7 @@ router library: routes are hash links, so the server needs no fallback route.
 
 | Route | Screen |
 | --- | --- |
-| (sign-in) | in `token` mode a token field (the token lives in `sessionStorage` under `paneloom.token`, per tab); in `oidc` mode one button, "Sign in with <provider>", a link to `/auth/login` |
+| (sign-in) | in `token` mode an "Access token" field, masked, with a "Show token" button (the token lives in `sessionStorage` under `paneloom.token`, per tab); in `oidc` mode one button, "Sign in with <provider>", a link to `/auth/login` |
 | `#/dashboards` | the Dashboards page: a card per dashboard (below) |
 | `#/dashboards/new` | New dashboard: creates an empty dashboard on the source used last (the first one the first time) and opens it with the Ask AI panel focused (below); the address becomes `#/dashboards/<id>` at once |
 | `#/dashboards/<id>` | a stored dashboard: the Ask AI panel on the left, the header (below) and the canvas. `new` is matched first; a dashboard id is a UUID |
@@ -219,9 +219,19 @@ carries meaning alone.
   through the CSSOM, which the CSP allows). Anything added later, including group 5, keeps to it.
 - The access token, the CSRF value, new API tokens (after their dialog is closed) and connection URLs are never written to the DOM, the URL or `localStorage`.
 
+## Forms
+
+The fields are built from the design system's `FormField`, `TextField`, `PasswordField`, `FileDrop` and `Switch` (see [design-system.md](design-system.md)); `src/ui` wraps them so a screen reads `<TextInput label help error required />`.
+
+- **Wrappers.** `TextInput`, `PasswordInput` (`autoComplete` is required; `noun` is the word in "Show password" / "Show token"), `TextArea` and `SelectInput` (the native element with the class `pl-field-native`, the same border, radius, ring and error look as `TextField`), `FileInput` (`FormField` + `FileDrop`; `file`, `uploading`, `onFiles`, `onCancel`) and `Switch` (the design-system one). Every wrapper takes `label`, `help`, `error`, `required` and `optional` and the native attributes (and `ref`). `required` is `aria-required` (no asterisk), `optional` adds " (optional)" to the label, a select that always has a value gets neither. The error replaces the hint on the same line and is not a live region. `Checkbox` keeps its own markup, for a value saved with a form's button.
+- **Validation** (`src/forms.ts`, `useFormPolicy`, one policy for every form): a format error of a value that is there shows when the field is left, then follows the value; nothing is reported while the person types the first time; an empty required field shows on submit; on submit every field is checked, nothing is sent while one is invalid and focus goes to the first invalid control; a server error that belongs to a field (`409 source_key_taken`, a `400` whose issue path is `/key` or `/name`) is shown on that field, focuses it and goes away when the field is edited; any other failure is the `Notice` (`role="alert"`) at the top of the form. The submit button is disabled only while a request is in flight. The messages are fixed sentences in `src/messages.ts` (what is wrong, how to fix it, no code, never the server's text); the forms are `noValidate`.
+- **Connect PostgreSQL:** Key (required, hint), Name (required), Connection URL (required, `PasswordInput`, `autoComplete="off"`, `noun` "password"), Schema (optional, hint "Defaults to public"), the currency select. After a failed submit the URL is emptied and reports nothing until the next submit; it is in the DOM only as the value of its input.
+- **Token form** (Settings, Access tokens): "Token name" (required), "Role" and "Expires" (selects); "Create token" is never disabled by input.
+- **Sign-in:** "Access token" is a `PasswordInput` (`autoComplete="off"`, `noun` "token"); its button stays disabled while the field is empty.
+
 ## The swap in group 5
 
-Screens import only from `src/ui/` (`Screen`, `Button`, `LinkButton`, `Menu`, `MenuItem`, `MenuDivider`, `TextInput`, `TextArea`, `SelectInput`, `Checkbox`,
+Screens import only from `src/ui/` (`Screen`, `Button`, `LinkButton`, `Menu`, `MenuItem`, `MenuDivider`, `TextInput`, `PasswordInput`, `TextArea`, `SelectInput`, `FileInput`, `Switch`, `Checkbox`,
 `Notice`, `Badge`, `Skeleton`, `Table`, `Dialog`, `ConfirmDelete`) and never style anything themselves. The
 design-system components replace `src/ui/*` in a later change (part 2 of `swap-frontend-to-design-system`); the screens and the
 tests that find things by role and name do not change.

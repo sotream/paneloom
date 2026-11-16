@@ -12,6 +12,15 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Tests and checks:** component and CSS tests, the contrast of every pair in both themes (`contrast.test.ts`), a scan of `form.css` for literals, five story files with every state (in the accessibility check). The frontend screens and the backend change follow in parts 2 and 3; nothing in the app uses the components yet.
 - Tasks 1.1 to 1.10 of `form-components` ticked.
 
+### Frontend forms on the new components (`form-components`, part 3 of 3: wiring, Connect and token forms, sign-in)
+
+- **`src/ui`:** `TextInput`, `PasswordInput`, `TextArea`, `SelectInput`, `FileInput` and `Switch` are built from the design-system parts (`FormField`, `TextField`, `PasswordField`, `FileDrop`, `Switch`); the native select and textarea use `pl-field-native`. The old markup of the three inputs is gone; `Checkbox` keeps its own.
+- **Validation policy** in one hook (`src/forms.ts`): a format error on blur, an empty required field on submit, focus on the first invalid control, a server error on its field. Messages are fixed sentences in `messages.ts`.
+- **Connect PostgreSQL:** the fields are marked required or optional ("Schema (optional)"), "Connect" is no longer disabled by empty or invalid input, the connection URL is a masked field with "Show password" / "Hide password" and is emptied after a failure; a taken key is the error of Key, with focus on it. **Behaviour change:** the button used to stay disabled until the form was valid.
+- **Token form:** "Create token" is no longer disabled by an empty name; the empty name is reported with focus on the field. **Behaviour change.**
+- **Sign-in:** "Access token" is a masked field with a "Show token" button; the Sign in button is still disabled while it is empty.
+- Tasks 3.1, 3.2, 3.3 and 3.5 of `form-components` ticked (Upload CSV, Settings and the docs of those are the rest of part 3).
+
 ### CSV upload error carries reason and row (`form-components`, part 2 of 3)
 
 - The `422 csv_invalid` body of `POST /api/v1/sources/csv` gains `reason` (the loader's error code) and, when there is one, `row` (1-based, the header is 1). Additive: the status, `error` and `message` are unchanged, and no cell of the file is in the body. OpenAPI and `docs/api.md` updated; a test over `dataErrorCodes` fails if a loader code is unmapped.

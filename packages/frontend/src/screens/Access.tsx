@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { errorText } from "../messages.js";
+import { useFormPolicy } from "../forms.js";
+import { errorText, TOKEN_NAME_EMPTY } from "../messages.js";
 import type { Role, TokenView } from "../types.js";
 import { Button, Dialog, Notice, SelectInput, Skeleton, TextInput } from "../ui/index.js";
 
@@ -97,9 +98,11 @@ function Tokens() {
   );
 }
 
+const TOKEN_RULES = { name: { empty: TOKEN_NAME_EMPTY } };
+
 function NewToken({ onCreated }: { onCreated: (t: { name: string; token: string }) => void }) {
   const { api } = useEnv();
-  const [name, setName] = useState("");
+  const f = useFormPolicy(TOKEN_RULES, { name: "" });
   const [role, setRole] = useState<Role>("viewer");
   const [days, setDays] = useState("");
   const [busy, setBusy] = useState(false);
@@ -107,11 +110,12 @@ function NewToken({ onCreated }: { onCreated: (t: { name: string; token: string 
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (busy || !f.submit()) return;
     setBusy(true);
     setError(undefined);
     try {
-      const r = await api.createToken({ name: name.trim(), role, ...(days === "" ? {} : { expiresInDays: Number(days) }) });
-      setName("");
+      const r = await api.createToken({ name: f.values.name.trim(), role, ...(days === "" ? {} : { expiresInDays: Number(days) }) });
+      f.clear("name");
       setDays("");
       onCreated({ name: r.name, token: r.token });
     } catch (err) {
@@ -121,9 +125,9 @@ function NewToken({ onCreated }: { onCreated: (t: { name: string; token: string 
   }
 
   return (
-    <form onSubmit={(e) => void submit(e)}>
+    <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
       {error && <Notice tone="danger">{error}</Notice>}
-      <TextInput label="Token name" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+      <TextInput label="Token name" required maxLength={80} {...f.field("name")} />
       <SelectInput label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
         <option value="viewer">Viewer: read dashboards</option>
         <option value="editor">Editor: also build and edit dashboards</option>
@@ -135,7 +139,7 @@ function NewToken({ onCreated }: { onCreated: (t: { name: string; token: string 
         <option value="90">In 90 days</option>
         <option value="365">In a year</option>
       </SelectInput>
-      <Button type="submit" disabled={busy || name.trim() === ""}>
+      <Button type="submit" disabled={busy}>
         Create token
       </Button>
     </form>

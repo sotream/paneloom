@@ -28,7 +28,16 @@ export const sourceErrors: Record<string, string> = {
 };
 
 export const KEY_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
-export const KEY_HELP = "Use lowercase letters, digits and underscore, starting with a letter.";
+
+/** The messages of the forms (form-components): what is wrong and how to fix it, one sentence, no code. */
+export const KEY_EMPTY = "Enter a key: lowercase letters, digits and underscores, up to 32.";
+export const KEY_INVALID = "Use up to 32 lowercase letters, digits or underscores, starting with a letter.";
+export const KEY_TAKEN = "That key is already used. Choose another one.";
+export const NAME_EMPTY = "Enter a name for this source.";
+export const URL_EMPTY = "Enter the connection URL of the database.";
+export const TOKEN_NAME_EMPTY = "Enter a name for the token, so you can tell it apart later.";
+export const SOURCE_UNREACHABLE = "Could not connect with these details. Check the URL, the role and the schema.";
+export const DETAILS_INVALID = "Some details are not valid. Check the key and the name.";
 
 /** The inspector's Query tab. */
 export const NOT_RUN = "Run the widget to see its SQL.";

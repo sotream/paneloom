@@ -163,7 +163,7 @@ describe("the Sources screen", () => {
     const { user } = renderApp(api, { hash: "#/sources" });
     await user.click(await screen.findByRole("button", { name: "Upload CSV" }));
     const dialog = screen.getByRole("dialog", { name: "Upload CSV" });
-    await user.upload(within(dialog).getByLabelText("CSV file"), new File(["id\n1\n"], "sales.csv", { type: "text/csv" }));
+    await user.upload(within(dialog).getByLabelText("CSV file", { selector: "input" }), new File(["id\n1\n"], "sales.csv", { type: "text/csv" }));
     await user.selectOptions(within(dialog).getByLabelText("Currency"), "PLN");
     await user.click(within(dialog).getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(1));

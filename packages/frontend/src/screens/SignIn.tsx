@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { ApiError } from "../api.js";
-import { Button, LinkButton, Notice, Screen, Skeleton, TextInput } from "../ui/index.js";
+import { Button, LinkButton, Notice, PasswordInput, Screen, Skeleton } from "../ui/index.js";
 
 export type SignInMode = { mode: "loading" } | { mode: "token" } | { mode: "oidc"; providerName?: string };
 
@@ -47,10 +47,10 @@ export function SignIn({
       {how.mode === "token" && (
         <form className="signin" onSubmit={(e) => void submit(e)}>
           {error && <Notice tone="danger">{error}</Notice>}
-          <TextInput
+          <PasswordInput
             label="Access token"
-            type="password"
             autoComplete="off"
+            noun="token"
             value={token}
             onChange={(e) => setToken(e.target.value)}
           />
