@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Tests
+
+- **Frontend:** the tests that read the mock API's recorded calls right after an action now wait for the call (`api.waitForCalls`, `waitFor`), so they no longer flake under a loaded `pnpm check`.
+
 ### Dashboard Copy for AI wording (`copy-for-ai-dashboard-wording`)
 
 - The dashboard text has its own opening line ("Help me understand and check this dashboard. The query and schema of each widget are below; no data is included."); the per-widget text keeps its line.

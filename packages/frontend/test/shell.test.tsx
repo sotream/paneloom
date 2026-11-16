@@ -34,7 +34,7 @@ describe("sign-in and session", () => {
     await user.type(await screen.findByLabelText("Access token"), T);
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(await screen.findByRole("heading", { name: "Sources" })).toBeTruthy();
-    expect(api.callsTo("GET", "/api/v1/session")[0]?.headers["authorization"]).toBe(`Bearer ${T}`);
+    expect((await api.waitForCalls("GET", "/api/v1/session", 1))[0]?.headers["authorization"]).toBe(`Bearer ${T}`);
     expect(store.getItem("paneloom.token")).toBe(T);
     expect(document.body.innerHTML).not.toContain(T);
     expect(window.location.href).not.toContain(T);

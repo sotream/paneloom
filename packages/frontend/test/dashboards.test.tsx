@@ -59,7 +59,7 @@ describe("dashboards page", () => {
     expect(within(d).getByText("This removes the dashboard and its history.")).toBeTruthy();
     await user.click(within(d).getByRole("button", { name: "Delete dashboard" }));
     await waitFor(() => expect(screen.queryByRole("link", { name: "CRM overview" })).toBeNull());
-    expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1);
+    await waitFor(() => expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1));
     expect(screen.getByRole("link", { name: "Pipeline" })).toBeTruthy();
   });
 
@@ -84,7 +84,7 @@ describe("dashboards page", () => {
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete dashboard" }));
     expect(await screen.findByText("Too many requests. Wait a moment and try again.")).toBeTruthy();
     expect(screen.queryByText(/CANARY/)).toBeNull();
-    expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1);
+    await waitFor(() => expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1));
   });
 
   it("empty, with a source: says so and offers New dashboard to an editor", async () => {

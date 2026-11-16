@@ -115,11 +115,11 @@ describe("the Edit tab", () => {
     fireEvent.blur(input);
     release({ body: saved(D) });
     await waitFor(() => expect(within(panel).queryByRole("status")).toBeNull());
-    expect(api.callsTo("PUT", put)).toHaveLength(1);
+    await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
     // a late blur, after the save is done and before the new title has reached the field (here it never does: the answer keeps the old one)
     fireEvent.blur(input);
     await Promise.resolve();
-    expect(api.callsTo("PUT", put)).toHaveLength(1);
+    await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
   });
 
   it("a title that has not changed saves nothing", async () => {
@@ -148,7 +148,7 @@ describe("the Edit tab", () => {
     await waitFor(() => expect(within(now).getByRole("button", { name: "Pin Title" }).getAttribute("aria-pressed")).toBe("true"));
     await user.click(within(now).getByRole("button", { name: "Pin Title" }));
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(2));
-    const second = api.callsTo("PUT", put)[1]!.body as { dashboard: Dashboard; change: unknown };
+    const second = (await api.waitForCalls("PUT", put, 2))[1]!.body as { dashboard: Dashboard; change: unknown };
     expect(widgetOf(second, "leads-total").pinned).toEqual([]);
     expect(widgetOf(second, "leads-total").props["title"]).toBe("Leads");
     expect(second.change).toEqual({ widgetId: "leads-total", action: "unpin", field: "title" });
