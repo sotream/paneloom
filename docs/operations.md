@@ -70,7 +70,7 @@ Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second 
 | --- | --- | --- |
 | `paneloom_http_requests_total` | counter | `method`, `route`, `status_class` (`1xx` to `5xx`) |
 | `paneloom_http_request_duration_seconds` | histogram | `method`, `route` |
-| `paneloom_runs_total` | counter | `kind` (`generate`, `edit`, `run`), `status` (`ok`, `partial`, `clarification`, `failed`, `rejected`, `timeout`, `unreachable`) |
+| `paneloom_runs_total` | counter | `kind` (`generate`, `edit`, `chat`, `run`), `status` (`ok`, `partial`, `clarification`, `failed`, `rejected`, `timeout`, `unreachable`, `conflict`: a chat turn whose answer was dropped because the dashboard changed while the model worked) |
 | `paneloom_run_duration_seconds` | histogram | `kind` |
 | `paneloom_model_tokens_total` | counter | `direction` (`input`, `output`) |
 | `paneloom_source_queries_total` | counter | `status` (`ok`, `rejected`, `timeout`, `unreachable`) |

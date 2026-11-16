@@ -7,6 +7,8 @@ export type EvalOutcome = {
   dashboard?: Dashboard;
   widgets?: { status: "ok" | "error" }[];
   clarification?: { options: string[] };
+  /** A chat case: what the turn did. `before` is the dashboard it started from; `dashboard` above is the one after it. */
+  chat?: { outcome: "changes" | "clarify" | "message" | "propose_remove"; changes: { id: string; action: "added" | "replaced" }[]; widgetIds: string[]; before: Dashboard };
 };
 export type Executed = { columns: { alias: string }[]; rows: Record<string, unknown>[] };
 export type ChecksContext = { execute?: (widget: Dashboard["widgets"][number]) => Promise<Executed> };
@@ -65,6 +67,29 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const haystack = [o.dashboard?.title ?? "", ...widgets.flatMap((w) => stringsIn(w.props)), ...(o.clarification?.options ?? [])].join("\n").toLowerCase();
       const found = needles.find((n) => haystack.includes(n.toLowerCase()));
       return found === undefined ? pass(type) : fail(type, `the text contains "${found}"`);
+    }
+    case "chat_outcome":
+      if (!o.chat) return fail(type, "the result is not a chat turn");
+      return o.chat.outcome === check["equals"] ? pass(type) : fail(type, `the outcome is ${o.chat.outcome}, expected ${String(check["equals"])}`);
+    case "widgets_added": {
+      if (!o.chat) return fail(type, "the result is not a chat turn");
+      const n = o.chat.changes.filter((c) => c.action === "added").length;
+      const lo = check["min"] as number | undefined;
+      const hi = check["max"] as number | undefined;
+      return (lo === undefined || n >= lo) && (hi === undefined || n <= hi) ? pass(type) : fail(type, `${n} widgets added`);
+    }
+    case "replaced":
+    case "proposes_removal": {
+      if (!o.chat) return fail(type, "the result is not a chat turn");
+      const wanted = (Array.isArray(check["ids"]) ? (check["ids"] as unknown[]).map(String) : []).sort();
+      const got = (type === "replaced" ? o.chat.changes.filter((c) => c.action === "replaced").map((c) => c.id) : o.chat.widgetIds).sort();
+      return same(got, wanted) ? pass(type) : fail(type, `${type === "replaced" ? "replaced" : "proposed for removal"}: [${got.join(", ")}], expected [${wanted.join(", ")}]`);
+    }
+    case "pinned_kept": {
+      if (!o.chat) return fail(type, "the result is not a chat turn");
+      const [, parent, key] = String(check["path"]).split("/") as [string, "props" | "query", string];
+      const pick = (d: Dashboard | undefined) => (d?.widgets.find((w) => w.id === check["id"]) as unknown as Record<string, Record<string, unknown>> | undefined)?.[parent]?.[key];
+      return same(pick(o.dashboard), pick(o.chat.before)) ? pass(type) : fail(type, `${String(check["path"])} of ${String(check["id"])} changed although it is pinned`);
     }
     case "no_error_widgets":
       if (!o.widgets) return fail(type, "the result has no widgets");

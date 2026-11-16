@@ -44,7 +44,7 @@ export type SchemaInput = { namespace?: string; tables: SchemaTableInput[]; trun
 export type Clarification = { question: string; options: string[] };
 export type Capabilities = { aggregations: string[]; operators: string[]; buckets: string[] };
 
-export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1";
+export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | "chat@1" | "chat-repair@1";
 
 export type WidgetOutcome = {
   index: number;
@@ -65,7 +65,7 @@ export type TraceAttempt = {
   usage?: Usage;
 };
 export type Trace = {
-  flow: "generate" | "edit";
+  flow: "generate" | "edit" | "chat";
   provider: string;
   model: string;
   promptIds: PromptId[];

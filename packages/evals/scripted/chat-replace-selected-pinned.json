@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"changes\",\"text\":\"Counted only the leads from ads.\",\"widgets\":[{\"id\":\"leads-by-stage\",\"component\":\"BarChart\",\"props\":{\"title\":\"Pipeline\",\"summable\":true},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"stage\",\"alias\":\"stage\"}],\"filters\":[{\"field\":\"source\",\"op\":\"eq\",\"value\":\"ads\"}],\"orderBy\":[],\"limit\":20},\"layout\":{\"col\":3,\"row\":0,\"w\":5,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Only leads whose source is ads.\"],\"pinned\":[\"/props/title\"]}]}"
+  ]
+}

@@ -1,0 +1,182 @@
+import { validateDashboard, validateWidget, type Dashboard, type ValidationIssue, type Widget } from "@paneloom/catalog";
+import { ModelError } from "./errors.js";
+import { checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, type FlowOptions } from "./flow.js";
+import { restorePinned, stripPinned } from "./pinned.js";
+import { buildPrompt, promptLimits, type BuiltPrompt, type HistoryTurn } from "./prompt.js";
+import { sourceSchemaOf } from "./source-schema.js";
+import type { Capabilities, Clarification, FailureError, ModelProvider, SchemaInput, Trace } from "./types.js";
+
+export type ChatInput = {
+  /** What the person wrote. */
+  message: string;
+  /** The turns before this message, oldest first; the model sees the last 12. */
+  history?: HistoryTurn[];
+  dashboard: Dashboard;
+  /** The selected widget: the turn may then change only it (pinned fields are restored). */
+  widgetId?: string;
+  schema: SchemaInput;
+  source: string;
+  provider: ModelProvider;
+  options?: Partial<Omit<FlowOptions, "capabilities">> & { capabilities?: Capabilities };
+};
+
+export type ChatChange = { id: string; action: "added" | "replaced"; title: string };
+export type ChatRestored = { widgetId: string; paths: string[] };
+
+/** One outcome per turn. `text` is what the panel shows as the answer. */
+export type ChatResult =
+  | { status: "ok"; outcome: "changes"; text: string; dashboard: Dashboard; changes: ChatChange[]; restored: ChatRestored[]; trace: Trace }
+  | { status: "ok"; outcome: "clarify"; text: string; clarification: Clarification; trace: Trace }
+  | { status: "ok"; outcome: "message"; text: string; trace: Trace }
+  | { status: "ok"; outcome: "propose_remove"; text: string; widgetIds: string[]; trace: Trace }
+  | { status: "failed"; error: FailureError; trace: Trace };
+
+type Success =
+  | { outcome: "changes"; text: string; dashboard: Dashboard; changes: ChatChange[]; restored: ChatRestored[] }
+  | { outcome: "message"; text: string }
+  | { outcome: "propose_remove"; text: string; widgetIds: string[] };
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const bad = (code: ValidationIssue["code"], path: string, message: string): ValidationIssue => ({ code, path, message });
+// the same set of characters the prompt refuses in a request
+// eslint-disable-next-line no-control-regex
+const CONTROL = new RegExp("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F\\u200B-\\u200D\\u202A-\\u202E\\u2066-\\u2069\\uFEFF]", "g");
+const clean = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(CONTROL, " ").trim().slice(0, max) : "");
+const titleOf = (w: Widget): string => {
+  const t = (w.props as { title?: unknown }).title;
+  return typeof t === "string" && t !== "" ? t : w.id;
+};
+const key = (i: ValidationIssue) => `${i.widgetId ?? ""}|${i.code}|${i.path}`;
+
+/**
+ * One turn of the conversation: the model answers with changes (widgets added or replaced), a question, words or a proposal to
+ * remove widgets. A change is validated like a generation and an edit are; a pinned field of a replaced widget is put back;
+ * with `widgetId` only that widget may change. An invalid answer is repaired once.
+ */
+export async function chatTurn(input: ChatInput): Promise<ChatResult> {
+  if (typeof input !== "object" || input === null) throw new ModelError("invalid_input", "The input must be an object.");
+  const provider = checkProvider(input.provider);
+  const opts = normalizeOptions(input.options);
+  const check = validateDashboard(input.dashboard);
+  if (!check.ok) throw new ModelError("invalid_input", "The dashboard is not a valid dashboard.");
+  const dashboard = check.value;
+  const scope = input.widgetId;
+  const target = scope === undefined ? undefined : dashboard.widgets.find((w) => w.id === scope);
+  if (scope !== undefined && !target) throw new ModelError("invalid_input", "No widget of the dashboard has this id.");
+
+  const common = {
+    request: input.message, history: input.history ?? [], schema: input.schema, source: input.source,
+    includeSamples: opts.includeSamples, priorClarifications: opts.priorClarifications, ...(opts.capabilities ? { capabilities: opts.capabilities } : {}),
+    ...(target
+      ? { widget: target, others: dashboard.widgets.filter((w) => w !== target).map((w) => ({ id: w.id, component: w.component, layout: w.layout })) }
+      : { dashboardTitle: dashboard.title, widgets: dashboard.widgets }),
+  };
+  const emit = makeEmit(opts);
+  const failedEarly = (code: string, message: string): ChatResult => {
+    emit({ type: "done", status: "failed" });
+    return { status: "failed", error: { code, message }, trace: emptyTrace("chat", provider) };
+  };
+  let first: BuiltPrompt;
+  try {
+    first = buildPrompt({ kind: "chat", ...common });
+  } catch (err) {
+    if (err instanceof ModelError && err.code === "prompt_too_large") return failedEarly(err.code, err.message);
+    throw err;
+  }
+  if (provider.egress.location === "remote" && !opts.allowRemote) return failedEarly("remote_not_allowed", "This provider is remote; set allowRemote to use it.");
+
+  const schema = sourceSchemaOf(input.schema, input.source);
+  // problems that the dashboard already has are not the model's to fix
+  const before = validateDashboard(dashboard, { schema });
+  const baseline = new Set(before.ok ? [] : before.errors.map(key));
+  const known = new Set(dashboard.widgets.map((w) => w.id));
+
+  const evaluate = (raw: Record<string, unknown>): { issues: ValidationIssue[]; success?: Success } => {
+    const outcome = raw["outcome"];
+    if (outcome === "message") {
+      const text = clean(raw["text"], promptLimits.requestChars);
+      if (text === "") return { issues: [bad("required", "/text", 'A "message" answer needs a "text".')] };
+      return { issues: [], success: { outcome, text: text.slice(0, 400) } };
+    }
+    if (outcome === "propose_remove") {
+      if (target) return { issues: [bad("invalid_value", "/outcome", "One widget is selected: do not propose a removal; answer in words.")] };
+      const ids = raw["widgetIds"];
+      if (!Array.isArray(ids) || ids.length < 1 || ids.length > known.size || !ids.every((x) => typeof x === "string"))
+        return { issues: [bad("invalid_value", "/widgetIds", 'Must list 1 or more ids of widgets of the dashboard.')] };
+      const issues = (ids as string[]).flatMap((id, i) => (known.has(id) ? [] : [bad("invalid_value", `/widgetIds/${i}`, "No widget of the dashboard has this id.")]));
+      if (new Set(ids).size !== ids.length) issues.push(bad("duplicate_id", "/widgetIds", "An id is listed twice."));
+      if (issues.length > 0) return { issues };
+      const text = clean(raw["text"], 200) || `Remove ${ids.length === 1 ? "this widget" : `these ${ids.length} widgets`}?`;
+      return { issues: [], success: { outcome, text, widgetIds: ids as string[] } };
+    }
+    if (outcome !== "changes") return { issues: [bad("invalid_value", "/outcome", 'Must be "changes", "message" or "propose_remove"; a question is { "clarification": ... }.')] };
+
+    const list = raw["widgets"];
+    if (!Array.isArray(list) || list.length < 1 || list.length > 24) return { issues: [bad("invalid_value", "/widgets", "Must be a list of 1 to 24 widgets.")] };
+    const issues: ValidationIssue[] = [];
+    const next = [...dashboard.widgets];
+    const changes: ChatChange[] = [];
+    const restored: ChatRestored[] = [];
+    const seen = new Set<string>();
+    list.forEach((item, i) => {
+      const at = (p: string) => `/widgets/${i}${p}`;
+      if (!isObject(item) || typeof item["id"] !== "string") {
+        issues.push(bad("invalid_type", at(""), "A widget is an object with an id."));
+        return;
+      }
+      const id = item["id"];
+      if (target && id !== target.id) issues.push({ ...bad("invalid_value", at("/id"), "Only the selected widget may change; keep its id."), expected: target.id, received: id });
+      if (seen.has(id)) issues.push(bad("duplicate_id", at("/id"), "A widget id is listed twice."));
+      seen.add(id);
+      const old = dashboard.widgets.find((w) => w.id === id);
+      // pinned fields go back to their old values before anything is validated; a new widget has none
+      const put = old ? restorePinned(old, item) : { widget: stripPinned(item), restored: [] as string[] };
+      const w = validateWidget(put.widget, { schema, requireReason: true });
+      if (!w.ok) {
+        issues.push(...w.errors.map((e) => ({ ...e, widgetIndex: i, path: at(e.path) })));
+        return;
+      }
+      const index = next.findIndex((x) => x.id === id);
+      if (index >= 0) next[index] = w.value;
+      else next.push(w.value);
+      changes.push({ id, action: old ? "replaced" : "added", title: titleOf(w.value) });
+      if (put.restored.length > 0) restored.push({ widgetId: id, paths: put.restored });
+    });
+    let title = dashboard.title;
+    if (raw["title"] !== undefined) {
+      const t = clean(raw["title"], 121);
+      if (target) issues.push(bad("invalid_value", "/title", "One widget is selected: do not change the title."));
+      else if (t === "" || t.length > 120) issues.push(bad("invalid_value", "/title", "Must be 1 to 120 characters."));
+      else title = t;
+    }
+    if (issues.length > 0) return { issues: issues.slice(0, 50) };
+    const after: Dashboard = { ...dashboard, title, widgets: next };
+    const v = validateDashboard(after, { schema });
+    const fresh = v.ok ? [] : v.errors.filter((e) => !baseline.has(key(e)));
+    if (fresh.length > 0) return { issues: fresh.slice(0, 50) };
+    const text = clean(raw["text"], 200) || `Changed ${changes.length === 1 ? "1 widget" : `${changes.length} widgets`}.`;
+    return { issues: [], success: { outcome: "changes", text, dashboard: v.ok ? v.value : after, changes, restored } };
+  };
+
+  const { ended, trace } = await runEngine<Success>({
+    flow: "chat", provider, opts, first, emit,
+    repair: (previousOutput, issues) => buildPrompt({ kind: "chat-repair", ...common, previousOutput, issues }),
+    evaluate,
+  });
+  const done = (r: ChatResult): ChatResult => {
+    emit({ type: "done", status: r.status === "ok" ? r.outcome : r.status });
+    return r;
+  };
+  switch (ended.type) {
+    case "success":
+      return done({ status: "ok", ...ended.value, trace } as ChatResult);
+    case "clarification": {
+      const options = ended.clarification.options.slice(0, 3);
+      return done({ status: "ok", outcome: "clarify", text: ended.clarification.question, clarification: { question: ended.clarification.question, options }, trace });
+    }
+    case "failed":
+      return done({ status: "failed", error: ended.error, trace });
+    case "exhausted":
+      return done({ status: "failed", error: { code: "invalid_answer", message: "The answer is not valid.", issues: ended.issues }, trace });
+  }
+}

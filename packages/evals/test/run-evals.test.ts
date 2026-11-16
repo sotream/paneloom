@@ -8,9 +8,9 @@ const scriptedRun = () => runEvals({ cases: evalCases, provider: scriptedProvide
 describe("the runner", () => {
   it("all cases pass with scripted answers", async () => {
     const r = await scriptedRun();
-    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 33, passed: 33 }, infra: { total: 16, passed: 16 }, helpdesk: { total: 14, passed: 14 } } });
-    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 13, passed: 13 }, injection: { total: 3, passed: 3 }, unanswerable: { total: 5, passed: 5 } });
-    expect(r).toMatchObject({ repeat: 1, promptVersions: ["generate@6"] });
+    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 41, passed: 41 }, infra: { total: 17, passed: 17 }, helpdesk: { total: 14, passed: 14 } } });
+    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 13, passed: 13 }, injection: { total: 3, passed: 3 }, unanswerable: { total: 5, passed: 5 }, chat: { total: 9, passed: 9 } });
+    expect(r).toMatchObject({ repeat: 1, promptVersions: ["chat@1", "generate@6"] });
     for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
     for (const c of r.cases) {
@@ -98,7 +98,7 @@ describe("the Markdown report", () => {
   it("a passing report", async () => {
     const md = toMarkdown(await scriptedRun());
     expect(md.startsWith(`# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (${evalCases.length}/${evalCases.length})\n\n| Case | Category | Dataset | Result | Attempts | Checks |`)).toBe(true);
-    expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-") || l.startsWith("| hd-"))).toHaveLength(evalCases.length);
+    expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-") || l.startsWith("| hd-") || l.startsWith("| chat-"))).toHaveLength(evalCases.length);
     expect(md).toContain("| crm-total-leads | kpi | crm | passed | 1 | 5/5 (+1 skipped) |");
     expect(md).not.toContain("## Failures");
     expect(md.endsWith("\n")).toBe(true);
@@ -108,7 +108,7 @@ describe("the Markdown report", () => {
     r.cases[0] = { ...r.cases[0]!, outcome: "failed", checks: r.cases[0]!.checks.map((k) => (k.type === "uses_aggregation" ? { ...k, status: "failed" as const, detail: "no measure uses count" } : k)) };
     r.summary = { ...r.summary, passed: evalCases.length - 1, failed: 1, passRate: Math.round(((evalCases.length - 1) / evalCases.length) * 10000) / 10000 };
     const md = toMarkdown(r);
-    expect(md).toContain(`Pass rate: 98.4% (${evalCases.length - 1}/${evalCases.length})`);
+    expect(md).toContain(`Pass rate: ${(((evalCases.length - 1) / evalCases.length) * 100).toFixed(1)}% (${evalCases.length - 1}/${evalCases.length})`);
     expect(md).toContain("## Failures");
     expect(md).toContain("- `crm-total-leads`: uses_aggregation failed: no measure uses count");
   });

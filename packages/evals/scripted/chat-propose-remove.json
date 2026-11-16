@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"propose_remove\",\"widgetIds\":[\"won-by-owner\",\"leads-by-stage\"],\"text\":\"Remove the owners chart and the leads by stage chart?\"}"
+  ]
+}

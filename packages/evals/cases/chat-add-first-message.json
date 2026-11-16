@@ -1,0 +1,60 @@
+{
+  "id": "chat-add-first-message",
+  "dataset": "infra",
+  "category": "chat",
+  "title": "The first message builds an empty dashboard",
+  "prompt": "Show the average CPU per host and the CPU over time.",
+  "chat": {
+    "dashboard": {
+      "version": 2,
+      "title": "New dashboard",
+      "widgets": []
+    }
+  },
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "chat_outcome",
+      "equals": "changes"
+    },
+    {
+      "type": "widgets_added",
+      "min": 2
+    },
+    {
+      "type": "replaced",
+      "ids": []
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "filter_on",
+      "field": "metric",
+      "op": "eq",
+      "value": "cpu_percent"
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "day",
+      "field": "ts"
+    },
+    {
+      "type": "assumptions_present"
+    }
+  ]
+}

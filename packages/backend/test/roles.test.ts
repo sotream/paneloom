@@ -49,12 +49,13 @@ describe("permission table", () => {
       "POST /api/v1/tokens", "PUT /api/v1/settings",
     ]);
     expect(by("editor")).toEqual([
-      "DELETE /api/v1/dashboards/:id", "POST /api/v1/dashboards", "POST /api/v1/dashboards/:id/revert", "POST /api/v1/dashboards/:id/widgets/:widgetId/edit",
+      "DELETE /api/v1/dashboards/:id", "POST /api/v1/dashboards", "POST /api/v1/dashboards/:id/chat", "POST /api/v1/dashboards/:id/revert", "POST /api/v1/dashboards/:id/widgets/:widgetId/edit",
       "POST /api/v1/generate", "PUT /api/v1/dashboards/:id",
     ]);
     expect(by("viewer")).toContain("POST /api/v1/dashboards/:id/widgets/:widgetId/run");
     expect(by("viewer")).toContain("POST /api/v1/dashboards/:id/widgets/:widgetId/copy");
     expect(by("viewer")).toContain("GET /api/v1/dashboards/:id/widgets/:widgetId/choices");
+    expect(by("viewer")).toEqual(expect.arrayContaining(["GET /api/v1/dashboards/:id/chat", "GET /api/v1/sources/:id/suggestions"]));
     expect(by("admin")).toContain("PATCH /api/v1/sources/:id");
     expect(rank("viewer")).toBeLessThan(rank("editor"));
     expect(rank("editor")).toBeLessThan(rank("admin"));

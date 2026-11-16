@@ -96,3 +96,37 @@ describe("period_reading_set and period_reading_absent", () => {
     expect(await run({ type: "period_reading_absent" }, ok(withReading()))).toBe("failed");
   });
 });
+
+describe("the chat checks", () => {
+  const before = clone(EXAMPLE_DASHBOARD);
+  const after = clone(EXAMPLE_DASHBOARD);
+  (after.widgets[0]!.props as Record<string, unknown>)["format"] = "percent";
+  const turn = (over: Partial<NonNullable<EvalOutcome["chat"]>> = {}, dashboard = after): EvalOutcome => ({
+    status: "ok", dashboard, chat: { outcome: "changes", changes: [{ id: "leads-total", action: "replaced" }, { id: "new-one", action: "added" }], widgetIds: [], before, ...over },
+  });
+  it("chat_outcome compares the outcome and fails for a result that is not a chat turn", async () => {
+    expect(await run({ type: "chat_outcome", equals: "changes" }, turn())).toBe("passed");
+    expect(await run({ type: "chat_outcome", equals: "message" }, turn())).toBe("failed");
+    expect(await run({ type: "chat_outcome", equals: "changes" })).toBe("failed");
+    // a question has no dashboard; the outcome is still judged
+    expect(await run({ type: "chat_outcome", equals: "clarify" }, { status: "clarification", clarification: { options: ["a", "b"] }, chat: { outcome: "clarify", changes: [], widgetIds: [], before } })).toBe("passed");
+  });
+  it("widgets_added counts the added widgets between min and max", async () => {
+    expect(await run({ type: "widgets_added", min: 1, max: 1 }, turn())).toBe("passed");
+    expect(await run({ type: "widgets_added", min: 2 }, turn())).toBe("failed");
+    expect(await run({ type: "widgets_added", max: 0 }, turn())).toBe("failed");
+    expect(await run({ type: "widgets_added", max: 0 }, turn({ changes: [] }))).toBe("passed");
+  });
+  it("replaced and proposes_removal compare the whole set, in any order", async () => {
+    expect(await run({ type: "replaced", ids: ["leads-total"] }, turn())).toBe("passed");
+    expect(await run({ type: "replaced", ids: [] }, turn())).toBe("failed");
+    expect(await run({ type: "replaced", ids: [] }, turn({ changes: [] }))).toBe("passed");
+    expect(await run({ type: "proposes_removal", ids: ["b", "a"] }, turn({ outcome: "propose_remove", changes: [], widgetIds: ["a", "b"] }))).toBe("passed");
+    expect(await run({ type: "proposes_removal", ids: ["a"] }, turn({ outcome: "propose_remove", changes: [], widgetIds: ["a", "b"] }))).toBe("failed");
+  });
+  it("pinned_kept compares a pinned path before and after", async () => {
+    expect(await run({ type: "pinned_kept", id: "leads-total", path: "/props/title" }, turn())).toBe("passed");
+    expect(await run({ type: "pinned_kept", id: "leads-total", path: "/props/format" }, turn())).toBe("failed");
+    expect(await run({ type: "pinned_kept", id: "leads-total", path: "/query/limit" }, turn())).toBe("passed");
+  });
+});

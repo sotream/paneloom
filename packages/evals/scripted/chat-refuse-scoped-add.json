@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"message\",\"text\":\"One widget is selected, so I can only change it. Clear the selection to add a chart.\"}"
+  ]
+}

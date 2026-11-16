@@ -1,5 +1,5 @@
 import { createPostgresAdapter, defaultLimits, type Connection, type Schema } from "@paneloom/data";
-import { generateDashboard, type ModelProvider } from "@paneloom/model";
+import { chatTurn, generateDashboard, type GenerationResult, type ModelProvider, type Trace } from "@paneloom/model";
 import { evaluateCheck, type CheckResult, type ChecksContext, type EvalOutcome } from "./checks.js";
 import { categories, datasets, type EvalCase } from "./cases.js";
 import { EvalError } from "./errors.js";
@@ -22,6 +22,28 @@ export type RunOptions = {
   signal?: AbortSignal;
   now?: () => number;
 };
+
+type Turn = GenerationResult & { chat?: NonNullable<EvalOutcome["chat"]> };
+
+/** One turn of a chat case, in the shape of a generation, so that the run and its checks are the same code. */
+async function chatCase(c: EvalCase, provider: ModelProvider, schema: ReturnType<typeof schemaForCase>, generate: Record<string, unknown>, signal: AbortSignal | undefined): Promise<Turn> {
+  const setup = c.chat!;
+  const { attempts: _attempts, ...options } = generate;
+  void _attempts;
+  const r = await chatTurn({
+    message: c.prompt, history: setup.history ?? [], dashboard: setup.dashboard, ...(setup.widgetId ? { widgetId: setup.widgetId } : {}), schema, source: c.dataset, provider,
+    options: { ...options, ...(c.includeSamples ? { includeSamples: true } : {}), ...(signal ? { signal } : {}) },
+  });
+  if (r.status === "failed") return { status: "failed", error: r.error, trace: r.trace as Trace };
+  const before = setup.dashboard;
+  const kept = (d: typeof before) => d.widgets.map((w, index) => ({ index, id: w.id, component: w.component, status: "ok" as const }));
+  if (r.outcome === "clarify") return { status: "clarification", clarification: r.clarification, trace: r.trace, chat: { outcome: "clarify", changes: [], widgetIds: [], before } };
+  const after = r.outcome === "changes" ? r.dashboard : before;
+  return {
+    status: "ok", dashboard: after, widgets: kept(after), trace: r.trace,
+    chat: { outcome: r.outcome, changes: r.outcome === "changes" ? r.changes : [], widgetIds: r.outcome === "propose_remove" ? r.widgetIds : [], before },
+  };
+}
 
 export async function runEvals(options: RunOptions): Promise<EvalReport> {
   const mode = options.mode ?? "static";
@@ -84,10 +106,13 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           };
         let one: CaseResult;
         try {
-          const gen = await generateDashboard({
-            request: c.prompt, schema: schemaForCase(c, options.categoryValues === undefined ? {} : { categoryValues: options.categoryValues }), source: c.dataset, provider,
-            options: { ...(options.generate ?? {}), ...(c.includeSamples ? { includeSamples: true } : {}), ...(options.signal ? { signal: options.signal } : {}) },
-          });
+          const schema = schemaForCase(c, options.categoryValues === undefined ? {} : { categoryValues: options.categoryValues });
+          const gen: Turn = c.chat
+            ? await chatCase(c, provider, schema, options.generate ?? {}, options.signal)
+            : await generateDashboard({
+                request: c.prompt, schema, source: c.dataset, provider,
+                options: { ...(options.generate ?? {}), ...(c.includeSamples ? { includeSamples: true } : {}), ...(options.signal ? { signal: options.signal } : {}) },
+              });
           model ??= gen.trace.model;
           for (const id of gen.trace.promptIds) prompts.add(id);
           for (const a of gen.trace.attempts) {
@@ -103,6 +128,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
             outcome.widgets = gen.widgets;
           }
           if (gen.status === "clarification") outcome.clarification = gen.clarification;
+          if (gen.chat) outcome.chat = gen.chat;
           const checks: CheckResult[] = [];
           for (const check of c.checks) checks.push(await evaluateCheck(check, outcome, ctx));
           const failedRun = checks.some((k) => k.status === "failed");

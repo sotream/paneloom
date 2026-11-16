@@ -48,6 +48,14 @@ export const operations: Doc = {
   "/api/v1/dashboards/{id}/widgets/{widgetId}/edit": {
     post: { summary: "Edit one widget with the model; pinned fields are kept and listed in restored", body: ["instruction", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
   },
+  "/api/v1/dashboards/{id}/chat": {
+    get: { summary: "The conversation of a dashboard (up to 500 messages, oldest first) and the current version", codes: [200, 404, ...err] },
+    post: {
+      summary: "Send a message: the model changes the dashboard (a new version), asks a question, answers in words or proposes to remove widgets (outcome changes, clarify, message, propose_remove); widgetId limits it to one widget; 409 version_changed when baseVersion is not current",
+      body: ["message", "baseVersion", "widgetId?"], codes: [200, 400, 404, 409, 413, 415, 502, ...err],
+    },
+  },
+  "/api/v1/sources/{id}/suggestions": { get: { summary: "What to ask for on an empty dashboard, built from the column names of the source (no model call)", codes: [200, 404, 502, ...err] } },
   "/api/v1/generate": {
     post: { summary: "Generate a dashboard from a request", body: ["sourceId", "request", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
   },

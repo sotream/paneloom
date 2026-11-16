@@ -1,9 +1,9 @@
 ## 1. Backend and model
 
-- [ ] 1.1 Check the validator and the store accept a dashboard with no widgets; change them if not
-- [ ] 1.2 Migration and routes `GET`/`POST /dashboards/{id}/chat`; stale base `409 version_changed`; caps
-- [ ] 1.3 The turn in `packages/model`: prompt, the four outcomes, one repair, scope to a widget
-- [ ] 1.4 Eval cases (add, replace selected, clarify, refuse, propose_remove) and the offline checks; the billed run stays with the lead under the existing cap (10 USD, Haiku only, stop at 8); the implementer never runs billed evals
+- [x] 1.1 Check the validator and the store accept a dashboard with no widgets; change them if not
+- [x] 1.2 Migration and routes `GET`/`POST /dashboards/{id}/chat`; stale base `409 version_changed`; caps
+- [x] 1.3 The turn in `packages/model`: prompt, the four outcomes, one repair, scope to a widget
+- [x] 1.4 Eval cases (add, replace selected, clarify, refuse, propose_remove) and the offline checks; the billed run stays with the lead under the existing cap (10 USD, Haiku only, stop at 8); the implementer never runs billed evals
 
 ## 2. Frontend
 

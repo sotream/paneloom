@@ -83,7 +83,7 @@ export function makeEmit(opts: FlowOptions): (e: GenerationEvent) => void {
   };
 }
 
-export function emptyTrace(flow: "generate" | "edit", provider: ModelProvider): Trace {
+export function emptyTrace(flow: "generate" | "edit" | "chat", provider: ModelProvider): Trace {
   return { flow, provider: provider.id, model: "unknown", promptIds: [], attempts: [], totalMs: 0, promptTruncated: false };
 }
 
@@ -95,7 +95,7 @@ export type Ended<T> =
   | { type: "failed"; error: FailureError };
 
 type EngineConfig<T> = {
-  flow: "generate" | "edit";
+  flow: "generate" | "edit" | "chat";
   provider: ModelProvider;
   opts: FlowOptions;
   first: BuiltPrompt;
