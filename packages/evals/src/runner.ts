@@ -19,8 +19,33 @@ export type RunOptions = {
   repeat?: number;
   /** Send the category values of the seeds, as the app does by default (default true); false measures the schema as it was before that feature. */
   categoryValues?: boolean;
+  /**
+   * Debug only (`--debug-raw`): called for every attempt of a run that failed or needed a repair, with the model's own answer text.
+   * The text goes nowhere else: never into the report.
+   */
+  onRaw?: (record: RawRecord) => void;
   signal?: AbortSignal;
   now?: () => number;
+};
+
+export type RawRecord = {
+  case: string;
+  /** The run of the case, from 0. */
+  run: number;
+  /** The call of the run, from 1 (2 is the repair call, or a later attempt). */
+  attempt: number;
+  promptId: string | null;
+  /** The outcome of the run: `passed` (after a repair), `failed` or `error`. */
+  runOutcome: "passed" | "failed";
+  /** The attempt as the flow saw it: valid, invalid, parse_error, clarification, provider_error. */
+  attemptOutcome: string | null;
+  /** The parse error code of the attempt, or the number of validation issues. */
+  errorCode: string | null;
+  issueCount: number | null;
+  /** The failing checks and the issue codes of the run (`check:<type>` for a check). */
+  failing: string[];
+  /** The text the model answered, null when the call failed before an answer. */
+  text: string | null;
 };
 
 type Turn = GenerationResult & { chat?: NonNullable<EvalOutcome["chat"]> };
@@ -105,12 +130,34 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
             return { columns: res.columns, rows: res.rows };
           };
         let one: CaseResult;
+        const runCodes: string[] = [];
+        const note = (code: string) => {
+          count(code);
+          runCodes.push(code);
+        };
+        // --debug-raw: the answers of this run, one entry per call (null when the call failed)
+        const texts: (string | null)[] = [];
+        const runProvider: ModelProvider = options.onRaw
+          ? {
+              ...provider,
+              chat: async (request, call) => {
+                try {
+                  const r = await provider.chat(request, call);
+                  texts.push(r.text);
+                  return r;
+                } catch (err) {
+                  texts.push(null);
+                  throw err;
+                }
+              },
+            }
+          : provider;
         try {
           const schema = schemaForCase(c, options.categoryValues === undefined ? {} : { categoryValues: options.categoryValues });
           const gen: Turn = c.chat
-            ? await chatCase(c, provider, schema, options.generate ?? {}, options.signal)
+            ? await chatCase(c, runProvider, schema, options.generate ?? {}, options.signal)
             : await generateDashboard({
-                request: c.prompt, schema, source: c.dataset, provider,
+                request: c.prompt, schema, source: c.dataset, provider: runProvider,
                 options: { ...(options.generate ?? {}), ...(c.includeSamples ? { includeSamples: true } : {}), ...(options.signal ? { signal: options.signal } : {}) },
               });
           model ??= gen.trace.model;
@@ -138,14 +185,26 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           };
           if (failedRun) {
             if (gen.status === "failed") {
-              count(gen.error.code);
-              for (const i of gen.error.issues ?? []) count(i.code);
+              note(gen.error.code);
+              for (const i of gen.error.issues ?? []) note(i.code);
             } else if (gen.status === "partial") {
-              for (const w of gen.widgets) for (const i of w.issues ?? []) count(i.code);
+              for (const w of gen.widgets) for (const i of w.issues ?? []) note(i.code);
             }
-            for (const k of checks) if (k.status === "failed") count(`check:${k.type}`);
+            for (const k of checks) if (k.status === "failed") note(`check:${k.type}`);
+          }
+          if (options.onRaw && (failedRun || gen.trace.attempts.length > 1)) {
+            const failing = [...new Set([...runCodes, ...gen.trace.attempts.flatMap((a) => (a.errorCode ? [a.errorCode] : []))])];
+            gen.trace.attempts.forEach((a, i) =>
+              options.onRaw?.({
+                case: c.id, run, attempt: i + 1, promptId: a.promptId, runOutcome: failedRun ? "failed" : "passed", attemptOutcome: a.outcome,
+                errorCode: a.errorCode ?? null, issueCount: a.issueCount ?? null, failing, text: texts[i] ?? null,
+              }),
+            );
           }
         } catch (err) {
+          texts.forEach((text, i) =>
+            options.onRaw?.({ case: c.id, run, attempt: i + 1, promptId: null, runOutcome: "failed", attemptOutcome: null, errorCode: "run_failed", issueCount: null, failing: ["run_failed"], text }),
+          );
           one = { id: c.id, dataset: c.dataset, category: c.category, outcome: "error", result: null, attempts: 0, checks: [], runs: 1, passedRuns: 0, issueCodes: {}, error: { code: "run_failed", message: err instanceof Error ? err.message.slice(0, 200) : "The case could not run." } };
           count("run_failed");
         }

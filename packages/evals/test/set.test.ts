@@ -165,7 +165,7 @@ describe("a chat case", () => {
     const provider = createScriptedProvider({ responses: [JSON.parse(read("scripted/chat-replace-selected.json")).responses[0] as string] });
     const r = await runEvals({ cases: [c], provider: () => provider });
     expect(r.cases[0]!.outcome).toBe("passed");
-    expect(r.promptVersions).toEqual(["chat@1"]);
+    expect(r.promptVersions).toEqual(["chat@4"]);
     const user = provider.calls[0]!.messages.find((m) => m.role === "user")!.content;
     expect(user).toContain("<widget>");
     expect(user).toContain("leads-total");

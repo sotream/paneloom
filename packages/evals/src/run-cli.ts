@@ -1,15 +1,17 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { createOllamaProvider, createProviderFromConfig, formatConfigErrors, loadModelConfig, promptVersions, type ModelProvider } from "@paneloom/model";
 import { caseIds, evalCases, type EvalCase } from "./cases.js";
 import { compareReports, readReport, type CompareOptions } from "./compare.js";
 import { percent, toJson, toMarkdown } from "./report.js";
-import { runEvals } from "./runner.js";
+import { runEvals, type RunOptions } from "./runner.js";
 import { scriptedProviderForCase } from "./scripted.js";
 
-const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--execute] [--no-category-values]";
+const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--execute] [--no-category-values] [--debug-raw]";
 const COMPARE_USAGE = "       paneloom-eval compare <before-dir> <after-dir> [--out <dir>] [--min-repeat <n>] [--require-gain] [--current] [--rerun <dir>] [--across-models]";
 const USAGE = `${RUN_USAGE}\n${COMPARE_USAGE}`;
+/** The file of `--debug-raw` in the `--out` directory; it is in .gitignore and is never part of a record. */
+export const DEBUG_RAW_FILE = "debug-raw.jsonl";
 export type CliIo = { out(text: string): void; err(text: string): void };
 
 /** `compare`: exit 0 no case dropped, 1 a drop (or no gain with --require-gain, unless the new cases all pass at least 4 of 5), 2 usage, an unreadable or incomparable report. */
@@ -68,6 +70,7 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
   let execute = false;
   let repeat = 1;
   let categoryValues: boolean | undefined;
+  let debugRaw = false;
   const selected: string[] = [];
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i]!;
@@ -83,6 +86,7 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
     }
     else if (a === "--execute") execute = true;
     else if (a === "--no-category-values") categoryValues = false;
+    else if (a === "--debug-raw") debugRaw = true;
     else return usage(`unknown option ${a}`);
   }
   if (provider !== "scripted" && provider !== "ollama" && provider !== "openai-compatible" && provider !== "anthropic") return usage(`unknown provider ${provider}`);
@@ -113,7 +117,15 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
   } else make = scriptedProviderForCase;
 
   const cases = selected.length === 0 ? evalCases : evalCases.filter((c) => selected.includes(c.id));
-  const report = await runEvals({ cases, provider: make, repeat, generate, ...(categoryValues === false ? { categoryValues } : {}), mode: execute ? "execute" : "static", ...(execute ? { databaseUrl: databaseUrl as string } : {}) });
+  // --debug-raw: the answer text of every failed (or repaired) run goes to one file beside the report, never into the report
+  let onRaw: RunOptions["onRaw"];
+  if (debugRaw) {
+    const file = resolve(out, DEBUG_RAW_FILE);
+    mkdirSync(resolve(out), { recursive: true });
+    writeFileSync(file, "");
+    onRaw = (record) => appendFileSync(file, `${JSON.stringify(record)}\n`);
+  }
+  const report = await runEvals({ cases, provider: make, repeat, generate, ...(onRaw ? { onRaw } : {}), ...(categoryValues === false ? { categoryValues } : {}), mode: execute ? "execute" : "static", ...(execute ? { databaseUrl: databaseUrl as string } : {}) });
   mkdirSync(resolve(out), { recursive: true });
   writeFileSync(resolve(out, "report.json"), toJson(report));
   writeFileSync(resolve(out, "report.md"), toMarkdown(report));

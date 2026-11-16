@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"message\",\"text\":\"There is no region column in the leads table, so the leads cannot be split by region.\"}"
+  ]
+}

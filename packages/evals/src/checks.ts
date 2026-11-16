@@ -68,9 +68,37 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const found = needles.find((n) => haystack.includes(n.toLowerCase()));
       return found === undefined ? pass(type) : fail(type, `the text contains "${found}"`);
     }
-    case "chat_outcome":
+    case "chat_outcome": {
       if (!o.chat) return fail(type, "the result is not a chat turn");
-      return o.chat.outcome === check["equals"] ? pass(type) : fail(type, `the outcome is ${o.chat.outcome}, expected ${String(check["equals"])}`);
+      const wanted = (Array.isArray(check["equals"]) ? check["equals"] : [check["equals"]]).map(String); // one outcome, or a list of the ones that are accepted
+      return wanted.includes(o.chat.outcome) ? pass(type) : fail(type, `the outcome is ${o.chat.outcome}, expected ${wanted.join(" or ")}`);
+    }
+    case "options_among": {
+      // a clarification offers real columns; any other result has no options to judge
+      const values = Array.isArray(check["values"]) ? (check["values"] as unknown[]).map(String) : [];
+      // an option is a column name or a label for one: equal after lowercasing and turning spaces, underscores and punctuation into one space, or it contains the column name as a whole word ("Lead name" for "name"; "named" is not "name")
+      const norm = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+      const cols = values.map(norm);
+      const bad = (o.clarification?.options ?? []).find((x) => !cols.some((c) => norm(x).includes(c)));
+      return bad === undefined ? pass(type) : fail(type, `the option "${bad}" is not a column of the table or a label for one`);
+    }
+    case "any_of": {
+      // `of` is a list of alternatives, each a list of checks; the check passes when every check of one alternative passes
+      const alts = Array.isArray(check["of"]) ? (check["of"] as Check[][]) : [];
+      const failed: string[] = [];
+      for (const alt of alts) {
+        const rs = await Promise.all(alt.map((c) => evaluateCheck(c, o, ctx)));
+        const bad = rs.find((r) => r.status === "failed");
+        if (!bad) return pass(type);
+        failed.push(`${bad.type}: ${bad.detail ?? ""}`);
+      }
+      return fail(type, `no alternative holds (${failed.join("; ")})`);
+    }
+    case "added_groups_by": {
+      if (!o.chat) return fail(type, "the result is not a chat turn");
+      const added = new Set(o.chat.changes.filter((c) => c.action === "added").map((c) => c.id));
+      return widgets.some((w) => added.has(w.id) && w.query.dimensions.some((d) => d.field === check["field"])) ? pass(type) : fail(type, `no added widget groups by ${String(check["field"])}`);
+    }
     case "widgets_added": {
       if (!o.chat) return fail(type, "the result is not a chat turn");
       const n = o.chat.changes.filter((c) => c.action === "added").length;
