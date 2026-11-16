@@ -1,8 +1,8 @@
 {
-  "id": "chat-clarify-missing-column",
+  "id": "chat-missing-column-no-candidate",
   "dataset": "crm",
   "category": "chat",
-  "title": "A column that does not exist gets a question",
+  "title": "No column resembles the one asked for: a plain message, or a question whose options are real columns",
   "prompt": "Split the leads by region.",
   "chat": {
     "dashboard": {
@@ -127,17 +127,32 @@
   },
   "checks": [
     {
-      "type": "status",
-      "equals": "clarification"
+      "type": "status_in",
+      "values": [
+        "ok",
+        "clarification"
+      ]
     },
     {
       "type": "chat_outcome",
-      "equals": "clarify"
+      "equals": [
+        "message",
+        "clarify"
+      ]
     },
     {
-      "type": "clarification",
-      "minOptions": 2,
-      "maxOptions": 3
+      "type": "options_among",
+      "values": [
+        "id",
+        "name",
+        "email",
+        "source",
+        "stage",
+        "owner",
+        "amount",
+        "created_at",
+        "closed_at"
+      ]
     }
   ]
 }

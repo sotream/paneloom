@@ -68,9 +68,17 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const found = needles.find((n) => haystack.includes(n.toLowerCase()));
       return found === undefined ? pass(type) : fail(type, `the text contains "${found}"`);
     }
-    case "chat_outcome":
+    case "chat_outcome": {
       if (!o.chat) return fail(type, "the result is not a chat turn");
-      return o.chat.outcome === check["equals"] ? pass(type) : fail(type, `the outcome is ${o.chat.outcome}, expected ${String(check["equals"])}`);
+      const wanted = (Array.isArray(check["equals"]) ? check["equals"] : [check["equals"]]).map(String); // one outcome, or a list of the ones that are accepted
+      return wanted.includes(o.chat.outcome) ? pass(type) : fail(type, `the outcome is ${o.chat.outcome}, expected ${wanted.join(" or ")}`);
+    }
+    case "options_among": {
+      // a clarification offers real columns; any other result has no options to judge
+      const values = Array.isArray(check["values"]) ? (check["values"] as unknown[]).map(String) : [];
+      const bad = (o.clarification?.options ?? []).find((x) => !values.includes(x));
+      return bad === undefined ? pass(type) : fail(type, `the option "${bad}" is not a column of the table`);
+    }
     case "widgets_added": {
       if (!o.chat) return fail(type, "the result is not a chat turn");
       const n = o.chat.changes.filter((c) => c.action === "added").length;

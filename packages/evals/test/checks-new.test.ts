@@ -111,6 +111,16 @@ describe("the chat checks", () => {
     // a question has no dashboard; the outcome is still judged
     expect(await run({ type: "chat_outcome", equals: "clarify" }, { status: "clarification", clarification: { options: ["a", "b"] }, chat: { outcome: "clarify", changes: [], widgetIds: [], before } })).toBe("passed");
   });
+  it("chat_outcome takes a list of accepted outcomes", async () => {
+    expect(await run({ type: "chat_outcome", equals: ["message", "clarify"] }, turn({ outcome: "message", changes: [] }))).toBe("passed");
+    expect(await run({ type: "chat_outcome", equals: ["message", "clarify"] }, turn())).toBe("failed");
+  });
+  it("options_among judges the options of a clarification and lets any other result pass", async () => {
+    const ask = (options: string[]): EvalOutcome => ({ status: "clarification", clarification: { options }, chat: { outcome: "clarify", changes: [], widgetIds: [], before } });
+    expect(await run({ type: "options_among", values: ["owner", "name"] }, ask(["name", "owner"]))).toBe("passed");
+    expect(await run({ type: "options_among", values: ["owner", "name"] }, ask(["name", "region"]))).toBe("failed");
+    expect(await run({ type: "options_among", values: ["owner"] }, turn({ outcome: "message", changes: [] }))).toBe("passed");
+  });
   it("widgets_added counts the added widgets between min and max", async () => {
     expect(await run({ type: "widgets_added", min: 1, max: 1 }, turn())).toBe("passed");
     expect(await run({ type: "widgets_added", min: 2 }, turn())).toBe("failed");

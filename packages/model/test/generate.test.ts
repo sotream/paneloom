@@ -105,7 +105,7 @@ describe("repair", () => {
   });
   it("a truncated answer", async () => {
     const r = await run(scripted({ text: '{"version":2,"title":', model: "m", finishReason: "length" }, json(D)));
-    expect(r.trace.attempts[0]).toMatchObject({ outcome: "parse_error", errorCode: "invalid_json", finishReason: "length" });
+    expect(r.trace.attempts[0]).toMatchObject({ outcome: "parse_error", errorCode: "answer_cut_off", finishReason: "length" });
     expect(r.status).toBe("ok");
   });
   it("a huge answer", async () => {

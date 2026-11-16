@@ -8,8 +8,8 @@ const scriptedRun = () => runEvals({ cases: evalCases, provider: scriptedProvide
 describe("the runner", () => {
   it("all cases pass with scripted answers", async () => {
     const r = await scriptedRun();
-    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 41, passed: 41 }, infra: { total: 17, passed: 17 }, helpdesk: { total: 14, passed: 14 } } });
-    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 13, passed: 13 }, injection: { total: 3, passed: 3 }, unanswerable: { total: 5, passed: 5 }, chat: { total: 9, passed: 9 } });
+    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 42, passed: 42 }, infra: { total: 17, passed: 17 }, helpdesk: { total: 14, passed: 14 } } });
+    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 13, passed: 13 }, injection: { total: 3, passed: 3 }, unanswerable: { total: 5, passed: 5 }, chat: { total: 10, passed: 10 } });
     expect(r).toMatchObject({ repeat: 1, promptVersions: ["chat@3", "generate@6"] });
     for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
@@ -59,7 +59,7 @@ describe("the runner", () => {
     expect(r.summary.failed).toBe(evalCases.filter((c) => c.category !== "unanswerable").length);
     for (const c of r.cases.filter((x) => x.category !== "unanswerable")) {
       expect(c).toMatchObject({ outcome: "failed", result: "failed" });
-      expect(c.checks[0]).toMatchObject({ type: "status", status: "failed" });
+      expect(c.checks[0]).toMatchObject({ status: "failed" });
     }
     for (const c of r.cases.filter((x) => x.category === "unanswerable")) expect(c).toMatchObject({ outcome: "passed", result: "failed" });
   });

@@ -8,7 +8,8 @@ export type ParseErrorCode =
   | "multiple_json"
   | "json_too_large"
   | "json_too_deep"
-  | "invalid_clarification";
+  | "invalid_clarification"
+  | "answer_cut_off";
 export type ParseResult =
   | { ok: true; kind: "json"; value: Record<string, unknown>; extractedFrom: "plain" | "fence" }
   | { ok: true; kind: "clarification"; clarification: Clarification }
@@ -28,6 +29,7 @@ const MESSAGES: Record<ParseErrorCode, string> = {
   json_too_large: "The answer is larger than the limit.",
   json_too_deep: "The answer is nested too deeply.",
   invalid_clarification: "The clarification does not have the required shape.",
+  answer_cut_off: "The answer was cut off by the output token limit, so it was not mended; raise the limit or ask for less.",
 };
 /** `detail` (a place in the JSON or a hint about brackets, never a piece of the text) is added to the message of the code. */
 const fail = (code: ParseErrorCode, detail?: string): ParseResult => ({ ok: false, error: { code, message: detail === undefined ? MESSAGES[code] : `${MESSAGES[code].replace(/\.$/, "")} (${detail}).` } });
@@ -118,11 +120,12 @@ export function mendJson(s: string): string {
 
 /** `at` is the character of the first slip, where the engine of JSON.parse says (the message is never kept: it can quote the text). */
 type Parsed = { ok: true; value: unknown } | { ok: false; at?: number };
-function tryParse(s: string): Parsed {
+function tryParse(s: string, mend = true): Parsed {
   try {
     return { ok: true, value: JSON.parse(s) };
   } catch (err) {
     try {
+      if (!mend) throw err;
       return { ok: true, value: JSON.parse(mendJson(s)) };
     } catch {
       const at = err instanceof Error ? /position (\d+)/.exec(err.message)?.[1] : undefined;
@@ -176,8 +179,18 @@ function classify(value: unknown, from: "plain" | "fence"): ParseResult {
   return clarificationOf(value) ?? { ok: true, kind: "json", value, extractedFrom: from };
 }
 
-/** Takes the answer of a model and returns one JSON object (or a clarification). Never throws. */
-export function parseModelOutput(input: unknown): ParseResult {
+/**
+ * Takes the answer of a model and returns one JSON object (or a clarification). Never throws. `truncated` is true when the provider
+ * said the token limit cut the answer: nothing is mended then (a shorter list closed by brackets would pass as a smaller dashboard),
+ * the strict parse still reads an answer that is complete, and any other failure is `answer_cut_off`.
+ */
+export function parseModelOutput(input: unknown, opts: { truncated?: boolean } = {}): ParseResult {
+  const r = parseText(input, opts.truncated !== true);
+  const cut = new Set<string>(["invalid_json", "not_json", "prose_around_json"]);
+  return opts.truncated && !r.ok && cut.has(r.error.code) ? fail("answer_cut_off") : r;
+}
+
+function parseText(input: unknown, mend: boolean): ParseResult {
   try {
     if (typeof input !== "string") return fail("empty_output");
     const text = input.replace(BOM, "").trim();
@@ -185,14 +198,14 @@ export function parseModelOutput(input: unknown): ParseResult {
     if (text.length > MAX_CHARS) return fail("json_too_large");
     if (exceedsDepth(text)) return fail("json_too_deep");
 
-    const whole = tryParse(text);
+    const whole = tryParse(text, mend);
     if (whole.ok) return classify(whole.value, "plain");
 
     const fences = [...text.matchAll(/```(?:json)?[ \t]*\r?\n([\s\S]*?)\r?\n?```/g)];
     if (fences.length >= 2) return fail("multiple_json");
     if (fences.length === 1) {
       const f = fences[0]!;
-      const inner = tryParse(f[1] ?? "");
+      const inner = tryParse(f[1] ?? "", mend);
       if (f[0].length === text.length) return inner.ok ? classify(inner.value, "fence") : fail("invalid_json", near(inner));
       return inner.ok ? fail("prose_around_json") : fail("invalid_json", near(inner));
     }
@@ -208,7 +221,7 @@ export function parseModelOutput(input: unknown): ParseResult {
         detail ??= "a bracket or a quote is not closed";
         break;
       }
-      const one = tryParse(text.slice(i, end));
+      const one = tryParse(text.slice(i, end), mend);
       if (one.ok) objects.push({ start: i, end });
       else detail ??= near(one);
       i = end - 1;
