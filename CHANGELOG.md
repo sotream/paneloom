@@ -12,6 +12,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Tests and checks:** component and CSS tests, the contrast of every pair in both themes (`contrast.test.ts`), a scan of `form.css` for literals, five story files with every state (in the accessibility check). The frontend screens and the backend change follow in parts 2 and 3; nothing in the app uses the components yet.
 - Tasks 1.1 to 1.10 of `form-components` ticked.
 
+### CSV upload error carries reason and row (`form-components`, part 2 of 3)
+
+- The `422 csv_invalid` body of `POST /api/v1/sources/csv` gains `reason` (the loader's error code) and, when there is one, `row` (1-based, the header is 1). Additive: the status, `error` and `message` are unchanged, and no cell of the file is in the body. OpenAPI and `docs/api.md` updated; a test over `dataErrorCodes` fails if a loader code is unmapped.
+
 ### Small audit findings
 
 - The confirm button of the two dashboard delete dialogs reads "Delete dashboard" (it read "Delete"); the Revoke and source dialogs are unchanged.
