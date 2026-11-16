@@ -87,3 +87,38 @@ export function exportCss(): string {
   const { base, dark } = groupTokenFiles(files);
   return tokensToCss(base, dark);
 }
+
+export type Rule = { selector: string; body: string; reduced: boolean };
+
+/** The rules of a (comment-free) stylesheet, flat, with `reduced` true for the ones inside `@media (prefers-reduced-motion: reduce)`. */
+export function parseRules(css: string): Rule[] {
+  const out: Rule[] = [];
+  const walk = (text: string, reduced: boolean) => {
+    let i = 0;
+    while (i < text.length) {
+      const open = text.indexOf("{", i);
+      if (open < 0) break;
+      let depth = 1;
+      let j = open + 1;
+      while (j < text.length && depth > 0) {
+        if (text[j] === "{") depth++;
+        else if (text[j] === "}") depth--;
+        j++;
+      }
+      const head = text.slice(i, open).trim();
+      const body = text.slice(open + 1, j - 1);
+      if (head.startsWith("@media")) walk(body, reduced || head.includes("prefers-reduced-motion: reduce"));
+      else if (!head.startsWith("@")) out.push({ selector: head, body: body.trim(), reduced });
+      i = j;
+    }
+  };
+  walk(css, false);
+  return out;
+}
+
+/** The body of the one rule of `file` whose selector list holds `selector` as one of its items (outside the reduced block unless `reduced`). */
+export function declarations(file: string, selector: string, reduced = false): string {
+  const hits = parseRules(readStyle(file)).filter((r) => r.reduced === reduced && r.selector.split(",").map((s) => s.trim()).includes(selector));
+  if (hits.length === 0) throw new Error(`${file}: no rule for ${selector}`);
+  return hits.map((r) => r.body).join(" ");
+}

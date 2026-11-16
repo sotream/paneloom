@@ -34,3 +34,8 @@ export function Sized({ children }: { children: (size: { width: number; height: 
     </div>
   );
 }
+
+/** A column the width of a form field: four grid units of the layout tokens, never wider than its container. */
+export function Box({ children }: { children: ReactNode }) {
+  return <div style={{ width: "calc(var(--layout-row-unit) * 4)", maxWidth: "100%" }}>{children}</div>;
+}

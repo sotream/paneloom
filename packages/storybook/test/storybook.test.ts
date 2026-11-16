@@ -71,6 +71,11 @@ const SHOWN_IN: Record<string, string> = {
   SparklesIcon: "Chat",
   PanelCloseIcon: "Chat",
   CloseIcon: "Chat",
+  EyeIcon: "PasswordField",
+  EyeOffIcon: "PasswordField",
+  UploadIcon: "FileDrop",
+  FileTextIcon: "FileDrop",
+  CircleAlertIcon: "FormField",
 };
 
 describe("stories", () => {
