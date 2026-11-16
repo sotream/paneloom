@@ -1,0 +1,472 @@
+# frontend-components Specification
+
+## Purpose
+TBD - created by archiving change swap-frontend-to-design-system. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: Frontend uses the design-system components
+
+The frontend SHALL render its buttons with the design-system `Button`, its widget frame with `WidgetShell` and the body of a KPI widget with the design-system `KpiCard`, and SHALL load `@paneloom/design-system/styles.css` once at the app root. It SHALL keep its own components for forms, tables, charts, filters, dialogs and notices until the design system has them. `src/theme.css` SHALL NOT exist.
+
+#### Scenario: A widget in each state
+
+- **WHEN** a widget is loading, has failed, is empty or is ready
+- **THEN** its frame is the `WidgetShell` in the matching state, and an error shows a code and a short message, never raw error text
+
+#### Scenario: Keyboard
+
+- **WHEN** a user tabs through a screen
+- **THEN** every button shows the design-system focus ring and keeps its accessible name
+
+#### Scenario: One main action
+
+- **WHEN** a screen is rendered
+- **THEN** it has at most one `primary` button, and a widget has none
+
+### Requirement: The swap changes no behaviour
+
+The swap SHALL NOT change routes, API calls, the dashboard description or the data a widget shows. Every existing frontend test SHALL keep its meaning; a test may change only the selector or the text it queries.
+
+#### Scenario: Tests
+
+- **WHEN** the frontend tests run after Part 2
+- **THEN** they pass, and the diff of a test shows no weaker assertion
+
+### Requirement: Provider-neutral failure text
+
+The sentence shown when the model cannot be reached SHALL NOT name a model provider.
+
+#### Scenario: A hosted model
+
+- **WHEN** the model call fails with `provider_unreachable`
+- **THEN** the sentence is "The model could not be reached. Check that the model server is running and its settings are correct." and contains no provider name
+
+### Requirement: One primary button per layer
+
+A screen SHALL show at most one `primary` button in each layer, the page and an open dialog being separate layers, and a button that opens a dialog SHALL be `secondary`. The sign-in screen SHALL show the identity-provider link as `primary` when that sign-in mode is on and then the token form's submit as `secondary`, and SHALL show the token form's submit as `primary` when it is the only mode.
+
+#### Scenario: A dialog over a list
+
+- **WHEN** the Sources screen shows its list and a dialog is open
+- **THEN** the page has no `primary` button and the dialog has exactly one
+
+#### Scenario: Sign-in with a provider
+
+- **WHEN** the sign-in screen shows the identity-provider link and the token form
+- **THEN** exactly one `primary` button is on screen, the link, and the token submit is `secondary`
+
+### Requirement: Widget error codes
+
+A widget that failed to run SHALL show a short code beside its sentence: `E_QUERY_TIMEOUT`, `E_SOURCE_UNREACHABLE` or `E_QUERY_REJECTED` for the backend codes `query_timeout`, `source_unreachable` and `query_rejected`, `E_RATE_LIMITED` for a rate limit, and `E_UNKNOWN` for anything else, including a missing code. Raw error text SHALL NOT be shown.
+
+#### Scenario: A known code
+
+- **WHEN** the run fails with the backend code `query_timeout`
+- **THEN** the widget shows `E_QUERY_TIMEOUT` and the sentence "The query took too long."
+
+#### Scenario: An unknown failure
+
+- **WHEN** the run fails with a code the list does not have, or with raw text
+- **THEN** the widget shows `E_UNKNOWN` and a generic sentence, and the raw text is not on the page
+
+### Requirement: KPI rows in time order
+
+A KPI widget whose query has a dimension with a time bucket SHALL be read in time order, oldest first, regardless of the order the query returned: the last row is the current value, the row before it the previous value, and the numeric values in that order are the sparkline series. A KPI without a time dimension SHALL be read in the order returned.
+
+#### Scenario: Newest first
+
+- **WHEN** the query returns the months 2026-11, 2026-10 and 2026-09 in that order
+- **THEN** the card shows the value of 2026-11, compares it with 2026-10, and the sparkline runs from 2026-09 to 2026-11
+
+#### Scenario: No time dimension
+
+- **WHEN** the query has no dimension with a bucket
+- **THEN** the rows are read in the order returned
+
+### Requirement: Polarity reaches the card
+
+The frontend SHALL pass the widget's `polarity` to the design-system KPI card, and SHALL leave the change neutral when the widget has none.
+
+#### Scenario: Favourable rise
+
+- **WHEN** a KPI has `polarity` `higher_is_better` and the current value is higher than the previous one
+- **THEN** the change is shown as favourable
+
+#### Scenario: No polarity
+
+- **WHEN** a KPI has no `polarity`
+- **THEN** the change is shown as neutral
+
+### Requirement: Neutral navigation links
+
+Links in the main navigation SHALL use the default text colour; only the active tab SHALL carry the accent fill.
+
+#### Scenario: Inactive and active tabs
+
+- **WHEN** the main navigation is shown
+- **THEN** the inactive links use `text-default` and the active tab uses `accent-fill` with `text-on-accent`
+
+### Requirement: Bar chart is the design-system component
+
+A `BarChart` widget SHALL render the design-system `BarChart`. With `categoryOrder` `value_desc` (the default) the categories SHALL be sorted largest first and cut to `top` (7 when unset) by `foldOther`; for a `summable` widget the rest SHALL be summed in one "Other · M categories" row placed last. With `categoryOrder` `natural` the rows SHALL keep the order the query returned, with nothing folded or cut. The value text SHALL be formatted with `yFormat`. The frontend SHALL NOT draw its own bar chart.
+
+#### Scenario: Summable
+
+- **WHEN** a summable widget has 16 categories and `top` 7
+- **THEN** 7 rows and one "Other · 9 categories" row are shown, and the note says "Top 7 of 16 categories; the rest summed as Other" with the action "Show all"
+
+#### Scenario: Not summable
+
+- **WHEN** a widget that is not summable has 16 categories and `top` 7
+- **THEN** 7 rows are shown, nothing is summed, and the note says "Top 7 of 16 categories" with the action "Show all"
+
+#### Scenario: Natural order
+
+- **WHEN** `categoryOrder` is `natural`
+- **THEN** the rows are in the order returned and there is no note
+
+#### Scenario: Show all
+
+- **WHEN** the user chooses "Show all"
+- **THEN** every category is shown with no "Other" row, and the note says "All 16 categories, largest first" with the action "Show top 7"
+
+### Requirement: Table is the design-system component
+
+A `DataTable` widget SHALL render the design-system `DataTable` with the widget's `columns` as its columns. A header is the column `label`, never the field name. Cells SHALL be formatted by column type: `number`, `currency` and `percent` with the catalog's number formats and no unit, `date` with the bucket of its dimension, `text` as text, and a missing value as a missing cell. A `delta` cell SHALL be built from the value of its `field` and the value of its `previous` column in the same row, and a missing previous SHALL show no comparison. A cell of the `threshold` column SHALL be marked only when its value is strictly above (`above`) or strictly below (`below`) `value`. The frontend SHALL NOT draw its own table for this widget, and the "Previous page" and "Next page" pager SHALL NOT exist.
+
+#### Scenario: Labels and types
+
+- **WHEN** a table has the column `{ field: "mrr", label: "MRR, $", type: "currency" }`
+- **THEN** its header reads "MRR, $" and its cells are grouped numbers
+
+#### Scenario: Delta
+
+- **WHEN** a `delta` column has `previous` `mrr_prev`, a row has `mrr` 110 and `mrr_prev` 100, and `polarity` is `higher_is_better`
+- **THEN** the cell shows a favourable rise of 10.0%
+
+#### Scenario: Delta without previous
+
+- **WHEN** a row has no value for the `previous` column
+- **THEN** its delta cell shows no comparison and no error
+
+#### Scenario: Threshold boundary
+
+- **WHEN** `threshold` is `{ field: "churn", value: 5, direction: "above" }`
+- **THEN** a cell of 6 is marked and a cell of 5 is not
+
+### Requirement: Table sort and rows that fit
+
+The widget SHALL start in the order of `props.sort`, or in the order returned when there is none. A click on a header SHALL sort every fetched row by that column (`nextSort`, `sortRows`), with missing values last in both directions. The widget SHALL show as many rows as fit its body (`visibleRowCount`), SHALL show all rows while its height is unknown, and SHALL say what it did in a note that is always shown: "{shown} of {n} rows", followed by " · sorted by {label}, highest first" or " · sorted by {label}, lowest first" when a sort is set. When rows are hidden the note SHALL have the action "Show all", which shows every row.
+
+#### Scenario: Sort by a header
+
+- **WHEN** the user clicks the header "MRR, $" twice
+- **THEN** the rows are first highest first, then lowest first, the header carries `aria-sort`, and the note names the sort
+
+#### Scenario: Missing values
+
+- **WHEN** a column is sorted in either direction and some rows have no value
+- **THEN** those rows are last
+
+#### Scenario: Rows cut
+
+- **WHEN** 25 rows are fetched and 7 fit
+- **THEN** 7 are shown, the note says "7 of 25 rows" and offers "Show all"
+
+### Requirement: Sort and show all are view-only
+
+The sort the user picks and the "Show all" choice SHALL be view state of the widget. They SHALL NOT be saved in the dashboard or create a version, SHALL NOT be sent to the backend, and SHALL NOT be stored in the URL, `localStorage` or `sessionStorage`. They SHALL be lost on reload and when the widget's props change.
+
+#### Scenario: Sorting makes no request
+
+- **WHEN** the user sorts a table
+- **THEN** no request is made, the dashboard version is unchanged and "Undo last change" is not offered
+
+#### Scenario: Reload
+
+- **WHEN** the page is reloaded after a sort
+- **THEN** the table is in the order of `props.sort`, or in the order returned
+
+### Requirement: States are unchanged
+
+The empty, loading, slow, error and low-confidence states of a bar chart or table widget SHALL stay those of `WidgetShell` and "No data for this widget.", and the line "Showing the first N rows. The source has more." SHALL still show under a truncated result.
+
+#### Scenario: Empty
+
+- **WHEN** a bar chart or table widget has no rows after filtering
+- **THEN** it shows "No data for this widget." and neither component is rendered
+
+### Requirement: Show all switches a bar chart to a table
+
+The "Show all" action of the note under a `BarChart` and the header's "Show as table" button (`WidgetShell` `tableToggle`, between Show query and Edit, the same icon button as a `LineChart`'s) SHALL both switch the same widget to the design-system `DataTable` of every fetched row, with the columns of the run result (headers are the aliases, cells formatted as the table formats cells by type), the note "All <n> rows" and the action "Show as chart". The two SHALL share one state, owned by the widget frame as for a `LineChart` (`table`): "Show all" sets it, "Show as chart" and the pressed button clear it, and the button SHALL have `aria-pressed` true while the table shows. The button SHALL show for a `BarChart` whenever the widget has a result (also when the chart has no "Show all" note, because every row is already a bar: the table then lists the same rows). The state SHALL be view state of the widget: not saved, not sent, lost on reload. The expanded-bars state, its note "All <n> categories, largest first" and its action "Show top <k>" SHALL NOT exist. A `DataTable` widget keeps its own "Show all" and "Show fewer" and has no table button; a `KpiCard` has none.
+
+#### Scenario: Show all
+
+- **WHEN** a bar chart has 16 categories, the note says "Top 7 of 16 categories" and the user chooses "Show all"
+- **THEN** a table of all fetched rows shows with the note "All 16 rows" and the action "Show as chart", and the header button is pressed
+
+#### Scenario: The header button
+
+- **WHEN** the person presses the table button in the header of a bar chart
+- **THEN** the same table of all fetched rows shows, the button is pressed, and the "Show as chart" action is there; pressing the button again restores the chart
+
+#### Scenario: One state
+
+- **WHEN** the person chose "Show all" and then presses the pressed header button
+- **THEN** the chart shows again, and "Show as chart" does the same
+
+#### Scenario: A short bar chart
+
+- **WHEN** a bar chart has 5 categories and so no "Show all"
+- **THEN** the header still has the table button, and it shows the 5 rows as a table
+
+#### Scenario: Back to the chart
+
+- **WHEN** the user chooses "Show as chart"
+- **THEN** the bar chart with its first note shows again and the button is not pressed
+
+#### Scenario: Nothing is saved
+
+- **WHEN** the dashboard is reloaded after "Show all"
+- **THEN** the widget is a bar chart again and no request was sent for the switch
+
+#### Scenario: Other widgets
+
+- **WHEN** the widget is a KPI or a table
+- **THEN** the header has no table button
+
+### Requirement: A category with no value has a visible label
+
+The frontend SHALL show a category whose value is `null`, `undefined`, an empty string or only whitespace as the text `(empty)` (the constant `EMPTY_CATEGORY` in `messages.ts`): as the `BarChart` category label, which makes its tooltip and accessible name read the same; in the text cells of a `DataTable` and in the dimension columns of the "Show all" table of a bar chart; as the x label of a `LineChart` point and of its table view; and as the option text of a `Filter` widget. A table cell of a number, currency, percent, date, threshold or delta column SHALL keep its present display. The `LineChart` series names SHALL stay the measures' aliases. The result rows, the query, the matching of a filter option, the sort order and every copied text SHALL NOT change.
+
+#### Scenario: A bar with no value
+
+- **WHEN** a bar chart of leads by owner has a row whose owner is `NULL` with 11 leads
+- **THEN** the bar's label is `(empty)`, its tooltip text is `(empty)` and its accessible name is `(empty), 11`
+
+#### Scenario: A text cell
+
+- **WHEN** a `DataTable` text column has `null` or `""` in a row
+- **THEN** the cell shows `(empty)`, while a `null` in a number column still shows the dash, and sorting by the text column keeps the row last
+
+#### Scenario: Show all
+
+- **WHEN** a bar chart is switched to its table with "Show all"
+- **THEN** the dimension cell of that row reads `(empty)`
+
+#### Scenario: A line chart
+
+- **WHEN** a point of a line chart has no time bucket value
+- **THEN** its x label, and the row in "Show as table", read `(empty)`, and the legend still lists the measure aliases
+
+#### Scenario: A filter option
+
+- **WHEN** a `Filter` widget's values include `NULL`
+- **THEN** its option reads `(empty)` and choosing it keeps exactly the rows with no value
+
+#### Scenario: The data stays
+
+- **WHEN** the same widget is copied for AI or its query is described
+- **THEN** the text is unchanged
+
+### Requirement: An icon button with its own tooltip and the pin and undo icons
+
+`IconButton` SHALL accept an optional `tooltip`; its tooltip text SHALL be `tooltip` when given and the `aria-label` otherwise, and its accessible name SHALL stay the `aria-label`. The design system SHALL export a filled pin (the Lucide `Pin` with `fill="currentColor"`), an outline pin and the Lucide `Undo2` as icons for `IconButton`, drawn from the bundled `lucide-react` (no asset is fetched at run time), with stories and tests in light and dark.
+
+#### Scenario: A tooltip that differs from the name
+
+- **WHEN** an `IconButton` has `aria-label` "Pin Title" and `tooltip` "Not pinned: AI can change this"
+- **THEN** the button's name is "Pin Title" and the tooltip shows "Not pinned: AI can change this"
+
+#### Scenario: No tooltip given
+
+- **WHEN** `tooltip` is absent
+- **THEN** the tooltip text is the `aria-label`, as before
+
+### Requirement: A SegmentedControl
+
+The design system SHALL provide a `SegmentedControl`: a `radiogroup` of 2 to 4 radio segments with one selected, a visible `label` that is also the group's accessible name, `value`, `onChange`, `options` and `disabled`. The arrow keys SHALL move and select, Home and End SHALL go to the ends, and the selected segment SHALL be the one tab stop. It SHALL use existing tokens in light and dark and have stories and tests.
+
+#### Scenario: Keyboard
+
+- **WHEN** focus is on the selected segment and Right is pressed
+- **THEN** the next segment is selected and `onChange` is called with its value
+
+#### Scenario: Name
+
+- **WHEN** it has `label` "Which change is good"
+- **THEN** the group is named "Which change is good" and each segment is a radio with its text
+
+### Requirement: A ChoiceSource badge
+
+The design system SHALL provide `ChoiceSource` with `who` (`ai` or `you`) and an optional `label`. It SHALL render a badge whose text is `label` when given, otherwise "AI" or "You"; `you` SHALL also draw a filled pin icon marked `aria-hidden`. It SHALL have no role and no `aria-label` of its own, its text being its accessible text. Its colours and sizes SHALL be token variables, the text SHALL meet 4.5:1 against its fill in light and dark, and a long label SHALL truncate with an ellipsis while the full text stays in its `title`.
+
+#### Scenario: The two sources
+
+- **WHEN** `who` is `ai` and then `you`
+- **THEN** the first shows "AI" without an icon and the second shows a filled pin and "You"
+
+#### Scenario: A custom label
+
+- **WHEN** `who` is `you` and `label` is "Set by Ana"
+- **THEN** the text is "Set by Ana" and the icon is still shown
+
+#### Scenario: A long label
+
+- **WHEN** the label is longer than the badge can show
+- **THEN** it is cut with an ellipsis and the full text is in the `title`
+
+### Requirement: Sort icons and a subtle empty-category style
+
+The design system SHALL export `SortDescIcon` (Lucide `arrow-down-wide-narrow`) and `SortAscIcon` (`arrow-up-narrow-wide`), decorative and 16 px. `BarChartRow` SHALL accept `empty?: boolean`, and a row with it SHALL draw its category label in the `text-subtle` token, the bar staying series-1; `CellValue` SHALL accept `{ text, muted: true }`, and a cell with it SHALL draw its text in `text-subtle`. The design system's controls (`SegmentedControl` segments, `Button`, `IconButton`) and the Edit tab's fields SHALL show the ring of `:focus-visible` on an element that has `data-focus-ring`.
+
+#### Scenario: An empty category bar
+
+- **WHEN** a `BarChartRow` has `empty` true
+- **THEN** its label uses the `text-subtle` colour and its bar uses series-1
+
+#### Scenario: A muted cell
+
+- **WHEN** a cell value is `{ text: "(No owner)", muted: true }`
+- **THEN** the cell text uses the `text-subtle` colour
+
+### Requirement: A tooltip with the exact value on the KPI value
+
+`KpiCard` SHALL accept `valueTitle` (text). When it is given and differs from `value`, the value SHALL be wrapped in the design-system `Tooltip` showing that text, and SHALL take `tabIndex` 0 so that the tooltip is reachable from the keyboard (it shows at once on keyboard focus and Esc closes it); otherwise nothing SHALL change and there SHALL be no extra tab stop.
+
+#### Scenario: A cut value
+
+- **WHEN** `value` is "€1,344,500" and `valueTitle` is "€1,344,500.00"
+- **THEN** hovering for 500 ms or focusing the value with the keyboard shows "€1,344,500.00", and Esc closes it
+
+#### Scenario: Nothing to add
+
+- **WHEN** `valueTitle` is absent or equal to `value`
+- **THEN** the value is a plain paragraph with no tab stop
+
+### Requirement: Line chart is the design-system component
+
+The frontend's `LineChart` widget SHALL render the design-system `LineChart` with the measure columns of the run result as series (at most 4, in column order), the time dimension and its bucket for the X labels, `yFormat` and the source's currency for the Y ticks and the tooltip values, and the `partialBuckets` fact for the partial ends, and SHALL measure the widget body and pass its width and height. The frontend's own line chart, its series colours and dash patterns, and its legend SHALL be removed. "Show as table" SHALL be an icon button in the widget header between Show query and Edit (the `WidgetShell` `tableToggle`; the glyph is provisional until the designer draws it), on a `LineChart` only, with `aria-pressed` true while the table is shown; it is view state (not saved; in table view the chart is replaced by the table of the result's columns) and there is no text button above the chart. The design-system component's visually hidden table is the chart's own text alternative and is separate from it. The labels SHALL be chosen by series count, width and layout: one series none; two to four series end labels when the body is at least 560 px wide and the legend otherwise; the small size (4x3) SHALL be a widget of at most three rows (`layout.h <= 3`), or a body shorter than 110 px, and SHALL draw one series with two ticks per axis. `showLegend` SHALL stay accepted and SHALL change nothing; `variant: "area"` SHALL stay accepted and SHALL be drawn as a plain line. The frontend SHALL NOT set a threshold (the dashboard contract has none).
+
+#### Scenario: One series
+
+- **WHEN** a line chart has one measure
+- **THEN** it has no legend and no end labels, even when `showLegend` is true
+
+#### Scenario: Three series in a wide widget
+
+- **WHEN** a line chart has three measures and its body is 568 px wide
+- **THEN** it shows end labels, the plot 84 px narrower
+
+#### Scenario: A 6x4 widget on the real canvas
+
+- **WHEN** a widget 4 rows high has a chart body 676 px wide and 150 px high and three measures
+- **THEN** it shows end labels and more than two ticks on each axis, not the small size
+
+#### Scenario: Three series in a narrow widget
+
+- **WHEN** the body is 360 px wide and 240 px high and the widget is 4 rows high
+- **THEN** it shows the legend above the plot
+
+#### Scenario: A saved 4x3 widget with several series (no longer valid for new ones)
+
+- **WHEN** the widget is 3 rows high and the chart has three measures
+- **THEN** it draws the first series with two ticks per axis and a note "Showing 1 of 3 series"
+
+#### Scenario: More than four measures in stored data
+
+- **WHEN** a stored dashboard's run result has six measure columns
+- **THEN** four series are drawn and a note reads "Showing 4 of 6 series"
+
+#### Scenario: The date labels
+
+- **WHEN** the dimension has a day or week bucket
+- **THEN** the X labels read like "12 Jan", never "2026-01-12"
+
+#### Scenario: Show as table
+
+- **WHEN** the person presses the table button in the header of a line chart
+- **THEN** the chart is replaced by the table of the result's columns and the button is pressed; pressing it again restores the chart
+
+#### Scenario: The area variant
+
+- **WHEN** a line chart has `variant: "area"`
+- **THEN** it is drawn as a plain line with nothing filled
+
+#### Scenario: Other widgets
+
+- **WHEN** the widget is a KPI, a bar chart or a table
+- **THEN** the header has no table button
+
+### Requirement: Chart tables write dates like the chart
+
+In the table view of a `LineChart` ("Show as table") and of a `BarChart` ("Show all" and the header button), a cell of a dimension that has a time bucket and an ISO value SHALL read like the chart's own labels with the year always written: a day or week bucket "1 Dec 2025" (a week by its start day, without "Week of"), a month "Dec 2025", a quarter "Q4 2025", a year "2025", an hour "1 Dec 2025, 14:00". The text SHALL come from the labels' existing formatters. A blank value SHALL keep its "(No <label>)" text and a value that is not an ISO date SHALL stay as it is. The `DataTable` widget and the inspector's Query tab SHALL keep their own date text.
+
+#### Scenario: A week
+
+- **WHEN** a line chart with a week bucket shows as a table and a row has `2025-12-01`
+- **THEN** its date cell reads "1 Dec 2025"
+
+#### Scenario: A month, a quarter, a year
+
+- **WHEN** the bucket is month, quarter or year and the value is `2025-12-01`, `2025-10-01` or `2025-01-01`
+- **THEN** the cell reads "Dec 2025", "Q4 2025" or "2025"
+
+#### Scenario: An hour
+
+- **WHEN** the bucket is hour and the value is `2025-12-01T14:00:00`
+- **THEN** the cell reads "1 Dec 2025, 14:00"
+
+#### Scenario: The bar chart's table
+
+- **WHEN** a bar chart has a bucketed date dimension and the person chooses "Show all"
+- **THEN** its date cells read as above
+
+#### Scenario: A table widget
+
+- **WHEN** a `DataTable` widget shows a date column
+- **THEN** its date text is unchanged
+
+### Requirement: The date column of a weekly chart table is headed "Week of"
+
+In the table view of a `LineChart` and of a `BarChart`, the header of a dimension column whose bucket is `week` SHALL read "Week of" and its cells SHALL stay as written by the chart tables ("1 Dec 2025"). The headers of other columns and other buckets SHALL stay the aliases of the result.
+
+#### Scenario: A weekly line chart as a table
+
+- **WHEN** a line chart with a week bucket shows as a table
+- **THEN** the first column is headed "Week of" and its cells read like "1 Dec 2025"
+
+#### Scenario: A monthly chart
+
+- **WHEN** the bucket is month
+- **THEN** the header is the alias of the column
+
+### Requirement: One table mode for every chart
+
+The table view of a `LineChart` ("Show as table") SHALL be the same table as a `BarChart`'s: the design-system `DataTable` of every fetched row at the full width of the widget, with the columns of the run result (the date column headed and written as for `chart-table-dates` and `designer-round-4`, one column per measure formatted by the chart's `yFormat` and right-aligned by its type), the note "All <n> rows" and the action "Show as chart". The table SHALL stay inside the widget's height and scroll inside it as the `DataTable` does, and the widget SHALL NOT grow. "Show as chart" SHALL clear the same frame state as the header button. Both charts SHALL draw the table through one function.
+
+#### Scenario: A weekly line chart as a table
+
+- **WHEN** a line chart with 13 weekly points and two measures is shown as a table
+- **THEN** a `DataTable` fills the widget's width with the headers "Week of" and the two measure names, the dates read like "1 Dec 2025", the numbers are right-aligned, and the note reads "All 13 rows"
+
+#### Scenario: Back to the chart
+
+- **WHEN** the person chooses "Show as chart"
+- **THEN** the chart shows again and the header button is no longer pressed
+
+#### Scenario: The card does not grow
+
+- **WHEN** a 6x4 line chart with 13 rows is shown as a table
+- **THEN** the card keeps its grid height and the rows scroll inside the table
+
+#### Scenario: Formats
+
+- **WHEN** `yFormat` is `currency` and the source has a currency
+- **THEN** every measure cell is written as money in that currency and right-aligned
+
+#### Scenario: Same as the bar chart
+
+- **WHEN** a line chart and a bar chart are shown as tables
+- **THEN** both use the same wrapper, note and action
