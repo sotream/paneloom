@@ -251,6 +251,16 @@ describe("a date range replaces the period", () => {
     expect(JSON.stringify((await svc.api("GET", `/api/v1/dashboards/${dash}`)).body.dashboard.widgets.find((w: { id: string }) => w.id === "count-period").query.filters)).toContain("2026-01-01"); // the stored widget is not changed
   });
 
+  it("a widget under a range carries the table's bounds, also when the range is wholly outside the data (a count of 0 is still a row)", async () => {
+    const outside = await runDash("count-period", "2027-01-01", "2027-01-31");
+    expect(outside.rows[0].n).toBe(0);
+    expect(outside.dataBounds).toEqual({ column: "created_at", min: day(1), max: day(30) });
+    expect(outside.dashboardFilters.applied[0].period).toEqual({ field: "created_at", from: "2027-01-01", to: "2027-01-31" });
+    expect(outside.comparison.previous.value).toBe(0); // the 31 days before are empty too
+    expect((await runDash("count-period", "2026-02-01", "2026-04-30")).dataBounds).toEqual({ column: "created_at", min: day(1), max: day(30) }); // inside the data too
+    expect((await runDash("count-period")).dataBounds).toBeUndefined(); // no range: only an empty result with a period has them
+  });
+
   it("a widget without a period but with the Filter's column is filtered on it; one without either is skipped", async () => {
     const all = await runDash("count-all", "2026-02-01", "2026-04-30");
     expect(all.rows[0].n).toBe(inRange("2026-02-01", "2026-04-30"));

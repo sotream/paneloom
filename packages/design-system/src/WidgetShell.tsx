@@ -52,8 +52,8 @@ export type WidgetShellProps = {
   emptyDetail?: string;
   /** empty: centre the title and the detail in the body (for a message that is not a list of conditions). */
   emptyCentred?: boolean;
-  /** empty: the one action. Without it the footer keeps "Widen to last 90 days" (`onWiden`). */
-  emptyAction?: { label: string; onClick: () => void };
+  /** empty: the one action. Without it the footer keeps "Widen to last 90 days" (`onWiden`); `null` leaves the footer out (a period that is not the widget's to change). */
+  emptyAction?: { label: string; onClick: () => void } | null;
   /** loading and slow: elapsed time as text, for example "14.2 s". */
   elapsed?: string;
   /** assembling: what is done, what is being chosen now, the step count. */
@@ -191,7 +191,7 @@ export function WidgetShell(p: WidgetShellProps) {
           </Button>
         </div>
       )}
-      {state === "empty" && (
+      {state === "empty" && p.emptyAction !== null && (
         <div className="pl-shell__footer">
           <Button variant="secondary" size="m" onClick={p.emptyAction?.onClick ?? p.onWiden}>
             {p.emptyAction?.label ?? "Widen to last 90 days"}

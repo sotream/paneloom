@@ -227,3 +227,33 @@ describe("a KpiCard under a date range", () => {
     expect((await go(bar, march, [5])).facts).not.toHaveProperty("comparison");
   });
 });
+
+describe("the bounds of a widget under a date range", () => {
+  const S5 = { tables: [{ name: "leads", columns: [{ name: "created_at", type: "timestamp" }, { name: "amount", type: "number" }] }] } as never;
+  const kpi5 = { id: "k", component: "KpiCard", props: { title: "T" }, query: { source: "crm", table: "leads", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [{ field: "created_at", op: "between", value: ["2026-03-27", "2026-03-31"] }], orderBy: [], limit: 1 } } as unknown as Widget;
+  const one = { columns: [], rows: [{ n: 0 }], rowCount: 1, truncated: false, durationMs: 1 } as never;
+  const limits = { timeoutMs: 1000, maxRows: 10000 };
+  const range = { field: "created_at", from: "2026-03-27", to: "2026-03-31" };
+  const go = (widget: Widget, opts: { dateRange?: typeof range; hidden?: string[]; fail?: boolean; deadline?: number } = {}) => {
+    const specs: Record<string, unknown>[] = [];
+    const adapter = { compile: (s: unknown) => { specs.push(s as never); return s; }, execute: async (_c: unknown, s: unknown) => {
+      if (opts.fail) throw new Error("timeout");
+      const m = (s as { measures: { alias: string }[] }).measures[0]!.alias;
+      return { rows: [m === "lo" ? { lo: "2026-01-03T00:00:00.000Z", hi: "2026-03-25T15:00:00.000Z" } : { n: 0 }] };
+    } } as never;
+    return runExtras(adapter, {} as never, S5, widget, one, limits, { hidden: opts.hidden ?? [], ...(opts.dateRange && { dateRange: opts.dateRange }), ...(opts.deadline !== undefined && { deadline: opts.deadline }) }).then((facts) => ({ facts, specs }));
+  };
+  it("a card with a row of 0 (a count over no rows) still gets the table's bounds of the range's column, with no filter, as ISO days", async () => {
+    const { facts, specs } = await go(kpi5, { dateRange: range });
+    expect(facts.dataBounds).toEqual({ column: "created_at", min: "2026-01-03", max: "2026-03-25" });
+    const spec = specs.find((s) => (s as { measures: { alias: string }[] }).measures[0]!.alias === "lo")!;
+    expect(spec).toMatchObject({ measures: [{ agg: "min", field: "created_at" }, { agg: "max", field: "created_at" }], filters: [], dimensions: [], limit: 1 });
+  });
+  it("none without a range, for a Filter, for a hidden column; a failure or no time leaves it out and the run intact", async () => {
+    expect((await go(kpi5)).facts).not.toHaveProperty("dataBounds");
+    expect((await go({ ...kpi5, component: "Filter" } as unknown as Widget, { dateRange: range })).facts).not.toHaveProperty("dataBounds");
+    for (const hidden of ["created_at", "leads.created_at", "*.created_at"]) expect((await go(kpi5, { dateRange: range, hidden: [hidden] })).facts, hidden).not.toHaveProperty("dataBounds");
+    expect((await go(kpi5, { dateRange: range, fail: true })).facts).not.toHaveProperty("dataBounds");
+    expect((await go(kpi5, { dateRange: range, deadline: performance.now() - 1 })).facts).not.toHaveProperty("dataBounds");
+  });
+});

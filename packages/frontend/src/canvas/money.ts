@@ -14,7 +14,9 @@ export function kpiCompare(widget: Extract<Widget, { component: "KpiCard" }>, re
   if (!c) return { current: at(values.length - 1), previous: values.length >= 2 ? at(values.length - 2) : undefined };
   const bucketed = widget.query.dimensions.some((d) => d.bucket !== undefined);
   const current = bucketed ? (typeof c.total === "number" ? c.total : at(values.length - 1)) : at(values.length - 1);
-  const previous = typeof c.previous.value === "number" && (!bucketed || typeof c.total === "number") ? c.previous.value : undefined;
+  let previous = typeof c.previous.value === "number" && (!bucketed || typeof c.total === "number") ? c.previous.value : undefined;
+  // nothing in either period is nothing to compare, not a change of 0
+  if (previous === 0 && (current === 0 || current === undefined)) previous = undefined;
   return { current, previous };
 }
 

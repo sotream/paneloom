@@ -264,6 +264,13 @@ describe("states", () => {
     expect(screen.getByRole("button", { name: "Widen to last 90 days" })).toBeTruthy();
   });
 
+  it("emptyAction null leaves the footer out: no Widen, no action (a period that is not the widget's to change)", () => {
+    const { container } = render(shell({ state: "empty", emptyTitle: "This period is outside the data", onWiden: () => undefined, emptyAction: null }));
+    expect(screen.getByText("This period is outside the data")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Widen to last 90 days" })).toBeNull();
+    expect(container.querySelector(".pl-shell__footer")).toBeNull();
+  });
+
   it("only error, slow and empty have a footer action, and exactly one", () => {
     for (const state of STATES) {
       const { unmount } = render(shell({ state }));

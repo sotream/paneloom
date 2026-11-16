@@ -793,6 +793,31 @@ describe("filters", () => {
       expect(await within(section("Leads")).findByText("This period is outside the data")).toBeTruthy();
       expect(within(section("Leads")).getByText("Data covers 3 Jan – 25 Mar 2026.")).toBeTruthy();
       expect(within(section("Leads")).queryByRole("button", { name: "Change period" })).toBeNull(); // the period is the filter's, not the AI's
+      expect(within(section("Leads")).queryByRole("button", { name: "Widen to last 90 days" })).toBeNull(); // it would change the stored period, which the filter overrides
+      expect(section("Leads").querySelector(".pl-shell__footer")).toBeNull(); // no period action at all
+    });
+    it("a KPI count whose range lies wholly outside the data is the outside-the-data state, not a 0 and a delta; the same range inside the data is not", async () => {
+      const api = fakeApi();
+      dated(api, (call) => {
+        const v = ((call.body as { filters: { value: { from: string; to: string } }[] }).filters[0]!.value);
+        const outside = v.from > "2026-03-25";
+        return {
+          rows: [{ lead_count: 0 }], rowCount: 1, // a count over no rows is a row of 0
+          dataBounds: { column: "created_at", min: "2026-01-03", max: "2026-03-25" },
+          dashboardFilters: { applied: [{ filterId: "created-filter", field: "created_at", text: "x", period: { field: "created_at", from: v.from, to: v.to } }], skipped: [] },
+          comparison: { previous: { from: "2026-02-20", to: "2026-03-01", value: outside ? 0 : 4 } },
+        };
+      });
+      const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), dateFilter()] as Dashboard["widgets"]), now: () => Date.parse("2026-03-26T10:00:00") });
+      await screen.findByRole("group", { name: "Filters" });
+      await within(section("Leads")).findByText("30");
+      await setRange(user, "2026-03-27", "2026-03-31");
+      expect(await within(section("Leads")).findByText("This period is outside the data")).toBeTruthy();
+      expect(within(section("Leads")).getByText("Data covers 3 Jan – 25 Mar 2026.")).toBeTruthy();
+      expect(section("Leads").querySelector(".pl-shell__footer")).toBeNull(); // no Widen, no Change period
+      await setRange(user, "2026-03-02", "2026-03-10"); // inside the data: the card is back with its value and delta
+      await waitFor(() => expect(within(section("Leads")).queryByText("This period is outside the data")).toBeNull());
+      expect(within(section("Leads")).getByText("0")).toBeTruthy();
     });
     it("the Query tab shows the range that ran as the Period", async () => {
       const api = fakeApi();

@@ -54,6 +54,11 @@ describe("what a KPI card compares", () => {
     expect(kpiCompare(monthly, r, [5, 8, 6])).toEqual({ current: 6, previous: undefined });
     expect(kpiValue(monthly, r).value).toBe("6");
   });
+  it("nothing in either period (0 against 0) is nothing to compare, not a change of 0; 0 against something is a change", () => {
+    expect(kpiCompare(kpi(), result([{ n: 0 }], { comparison: { previous: { from: "a", to: "b", value: 0 } } }), [0])).toEqual({ current: 0, previous: undefined });
+    expect(kpiCompare(kpi(), result([{ n: 5 }], { comparison: { previous: { from: "a", to: "b", value: 0 } } }), [5])).toEqual({ current: 5, previous: 0 }); // from nothing: the designer's previous-of-0 rule
+    expect(kpiCompare(kpi(), result([{ n: 0 }], { comparison: { previous: { from: "a", to: "b", value: 7 } } }), [0])).toEqual({ current: 0, previous: 7 });
+  });
   it("a zero total is a number: it is used", () => {
     expect(kpiCompare(monthly, result(buckets, { comparison: { previous: { from: "a", to: "b", value: 4 }, total: 0 } }), [5, 8, 6])).toEqual({ current: 0, previous: 4 });
   });
