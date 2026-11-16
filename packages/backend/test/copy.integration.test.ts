@@ -99,7 +99,7 @@ describe("copy", () => {
     const r = await api("POST", `/api/v1/dashboards/${id}/widgets/oneil/copy`);
     expect(r.status).toBe(200);
     expect(Object.keys(r.body).sort()).toEqual(["forAi", "parts", "sql"]);
-    expect(Object.keys(r.body.parts).sort()).toEqual(["filters", "opening", "requests", "widget"]);
+    expect(Object.keys(r.body.parts).sort()).toEqual(["filters", "opening", "requests", "schema", "source", "widget"]);
     expect(JSON.stringify(r.body.parts)).not.toContain("CANARY-SAMPLE");
     await settle();
     expect(await scans()).toBe(s1); // the table was not read

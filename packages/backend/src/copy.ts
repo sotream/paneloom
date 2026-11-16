@@ -149,6 +149,10 @@ export type ForAiParts = {
   filters: string[];
   /** The text from the edit instructions on, without the opening, the request lines and the filter lines. */
   widget: string;
+  /** The source's name, as in the `Source:` line at the end of `widget`. */
+  source: string;
+  /** The schema lines (as after `Schema:` at the end of `widget`), joined by newlines; no hidden column. */
+  schema: string;
 };
 
 /** The text for another AI tool: the opening line, request lines (every role), title, what it shows, assumptions, a note that the SQL is for reading, SQL, source name, schema. No data. `parts` is the same text in pieces. */
@@ -166,12 +170,13 @@ export function buildForAiParts(i: CopyInput): { forAi: string; parts: ForAiPart
   const groups = choiceGroups(i.widget);
   if (groups.user.length > 0) tail.push(USER_CHOICES, ...groups.user.map((r) => `- ${r.text}`));
   if (groups.ai.length > 0) tail.push(AI_CHOICES, ...groups.ai.map((r) => `- ${r.text}`));
-  tail.push("", SQL_NOTE, "SQL:", i.sql, "", `Source: ${i.sourceName}`, "", "Schema:", ...schemaLines(i.schema, i.redactColumns));
+  const schema = schemaLines(i.schema, i.redactColumns);
+  tail.push("", SQL_NOTE, "SQL:", i.sql, "", `Source: ${i.sourceName}`, "", "Schema:", ...schema);
   const filterLines = filters.map((f) => `Dashboard filter (chosen by the person viewing the dashboard, not part of the widget): ${f}`);
   const forAi = [FOR_AI_OPENING, "", ...requests, ...(requests.length > 0 ? [""] : []), ...head, ...filterLines, ...tail].join("\n");
   return {
     forAi,
-    parts: { opening: FOR_AI_OPENING, requests: generated, filters, widget: [...edits, ...head, ...tail].join("\n") },
+    parts: { opening: FOR_AI_OPENING, requests: generated, filters, widget: [...edits, ...head, ...tail].join("\n"), source: i.sourceName, schema: schema.join("\n") },
   };
 }
 

@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dashboard Copy for AI wording (`copy-for-ai-dashboard-wording`)
+
+- The dashboard text has its own opening line ("Help me understand and check this dashboard. The query and schema of each widget are below; no data is included."); the per-widget text keeps its line.
+- `Source:` and `Schema:` are printed once, after the filters line, when every widget shares them; otherwise each widget keeps its own.
+- When filters were chosen but the server applied none to any widget, the line is "Filters chosen but not applied to any widget: ..." instead of "No filters applied".
+- The copy route's `parts` gains `source` and `schema` (additive; `forAi` and `sql` unchanged). OpenAPI text and `docs/api.md` updated.
+
 ### Dashboard Copy for AI (`copy-for-ai-dashboard`)
 
 - The dashboard menu's "Copy for AI" puts the dashboard title, the opening line and the generation request lines once at the top (they were repeated for every widget), then one line with the dashboard filters the person has chosen ("Filters (...): Stage is won", or "No filters applied"), then the widgets. The filters are sent to the copy route as the inspector's Copy for AI sends them, so the line is what the server applied: no hidden column, no skipped filter, no row.
