@@ -1,0 +1,133 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { Menu, MenuDivider, MenuItem } from "../src/index.js";
+import { readStyle } from "./helpers.js";
+
+function setup(onDelete = vi.fn()) {
+  const user = userEvent.setup();
+  render(
+    <>
+      <Menu label="Dashboard actions" header={<span>Ada</span>}>
+        <MenuItem>Rename</MenuItem>
+        <MenuItem onSelect={() => undefined}>Duplicate</MenuItem>
+        <MenuItem href="#/x">Settings link</MenuItem>
+        <MenuDivider />
+        <MenuItem tone="danger" onSelect={onDelete}>Delete dashboard</MenuItem>
+      </Menu>
+      <button type="button">after</button>
+    </>,
+  );
+  return { user, button: screen.getByRole("button", { name: "Dashboard actions" }) };
+}
+
+describe("Menu (menu button pattern)", () => {
+  it("is closed, and says it has a menu", () => {
+    const { button } = setup();
+    expect(button.getAttribute("aria-haspopup")).toBe("menu");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("opens with Enter, Space and ArrowDown on the first item, ArrowUp on the last", async () => {
+    const { user, button } = setup();
+    button.focus();
+    for (const [key, want] of [["{Enter}", "Rename"], [" ", "Rename"], ["{ArrowDown}", "Rename"], ["{ArrowUp}", "Delete dashboard"]] as const) {
+      await user.keyboard(key);
+      expect(document.activeElement?.textContent).toBe(want);
+      expect(button.getAttribute("aria-expanded")).toBe("true");
+      await user.keyboard("{Escape}");
+      expect(document.activeElement).toBe(button);
+    }
+  });
+
+  it("moves with the arrows (wrapping), Home, End and a letter; separators are skipped", async () => {
+    const { user, button } = setup();
+    await user.click(button);
+    const at = () => document.activeElement?.textContent;
+    expect(at()).toBe("Rename");
+    await user.keyboard("{ArrowDown}");
+    expect(at()).toBe("Duplicate");
+    await user.keyboard("{End}");
+    expect(at()).toBe("Delete dashboard");
+    await user.keyboard("{ArrowDown}");
+    expect(at()).toBe("Rename");
+    await user.keyboard("{ArrowUp}");
+    expect(at()).toBe("Delete dashboard");
+    await user.keyboard("{Home}");
+    expect(at()).toBe("Rename");
+    await user.keyboard("d");
+    expect(at()).toBe("Duplicate");
+    expect(screen.getAllByRole("menuitem").every((i) => i.getAttribute("tabindex") === "-1")).toBe(true);
+  });
+
+  it("has items, a separator and a header outside the menu role", async () => {
+    const { user, button } = setup();
+    await user.click(button);
+    const menu = screen.getByRole("menu", { name: "Dashboard actions" });
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Rename", "Duplicate", "Settings link", "Delete dashboard"]);
+    expect(screen.getAllByRole("menuitem")[2]?.tagName).toBe("A");
+    expect(menu.querySelector('[role="separator"]')).toBeTruthy();
+    expect(menu.textContent).not.toContain("Ada");
+    expect(screen.getByText("Ada")).toBeTruthy();
+    expect(button.getAttribute("aria-controls")).toBe(menu.id);
+  });
+
+  it("choosing an item runs it, closes the menu and returns focus to the button", async () => {
+    const onDelete = vi.fn();
+    const { user, button } = setup(onDelete);
+    await user.click(button);
+    await user.click(screen.getByRole("menuitem", { name: "Delete dashboard" }));
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("Enter on an item chooses it; Tab and a click outside close", async () => {
+    const onDelete = vi.fn();
+    const { user, button } = setup(onDelete);
+    await user.click(button);
+    await user.keyboard("{End}{Enter}");
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    await user.click(button);
+    await user.keyboard("{Tab}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    await user.click(button);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("keepOpen leaves the menu open", async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu label="m">
+        <MenuItem keepOpen>Copy link</MenuItem>
+      </Menu>,
+    );
+    await user.click(screen.getByRole("button", { name: "m" }));
+    await user.click(screen.getByRole("menuitem"));
+    expect(screen.getByRole("menu")).toBeTruthy();
+  });
+
+  it("the text trigger is named by its text", () => {
+    render(
+      <Menu label="Account menu" trigger="text" text="Ada Lovelace">
+        <MenuItem>Sign out</MenuItem>
+      </Menu>,
+    );
+    expect(screen.getByRole("button", { name: "Ada Lovelace" })).toBeTruthy();
+  });
+});
+
+describe("danger item and divider styles", () => {
+  const css = readStyle("menu.css");
+  it("danger uses status-error for the label and the icon", () => {
+    expect(css).toMatch(/\.pl-menu-item--danger[^{]*\{[^}]*color: var\(--color-status-error\)/);
+  });
+  it("the divider is 1 px border-default with space-1 above and below", () => {
+    expect(css).toMatch(/\.pl-menu-divider \{[^}]*height: 1px; margin: var\(--space-1\) 0; background: var\(--color-border-default\)/);
+  });
+  it("the reduced-motion variant is a fade over the fast duration", () => {
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{[^}]*pl-menu-fade var\(--motion-duration-fast\)/);
+  });
+});

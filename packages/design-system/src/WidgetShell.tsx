@@ -35,7 +35,7 @@ export type WidgetShellProps = {
   canEdit?: boolean;
   /** aria-pressed on Edit. Default: the same as `selected`. */
   editPressed?: boolean;
-  /** A chart's "Show as table": an icon button between Show query and Edit, `pressed` while the table is shown. The glyph is provisional. */
+  /** A chart's "Show as table": an icon button first in the header (it changes the view in place; a divider follows it), `pressed` while the table is shown. The glyph is provisional. */
   tableToggle?: { pressed: boolean; onClick: () => void; label: string };
   onShowQuery?: () => void;
   onEdit?: () => void;
@@ -133,8 +133,10 @@ export function WidgetShell(p: WidgetShellProps) {
         </div>
         {!assembling && (
           <div className="pl-shell__actions">
-            {hasQuery && <ShowQuery label={!iconOnlyQuery} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} disabled={p.queryDisabled} />}
+            {/* The icons that change the view in place come first (a sort icon will join Show as table here), then a divider, then the icons that open the inspector. */}
             {p.tableToggle && <IconButton icon={<Table2 className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.tableToggle.label} pressed={p.tableToggle.pressed} onClick={p.tableToggle.onClick} />}
+            {p.tableToggle && (hasQuery || p.canEdit) && <span role="separator" aria-orientation="vertical" className="pl-shell__divider" />}
+            {hasQuery && <ShowQuery label={!iconOnlyQuery} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} disabled={p.queryDisabled} />}
             {p.canEdit && <IconButton icon={<Pencil className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.editLabel ?? "Edit"} pressed={p.editPressed ?? selected} onClick={p.onEdit} />}
           </div>
         )}

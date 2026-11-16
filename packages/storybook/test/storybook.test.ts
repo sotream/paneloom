@@ -53,6 +53,12 @@ const SHOWN_IN: Record<string, string> = {
   UndoIcon: "IconButton",
   SortDescIcon: "IconButton",
   SortAscIcon: "IconButton",
+  MoonIcon: "IconButton",
+  SunIcon: "IconButton",
+  TrashIcon: "Menu",
+  LinkIcon: "Menu",
+  MenuItem: "Menu",
+  MenuDivider: "Menu",
 };
 
 describe("stories", () => {

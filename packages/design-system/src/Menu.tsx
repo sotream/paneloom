@@ -1,0 +1,184 @@
+import { createContext, useContext, useEffect, useId, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { Ellipsis } from "lucide-react";
+import { ChevronDownIcon } from "./icons.js";
+import { Tooltip } from "./Tooltip.js";
+
+const Close = createContext<() => void>(() => {});
+
+export type MenuProps = {
+  /** The accessible name of the button, for example "Dashboard actions". */
+  label: string;
+  /** `icon` is a 28 px icon button with "⋯" (a tooltip says `label`); `text` is a ghost button that shows `text` and a chevron. */
+  trigger?: "icon" | "text";
+  /** With `trigger="text"`: what the button shows (a name). */
+  text?: ReactNode;
+  /** With `trigger="text"`: a tooltip for the button (the full name when `text` is cut). */
+  tooltip?: string;
+  /** Which edge of the button the menu lines up with. Default `end`. */
+  align?: "start" | "end";
+  /** Content above the items that is not an action (a name, a role). It is outside the `menu` role, so it is not a menu item. */
+  header?: ReactNode;
+  /** `MenuItem`, `MenuDivider`. */
+  children: ReactNode;
+  className?: string;
+  /** Start open (for a story or a test); the first item takes focus. */
+  defaultOpen?: boolean;
+};
+
+const items = (menu: HTMLElement | null) => [...(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? [])];
+
+/**
+ * A menu button (WAI-ARIA menu button pattern). The button opens on Enter, Space or ArrowDown (focus on the first item) and on ArrowUp
+ * (the last); in the menu the arrow keys move and wrap, Home and End go to the ends, a letter goes to the next item that starts with it,
+ * Escape closes and gives focus back to the button, Tab and a click outside close. Choosing an item closes the menu unless the item says otherwise.
+ */
+export function Menu({ label, trigger = "icon", text, tooltip, align = "end", header, children, className, defaultOpen = false }: MenuProps) {
+  const uid = useId();
+  const [open, setOpen] = useState(defaultOpen);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLDivElement>(null);
+  const first = useRef<"first" | "last">("first");
+
+  const show = (at: "first" | "last") => {
+    first.current = at;
+    setOpen(true);
+  };
+  const close = (refocus: boolean) => {
+    setOpen(false);
+    if (refocus) button.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const list = items(menu.current);
+    (first.current === "last" ? list[list.length - 1] : list[0])?.focus();
+    const away = (e: PointerEvent) => {
+      if (!root.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", away);
+    return () => document.removeEventListener("pointerdown", away);
+  }, [open]);
+
+  function onButtonKey(e: KeyboardEvent) {
+    if (e.key === "ArrowDown") show("first");
+    else if (e.key === "ArrowUp") show("last");
+    else return;
+    e.preventDefault();
+  }
+
+  function onMenuKey(e: KeyboardEvent) {
+    const list = items(menu.current);
+    const i = list.indexOf(document.activeElement as HTMLElement);
+    const k = e.key;
+    let to: HTMLElement | undefined;
+    if (k === "ArrowDown") to = list[(i + 1) % list.length];
+    else if (k === "ArrowUp") to = list[(i - 1 + list.length) % list.length];
+    else if (k === "Home") to = list[0];
+    else if (k === "End") to = list[list.length - 1];
+    else if (k === "Escape") {
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
+      return;
+    } else if (k === "Tab") {
+      setOpen(false);
+      return;
+    } else if (k.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const n = list.length;
+      for (let d = 1; d <= n; d++) {
+        const c = list[(i + d) % n];
+        if (c?.textContent?.trim().toLowerCase().startsWith(k.toLowerCase())) {
+          to = c;
+          break;
+        }
+      }
+      if (!to) return;
+    } else return;
+    e.preventDefault();
+    to?.focus();
+  }
+
+  const common = {
+    ref: button,
+    type: "button" as const,
+    "aria-haspopup": "menu" as const,
+    "aria-expanded": open,
+    "aria-controls": open ? `${uid}-menu` : undefined,
+    onClick: () => (open ? close(false) : show("first")),
+    onKeyDown: onButtonKey,
+  };
+
+  return (
+    <div className={["pl-menu", className].filter(Boolean).join(" ")} ref={root}>
+      {trigger === "icon" ? (
+        <Tooltip text={label}>
+          <button {...common} aria-label={label} className="pl-icon-button pl-menu__button">
+            <Ellipsis className="pl-icon" size={16} aria-hidden="true" />
+          </button>
+        </Tooltip>
+      ) : (
+        <Tooltip text={tooltip ?? ""}>
+          <button {...common} className="pl-button pl-button--ghost pl-button--m pl-t-control pl-menu__button pl-menu__button--text">
+            <span className="pl-menu__text">{text}</span>
+            <ChevronDownIcon />
+          </button>
+        </Tooltip>
+      )}
+      {open && (
+        <div className={`pl-menu__popover pl-menu__popover--${align}`}>
+          {header && <div className="pl-menu__header pl-t-label">{header}</div>}
+          <div ref={menu} id={`${uid}-menu`} role="menu" aria-label={label} className="pl-menu__list" onKeyDown={onMenuKey}>
+            <Close.Provider value={() => close(true)}>{children}</Close.Provider>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type ItemBase = {
+  /** Leading 16 px icon. */
+  icon?: ReactNode;
+  /** `danger`: the label and the icon take the error colour (Delete). */
+  tone?: "default" | "danger";
+  /** Keep the menu open after the choice (an item that says "Copied" for a moment). */
+  keepOpen?: boolean;
+  children: ReactNode;
+};
+export type MenuItemProps = ItemBase &
+  (({ href?: undefined; onSelect?: () => void } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "onClick" | "role">) | ({ href: string; onSelect?: () => void } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "onClick" | "role">));
+
+/** One action of a `Menu`: a button, or a link when `href` is given. Focus is moved by the menu with the arrow keys, so it is out of the tab order. */
+export function MenuItem({ icon, tone = "default", keepOpen, onSelect, children, className, ...rest }: MenuItemProps) {
+  const close = useContext(Close);
+  const cls = ["pl-menu-item", "pl-t-control", tone === "danger" && "pl-menu-item--danger", className].filter(Boolean).join(" ");
+  const pick = () => {
+    onSelect?.();
+    if (!keepOpen) close();
+  };
+  const inner = (
+    <>
+      {icon}
+      <span className="pl-menu-item__label">{children}</span>
+    </>
+  );
+  if ("href" in rest && rest.href !== undefined) {
+    return (
+      <a {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)} role="menuitem" tabIndex={-1} className={cls} onClick={pick}>
+        {inner}
+      </a>
+    );
+  }
+  const { disabled, ...btn } = rest as ButtonHTMLAttributes<HTMLButtonElement>;
+  return (
+    <button {...btn} type="button" role="menuitem" tabIndex={-1} aria-disabled={disabled || undefined} className={cls} onClick={disabled ? undefined : pick}>
+      {inner}
+    </button>
+  );
+}
+
+/** A 1 px line between two groups of items, with `space-1` above and below. */
+export function MenuDivider() {
+  return <div role="separator" className="pl-menu-divider" />;
+}
