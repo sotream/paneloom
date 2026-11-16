@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### `usePresence` cannot leave an element mounted
+
+- A closing element now also unmounts on `animationcancel` and after `--motion-duration-fast` plus 100 ms, so a closed menu does not stay in the document when `animationend` never fires (an ancestor with `display: none`, a hidden tab).
+
 ### Widget animations (`widget-animations`, designer round 7)
 
 - Motion, with tokens only (a test fails on a literal duration or `cubic-bezier(` in a design-system or frontend stylesheet; the 1200 ms highlight hold is `HIGHLIGHT_HOLD_MS` in the canvas code). Widgets fade in and rise 4 px when ready, staggered 60 ms in layout order (at most four steps) when ready together, never held back; a chart draws once (a line with its dashed segment left to right, bars from the axis) when a dashboard is assembled or opened, a table and a KPI only fade in; new data after a filter or a refine fades in without a redraw; a skeleton cross-fades to its content; chart and table cross-fade; a sort moves the bars (design-system `BarChart`); menus, popovers and tooltips fade (menus move 4 px from the trigger) and stay mounted for their exit; the inspector slides in while the canvas shrinks in step and leaves with a fade; a dialog scales from 0.98 to 1 over a fading scrim; a widget changed through the chat gets an `accent-wash` highlight (in, 1200 ms hold, out) separate from selected; hover, press, focus, checkbox and tab underline change over `--motion-duration-fast`.

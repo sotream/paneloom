@@ -67,6 +67,29 @@ describe("usePresence: the enter/exit helper", () => {
     expect(screen.queryByTestId("el")).not.toBeNull();
   });
 
+  it("unmounts on animationcancel", () => {
+    withAnimations();
+    render(<Probe />);
+    fireEvent.click(screen.getByText("toggle"));
+    fireEvent(screen.getByTestId("el"), new Event("animationcancel"));
+    expect(screen.queryByTestId("el")).toBeNull();
+  });
+
+  it("unmounts after the fast duration plus 100 ms when animationend never comes", () => {
+    vi.useFakeTimers();
+    try {
+      withAnimations();
+      render(<Probe />);
+      fireEvent.click(screen.getByText("toggle"));
+      act(() => void vi.advanceTimersByTime(219));
+      expect(screen.queryByTestId("el")).not.toBeNull();
+      act(() => void vi.advanceTimersByTime(2));
+      expect(screen.queryByTestId("el")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("where nothing animates (no stylesheet) closing unmounts at once", () => {
     render(<Probe />);
     fireEvent.click(screen.getByText("toggle"));

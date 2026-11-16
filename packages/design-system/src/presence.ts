@@ -7,6 +7,13 @@ export function animates(el: Element | null): boolean {
   return name !== "" && name !== "none";
 }
 
+/** `--motion-duration-fast` in ms (120 when it cannot be read). */
+function fastMs(): number {
+  const v = typeof document === "undefined" ? "" : getComputedStyle(document.documentElement).getPropertyValue("--motion-duration-fast").trim();
+  const n = parseFloat(v);
+  return Number.isFinite(n) ? (v.endsWith("ms") ? n : v.endsWith("s") ? n * 1000 : 120) : 120;
+}
+
 export type Presence<T extends HTMLElement> = {
   /** Render the element while this is true. */
   mounted: boolean;
@@ -26,7 +33,18 @@ export function usePresence<T extends HTMLElement = HTMLElement>(open: boolean):
   const ref = useRef<T>(null);
   if (open && !mounted) setMounted(true);
   useLayoutEffect(() => {
-    if (!open && mounted && !animates(ref.current)) setMounted(false);
+    const el = ref.current;
+    if (open || !mounted) return;
+    if (!animates(el)) return setMounted(false);
+    // `animationend` never fires when the animation is cancelled, an ancestor is display:none or the tab is hidden:
+    // a cancel and a timer of the fast duration plus 100 ms unmount the element anyway.
+    const done = () => setMounted(false);
+    el?.addEventListener("animationcancel", done);
+    const timer = setTimeout(done, fastMs() + 100);
+    return () => {
+      el?.removeEventListener("animationcancel", done);
+      clearTimeout(timer);
+    };
   }, [open, mounted]);
   return {
     mounted: mounted || open,
