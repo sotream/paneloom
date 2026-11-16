@@ -729,6 +729,68 @@ describe("filters", () => {
     
   });
 
+  describe("a date range replaces the period", () => {
+    const dateFilter = () => filter("date_range", "created", "created-filter");
+    const pick = (f: HTMLElement, from: string, to: string) => {
+      fireEvent.change(within(f).getByLabelText("Created from"), { target: { value: from } });
+      fireEvent.change(within(f).getByLabelText("Created to"), { target: { value: to } });
+    };
+    const dated = (api: ReturnType<typeof fakeApi>, extra: (call: { body?: unknown }) => object) => {
+      serve(api);
+      api.on("POST", run("created-filter"), optionsResult("created", []));
+      api.on("POST", run("leads-total"), (call) => {
+        const filters = (call.body as { filters?: unknown[] } | undefined)?.filters ?? [];
+        return { body: { ...RUN["leads-total"]!, ...(filters.length > 0 && extra(call)) } };
+      });
+    };
+    it("a KPI shows the measure over the range and compares with the previous period of the same length; without a previous value it says No comparison", async () => {
+      const api = fakeApi();
+      dated(api, () => ({ dashboardFilters: { applied: [{ filterId: "created-filter", field: "created_at", text: "x", period: { field: "created_at", from: "2026-03-01", to: "2026-03-31" } }], skipped: [] }, comparison: { previous: { from: "2026-01-29", to: "2026-02-28", value: 20 } } }));
+      renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), dateFilter()] as Dashboard["widgets"]) });
+      const f = await screen.findByRole("group", { name: "Filters" });
+      await within(section("Leads")).findByText("30");
+      expect(within(section("Leads")).queryByText("+50.0%")).toBeNull(); // without a range: its buckets, one row, no delta
+      pick(f, "2026-03-01", "2026-03-31");
+      expect(await within(section("Leads")).findByText("+50.0%")).toBeTruthy(); // 30 against 20
+    });
+    it("no previous value: the card keeps its value and says No comparison", async () => {
+      const api = fakeApi();
+      dated(api, () => ({ dashboardFilters: { applied: [{ filterId: "created-filter", field: "created_at", text: "x", period: { field: "created_at", from: "2026-03-01", to: "2026-03-31" } }], skipped: [] }, comparison: { previous: { from: "2026-01-29", to: "2026-02-28", value: null } } }));
+      renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), dateFilter()] as Dashboard["widgets"]) });
+      const f = await screen.findByRole("group", { name: "Filters" });
+      await within(section("Leads")).findByText("30");
+      pick(f, "2026-03-01", "2026-03-31");
+      expect(await within(section("Leads")).findByText("No comparison")).toBeTruthy();
+      expect(within(section("Leads")).getByText("30")).toBeTruthy();
+    });
+    it("a range that empties a widget is the period outside the data, with the range that ran and the data's bounds", async () => {
+      const api = fakeApi();
+      dated(api, () => ({
+        rows: [], rowCount: 0, dataBounds: { column: "created_at", min: "2026-01-03", max: "2026-03-25" },
+        dashboardFilters: { applied: [{ filterId: "created-filter", field: "created_at", text: "x", period: { field: "created_at", from: "2026-06-01", to: "2026-06-30" } }], skipped: [] },
+      }));
+      renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), dateFilter()] as Dashboard["widgets"]) });
+      const f = await screen.findByRole("group", { name: "Filters" });
+      await within(section("Leads")).findByText("30");
+      pick(f, "2026-06-01", "2026-06-30");
+      expect(await within(section("Leads")).findByText("This period is outside the data")).toBeTruthy();
+      expect(within(section("Leads")).getByText("Data covers 3 Jan – 25 Mar 2026.")).toBeTruthy();
+      expect(within(section("Leads")).queryByRole("button", { name: "Change period" })).toBeNull(); // the period is the filter's, not the AI's
+    });
+    it("the Query tab shows the range that ran as the Period", async () => {
+      const api = fakeApi();
+      dated(api, () => ({ dashboardFilters: { applied: [{ filterId: "created-filter", field: "created_at", text: "Created is from 1 Mar 2026 to 31 Mar 2026", period: { field: "created_at", from: "2026-03-01", to: "2026-03-31" } }], skipped: [] } }));
+      const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), dateFilter()] as Dashboard["widgets"]) });
+      const f = await screen.findByRole("group", { name: "Filters" });
+      await within(section("Leads")).findByText("30");
+      pick(f, "2026-03-01", "2026-03-31");
+      await waitFor(() => expect(api.callsTo("POST", run("leads-total"))).toHaveLength(2));
+      await user.click(await within(section("Leads")).findByRole("button", { name: /Show query/ }));
+      const panel = await screen.findByRole("complementary", { name: /Leads/ }).catch(() => screen.findByRole("region", { name: /Leads inspector|Leads/ }));
+      expect((await within(panel).findAllByText(/created_at from 2026-03-01 to 2026-03-31/)).length).toBeGreaterThanOrEqual(2); // the inspector's header and the Period row
+    });
+  });
+
   it("multiselect: a popover with a draft, Apply sends the values, no no-value option; the values are alphabetical", async () => {
     const api = fakeApi();
     serve(api);

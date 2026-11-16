@@ -9,6 +9,7 @@ import { CHANGE_BUTTON, CHOICES_EMPTY, CHOICES_HEADING, CHOICES_SUBTITLE, COPY_L
 import type { RequestFilter, RunResult } from "../types.js";
 import { kpiValue } from "./money.js";
 import { periodText } from "./period.js";
+import { withAppliedPeriod } from "./effective.js";
 import { fieldsOf } from "./settings-model.js";
 
 const COLLAPSED = 5;
@@ -39,7 +40,8 @@ export function QueryTab({
   const { api } = useEnv();
   const editor = useCan("editor");
   const [sources] = useLoad((signal) => api.listSources(signal), []);
-  const details = queryDetails(widget.query);
+  const shown = withAppliedPeriod(widget, result);
+  const details = queryDetails(shown.query);
   const source = sources.state === "ok" ? sources.data.sources.find((s) => s.key === widget.query.source) : undefined;
   const sourceText = source ? `${source.name} · ${source.type === "csv" ? "CSV" : "PostgreSQL"}` : widget.query.source;
   // fetched on click, never kept: what is copied is always the text of the current version
@@ -103,7 +105,7 @@ export function QueryTab({
         <h3 id="qt-details">Query details</h3>
         <dl className="query-details">
           <Row k="Source" v={sourceText} />
-          <Row k="Period" v={periodText(widget)} />
+          <Row k="Period" v={periodText(shown)} />
           <Row k="Filters" v={details.filters.join("; ") || "None"} />
           {result?.dashboardFilters && result.dashboardFilters.applied.length > 0 && <Row k="Dashboard filter" v={result.dashboardFilters.applied.map((a) => a.text).join("; ")} />}
           <Row k="Aggregation" v={details.aggregation} />
