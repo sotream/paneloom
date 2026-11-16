@@ -1,8 +1,8 @@
 ## 1. Backend
 
-- [ ] 1.1 Migration `0010_audit_delete.sql`: the `kind` check allows `delete`; `GET /runs?kind=delete` and its error text
-- [ ] 1.2 `DELETE /sources/{id}?dashboards=N`: transaction, `dashboards_changed`, `source_in_use` without the parameter, audit rows, dataset drop after commit
-- [ ] 1.3 OpenAPI, integration tests (count matches, count differs, none, CSV dataset dropped, audit rows, editor refused)
+- [x] 1.1 Migration `0010_audit_delete.sql`: the `kind` check allows `delete`; `GET /runs?kind=delete` and its error text
+- [x] 1.2 `DELETE /sources/{id}?dashboards=N`: transaction, `dashboards_changed`, `source_in_use` without the parameter, audit rows, dataset drop after commit
+- [x] 1.3 OpenAPI, integration tests (count matches, count differs, none, CSV dataset dropped, audit rows, editor refused)
 
 ## 2. Design system
 

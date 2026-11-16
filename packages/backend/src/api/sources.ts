@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { describeEgress, modelNameOf } from "@paneloom/model";
 import { DataError, dropDataset, loadCsv } from "@paneloom/data";
 import { encryptSecret } from "../crypto.js";
-import { introspect } from "./access.js";
+import { audit, insertAudit, introspect } from "./access.js";
 import type { ApiDeps, SourceRow } from "./context.js";
 import { findSource, getSettings, sourceView } from "./store.js";
 import { ApiError, bodyObject, invalid, SOURCE_KEY, textField, type Issue } from "./util.js";
@@ -95,14 +95,41 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
     },
     DELETE: async (req, reply) => {
       const source = await findSource(deps.pool, (req.params as { id: string }).id);
-      const used = await deps.pool.query("SELECT 1 FROM dashboards WHERE source_id = $1 LIMIT 1", [source.id]);
-      if ((used.rowCount ?? 0) > 0) throw new ApiError(409, "source_in_use", "Dashboards use this source.");
+      const raw = (req.query as Record<string, unknown>)["dashboards"];
+      if (raw !== undefined && (typeof raw !== "string" || !/^[0-9]{1,9}$/.test(raw))) throw invalid([{ path: "/dashboards", message: "Must be the number of dashboards you were shown." }]);
+      const confirmed = raw === undefined ? undefined : Number(raw);
+      const started = performance.now();
+      const entry = { sourceId: source.id, traceId: req.traceId, actor: req.actor } as const;
+      const client = await deps.pool.connect();
+      try {
+        await client.query("BEGIN");
+        // the row lock makes a dashboard created meanwhile wait (its insert takes a share lock on the source)
+        const locked = await client.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
+        if (locked.rowCount === 0) throw new ApiError(404, "source_not_found", "No such source.");
+        const { rows } = await client.query<{ id: string; title: string }>("SELECT id, title FROM dashboards WHERE source_id = $1 ORDER BY updated_at DESC, id", [source.id]);
+        if (rows.length > 0 && confirmed === undefined) throw new ApiError(409, "source_in_use", "Dashboards use this source.");
+        if (rows.length > 0 && confirmed !== rows.length) throw new ApiError(409, "dashboards_changed", "The dashboards of this source changed.", { dashboards: rows });
+        await client.query("DELETE FROM dashboards WHERE source_id = $1", [source.id]);
+        await client.query("DELETE FROM sources WHERE id = $1", [source.id]);
+        const durationMs = performance.now() - started;
+        await insertAudit(client, { ...entry, kind: "delete", status: "ok", durationMs, dashboardId: null, text: `Deleted source ${source.name} with ${rows.length} ${rows.length === 1 ? "dashboard" : "dashboards"}` });
+        for (const d of rows) await insertAudit(client, { ...entry, kind: "delete", status: "ok", durationMs, dashboardId: d.id, text: `Deleted dashboard ${d.title}` });
+        await client.query("COMMIT");
+      } catch (err) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        // an unexpected failure is recorded for the source; a refusal (ApiError) deleted nothing and is not
+        if (!(err instanceof ApiError)) await audit(deps, { ...entry, kind: "delete", status: "error", durationMs: performance.now() - started, dashboardId: null, text: `Deleting source ${source.name} failed` });
+        throw err;
+      } finally {
+        client.release();
+      }
+      // after the commit and idempotent: a failure leaves an orphan dataset, never a dashboard without data
       if (source.type === "csv" && source.dataset_id && deps.config.sandbox) {
         await dropDataset(deps.config.sandbox.writerUrl, source.dataset_id).catch((err: unknown) => {
-          if (!(err instanceof DataError && err.code === "dataset_not_found")) throw err;
+          if (!(err instanceof DataError && err.code === "dataset_not_found"))
+            deps.log.error({ sourceId: source.id, datasetId: source.dataset_id, err: { name: (err as Error).name } }, "source deleted but its dataset could not be dropped");
         });
       }
-      await deps.pool.query("DELETE FROM sources WHERE id = $1", [source.id]);
       return reply.code(204).send();
     },
   });
