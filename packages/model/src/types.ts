@@ -44,7 +44,7 @@ export type SchemaInput = { namespace?: string; tables: SchemaTableInput[]; trun
 export type Clarification = { question: string; options: string[] };
 export type Capabilities = { aggregations: string[]; operators: string[]; buckets: string[] };
 
-export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | "chat@1" | "chat-repair@1" | "chat@2" | "chat-repair@2" | "chat@3" | "chat-repair@3";
+export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | "chat@1" | "chat-repair@1" | "chat@2" | "chat-repair@2" | "chat@3" | "chat-repair@3" | "chat@4" | "chat-repair@4";
 
 export type WidgetOutcome = {
   index: number;

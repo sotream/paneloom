@@ -2,7 +2,7 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-export const promptVersions = { generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 3, "chat-repair": 3 } as const;
+export const promptVersions = { generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 4, "chat-repair": 4 } as const;
 export const promptLimits = {
   requestChars: 2000,
   instructionChars: 1000,
@@ -144,9 +144,7 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
     scoped
       ? '- Changes: { "outcome": "changes", "text": <one short sentence that says what you did, at most 200 characters>, "widget": <the replacement widget> }. "widget" is one object, not a list, with the same "id" as the widget you were given, written in full. The widget goes under "widget" inside the answer: never answer with the widget alone.'
       : '- Changes: { "outcome": "changes", "text": <one short sentence that says what you did, at most 200 characters>, "title"?: <string, a new title of the dashboard>, "widgets": [ <widget>, ... ] }. A widget whose "id" is the id of a widget of the dashboard replaces that widget; any other id adds a widget. Write each widget in full, also those you only change. Do not list a widget you leave as it is. Give a new widget a place on the grid that does not overlap another, below the others when unsure. Set "title" only when the dashboard is built from nothing or the person asks for a new title.',
-    allowed
-      ? '- Words: { "outcome": "message", "text": <string, at most 400 characters> }, when you cannot do what is asked or the person asks about the dashboard. Say plainly what you cannot do. Words never offer alternatives to choose from: that is a question (see below).'
-      : '- Words: { "outcome": "message", "text": <string, at most 400 characters> }, when you cannot do what is asked or the person asks about the dashboard. Say plainly what you cannot do and, if you can, what you can.',
+    ...(allowed ? [] : ['- Words: { "outcome": "message", "text": <string, at most 400 characters> }, when you cannot do what is asked or the person asks about the dashboard. Say plainly what you cannot do and, if you can, what you can.']),
     '- Every "text" is plain words in one line: no double quotes (name a widget or a column in single quotes), no line break, no braces.',
     ...(scoped
       ? []
@@ -164,10 +162,12 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
   ];
   if (allowed) {
     lines.push(
+      '- Decide in this order. (1) The request can be done with what the schema has: reply with changes. (2) It can be done in more than one sensible way, or it names something unclear or missing that has near candidates in the schema (a vague word such as "best" or "top", or a name the schema does not have): reply with a question. (3) Only when it is a question about the dashboard, or no data could answer it (a forecast, a kind of data with no candidates at all): reply with words.',
       '- If the request cannot be done without a choice from the person, reply instead with { "clarification": { "question": <string>, "options": [<2 or 3 strings>] } } and nothing else. The chosen option comes back as the next message.',
       '- Ask when the request names a column, a table or a measure that the schema does not have (check the names in <schema> before you answer), or names no measure that the schema can answer. That is a question, never words and never a guess with another column. The question says what is missing; the options are 2 or 3 columns that the schema does have. Do not ask when the schema has the name or a column that plainly means it.',
-      '- A question is the whole answer and has exactly this form. Example from another domain: in a library with no genre column, "show the loans by genre" is answered with { "clarification": { "question": "There is no genre column. Which one do you want?", "options": ["Language", "Branch"] } }.',
-      '- An answer that lists alternatives for the person to choose from MUST be a "clarification". An "outcome": "message" never offers alternatives to choose from, also not in a sentence such as "you can split by language or branch instead".',
+      '- A question is the whole answer and has exactly this form. Example from another domain: in a library with no genre column, "show the loans by genre" is answered with { "clarification": { "question": "There is no genre column. Which one do you want?", "options": ["Language", "Branch"] } }. Another: "show the top ones" does not say what top means, so the answer is { "clarification": { "question": "Top by which measure?", "options": ["Loans", "Late days", "Copies"] } }, with options built from real columns of the schema.',
+      '- An answer that lists alternatives for the person to choose from MUST be a "clarification". An "outcome": "message" never offers alternatives to choose from, also not in a sentence such as "you can split by language or branch instead". A message never ends with suggestions of what to ask or try; if you would suggest, it is a clarification.',
+      '- Words: { "outcome": "message", "text": <string, at most 400 characters> }, only for a question about the dashboard or for what no data could answer. Say plainly what you cannot do.',
       '- When the last turn of <history> is a question of yours, the request is the answer to it (one of your options, or a few words): carry out what the person first asked, with that answer, and reply with changes. Ask no second question about the same thing. Example from another domain: after that question about genre, the request "Language" builds the widget of loans by language.',
       '- When the request asks to forecast, predict or project values of a period that has not happened, or anything else that the stored rows cannot contain, do not build a widget of past values as if it answered: reply in words, or with one question that offers what the data can show.',
       '- When the request is only for a filter on a column with more than 50 distinct values, reply with one question that says the column has more than 50 values and offers asking for one value in a chat message.',

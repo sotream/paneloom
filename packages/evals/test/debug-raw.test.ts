@@ -23,8 +23,8 @@ describe("--debug-raw", () => {
     const report = await runEvals({ cases: only("chat-propose-remove"), provider: createScriptedProvider({ responses: [bad, bad] as never }), onRaw: (r) => records.push(r) });
     expect(report.summary.failed).toBe(1);
     expect(records.map((r) => [r.case, r.run, r.attempt, r.promptId, r.runOutcome, r.attemptOutcome, r.text])).toEqual([
-      ["chat-propose-remove", 0, 1, "chat@3", "failed", "parse_error", bad],
-      ["chat-propose-remove", 0, 2, "chat-repair@3", "failed", "parse_error", bad],
+      ["chat-propose-remove", 0, 1, "chat@4", "failed", "parse_error", bad],
+      ["chat-propose-remove", 0, 2, "chat-repair@4", "failed", "parse_error", bad],
     ]);
     expect(records[0]!.failing).toEqual(expect.arrayContaining(["invalid_json", "check:status", "check:chat_outcome"]));
     expect(records[0]!.errorCode).toBe("invalid_json");

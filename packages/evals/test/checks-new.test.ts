@@ -120,6 +120,13 @@ describe("the chat checks", () => {
     expect(await run({ type: "options_among", values: ["owner", "name"] }, ask(["name", "owner"]))).toBe("passed");
     expect(await run({ type: "options_among", values: ["owner", "name"] }, ask(["name", "region"]))).toBe("failed");
     expect(await run({ type: "options_among", values: ["owner"] }, turn({ outcome: "message", changes: [] }))).toBe("passed");
+    // labels: equal after case, spaces and underscores, or containing a column name as a whole word
+    expect(await run({ type: "options_among", values: ["owner", "name"] }, ask(["Owner", "Lead name"]))).toBe("passed");
+    expect(await run({ type: "options_among", values: ["lead_owner", "close date"] }, ask(["Lead owner", "close_date"]))).toBe("passed");
+    expect(await run({ type: "options_among", values: ["lead_owner"] }, ask(["The lead owner (person)"]))).toBe("passed");
+    expect(await run({ type: "options_among", values: ["owner", "name"] }, ask(["Owner", "Region"]))).toBe("failed");
+    expect(await run({ type: "options_among", values: ["name"] }, ask(["Named account"]))).toBe("failed");
+    expect(await run({ type: "options_among", values: ["lead_owner"] }, ask(["Owner"]))).toBe("failed");
   });
   it("widgets_added counts the added widgets between min and max", async () => {
     expect(await run({ type: "widgets_added", min: 1, max: 1 }, turn())).toBe("passed");
