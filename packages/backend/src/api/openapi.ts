@@ -15,7 +15,7 @@ export const operations: Doc = {
   "/api/v1/sources/{id}": {
     get: { summary: "Get a source", codes: [200, 404, ...err] },
     patch: { summary: "Set the currency of a source (the one field that can change)", body: ["currency"], codes: [200, 400, 404, 413, 415, ...err] },
-    delete: { summary: "Delete a source", codes: [204, 404, 409, ...err] },
+    delete: { summary: "Delete a source; with dashboards=N, also its N dashboards (409 dashboards_changed when the number differs, 409 source_in_use without it)", query: ["dashboards?"], codes: [204, 400, 404, 409, ...err] },
   },
   "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source", query: ["samples?"], codes: [200, 400, 404, 502, ...err] } },
   "/api/v1/settings": {
@@ -23,7 +23,7 @@ export const operations: Doc = {
     put: { summary: "Change settings", body: ["includeSamples", "redactColumns", "categoryValues"], codes: [200, 400, 413, 415, ...err] },
   },
   "/api/v1/dashboards": {
-    get: { summary: "List dashboards", codes: [200, ...err] },
+    get: { summary: "List dashboards; sourceId limits the list to one source", query: ["sourceId?"], codes: [200, 400, ...err] },
     post: { summary: "Store a dashboard", body: ["sourceId", "dashboard"], codes: [201, 400, 404, 413, 415, 422, 502, ...err] },
   },
   "/api/v1/dashboards/{id}": {
