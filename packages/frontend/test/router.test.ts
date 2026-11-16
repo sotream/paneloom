@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest";
+import { legacyTarget, parseHash } from "../src/router.js";
+
+describe("parseHash", () => {
+  it.each([
+    ["", { name: "root" }],
+    ["#/", { name: "root" }],
+    ["#/dashboards", { name: "dashboards" }],
+    ["#/dashboards/new", { name: "new" }],
+    ["#/dashboards/abc", { name: "dashboard", id: "abc" }],
+    ["#/dashboards/a%20b", { name: "dashboard", id: "a b" }],
+    ["#/sources", { name: "sources" }],
+    ["#/sources/s1", { name: "source", id: "s1" }],
+    ["#/settings/general", { name: "settings", tab: "general" }],
+    ["#/settings/data-privacy", { name: "settings", tab: "data-privacy" }],
+    ["#/settings/access-tokens", { name: "settings", tab: "access-tokens" }],
+    ["#/settings/nope", { name: "notfound" }],
+    ["#/settings", { name: "notfound" }],
+    ["#/dashboards/a/b", { name: "notfound" }],
+    ["#/nope", { name: "notfound" }],
+  ])("%s", (hash, route) => expect(parseHash(hash)).toEqual(route));
+
+  it("an old address is not a route of its own (the app replaces it first)", () => {
+    for (const h of ["#/build", "#/build/abc", "#/access"]) expect(parseHash(h)).toEqual({ name: "notfound" });
+  });
+});
+
+describe("legacyTarget", () => {
+  it.each([
+    ["#/build", "#/dashboards/new"],
+    ["#/build/abc", "#/dashboards/abc"],
+    ["#/build/a%20b", "#/dashboards/a%20b"],
+    ["#/access", "#/settings/access-tokens"],
+    ["#/settings", "#/settings/general"],
+  ])("%s -> %s", (old, now) => expect(legacyTarget(old)).toBe(now));
+
+  it("leaves the new addresses alone", () => {
+    for (const h of ["", "#/", "#/dashboards", "#/dashboards/new", "#/settings/general", "#/sources", "#/build/a/b", "#/access/x"]) expect(legacyTarget(h)).toBeUndefined();
+  });
+});

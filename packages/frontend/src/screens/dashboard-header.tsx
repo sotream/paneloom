@@ -1,0 +1,217 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { TrashIcon } from "@paneloom/design-system";
+import { ApiError } from "../api.js";
+import { useCopy, useCopyLink } from "../copy.js";
+import { useCan, useEnv } from "../env.js";
+import { useLoad } from "../hooks.js";
+import { SETTINGS_CONFLICT, errorText, history, relativeTime } from "../messages.js";
+import type { Dashboard, VersionEntry } from "../types.js";
+import { Button, ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Notice, Skeleton } from "../ui/index.js";
+
+/** The title limit of the catalog. */
+const TITLE_MAX = 120;
+const COPY = " (copy)";
+export const copyTitle = (title: string) => `${title.slice(0, TITLE_MAX - COPY.length)}${COPY}`;
+
+export interface HeaderRecord {
+  id: string;
+  version: number;
+  title: string;
+  sourceId?: string;
+  dashboard: Dashboard;
+}
+
+const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+
+/**
+ * What the dashboard page adds to the screen: the metadata row, the "⋯" menu named "Dashboard actions", the inline rename and the dialogs.
+ * Rename saves a new version with `PUT`; Duplicate stores a copy with `POST` and opens it; both are the existing endpoints.
+ */
+export function useDashboardHeader(p: {
+  record: HeaderRecord | null;
+  sourceName: string;
+  updatedAt: string | undefined;
+  onRecord: (r: { id: string; version: number; dashboard: Dashboard }) => void;
+}) {
+  const { api, now, navigate, replace } = useEnv();
+  const editor = useCan("editor");
+  const { record } = p;
+  const [renaming, setRenaming] = useState(false);
+  const [dialog, setDialog] = useState<"history" | "delete">();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string>();
+  const link = useCopyLink(record?.id ?? "");
+  const forAi = useCopy("Copy for AI", async () => {
+    if (!record) return "";
+    // the widgets' own texts, one after the other; a Filter has no query worth reading on its own
+    const widgets = record.dashboard.widgets.filter((w) => w.component !== "Filter");
+    return (await Promise.all(widgets.map((w) => api.copyTexts(record.id, w.id)))).map((t) => t.forAi).join("\n\n---\n\n");
+  });
+
+  async function duplicate() {
+    if (!record || busy) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const fresh = await api.getDashboard(record.id);
+      const copy = await api.createDashboard(fresh.sourceId, { ...fresh.dashboard, title: copyTitle(fresh.title) });
+      navigate(`#/dashboards/${encodeURIComponent(copy.id)}`);
+    } catch (e) {
+      setError(errorText(e));
+    }
+    setBusy(false);
+  }
+
+  async function remove() {
+    if (!record) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api.deleteDashboard(record.id);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 404)) {
+        setBusy(false);
+        return setError(errorText(e));
+      }
+    }
+    replace("#/dashboards");
+  }
+
+  async function rename(title: string) {
+    if (!record) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      const r = await api.saveDashboard(record.id, record.version, { ...record.dashboard, title });
+      p.onRecord({ id: r.id, version: r.version, dashboard: r.dashboard });
+      setRenaming(false);
+    } catch (e) {
+      setError(e instanceof ApiError && e.status === 409 ? SETTINGS_CONFLICT : errorText(e));
+    }
+    setBusy(false);
+  }
+
+  const meta: ReactNode = record && (
+    <>
+      {p.sourceName && `${p.sourceName} · `}
+      {plural(record.dashboard.widgets.length, "widget")}
+      {p.updatedAt && (
+        <>
+          {" · Updated "}
+          <time dateTime={p.updatedAt} title={new Date(p.updatedAt).toLocaleString("en-US")}>
+            {relativeTime(new Date(p.updatedAt).getTime(), now())}
+          </time>
+        </>
+      )}
+    </>
+  );
+
+  const actions = record && (
+    <Menu label="Dashboard actions">
+      {editor && <MenuItem onSelect={() => setRenaming(true)}>Rename</MenuItem>}
+      {editor && <MenuItem onSelect={() => void duplicate()}>Duplicate</MenuItem>}
+      <MenuItem keepOpen onSelect={link.copy}>
+        {link.text}
+      </MenuItem>
+      <MenuItem keepOpen onSelect={forAi.copy}>
+        {forAi.text}
+      </MenuItem>
+      <MenuItem onSelect={() => setDialog("history")}>Version history</MenuItem>
+      {editor && (
+        <>
+          <MenuDivider />
+          <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog("delete")}>
+            Delete dashboard
+          </MenuItem>
+        </>
+      )}
+    </Menu>
+  );
+
+  const titleEditor = renaming && record && <RenameField title={record.title} busy={busy} onSave={(t) => void rename(t)} onCancel={() => { setRenaming(false); setError(undefined); }} />;
+
+  const overlays = (
+    <>
+      {error && dialog !== "delete" && <Notice tone="danger">{error}</Notice>}
+      {dialog === "history" && record && <VersionHistory id={record.id} onClose={() => setDialog(undefined)} />}
+      {dialog === "delete" && record && (
+        <ConfirmDelete
+          title={`Delete ${record.title}?`}
+          text="This removes the dashboard and its history."
+          busy={busy}
+          error={error}
+          onConfirm={() => void remove()}
+          onCancel={() => { setDialog(undefined); setError(undefined); }}
+        />
+      )}
+    </>
+  );
+  return { meta, actions, titleEditor: titleEditor || undefined, overlays };
+}
+
+/** The title as an input: Enter saves, Escape (or leaving the field) cancels. */
+function RenameField({ title, busy, onSave, onCancel }: { title: string; busy: boolean; onSave: (t: string) => void; onCancel: () => void }) {
+  const [draft, setDraft] = useState(title);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    input.current?.focus();
+    input.current?.select();
+  }, []);
+  // focus goes back to the heading once the field is gone
+  useEffect(() => () => void requestAnimationFrame(() => document.querySelector<HTMLElement>("main h1")?.focus()), []);
+  const t = draft.trim();
+  return (
+    <input
+      ref={input}
+      className="title-input"
+      aria-label="Dashboard title"
+      value={draft}
+      maxLength={TITLE_MAX}
+      disabled={busy}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => !busy && onCancel()}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          onCancel();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (t === "" || t === title) onCancel();
+          else onSave(t);
+        }
+      }}
+    />
+  );
+}
+
+const reasonText = (e: VersionEntry): string =>
+  e.reason === "generate" ? history.created(e.request ?? "") : e.reason === "edit" ? history.aiEdit(e.request ?? "") : e.reason === "create" ? "Created" : e.reason === "revert" ? "Restored an earlier version" : "Saved";
+
+/** The dashboard's versions, newest first, read-only (a widget's own History in its inspector can undo). */
+function VersionHistory({ id, onClose }: { id: string; onClose: () => void }) {
+  const { api, now } = useEnv();
+  const [load] = useLoad((s) => api.listVersions(id, undefined, s), [id]);
+  return (
+    <Dialog title="Version history" onClose={onClose}>
+      {load.state === "loading" && <Skeleton />}
+      {load.state === "error" && <Notice tone="danger">The history could not be loaded.</Notice>}
+      {load.state === "ok" && (
+        <ul className="history__list">
+          {load.data.versions.map((v) => (
+            <li key={v.version}>
+              <span>{`Version ${v.version}: ${reasonText(v)}`}</span>
+              <span className="help" title={new Date(v.createdAt).toLocaleString("en-US")}>
+                {relativeTime(new Date(v.createdAt).getTime(), now())}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="actions">
+        <Button onClick={onClose} data-autofocus>
+          Close
+        </Button>
+      </div>
+    </Dialog>
+  );
+}

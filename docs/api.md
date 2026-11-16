@@ -20,7 +20,7 @@ JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Err
 | `GET /api/v1/sources/{id}/schema?samples=0..5` | tables and columns; samples only on request, never for redacted columns |
 | `GET /api/v1/settings` | `includeSamples`, `redactColumns`, `categoryValues` (default `true`), and where the model call sends data |
 | `PUT /api/v1/settings` | changes `includeSamples`, `redactColumns` (a bare column name, or `table.column`) and, when given, `categoryValues` (a boolean; left as it is when absent); remote models are enabled only by `MODEL_ALLOW_REMOTE` |
-| `GET /api/v1/dashboards` | lists dashboards; `?sourceId=` limits the list to one source (`400` for a malformed id) |
+| `GET /api/v1/dashboards` | lists dashboards, newest change first: `id`, `sourceId`, `title`, `version`, `updatedAt`, `widgetCount` and `layout`, one `{ x, y, w, h, type }` per widget (`x` the column 0 to 11, `y` the row, `w` columns, `h` rows, `type` the component name) for the Dashboards page's thumbnail; never a widget's title, query, filter or data. A stored version that no longer reads is listed with `layout: []` and `widgetCount: 0`. `?sourceId=` limits the list to one source (`400` for a malformed id) |
 | `POST /api/v1/dashboards` | stores a validated dashboard (`sourceId`, `dashboard`) as version 1 (the row version; the document is at dashboard version 2) |
 | `GET /api/v1/dashboards/{id}` | the dashboard at its current version |
 | `PUT /api/v1/dashboards/{id}` | saves a new version (`baseVersion`, `dashboard`); a widget may carry `pinned` (a hand edit sets or removes pins this way, and a revert brings back the pins of that version); `409 version_conflict` when `baseVersion` is not current |

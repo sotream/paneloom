@@ -35,10 +35,10 @@ describe("emptyCentred", () => {
 });
 
 describe("tableToggle", () => {
-  it("an icon button between Show query and Edit, aria-pressed follows the prop; absent without the prop", async () => {
+  it("an icon button before Show query (then a divider), aria-pressed follows the prop; absent without the prop", async () => {
     const onClick = vi.fn();
     const { rerender } = render(shell({ tableToggle: { pressed: false, onClick, label: "Show as table" } }));
-    expect(buttons()).toEqual(["Show query", "Show as table", "Edit"]);
+    expect(buttons()).toEqual(["Show as table", "Show query", "Edit"]);
     const b = screen.getByRole("button", { name: "Show as table" });
     expect(b.getAttribute("aria-pressed")).toBe("false");
     await userEvent.setup().click(b);
@@ -399,5 +399,25 @@ describe("accessible header parts", () => {
       rerender(shell({ state }));
       expect(screen.queryByRole("alert")).toBeNull();
     }
+  });
+});
+
+describe("header icon order", () => {
+  const props = { title: "Leads", canEdit: true, hasQuery: true } as const;
+  const names = () => [...document.querySelectorAll<HTMLElement>(".pl-shell__actions button, .pl-shell__actions [role=separator]")].map((e) => (e.getAttribute("role") === "separator" ? "|" : (e.getAttribute("aria-label") ?? e.textContent)));
+  const toggle = { pressed: false, onClick: () => undefined, label: "Show as table" };
+
+  it("view icons, a divider, then the inspector icons", () => {
+    render(<WidgetShell {...props} tableToggle={toggle} />);
+    expect(names()).toEqual(["Show as table", "|", "Show query", "Edit"]);
+    expect(document.querySelector("[role=separator]")?.getAttribute("aria-orientation")).toBe("vertical");
+  });
+
+  it("no divider when one group is empty", () => {
+    const { unmount } = render(<WidgetShell {...props} />);
+    expect(names()).toEqual(["Show query", "Edit"]);
+    unmount();
+    render(<WidgetShell title="x" hasQuery={false} tableToggle={toggle} />);
+    expect(names()).toEqual(["Show as table"]);
   });
 });

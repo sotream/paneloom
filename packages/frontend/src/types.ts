@@ -51,6 +51,12 @@ export interface DashboardRecord {
   dashboard: Dashboard;
 }
 
+/** One line of `GET /dashboards`: no widgets' titles, queries or data, only where each widget sits. */
+export interface DashboardSummary extends Omit<DashboardRecord, "dashboard"> {
+  layout: { x: number; y: number; w: number; h: number; type: string }[];
+  widgetCount: number;
+}
+
 export interface RunColumn {
   alias: string;
   kind: "dimension" | "measure";

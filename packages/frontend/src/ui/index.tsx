@@ -13,10 +13,29 @@ import {
 } from "react";
 import { Button as DsButton, type ButtonProps } from "@paneloom/design-system";
 
+export { Menu, MenuDivider, MenuItem } from "@paneloom/design-system";
+
 /** Set by the app once the person has navigated: the heading of a screen takes focus then, not on first load. */
 export const NavigatedContext = createContext<{ current: boolean }>({ current: false });
 
-export function Screen({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+export function Screen({
+  title,
+  children,
+  actions,
+  back,
+  meta,
+  titleEditor,
+}: {
+  title: string;
+  children: ReactNode;
+  actions?: ReactNode;
+  /** A link back, above the title ("‹ Dashboards"). */
+  back?: ReactNode;
+  /** A row of facts under the title. */
+  meta?: ReactNode;
+  /** Takes the place of the heading while the title is being edited. */
+  titleEditor?: ReactNode;
+}) {
   const h = useRef<HTMLHeadingElement>(null);
   const navigated = useContext(NavigatedContext);
   useEffect(() => {
@@ -24,12 +43,16 @@ export function Screen({ title, children, actions }: { title: string; children: 
   }, [navigated]);
   return (
     <main id="main" tabIndex={-1} className="screen">
+      {back && <p className="screen-back">{back}</p>}
       <div className="screen-head">
-        <h1 ref={h} tabIndex={-1}>
-          {title}
-        </h1>
+        {titleEditor ?? (
+          <h1 ref={h} tabIndex={-1}>
+            {title}
+          </h1>
+        )}
         {actions}
       </div>
+      {meta && <p className="screen-meta">{meta}</p>}
       {children}
     </main>
   );

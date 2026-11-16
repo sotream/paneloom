@@ -84,7 +84,7 @@ export function memoryStorage(initial?: Record<string, string>): Storage {
 /** Renders `App` signed in (a token in the store) at `hash`; `session` is answered 200 unless set. */
 export function renderApp(api: ReturnType<typeof fakeApi>, o: { hash?: string; signedIn?: boolean; now?: () => number } = {}) {
   const store = memoryStorage(o.signedIn === false ? {} : { "paneloom.token": T });
-  window.location.hash = o.hash ?? "#/build";
+  window.location.hash = o.hash ?? "#/dashboards/new";
   const user = userEvent.setup();
   const view = render(<App fetch={api.fetch} storage={store} now={o.now} />);
   return { store, user, ...view };

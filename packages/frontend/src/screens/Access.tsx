@@ -3,28 +3,14 @@ import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { errorText } from "../messages.js";
 import type { Role, TokenView } from "../types.js";
-import { Button, Dialog, Notice, Screen, SelectInput, Skeleton, TextInput } from "../ui/index.js";
+import { Button, Dialog, Notice, SelectInput, Skeleton, TextInput } from "../ui/index.js";
 
 const when = (iso: string | null, none: string) => (iso === null ? none : new Date(iso).toLocaleString("en-US"));
 
-export function Access() {
+/** The Access tokens tab of Settings (Settings shows it to an admin only): asks for nothing until the role is known. */
+export function AccessTokens() {
   const { me } = useEnv();
-  // unlike the other screens this one asks for nothing until the role is known to be admin
-  if (me === undefined) {
-    return (
-      <Screen title="Access">
-        <Skeleton />
-      </Screen>
-    );
-  }
-  if (me.role !== "admin") {
-    return (
-      <Screen title="Access">
-        <p>Only an admin can manage API tokens.</p>
-      </Screen>
-    );
-  }
-  return <Tokens />;
+  return me === undefined ? <Skeleton /> : <Tokens />;
 }
 
 function Tokens() {
@@ -35,7 +21,7 @@ function Tokens() {
   const [error, setError] = useState<string>();
 
   return (
-    <Screen title="Access">
+    <>
       <p>API tokens let a script or another service use this server. Each has a role and can expire.</p>
       <NewToken
         onCreated={(t) => {
@@ -107,7 +93,7 @@ function Tokens() {
           </div>
         </Dialog>
       )}
-    </Screen>
+    </>
   );
 }
 

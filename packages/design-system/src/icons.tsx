@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Pencil, Pin, Undo2 } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, Link, Minus, Moon, Pencil, Pin, Sun, Trash2, Undo2 } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -34,3 +34,13 @@ export const PencilIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <
 /** Lucide `chevron-left` and `chevron-right`: the month navigation of the calendar. */
 export const ChevronLeftIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronLeft size={size} className={className} aria-hidden="true" />;
 export const ChevronRightIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronRight size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `trash-2`: delete. Used in the danger tone of a `MenuItem`. */
+export const TrashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Trash2 size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `moon` and `sun`: the theme toggle shows the moon in the light theme and the sun in the dark one. */
+export const MoonIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Moon size={size} className={className} aria-hidden="true" />;
+export const SunIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Sun size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `link`: copy a link. */
+export const LinkIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Link size={size} className={className} aria-hidden="true" />;

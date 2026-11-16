@@ -14,7 +14,7 @@
 
 /* Hover, press, focus, checkbox, tab underline: --motion-duration-fast. Under reduced motion the global rule of reduced-motion.css turns every transition
    into an opacity one, so these colour changes are instant there (the owner accepted it). */
-.pl-button, .pl-icon-button, .pl-tabs__tab, .pl-segmented__option, .pl-filter-trigger, .pl-filter-option, .pl-filter-box, .pl-filter-menu-item, .pl-date-preset, .pl-cal-day, .pl-th, .pl-th__button {
+.pl-button, .pl-icon-button, .pl-tabs__tab, .pl-segmented__option, .pl-filter-trigger, .pl-filter-option, .pl-filter-box, .pl-filter-menu-item, .pl-menu-item, .pl-date-preset, .pl-cal-day, .pl-th, .pl-th__button {
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard),
     color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
@@ -28,9 +28,9 @@
 .pl-skeleton.pl-leave { inset: var(--space-2) var(--layout-widget-padding) var(--layout-widget-padding); width: auto; height: auto; z-index: 1; }
 
 /* Menus and popovers open below their trigger: they start at the trigger and come to their place. */
-.pl-filter-menu, .pl-filter-popover, .pl-date-popover-anchor { --pl-enter-y: -4px; }
-.pl-filter-menu[data-state="open"], .pl-filter-popover[data-state="open"], .pl-date-popover-anchor[data-state="open"] { animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; }
-.pl-filter-menu[data-state="closed"], .pl-filter-popover[data-state="closed"], .pl-date-popover-anchor[data-state="closed"] { pointer-events: none; animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
+.pl-filter-menu, .pl-filter-popover, .pl-date-popover-anchor, .pl-menu__popover { --pl-enter-y: -4px; }
+.pl-filter-menu[data-state="open"], .pl-filter-popover[data-state="open"], .pl-date-popover-anchor[data-state="open"], .pl-menu__popover[data-state="open"] { animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; }
+.pl-filter-menu[data-state="closed"], .pl-filter-popover[data-state="closed"], .pl-date-popover-anchor[data-state="closed"], .pl-menu__popover[data-state="closed"] { pointer-events: none; animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
 .pl-tooltip[data-state="open"] { animation: pl-in-fade var(--motion-duration-base) var(--motion-ease-enter) backwards; }
 .pl-tooltip[data-state="closed"] { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
 
@@ -49,7 +49,7 @@
   .pl-appear { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-appear--fade { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-leave { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
-  .pl-filter-menu[data-state="open"], .pl-filter-popover[data-state="open"], .pl-date-popover-anchor[data-state="open"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
+  .pl-filter-menu[data-state="open"], .pl-filter-popover[data-state="open"], .pl-date-popover-anchor[data-state="open"], .pl-menu__popover[data-state="open"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
   .pl-tooltip[data-state="open"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
   .pl-lc--draw .pl-lc__series { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-bar-chart--grow .pl-bar-row__bar { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }

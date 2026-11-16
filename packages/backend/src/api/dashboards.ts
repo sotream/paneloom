@@ -6,7 +6,7 @@ import { audit, checkDocument, introspect, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, readDocument, type VersionChange } from "./store.js";
+import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, layoutSummary, readDocument, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { runExtras } from "./run-extras.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid } from "./util.js";
@@ -47,13 +47,22 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const sourceId = (req.query as Record<string, unknown>)["sourceId"];
       if (sourceId !== undefined && !isUuid(sourceId)) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
       const { rows } = await pool.query(
-        `SELECT id, source_id, title, current_version, updated_at FROM dashboards ${sourceId === undefined ? "" : "WHERE source_id = $1"} ORDER BY updated_at DESC, id`,
+        `SELECT d.id, d.source_id, d.title, d.current_version, d.updated_at, v.document
+           FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
+          ${sourceId === undefined ? "" : "WHERE d.source_id = $1"} ORDER BY d.updated_at DESC, d.id`,
         sourceId === undefined ? [] : [sourceId],
       );
       return {
-        dashboards: rows.map((r) => ({
-          id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, updatedAt: (r.updated_at as Date).toISOString(),
-        })),
+        dashboards: rows.map((r) => {
+          // a stored document that no longer reads must not take the whole list down: it is listed with no thumbnail
+          let summary: ReturnType<typeof layoutSummary> = { layout: [], widgetCount: 0 };
+          try {
+            summary = layoutSummary(readDocument(r.document));
+          } catch {
+            // see above
+          }
+          return { id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, updatedAt: (r.updated_at as Date).toISOString(), ...summary };
+        }),
       };
     },
     POST: async (req, reply) => {

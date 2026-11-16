@@ -9,7 +9,7 @@ function api(role: string, extra?: (a: ReturnType<typeof fakeApi>) => void) {
   const a = fakeApi();
   a.on("GET", "/api/v1/session", ME(role));
   a.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
-  a.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ id: "d1", sourceId: "s1", title: "CRM overview", version: 1, updatedAt: "2026-10-02T10:00:00.000Z" }] } });
+  a.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ id: "d1", sourceId: "s1", title: "CRM overview", version: 1, updatedAt: "2026-10-02T10:00:00.000Z", layout: [], widgetCount: 0 }] } });
   extra?.(a);
   return a;
 }
@@ -41,7 +41,8 @@ describe("sign-in with an identity provider", () => {
     const a = api("editor", (x) => x.on("DELETE", "/api/v1/dashboards/d1", { status: 204 }));
     a.on("GET", "/auth/config", OIDC);
     const { user } = renderApp(a, { signedIn: false, hash: "#/dashboards" });
-    await user.click(await screen.findByRole("button", { name: "Delete CRM overview" }));
+    await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete dashboard" }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(a.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1));
     const call = a.callsTo("DELETE", "/api/v1/dashboards/d1")[0]!;
@@ -59,21 +60,35 @@ describe("sign-in with an identity provider", () => {
   });
 });
 
+const SETTINGS = { body: { includeSamples: false, redactColumns: ["email"], categoryValues: true, model: { provider: "ollama", location: "local", target: "x", categories: { schema: true, request: true, samples: false, categoryValues: true }, allowRemote: false, model: "m" } } };
+
+/** Opens the account menu (its button is named by the person's name) and chooses Settings. */
+async function toSettings(user: ReturnType<typeof renderApp>["user"], name = "Ada Lovelace") {
+  await user.click(await screen.findByRole("button", { name }));
+  await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+  await screen.findByRole("heading", { name: "Settings" });
+}
+
 describe("the role decides what is shown", () => {
   it("a viewer reads dashboards and sources and sees no way to build, delete, connect or change", async () => {
     const a = api("viewer");
-    a.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: ["email"], categoryValues: true, model: { provider: "ollama", location: "local", target: "x", categories: { schema: true, request: true, samples: false, categoryValues: true }, allowRemote: false, model: "m" } } });
+    a.on("GET", "/api/v1/settings", SETTINGS);
     const { user } = renderApp(a, { hash: "#/dashboards" });
     expect(await screen.findByRole("link", { name: "CRM overview" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /^Delete/ })).toBeNull();
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).queryByRole("link", { name: "Build" })).toBeNull();
-    expect(within(nav).queryByRole("link", { name: "Access" })).toBeNull();
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Dashboards", "Sources"]);
+    expect(screen.queryByRole("link", { name: "New dashboard" })).toBeNull();
+    // the card's menu has Copy link and nothing that changes the dashboard
+    await user.click(screen.getByRole("button", { name: "Actions for CRM overview" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Copy link"]);
+    await user.keyboard("{Escape}");
     await user.click(within(nav).getByRole("link", { name: "Sources" }));
     expect(await screen.findByRole("heading", { name: "Sources" })).toBeTruthy();
     await screen.findByText("CRM");
     for (const name of ["Connect PostgreSQL", "Upload CSV", "Delete CRM"]) expect(screen.queryByRole("button", { name })).toBeNull();
-    await user.click(within(nav).getByRole("link", { name: "Settings" }));
+    await toSettings(user);
+    expect(screen.queryByRole("tab", { name: "Access tokens" })).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Data & privacy" }));
     expect(await screen.findByText("Only an admin can change these.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Save settings" })).toBeNull();
     // the state is shown, there is no switch
@@ -83,41 +98,69 @@ describe("the role decides what is shown", () => {
     expect(screen.getByText("Hidden columns: email")).toBeTruthy();
   });
 
-  it("a viewer who opens Build is sent to the dashboards", async () => {
-    renderApp(api("viewer"), { hash: "#/build" });
+  it("a viewer who opens New dashboard is sent to the dashboards", async () => {
+    renderApp(api("viewer"), { hash: "#/dashboards/new" });
     expect(await screen.findByText(/Your role can view dashboards but not build them/)).toBeTruthy();
     expect(screen.queryByLabelText("Describe your dashboard")).toBeNull();
   });
 
   it("an editor builds and deletes dashboards but does not manage sources or settings", async () => {
     const a = api("editor");
-    a.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: [], categoryValues: true, model: { provider: "ollama", location: "local", target: "x", categories: { schema: true, request: true, samples: false, categoryValues: true }, allowRemote: false, model: "m" } } });
-    const { user } = renderApp(a, { hash: "#/build" });
+    a.on("GET", "/api/v1/settings", SETTINGS);
+    const { user } = renderApp(a, { hash: "#/dashboards/new" });
     expect(await screen.findByLabelText("Describe your dashboard")).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).queryByRole("link", { name: "Access" })).toBeNull();
+    expect(screen.getByRole("link", { name: "New dashboard" }).getAttribute("href")).toBe("#/dashboards/new");
     await user.click(within(nav).getByRole("link", { name: "Sources" }));
     await screen.findByText("CRM");
     expect(screen.queryByRole("button", { name: "Connect PostgreSQL" })).toBeNull();
-    await user.click(within(nav).getByRole("link", { name: "Settings" }));
+    await toSettings(user);
+    expect(screen.queryByRole("tab", { name: "Access tokens" })).toBeNull();
+    await user.click(screen.getByRole("tab", { name: "Data & privacy" }));
     expect(await screen.findByText("Only an admin can change these.")).toBeTruthy();
   });
 
-  it("an admin sees everything, including Access", async () => {
-    const { user } = renderApp(api("admin"), { hash: "#/sources" });
+  it("an admin sees everything, including the Access tokens tab", async () => {
+    const a = api("admin");
+    a.on("GET", "/api/v1/settings", SETTINGS);
+    a.on("GET", "/api/v1/tokens", { body: { tokens: [] } });
+    const { user } = renderApp(a, { hash: "#/sources" });
     expect(await screen.findByRole("button", { name: "Connect PostgreSQL" })).toBeTruthy();
-    const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Access" })).toBeTruthy();
-    await user.click(within(nav).getByRole("link", { name: "Access" }));
-    expect(await screen.findByRole("heading", { name: "Access" })).toBeTruthy();
+    await toSettings(user);
+    await user.click(screen.getByRole("tab", { name: "Access tokens" }));
+    expect(await screen.findByText("No API tokens yet.")).toBeTruthy();
+    expect(window.location.hash).toBe("#/settings/access-tokens");
   });
 
   it("shows everything until the role is known (the server still decides)", async () => {
     const a = fakeApi();
-    a.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ id: "d1", sourceId: "s1", title: "CRM overview", version: 1, updatedAt: "2026-10-02T10:00:00.000Z" }] } });
+    a.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ id: "d1", sourceId: "s1", title: "CRM overview", version: 1, updatedAt: "2026-10-02T10:00:00.000Z", layout: [], widgetCount: 0 }] } });
     a.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
-    renderApp(a, { hash: "#/dashboards" });
-    expect(await screen.findByRole("button", { name: "Delete CRM overview" })).toBeTruthy();
+    const { user } = renderApp(a, { hash: "#/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
+    expect(screen.getByRole("menuitem", { name: "Delete dashboard" })).toBeTruthy();
+  });
+
+  it("the account menu names the person, the role and, with a token, says so; a static token is not a name", async () => {
+    const a = fakeApi();
+    a.on("GET", "/api/v1/session", ME("admin", "static token", "static"));
+    a.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
+    a.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
+    const { user } = renderApp(a, { hash: "#/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Admin" }));
+    expect(screen.queryByText("static token")).toBeNull();
+    expect(screen.getByText("Signed in with an access token")).toBeTruthy();
+    expect(screen.getAllByText("Admin").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Settings", "Sign out"]);
+  });
+
+  it("with a cookie session the token line is not shown", async () => {
+    const a = api("editor");
+    a.on("GET", "/auth/config", OIDC);
+    const { user } = renderApp(a, { signedIn: false, hash: "#/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Ada Lovelace" }));
+    expect(screen.queryByText("Signed in with an access token")).toBeNull();
+    expect(screen.getByText("Editor")).toBeTruthy();
   });
 });
 
@@ -157,10 +200,11 @@ describe("API tokens screen", () => {
     await waitFor(() => expect(a.callsTo("DELETE", "/api/v1/tokens/t1")).toHaveLength(1));
   });
 
-  it("says only an admin can manage tokens, and asks for nothing", async () => {
+  it("is not found for a person who is not an admin, and asks for nothing", async () => {
     const a = api("editor");
-    renderApp(a, { hash: "#/access" });
-    expect(await screen.findByText("Only an admin can manage API tokens.")).toBeTruthy();
+    renderApp(a, { hash: "#/settings/access-tokens" });
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeTruthy();
+    expect(screen.queryByRole("tab", { name: "Access tokens" })).toBeNull();
     expect(a.callsTo("GET", "/api/v1/tokens")).toHaveLength(0);
   });
 });

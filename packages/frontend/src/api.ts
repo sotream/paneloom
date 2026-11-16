@@ -1,6 +1,7 @@
 import type {
   Dashboard,
   DashboardRecord,
+  DashboardSummary,
   ChoicesView,
   VersionChange,
   VersionEntry,
@@ -128,7 +129,9 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     putSettings: (body: { includeSamples: boolean; redactColumns: string[]; categoryValues: boolean }) =>
       request<SettingsView>("PUT", "/settings", { body }),
     listDashboards: (signal?: AbortSignal) =>
-      request<{ dashboards: Omit<DashboardRecord, "dashboard">[] }>("GET", "/dashboards", { signal }),
+      request<{ dashboards: DashboardSummary[] }>("GET", "/dashboards", { signal }),
+    /** Stores a dashboard as a new one (version 1). */
+    createDashboard: (sourceId: string, dashboard: Dashboard) => request<DashboardRecord>("POST", "/dashboards", { body: { sourceId, dashboard } }),
     getDashboard: (id: string, signal?: AbortSignal) => request<DashboardRecord>("GET", `/dashboards/${enc(id)}`, { signal }),
     deleteDashboard: (id: string) => request<void>("DELETE", `/dashboards/${enc(id)}`),
     revert: (id: string, toVersion: number, change?: VersionChange) =>

@@ -117,3 +117,17 @@ export const EmptyWithCondition: Story = {
     </Row>
   ),
 };
+
+/** The header icons: those that change the view in place first (Show as table; a sort icon will join it), a divider, then those that open the inspector (Show query, Edit). The divider is shown only when both groups are present. */
+export const HeaderIconOrder: Story = {
+  render: () => (
+    <Row>
+      <Frame cols={4} rows={4}>
+        <WidgetShell {...base} title="Leads by stage" body={body} tableToggle={{ pressed: false, onClick: () => undefined, label: "Show as table" }} />
+      </Frame>
+      <Frame cols={4} rows={4}>
+        <WidgetShell {...base} title="Leads" body={body} />
+      </Frame>
+    </Row>
+  ),
+};
