@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Inspector History without Undo when empty
+
+- The History section of the inspector's Edit tab no longer shows a disabled Undo button next to "No changes yet."; docs/ui.md says that only the last chat turn has Undo.
+
 ### Assistant panel, frontend (`chat-panel`, designer round 7, part 2 of 2)
 
 - **Ask AI panel** on the left of a dashboard page: 340 px, a `complementary` region named "Ask AI", collapsing to a 48 px strip (`slow`, `standard`, with an unread dot; the choice is kept in `localStorage`, guarded). The conversation is a polite `role="log"`; the person's messages sit on the right on `surface-sunken`; an answer shows steps (a pulsing dot, then a check), a summary of the changes with Undo (`revert` to the version before the turn), and hovering a summary row highlights that widget on the canvas (the `widget-animations` highlight, now held while the pointer stays). Clarifying questions are 2 or 3 buttons whose choice is posted as a normal message; a removal proposal has Apply (the client saves the dashboard without the widgets with `PUT`); `409 version_changed` says "The dashboard changed" with Send again; a failed answer has Retry. The box grows to 8 lines (160 px), Enter sends, Shift+Enter adds a line, the arrow button is inside the field and the source is under it. Under 1024 px the panel is a sheet opened by an "Ask AI" button and closed on send.
