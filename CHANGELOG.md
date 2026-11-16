@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The date filter (`date-range-filter`, the control)
+
+- A `date_range` Filter is drawn with the designer's date filter: the trigger "Per widget", presets (Last 7, 30, 90 days, This month, Last month, This quarter, Year to date, counted from the viewer's day), a one-month calendar (Monday first, six rows, the data's bounds), and a custom range of two clicks and "Apply". New design-system components `CalendarDay`, `Calendar`, `DateFilterPopover`, `DateRangeFilter` with the keyboard and ARIA pattern of a date-picker dialog, stories in both themes.
+
 ### One natural order for values (`designer-round-6`, part b)
 
 - An enum column's values are in the enum's own order (introspection reads `pg_enum.enumsortorder`; the run result carries it as `enumOrder`; nothing goes to the model). Numbers sort by size, dates in time, other text A to Z. Filter lists and a bar chart's "Natural order" use the same rule; the bar chart's direction toggle reverses it, and categories with no value are last in either direction. A bar chart sorted by its measure keeps the order of its rows.

@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
+import { dates } from "@paneloom/design-system";
 import { D, fakeApi, never } from "./helpers.js";
 import { answerAll, ok, renderCanvas, RUN, STAGES, viewport } from "./canvas-helpers.js";
 
@@ -527,6 +528,21 @@ describe("components", () => {
 });
 
 describe("filters", () => {
+  const BOUNDS = { column: "created_at", min: "2026-01-03", max: "2026-03-25" };
+  const created = () => ({ body: { ...optionsResult("created", []).body, rows: [], rowCount: 0, dataBounds: BOUNDS } });
+  type User = ReturnType<(typeof import("@testing-library/user-event"))["userEvent"]["setup"]>;
+  /** Opens the date filter and picks a custom range in the calendar (it opens on the month of the data's last day, March 2026). */
+  const setRange = async (user: User, from: string, to: string) => {
+    await user.click(await within(await screen.findByRole("group", { name: "Filters" })).findByRole("button", { name: /^Created/ }));
+    await user.click(await screen.findByRole("button", { name: dates.dayLabel(from) }));
+    await user.click(screen.getByRole("button", { name: dates.dayLabel(to) }));
+    await user.click(screen.getByRole("button", { name: "Apply" }));
+  };
+  /** Opens the date filter and chooses a preset. */
+  const preset = async (user: User, name: string) => {
+    await user.click(await within(await screen.findByRole("group", { name: "Filters" })).findByRole("button", { name: /^Created/ }));
+    await user.click(await screen.findByRole("option", { name }));
+  };
   /** Opens a single-choice filter and chooses an item of its menu. */
   const choose = async (user: ReturnType<(typeof import("@testing-library/user-event"))["userEvent"]["setup"]>, trigger: HTMLElement, option: string) => {
     await user.click(trigger);
@@ -711,22 +727,27 @@ describe("filters", () => {
     expect(await within(section("Leads by stage")).findAllByRole("listitem")).toHaveLength(4);
   });
 
-  it("date range: both dates go as one value; a range the wrong way round is not sent; truncation is noted", async () => {
+  it("date range: a custom range goes as one value, a click before the start swaps the ends, the preset's name shows, Per widget clears; truncation is noted", async () => {
     const api = fakeApi();
     serve(api, ["recent-leads"], { "recent-leads": { truncated: true } });
-    api.on("POST", run("created-filter"), optionsResult("created", []));
-    renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), filter("date_range", "created", "created-filter", ["recent-leads"])] as Dashboard["widgets"]) });
+    api.on("POST", run("created-filter"), created());
+    const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), filter("date_range", "created", "created-filter", ["recent-leads"])] as Dashboard["widgets"]), now: () => Date.parse("2026-03-26T10:00:00") });
     const f = await screen.findByRole("group", { name: "Filters" });
     await within(section("Recent leads")).findByText("25 of 25 rows · sorted by Created, highest first");
-    fireEvent.change(within(f).getByLabelText("Created from"), { target: { value: "2026-01-09" } });
-    fireEvent.change(within(f).getByLabelText("Created to"), { target: { value: "2026-01-07" } });
-    await new Promise((r) => setTimeout(r, 450));
-    expect(bodies(api, "recent-leads")).toHaveLength(1); // the range was the wrong way round: nothing was sent, nothing ran
-    fireEvent.change(within(f).getByLabelText("Created from"), { target: { value: "2026-01-05" } });
+    expect(within(f).getByRole("button", { name: "Created Per widget" })).toBeTruthy(); // no value: each widget keeps its own period
+    await setRange(user, "2026-03-09", "2026-03-07"); // the second click is before the first: swapped
     await waitFor(() => expect(bodies(api, "recent-leads")).toHaveLength(2));
-    expect(bodies(api, "recent-leads")[1]).toEqual({ filters: [{ filterId: "created-filter", value: { from: "2026-01-05", to: "2026-01-07" } }] });
+    expect(bodies(api, "recent-leads")[1]).toEqual({ filters: [{ filterId: "created-filter", value: { from: "2026-03-07", to: "2026-03-09" } }] });
+    expect(within(f).getByRole("button", { name: "Created 7 – 9 Mar 2026" })).toBeTruthy();
     expect(await within(f).findByText("Applies to 1 of 1 widgets. Some show only part of the data.")).toBeTruthy();
-    
+    await preset(user, "Last 7 days"); // counted from the viewer's day, 26 Mar 2026
+    await waitFor(() => expect(bodies(api, "recent-leads")).toHaveLength(3));
+    expect(bodies(api, "recent-leads")[2]).toEqual({ filters: [{ filterId: "created-filter", value: { from: "2026-03-20", to: "2026-03-26" } }] });
+    expect(within(f).getByRole("button", { name: "Created Last 7 days" })).toBeTruthy();
+    await preset(user, "Per widget");
+    await waitFor(() => expect(bodies(api, "recent-leads")).toHaveLength(4));
+    expect(bodies(api, "recent-leads")[3]).toBeUndefined(); // no filter sent
+    await waitFor(() => expect(within(f).queryByText(/Applies to/)).toBeNull());
   });
 
   it("multiselect: a popover with a draft, Apply sends the values, no no-value option; the values are alphabetical", async () => {

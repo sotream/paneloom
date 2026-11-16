@@ -6,8 +6,8 @@ import { isBlank } from "../charts/format.js";
 
 type FilterWidget = Extract<Widget, { component: "Filter" }>;
 
-/** What a control holds: a select's value ("" is All), a multiselect's values, a date range's two dates ("" is open). */
-export type FilterValue = string | string[] | { from: string; to: string };
+/** What a control holds: a select's value ("" is All), a multiselect's values, a date range's two dates ("" is open) and, when a preset made them, its id (the check follows it; it is never sent). */
+export type FilterValue = string | string[] | { from: string; to: string; preset?: string };
 
 /** The select option for the rows that have no value; sent as `null`. Never offered by a multiselect. */
 export const BLANK = "\u0001no-value";
