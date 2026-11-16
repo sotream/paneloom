@@ -28,10 +28,10 @@ afterEach(() => {
 });
 
 describe("staggerSteps", () => {
-  it("six widgets ready together: 0, 1, 2, 3, then 3 and 3", () => {
+  it("six widgets ready together: 0, 1, 2, 3, 4, then 4 (at most 240 ms)", () => {
     const ids = ["a", "b", "c", "d", "e", "f"];
-    expect([...staggerSteps(ids, new Map()).values()]).toEqual([0, 1, 2, 3, 3, 3]);
-    expect(MAX_STAGGER_STEP).toBe(3);
+    expect([...staggerSteps(ids, new Map()).values()]).toEqual([0, 1, 2, 3, 4, 4]);
+    expect(MAX_STAGGER_STEP).toBe(4);
   });
 
   it("goes by the order given (layout order), not by id", () => {

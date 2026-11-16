@@ -1,4 +1,4 @@
-/* LayoutThumbnail: grey rectangles on the sunken surface. Only token variables. */
-.pl-thumb { display: block; width: 100%; height: auto; }
-.pl-thumb__rect { fill: var(--color-surface-sunken); stroke: var(--color-border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* LayoutThumbnail: the whole drawing sits on the sunken surface with a 1 px default outline; the widgets are border-strong rectangles with their type icon. Only token variables. */
+.pl-thumb { display: block; box-sizing: border-box; width: 100%; height: auto; background: var(--color-surface-sunken); border: 1px solid var(--color-border-default); border-radius: var(--radius-control); }
+.pl-thumb__rect { fill: var(--color-border-strong); }
 .pl-thumb__icon { color: var(--color-icon-muted); }
