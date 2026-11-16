@@ -52,7 +52,8 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       const settings = await getSettings(pool);
       const started = performance.now();
       const signal = abortOnClose(reply);
-      const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, redactColumns: settings.redactColumns });
+      // `distinct`: how many values each column has, for the rule that a list filter is only for a column with at most 50 (a generation only: a stored dashboard is not re-judged by it)
+      const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, distinct: true, redactColumns: settings.redactColumns });
       const result = await generateDashboard({
         request: body["request"] as string,
         schema,

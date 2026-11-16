@@ -118,6 +118,27 @@ describe("type mapping", () => {
   });
 });
 
+describe("distinct counts", () => {
+  it("are off unless asked for", async () => {
+    expect(JSON.stringify(await adapter.introspect(conn))).not.toContain('"distinct"');
+  });
+  it("an exact bounded count where there are no statistics: events has 12 ids, 3 kinds, one hidden column gets none", async () => {
+    await adminQuery("DROP TABLE IF EXISTS fx.fresh; CREATE TABLE fx.fresh (id integer, kind text, blob text); INSERT INTO fx.fresh SELECT g, 'k' || (g % 3), 'b' || g FROM generate_series(1, 120) g; GRANT SELECT ON fx.fresh TO fx_reader");
+    const s = await adapter.introspect(conn, { distinct: true, redactColumns: ["fresh.blob"] });
+    expect(col(s, "fresh", "id").distinct).toBe(51); // more than 50: the count stops at 51
+    expect(col(s, "fresh", "kind").distinct).toBe(3);
+    expect(col(s, "fresh", "blob")).not.toHaveProperty("distinct");
+    expect(col(s, "fresh", "blob").redacted).toBeUndefined();
+  });
+  it("statistics give an estimate without reading the table: a column of 120 distinct values after ANALYZE", async () => {
+    await adminQuery("ANALYZE fx.fresh");
+    const s = await adapter.introspect(conn, { distinct: true });
+    expect(col(s, "fresh", "kind").distinct).toBe(3);
+    expect(col(s, "fresh", "id").distinct).toBe(120); // n_distinct is -1 (every row): a fraction of the 120 rows
+    await adminQuery("DROP TABLE fx.fresh");
+  });
+});
+
 describe("enum order", () => {
   it("an enum column lists its labels in declaration order, not alphabetically; other columns have none", async () => {
     const s = await adapter.introspect(conn);

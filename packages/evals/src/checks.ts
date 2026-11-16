@@ -140,6 +140,12 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       return widgets.some((w) => w.query.filters.some((f) => f.field === check["field"] && alternatives.some((a) => (a.op === undefined || f.op === a.op) && (a.value === undefined || ("value" in f && same(f.value, a.value))))))
         ? pass(type) : fail(type, `no filter on ${String(check["field"])} equals an allowed alternative`);
     }
+    case "no_filter_widget_on":
+      return widgets.some((w) => w.component === "Filter" && w.query.dimensions[0]?.field === check["field"]) ? fail(type, `a Filter widget lists the values of ${String(check["field"])}`) : pass(type);
+    case "assumptions_include": {
+      const pattern = new RegExp(String(check["pattern"]), "i");
+      return widgets.some((w) => (w.assumptions ?? []).some((a) => pattern.test(a))) ? pass(type) : fail(type, `no assumption matches ${String(check["pattern"])}`);
+    }
     case "has_filter_widget_on":
       return widgets.some((w) => w.component === "Filter" && w.query.dimensions[0]?.field === check["field"]) ? pass(type) : fail(type, `no Filter widget on ${String(check["field"])}`);
     case "limit_at_most": {

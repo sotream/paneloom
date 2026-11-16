@@ -43,23 +43,25 @@ const CATEGORY_ROWS = 10000;
 const CATEGORY_COLUMN_MS = 5000;
 const CATEGORY_TOTAL_MS = 20000;
 
-type Resolved = { samples: number; values: boolean; redactColumns: string[]; redactDefaults: boolean };
+type Resolved = { samples: number; values: boolean; distinct: boolean; redactColumns: string[]; redactDefaults: boolean };
 
 function resolve(options: unknown): Resolved {
   const bad = () => new DataError("invalid_config", "The introspection options are not valid.");
-  if (options === undefined) return { samples: 0, values: false, redactColumns: [], redactDefaults: true };
+  if (options === undefined) return { samples: 0, values: false, distinct: false, redactColumns: [], redactDefaults: true };
   if (typeof options !== "object" || options === null || Array.isArray(options)) throw bad();
   const o = options as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (!["samples", "values", "redactColumns", "redactDefaults"].includes(k)) throw bad();
+  for (const k of Object.keys(o)) if (!["samples", "values", "distinct", "redactColumns", "redactDefaults"].includes(k)) throw bad();
   const samples = o["samples"] ?? 0;
   if (typeof samples !== "number" || !Number.isInteger(samples) || samples < 0 || samples > 10) throw bad();
   const values = o["values"] ?? false;
   if (typeof values !== "boolean") throw bad();
+  const distinct = o["distinct"] ?? false;
+  if (typeof distinct !== "boolean") throw bad();
   const rc = o["redactColumns"] ?? [];
   if (!Array.isArray(rc) || !rc.every((x) => typeof x === "string")) throw bad();
   const rd = o["redactDefaults"] ?? true;
   if (typeof rd !== "boolean") throw bad();
-  return { samples, values, redactColumns: rc as string[], redactDefaults: rd };
+  return { samples, values, distinct, redactColumns: rc as string[], redactDefaults: rd };
 }
 
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
@@ -70,8 +72,8 @@ export async function introspect(conn: PostgresConnection, options?: IntrospectO
   try {
     return await withTransaction(conn, "READ ONLY", async (client) => {
       await client.query("SELECT set_config('statement_timeout', '10000', true)");
-      const tables = await client.query<{ oid: string; relname: string; relkind: string }>(
-        `SELECT c.oid::text AS oid, c.relname, c.relkind::text AS relkind
+      const tables = await client.query<{ oid: string; relname: string; relkind: string; reltuples: number }>(
+        `SELECT c.oid::text AS oid, c.relname, c.relkind::text AS relkind, c.reltuples::float8 AS reltuples
          FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
          WHERE n.nspname = $1 AND c.relkind IN ('r', 'p', 'v', 'm') AND has_any_column_privilege(c.oid, 'SELECT')
          ORDER BY c.relname COLLATE "C" LIMIT ${MAX_TABLES + 1}`,
@@ -127,6 +129,7 @@ export async function introspect(conn: PostgresConnection, options?: IntrospectO
       for (const t of out) for (const c of t.columns) if (c.enumValues && isHidden(opts, t.name, c)) delete c.enumValues;
       if (opts.samples > 0) await sample(client, namespaceOf(conn), out, opts);
       if (opts.values) await categoryValues(client, namespaceOf(conn), out, opts);
+      if (opts.distinct) await distinctCounts(client, namespaceOf(conn), listed, out, opts);
       return { namespace: namespaceOf(conn), tables: out, truncated };
     });
   } catch (err) {
@@ -191,6 +194,55 @@ async function categoryValues(client: pg.PoolClient, namespace: string, tables: 
         await client.query("ROLLBACK TO SAVEPOINT category");
         await client.query("RELEASE SAVEPOINT category");
       }
+    }
+  }
+}
+
+/** A column is counted when its estimate is missing or in this band (the estimate cannot say whether it is above 50). */
+const DISTINCT_BAND = [25, 100] as const;
+const DISTINCT_EXACT_LIMIT = 51; // "more than 50" is all that is asked
+const DISTINCT_COLUMN_MS = 2000;
+const DISTINCT_TOTAL_MS = 10000;
+const DISTINCT_MAX_COLUMNS = 40;
+
+/**
+ * How many distinct non-null values each column has, for the rule that a list filter is only for a column with few. First the planner's
+ * statistics (`pg_stats.n_distinct`, in one query, no table is read; a negative value is a fraction of the table's rows): an estimate, absent for a table
+ * that was never analysed and for a column the role may not read. Then, only for a column with no estimate or one in the band 25 to 100, an exact
+ * bounded count (`SELECT count(*) FROM (SELECT DISTINCT col ... LIMIT 51)`), each in its own savepoint with its own timeout, at most 40 columns and 10 s in all;
+ * a count that times out leaves the estimate as it was. A hidden column gets none. Only a number is read: no value leaves the source.
+ */
+async function distinctCounts(client: pg.PoolClient, namespace: string, listed: { oid: string; relname: string; reltuples: number }[], tables: SchemaTable[], opts: Resolved): Promise<void> {
+  const rows = new Map(listed.map((t) => [t.relname, t.reltuples]));
+  const stats = await client.query<{ tablename: string; attname: string; n_distinct: number }>("SELECT tablename, attname, n_distinct::float8 AS n_distinct FROM pg_stats WHERE schemaname = $1", [namespace]);
+  const estimate = new Map<string, number>();
+  for (const s of stats.rows) {
+    const n = s.n_distinct >= 0 ? s.n_distinct : (rows.get(s.tablename) ?? 0) > 0 ? -s.n_distinct * rows.get(s.tablename)! : undefined;
+    if (n !== undefined && Number.isFinite(n)) estimate.set(`${s.tablename}.${s.attname}`, Math.max(0, Math.round(n)));
+  }
+  const exact: { t: SchemaTable; c: SchemaColumn }[] = [];
+  for (const t of tables) {
+    for (const c of t.columns) {
+      if (c.type === "other" || isHidden(opts, t.name, c)) continue;
+      const e = estimate.get(`${t.name}.${c.name}`);
+      if (e !== undefined) c.distinct = e;
+      if (e === undefined || (e >= DISTINCT_BAND[0] && e <= DISTINCT_BAND[1])) exact.push({ t, c });
+    }
+  }
+  const started = Date.now();
+  await client.query(`SELECT set_config('statement_timeout', '${DISTINCT_COLUMN_MS}', true)`);
+  for (const { t, c } of exact.slice(0, DISTINCT_MAX_COLUMNS)) {
+    if (Date.now() - started > DISTINCT_TOTAL_MS) return;
+    const col = quote(c.name);
+    await client.query("SAVEPOINT distinct_count");
+    try {
+      const res = await client.query<{ n: string }>(`SELECT count(*)::text AS n FROM (SELECT DISTINCT ${col} FROM ${quote(namespace)}.${quote(t.name)} WHERE ${col} IS NOT NULL LIMIT ${DISTINCT_EXACT_LIMIT}) AS s`);
+      await client.query("RELEASE SAVEPOINT distinct_count");
+      const n = Number(res.rows[0]?.n);
+      if (Number.isFinite(n)) c.distinct = n >= DISTINCT_EXACT_LIMIT ? Math.max(n, c.distinct ?? 0) : n;
+    } catch {
+      await client.query("ROLLBACK TO SAVEPOINT distinct_count");
+      await client.query("RELEASE SAVEPOINT distinct_count");
     }
   }
 }

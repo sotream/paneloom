@@ -1,7 +1,7 @@
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createPostgresAdapter, toSourceSchema } from "@paneloom/data";
-import { dropSeed, helpdeskSamples, loadSeed, seedCategoryValues, seedSchemas } from "../src/index.js";
+import { dropSeed, helpdeskSamples, loadSeed, seedCategoryValues, seedDistinct, seedSchemas } from "../src/index.js";
 import { DB, adminUrl, writerUrl } from "./env.js";
 
 const admin = new pg.Client({ connectionString: adminUrl(DB) });
@@ -97,6 +97,20 @@ describe("static schemas match the database", () => {
       await conn.close();
       const found = Object.fromEntries(real.tables[0]!.columns.filter((c) => c.values).map((c) => [c.name, [...c.values!].sort()]));
       expect(found, ds).toEqual(seedCategoryValues[ds]);
+    }
+  });
+  it("the distinct counts of the seeds are what introspection reports: exact up to 50, more than 50 as 51 or an estimate above it", async () => {
+    const adapter = createPostgresAdapter();
+    for (const ds of ["crm", "infra", "helpdesk"] as const) {
+      const conn = await adapter.connect({ url: writerUrl(), schema: `eval_${ds}` });
+      const real = await adapter.introspect(conn, { distinct: true });
+      await conn.close();
+      const found = Object.fromEntries(real.tables[0]!.columns.filter((c) => (c.distinct ?? 0) > 20).map((c) => [c.name, c.distinct!]));
+      expect(Object.keys(found).sort(), ds).toEqual(Object.keys(seedDistinct[ds]).sort());
+      for (const [name, want] of Object.entries(seedDistinct[ds])) {
+        if (want > 50) expect(found[name]!, `${ds}.${name}`).toBeGreaterThan(50); // 51 from the bounded count, more from statistics
+        else expect(Math.abs(found[name]! - want), `${ds}.${name}`).toBeLessThanOrEqual(3); // exact, or an estimate a little off
+      }
     }
   });
   it("introspection", async () => {

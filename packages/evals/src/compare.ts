@@ -6,7 +6,10 @@ import { percent, type CaseResult, type EvalReport } from "./report.js";
 export type CompareOptions = {
   /** Least runs per case that every report must have (default 1). */
   minRepeat?: number;
-  /** Also require the overall pass rate on the common cases to rise. */
+  /**
+   * Also require the overall pass rate on the common cases to rise. A change that adds new behaviour together with new cases (cases the before report lacks)
+   * needs no gain on the common cases if no case dropped beyond the tolerance and every new case passes at least 4 of 5 runs (the owner's rule, 2026-11-16).
+   */
   requireGain?: boolean;
   /** Two models on the same cases: no verdict. */
   acrossModels?: boolean;
@@ -28,6 +31,8 @@ const lower = (a: Counts, b: Counts) => a.passed * b.runs < b.passed * a.runs;
  */
 const tolerance = (b: Counts, a: Counts): string | undefined =>
   b.runs === a.runs && a.passed === b.passed - 1 ? "one run" : b.passed * 5 <= b.runs ? "was at most 1 of 5" : undefined;
+/** A new case passes when at least 4 of 5 of its runs do (compared exactly, so 8 of 10 passes and 7 of 10 does not). */
+const newCasePasses = (c: Counts): boolean => c.passed * 5 >= c.runs * 4;
 const rate = (c: Counts) => (c.runs === 0 ? 0 : c.passed / c.runs);
 const sum = (list: Counts[]): Counts => ({ passed: list.reduce((a, c) => a + c.passed, 0), runs: list.reduce((a, c) => a + c.runs, 0) });
 const pct = (c: Counts) => `${percent(rate(c))}%`;
@@ -137,6 +142,15 @@ export function compareReports(before: EvalReport, after: EvalReport, options: C
   if (dropped.length > 0) {
     code = 1;
     tail.push(`${dropped.length} case${dropped.length === 1 ? "" : "s"} dropped. Not accepted.`);
+  } else if (options.requireGain && !gain && added.length > 0) {
+    // new behaviour with new cases: no gain on the common cases is needed when every new case passes at least 4 of 5 runs
+    const weak = added.filter((c) => !newCasePasses(counts(c)!));
+    if (weak.length > 0) {
+      code = 1;
+      tail.push(`No case dropped and no gain on the common cases (${pct(overallBefore)} to ${pct(overallAfter)}), and a new case passes fewer than 4 of 5 runs: ${weak.map((c) => `${c.id} ${show(counts(c))}`).join(", ")}. Not accepted.`);
+    } else {
+      tail.push(`No gain on the common cases (${pct(overallBefore)} to ${pct(overallAfter)}); accepted as a change with new cases: every new case passes at least 4 of 5 runs (${added.map((c) => `${c.id} ${show(counts(c))}`).join(", ")}).${tolerated.length > 0 ? " No case dropped beyond the tolerance." : ""}`);
+    }
   } else if (options.requireGain && !gain) {
     code = 1;
     tail.push(`No case dropped, but the overall pass rate did not rise (${pct(overallBefore)} to ${pct(overallAfter)}); --require-gain. Not accepted.`);

@@ -211,7 +211,7 @@ describe("provider errors, cancel and time limits", () => {
     const r = await run(p);
     expect(failedCode(r)).toBe("provider_unreachable");
     expect(p.calls).toHaveLength(1);
-    expect(r.trace.attempts).toEqual([expect.objectContaining({ n: 1, promptId: "generate@5", outcome: "provider_error", errorCode: "provider_unreachable" })]);
+    expect(r.trace.attempts).toEqual([expect.objectContaining({ n: 1, promptId: "generate@6", outcome: "provider_error", errorCode: "provider_unreachable" })]);
   });
   it("a failure during repair", async () => {
     const r = await run(scripted("nonsense", new ModelError("provider_timeout", "slow")));
@@ -267,10 +267,10 @@ describe("the trace", () => {
     const resp = (text: string): ChatResponse => ({ text, model: "scripted-model", finishReason: "stop", usage });
     let t = 0;
     const r = await run(scripted(resp(json(BAD_COLUMN(D))), resp(json(D))), { now: () => (t += 10) });
-    expect(r.trace).toMatchObject({ flow: "generate", provider: "scripted", model: "scripted-model", promptIds: ["generate@5", "repair@5"], promptTruncated: false });
-    expect(r.trace.attempts[0]).toMatchObject({ n: 1, promptId: "generate@5", outcome: "invalid", finishReason: "stop", usage });
+    expect(r.trace).toMatchObject({ flow: "generate", provider: "scripted", model: "scripted-model", promptIds: ["generate@6", "repair@6"], promptTruncated: false });
+    expect(r.trace.attempts[0]).toMatchObject({ n: 1, promptId: "generate@6", outcome: "invalid", finishReason: "stop", usage });
     expect(typeof r.trace.attempts[0]!.issueCount).toBe("number");
-    expect(r.trace.attempts[1]).toMatchObject({ n: 2, promptId: "repair@5", outcome: "valid" });
+    expect(r.trace.attempts[1]).toMatchObject({ n: 2, promptId: "repair@6", outcome: "valid" });
     expect(r.trace.totalMs).toBeGreaterThanOrEqual(0);
   });
   it("a deterministic clock", async () => {
@@ -320,7 +320,7 @@ describe("events", () => {
     const { events, onEvent } = record();
     await run(scripted(json(BAD_COLUMN(D)), json(D)), { onEvent });
     expect(events.map((e) => (e.type === "attempt_started" ? `started ${e.n} ${e.promptId}` : e.type === "attempt_finished" ? `finished ${e.n} ${e.outcome}` : e.type === "widget" ? `widget ${e.index} ${e.status}` : e.type === "done" ? `done ${e.status}` : e.type))).toEqual([
-      "started 1 generate@5", "finished 1 invalid", "started 2 repair@5", "finished 2 valid", "widget 0 ok", "widget 1 ok", "widget 2 ok", "widget 3 ok", "done ok",
+      "started 1 generate@6", "finished 1 invalid", "started 2 repair@6", "finished 2 valid", "widget 0 ok", "widget 1 ok", "widget 2 ok", "widget 3 ok", "done ok",
     ]);
   });
   it("partial and failed", async () => {

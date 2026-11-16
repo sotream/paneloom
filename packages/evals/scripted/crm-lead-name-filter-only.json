@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"clarification\": {\"question\": \"The lead name has more than 50 values, too many for a filter. Do you want something else?\", \"options\": [\"Filter by stage\", \"Filter by source\", \"Ask in the chat to show only one lead\"]}}"
+  ]
+}

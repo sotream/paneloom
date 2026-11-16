@@ -100,6 +100,7 @@ An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received
 | `layout_too_large` | above the component's maximum size |
 | `layout_overlap` | the widget overlaps an earlier widget |
 | `missing_assumptions` | model output only (option `requireReason`): a widget with `confidence` below `LOW_CONFIDENCE` (0.6) has no assumptions; a `Filter` is exempt, a stored document is never checked |
+| `filter_too_many_values` | with a schema that knows `distinct` for a column: a `Filter` with `control` `select` or `multiselect` on a column with more than 50 distinct values (`expected` 50, `received` the count); a `date_range` Filter and a column with no count are not reported |
 | `pairing` | a pairing rule is broken |
 
 Source schemas are plain data: `{ sources: { [id]: { tables: { name, columns: { name, type }[] }[] } } }` with column types `number`, `text`, `boolean`, `date`, `timestamp`, `other`. Without one, only structure, layout and data requirements are checked.

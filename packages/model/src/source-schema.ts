@@ -9,7 +9,7 @@ export function sourceSchemaOf(schema: SchemaInput, source: string): SourceSchem
     value: {
       tables: schema.tables.map((t) => ({
         name: t.name,
-        columns: t.columns.map((c) => ({ name: c.name, type: c.type })),
+        columns: t.columns.map((c) => ({ name: c.name, type: c.type, ...(typeof c.distinct === "number" && { distinct: c.distinct }) })),
       })),
     },
   });

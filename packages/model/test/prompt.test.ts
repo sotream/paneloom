@@ -43,8 +43,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@5", "repair@5", "edit@5", "edit-repair@5"]);
-    expect(promptVersions).toEqual({ generate: 5, repair: 5, edit: 5, "edit-repair": 5 });
+    expect(results.map((r) => r.id)).toEqual(["generate@6", "repair@6", "edit@6", "edit-repair@6"]);
+    expect(promptVersions).toEqual({ generate: 6, repair: 6, edit: 6, "edit-repair": 6 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -411,5 +411,33 @@ describe("injection posture", () => {
     const req = [u.indexOf("<request>"), u.indexOf("</request>")];
     for (const i of occurrences) expect((i > sch[0]! && i < sch[1]!) || (i > req[0]! && i < req[1]!)).toBe(true);
     expect(occurrences).toHaveLength(4);
+  });
+});
+
+describe("the Filter rule (at most 50 distinct values)", () => {
+  const withDistinct = (distinct: Record<string, number>, redacted: string[] = []): SchemaInput => ({
+    namespace: "crm",
+    tables: [{ name: "leads", kind: "table", columns: SCHEMA.tables[0]!.columns.map((c) => ({ ...c, ...(distinct[c.name] !== undefined && { distinct: distinct[c.name] }), ...(redacted.includes(c.name) && { redacted: true as const }) })) }],
+  });
+  const cols = (b: ReturnType<typeof buildPrompt>) => (JSON.parse(block(user(b), "schema")) as { tables: { columns: { name: string; distinct?: number }[] }[] }).tables[0]!.columns;
+  it("the schema gives the count of a column that has more than the 20 category values hold, and nothing for a short or unknown one", () => {
+    const c = cols(buildPrompt(gen({ schema: withDistinct({ name: 312, stage: 6, id: 20 }) })));
+    expect(c.find((x) => x.name === "name")!.distinct).toBe(312);
+    expect(c.find((x) => x.name === "stage")).not.toHaveProperty("distinct");
+    expect(c.find((x) => x.name === "id")).not.toHaveProperty("distinct"); // 20 is what a values list can hold
+    expect(c.find((x) => x.name === "created_at")).not.toHaveProperty("distinct");
+  });
+  it("a hidden column gives no count", () => {
+    expect(cols(buildPrompt(gen({ schema: withDistinct({ email: 900 }, ["email"]) }))).find((x) => x.name === "email")).not.toHaveProperty("distinct");
+  });
+  it("every prompt kind has the rule, and the one that may ask has the clarification for a request that is only that filter", () => {
+    for (const b of [buildPrompt(gen()), buildPrompt({ ...gen(), kind: "repair", previousOutput: "x", issues: [] }), buildPrompt(edit())]) {
+      const sys = b.messages[0]!.content;
+      expect(sys).toContain('only on a column with at most 50 distinct values');
+      expect(sys).toContain("build no Filter on it");
+      expect(sys).toContain("one value can be asked for in a chat message");
+    }
+    expect(buildPrompt(gen()).messages[0]!.content).toContain("reply with one clarification that says the column has more than 50 values");
+    expect(buildPrompt(gen({ priorClarifications: 2 })).messages[0]!.content).not.toContain("reply with one clarification that says the column has more than 50 values");
   });
 });
