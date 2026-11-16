@@ -29,7 +29,9 @@ const MESSAGES: Record<ParseErrorCode, string> = {
   json_too_deep: "The answer is nested too deeply.",
   invalid_clarification: "The clarification does not have the required shape.",
 };
-const fail = (code: ParseErrorCode): ParseResult => ({ ok: false, error: { code, message: MESSAGES[code] } });
+/** `detail` (a place in the JSON or a hint about brackets, never a piece of the text) is added to the message of the code. */
+const fail = (code: ParseErrorCode, detail?: string): ParseResult => ({ ok: false, error: { code, message: detail === undefined ? MESSAGES[code] : `${MESSAGES[code].replace(/\.$/, "")} (${detail}).` } });
+const near = (p: Parsed): string | undefined => (!p.ok && p.at !== undefined ? `near character ${p.at} of the JSON` : undefined);
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
 /** Deepest nesting of braces and brackets outside strings; stops as soon as the limit is passed. */
@@ -49,11 +51,51 @@ function exceedsDepth(text: string): boolean {
   return false;
 }
 
-function tryParse(s: string): { ok: true; value: unknown } | { ok: false } {
+/**
+ * The three slips that a model makes most in a long answer, mended where the strict parse has failed: a comma before a closing
+ * bracket, a double quote inside a string that is not escaped (a closing quote is one that a comma, a colon or a closing bracket
+ * follows) and a line break inside a string. Text outside strings is left as it is, so prose and a second value still fail.
+ */
+export function mendJson(s: string): string {
+  let out = "";
+  let inString = false;
+  const nextSignificant = (from: number): string | undefined => {
+    let j = from;
+    while (j < s.length && /\s/.test(s[j]!)) j++;
+    return s[j];
+  };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!;
+    if (!inString) {
+      if (c === "," && (nextSignificant(i + 1) === "}" || nextSignificant(i + 1) === "]")) continue;
+      if (c === '"') inString = true;
+      out += c;
+    } else if (c === "\\") {
+      out += c + (s[i + 1] ?? "");
+      i++;
+    } else if (c === '"') {
+      const next = nextSignificant(i + 1);
+      if (next === undefined || next === "," || next === ":" || next === "}" || next === "]") {
+        inString = false;
+        out += c;
+      } else out += '\\"';
+    } else out += c === "\n" ? "\\n" : c === "\r" ? "\\r" : c === "\t" ? "\\t" : c;
+  }
+  return out;
+}
+
+/** `at` is the character of the first slip, where the engine of JSON.parse says (the message is never kept: it can quote the text). */
+type Parsed = { ok: true; value: unknown } | { ok: false; at?: number };
+function tryParse(s: string): Parsed {
   try {
     return { ok: true, value: JSON.parse(s) };
-  } catch {
-    return { ok: false };
+  } catch (err) {
+    try {
+      return { ok: true, value: JSON.parse(mendJson(s)) };
+    } catch {
+      const at = err instanceof Error ? /position (\d+)/.exec(err.message)?.[1] : undefined;
+      return at === undefined ? { ok: false } : { ok: false, at: Number(at) };
+    }
   }
 }
 
@@ -119,21 +161,27 @@ export function parseModelOutput(input: unknown): ParseResult {
     if (fences.length === 1) {
       const f = fences[0]!;
       const inner = tryParse(f[1] ?? "");
-      if (f[0].length === text.length) return inner.ok ? classify(inner.value, "fence") : fail("invalid_json");
-      return inner.ok ? fail("prose_around_json") : fail("invalid_json");
+      if (f[0].length === text.length) return inner.ok ? classify(inner.value, "fence") : fail("invalid_json", near(inner));
+      return inner.ok ? fail("prose_around_json") : fail("invalid_json", near(inner));
     }
 
     const objects: { start: number; end: number }[] = [];
     let sawBrace = false;
+    let detail: string | undefined;
     for (let i = 0; i < text.length; i++) {
       if (text[i] !== "{") continue;
       sawBrace = true;
       const end = balancedEnd(text, i);
-      if (end < 0) break;
-      if (tryParse(text.slice(i, end)).ok) objects.push({ start: i, end });
+      if (end < 0) {
+        detail ??= "a bracket or a quote is not closed";
+        break;
+      }
+      const one = tryParse(text.slice(i, end));
+      if (one.ok) objects.push({ start: i, end });
+      else detail ??= near(one);
       i = end - 1;
     }
-    if (objects.length === 0) return sawBrace ? fail("invalid_json") : fail("not_json");
+    if (objects.length === 0) return sawBrace ? fail("invalid_json", detail) : fail("not_json");
     if (objects.length >= 2) return fail("multiple_json");
     return fail("prose_around_json");
   } catch {

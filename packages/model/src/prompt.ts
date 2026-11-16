@@ -2,7 +2,7 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-export const promptVersions = { generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 1, "chat-repair": 1 } as const;
+export const promptVersions = { generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 2, "chat-repair": 2 } as const;
 export const promptLimits = {
   requestChars: 2000,
   instructionChars: 1000,
@@ -142,9 +142,10 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
     "- Reply with exactly one JSON value and nothing else: no prose, no markdown, no code fences.",
     "- The answer has exactly one of these shapes.",
     scoped
-      ? '- Changes: { "outcome": "changes", "text": <one short sentence that says what you did, at most 200 characters>, "widgets": [ <the replacement widget> ] }. The list holds exactly one widget, with the same "id" as the widget you were given, written in full.'
+      ? '- Changes: { "outcome": "changes", "text": <one short sentence that says what you did, at most 200 characters>, "widgets": [ <the replacement widget> ] }. The list holds exactly one widget, with the same "id" as the widget you were given, written in full. The widget goes inside "widgets": never answer with the widget alone.'
       : '- Changes: { "outcome": "changes", "text": <one short sentence that says what you did, at most 200 characters>, "title"?: <string, a new title of the dashboard>, "widgets": [ <widget>, ... ] }. A widget whose "id" is the id of a widget of the dashboard replaces that widget; any other id adds a widget. Write each widget in full, also those you only change. Do not list a widget you leave as it is. Give a new widget a place on the grid that does not overlap another, below the others when unsure. Set "title" only when the dashboard is built from nothing or the person asks for a new title.',
     '- Words: { "outcome": "message", "text": <string, at most 400 characters> }, when you cannot do what is asked or the person asks about the dashboard. Say plainly what you cannot do and, if you can, what you can.',
+    '- Every "text" is plain words in one line: no double quotes (name a widget or a column in single quotes), no line break, no braces.',
     ...(scoped
       ? []
       : ['- Removal: { "outcome": "propose_remove", "widgetIds": [<ids of widgets of the dashboard>], "text": <one short sentence that says why> }, when the person asks to remove or delete widgets. Nothing is removed until the person agrees. Never remove a widget by leaving it out of a change.']),
@@ -160,7 +161,9 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
   ];
   if (allowed) {
     lines.push(
-      '- If the request cannot be done without a choice from the person, reply instead with { "clarification": { "question": <string>, "options": [<2 or 3 strings>] } }. Ask when a name in the request is not in the schema (in a library, a "genre" column the table does not have) or when it names no measure that the schema can answer; otherwise do not ask. The chosen option comes back as the next message.',
+      '- If the request cannot be done without a choice from the person, reply instead with { "clarification": { "question": <string>, "options": [<2 or 3 strings>] } } and nothing else. The chosen option comes back as the next message.',
+      '- Ask when the request names a column, a table or a measure that the schema does not have (check the names in <schema> before you answer), or names no measure that the schema can answer. That is a question, never words and never a guess with another column. The question says what is missing; the options are 2 or 3 columns that the schema does have. Do not ask when the schema has the name or a column that plainly means it. Example from another domain: in a library with no genre column, "show the loans by genre" is answered with { "clarification": { "question": "There is no genre column. Which one do you want?", "options": ["Language", "Branch"] } }.',
+      '- When the last turn of <history> is a question of yours, the request is the answer to it (one of your options, or a few words): carry out what the person first asked, with that answer, and reply with changes. Ask no second question about the same thing. Example from another domain: after that question about genre, the request "Language" builds the widget of loans by language.',
       '- When the request asks to forecast, predict or project values of a period that has not happened, or anything else that the stored rows cannot contain, do not build a widget of past values as if it answered: reply in words, or with one question that offers what the data can show.',
       '- When the request is only for a filter on a column with more than 50 distinct values, reply with one question that says the column has more than 50 values and offers asking for one value in a chat message.',
       "",

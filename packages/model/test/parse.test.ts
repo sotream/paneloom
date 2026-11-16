@@ -100,3 +100,32 @@ describe("clarifications", () => {
     expect(parseModelOutput(`${FENCE}json\n${c("Q?", ["a", "b"])}\n${FENCE}`)).toMatchObject({ ok: true, kind: "clarification" });
   });
 });
+
+describe("mended slips", () => {
+  const ok = (t: string) => {
+    const r = parseModelOutput(t);
+    return r.ok && r.kind === "json" ? r.value : codeOf(t);
+  };
+  it("a comma before a closing bracket, an unescaped quote and a line break inside a string are mended", () => {
+    expect(ok('{"a":[1,2,],"b":{"c":1,},}')).toEqual({ a: [1, 2], b: { c: 1 } });
+    expect(ok('{"text":"Replaced the "Total leads" card","n":1}')).toEqual({ text: 'Replaced the "Total leads" card', n: 1 });
+    expect(ok('{"text":"one\ntwo"}')).toEqual({ text: "one\ntwo" });
+    expect(ok(`${FENCE}json\n{"a":"x "y" z",}\n${FENCE}`)).toEqual({ a: 'x "y" z' });
+  });
+  it("valid JSON is never changed, and prose, a second value and a cut answer still fail", () => {
+    expect(ok('{"a":"x, ] \\" y"}')).toEqual({ a: 'x, ] " y' });
+    expect(codeOf('Here: {"a":1,}')).toBe("prose_around_json");
+    expect(codeOf('{"a":1,} {"b":2}')).toBe("multiple_json");
+    expect(codeOf('{"a":[1,{"b":2}')).toBe("invalid_json");
+  });
+  it("invalid_json says where, or that a bracket does not close, and never quotes the text", () => {
+    const msg = (t: string) => {
+      const r = parseModelOutput(t);
+      return r.ok ? "" : r.error.message;
+    };
+    expect(msg('{"a":1 "b":2}')).toMatch(/\(near character \d+ of the JSON\)\.$/);
+    expect(msg('{"a":[1,{"b":2}')).toMatch(/\(a bracket or a quote is not closed\)\.$/);
+    expect(msg(`${FENCE}json\n{"a":1 "b":CANARY-q}\n${FENCE}`)).not.toContain("CANARY-q");
+    expect(msg('{"a":1')).toMatch(/^[^\n]{1,200}$/);
+  });
+});

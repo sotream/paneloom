@@ -11,3 +11,6 @@ coverage/
 
 # The designer's Figma exports: kept locally, never committed (spec D4, her consent)
 /design-exports/
+
+# paneloom-eval run --debug-raw: the raw answers of failed runs, local only, never committed
+debug-raw.jsonl

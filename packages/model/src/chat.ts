@@ -92,7 +92,9 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
   const known = new Set(dashboard.widgets.map((w) => w.id));
 
   const evaluate = (raw: Record<string, unknown>): { issues: ValidationIssue[]; success?: Success } => {
-    const outcome = raw["outcome"];
+    // a model that forgets the wrapper: a list of widgets is "changes", and with a selection the widget alone (the shape of an edit) is its replacement
+    const bare = target !== undefined && raw["outcome"] === undefined && raw["widgets"] === undefined && typeof raw["component"] === "string";
+    const outcome = raw["outcome"] ?? (Array.isArray(raw["widgets"]) || bare ? "changes" : undefined);
     if (outcome === "message") {
       const text = clean(raw["text"], promptLimits.requestChars);
       if (text === "") return { issues: [bad("required", "/text", 'A "message" answer needs a "text".')] };
@@ -109,17 +111,22 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
       const text = clean(raw["text"], 200) || `Remove ${ids.length === 1 ? "this widget" : `these ${ids.length} widgets`}?`;
       return { issues: [], success: { outcome, text, widgetIds: ids as string[] } };
     }
-    if (outcome !== "changes") return { issues: [bad("invalid_value", "/outcome", 'Must be "changes", "message" or "propose_remove"; a question is { "clarification": ... }.')] };
+    if (outcome !== "changes") {
+      const got = typeof outcome === "string" && outcome.length <= 40 && /^[\w -]+$/.test(outcome) ? { received: outcome } : {};
+      return { issues: [{ ...bad("invalid_value", "/outcome", 'The answer is an object with "outcome" set to "changes", "message" or "propose_remove"; a question is { "clarification": ... } alone.'), ...got }] };
+    }
 
-    const list = raw["widgets"];
+    const list = bare ? [raw] : raw["widgets"];
     if (!Array.isArray(list) || list.length < 1 || list.length > 24) return { issues: [bad("invalid_value", "/widgets", "Must be a list of 1 to 24 widgets.")] };
     const issues: ValidationIssue[] = [];
     const next = [...dashboard.widgets];
     const changes: ChatChange[] = [];
     const restored: ChatRestored[] = [];
     const seen = new Set<string>();
-    list.forEach((item, i) => {
+    list.forEach((given, i) => {
       const at = (p: string) => `/widgets/${i}${p}`;
+      // with a selection the widget is known: one that leaves out its id is the selected one
+      const item = target && isObject(given) && given["id"] === undefined ? { ...given, id: target.id } : given;
       if (!isObject(item) || typeof item["id"] !== "string") {
         issues.push(bad("invalid_type", at(""), "A widget is an object with an id."));
         return;
