@@ -18,10 +18,11 @@ The designer answered six open points on 2026-11-16 (source: her written answers
 - `controls`: the pressed state of `Button` and `IconButton`.
 - `reduced-motion`: no pressed transform.
 - `widget-animations`: the stagger has five positions.
+- `app-navigation`: the Dashboards page thumbnail look and the widget header icon order (no sort icon).
 
 ## Impact
 
-- `packages/design-system` (`controls.css`, `motion.css`, `layout-thumbnail.css`, `WidgetShell` comment and clamp), `packages/frontend/src/canvas/motion.ts`, tests, stories, `docs/ui.md`, `docs/design-system.md`, the unarchived `app-navigation` change (sort icon and thumbnail wording), `CHANGELOG.md`. No API, token, prompt or backend change; no paid run.
+- `packages/design-system` (`controls.css`, `motion.css`, `layout-thumbnail.css`, `WidgetShell` comment and clamp), `packages/frontend/src/canvas/motion.ts`, tests, stories, `docs/ui.md`, `docs/design-system.md`, `CHANGELOG.md`. No API, token, prompt or backend change; no paid run.
 
 ## Out of scope
 
