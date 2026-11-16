@@ -1,0 +1,61 @@
+/* Motion. Every duration and curve is a motion token (a test fails on a literal one); the one number without a token, the 1200 ms
+   hold of the highlight, is a timer in the canvas code. An enter animation is started by a class or by `data-state="open"`, an exit by
+   `data-state="closed"` (the element stays mounted until `animationend`, see `usePresence`). A delay never holds content back: the stagger
+   only offsets the start of the fade of widgets that became ready together.
+   Under reduced motion every animation below has its own variant at the end of this file: it loses its movement (shift, scale, draw,
+   growth, slide) and becomes an opacity change over --motion-duration-fast. The shift of a menu starts at its trigger: --pl-enter-y. */
+@keyframes pl-in-rise { from { opacity: 0; transform: translateY(var(--pl-enter-y, 4px)); } to { opacity: 1; transform: none; } }
+@keyframes pl-in-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pl-out-fade { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pl-in-scale { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes pl-in-slide { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes pl-bar-grow { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes pl-line-draw { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px -4px -4px -4px); } }
+
+/* Hover, press, focus, checkbox, tab underline: --motion-duration-fast. Under reduced motion the global rule of reduced-motion.css turns every transition
+   into an opacity one, so these colour changes are instant there (the owner accepted it). */
+.pl-button, .pl-icon-button, .pl-tabs__tab, .pl-segmented__option, .pl-filter-trigger, .pl-filter-option, .pl-filter-box, .pl-filter-menu-item, .pl-date-preset, .pl-cal-day, .pl-th, .pl-th__button {
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard),
+    color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+/* A widget's content appears when it is ready; --stagger-index (0 to 3) is set by the canvas for widgets ready in the same frame. */
+.pl-appear { --stagger-index: 0; animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; animation-delay: calc(var(--stagger-index) * var(--motion-stagger)); }
+/* New data after a filter or a refine, and the incoming view of a chart/table switch: a fade only. */
+.pl-appear--fade { animation: pl-in-fade var(--motion-duration-base) var(--motion-ease-standard) backwards; }
+/* What leaves while something else arrives (a skeleton, the outgoing view): out of the flow and out of reach. */
+.pl-leave { position: absolute; inset: 0; pointer-events: none; animation: pl-out-fade var(--motion-duration-base) var(--motion-ease-exit) forwards; }
+.pl-skeleton.pl-leave { inset: var(--space-2) var(--layout-widget-padding) var(--layout-widget-padding); width: auto; height: auto; z-index: 1; }
+
+/* Menus and popovers open below their trigger: they start at the trigger and come to their place. */
+.pl-filter-menu, .pl-filter-popover, .pl-date-popover-anchor { --pl-enter-y: -4px; }
+.pl-filter-menu[data-state="open"], .pl-filter-popover[data-state="open"], .pl-date-popover-anchor[data-state="open"] { animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; }
+.pl-filter-menu[data-state="closed"], .pl-filter-popover[data-state="closed"], .pl-date-popover-anchor[data-state="closed"] { pointer-events: none; animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
+.pl-tooltip[data-state="open"] { animation: pl-in-fade var(--motion-duration-base) var(--motion-ease-enter) backwards; }
+.pl-tooltip[data-state="closed"] { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
+
+/* Chart first draw: the line (with its dashed segment, one group) is revealed left to right, the bars grow from the axis. */
+.pl-lc--draw .pl-lc__series { animation: pl-line-draw var(--motion-duration-chart) var(--motion-ease-standard) backwards; }
+.pl-bar-chart--grow .pl-bar-row__bar { transform-origin: left center; animation: pl-bar-grow var(--motion-duration-chart) var(--motion-ease-standard) backwards; }
+/* A sort moves each bar to its place (the component sets the inverse shift, then removes it). */
+.pl-bar-row--moving { transition: transform var(--motion-duration-slow) var(--motion-ease-standard); }
+
+/* Highlight of a widget changed through the chat: a wash over the body, in over base, out over slow; the hold between is the canvas's timer. */
+.pl-shell__wash { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--color-accent-wash); }
+.pl-shell__wash[data-phase="in"] { animation: pl-in-fade var(--motion-duration-base) var(--motion-ease-standard) forwards; }
+.pl-shell__wash[data-phase="out"] { animation: pl-out-fade var(--motion-duration-slow) var(--motion-ease-standard) forwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-appear { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
+  .pl-appear--fade { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
+  .pl-leave { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
+  .pl-filter-menu[data-state="open"], .pl-filter-popover[data-state="open"], .pl-date-popover-anchor[data-state="open"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
+  .pl-tooltip[data-state="open"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
+  .pl-lc--draw .pl-lc__series { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
+  .pl-bar-chart--grow .pl-bar-row__bar { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
+  .pl-shell__wash[data-phase="in"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) forwards; }
+  .pl-shell__wash[data-phase="out"] { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-standard) forwards; }
+  /* A sort is a cross-fade: the rows fade out, the new order is placed at once, the rows fade in (the component sequences the phases). */
+  .pl-bar-chart__rows[data-phase="out"] { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
+  .pl-bar-chart__rows[data-phase="in"] { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
+}

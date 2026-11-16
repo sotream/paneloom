@@ -132,3 +132,15 @@ describe("no leak into the app or the image", () => {
     expect(read(join(root, "Dockerfile"))).not.toMatch(/storybook/i);
   });
 });
+
+describe("motion in the checks", () => {
+  it("the layout check and the accessibility check run with reduced motion forced, so no animation changes a measurement or a contrast", () => {
+    for (const f of ["layout/run.ts", "a11y/run.ts"]) expect(read(join(pkgDir, f)), f).toMatch(/reducedMotion:\s*"reduce"/);
+  });
+
+  it("the motion stories are at rest when they open: nothing plays before the button", () => {
+    const text = read(join(pkgDir, "stories/Motion.stories.tsx"));
+    expect(text).toMatch(/n > 0/);
+    expect(text).not.toMatch(/https?:\/\//);
+  });
+});

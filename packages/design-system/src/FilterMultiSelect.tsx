@@ -4,6 +4,7 @@ import { FilterOption } from "./FilterOption.js";
 import { FilterTrigger } from "./FilterTrigger.js";
 import { MENU_ROWS, triggerValue } from "./filter.js";
 import type { FilterChoice } from "./FilterSelect.js";
+import { usePresence } from "./presence.js";
 
 export type FilterMultiSelectProps = {
   label: string;
@@ -27,6 +28,7 @@ export type FilterMultiSelectProps = {
 export function FilterMultiSelect({ label, options, value, onApply, unavailable, note }: FilterMultiSelectProps) {
   const uid = useId();
   const [open, setOpen] = useState(false);
+  const presence = usePresence<HTMLDivElement>(open);
   const [draft, setDraft] = useState<string[]>([]);
   const [stop, setStop] = useState(0);
   const root = useRef<HTMLDivElement>(null);
@@ -97,8 +99,8 @@ export function FilterMultiSelect({ label, options, value, onApply, unavailable,
         onClick={() => (open ? close(false) : show())}
         onKeyDown={onTriggerKey}
       />
-      {open && (
-        <div id={`${uid}-pop`} role="dialog" aria-label={label} className="pl-filter-popover" onKeyDown={onPopoverKey}>
+      {presence.mounted && (
+        <div id={`${uid}-pop`} role="dialog" aria-label={label} className="pl-filter-popover" ref={presence.ref} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} onKeyDown={onPopoverKey}>
           <div role="group" aria-label={label} aria-describedby={note ? `${uid}-note` : undefined} className="pl-filter-popover__list" ref={list} style={{ maxHeight: `calc(${MENU_ROWS} * var(--size-control-m) + var(--size-control-m))` }}>
             <FilterOption kind="selectAll" label="Select all" checked={all ? true : draft.length > 0 ? "mixed" : false} tabIndex={stop === 0 ? 0 : -1} onToggle={toggleAll} onFocus={() => setStop(0)} />
             <div className="pl-filter-popover__divider" role="separator" />

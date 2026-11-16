@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { DateFilterPopover, type DateFilterPopoverProps } from "./DateFilterPopover.js";
 import { FilterTrigger } from "./FilterTrigger.js";
+import { usePresence } from "./presence.js";
 import { presetLabel, rangeText, type DateRangeValue } from "./date.js";
 
 export type DateRangeFilterProps = Pick<DateFilterPopoverProps, "label" | "bounds" | "dataCaption" | "today"> & {
@@ -15,6 +16,7 @@ export function DateRangeFilter({ label, value, onChange, bounds, dataCaption, t
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const presence = usePresence<HTMLDivElement>(open);
   const text = value === undefined ? "Per widget" : value.preset ? presetLabel(value.preset) : rangeText(value.from, value.to);
 
   useEffect(() => {
@@ -41,8 +43,8 @@ export function DateRangeFilter({ label, value, onChange, bounds, dataCaption, t
         onClick={() => (open ? close(false) : setOpen(true))}
         onKeyDown={onKey}
       />
-      {open && (
-        <div id={`${uid}-pop`} className="pl-date-popover-anchor">
+      {presence.mounted && (
+        <div id={`${uid}-pop`} className="pl-date-popover-anchor" ref={presence.ref} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd}>
           <DateFilterPopover
             label={label}
             value={value}
