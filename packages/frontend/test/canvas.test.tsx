@@ -259,7 +259,9 @@ describe("components", () => {
     const api = fakeApi();
     answerAll(api, "d1", ["leads-per-month", "leads-by-stage", "recent-leads"]);
     api.on("POST", run("leads-total"), { body: { ...RUN["leads-total"]!, rows: [{ lead_count: 10 }, { lead_count: 20 }, { lead_count: 30 }], rowCount: 3 } });
-    renderCanvas(api);
+    const tall = clone(D.widgets); // the default card (with its sparkline) is the 3-row one; a 2-row card is the compact one
+    tall.find((w) => w.id === "leads-total")!.layout.h = 3;
+    renderCanvas(api, { dashboard: withWidgets(tall) });
     const s = section("Leads");
     expect(await within(s).findByText("30")).toBeTruthy();
     expect(s.querySelector(".pl-kpi")).toBeTruthy();
@@ -334,8 +336,8 @@ describe("components", () => {
     const css = readFileSync(join(__dirname, "../src/canvas/canvas.css"), "utf8");
     expect(css).toMatch(/\.data-table \{[^}]*height: 100%[^}]*min-height: 0/);
     expect(css).toMatch(/\.data-table--all \{[^}]*overflow: auto/);
-    expect(css).toMatch(/\.chart-table \{[^}]*position: relative[^}]*height: 100%/);
-    expect(css).toMatch(/\.chart-table > \.data-table \{[^}]*position: absolute[^}]*inset: 0/);
+    expect(css).toMatch(/\.chart-table, \.table-fill \{[^}]*position: relative[^}]*height: 100%/);
+    expect(css).toMatch(/\.chart-table > \.data-table, \.table-fill > \.data-table \{[^}]*position: absolute[^}]*inset: 0/);
     const api = fakeApi();
     answerAll(api);
     const rows = Array.from({ length: 15 }, (_, i) => ({ month: `2026-01-${String(i + 1).padStart(2, "0")}`, lead_count: i + 1 }));

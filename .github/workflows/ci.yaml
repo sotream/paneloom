@@ -72,7 +72,7 @@ jobs:
           echo "compose=$(o "$image|$server")" >> "$GITHUB_OUTPUT"
           echo "manifests=$(o '^(deploy/|scripts/|\.kube-linter\.yaml)')" >> "$GITHUB_OUTPUT"
           echo "restore=$(o "$server")" >> "$GITHUB_OUTPUT"
-          echo "a11y=$(o '^packages/(design-system|storybook)/|^packages/catalog/tokens/')" >> "$GITHUB_OUTPUT"
+          echo "a11y=$(o '^packages/(design-system|storybook|frontend)/|^packages/catalog/tokens/')" >> "$GITHUB_OUTPUT"
 
   check:
     runs-on: ubuntu-24.04
@@ -258,8 +258,9 @@ jobs:
           [ -f "docs/eval-runs/$slug/rerun/report.json" ] && rerun="--rerun docs/eval-runs/$slug/rerun"
           node packages/evals/dist/cli.js compare "docs/eval-runs/$slug/before" "docs/eval-runs/$slug/after" --min-repeat 5 --require-gain --current $rerun
 
-  # axe-core over every Storybook story, light and dark, in the Playwright image of the playwright-core version (a test keeps the two equal).
-  # Offline after install: the static build is served from 127.0.0.1 and a request to another origin fails the run.
+  # axe-core over every Storybook story, light and dark, in the Playwright image of the playwright-core version (a test keeps the two equal), then the layout
+  # check of the built canvas (every widget is exactly its grid height and nothing sticks out, at four widths, light and dark).
+  # Offline after install: the static builds are served from 127.0.0.1 and a request to another origin fails the run.
   a11y:
     needs: scope
     if: needs.scope.outputs.a11y == 'true'
@@ -273,8 +274,9 @@ jobs:
           git fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - run: npm install --global pnpm@12.15.0
-      - run: pnpm install --frozen-lockfile --filter "@paneloom/storybook..."
+      - run: pnpm install --frozen-lockfile --filter "@paneloom/storybook..." --filter "@paneloom/frontend..."
       - run: pnpm --filter @paneloom/storybook a11y
+      - run: pnpm --filter @paneloom/storybook layout
 
   audit:
     runs-on: ubuntu-24.04
