@@ -25,6 +25,12 @@ function exportedComponents(): string[] {
 
 // Small parts shown in the story of the component they belong to, not in a file of their own.
 const SHOWN_IN: Record<string, string> = {
+  CalendarDay: "DateFilter",
+  Calendar: "DateFilter",
+  DateFilterPopover: "DateFilter",
+  DateRangeFilter: "DateFilter",
+  ChevronLeftIcon: "DateFilter",
+  ChevronRightIcon: "DateFilter",
   FilterTrigger: "Filter",
   FilterSelect: "Filter",
   FilterMultiSelect: "Filter",

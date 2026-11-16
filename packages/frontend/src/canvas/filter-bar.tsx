@@ -1,8 +1,8 @@
 import type { Widget } from "@paneloom/catalog";
-import { FilterBar, FilterMultiSelect, FilterSelect, IconButton, PencilIcon, type FilterChoice } from "@paneloom/design-system";
+import { DateRangeFilter, FilterBar, FilterMultiSelect, FilterSelect, IconButton, PencilIcon, dates, type DateRangeValue, type FilterChoice } from "@paneloom/design-system";
+import { dataSpanText } from "@paneloom/catalog/describe-query";
 import { noCategory, valuesCutNote } from "../messages.js";
-import { useCan } from "../env.js";
-import { TextInput } from "../ui/index.js";
+import { useCan, useEnv } from "../env.js";
 import { naturalSort } from "./value-order.js";
 import { filterOptions, type ActiveFilter, type FilterValue } from "./dashboard-filters.js";
 import type { WState } from "./runs.js";
@@ -45,16 +45,21 @@ export function appliesTo(filters: readonly FilterWidget[], active: readonly Act
   return active.length === 0 ? undefined : { applied: applied.size, total: targeted.size, partial };
 }
 
-function One({ widget, state, value, onChange }: { widget: FilterWidget; state: WState | undefined; value: FilterValue | undefined; onChange: (v: FilterValue) => void }) {
+function One({ widget, state, value, onChange, today }: { widget: FilterWidget; state: WState | undefined; value: FilterValue | undefined; onChange: (v: FilterValue) => void; today: string }) {
   const { label, control } = widget.props;
   if (control === "date_range") {
-    const cur = value && typeof value === "object" && !Array.isArray(value) ? value : { from: "", to: "" };
+    const cur = value && typeof value === "object" && !Array.isArray(value) && value.from && value.to ? (value as DateRangeValue) : undefined;
+    const bounds = state?.status === "ready" ? state.result?.dataBounds : undefined;
+    const span = bounds?.min && bounds.max ? dataSpanText(bounds.min, bounds.max) : undefined;
     return (
-      <div className="date-range">
-        {(["from", "to"] as const).map((k) => (
-          <TextInput key={k} type="date" label={k === "from" ? `${label} from` : `${label} to`} value={cur[k]} onChange={(e) => onChange({ ...cur, [k]: e.target.value })} />
-        ))}
-      </div>
+      <DateRangeFilter
+        label={label}
+        value={cur}
+        onChange={(v) => onChange(v ?? { from: "", to: "" })}
+        bounds={bounds ? { min: bounds.min, max: bounds.max } : undefined}
+        dataCaption={span ? `Data covers ${span}` : undefined}
+        today={today}
+      />
     );
   }
   const options = choicesOf(widget, state);
@@ -90,14 +95,17 @@ export function CanvasFilters({
   onEdit: (w: FilterWidget) => void;
 }) {
   const editor = useCan("editor");
+  const { now } = useEnv();
   if (filters.length === 0) return null;
+  const d = new Date(now());
+  const today = dates.isoOf(d.getFullYear(), d.getMonth() + 1, d.getDate()); // the viewer's own day: the presets are counted from it and sent as plain dates
   const a = appliesTo(filters, active, widgets, states);
   const note = a && `Applies to ${a.applied} of ${a.total} widgets${a.partial ? ". Some show only part of the data." : ""}`;
   return (
     <FilterBar note={note} onReset={onReset} resetDisabled={active.length === 0}>
       {filters.map((f) => (
         <div key={f.id} className="filter-item" data-widget-id={f.id}>
-          <One widget={f} state={states[f.id]} value={values[f.id]} onChange={(v) => onValue(f.id, v)} />
+          <One widget={f} state={states[f.id]} value={values[f.id]} onChange={(v) => onValue(f.id, v)} today={today} />
           {editor && <IconButton icon={<PencilIcon />} aria-label={`Edit ${f.props.label} with AI`} data-edit-filter="" onClick={() => onEdit(f)} />}
         </div>
       ))}
