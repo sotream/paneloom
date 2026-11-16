@@ -17,7 +17,7 @@ export type InspectorPanelProps = {
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** 400 px wide, full height. Esc anywhere on the page closes and discards nothing for the caller: a caller with unsaved input decides in `onClose`. Where focus goes after close is the caller's. */
+/** 400 px wide, full height. While its container is `inert` (the exit animation of the caller) it neither pulls focus back nor answers Esc. Esc anywhere on the page closes and discards nothing for the caller: a caller with unsaved input decides in `onClose`. Where focus goes after close is the caller's. */
 export function InspectorPanel({ title, meta, mode, onClose, closeLabel, children }: InspectorPanelProps) {
   const titleId = useId();
   const ref = useRef<HTMLElement>(null);
@@ -29,7 +29,7 @@ export function InspectorPanel({ title, meta, mode, onClose, closeLabel, childre
     first()?.focus();
     // a modal keeps focus: when it lands outside (a click behind the sheet, a programmatic focus), pull it back
     const pull = (e: FocusEvent) => {
-      if (ref.current && e.target instanceof Node && !ref.current.contains(e.target)) first()?.focus();
+      if (ref.current && !ref.current.closest("[inert]") && e.target instanceof Node && !ref.current.contains(e.target)) first()?.focus();
     };
     document.addEventListener("focusin", pull);
     return () => document.removeEventListener("focusin", pull);
@@ -40,7 +40,7 @@ export function InspectorPanel({ title, meta, mode, onClose, closeLabel, childre
   close.current = onClose;
   useEffect(() => {
     const onEsc = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape" || e.defaultPrevented || ref.current?.closest("[inert]")) return;
       const a = document.activeElement;
       if (a && !ref.current?.contains(a) && a.closest('[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]')) return;
       close.current();

@@ -1,5 +1,6 @@
 import { CircleAlert, CircleDashed, Pencil, RotateCw, Table2 } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
+import { usePresence } from "./presence.js";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
 import { ShowQuery } from "./ShowQuery.js";
@@ -60,6 +61,13 @@ export type WidgetShellProps = {
   progress?: { status: string; current?: string; step?: string };
   /** low_confidence: the assumption the model made. */
   hint?: string;
+  /** How the content appears when it is ready: `rise` the first time (fade and a 4 px rise), `fade` when new data arrives after a filter or a refine. Absent: no animation. */
+  appear?: "rise" | "fade";
+  /** With `appear: "rise"`: the step (0 to 3) of the stagger among widgets that became ready together; the delay is the step times `--motion-stagger`. */
+  staggerIndex?: number;
+  /** A wash over the body for a widget changed through the chat: `in` fades it in and holds it, `out` fades it out. The caller times the hold and answers `onHighlightEnd`. Separate from `selected`. */
+  highlight?: "in" | "out";
+  onHighlightEnd?: (phase: "in" | "out") => void;
 };
 
 const cx = (...parts: (string | false | undefined)[]) => parts.filter(Boolean).join(" ");
@@ -95,6 +103,10 @@ export function WidgetShell(p: WidgetShellProps) {
   const centred = state === "loading" || state === "slow";
   const noteId = useId();
   const hasFooter = state !== "ready" && state !== "loading";
+  // the skeleton of an assembling widget cross-fades to its content: it stays, out of the flow, while it fades
+  const skeleton = usePresence<HTMLDivElement>(assembling);
+  const slotClass = cx("pl-shell__slot", p.appear && "pl-appear", p.appear === "fade" && "pl-appear--fade");
+  const slotStyle = p.appear === "rise" && p.staggerIndex ? ({ "--stagger-index": Math.min(3, p.staggerIndex) } as CSSProperties) : undefined;
 
   return (
     <section
@@ -141,7 +153,8 @@ export function WidgetShell(p: WidgetShellProps) {
       </div>
 
       <div className={cx("pl-shell__body", (centred || (state === "empty" && p.emptyCentred)) && "pl-shell__body--centred", hasFooter && "pl-shell__body--with-footer")}>
-        {(state === "ready" || state === "low_confidence") && <div className="pl-shell__slot">{p.body}</div>}
+        {(state === "ready" || state === "low_confidence") && <div className={slotClass} style={slotStyle}>{p.body}</div>}
+        {!assembling && skeleton.mounted && <div className="pl-skeleton pl-skeleton--block pl-leave" aria-hidden="true" ref={skeleton.ref} data-state={skeleton.state} onAnimationEnd={skeleton.onAnimationEnd} />}
         {assembling && <Skeleton shape="block" />}
         {state === "loading" && <CentredMessage message="Running query" meta={p.elapsed} />}
         {state === "slow" && <CentredMessage message="Still running" meta={p.elapsed} />}
@@ -161,6 +174,7 @@ export function WidgetShell(p: WidgetShellProps) {
             {p.emptyDetail !== undefined && <p className="pl-state__detail pl-t-label">{p.emptyDetail}</p>}
           </div>
         )}
+        {p.highlight && <div className="pl-shell__wash" data-phase={p.highlight} aria-hidden="true" onAnimationEnd={(e) => e.target === e.currentTarget && p.highlight && p.onHighlightEnd?.(p.highlight)} />}
       </div>
 
       {assembling && (
