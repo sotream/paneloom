@@ -23,7 +23,7 @@ export const operations: Doc = {
     put: { summary: "Change settings", body: ["includeSamples", "redactColumns", "categoryValues"], codes: [200, 400, 413, 415, ...err] },
   },
   "/api/v1/dashboards": {
-    get: { summary: "List dashboards", codes: [200, ...err] },
+    get: { summary: "List dashboards, each with its layout (x, y, w, h, type per widget) and widgetCount; no titles, queries or data", codes: [200, ...err] },
     post: { summary: "Store a dashboard", body: ["sourceId", "dashboard"], codes: [201, 400, 404, 413, 415, 422, 502, ...err] },
   },
   "/api/v1/dashboards/{id}": {

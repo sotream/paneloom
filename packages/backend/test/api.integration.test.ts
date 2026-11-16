@@ -270,7 +270,11 @@ describe("dashboards", () => {
     const d2 = { ...clone(D), title: "Other" };
     const s = await api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, dashboard: d2 });
     expect([s.status, s.body.version, s.body.title]).toEqual([200, 2, "Other"]);
-    expect((await api("GET", "/api/v1/dashboards")).body.dashboards[0].title).toBe("Other");
+    const listed = (await api("GET", "/api/v1/dashboards")).body.dashboards[0];
+    expect(listed.title).toBe("Other");
+    expect(listed.widgetCount).toBe(D.widgets.length);
+    expect(listed.layout).toHaveLength(D.widgets.length);
+    expect(Object.keys(listed.layout[0]).sort()).toEqual(["h", "type", "w", "x", "y"]);
     const c = await api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 1, dashboard: d2 });
     expect([c.status, c.body.error, c.body.currentVersion]).toEqual([409, "version_conflict", 2]);
     const race = await Promise.all([1, 2].map(() => api("PUT", `/api/v1/dashboards/${id}`, { baseVersion: 2, dashboard: { ...d2, title: "Race" } })));

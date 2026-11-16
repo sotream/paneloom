@@ -71,6 +71,11 @@ export const dashboardView = (r: DashboardRow) => ({
   dashboard: r.document,
 });
 
+/** The widgets of a dashboard as the Dashboards page draws them: position, size and component, no title, query or data. */
+export function layoutSummary(doc: Dashboard): { layout: { x: number; y: number; w: number; h: number; type: string }[]; widgetCount: number } {
+  return { layout: doc.widgets.map((w) => ({ x: w.layout.col, y: w.layout.row, w: w.layout.w, h: w.layout.h, type: w.component })), widgetCount: doc.widgets.length };
+}
+
 /** What was typed to make a version; only a generation and an AI edit have it. */
 export type VersionRequest = { request: string; widgetId?: string };
 
