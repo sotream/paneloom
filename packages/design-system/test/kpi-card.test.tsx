@@ -385,3 +385,16 @@ describe("KpiCard valueTitle", () => {
     expect(css).not.toMatch(/\.pl-kpi__value[^{]*:focus(?!-visible)/);
   });
 });
+
+describe("the note of a KPI card", () => {
+  it("is one line that gives way to the change: a block with an ellipsis, whose tooltip is the whole text", () => {
+    const css = readStyle("kpi-card.css");
+    expect(css).toMatch(/\.pl-kpi__note \{[^}]*display: block[^}]*min-width: 0[^}]*overflow: hidden[^}]*text-overflow: ellipsis[^}]*white-space: nowrap/);
+    expect(css).toMatch(/\.pl-kpi__row > \.pl-delta \{[^}]*flex: none/);
+    const { container } = render(<KpiCard value="$1.2M" current={5} previous={undefined} note="110 of 200 leads have an amount" />);
+    const note = container.querySelector(".pl-kpi__note")!;
+    expect(note.textContent).toBe("110 of 200 leads have an amount");
+    expect(note.getAttribute("tabindex")).toBe("0"); // reachable by keyboard, so the tooltip with the whole text is too
+    expect(note.parentElement!.className).toContain("pl-tooltip-anchor");
+  });
+});

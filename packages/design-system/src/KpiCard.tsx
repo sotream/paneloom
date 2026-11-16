@@ -51,7 +51,11 @@ export function KpiCard({ value, valueTitle, variant = "default", current, previ
       ) : (
         <div className="pl-kpi__row">
           <Delta current={current} previous={previous} {...(polarity !== undefined && { polarity })} {...(comparison !== undefined && { comparison })} {...(unit !== undefined && { unit })} />
-          {note !== undefined && <span className="pl-kpi__note pl-t-caption">{note}</span>}
+          {note !== undefined && (
+            <Tooltip text={note}>
+              <span className="pl-kpi__note pl-t-caption" tabIndex={0}>{note}</span>
+            </Tooltip>
+          )}
         </div>
       )}
       {variant === "default" && <Sparkline values={series ?? []} />}

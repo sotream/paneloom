@@ -18,7 +18,7 @@ A pull request is merged to `main` only when the jobs below pass. The names are 
 | `manifests` | Compose, Kubernetes and ECS manifests, and the alert rules (`promtool check rules`). |
 | `compose` | The Compose quick start end to end. |
 | `restore` | `scripts/restore-test.sh`: a dump of the store is restored into a new database and served. |
-| `a11y` | axe-core (WCAG 2.2 AA) over every Storybook story of the design system, light and dark, in the digest-pinned Playwright image; fails on a violation that is not in `packages/storybook/a11y/allowlist.json` and on an entry that no longer matches. Runs for a change under `packages/design-system/`, `packages/storybook/` or `packages/catalog/tokens/`. |
+| `a11y` | axe-core (WCAG 2.2 AA) over every Storybook story of the design system, light and dark, in the digest-pinned Playwright image; fails on a violation that is not in `packages/storybook/a11y/allowlist.json` and on an entry that no longer matches. Then the layout check (`packages/storybook/layout/run.ts`): the built canvas with a fake API, four widths (1440, 1280, 1024, 800) in both themes, fails when a widget in the 12-column grid is not exactly `h` row units high (a long table, a note or a wide card note must not stretch it) or when anything inside a widget sticks out past its edges. Runs for a change under `packages/design-system/`, `packages/storybook/`, `packages/frontend/` or `packages/catalog/tokens/`. |
 
 The `server` paths of `scope` (`packages/backend|catalog|data|model|evals`, `scripts/`, `deploy/postgres-init/`) decide `integration`, `data`, `oidc-provider`, `evals` and `restore`. `deploy/postgres-init/` is in the list because `compose-init.integration.test.ts` reads the init script.
 

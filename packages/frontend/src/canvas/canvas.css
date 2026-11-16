@@ -5,11 +5,13 @@
 .noted--fill { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .noted--fill > .line-chart { flex: 1; }
 .line-chart { display: flex; flex-direction: column; align-items: flex-start; min-height: 0; }
-.line-chart__box { flex: 1; min-height: 0; width: 100%; }
+/* The chart draws at the pixels of this box and is out of the flow inside it: what it draws never makes the box, the widget or its grid row taller. */
+.line-chart__box { position: relative; flex: 1; min-height: 0; width: 100%; }
+.line-chart__fill { position: absolute; inset: 0; }
 .data-table--all { overflow: auto; }
 /* The table of a chart takes the widget's height and scrolls inside it: it is out of the flow, so its rows never make the grid row taller. */
-.chart-table { position: relative; flex: 1; width: 100%; height: 100%; min-height: 0; }
-.chart-table > .data-table { position: absolute; inset: 0; height: auto; }
+.chart-table, .table-fill { position: relative; flex: 1; width: 100%; height: 100%; min-height: 0; }
+.chart-table > .data-table, .table-fill > .data-table { position: absolute; inset: 0; height: auto; }
 .edit-tab { display: flex; flex-direction: column; gap: var(--space-4); }
 .edit-tab h3 { margin: 0 0 var(--space-1); }
 .edit-tab > section + section { border-top: 1px solid var(--color-border-default); padding-top: var(--space-4); }

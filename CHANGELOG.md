@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Widgets keep their grid height (layout fixes)
+
+- A standalone table is as high as its grid cell (`h` rows) and shows the rows that fit, with "All N rows" for the rest: it used to measure its own height, so it grew to show all 100 rows and moved its neighbours. A 2-row KPI card is the compact card (a default card needs its 3 rows for the sparkline, and made its row, and every widget spanning it, taller). The note beside a KPI's change is cut with an ellipsis and its tooltip is the whole text (it stuck out past the card); a line chart draws in a box that is out of the flow.
+- A layout check in CI (`pnpm --filter @paneloom/storybook layout`, in the `a11y` job): the built canvas, a fake API, four widths, both themes; a widget must be exactly its grid height and nothing may stick out past it.
+
 ### The date filter (`date-range-filter`, the control)
 
 - A `date_range` Filter is drawn with the designer's date filter: the trigger "Per widget", presets (Last 7, 30, 90 days, This month, Last month, This quarter, Year to date, counted from the viewer's day), a one-month calendar (Monday first, six rows, the data's bounds), and a custom range of two clicks and "Apply". New design-system components `CalendarDay`, `Calendar`, `DateFilterPopover`, `DateRangeFilter` with the keyboard and ARIA pattern of a date-picker dialog, stories in both themes.
