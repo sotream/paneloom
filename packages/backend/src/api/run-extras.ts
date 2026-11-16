@@ -54,8 +54,28 @@ type Adapter = DataSourceAdapter<{ url: string; schema?: string }>;
  */
 export async function runExtras(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, result: QueryResult, limits: Limits, options: ExtrasOptions = {}): Promise<RunFacts> {
   const facts = await ownFacts(adapter, conn, schema, widget, result, limits, options);
+  // under a date range the canvas must tell a range wholly outside the data from an empty one (a count over no rows is still a row of 0): the bounds of the period column
+  const bounds = facts.dataBounds === undefined ? await boundsFact(adapter, conn, schema, widget, limits, options) : undefined;
   const comparison = await comparisonFact(adapter, conn, schema, widget, limits, options);
-  return comparison ? { ...facts, comparison } : facts;
+  return { ...facts, ...(bounds && { dataBounds: bounds }), ...(comparison && { comparison }) };
+}
+
+/** The table's own first and last day of the range's column, no filter, for a widget a date range was applied to (not a Filter, whose own run is that aggregate); never fails the run. */
+async function boundsFact(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, limits: Limits, options: ExtrasOptions): Promise<RunFacts["dataBounds"] | undefined> {
+  const range = options.dateRange;
+  if (!range || widget.component === "Filter") return undefined;
+  const q = widget.query;
+  if (isHiddenColumn(q.table, range.field, options.hidden ?? [])) return undefined;
+  try {
+    const left = options.deadline === undefined ? limits.timeoutMs : Math.min(limits.timeoutMs, options.deadline - performance.now());
+    if (left < 1) return undefined;
+    const spec = { source: q.source, table: q.table, measures: [{ agg: "min", field: range.field, alias: "lo" }, { agg: "max", field: range.field, alias: "hi" }], dimensions: [], filters: [], orderBy: [], limit: 1 };
+    const row = (await adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) })).rows[0] as Record<string, unknown> | undefined;
+    const day = (v: unknown) => (v === null || v === undefined ? null : String(v).slice(0, 10));
+    return { column: range.field, min: day(row?.["lo"]), max: day(row?.["hi"]) };
+  } catch {
+    return undefined;
+  }
 }
 
 const DAY_MS = 86_400_000;
