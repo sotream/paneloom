@@ -85,3 +85,8 @@ export const PopoverFocus: Story = {
     </div>
   ),
 };
+
+/** An enum column lists its values in the enum's order (new, qualified, won, lost), not alphabetically: the app orders the options, the component shows them as given. */
+export const EnumOrder: Story = {
+  render: () => <div style={{ minHeight: 220 }}><One label="Stage" options={["new", "qualified", "won", "lost"].map((v) => ({ value: v, label: v }))} /></div>,
+};

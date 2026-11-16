@@ -1,5 +1,7 @@
 /** Values of a filter in the order the filter components show them: alphabetical, numbers by size, case ignored. */
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+/** Text in alphabetical order: numbers by size, case ignored; equal text by code unit. */
+export const compareText = (a: string, b: string): number => collator.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0);
 export const sortValues = (values: readonly string[]): string[] => [...values].sort((a, b) => collator.compare(a, b) || (a < b ? -1 : a > b ? 1 : 0));
 
 /** What a trigger says for the chosen values: "All", the names while they fit in `max` characters, else "<n> of <m>". */
