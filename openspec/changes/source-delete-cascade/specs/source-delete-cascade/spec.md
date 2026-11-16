@@ -35,12 +35,22 @@ A deletion SHALL write one audit row of kind `delete` for the source and one for
 
 ### Requirement: Deletion dialog
 
-The dialog for deleting a source SHALL be an alert dialog titled "Delete <source name>?". It SHALL say that the dashboards listed go with the source, with their history, and that this cannot be undone, and SHALL list their titles. Its danger button SHALL read "Delete source and N dashboards" (N is the count; "Delete source" when N is 0; "Delete source and 1 dashboard" for one). Focus SHALL start on Cancel. Escape and Cancel SHALL close it without a request.
+The dialog for deleting a source SHALL be an alert dialog titled "Delete <source name>?". When N is above 0 it SHALL say "N dashboards use this source and will be deleted too:" ("1 dashboard uses this source and will be deleted too:" for one) and list their titles after the colon as the dialog list. Its danger button SHALL read "Delete source and N dashboards" (N is the count; "Delete source" when N is 0; "Delete source and 1 dashboard" for one). Focus SHALL start on Cancel. Escape and Cancel SHALL close it without a request.
 
 #### Scenario: Three dashboards
 
 - **WHEN** a source has 3 dashboards and an admin opens the dialog
-- **THEN** it lists their 3 titles, the button reads "Delete source and 3 dashboards" and Cancel has focus
+- **THEN** it says "3 dashboards use this source and will be deleted too:" and lists their 3 titles, the button reads "Delete source and 3 dashboards" and Cancel has focus
+
+#### Scenario: One dashboard
+
+- **WHEN** a source has 1 dashboard
+- **THEN** the sentence reads "1 dashboard uses this source and will be deleted too: A" and the button "Delete source and 1 dashboard"
+
+#### Scenario: No dashboards
+
+- **WHEN** a source has none
+- **THEN** there is no sentence or list and the button reads "Delete source"
 
 #### Scenario: Changed list
 

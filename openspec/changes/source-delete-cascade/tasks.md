@@ -6,12 +6,13 @@
 
 ## 2. Design system
 
-- [ ] 2.1 `Button` `variant="danger"` and `MenuItem` `tone="danger"` with stories in both themes
+- [ ] 2.1 `Button` `variant="danger"` (m, s, all states; confirm button of a destructive dialog only), `MenuItem` `tone="danger"` and `MenuDivider`, with stories in both themes
 
 ## 3. Frontend
 
 - [ ] 3.1 The source deletion dialog with the list, the count, focus on Cancel, the changed-list state
-- [ ] 3.2 Existing destructive buttons use the danger variant
+- [ ] 3.2 The source row's ⋯ menu (admin only) with Delete last, after a MenuDivider, trash-2 in the danger tone
+- [ ] 3.3 The confirm buttons of the existing destructive dialogs use the danger variant
 
 ## 4. Docs and closing
 
