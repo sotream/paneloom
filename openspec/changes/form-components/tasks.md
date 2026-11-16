@@ -28,5 +28,5 @@
 
 ## 4. Closing
 
-- [ ] 4.1 `pnpm check`, `pnpm build`, the `a11y` job and the layout check
+- [x] 4.1 `pnpm check`, `pnpm build`, the `a11y` job and the layout check
 - [ ] 4.2 By hand: keyboard-only pass through the three forms and the upload zone; VoiceOver and one more screen reader on the error lines, the switch and the status region (the double reading noted in the design); Safari and Firefox for the inset error border and the switch

@@ -294,7 +294,7 @@ function leave(el: HTMLElement) {
 }
 
 /**
- * Modal: focus goes to `[data-autofocus]` (else the first control), Tab stays inside, Escape closes, focus returns on close at once;
+ * Modal: focus goes to `[data-autofocus]` (else the first control), Tab stays inside, Escape closes from anywhere on the page, focus returns on close at once;
  * the dialog then fades out over the fast duration (see `leave`). `describedBy` is the id of the text that explains it.
  */
 export function Dialog({
@@ -326,11 +326,19 @@ export function Dialog({
       if (outer) leave(outer);
     };
   }, []);
+  // Escape closes from anywhere on the page while the dialog is open, not only with focus inside (a failed submit or a click on the scrim can leave it on the page).
+  // One handler, so nothing is handled twice; an overlay inside that took the key (a menu: preventDefault) keeps it; the topmost of stacked dialogs closes first.
+  useEffect(() => {
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const open = document.querySelectorAll(".backdrop:not([data-state='closed'])");
+      if (open[open.length - 1] === backdrop.current) close.current();
+    };
+    document.addEventListener("keydown", onEscape);
+    return () => document.removeEventListener("keydown", onEscape);
+  }, []);
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      close.current();
-    } else if (e.key === "Tab" && box.current) {
+    if (e.key === "Tab" && box.current) {
       const items = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
       const first = items[0];
       const last = items[items.length - 1];

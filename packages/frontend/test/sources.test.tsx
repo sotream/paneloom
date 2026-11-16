@@ -235,6 +235,24 @@ async function openUpload(api: ReturnType<typeof fakeApi>, file: File | null = c
 }
 const zoneLine = () => document.getElementById(fileInput().getAttribute("aria-describedby") ?? "")?.textContent;
 
+describe("connect PostgreSQL: focus after a failure", () => {
+  it("a failure shown as a notice (422) leaves focus inside the dialog, and Escape closes it", async () => {
+    const api = setup();
+    api.on("POST", S, async () => {
+      await new Promise((r) => setTimeout(r, 0));
+      (document.activeElement as HTMLElement | null)?.blur(); // the disabled button loses focus
+      return { status: 422, body: { error: "source_unreachable" } };
+    });
+    const { user, dialog } = await openConnect(api);
+    await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw@h/db" });
+    await user.click(connect());
+    expect((await screen.findByRole("alert")).textContent).toBe(UNREACHABLE);
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
 describe("upload a CSV", () => {
   it("shows the hint, chooses a file and prefills the key and the name", async () => {
     const { user } = await openUpload(setup(), null);
@@ -407,6 +425,36 @@ describe("upload a CSV", () => {
       expect(fileInput().getAttribute("aria-invalid")).toBeNull();
       expect(screen.getByText("sales.csv")).toBeTruthy();
     }
+  });
+
+  // Chromium drops focus to the page when the focused button is disabled while the request runs: the failed submit must put it back inside the dialog
+  const dropsFocus = (answer: { status: number; body: unknown }) => async () => {
+    await new Promise((r) => setTimeout(r, 0));
+    (document.activeElement as HTMLElement | null)?.blur();
+    return answer;
+  };
+
+  it("after a failed upload (422 csv_malformed) focus is on the file control, inside the dialog, and Escape closes it", async () => {
+    const api = setup();
+    api.on("POST", `${S}/csv`, dropsFocus({ status: 422, body: { error: "csv_invalid", reason: "csv_malformed", row: 7 } }));
+    const { user } = await openUpload(api);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    await waitFor(() => expect(zoneLine()).toMatch(/^Row 7 could not be read/));
+    await waitFor(() => expect(document.activeElement).toBe(fileInput()));
+    expect(screen.getByRole("dialog", { name: "Upload CSV" }).contains(document.activeElement)).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("after a failed upload shown as a notice (503) focus is inside the dialog too", async () => {
+    const api = setup();
+    api.on("POST", `${S}/csv`, dropsFocus({ status: 503, body: { error: "csv_disabled" } }));
+    const { user } = await openUpload(api);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    await screen.findByRole("alert");
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Upload CSV" }).contains(document.activeElement)).toBe(true));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("a network failure says the upload did not arrive", async () => {

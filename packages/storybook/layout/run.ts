@@ -196,6 +196,39 @@ try {
       await context.close();
     }
   }
+  // stacking: while a dialog is open, the top bar (and the Ask AI button) is under the scrim, so a click at a link of the bar lands on the scrim
+  for (const theme of THEMES) {
+    const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 800 }, colorScheme: theme });
+    await context.addInitScript(() => window.sessionStorage.setItem("paneloom.token", "layout"));
+    await context.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      if (url.pathname === "/api/v1/session") return route.fulfill(json({ version: "layout", actor: { kind: "static", role: "admin", label: "layout" } }));
+      if (url.pathname === "/auth/config") return route.fulfill(json({ mode: "token" }));
+      if (url.pathname === "/api/v1/sources") return route.fulfill(json({ sources: [{ id: "src", key: "crm", name: "CRM", type: "postgres", currency: null }] }));
+      if (url.pathname.startsWith("/api/")) return route.fulfill(json({ error: "not_found" }, 404));
+      return route.continue();
+    });
+    const page = await context.newPage();
+    await page.goto(`${origin}/#/sources`, { waitUntil: "load" });
+    const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboards" });
+    await link.waitFor();
+    await page.getByRole("button", { name: "Upload CSV" }).click();
+    const dialog = page.getByRole("dialog", { name: "Upload CSV" });
+    await dialog.waitFor();
+    await page.waitForTimeout(300); // the dialog's entrance
+    const box = await link.boundingBox();
+    if (!box) problems.push(`[${theme}] stacking: the top bar link has no box`);
+    else {
+      const hit = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y); return el?.closest(".backdrop") ? "backdrop" : `${el?.tagName.toLowerCase()}.${el?.className}`; }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      if (hit !== "backdrop") problems.push(`[${theme}] stacking: at the top bar link "Dashboards" the element under the pointer is ${hit}, it should be the scrim`);
+      const bar = await page.evaluate(() => { const z = (s: string) => Number(getComputedStyle(document.querySelector(s)!).zIndex); return { bar: z(".topbar"), backdrop: z(".backdrop") }; });
+      if (!(bar.backdrop > bar.bar)) problems.push(`[${theme}] stacking: the scrim (z-index ${bar.backdrop}) is not above the top bar (${bar.bar})`);
+    }
+    await page.keyboard.press("Escape");
+    await dialog.waitFor({ state: "detached" });
+    await context.close();
+  }
 } finally {
   await browser.close();
   server.close();
@@ -206,4 +239,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout: ${WIDTHS.length} widths x ${STATES.length} panel states x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell; the Ask AI panel, its box and the inspector follow the rules`);
+console.log(`layout: ${WIDTHS.length} widths x ${STATES.length} panel states x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell; the Ask AI panel, its box and the inspector follow the rules; a dialog's scrim covers the top bar`);

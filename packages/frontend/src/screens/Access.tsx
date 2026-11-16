@@ -120,6 +120,7 @@ function NewToken({ onCreated }: { onCreated: (t: { name: string; token: string 
       onCreated({ name: r.name, token: r.token });
     } catch (err) {
       setError(errorText(err, { "400": "The name or the expiry is not valid." }));
+      f.refocus();
     }
     setBusy(false);
   }

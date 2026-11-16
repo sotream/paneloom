@@ -197,7 +197,10 @@ function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; on
       if (err instanceof ApiError && (err.code === "source_key_taken" || err.status === 409)) f.fail("key", KEY_TAKEN);
       else if (paths.includes("/key")) f.fail("key", KEY_INVALID);
       else if (paths.includes("/name")) f.fail("name", NAME_EMPTY);
-      else setError(errorText(err, { source_unreachable: SOURCE_UNREACHABLE, "422": SOURCE_UNREACHABLE, "400": DETAILS_INVALID }));
+      else {
+        setError(errorText(err, { source_unreachable: SOURCE_UNREACHABLE, "422": SOURCE_UNREACHABLE, "400": DETAILS_INVALID }));
+        f.refocus();
+      }
     }
   }
 
@@ -283,6 +286,7 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
       const failure = csvFailure(err);
       if (failure.at === "file") setFileError(failure.text);
       else if (failure.at === "form") setNotice(failure.text);
+      if (failure.at === "file" || failure.at === "form") f.refocus();
       else f.fail(failure.at, failure.text);
     }
   }

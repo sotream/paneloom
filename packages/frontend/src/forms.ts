@@ -32,9 +32,15 @@ export function useFormPolicy<K extends string>(rules: Partial<Record<K, Rule>>,
   const [ask, setAsk] = useState(0);
   const form = useRef<HTMLFormElement>(null);
 
-  // After the render that shows the errors: the first control marked invalid is the first in the document.
+  // After the render that shows the errors: the first control marked invalid is the first in the document. With none invalid (a failure shown as a notice) and
+  // focus lost (the button that was pressed was disabled while the request ran, which drops focus to the page), the first control of the form takes it:
+  // focus must stay inside the dialog, or Escape and Tab no longer reach it.
   useEffect(() => {
-    if (ask > 0) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    const el = form.current;
+    if (ask === 0 || !el) return;
+    const invalid = el.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (invalid) invalid.focus();
+    else if (!el.contains(document.activeElement)) el.querySelector<HTMLElement>("input:not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])")?.focus();
   }, [ask]);
 
   const set = (k: K, value: string) => {
@@ -70,6 +76,8 @@ export function useFormPolicy<K extends string>(rules: Partial<Record<K, Rule>>,
       setServer((p) => ({ ...p, [k]: message }));
       setAsk((n) => n + 1);
     },
+    /** A failure that belongs to no field (a notice, the zone of a file): put focus on the first invalid control, else keep it inside the form. */
+    refocus: () => setAsk((n) => n + 1),
     /** Empty a field and report nothing for it until the next submit. */
     clear: (k: K) => {
       set(k, "");
