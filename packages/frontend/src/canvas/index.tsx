@@ -1,14 +1,14 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type MutableRefObject } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, dataSpanText, emptyTitle, periodOf, periodOutsideData } from "@paneloom/catalog/describe-query";
 import { LineChart } from "./line-chart.js";
 import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, QUERY_CANCELLED, cancelledDetail, dataCovers, dataCoversSpan, periodReadAs } from "../messages.js";
 import { useCan, useEnv } from "../env.js";
-import { useMedia, useWidth } from "../hooks.js";
+import { useMedia, useTopbarHeight, useWidth } from "../hooks.js";
+import { pushFrom } from "../chat/model.js";
 import type { DashboardRecord, RunResult } from "../types.js";
 import { DataNote, WidgetShell, usePresence, type PanelMode, type ShellState } from "@paneloom/design-system";
-import { Button, Notice } from "../ui/index.js";
 import { widgetErrorCode } from "./error-codes.js";
 import { BarChart, DataTable, KpiCard } from "./widgets.js";
 import { CanvasFilters } from "./filter-bar.js";
@@ -26,26 +26,36 @@ type Rec = Pick<DashboardRecord, "id" | "version" | "dashboard">;
 export interface DashboardCanvasProps {
   /** The dashboard to show; `id` and `version` are the stored ones. */
   record: Rec;
-  /** Called when an edit or an undo replaced the dashboard with a newer version. */
+  /** Called when a manual save (Settings, a pin, a version restored from History) replaced the dashboard with a newer version. */
   onRecord?: (record: Rec) => void;
+  /** The width in px the Ask AI panel takes beside the canvas (340, 48 collapsed, 0 as a sheet): the inspector sits beside the canvas only while the canvas keeps 960 px. */
+  panelWidth?: number;
+  /** The widget the chat is limited to (the card shows it as selected), and a click on a card, Show query or Edit reports one. */
+  scopeId?: string | undefined;
+  onScope?: (widgetId: string) => void;
+  /** The widget a hovered summary row of the chat stands for: highlighted while the pointer is on the row. */
+  hoverId?: string | undefined;
+  /** Widgets a chat turn added or replaced: each is washed once it shows its data. A new object is a new turn. */
+  washed?: { ids: string[] } | undefined;
+  /** "Change" on an assumption of the Query tab: the sentence goes to the chat box, scoped to that widget. */
+  onAsk?: (widgetId: string, text: string) => void;
 }
 
-const titleOf = (w: Widget) => ("label" in w.props ? w.props.label : w.props.title) ?? { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Data table", Filter: "Filter" }[w.component];
+export const titleOf = (w: Widget) => ("label" in w.props ? w.props.label : w.props.title) ?? { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Data table", Filter: "Filter" }[w.component];
 
 const byPosition = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
 
-export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
+export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, washed, onAsk }: DashboardCanvasProps) {
   const { api } = useEnv();
   const [cur, setCur] = useState<Rec>(record);
   // The parent passing another dashboard, or a newer version of this one, replaces what is shown.
   if (record.id !== cur.id || record.version > cur.version) setCur(record);
-  const [undo, setUndo] = useState<{ dashboardId: string; beforeVersion: number; widgetId?: string }>();
-  const [note, setNote] = useState<{ tone: "info" | "danger"; text: string }>();
   const [filters, setFilters] = useState<Record<string, FilterValue>>({});
-  // The panel goes by the width of the window; the grid goes by the width of the canvas (the panel takes 400 px of it).
-  const wide = useMedia("(min-width: 1024px)");
+  // The inspector goes by the width of the window and of the chat panel: beside the canvas while it keeps CANVAS_MIN px, else over it (floating, not modal); a sheet on a phone.
+  // The grid goes by the width of the canvas itself.
+  const roomy = useMedia(`(min-width: ${pushFrom(panelWidth)}px)`);
   const tablet = useMedia("(min-width: 640px)");
-  const mode: PanelMode = wide ? "push" : tablet ? "overlay" : "sheet";
+  const mode: PanelMode = !tablet ? "sheet" : roomy ? "push" : "overlay";
   const layoutRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLDivElement>(null);
   const columns = gridColumns(useWidth(canvasRef) || window.innerWidth);
@@ -55,14 +65,8 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
   // where focus goes once the panel is gone (a modal sheet would pull it back while it is still mounted)
   const restore = useRef<(() => HTMLElement | null | undefined) | undefined>(undefined);
 
-  // the panel starts under the (sticky) app header
-  const [topbar, setTopbar] = useState(0);
-  useLayoutEffect(() => {
-    const measure = () => setTopbar(document.querySelector<HTMLElement>(".topbar")?.offsetHeight ?? 0);
-    measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
-  }, []);
+  // the inspector starts under the (sticky) app header
+  const topbar = useTopbarHeight();
 
   const widgets = [...cur.dashboard.widgets].sort(byPosition);
   const filterWidgets = widgets.filter((w): w is Extract<Widget, { component: "Filter" }> => w.component === "Filter");
@@ -76,6 +80,14 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
   steps.current = staggerSteps(widgets.filter((w) => w.component !== "Filter" && states[w.id]?.status === "ready").map((w) => w.id), steps.current);
   // a widget changed through the chat is washed once it shows its new data
   const [changed, setChanged] = useState<Record<string, number>>({});
+  const bump = (ids: string[]) => setChanged((c) => ({ ...c, ...Object.fromEntries(ids.map((i) => [i, (c[i] ?? 0) + 1])) }));
+  useEffect(() => {
+    if (washed) bump(washed.ids);
+  }, [washed]);
+  // the wash of a hovered summary row is held while the pointer stays and fades when it leaves
+  useEffect(() => {
+    if (hoverId) bump([hoverId]);
+  }, [hoverId]);
   // the inspector stays mounted, inert, while it leaves, and shows what it showed
   const panel = usePresence<HTMLDivElement>(!!(selected && selection));
   const lastPanel = useRef<{ selected: Widget; selection: NonNullable<Selection> }>(undefined);
@@ -90,6 +102,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
     setSelection(undefined);
   }
   function open(w: Widget, kind: InspectorTab) {
+    onScope?.(w.id);
     if (!selection) setSelection({ widgetId: w.id, tab: kind, opener: kind });
     else if (selection.widgetId !== w.id) setSelection({ widgetId: w.id, tab: selection.tab, opener: kind });
     else if (selection.tab === kind) close();
@@ -100,6 +113,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
     setPeriodFocus({ widgetId: w.id, n: (periodFocus?.n ?? 0) + 1 });
   }
   function select(w: Widget) {
+    onScope?.(w.id);
     if (selection && selection.widgetId !== w.id) setSelection({ widgetId: w.id, tab: selection.tab, opener: selection.opener });
   }
   useEffect(() => {
@@ -127,19 +141,6 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
       // the next action will show the failure
     }
   }
-  async function revert() {
-    if (!undo || undo.dashboardId !== cur.id) return;
-    setNote(undefined);
-    try {
-      const r = await api.revert(cur.id, undo.beforeVersion, undo.widgetId ? { widgetId: undo.widgetId, action: "undo" } : undefined);
-      replace({ id: r.id, version: r.version, dashboard: r.dashboard });
-      setUndo(undefined);
-      setNote({ tone: "info", text: "Change undone." });
-    } catch {
-      setNote({ tone: "danger", text: "The change could not be undone." });
-    }
-  }
-
   // The grid does not draw the Filters (the bar does). A row that only a Filter covered is closed: later widgets move up by that many rows.
   const cards = widgets.filter((w) => w.component !== "Filter");
   const covered = (ws: Widget[]) => new Set(ws.flatMap((w) => Array.from({ length: w.layout.h }, (_, i) => w.layout.row + i)));
@@ -165,13 +166,6 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
   return (
     <div className={`canvas-layout${selected && mode === "push" ? " canvas-layout--push" : ""}`} ref={layoutRef}>
     <div className="canvas" ref={canvasRef}>
-      <div className="canvas-toolbar">
-        <div role="status">{note?.tone === "info" ? note.text : null}</div>
-        {undo?.dashboardId === cur.id && (
-          <Button onClick={() => void revert()}>Undo last change</Button>
-        )}
-      </div>
-      {note?.tone === "danger" && <Notice tone="danger">{note.text}</Notice>}
       <CanvasFilters
         filters={filterWidgets}
         widgets={widgets}
@@ -195,6 +189,8 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
               highlight={changed[w.id] ?? 0}
               style={placement(w)}
               selected={selection?.widgetId === w.id}
+              scoped={scopeId === w.id}
+              held={hoverId === w.id}
               tab={selection?.tab}
               onOpen={(kind) => open(w, kind)}
               onChangePeriod={() => openPeriod(w)}
@@ -250,14 +246,10 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
         mode={mode}
         onTab={(t) => selection && setSelection({ ...selection, tab: t, opener: t })}
         onClose={close}
-        onApplied={(version, dashboard) => {
-          const id = shownPanel.selected.id;
-          setUndo({ dashboardId: cur.id, beforeVersion: cur.version, widgetId: id });
-          setNote({ tone: "info", text: "Widget updated." });
-          setChanged((c) => ({ ...c, [id]: (c[id] ?? 0) + 1 }));
-          replace({ id: cur.id, version, dashboard });
-          // show the new query, unless the person has moved on to another widget meanwhile
-          setSelection((s) => (s && s.widgetId === id ? { ...s, tab: "query" } : s));
+        onAsk={(text) => {
+          // a sheet over the page would hide the chat box
+          if (mode === "sheet") close();
+          onAsk?.(shownPanel.selected.id, text);
         }}
         onSaved={(version, dashboard) => replace({ id: cur.id, version, dashboard })}
         onGone={() => void reload()}
@@ -277,6 +269,8 @@ function WidgetFrame({
   highlight,
   style,
   selected,
+  scoped,
+  held,
   tab,
   renderBody,
   onOpen,
@@ -296,6 +290,10 @@ function WidgetFrame({
   style: CSSProperties;
   /** This widget is the one the inspector shows. */
   selected: boolean;
+  /** This widget is the one the chat is limited to. */
+  scoped: boolean;
+  /** A summary row of the chat that stands for this widget is hovered. */
+  held: boolean;
   tab: InspectorTab | undefined;
   renderBody: (result: RunResult, table: boolean, setTable: (table: boolean) => void, drawn: MutableRefObject<boolean>) => React.ReactNode;
   onOpen: (kind: InspectorTab) => void;
@@ -339,7 +337,7 @@ function WidgetFrame({
       </>
     ) : undefined;
   const enter = useEnter(!!body && (shell === "ready" || shell === "low_confidence"));
-  const wash = useHighlight(highlight, enter !== undefined);
+  const wash = useHighlight(highlight, enter !== undefined, held);
   return (
     <section aria-label={title} style={style} className="widget" data-widget-id={widget.id} onClick={(e) => !(e.target as Element).closest(INTERACTIVE) && onSelect()}>
       <WidgetShell
@@ -352,8 +350,8 @@ function WidgetFrame({
         queryOpen={selected && tab === "query"}
         showQueryLabel={`Show query of ${title}`}
         canEdit={editor}
-        editLabel={`Edit ${title} with AI`}
-        selected={selected}
+        editLabel={`Edit ${title}`}
+        selected={selected || scoped}
         editPressed={selected && tab === "edit"}
         onShowQuery={() => onOpen("query")}
         onEdit={() => onOpen("edit")}

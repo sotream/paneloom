@@ -106,7 +106,7 @@ export function CanvasFilters({
       {filters.map((f) => (
         <div key={f.id} className="filter-item" data-widget-id={f.id}>
           <One widget={f} state={states[f.id]} value={values[f.id]} onChange={(v) => onValue(f.id, v)} today={today} />
-          {editor && <IconButton icon={<PencilIcon />} aria-label={`Edit ${f.props.label} with AI`} data-edit-filter="" onClick={() => onEdit(f)} />}
+          {editor && <IconButton icon={<PencilIcon />} aria-label={`Edit ${f.props.label}`} data-edit-filter="" onClick={() => onEdit(f)} />}
         </div>
       ))}
     </FilterBar>

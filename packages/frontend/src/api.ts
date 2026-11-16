@@ -5,8 +5,8 @@ import type {
   ChoicesView,
   VersionChange,
   VersionEntry,
-  EditResponse,
-  GenerateResponse,
+  ChatHistory,
+  ChatResponse,
   RequestFilter,
   RunResult,
   SchemaView,
@@ -158,14 +158,13 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** Saves a new version; `409 version_conflict` when `baseVersion` is no longer current. */
     saveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, change?: VersionChange) =>
       request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: change ? { baseVersion, dashboard, change } : { baseVersion, dashboard } }),
-    editWidget: (
-      id: string,
-      widgetId: string,
-      body: { instruction: string; priorClarifications?: number },
-      signal?: AbortSignal,
-    ) => request<EditResponse>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/edit`, { body, signal }),
-    generate: (body: { sourceId: string; request: string; priorClarifications?: number }, signal?: AbortSignal) =>
-      request<GenerateResponse>("POST", "/generate", { body, signal }),
+    /** The conversation of a dashboard, oldest first. */
+    getChat: (id: string, signal?: AbortSignal) => request<ChatHistory>("GET", `/dashboards/${enc(id)}/chat`, { signal }),
+    /** One turn: `baseVersion` is the version the panel showed (`409 version_changed` when it is not current); `widgetId` is the selected widget. */
+    sendChat: (id: string, body: { message: string; baseVersion: number; widgetId?: string }, signal?: AbortSignal) =>
+      request<ChatResponse>("POST", `/dashboards/${enc(id)}/chat`, { body, signal }),
+    /** What to try on an empty dashboard, built from the source's column names (no model call). */
+    suggestions: (sourceId: string, signal?: AbortSignal) => request<{ suggestions: string[] }>("GET", `/sources/${enc(sourceId)}/suggestions`, { signal }),
   };
 }
 

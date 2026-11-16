@@ -51,22 +51,39 @@ export function useDrawOnce(drawn: MutableRefObject<boolean>, shown: boolean): b
 /**
  * The wash of a widget changed through the chat: `in`, held HIGHLIGHT_HOLD_MS after it has faded in, then `out`, then nothing. `trigger` counts the changes;
  * the wash starts when the widget has its new data (`ready`), not when the change was made. The shell reports the end of each fade through `onEnd`.
+ * `held` (a hovered summary row of the chat) keeps the wash in for as long as it is true and starts the fade out when it ends, instead of the timer.
  */
-export function useHighlight(trigger: number, ready: boolean) {
+export function useHighlight(trigger: number, ready: boolean, held = false) {
   const [phase, setPhase] = useState<"in" | "out">();
   const handled = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const arrived = useRef(false);
+  const holding = useRef(held);
+  holding.current = held;
   useEffect(() => {
     if (trigger > handled.current && ready) {
       handled.current = trigger;
       clearTimeout(timer.current);
+      arrived.current = false;
       setPhase("in");
     }
   }, [trigger, ready]);
+  // the pointer left the row: the fade starts now, if the wash has already faded in
+  useEffect(() => {
+    if (!held && arrived.current) {
+      clearTimeout(timer.current);
+      setPhase((p) => (p === "in" ? "out" : p));
+    }
+  }, [held]);
   useEffect(() => () => clearTimeout(timer.current), []);
   const onEnd = (ended: "in" | "out") => {
-    if (ended === "in") timer.current = setTimeout(() => setPhase("out"), HIGHLIGHT_HOLD_MS);
-    else setPhase(undefined);
+    if (ended === "in") {
+      arrived.current = true;
+      if (!holding.current) timer.current = setTimeout(() => setPhase("out"), HIGHLIGHT_HOLD_MS);
+    } else {
+      arrived.current = false;
+      setPhase(undefined);
+    }
   };
   return { phase, onEnd };
 }

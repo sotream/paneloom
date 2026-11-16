@@ -13,7 +13,7 @@ read the cited file before relying on it. Gaps are listed at the end, honestly.
 | Source data (rows, sample values) | The reason the product exists; leaves the machine only by the person's choice. |
 | The access token (`AUTH_TOKEN`) | The only credential for the API in this version. |
 | `SECRET_KEY` | Decrypts the stored source credentials. |
-| Stored dashboards and the audit log | Dashboard descriptions are not secret, and neither is the request that made them: it is kept with each version and is part of "Copy for AI" for every role, a viewer included (the Build screen says so). The audit log holds request text and executed SQL, never sample values, rows or model output. |
+| Stored dashboards and the audit log | Dashboard descriptions are not secret, and neither is the request that made them: it is kept with each version and is part of "Copy for AI" for every role, a viewer included (the Ask AI panel says so under its message box). The audit log holds request text and executed SQL, never sample values, rows or model output. |
 
 ## Trust boundaries
 

@@ -1,0 +1,159 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it, vi } from "vitest";
+import { useState } from "react";
+import { ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, MessageBox, ScopeChip } from "../src/index.js";
+
+function Panel({ initial = false, unread = false, sheet = false }: { initial?: boolean; unread?: boolean; sheet?: boolean }) {
+  const [collapsed, setCollapsed] = useState(initial);
+  return (
+    <ChatPanel collapsed={collapsed} onCollapsedChange={setCollapsed} unread={unread} sheet={sheet} footer={<span>footer</span>}>
+      <ChatLog scrollKey={0}>log</ChatLog>
+    </ChatPanel>
+  );
+}
+
+describe("ChatPanel", () => {
+  it("is a complementary region named Ask AI with a collapse button that says it is expanded", () => {
+    render(<Panel />);
+    expect(screen.getByRole("complementary", { name: "Ask AI" })).toBeTruthy();
+    const b = screen.getByRole("button", { name: "Collapse Ask AI" });
+    expect(b.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("log", { name: "Conversation" }).getAttribute("aria-live")).toBe("polite");
+  });
+
+  it("collapses to a strip with Open Ask AI (aria-expanded false), keeps the region and opens again", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Panel />);
+    await user.click(screen.getByRole("button", { name: "Collapse Ask AI" }));
+    const open = screen.getByRole("button", { name: "Open Ask AI" });
+    expect(open.getAttribute("aria-expanded")).toBe("false");
+    expect(container.querySelector(".pl-chat")?.getAttribute("data-collapsed")).toBe("true");
+    expect(container.querySelector(".pl-chat__panel")?.hasAttribute("inert")).toBe(true);
+    await user.click(open);
+    expect(container.querySelector(".pl-chat")?.getAttribute("data-collapsed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Collapse Ask AI" })).toBeTruthy();
+  });
+
+  it("shows a dot on the strip only when an answer is unread", () => {
+    const { rerender } = render(<Panel initial />);
+    expect(screen.queryByRole("img", { name: "New answer" })).toBeNull();
+    rerender(<Panel initial unread />);
+    expect(screen.getByRole("img", { name: "New answer" })).toBeTruthy();
+  });
+
+  it("as a sheet, collapsed it renders nothing and its button says Close", () => {
+    const first = render(<Panel sheet />);
+    expect(screen.getByRole("button", { name: "Close Ask AI" })).toBeTruthy();
+    expect(first.container.querySelector(".pl-chat")?.getAttribute("data-sheet")).toBe("true");
+    first.unmount();
+    const second = render(<Panel sheet initial />);
+    expect(second.container.querySelector(".pl-chat")).toBeNull();
+  });
+});
+
+describe("MessageBox", () => {
+  function Box({ onSend, busy }: { onSend: () => void; busy?: boolean }) {
+    const [v, setV] = useState("");
+    return <MessageBox label="Message to Ask AI" value={v} onChange={setV} onSend={onSend} busy={busy} caption="Source: CRM" />;
+  }
+
+  it("has a labelled textarea, the source under it, and the arrow button inside the field", () => {
+    const { container } = render(<Box onSend={() => {}} />);
+    const ta = screen.getByLabelText("Message to Ask AI");
+    expect(ta.tagName).toBe("TEXTAREA");
+    expect(screen.getByText("Source: CRM")).toBeTruthy();
+    const send = screen.getByRole("button", { name: "Send" });
+    expect(container.querySelector(".pl-msgbox__field")?.contains(send)).toBe(true);
+    expect((send as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("Enter sends, Shift+Enter adds a line, an empty message is not sent", async () => {
+    const onSend = vi.fn();
+    const user = userEvent.setup();
+    render(<Box onSend={onSend} />);
+    const ta = screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement;
+    await user.type(ta, "{Enter}");
+    expect(onSend).not.toHaveBeenCalled();
+    await user.type(ta, "one{Shift>}{Enter}{/Shift}two");
+    expect(ta.value).toBe("one\ntwo");
+    expect(onSend).not.toHaveBeenCalled();
+    await user.type(ta, "{Enter}");
+    expect(onSend).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Send" }));
+    expect(onSend).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not send while a turn is running, and ignores the Enter of an IME composition", () => {
+    const onSend = vi.fn();
+    const { rerender } = render(<Box onSend={onSend} busy />);
+    const ta = screen.getByLabelText("Message to Ask AI");
+    fireEvent.change(ta, { target: { value: "hi" } });
+    fireEvent.keyDown(ta, { key: "Enter" });
+    expect(onSend).not.toHaveBeenCalled();
+    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
+    rerender(<Box onSend={onSend} />);
+    fireEvent.keyDown(screen.getByLabelText("Message to Ask AI"), { key: "Enter", isComposing: true });
+    expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("grows to 8 lines of 20 px (160 px), no more", () => {
+    render(<Box onSend={() => {}} />);
+    const ta = screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement;
+    Object.defineProperty(ta, "scrollHeight", { configurable: true, get: () => 400 });
+    fireEvent.change(ta, { target: { value: "x\n".repeat(10) } });
+    expect(ta.style.height).toBe("160px");
+    Object.defineProperty(ta, "scrollHeight", { configurable: true, get: () => 60 });
+    fireEvent.change(ta, { target: { value: "x\ny\nz" } });
+    expect(ta.style.height).toBe("60px");
+  });
+});
+
+describe("the conversation parts", () => {
+  it("a message enters with the enter class only when asked", () => {
+    const { container } = render(<><ChatMessage from="user" enter>hi</ChatMessage><ChatMessage from="assistant">hello</ChatMessage></>);
+    const [u, a] = [...container.querySelectorAll(".pl-msg")];
+    expect(u?.className).toContain("pl-msg--user");
+    expect(u?.className).toContain("pl-msg--enter");
+    expect(a?.className).not.toContain("pl-msg--enter");
+  });
+
+  it("a step is a pulsing dot until it is done, then a check", () => {
+    const { container } = render(<ChatSteps steps={[{ label: "Read your request", done: true }, { label: "Building", done: false }]} />);
+    const [done, working] = [...container.querySelectorAll(".pl-step")];
+    expect(done?.querySelector(".pl-step__check")).toBeTruthy();
+    expect(done?.querySelector(".pl-step__dot")).toBeNull();
+    expect(working?.querySelector(".pl-step__dot")).toBeTruthy();
+    expect(working?.textContent).toContain("working");
+  });
+
+  it("a summary row reports its widget on hover and focus, and none on leave and blur", async () => {
+    const on = vi.fn();
+    const user = userEvent.setup();
+    render(<ChatSummary rows={[{ id: "a", title: "Sales by category", action: "Added" }]} onHover={on} />);
+    const row = screen.getByText("Sales by category").closest("li")!;
+    await user.hover(row);
+    expect(on).toHaveBeenLastCalledWith("a");
+    await user.unhover(row);
+    expect(on).toHaveBeenLastCalledWith(undefined);
+    row.focus();
+    expect(on).toHaveBeenLastCalledWith("a");
+    row.blur();
+    expect(on).toHaveBeenLastCalledWith(undefined);
+  });
+
+  it("clarify options are buttons that report the chosen one", async () => {
+    const pick = vi.fn();
+    render(<ChatOptions options={["city", "channel"]} onPick={pick} />);
+    await userEvent.setup().click(screen.getByRole("button", { name: "channel" }));
+    expect(pick).toHaveBeenCalledWith("channel");
+  });
+
+  it("the scope chip names the widget and clears it", async () => {
+    const clear = vi.fn();
+    render(<ScopeChip title="Sales by category" onClear={clear} />);
+    expect(screen.getByText("Sales by category")).toBeTruthy();
+    await userEvent.setup().click(screen.getByRole("button", { name: "Clear selected widget Sales by category" }));
+    expect(clear).toHaveBeenCalled();
+  });
+});

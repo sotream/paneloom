@@ -13,7 +13,7 @@ export function errorText(e: unknown, map: Record<string, string> = {}): string 
   return GENERIC;
 }
 
-/** Sentences for a model failure code, shared by the build screen and the point edit. */
+/** Sentences for a model failure code, shown by the Ask AI panel. */
 export const modelFailure: Record<string, string> = {
   provider_unreachable: "The model could not be reached. Check that the model server is running and its settings are correct.",
   provider_timeout: "The model took too long to answer.",
@@ -47,13 +47,10 @@ export const COPY_LOAD_FAILED = "Could not get the text. Try again.";
 /** What category values are, under "Where your data goes" and as the help of the admin switch. */
 export const CATEGORY_VALUES_HELP = "The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal.";
 
-/** Under the request field of the Build screen: the request is kept with the dashboard and shown in "Copy for AI" to every role. */
+/** Under the message box of the Ask AI panel: the message is kept with the dashboard and shown in "Copy for AI" to every role. */
 export const REQUEST_VISIBLE = "Your request is kept with the dashboard and is visible to everyone who can open it.";
 
-// ---- the Edit tab: Refine, History, Settings
-export const REFINE_HEADING = "Refine this widget";
-export const REFINE_SUBTITLE = "Changes only this widget. The rest of the dashboard stays as it is.";
-export const REFINE_PLACEHOLDER = "Describe a change to this widget";
+// ---- the Edit tab: History, Settings
 export const HISTORY_HEADING = "History";
 export const SETTINGS_HEADING = "Settings";
 export const SETTINGS_SUBTITLE = "Apply at once. Edited fields are pinned, so AI won't change them.";
@@ -170,3 +167,12 @@ export const COLUMN_TYPE_TEXT = { date: "a date", number: "a number", text: "tex
 export const QUERY_CANCELLED = "Query cancelled";
 export const cancelledDetail = (elapsedMs: number | undefined): string =>
   elapsedMs === undefined ? "You stopped it." : `You stopped it after ${Math.max(1, Math.round(elapsedMs / 1000))} s.`;
+
+// ---- the Ask AI panel
+export const CHAT_NEW_PROMPT = "Describe the dashboard you want";
+export const CHAT_CHANGED = "The dashboard changed";
+export const CHAT_CHANGED_DETAIL = "Someone changed it after you opened it. Your message was not sent.";
+export const CHAT_FAILED = "The model could not give a valid answer. Nothing was changed. Try again, or say it another way.";
+export const CHAT_UNDO_FAILED = "The change could not be undone.";
+export const CHAT_REMOVE_FAILED = "The widgets could not be removed.";
+export const CHAT_LOAD_FAILED = "The conversation could not be loaded.";

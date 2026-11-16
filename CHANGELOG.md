@@ -4,6 +4,17 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Assistant panel, frontend (`chat-panel`, designer round 7, part 2 of 2)
+
+- **Ask AI panel** on the left of a dashboard page: 340 px, a `complementary` region named "Ask AI", collapsing to a 48 px strip (`slow`, `standard`, with an unread dot; the choice is kept in `localStorage`, guarded). The conversation is a polite `role="log"`; the person's messages sit on the right on `surface-sunken`; an answer shows steps (a pulsing dot, then a check), a summary of the changes with Undo (`revert` to the version before the turn), and hovering a summary row highlights that widget on the canvas (the `widget-animations` highlight, now held while the pointer stays). Clarifying questions are 2 or 3 buttons whose choice is posted as a normal message; a removal proposal has Apply (the client saves the dashboard without the widgets with `PUT`); `409 version_changed` says "The dashboard changed" with Send again; a failed answer has Retry. The box grows to 8 lines (160 px), Enter sends, Shift+Enter adds a line, the arrow button is inside the field and the source is under it. Under 1024 px the panel is a sheet opened by an "Ask AI" button and closed on send.
+- **Selected-widget scope.** A click on a widget's body, Show query or Edit makes it the scope: a chip above the box ("Sales by category ×") and `widgetId` in the request. "Change" on an assumption of the Query tab now puts its sentence in the box.
+- **New dashboard** creates the empty dashboard on the source used last (`localStorage`, guarded) and focuses the panel, with the source select and column-based suggestions (`GET /sources/{id}/suggestions`); another source before the first message replaces the empty dashboard.
+- **Removed:** the Build screen and the inspector's Refine field (the widget's History stays), "Undo last change" and "Widget updated" of the canvas (Undo is per turn in the panel), `api.generate` and `api.editWidget` (the routes stay on the server). The Edit button is named "Edit <title>" (it was "Edit <title> with AI").
+- **Inspector overlay.** The inspector sits beside the canvas only while the canvas keeps 960 px (window minus the panel, up to the page maximum, minus padding and the inspector's 400 px: 1732 px with the panel open, 1440 px collapsed); otherwise it floats over the canvas with `shadow-popover`, not modal, and the canvas does not shrink. A phone keeps its sheet.
+- **Design system.** `ChatPanel`, `ChatLog`, `ChatMessage`, `ChatSteps`, `ChatSummary`, `ChatOptions`, `ScopeChip`, `MessageBox` and four icons; stories (`Chat`: expanded, collapsed, a long message) in the accessibility check, tests, motion rules (message enter, collapse, step dot; reduced motion keeps the fade and an opacity pulse).
+- **Layout check** now also opens the panel open and collapsed at five widths (a sheet under 1024 px), measures the panel (340 or 48 px), the 160 px box with its send button inside, and the inspector (beside the canvas or floating with a shadow and an unchanged canvas width). It no longer reports content that a scroll container clips on purpose (a table narrower than its columns); the check had computed that and not used it.
+- Tasks 2.1 to 2.5 and 3.1 to 3.2 of `chat-panel` ticked.
+
 ### Assistant chat, backend and model (`chat-panel`, designer round 7, part 1 of 2)
 
 The server and model half of the assistant panel; the panel itself (frontend) is part 2.
