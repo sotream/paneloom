@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dashboard Copy for AI wording (`copy-for-ai-dashboard-wording`)
+
+- The dashboard text has its own opening line ("Help me understand and check this dashboard. The query and schema of each widget are below; no data is included."); the per-widget text keeps its line.
+- `Source:` and `Schema:` are printed once, after the filters line, when every widget shares them; otherwise each widget keeps its own.
+- When filters were chosen but the server applied none to any widget, the line is "Filters chosen but not applied to any widget: ..." instead of "No filters applied".
+- The copy route's `parts` gains `source` and `schema` (additive; `forAi` and `sql` unchanged). OpenAPI text and `docs/api.md` updated.
+
 ### Forms on the new components (`form-components`, part 3 of 3)
 
 - **`src/ui`:** `TextInput`, `PasswordInput`, `TextArea`, `SelectInput`, `FileInput` and `Switch` are built from the design-system parts (`FormField`, `TextField`, `PasswordField`, `FileDrop`, `Switch`); the native select and textarea use `pl-field-native`. The old markup of the three inputs is gone; `Checkbox` keeps its own.

@@ -20,7 +20,7 @@ export const TOKEN_KEY = "paneloom.token";
 
 /** A failed call: `status` 0 means the network, `code` is the API's `error` field when there was one. */
 /** `forAi` in pieces: the opening and the generation requests once for a dashboard, the filters applied to the widget, and the rest of the widget's text. */
-export type CopyTexts = { forAi: string; sql: string; parts: { opening: string; requests: string[]; filters: string[]; widget: string } };
+export type CopyTexts = { forAi: string; sql: string; parts: { opening: string; requests: string[]; filters: string[]; widget: string; source: string; schema: string } };
 
 export class ApiError extends Error {
   constructor(

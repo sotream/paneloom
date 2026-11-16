@@ -122,14 +122,14 @@ describe("the dashboard page header", () => {
 });
 
 describe("Copy for AI on the dashboard", () => {
-  const OPEN = "Help me understand and check this dashboard widget. Its query and schema are below; no data is included.";
+  const OPEN = "Help me understand and check this dashboard. The query and schema of each widget are below; no data is included.";
   const STAGE = { id: "stage-filter", component: "Filter", props: { label: "Stage", control: "select" }, query: { source: "crm", table: "leads", measures: [], dimensions: [{ field: "stage", alias: "stage" }], filters: [], orderBy: [], limit: 50 }, layout: { col: 0, row: 7, w: 3, h: 1 } };
   const copyPath = (id: string) => `/api/v1/dashboards/d1/widgets/${id}/copy`;
   const titleOfWidget = (w: (typeof D.widgets)[number]) => (w.props as { title: string }).title;
   const texts = (w: (typeof D.widgets)[number], filters: string[]) => ({
     forAi: "unused",
     sql: "SELECT 1",
-    parts: { opening: OPEN, requests: ["Request: Leads per month"], filters, widget: `Widget: ${titleOfWidget(w)}\nSQL:\nSELECT 1` },
+    parts: { opening: OPEN, requests: ["Request: Leads per month"], filters, widget: `Widget: ${titleOfWidget(w)}\nSQL:\nSELECT 1\n\nSource: CRM\n\nSchema:\ntable leads`, source: "CRM", schema: "table leads" },
   });
   /** The widgets of the dashboard, with a Stage filter; each copy answers, or fails with a status; `gate` holds the answers back. */
   function serve(opts: { fail?: Record<string, number>; gate?: Promise<void>; role?: string } = {}) {
@@ -169,7 +169,8 @@ describe("Copy for AI on the dashboard", () => {
     const blocks = t.split("\n\n---\n\n");
     expect(blocks).toHaveLength(D.widgets.length);
     expect(blocks.map((b) => /Widget: (.*)/.exec(b)![1])).toEqual(D.widgets.map(titleOfWidget));
-    expect(blocks[0]).toContain("No filters applied\n\nWidget: Leads");
+    expect(blocks[0]).toContain("No filters applied\n\nSource: CRM\n\nSchema:\ntable leads\n\nWidget: Leads");
+    expect(t.split("Source: CRM")).toHaveLength(2);
     expect(t).not.toContain("Filter widget");
   });
 
@@ -189,6 +190,22 @@ describe("Copy for AI on the dashboard", () => {
     expect(t.split("Stage is won")).toHaveLength(2);
     expect(t).toContain("Filters (chosen by the person viewing the dashboard, not part of the widgets): Stage is won");
     expect(t).not.toContain("No filters applied");
+  });
+
+  it("says 'Filters chosen but not applied to any widget' when the server applied none", async () => {
+    const api = serve();
+    for (const w of D.widgets) api.on("POST", copyPath(w.id), { body: texts(w, []) });
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    const out = textClipboard();
+    const f = await screen.findByRole("group", { name: "Filters" });
+    await user.click(await within(f).findByRole("combobox", { name: "Stage" }));
+    await user.click(await screen.findByRole("option", { name: "won" }));
+    await within(f).findByText(/Applies to/);
+    await open(user);
+    await user.click(screen.getByRole("menuitem", { name: "Copy for AI" }));
+    await screen.findByRole("menuitem", { name: "Copied" });
+    expect(out.text!).toContain("Filters chosen but not applied to any widget: Stage is won");
+    expect(out.text!).not.toContain("No filters applied");
   });
 
   it("a failed widget is a one-line note with a class of reason and no secret; the rest is copied", async () => {

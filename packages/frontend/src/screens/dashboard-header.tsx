@@ -7,7 +7,7 @@ import { useLoad } from "../hooks.js";
 import { SETTINGS_CONFLICT, errorText, history, relativeTime } from "../messages.js";
 import { titleOf } from "../canvas/index.js";
 import type { Dashboard, RequestFilter, VersionEntry } from "../types.js";
-import { dashboardText, type WidgetCopy } from "./dashboard-copy.js";
+import { chosenFilterTexts, dashboardText, type WidgetCopy } from "./dashboard-copy.js";
 import { Button, ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Notice, Skeleton } from "../ui/index.js";
 
 /** The title limit of the catalog. */
@@ -58,7 +58,11 @@ export function useDashboardHeader(p: {
         ),
       ),
     );
-    const text = dashboardText(record.title, got);
+    const labelOf = (id: string) => {
+      const f = record.dashboard.widgets.find((w) => w.id === id);
+      return f && f.component === "Filter" ? f.props.label : id;
+    };
+    const text = dashboardText(record.title, got, chosenFilterTexts(filters ?? [], labelOf));
     if (text === undefined) throw new Error("no widget could be copied");
     return text;
   });
