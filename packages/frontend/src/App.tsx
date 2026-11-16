@@ -2,32 +2,24 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createApi, TOKEN_KEY } from "./api.js";
 import { EnvContext, useEnv, type Env } from "./env.js";
 import { useLoad, useMedia } from "./hooks.js";
-import { parseHash } from "./router.js";
+import { legacyTarget, parseHash, type Route } from "./router.js";
 import { Build } from "./screens/Build.js";
 import { Dashboards } from "./screens/Dashboards.js";
 import { NotFound } from "./screens/NotFound.js";
 import { Settings } from "./screens/Settings.js";
-import { Access } from "./screens/Access.js";
 import { SignIn, type SignInMode } from "./screens/SignIn.js";
 import { SourceOverview } from "./screens/SourceOverview.js";
 import { Sources } from "./screens/Sources.js";
+import { AccountMenu, NewDashboardButton, SectionNav, ThemeToggle, sectionOf } from "./topbar.js";
+import { RouteView } from "./route-view.js";
 import { Button, NavigatedContext, Screen, Skeleton } from "./ui/index.js";
-import { ROLE_ORDER, type Me, type Role } from "./types.js";
+import type { Me } from "./types.js";
 
 export interface AppProps {
   fetch?: typeof fetch;
   storage?: Storage;
   now?: () => number | Date;
 }
-
-/** Label, hash, route name and the lowest role that sees the link. */
-const LINKS: readonly (readonly [string, string, string, Role])[] = [
-  ["Build", "#/build", "build", "editor"],
-  ["Dashboards", "#/dashboards", "dashboards", "viewer"],
-  ["Sources", "#/sources", "sources", "viewer"],
-  ["Settings", "#/settings", "settings", "viewer"],
-  ["Access", "#/access", "access", "admin"],
-];
 
 export function App(props: AppProps) {
   const storage = props.storage ?? window.sessionStorage;
@@ -153,8 +145,8 @@ export function App(props: AppProps) {
       <NavigatedContext.Provider value={navigated}>
       <Shell
         hash={hash}
-        role={me?.role}
-        who={me?.label}
+        me={me}
+        withToken={!cookieSession}
         onNavigate={() => {
           navigated.current = true;
         }}
@@ -173,13 +165,24 @@ export function App(props: AppProps) {
   );
 }
 
-function Shell({ hash, role, who, onSignOut, onNavigate }: { hash: string; role?: Role; who?: string; onSignOut: () => void; onNavigate: () => void }) {
-  const route = parseHash(hash);
+function Shell({ hash, me, withToken, onSignOut, onNavigate }: { hash: string; me?: Me; withToken: boolean; onSignOut: () => void; onNavigate: () => void }) {
+  const { replace } = useEnv();
+  // an old address (`#/build`, `#/access`, ...) is replaced by the new one; until then it shows what it stands for
+  const old = legacyTarget(hash);
+  useEffect(() => {
+    if (old) replace(old);
+  }, [old, replace]);
+  const route = parseHash(old ?? hash);
   const narrow = useMedia("(max-width: 639px)");
   const [open, setOpen] = useState(false);
   const [clicks, setClicks] = useState(0);
   useEffect(() => setOpen(false), [hash]);
   const showLinks = !narrow || open;
+  // a click on a link to the page that is already open reloads it and gives its heading focus; another page mounts by itself
+  const navigate = (href: string) => {
+    onNavigate();
+    if (href === hash) setClicks((n) => n + 1);
+  };
 
   return (
     <div className="shell">
@@ -200,33 +203,28 @@ function Shell({ hash, role, who, onSignOut, onNavigate }: { hash: string; role?
             Menu
           </Button>
         )}
-        <nav id="main-nav" aria-label="Main" className={narrow ? "narrow" : undefined}>
-          {showLinks && (
-            <>
-              {LINKS.filter(([, , , min]) => role === undefined || ROLE_ORDER.indexOf(role) >= ROLE_ORDER.indexOf(min)).map(([label, href, name]) => (
-                <a
-                  key={name}
-                  href={href}
-                  onClick={() => {
-                    onNavigate();
-                    setClicks((n) => n + 1);
-                  }}
-                  aria-current={route.name === name || (name === "sources" && route.name === "source") ? "page" : undefined}>
-                  {label}
-                </a>
-              ))}
-              {who && <span className="who">{who}</span>}
-              <Button onClick={onSignOut}>Sign out</Button>
-            </>
-          )}
-        </nav>
+        {showLinks && (
+          <div className={narrow ? "topbar-panel narrow" : "topbar-panel"}>
+            <SectionNav active={sectionOf(route)} narrow={narrow} onNavigate={navigate} />
+            <div className="topbar-end">
+              <NewDashboardButton onNavigate={navigate} />
+              <ThemeToggle />
+              <AccountMenu me={me} withToken={withToken} onNavigate={navigate} onSignOut={onSignOut} />
+            </div>
+          </div>
+        )}
       </header>
-      <Screens route={route} key={clicks} />
+      <RouteView routeKey={routeKey(route)}>
+        <Screens route={route} key={clicks} />
+      </RouteView>
     </div>
   );
 }
 
-function Screens({ route }: { route: ReturnType<typeof parseHash> }) {
+/** What makes a different page for the transition: a dashboard being built becomes the dashboard it built without a fade. */
+const routeKey = (r: Route) => (r.name === "new" || r.name === "dashboard" ? "dashboard" : r.name === "source" ? `source:${r.id}` : r.name);
+
+function Screens({ route }: { route: Route }) {
   switch (route.name) {
     case "root":
       return <Root />;
@@ -234,26 +232,26 @@ function Screens({ route }: { route: ReturnType<typeof parseHash> }) {
       return <Sources />;
     case "source":
       return <SourceOverview id={route.id} key={route.id} />;
-    case "build":
+    case "new":
+      return <Build />;
+    case "dashboard":
       return <Build id={route.id} />;
     case "dashboards":
       return <Dashboards />;
     case "settings":
-      return <Settings />;
-    case "access":
-      return <Access />;
+      return <Settings tab={route.tab} />;
     default:
       return <NotFound />;
   }
 }
 
-/** `#/` and an empty hash: Sources when there is no source yet, otherwise Build. */
+/** `#/` and an empty hash: Sources when there is no source yet, otherwise Dashboards. */
 function Root() {
   const { api, replace } = useEnv();
   const [load] = useLoad((signal) => api.listSources(signal), []);
   useEffect(() => {
     if (load.state === "loading") return;
-    replace(load.state === "ok" && load.data.sources.length === 0 ? "#/sources" : "#/build");
+    replace(load.state === "ok" && load.data.sources.length === 0 ? "#/sources" : "#/dashboards");
   }, [load, replace]);
   return (
     <Screen title="Paneloom">

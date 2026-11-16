@@ -1,20 +1,41 @@
+export const SETTINGS_TABS = ["general", "data-privacy", "access-tokens"] as const;
+export type SettingsTab = (typeof SETTINGS_TABS)[number];
+
 export type Route =
   | { name: "root" }
   | { name: "sources" }
   | { name: "source"; id: string }
-  | { name: "build"; id?: string }
   | { name: "dashboards" }
-  | { name: "settings" }
-  | { name: "access" }
+  /** What Build was: a new dashboard (the chat change replaces its body). */
+  | { name: "new" }
+  | { name: "dashboard"; id: string }
+  | { name: "settings"; tab: SettingsTab }
   | { name: "notfound" };
 
+const segments = (hash: string) => hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
+
+/**
+ * The address an old hash stands for, or undefined when the hash is not an old one. `#/build`, `#/build/<id>`, `#/access` and `#/settings`
+ * of earlier releases keep working: the app replaces the address with this one (no history entry).
+ */
+export function legacyTarget(hash: string): string | undefined {
+  const [a, b, ...more] = segments(hash);
+  if (more.length) return undefined;
+  if (a === "build") return b === undefined ? "#/dashboards/new" : `#/dashboards/${encodeURIComponent(b)}`;
+  if (a === "access" && b === undefined) return "#/settings/access-tokens";
+  if (a === "settings" && b === undefined) return "#/settings/general";
+  return undefined;
+}
+
 export function parseHash(hash: string): Route {
-  const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
-  const [a, b, ...more] = parts;
+  const [a, b, ...more] = segments(hash);
   if (a === undefined) return { name: "root" };
   if (more.length) return { name: "notfound" };
   if (a === "sources") return b === undefined ? { name: "sources" } : { name: "source", id: b };
-  if (a === "build") return b === undefined ? { name: "build" } : { name: "build", id: b };
-  if (b === undefined && (a === "dashboards" || a === "settings" || a === "access")) return { name: a };
+  if (a === "dashboards") return b === undefined ? { name: "dashboards" } : b === "new" ? { name: "new" } : { name: "dashboard", id: b };
+  if (a === "settings") {
+    const tab = SETTINGS_TABS.find((t) => t === b);
+    return tab ? { name: "settings", tab } : { name: "notfound" };
+  }
   return { name: "notfound" };
 }

@@ -74,10 +74,11 @@ describe("KPI polarity", () => {
 describe("navigation links", () => {
   const css = readFileSync(resolve(import.meta.dirname, "../src/ui/ui.css"), "utf8");
   const rule = (selector: string) => css.split("\n").find((l) => l.startsWith(`${selector} {`)) ?? "";
-  it("use the default text colour, and only the active tab has the accent fill", () => {
-    expect(rule(".topbar nav a")).toContain("color: var(--color-text-default)");
+  it("the current section has a 2 px accent line under it, not a filled pill", () => {
+    expect(rule('.topbar nav a[aria-current="page"]')).not.toContain("background");
     expect(rule(".topbar nav a")).not.toContain("accent");
-    expect(rule('.topbar nav a[aria-current="page"]')).toContain("background: var(--color-accent-fill)");
-    expect(rule('.topbar nav a[aria-current="page"]')).toContain("color: var(--color-text-on-accent)");
+    expect(rule(".nav-line")).toContain("height: 2px");
+    expect(rule(".nav-line")).toContain("background: var(--color-accent-fill)");
+    expect(rule('.nav-line[data-ready="true"]')).toContain("var(--motion-duration-fast)");
   });
 });

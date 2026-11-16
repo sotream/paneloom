@@ -29,10 +29,12 @@ export { FilterMultiSelect, type FilterMultiSelectProps } from "./FilterMultiSel
 export { FilterOption, type FilterOptionProps } from "./FilterOption.js";
 export { FilterBar, type FilterBarProps } from "./FilterBar.js";
 export { compareText, sortValues, triggerValue, MENU_ROWS } from "./filter.js";
-export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon } from "./icons.js";
+export { CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, MixedIcon, PencilIcon, TrashIcon, MoonIcon, SunIcon, LinkIcon } from "./icons.js";
 export { CalendarDay, type CalendarDayKind, type CalendarDayProps } from "./CalendarDay.js";
 export { Calendar, openingMonth, type CalendarProps } from "./Calendar.js";
 export { DateFilterPopover, type DateFilterPopoverProps } from "./DateFilterPopover.js";
 export { DateRangeFilter, type DateRangeFilterProps } from "./DateRangeFilter.js";
 export * as dates from "./date.js";
 export type { DateRangeValue, PresetId } from "./date.js";
+export { Menu, MenuItem, MenuDivider, type MenuProps, type MenuItemProps } from "./Menu.js";
+export { LayoutThumbnail, type LayoutThumbnailProps, type ThumbnailWidget } from "./LayoutThumbnail.js";

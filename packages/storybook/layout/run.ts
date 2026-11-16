@@ -58,7 +58,7 @@ try {
       const page = await context.newPage();
       await page.emulateMedia({ colorScheme: theme });
       await page.addInitScript((t) => { document.documentElement.setAttribute("data-theme", t); }, theme);
-      await page.goto(`${origin}/#/build/${ID}`, { waitUntil: "load" });
+      await page.goto(`${origin}/#/dashboards/${ID}`, { waitUntil: "load" });
       await page.waitForSelector("[data-widget-id='table'] .pl-table, [data-widget-id='table'] [role=table], [data-widget-id='table'] table", { timeout: 20_000 });
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(600); // the charts and the table measure their box after the first paint

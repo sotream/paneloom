@@ -1,0 +1,4 @@
+/* LayoutThumbnail: grey rectangles on the sunken surface. Only token variables. */
+.pl-thumb { display: block; width: 100%; height: auto; }
+.pl-thumb__rect { fill: var(--color-surface-sunken); stroke: var(--color-border-strong); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.pl-thumb__icon { color: var(--color-icon-muted); }

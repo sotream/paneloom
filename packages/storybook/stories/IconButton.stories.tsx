@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { IconButton, PinFilledIcon, PinIcon, SortAscIcon, SortDescIcon, UndoIcon } from "@paneloom/design-system";
+import { IconButton, MoonIcon, PinFilledIcon, PinIcon, SortAscIcon, SortDescIcon, SunIcon, UndoIcon } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
 const meta = { title: "IconButton", component: IconButton, parameters: { design: { figma: "IconButton" } } } satisfies Meta<typeof IconButton>;
@@ -51,6 +51,16 @@ export const SortDirection: Story = {
     <Row>
       <IconButton icon={<SortDescIcon />} aria-label="Sort direction: highest first" tooltip="Highest first" />
       <IconButton icon={<SortAscIcon />} aria-label="Sort direction: lowest first" tooltip="Lowest first" />
+    </Row>
+  ),
+};
+
+/** The theme toggle of the top bar: a moon in the light theme, a sun in the dark one; the name says what a press does. */
+export const ThemeToggle: Story = {
+  render: () => (
+    <Row>
+      <IconButton icon={<MoonIcon />} aria-label="Switch to dark theme" />
+      <IconButton icon={<SunIcon />} aria-label="Switch to light theme" />
     </Row>
   ),
 };

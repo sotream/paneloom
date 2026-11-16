@@ -1,16 +1,19 @@
 import { useState } from "react";
+import { LayoutThumbnail, LinkIcon, TrashIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
+import { useCopyLink } from "../copy.js";
 import { useLoad } from "../hooks.js";
-import { errorText } from "../messages.js";
-import { Button, ConfirmDelete, Notice, Screen, Skeleton } from "../ui/index.js";
+import { errorText, relativeTime } from "../messages.js";
+import type { DashboardSummary } from "../types.js";
+import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
 
 export function Dashboards() {
-  const { api } = useEnv();
+  const { api, now } = useEnv();
   const editor = useCan("editor");
   const [load, reload, set] = useLoad(async (s) => {
     const [d, src] = await Promise.all([api.listDashboards(s), api.listSources(s)]);
-    return { dashboards: d.dashboards, names: new Map(src.sources.map((x) => [x.id, x.name])) };
+    return { dashboards: d.dashboards, names: new Map(src.sources.map((x) => [x.id, x.name])), sources: src.sources.length };
   }, []);
   const [target, setTarget] = useState<{ id: string; title: string }>();
   const [busy, setBusy] = useState(false);
@@ -44,23 +47,47 @@ export function Dashboards() {
       )}
       {load.state === "ok" &&
         (load.data.dashboards.length === 0 ? (
-          <p>
-            No dashboards yet. {editor && <a href="#/build">Build one</a>}
-          </p>
+          load.data.sources === 0 ? (
+            <>
+              <p>
+                <strong>Connect data first</strong>
+              </p>
+              <p>
+                A dashboard is built on a data source. <a href="#/sources">Go to Sources</a>
+              </p>
+            </>
+          ) : (
+            <>
+              <p>No dashboards yet.</p>
+              {editor && (
+                <LinkButton variant="primary" href="#/dashboards/new">
+                  New dashboard
+                </LinkButton>
+              )}
+            </>
+          )
         ) : (
-          <ul className="list">
+          <ul className="dcards">
             {load.data.dashboards.map((d) => (
-              <li key={d.id} className="list-item">
-                <span className="grow">
-                  <a href={`#/build/${encodeURIComponent(d.id)}`}>{d.title}</a>
-                  <span className="help">{load.data.names.get(d.sourceId) ?? ""}</span>
-                  <span className="help">{`Updated ${new Date(d.updatedAt).toLocaleString("en-US")}`}</span>
-                </span>
-                {editor && (
-                  <Button variant="danger" aria-label={`Delete ${d.title}`} onClick={() => setTarget({ id: d.id, title: d.title })}>
-                    Delete
-                  </Button>
-                )}
+              <li key={d.id} className="dcard">
+                <div className="dcard__thumb">
+                  <LayoutThumbnail widgets={d.layout} />
+                </div>
+                <div className="dcard__body">
+                  <h2 className="dcard__title">
+                    <a className="dcard__link" href={`#/dashboards/${encodeURIComponent(d.id)}`}>
+                      {d.title}
+                    </a>
+                  </h2>
+                  <p className="help">{load.data.names.get(d.sourceId) ?? ""}</p>
+                  <p className="help">
+                    {`${d.widgetCount} ${d.widgetCount === 1 ? "widget" : "widgets"} · Updated `}
+                    <time dateTime={d.updatedAt} title={new Date(d.updatedAt).toLocaleString("en-US")}>
+                      {relativeTime(new Date(d.updatedAt).getTime(), now())}
+                    </time>
+                  </p>
+                </div>
+                <CardMenu summary={d} editor={editor} onDelete={() => setTarget({ id: d.id, title: d.title })} />
               </li>
             ))}
           </ul>
@@ -76,5 +103,27 @@ export function Dashboards() {
         />
       )}
     </Screen>
+  );
+}
+
+/** The card's "⋯": a sibling of the card's link (a button inside a link is invalid), shown on hover and on focus within the card. */
+function CardMenu({ summary, editor, onDelete }: { summary: DashboardSummary; editor: boolean; onDelete: () => void }) {
+  const { text, copy } = useCopyLink(summary.id);
+  return (
+    <div className="dcard__menu">
+      <Menu label={`Actions for ${summary.title}`}>
+        <MenuItem icon={<LinkIcon />} keepOpen onSelect={copy}>
+          {text}
+        </MenuItem>
+        {editor && (
+          <>
+            <MenuDivider />
+            <MenuItem icon={<TrashIcon />} tone="danger" onSelect={onDelete}>
+              Delete dashboard
+            </MenuItem>
+          </>
+        )}
+      </Menu>
+    </div>
   );
 }
