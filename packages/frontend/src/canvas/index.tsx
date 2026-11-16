@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MutableRefObject } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, dataSpanText, emptyTitle, periodOf, periodOutsideData } from "@paneloom/catalog/describe-query";
@@ -7,7 +7,7 @@ import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, QUERY_CANCELLED, cancelledDetail, d
 import { useCan, useEnv } from "../env.js";
 import { useMedia, useWidth } from "../hooks.js";
 import type { DashboardRecord, RunResult } from "../types.js";
-import { DataNote, WidgetShell, type PanelMode, type ShellState } from "@paneloom/design-system";
+import { DataNote, WidgetShell, usePresence, type PanelMode, type ShellState } from "@paneloom/design-system";
 import { Button, Notice } from "../ui/index.js";
 import { widgetErrorCode } from "./error-codes.js";
 import { BarChart, DataTable, KpiCard } from "./widgets.js";
@@ -18,6 +18,8 @@ import { dataNotes } from "./data-notes.js";
 import { withAppliedPeriod } from "./effective.js";
 import { WidgetInspector, type InspectorTab, type Selection } from "./inspector.js";
 import { useRuns, type WState } from "./runs.js";
+import { staggerSteps, useEnter, useHighlight } from "./motion.js";
+import { ViewSwap } from "./view-swap.js";
 
 type Rec = Pick<DashboardRecord, "id" | "version" | "dashboard">;
 
@@ -68,6 +70,17 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
   const { states, retry, cancel } = useRuns(cur.id, widgets, active);
 
   const selected = selection && widgets.find((w) => w.id === selection.widgetId);
+
+  // Motion. Widgets that became ready in the same render stagger in layout order; a widget keeps its step, a later one starts at 0.
+  const steps = useRef(new Map<string, number>());
+  steps.current = staggerSteps(widgets.filter((w) => w.component !== "Filter" && states[w.id]?.status === "ready").map((w) => w.id), steps.current);
+  // a widget changed through the chat is washed once it shows its new data
+  const [changed, setChanged] = useState<Record<string, number>>({});
+  // the inspector stays mounted, inert, while it leaves, and shows what it showed
+  const panel = usePresence<HTMLDivElement>(!!(selected && selection));
+  const lastPanel = useRef<{ selected: Widget; selection: NonNullable<Selection> }>(undefined);
+  if (selected && selection) lastPanel.current = { selected, selection };
+  const shownPanel = selected && selection ? { selected, selection } : lastPanel.current;
   const openerOf = (s: NonNullable<Selection>) =>
     [...(layoutRef.current?.querySelectorAll<HTMLElement>(`[data-widget-id="${CSS.escape(s.widgetId)}"] .pl-shell__actions button, [data-widget-id="${CSS.escape(s.widgetId)}"] [data-edit-filter]`) ?? [])].find((b) =>
       (b.getAttribute("aria-label") ?? "").startsWith(s.opener === "query" ? "Show query" : "Edit"),
@@ -178,6 +191,8 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
               widget={w}
               state={state}
               note={filterNote(state?.filtersInfo, active)}
+              step={steps.current.get(w.id) ?? 0}
+              highlight={changed[w.id] ?? 0}
               style={placement(w)}
               selected={selection?.widgetId === w.id}
               tab={selection?.tab}
@@ -186,7 +201,7 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
               onSelect={() => select(w)}
               onRetry={() => retry(w.id)}
               onCancel={() => cancel(w.id)}
-              renderBody={(result, table, setTable) => {
+              renderBody={(result, table, setTable, drawn) => {
                 // the server already applied the dashboard filters: an empty result under a filter is said here, not by the shell's period text
                 if (result.rows.length === 0) return <p>No data for this widget.</p>;
                 const notes = dataNotes(w, result);
@@ -209,9 +224,9 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
                   case "KpiCard":
                     return <KpiCard widget={w} result={result} note={notes[0]} />;
                   case "LineChart":
-                    return noted(<LineChart widget={w} result={result} table={table} onTable={setTable} />, true);
+                    return <ViewSwap table={table}>{(t) => noted(<LineChart widget={w} result={result} table={t} onTable={setTable} drawn={drawn} />, true)}</ViewSwap>;
                   case "BarChart":
-                    return noted(<BarChart widget={w} result={result} table={table} onTable={setTable} />);
+                    return <ViewSwap table={table}>{(t) => noted(<BarChart widget={w} result={result} table={t} onTable={setTable} drawn={drawn} />)}</ViewSwap>;
                   default:
                     return noted(<DataTable key={JSON.stringify(w.props)} widget={w as Extract<Widget, { component: "DataTable" }>} result={result} />);
                 }
@@ -221,26 +236,27 @@ export function DashboardCanvas({ record, onRecord }: DashboardCanvasProps) {
         })}
       </div>
     </div>
-    {selected && selection && (
-      <div className={`inspector-slot inspector-slot--${mode}`} style={mode === "sheet" ? undefined : { top: topbar }}>
+    {panel.mounted && shownPanel && (
+      <div className={`inspector-slot inspector-slot--${mode}`} style={mode === "sheet" ? undefined : { top: topbar }} ref={panel.ref} data-state={panel.state} inert={panel.state === "closed"} onAnimationEnd={panel.onAnimationEnd}>
       <WidgetInspector
         dashboardId={cur.id}
         version={cur.version}
         dashboard={cur.dashboard}
-        title={titleOf(selected)}
-        widget={selected}
-        result={states[selected.id]?.result}
+        title={titleOf(shownPanel.selected)}
+        widget={shownPanel.selected}
+        result={states[shownPanel.selected.id]?.result}
         filters={requestFilters(active)}
-        tab={selection.tab}
+        tab={shownPanel.selection.tab}
         mode={mode}
-        onTab={(t) => setSelection({ ...selection, tab: t, opener: t })}
+        onTab={(t) => selection && setSelection({ ...selection, tab: t, opener: t })}
         onClose={close}
         onApplied={(version, dashboard) => {
-          setUndo({ dashboardId: cur.id, beforeVersion: cur.version, widgetId: selected.id });
+          const id = shownPanel.selected.id;
+          setUndo({ dashboardId: cur.id, beforeVersion: cur.version, widgetId: id });
           setNote({ tone: "info", text: "Widget updated." });
+          setChanged((c) => ({ ...c, [id]: (c[id] ?? 0) + 1 }));
           replace({ id: cur.id, version, dashboard });
           // show the new query, unless the person has moved on to another widget meanwhile
-          const id = selected.id;
           setSelection((s) => (s && s.widgetId === id ? { ...s, tab: "query" } : s));
         }}
         onSaved={(version, dashboard) => replace({ id: cur.id, version, dashboard })}
@@ -257,6 +273,8 @@ function WidgetFrame({
   widget,
   state,
   note,
+  step,
+  highlight,
   style,
   selected,
   tab,
@@ -271,11 +289,15 @@ function WidgetFrame({
   state: WState | undefined;
   /** "Not filtered by Stage" and its reasons, for the header. */
   note: { text: string; reasons: string[] } | undefined;
+  /** The stagger step (0 to 3) of the first appearance of the content. */
+  step: number;
+  /** How many times this widget was changed through the chat (the wash plays once the new data is shown). */
+  highlight: number;
   style: CSSProperties;
   /** This widget is the one the inspector shows. */
   selected: boolean;
   tab: InspectorTab | undefined;
-  renderBody: (result: RunResult, table: boolean, setTable: (table: boolean) => void) => React.ReactNode;
+  renderBody: (result: RunResult, table: boolean, setTable: (table: boolean) => void, drawn: MutableRefObject<boolean>) => React.ReactNode;
   onOpen: (kind: InspectorTab) => void;
   /** "Change period" of the empty state: opens the Query tab at the Period row. */
   onChangePeriod: () => void;
@@ -287,6 +309,8 @@ function WidgetFrame({
   const title = titleOf(widget);
   const editor = useCan("editor");
   const [table, setTable] = useState(false);
+  // view state, not stored: has the first draw of this widget's chart played
+  const drawn = useRef(false);
   const result = state?.status === "ready" ? state.result : undefined;
   const low = widget.component !== "Filter" && widget.confidence !== undefined && widget.confidence < LOW_CONFIDENCE;
   const cancelled = state?.status === "cancelled";
@@ -310,10 +334,12 @@ function WidgetFrame({
   const body =
     result && !cancelled ? (
       <>
-        {renderBody(result, table, setTable)}
+        {renderBody(result, table, setTable, drawn)}
         {result.truncated && <p className="help">{`Showing the first ${result.rowCount} rows. The source has more.`}</p>}
       </>
     ) : undefined;
+  const enter = useEnter(!!body && (shell === "ready" || shell === "low_confidence"));
+  const wash = useHighlight(highlight, enter !== undefined);
   return (
     <section aria-label={title} style={style} className="widget" data-widget-id={widget.id} onClick={(e) => !(e.target as Element).closest(INTERACTIVE) && onSelect()}>
       <WidgetShell
@@ -341,6 +367,8 @@ function WidgetFrame({
         {...(empty && !!filterPeriod && { emptyAction: null })}
         {...(empty && period && !filterPeriod && { emptyAction: { label: CHANGE_PERIOD, onClick: onChangePeriod } })}
         hint={LOW_CONFIDENCE_HINT}
+        {...(enter && { appear: enter, staggerIndex: step })}
+        {...(wash.phase && { highlight: wash.phase, onHighlightEnd: wash.onEnd })}
         body={body}
       />
     </section>

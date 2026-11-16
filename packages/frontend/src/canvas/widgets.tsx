@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { kpiCompare, kpiRows, kpiValue } from "./money.js";
 import { BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
 import { allRowsModel, barChartModel, dataTableModel } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
 import type { FilterValue } from "./dashboard-filters.js";
+import { useDrawOnce } from "./motion.js";
 
 export type { FilterValue };
 
@@ -79,13 +80,17 @@ export function DataTable({ widget, result }: { widget: Of<"DataTable">; result:
 /**
  * The design-system bar chart. "Show all" and the header's "Show as table" switch the same widget to a table of every fetched row and
  * "Show as chart" goes back. `table` is the frame's view state (lost on reload; never saved or sent); `onTable` sets it.
+ * `drawn` is the frame's flag that the first draw has played: the bars grow only the first time the widget has a chart.
  */
-export function BarChart({ widget, result, table, onTable }: { widget: Of<"BarChart">; result: RunResult; table: boolean; onTable: (table: boolean) => void }) {
+export function BarChart({ widget, result, table, onTable, drawn }: { widget: Of<"BarChart">; result: RunResult; table: boolean; onTable: (table: boolean) => void; drawn?: MutableRefObject<boolean> }) {
+  const own = useRef(false);
+  const draw = useDrawOnce(drawn ?? own, !table);
   const { rows, note } = barChartModel(widget, result);
   if (table) return <ChartTableView widget={widget} result={result} onTable={onTable} />;
   return (
     <DsBarChart
       rows={rows}
+      draw={draw}
       {...(note && { note: { summary: note.summary, ...(note.actionLabel && { action: { label: note.actionLabel, onClick: () => onTable(true) } }) } })}
     />
   );

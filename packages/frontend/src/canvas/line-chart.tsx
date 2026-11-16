@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { LineChart as DsLineChart } from "@paneloom/design-system";
 import type { RunResult } from "../types.js";
 import { labelsFor, lineModel } from "./line-model.js";
 import { ChartTableView } from "./widgets.js";
+import { useDrawOnce } from "./motion.js";
 
 type Line = Extract<Widget, { component: "LineChart" }>;
 
@@ -14,7 +15,9 @@ const DEFAULT_SIZE = { width: 568, height: 252 };
  * The design-system line chart. The body is measured (the chart draws at explicit pixels); the legend, the end labels or neither, and
  * how many series are drawn, follow from the size and the number of series. `table` is the view state of the header's "Show as table" button (the frame owns it); `onTable` sets it ("Show as chart").
  */
-export function LineChart({ widget, result, table = false, onTable = () => undefined }: { widget: Line; result: RunResult; table?: boolean; onTable?: (table: boolean) => void }) {
+export function LineChart({ widget, result, table = false, onTable = () => undefined, drawn }: { widget: Line; result: RunResult; table?: boolean; onTable?: (table: boolean) => void; /** The frame's flag that the first draw has played. */ drawn?: MutableRefObject<boolean> }) {
+  const own = useRef(false);
+  const draw = useDrawOnce(drawn ?? own, !table);
   const [size, setSize] = useState<{ width: number; height: number } | null>(typeof ResizeObserver === "undefined" ? DEFAULT_SIZE : null);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -44,6 +47,7 @@ export function LineChart({ widget, result, table = false, onTable = () => undef
               <DsLineChart
                 width={size.width}
                 height={size.height}
+                draw={draw}
                 size={kind}
                 labels={labels}
                 series={m.series.slice(0, shown)}

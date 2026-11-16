@@ -1,6 +1,7 @@
 /* Reduced motion: nothing moves, so a transition may only change opacity (and only over the fast
    duration). Forced with !important so a component's own transition of transform, width, clip-path or
-   top cannot win. A keyframe animation has no such switch: each one carries its own reduced variant. */
+   top cannot win (so a colour change on hover or focus is instant here, which the owner accepted). A keyframe animation has no such switch:
+   each one carries its own reduced variant, in motion.css next to it: no shift, scale, draw, growth or stagger, an opacity fade over fast. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-property: opacity !important;

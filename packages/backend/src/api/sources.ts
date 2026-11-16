@@ -112,7 +112,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
         await client.query("DELETE FROM dashboards WHERE source_id = $1", [source.id]);
         await client.query("DELETE FROM sources WHERE id = $1", [source.id]);
         const durationMs = performance.now() - started;
-        await insertAudit(client, { ...entry, kind: "delete", status: "ok", durationMs, dashboardId: null, text: `Deleted source ${source.name} with ${rows.length} dashboards` });
+        await insertAudit(client, { ...entry, kind: "delete", status: "ok", durationMs, dashboardId: null, text: `Deleted source ${source.name} with ${rows.length} ${rows.length === 1 ? "dashboard" : "dashboards"}` });
         for (const d of rows) await insertAudit(client, { ...entry, kind: "delete", status: "ok", durationMs, dashboardId: d.id, text: `Deleted dashboard ${d.title}` });
         await client.query("COMMIT");
       } catch (err) {
