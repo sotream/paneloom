@@ -34,7 +34,7 @@ export function fixtureCss(): string {
     color: c([
       "text-default", "text-muted", "text-subtle", "text-inverse", "surface-default", "surface-canvas", "surface-sunken",
       "surface-inverse", "surface-inverse-hover", "surface-inverse-disabled", "surface-skeleton", "surface-skeleton-strong", "surface-popover",
-      "border-default", "border-strong", "border-control", "text-on-accent", "surface-scrim", "icon-inverse", "accent-fill", "accent-wash", "status-error", "icon-default", "icon-muted", "icon-subtle",
+      "border-default", "border-strong", "border-control", "text-on-accent", "surface-scrim", "icon-inverse", "accent-fill", "accent-wash", "status-error", "status-error-hover", "icon-default", "icon-muted", "icon-subtle",
     ]),
     motion: {
       ...Object.fromEntries(["fast", "base", "slow", "chart"].map((n) => [`motion-duration-${n}`, { $type: "duration", $value: "100ms" }])),

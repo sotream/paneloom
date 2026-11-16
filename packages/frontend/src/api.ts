@@ -23,6 +23,8 @@ export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code?: string,
+    /** The parsed JSON body of the answer, when there was one (`dashboards_changed` carries the current list). */
+    readonly body?: Record<string, unknown>,
   ) {
     super(code ?? `http_${status}`);
   }
@@ -68,13 +70,15 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     if (res.status === 401 && o.token === undefined) env.onUnauthorized();
     if (!res.ok) {
       let code: string | undefined;
+      let body: Record<string, unknown> | undefined;
       try {
-        const j = (await res.json()) as { error?: unknown };
-        if (typeof j.error === "string") code = j.error;
+        const j = (await res.json()) as Record<string, unknown> | null;
+        if (j && typeof j === "object") body = j;
+        if (typeof j?.["error"] === "string") code = j["error"];
       } catch {
         // no JSON body: the status alone is the error
       }
-      throw new ApiError(res.status, code);
+      throw new ApiError(res.status, code, body);
     }
     if (res.status === 204) return undefined as T;
     try {
@@ -122,14 +126,15 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       }),
     /** The one field of a source that can change (admin). */
     setSourceCurrency: (id: string, currency: string | null) => request<SourceView>("PATCH", `/sources/${enc(id)}`, { body: { currency } }),
-    deleteSource: (id: string) => request<void>("DELETE", `/sources/${enc(id)}`),
+    /** `dashboards` is the number of dashboards the person was shown; the server refuses (409 `dashboards_changed`) when it is not the current number. */
+    deleteSource: (id: string, dashboards?: number) => request<void>("DELETE", `/sources/${enc(id)}`, { query: { dashboards } }),
     getSchema: (id: string, samples: boolean, signal?: AbortSignal) =>
       request<SchemaView>("GET", `/sources/${enc(id)}/schema`, { query: { samples: samples ? 3 : undefined }, signal }),
     getSettings: (signal?: AbortSignal) => request<SettingsView>("GET", "/settings", { signal }),
     putSettings: (body: { includeSamples: boolean; redactColumns: string[]; categoryValues: boolean }) =>
       request<SettingsView>("PUT", "/settings", { body }),
-    listDashboards: (signal?: AbortSignal) =>
-      request<{ dashboards: DashboardSummary[] }>("GET", "/dashboards", { signal }),
+    listDashboards: (signal?: AbortSignal, sourceId?: string) =>
+      request<{ dashboards: DashboardSummary[] }>("GET", "/dashboards", { query: { sourceId }, signal }),
     /** Stores a dashboard as a new one (version 1). */
     createDashboard: (sourceId: string, dashboard: Dashboard) => request<DashboardRecord>("POST", "/dashboards", { body: { sourceId, dashboard } }),
     getDashboard: (id: string, signal?: AbortSignal) => request<DashboardRecord>("GET", `/dashboards/${enc(id)}`, { signal }),

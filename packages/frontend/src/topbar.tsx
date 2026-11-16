@@ -93,7 +93,7 @@ export function AccountMenu({ me, withToken, onNavigate, onSignOut }: { me: Me |
           <div>
             <strong>{name}</strong>
           </div>
-          {me && <div>{ROLE_LABEL[me.role]}</div>}
+          {me && ROLE_LABEL[me.role] !== name && <div>{ROLE_LABEL[me.role]}</div>}
           {withToken && <div>Signed in with an access token</div>}
         </>
       }
