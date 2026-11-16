@@ -111,7 +111,7 @@ describe("the Sources screen", () => {
     expect(within(select).getByRole("option", { name: "None" })).toBeTruthy();
     await user.selectOptions(select, "UAH");
     await waitFor(() => expect(api.callsTo("PATCH", `${S}/s1`)).toHaveLength(1));
-    expect(api.callsTo("PATCH", `${S}/s1`)[0]!.body).toEqual({ currency: "UAH" });
+    expect((await api.waitForCalls("PATCH", `${S}/s1`, 1))[0]!.body).toEqual({ currency: "UAH" });
     await waitFor(() => expect((screen.getByLabelText("Currency of CRM") as HTMLSelectElement).value).toBe("UAH"));
   });
 
@@ -154,7 +154,7 @@ describe("the Sources screen", () => {
     await user.selectOptions(select, "USD");
     await user.click(within(dialog).getByRole("button", { name: "Connect" }));
     await waitFor(() => expect(api.callsTo("POST", S)).toHaveLength(1));
-    expect(api.callsTo("POST", S)[0]!.body).toEqual({ key: "crm", name: "CRM", type: "postgres", url: "postgres://r:pw@h/db", currency: "USD" });
+    expect((await api.waitForCalls("POST", S, 1))[0]!.body).toEqual({ key: "crm", name: "CRM", type: "postgres", url: "postgres://r:pw@h/db", currency: "USD" });
   });
 
   it("the upload form sends the currency as a query parameter", async () => {
@@ -167,6 +167,6 @@ describe("the Sources screen", () => {
     await user.selectOptions(within(dialog).getByLabelText("Currency"), "PLN");
     await user.click(within(dialog).getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(1));
-    expect(api.callsTo("POST", `${S}/csv`)[0]!.query.get("currency")).toBe("PLN");
+    expect((await api.waitForCalls("POST", `${S}/csv`, 1))[0]!.query.get("currency")).toBe("PLN");
   });
 });

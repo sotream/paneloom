@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react";
+import { expect } from "vitest";
+import { render, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -61,7 +62,10 @@ export function fakeApi() {
     const status = answer.status ?? 200;
     return new Response(status === 204 ? null : JSON.stringify(answer.body ?? {}), { status, headers: { "content-type": "application/json" } });
   }) as typeof fetch;
-  return { fetch: fetchFn, calls, on, callsTo: (method: string, path: string) => calls.filter((c) => c.method === method && c.path === path) };
+  const callsTo = (method: string, path: string) => calls.filter((c) => c.method === method && c.path === path);
+  // the request may not be made yet under load: wait until n calls are recorded
+  const waitForCalls = (method: string, path: string, n = 1) => waitFor(() => { const c = callsTo(method, path); expect(c.length).toBeGreaterThanOrEqual(n); return c; });
+  return { fetch: fetchFn, calls, on, callsTo, waitForCalls };
 }
 
 /** A promise-returning handler that never answers (until its call is aborted). */

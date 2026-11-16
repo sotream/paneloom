@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Tests
+
+- **Frontend:** the tests that read the mock API's recorded calls right after an action now wait for the call (`api.waitForCalls`, `waitFor`), so they no longer flake under a loaded `pnpm check`.
+
 ### Forms on the new components (`form-components`, part 3 of 3)
 
 - **`src/ui`:** `TextInput`, `PasswordInput`, `TextArea`, `SelectInput`, `FileInput` and `Switch` are built from the design-system parts (`FormField`, `TextField`, `PasswordField`, `FileDrop`, `Switch`); the native select and textarea use `pl-field-native`. The old markup of the three inputs is gone; `Checkbox` keeps its own.

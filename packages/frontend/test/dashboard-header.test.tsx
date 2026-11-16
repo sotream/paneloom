@@ -65,7 +65,7 @@ describe("the dashboard page header", () => {
     await user.clear(await screen.findByLabelText("Dashboard title"));
     await user.type(screen.getByLabelText("Dashboard title"), "Sales{Enter}");
     expect(await screen.findByRole("heading", { level: 1, name: "Sales" })).toBeTruthy();
-    const call = api.callsTo("PUT", "/api/v1/dashboards/d1")[0]!;
+    const call = (await api.waitForCalls("PUT", "/api/v1/dashboards/d1", 1))[0]!;
     expect(call.body).toMatchObject({ baseVersion: 3, dashboard: { title: "Sales" } });
   });
 
@@ -77,7 +77,7 @@ describe("the dashboard page header", () => {
     await open(user);
     await user.click(screen.getByRole("menuitem", { name: "Duplicate" }));
     await waitFor(() => expect(window.location.hash).toBe("#/dashboards/d2"));
-    const call = api.callsTo("POST", "/api/v1/dashboards")[0]!;
+    const call = (await api.waitForCalls("POST", "/api/v1/dashboards", 1))[0]!;
     expect(call.body).toEqual({ sourceId: "s1", dashboard: { ...D, title: "CRM overview (copy)" } });
     expect(await screen.findByRole("heading", { level: 1, name: "CRM overview (copy)" })).toBeTruthy();
   });
@@ -117,7 +117,7 @@ describe("the dashboard page header", () => {
     const d = screen.getByRole("alertdialog", { name: "Delete CRM overview?" });
     await user.click(within(d).getByRole("button", { name: "Delete dashboard" }));
     await waitFor(() => expect(window.location.hash).toBe("#/dashboards"));
-    expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1);
+    await waitFor(() => expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1));
   });
 });
 

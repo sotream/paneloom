@@ -587,7 +587,7 @@ describe("filters", () => {
     for (const id of ["leads-total", "leads-per-month", "leads-by-stage", "recent-leads"]) {
       expect(bodies(api, id)).toEqual([undefined, { filters: [{ filterId: "stage-filter", value: "won" }] }]);
     }
-    expect(api.callsTo("POST", run("stage-filter"))).toHaveLength(1);
+    await waitFor(() => expect(api.callsTo("POST", run("stage-filter"))).toHaveLength(1));
     await choose(user, select, "All");
     await waitFor(() => expect(bodies(api, "leads-total")).toHaveLength(3));
     expect(bodies(api, "leads-total")[2]).toBeUndefined();
@@ -619,7 +619,7 @@ describe("filters", () => {
     api.on("POST", run("leads-total"), never);
     await choose(user, select, "won");
     await waitFor(() => expect(bodies(api, "leads-total")).toHaveLength(2));
-    const first = api.callsTo("POST", run("leads-total"))[1]!;
+    const first = (await api.waitForCalls("POST", run("leads-total"), 2))[1]!;
     await choose(user, select, "lost");
     await waitFor(() => expect(first.signal?.aborted).toBe(true));
     await waitFor(() => expect(bodies(api, "leads-total")).toHaveLength(3));
