@@ -159,3 +159,101 @@ describe("a Filter asks the source for nothing more", () => {
     expect(calls).toBe(0);
   });
 });
+
+describe("a KpiCard under a date range", () => {
+  const S4 = { tables: [{ name: "leads", columns: [{ name: "created_at", type: "timestamp" }, { name: "amount", type: "number" }, { name: "api_token", type: "text" }] }] } as never;
+  const card = (over: Record<string, unknown> = {}, bucket = false, measure: Record<string, unknown> = { agg: "sum", field: "amount", alias: "total" }) =>
+    ({ id: "k", component: "KpiCard", props: { title: "T" }, query: { source: "crm", table: "leads", measures: [measure], dimensions: bucket ? [{ field: "created_at", alias: "m", bucket: "month" }] : [], filters: [{ field: "stage", op: "eq", value: "won" }, { field: "created_at", op: "between", value: ["2026-03-01", "2026-03-31"] }], orderBy: [], limit: 12, ...over } }) as unknown as Widget;
+  const res = { columns: [], rows: [{ total: 1 }], rowCount: 1, truncated: false, durationMs: 1 } as never;
+  const limits = { timeoutMs: 1000, maxRows: 10000 };
+  const go = (widget: Widget, range: { field: string; from: string; to: string } | undefined, answers: unknown[] = [10, 7], hidden: string[] = [], deadline?: number) => {
+    const specs: Record<string, unknown>[] = [];
+    let k = 0;
+    // only the comparison's own queries (the card's measure, no bucket) are answered and recorded; the data-quality queries of the same run get nothing
+    const mine = (s: unknown) => (s as { measures?: { alias?: string }[]; dimensions?: unknown[] }).measures?.[0]?.alias === "total" && (s as { dimensions?: unknown[] }).dimensions?.length === 0;
+    const adapter = { compile: (s: unknown) => { if (mine(s)) specs.push(s as never); return s; }, execute: async (_c: unknown, compiled: unknown) => { if (!mine(compiled)) return { rows: [] }; const a = answers[k++]; if (a instanceof Error) throw a; return { rows: [{ total: a }] }; } } as never;
+    return runExtras(adapter, {} as never, S4, widget, res, limits, { hidden, ...(range && { dateRange: range }), ...(deadline !== undefined && { deadline }) }).then((facts) => ({ facts, specs }));
+  };
+  const march = { field: "created_at", from: "2026-03-01", to: "2026-03-31" };
+  it("a card with no bucket: the previous period of the same length right before the range, inclusive days (1 to 31 Mar: 29 Jan to 28 Feb), no total", async () => {
+    const { facts, specs } = await go(card(), march, [7]);
+    expect(facts.comparison).toEqual({ previous: { from: "2026-01-29", to: "2026-02-28", value: 7 } });
+    expect(specs).toHaveLength(1);
+    expect(specs[0]).toMatchObject({ measures: [{ agg: "sum", field: "amount" }], dimensions: [], limit: 1 });
+    expect(specs[0]!["filters"]).toEqual([{ field: "stage", op: "eq", value: "won" }, { field: "created_at", op: "between", value: ["2026-01-29", "2026-02-28"] }]); // the card's other conditions stay
+  });
+  it("last 7 days: 20 to 26 Mar compares with 13 to 19 Mar", async () => {
+    const r = await go(card({ filters: [{ field: "created_at", op: "between", value: ["2026-03-20", "2026-03-26"] }] }), { field: "created_at", from: "2026-03-20", to: "2026-03-26" }, [3]);
+    expect(r.facts.comparison!.previous).toMatchObject({ from: "2026-03-13", to: "2026-03-19" });
+  });
+  it("year and leap-day edges: 1 Jan to 31 Mar 2024 (91 days) compares with 2 Oct to 31 Dec 2023", async () => {
+    const r = await go(card({ filters: [{ field: "created_at", op: "between", value: ["2024-01-01", "2024-03-31"] }] }), { field: "created_at", from: "2024-01-01", to: "2024-03-31" }, [3]);
+    expect(r.facts.comparison!.previous).toMatchObject({ from: "2023-10-02", to: "2023-12-31" });
+    const one = await go(card({ filters: [{ field: "created_at", op: "between", value: ["2024-03-01", "2024-03-01"] }] }), { field: "created_at", from: "2024-03-01", to: "2024-03-01" }, [3]);
+    expect(one.facts.comparison!.previous).toMatchObject({ from: "2024-02-29", to: "2024-02-29" }); // one day: the day before, a leap day
+  });
+  it("a bucketed card also gets the total over the range, with no bucket, from a second query", async () => {
+    const { facts, specs } = await go(card({}, true, { agg: "avg", field: "amount", alias: "total" }), march, [4.5, 5.5]);
+    expect(facts.comparison).toEqual({ previous: { from: "2026-01-29", to: "2026-02-28", value: 4.5 }, total: 5.5 });
+    expect(specs).toHaveLength(2);
+    expect(specs[1]).toMatchObject({ measures: [{ agg: "avg" }], dimensions: [] }); // avg is not additive: a query over the range, not the buckets
+    expect(specs[1]!["filters"]).toEqual([{ field: "stage", op: "eq", value: "won" }, { field: "created_at", op: "between", value: ["2026-03-01", "2026-03-31"] }]);
+  });
+  it("a count of rows works (no field)", async () => {
+    const r = await go(card({}, false, { agg: "count", alias: "total" }), march, [12]);
+    expect(r.facts.comparison!.previous.value).toBe(12);
+  });
+  it("no previous: an error, no time left, no value, or a number that is not one leaves the value null and the run intact", async () => {
+    expect((await go(card(), march, [new Error("timeout")])).facts.comparison).toEqual({ previous: { from: "2026-01-29", to: "2026-02-28", value: null } });
+    expect((await go(card(), march, [null])).facts.comparison!.previous.value).toBeNull();
+    expect((await go(card(), march, ["x"])).facts.comparison!.previous.value).toBeNull();
+    const late = await go(card(), march, [5], [], performance.now() - 1);
+    expect(late.facts.comparison!.previous.value).toBeNull();
+    expect(late.specs).toHaveLength(0);
+  });
+  it("a hidden measure column is never read and no comparison is made", async () => {
+    for (const hidden of ["amount", "leads.amount", "*.amount"]) {
+      const r = await go(card(), march, [5], [hidden]);
+      expect(r.facts, hidden).not.toHaveProperty("comparison");
+      expect(r.specs, hidden).toHaveLength(0);
+    }
+    expect((await go(card({}, false, { agg: "sum", field: "api_token", alias: "total" }), march, [5])).facts).not.toHaveProperty("comparison"); // the default redaction pattern
+  });
+  it("no range, or another widget: no comparison and no query", async () => {
+    const none = await go(card(), undefined, [5]);
+    expect(none.facts).not.toHaveProperty("comparison");
+    expect(none.specs).toHaveLength(0);
+    const bar = { ...card(), component: "BarChart" } as unknown as Widget;
+    expect((await go(bar, march, [5])).facts).not.toHaveProperty("comparison");
+  });
+});
+
+describe("the bounds of a widget under a date range", () => {
+  const S5 = { tables: [{ name: "leads", columns: [{ name: "created_at", type: "timestamp" }, { name: "amount", type: "number" }] }] } as never;
+  const kpi5 = { id: "k", component: "KpiCard", props: { title: "T" }, query: { source: "crm", table: "leads", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [{ field: "created_at", op: "between", value: ["2026-03-27", "2026-03-31"] }], orderBy: [], limit: 1 } } as unknown as Widget;
+  const one = { columns: [], rows: [{ n: 0 }], rowCount: 1, truncated: false, durationMs: 1 } as never;
+  const limits = { timeoutMs: 1000, maxRows: 10000 };
+  const range = { field: "created_at", from: "2026-03-27", to: "2026-03-31" };
+  const go = (widget: Widget, opts: { dateRange?: typeof range; hidden?: string[]; fail?: boolean; deadline?: number } = {}) => {
+    const specs: Record<string, unknown>[] = [];
+    const adapter = { compile: (s: unknown) => { specs.push(s as never); return s; }, execute: async (_c: unknown, s: unknown) => {
+      if (opts.fail) throw new Error("timeout");
+      const m = (s as { measures: { alias: string }[] }).measures[0]!.alias;
+      return { rows: [m === "lo" ? { lo: "2026-01-03T00:00:00.000Z", hi: "2026-03-25T15:00:00.000Z" } : { n: 0 }] };
+    } } as never;
+    return runExtras(adapter, {} as never, S5, widget, one, limits, { hidden: opts.hidden ?? [], ...(opts.dateRange && { dateRange: opts.dateRange }), ...(opts.deadline !== undefined && { deadline: opts.deadline }) }).then((facts) => ({ facts, specs }));
+  };
+  it("a card with a row of 0 (a count over no rows) still gets the table's bounds of the range's column, with no filter, as ISO days", async () => {
+    const { facts, specs } = await go(kpi5, { dateRange: range });
+    expect(facts.dataBounds).toEqual({ column: "created_at", min: "2026-01-03", max: "2026-03-25" });
+    const spec = specs.find((s) => (s as { measures: { alias: string }[] }).measures[0]!.alias === "lo")!;
+    expect(spec).toMatchObject({ measures: [{ agg: "min", field: "created_at" }, { agg: "max", field: "created_at" }], filters: [], dimensions: [], limit: 1 });
+  });
+  it("none without a range, for a Filter, for a hidden column; a failure or no time leaves it out and the run intact", async () => {
+    expect((await go(kpi5)).facts).not.toHaveProperty("dataBounds");
+    expect((await go({ ...kpi5, component: "Filter" } as unknown as Widget, { dateRange: range })).facts).not.toHaveProperty("dataBounds");
+    for (const hidden of ["created_at", "leads.created_at", "*.created_at"]) expect((await go(kpi5, { dateRange: range, hidden: [hidden] })).facts, hidden).not.toHaveProperty("dataBounds");
+    expect((await go(kpi5, { dateRange: range, fail: true })).facts).not.toHaveProperty("dataBounds");
+    expect((await go(kpi5, { dateRange: range, deadline: performance.now() - 1 })).facts).not.toHaveProperty("dataBounds");
+  });
+});

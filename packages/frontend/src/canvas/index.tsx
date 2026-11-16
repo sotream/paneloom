@@ -15,6 +15,7 @@ import { CanvasFilters } from "./filter-bar.js";
 import { activeFilters, requestFilters, filterNote, type FilterValue } from "./dashboard-filters.js";
 import { gridColumns } from "./grid.js";
 import { dataNotes } from "./data-notes.js";
+import { withAppliedPeriod } from "./effective.js";
 import { WidgetInspector, type InspectorTab, type Selection } from "./inspector.js";
 import { useRuns, type WState } from "./runs.js";
 
@@ -290,14 +291,20 @@ function WidgetFrame({
   const low = widget.component !== "Filter" && widget.confidence !== undefined && widget.confidence < LOW_CONFIDENCE;
   const cancelled = state?.status === "cancelled";
   const failure = state?.status === "error" ? widgetErrorCode(state.code, state.httpStatus) : undefined;
-  // an empty run is the shell's own state; a result that a dashboard filter emptied is not (it stays inline in the body)
-  const empty = !!result && result.rowCount === 0 && !cancelled && widget.component !== "Filter" && !result.dashboardFilters?.applied.length;
-  const shell: ShellState = cancelled ? "empty" : !state || state.status === "loading" ? (state?.slow ? "slow" : "loading") : failure ? "error" : empty ? "empty" : low && result ? "low_confidence" : "ready";
+  const shown = withAppliedPeriod(widget, result);
   const covers = result?.dataBounds?.min && result.dataBounds.max ? dataCoversText(result.dataBounds.min, result.dataBounds.max) : undefined;
   // the chosen period lies wholly outside the table's dates: said plainly, centred, with the data's bounds
-  const period = periodOf(widget.query);
+  const period = periodOf(shown.query);
   const bounds = result?.dataBounds?.min && result.dataBounds.max ? { min: result.dataBounds.min, max: result.dataBounds.max } : undefined;
   const span = bounds && dataSpanText(bounds.min, bounds.max);
+  // a date filter that replaced the period: the period is the filter's, not the widget's to change
+  const filterPeriod = result?.dashboardFilters?.applied.find((a) => a.period)?.period;
+  // a range wholly outside the data is the empty state even where the run returned a row (a count over no rows is a 0): the bounds say it
+  const outsideByFilter = !!result && !cancelled && widget.component !== "Filter" && !!filterPeriod && !!bounds && periodOutsideData(filterPeriod, bounds.min, bounds.max);
+  // an empty run is the shell's own state; a result that a dashboard filter emptied is not (it stays inline in the body)
+  // (a date range that replaced the period is not one of those: the period outside the data is the shell's empty state)
+  const empty = outsideByFilter || (!!result && result.rowCount === 0 && !cancelled && widget.component !== "Filter" && !result.dashboardFilters?.applied.some((a) => !a.period));
+  const shell: ShellState = cancelled ? "empty" : !state || state.status === "loading" ? (state?.slow ? "slow" : "loading") : failure ? "error" : empty ? "empty" : low && result ? "low_confidence" : "ready";
   const outside = empty && !!period && !!bounds && !!span && periodOutsideData(period, bounds.min, bounds.max);
   // The shell has no cancelled state: a cancelled widget is its centred empty state, with Retry as its action.
   const body =
@@ -328,10 +335,11 @@ function WidgetFrame({
         onCancel={onCancel}
         {...(failure && { errorCode: failure.code, errorMessage: failure.sentence })}
         {...(cancelled && { emptyTitle: QUERY_CANCELLED, emptyDetail: cancelledDetail(state?.elapsedMs), emptyCentred: true, emptyAction: { label: "Retry", onClick: onRetry } })}
-        {...(empty && { emptyTitle: outside ? PERIOD_OUTSIDE_DATA : emptyTitle(widget.query) })}
+        {...(empty && { emptyTitle: outside ? PERIOD_OUTSIDE_DATA : emptyTitle(shown.query) })}
         {...(empty && outside && span && { emptyDetail: widget.periodReading ? `${dataCoversSpan(span)} ${periodReadAs(widget.periodReading.said, widget.periodReading.chose)}` : dataCoversSpan(span), emptyCentred: true })}
         {...(empty && !outside && covers && { emptyDetail: dataCovers(covers) })}
-        {...(empty && period && { emptyAction: { label: CHANGE_PERIOD, onClick: onChangePeriod } })}
+        {...(empty && !!filterPeriod && { emptyAction: null })}
+        {...(empty && period && !filterPeriod && { emptyAction: { label: CHANGE_PERIOD, onClick: onChangePeriod } })}
         hint={LOW_CONFIDENCE_HINT}
         body={body}
       />
