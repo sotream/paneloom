@@ -82,7 +82,7 @@ Settings SHALL be one screen with the tabs General, Data & privacy and Access to
 
 ### Requirement: Dashboards page
 
-The Dashboards page SHALL list dashboards as cards. A card SHALL show a layout thumbnail, the title, the source name, the widget count and the update time, and SHALL link to the dashboard. The thumbnail SHALL show each widget as a rectangle at its position and size on the 12-column grid with an icon of its type, in neutral grey (`border-strong` on `surface-sunken`), SHALL carry no title, query or data and SHALL be hidden from assistive technology. On hover the card SHALL take the `border-strong` border and `shadow-popover` and lift 2 px (no lift with reduced motion). The card's ⋯ menu button SHALL show on hover and on focus within the card and SHALL be a sibling of the link, not inside it. The list endpoint SHALL return each dashboard's `layout` and `widgetCount`. A page with no dashboards SHALL say so and, for an editor, offer New dashboard; with no sources it SHALL say "Connect data first" and link to Sources.
+The Dashboards page SHALL list dashboards as cards. A card SHALL show a layout thumbnail, the title, the source name, the widget count and the update time, and SHALL link to the dashboard. The thumbnail SHALL show each widget as a rectangle at its position and size on the 12-column grid with an icon of its type, in neutral grey (the whole thumbnail `surface-sunken` with a 1 px `border-default` outline, the rectangles filled `border-strong`), SHALL carry no title, query or data and SHALL be hidden from assistive technology. On hover the card SHALL take the `border-strong` border and `shadow-popover` and lift 2 px (no lift with reduced motion). The card's ⋯ menu button SHALL show on hover and on focus within the card and SHALL be a sibling of the link, not inside it. The list endpoint SHALL return each dashboard's `layout` and `widgetCount`. A page with no dashboards SHALL say so and, for an editor, offer New dashboard; with no sources it SHALL say "Connect data first" and link to Sources.
 
 #### Scenario: A card
 
@@ -120,12 +120,12 @@ The dashboard page SHALL have a header with a "‹ Dashboards" link back, the ti
 
 ### Requirement: Widget header icon order
 
-The widget header SHALL show the icons that change the view in place first (the sort icon, then Show as table), then a divider, then the icons that open the inspector (Show query, Edit). The divider SHALL be shown only when both groups are present. Keyboard order SHALL follow the visual order.
+The widget header SHALL show the icons that change the view in place first (Show as table), then a divider, then the icons that open the inspector (Show query, Edit). The divider SHALL be shown only when both groups are present. Keyboard order SHALL follow the visual order.
 
 #### Scenario: A chart
 
 - **WHEN** a line chart's header is shown to an editor
-- **THEN** the order is the sort icon, Show as table, a divider, Show query, Edit
+- **THEN** the order is Show as table, a divider, Show query, Edit
 
 #### Scenario: A KPI card
 

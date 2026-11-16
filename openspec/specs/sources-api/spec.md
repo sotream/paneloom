@@ -39,7 +39,7 @@ TBD - created by archiving change add-app-backend. Update Purpose after archive.
 
 ### Requirement: Upload a CSV
 
-`POST /api/v1/sources/csv?key=<key>&name=<name>` with `Content-Type: text/csv` (a charset parameter is allowed) and the file as the raw body SHALL load the file into the sandbox database through `loadCsv` of `@paneloom/data` (default limits, a new dataset id derived from a random value, `grantTo` the user name of `SANDBOX_READER_URL`), register a `csv` source, and answer `201` with the source view including `dataset`. The optional header `x-paneloom-filename` is passed as the file name. Failure answers: `503` `csv_disabled` when the sandbox variables are not set; `415` `unsupported_media_type` for another content type; `400` `invalid_request` for a missing or invalid `key` or `name` (same rules as above); `409` `source_key_taken`; `413` `payload_too_large` above the byte limit (the body SHALL NOT be buffered beyond the limit); `422` `csv_invalid` when `loadCsv` rejects the file (the message carries the `DataError` code, for example `csv_too_many_rows`, never file content); and if registering fails after loading, the dataset SHALL be dropped. The reader role of the sandbox SHALL be the connection used for queries on the source. A csv source SHALL never receive a writable connection.
+`POST /api/v1/sources/csv?key=<key>&name=<name>` with `Content-Type: text/csv` (a charset parameter is allowed) and the file as the raw body SHALL load the file into the sandbox database through `loadCsv` of `@paneloom/data` (default limits, a new dataset id derived from a random value, `grantTo` the user name of `SANDBOX_READER_URL`), register a `csv` source, and answer `201` with the source view including `dataset`. The optional header `x-paneloom-filename` is passed as the file name. Failure answers: `503` `csv_disabled` when the sandbox variables are not set; `415` `unsupported_media_type` for another content type; `400` `invalid_request` for a missing or invalid `key` or `name` (same rules as above); `409` `source_key_taken`; `413` `payload_too_large` above the byte limit (the body SHALL NOT be buffered beyond the limit); `422` `csv_invalid` when `loadCsv` rejects the file (the message carries the `DataError` code, for example `csv_too_many_rows`, never file content); and if registering fails after loading, the dataset SHALL be dropped. The `422` body SHALL also carry `reason`, the `DataError` code as a string (for example `csv_malformed`), and, when the error has one, `row`, the 1-based record number of `details.row` (the header being 1); it SHALL carry no other part of the file. `reason` and `row` are additive: the status, `error` and `message` are unchanged. The reader role of the sandbox SHALL be the connection used for queries on the source. A csv source SHALL never receive a writable connection.
 
 #### Scenario: Upload
 
@@ -57,6 +57,11 @@ TBD - created by archiving change add-app-backend. Update Purpose after archive.
 
 - **WHEN** the upload is sent with `Content-Type: application/json`, and with a body of 52428801 bytes, and with a body that has 201 columns
 - **THEN** the statuses are `415` `unsupported_media_type`, `413` `payload_too_large`, `422` `csv_invalid`; and no dataset or source remains
+
+#### Scenario: The reason of a rejected file
+
+- **WHEN** a file with 201 columns, and a file `a,b\n1,2,3\n`, and an empty body are uploaded
+- **THEN** the three answers are `422` `csv_invalid` with `reason` `csv_too_many_columns`, `csv_malformed` (with `row` `2`) and `csv_empty`, and none carries a cell of the file
 
 #### Scenario: Formulas are data
 
