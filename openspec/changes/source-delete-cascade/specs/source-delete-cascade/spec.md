@@ -64,9 +64,23 @@ The dialog for deleting a source SHALL be an alert dialog titled "Delete <source
 
 ### Requirement: Danger styles
 
-The design system SHALL have a danger `Button` and a `MenuItem` with `tone="danger"`. Every control that deletes a dashboard or a source SHALL use them.
+The design system SHALL have a danger `Button` (`status-error` fill, `status-error-hover` on hover, `text-on-accent` text, disabled like the primary button's disabled), used only as the confirm button of a destructive dialog. It SHALL have a `MenuItem` with `tone="danger"` (label and `trash-2` icon in `status-error`) and a `MenuDivider` (1 px `border-default`, `space-1` above and below). In a menu, Delete SHALL be the last item, after a `MenuDivider`, with the `trash-2` icon in the danger tone. The confirm button of the dialog that deletes a dashboard or a source SHALL be the danger Button.
 
 #### Scenario: A danger menu item
 
-- **WHEN** the dashboard's ⋯ menu shows Delete
-- **THEN** the item has the danger tone and keeps a text contrast of at least 4.5:1 in both themes
+- **WHEN** a ⋯ menu shows Delete
+- **THEN** it is the last item, after a divider, with a `trash-2` icon, in the danger tone, and keeps a text contrast of at least 4.5:1 in both themes
+
+#### Scenario: Confirm button
+
+- **WHEN** a destructive dialog is open
+- **THEN** only its confirm button is the danger Button; hover changes its fill to `status-error-hover`
+
+### Requirement: Source row menu
+
+The source row SHALL have a ⋯ menu, shown to admins only, that holds Delete as its last item.
+
+#### Scenario: Editor
+
+- **WHEN** an editor views the sources
+- **THEN** no row has the ⋯ menu
