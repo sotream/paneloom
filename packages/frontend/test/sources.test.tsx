@@ -128,18 +128,33 @@ describe("connect PostgreSQL", () => {
 });
 
 const csv = () => new File(["a,b,c\n1,2,3\n"], "sales.csv", { type: "text/csv" });
+const fileInput = (root: HTMLElement | Document = document) => within(root as HTMLElement).getByLabelText("CSV file", { selector: "input" }) as HTMLInputElement;
 
-async function openUpload(api: ReturnType<typeof fakeApi>) {
+async function openUpload(api: ReturnType<typeof fakeApi>, file: File | null = csv()) {
   const r = renderApp(api, { hash: "#/sources" });
   await r.user.click(await screen.findByRole("button", { name: "Upload CSV" }));
   expect(screen.getByRole("dialog", { name: "Upload CSV" })).toBeTruthy();
-  const input = screen.getByLabelText("CSV file") as HTMLInputElement;
+  const input = fileInput();
   expect(input.accept).toBe(".csv,text/csv");
-  await r.user.upload(input, csv());
+  expect(input.getAttribute("aria-required")).toBe("true");
+  if (file) await r.user.upload(input, file);
   return r;
 }
+const zoneLine = () => document.getElementById(fileInput().getAttribute("aria-describedby") ?? "")?.textContent;
 
 describe("upload a CSV", () => {
+  it("shows the hint, chooses a file and prefills the key and the name", async () => {
+    const { user } = await openUpload(setup(), null);
+    expect(screen.getByRole("group", { name: "CSV file" })).toBeTruthy();
+    expect(zoneLine()).toBe("One .csv file, up to 50 MB, 1,000,000 rows and 200 columns.");
+    expect(document.activeElement).toBe(fileInput());
+    await user.upload(fileInput(), csv());
+    expect(screen.getByText("sales.csv")).toBeTruthy();
+    expect(screen.getByText("Choose another file")).toBeTruthy();
+    expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("sales");
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("sales");
+  });
+
   it("uploads", async () => {
     const api = setup();
     api.on("POST", `${S}/csv`, { status: 201, body: { ...SALES, dataset: { table: "sales", rowCount: 2, columns: [1, 2, 3] } } });
@@ -155,39 +170,182 @@ describe("upload a CSV", () => {
     expect(screen.getByText("2 rows, 3 columns")).toBeTruthy();
   });
 
-  it("cancels an upload", async () => {
+  it("with no file: no call, the zone says so and focus is on it; the button was not disabled", async () => {
+    const api = setup();
+    const { user } = await openUpload(api, null);
+    const button = screen.getByRole("button", { name: "Upload" }) as HTMLButtonElement;
+    expect(button.disabled).toBe(false);
+    await user.click(button);
+    expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(0);
+    expect(zoneLine()).toBe("Choose a CSV file to upload.");
+    expect(fileInput().getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(fileInput());
+    expect(screen.getByLabelText("Key").getAttribute("aria-invalid")).toBe("true");
+    expect(screen.getByLabelText("Name").getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("key and name: the format error on blur, empty ones on submit, focus on the first invalid", async () => {
+    const api = setup();
+    const { user } = await openUpload(api);
+    const key = screen.getByLabelText("Key") as HTMLInputElement;
+    await user.clear(key);
+    await user.type(key, "S");
+    expect(key.getAttribute("aria-invalid")).toBeNull();
+    await user.tab();
+    expect(document.getElementById(key.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
+      "Use up to 32 lowercase letters, digits or underscores, starting with a letter.",
+    );
+    await user.clear(key);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    expect(document.getElementById(key.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Enter a key: lowercase letters, digits and underscores, up to 32.");
+    expect(document.activeElement).toBe(key);
+    await user.type(key, "sales");
+    expect(key.getAttribute("aria-invalid")).toBeNull();
+    const name = screen.getByLabelText("Name") as HTMLInputElement;
+    await user.clear(name);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    expect(document.getElementById(name.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Enter a name for this source.");
+    expect(document.activeElement).toBe(name);
+    expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(0);
+  });
+
+  it("the checks of the screen, with no request: two files, not a CSV, empty, too large", async () => {
+    const api = setup();
+    await openUpload(api, null);
+    const zone = screen.getByRole("group", { name: "CSV file" });
+    // two files dropped on the zone
+    const dropped = (files: File[]) => {
+      const e = new Event("drop", { bubbles: true, cancelable: true });
+      Object.defineProperty(e, "dataTransfer", { value: { types: ["Files"], files } });
+      zone.dispatchEvent(e);
+    };
+    dropped([csv(), csv()]);
+    expect(await screen.findByText("Drop one file at a time. Choose the file you want to upload.")).toBeTruthy();
+    dropped([new File(["x"], "notes.txt", { type: "text/plain" })]);
+    expect(await screen.findByText("That is not a CSV file. Choose a file that ends in .csv. In a spreadsheet, use Save as and pick CSV.")).toBeTruthy();
+    dropped([new File([], "empty.csv", { type: "text/csv" })]);
+    expect(await screen.findByText("The file is empty. Choose a file whose first line holds the column names.")).toBeTruthy();
+    const big = new File(["x"], "big.csv", { type: "text/csv" });
+    Object.defineProperty(big, "size", { value: 52_428_801 });
+    dropped([big]);
+    expect(await screen.findByText(/^That file is larger than 50 MB\./)).toBeTruthy();
+    // no file is kept
+    expect(screen.queryByText("big.csv")).toBeNull();
+    expect(screen.getByText("Choose file")).toBeTruthy();
+    expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(0);
+  });
+
+  it("an upload shows the file, a progress bar and Cancel; Cancel aborts, shows the file again and no error", async () => {
     const api = setup();
     api.on("POST", `${S}/csv`, never);
     const { user } = await openUpload(api);
     await user.click(screen.getByRole("button", { name: "Upload" }));
-    expect(screen.getByText(/Uploading\.\.\./)).toBeTruthy();
-    await user.click(screen.getByRole("button", { name: "Cancel upload" }));
+    expect(screen.getByRole("progressbar", { name: "Uploading sales.csv" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Upload" }) as HTMLButtonElement).disabled).toBe(true);
+    const cancel = within(screen.getByRole("group", { name: "CSV file" })).getByRole("button", { name: "Cancel" });
+    await user.click(cancel);
     expect(api.callsTo("POST", `${S}/csv`)[0]?.signal?.aborted).toBe(true);
     expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByText("sales.csv")).toBeTruthy();
+    expect(screen.getByText("Choose another file")).toBeTruthy();
     expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("sales");
+    await waitFor(() => expect(document.activeElement).toBe(fileInput()));
   });
 
-  it("failures", async () => {
+  it("a problem of the file is the error of the zone, with its advice, and the form keeps its values", async () => {
     const api = setup();
     const answers = [
-      { status: 413, body: {} },
-      { status: 415, body: {} },
+      { status: 413, body: { error: "payload_too_large" } },
+      { status: 415, body: { error: "unsupported_media_type" } },
+      { status: 422, body: { error: "csv_invalid", reason: "csv_empty" } },
+      { status: 422, body: { error: "csv_invalid", reason: "csv_malformed", row: 7 } },
+      { status: 422, body: { error: "csv_invalid", reason: "csv_malformed" } },
       { status: 422, body: { error: "csv_invalid" } },
-      { status: 503, body: { error: "csv_disabled" } },
+      { status: 422, body: { error: "csv_invalid", reason: "csv_not_a_known_code" } },
     ];
     let n = 0;
     api.on("POST", `${S}/csv`, () => answers[n++] ?? { status: 500 });
     const { user } = await openUpload(api);
     const want = [
-      "That file is too large. The limit is 50 MB.",
-      "Only CSV files can be uploaded.",
-      "That file could not be read as CSV.",
-      "CSV upload is not set up on this server.",
+      /^That file is larger than 50 MB\. Remove columns or rows you do not need, or split it into smaller files\.$/,
+      /^Only CSV files can be uploaded\. Choose a file that ends in \.csv\.$/,
+      /^The file is empty\. Choose a file whose first line holds the column names\.$/,
+      /^Row 7 could not be read\. Row 1 is the column names\. Check that values/,
+      /^The file could not be read as CSV\. Open it in a spreadsheet, look for a stray quotation mark/,
+      /^That file could not be read as CSV\. Open it in a spreadsheet, check it/,
+      /^That file could not be read as CSV\. Open it in a spreadsheet, check it/,
+    ];
+    for (const w of want) {
+      await user.click(screen.getByRole("button", { name: "Upload" }));
+      await waitFor(() => expect(zoneLine()).toMatch(w));
+      expect(fileInput().getAttribute("aria-invalid")).toBe("true");
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("sales");
+      // choosing the file again clears the error
+    }
+    expect(JSON.stringify([...document.querySelectorAll("p")].map((p) => p.textContent))).not.toMatch(/csv_|payload_too_large|unsupported_media_type/);
+  });
+
+  it("a problem of the server is a notice of the form and the file stays", async () => {
+    const api = setup();
+    const answers = [
+      { status: 503, body: { error: "csv_disabled" } },
+      { status: 422, body: { error: "csv_invalid", reason: "permission_denied" } },
+      { status: 403, body: { error: "forbidden" } },
+      { status: 429, body: {} },
+      { status: 400, body: { error: "invalid_request", issues: [{ path: "/colour" }] } },
+      { status: 500, body: {} },
+    ];
+    let n = 0;
+    api.on("POST", `${S}/csv`, () => answers[n++] ?? { status: 500 });
+    const { user } = await openUpload(api);
+    const want = [
+      "CSV upload is not set up on this server. Ask an admin to check the sandbox database settings.",
+      "The server could not store this file. The file may be fine. Try again, and if it keeps failing ask an admin to check the sandbox database.",
+      "Only an admin can add a source.",
+      "Too many requests. Wait a moment and try again.",
+      "Some details are not valid. Check the key and the name.",
+      "Something went wrong. Try again.",
     ];
     for (const w of want) {
       await user.click(screen.getByRole("button", { name: "Upload" }));
       await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(w));
+      expect(fileInput().getAttribute("aria-invalid")).toBeNull();
+      expect(screen.getByText("sales.csv")).toBeTruthy();
     }
+  });
+
+  it("a network failure says the upload did not arrive", async () => {
+    const api = setup();
+    api.on("POST", `${S}/csv`, () => {
+      throw new TypeError("fetch failed");
+    });
+    const { user } = await openUpload(api);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("The upload did not reach the server. Check your connection and try again.");
+  });
+
+  it("a key taken is the error of Key with focus on it; editing clears it; the name error of a 400 is on Name", async () => {
+    const api = setup();
+    const answers = [
+      { status: 409, body: { error: "source_key_taken" } },
+      { status: 400, body: { error: "invalid_request", issues: [{ path: "/name" }] } },
+    ];
+    let n = 0;
+    api.on("POST", `${S}/csv`, () => answers[n++] ?? { status: 500 });
+    const { user } = await openUpload(api);
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    const key = screen.getByLabelText("Key") as HTMLInputElement;
+    await waitFor(() => expect(document.getElementById(key.getAttribute("aria-describedby") ?? "")?.textContent).toBe("That key is already used. Choose another one."));
+    expect(document.activeElement).toBe(key);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await user.type(key, "2");
+    expect(key.getAttribute("aria-invalid")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Upload" }));
+    const name = screen.getByLabelText("Name");
+    await waitFor(() => expect(name.getAttribute("aria-invalid")).toBe("true"));
+    expect(document.activeElement).toBe(name);
   });
 });
 

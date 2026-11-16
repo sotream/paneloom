@@ -3,9 +3,27 @@ import { ApiError, isAbort } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { currencyGroups } from "../currencies.js";
-import { CURRENCY_COMMON, CURRENCY_HELP, CURRENCY_LABEL, CURRENCY_NONE, CURRENCY_OTHERS, CURRENCY_SAVE_FAILED, errorText, KEY_HELP, KEY_PATTERN } from "../messages.js";
+import {
+  CSV_HINT,
+  CSV_REQUIRED,
+  csvFailure,
+  csvFileProblem,
+  CURRENCY_COMMON,
+  CURRENCY_HELP,
+  CURRENCY_LABEL,
+  CURRENCY_NONE,
+  CURRENCY_OTHERS,
+  CURRENCY_SAVE_FAILED,
+  errorText,
+  KEY_EMPTY,
+  KEY_HELP,
+  KEY_INVALID,
+  KEY_PATTERN,
+  NAME_EMPTY,
+} from "../messages.js";
 import type { SourceView } from "../types.js";
-import { TrashIcon } from "@paneloom/design-system";
+import { FileDrop, FormField, TextField, TrashIcon } from "@paneloom/design-system";
+import "./forms.css";
 import { Badge, Button, ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Notice, Screen, SelectInput, TextInput } from "../ui/index.js";
 
 const KEY_TAKEN = "That key is already used.";
@@ -230,59 +248,121 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
   const [name, setName] = useState("");
   const [currency, setCurrency] = useState("");
   const [busy, setBusy] = useState<AbortController>();
-  const [error, setError] = useState<string>();
-  const keyBad = key !== "" && !KEY_PATTERN.test(key);
-  const ok = !!file && KEY_PATTERN.test(key) && name.trim() !== "";
+  const [notice, setNotice] = useState<string>();
+  const [fileError, setFileError] = useState<string>();
+  // a key or name the server refused: it clears when the person edits that field
+  const [keyServer, setKeyServer] = useState<string>();
+  const [nameServer, setNameServer] = useState<string>();
+  // a field shows its own error after its first blur (when not empty) or after the first submit
+  const [keyShown, setKeyShown] = useState(false);
+  const [nameShown, setNameShown] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+  const keyInput = useRef<HTMLInputElement>(null);
+  const nameInput = useRef<HTMLInputElement>(null);
+  const refocusFile = useRef(false);
+  const fileInput = () => form.current?.querySelector<HTMLInputElement>("input[type=file]");
 
-  function pick(f: File | undefined) {
+  const keyError = keyServer ?? (keyShown ? (key === "" ? KEY_EMPTY : KEY_PATTERN.test(key) ? undefined : KEY_INVALID) : undefined);
+  const nameError = nameServer ?? (nameShown && name.trim() === "" ? NAME_EMPTY : undefined);
+
+  // after Cancel the Cancel button is gone: focus goes to the file control
+  useEffect(() => {
+    if (!busy && refocusFile.current) {
+      refocusFile.current = false;
+      fileInput()?.focus();
+    }
+  }, [busy]);
+
+  function onFiles(files: File[]) {
+    const problem = csvFileProblem(files);
+    setNotice(undefined);
+    if (problem || !files[0]) {
+      setFile(undefined);
+      setFileError(problem);
+      return;
+    }
+    const f = files[0];
     setFile(f);
-    if (!f) return;
+    setFileError(undefined);
     const base = f.name.replace(/\.[^.]*$/, "");
     setName(base);
+    setNameServer(undefined);
     setKey(KEY_PATTERN.test(base.toLowerCase()) ? base.toLowerCase() : "");
+    setKeyServer(undefined);
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!ok || busy || !file) return;
+    if (busy) return;
+    setKeyShown(true);
+    setNameShown(true);
+    setNotice(undefined);
+    if (!file) setFileError(CSV_REQUIRED);
+    // focus goes to the first invalid control, in document order
+    if (!file) return fileInput()?.focus();
+    if (!KEY_PATTERN.test(key)) return keyInput.current?.focus();
+    if (name.trim() === "") return nameInput.current?.focus();
     const ctl = new AbortController();
     setBusy(ctl);
-    setError(undefined);
     try {
       onDone(await api.uploadCsv(file, key, name, ctl.signal, currency || undefined));
     } catch (err) {
       setBusy(undefined);
-      if (isAbort(err)) return;
-      setError(
-        errorText(err, {
-          "409": KEY_TAKEN,
-          source_key_taken: KEY_TAKEN,
-          "413": "That file is too large. The limit is 50 MB.",
-          "415": "Only CSV files can be uploaded.",
-          csv_invalid: "That file could not be read as CSV.",
-          csv_disabled: "CSV upload is not set up on this server.",
-        }),
-      );
+      if (isAbort(err)) {
+        refocusFile.current = true;
+        return;
+      }
+      const f = csvFailure(err);
+      if (f.at === "file") setFileError(f.text);
+      else if (f.at === "key") {
+        setKeyServer(f.text);
+        keyInput.current?.focus();
+      } else if (f.at === "name") {
+        setNameServer(f.text);
+        nameInput.current?.focus();
+      } else setNotice(f.text);
     }
   }
 
   return (
     <Dialog title="Upload CSV" onClose={onCancel}>
-      <form onSubmit={(e) => void submit(e)}>
-        {error && <Notice tone="danger">{error}</Notice>}
-        <TextInput label="CSV file" type="file" accept=".csv,text/csv" onChange={(e) => pick(e.target.files?.[0])} />
-        <TextInput label="Key" error={keyBad ? KEY_HELP : undefined} value={key} onChange={(e) => setKey(e.target.value)} />
-        <TextInput label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+      <form ref={form} className="form-stack" noValidate onSubmit={(e) => void submit(e)}>
+        {notice && <Notice tone="danger">{notice}</Notice>}
+        <FormField label="CSV file" required help={CSV_HINT} {...(fileError !== undefined && { error: fileError })}>
+          {(c) => <FileDrop {...c} accept=".csv,text/csv" file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} />}
+        </FormField>
+        <FormField label="Key" required {...(keyError !== undefined && { error: keyError })}>
+          {(c) => (
+            <TextField
+              {...c}
+              ref={keyInput}
+              value={key}
+              onChange={(e) => {
+                setKey(e.target.value);
+                setKeyServer(undefined);
+              }}
+              onBlur={() => key !== "" && setKeyShown(true)}
+            />
+          )}
+        </FormField>
+        <FormField label="Name" required {...(nameError !== undefined && { error: nameError })}>
+          {(c) => (
+            <TextField
+              {...c}
+              ref={nameInput}
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                setNameServer(undefined);
+              }}
+              onBlur={() => name !== "" && setNameShown(true)}
+            />
+          )}
+        </FormField>
         <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
         <p className="help">The file is stored in this server's sandbox database. Formulas are not run.</p>
-        {busy && (
-          <Notice>
-            Uploading...
-            <Button onClick={() => busy.abort()}>Cancel upload</Button>
-          </Notice>
-        )}
         <div className="actions">
-          <Button type="submit" variant="primary" disabled={!ok || !!busy}>
+          <Button type="submit" variant="primary" disabled={!!busy}>
             Upload
           </Button>
           <Button onClick={onCancel}>Cancel</Button>

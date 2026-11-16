@@ -64,7 +64,7 @@ describe("token contrast (the designer's export)", () => {
 
 describe("frontend stylesheets and the tokens", () => {
   const src = resolve(import.meta.dirname, "../src");
-  const sheets = [join(src, "ui/ui.css"), join(src, "canvas/canvas.css")];
+  const sheets = [join(src, "ui/ui.css"), join(src, "canvas/canvas.css"), join(src, "screens/forms.css")];
   const defined = new Set([...tokenCss.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1] as string));
   const sheet = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 

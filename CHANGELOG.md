@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Upload CSV and the privacy switches (`form-components`, part 3 of 3, tasks 3.4 and 3.6)
+
+- **Upload CSV:** the form uses `FileDrop` inside a `FormField` (the states default, dragover, selected, uploading with Cancel, and error), with client checks (one file, `.csv` or `text/csv`, not empty, at most 50 MB) and one message per failure from the table of the design (plain words and what to do, never a code; "Row 7 could not be read..." when the server names the row). A problem of the file is the error of the zone, a taken key or a rejected key or name is that field's error with focus on it, a problem of the server is a notice at the top of the form. "Upload" is no longer disabled by missing input. `test/csv-messages.test.ts` fails for a loader `csv_` code with no message.
+- **Settings:** "Send sample values to the model" and "Send category values" are switches that apply at once (optimistic, back on failure, ignored during a save, "Settings saved." and the alert); turning one on while the model is remote asks first in an alert dialog ("Send sample values to <target>?", "Turn on" / "Cancel", focus on Cancel; the owner's decision of 2026-11-16). "Columns to hide" is its own form with "Save hidden columns". `docs/ui.md` describes both.
+- Tasks 3.4 and 3.6 of `form-components` ticked.
+
 ### Form components in the design system (`form-components`, designer round 7 point 11, part 1 of 3)
 
 - **Components:** `TextField` (with `state="error"`), `PasswordField`, `FormField`, `Switch` and `FileDrop` (default, dragover, selected, uploading, error, disabled) in `@paneloom/design-system`, with `styles/form.css`, and the icons `EyeIcon`, `EyeOffIcon`, `UploadIcon`, `FileTextIcon`, `CircleAlertIcon` (Lucide; the widget's error state uses the last one). Tokens only: no colour, opacity or duration literal; the Switch's 28 x 16 geometry is five named properties in one rule.

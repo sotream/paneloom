@@ -90,10 +90,11 @@ describe("the role decides what is shown", () => {
     expect(screen.queryByRole("tab", { name: "Access tokens" })).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Data & privacy" }));
     expect(await screen.findByText("Only an admin can change these.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Save settings" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save hidden columns" })).toBeNull();
     // the state is shown, there is no switch
     expect(screen.getByText("Category values: sent")).toBeTruthy();
     expect(screen.getByText("Category values to the model: on")).toBeTruthy();
+    expect(screen.queryByRole("switch")).toBeNull();
     expect(screen.queryByLabelText("Send category values")).toBeNull();
     expect(screen.getByText("Hidden columns: email")).toBeTruthy();
   });
