@@ -1,0 +1,70 @@
+## MODIFIED Requirements
+
+### Requirement: Sample values and hidden columns
+
+For an admin the screen SHALL have a switch "Send sample values to the model" (on from `includeSamples`), with the help "Up to 5 example values per column help the model, and they leave this machine if the model is remote." that applies at once (see "Settings that apply at once are switches" in `form-components`), and a textarea "Columns to hide" (one entry per line, from `redactColumns`; help "A column name hides it everywhere. Use table.column for one table. Hidden columns never send sample values.") in a form with a button "Save hidden columns". Toggling the switch SHALL call `PUT /api/v1/settings` with `{ includeSamples, redactColumns, categoryValues }` (the new value of the switch, the saved other values), show `role="status"` "Settings saved." and update the "Where your data goes" lines from the answer; on failure the switch goes back and `role="alert"` says "The setting was not saved. It is unchanged. Try again." (a `400`: "Some settings are not valid."). Saving the textarea SHALL call the same route with the saved switch values and `redactColumns` (lines trimmed, empty lines dropped, at most 100, each 1 to 128 characters; otherwise the field shows "Use up to 100 lines of 1 to 128 characters.", takes focus and no call is made) and show `role="status"` "Settings saved." and update the "Where your data goes" lines from the answer. A `400` shows `role="alert"` "Some settings are not valid." and others the generic message; the form keeps its values.
+
+#### Scenario: Toggle
+
+- **GIVEN** `includeSamples` is false and `redactColumns` is `["email"]`
+- **WHEN** the admin turns the switch on
+- **THEN** the call body is `{ includeSamples: true, redactColumns: ["email"], categoryValues: <saved> }`, "Settings saved." shows, and the line reads "Sample values: sent" after the answer says so
+
+#### Scenario: Save hidden columns
+
+- **WHEN** the admin types `email` and `leads.name` on two lines and presses "Save hidden columns"
+- **THEN** the call body is `{ includeSamples: <saved>, redactColumns: ["email", "leads.name"], categoryValues: <saved> }` and "Settings saved." shows
+
+#### Scenario: Validation
+
+- **WHEN** a line of 129 characters is typed and "Save hidden columns" is pressed
+- **THEN** the message "Use up to 100 lines of 1 to 128 characters." shows, focus is on the textarea and no `PUT` was made
+
+#### Scenario: Failure keeps the form
+
+- **GIVEN** the `PUT` of "Save hidden columns" answers `400`
+- **THEN** the alert "Some settings are not valid." shows and the entered values stay
+
+## ADDED Requirements
+
+### Requirement: Turning a privacy switch on with a remote model asks first
+
+Source: the owner's decision of 2026-11-16 for the privacy switches. Turning "Send sample values to the model" or "Send category values" OFF SHALL apply at once, with no dialog. Turning one ON while the configured model is local (`model.location` is `local`) SHALL also apply at once. Turning one ON while the configured model is remote (`model.location` is `remote`) SHALL first open an alert dialog and SHALL NOT call `PUT /api/v1/settings` until it is confirmed. The dialog SHALL be titled "Send sample values to <target>?" or "Send category values to <target>?" (`<target>` is `model.target`), SHALL say "Sample values will be sent to <target>." or "Category values will be sent to <target>." (plain sentences, the target as the settings screen already shows it), and SHALL have the buttons "Turn on" and "Cancel", with focus starting on Cancel. Cancel, Escape and a click on the scrim SHALL close it, leave the switch off (it never showed on) and send nothing. "Turn on" SHALL close the dialog, show the switch on at once and save as for any switch; if the save fails the switch SHALL go back to off and the alert of the failure SHALL show. Focus SHALL return to the switch when the dialog closes. While the dialog is open or a save is in flight a second toggle SHALL be ignored.
+
+#### Scenario: Off applies at once
+
+- **GIVEN** `includeSamples` is true and the model is remote
+- **WHEN** the admin turns "Send sample values to the model" off
+- **THEN** no dialog opens, the call is `PUT /api/v1/settings` with `includeSamples: false` and the saved other values, and "Settings saved." shows
+
+#### Scenario: On with a local model
+
+- **GIVEN** `includeSamples` is false and `model.location` is `local`
+- **WHEN** the admin turns the switch on
+- **THEN** no dialog opens and the call is made at once with `includeSamples: true`
+
+#### Scenario: On with a remote model, confirmed
+
+- **GIVEN** `includeSamples` is false, `model.location` is `remote` and `model.target` is "api.example.test"
+- **WHEN** the admin turns the switch on
+- **THEN** an alert dialog "Send sample values to api.example.test?" opens with "Sample values will be sent to api.example.test.", focus on "Cancel", and no request has been made
+- **AND WHEN** the admin presses "Turn on"
+- **THEN** the dialog closes, the switch is on, the call is made with `includeSamples: true`, "Settings saved." shows and focus is on the switch
+
+#### Scenario: On with a remote model, cancelled
+
+- **GIVEN** the same dialog is open
+- **WHEN** the admin presses "Cancel" or Escape
+- **THEN** the dialog closes, the switch is still off, no request was made and focus is on the switch
+
+#### Scenario: Category values
+
+- **GIVEN** `categoryValues` is false and the model is remote
+- **WHEN** the admin turns "Send category values" on
+- **THEN** the dialog says "Category values will be sent to <target>." and the rest is as for sample values
+
+#### Scenario: A failed save after confirming
+
+- **GIVEN** the dialog was confirmed and the `PUT` fails
+- **THEN** the switch goes back to off, the alert "The setting was not saved. It is unchanged. Try again." shows and the saved settings are unchanged
+

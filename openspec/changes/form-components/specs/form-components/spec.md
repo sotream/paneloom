@@ -1,0 +1,356 @@
+## ADDED Requirements
+
+### Requirement: Form icons
+
+The design system SHALL export the icons `EyeIcon` (Lucide `eye`), `EyeOffIcon` (`eye-off`), `UploadIcon` (`upload`), `FileTextIcon` (`file-text`) and `CircleAlertIcon` (`circle-alert`) next to the existing ones, with the same props (`size` default 16, `className` default `pl-icon`) and `aria-hidden="true"`; the button or text around an icon carries the name. `TrashIcon` SHALL stay Lucide `trash-2` and `MoonIcon` and `SunIcon` SHALL stay as they are; no icon SHALL be drawn by hand.
+
+#### Scenario: The new icons
+
+- **WHEN** each of the five icons is rendered
+- **THEN** it is an `svg` of 16 px with `aria-hidden="true"` and the class `pl-icon`, and it is the Lucide icon of its name
+
+#### Scenario: The existing icons
+
+- **WHEN** `TrashIcon`, `MoonIcon` and `SunIcon` are rendered
+- **THEN** they are the Lucide `trash-2`, `moon` and `sun`
+
+### Requirement: TextField
+
+`TextField` SHALL render a native `input` (type `text` by default; `email`, `url`, `number` and `search` allowed; never `password`, see `PasswordField`) as one 32 px box (`size-control-m`) with `radius-control`, a 1 px `border-control` border, `surface-default` fill, `text-default` text in the `control` text style, `text-subtle` placeholder and `space-3` padding at the sides. It SHALL take `state` (`default` or `error`, default `default`), forward its `ref` and every native input attribute, and take every colour, size, radius and space from the exported variables. States: hover changes the border to `icon-muted`; focus shows the focus ring of the Button (a 2 px gap in `var(--ring-offset, var(--color-surface-canvas))`, then a 4 px `accent-fill` ring) on `:focus-visible` only; `disabled` is the native attribute and shows `border-default` border, transparent fill and `text-subtle` text, never opacity, and does not react to hover. With `state="error"` the border SHALL be `status-error` and there SHALL be no outer ring, with or without focus. An error field in focus SHALL show a 2 px `status-error` border, made with an inset shadow so the box does not change size; an error field not in focus has the 1 px border. `state="error"` SHALL set `aria-invalid="true"`; the error SHALL also be perceivable without colour through the error line of `FormField` (the `circle-alert` icon and the text). Under reduced motion the colour and border changes keep their fade over `--motion-duration-fast`, as for every control.
+
+#### Scenario: Default and states
+
+- **WHEN** a `TextField` is rendered in each of default, hover, focus (by keyboard) and disabled
+- **THEN** its height is `var(--size-control-m)`, its radius `var(--radius-control)`, its border `var(--color-border-control)` (hover `var(--color-icon-muted)`), the keyboard focus shows the 2 px gap and the 4 px `accent-fill` ring, and the disabled field has no `opacity` and its text is `text-subtle`
+
+#### Scenario: Error
+
+- **WHEN** a `TextField` has `state="error"`
+- **THEN** it has `aria-invalid="true"` and the border `var(--color-status-error)`, and no outer `box-shadow`, with and without focus
+
+#### Scenario: Error in focus
+
+- **WHEN** an error `TextField` is focused by keyboard
+- **THEN** its border is 2 px `var(--color-status-error)` (an inset shadow of 1 px over the 1 px border), its outer size is the same as without focus, and no `accent-fill` ring is shown
+
+#### Scenario: The ring follows `:focus-visible`
+
+- **WHEN** a default `TextField` is focused
+- **THEN** the ring is drawn by the `:focus-visible` rule only (a browser matches it for a text input also after a click), never by `:focus`
+
+### Requirement: FormField
+
+`FormField` SHALL render, in one column with `space-2` between the parts: a `label`, the control and one message line. The label SHALL use the `label` text style in `text-muted`; its `htmlFor` SHALL be the control's `id`. `FormField` SHALL take `label`, `help`, `error`, `required` and `optional`, and `children` as a function that receives `{ id, "aria-describedby", "aria-invalid", "aria-required", state }` to spread on the control, so the wiring never depends on cloning. The message line SHALL be one paragraph: when `error` is a non-empty string it SHALL show the `circle-alert` icon (16 px, `status-error`) and the error text in `status-error`, and the hint SHALL NOT be shown; otherwise, when `help` is given, it SHALL show the hint in `text-subtle`; otherwise there SHALL be no line and no `aria-describedby`. The line SHALL have an `id` that `aria-describedby` names; the error line SHALL NOT have `role="alert"` and SHALL NOT be a live region (the field gets focus on submit, and its description is read then, see "Validation timing"); `aria-errormessage` SHALL NOT be used (it is not reliably read). `error` SHALL set `state="error"` and `aria-invalid="true"` in the values given to the control, an empty string and `undefined` SHALL NOT. A field that must be filled in SHALL be passed `required` (`aria-required="true"`, no asterisk, no colour); a field that may be left empty SHALL be passed `optional`, which appends " (optional)" to the label text (so it is in the accessible name); a field that always has a value, such as a select with a default, SHALL be passed neither. A message SHALL be at most one paragraph and SHALL end in a full stop.
+
+#### Scenario: A hint
+
+- **WHEN** a `FormField` has `label` "Key" and `help` "Lowercase letters, digits, underscore, up to 32."
+- **THEN** the label is a `label` for the control, the line under the control is `text-subtle` with no icon, and the control's `aria-describedby` is the id of that line
+
+#### Scenario: An error replaces the hint
+
+- **WHEN** the same field gets `error` "Use up to 32 lowercase letters, digits or underscores, starting with a letter."
+- **THEN** the line shows the `circle-alert` icon and the error text in `status-error`, the hint is not in the DOM, the control has `aria-invalid="true"` and `state="error"`, and `aria-describedby` names the error line
+
+#### Scenario: Never both
+
+- **WHEN** a `FormField` is rendered with both `help` and `error`
+- **THEN** exactly one message paragraph is in the DOM, the error one
+
+#### Scenario: Not a live region
+
+- **WHEN** an error appears
+- **THEN** the error line has no `role` and no `aria-live`, and no element has `aria-errormessage`
+
+#### Scenario: Required and optional
+
+- **WHEN** a field is `required`, another is `optional` and a third has neither
+- **THEN** the first has `aria-required="true"` and the label text unchanged, the second's accessible name ends in "(optional)", and the third has neither
+
+#### Scenario: Spacing
+
+- **WHEN** a `FormField` with a line is rendered
+- **THEN** the gap between label, control and line is `var(--space-2)`
+
+### Requirement: PasswordField
+
+`PasswordField` SHALL be a `TextField` whose value is masked: a native `input type="password"`, never a text input styled with CSS. It SHALL take every prop of `TextField` except `type`, SHALL require `autoComplete` with no default (`current-password` for a password that is being entered, `new-password` for one that is being chosen, `off` for a secret that is not an account password such as a connection URL or an access token), SHALL set `spellCheck={false}`, `autoCapitalize="off"` and `autoCorrect="off"`, and SHALL show an `IconButton` inside the field at its right end (28 px, `space-1` from the edge, the input's right padding making room for it) with the `eye` icon and the accessible name "Show password" while the value is masked and the `eye-off` icon and the name "Hide password" while it is shown; the name and the icon swap and there is no `aria-pressed`. A `noun` prop (default "password") SHALL replace the word in both names ("Show token"). The button is a tab stop after the input. Showing the value SHALL change the input to `type="text"` and nothing else. The reveal SHALL NOT be kept: it ends (back to `type="password"`) when focus moves to an element outside the field and its button, when the enclosing form is submitted, and when the component unmounts; it is component state only and SHALL NOT be written to storage, the URL or any attribute. The value SHALL NOT be in the DOM anywhere but the input's own value: not in a label, a tooltip, a message, a `title`, a `data-` attribute or a live region.
+
+#### Scenario: Masked by default
+
+- **WHEN** a `PasswordField` is rendered with the value `pw-canary`
+- **THEN** the input has `type="password"`, `autocomplete` as passed, and the button's name is "Show password"
+
+#### Scenario: Reveal and hide
+
+- **WHEN** the button is pressed, and then pressed again
+- **THEN** the input is `type="text"` and the button is named "Hide password" with the `eye-off` icon, and then the input is `type="password"` again with "Show password"; the input keeps its value and focus returns to the button
+
+#### Scenario: The reveal does not last
+
+- **WHEN** the value is shown and focus moves to the next field, and in another run the form is submitted, and in a third the component unmounts and mounts again
+- **THEN** in each case the field is masked
+
+#### Scenario: Focus inside the field does not end it
+
+- **WHEN** the value is shown and focus moves from the input to the button and back
+- **THEN** the value stays shown
+
+#### Scenario: The value is only in the input
+
+- **WHEN** the value `pw-canary` is typed and shown and hidden
+- **THEN** `document.body.innerHTML` does not contain `pw-canary` except through the input's `value` property, and no attribute of any element holds it
+
+#### Scenario: Autocomplete is required
+
+- **WHEN** a `PasswordField` is written without `autoComplete`
+- **THEN** the type check fails
+
+#### Scenario: The noun
+
+- **WHEN** `noun` is "token"
+- **THEN** the names are "Show token" and "Hide token"
+
+### Requirement: Switch
+
+`Switch` SHALL render a native `input type="checkbox"` with `role="switch"` and `appearance: none`, drawn as a track of 28 x 16 px (including its 1 px border) with a round thumb of 10 px that is 2 px inside the track, and its label. Off: the track is `surface-sunken` with a `border-control` border and the thumb is `border-control`. On: the track is `accent-fill` with an `accent-fill` border and the thumb is `text-on-accent`. The state SHALL also be shown by the position of the thumb (left off, right on), never by colour alone. The label SHALL be a `label` element bound to the input, in the `label` text style and `text-muted`, to the right of the track at `space-2`; an optional `help` line (`text-subtle`) under the label SHALL be named by `aria-describedby`. Clicking the label toggles the switch. The key is Space (the browser's own); Enter does nothing. `checked` and `onChange` are those of a controlled checkbox; the state is exposed to assistive technology by the browser as the checked state of a switch, and no `aria-checked` attribute is added. Hover over an off track changes its border to `icon-muted`; focus shows the focus ring of the Button around the track on `:focus-visible`; `disabled` is the native attribute: the off track is transparent with a `border-default` border and thumb, the on track is `surface-inverse-disabled` with a `surface-default` thumb, the label is `text-subtle`, and there is no opacity. The thumb and the track colours SHALL change over `--motion-duration-fast` with `--motion-ease-standard`; under `prefers-reduced-motion: reduce` the thumb SHALL NOT move gradually (it is at its place at once), as `reduced-motion` requires for `transform`. A switch is for a setting that takes effect when it is toggled; a value that is saved with a form's button uses a checkbox.
+
+#### Scenario: Off and on
+
+- **WHEN** a `Switch` is rendered unchecked and checked
+- **THEN** it has `role="switch"`, the track is 28 px wide and 16 px high, the unchecked one has the `surface-sunken` fill, a `border-control` border and its thumb on the left, and the checked one the `accent-fill` fill and its thumb on the right
+
+#### Scenario: Keyboard
+
+- **WHEN** the switch is focused by keyboard and Space is pressed, and then Enter
+- **THEN** Space toggles it and calls `onChange`, Enter does neither, and the focus ring of the Button is shown
+
+#### Scenario: The label
+
+- **WHEN** the label text is clicked
+- **THEN** the switch toggles, and `getByRole("switch", { name })` finds it by the label text; with `help` its accessible description is the help text
+
+#### Scenario: Disabled
+
+- **WHEN** a `Switch` is `disabled`
+- **THEN** it is a native disabled input, it does not toggle on click, has no `opacity`, and its label is `text-subtle`
+
+#### Scenario: Motion
+
+- **WHEN** a switch is toggled with normal motion
+- **THEN** the thumb's transform and the track's colours transition over `var(--motion-duration-fast)` with `var(--motion-ease-standard)`; with `prefers-reduced-motion: reduce` the thumb has no transition of `transform` and the state is shown at once
+
+### Requirement: FileDrop
+
+`FileDrop` SHALL be a drop zone for one file. It SHALL be a `div` with `role="group"` named by the label of its `FormField` and described by the hint or error line, a 1 px dashed `border-control` border, `radius-control`, `surface-default` fill and `space-4` padding, and it SHALL contain a native `input type="file"` (with `accept`, and never `multiple`) that is visually hidden but not `display: none`, and the `label` of that input, drawn as a secondary `m` Button ("Choose file", "Choose another file" once a file is selected). The input is the one tab stop for choosing a file; Enter and Space on it open the system file chooser, so the zone is fully operable without a pointer; the label shows the focus ring of the Button when the input is focused by keyboard. The `FormField` label SHALL be bound to the input, so its name is the field's label ("CSV file"). The states are: `default` (the `upload` icon in `icon-muted`, the text "Drop a CSV file here, or" in `text-muted`, the button); `dragover` (the border is `icon-default` and the fill `accent-wash`, set while a file is dragged over the zone; the border stays dashed); `selected` (the `file-text` icon, the file name in `text-default` cut with an ellipsis, the size in `text-subtle`, the button "Choose another file"); `uploading` (the `file-text` icon, the file name, an indeterminate progress bar of 2 px with the look and keyframes of the widget's progress bar, `role="progressbar"` with `aria-label` "Uploading <name>" and no `aria-valuenow`, and a secondary `s` Button "Cancel"); `error` (the border is `status-error`, dashed, and the content is that of `default`; the text of the error is the `FormField` line under the zone, never inside it); and `disabled` (a `border-default` border, `text-subtle` text, the input disabled). `FileDrop` SHALL call `onFiles(files: File[])` with every file dropped or chosen and SHALL NOT decide whether they are acceptable (the screen does, so the messages are the screen's); it SHALL call `onCancel` for Cancel. While it is mounted, a file dropped outside the zone SHALL NOT make the browser open it (`dragover` and `drop` on the window are prevented). A `dragleave` into a child SHALL NOT clear `dragover`. A persistent visually hidden live region (`role="status"`, `aria-live="polite"`) inside the component SHALL announce each change: "<name>, <size>, ready to upload." when a file is selected, "Uploading <name>." when uploading starts, "Upload cancelled." after Cancel, and the error text when an error is shown. The bar under reduced motion SHALL be a full-width bar whose opacity pulses over 2 s, as the widget's; nothing in the zone moves.
+
+#### Scenario: Default
+
+- **WHEN** a `FileDrop` is rendered in `default`
+- **THEN** it shows the `upload` icon, the text and a button "Choose file", its border is dashed `var(--color-border-control)`, and its input has `accept` as passed and no `multiple`
+
+#### Scenario: Keyboard
+
+- **WHEN** the user tabs to the zone and presses Enter, and in another run Space
+- **THEN** the focus is on the file input (the label shows the Button's focus ring) and each key opens the file chooser; no pointer is needed
+
+#### Scenario: Drag over
+
+- **WHEN** a file is dragged over the zone and then out of it, and over a child element of the zone
+- **THEN** while over it the border is `var(--color-icon-default)` and the fill `var(--color-accent-wash)`; after it leaves, and not on moving between children, the default look returns
+
+#### Scenario: Drop
+
+- **WHEN** one file is dropped on the zone, and in another run two files
+- **THEN** `onFiles` is called with one file, and with two files; the zone never decides itself
+
+#### Scenario: Dropped beside the zone
+
+- **WHEN** a file is dropped on the page outside the zone while a `FileDrop` is mounted
+- **THEN** the drop's default is prevented, so the browser does not navigate to the file
+
+#### Scenario: Uploading
+
+- **WHEN** the state is `uploading` with the file `sales.csv`
+- **THEN** the name, a progressbar named "Uploading sales.csv" without a value, and a "Cancel" button are shown, and Cancel calls `onCancel`; under reduced motion the bar does not move
+
+#### Scenario: Error
+
+- **WHEN** the field has an error
+- **THEN** the zone's border is `var(--color-status-error)` and dashed, the zone shows the default content with its button, and the message is the error line of the `FormField` below with the `circle-alert` icon
+
+#### Scenario: Announcements
+
+- **WHEN** a file is selected, then the upload starts and is cancelled, then an error is shown
+- **THEN** the status region reads, in turn, "sales.csv, 2 KB, ready to upload.", "Uploading sales.csv.", "Upload cancelled." and the error text
+
+### Requirement: Colours and contrast of the form components
+
+Every colour, size (except the Switch geometry), radius, space, text style, duration and curve of the form components SHALL be a token variable; no stylesheet of them SHALL contain a colour literal, an `opacity` or a duration literal. The Switch's 28 x 16 track, 10 px thumb and its 12 px travel SHALL be the only literal sizes and SHALL be named custom properties in one place. The pairs below SHALL be checked from the token files in both themes by a test (`packages/design-system/test/contrast.test.ts`): text at least 4.5:1, non-text at least 3:1.
+
+- `status-error` text on `surface-default`; `text-subtle` hint and `text-subtle` placeholder on `surface-default`; `text-muted` label on `surface-default` (text, 4.5:1).
+- `border-control` against `surface-default` (field border, FileDrop outline, Switch track against the page) and against `surface-sunken` (the off thumb on the off track) (non-text, 3:1).
+- `status-error` against `surface-default` (the error border, the icon) (non-text, 3:1).
+- `accent-fill` against `surface-default` (the on track) and `text-on-accent` against `accent-fill` (the on thumb) (non-text, 3:1).
+- `icon-default` against the `accent-wash` over `surface-default` (the dragover border) (non-text, 3:1).
+
+#### Scenario: Both themes
+
+- **WHEN** the contrast test runs for the light and the dark theme
+- **THEN** each pair above meets its limit; a token change that breaks one fails the test and the pair is named
+
+#### Scenario: No literals
+
+- **WHEN** the stylesheet `form.css` is scanned
+- **THEN** it has no colour literal, no `opacity`, no duration or `cubic-bezier` literal, and a size literal only in the Switch's named properties
+
+### Requirement: Stories and checks
+
+Each of `TextField`, `PasswordField`, `FormField`, `Switch` and `FileDrop` SHALL have a Storybook story file that shows every state in a row (and, for `FormField`, the hint, the error, `required` and `optional`; for `FileDrop`, default, dragover, selected, uploading, error, disabled; for `PasswordField`, masked and shown), in the light and the dark theme through the toolbar like the others. The story data SHALL NOT contain a value that looks like a real secret. The `a11y` job (axe over every story in both themes) SHALL stay green without new allowlist entries for a code defect, and the layout check (four widths, both themes) SHALL stay green. `packages/storybook/test/storybook.test.ts` (every exported component has a story, no colour or URL in a story) SHALL pass.
+
+#### Scenario: Every state has a story
+
+- **WHEN** the Storybook build is listed
+- **THEN** there are stories for the five components with the states above
+
+#### Scenario: The gates
+
+- **WHEN** CI runs for the implementation
+- **THEN** the `a11y` job and the layout check pass, and no allowlist entry was added for a missing name, role or label
+
+### Requirement: Validation timing
+
+Every form of the frontend that uses `FormField` SHALL follow one policy. A format error of a value that is not empty (for example a key that does not match its pattern) SHALL appear when the field loses focus the first time, and then be re-evaluated on every change, so it disappears as soon as the value is valid; nothing SHALL be reported while the person is typing a value for the first time. An empty required field SHALL be reported on submit (not on blur of a field the person never filled in), and after that on blur and on change. On submit all fields SHALL be validated; when any is invalid no request SHALL be sent, every error SHALL be shown, and focus SHALL move to the first invalid control in document order (a `FileDrop`'s control is its file input). The submit button SHALL NOT be disabled by missing or invalid input; it is disabled only while a request is in flight. A failure of the server that belongs to one field (a key already used, a name or key the server rejects: `409 source_key_taken`, `400 invalid_request` with an issue path `/key` or `/name`) SHALL be shown as the error of that field and move focus to it; a failure that does not belong to one field SHALL stay a `Notice` with `role="alert"` at the top of the form, as today. A server error on a field SHALL clear when the person edits that field. Messages SHALL say what is wrong and how to fix it, in sentence case, with a full stop, and SHALL NOT contain an error code, a status, an identifier of the code or the raw text of the server.
+
+#### Scenario: A format error on blur
+
+- **WHEN** the user types `CRM` in "Key" and moves to the next field
+- **THEN** the Key field shows the error and the hint is hidden; typing `crm` clears the error at once
+
+#### Scenario: Nothing while typing
+
+- **WHEN** the user types `C` in the empty "Key" field and has not left it
+- **THEN** no error is shown
+
+#### Scenario: Submit with an empty form
+
+- **WHEN** the user presses "Connect" with every field empty
+- **THEN** no request is sent, the Key, Name and Connection URL fields all show their error, "Connect" was not disabled, and focus is on Key
+
+#### Scenario: A server error that belongs to a field
+
+- **GIVEN** the server answers `409 source_key_taken`
+- **WHEN** the user presses "Connect"
+- **THEN** "Key" shows "That key is already used. Choose another one.", focus is on Key, no top `Notice` is shown, and editing Key clears the message
+
+#### Scenario: A failure that belongs to no field
+
+- **GIVEN** the server answers `422 source_unreachable`
+- **THEN** a `Notice` with `role="alert"` at the top of the form says "Could not connect with these details. Check the URL, the role and the schema." and no field is marked invalid
+
+#### Scenario: No codes
+
+- **WHEN** any message of a form is collected in a test
+- **THEN** none contains `csv_`, `source_`, a three-digit status or the word "error code"
+
+### Requirement: The connection and token forms use the form components
+
+The Connect PostgreSQL form, the Upload CSV form and the token form of Settings -> Access tokens SHALL be built from `FormField` with `TextField`, `PasswordField`, a native select or textarea (below) and, for the file, `FileDrop`; `src/ui` SHALL export the thin wrappers the screens use, and screens SHALL import only from `src/ui`. In the Connect form "Key" (required, hint "Lowercase letters, digits, underscore, up to 32."), "Name" (required), "Connection URL" (required, a `PasswordField` with `autoComplete="off"` and `noun` "password", so the names are "Show password" and "Hide password") and "Schema" (optional, hint "Defaults to public") are fields; the currency select stays a `FormField` with its hint. In the token form "Token name" (required) is a `TextField`, and "Role" and "Expires" are native selects with a value always, so they are neither required nor optional. The sign-in field "Access token" SHALL be a `PasswordField` with `autoComplete="off"` and `noun` "token", and the sign-in button keeps its present behaviour. `SelectInput` and `TextArea` SHALL render their native `select` and `textarea` inside `FormField` with the same border, radius, fill, focus ring and error state as `TextField` through the class `pl-field-native` (CSS only); a design-system `Select` and `TextArea` come with the designer's later components. The messages are: Key empty "Enter a key: lowercase letters, digits and underscores, up to 32."; Key invalid "Use up to 32 lowercase letters, digits or underscores, starting with a letter."; Key taken "That key is already used. Choose another one."; Name empty "Enter a name for this source."; Connection URL empty "Enter the connection URL of the database."; Token name empty "Enter a name for the token, so you can tell it apart later."; File missing "Choose a CSV file to upload." The connection URL SHALL still be cleared after a failed submit and SHALL never be in the DOM outside its input.
+
+#### Scenario: The connection URL
+
+- **WHEN** the Connect form is open
+- **THEN** "Connection URL" is an input with `type="password"` and `autocomplete="off"`, with a button named "Show password" after it
+
+#### Scenario: The secret stays out of the DOM
+
+- **WHEN** the form is submitted with the URL `postgres://r:pw-canary@h/db`, after the value was shown and hidden
+- **THEN** `document.body.innerHTML` does not contain `pw-canary` and the URL input is empty after a failure
+
+#### Scenario: The token form
+
+- **WHEN** "Create token" is pressed with an empty "Token name"
+- **THEN** no request is sent, the field shows "Enter a name for the token, so you can tell it apart later." and has focus, and the button was not disabled
+
+#### Scenario: Sign-in
+
+- **WHEN** the sign-in screen is shown in token mode
+- **THEN** "Access token" is a `PasswordField` with `type="password"`, `autocomplete="off"` and a button named "Show token"
+
+#### Scenario: Optional and required in the Connect form
+
+- **WHEN** the Connect form is read by role
+- **THEN** the textbox "Schema (optional)" exists, "Key", "Name" and "Connection URL" have `aria-required="true"`, and none of the labels has an asterisk
+
+### Requirement: Settings that apply at once are switches
+
+In Settings -> Data & privacy, for an admin, "Send sample values to the model" and "Send category values" SHALL be `Switch` components with their present help texts (the sentence about samples, and the category-values sentence), and each SHALL apply at once: toggling one SHALL call `PUT /api/v1/settings` with `{ includeSamples, redactColumns, categoryValues }` where the toggled value is the new one and the others are the last saved values (the saved list of hidden columns, never the unsaved text of the textarea), and SHALL on `200` show `role="status"` "Settings saved." and update the lines of "Where your data goes" from the answer. The switch SHALL show the new state at once; on failure it SHALL go back to the saved state and a `Notice` with `role="alert"` SHALL say "The setting was not saved. It is unchanged. Try again." (a `400` says "Some settings are not valid."). A toggle made while a save is in flight SHALL be ignored, and focus SHALL stay on the switch. "Columns to hide" SHALL stay a textarea in a form of its own with the button "Save hidden columns", validated as today (at most 100 lines of 1 to 128 characters, the field's error "Use up to 100 lines of 1 to 128 characters."), whose `PUT` carries the saved switch values. The General tab's theme choice (three values, kept in the browser) SHALL stay radio buttons, and the currency of a source SHALL stay a select that saves at once. A non-admin SHALL see the text list as today. Turning a switch ON while the configured model is remote asks for confirmation first (see `settings-screen`, "Turning a privacy switch on with a remote model asks first"); turning it off, or on with a local model, applies at once. No screen SHALL use `Checkbox` afterwards; the frontend `Checkbox` stays exported for forms.
+
+#### Scenario: Toggle sample values
+
+- **GIVEN** `includeSamples` is false and the saved hidden columns are `["email"]`
+- **WHEN** the admin turns "Send sample values to the model" on
+- **THEN** the call is `PUT /api/v1/settings` with `{ includeSamples: true, redactColumns: ["email"], categoryValues: <saved> }`, the switch is on, "Settings saved." shows, and "Sample values: sent" appears in "Where your data goes"
+
+#### Scenario: The textarea is not sent by a switch
+
+- **GIVEN** the admin typed `phone` in "Columns to hide" and did not save
+- **WHEN** a switch is toggled
+- **THEN** the body's `redactColumns` is the saved list, and the typed text stays in the textarea
+
+#### Scenario: Failure
+
+- **GIVEN** the `PUT` answers `500`
+- **WHEN** the switch is toggled
+- **THEN** the switch is back off, the alert "The setting was not saved. It is unchanged. Try again." shows, and focus is still on the switch
+
+#### Scenario: A toggle during a save
+
+- **WHEN** the switch is toggled twice before the first answer
+- **THEN** one request was sent
+
+#### Scenario: Hidden columns keep a button
+
+- **WHEN** the admin types a line of 129 characters and presses "Save hidden columns"
+- **THEN** the field shows "Use up to 100 lines of 1 to 128 characters." with focus on it and no `PUT` was made
+
+### Requirement: Upload CSV uses the drop zone and says what to do
+
+The Upload CSV form SHALL use `FileDrop` with `accept=".csv,text/csv"` under the label "CSV file" (required) with the hint "One .csv file, up to 50 MB, 1,000,000 rows and 200 columns." (the limits of the server: 52428800 bytes, `maxRows` 1000000, `maxColumns` 200). A file is accepted for upload when exactly one file is given, its name ends in `.csv` (any case) or its type is `text/csv`, it is not empty and it is not larger than 52428800 bytes; otherwise the field SHALL show the error of the first failed check and no file is kept. Choosing or dropping an accepted file SHALL select it, prefill "Name" from the file name without extension and "Key" as today. On submit the form SHALL call `POST /api/v1/sources/csv` as today with the zone in `uploading` and its Cancel aborting the request: after Cancel the zone is `selected` again with the file, the form keeps its values and no error is shown. A failure SHALL be shown according to the table in the design (message and what to do, per status, error and reason): a failure caused by the file is the error of the zone, a failure caused by the server, the key or the name is shown as the validation policy says (a `Notice` or the error of the key or name), and in both cases the person keeps the form. No message SHALL contain a code. The text "The file is stored in this server's sandbox database. Formulas are not run." stays.
+
+#### Scenario: Choose a file
+
+- **WHEN** the user chooses `sales.csv` with the keyboard-operated button
+- **THEN** the zone shows `sales.csv` and its size, "Name" is `sales` and "Key" is `sales`
+
+#### Scenario: Not a CSV
+
+- **WHEN** `report.pdf` is dropped
+- **THEN** the zone is in `error` with "That is not a CSV file. Choose a file that ends in .csv. In a spreadsheet, use Save as and pick CSV." and no request is made
+
+#### Scenario: Two files
+
+- **WHEN** two files are dropped
+- **THEN** the zone is in `error` with "Drop one file at a time. Choose the file you want to upload." and neither is kept
+
+#### Scenario: Too large before sending
+
+- **WHEN** a file of 52428801 bytes is chosen
+- **THEN** the zone is in `error` with the message for a file above the limit, and no request is made
+
+#### Scenario: A file the server rejects
+
+- **GIVEN** the server answers `422` `csv_invalid` with `reason` `csv_malformed`, `row` 5 and the file `sales.csv`
+- **WHEN** the user presses "Upload"
+- **THEN** the zone shows the error for a row with too many values naming row 5 ("Row 5 has more values than the header has columns. ..."), no code is shown, the form keeps its values and focus is on the file button
+
+#### Scenario: Cancel
+
+- **GIVEN** an upload that does not finish
+- **WHEN** the user presses "Cancel" in the zone
+- **THEN** the request was aborted, the zone is `selected` again, the status region says "Upload cancelled." and no error is shown
+
+#### Scenario: Every error has a message
+
+- **WHEN** the table of messages is checked against the loader's error codes and the statuses of the route
+- **THEN** every code that the route can return, and every status listed in the design, has a message, and a code that is not known gets the generic message for a rejected file
