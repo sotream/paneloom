@@ -13,8 +13,8 @@
 
 ## 2. Backend
 
-- [ ] 2.1 `reason` and `row` in the `422 csv_invalid` body; OpenAPI and `docs/api.md`
-- [ ] 2.2 Integration test: 201 columns, `a,b\n1,2,3\n` and an empty body give `csv_too_many_columns`, `csv_malformed` with `row` 2 and `csv_empty`; the body holds no cell
+- [x] 2.1 `reason` and `row` in the `422 csv_invalid` body; OpenAPI and `docs/api.md`
+- [x] 2.2 Integration test: 201 columns, `a,b\n1,2,3\n` and an empty body give `csv_too_many_columns`, `csv_malformed` with `row` 2 and `csv_empty`; the body holds no cell
 
 ## 3. Frontend
 
