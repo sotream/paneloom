@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -81,7 +81,6 @@ describe("generator cli", () => {
     const input = join(dir, "t.json");
     const output = join(dir, "out", "tokens.css");
     writeFileSync(input, JSON.stringify({ a: { b: { $type: "color" } } }));
-    execFileSync("pnpm", ["exec", "tsc", "-p", "tsconfig.build.json"], { cwd: pkg });
     const r = spawnSync("node", ["dist/tokens-cli.js", input, output], { cwd: pkg, encoding: "utf8" });
     expect(r.status).not.toBe(0);
     expect(r.stderr).toContain("a.b");
@@ -102,7 +101,6 @@ describe("build:tokens on a fresh checkout", () => {
     const output = join(dir, "tokens.css");
     writeFileSync(output, "stale");
     writeFileSync(input, JSON.stringify({ a: { b: { $type: "color" } } }));
-    execFileSync("pnpm", ["exec", "tsc", "-p", "tsconfig.build.json"], { cwd: pkg });
     expect(spawnSync("node", ["dist/tokens-cli.js", input, output], { cwd: pkg }).status).not.toBe(0);
     expect(existsSync(output)).toBe(false);
   });
@@ -183,7 +181,6 @@ describe("generator cli with a dark file", () => {
     writeFileSync(input, JSON.stringify({ a: { b: { $value: "#fff", $type: "color" } } }));
     const darkPath = join(dir, explicit ? "other.json" : "tokens.dark.json");
     writeFileSync(darkPath, JSON.stringify(dark));
-    execFileSync("pnpm", ["exec", "tsc", "-p", "tsconfig.build.json"], { cwd: pkg });
     const args = ["dist/tokens-cli.js", input, output, ...(explicit ? [darkPath] : [])];
     const r = spawnSync("node", args, { cwd: pkg, encoding: "utf8" });
     return { r, output };
