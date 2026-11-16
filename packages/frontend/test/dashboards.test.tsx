@@ -3,32 +3,58 @@ import { describe, expect, it } from "vitest";
 import { fakeApi, renderApp, SRC } from "./helpers.js";
 
 const DS = [
-  { id: "d1", sourceId: "s1", title: "CRM overview", version: 3, updatedAt: "2026-10-02T10:00:00.000Z" },
-  { id: "d2", sourceId: "s1", title: "Pipeline", version: 1, updatedAt: "2026-10-01T09:30:00.000Z" },
+  {
+    id: "d1", sourceId: "s1", title: "CRM overview", version: 3, updatedAt: "2026-10-02T10:00:00.000Z", widgetCount: 2,
+    layout: [{ x: 0, y: 0, w: 3, h: 2, type: "KpiCard" }, { x: 0, y: 2, w: 12, h: 4, type: "LineChart" }],
+  },
+  { id: "d2", sourceId: "s1", title: "Pipeline", version: 1, updatedAt: "2026-10-01T09:30:00.000Z", widgetCount: 1, layout: [{ x: 0, y: 0, w: 6, h: 4, type: "DataTable" }] },
 ];
 
-function setup(dashboards: unknown[] = DS) {
+function setup(dashboards: unknown[] = DS, sources: unknown[] = [SRC]) {
   const api = fakeApi();
   api.on("GET", "/api/v1/dashboards", { body: { dashboards } });
-  api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
+  api.on("GET", "/api/v1/sources", { body: { sources } });
   return api;
 }
 
-describe("dashboards list", () => {
-  it("lists", async () => {
+describe("dashboards page", () => {
+  it("shows a card per dashboard: thumbnail, title, source, widget count, update time", async () => {
     renderApp(setup(), { hash: "#/dashboards" });
     const a = await screen.findByRole("link", { name: "CRM overview" });
-    expect(a.getAttribute("href")).toBe("#/build/d1");
-    expect(screen.getByRole("link", { name: "Pipeline" }).getAttribute("href")).toBe("#/build/d2");
+    expect(a.getAttribute("href")).toBe("#/dashboards/d1");
+    expect(screen.getByRole("link", { name: "Pipeline" }).getAttribute("href")).toBe("#/dashboards/d2");
     expect(screen.getAllByText("CRM")).toHaveLength(2);
-    expect(screen.getAllByText(/^Updated /)).toHaveLength(2);
+    const card = a.closest("li")!;
+    expect(card.textContent).toContain("2 widgets");
+    expect(screen.getByRole("link", { name: "Pipeline" }).closest("li")!.textContent).toContain("1 widget · ");
+    expect(card.querySelector("time")?.getAttribute("datetime")).toBe("2026-10-02T10:00:00.000Z");
+    // the thumbnail: a rectangle per widget, hidden from assistive technology, no text
+    const svg = card.querySelector("svg.pl-thumb")!;
+    expect(svg.getAttribute("aria-hidden")).toBe("true");
+    expect(svg.querySelectorAll("rect")).toHaveLength(2);
+    expect(svg.textContent).toBe("");
   });
 
-  it("deletes", async () => {
+  it("puts the menu button beside the link, never inside it", async () => {
+    renderApp(setup(), { hash: "#/dashboards" });
+    const link = await screen.findByRole("link", { name: "CRM overview" });
+    const button = screen.getByRole("button", { name: "Actions for CRM overview" });
+    expect(link.contains(button)).toBe(false);
+    expect(link.closest("li")!.contains(button)).toBe(true);
+    expect(link.querySelector("button")).toBeNull();
+  });
+
+  it("deletes through the card's menu and the confirmation", async () => {
     const api = setup();
     api.on("DELETE", "/api/v1/dashboards/d1", { status: 204 });
     const { user } = renderApp(api, { hash: "#/dashboards" });
-    await user.click(await screen.findByRole("button", { name: "Delete CRM overview" }));
+    await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
+    const items = screen.getAllByRole("menuitem");
+    expect(items.map((i) => i.textContent)).toEqual(["Copy link", "Delete dashboard"]);
+    // Delete is last, after a divider, in the danger tone
+    expect(items[1]!.className).toContain("pl-menu-item--danger");
+    expect(screen.getByRole("menu").querySelector('[role="separator"]')).toBeTruthy();
+    await user.click(items[1]!);
     const d = screen.getByRole("alertdialog", { name: "Delete CRM overview?" });
     expect(within(d).getByText("This removes the dashboard and its history.")).toBeTruthy();
     await user.click(within(d).getByRole("button", { name: "Delete" }));
@@ -37,21 +63,48 @@ describe("dashboards list", () => {
     expect(screen.getByRole("link", { name: "Pipeline" })).toBeTruthy();
   });
 
+  it("copies the link of a dashboard and says Copied in the item", async () => {
+    let written = "";
+    const { user } = renderApp(setup(), { hash: "#/dashboards" });
+    // after userEvent.setup(), which installs its own clipboard
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (t: string) => void (written = t) } });
+    await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
+    await user.click(screen.getByRole("menuitem", { name: "Copy link" }));
+    expect(await screen.findByRole("menuitem", { name: "Copied" })).toBeTruthy();
+    expect(written).toMatch(/#\/dashboards\/d1$/);
+    expect(screen.getByRole("menu")).toBeTruthy();
+  });
+
   it("shows a fixed sentence for 429 and never server text", async () => {
     const api = setup();
     api.on("DELETE", "/api/v1/dashboards/d1", { status: 429, body: { error: "rate_limited", message: "CANARY" } });
     const { user } = renderApp(api, { hash: "#/dashboards" });
-    await user.click(await screen.findByRole("button", { name: "Delete CRM overview" }));
+    await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete dashboard" }));
     await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     expect(await screen.findByText("Too many requests. Wait a moment and try again.")).toBeTruthy();
     expect(screen.queryByText(/CANARY/)).toBeNull();
     expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1);
   });
 
-  it("empty", async () => {
+  it("empty, with a source: says so and offers New dashboard to an editor", async () => {
     renderApp(setup([]), { hash: "#/dashboards" });
     expect(await screen.findByText("No dashboards yet.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Build one" })).toBeTruthy();
+    expect(screen.getAllByRole("link", { name: "New dashboard" }).map((l) => l.getAttribute("href"))).toEqual(["#/dashboards/new", "#/dashboards/new"]);
+  });
+
+  it("empty for a viewer: no button", async () => {
+    const api = setup([]);
+    api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: "viewer", label: "Ada" } } });
+    renderApp(api, { hash: "#/dashboards" });
+    expect(await screen.findByText("No dashboards yet.")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "New dashboard" })).toBeNull();
+  });
+
+  it("empty with no sources: Connect data first, linking to Sources", async () => {
+    renderApp(setup([], []), { hash: "#/dashboards" });
+    expect(await screen.findByText("Connect data first")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Go to Sources" }).getAttribute("href")).toBe("#/sources");
   });
 
   it("load fails", async () => {

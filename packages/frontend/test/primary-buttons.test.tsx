@@ -4,8 +4,8 @@ import { fakeApi, renderApp, SRC } from "./helpers.js";
 
 const PRIMARY = ".pl-button--primary";
 const primaries = (root: ParentNode) => Array.from(root.querySelectorAll(PRIMARY));
-/** Primary buttons of the page layer: those outside any dialog. */
-const pagePrimaries = () => primaries(document.body).filter((el) => !el.closest("[role=dialog],[role=alertdialog]"));
+/** Primary buttons of the page layer: those outside any dialog and outside the top bar (its New dashboard button is on every page). */
+const pagePrimaries = () => primaries(document.body).filter((el) => !el.closest("[role=dialog],[role=alertdialog],.topbar"));
 
 const ME = { body: { ok: true, version: "1", actor: { kind: "user", role: "admin", label: "Ada" }, csrf: "c" } };
 
@@ -33,7 +33,7 @@ describe("one primary button per layer", () => {
     a.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
     a.on("GET", "/api/v1/tokens", { body: { tokens: [] } });
     a.on("POST", "/api/v1/tokens", { status: 201, body: { id: "t", name: "ci", role: "viewer", createdBy: "u", createdAt: "2026-10-03T10:00:00.000Z", expiresAt: null, lastUsedAt: null, revokedAt: null, token: "pnl_X" } });
-    const { user } = renderApp(a, { hash: "#/access" });
+    const { user } = renderApp(a, { hash: "#/settings/access-tokens" });
     await screen.findByText("No API tokens yet.");
     expect(pagePrimaries()).toHaveLength(0);
     await user.type(screen.getByLabelText("Token name"), "ci");
@@ -42,6 +42,15 @@ describe("one primary button per layer", () => {
     expect(primaries(dialog)).toHaveLength(1);
     expect(within(dialog).getByRole("button", { name: "Done" }).matches(PRIMARY)).toBe(true);
     expect(pagePrimaries()).toHaveLength(0);
+  });
+
+  it("the top bar has one, New dashboard, for an editor, and none for a viewer", async () => {
+    const a = fakeApi();
+    a.on("GET", "/api/v1/session", { body: { ok: true, version: "1", actor: { kind: "user", role: "viewer", label: "Ada" } } });
+    a.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
+    renderApp(a, { hash: "#/sources" });
+    await screen.findByText("CRM");
+    expect(primaries(document.querySelector(".topbar")!)).toHaveLength(0);
   });
 
   it("Sign-in with a provider: only the link is primary", async () => {

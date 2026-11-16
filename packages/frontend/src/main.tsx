@@ -5,6 +5,9 @@ import "@paneloom/design-system/styles.css";
 import "./ui/ui.css";
 import "./canvas/canvas.css";
 import { App } from "./App.js";
+import { initTheme } from "./theme.js";
+
+initTheme();
 
 const root = document.getElementById("root");
 if (root) {

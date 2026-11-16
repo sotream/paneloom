@@ -6,8 +6,9 @@ import { useLoad } from "../hooks.js";
 import { REQUEST_VISIBLE, errorText, modelFailure, modelFailureDefault, sourceErrors } from "../messages.js";
 import type { Clarification, DashboardRecord, GenerateResponse, Outcome } from "../types.js";
 import { Button, Notice, Screen, SelectInput, Skeleton, TextArea } from "../ui/index.js";
+import { useDashboardHeader } from "./dashboard-header.js";
 
-type Shown = Pick<DashboardRecord, "id" | "version" | "dashboard"> & { title: string; sourceId?: string };
+type Shown = Pick<DashboardRecord, "id" | "version" | "dashboard"> & { title: string; sourceId?: string; updatedAt?: string };
 
 const MAX = 2000;
 // The model layer stops asking after two clarifications.
@@ -23,7 +24,7 @@ export function withClarifications(text: string, lines: string[]): string {
 const plural = (n: number) => `${n} ${n === 1 ? "issue" : "issues"}`;
 
 export function Build({ id }: { id?: string }) {
-  const { api, replace } = useEnv();
+  const { api, replace, now } = useEnv();
   const editor = useCan("editor");
   const [sources, reloadSources] = useLoad((s) => api.listSources(s), []);
   const [sourceId, setSourceId] = useState("");
@@ -56,7 +57,7 @@ export function Build({ id }: { id?: string }) {
     setLoadError(false);
     api.getDashboard(id, c.signal).then(
       (r) => {
-        setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId });
+        setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: r.updatedAt });
         setSourceId(r.sourceId);
         setBuilt(null);
       },
@@ -90,10 +91,10 @@ export function Build({ id }: { id?: string }) {
         const code = res.error.code;
         if (code !== "provider_cancelled") setError(modelFailure[code] ?? modelFailureDefault);
       } else {
-        setShown({ id: res.dashboardId, version: res.version, dashboard: res.dashboard, title: res.dashboard.title, sourceId: chosen.id });
+        setShown({ id: res.dashboardId, version: res.version, dashboard: res.dashboard, title: res.dashboard.title, sourceId: chosen.id, updatedAt: new Date(now()).toISOString() });
         setBuilt({ partial: res.status === "partial" ? res.widgets.filter((w) => w.status !== "ok") : [] });
         setLines([]);
-        replace(`#/build/${encodeURIComponent(res.dashboardId)}`);
+        replace(`#/dashboards/${encodeURIComponent(res.dashboardId)}`);
       }
     } catch (e) {
       if (!isAbort(e)) setError(errorText(e, sourceErrors));
@@ -119,6 +120,16 @@ export function Build({ id }: { id?: string }) {
     void run(withClarifications(base.current, next), next.length);
   };
 
+  // a new version (an edit, an undo, a rename) is dated now: the list answers with the server's time when the page is next opened
+  const onRecord = (r: Pick<DashboardRecord, "id" | "version" | "dashboard">) =>
+    setShown((s) => (s ? { ...s, ...r, title: r.dashboard.title, updatedAt: new Date(now()).toISOString() } : s));
+  const header = useDashboardHeader({
+    record: id ? shown : null,
+    sourceName: list.find((s) => s.id === shown?.sourceId)?.name ?? "",
+    updatedAt: shown?.updatedAt,
+    onRecord,
+  });
+
   if (notFound) {
     return (
       <Screen title="Dashboard not found">
@@ -130,7 +141,12 @@ export function Build({ id }: { id?: string }) {
   }
 
   return (
-    <Screen title="Build">
+    <Screen
+      title={id ? (shown?.title ?? "Dashboard") : "New dashboard"}
+      {...(id && { back: <a href="#/dashboards">‹ Dashboards</a> })}
+      {...(id && shown && { meta: header.meta, actions: header.actions, titleEditor: header.titleEditor })}
+    >
+      {id && header.overlays}
       {sources.state === "loading" && <Skeleton label="Loading sources..." />}
       {sources.state === "error" && (
         <>
@@ -148,7 +164,7 @@ export function Build({ id }: { id?: string }) {
           Connect a data source first. <a href="#/sources">Go to Sources</a>
         </p>
       )}
-      {editor && sources.state === "ok" && list.length > 0 && (
+      {editor && !id && sources.state === "ok" && list.length > 0 && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -242,14 +258,7 @@ export function Build({ id }: { id?: string }) {
         </>
       )}
       {shown ? (
-        <div>
-          <h2>{shown.title}</h2>
-          <DashboardCanvas
-            key={shown.id}
-            record={shown}
-            onRecord={(r) => setShown((s) => (s ? { ...s, ...r, title: r.dashboard.title } : s))}
-          />
-        </div>
+        <DashboardCanvas key={shown.id} record={shown} onRecord={onRecord} />
       ) : (
         editor && !loadError && !id && !busy && sources.state === "ok" && list.length > 0 && <p>Your dashboard will appear here.</p>
       )}

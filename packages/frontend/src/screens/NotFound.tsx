@@ -4,7 +4,7 @@ export function NotFound() {
   return (
     <Screen title="Page not found">
       <p>
-        <a href="#/build">Go to Build</a>
+        <a href="#/dashboards">Go to Dashboards</a>
       </p>
     </Screen>
   );
