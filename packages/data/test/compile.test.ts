@@ -110,6 +110,12 @@ describe("generated SQL", () => {
         expect(e?.code, by).toBe("unknown_alias");
       }
     });
+    it("extraRow asks for one more than the limit, after the limit is validated, and only then", () => {
+      expect(adapter.compile(kinds, FX_SCHEMA, { distinct: true, extraRow: true }).params).toEqual([51]);
+      expect(adapter.compile(kinds, FX_SCHEMA).params).toEqual([50]);
+      expect(adapter.compile(withQuery(kinds, { limit: 10000 }), FX_SCHEMA, { extraRow: true }).params).toEqual([10001]); // the largest valid limit still gets its extra row
+      expect(() => adapter.compile(withQuery(kinds, { limit: 10001 }), FX_SCHEMA, { extraRow: true })).toThrow(); // an invalid limit stays invalid
+    });
     it("keeps the values in parameters and is deterministic", () => {
       expect(adapter.compile(kinds, FX_SCHEMA, { distinct: true })).toEqual(adapter.compile(kinds, FX_SCHEMA, { distinct: true }));
     });

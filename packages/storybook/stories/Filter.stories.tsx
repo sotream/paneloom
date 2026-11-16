@@ -69,9 +69,9 @@ export const Icons: Story = {
   ),
 };
 
-export const CutList: Story = { render: () => <div style={{ minHeight: 360 }}><One options={MANY} label="Region" note="First 12 of 312 values" /></div> };
+export const CutList: Story = { render: () => <div style={{ minHeight: 360 }}><One options={MANY} label="Region" note="Showing first 12 values, A–Z" /></div> };
 
-export const CutListSeveralValues: Story = { render: () => <div style={{ minHeight: 360 }}><Several note="First 4 of 312 values" /></div> };
+export const CutListSeveralValues: Story = { render: () => <div style={{ minHeight: 360 }}><Several note="Showing first 4 values, A–Z" /></div> };
 
 /** The ring of a button inside the popover: a gap in the popover's own colour (Apply takes the focus when the story opens, with the ring shown on :focus, since a story cannot press Tab). */
 export const PopoverFocus: Story = {

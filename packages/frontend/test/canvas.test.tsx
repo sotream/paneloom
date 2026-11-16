@@ -748,7 +748,7 @@ describe("filters", () => {
     expect(bodies(api, "leads-by-stage")[1]).toEqual({ filters: [{ filterId: "stage-filter", value: ["new", "won"] }] });
   });
 
-  it("a list cut at its limit says so: First 50 of 312 values; none when the count equals the listed values or is absent", async () => {
+  it("a list the run says is truncated says so: Showing first 50 values, A–Z; none when it is not", async () => {
     const names = (n: number, withNull = false) => [...Array.from({ length: n }, (_, i) => `name ${String(i).padStart(3, "0")}`), ...(withNull ? [null] : [])];
     const cut = async (rows: unknown[], extra: object) => {
       const api = fakeApi();
@@ -758,32 +758,30 @@ describe("filters", () => {
       await user.click(await within(await screen.findByRole("group", { name: "Filters" })).findByRole("combobox", { name: "Stage" }));
       return user;
     };
-    await cut(names(50), { valuesTotal: 312 });
-    expect(screen.getByText("First 50 of 312 values")).toBeTruthy();
+    await cut(names(50), { truncated: true });
+    expect(screen.getByText("Showing first 50 values, A–Z")).toBeTruthy();
     expect(screen.getAllByRole("option")).toHaveLength(51); // All and the 50 values, not the note
+    expect(document.querySelector(".pl-filter-note")!.className).toContain("pl-t-caption");
     cleanup();
-    await cut(names(49, true), { valuesTotal: 49 }); // 49 values and a null: 50 rows at the limit, the count skips nulls
+    await cut(names(50), { truncated: false }); // exactly 50 values: not cut
+    expect(document.querySelector(".pl-filter-note")).toBeNull();
+    cleanup();
+    await cut(names(49, true), { truncated: false }); // 49 values and the empty one: not cut, the empty value is last
     expect(screen.getAllByRole("option").at(-1)!.textContent).toBe("(No stage)");
     expect(document.querySelector(".pl-filter-note")).toBeNull();
     cleanup();
-    await cut(names(50), { valuesTotal: 50 });
-    expect(document.querySelector(".pl-filter-note")).toBeNull();
-    cleanup();
-    await cut(names(50), {});
-    expect(document.querySelector(".pl-filter-note")).toBeNull();
-    cleanup();
-    await cut(names(50), { valuesTotal: 1234 });
-    expect(screen.getByText("First 50 of 1,234 values")).toBeTruthy();
+    await cut(names(1234), { truncated: true }); // the number is of the values listed
+    expect(screen.getByText("Showing first 1,234 values, A–Z")).toBeTruthy();
   });
 
   it("a multiselect cut at its limit has the note above the footer", async () => {
     const api = fakeApi();
     serve(api);
-    api.on("POST", run("stage-filter"), { body: { ...optionsResult("stage", Array.from({ length: 50 }, (_, i) => `v${i}`)).body, valuesTotal: 200 } });
+    api.on("POST", run("stage-filter"), { body: { ...optionsResult("stage", Array.from({ length: 50 }, (_, i) => `v${i}`)).body, truncated: true } });
     const f = filter("multiselect", "stage", "stage-filter", ["leads-by-stage"]);
     const { user } = renderCanvas(api, { dashboard: withWidgets([...clone(D.widgets), f] as Dashboard["widgets"]) });
     await user.click(await screen.findByRole("button", { name: "Stages All" }));
-    expect(await screen.findByText("First 50 of 200 values")).toBeTruthy();
+    expect(await screen.findByText("Showing first 50 values, A–Z")).toBeTruthy();
   });
 
   it("the filters are in the bar, not cards; Reset clears every choice; the pencil opens the inspector", async () => {

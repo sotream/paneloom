@@ -106,7 +106,7 @@ export function FilterMultiSelect({ label, options, value, onApply, unavailable,
               <FilterOption key={o.value} label={o.label} checked={draft.includes(o.value)} tabIndex={stop === i + 1 ? 0 : -1} onToggle={() => toggle(o.value)} onFocus={() => setStop(i + 1)} />
             ))}
           </div>
-          {note && <div id={`${uid}-note`} className="pl-filter-note pl-t-label">{note}</div>}
+          {note && <div id={`${uid}-note`} className="pl-filter-note pl-t-caption">{note}</div>}
           <div className="pl-filter-popover__footer">
             <span className="pl-filter-popover__summary pl-t-label" aria-live="polite">{draft.length === 0 ? "None selected" : `${draft.length} of ${options.length} selected`}</span>
             <Button variant="ghost" size="s" onClick={() => setDraft([])}>Clear</Button>

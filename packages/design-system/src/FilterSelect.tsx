@@ -117,7 +117,7 @@ export function FilterSelect({ label, options, value, onChange, unavailable, not
               </div>
             ))}
           </div>
-          {note && <div id={`${uid}-note`} className="pl-filter-note pl-t-label">{note}</div>}
+          {note && <div id={`${uid}-note`} className="pl-filter-note pl-t-caption">{note}</div>}
         </div>
       )}
     </div>
