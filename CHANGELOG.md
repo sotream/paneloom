@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The date filter (`date-range-filter`, the control)
+
+- A `date_range` Filter is drawn with the designer's date filter: the trigger "Per widget", presets (Last 7, 30, 90 days, This month, Last month, This quarter, Year to date, counted from the viewer's day), a one-month calendar (Monday first, six rows, the data's bounds), and a custom range of two clicks and "Apply". New design-system components `CalendarDay`, `Calendar`, `DateFilterPopover`, `DateRangeFilter` with the keyboard and ARIA pattern of a date-picker dialog, stories in both themes.
+
 ### A date range replaces the period (`date-range-filter`, server and run side)
 
 - **A change of meaning.** A `date_range` Filter used to be added to a widget's own conditions; it now replaces the period the AI chose: on a widget with a period the period is removed and the range is applied on the widget's own period column, a widget with no period but with the Filter's column is filtered on it, and any other widget is skipped ("Not filtered by <label>"). Stored Filters and the request format are unchanged. The run says which range ran (`dashboardFilters.applied[].period`) and the header, the period-outside-data state and the Query tab's Period show it. A date Filter's own run is now one `min`/`max` aggregate (no list of dates) returning `dataBounds`.
