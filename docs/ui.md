@@ -36,6 +36,18 @@ applies the condition wherever the widget's table has the filter's column, even 
 result a filter emptied says "No data for this widget." inline. Query details shows a "Dashboard filter" row ("Stage is won") besides the widget's own filters, the SQL is the SQL that ran, and Copy for AI and
 Copy SQL carry the chosen filters. A run that fails (a rate limit, a timeout) shows that widget's error and Retry, never its old rows under the new filter. The choices are view state: not saved, not stored. "Show query" and "Edit with AI" open the widget inspector (below); "Undo last change" reverts to the version before the last change (kept until you leave the screen).
 
+### Motion on the canvas
+
+Tokens only (see [design-system.md](design-system.md#motion)). `src/canvas/motion.ts` holds the logic that is not CSS:
+
+- **Appear and stagger.** The first time a widget has data its content fades in and rises 4 px (`useEnter`: `rise`); widgets that have data and no step yet in the same render get the steps 0, 1, 2, 3, 3, 3 in layout order (`staggerSteps`, kept in a ref, never stored), and the shell sets `--stagger-index`. A widget that becomes ready later starts at 0. After a new query (a filter, a refine, a retry) the widget shows its loading state as before and the new data only fades in (`fade`, no rise, no stagger). A widget with data is never held back.
+- **Chart first draw.** Each widget frame has a flag `drawn` (a ref: not stored, gone with the widget). The line chart (its dashed incomplete-bucket segment with it) is revealed left to right and the bars grow from the axis only for the first chart that has data (`useDrawOnce`); a new query, a filter, a refine, a sort, a switch to the table and back, or a resize does not draw again. A table and a KPI only fade in; a KPI value never counts up.
+- **Chart and table** cross-fade (`ViewSwap`): the old view is a picture (`aria-hidden`, `inert`) out of the flow until its fade ends; no query is run. A sort of the bars with no new query moves each bar (design-system `BarChart`); in this app a sort in the Edit tab changes the widget's query, so it takes the loading path and the new data fades in.
+- **Inspector.** It slides in from the right (slow, standard) while the canvas padding shrinks over the same time and curve (the one allowed layout animation; the widget grid never animates its own size or position); it leaves with a fade over fast, `inert`, staying mounted until the animation ends. In the sheet form (narrow windows) it scales from 0.98 to 1. Focus goes back to the opener at once.
+- **Dialog.** The scrim fades in and the dialog scales from 0.98 to 1 and fades in over slow. Its exit (fast, exit) is not animated yet: the six dialogs are unmounted by their screens, so the element is gone before an exit could play. Deferred.
+- **Highlight.** `useHighlight` starts the wash when a widget changed through the chat shows its new data: in, held `HIGHLIGHT_HOLD_MS` (1200 ms) after the fade-in ends, out, then nothing. The Edit tab's "Widget updated" is the one change that counts today; the chat panel will use the same path. It is separate from the selected state.
+- **Reduced motion.** No movement anywhere; every fade runs over fast; a switch of view or a new first appearance is a cross-fade; the canvas width changes at once.
+
 ### Widget inspector
 
 "Show query" opens a 400 px panel for the widget (Query tab), "Edit with AI" opens it on the Edit tab; a viewer has only the Query tab. The widget gets the

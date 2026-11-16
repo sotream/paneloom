@@ -1,0 +1,84 @@
+import { describe, expect, it } from "vitest";
+import { styleFiles, readStyle } from "./helpers.js";
+
+/** A looping ambient animation (the skeleton shimmer, the progress bar) has no token: the tokens are for transitions and one-off animations. */
+const ambient = (decl: string) => /\binfinite\b/.test(decl);
+
+/** The declarations of a stylesheet that carry a time or a curve, with the file named. */
+export function literalMotion(files: Record<string, string>): string[] {
+  const found: string[] = [];
+  for (const [file, css] of Object.entries(files)) {
+    for (const decl of css.match(/(?:transition|animation)[a-z-]*\s*:[^;}]+/g) ?? []) {
+      if (ambient(decl)) continue;
+      if (/\d(?:ms|s)\b/.test(decl.replace(/\b0s\b/g, "")) || /cubic-bezier\(/.test(decl)) found.push(`${file}: ${decl.trim()}`);
+    }
+  }
+  return found;
+}
+
+const files = () => Object.fromEntries(styleFiles.map((f) => [f, readStyle(f)]));
+
+describe("motion tokens only", () => {
+  it("no design-system stylesheet has a literal duration or cubic-bezier", () => {
+    expect(literalMotion(files())).toEqual([]);
+  });
+
+  it("names the file and the declaration of a literal duration", () => {
+    expect(literalMotion({ "x.css": ".a { transition: opacity 150ms; }" })).toEqual(["x.css: transition: opacity 150ms"]);
+    expect(literalMotion({ "y.css": ".a { animation: k 0.2s ease; }" })).toHaveLength(1);
+    expect(literalMotion({ "z.css": ".a { transition: opacity var(--motion-duration-fast) cubic-bezier(0, 0, 1, 1); }" })).toHaveLength(1);
+  });
+
+  it("a looping ambient animation is not a transition", () => {
+    expect(literalMotion({ "w.css": ".a { animation: spin 1.5s linear infinite; }" })).toEqual([]);
+  });
+
+  it("every transition and animation takes its time and curve from a token", () => {
+    for (const [file, css] of Object.entries(files())) {
+      for (const decl of css.match(/(?:^|[;{\s])(?:transition|animation)\s*:[^;}]+/g) ?? []) {
+        if (ambient(decl) || /:\s*none\b/.test(decl) || /:\s*opacity\s+0s\b/.test(decl)) continue;
+        expect(decl, file).toMatch(/var\(--motion-duration-/);
+      }
+    }
+  });
+});
+
+describe("reduced motion", () => {
+  const block = (css: string) => css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+  const animated = (css: string) => [...css.matchAll(/([^{}]+)\{[^{}]*\banimation\s*:([^;}]+)/g)].map((m) => [m[1]!.trim(), m[2]!.trim()] as const);
+
+  it("every keyframe animation has its own reduced variant, or is an opacity fade that is already as short as the variant", () => {
+    for (const f of styleFiles) {
+      const css = readStyle(f);
+      const at = css.indexOf("@media (prefers-reduced-motion: reduce)");
+      const plain = at < 0 ? css : css.slice(0, at);
+      const reduced = at < 0 ? "" : block(css);
+      for (const [selector, value] of animated(plain.replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, ""))) {
+        const fadeAtFast = /^pl-(?:in|out)-fade\b/.test(value) && /--motion-duration-fast/.test(value);
+        if (!fadeAtFast) expect(reduced, `${f}: ${selector}`).toContain(selector);
+      }
+    }
+  });
+
+  it("a reduced variant moves nothing: it uses only opacity keyframes", () => {
+    for (const f of styleFiles) {
+      const css = readStyle(f);
+      if (!css.includes("@media (prefers-reduced-motion: reduce)")) continue;
+      for (const [selector, value] of animated(block(css))) {
+        const name = value.split(/\s+/)[0]!;
+        if (name === "none") continue;
+        if (name === "pl-progress-pulse") continue; // the progress bar's own pulse: opacity only, 2 s, owned by the loading component
+        expect(["pl-in-fade", "pl-out-fade"], `${f}: ${selector}`).toContain(name);
+      }
+    }
+  });
+
+  it("the global rule keeps opacity transitions on the fast duration and zeroes the stagger", () => {
+    const css = readStyle("reduced-motion.css");
+    expect(css).toMatch(/transition-property:\s*opacity\s*!important/);
+    expect(css).toMatch(/transition-duration:\s*var\(--motion-duration-fast\)\s*!important/);
+    expect(css).toMatch(/transition-delay:\s*0s\s*!important/);
+    expect(readStyle("motion.css")).not.toMatch(/\bstagger\b[^;]*reduce/); // the stagger is zeroed by the variant of .pl-appear itself
+    expect(block(readStyle("motion.css"))).toMatch(/\.pl-appear \{ animation: pl-in-fade var\(--motion-duration-fast\)/);
+  });
+});

@@ -1,3 +1,4 @@
+import { usePresence } from "./presence.js";
 import { cloneElement, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
 export const TOOLTIP_DELAY_MS = 500;
@@ -15,6 +16,7 @@ export function Tooltip({ text, children }: TooltipProps) {
   const [open, setOpen] = useState(false);
   const pressed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const presence = usePresence<HTMLSpanElement>(open);
 
   const clear = useCallback(() => {
     if (timer.current !== undefined) clearTimeout(timer.current);
@@ -59,8 +61,8 @@ export function Tooltip({ text, children }: TooltipProps) {
       onKeyDown={onKeyDown}
     >
       {open ? cloneElement(children, { "aria-describedby": id }) : children}
-      {open && (
-        <span role="tooltip" id={id} className={text.includes("\n") ? "pl-tooltip pl-tooltip--lines pl-t-label" : "pl-tooltip pl-t-label"}>
+      {presence.mounted && (
+        <span role="tooltip" id={id} ref={presence.ref} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} className={text.includes("\n") ? "pl-tooltip pl-tooltip--lines pl-t-label" : "pl-tooltip pl-t-label"}>
           {text.includes("\n") ? text.split("\n").map((line, i) => <span key={i}>{line}</span>) : text}
         </span>
       )}

@@ -86,6 +86,8 @@ export type LineChartProps = {
   ariaLabel: string;
   /** A point whose crosshair and tooltip are shown at first, until the pointer or the keyboard moves (for stories and docs). */
   initialActive?: number;
+  /** Play the first draw: the lines, with their dashed segment, are revealed left to right over `--motion-duration-chart`. The caller sets it only the first time the chart has data. */
+  draw?: boolean;
 };
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -177,7 +179,7 @@ export function LineChart(props: LineChartProps) {
   const thresholdY = showThreshold ? yOf(threshold.value) : 0;
 
   return (
-    <div className="pl-lc" style={{ width, height }}>
+    <div className={props.draw ? "pl-lc pl-lc--draw" : "pl-lc"} style={{ width, height }}>
       {legend && (
         <ul className="pl-lc-legend">
           {series.map((s, k) => (
