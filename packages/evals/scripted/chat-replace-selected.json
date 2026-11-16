@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"changes\",\"text\":\"Changed the card to the total amount of won deals.\",\"widget\":{\"id\":\"leads-total\",\"component\":\"KpiCard\",\"props\":{\"title\":\"Won amount\",\"format\":\"number\",\"polarity\":\"higher_is_better\"},\"query\":{\"source\":\"crm\",\"table\":\"leads\",\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"total\"}],\"dimensions\":[],\"filters\":[{\"field\":\"stage\",\"op\":\"eq\",\"value\":\"won\"}],\"orderBy\":[],\"limit\":1},\"layout\":{\"col\":0,\"row\":0,\"w\":3,\"h\":2},\"confidence\":0.9,\"assumptions\":[\"Sum of the amount of leads at the won stage.\"]}}"
+  ]
+}

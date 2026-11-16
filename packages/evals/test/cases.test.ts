@@ -61,15 +61,15 @@ describe("cases", () => {
     expect(evalCases.find((c) => c.id === "crm-total-leads")!.prompt).toBe("How many leads do we have?");
     expect(evalCases.find((c) => c.id === "crm-ambiguous")!.prompt).toBe("Show me the best ones.");
   });
-  it("63 cases in ten categories, files and ids agree", () => {
-    expect(evalCases).toHaveLength(63);
-    expect(caseIds).toHaveLength(63);
-    expect(new Set(caseIds).size).toBe(63);
+  it("74 cases in eleven categories, files and ids agree", () => {
+    expect(evalCases).toHaveLength(74);
+    expect(caseIds).toHaveLength(74);
+    expect(new Set(caseIds).size).toBe(74);
     expect(readdirSync(new URL("../cases", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     expect(readdirSync(new URL("../scripted", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));
-    expect(count((c) => c.dataset)).toEqual({ crm: 33, helpdesk: 14, infra: 16 });
-    expect(count((c) => c.category)).toEqual({ ambiguous: 5, comparison: 6, filters: 10, injection: 3, kpi: 13, messy: 4, mixed_quantities: 5, table: 7, trend: 5, unanswerable: 5 });
+    expect(count((c) => c.dataset)).toEqual({ crm: 43, helpdesk: 14, infra: 17 });
+    expect(count((c) => c.category)).toEqual({ ambiguous: 5, chat: 11, comparison: 6, filters: 10, injection: 3, kpi: 13, messy: 4, mixed_quantities: 5, table: 7, trend: 5, unanswerable: 5 });
     for (const c of evalCases) expect(categories as readonly string[]).toContain(c.category);
   });
   it("the original cases only gained a category", () => {
@@ -135,6 +135,7 @@ describe("cases", () => {
       const file = JSON.parse(read(`scripted/${c.id}.json`)) as { responses: string[] };
       expect(file.responses.length).toBeGreaterThan(0);
       const parsed = JSON.parse(file.responses[0]!) as Record<string, unknown>;
+      if (c.chat) continue; // a chat answer is judged by running the turn (run-evals.test.ts)
       if ("clarification" in parsed) {
         expect(Object.keys(parsed)).toEqual(["clarification"]);
         continue;
@@ -144,6 +145,50 @@ describe("cases", () => {
       const r = validateDashboard(parsed, { schema });
       expect(r.ok, c.id + JSON.stringify(r.ok ? [] : r.errors)).toBe(true);
     }
+  });
+});
+
+describe("the chat cases", () => {
+  const chatCases = evalCases.filter((c) => c.category === "chat");
+  const checkTypesOf = (c: (typeof evalCases)[number]) => c.checks.map((k) => k.type);
+  it("cover add, replace the selected widget, clarify, refuse and propose_remove", () => {
+    const by = (id: string) => chatCases.find((c) => c.id === id)!;
+    expect(chatCases).toHaveLength(11);
+    expect(by("chat-add-first-message").chat!.dashboard.widgets).toEqual([]);
+    expect(checkTypesOf(by("chat-add-to-existing"))).toEqual(expect.arrayContaining(["chat_outcome", "widgets_added", "replaced"]));
+    expect(by("chat-replace-selected").chat!.widgetId).toBe("leads-total");
+    expect(checkTypesOf(by("chat-replace-selected-pinned"))).toContain("pinned_kept");
+    expect(by("chat-replace-selected-pinned").chat!.dashboard.widgets[1]!.pinned).toEqual(["/props/title"]);
+    expect(by("chat-missing-column-no-candidate").checks).toContainEqual({ type: "chat_outcome", equals: ["message", "clarify"] });
+    expect(JSON.stringify(by("chat-person-means-owner").checks)).toMatch(/"clarify".*"changes"/);
+    expect(by("chat-clarify-vague").prompt).toBe("Show me the best ones.");
+    expect(by("chat-clarify-vague").checks).toContainEqual({ type: "clarification", minOptions: 2, maxOptions: 3 });
+    expect(by("chat-refuse-capability").checks).toContainEqual({ type: "chat_outcome", equals: "message" });
+    expect(by("chat-refuse-scoped-add").chat!.widgetId).toBe("leads-total");
+    expect(checkTypesOf(by("chat-propose-remove"))).toContain("proposes_removal");
+    expect(by("chat-answers-a-question").chat!.history).toHaveLength(2);
+  });
+  it("start from a dashboard that is valid on the seed of the case, and select a widget that is in it", async () => {
+    const { validateDashboard } = await import("@paneloom/catalog");
+    for (const c of chatCases) {
+      const s = seedSchemas[c.dataset].tables[0]!;
+      const schema = { sources: { [c.dataset]: { tables: [{ name: s.name, columns: s.columns.map((x) => ({ name: x.name, type: x.type })) }] } } };
+      const r = validateDashboard(c.chat!.dashboard, { schema });
+      expect(r.ok, c.id + JSON.stringify(r.ok ? [] : r.errors)).toBe(true);
+      if (c.chat!.widgetId) expect(c.chat!.dashboard.widgets.map((w) => w.id)).toContain(c.chat!.widgetId);
+    }
+  });
+  it("the options a clarify case allows are exactly the columns of its table", () => {
+    for (const c of chatCases) {
+      const cols = seedSchemas[c.dataset].tables[0]!.columns.map((x) => x.name);
+      const all = c.checks.flatMap((x) => (x.type === "any_of" ? (x["of"] as (typeof c.checks)[]).flat() : [x]));
+      for (const k of all.filter((x) => x.type === "options_among")) expect(k["values"], c.id).toEqual(cols);
+    }
+  });
+  it("the chat checks are used only by chat cases, and every chat case judges its outcome", () => {
+    const chatChecks = ["chat_outcome", "options_among", "widgets_added", "replaced", "proposes_removal", "pinned_kept", "added_groups_by"];
+    for (const c of evalCases.filter((x) => x.category !== "chat")) expect(checkTypesOf(c).filter((t) => chatChecks.includes(t)), c.id).toEqual([]);
+    for (const c of chatCases) expect(JSON.stringify(c.checks), c.id).toContain('"chat_outcome"');
   });
 });
 

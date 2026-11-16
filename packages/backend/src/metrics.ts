@@ -5,8 +5,8 @@ import type pg from "pg";
 /** Prometheus text format, written by hand. Every label value comes from a fixed set. */
 
 const METHODS = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"];
-const KINDS = ["generate", "edit", "run"];
-const STATUSES = ["ok", "partial", "clarification", "failed", "rejected", "timeout", "unreachable"];
+const KINDS = ["generate", "edit", "chat", "run"];
+const STATUSES = ["ok", "partial", "clarification", "failed", "rejected", "timeout", "unreachable", "conflict"];
 const QUERY_STATUSES = ["ok", "rejected", "timeout", "unreachable"];
 const LIMITS = ["requests", "model", "auth_failures"];
 const BUDGETS = ["source_queries", "model_tokens"];

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseModelOutput } from "../src/index.js";
+import { mendJson } from "../src/parse.js";
 
 const codeOf = (x: unknown) => {
   const r = parseModelOutput(x);
@@ -98,5 +99,75 @@ describe("clarifications", () => {
   });
   it("fenced", () => {
     expect(parseModelOutput(`${FENCE}json\n${c("Q?", ["a", "b"])}\n${FENCE}`)).toMatchObject({ ok: true, kind: "clarification" });
+  });
+});
+
+describe("mended slips", () => {
+  const ok = (t: string) => {
+    const r = parseModelOutput(t);
+    return r.ok && r.kind === "json" ? r.value : codeOf(t);
+  };
+  it("a comma before a closing bracket, an unescaped quote and a line break inside a string are mended", () => {
+    expect(ok('{"a":[1,2,],"b":{"c":1,},}')).toEqual({ a: [1, 2], b: { c: 1 } });
+    expect(ok('{"text":"Replaced the "Total leads" card","n":1}')).toEqual({ text: 'Replaced the "Total leads" card', n: 1 });
+    expect(ok('{"text":"one\ntwo"}')).toEqual({ text: "one\ntwo" });
+    expect(ok(`${FENCE}json\n{"a":"x "y" z",}\n${FENCE}`)).toEqual({ a: 'x "y" z' });
+  });
+  it("valid JSON is never changed, and prose, a second value and an answer cut inside a string still fail", () => {
+    expect(ok('{"a":"x, ] \\" y"}')).toEqual({ a: 'x, ] " y' });
+    expect(codeOf('Here: {"a":1,}')).toBe("prose_around_json");
+    expect(codeOf('{"a":1,} {"b":2}')).toBe("multiple_json");
+    expect(codeOf('{"a":[1,{"b":"cut')).toBe("invalid_json");
+  });
+  it("invalid_json says where, or that a bracket does not close, and never quotes the text", () => {
+    const msg = (t: string) => {
+      const r = parseModelOutput(t);
+      return r.ok ? "" : r.error.message;
+    };
+    expect(msg('{"a":1 "b":2}')).toMatch(/\(near character \d+ of the JSON\)\.$/);
+    expect(msg('{"a":[1,{"b":"cut')).toMatch(/\(a bracket or a quote is not closed\)\.$/);
+    expect(msg(`${FENCE}json\n{"a":1 "b":CANARY-q}\n${FENCE}`)).not.toContain("CANARY-q");
+    expect(msg('{"a":"x')).toMatch(/^[^\n]{1,200}$/);
+  });
+});
+
+describe("mended brackets", () => {
+  const ok = (t: string) => {
+    const r = parseModelOutput(t);
+    return r.ok && r.kind === "json" ? r.value : codeOf(t);
+  };
+  const book = { id: "b1", tags: ["novel", "loan"] };
+  it("one closer too many at the end is dropped", () => {
+    expect(ok('{"books":[{"id":"b1","tags":["novel","loan"]}}]}')).toEqual({ books: [book] });
+  });
+  it("the last closer missing, or the last two, is added", () => {
+    expect(ok('{"books":[{"id":"b1","tags":["novel","loan"]}]')).toEqual({ books: [book] });
+    expect(ok('{"books":[{"id":"b1","tags":["novel","loan"]}}')).toEqual({ books: [book] });
+    expect(ok('{"books":[{"id":"b1","tags":["novel","loan"')).toEqual({ books: [book] });
+  });
+  it("a closer of the wrong kind in the middle, or at the very end, is dropped", () => {
+    expect(ok('{"a":{"b":1]},"c":2}')).toEqual({ a: { b: 1 }, c: 2 });
+    expect(ok('{"a":[1,2]}}}')).toEqual({ a: [1, 2] });
+  });
+  it("brackets inside strings are ignored", () => {
+    expect(ok('{"t":"close ]} and open [{ \\" ]","l":[1]}}')).toEqual({ t: 'close ]} and open [{ " ]', l: [1] });
+    expect(ok('{"t":"a ]}","l":[1]')).toEqual({ t: "a ]}", l: [1] });
+  });
+  it("a valid answer is unchanged, and mendJson leaves it as it is", () => {
+    const valid = '{"a":[1,{"b":"]}"}],"c":{}}';
+    expect(mendJson(valid)).toBe(valid);
+    expect(ok(valid)).toEqual({ a: [1, { b: "]}" }], c: {} });
+  });
+  it("text outside strings that is not a bracket is untouched: prose and a second value still fail", () => {
+    expect(codeOf('Here is the answer: {"a":[1]}}')).toBe("prose_around_json");
+    expect(codeOf('{"a":[1]}} Hope this helps.')).toBe("prose_around_json");
+    expect(codeOf('{"a":[1]}} {"b":2}')).toBe("multiple_json");
+    expect(codeOf('{"a":[1]}}{"b":2}')).toBe("multiple_json");
+    expect(mendJson('x {"a":[1]}}')).toBe('x {"a":[1]}');
+  });
+  it("an answer that ends after a comma or a colon, or inside a string, stays invalid", () => {
+    expect(codeOf('{"a":[1,')).toBe("invalid_json");
+    expect(codeOf('{"a":')).toBe("invalid_json");
+    expect(codeOf('{"a":"cut')).toBe("invalid_json");
   });
 });

@@ -4,7 +4,7 @@ import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { invalid, isUuid } from "./util.js";
 
-const KINDS = ["generate", "edit", "run", "delete"];
+const KINDS = ["generate", "edit", "run", "delete", "chat"];
 
 export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
   route("/api/v1/runs", {
@@ -31,7 +31,7 @@ export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): v
         where.push(`dashboard_id = $${params.length}`);
       }
       if (q["kind"] !== undefined) {
-        if (typeof q["kind"] !== "string" || !KINDS.includes(q["kind"])) throw invalid([{ path: "/kind", message: "Must be generate, edit, run or delete." }]);
+        if (typeof q["kind"] !== "string" || !KINDS.includes(q["kind"])) throw invalid([{ path: "/kind", message: "Must be generate, edit, run, delete or chat." }]);
         params.push(q["kind"]);
         where.push(`kind = $${params.length}`);
       }

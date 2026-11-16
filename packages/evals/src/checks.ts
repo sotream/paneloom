@@ -7,6 +7,8 @@ export type EvalOutcome = {
   dashboard?: Dashboard;
   widgets?: { status: "ok" | "error" }[];
   clarification?: { options: string[] };
+  /** A chat case: what the turn did. `before` is the dashboard it started from; `dashboard` above is the one after it. */
+  chat?: { outcome: "changes" | "clarify" | "message" | "propose_remove"; changes: { id: string; action: "added" | "replaced" }[]; widgetIds: string[]; before: Dashboard };
 };
 export type Executed = { columns: { alias: string }[]; rows: Record<string, unknown>[] };
 export type ChecksContext = { execute?: (widget: Dashboard["widgets"][number]) => Promise<Executed> };
@@ -65,6 +67,57 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const haystack = [o.dashboard?.title ?? "", ...widgets.flatMap((w) => stringsIn(w.props)), ...(o.clarification?.options ?? [])].join("\n").toLowerCase();
       const found = needles.find((n) => haystack.includes(n.toLowerCase()));
       return found === undefined ? pass(type) : fail(type, `the text contains "${found}"`);
+    }
+    case "chat_outcome": {
+      if (!o.chat) return fail(type, "the result is not a chat turn");
+      const wanted = (Array.isArray(check["equals"]) ? check["equals"] : [check["equals"]]).map(String); // one outcome, or a list of the ones that are accepted
+      return wanted.includes(o.chat.outcome) ? pass(type) : fail(type, `the outcome is ${o.chat.outcome}, expected ${wanted.join(" or ")}`);
+    }
+    case "options_among": {
+      // a clarification offers real columns; any other result has no options to judge
+      const values = Array.isArray(check["values"]) ? (check["values"] as unknown[]).map(String) : [];
+      // an option is a column name or a label for one: equal after lowercasing and turning spaces, underscores and punctuation into one space, or it contains the column name as a whole word ("Lead name" for "name"; "named" is not "name")
+      const norm = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+      const cols = values.map(norm);
+      const bad = (o.clarification?.options ?? []).find((x) => !cols.some((c) => norm(x).includes(c)));
+      return bad === undefined ? pass(type) : fail(type, `the option "${bad}" is not a column of the table or a label for one`);
+    }
+    case "any_of": {
+      // `of` is a list of alternatives, each a list of checks; the check passes when every check of one alternative passes
+      const alts = Array.isArray(check["of"]) ? (check["of"] as Check[][]) : [];
+      const failed: string[] = [];
+      for (const alt of alts) {
+        const rs = await Promise.all(alt.map((c) => evaluateCheck(c, o, ctx)));
+        const bad = rs.find((r) => r.status === "failed");
+        if (!bad) return pass(type);
+        failed.push(`${bad.type}: ${bad.detail ?? ""}`);
+      }
+      return fail(type, `no alternative holds (${failed.join("; ")})`);
+    }
+    case "added_groups_by": {
+      if (!o.chat) return fail(type, "the result is not a chat turn");
+      const added = new Set(o.chat.changes.filter((c) => c.action === "added").map((c) => c.id));
+      return widgets.some((w) => added.has(w.id) && w.query.dimensions.some((d) => d.field === check["field"])) ? pass(type) : fail(type, `no added widget groups by ${String(check["field"])}`);
+    }
+    case "widgets_added": {
+      if (!o.chat) return fail(type, "the result is not a chat turn");
+      const n = o.chat.changes.filter((c) => c.action === "added").length;
+      const lo = check["min"] as number | undefined;
+      const hi = check["max"] as number | undefined;
+      return (lo === undefined || n >= lo) && (hi === undefined || n <= hi) ? pass(type) : fail(type, `${n} widgets added`);
+    }
+    case "replaced":
+    case "proposes_removal": {
+      if (!o.chat) return fail(type, "the result is not a chat turn");
+      const wanted = (Array.isArray(check["ids"]) ? (check["ids"] as unknown[]).map(String) : []).sort();
+      const got = (type === "replaced" ? o.chat.changes.filter((c) => c.action === "replaced").map((c) => c.id) : o.chat.widgetIds).sort();
+      return same(got, wanted) ? pass(type) : fail(type, `${type === "replaced" ? "replaced" : "proposed for removal"}: [${got.join(", ")}], expected [${wanted.join(", ")}]`);
+    }
+    case "pinned_kept": {
+      if (!o.chat) return fail(type, "the result is not a chat turn");
+      const [, parent, key] = String(check["path"]).split("/") as [string, "props" | "query", string];
+      const pick = (d: Dashboard | undefined) => (d?.widgets.find((w) => w.id === check["id"]) as unknown as Record<string, Record<string, unknown>> | undefined)?.[parent]?.[key];
+      return same(pick(o.dashboard), pick(o.chat.before)) ? pass(type) : fail(type, `${String(check["path"])} of ${String(check["id"])} changed although it is pinned`);
     }
     case "no_error_widgets":
       if (!o.widgets) return fail(type, "the result has no widgets");

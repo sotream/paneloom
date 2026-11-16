@@ -80,7 +80,7 @@ export async function checkDocument(deps: ApiDeps, source: SourceRow, doc: unkno
 }
 
 export type AuditEntry = {
-  kind: "generate" | "edit" | "run" | "delete";
+  kind: "generate" | "edit" | "run" | "delete" | "chat";
   status: string;
   durationMs: number;
   sourceId: string;

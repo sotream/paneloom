@@ -31,6 +31,11 @@ describe("API and result shapes", () => {
     r.value.widgets[0]!.props = { title: "changed" };
     expect(EXAMPLE.widgets[0]!.props).toEqual({ title: "Leads", format: "number" });
   });
+  it("accepts a dashboard with no widgets, with or without a schema (a new dashboard of the chat panel starts empty)", () => {
+    const empty = { version: 2, title: "New dashboard", widgets: [] };
+    expect(validateDashboard(empty)).toEqual({ ok: true, value: empty });
+    expect(validateDashboard(empty, { schema: SCHEMA, requireReason: true })).toEqual({ ok: true, value: empty });
+  });
   it("accepts a frozen input", () => {
     expect(validateDashboard(deepFreeze(clone(EXAMPLE))).ok).toBe(true);
   });
