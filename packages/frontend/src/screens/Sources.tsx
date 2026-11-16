@@ -5,6 +5,10 @@ import { useLoad } from "../hooks.js";
 import { currencyGroups } from "../currencies.js";
 import { issuePaths, useFormPolicy, type Rule } from "../forms.js";
 import {
+  CSV_HINT,
+  CSV_REQUIRED,
+  csvFailure,
+  csvFileProblem,
   CURRENCY_COMMON,
   CURRENCY_HELP,
   CURRENCY_LABEL,
@@ -26,6 +30,7 @@ import { TrashIcon } from "@paneloom/design-system";
 import { Badge, Button, ConfirmDelete, Dialog, FileInput, Menu, MenuDivider, MenuItem, Notice, PasswordInput, Screen, SelectInput, TextInput } from "../ui/index.js";
 
 const KEY_RULE: Rule = { empty: KEY_EMPTY, format: (v) => (KEY_PATTERN.test(v) ? undefined : KEY_INVALID) };
+const UPLOAD_RULES = { key: KEY_RULE, name: { empty: NAME_EMPTY } };
 const CONNECT_RULES = { key: KEY_RULE, name: { empty: NAME_EMPTY }, url: { empty: URL_EMPTY } };
 
 /** An optional currency: "None", the common codes, then every other code. `value` "" is none. */
@@ -222,64 +227,77 @@ function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; on
 
 function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
+  const f = useFormPolicy(UPLOAD_RULES, { key: "", name: "" });
   const [file, setFile] = useState<File>();
-  const [key, setKey] = useState("");
-  const [name, setName] = useState("");
   const [currency, setCurrency] = useState("");
   const [busy, setBusy] = useState<AbortController>();
-  const [error, setError] = useState<string>();
-  const keyBad = key !== "" && !KEY_PATTERN.test(key);
-  const ok = !!file && KEY_PATTERN.test(key) && name.trim() !== "";
+  const [notice, setNotice] = useState<string>();
+  const [fileError, setFileError] = useState<string>();
+  const refocusFile = useRef(false);
+  const fileInput = () => f.form.current?.querySelector<HTMLInputElement>("input[type=file]");
 
-  function pick(f: File | undefined) {
-    setFile(f);
-    if (!f) return;
-    const base = f.name.replace(/\.[^.]*$/, "");
-    setName(base);
-    setKey(KEY_PATTERN.test(base.toLowerCase()) ? base.toLowerCase() : "");
+  // after Cancel the Cancel button is gone: focus goes to the file control
+  useEffect(() => {
+    if (!busy && refocusFile.current) {
+      refocusFile.current = false;
+      fileInput()?.focus();
+    }
+  }, [busy]);
+
+  function onFiles(files: File[]) {
+    const problem = csvFileProblem(files);
+    setNotice(undefined);
+    if (problem || !files[0]) {
+      setFile(undefined);
+      setFileError(problem);
+      return;
+    }
+    const picked = files[0];
+    setFile(picked);
+    setFileError(undefined);
+    const base = picked.name.replace(/\.[^.]*$/, "");
+    f.set("name", base);
+    f.set("key", KEY_PATTERN.test(base.toLowerCase()) ? base.toLowerCase() : "");
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!ok || busy || !file) return;
+    if (busy) return;
+    setNotice(undefined);
+    const valid = f.submit();
+    if (!file) {
+      setFileError(CSV_REQUIRED);
+      return fileInput()?.focus(); // the file control comes first in the document
+    }
+    if (!valid) return;
     const ctl = new AbortController();
     setBusy(ctl);
-    setError(undefined);
     try {
-      onDone(await api.uploadCsv(file, key, name, ctl.signal, currency || undefined));
+      onDone(await api.uploadCsv(file, f.values.key, f.values.name, ctl.signal, currency || undefined));
     } catch (err) {
       setBusy(undefined);
-      if (isAbort(err)) return;
-      setError(
-        errorText(err, {
-          "409": KEY_TAKEN,
-          source_key_taken: KEY_TAKEN,
-          "413": "That file is too large. The limit is 50 MB.",
-          "415": "Only CSV files can be uploaded.",
-          csv_invalid: "That file could not be read as CSV.",
-          csv_disabled: "CSV upload is not set up on this server.",
-        }),
-      );
+      if (isAbort(err)) {
+        refocusFile.current = true;
+        return;
+      }
+      const failure = csvFailure(err);
+      if (failure.at === "file") setFileError(failure.text);
+      else if (failure.at === "form") setNotice(failure.text);
+      else f.fail(failure.at, failure.text);
     }
   }
 
   return (
     <Dialog title="Upload CSV" onClose={onCancel}>
-      <form onSubmit={(e) => void submit(e)}>
-        {error && <Notice tone="danger">{error}</Notice>}
-        <FileInput label="CSV file" accept=".csv,text/csv" file={file} onFiles={(files) => pick(files[0])} />
-        <TextInput label="Key" error={keyBad ? KEY_INVALID : undefined} value={key} onChange={(e) => setKey(e.target.value)} />
-        <TextInput label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+      <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
+        {notice && <Notice tone="danger">{notice}</Notice>}
+        <FileInput label="CSV file" required help={CSV_HINT} accept=".csv,text/csv" file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
+        <TextInput label="Key" required {...f.field("key")} />
+        <TextInput label="Name" required {...f.field("name")} />
         <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
         <p className="help">The file is stored in this server's sandbox database. Formulas are not run.</p>
-        {busy && (
-          <Notice>
-            Uploading...
-            <Button onClick={() => busy.abort()}>Cancel upload</Button>
-          </Notice>
-        )}
         <div className="actions">
-          <Button type="submit" variant="primary" disabled={!ok || !!busy}>
+          <Button type="submit" variant="primary" disabled={!!busy}>
             Upload
           </Button>
           <Button onClick={onCancel}>Cancel</Button>

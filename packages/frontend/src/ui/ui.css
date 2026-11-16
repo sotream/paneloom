@@ -55,7 +55,7 @@ a { color: var(--color-accent-text); }
 .field-check .help, .field-check .field-error { flex-basis: 100%; }
 .field input:not([type="checkbox"]), .field select, .field textarea { font: inherit; padding: var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-widget); background: var(--color-surface-default); color: var(--color-text-default); max-width: 100%; }
 /* A form field of the design system: the space between two of them (the field itself has none). */
-.pl-field { margin-bottom: var(--space-3); }
+.pl-field, .pl-switch-field { margin-bottom: var(--space-3); }
 .help { margin: 0; color: var(--color-text-muted); font-size: 0.9rem; }
 .field-error { margin: 0; color: var(--color-status-error); font-size: 0.9rem; }
 

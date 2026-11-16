@@ -315,6 +315,7 @@ export function Dialog({
   const titleId = useId();
   const close = useRef(onClose);
   close.current = onClose;
+  const pressed = useRef<EventTarget | null>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const el = box.current;
@@ -344,7 +345,17 @@ export function Dialog({
     }
   };
   return (
-    <div ref={backdrop} className="backdrop">
+    <div
+      ref={backdrop}
+      className="backdrop"
+      onMouseDown={(e) => {
+        pressed.current = e.target;
+      }}
+      onClick={(e) => {
+        // a confirmation closes on the scrim (press and release both on it, so a drag that ends there does not); a form keeps what was typed
+        if (role === "alertdialog" && e.target === backdrop.current && pressed.current === e.target) close.current();
+      }}
+    >
       <div ref={box} role={role} aria-modal="true" aria-labelledby={titleId} aria-describedby={describedBy} tabIndex={-1} className="dialog" onKeyDown={onKey}>
         <h2 id={titleId}>{title}</h2>
         {children}

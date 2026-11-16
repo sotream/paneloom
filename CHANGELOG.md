@@ -4,6 +4,18 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Forms on the new components (`form-components`, part 3 of 3)
+
+- **`src/ui`:** `TextInput`, `PasswordInput`, `TextArea`, `SelectInput`, `FileInput` and `Switch` are built from the design-system parts (`FormField`, `TextField`, `PasswordField`, `FileDrop`, `Switch`); the native select and textarea use `pl-field-native`. The old markup of the three inputs is gone; `Checkbox` keeps its own.
+- **Validation policy** in one hook (`src/forms.ts`): a format error on blur, an empty required field on submit, focus on the first invalid control, a server error on its field. Messages are fixed sentences in `messages.ts`.
+- **Connect PostgreSQL:** the fields are marked required or optional ("Schema (optional)"), "Connect" is no longer disabled by empty or invalid input, the connection URL is a masked field with "Show password" / "Hide password" and is emptied after a failure; a taken key is the error of Key, with focus on it. **Behaviour change:** the button used to stay disabled until the form was valid.
+- **Token form:** "Create token" is no longer disabled by an empty name; the empty name is reported with focus on the field. **Behaviour change.**
+- **Sign-in:** "Access token" is a masked field with a "Show token" button; the Sign in button is still disabled while it is empty.
+- **Upload CSV:** the form uses `FileInput` (`FileDrop` in a `FormField`) (the states default, dragover, selected, uploading with Cancel, and error), with client checks (one file, `.csv` or `text/csv`, not empty, at most 50 MB) and one message per failure from the table of the design (plain words and what to do, never a code; "Row 7 could not be read..." when the server names the row). A problem of the file is the error of the zone, a taken key or a rejected key or name is that field's error with focus on it, a problem of the server is a notice at the top of the form. "Upload" is no longer disabled by missing input. `test/csv-messages.test.ts` fails for a loader `csv_` code with no message.
+- **Settings:** "Send sample values to the model" and "Send category values" are switches that apply at once (optimistic, back on failure, ignored during a save, "Settings saved." and the alert); turning one on while the model is remote asks first in an alert dialog ("Send sample values to <target>?", "Turn on" / "Cancel", focus on Cancel; the owner's decision of 2026-11-16). "Columns to hide" is its own form with "Save hidden columns". `docs/ui.md` describes both.
+- **Dialog:** an alert dialog (the privacy question, delete confirmations) also closes when the scrim is clicked (press and release both on it); a form dialog does not, so typed values are not lost.
+- Tasks 3.1 to 3.7 of `form-components` ticked (4.2, the manual pass, is open).
+
 ### Form components in the design system (`form-components`, designer round 7 point 11, part 1 of 3)
 
 - **Components:** `TextField` (with `state="error"`), `PasswordField`, `FormField`, `Switch` and `FileDrop` (default, dragover, selected, uploading, error, disabled) in `@paneloom/design-system`, with `styles/form.css`, and the icons `EyeIcon`, `EyeOffIcon`, `UploadIcon`, `FileTextIcon`, `CircleAlertIcon` (Lucide; the widget's error state uses the last one). Tokens only: no colour, opacity or duration literal; the Switch's 28 x 16 geometry is five named properties in one rule.
@@ -11,15 +23,6 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Decisions to confirm with the designer** (listed in `docs/design-system.md`): an error field in focus has a 2 px `status-error` border (inset, no ring); the Switch thumb colours; the FileDrop `selected` state and an indeterminate progress bar.
 - **Tests and checks:** component and CSS tests, the contrast of every pair in both themes (`contrast.test.ts`), a scan of `form.css` for literals, five story files with every state (in the accessibility check). The frontend screens and the backend change follow in parts 2 and 3; nothing in the app uses the components yet.
 - Tasks 1.1 to 1.10 of `form-components` ticked.
-
-### Frontend forms on the new components (`form-components`, part 3 of 3: wiring, Connect and token forms, sign-in)
-
-- **`src/ui`:** `TextInput`, `PasswordInput`, `TextArea`, `SelectInput`, `FileInput` and `Switch` are built from the design-system parts (`FormField`, `TextField`, `PasswordField`, `FileDrop`, `Switch`); the native select and textarea use `pl-field-native`. The old markup of the three inputs is gone; `Checkbox` keeps its own.
-- **Validation policy** in one hook (`src/forms.ts`): a format error on blur, an empty required field on submit, focus on the first invalid control, a server error on its field. Messages are fixed sentences in `messages.ts`.
-- **Connect PostgreSQL:** the fields are marked required or optional ("Schema (optional)"), "Connect" is no longer disabled by empty or invalid input, the connection URL is a masked field with "Show password" / "Hide password" and is emptied after a failure; a taken key is the error of Key, with focus on it. **Behaviour change:** the button used to stay disabled until the form was valid.
-- **Token form:** "Create token" is no longer disabled by an empty name; the empty name is reported with focus on the field. **Behaviour change.**
-- **Sign-in:** "Access token" is a masked field with a "Show token" button; the Sign in button is still disabled while it is empty.
-- Tasks 3.1, 3.2, 3.3 and 3.5 of `form-components` ticked (Upload CSV, Settings and the docs of those are the rest of part 3).
 
 ### CSV upload error carries reason and row (`form-components`, part 2 of 3)
 

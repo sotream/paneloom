@@ -89,3 +89,31 @@ describe("Dialog exit", () => {
     expect(document.querySelectorAll(".backdrop")).toHaveLength(1);
   });
 });
+
+describe("Dialog scrim", () => {
+  const press = (el: Element, up: Element) => {
+    fireEvent.mouseDown(el);
+    fireEvent.mouseUp(up);
+    fireEvent.click(up);
+  };
+
+  it("a form dialog keeps what was typed when the scrim is clicked", () => {
+    const onClose = vi.fn();
+    render(<Dialog title="Form" onClose={onClose}><input aria-label="Name" /></Dialog>);
+    const scrim = screen.getByRole("dialog").parentElement as Element;
+    press(scrim, scrim);
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("an alert dialog closes only when the press and the release are both on the scrim", () => {
+    const onClose = vi.fn();
+    render(<Dialog title="Sure?" role="alertdialog" onClose={onClose}><Button>Cancel</Button></Dialog>);
+    const box = screen.getByRole("alertdialog");
+    const scrim = box.parentElement as Element;
+    press(box, scrim); // a drag from inside the box
+    press(scrim, box); // a click inside the box
+    expect(onClose).not.toHaveBeenCalled();
+    press(scrim, scrim);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});
