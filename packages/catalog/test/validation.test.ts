@@ -680,3 +680,45 @@ describe("DataTable columns", () => {
     expect(errs(table((p) => (p.threshold = { field: "stage", value: 1, direction: "above" })))).toContainEqual(expect.objectContaining({ path: "/widgets/3/props/threshold/field" }));
   });
 });
+
+describe("a categorical Filter needs a column of at most 50 values", () => {
+  const withDistinct = (distinct: Record<string, number>) => {
+    const schema = clone(SCHEMA);
+    for (const src of Object.values(schema.sources)) for (const t of src.tables) for (const c of t.columns) if (distinct[c.name] !== undefined) c.distinct = distinct[c.name]!;
+    return schema;
+  };
+  const at = (d: Any) => d.widgets.findIndex((w: Any) => w.component === "Filter") as number;
+  const doc = (control: string, field = "stage") => {
+    const d = filterAbove() as Any;
+    const f = d.widgets[at(d)];
+    f.props = { label: "Filter", control };
+    f.query.dimensions = [{ field, alias: field }];
+    return d;
+  };
+  const issues = (d: unknown, schema: typeof SCHEMA) => {
+    const r = validateDashboard(d, { schema });
+    return r.ok ? [] : r.errors.filter((e) => e.code === "filter_too_many_values");
+  };
+  it("a select or multiselect on a column with about 312 values is refused, naming the column and the count", () => {
+    for (const control of ["select", "multiselect"]) {
+      const found = issues(doc(control), withDistinct({ stage: 312 }));
+      expect(found).toHaveLength(1);
+      expect(found[0]).toMatchObject({ code: "filter_too_many_values", expected: 50, received: 312, path: `/widgets/${at(doc(control))}/query/dimensions/0/field` });
+      expect(found[0]!.message).toContain("Leave this filter out");
+    }
+  });
+  it("50 values is allowed, 51 is not", () => {
+    expect(issues(doc("select"), withDistinct({ stage: 50 }))).toHaveLength(0);
+    expect(issues(doc("select"), withDistinct({ stage: 51 }))).toHaveLength(1);
+  });
+  it("a column with no count is allowed", () => {
+    expect(issues(doc("select"), SCHEMA)).toHaveLength(0);
+  });
+  it("a date_range filter and a widget that is not a Filter are not affected", () => {
+    expect(issues(doc("date_range", "created_at"), withDistinct({ created_at: 900 }))).toHaveLength(0);
+    expect(issues(clone(EXAMPLE), withDistinct({ amount: 900, name: 900 }))).toHaveLength(0); // a KpiCard or a table on a column with many values is fine
+  });
+  it("is a known issue code", () => {
+    expect(issueCodes).toContain("filter_too_many_values");
+  });
+});

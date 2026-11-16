@@ -3,7 +3,7 @@ import { catalog } from "./catalog.js";
 import { issue, jsonType, mapZodIssue, type ValidationIssue } from "./issues.js";
 import { layoutRules } from "./layout-rules.js";
 import { LOW_CONFIDENCE } from "./reading.js";
-import { widgetSchema, type ColumnType, type Dashboard, type SourceSchema, type Widget } from "./schema.js";
+import { FILTER_MAX_VALUES, widgetSchema, type ColumnType, type Dashboard, type SourceSchema, type Widget } from "./schema.js";
 import { NUMERIC_COLUMN_TYPES, text } from "./props.js";
 import { DASHBOARD_VERSION } from "./migrate.js";
 
@@ -270,6 +270,7 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
     return out;
   }
   const cols = new Map(table.columns.map((c) => [c.name, c.type]));
+  const distinct = new Map(table.columns.flatMap((c) => (c.distinct === undefined ? [] : [[c.name, c.distinct] as const])));
   const names = table.columns.map((c) => c.name);
   const column = (field: string, rel: string): ColumnType | undefined => {
     const t = cols.get(field);
@@ -292,6 +293,10 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
     if (t === undefined) return;
     const timed = dim.bucket !== undefined || (w.component === "Filter" && w.props.control === "date_range");
     if (timed && t !== "date" && t !== "timestamp") mismatch(rel, ["date", "timestamp"], t);
+    // a list of values is for a column that has few: a select or multiselect on one with more than FILTER_MAX_VALUES is not a control
+    const count = distinct.get(dim.field);
+    if (w.component === "Filter" && (w.props.control === "select" || w.props.control === "multiselect") && count !== undefined && count > FILTER_MAX_VALUES)
+      add("filter_too_many_values", rel, `A filter lists the values of a column; "${dim.field}" has about ${count}, more than ${FILTER_MAX_VALUES}. Leave this filter out.`, { expected: FILTER_MAX_VALUES, received: count });
   });
   q.filters.forEach((f, k) => {
     const t = column(f.field, `/query/filters/${k}/field`);

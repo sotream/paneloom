@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { categories, caseIds, checkComponent, checkTypes, evalCases, helpdeskSamples, schemaForCase, seedCategoryValues, seedSchemas } from "../src/index.js";
+import { categories, caseIds, checkComponent, checkTypes, evalCases, helpdeskSamples, schemaForCase, seedCategoryValues, seedDistinct, seedSchemas } from "../src/index.js";
 import { read } from "./helpers.js";
 
 describe("seeds", () => {
@@ -61,15 +61,15 @@ describe("cases", () => {
     expect(evalCases.find((c) => c.id === "crm-total-leads")!.prompt).toBe("How many leads do we have?");
     expect(evalCases.find((c) => c.id === "crm-ambiguous")!.prompt).toBe("Show me the best ones.");
   });
-  it("60 cases in ten categories, files and ids agree", () => {
-    expect(evalCases).toHaveLength(60);
-    expect(caseIds).toHaveLength(60);
-    expect(new Set(caseIds).size).toBe(60);
+  it("63 cases in ten categories, files and ids agree", () => {
+    expect(evalCases).toHaveLength(63);
+    expect(caseIds).toHaveLength(63);
+    expect(new Set(caseIds).size).toBe(63);
     expect(readdirSync(new URL("../cases", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     expect(readdirSync(new URL("../scripted", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));
-    expect(count((c) => c.dataset)).toEqual({ crm: 30, helpdesk: 14, infra: 16 });
-    expect(count((c) => c.category)).toEqual({ ambiguous: 5, comparison: 6, filters: 7, injection: 3, kpi: 13, messy: 4, mixed_quantities: 5, table: 7, trend: 5, unanswerable: 5 });
+    expect(count((c) => c.dataset)).toEqual({ crm: 33, helpdesk: 14, infra: 16 });
+    expect(count((c) => c.category)).toEqual({ ambiguous: 5, comparison: 6, filters: 10, injection: 3, kpi: 13, messy: 4, mixed_quantities: 5, table: 7, trend: 5, unanswerable: 5 });
     for (const c of evalCases) expect(categories as readonly string[]).toContain(c.category);
   });
   it("the original cases only gained a category", () => {
@@ -106,6 +106,18 @@ describe("cases", () => {
       expect(list.length).toBeLessThanOrEqual(5);
       for (const v of list) expect(String(v).length).toBeLessThanOrEqual(60);
     }
+  });
+  it("the seeds' distinct counts reach the schema of a case, only where a column has more than 20 values", () => {
+    const cols = (id: string) => schemaForCase(byId(id), {}).tables[0]!.columns;
+    expect(cols("crm-total-leads").find((c) => c.name === "name")).toMatchObject({ distinct: 51 }); // more than 50
+    expect(cols("crm-total-leads").find((c) => c.name === "stage")).not.toHaveProperty("distinct"); // 6 values: the values list says it
+    expect(cols("hd-ticket-count").find((c) => c.name === "requester")).toMatchObject({ distinct: 40 });
+    for (const [ds, counts] of Object.entries(seedDistinct)) for (const n of Object.values(counts)) expect(n, ds).toBeGreaterThan(20);
+  });
+  it("the cases of the 50-value rule are in the set", () => {
+    expect(byId("crm-filter-by-lead-name").checks.map((k) => k.type)).toEqual(expect.arrayContaining(["no_filter_widget_on", "assumptions_include"]));
+    expect(byId("crm-filter-by-stage-stays").checks.map((k) => k.type)).toContain("has_filter_widget_on");
+    expect(byId("crm-lead-name-filter-only").checks.map((k) => k.type)).toContain("clarification");
   });
   it("files are valid", () => {
     const seen = new Set<string>();

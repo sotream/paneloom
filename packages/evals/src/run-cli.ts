@@ -12,7 +12,7 @@ const COMPARE_USAGE = "       paneloom-eval compare <before-dir> <after-dir> [--
 const USAGE = `${RUN_USAGE}\n${COMPARE_USAGE}`;
 export type CliIo = { out(text: string): void; err(text: string): void };
 
-/** `compare`: exit 0 no case dropped, 1 a drop (or no gain with --require-gain), 2 usage, an unreadable or incomparable report. */
+/** `compare`: exit 0 no case dropped, 1 a drop (or no gain with --require-gain, unless the new cases all pass at least 4 of 5), 2 usage, an unreadable or incomparable report. */
 function compareCommand(argv: string[], io: CliIo, usage: (message: string) => number): number {
   const dirs: string[] = [];
   const options: CompareOptions = {};

@@ -16,6 +16,8 @@ export type SchemaColumn = {
   nativeType: string;
   nullable: boolean;
   samples?: (string | number | boolean)[];
+  /** About how many distinct non-null values the column has (statistics, or an exact bounded count); present only when asked for with `distinct: true`. */
+  distinct?: number;
   /** All the distinct values of a category column (a text column with at most 20 short values); present only when asked for with `values: true`. */
   values?: string[];
   /** An enum column: its labels in declaration order (`pg_enum.enumsortorder`), at most 200. Never sent to the model. */
@@ -29,7 +31,7 @@ export type SchemaTable = {
 };
 export type Schema = { namespace: string; tables: SchemaTable[]; truncated: boolean };
 
-export type IntrospectOptions = { samples?: number; values?: boolean; redactColumns?: string[]; redactDefaults?: boolean };
+export type IntrospectOptions = { samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[]; redactDefaults?: boolean };
 
 /** `enumOrder`: a dimension on an enum column carries its labels in declaration order, the natural order of its values. */
 export type ResultColumn = { alias: string; kind: "dimension" | "measure"; type: LogicalType; enumOrder?: string[] };

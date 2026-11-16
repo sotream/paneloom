@@ -28,6 +28,7 @@ export const issueCodes = [
   "layout_overlap",
   "pairing",
   "missing_assumptions",
+  "filter_too_many_values",
 ] as const;
 export type IssueCode = (typeof issueCodes)[number];
 

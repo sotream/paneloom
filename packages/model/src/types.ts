@@ -31,6 +31,8 @@ export type SchemaColumnInput = {
   type: "number" | "text" | "boolean" | "date" | "timestamp" | "other";
   nativeType?: string;
   nullable?: boolean;
+  /** About how many distinct non-null values the column has, when known (from statistics or an exact bounded count). */
+  distinct?: number;
   samples?: (string | number | boolean)[];
   /** All the distinct values of a category column; sent whether or not samples are on. */
   values?: string[];
