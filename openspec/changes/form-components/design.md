@@ -1,6 +1,6 @@
 ## Context
 
-The design system (`packages/design-system`) has Button, IconButton, Menu and the widget parts; every colour, size, radius, space, text style, duration and curve comes from the token variables, and a test fails on a colour or a motion literal. Hover and focus are CSS (`:hover`, `:focus-visible`); disabled is the native attribute and changes colour only. The focus ring is one shape: a 2 px gap in `var(--ring-offset, var(--color-surface-canvas))`, then a 4 px `accent-fill` ring (`controls.css`, `--pl-ring`). Under `prefers-reduced-motion: reduce`, `styles/reduced-motion.css` forces every transition to opacity over `--motion-duration-fast`, so colour and border changes are instant and `transform` never animates.
+The design system (`packages/design-system`) has Button, IconButton, Menu and the widget parts; every colour, size, radius, space, text style, duration and curve comes from the token variables, and a test fails on a colour or a motion literal. Hover and focus are CSS (`:hover`, `:focus-visible`); disabled is the native attribute and changes colour only. The focus ring is one shape: a 2 px gap in `var(--ring-offset, var(--color-surface-canvas))`, then a 4 px `accent-fill` ring (`controls.css`, `--pl-ring`). Under `prefers-reduced-motion: reduce` only motion is removed (transform, width, clip-path, top; the small audit fixes PR #208 deleted the global opacity-only rule): colour, background, border and shadow changes keep a short fade over `--motion-duration-fast`.
 
 The frontend draws its own forms. `packages/frontend/src/ui/index.tsx` has `TextInput`, `TextArea`, `SelectInput` and `Checkbox` (each a `div.field` with a label, the control, a `p.help` and a `p.field-error`), styled in `ui/ui.css` (`.field input`: `radius-widget`, `border-control`; the global focus style is a 3 px `accent-fill` outline). The places that matter:
 
@@ -53,7 +53,7 @@ A native `<input type="checkbox" role="switch">` with `appearance: none`, drawn 
 
 Colours (hers for the track): off `surface-sunken` with `border-control`, on `accent-fill`. Not hers, so decided: the thumb is `border-control` when off (3.0:1 on the track in light, 3.6:1 in dark; the state is also the position, so colour is not the only signal), `text-on-accent` when on (4.6:1 and 6.2:1 on `accent-fill`); the on border is `accent-fill`; the off hover is a border of `icon-muted`; disabled follows the Button (`surface-inverse-disabled` for on, `border-default` for off, no opacity). The label is the `label` style in `text-muted`, like a FormField's label, to the right of the track; a hint under it is `text-subtle`.
 
-Motion: the thumb's `transform` and the colours of track and border change over `--motion-duration-fast` with `--motion-ease-standard`, the same as the checkbox row of the motion table. Under reduced motion `transform` never animates (`reduced-motion` spec), so the thumb is at its place at once; the global rule makes the colours instant too (the owner accepted this for all controls).
+Motion: the thumb's `transform` and the colours of track and border change over `--motion-duration-fast` with `--motion-ease-standard`, the same as the checkbox row of the motion table. Under reduced motion `transform` never animates (`reduced-motion` spec), so the thumb is at its place at once; the colours of track and border keep their fast fade (only movement is removed under reduced motion).
 
 Switch is not a `Checkbox` replacement: a switch takes effect when toggled, a checkbox is saved with a form's button (hers).
 
@@ -133,13 +133,13 @@ A switch is for a setting that takes effect when toggled; a checkbox for a value
 
 | Setting | Today | Decision | Why |
 | --- | --- | --- | --- |
-| Send sample values to the model | checkbox in a form, saved with "Save settings" | Switch, applies at once | A boolean that stands alone and has nothing to validate; the `PUT` is complete with the saved other values. |
+| Send sample values to the model | checkbox in a form, saved with "Save settings" | Switch, applies at once | A boolean that stands alone and has nothing to validate; the `PUT` is complete with the saved other values. Turning ON with a remote model asks first (owner's decision of 2026-11-16): the data leaves the machine, so the person confirms "<what> will be sent to <target>"; off and local-on apply at once. |
 | Send category values | checkbox in the same form | Switch, applies at once | Same. |
 | Columns to hide | textarea in that form | Stays a textarea in its own form, button "Save hidden columns" | Multi-line text with a validation rule; sending it while the person types a half-finished list would hide the wrong columns or fail. |
 | Theme (General) | radios, applies at once, kept in the browser | Stays radios | Three choices, not on and off. |
 | Currency of a source | select, applies at once | Stays a select | Not a boolean. |
 
-Consequences, so they are decided and not found out later: (a) the two switches take effect without a Save step, on a setting that changes what leaves the machine. The "Where your data goes" lines update from the answer, "Settings saved." is announced, the help text stays visible under the label, and a failure puts the switch back; there is no confirmation dialog (the person asked for the change, and the page already states the remote case with a notice). **To confirm with the owner.** (b) The switch shows the new state at once and goes back on failure; toggles during a save are ignored (no queue, no disabled control, so focus is not lost). (c) After this change no screen uses `Checkbox`. It stays exported, as she says "Checkbox stays for forms"; the owner may remove it later, and it keeps its tests.
+Consequences, so they are decided and not found out later: (a) the two switches take effect without a Save step, on a setting that changes what leaves the machine. The "Where your data goes" lines update from the answer, "Settings saved." is announced, the help text stays visible under the label, and a failure puts the switch back. Turning a switch ON with a remote model asks for confirmation first and everything else applies at once (the owner's decision of 2026-11-16, see the `settings-screen` delta). **Decided by the owner.** (b) The switch shows the new state at once and goes back on failure; toggles during a save are ignored (no queue, no disabled control, so focus is not lost). (c) After this change no screen uses `Checkbox`. It stays exported, as she says "Checkbox stays for forms"; the owner may remove it later, and it keeps its tests.
 
 ### 10. Contrast, measured from the token files
 
@@ -189,6 +189,6 @@ One additive change: the `422 csv_invalid` body gets `reason` (the `DataError` c
 
 ## To confirm with the owner
 
-- The two data-privacy switches apply at once, without a Save step and without a confirmation (9).
+- Decided on 2026-11-16: the two data-privacy switches apply at once, without a Save step; turning one ON with a remote model opens a confirmation first, off and local-on need none (9).
 - The submit buttons of the Connect, Upload and Create token forms are no longer disabled by empty or invalid input (7).
 - The backend adds `reason` and `row` to `csv_invalid` (8, 12).
