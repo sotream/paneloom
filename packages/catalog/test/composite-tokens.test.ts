@@ -1,4 +1,4 @@
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -207,7 +207,6 @@ describe("dark theme with composites", () => {
 
 describe("the directory command with the full file set", () => {
   beforeAll(() => {
-    execFileSync("pnpm", ["exec", "tsc", "-p", "tsconfig.build.json"], { cwd: pkg });
   });
 
   it("converts color, typography and effect files together", () => {
