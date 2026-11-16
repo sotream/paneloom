@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Deleting a source deletes its dashboards, backend (`source-delete-cascade`, designer-round-7, C 1 of 2)
+
+- `DELETE /api/v1/sources/{id}?dashboards=N` deletes the source and its `N` dashboards (with versions) in one transaction; a different number answers `409 dashboards_changed` with the current `{ id, title }` list and deletes nothing; without `dashboards` a source that has dashboards still answers `409 source_in_use`. The row lock on the source makes a dashboard created meanwhile wait, so the count cannot go stale inside the transaction. A CSV source's dataset is dropped after the commit and idempotently; a failure no longer fails the request, it logs an `error` with the source and dataset ids (an orphan dataset, never a dashboard without data).
+- New audit kind `delete`: one entry for the source and one per dashboard, with the actor; `GET /api/v1/runs?kind=delete` is valid. Migration `0010_audit_delete.sql` widens the `kind` check of `audit` (a brief lock on the table, which is small).
+- `GET /api/v1/dashboards?sourceId=` lists the dashboards of one source. The dialog, the danger button and the source row menu come in part 2.
+
 ### Token export 2026-11-16, motion tokens and reduced motion (`motion-tokens`)
 
 - The designer's export of 2026-11-16: the new colour token `status-error-hover` (light `#951E42`, dark `#F48CA4`) and a new collection `motion` (`motion.json`): durations `--motion-duration-fast|base|slow|chart`, `--motion-stagger` and easing curves `--motion-ease-standard|enter|exit`.

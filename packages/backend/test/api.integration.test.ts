@@ -567,10 +567,10 @@ describe("generate and edit", () => {
 });
 
 describe("audit log", () => {
-  it("records generate, edit and run without sensitive content, and pages", async () => {
+  it("records generate, edit, run and delete without sensitive content, and pages", async () => {
     const all = await api("GET", "/api/v1/runs?limit=200");
     const kinds = new Set(all.body.runs.map((r: { kind: string }) => r.kind));
-    expect([...kinds].sort()).toEqual(["edit", "generate", "run"]);
+    expect([...kinds].sort()).toEqual(["delete", "edit", "generate", "run"]);
     const gen = all.body.runs.find((r: { kind: string; status: string }) => r.kind === "generate" && r.status === "ok");
     expect(gen).toMatchObject({ text: REQUEST, sourceId: srcId, model: "m", promptIds: ["generate@6"] });
     const run = all.body.runs.find((r: { kind: string }) => r.kind === "run");
@@ -723,7 +723,7 @@ describe("store", () => {
   it("applies every migration on a fresh store", async () => {
     // the first service of this file migrated with AUTO_MIGRATE; check the result and the baseline row
     const v = (await withClient((c) => c.query("SELECT version FROM schema_migrations ORDER BY version"))).rows.map((r) => r.version);
-    expect(v).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(v).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect((await withClient((c) => c.query("SELECT * FROM store_info"))).rows).toEqual([{ key: "schema_family", value: "paneloom" }]);
     expect(DATABASE_URL).toBeTruthy();
   });
