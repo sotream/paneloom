@@ -11,7 +11,7 @@ describe("seeds", () => {
       expect(text.endsWith("\n\n")).toBe(false);
       expect(text).not.toMatch(/random\(|now\(/i);
     }
-    const spec = new URL("../../../openspec/changes/archive/2026-10-27-add-model-layer/specs/eval-harness/spec.md", import.meta.url);
+    const spec = new URL("../../../openspec/specs/eval-harness/spec.md", import.meta.url);
     if (existsSync(spec)) {
       const blocks = [...readFileSync(spec, "utf8").matchAll(/```sql\n([\s\S]*?)```/g)].map((m) => m[1]);
       expect(read("seeds/crm.sql")).toBe(blocks[0]!.trimEnd() + "\n");
