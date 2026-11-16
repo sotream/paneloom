@@ -36,6 +36,7 @@ export function fixtureCss(): string {
       "surface-inverse", "surface-inverse-hover", "surface-inverse-disabled", "surface-skeleton", "surface-skeleton-strong", "surface-popover",
       "border-default", "border-strong", "border-control", "text-on-accent", "surface-scrim", "icon-inverse", "accent-fill", "accent-wash", "status-error", "icon-default", "icon-muted", "icon-subtle",
     ]),
+    motion: { "motion-duration-fast": { $type: "duration", $value: "120ms" } },
     dimension: Object.fromEntries(
       ["space-1", "space-2", "space-3", "space-4", "space-7", "size-control-m", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding"].map(
         (n) => [n, dim("4px")],

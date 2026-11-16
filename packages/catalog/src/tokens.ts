@@ -3,18 +3,18 @@ export class TokenError extends Error {}
 const SEGMENT = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const ALIAS = /^\{([^{}]+)\}$/;
 
-type Kind = "simple" | "typography" | "shadow";
+type Kind = "simple" | "typography" | "shadow" | "cubicBezier";
 type Leaf = { path: string[]; value: unknown; type: string | undefined; extensions: unknown };
 type Entry = { name: string; value: string };
 
 const CODE_SYNTAX = "com.figma.codeSyntax";
 
-// "dimension" is the name of a Figma collection, not part of the variable name Figma shows
-// (`--space-1`); every other root stays in the name (`--color-surface-canvas`).
-const COLLECTION_ONLY_ROOT = "dimension";
+// "dimension" and "motion" are names of Figma collections, not part of the variable name Figma shows
+// (`--space-1`, `--motion-duration-fast`); every other root stays in the name (`--color-surface-canvas`).
+const COLLECTION_ONLY_ROOTS: readonly string[] = ["dimension", "motion"];
 
 function cssName(path: readonly string[]): string {
-  const parts = path[0] === COLLECTION_ONLY_ROOT && path.length > 1 ? path.slice(1) : path;
+  const parts = COLLECTION_ONLY_ROOTS.includes(path[0] as string) && path.length > 1 ? path.slice(1) : path;
   return `--${parts.join("-")}`;
 }
 const TYPOGRAPHY_KEYS = ["fontFamily", "fontSize", "fontWeight", "lineHeight", "letterSpacing"] as const;
@@ -47,7 +47,7 @@ function collect(node: Record<string, unknown>, path: string[], out: Leaf[]): vo
       if (typeof v !== "string" && typeof v !== "number" && !composite) {
         throw new TokenError(`${name}: $value must be a string or number`);
       }
-      if (composite && type !== "typography" && type !== "shadow") {
+      if (composite && type !== "typography" && type !== "shadow" && type !== "cubicBezier") {
         throw new TokenError(`${name}: unsupported composite value of type ${type ?? "(none)"}`);
       }
       out.push({ path: here, value: v, type, extensions: child["$extensions"] });
@@ -80,6 +80,7 @@ function kindOf(leaf: Leaf, label: string): Kind {
     return "typography";
   }
   if (leaf.type === "shadow") return "shadow";
+  if (leaf.type === "cubicBezier") return "cubicBezier";
   return "simple";
 }
 
@@ -171,6 +172,16 @@ function render(leaf: Leaf, ctx: Ctx): Entry[] {
     const variant = numericVariant(leaf, ctx);
     if (variant !== undefined) out.push({ name: `${css}-font-variant-numeric`, value: variant });
     return out;
+  }
+
+  if (kind === "cubicBezier") {
+    const v = leaf.value;
+    if (!Array.isArray(v) || v.length !== 4) throw new TokenError(`${name}: a cubicBezier token needs a list of four numbers`);
+    v.forEach((n, i) => {
+      if (typeof n !== "number" || !Number.isFinite(n)) throw new TokenError(`${name}: cubicBezier item ${i + 1} must be a finite number`);
+      if ((i === 0 || i === 2) && (n < 0 || n > 1)) throw new TokenError(`${name}: the x values of a cubicBezier (items 1 and 3) must be between 0 and 1`);
+    });
+    return [{ name: css, value: `cubic-bezier(${v.join(", ")})` }];
   }
 
   if (kind === "shadow") {

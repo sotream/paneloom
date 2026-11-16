@@ -64,11 +64,13 @@
 
 .pl-progress { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--color-border-default); overflow: clip; }
 .pl-progress__indicator { position: absolute; top: 0; bottom: 0; left: 0; width: 30%; background: var(--color-accent-fill); animation: pl-progress 1.2s ease-in-out infinite; }
+@keyframes pl-progress-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 @keyframes pl-progress { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 
 .pl-shell__handle { position: absolute; right: 3px; bottom: 3px; box-sizing: border-box; width: 8px; height: 8px; background: var(--color-surface-default); border: 1px solid var(--color-accent-fill); border-radius: var(--radius-mark); }
 
 @media (prefers-reduced-motion: reduce) {
   .pl-skeleton::after { animation: none; background-image: none; }
-  .pl-progress__indicator { animation: none; transform: translateX(93%); }
+  /* Nothing moves: the bar spans the widget and its opacity pulses (a static 30% bar looked like stuck progress). */
+  .pl-progress__indicator { width: 100%; transform: none; animation: pl-progress-pulse 2s ease-in-out infinite; }
 }

@@ -1,0 +1,99 @@
+{
+  "motion": {
+    "motion-duration-fast": {
+      "$type": "duration",
+      "$value": "120ms",
+      "$description": "Hover, press, focus, checkbox, tab underline; closing menus and popovers; every fade in reduced motion.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-duration-fast)"
+        }
+      }
+    },
+    "motion-duration-base": {
+      "$type": "duration",
+      "$value": "200ms",
+      "$description": "Menu, popover, tooltip in; skeleton to content; widget appears; highlight of a changed widget (in); page content in.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-duration-base)"
+        }
+      }
+    },
+    "motion-duration-slow": {
+      "$type": "duration",
+      "$value": "320ms",
+      "$description": "Inspector, dialog, scrim; bars move after sort; highlight (out).",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-duration-slow)"
+        }
+      }
+    },
+    "motion-duration-chart": {
+      "$type": "duration",
+      "$value": "480ms",
+      "$description": "First appearance of a chart only: line draws, bars grow.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-duration-chart)"
+        }
+      }
+    },
+    "motion-stagger": {
+      "$type": "duration",
+      "$value": "60ms",
+      "$description": "Between widgets that became ready at the same time, in layout order; at most 4 steps.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-stagger)"
+        }
+      }
+    },
+    "motion-ease-standard": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.2,
+        0,
+        0,
+        1
+      ],
+      "$description": "Movement and resizing in place (bars, inspector).",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-ease-standard)"
+        }
+      }
+    },
+    "motion-ease-enter": {
+      "$type": "cubicBezier",
+      "$value": [
+        0,
+        0,
+        0.2,
+        1
+      ],
+      "$description": "Things that appear (menu, popover, widget, dialog, page content).",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-ease-enter)"
+        }
+      }
+    },
+    "motion-ease-exit": {
+      "$type": "cubicBezier",
+      "$value": [
+        0.4,
+        0,
+        1,
+        1
+      ],
+      "$description": "Things that disappear.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-ease-exit)"
+        }
+      }
+    }
+  }
+}
