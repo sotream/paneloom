@@ -1,5 +1,5 @@
 import { periodOf, type Widget } from "@paneloom/catalog";
-import { idLikeColumns, isHiddenColumn, type Connection, type DataSourceAdapter, type Limits, type QueryResult, type Schema } from "@paneloom/data";
+import { idLikeColumns, type Connection, type DataSourceAdapter, type Limits, type QueryResult, type Schema } from "@paneloom/data";
 
 /** What a run can tell besides its rows (`empty-results-and-data-notes`). Every field is optional and may be left out. */
 export type RunFacts = {
@@ -14,8 +14,6 @@ export type RunFacts = {
   repeats?: { column: string; rows: number; distinct: number }[];
   /** For an avg (rows where the field is 0 or less) or else a sum (only negative rows) field: how many filtered rows. Only above 0. */
   nonPositive?: { field: string; count: number; negativeOnly: boolean };
-  /** For a Filter whose rows reached the cap: how many distinct non-null values its column has under its conditions. */
-  valuesTotal?: number;
 };
 
 /** What the extras may use besides the widget: the columns that are hidden (never looked at) and the moment the run must be done by. */
@@ -62,16 +60,8 @@ export async function runExtras(adapter: Adapter, conn: Connection, schema: Sche
       return (await adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) })).rows[0] as Record<string, unknown> | undefined;
     };
 
-    // A Filter lists the distinct values of one column. When its rows reach the cap (its own limit, or the server's row cap when that is lower) the list may be cut:
-    // count the column's distinct non-null values under the same conditions, and only for a column that is not hidden.
-    if (widget.component === "Filter") {
-      const col = q.dimensions[0]?.field;
-      const table = schema.tables.find((t) => t.name === q.table);
-      if (col === undefined || result.rowCount < Math.min(q.limit, limits.maxRows) || (table && isHiddenColumn(table.name, col, options.hidden ?? []))) return {};
-      const row = await one({ ...base, measures: [{ agg: "count_distinct", field: col, alias: "n_values" }], filters: q.filters });
-      const total = Number(row?.["n_values"]);
-      return Number.isFinite(total) ? { valuesTotal: total } : {};
-    }
+    // a Filter lists values: nothing more is asked of the source (its list is cut by the extra row of its own run)
+    if (widget.component === "Filter") return {};
 
     if (result.rowCount === 0) {
       const period = periodOf(q);

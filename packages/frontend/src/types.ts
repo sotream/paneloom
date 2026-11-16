@@ -55,6 +55,8 @@ export interface RunColumn {
   alias: string;
   kind: "dimension" | "measure";
   type: string;
+  /** A dimension on an enum column: its labels in declaration order, the natural order of its values. */
+  enumOrder?: string[];
 }
 
 /** A dashboard filter as sent to the server: a Filter widget's id and the chosen value (never a column). `null` is a select's no-value choice. */
@@ -90,8 +92,6 @@ export interface RunResult {
   repeats?: { column: string; rows: number; distinct: number }[];
   /** Rows of the first avg (else sum) field that are 0 or less (negative only for a sum); only above 0. */
   nonPositive?: { field: string; count: number; negativeOnly: boolean };
-  /** A Filter whose list reached its cap: the distinct non-null values its column has. Absent when the list is not cut or the count failed. */
-  valuesTotal?: number;
 }
 
 export interface Clarification {

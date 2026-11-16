@@ -69,9 +69,9 @@ export const Icons: Story = {
   ),
 };
 
-export const CutList: Story = { render: () => <div style={{ minHeight: 360 }}><One options={MANY} label="Region" note="First 12 of 312 values" /></div> };
+export const CutList: Story = { render: () => <div style={{ minHeight: 360 }}><One options={MANY} label="Region" note="Showing first 12 values, A–Z" /></div> };
 
-export const CutListSeveralValues: Story = { render: () => <div style={{ minHeight: 360 }}><Several note="First 4 of 312 values" /></div> };
+export const CutListSeveralValues: Story = { render: () => <div style={{ minHeight: 360 }}><Several note="Showing first 4 values, A–Z" /></div> };
 
 /** The ring of a button inside the popover: a gap in the popover's own colour (Apply takes the focus when the story opens, with the ring shown on :focus, since a story cannot press Tab). */
 export const PopoverFocus: Story = {
@@ -84,4 +84,9 @@ export const PopoverFocus: Story = {
       </div>
     </div>
   ),
+};
+
+/** An enum column lists its values in the enum's order (new, qualified, won, lost), not alphabetically: the app orders the options, the component shows them as given. */
+export const EnumOrder: Story = {
+  render: () => <div style={{ minHeight: 220 }}><One label="Stage" options={["new", "qualified", "won", "lost"].map((v) => ({ value: v, label: v }))} /></div>,
 };

@@ -139,6 +139,26 @@ describe("distinct counts", () => {
   });
 });
 
+describe("enum order", () => {
+  it("an enum column lists its labels in declaration order, not alphabetically; other columns have none", async () => {
+    const s = await adapter.introspect(conn);
+    expect(col(s, "kitchen_sink", "c_mood").enumValues).toEqual(["sad", "ok", "happy"]);
+    expect(col(s, "kitchen_sink", "c_mood").type).toBe("text"); // the logical type does not change
+    expect(col(s, "events", "kind")).not.toHaveProperty("enumValues");
+    expect(col(s, "kitchen_sink", "c_varchar")).not.toHaveProperty("enumValues");
+  });
+  it("a hidden enum column shows no labels", async () => {
+    const s = await adapter.introspect(conn, { redactColumns: ["kitchen_sink.c_mood"] });
+    expect(col(s, "kitchen_sink", "c_mood")).not.toHaveProperty("enumValues");
+  });
+  it("a run on an enum column carries enumOrder on its dimension, and nothing on a text column", async () => {
+    const s = await adapter.introspect(conn);
+    const spec = (field: string) => ({ source: "x", table: "kitchen_sink", measures: [], dimensions: [{ field, alias: "v" }], filters: [], orderBy: [], limit: 5 });
+    expect(adapter.compile(spec("c_mood"), s).columns).toEqual([{ alias: "v", kind: "dimension", type: "text", enumOrder: ["sad", "ok", "happy"] }]);
+    expect(adapter.compile(spec("c_varchar"), s).columns).toEqual([{ alias: "v", kind: "dimension", type: "text" }]);
+  });
+});
+
 describe("samples", () => {
   it("off by default", async () => {
     for (const o of [undefined, { samples: 0 }]) expect(JSON.stringify(await adapter.introspect(conn, o))).not.toContain('"samples"');

@@ -4,6 +4,7 @@
  */
 import type { Widget } from "@paneloom/catalog";
 import { foldOther, sortRows, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
+import { naturalSort } from "./value-order.js";
 import { categoryText, formatCell, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
 import { noCategory } from "../messages.js";
 import { chartColumnLabel, chartDimensionText } from "./line-model.js";
@@ -38,6 +39,7 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarMod
   const bucket = widget.query.dimensions.find((d) => d.alias === dim?.alias)?.bucket;
   const items = result.rows.map((r, index) => ({
     index,
+    key: dim ? r[dim.alias] : undefined,
     category: dim ? categoryText(r[dim.alias], bucket, dim.alias) : "",
     empty: !!dim && isBlank(r[dim.alias]),
     raw: measure ? r[measure.alias] : undefined,
@@ -48,8 +50,13 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarMod
   const format = (p.yFormat as NumberFormat | undefined) ?? "number";
   const fmt = (v: unknown, fraction: "full" | "none") => formatValue(v, format, { currency: result.currency, fraction });
   if (p.categoryOrder === "natural") {
-    const fraction = chartFraction(items.map((i) => i.value));
-    return { rows: items.map((i) => ({ category: i.category, value: fmt(i.raw, fraction), amount: i.value, ...(i.empty && { empty: true }) })) };
+    // "Natural order" is the natural order of the category (an enum column in its enum order), in the direction of an orderBy on the category;
+    // a chart sorted by its measure keeps the order of the rows
+    const first = widget.query.orderBy[0];
+    const byMeasure = first !== undefined && widget.query.measures.some((m) => m.alias === first.by);
+    const ordered = !dim || byMeasure ? items : naturalSort(items, (i) => i.key, { type: dim.type, enumOrder: dim.enumOrder }, first?.by === dim.alias ? first.dir : "asc");
+    const fraction = chartFraction(ordered.map((i) => i.value));
+    return { rows: ordered.map((i) => ({ category: i.category, value: fmt(i.raw, fraction), amount: i.value, ...(i.empty && { empty: true }) })) };
   }
   // foldOther knows categories, not rows: keep the item by position in a map keyed on the item itself
   const keyed = items.map((i) => ({ category: `${i.index}`, value: i.value }));

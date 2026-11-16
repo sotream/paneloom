@@ -8,6 +8,15 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 - The schema now carries how many distinct values a column has (`distinct`: the planner's statistics in one query, and for a column with no estimate or one between 25 and 100 an exact count bounded to 51, 2 s per column, 10 s and 40 columns in all; a hidden column none; asked for by the generation route only). The prompt (version 6) tells the model a `select` or `multiselect` Filter is only for a column with at most 50 values, to say so in the assumptions of the widget it would have controlled, or in a clarification when the whole request is that filter; the validator reports `filter_too_many_values` for a generated dashboard that does it anyway, and the repair retry asks the model to leave the Filter out. A stored dashboard is not re-judged. Three eval cases (63 in all): a filter on the lead name must be left out and said so, one on the stage stays, a request that is only the lead-name filter gets a clarification. The billed before/after run is the owner's and is recorded under `docs/eval-runs/`.
 
+### One natural order for values (`designer-round-6`, part b)
+
+- An enum column's values are in the enum's own order (introspection reads `pg_enum.enumsortorder`; the run result carries it as `enumOrder`; nothing goes to the model). Numbers sort by size, dates in time, other text A to Z. Filter lists and a bar chart's "Natural order" use the same rule; the bar chart's direction toggle reverses it, and categories with no value are last in either direction. A bar chart sorted by its measure keeps the order of its rows.
+
+### A cut filter list holds the first values, A–Z (`designer-round-6`, parts a and d)
+
+- A Filter's run is ordered by its column ascending, whatever its stored query says, and asks for one row more than its limit: more than the limit means the list is cut (`truncated`). The extra count query and `valuesTotal` of the previous change are gone. The note under a cut list reads "Showing first 50 values, A–Z", on its own row under a divider. The SQL of such a run (Query tab, Copy SQL, audit) says `ORDER BY ... ASC` and a `LIMIT` one above the Filter's limit, because that is what ran.
+- The label stays inside the Select field ("<label>  <value>"), as designed.
+
 ### A cut filter list says so (`filter-values-limit`)
 
 - A Filter that lists as many values as its limit now counts its column's distinct values (one extra query, same time budget, never fails the run) and, when there are more, ends the list with "First 50 of 312 values". The trigger is unchanged; a search in the list is a possible next step. The owner decided that a Filter's default limit stays as it is (50 in the examples): no prompt or model change.

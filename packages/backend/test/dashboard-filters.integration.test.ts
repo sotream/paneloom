@@ -164,8 +164,8 @@ describe("the values of a Filter", () => {
     expect(d.status, JSON.stringify(d.body).slice(0, 300)).toBe(201);
     const r = await svc.api("POST", `/api/v1/dashboards/${d.body.id}/widgets/tag-f/run`);
     const values = (r.body.rows as { tag: string | null }[]).map((x) => x.tag);
-    expect(new Set(values)).toEqual(new Set(["a", "b", "c", null])); // 20 rows of "a" come first; limit 5 would have shown only "a"
-    expect(values).toHaveLength(4);
+    expect(values).toEqual(["a", "b", "c", null]); // 20 rows of "a" come first; limit 5 would have shown only "a"; A to Z, the empty value last
+    expect(r.body.truncated).toBe(false);
     expect(r.body.sql).toMatch(/^SELECT DISTINCT /);
     expect(r.body.displaySql).toMatch(/^SELECT DISTINCT\n\s+"tag"/);
     const copy = await svc.api("POST", `/api/v1/dashboards/${d.body.id}/widgets/tag-f/copy`);
@@ -175,20 +175,34 @@ describe("the values of a Filter", () => {
     expect(t.body.rowCount).toBe(23); // records stay records
   });
 
-  it("a Filter cut at its limit reports valuesTotal; one that is not cut does not", async () => {
+  it("a Filter is ordered A to Z whatever it stores, asks for one row more than its limit, and says truncated only when the extra row came", async () => {
     const src = (await svc.api("GET", `/api/v1/dashboards/${dashId}`)).body.sourceId as string;
     const f = (id: string, field: string, limit: number, extra: object = {}) => ({ ...filter(id, "select", field, id, 0), query: q({ measures: [], dimensions: [{ field, alias: field }], limit, ...extra }) });
     const widgets = [
-      f("ids-cut", "id", 5), f("ids-exact", "id", 30), f("ids-won", "id", 3, { filters: [{ field: "stage", op: "eq", value: "won" }] }), f("stage-all", "stage", 50),
-    ].map((w, i) => ({ ...w, layout: { col: i % 4 * 2, row: 0, w: 2, h: 1 } }));
+      f("ids-cut", "id", 5), f("ids-exact", "id", 30), f("ids-desc", "id", 3, { orderBy: [{ by: "id", dir: "desc" }] }),
+      f("ids-won", "id", 3, { filters: [{ field: "stage", op: "eq", value: "won" }] }), f("stage-all", "stage", 50), f("ids-max", "id", 10000),
+    ].map((w, i) => ({ ...w, layout: { col: i % 4 * 2, row: Math.floor(i / 4), w: 2, h: 1 } }));
     const d = await svc.api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: { version: 2, title: "Cut", widgets } });
     expect(d.status, JSON.stringify(d.body).slice(0, 300)).toBe(201);
     const r = async (id: string) => (await svc.api("POST", `/api/v1/dashboards/${d.body.id}/widgets/${id}/run`)).body;
+    const ids = (b: { rows: { id: number }[] }) => b.rows.map((x) => x.id);
     const cut = await r("ids-cut");
-    expect(cut.rowCount).toBe(5);
-    expect(cut.valuesTotal).toBe(30);
-    expect((await r("ids-exact")).valuesTotal).toBe(30); // exactly the limit: total equals the rows
-    expect((await r("ids-won")).valuesTotal).toBe(8); // under the Filter's own condition: 8 won leads
-    expect((await r("stage-all")).valuesTotal).toBeUndefined(); // 4 values, limit 50
+    expect(ids(cut)).toEqual([1, 2, 3, 4, 5]);
+    expect([cut.rowCount, cut.truncated, cut.params]).toEqual([5, true, [6]]); // the database was asked for 6
+    expect(cut.sql).toMatch(/ORDER BY "id" ASC NULLS LAST LIMIT \$1$/);
+    const exact = await r("ids-exact");
+    expect([exact.rowCount, exact.truncated, exact.params]).toEqual([30, false, [31]]); // exactly the limit: not cut
+    const desc = await r("ids-desc");
+    expect(ids(desc)).toEqual([1, 2, 3]); // the stored descending order is not used: the first values, A to Z
+    expect(desc.sql).toMatch(/ASC/);
+    const stored = (await svc.api("GET", `/api/v1/dashboards/${d.body.id}`)).body.dashboard.widgets.find((w: { id: string }) => w.id === "ids-desc");
+    expect(stored.query.orderBy).toEqual([{ by: "id", dir: "desc" }]); // the stored query is unchanged
+    const won = await r("ids-won");
+    expect([ids(won), won.truncated]).toEqual([[2, 6, 10], true]); // under the Filter's own condition: 8 won leads, 3 listed
+    expect((await r("stage-all")).truncated).toBe(false);
+    const max = await r("ids-max");
+    expect([max.rowCount, max.truncated, max.params]).toEqual([30, false, [10001]]); // the largest limit a query may name still gets its extra row
+    const copy = await svc.api("POST", `/api/v1/dashboards/${d.body.id}/widgets/ids-cut/copy`);
+    expect(copy.body.sql).toMatch(/SELECT DISTINCT[\s\S]*ORDER BY "id" ASC/);
   });
 });

@@ -1,28 +1,29 @@
 import type { Widget } from "@paneloom/catalog";
-import { FilterBar, FilterMultiSelect, FilterSelect, IconButton, PencilIcon, sortValues, type FilterChoice } from "@paneloom/design-system";
+import { FilterBar, FilterMultiSelect, FilterSelect, IconButton, PencilIcon, type FilterChoice } from "@paneloom/design-system";
 import { noCategory, valuesCutNote } from "../messages.js";
 import { useCan } from "../env.js";
 import { TextInput } from "../ui/index.js";
+import { naturalSort } from "./value-order.js";
 import { filterOptions, type ActiveFilter, type FilterValue } from "./dashboard-filters.js";
 import type { WState } from "./runs.js";
 
 export type FilterWidget = Extract<Widget, { component: "Filter" }>;
 
-/** The values of a Filter's last run in the order the controls show them: alphabetical, "(No <label>)" last. */
+/** The values of a Filter's last run in the natural order of its column (enum order, numbers by size, dates in time, text A to Z), "(No <label>)" last. */
 export function choicesOf(widget: FilterWidget, state: WState | undefined): FilterChoice[] | undefined {
   if (state?.status !== "ready" || !state.result) return undefined;
   const { values, blank } = filterOptions(state.result.rows, widget.query.dimensions[0]?.alias ?? "", widget.props.control);
   const text = (v: string) => (blank.has(v) ? noCategory(widget.props.label) : v);
-  return [...sortValues(values.filter((v) => !blank.has(v))), ...values.filter((v) => blank.has(v))].map((v) => ({ value: v, label: text(v) }));
+  const column = state.result.columns.find((c) => c.alias === widget.query.dimensions[0]?.alias);
+  const ordered = naturalSort(values.filter((v) => !blank.has(v)), (v) => v, { type: column?.type ?? "text", enumOrder: column?.enumOrder });
+  return [...ordered, ...values.filter((v) => blank.has(v))].map((v) => ({ value: v, label: text(v) }));
 }
 
-/** The note of a list cut at its limit: the run counted more distinct values than the non-null ones listed. Undefined when the list is complete. */
+/** The note of a list cut at its limit (the run says `truncated`: the extra row came): how many values are listed. Undefined when the list is complete. */
 export function cutNote(widget: FilterWidget, state: WState | undefined): string | undefined {
-  const total = state?.status === "ready" ? state.result?.valuesTotal : undefined;
-  if (total === undefined) return undefined;
-  const { values, blank } = filterOptions(state!.result!.rows, widget.query.dimensions[0]?.alias ?? "", widget.props.control);
-  const shown = values.filter((v) => !blank.has(v)).length; // the "(No <label>)" row is not a value
-  return total > shown ? valuesCutNote(shown, total) : undefined;
+  if (state?.status !== "ready" || !state.result?.truncated) return undefined;
+  const { values, blank } = filterOptions(state.result.rows, widget.query.dimensions[0]?.alias ?? "", widget.props.control);
+  return valuesCutNote(values.filter((v) => !blank.has(v)).length); // the "(No <label>)" row is not a value
 }
 
 /** "Applies to N of M widgets": over the filters that have a value, the widgets they target (M) and those the server applied one to (N). */

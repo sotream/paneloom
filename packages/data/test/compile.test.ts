@@ -110,9 +110,23 @@ describe("generated SQL", () => {
         expect(e?.code, by).toBe("unknown_alias");
       }
     });
+    it("extraRow asks for one more than the limit, after the limit is validated, and only then", () => {
+      expect(adapter.compile(kinds, FX_SCHEMA, { distinct: true, extraRow: true }).params).toEqual([51]);
+      expect(adapter.compile(kinds, FX_SCHEMA).params).toEqual([50]);
+      expect(adapter.compile(withQuery(kinds, { limit: 10000 }), FX_SCHEMA, { extraRow: true }).params).toEqual([10001]); // the largest valid limit still gets its extra row
+      expect(() => adapter.compile(withQuery(kinds, { limit: 10001 }), FX_SCHEMA, { extraRow: true })).toThrow(); // an invalid limit stays invalid
+    });
     it("keeps the values in parameters and is deterministic", () => {
       expect(adapter.compile(kinds, FX_SCHEMA, { distinct: true })).toEqual(adapter.compile(kinds, FX_SCHEMA, { distinct: true }));
     });
+  });
+  it("a dimension on an enum column carries its labels as enumOrder; a bucket or another column does not", () => {
+    const schema = { ...FX_SCHEMA, tables: FX_SCHEMA.tables.map((t) => (t.name === "events" ? { ...t, columns: t.columns.map((c) => (c.name === "kind" ? { ...c, enumValues: ["signup", "purchase", "refund"] } : c)) } : t)) } as typeof FX_SCHEMA;
+    const spec = withQuery(Q_RAW, { dimensions: [{ field: "kind", alias: "k" }], orderBy: [] });
+    const c = adapter.compile(spec, schema);
+    expect(c.columns).toEqual([{ alias: "k", kind: "dimension", type: "text", enumOrder: ["signup", "purchase", "refund"] }]);
+    expect(deepFrozen(c)).toBe(true);
+    expect(adapter.compile(withQuery(Q_RAW, { dimensions: [{ field: "id", alias: "i" }], orderBy: [] }), schema).columns).toEqual([{ alias: "i", kind: "dimension", type: "number" }]);
   });
   it("measure forms", () => {
     const measures = [
