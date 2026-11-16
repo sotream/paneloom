@@ -175,6 +175,13 @@ describe("buildForAiParts", () => {
     expect(parts.widget).not.toContain("Dashboard filter");
     expect(parts.widget).toContain("SQL:\nSELECT 1");
   });
+  it("also gives the source name and the schema lines, which end `widget` and `forAi` as before", () => {
+    const { forAi, parts } = buildForAiParts(filtered);
+    expect(parts.source).toBe("My CRM");
+    expect(parts.schema.startsWith("table leads")).toBe(true);
+    expect(parts.widget.endsWith(`\n\nSource: ${parts.source}\n\nSchema:\n${parts.schema}`)).toBe(true);
+    expect(forAi.endsWith(`Schema:\n${parts.schema}`)).toBe(true);
+  });
   it("holds no sample and no redacted column, as the text does", () => {
     const { parts } = buildForAiParts(input({ redactColumns: ["email"] }));
     const all = JSON.stringify(parts);
