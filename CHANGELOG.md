@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Small audit findings
+
+- The confirm button of the two dashboard delete dialogs reads "Delete dashboard" (it read "Delete"); the Revoke and source dialogs are unchanged.
+- Fast transitions (`--motion-duration-fast`, `standard`) on the hover and focus of `.pl-summary__row`, `.pl-chip__clear` and `.pl-msgbox__field`, the top-bar links and the card menu's reveal. No pressed state.
+- **Reduced motion:** the global rule that forced every transition to opacity (`reduced-motion.css`) is gone. Only transitions that move something (bar move, chat panel width, canvas padding, card lift, nav line) are off; colour, background, border and ring changes keep their fast fade. The theme switch cross-fades over fast (View Transitions), and the nav line fades out and in at its new place instead of sliding. Tests pin that no moving transition survives.
+- Docs and living specs: Show as table is first, then a divider, then Show query and Edit; a table and a KPI appear like any widget (no draw or growth); `docs/ui.md` names `screens/Dashboard.tsx`.
+
 ### Inspector History without Undo when empty
 
 - The History section of the inspector's Edit tab no longer shows a disabled Undo button next to "No changes yet."; docs/ui.md says that only the last chat turn has Undo.

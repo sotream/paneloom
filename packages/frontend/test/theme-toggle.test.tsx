@@ -67,7 +67,7 @@ describe("theme toggle", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("cross-fades with a View Transition where there is one, and switches plainly with reduced motion", async () => {
+  it("cross-fades with a View Transition where there is one, also with reduced motion (the duration is the fast token in ui.css)", async () => {
     const start = vi.fn((cb: () => void) => cb());
     (document as unknown as { startViewTransition: typeof start }).startViewTransition = start;
     try {
@@ -77,7 +77,7 @@ describe("theme toggle", () => {
       expect(root().getAttribute("data-theme")).toBe("dark");
       window.matchMedia = ((q: string) => ({ matches: q.includes("prefers-reduced-motion"), media: q, addEventListener: () => {}, removeEventListener: () => {} })) as unknown as typeof window.matchMedia;
       await user.click(screen.getByRole("button", { name: "Switch to light theme" }));
-      expect(start).toHaveBeenCalledTimes(1);
+      expect(start).toHaveBeenCalledTimes(2);
       expect(root().getAttribute("data-theme")).toBe("light");
     } finally {
       delete (document as unknown as { startViewTransition?: unknown }).startViewTransition;

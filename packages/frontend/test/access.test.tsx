@@ -43,7 +43,7 @@ describe("sign-in with an identity provider", () => {
     const { user } = renderApp(a, { signedIn: false, hash: "#/dashboards" });
     await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
     await user.click(screen.getByRole("menuitem", { name: "Delete dashboard" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete dashboard" }));
     await waitFor(() => expect(a.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1));
     const call = a.callsTo("DELETE", "/api/v1/dashboards/d1")[0]!;
     expect(call.headers["x-paneloom-csrf"]).toBe("csrf-1");
