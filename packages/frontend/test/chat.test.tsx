@@ -4,7 +4,10 @@ import { D, EMPTY_ID, emptyDashboardApi, fakeApi, renderApp, SRC, type Answer } 
 import { answerAll, viewport } from "./canvas-helpers.js";
 
 const real = window.matchMedia;
-beforeEach(() => viewport(1440));
+beforeEach(() => {
+  window.localStorage.clear(); // each test starts with no stored source or collapsed state
+  viewport(1440);
+});
 afterEach(() => {
   window.matchMedia = real;
   vi.restoreAllMocks();
@@ -69,8 +72,9 @@ describe("a new dashboard", () => {
     emptyDashboardApi(api, { sourceId: "s2" });
     renderApp(api, { hash: "#/dashboards/new" });
     await box();
-    expect(api.callsTo("POST", "/api/v1/dashboards")[0]?.body).toMatchObject({ sourceId: "s2" });
-    expect(((await within(panel()).findByLabelText("Data source")) as HTMLSelectElement).value).toBe("s2");
+    await waitFor(() => expect(api.callsTo("POST", "/api/v1/dashboards")[0]?.body).toMatchObject({ sourceId: "s2" }));
+    const select = (await within(panel()).findByLabelText("Data source")) as HTMLSelectElement;
+    await waitFor(() => expect(select.value).toBe("s2"));
   });
 
   it("changing the source before the first message replaces the empty dashboard", async () => {
