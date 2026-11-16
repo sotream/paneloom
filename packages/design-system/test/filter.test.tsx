@@ -287,3 +287,17 @@ describe("the note of a cut list", () => {
     expect(screen.getByRole("group").getAttribute("aria-describedby")).toBe(note.id);
   });
 });
+
+describe("the focus ring inside the popover", () => {
+  it("leaves its 2 px gap in the popover's own colour, not the canvas colour", () => {
+    expect(readStyle("filter.css")).toMatch(/\.pl-filter-popover \{[^}]*--ring-offset: var\(--color-surface-popover\)/);
+    // Clear and Apply are design-system Buttons: their ring reads --ring-offset from the nearest ancestor that sets it
+    expect(readStyle("controls.css")).toContain("0 0 0 2px var(--ring-offset, var(--color-surface-canvas))");
+  });
+  it("the menu has nothing focusable (focus stays on the trigger), so it needs no gap colour", async () => {
+    const user = userEvent.setup();
+    render(<FilterSelect label="Owner" options={OPTS} value={undefined} onChange={() => undefined} />);
+    await user.click(screen.getByRole("combobox"));
+    expect(screen.getByRole("listbox").querySelectorAll("button, [tabindex]")).toHaveLength(0);
+  });
+});

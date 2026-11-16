@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CheckIcon, ChevronDownIcon, FilterBar, FilterMultiSelect, FilterOption, FilterSelect, FilterTrigger, MixedIcon, PencilIcon } from "@paneloom/design-system";
+import { Button, CheckIcon, ChevronDownIcon, FilterBar, FilterMultiSelect, FilterOption, FilterSelect, FilterTrigger, MixedIcon, PencilIcon } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
 const meta = { title: "Filter", parameters: { design: { figma: "FilterTrigger" } } } satisfies Meta;
@@ -72,3 +72,16 @@ export const Icons: Story = {
 export const CutList: Story = { render: () => <div style={{ minHeight: 360 }}><One options={MANY} label="Region" note="First 12 of 312 values" /></div> };
 
 export const CutListSeveralValues: Story = { render: () => <div style={{ minHeight: 360 }}><Several note="First 4 of 312 values" /></div> };
+
+/** The ring of a button inside the popover: a gap in the popover's own colour (Apply takes the focus when the story opens, with the ring shown on :focus, since a story cannot press Tab). */
+export const PopoverFocus: Story = {
+  render: () => (
+    <div className="pl-filter-popover" style={{ position: "static" }}>
+      <div className="pl-filter-popover__footer">
+        <span className="pl-filter-popover__summary pl-t-label">2 of 4 selected</span>
+        <Button variant="ghost" size="s">Clear</Button>
+        <Button variant="primary" size="s" data-focus-ring autoFocus>Apply</Button>
+      </div>
+    </div>
+  ),
+};
