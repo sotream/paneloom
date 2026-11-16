@@ -103,32 +103,41 @@ export interface RunResult {
   comparison?: { previous: { from: string; to: string; value: number | null }; total?: number | null };
 }
 
-export interface Clarification {
-  question: string;
-  options: string[];
-}
-
-export interface Outcome {
-  index: number;
-  id?: string;
-  component?: string;
-  status: "ok" | "error";
-  issues?: unknown[];
-}
-
 export interface Trace {
   model: string;
   promptIds: string[];
 }
 
-export type GenerateResponse =
-  | { status: "ok" | "partial"; dashboardId: string; version: number; dashboard: Dashboard; widgets: Outcome[]; trace: Trace }
-  | { status: "clarification"; clarification: Clarification; trace: Trace }
-  | { status: "failed"; error: { code: string; message?: string; issues?: unknown[] }; trace: Trace };
+export type ChatOutcome = "changes" | "clarify" | "message" | "propose_remove";
 
-export type EditResponse =
-  | { status: "ok"; widget: Dashboard["widgets"][number]; version: number; dashboard: Dashboard; trace: Trace }
-  | { status: "clarification"; clarification: Clarification; trace: Trace }
+/** A message of the conversation as `GET /dashboards/{id}/chat` gives it. */
+export interface ChatMessageView {
+  id: string;
+  role: "user" | "assistant";
+  text: string;
+  at: string;
+  /** The widget that was selected when the person wrote it. */
+  widgetId?: string;
+  outcome?: ChatOutcome;
+  /** `changes`: the version the turn stored. */
+  version?: number;
+  detail?: {
+    changes?: { id: string; action: "added" | "replaced"; title: string }[];
+    restored?: { widgetId: string; paths: string[] }[];
+    options?: string[];
+    widgets?: { id: string; title: string }[];
+  };
+  /** A user message: who wrote it (`you`, and a label with no id). */
+  actor?: { you: boolean; label: string };
+}
+
+export interface ChatHistory {
+  version: number;
+  messages: ChatMessageView[];
+}
+
+export type ChatResponse =
+  | { status: "ok"; outcome: ChatOutcome; version: number; user: ChatMessageView; assistant: ChatMessageView; dashboard?: Dashboard; trace: Trace }
   | { status: "failed"; error: { code: string; message?: string; issues?: unknown[] }; trace: Trace };
 
 export type Role = "viewer" | "editor" | "admin";

@@ -1,0 +1,96 @@
+import type { Dashboard, ChatMessageView } from "../types.js";
+import type { ChatChangeRow, ChatStep } from "@paneloom/design-system";
+
+// ---- what the browser remembers: the panel's collapse and the last source. Storage can be blocked or full: every access is guarded, and the page works without it.
+export const COLLAPSED_KEY = "paneloom.chat.collapsed";
+export const LAST_SOURCE_KEY = "paneloom.chat.source";
+
+export function readStored(key: string): string | null {
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+export function writeStored(key: string, value: string | null): void {
+  try {
+    if (value === null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, value);
+  } catch {
+    // blocked or full: the choice lasts until the page is left
+  }
+}
+
+/** A dashboard with no widget: what `#/dashboards/new` stores. The catalog's version, which the frontend may not import as a value (a test keeps them equal). */
+export const emptyDashboard = (title: string): Dashboard => ({ version: 2, title, widgets: [] });
+
+// ---- the sheet under 1024 px and the inspector rule
+/** The panel is a sheet (opened by a button) below this window width. */
+export const SHEET_BELOW = 1024;
+export const PANEL_WIDTH = 340;
+export const STRIP_WIDTH = 48;
+export const INSPECTOR_WIDTH = 400;
+/** The inspector moves the canvas aside only while the canvas keeps at least this width; otherwise it floats over it. */
+export const CANVAS_MIN = 960;
+/** The page keeps 16 px on each side of the canvas, and the canvas is at most 1400 px wide with them (`.screen`). */
+const SCREEN_MAX = 1400;
+const SCREEN_PADDING = 32;
+
+/**
+ * The window width from which the inspector may sit beside the canvas (`push`): the canvas, which is the window minus the panel (340 px, 48 px collapsed,
+ * nothing for a sheet) up to the page's maximum, minus the page's padding, must still be at least CANVAS_MIN wide after the inspector's 400 px.
+ * Narrower, the inspector floats (`overlay`) and the canvas does not shrink for it.
+ */
+export function pushFrom(panelWidth: number): number {
+  const needed = Math.min(SCREEN_MAX, CANVAS_MIN + INSPECTOR_WIDTH + SCREEN_PADDING);
+  return panelWidth + needed;
+}
+
+// ---- the conversation
+const ACTION = { added: "Added", replaced: "Replaced" } as const;
+
+export function summaryRows(m: ChatMessageView): ChatChangeRow[] {
+  return (m.detail?.changes ?? []).map((c) => ({ id: c.id, title: c.title, action: ACTION[c.action] }));
+}
+
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/**
+ * What an answer did, as steps. The server answers once the turn is done, so these are the things that did happen: the request was read; for a change,
+ * the widgets were built and checked, and a version was stored. While the turn runs, the one step is still working.
+ */
+export function stepsOf(m: ChatMessageView | undefined): ChatStep[] {
+  if (!m) return [{ label: "Reading your request", done: false }];
+  const steps: ChatStep[] = [{ label: "Read your request", done: true }];
+  if (m.outcome === "changes") {
+    steps.push({ label: `Built and checked ${plural(m.detail?.changes?.length ?? 0, "widget")}`, done: true });
+    if (m.version !== undefined) steps.push({ label: `Saved version ${m.version}`, done: true });
+  }
+  return steps;
+}
+
+/** `Revenue: /props/title, /query/limit` for each widget whose pinned fields were put back. */
+export function restoredLines(m: ChatMessageView, titleOf: (id: string) => string): string[] {
+  return (m.detail?.restored ?? []).map((r) => `${titleOf(r.widgetId)}: ${r.paths.join(", ")}`);
+}
+
+/** A removal that was proposed is applied once none of its widgets is on the dashboard any more. */
+export const removalApplied = (ids: readonly string[], dashboard: Dashboard): boolean => !dashboard.widgets.some((w) => ids.includes(w.id));
+
+/**
+ * The dashboard without the widgets `ids`. A Filter that targeted only removed widgets goes with them (it would have nothing to filter and the catalog refuses a
+ * target that is not there); one that targeted some keeps the others.
+ */
+export function withoutWidgets(dashboard: Dashboard, ids: readonly string[]): Dashboard {
+  const gone = new Set(ids);
+  const widgets = dashboard.widgets
+    .filter((w) => !gone.has(w.id))
+    .flatMap((w) => {
+      if (w.component !== "Filter" || !w.props.targets) return [w];
+      const targets = w.props.targets.filter((t) => !gone.has(t));
+      if (targets.length === w.props.targets.length) return [w];
+      return targets.length === 0 ? [] : [{ ...w, props: { ...w.props, targets } }];
+    });
+  return { ...dashboard, widgets };
+}

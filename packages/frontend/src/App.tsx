@@ -3,7 +3,7 @@ import { createApi, TOKEN_KEY } from "./api.js";
 import { EnvContext, useEnv, type Env } from "./env.js";
 import { useLoad, useMedia } from "./hooks.js";
 import { legacyTarget, parseHash, type Route } from "./router.js";
-import { Build } from "./screens/Build.js";
+import { Dashboard } from "./screens/Dashboard.js";
 import { Dashboards } from "./screens/Dashboards.js";
 import { NotFound } from "./screens/NotFound.js";
 import { Settings } from "./screens/Settings.js";
@@ -233,9 +233,9 @@ function Screens({ route }: { route: Route }) {
     case "source":
       return <SourceOverview id={route.id} key={route.id} />;
     case "new":
-      return <Build />;
+      return <Dashboard />;
     case "dashboard":
-      return <Build id={route.id} />;
+      return <Dashboard id={route.id} />;
     case "dashboards":
       return <Dashboards />;
     case "settings":

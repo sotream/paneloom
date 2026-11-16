@@ -16,12 +16,12 @@ const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 type W = { props: Record<string, unknown>; query: { orderBy: unknown[] }; pinned?: string[]; assumptions?: string[] };
 const NEUTRAL = "Direction unclear: a rise is not marked as good or bad";
 
-function setup(o: { dashboard?: Dashboard; role?: "viewer" | "editor"; answer?: (api: ReturnType<typeof fakeApi>) => void } = {}) {
+function setup(o: { dashboard?: Dashboard; role?: "viewer" | "editor"; onAsk?: (widgetId: string, text: string) => void; answer?: (api: ReturnType<typeof fakeApi>) => void } = {}) {
   const api = fakeApi();
   answerAll(api);
   api.on("GET", "/api/v1/sources", { body: { sources: [{ id: "s1", key: "crm", name: "CRM", type: "postgres", createdAt: "x" }] } });
   o.answer?.(api);
-  const r = renderCanvas(api, { dashboard: o.dashboard ?? D, ...(o.role && { role: o.role }) });
+  const r = renderCanvas(api, { dashboard: o.dashboard ?? D, ...(o.role && { role: o.role }), ...(o.onAsk && { onAsk: o.onAsk }) });
   return { api, ...r };
 }
 async function open(user: ReturnType<typeof setup>["user"], name = "Leads", label = name) {
@@ -55,8 +55,10 @@ describe("Choices in the Query tab", () => {
   });
 
   it("lists the assumption (AI), the direction line (AI) and the pinned title (You), each with its badge", async () => {
+    const asked: unknown[][] = [];
     const { user } = setup({
       dashboard: mixed(),
+      onAsk: (...a) => asked.push(a),
       answer: (a) => a.on("GET", choicesPath("leads-total"), { body: { pinned: [{ path: "/props/title", by: { you: true, label: "Ada" } }] } }),
     });
     const panel = await open(user);
@@ -109,9 +111,11 @@ describe("Choices in the Query tab", () => {
     expect(within(panel).getByText("Nothing to check here.")).toBeTruthy();
   });
 
-  it("Change on a pinned field opens the Edit tab with that field focused; on an assumption it opens the AI field prefilled", async () => {
+  it("Change on a pinned field opens the Edit tab with that field focused; on an assumption it puts the sentence in the Ask AI box", async () => {
+    const asked: unknown[][] = [];
     const { user } = setup({
       dashboard: mixed(),
+      onAsk: (...a) => asked.push(a),
       answer: (a) => a.on("GET", choicesPath("leads-total"), { body: { pinned: [{ path: "/props/title", by: { you: true, label: "Ada" } }] } }),
     });
     const panel = await open(user);
@@ -121,7 +125,7 @@ describe("Choices in the Query tab", () => {
     expect(document.activeElement).toBe(within(edit).getByLabelText("Title"));
     await user.click(within(edit).getByRole("tab", { name: "Query" }));
     await user.click(within(screen.getByRole("complementary", { name: "Leads" })).getByRole("button", { name: "Change: Counts all leads." }));
-    expect((screen.getByLabelText("What should change?") as HTMLTextAreaElement).value).toContain("Counts all leads.");
+    expect(String(asked[0]?.[1])).toContain("Counts all leads.");
   });
 
   it("a pinned sort on a bar chart is a row, and its Change opens the Sort field", async () => {

@@ -4,6 +4,10 @@
  *
  * What must hold (it did not, three times): in the 12-column grid a widget is exactly `h` row units high (`h * row-unit + (h - 1) * gutter`) whatever it holds, so a long table, a note
  * under a chart or a wide note on a card never makes its row, and the widgets beside it, taller; and at every width nothing inside a widget sticks out past its edges.
+ *
+ * The Ask AI panel (chat-panel) is checked in the same run: open (340 px) and collapsed (48 px) at every width (a sheet under 1024 px, with a button that opens it), the message box
+ * (a 10-line message makes it 160 px high, and the send button stays inside the field), and the inspector opened over it: beside the canvas while the canvas keeps 960 px with it,
+ * otherwise floating over it with `shadow-popover` and without making the canvas narrower, and never a horizontal scroll of the page.
  * Needs a built `packages/frontend/dist` (`pnpm layout` builds it) and a Chromium: `A11Y_BROWSER` is its path, otherwise the one Playwright finds.
  */
 import { createServer } from "node:http";
@@ -30,18 +34,89 @@ const origin = `http://127.0.0.1:${typeof address === "object" && address ? addr
 
 const ID = "layout";
 const json = (body: unknown, status = 200) => ({ status, contentType: "application/json", body: JSON.stringify(body) });
+const CHAT = {
+  version: 1,
+  messages: [
+    { id: "m1", role: "user", text: "Leads per week and by stage", at: "2026-03-26T00:00:00.000Z" },
+    { id: "m2", role: "assistant", text: "I added two widgets.", at: "2026-03-26T00:00:00.000Z", outcome: "changes", version: 1, detail: { changes: [{ id: "line", action: "added", title: "Leads per week" }, { id: "bar", action: "added", title: "Leads by stage" }] } },
+  ],
+};
 const record = { id: ID, sourceId: "src", title: "Layout", version: 1, updatedAt: "2026-03-26T00:00:00.000Z", dashboard: { version: 2, title: "Layout", widgets: WIDGETS } };
 
-const WIDTHS = [1440, 1280, 1024, 800];
+const WIDTHS = [1800, 1440, 1280, 1024, 800];
+const STATES = ["open", "collapsed"] as const;
 const THEMES = ["light", "dark"] as const;
 /** Widths at which the grid has 12 columns: the canvas is at least this wide. The runner reads it from the grid itself, not from this list. */
 const problems: string[] = [];
+
+/** The Ask AI panel and the inspector at this width, as the owner described them (chat-panel): measured in the browser, the expectations written out here and not read from the app. */
+async function panelProblems(page: import("playwright-core").Page, where: string, width: number, state: "open" | "collapsed"): Promise<string[]> {
+  const out: string[] = [];
+  const sheet = width < 1024;
+  const aside = page.getByRole("complementary", { name: "Ask AI" });
+  const panelWidth = sheet ? 0 : state === "collapsed" ? 48 : 340;
+  if (sheet) {
+    // under 1024 px the panel is a sheet: closed, with a button that opens it
+    if (await aside.count()) out.push(`${where} the panel is open under 1024 px, it should be a sheet that a button opens`);
+    const open = page.getByRole("button", { name: "Ask AI" });
+    if ((await open.count()) !== 1) out.push(`${where} there is no "Ask AI" button under 1024 px`);
+    else {
+      await open.click();
+      const sheetBox = await aside.boundingBox();
+      if (!sheetBox || Math.abs(sheetBox.width - width) > 1) out.push(`${where} the sheet is ${Math.round(sheetBox?.width ?? 0)} px wide, the window is ${width}`);
+      await page.getByRole("button", { name: "Close Ask AI" }).click();
+    }
+  } else {
+    const box = await aside.boundingBox();
+    if (!box) return [...out, `${where} there is no complementary region named "Ask AI"`];
+    if (Math.abs(box.width - panelWidth) > 1) out.push(`${where} the panel is ${Math.round(box.width)} px wide, it should be ${panelWidth}`);
+    if (state === "collapsed" && (await page.getByRole("button", { name: "Open Ask AI" }).getAttribute("aria-expanded")) !== "false") out.push(`${where} the strip button is not aria-expanded="false"`);
+    const canvas = await page.locator(".canvas").boundingBox();
+    if (canvas && canvas.x < box.x + box.width - 1) out.push(`${where} the canvas starts at ${Math.round(canvas.x)} px, under the panel that ends at ${Math.round(box.x + box.width)}`);
+    if (state === "open") {
+      // the box grows to 8 lines (160 px) and the send button stays inside the field
+      const field = page.getByLabel("Message to Ask AI");
+      await field.fill(Array.from({ length: 10 }, (_, i) => `line ${i + 1}`).join("\n"));
+      const t = await field.boundingBox();
+      const wrap = await page.locator(".pl-msgbox__field").boundingBox();
+      const send = await page.getByRole("button", { name: "Send" }).boundingBox();
+      if (!t || Math.abs(t.height - 160) > 1) out.push(`${where} a 10-line message makes the box ${Math.round(t?.height ?? 0)} px high, it should be 160`);
+      if (!wrap || !send || send.x < wrap.x || send.x + send.width > wrap.x + wrap.width || send.y < wrap.y || send.y + send.height > wrap.y + wrap.height) out.push(`${where} the send button is not inside the field`);
+      const overflowing = await field.evaluate((el) => el.scrollHeight > el.clientHeight);
+      if (!overflowing) out.push(`${where} the 10-line message does not scroll inside the box`);
+      await field.fill("");
+    }
+  }
+  // the inspector: beside the canvas while it keeps 960 px, else over it
+  const before = (await page.locator(".canvas").boundingBox())?.width ?? 0;
+  await page.getByRole("button", { name: "Show query of Leads per week", exact: true }).click();
+  const inspector = page.getByRole("complementary", { name: "Leads per week", exact: true });
+  await inspector.waitFor();
+  await page.waitForTimeout(100);
+  const canvasAfter = (await page.locator(".canvas").boundingBox())?.width ?? 0;
+  const room = Math.min(1400, width - panelWidth) - 32;
+  const expected = width < 640 ? "sheet" : room - 400 >= 960 ? "push" : "overlay";
+  const cls = (await inspector.getAttribute("class")) ?? "";
+  if (!cls.includes(`pl-inspector--${expected}`)) out.push(`${where} the inspector is ${cls.replace("pl-inspector ", "")}, with a canvas of ${room} px it should be ${expected}`);
+  if (expected === "overlay") {
+    if (Math.abs(canvasAfter - before) > 1) out.push(`${where} the canvas went from ${Math.round(before)} to ${Math.round(canvasAfter)} px for a floating inspector`);
+    const shadow = await inspector.evaluate((el) => getComputedStyle(el).boxShadow);
+    if (shadow === "none") out.push(`${where} the floating inspector has no shadow`);
+  }
+  if (expected === "push" && canvasAfter < 960 - 1) out.push(`${where} the canvas is ${Math.round(canvasAfter)} px with the inspector beside it, at least 960 is the rule`);
+  const scrolls = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  if (scrolls > 1) out.push(`${where} the page scrolls sideways by ${scrolls} px`);
+  return out;
+}
 const browser = await chromium.launch({ headless: true, ...(process.env["A11Y_BROWSER"] && { executablePath: process.env["A11Y_BROWSER"] }) });
 try {
   for (const theme of THEMES) {
-    for (const width of WIDTHS) {
+    for (const width of WIDTHS) for (const state of STATES) {
       const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 1400 }, colorScheme: theme });
-      await context.addInitScript(() => window.sessionStorage.setItem("paneloom.token", "layout"));
+      await context.addInitScript((collapsed) => {
+        window.sessionStorage.setItem("paneloom.token", "layout");
+        if (collapsed) window.localStorage.setItem("paneloom.chat.collapsed", "1");
+      }, state === "collapsed");
       await context.route("**/*", (route) => {
         const url = new URL(route.request().url());
         if (url.origin !== origin) return route.abort();
@@ -50,6 +125,7 @@ try {
         if (path === "/auth/config") return route.fulfill(json({ mode: "token" }));
         if (path === "/api/v1/sources") return route.fulfill(json({ sources: [{ id: "src", key: "crm", name: "CRM", type: "postgres", currency: null }] }));
         if (path === `/api/v1/dashboards/${ID}`) return route.fulfill(json(record));
+        if (path === `/api/v1/dashboards/${ID}/chat`) return route.fulfill(json(CHAT));
         const run = /^\/api\/v1\/dashboards\/layout\/widgets\/([^/]+)\/run$/.exec(path);
         if (run) return route.fulfill(json({ widgetId: run[1], currency: null, ...(RUNS[run[1]!] ?? { columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 1, sql: "", params: [] }) }));
         if (path.startsWith("/api/")) return route.fulfill(json({ error: "not_found" }, 404));
@@ -83,14 +159,14 @@ try {
               const o = getComputedStyle(p);
               if (o.overflowX !== "visible" && o.overflowY !== "visible") { const pr = p.getBoundingClientRect(); if (r.right > pr.right + 1 || r.bottom > pr.bottom + 1) { clipped = true; break; } }
             }
-            if (clipped) { /* the box that clips it is itself measured against the widget below */ }
+            if (clipped) continue; // the box that clips it is itself measured against the widget (a table narrower than its columns scrolls inside its own box)
             if (r.right > wr.right + 1 || r.left < wr.left - 1 || r.bottom > wr.bottom + 1) out.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]} right ${Math.round(r.right - wr.right)} bottom ${Math.round(r.bottom - wr.bottom)}`);
           }
           return { id: w.dataset["widgetId"]!, height: wr.height, out: out.slice(0, 3) };
         });
         return { cols, unit, gutter, widgets };
       });
-      const where = `[${theme}, ${width} px, ${m.cols} columns]`;
+      const where = `[${theme}, ${width} px, panel ${state}, ${m.cols} columns]`;
       const debug = process.env["LAYOUT_DEBUG"]; // LAYOUT_DEBUG=<widget id>: the heights of the boxes inside that widget, for finding what stretches it
       if (debug && theme === "light" && width === 1440) {
         console.log(await page.evaluate((id) => {
@@ -116,6 +192,7 @@ try {
         if (w.out.length > 0) problems.push(`${where} ${w.id} has content past its edges: ${w.out.join("; ")}`);
       }
       if (m.widgets.length < WIDGETS.length) problems.push(`${where} only ${m.widgets.length} of ${WIDGETS.length} widgets were drawn`);
+      problems.push(...(await panelProblems(page, where, width, state)));
       await context.close();
     }
   }
@@ -129,4 +206,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout: ${WIDTHS.length} widths x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell`);
+console.log(`layout: ${WIDTHS.length} widths x ${STATES.length} panel states x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell; the Ask AI panel, its box and the inspector follow the rules`);

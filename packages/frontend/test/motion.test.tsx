@@ -137,6 +137,27 @@ describe("useHighlight", () => {
     expect(result.current.phase).toBe("in");
   });
 
+  it("held (a hovered summary row): stays in after the fade-in, and fades out when the pointer leaves, not by the timer", () => {
+    const { result, rerender } = renderHook(({ held }) => useHighlight(1, true, held), { initialProps: { held: true } });
+    expect(result.current.phase).toBe("in");
+    act(() => result.current.onEnd("in"));
+    act(() => void vi.advanceTimersByTime(HIGHLIGHT_HOLD_MS * 3));
+    expect(result.current.phase).toBe("in");
+    rerender({ held: false });
+    expect(result.current.phase).toBe("out");
+    act(() => result.current.onEnd("out"));
+    expect(result.current.phase).toBeUndefined();
+  });
+
+  it("held: leaving before the fade-in ends fades out once it has ended", () => {
+    const { result, rerender } = renderHook(({ held }) => useHighlight(1, true, held), { initialProps: { held: true } });
+    rerender({ held: false });
+    expect(result.current.phase).toBe("in");
+    act(() => result.current.onEnd("in"));
+    act(() => void vi.advanceTimersByTime(HIGHLIGHT_HOLD_MS));
+    expect(result.current.phase).toBe("out");
+  });
+
   it("plays once per change", () => {
     const { result, rerender } = renderHook(({ n, ready }) => useHighlight(n, ready), { initialProps: { n: 1, ready: true } });
     act(() => result.current.onEnd("in"));

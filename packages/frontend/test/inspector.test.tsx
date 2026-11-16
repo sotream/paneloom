@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { D, fakeApi, type Answer } from "./helpers.js";
+import { D, fakeApi } from "./helpers.js";
 import { answerAll, renderCanvas, viewport } from "./canvas-helpers.js";
 import { gridColumns } from "../src/canvas/grid.js";
 
@@ -39,20 +39,22 @@ describe("the inspector panel", () => {
     const selected = (name: string) => screen.getByRole("region", { name }).querySelector("[data-selected]")?.getAttribute("data-selected");
     expect(selected("Leads")).toBe("true");
     expect(selected("Leads per month")).toBe("false");
-    expect(screen.getByRole("button", { name: "Edit Leads with AI" }).getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByRole("button", { name: "Edit Leads" }).getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("Edit with AI opens the Edit tab", async () => {
+  it("Edit opens the Edit tab: History and Settings, and no field to describe a change in words (the Ask AI panel does that)", async () => {
     const { user } = await ready();
-    await user.click(screen.getByRole("button", { name: "Edit Leads with AI" }));
+    await user.click(screen.getByRole("button", { name: "Edit Leads" }));
     expect(screen.getByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
-    expect(screen.getByLabelText("What should change?")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Edit Leads with AI" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["History", "Settings"]);
+    expect(screen.queryByLabelText("What should change?")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Refine" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit Leads" }).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("clicking another widget, or its button, switches the panel and keeps the tab", async () => {
     const { user } = await ready();
-    await user.click(screen.getByRole("button", { name: "Edit Leads with AI" }));
+    await user.click(screen.getByRole("button", { name: "Edit Leads" }));
     await user.click(within(screen.getByRole("region", { name: "Leads by stage" })).getByRole("heading", { level: 2 }));
     expect(screen.getByRole("complementary", { name: "Leads by stage" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
@@ -93,9 +95,9 @@ describe("the inspector panel", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("complementary")).toBeNull();
     expect(document.activeElement).toBe(showQuery("Leads"));
-    await user.click(screen.getByRole("button", { name: "Edit Leads with AI" }));
+    await user.click(screen.getByRole("button", { name: "Edit Leads" }));
     await user.click(screen.getByRole("button", { name: "Close Leads" }));
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Leads with AI" }));
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Edit Leads" }));
   });
 
   it("Esc closes right after opening, while focus is still on the opener", async () => {
@@ -122,13 +124,14 @@ describe("the inspector panel", () => {
     answerAll(api);
     const { user } = renderCanvas(api, { role: "viewer" });
     await within(screen.getByRole("region", { name: "Leads" })).findByText("30");
-    expect(screen.queryByRole("button", { name: "Edit Leads with AI" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit Leads" })).toBeNull();
     await user.click(showQuery("Leads"));
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Query"]);
   });
 
   it.each([
-    [1280, "complementary", "pl-inspector--push"],
+    [1440, "complementary", "pl-inspector--push"],
+    [1280, "complementary", "pl-inspector--overlay"],
     [800, "complementary", "pl-inspector--overlay"],
     [375, "dialog", "pl-inspector--sheet"],
   ] as const)("at %i px it is a %s (%s)", async (width, role, cls) => {
@@ -176,26 +179,5 @@ describe("the inspector panel", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.activeElement).toBe(showQuery("Leads"));
-  });
-
-  it("an edit still applies when the panel is closed while it runs", async () => {
-    const api = fakeApi();
-    answerAll(api);
-    let release!: (a: Answer) => void;
-    const Dp = JSON.parse(JSON.stringify(D)) as typeof D;
-    (Dp.widgets[0]!.props as { title: string }).title = "Total leads";
-    api.on("POST", "/api/v1/dashboards/d1/widgets/leads-total/edit", () => new Promise<Answer>((r) => { release = r; }));
-    const { user } = renderCanvas(api);
-    await within(screen.getByRole("region", { name: "Leads" })).findByText("30");
-    await user.click(screen.getByRole("button", { name: "Edit Leads with AI" }));
-    await user.type(screen.getByLabelText("What should change?"), "rename");
-    await user.click(screen.getByRole("button", { name: "Refine" }));
-    act(() => screen.getByRole("tab", { name: "Edit" }).focus());
-    await user.keyboard("{Escape}");
-    expect(screen.queryByRole("complementary")).toBeNull();
-    await act(async () => release({ body: { status: "ok", widget: Dp.widgets[0], version: 4, dashboard: Dp, trace: { model: "m", promptIds: [] } } }));
-    expect(await screen.findByRole("region", { name: "Total leads" })).toBeTruthy();
-    expect(screen.getByText("Widget updated.")).toBeTruthy();
-    expect(screen.queryByRole("complementary")).toBeNull();
   });
 });

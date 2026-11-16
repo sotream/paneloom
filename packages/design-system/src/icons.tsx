@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, Link, Minus, Moon, Pencil, Pin, Sun, Trash2, Undo2 } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, Link, Minus, Moon, PanelLeftClose, Pencil, Pin, Sparkles, Sun, Trash2, Undo2, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -44,3 +44,13 @@ export const SunIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Sun
 
 /** Lucide `link`: copy a link. */
 export const LinkIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Link size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `arrow-up`: the send button of the message box. */
+export const ArrowUpIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUp size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `sparkles`: the Ask AI panel. `panel-left-close`: collapse it to the strip. */
+export const SparklesIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Sparkles size={size} className={className} aria-hidden="true" />;
+export const PanelCloseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <PanelLeftClose size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `x`: clear (the scope chip). */
+export const CloseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <X size={size} className={className} aria-hidden="true" />;

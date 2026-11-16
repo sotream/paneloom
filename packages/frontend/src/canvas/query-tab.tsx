@@ -30,7 +30,7 @@ export function QueryTab({
   result: RunResult | undefined;
   /** The dashboard filters with a value: Copy for AI and Copy SQL carry them, so the text is that of what is on screen. */
   filters?: RequestFilter[];
-  /** "Change" on an assumption: opens the Edit tab with this text in the field. */
+  /** "Change" on an assumption: the sentence goes to the Ask AI box, scoped to this widget. */
   onChangeNote: (instruction: string) => void;
   /** "Change" on the direction line: opens the Edit tab with the matching Settings field focused (`polarity` or `polarity:<alias>`). */
   onChangeField: (field: string) => void;

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { fakeApi, renderApp, SRC } from "./helpers.js";
+import { emptyDashboardApi, fakeApi, renderApp, SRC } from "./helpers.js";
 
 const ME = (role: string, label = "Ada Lovelace", kind = "user") => ({ body: { ok: true, version: "1", actor: { kind, role, label }, csrf: "csrf-1" } });
 const OIDC = { body: { mode: "oidc", providerName: "Acme" } };
@@ -101,14 +101,15 @@ describe("the role decides what is shown", () => {
   it("a viewer who opens New dashboard is sent to the dashboards", async () => {
     renderApp(api("viewer"), { hash: "#/dashboards/new" });
     expect(await screen.findByText(/Your role can view dashboards but not build them/)).toBeTruthy();
-    expect(screen.queryByLabelText("Describe your dashboard")).toBeNull();
+    expect(screen.queryByLabelText("Message to Ask AI")).toBeNull();
   });
 
   it("an editor builds and deletes dashboards but does not manage sources or settings", async () => {
     const a = api("editor");
     a.on("GET", "/api/v1/settings", SETTINGS);
+    emptyDashboardApi(a);
     const { user } = renderApp(a, { hash: "#/dashboards/new" });
-    expect(await screen.findByLabelText("Describe your dashboard")).toBeTruthy();
+    expect(await screen.findByLabelText("Message to Ask AI")).toBeTruthy();
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(screen.getByRole("link", { name: "New dashboard" }).getAttribute("href")).toBe("#/dashboards/new");
     await user.click(within(nav).getByRole("link", { name: "Sources" }));

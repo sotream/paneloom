@@ -89,3 +89,14 @@ export function renderApp(api: ReturnType<typeof fakeApi>, o: { hash?: string; s
   const view = render(<App fetch={api.fetch} storage={store} now={o.now} />);
   return { store, user, ...view };
 }
+
+/** The empty dashboard `#/dashboards/new` creates, and what the Ask AI panel reads for it. */
+export const EMPTY_ID = "new1";
+export function emptyDashboardApi(a: ReturnType<typeof fakeApi>, o: { suggestions?: string[]; sourceId?: string } = {}) {
+  const sourceId = o.sourceId ?? SRC.id;
+  const dashboard = { version: 2, title: "Untitled dashboard", widgets: [] };
+  a.on("POST", "/api/v1/dashboards", { body: { id: EMPTY_ID, sourceId, title: "Untitled dashboard", version: 1, updatedAt: "2026-11-16T10:00:00.000Z", dashboard } });
+  a.on("GET", `/api/v1/dashboards/${EMPTY_ID}`, { body: { id: EMPTY_ID, sourceId, title: "Untitled dashboard", version: 1, updatedAt: "2026-11-16T10:00:00.000Z", dashboard } });
+  a.on("GET", `/api/v1/dashboards/${EMPTY_ID}/chat`, { body: { version: 1, messages: [] } });
+  a.on("GET", `/api/v1/sources/${sourceId}/suggestions`, { body: { suggestions: o.suggestions ?? ["Total leads"] } });
+}

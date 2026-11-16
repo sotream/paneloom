@@ -907,7 +907,7 @@ describe("filters", () => {
     expect((reset as HTMLButtonElement).disabled).toBe(true);
     await waitFor(() => expect(bodies(api, "leads-total")).toHaveLength(3));
     expect(bodies(api, "leads-total")[2]).toBeUndefined();
-    await user.click(within(f).getByRole("button", { name: "Edit Stage with AI" }));
+    await user.click(within(f).getByRole("button", { name: "Edit Stage" }));
     expect(await screen.findByRole("tab", { name: /Edit/ })).toBeTruthy();
   });
 
