@@ -10,7 +10,7 @@ describe("the runner", () => {
     const r = await scriptedRun();
     expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 41, passed: 41 }, infra: { total: 17, passed: 17 }, helpdesk: { total: 14, passed: 14 } } });
     expect(r.summary.byCategory).toMatchObject({ kpi: { total: 13, passed: 13 }, injection: { total: 3, passed: 3 }, unanswerable: { total: 5, passed: 5 }, chat: { total: 9, passed: 9 } });
-    expect(r).toMatchObject({ repeat: 1, promptVersions: ["chat@2", "generate@6"] });
+    expect(r).toMatchObject({ repeat: 1, promptVersions: ["chat@3", "generate@6"] });
     for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
     for (const c of r.cases) {

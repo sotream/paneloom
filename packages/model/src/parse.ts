@@ -52,9 +52,41 @@ function exceedsDepth(text: string): boolean {
 }
 
 /**
- * The three slips that a model makes most in a long answer, mended where the strict parse has failed: a comma before a closing
- * bracket, a double quote inside a string that is not escaped (a closing quote is one that a comma, a colon or a closing bracket
- * follows) and a line break inside a string. Text outside strings is left as it is, so prose and a second value still fail.
+ * Brackets that do not balance, which is how a long answer most often ends: the model miscounts the closers after the last array.
+ * A closer that does not match the top of the stack (or comes with an empty stack) is dropped, and the closers that are missing at
+ * the end are added in the right order. Strings and their escapes are skipped; text outside strings that is not a bracket is left
+ * as it is. An answer that ends inside a string is not mended.
+ */
+function mendBrackets(s: string): string {
+  const stack: string[] = [];
+  let out = "";
+  let inString = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i]!;
+    if (inString) {
+      if (c === "\\") {
+        out += c + (s[i + 1] ?? "");
+        i++;
+        continue;
+      }
+      if (c === '"') inString = false;
+    } else if (c === '"') inString = true;
+    else if (c === "{") stack.push("}");
+    else if (c === "[") stack.push("]");
+    else if (c === "}" || c === "]") {
+      if (stack[stack.length - 1] !== c) continue;
+      stack.pop();
+    }
+    out += c;
+  }
+  return inString ? s : out + stack.reverse().join("");
+}
+
+/**
+ * The slips that a model makes most in a long answer, mended where the strict parse has failed: a comma before a closing bracket,
+ * a double quote inside a string that is not escaped (a closing quote is one that a comma, a colon or a closing bracket follows),
+ * a line break inside a string and closing brackets that are too many, too few or in the wrong order. Text outside strings that is
+ * not a bracket is left as it is, so prose and a second value still fail.
  */
 export function mendJson(s: string): string {
   let out = "";
@@ -81,7 +113,7 @@ export function mendJson(s: string): string {
       } else out += '\\"';
     } else out += c === "\n" ? "\\n" : c === "\r" ? "\\r" : c === "\t" ? "\\t" : c;
   }
-  return out;
+  return mendBrackets(out);
 }
 
 /** `at` is the character of the first slip, where the engine of JSON.parse says (the message is never kept: it can quote the text). */

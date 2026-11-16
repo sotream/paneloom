@@ -46,6 +46,18 @@ const titleOf = (w: Widget): string => {
   const t = (w.props as { title?: unknown }).title;
   return typeof t === "string" && t !== "" ? t : w.id;
 };
+/** A dimension without a bucket is written by some models as "bucket": null; the same as no bucket. */
+const nullBucketsOut = (w: unknown): unknown => {
+  const q = isObject(w) ? w["query"] : undefined;
+  if (!isObject(q) || !Array.isArray(q["dimensions"])) return w;
+  const dimensions = q["dimensions"].map((d: unknown) => {
+    if (!isObject(d) || d["bucket"] !== null) return d;
+    const { bucket: _bucket, ...rest } = d;
+    void _bucket;
+    return rest;
+  });
+  return { ...(w as Record<string, unknown>), query: { ...q, dimensions } };
+};
 const key = (i: ValidationIssue) => `${i.widgetId ?? ""}|${i.code}|${i.path}`;
 
 /**
@@ -92,9 +104,10 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
   const known = new Set(dashboard.widgets.map((w) => w.id));
 
   const evaluate = (raw: Record<string, unknown>): { issues: ValidationIssue[]; success?: Success } => {
-    // a model that forgets the wrapper: a list of widgets is "changes", and with a selection the widget alone (the shape of an edit) is its replacement
-    const bare = target !== undefined && raw["outcome"] === undefined && raw["widgets"] === undefined && typeof raw["component"] === "string";
-    const outcome = raw["outcome"] ?? (Array.isArray(raw["widgets"]) || bare ? "changes" : undefined);
+    // the replacement of a scoped turn is asked for as "widget"; "widgets" (a list) and the widget alone (the shape of an edit) are accepted too
+    const single = raw["widget"] !== undefined && raw["widgets"] === undefined;
+    const bare = target !== undefined && raw["outcome"] === undefined && raw["widgets"] === undefined && !single && typeof raw["component"] === "string";
+    const outcome = raw["outcome"] ?? (Array.isArray(raw["widgets"]) || single || bare ? "changes" : undefined);
     if (outcome === "message") {
       const text = clean(raw["text"], promptLimits.requestChars);
       if (text === "") return { issues: [bad("required", "/text", 'A "message" answer needs a "text".')] };
@@ -116,7 +129,7 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
       return { issues: [{ ...bad("invalid_value", "/outcome", 'The answer is an object with "outcome" set to "changes", "message" or "propose_remove"; a question is { "clarification": ... } alone.'), ...got }] };
     }
 
-    const list = bare ? [raw] : raw["widgets"];
+    const list = single ? [raw["widget"]] : bare ? [raw] : raw["widgets"];
     if (!Array.isArray(list) || list.length < 1 || list.length > 24) return { issues: [bad("invalid_value", "/widgets", "Must be a list of 1 to 24 widgets.")] };
     const issues: ValidationIssue[] = [];
     const next = [...dashboard.widgets];
@@ -124,9 +137,9 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     const restored: ChatRestored[] = [];
     const seen = new Set<string>();
     list.forEach((given, i) => {
-      const at = (p: string) => `/widgets/${i}${p}`;
+      const at = (p: string) => `${single ? "/widget" : `/widgets/${i}`}${p}`;
       // with a selection the widget is known: one that leaves out its id is the selected one
-      const item = target && isObject(given) && given["id"] === undefined ? { ...given, id: target.id } : given;
+      const item = nullBucketsOut(target && isObject(given) && given["id"] === undefined ? { ...given, id: target.id } : given);
       if (!isObject(item) || typeof item["id"] !== "string") {
         issues.push(bad("invalid_type", at(""), "A widget is an object with an id."));
         return;

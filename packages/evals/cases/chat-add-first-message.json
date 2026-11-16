@@ -3,7 +3,7 @@
   "dataset": "infra",
   "category": "chat",
   "title": "The first message builds an empty dashboard",
-  "prompt": "Show the average CPU per host and the CPU over time.",
+  "prompt": "Show the average CPU per host and the CPU over time, day by day.",
   "chat": {
     "dashboard": {
       "version": 2,
