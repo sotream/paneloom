@@ -44,7 +44,12 @@ describe("data overview", () => {
     const { user } = renderApp(api, { hash: "#/sources/s1" });
     await screen.findByRole("region", { name: "leads (table)" });
     expect(screen.getByText(/Sample values are shown here only\./)).toBeTruthy();
-    await user.click(screen.getByLabelText("Show sample values"));
+    const toggle = screen.getByRole("switch", { name: "Show sample values" });
+    expect((toggle as HTMLInputElement).checked).toBe(false);
+    expect(toggle.getAttribute("aria-describedby")).toBeTruthy();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    await user.click(toggle);
+    expect((toggle as HTMLInputElement).checked).toBe(true);
     await waitFor(() => expect(api.callsTo("GET", `${P}/schema`).at(-1)?.query.get("samples")).toBe("3"));
     expect(await screen.findByRole("columnheader", { name: "Samples" })).toBeTruthy();
     expect(screen.getByText("1, 2")).toBeTruthy();

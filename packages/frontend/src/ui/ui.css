@@ -1,14 +1,16 @@
+/* The stacking order of the app, lowest first: one place, so a new layer is a decision here. The modal is above everything, the top bar and the chat button included. */
+:root { --z-inspector: 10; --z-bar: 20; --z-chat-open: 25; --z-sheet: 30; --z-modal: 40; }
 *, *::before, *::after { box-sizing: border-box; }
 html { font-family: var(--typography-body-font-family); font-size: var(--typography-body-font-size); font-weight: var(--typography-body-font-weight); letter-spacing: var(--typography-body-letter-spacing); }
 body { margin: 0; background: var(--color-surface-canvas); color: var(--color-text-default); line-height: var(--typography-body-line-height); }
 a { color: var(--color-accent-text); }
 :focus-visible { outline: 3px solid var(--color-accent-fill); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.skip { position: absolute; left: var(--space-2); top: -4rem; background: var(--color-accent-fill); color: var(--color-text-on-accent); padding: var(--space-2) var(--space-3); z-index: 20; border-radius: var(--radius-widget); }
+.skip { position: absolute; left: var(--space-2); top: -4rem; background: var(--color-accent-fill); color: var(--color-text-on-accent); padding: var(--space-2) var(--space-3); z-index: var(--z-bar); border-radius: var(--radius-widget); }
 .skip:focus { top: var(--space-2); }
 
 .shell { display: flex; flex-direction: column; min-height: 100vh; }
-.topbar { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; min-height: 56px; padding: 0 var(--space-4); background: var(--color-surface-default); border-bottom: 1px solid var(--color-border-strong); }
+.topbar { position: sticky; top: 0; z-index: var(--z-bar); display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; min-height: 56px; padding: 0 var(--space-4); background: var(--color-surface-default); border-bottom: 1px solid var(--color-border-strong); }
 .brand { font-weight: 700; }
 .topbar-panel { display: flex; flex: 1; align-items: center; align-self: stretch; gap: var(--space-4); min-width: 0; }
 .topbar-end { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
@@ -54,7 +56,8 @@ a { color: var(--color-accent-text); }
 .field-check { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .field-check .help, .field-check .field-error { flex-basis: 100%; }
 .field input:not([type="checkbox"]), .field select, .field textarea { font: inherit; padding: var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-widget); background: var(--color-surface-default); color: var(--color-text-default); max-width: 100%; }
-.field textarea { min-height: 7rem; resize: vertical; }
+/* A form field of the design system: the space between two of them (the field itself has none). */
+.pl-field, .pl-switch-field { margin-bottom: var(--space-3); }
 .help { margin: 0; color: var(--color-text-muted); font-size: 0.9rem; }
 .field-error { margin: 0; color: var(--color-status-error); font-size: 0.9rem; }
 
@@ -75,7 +78,7 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border-default); }
 th { background: var(--color-surface-sunken); }
 
-.backdrop { position: fixed; inset: 0; background: var(--color-surface-scrim); display: flex; align-items: center; justify-content: center; padding: var(--space-4); z-index: 10; overflow: auto; }
+.backdrop { position: fixed; inset: 0; background: var(--color-surface-scrim); display: flex; align-items: center; justify-content: center; padding: var(--space-4); z-index: var(--z-modal); overflow: auto; }
 .dialog { background: var(--color-surface-popover); color: var(--color-text-default); border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); padding: var(--space-6); width: min(36rem, 100%); max-height: 100%; overflow: auto; }
 .dialog { --ring-offset: var(--color-surface-popover); }
 .dialog h2 { margin-top: 0; }
@@ -133,11 +136,11 @@ code { font-family: var(--typography-code-font-family); }
 .dash-chat { position: sticky; flex: none; }
 .dash-empty { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
 .chat-intro { flex: none; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4) 0; }
-.chat-intro .field { margin-bottom: 0; }
+.chat-intro .pl-field { margin-bottom: 0; }
 .chat-intro__prompt { margin: 0; font-weight: 600; }
 .chat-intro__suggestions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .chat-intro__suggestions .pl-button { height: auto; min-height: var(--size-control-s); padding-block: var(--space-1); white-space: normal; text-align: left; }
-.chat-open { position: fixed; z-index: 25; left: var(--space-4); bottom: var(--space-4); box-shadow: var(--effect-shadow-popover); }
+.chat-open { position: fixed; z-index: var(--z-chat-open); left: var(--space-4); bottom: var(--space-4); box-shadow: var(--effect-shadow-popover); }
 .chat-open .chat-open__dot { position: static; display: inline-block; box-shadow: none; background: var(--color-text-on-accent); }
 .chat-restored { margin: 0; }
 .chat-restored__line, .chat-author { display: block; }

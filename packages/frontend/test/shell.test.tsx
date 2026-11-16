@@ -18,7 +18,11 @@ describe("sign-in and session", () => {
     renderApp(api, { signedIn: false });
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
     expect(screen.getByRole("main")).toBeTruthy();
-    expect((await screen.findByLabelText("Access token") as HTMLInputElement).type).toBe("password");
+    const token = (await screen.findByLabelText("Access token")) as HTMLInputElement;
+    expect(token.type).toBe("password");
+    expect(token.getAttribute("autocomplete")).toBe("off");
+    expect(screen.getByRole("button", { name: "Show token" })).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Sign in" }) as HTMLButtonElement).disabled).toBe(true);
     expect(api.calls).toHaveLength(0);
   });
 

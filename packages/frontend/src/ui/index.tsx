@@ -6,12 +6,23 @@ import {
   useId,
   useRef,
   type AnchorHTMLAttributes,
+  type ComponentPropsWithRef,
   type InputHTMLAttributes,
   type ReactNode,
-  type SelectHTMLAttributes,
-  type TextareaHTMLAttributes,
 } from "react";
-import { animates, Button as DsButton, type ButtonProps } from "@paneloom/design-system";
+import {
+  animates,
+  Button as DsButton,
+  FileDrop,
+  FormField,
+  PasswordField,
+  TextField,
+  type ButtonProps,
+  type FieldControlProps,
+  type FileDropProps,
+  type PasswordFieldProps,
+  type TextFieldProps,
+} from "@paneloom/design-system";
 
 export { Menu, MenuDivider, MenuItem } from "@paneloom/design-system";
 
@@ -70,13 +81,76 @@ export function LinkButton({ variant = "primary", className, ...p }: AnchorHTMLA
   return <a {...p} className={["pl-button", `pl-button--${variant}`, "pl-button--m", "pl-t-control", "btn-link-anchor", className].filter(Boolean).join(" ")} />;
 }
 
+/** What every field wrapper takes besides the native attributes of its control (see `FormField` of the design system). */
 interface FieldProps {
   label: string;
+  /** The hint under the control; the error replaces it. */
   help?: ReactNode;
+  /** The error line: what is wrong and how to fix it. Empty or missing is no error. */
   error?: string;
+  /** Must be filled in: `aria-required`, no asterisk. */
+  required?: boolean;
+  /** May stay empty: " (optional)" in the label. A field that always has a value (a select) gets neither. */
+  optional?: boolean;
 }
 
-function useField<P extends FieldProps>(p: P) {
+/** The part of a native attribute list that `FormField` decides (`id` can still be given: it is the control's id). */
+type Own = "state" | "aria-describedby" | "aria-invalid" | "aria-required";
+
+/** What `FormField` gives a native control: the wiring, without `state` (the error look comes from `aria-invalid`). */
+const aria = ({ id, "aria-describedby": describedBy, "aria-invalid": invalid, "aria-required": required }: FieldControlProps) => ({ id, "aria-describedby": describedBy, "aria-invalid": invalid, "aria-required": required });
+
+export function TextInput({ label, help, error, required, optional, id, ...rest }: FieldProps & Omit<TextFieldProps, Own>) {
+  return (
+    <FormField label={label} help={help} error={error} required={required} optional={optional} id={id}>
+      {(c) => <TextField {...rest} {...c} />}
+    </FormField>
+  );
+}
+
+/** A secret: masked, with the eye button. `autoComplete` has no default (`off` for a connection URL or an access token); `noun` is the word in "Show password". */
+export function PasswordInput({ label, help, error, required, optional, id, ...rest }: FieldProps & Omit<PasswordFieldProps, Own>) {
+  return (
+    <FormField label={label} help={help} error={error} required={required} optional={optional} id={id}>
+      {(c) => <PasswordField {...rest} {...c} />}
+    </FormField>
+  );
+}
+
+/** A native textarea that looks like `TextInput` (`pl-field-native`); the design system has none yet. */
+export function TextArea({ label, help, error, required, optional, id, className, ...rest }: FieldProps & Omit<ComponentPropsWithRef<"textarea">, Own>) {
+  return (
+    <FormField label={label} help={help} error={error} required={required} optional={optional} id={id}>
+      {(c) => <textarea {...rest} {...aria(c)} className={["pl-field-native", "pl-t-control", className].filter(Boolean).join(" ")} />}
+    </FormField>
+  );
+}
+
+/** A native select that looks like `TextInput` (`pl-field-native`); the design system has none yet. */
+export function SelectInput({ label, help, error, required, optional, id, className, ...rest }: FieldProps & Omit<ComponentPropsWithRef<"select">, Own>) {
+  return (
+    <FormField label={label} help={help} error={error} required={required} optional={optional} id={id}>
+      {(c) => <select {...rest} {...aria(c)} className={["pl-field-native", "pl-t-control", className].filter(Boolean).join(" ")} />}
+    </FormField>
+  );
+}
+
+/** The drop zone for one file; the screen judges what `onFiles` gives it and shows the message as `error`. The zone's group is named by the field's label. */
+export function FileInput({ label, help, error, required, optional, ...rest }: FieldProps & Omit<FileDropProps, Own | "id">) {
+  return (
+    <FormField label={label} help={help} error={error} required={required} optional={optional}>
+      {(c) => <FileDrop {...rest} {...c} />}
+    </FormField>
+  );
+}
+
+/** A setting that takes effect when it is toggled (a value saved with a form's button is a `Checkbox`): `label`, `help` and every native checkbox attribute. */
+export { Switch } from "@paneloom/design-system";
+
+/** The checkbox row, for a value that is saved with a form's button or read on its own (the source overview). It keeps its own markup. */
+type CheckProps = { label: string; help?: ReactNode; error?: string };
+
+function useField<P extends CheckProps>(p: P) {
   const { label, help, error, ...rest } = p;
   const id = useId();
   const describedBy = [help ? `${id}-help` : "", error ? `${id}-err` : ""].filter(Boolean).join(" ") || undefined;
@@ -97,40 +171,7 @@ function useField<P extends FieldProps>(p: P) {
   return { id, describedBy, extras, label, error, rest };
 }
 
-export function TextInput(p: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
-  const f = useField(p);
-  return (
-    <div className="field">
-      <label htmlFor={f.id}>{f.label}</label>
-      <input id={f.id} aria-describedby={f.describedBy} aria-invalid={f.error ? true : undefined} {...f.rest} />
-      {f.extras}
-    </div>
-  );
-}
-
-export function TextArea(p: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  const f = useField(p);
-  return (
-    <div className="field">
-      <label htmlFor={f.id}>{f.label}</label>
-      <textarea id={f.id} aria-describedby={f.describedBy} aria-invalid={f.error ? true : undefined} {...f.rest} />
-      {f.extras}
-    </div>
-  );
-}
-
-export function SelectInput(p: FieldProps & SelectHTMLAttributes<HTMLSelectElement>) {
-  const f = useField(p);
-  return (
-    <div className="field">
-      <label htmlFor={f.id}>{f.label}</label>
-      <select id={f.id} aria-describedby={f.describedBy} {...f.rest} />
-      {f.extras}
-    </div>
-  );
-}
-
-export function Checkbox(p: FieldProps & Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+export function Checkbox(p: CheckProps & Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
   const f = useField(p);
   return (
     <div className="field field-check">
@@ -253,7 +294,7 @@ function leave(el: HTMLElement) {
 }
 
 /**
- * Modal: focus goes to `[data-autofocus]` (else the first control), Tab stays inside, Escape closes, focus returns on close at once;
+ * Modal: focus goes to `[data-autofocus]` (else the first control), Tab stays inside, Escape closes from anywhere on the page, focus returns on close at once;
  * the dialog then fades out over the fast duration (see `leave`). `describedBy` is the id of the text that explains it.
  */
 export function Dialog({
@@ -274,6 +315,7 @@ export function Dialog({
   const titleId = useId();
   const close = useRef(onClose);
   close.current = onClose;
+  const pressed = useRef<EventTarget | null>(null);
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     const el = box.current;
@@ -284,11 +326,19 @@ export function Dialog({
       if (outer) leave(outer);
     };
   }, []);
+  // Escape closes from anywhere on the page while the dialog is open, not only with focus inside (a failed submit or a click on the scrim can leave it on the page).
+  // One handler, so nothing is handled twice; an overlay inside that took the key (a menu: preventDefault) keeps it; the topmost of stacked dialogs closes first.
+  useEffect(() => {
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      const open = document.querySelectorAll(".backdrop:not([data-state='closed'])");
+      if (open[open.length - 1] === backdrop.current) close.current();
+    };
+    document.addEventListener("keydown", onEscape);
+    return () => document.removeEventListener("keydown", onEscape);
+  }, []);
   const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "Escape") {
-      e.stopPropagation();
-      close.current();
-    } else if (e.key === "Tab" && box.current) {
+    if (e.key === "Tab" && box.current) {
       const items = [...box.current.querySelectorAll<HTMLElement>(FOCUSABLE)];
       const first = items[0];
       const last = items[items.length - 1];
@@ -303,7 +353,17 @@ export function Dialog({
     }
   };
   return (
-    <div ref={backdrop} className="backdrop">
+    <div
+      ref={backdrop}
+      className="backdrop"
+      onMouseDown={(e) => {
+        pressed.current = e.target;
+      }}
+      onClick={(e) => {
+        // a confirmation closes on the scrim (press and release both on it, so a drag that ends there does not); a form keeps what was typed
+        if (role === "alertdialog" && e.target === backdrop.current && pressed.current === e.target) close.current();
+      }}
+    >
       <div ref={box} role={role} aria-modal="true" aria-labelledby={titleId} aria-describedby={describedBy} tabIndex={-1} className="dialog" onKeyDown={onKey}>
         <h2 id={titleId}>{title}</h2>
         {children}

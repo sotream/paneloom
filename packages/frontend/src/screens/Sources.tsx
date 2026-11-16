@@ -3,12 +3,35 @@ import { ApiError, isAbort } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { currencyGroups } from "../currencies.js";
-import { CURRENCY_COMMON, CURRENCY_HELP, CURRENCY_LABEL, CURRENCY_NONE, CURRENCY_OTHERS, CURRENCY_SAVE_FAILED, errorText, KEY_HELP, KEY_PATTERN } from "../messages.js";
+import { issuePaths, useFormPolicy, type Rule } from "../forms.js";
+import {
+  CSV_HINT,
+  CSV_REQUIRED,
+  csvFailure,
+  csvFileProblem,
+  CURRENCY_COMMON,
+  CURRENCY_HELP,
+  CURRENCY_LABEL,
+  CURRENCY_NONE,
+  CURRENCY_OTHERS,
+  CURRENCY_SAVE_FAILED,
+  DETAILS_INVALID,
+  errorText,
+  KEY_EMPTY,
+  KEY_INVALID,
+  KEY_PATTERN,
+  KEY_TAKEN,
+  NAME_EMPTY,
+  SOURCE_UNREACHABLE,
+  URL_EMPTY,
+} from "../messages.js";
 import type { SourceView } from "../types.js";
 import { TrashIcon } from "@paneloom/design-system";
-import { Badge, Button, ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Notice, Screen, SelectInput, TextInput } from "../ui/index.js";
+import { Badge, Button, ConfirmDelete, Dialog, FileInput, Menu, MenuDivider, MenuItem, Notice, PasswordInput, Screen, SelectInput, TextInput } from "../ui/index.js";
 
-const KEY_TAKEN = "That key is already used.";
+const KEY_RULE: Rule = { empty: KEY_EMPTY, format: (v) => (KEY_PATTERN.test(v) ? undefined : KEY_INVALID) };
+const UPLOAD_RULES = { key: KEY_RULE, name: { empty: NAME_EMPTY } };
+const CONNECT_RULES = { key: KEY_RULE, name: { empty: NAME_EMPTY }, url: { empty: URL_EMPTY } };
 
 /** An optional currency: "None", the common codes, then every other code. `value` "" is none. */
 function CurrencySelect({ label, value, onChange, disabled, help }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean; help?: string }) {
@@ -154,66 +177,48 @@ export function Sources() {
 
 function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
-  const [key, setKey] = useState("");
-  const [name, setName] = useState("");
-  const [url, setUrl] = useState("");
-  const [schema, setSchema] = useState("");
+  const f = useFormPolicy(CONNECT_RULES, { key: "", name: "", url: "", schema: "" });
   const [currency, setCurrency] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const keyBad = key !== "" && !KEY_PATTERN.test(key);
-  const ok = KEY_PATTERN.test(key) && name.trim() !== "" && url !== "";
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!ok || busy) return;
+    if (busy || !f.submit()) return;
+    const { key, name, url, schema } = f.values;
     setBusy(true);
     setError(undefined);
     try {
       onDone(await api.createSource({ key, name, type: "postgres", url, ...(schema ? { schema } : {}), ...(currency ? { currency } : {}) }));
     } catch (err) {
-      setUrl("");
-      setError(
-        errorText(err, {
-          source_key_taken: KEY_TAKEN,
-          "409": KEY_TAKEN,
-          source_unreachable: "Could not connect with these details. Check the URL, the role and the schema.",
-          "422": "Could not connect with these details. Check the URL, the role and the schema.",
-          "400": "Some details are not valid.",
-        }),
-      );
+      f.clear("url");
       setBusy(false);
+      const paths = issuePaths(err);
+      if (err instanceof ApiError && (err.code === "source_key_taken" || err.status === 409)) f.fail("key", KEY_TAKEN);
+      else if (paths.includes("/key")) f.fail("key", KEY_INVALID);
+      else if (paths.includes("/name")) f.fail("name", NAME_EMPTY);
+      else {
+        setError(errorText(err, { source_unreachable: SOURCE_UNREACHABLE, "422": SOURCE_UNREACHABLE, "400": DETAILS_INVALID }));
+        f.refocus();
+      }
     }
   }
 
   return (
     <Dialog title="Connect PostgreSQL" onClose={onCancel}>
-      <form onSubmit={(e) => void submit(e)}>
+      <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
         {error && <Notice tone="danger">{error}</Notice>}
-        <TextInput
-          label="Key"
-          help="Lowercase letters, digits, underscore, up to 32."
-          error={keyBad ? KEY_HELP : undefined}
-          value={key}
-          onChange={(e) => setKey(e.target.value)}
-          maxLength={64}
-        />
-        <TextInput label="Name" value={name} onChange={(e) => setName(e.target.value)} />
-        <TextInput
-          label="Connection URL"
-          type="password"
-          autoComplete="off"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-        />
-        <TextInput label="Schema" help="Defaults to public" value={schema} onChange={(e) => setSchema(e.target.value)} />
+        <TextInput label="Key" required help="Lowercase letters, digits, underscore, up to 32." maxLength={64} {...f.field("key")} />
+        <TextInput label="Name" required maxLength={80} {...f.field("name")} />
+        <PasswordInput label="Connection URL" required autoComplete="off" noun="password" {...f.field("url")} />
+        <TextInput label="Schema" optional help="Defaults to public" {...f.field("schema")} />
         <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
         <p className="help">Use a read-only role. Adapt this statement:</p>
         <pre>
           {"CREATE ROLE paneloom_reader LOGIN PASSWORD '...'; GRANT USAGE ON SCHEMA public TO paneloom_reader; GRANT SELECT ON ALL TABLES IN SCHEMA public TO paneloom_reader;"}
         </pre>
         <div className="actions">
-          <Button type="submit" variant="primary" disabled={!ok || busy}>
+          <Button type="submit" variant="primary" disabled={busy}>
             Connect
           </Button>
           <Button onClick={onCancel}>Cancel</Button>
@@ -225,64 +230,78 @@ function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; on
 
 function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
+  const f = useFormPolicy(UPLOAD_RULES, { key: "", name: "" });
   const [file, setFile] = useState<File>();
-  const [key, setKey] = useState("");
-  const [name, setName] = useState("");
   const [currency, setCurrency] = useState("");
   const [busy, setBusy] = useState<AbortController>();
-  const [error, setError] = useState<string>();
-  const keyBad = key !== "" && !KEY_PATTERN.test(key);
-  const ok = !!file && KEY_PATTERN.test(key) && name.trim() !== "";
+  const [notice, setNotice] = useState<string>();
+  const [fileError, setFileError] = useState<string>();
+  const refocusFile = useRef(false);
+  const fileInput = () => f.form.current?.querySelector<HTMLInputElement>("input[type=file]");
 
-  function pick(f: File | undefined) {
-    setFile(f);
-    if (!f) return;
-    const base = f.name.replace(/\.[^.]*$/, "");
-    setName(base);
-    setKey(KEY_PATTERN.test(base.toLowerCase()) ? base.toLowerCase() : "");
+  // after Cancel the Cancel button is gone: focus goes to the file control
+  useEffect(() => {
+    if (!busy && refocusFile.current) {
+      refocusFile.current = false;
+      fileInput()?.focus();
+    }
+  }, [busy]);
+
+  function onFiles(files: File[]) {
+    const problem = csvFileProblem(files);
+    setNotice(undefined);
+    if (problem || !files[0]) {
+      setFile(undefined);
+      setFileError(problem);
+      return;
+    }
+    const picked = files[0];
+    setFile(picked);
+    setFileError(undefined);
+    const base = picked.name.replace(/\.[^.]*$/, "");
+    f.set("name", base);
+    f.set("key", KEY_PATTERN.test(base.toLowerCase()) ? base.toLowerCase() : "");
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!ok || busy || !file) return;
+    if (busy) return;
+    setNotice(undefined);
+    const valid = f.submit();
+    if (!file) {
+      setFileError(CSV_REQUIRED);
+      return fileInput()?.focus(); // the file control comes first in the document
+    }
+    if (!valid) return;
     const ctl = new AbortController();
     setBusy(ctl);
-    setError(undefined);
     try {
-      onDone(await api.uploadCsv(file, key, name, ctl.signal, currency || undefined));
+      onDone(await api.uploadCsv(file, f.values.key, f.values.name, ctl.signal, currency || undefined));
     } catch (err) {
       setBusy(undefined);
-      if (isAbort(err)) return;
-      setError(
-        errorText(err, {
-          "409": KEY_TAKEN,
-          source_key_taken: KEY_TAKEN,
-          "413": "That file is too large. The limit is 50 MB.",
-          "415": "Only CSV files can be uploaded.",
-          csv_invalid: "That file could not be read as CSV.",
-          csv_disabled: "CSV upload is not set up on this server.",
-        }),
-      );
+      if (isAbort(err)) {
+        refocusFile.current = true;
+        return;
+      }
+      const failure = csvFailure(err);
+      if (failure.at === "file") setFileError(failure.text);
+      else if (failure.at === "form") setNotice(failure.text);
+      if (failure.at === "file" || failure.at === "form") f.refocus();
+      else f.fail(failure.at, failure.text);
     }
   }
 
   return (
     <Dialog title="Upload CSV" onClose={onCancel}>
-      <form onSubmit={(e) => void submit(e)}>
-        {error && <Notice tone="danger">{error}</Notice>}
-        <TextInput label="CSV file" type="file" accept=".csv,text/csv" onChange={(e) => pick(e.target.files?.[0])} />
-        <TextInput label="Key" error={keyBad ? KEY_HELP : undefined} value={key} onChange={(e) => setKey(e.target.value)} />
-        <TextInput label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+      <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
+        {notice && <Notice tone="danger">{notice}</Notice>}
+        <FileInput label="CSV file" required help={CSV_HINT} accept=".csv,text/csv" file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
+        <TextInput label="Key" required {...f.field("key")} />
+        <TextInput label="Name" required {...f.field("name")} />
         <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
         <p className="help">The file is stored in this server's sandbox database. Formulas are not run.</p>
-        {busy && (
-          <Notice>
-            Uploading...
-            <Button onClick={() => busy.abort()}>Cancel upload</Button>
-          </Notice>
-        )}
         <div className="actions">
-          <Button type="submit" variant="primary" disabled={!ok || !!busy}>
+          <Button type="submit" variant="primary" disabled={!!busy}>
             Upload
           </Button>
           <Button onClick={onCancel}>Cancel</Button>
