@@ -31,7 +31,7 @@ const rows = (order: typeof countries) => {
   return order.map((c, i) => ({ category: c[0], value: c[1], amount: ratios[i] ?? 0 }));
 };
 
-/** Widgets that become ready together fade in and rise 4 px, 60 ms apart in layout order, at most four steps: 0, 1, 2, 3, 3, 3. The content is shown as soon as it is ready; only the start of the animation is offset. */
+/** Widgets that become ready together fade in and rise 4 px, 60 ms apart in layout order, at most five positions: 0, 1, 2, 3, 4, 4 (the delay is at most 240 ms). The content is shown as soon as it is ready; only the start of the animation is offset. */
 export const WidgetAppearAndStagger: Story = {
   render: () => (
     <Replay>

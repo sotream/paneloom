@@ -13,7 +13,7 @@
 
 ## 3. Widget header
 
-- [x] 3.1 `WidgetShell`: sort icon, Show as table, divider, Show query, Edit; story; the layout check still passes
+- [x] 3.1 `WidgetShell`: Show as table, divider, Show query, Edit; story; the layout check still passes
 
 ## 4. Page transitions
 

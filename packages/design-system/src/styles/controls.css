@@ -44,3 +44,9 @@
 
 /* Focus moved by the code (for example "Change" on a row that points at a field) has no :focus-visible after a mouse click, so the code marks it. */
 .pl-button[data-focus-ring]:focus, .pl-icon-button[data-focus-ring]:focus { outline: none; box-shadow: var(--pl-ring); }
+
+/* Pressed: Button and IconButton shrink to 0.98 while pressed and change no colour (the transform's transition is in motion.css). A disabled one does not.
+   Under reduced motion nothing happens: the rule exists only when the user has no such preference, so there is no transform to remove. Menu items and cards have no pressed state. */
+@media (prefers-reduced-motion: no-preference) {
+  .pl-button:active:not(:disabled), .pl-icon-button:active:not(:disabled) { transform: scale(0.98); }
+}
