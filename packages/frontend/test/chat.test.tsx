@@ -281,6 +281,15 @@ describe("a stale or failed turn", () => {
     expect(api.callsTo("POST", chat).map((c) => c.body)).toEqual([{ message: "Leads by stage", baseVersion: 1 }, { message: "Leads by stage", baseVersion: 1 }]);
   });
 
+  it("an answer cut off by the token limit says so, with Retry", async () => {
+    const api = setup();
+    api.on("POST", chat, { body: { status: "failed", error: { code: "answer_cut_off" }, trace } });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Everything about leads");
+    expect(await within(panel()).findByText("The answer was too long for the model and was cut off. Ask for less, or one thing at a time.")).toBeTruthy();
+    expect(within(panel()).getByRole("button", { name: "Retry" })).toBeTruthy();
+  });
+
   it("a network error is a sentence and Retry, never the raw error", async () => {
     const api = setup();
     api.on("POST", chat, { status: 500, body: { error: "boom" } });

@@ -18,6 +18,7 @@ export const modelFailure: Record<string, string> = {
   provider_unreachable: "The model could not be reached. Check that the model server is running and its settings are correct.",
   provider_timeout: "The model took too long to answer.",
   remote_not_allowed: "This server is set to use a remote model, which is not allowed. See Settings.",
+  answer_cut_off: "The answer was too long for the model and was cut off. Ask for less, or one thing at a time.",
 };
 export const modelFailureDefault = "The model could not build a valid dashboard. Try rephrasing your request.";
 
