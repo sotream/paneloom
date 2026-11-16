@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### CSV upload error carries reason and row (`form-components`, part 2 of 3)
+
+- The `422 csv_invalid` body of `POST /api/v1/sources/csv` gains `reason` (the loader's error code) and, when there is one, `row` (1-based, the header is 1). Additive: the status, `error` and `message` are unchanged, and no cell of the file is in the body. OpenAPI and `docs/api.md` updated; a test over `dataErrorCodes` fails if a loader code is unmapped.
+
 ### Small audit findings
 
 - The confirm button of the two dashboard delete dialogs reads "Delete dashboard" (it read "Delete"); the Revoke and source dialogs are unchanged.
