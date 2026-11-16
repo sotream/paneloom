@@ -1,0 +1,40 @@
+/* The date filter: CalendarDay, Calendar, DateFilterPopover, DateRangeFilter. Colours, sizes, borders and rings come only from the token variables. */
+.pl-date-popover-anchor { position: absolute; z-index: 5; top: calc(100% + var(--space-1)); left: 0; }
+.pl-date-popover {
+  --ring-offset: var(--color-surface-popover);
+  --pl-ring: 0 0 0 2px var(--ring-offset), 0 0 0 4px var(--color-accent-fill);
+  display: flex; flex-direction: column; box-sizing: border-box; overflow: clip; width: max-content;
+  background: var(--color-surface-popover); border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); box-shadow: var(--effect-shadow-popover); color: var(--color-text-default);
+}
+.pl-date-popover__body { display: flex; align-items: stretch; }
+.pl-date-presets { display: flex; flex-direction: column; box-sizing: border-box; flex: none; width: 168px; padding: var(--space-1) 0; border-right: 1px solid var(--color-border-default); }
+.pl-date-preset { display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; height: var(--size-control-m); padding: 0 var(--space-3); cursor: pointer; color: var(--color-text-default); }
+.pl-date-preset:hover { background: var(--color-surface-sunken); }
+.pl-date-preset:focus-visible { outline: none; background: var(--color-surface-sunken); box-shadow: inset 0 0 0 2px var(--color-accent-fill); }
+.pl-date-preset__label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-date-preset .pl-icon { flex: none; color: var(--color-icon-default); }
+.pl-date-popover__right { display: flex; flex-direction: column; padding-bottom: var(--space-3); }
+.pl-date-popover__note { margin: 0; padding: 0 var(--space-4); color: var(--color-text-subtle); white-space: nowrap; }
+.pl-date-popover__footer { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3) var(--space-2) var(--space-4); border-top: 1px solid var(--color-border-default); }
+.pl-date-popover__summary { flex: 1 1 auto; min-width: 0; color: var(--color-text-subtle); font-variant-numeric: tabular-nums; }
+
+.pl-cal { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
+.pl-cal__nav { display: flex; align-items: center; }
+.pl-cal__title { flex: 1 1 0; min-width: 0; text-align: center; color: var(--color-text-default); }
+.pl-cal__grid { display: flex; flex-direction: column; }
+.pl-cal__week { display: flex; }
+.pl-cal__weekday { box-sizing: border-box; display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 24px; color: var(--color-text-subtle); }
+.pl-cal__cell { flex: none; width: 40px; height: 32px; }
+
+.pl-cal-day { display: flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none; width: 40px; height: 32px; margin: 0; padding: 0; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-text-default); cursor: pointer; font-variant-numeric: lining-nums tabular-nums; }
+.pl-cal-day--blank { cursor: default; }
+.pl-cal-day:hover:not(.pl-cal-day--blank) { background: var(--color-surface-sunken); }
+.pl-cal-day:focus-visible { outline: none; background: var(--color-surface-popover); box-shadow: var(--pl-ring); }
+.pl-cal-day--today { border: 1px solid var(--color-border-control); }
+.pl-cal-day--outsideData { color: var(--color-text-subtle); }
+.pl-cal-day--inRange { background: var(--color-accent-wash); border-radius: 0; }
+.pl-cal-day--inRange:hover { background: var(--color-accent-wash); }
+.pl-cal-day--rangeStart, .pl-cal-day--rangeEnd, .pl-cal-day--rangeSingle { background: var(--color-accent-fill); color: var(--color-text-on-accent); font-weight: 500; }
+.pl-cal-day--rangeStart:hover, .pl-cal-day--rangeEnd:hover, .pl-cal-day--rangeSingle:hover { background: var(--color-accent-fill); }
+.pl-cal-day--rangeStart { border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.pl-cal-day--rangeEnd { border-top-left-radius: 0; border-bottom-left-radius: 0; }

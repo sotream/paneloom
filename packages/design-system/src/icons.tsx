@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronDown, Minus, Pencil, Pin, Undo2 } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, Minus, Pencil, Pin, Undo2 } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -30,3 +30,7 @@ export const MixedIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <M
 
 /** The pencil (Lucide `pencil`): edit. */
 export const PencilIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pencil size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `chevron-left` and `chevron-right`: the month navigation of the calendar. */
+export const ChevronLeftIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronLeft size={size} className={className} aria-hidden="true" />;
+export const ChevronRightIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronRight size={size} className={className} aria-hidden="true" />;
