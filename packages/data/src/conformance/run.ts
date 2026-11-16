@@ -199,6 +199,9 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
       expectEqual((await rowsOf(q({ dimensions: [dim("kind")], limit: 100 }))).length, 12, "without the option the rows stay records");
       // an order by something that is not in the select list is still refused, with the option too
       await expectDataError(async () => adapter.compile(q({ dimensions: [dim("kind")], orderBy: [{ by: "amount", dir: "asc" }] }), sc, { distinct: true }), "unknown_alias", "order by a column that is not selected");
+      // one row more than the limit, to tell whether more exist
+      const asked = (await adapter.execute(conn!, adapter.compile({ ...kinds, limit: 2 }, sc, { distinct: true, extraRow: true }), { ...defaultLimits })).rows;
+      expectEqual(asked, [{ kind: "purchase" }, { kind: "refund" }, { kind: "signup" }], "limit 2 with the extra row: 3 rows");
       // with a measure the option changes nothing
       const grouped = q({ dimensions: [dim("kind")], measures: [{ agg: "count", alias: "n" }], orderBy: [{ by: "kind", dir: "asc" }] });
       expectEqual(adapter.compile(grouped, sc, { distinct: true }).sql, adapter.compile(grouped, sc).sql, "a measure: same SQL");
