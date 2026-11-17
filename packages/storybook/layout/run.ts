@@ -297,9 +297,9 @@ try {
     const box = await link.boundingBox();
     if (!box) problems.push(`[${theme}] stacking: the top bar link has no box`);
     else {
-      const hit = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y); return el?.closest(".backdrop") ? "backdrop" : `${el?.tagName.toLowerCase()}.${el?.className}`; }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+      const hit = await page.evaluate(({ x, y }) => { const el = document.elementFromPoint(x, y); return el?.closest(".pl-dialog__scrim") ? "backdrop" : `${el?.tagName.toLowerCase()}.${el?.className}`; }, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
       if (hit !== "backdrop") problems.push(`[${theme}] stacking: at the top bar link "Dashboards" the element under the pointer is ${hit}, it should be the scrim`);
-      const bar = await page.evaluate(() => { const z = (s: string) => Number(getComputedStyle(document.querySelector(s)!).zIndex); return { bar: z(".topbar"), backdrop: z(".backdrop") }; });
+      const bar = await page.evaluate(() => { const z = (s: string) => Number(getComputedStyle(document.querySelector(s)!).zIndex); return { bar: z(".topbar"), backdrop: z(".pl-dialog__scrim") }; });
       if (!(bar.backdrop > bar.bar)) problems.push(`[${theme}] stacking: the scrim (z-index ${bar.backdrop}) is not above the top bar (${bar.bar})`);
     }
     // a tooltip is above the modal layer: the theme toggle (under the scrim) is focused by script, its tooltip must be the topmost element at its centre

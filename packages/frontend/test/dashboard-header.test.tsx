@@ -105,6 +105,13 @@ describe("the dashboard page header", () => {
     await user.click(screen.getByRole("menuitem", { name: "Version history" }));
     const d = await screen.findByRole("dialog", { name: "Version history" });
     expect(within(d).getAllByRole("listitem").map((l) => l.firstChild?.textContent)).toEqual(["Version 3: Saved", 'Version 1: Created from "Leads per month"']);
+    // it asks nothing: no footer, one button named Close (in the header) that has the focus; the scrim closes it
+    expect(within(d).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Close"]);
+    expect(d.querySelector(".pl-dialog__footer")).toBeNull();
+    expect(document.activeElement).toBe(within(d).getByRole("button", { name: "Close" }));
+    const scrim = d.parentElement as HTMLElement;
+    await user.pointer([{ keys: "[MouseLeft>]", target: scrim }, { keys: "[/MouseLeft]", target: scrim }]);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("Delete dashboard asks, deletes and goes to the list", async () => {
@@ -114,7 +121,11 @@ describe("the dashboard page header", () => {
     const { user } = renderApp(api, { hash: "#/dashboards/d1" });
     await open(user);
     await user.click(screen.getByRole("menuitem", { name: "Delete dashboard" }));
-    const d = screen.getByRole("alertdialog", { name: "Delete CRM overview?" });
+    const d = screen.getByRole("alertdialog", { name: "Delete “CRM overview”?" });
+    expect(within(d).getByText("CRM overview", { selector: "strong" })).toBeTruthy();
+    expect(document.getElementById(d.getAttribute("aria-describedby")!)!.textContent).toBe("This removes CRM overview and its history. This can’t be undone.");
+    expect(within(d).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Close", "Cancel", "Delete dashboard"]);
+    expect(document.activeElement).toBe(within(d).getByRole("button", { name: "Cancel" }));
     await user.click(within(d).getByRole("button", { name: "Delete dashboard" }));
     await waitFor(() => expect(window.location.hash).toBe("#/dashboards"));
     await waitFor(() => expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1));

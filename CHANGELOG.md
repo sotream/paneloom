@@ -10,6 +10,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **New:** `previewCsv` in `@paneloom/data`; `loadCsv` keeps a `tableName` that already is an identifier. `text/tab-separated-values` is accepted next to `text/csv` on the upload and the two new routes.
 - **Upgrade note:** migration `0013_audit_replace.sql` rebuilds the `audit.kind` check to allow `replace`. It briefly locks `audit`; the table is small. `GET /api/v1/runs?kind=replace` and its message for an unknown kind ("Must be generate, edit, run, delete, chat or replace.") follow. The dialogs and the "Replace file" menu item are the second half of this change.
 
+### Every dialog and notice uses the design-system Dialog and Notice (`dialog-notice`, 2 of 2)
+
+- **Dialogs:** Connect PostgreSQL and Upload CSV (`connect`, `upload`, close on the scrim only while the form is pristine), delete source, delete dashboard (list and dashboard page) and revoke token (`danger`, Cancel first and the danger button last, the name in curly quotes in the title and in bold in the text, "This can’t be undone."), the Settings privacy question (`confirm`), Version history (`confirm`, no footer) and Access token created (`token`: no "×", only "Done", Escape and the scrim do not close it). The delete-source text is one bold run for up to 5 titles without a comma, else the list.
+- **Notices:** all 30 call sites use the design-system `Notice`; the tones are `info`, `success`, `warning`, `error` (`danger` became `error`, `warn` became `warning`, which is an alert now except the static Settings line). "Loading sources..." is a status line, not a notice.
+- **Removed:** the frontend's own `Dialog`, `Notice`, their stylesheet rules and the dialog tests that the design system now has.
+
 
 ### Connect PostgreSQL with fields, TLS verification, a test route and derived keys, backend (`connect-postgres-structured`, `connect-postgres-tls-hardening`, `source-role-warnings`; audit M7, M8, L2, L3, L9)
 

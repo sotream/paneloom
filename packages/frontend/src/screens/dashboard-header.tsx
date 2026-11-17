@@ -4,11 +4,11 @@ import { ApiError } from "../api.js";
 import { useCopy, useCopyLink } from "../copy.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { SETTINGS_CONFLICT, errorText, history, relativeTime } from "../messages.js";
+import { SETTINGS_CONFLICT, errorText, history, quoted, relativeTime } from "../messages.js";
 import { titleOf } from "../canvas/index.js";
 import type { Dashboard, RequestFilter, VersionEntry } from "../types.js";
 import { chosenFilterTexts, dashboardText, type WidgetCopy } from "./dashboard-copy.js";
-import { Button, ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Notice, Skeleton } from "../ui/index.js";
+import { ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Name, Notice, Skeleton } from "../ui/index.js";
 
 /** The title limit of the catalog. */
 const TITLE_MAX = 120;
@@ -151,12 +151,16 @@ export function useDashboardHeader(p: {
 
   const overlays = (
     <>
-      {error && dialog !== "delete" && <Notice tone="danger">{error}</Notice>}
+      {error && dialog !== "delete" && <Notice tone="error">{error}</Notice>}
       {dialog === "history" && record && <VersionHistory id={record.id} onClose={() => setDialog(undefined)} />}
       {dialog === "delete" && record && (
         <ConfirmDelete
-          title={`Delete ${record.title}?`}
-          text="This removes the dashboard and its history."
+          title={`Delete ${quoted(record.title)}?`}
+          text={
+            <>
+              This removes <Name>{record.title}</Name> and its history. This can’t be undone.
+            </>
+          }
           confirm="Delete dashboard"
           busy={busy}
           error={error}
@@ -212,9 +216,9 @@ function VersionHistory({ id, onClose }: { id: string; onClose: () => void }) {
   const { api, now } = useEnv();
   const [load] = useLoad((s) => api.listVersions(id, undefined, s), [id]);
   return (
-    <Dialog title="Version history" onClose={onClose}>
+    <Dialog type="confirm" role="dialog" title="Version history" onClose={onClose}>
       {load.state === "loading" && <Skeleton />}
-      {load.state === "error" && <Notice tone="danger">The history could not be loaded.</Notice>}
+      {load.state === "error" && <Notice tone="error">The history could not be loaded.</Notice>}
       {load.state === "ok" && (
         <ul className="history__list">
           {load.data.versions.map((v) => (
@@ -227,11 +231,6 @@ function VersionHistory({ id, onClose }: { id: string; onClose: () => void }) {
           ))}
         </ul>
       )}
-      <div className="actions">
-        <Button onClick={onClose} data-autofocus>
-          Close
-        </Button>
-      </div>
     </Dialog>
   );
 }

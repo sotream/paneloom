@@ -40,13 +40,13 @@ export function SignIn({
       {how.mode === "loading" && <Skeleton />}
       {how.mode === "oidc" && (
         <div className="signin">
-          {error && <Notice tone="danger">{error}</Notice>}
+          {error && <Notice tone="error">{error}</Notice>}
           <LinkButton href="/auth/login">{`Sign in with ${how.providerName ?? "your identity provider"}`}</LinkButton>
         </div>
       )}
       {how.mode === "token" && (
         <form className="signin" onSubmit={(e) => void submit(e)}>
-          {error && <Notice tone="danger">{error}</Notice>}
+          {error && <Notice tone="error">{error}</Notice>}
           <PasswordInput
             label="Access token"
             autoComplete="off"

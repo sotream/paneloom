@@ -326,3 +326,46 @@ describe("API tokens screen", () => {
     expect(a.callsTo("GET", "/api/v1/tokens")).toHaveLength(0);
   });
 });
+
+describe("the token dialogs", () => {
+  const SECRET = "pnl_SECRET-VALUE-0123456789012345678901234567890";
+  const withToken = () =>
+    api("admin", (x) => {
+      x.on("GET", "/api/v1/tokens", { body: { tokens: [{ id: "t1", name: "nightly", role: "editor", createdBy: "u", createdAt: "2026-10-01T10:00:00.000Z", expiresAt: null, lastUsedAt: null, revokedAt: null }] } });
+      x.on("POST", "/api/v1/tokens", { status: 201, body: { id: "t9", name: "ci", role: "viewer", createdBy: "u", createdAt: "2026-10-03T10:00:00.000Z", expiresAt: null, lastUsedAt: null, revokedAt: null, token: SECRET } });
+      x.on("DELETE", "/api/v1/tokens/t1", { status: 204 });
+    });
+
+  it("the created token: no Close, only Done in the footer, Copy has focus, Escape and the scrim do not close it, Done does", async () => {
+    const { user } = renderApp(withToken(), { hash: "#/access" });
+    await user.type(await screen.findByLabelText("Token name"), "ci");
+    await user.click(screen.getByRole("button", { name: "Create token" }));
+    const dialog = await screen.findByRole("dialog", { name: "Access token created" });
+    expect(within(dialog).queryByRole("button", { name: "Close" })).toBeNull();
+    expect(within(dialog).getAllByRole("button").map((b) => b.textContent)).toEqual(["Copy", "Done"]);
+    expect(dialog.querySelector(".pl-dialog__footer")!.querySelectorAll("button")).toHaveLength(1);
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Copy" }));
+    await user.keyboard("{Escape}");
+    const scrim = dialog.parentElement as HTMLElement;
+    await user.pointer([{ keys: "[MouseLeft>]", target: scrim }, { keys: "[/MouseLeft]", target: scrim }]);
+    expect(screen.getByRole("dialog", { name: "Access token created" })).toBeTruthy();
+    expect(document.body.innerHTML.split(SECRET)).toHaveLength(2); // once
+    await user.click(within(dialog).getByRole("button", { name: "Done" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(document.body.innerHTML).not.toContain(SECRET);
+  });
+
+  it("revoke: the title has the name in curly quotes, the text has it in bold, Cancel comes first and has focus, the Revoke button is the danger one and last", async () => {
+    const { user } = renderApp(withToken(), { hash: "#/access" });
+    await user.click(await screen.findByRole("button", { name: "Revoke nightly" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Revoke “nightly”?" });
+    const text = document.getElementById(dialog.getAttribute("aria-describedby")!)!;
+    expect(text.textContent).toBe("Anything using nightly stops working at once. This can’t be undone.");
+    expect(within(text).getByText("nightly", { selector: "strong" })).toBeTruthy();
+    expect(within(dialog).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Close", "Cancel", "Revoke"]);
+    expect(within(dialog).getByRole("button", { name: "Revoke" }).className).toContain("pl-button--danger");
+    expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+});
