@@ -1,17 +1,19 @@
 export const ROLES = ["viewer", "editor", "admin"] as const;
 export type Role = (typeof ROLES)[number];
-export const rank = (r: Role): number => ROLES.indexOf(r);
+/** What a signed-in account can hold: a role, or `none` (no group mapped and no default): the API answers 403 `no_access` to everything. */
+export type AccessRole = Role | "none";
+export const rank = (r: AccessRole): number => ROLES.indexOf(r as Role);
 export const isRole = (v: unknown): v is Role => typeof v === "string" && (ROLES as readonly string[]).includes(v);
 
 /** Who made a request. `id` is the static token, a token id, or a hash of issuer and subject. */
 export interface Actor {
   id: string;
   kind: "static" | "token" | "user";
-  role: Role;
+  role: AccessRole;
   label: string;
   /** Set for cookie sessions: the CSRF value the browser must send back. */
   session?: { csrf: string };
-  /** Set for bearer API tokens: when this token expires (null: never). A token cannot mint a token that outlives it. */
+  /** Set for bearer API tokens (null: never) and bearer JWTs (their `exp`): a token minted by this actor cannot outlive it. Cookie sessions and the static token leave it unset, uncapped on purpose. */
   expiresAt?: Date | null;
 }
 
@@ -21,7 +23,10 @@ const V: Role = "viewer";
 const E: Role = "editor";
 const A: Role = "admin";
 
-/** The minimum role of every route. A route that is missing here is treated as admin-only; a test keeps this complete. */
+/** The minimum role to ask for sample values with `GET /sources/:id/schema?samples=n` (n above 0). */
+export const SAMPLES_ROLE: Role = E;
+
+/** The minimum role of every route and method. A pair that is missing here needs admin; a test keeps this complete. */
 export const PERMISSIONS: Record<string, Role> = {
   "GET /api/v1/session": V,
   "GET /api/v1/sources": V,
@@ -58,13 +63,10 @@ export const PERMISSIONS: Record<string, Role> = {
 };
 
 /**
- * The role a request needs. `undefined` means the route exists for other methods only, so the handler
- * answers 405 and no role applies. An unknown route needs admin.
+ * The role a request needs: the row of the method and url, else admin (fail closed). The one request that needs no
+ * role is a method the url does not serve; the router marks those 405 answers itself and skips this call for them.
  */
-export function requiredRole(method: string, url: string): Role | undefined {
+export function requiredRole(method: string, url: string): Role {
   // HEAD runs the GET handler, so it needs the GET role
-  const exact = PERMISSIONS[`${method === "HEAD" ? "GET" : method} ${url}`];
-  if (exact !== undefined) return exact;
-  const known = Object.keys(PERMISSIONS).some((k) => k.endsWith(` ${url}`));
-  return known ? undefined : A;
+  return PERMISSIONS[`${method === "HEAD" ? "GET" : method} ${url}`] ?? A;
 }

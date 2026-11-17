@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { validateDashboard, type ValidationIssue } from "@paneloom/catalog";
 import { DataError, toSourceSchema, type Connection, type Schema } from "@paneloom/data";
 import { decryptSecret } from "../crypto.js";
@@ -9,42 +9,55 @@ import { ApiError, SecretError } from "./util.js";
 
 const unreachable = (): ApiError => new ApiError(502, "source_unreachable", "The data source could not be reached.");
 
-/** Opens a read-only connection to the source and closes it after `fn`. Maps data errors the same way everywhere. */
+/** Which version of a source a pool was opened for: it changes when the stored address, the schema or the dataset does. Never the address itself. */
+const versionOf = (source: SourceRow, schema: string): string =>
+  createHash("sha256").update(`${source.type}\n${source.config_ciphertext ?? ""}\n${schema}\n${source.dataset_id ?? ""}`).digest("hex");
+
+/**
+ * Runs `fn` on the read-only connection of the source. The connection is one bounded pool per source, shared by all
+ * runs and closed when the source is deleted or changed, when idle, and on shutdown (see `SourcePools`). Maps data
+ * errors the same way everywhere.
+ */
 export async function withSource<T>(
   deps: ApiDeps,
   source: SourceRow,
   fn: (conn: Connection) => Promise<T>,
   onUnreachable: () => ApiError = unreachable,
 ): Promise<T> {
-  let url: string;
   let schema: string;
+  let target: () => string;
   if (source.type === "csv") {
-    if (!deps.config.sandbox) throw new ApiError(503, "csv_disabled", "CSV upload is not configured.");
-    url = deps.config.sandbox.readerUrl;
+    const sandbox = deps.config.sandbox;
+    if (!sandbox) throw new ApiError(503, "csv_disabled", "CSV upload is not configured.");
+    target = () => sandbox.readerUrl;
     schema = `csv_${source.dataset_id}`;
   } else {
-    try {
-      url = decryptSecret(deps.config.secretKey, source.id, source.config_ciphertext ?? "");
-    } catch {
-      throw new SecretError(source.id);
-    }
+    // decrypted only when a pool is opened, and not kept here
+    target = () => {
+      try {
+        return decryptSecret(deps.config.secretKey, source.id, source.config_ciphertext ?? "");
+      } catch {
+        throw new SecretError(source.id);
+      }
+    };
     schema = source.pg_schema ?? "public";
   }
-  let conn: Connection;
-  try {
-    conn = await deps.adapter.connect({ url, schema });
-  } catch (err) {
-    if (err instanceof DataError) throw onUnreachable();
-    throw err;
-  }
-  try {
-    return await fn(conn);
-  } catch (err) {
-    if (err instanceof DataError && (err.code === "connection_failed" || err.code === "connection_closed")) throw onUnreachable();
-    throw err;
-  } finally {
-    await conn.close().catch(() => undefined);
-  }
+  const open = async () => {
+    try {
+      return await deps.adapter.connect({ url: target(), schema, maxConnections: deps.config.sourcePoolSize });
+    } catch (err) {
+      if (err instanceof DataError) throw onUnreachable();
+      throw err;
+    }
+  };
+  return deps.pools.use(source.id, versionOf(source, schema), open, async (conn) => {
+    try {
+      return await fn(conn);
+    } catch (err) {
+      if (err instanceof DataError && (err.code === "connection_failed" || err.code === "connection_closed")) throw onUnreachable();
+      throw err;
+    }
+  });
 }
 
 export type IntrospectOpts = { samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[] };

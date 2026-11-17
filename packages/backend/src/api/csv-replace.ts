@@ -135,6 +135,8 @@ export function csvReplaceRoutes(app: FastifyInstance, deps: ApiDeps): void {
           } finally {
             client.release();
           }
+          // the pool of the old dataset: runs in flight finish on it, new runs open one for the new dataset
+          await deps.pools.retireSource(source.id);
           // after the commit and idempotent: a failure leaves an orphan dataset, never a source without data
           await dropDataset(sandbox!.writerUrl, oldId).catch((err: unknown) => {
             if (!(err instanceof DataError && err.code === "dataset_not_found"))

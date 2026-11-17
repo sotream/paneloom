@@ -15,7 +15,7 @@ async function registeredRoutes(): Promise<string[]> {
   const config = {
     authMode: "token" as const, authToken: "t".repeat(32), secretKey: Buffer.alloc(32), sandbox: undefined, queryTimeoutMs: 1, queryMaxRows: 1,
     model: { provider: "ollama" as const, allowRemote: false, ollama: { host: "http://127.0.0.1:1", model: "m", timeoutMs: 1000, numCtx: 4096 } },
-    limits: { requests: 0, model: 0, authFailures: 0, trust: undefined }, budgets: { sourceQueries: 0, modelTokens: 0 },
+    limits: { requests: 0, model: 0, authFailures: 0, trust: undefined, runsPerActor: 4, runsPerSource: 8 }, sourcePoolSize: 8, budgets: { sourceQueries: 0, modelTokens: 0 },
   };
   const deps = {
     pool, config, log, provider: {} as never, adapter: {} as never, version: "0", limits: createLimits(config, pool, log), metrics: new Metrics("0"),
@@ -61,10 +61,23 @@ describe("permission table", () => {
     expect(rank("editor")).toBeLessThan(rank("admin"));
   });
 
-  it("needs admin for an unknown route and no role for another method of a known one", () => {
+  it("fails closed: a route or method with no row needs admin", () => {
     expect(requiredRole("GET", "/api/v1/brand-new")).toBe("admin");
-    expect(requiredRole("PATCH", "/api/v1/dashboards")).toBeUndefined();
+    // L14: a method that has no row of a url that has others was open to everyone
+    expect(requiredRole("PATCH", "/api/v1/dashboards")).toBe("admin");
+    expect(requiredRole("PATCH", "/api/v1/dashboards/:id")).toBe("admin");
+    expect(requiredRole("PUT", "/api/v1/sources/:id")).toBe("admin");
     expect(requiredRole("GET", "/api/v1/runs")).toBe("admin");
     expect(requiredRole("HEAD", "/api/v1/runs")).toBe("admin");
+    expect(requiredRole("HEAD", "/api/v1/dashboards")).toBe("viewer");
+  });
+
+  it("has an explicit row for every route that is registered with a handler, method by method", async () => {
+    const routes = await registeredRoutes();
+    // the 405 answers for the other methods are not routes of the API and need no row; HEAD runs the GET handler
+    const real = routes.filter((r) => !r.startsWith("HEAD "));
+    expect(real.length).toBeGreaterThan(20);
+    expect(real.filter((r) => PERMISSIONS[r] === undefined)).toEqual([]);
+    expect(Object.keys(PERMISSIONS).filter((k) => !real.includes(k))).toEqual([]);
   });
 });

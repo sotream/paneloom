@@ -32,6 +32,9 @@ declare module "fastify" {
 export const createState = (): AppState => ({ started: false, shuttingDown: false, inflight: 0 });
 
 const PROBES = ["/livez", "/readyz", "/startupz"];
+/** What a JSON answer needs: it is never a page, so nothing may load or frame it. The app page sets its own, in `static.ts`. */
+const JSON_CSP = "default-src 'none'; frame-ancestors 'none'";
+const HSTS = "max-age=31536000";
 const pathOf = (url: string): string => url.split("?")[0] ?? url;
 
 /**
@@ -46,8 +49,13 @@ export function hostAllowed(header: string | undefined, publicHost?: string): bo
   return name === "localhost" || name === "127.0.0.1" || name === "[::1]";
 }
 
-export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: AppState; api?: ApiDeps; staticDir?: string; metrics?: Metrics; publicHost?: string }) {
+export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: AppState; api?: ApiDeps; staticDir?: string; metrics?: Metrics; publicHost?: string; hsts?: boolean }) {
   const { log, readiness, state } = opts;
+  /** On every answer: no sniffing, and when the public address is https, HSTS (a browser ignores it over plain http). */
+  const baseHeaders = (reply: FastifyReply) => {
+    reply.header("x-content-type-options", "nosniff");
+    if (opts.hsts) reply.header("strict-transport-security", HSTS);
+  };
   const app = Fastify({
     loggerInstance: log as unknown as FastifyBaseLogger,
     logController: new LogController({ disableRequestLogging: true }),
@@ -58,10 +66,12 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
     frameworkErrors: (_err, req, reply) => {
       const res = reply as unknown as FastifyReply;
       const path = pathOf(req.url ?? "");
+      baseHeaders(res);
       void res
         .code(400)
         .header("x-request-id", req.id)
         .header("cache-control", "no-store")
+        .header("content-security-policy", JSON_CSP)
         .send({ error: "bad_request" });
       log.info(
         { reqId: req.id, method: req.method, path, statusCode: 400, durationMs: 0 },
@@ -93,6 +103,7 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
     });
     reply.header("x-request-id", req.id);
     reply.header("cache-control", "no-store");
+    baseHeaders(reply);
     // 421 for a Host that is not ours; the probes are exempt (the orchestrator calls a pod by its IP)
     if (!PROBES.includes(pathOf(req.url)) && !hostAllowed(req.headers.host, opts.publicHost)) {
       void reply.code(421).send({ error: "misdirected_request" });
@@ -103,6 +114,7 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
 
   app.addHook("onSend", (_req, reply, payload, done) => {
     if (state.shuttingDown) reply.header("connection", "close");
+    if (String(reply.getHeader("content-type") ?? "").startsWith("application/json")) reply.header("content-security-policy", JSON_CSP);
     done(null, payload);
   });
 

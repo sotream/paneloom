@@ -26,7 +26,7 @@ export const operations: Doc = {
   "/api/v1/sources/{id}/csv/preview": {
     post: { summary: "Compare a file with the data of a CSV source, changing nothing: rows, columns kept, retyped, added and removed, every dashboard of the source with the widgets that would break", csv: true, codes: [200, 404, 409, 413, 415, 422, 429, 503, ...err] },
   },
-  "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source", query: ["samples?"], codes: [200, 400, 404, 502, ...err] } },
+  "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source; samples above 0 need editor or admin and the setting Send sample values", query: ["samples?"], codes: [200, 400, 403, 404, 502, ...err] } },
   "/api/v1/settings": {
     get: { summary: "Read settings and where data goes", codes: [200, ...err] },
     put: { summary: "Change settings", body: ["includeSamples", "redactColumns", "categoryValues"], codes: [200, 400, 413, 415, ...err] },
@@ -46,7 +46,7 @@ export const operations: Doc = {
     post: { summary: "Revert to an earlier version (as a new version)", body: ["toVersion", "change?"], codes: [200, 400, 404, 409, 413, 415, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/run": {
-    post: { summary: "Run the query of a widget, read-only; the optional body { filters: [{ filterId, value }] } applies dashboard filters", body: ["filters?"], codes: [200, 400, 404, 422, 502, 504, ...err] },
+    post: { summary: "Run the query of a widget, read-only; the optional body { filters: [{ filterId, value }] } applies dashboard filters", body: ["filters?"], codes: [200, 400, 404, 422, 429, 502, 504, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/copy": {
     post: { summary: "Text for another AI tool ({ forAi, sql, parts }: parts holds the same text in pieces, with the source name and schema lines apart) and the SQL with parameters filled in; compiles the query, runs nothing; takes the same optional filters", body: ["filters?"], codes: [200, 400, 404, 422, 502, ...err] },

@@ -155,6 +155,8 @@ describe("replacing the file", () => {
     const s = await csvSource("same");
     const d = await dashboard(s.id, "same", s.table, "Sales");
     const dashBefore = (await svc.api("GET", `/api/v1/dashboards/${d}`)).body;
+    // a run first, so that the source has a pool on the old dataset
+    expect((await runWidget(d, "orders")).body.rows).toEqual([{ n: 2 }]);
     const r = await put(s.id, "ID,Region,Amount,Notes\n1,north,10,x\n2,south,20,y\n3,north,30,z\n", "", { filename: "Q4 export.tsv" });
     expect(r.status, r.text).toBe(200);
     expect(r.body.changes).toEqual({ rows: 3, previousRows: 2, columnsKept: 3, columnsRetyped: 0, columnsAdded: 1, columnsRemoved: 0, widgetsAffected: 0 });

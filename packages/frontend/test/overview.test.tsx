@@ -43,7 +43,7 @@ describe("data overview", () => {
     const api = setup();
     const { user } = renderApp(api, { hash: "#/sources/s1" });
     await screen.findByRole("region", { name: "leads (table)" });
-    expect(screen.getByText(/Sample values are shown here only\./)).toBeTruthy();
+    expect(screen.getByText(/Shown to editors and administrators, and only while "Send sample values" is on/)).toBeTruthy();
     const toggle = screen.getByRole("switch", { name: "Show sample values" });
     expect((toggle as HTMLInputElement).checked).toBe(false);
     expect(toggle.getAttribute("aria-describedby")).toBeTruthy();
@@ -54,6 +54,15 @@ describe("data overview", () => {
     expect(await screen.findByRole("columnheader", { name: "Samples" })).toBeTruthy();
     expect(screen.getByText("1, 2")).toBeTruthy();
     expect(screen.getByText(`${"x".repeat(40)}…`)).toBeTruthy();
+  });
+
+  it("a viewer is not offered sample values, which the server gives to editors and admins only", async () => {
+    const api = setup();
+    api.on("GET", "/api/v1/session", { body: { ok: true, version: "1", actor: { kind: "token", role: "viewer", label: "v" } } });
+    renderApp(api, { hash: "#/sources/s1" });
+    await screen.findByRole("region", { name: "leads (table)" });
+    expect(screen.queryByRole("switch", { name: "Show sample values" })).toBeNull();
+    expect(api.callsTo("GET", `${P}/schema`).every((c) => !c.query.has("samples"))).toBe(true);
   });
 
   it("truncated note", async () => {

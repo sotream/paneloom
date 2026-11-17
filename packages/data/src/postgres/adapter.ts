@@ -5,6 +5,8 @@ import type { Capabilities, CompileOptions, Compiled, Connection, DataSourceAdap
 import { CONNECT_CHECK_MS, clientConfig, destroySocket, executeOn, isPostgresConnection, mapPgError, PostgresConnection, type PostgresConfig } from "./connection.js";
 import { introspect } from "./introspect.js";
 
+const DEFAULT_MAX_CONNECTIONS = 4;
+
 export const postgresCapabilities: Capabilities = Object.freeze({
   aggregations: Object.freeze(["count", "count_distinct", "sum", "avg", "min", "max"]) as unknown as string[],
   operators: Object.freeze([
@@ -14,16 +16,18 @@ export const postgresCapabilities: Capabilities = Object.freeze({
   features: Object.freeze({ ilike: true, percentile: true, windowFunctions: true }),
 }) as Capabilities;
 
-function validConfig(config: unknown): { url: string; schema: string } {
+function validConfig(config: unknown): { url: string; schema: string; maxConnections: number } {
   const bad = (m: string) => new DataError("invalid_config", m);
   if (typeof config !== "object" || config === null || Array.isArray(config)) throw bad("The configuration must be an object.");
   const c = config as Record<string, unknown>;
-  for (const k of Object.keys(c)) if (k !== "url" && k !== "schema") throw bad(`Unknown configuration key ${k}.`);
+  for (const k of Object.keys(c)) if (k !== "url" && k !== "schema" && k !== "maxConnections") throw bad(`Unknown configuration key ${k}.`);
   if (typeof c["url"] !== "string") throw bad("The url must be a string.");
   const schema = c["schema"] ?? "public";
   if (typeof schema !== "string" || schema.length < 1 || schema.length > 63 || schema.includes("\0"))
     throw bad("The schema must be a string of 1 to 63 characters.");
-  return { url: c["url"], schema };
+  const max = c["maxConnections"] === undefined ? DEFAULT_MAX_CONNECTIONS : c["maxConnections"];
+  if (typeof max !== "number" || !Number.isInteger(max) || max < 1 || max > 100) throw bad("The maxConnections must be an integer from 1 to 100.");
+  return { url: c["url"], schema, maxConnections: max };
 }
 
 function subset(requested: unknown): Capabilities {
@@ -78,9 +82,9 @@ export function createPostgresAdapter(options?: { capabilities?: Capabilities })
     type: "postgres",
     capabilities,
     async connect(config: PostgresConfig): Promise<Connection> {
-      const { url, schema } = validConfig(config);
+      const { url, schema, maxConnections } = validConfig(config);
       const cfg = clientConfig(url);
-      const pool = new pg.Pool({ ...cfg, max: 4 });
+      const pool = new pg.Pool({ ...cfg, max: maxConnections });
       pool.on("error", () => undefined);
       try {
         const { rows } = await checkSchema(pool, schema);
