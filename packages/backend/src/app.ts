@@ -34,7 +34,19 @@ export const createState = (): AppState => ({ started: false, shuttingDown: fals
 const PROBES = ["/livez", "/readyz", "/startupz"];
 const pathOf = (url: string): string => url.split("?")[0] ?? url;
 
-export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: AppState; api?: ApiDeps; staticDir?: string; metrics?: Metrics }) {
+/**
+ * Whether the `Host` header names this service: a loopback name (any port), or the host of PUBLIC_URL (`publicHost`, as in
+ * `new URL(publicUrl).host`). DNS rebinding sends the attacker's own name, so it never matches.
+ */
+export function hostAllowed(header: string | undefined, publicHost?: string): boolean {
+  const h = header?.toLowerCase();
+  if (!h) return false;
+  if (publicHost !== undefined && h === publicHost.toLowerCase()) return true;
+  const name = h.startsWith("[") ? h.slice(0, h.indexOf("]") + 1) : (h.split(":")[0] ?? "");
+  return name === "localhost" || name === "127.0.0.1" || name === "[::1]";
+}
+
+export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: AppState; api?: ApiDeps; staticDir?: string; metrics?: Metrics; publicHost?: string }) {
   const { log, readiness, state } = opts;
   const app = Fastify({
     loggerInstance: log as unknown as FastifyBaseLogger,
@@ -81,6 +93,11 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
     });
     reply.header("x-request-id", req.id);
     reply.header("cache-control", "no-store");
+    // 421 for a Host that is not ours; the probes are exempt (the orchestrator calls a pod by its IP)
+    if (!PROBES.includes(pathOf(req.url)) && !hostAllowed(req.headers.host, opts.publicHost)) {
+      void reply.code(421).send({ error: "misdirected_request" });
+      return;
+    }
     done();
   });
 

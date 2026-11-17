@@ -4,11 +4,48 @@ metadata:
   name: paneloom
 spec:
   rules:
+    # Only what the app serves to people. /readyz, /livez and /startupz are for the kubelet and are not listed,
+    # so the controller answers them itself (404). Keep this list when you add a rule.
     - host: paneloom.example.com
       http:
         paths:
-          - path: /
+          - path: /api
             pathType: Prefix
+            backend:
+              service:
+                name: paneloom
+                port:
+                  name: http
+          - path: /auth
+            pathType: Prefix
+            backend:
+              service:
+                name: paneloom
+                port:
+                  name: http
+          - path: /assets
+            pathType: Prefix
+            backend:
+              service:
+                name: paneloom
+                port:
+                  name: http
+          - path: /favicon.svg
+            pathType: Exact
+            backend:
+              service:
+                name: paneloom
+                port:
+                  name: http
+          - path: /index.html
+            pathType: Exact
+            backend:
+              service:
+                name: paneloom
+                port:
+                  name: http
+          - path: /
+            pathType: Exact
             backend:
               service:
                 name: paneloom

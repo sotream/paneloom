@@ -353,7 +353,8 @@ jobs:
           git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
           git fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
-      - run: docker compose -f deploy/compose.yaml config -q
+      - name: Compose file is valid (the two required secrets are set to throwaway values only for this check)
+        run: PANELOOM_AUTH_TOKEN=x PANELOOM_SECRET_KEY=x docker compose -f deploy/compose.yaml config -q
       - name: Render Kubernetes manifests
         run: >-
           docker run --rm -v "$PWD:/w" -w /w
