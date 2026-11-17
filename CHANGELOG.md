@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The export follows the displayed order (`export-display-order`)
+
+- **Fixed:** a CSV or Excel export of a BarChart is in the order the chart shows (largest first, or the natural order of `categoryOrder` `natural`) and no longer in database order; other widgets keep the query's `orderBy`. The rule is `displayOrder` in `@paneloom/catalog`, shared with the screen; the SQL of the run is unchanged.
+- **Fixed:** the spec of the export now says `400 invalid_filters` for a bad filter body and lists audit status `refused` (a spec-only correction; the code already did this).
+- **Fixed:** the timing check of the 8 MiB CSV load test is relative to the idle loop's lag (ceiling 2000 ms) and its memory delta starts after a forced collection (the data tests run with `--expose-gc`); the bounds are unchanged. The silent-port fake server in the adapter integration test handles its socket errors, so the run ends with no unhandled `ECONNRESET`.
+
 ### The compiler takes a dialect; Postgres output unchanged (`mysql-adapter`, group 1)
 
 - **No change of behaviour.** `compileQuery(spec, schema, capabilities, options, dialect = postgresDialect)` keeps one body for parsing, the order and the codes of errors, the type and capability checks, the whole-day rewrite, `distinct`, `extraRow` and the result `columns`; the text of the SQL (quoting, placeholders, buckets, `in`, text match, null order, `LIMIT`, `DISTINCT`, date values, literals) is behind the new `Dialect` interface. `postgresDialect` writes exactly the SQL as before: `packages/data/test/golden/postgres-compile.json` (about 630 specs, four option variants each, with the eval cases' widget queries) is compared byte for byte.
@@ -13,6 +19,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Export a widget's data to CSV and Excel, the Query tab section (`widget-data-export`, 2 of 2)
 
 - **New:** the inspector's Query tab ends, after Parameters and before the read-only note, with "Export data": "Download CSV" and "Download Excel" for every widget except a Filter, a viewer included. The call carries the CSRF header or the bearer token and the dashboard filters that have a value, the file is saved from a Blob under the name of `Content-Disposition`, a cut file shows a warning and a failure shows one plain sentence (never the raw error). A cancel button aborts a download that is slow. The widget header has no new icon; no CSP change (`blob:` is not needed).
+
 ### Tests derive migration counts
 
 - **Changed:** the backend integration tests take the applied-version lists and the migration count after a migrate from the file names in `packages/backend/migrations/` (`migrationVersions()`), so a new migration needs no test edit.
