@@ -1,4 +1,5 @@
 import pg from "pg";
+import { capabilitiesSubset } from "../capabilities.js";
 import { compileQuery } from "../compile.js";
 import { DataError } from "../errors.js";
 import type { Capabilities, CompileOptions, Compiled, Connection, DataSourceAdapter, Estimate, EstimateOptions, IntrospectOptions, Limits, QueryResult, Schema } from "../types.js";
@@ -31,28 +32,6 @@ function validConfig(config: unknown): { url: string; schema: string; ca?: strin
   return { url: c["url"], schema, maxConnections: max, ...(typeof c["ca"] === "string" ? { ca: c["ca"] } : {}) };
 }
 
-function subset(requested: unknown): Capabilities {
-  const bad = () => new DataError("invalid_config", "The capabilities must be a subset of those of the Postgres adapter.");
-  if (typeof requested !== "object" || requested === null) throw bad();
-  const r = requested as Capabilities;
-  const list = (v: unknown, all: readonly string[]) => {
-    if (!Array.isArray(v) || !v.every((x) => typeof x === "string" && all.includes(x))) throw bad();
-    return [...v] as string[];
-  };
-  const f = r.features as Capabilities["features"] | undefined;
-  if (typeof f !== "object" || f === null) throw bad();
-  const feat = (k: keyof Capabilities["features"]) => {
-    if (typeof f[k] !== "boolean" || (f[k] && !postgresCapabilities.features[k])) throw bad();
-    return f[k];
-  };
-  return Object.freeze({
-    aggregations: list(r.aggregations, postgresCapabilities.aggregations),
-    operators: list(r.operators, postgresCapabilities.operators),
-    buckets: list(r.buckets, postgresCapabilities.buckets),
-    features: Object.freeze({ ilike: feat("ilike"), percentile: feat("percentile"), windowFunctions: feat("windowFunctions") }),
-  }) as Capabilities;
-}
-
 /** The connect check, cut off after `CONNECT_CHECK_MS` if the server stops answering after the handshake. */
 async function checkSchema(pool: pg.Pool, schema: string): Promise<{ rows: unknown[] }> {
   const client = await pool.connect();
@@ -74,7 +53,7 @@ async function checkSchema(pool: pg.Pool, schema: string): Promise<{ rows: unkno
 }
 
 export function createPostgresAdapter(options?: { capabilities?: Capabilities }): DataSourceAdapter<PostgresConfig> {
-  const capabilities = options?.capabilities === undefined ? postgresCapabilities : subset(options.capabilities);
+  const capabilities = options?.capabilities === undefined ? postgresCapabilities : capabilitiesSubset(options.capabilities, postgresCapabilities, "Postgres");
   const own = (conn: Connection): PostgresConnection => {
     if (!isPostgresConnection(conn)) throw new DataError("invalid_config", "The connection is not a Postgres connection.");
     return conn;
@@ -103,6 +82,7 @@ export function createPostgresAdapter(options?: { capabilities?: Capabilities })
     introspect: (conn: Connection, opts?: IntrospectOptions): Promise<Schema> => introspect(own(conn), opts),
     compile: (spec: unknown, schema: Schema, options?: CompileOptions): Compiled => compileQuery(spec, schema, capabilities, options),
     execute: (conn: Connection, compiled: Compiled, limits: Limits): Promise<QueryResult> => executeOn(own(conn), compiled, limits),
+    describeSession: (conn: Connection) => own(conn).describeSession(),
     estimate: (conn: Connection, compiled: Compiled, options: EstimateOptions): Promise<Estimate> => estimateQuery(own(conn), compiled, options),
   };
 }

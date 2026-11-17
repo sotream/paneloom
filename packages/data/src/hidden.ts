@@ -1,4 +1,4 @@
-import { SENSITIVE } from "./postgres/introspect.js";
+import { SENSITIVE } from "./introspect-shared.js";
 
 /**
  * Whether a column is hidden: listed in Settings `redactColumns` (as `column`, `table.column` or `*.column`) or matching the default

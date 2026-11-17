@@ -10,7 +10,7 @@ import { types } from "./values.js";
 
 /** `maxConnections` bounds the sessions the pool opens (1 to 100, default 4); `ca` is a CA certificate (PEM) for `verify-full`. */
 export type PostgresConfig = { url: string; schema?: string; ca?: string; maxConnections?: number };
-export type SessionInfo = {
+export type PostgresSessionInfo = {
   defaultTransactionReadOnly: boolean;
   transactionReadOnly: boolean;
   timezone: string;
@@ -159,7 +159,7 @@ export class PostgresConnection implements Connection {
     await st.pool.end().catch(() => undefined);
   }
 
-  describeSession(): Promise<SessionInfo> {
+  describeSession(): Promise<PostgresSessionInfo> {
     return describeSession(this);
   }
 }
@@ -351,13 +351,15 @@ export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Lim
         const est = await estimateOn(client, compiled, g.explainTimeoutMs, false);
         await client.query("RELEASE SAVEPOINT paneloom_guard");
         const overRows = g.maxRows > 0 && est.heldRows > g.maxRows;
-        if (overRows || (g.maxCost > 0 && est.totalCost > g.maxCost))
+        const cost = est.totalCost;
+        const overCost = g.maxCost > 0 && cost !== undefined && cost > g.maxCost;
+        if (overRows || overCost)
           throw new DataError("too_expensive", "The query is expected to be too heavy for the data source.", {
             details: {
               reason: overRows ? "rows" : "cost",
-              estimated: Math.round(overRows ? est.heldRows : est.totalCost),
+              estimated: Math.round(overRows ? est.heldRows : (cost ?? 0)),
               limit: overRows ? g.maxRows : g.maxCost,
-              estimatedCost: Math.round(est.totalCost),
+              estimatedCost: Math.round(cost ?? 0),
               estimatedRows: Math.round(est.heldRows),
             },
           });
@@ -388,7 +390,7 @@ export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Lim
   });
 }
 
-async function describeSession(conn: unknown): Promise<SessionInfo> {
+async function describeSession(conn: unknown): Promise<PostgresSessionInfo> {
   const namespace = stateOf(conn).namespace;
   try {
     return await withTransaction(conn, "READ ONLY", async (client) => {

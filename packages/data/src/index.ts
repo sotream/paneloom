@@ -2,7 +2,7 @@ import { createAdapterRegistry as makeDefault } from "./registry-default.js";
 
 export { createPostgresAdapter, postgresCapabilities } from "./postgres/adapter.js";
 export type { PostgresConnection } from "./postgres/connection.js";
-export type { PostgresConfig, SessionInfo } from "./postgres/connection.js";
+export type { PostgresConfig, PostgresSessionInfo } from "./postgres/connection.js";
 export { connectionReasons, validateCaCertificate, parseUrlParts, urlSslMode, MAX_CA_CHARS, MAX_CA_CERTS } from "./postgres/tls.js";
 export type { ConnectionReason, UrlParts } from "./postgres/tls.js";
 export { clientConfig } from "./postgres/connection.js";
@@ -11,7 +11,7 @@ export type { DataErrorCode } from "./errors.js";
 export { defaultLimits } from "./types.js";
 export type {
   DataSourceAdapter, CompileOptions, Connection, Capabilities, Schema, SchemaTable, SchemaColumn, Compiled, Limits, QueryResult,
-  ResultColumn, JsonValue, IntrospectOptions, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode,
+  ResultColumn, JsonValue, IntrospectOptions, SessionInfo, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode,
 } from "./types.js";
 export { postgresDialect } from "./dialect.js";
 export type { Dialect, AddParam } from "./dialect.js";
@@ -24,6 +24,7 @@ export { loadCsv, previewCsv, dropDataset } from "./csv/load.js";
 export type { LoadCsvOptions, LoadCsvResult, PreviewCsvOptions } from "./csv/load.js";
 export { sanitizeIdentifier } from "./csv/sanitize.js";
 export const createAdapterRegistry = makeDefault;
+export type { AdapterRegistry } from "./registry.js";
 export type CompiledColumn = import("./types.js").ResultColumn;
 export { isHiddenColumn } from "./hidden.js";
 export { idLikeColumns, MAX_ID_COLUMNS } from "./id-like.js";

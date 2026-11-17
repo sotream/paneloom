@@ -1,5 +1,5 @@
 import { isHiddenColumn } from "./hidden.js";
-import { PERSONAL } from "./postgres/introspect.js";
+import { PERSONAL } from "./introspect-shared.js";
 import type { SchemaTable } from "./types.js";
 
 /** An explicit id form only: `id`, `uuid`, a suffix of `_id`, `_uuid`, `_no`, `_num` or `_number`, or `ticket_`, `order_`, `invoice_` + `ref`, `code`, `no`, `id`. The bare names `order`, `ticket` and `invoice` are not signals. */
