@@ -1,0 +1,146 @@
+import type { FastifyReply, FastifyRequest } from "fastify";
+import type { Widget } from "@paneloom/catalog";
+import { DataError, type QueryResult } from "@paneloom/data";
+import { dateBounds, filterCompileOptions, filterRunQuery, trimFilterResult } from "./filter-run.js";
+import { audit, introspect, withSource } from "./access.js";
+import { takeSourceQuery } from "./budgets.js";
+import type { ApiDeps, SourceRow } from "./context.js";
+import { findSource, getSettings, type DashboardRow } from "./store.js";
+import { applyFilters, type ParsedFilter } from "./dashboard-filters.js";
+import { runExtras, type RunFacts } from "./run-extras.js";
+import { ApiError } from "./util.js";
+
+/** What a widget run may take beyond `QUERY_TIMEOUT` (connect, introspection, the answer): the run's hard maximum is `QUERY_TIMEOUT` plus this. */
+const RUN_GRACE_MS = 20_000;
+
+/** Gives up on `work` after `ms`: aborts it (the data layer then drops its sockets) and rejects with `timeout`. */
+async function withRunDeadline<T>(ac: AbortController, ms: number, work: () => Promise<T>): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const expired = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      ac.abort();
+      reject(new DataError("timeout", "The run took too long."));
+    }, ms);
+  });
+  const running = work();
+  running.catch(() => undefined); // when the deadline wins, the late failure is not reported
+  try {
+    return await Promise.race([running, expired]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export type ExecuteOptions = {
+  /** The audit kind, and the metrics kind, of the call. */
+  kind: "run" | "export";
+  /** The run asks for its extra single-row aggregates; an export runs the one query only. */
+  extras: boolean;
+  /** An export keeps the run slot until the caller releases it (the file is written while it is held). A run releases it when this returns. */
+  holdSlot?: boolean;
+  /** The `text` of the `ok` audit entry, from the result. */
+  okText?: (result: QueryResult) => string;
+};
+
+export type Executed = {
+  source: SourceRow;
+  result: QueryResult;
+  facts: RunFacts & { dataBounds?: { column: string; min: string | null; max: string | null } };
+  effective: ReturnType<typeof applyFilters>;
+  compiled: { sql: string; params: readonly unknown[] };
+  /** Gives the run slot back (the same call is safe twice). Called by this function itself unless `holdSlot` is set and the call succeeded. */
+  release: () => void;
+};
+
+/**
+ * The one place where a widget's query is run for a person: the run route and the export route both come here, so a check added here
+ * (the hidden-column refusal, the slots, the source budget, the deadline, the row cap) applies to both. Takes a slot per actor and per source, one unit
+ * of the source's hourly budget, applies the dashboard filters, compiles and executes, writes one audit entry of `opts.kind`, and maps a failure to its `ApiError`.
+ * A client that closes the connection aborts the work.
+ */
+export async function executeWidget(
+  deps: ApiDeps,
+  req: FastifyRequest,
+  reply: FastifyReply,
+  d: DashboardRow,
+  widget: Widget,
+  filters: readonly ParsedFilter[],
+  opts: ExecuteOptions,
+): Promise<Executed> {
+  const pool = deps.pool;
+  const source = await findSource(pool, d.source_id);
+  const started = performance.now();
+  const ac = new AbortController();
+  reply.raw.once("close", () => {
+    if (!reply.raw.writableFinished) ac.abort();
+  });
+  const entry = { kind: opts.kind, sourceId: source.id, dashboardId: d.id, widgetId: widget.id, traceId: req.traceId, actor: req.actor };
+  // at most a few runs in flight per person and per source: the browser keeps to 4, this holds when a script does not.
+  // A run over a cap is refused at once (it never waits), so the wait costs nothing of the deadline below, which starts with the work.
+  const slot = deps.limits.runs.acquire(req.actor?.id ?? "static", source.id);
+  if (!slot.ok) {
+    const limit = slot.by === "actor" ? "run_actor" : "run_source";
+    deps.metrics.rateLimited(limit);
+    deps.log.warn({ limit, actor: req.actor?.id ?? "unknown" }, "rate limited");
+    throw new ApiError(429, "rate_limited", undefined, {}, { "retry-after": "1" });
+  }
+  let keep = false;
+  try {
+    await takeSourceQuery(deps, entry);
+    const done = (status: string, extra: { sql?: string; params?: unknown; text?: string } = {}) =>
+      audit(deps, { ...entry, status, durationMs: performance.now() - started, ...extra });
+    let compiled: { sql: string; params: readonly unknown[] } | undefined;
+    try {
+      let effective!: ReturnType<typeof applyFilters>;
+      // the whole run, extras included, has a hard maximum: a source that stops answering cannot hold it (audit L5)
+      const { result, facts } = await withRunDeadline(ac, deps.config.queryTimeoutMs + RUN_GRACE_MS, async () => {
+        const settings = await getSettings(pool);
+        // the flag on a hidden column: the compiler refuses a query that touches one (column_hidden)
+        const schema = await introspect(deps, source, { redactColumns: settings.redactColumns });
+        const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal };
+        // the widget's own query plus the dashboard filters that apply to it; the stored widget is not changed
+        effective = applyFilters(widget, filters, schema, settings.redactColumns);
+        const ran = effective.query === widget.query ? widget : { ...widget, query: effective.query };
+        return withSource(deps, source, async (conn) => {
+          compiled = deps.adapter.compile(filterRunQuery(ran, ran.query, settings.redactColumns), schema, filterCompileOptions(ran));
+          const raw = await deps.adapter.execute(conn, compiled as never, limits);
+          const main = trimFilterResult(ran, ran.query.limit, raw);
+          const bounds = dateBounds(ran, ran.query, raw, settings.redactColumns);
+          // a few more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
+          const extras = opts.extras
+            ? await runExtras(deps.adapter, conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs, ...(effective.dateRange && { dateRange: effective.dateRange }) })
+            : {};
+          return { result: main, facts: { ...extras, ...(bounds && { dataBounds: bounds }) } };
+        });
+      });
+      await done("ok", { sql: compiled!.sql, params: compiled!.params, ...(opts.okText && { text: opts.okText(result) }) });
+      keep = opts.holdSlot === true;
+      return { source, result, facts, effective, compiled: compiled!, release: slot.release };
+    } catch (err) {
+      const extra = compiled ? { sql: compiled.sql, params: compiled.params } : {};
+      if (err instanceof ApiError && err.code === "source_unreachable") {
+        await done("unreachable", extra);
+        throw err;
+      }
+      if (err instanceof DataError) {
+        if (err.code === "timeout") {
+          await done("timeout", extra);
+          throw new ApiError(504, "query_timeout", "The query took too long.");
+        }
+        if (err.code === "cancelled") {
+          await done("unreachable", extra);
+          throw new ApiError(499, "bad_request");
+        }
+        if (err.code === "connection_failed" || err.code === "connection_closed") {
+          await done("unreachable", extra);
+          throw new ApiError(502, "source_unreachable", "The data source could not be reached.");
+        }
+        await done("rejected", extra);
+        throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
+      }
+      throw err;
+    }
+  } finally {
+    if (!keep) slot.release();
+  }
+}
