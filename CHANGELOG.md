@@ -4,6 +4,8 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+- A startup warning when `AUTH_MODE=token` is used with a non-loopback `PUBLIC_URL`: token mode has no roles, anyone with the token is an admin (`token-mode-warning`, security follow-up of M6).
+
 ### Host check, no placeholder secrets, Compose requires its secrets, `/readyz` not on the Ingress (`host-and-secret-hardening`, security audit M6 and L10)
 
 - **Upgrade note, read before you upgrade.** Three things can stop an existing deployment:
