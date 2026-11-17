@@ -16,7 +16,7 @@ ALTER ROLE paneloom_ro SET default_transaction_read_only = on;
 ALTER ROLE paneloom_ro SET statement_timeout = '30s';
 ```
 
-`ALTER DEFAULT PRIVILEGES` applies to tables created later by the role that runs it; add `FOR ROLE <owner>` if another role creates the tables. The adapter does not rely on the role being read-only: it opens read-only sessions and read-only transactions itself, and `describeSession()` reports `roleWritable` so the application can warn when the role could write.
+`ALTER DEFAULT PRIVILEGES` applies to tables created later by the role that runs it; add `FOR ROLE <owner>` if another role creates the tables. The adapter does not rely on the role being read-only: it opens read-only sessions and read-only transactions itself, and `describeSession()` reports `roleWritable`. The service uses it: `POST /api/v1/sources` refuses a source whose role is writable (`422` `source_role_writable`, "This database user can change data. Use a read-only role."). `roleWritable` is true for a superuser, for `CREATE` on the schema or the database, and for `INSERT`, `UPDATE`, `DELETE` or `TRUNCATE` on a table of the schema. On PostgreSQL 14 and older every role has `CREATE` on schema `public` by default; run `REVOKE CREATE ON SCHEMA public FROM PUBLIC;` (PostgreSQL 15 and later have no such default). A role that is a member of `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program` without being a superuser is not detected. Sources stored before this check are not checked again.
 
 ## Read-only enforcement
 

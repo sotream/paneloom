@@ -4,6 +4,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A new release waits a week before it is proposed (security updates are not delayed).
+    cooldown:
+      default-days: 7
     ignore:
       # Types follow the Node major the project runs on (engines, CI, image).
       - dependency-name: "@types/node"
@@ -12,6 +15,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # A new release waits a week before it is proposed (security updates are not delayed).
+    cooldown:
+      default-days: 7
     ignore:
       # The build stage stays on the runtime image's Node major.
       - dependency-name: node
@@ -20,7 +26,13 @@ updates:
     directory: /deploy
     schedule:
       interval: weekly
+    # A new release waits a week before it is proposed (security updates are not delayed).
+    cooldown:
+      default-days: 7
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    # A new release waits a week before it is proposed (security updates are not delayed).
+    cooldown:
+      default-days: 7

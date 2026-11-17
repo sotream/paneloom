@@ -70,18 +70,39 @@ describe("consume", () => {
 });
 
 describe("tokens", () => {
-  it("adds, reports when spent and recovers after the day", async () => {
+  const DAY = 24 * HOUR;
+  it("reserves, settles to the reported use, reports when spent and recovers after the day", async () => {
     const b = budgets();
-    expect(await b.exhausted("model_tokens", "static", 1000, 24 * HOUR)).toEqual({ ok: true });
-    await b.record("model_tokens", "static", 600);
-    await b.record("model_tokens", "static", 600);
-    expect((await b.exhausted("model_tokens", "static", 1000, 24 * HOUR)).ok).toBe(false);
+    expect(await b.reserve("model_tokens", "static", 1000, DAY, 800)).toEqual({ ok: true });
+    await b.record("model_tokens", "static", 600 - 800); // the call used 600
+    expect(await b.reserve("model_tokens", "static", 1000, DAY, 800)).toEqual({ ok: true });
+    await b.record("model_tokens", "static", 600 - 800);
     expect((await pool.query("SELECT sum(amount)::int AS n FROM usage")).rows[0].n).toBe(1200);
-    t += 24 * HOUR + MINUTE_MS;
-    expect(await b.exhausted("model_tokens", "static", 1000, 24 * HOUR)).toEqual({ ok: true });
+    expect((await b.reserve("model_tokens", "static", 1000, DAY, 800)).ok).toBe(false);
+    t += DAY + MINUTE_MS;
+    expect(await b.reserve("model_tokens", "static", 1000, DAY, 800)).toEqual({ ok: true });
   });
 
-  it("ignores zero and negative amounts", async () => {
+  it("holds the reservation of a call that has not ended, so calls that arrive together see each other", async () => {
+    const other = new pg.Pool({ connectionString: DATABASE_URL, max: 12 });
+    try {
+      const results = await Promise.all(Array.from({ length: 20 }, (_, i) => (i % 2 ? budgets(pool) : budgets(other)).reserve("model_tokens", "race", 1000, DAY, 600)));
+      // 600 each: the second sees 600 < 1000 and passes, the third sees 1200
+      expect(results.filter((r) => r.ok)).toHaveLength(2);
+    } finally {
+      await other.end();
+    }
+  });
+
+  it("gives a reservation back with a negative amount, also in a later bucket", async () => {
+    const b = budgets();
+    await b.reserve("model_tokens", "static", 1000, DAY, 500);
+    t += 2 * MINUTE_MS;
+    await b.record("model_tokens", "static", -500);
+    expect((await pool.query("SELECT COALESCE(sum(amount), 0)::int AS n FROM usage")).rows[0].n).toBe(0);
+  });
+
+  it("ignores a zero amount", async () => {
     await budgets().record("model_tokens", "static", 0);
     expect((await pool.query("SELECT 1 FROM usage")).rowCount).toBe(0);
   });
@@ -94,12 +115,12 @@ describe("cleanup and failure", () => {
     expect((await pool.query("SELECT key FROM usage ORDER BY key")).rows.map((r) => r.key)).toEqual(["recent", "s1"]);
   });
 
-  it("fails open: a store that cannot be reached never blocks a call", async () => {
+  it("the source query count fails open and the token reservation fails closed when the store cannot be reached", async () => {
     const dead = new pg.Pool({ connectionString: "postgres://127.0.0.1:1/none", connectionTimeoutMillis: 300 });
     dead.on("error", () => undefined);
     const b = budgets(dead);
     expect(await b.consume("source_queries", "s1", 1, HOUR)).toEqual({ ok: true });
-    expect(await b.exhausted("model_tokens", "static", 1, HOUR)).toEqual({ ok: true });
+    expect(await b.reserve("model_tokens", "static", 1, HOUR, 1)).toEqual({ ok: false, retryAfter: 5, unavailable: true });
     await expect(b.record("model_tokens", "static", 5)).resolves.toBeUndefined();
     await dead.end();
   });

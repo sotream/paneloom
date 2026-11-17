@@ -19,7 +19,7 @@ Run Ollama on the same machine (or in Compose) and pull a model, for example `ol
 | `OLLAMA_MODEL` | `llama3.1:8b` | model name |
 | `OLLAMA_TIMEOUT` | `120` | seconds per call, 1 to 1800 |
 | `OLLAMA_NUM_CTX` | `8192` | context size sent to Ollama, 1024 to 131072 |
-| `OLLAMA_API_KEY` | none | secret; also accepted as `OLLAMA_API_KEY_FILE`, a path |
+| `OLLAMA_API_KEY` | none | secret; also accepted as `OLLAMA_API_KEY_FILE`, a path. With a key, `OLLAMA_HOST` must use `https` unless the host is local (`localhost`, `127.0.0.1`, `::1`, a name without a dot); otherwise the service does not start |
 
 An empty variable counts as unset. Invalid values are all reported together by `loadModelConfig` and `formatConfigErrors`; a secret is never printed.
 

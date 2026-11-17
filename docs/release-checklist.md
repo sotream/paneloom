@@ -56,3 +56,12 @@ take) and `open: later` (needs its own change). What stands between a green repo
 | Support policy | done | `docs/support.md`, linked from `SECURITY.md`; a docs test keeps its Node and PostgreSQL versions true. It promises nothing beyond the latest commit of `main` until a first release. |
 | WCAG 2.2 AA and light and dark checked in CI for the design system | done | CI job `a11y`: axe-core over every story in both themes (`docs/design-system.md`, "Accessibility check"). Known findings are reported to the designer and allowlisted; a tool covers only part of WCAG, so a person's keyboard and screen-reader review stays a separate step. The interim app theme has a contrast test (`packages/frontend/test/theme.test.ts`). |
 | Docs site (D7) | open: later | Tooling not chosen. |
+
+## Backlog from the security audit
+
+Known and not fixed. Each needs its own change; none is a way in today.
+
+| Finding | State | What |
+| --- | --- | --- |
+| L6 | open: later | Building a repair prompt rebuilds the whole message list for every table count and issue count, which can block the event loop for seconds on a wide schema; the sizes should be computed once. |
+| L12 | open: later | The dashboard, version and token lists have no pagination, and versions of a dashboard grow without limit. |

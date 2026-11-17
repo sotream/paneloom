@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply } from "fastify";
 import type pg from "pg";
 import { chatTurn, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
 import { audit, introspect } from "./access.js";
-import { checkModelBudget, modelTraceparent, recordTokens } from "./budgets.js";
+import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, findDashboard, findSource, getSettings, type VersionActor } from "./store.js";
@@ -117,7 +117,6 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       if (scope !== undefined && !d.document.widgets.some((w) => w.id === scope)) throw new ApiError(404, "widget_not_found", "No such widget.");
       const source = await findSource(pool, d.source_id);
       const entry = { sourceId: source.id, dashboardId: d.id, ...(scope !== undefined && { widgetId: scope as string }), text: message, traceId: req.traceId, actor: req.actor };
-      await checkModelBudget(deps, { kind: "chat", ...entry });
 
       // the last turns, oldest first; a question that was answered by a question twice in a row is the last one allowed
       const recent = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq DESC LIMIT ${promptLimits.historyTurns}`, [d.id]);
@@ -130,18 +129,23 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
         prior++;
       }
 
-      const settings = await getSettings(pool);
+      const reservation = await reserveModelTokens(deps, { kind: "chat", ...entry });
       const started = performance.now();
-      const signal = abortOnClose(reply);
-      const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, distinct: true, redactColumns: settings.redactColumns });
-      const result = await chatTurn({
-        message, history, dashboard: d.document, ...(scope !== undefined && { widgetId: scope as string }), schema, source: source.key, provider: deps.provider,
-        options: { includeSamples: settings.includeSamples, allowRemote: deps.config.model.allowRemote, priorClarifications: Math.min(prior, 2), signal, traceparent: modelTraceparent(req) },
-      }).catch((err: unknown) => {
-        if (err instanceof ModelError && err.code === "invalid_input") throw invalid([{ path: "", message: err.message }]);
-        throw err;
-      });
-      await recordTokens(deps, result.trace, req.actor!.id);
+      let result: Awaited<ReturnType<typeof chatTurn>> | undefined;
+      try {
+        const settings = await getSettings(pool);
+        const signal = abortOnClose(reply);
+        const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, distinct: true, redactColumns: settings.redactColumns });
+        result = await chatTurn({
+          message, history, dashboard: d.document, ...(scope !== undefined && { widgetId: scope as string }), schema, source: source.key, provider: deps.provider,
+          options: { includeSamples: settings.includeSamples, allowRemote: deps.config.model.allowRemote, priorClarifications: Math.min(prior, 2), signal, traceparent: modelTraceparent(req) },
+        }).catch((err: unknown) => {
+          if (err instanceof ModelError && err.code === "invalid_input") throw invalid([{ path: "", message: err.message }]);
+          throw err;
+        });
+      } finally {
+        await settleTokens(deps, reservation, result?.trace);
+      }
 
       const done = (status: string) =>
         audit(deps, { kind: "chat", status, durationMs: performance.now() - started, ...entry, model: result.trace.model, promptIds: result.trace.promptIds });

@@ -159,6 +159,16 @@ describe("connect PostgreSQL", () => {
     expect(screen.getByLabelText("Key").getAttribute("aria-invalid")).toBeNull();
   });
 
+  it("a role that can change data is refused with its own sentence (audit L4)", async () => {
+    const api = setup();
+    api.on("POST", S, { status: 422, body: { error: "source_role_writable", message: "This database user can change data. Use a read-only role." } });
+    const { user } = await openConnect(api);
+    await fill(user, { key: "crm", name: "CRM", url: "postgres://h/db" });
+    await user.click(connect());
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("This database user can change data. Use a read-only role."));
+    expect((screen.getByLabelText("Connection URL") as HTMLInputElement).value).toBe("");
+  });
+
   it("editing Key clears the server error", async () => {
     const api = setup();
     api.on("POST", S, { status: 409, body: { error: "source_key_taken" } });

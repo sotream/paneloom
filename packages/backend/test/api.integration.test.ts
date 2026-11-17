@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
 import { DATABASE_URL, waitFor, withClient } from "./helpers.js";
 import {
-  activeSourceQueries, crmBody, createFixtures, D, D_V1, json, SANDBOX_WRITER, SRC_URL, startService, TOKEN, type Service,
+  activeSourceQueries, crmBody, createFixtures, D, D_V1, json, SANDBOX_WRITER, SRC_URL, startService, SUPER_SRC_URL, TOKEN, WRITER_SRC_URL, type Service,
 } from "./api-harness.js";
 
 const CSV = "id,name,amount\n1,a,10\n2,b,20\n";
@@ -155,6 +155,21 @@ describe("sources", () => {
     }
     expect((await api("GET", "/api/v1/sources/00000000-0000-4000-8000-000000000000")).body.error).toBe("source_not_found");
     expect((await api("GET", "/api/v1/sources/x")).body.error).toBe("source_not_found");
+  });
+
+  it("refuses a source whose role can change data (audit L4)", async () => {
+    const before = (await api("GET", "/api/v1/sources")).body.sources.length;
+    for (const [i, url] of [WRITER_SRC_URL, SUPER_SRC_URL].entries()) {
+      const r = await api("POST", "/api/v1/sources", { ...crmBody, key: `w${i}`, url });
+      expect([r.status, r.body], url).toEqual([422, { error: "source_role_writable", message: "This database user can change data. Use a read-only role." }]);
+      expect(JSON.stringify(r.body)).not.toMatch(/writer-src-test-only|pa_writer|postgres:/);
+    }
+    // nothing was stored, no session of ours is left, and the read-only role still connects
+    expect((await api("GET", "/api/v1/sources")).body.sources).toHaveLength(before);
+    expect(await activeSourceQueries()).toBe(0);
+    expect((await api("POST", "/api/v1/sources", { ...crmBody, key: "ro1", name: "RO" })).status).toBe(201);
+    const id = (await api("GET", "/api/v1/sources")).body.sources.find((s: { key: string }) => s.key === "ro1").id;
+    expect((await api("DELETE", `/api/v1/sources/${id}`)).status).toBe(204);
   });
 
   it("returns the schema, with samples only on request and never for redacted columns", async () => {

@@ -20,6 +20,13 @@ const url = (user: string, password: string, db: string): string => {
   return u.toString();
 };
 export const SRC_URL = url("pa_reader", "reader-test-only", "pa_src");
+/** A role that can change data in the source (INSERT on one table) and the superuser of the test server (audit L4). */
+export const WRITER_SRC_URL = url("pa_writer", "writer-src-test-only", "pa_src");
+export const SUPER_SRC_URL = (() => {
+  const u = new URL(DATABASE_URL);
+  u.pathname = "/pa_src";
+  return u.toString();
+})();
 export const SANDBOX_WRITER = url("pa_sbw", "writer-test-only", "pa_sandbox");
 export const SANDBOX_READER = url("pa_sbr", "sbreader-test-only", "pa_sandbox");
 
@@ -38,8 +45,9 @@ export const admin = async (sql: string, db?: string) => {
 /** Source database `pa_src` (schema crm, table leads, a slow view) and sandbox database `pa_sandbox`. */
 export async function createFixtures(): Promise<void> {
   for (const db of ["pa_src", "pa_sandbox"]) await admin(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
-  for (const role of ["pa_reader", "pa_sbw", "pa_sbr"]) await admin(`DROP ROLE IF EXISTS ${role}`);
+  for (const role of ["pa_reader", "pa_writer", "pa_sbw", "pa_sbr"]) await admin(`DROP ROLE IF EXISTS ${role}`);
   await admin(`CREATE ROLE pa_reader LOGIN PASSWORD 'reader-test-only'`);
+  await admin(`CREATE ROLE pa_writer LOGIN PASSWORD 'writer-src-test-only'`);
   await admin(`CREATE ROLE pa_sbw LOGIN PASSWORD 'writer-test-only'`);
   await admin(`CREATE ROLE pa_sbr LOGIN PASSWORD 'sbreader-test-only'`);
   await admin(`CREATE DATABASE pa_src`);
@@ -54,7 +62,9 @@ export async function createFixtures(): Promise<void> {
        FROM generate_series(1, 30) g;
      CREATE VIEW crm.slow AS SELECT g AS id FROM generate_series(1, 3) g WHERE (SELECT true FROM pg_sleep(6));
      GRANT USAGE ON SCHEMA crm TO pa_reader;
-     GRANT SELECT ON ALL TABLES IN SCHEMA crm TO pa_reader;`,
+     GRANT SELECT ON ALL TABLES IN SCHEMA crm TO pa_reader;
+     GRANT USAGE ON SCHEMA crm TO pa_writer;
+     GRANT SELECT, INSERT ON crm.leads TO pa_writer;`,
     "pa_src",
   );
 }

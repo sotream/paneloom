@@ -22,6 +22,7 @@ import {
   KEY_PATTERN,
   KEY_TAKEN,
   NAME_EMPTY,
+  ROLE_WRITABLE,
   SOURCE_UNREACHABLE,
   URL_EMPTY,
 } from "../messages.js";
@@ -201,7 +202,7 @@ function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; on
       else if (paths.includes("/key")) f.fail("key", KEY_INVALID);
       else if (paths.includes("/name")) f.fail("name", NAME_EMPTY);
       else {
-        setError(errorText(err, { source_unreachable: SOURCE_UNREACHABLE, "422": SOURCE_UNREACHABLE, "400": DETAILS_INVALID }));
+        setError(errorText(err, { source_unreachable: SOURCE_UNREACHABLE, source_role_writable: ROLE_WRITABLE, "422": SOURCE_UNREACHABLE, "400": DETAILS_INVALID }));
         f.refocus();
       }
     }

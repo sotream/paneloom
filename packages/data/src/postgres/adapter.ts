@@ -2,7 +2,7 @@ import pg from "pg";
 import { compileQuery } from "../compile.js";
 import { DataError } from "../errors.js";
 import type { Capabilities, CompileOptions, Compiled, Connection, DataSourceAdapter, IntrospectOptions, Limits, QueryResult, Schema } from "../types.js";
-import { clientConfig, executeOn, isPostgresConnection, mapPgError, PostgresConnection, type PostgresConfig } from "./connection.js";
+import { CONNECT_CHECK_MS, clientConfig, destroySocket, executeOn, isPostgresConnection, mapPgError, PostgresConnection, type PostgresConfig } from "./connection.js";
 import { introspect } from "./introspect.js";
 
 export const postgresCapabilities: Capabilities = Object.freeze({
@@ -48,6 +48,26 @@ function subset(requested: unknown): Capabilities {
   }) as Capabilities;
 }
 
+/** The connect check, cut off after `CONNECT_CHECK_MS` if the server stops answering after the handshake. */
+async function checkSchema(pool: pg.Pool, schema: string): Promise<{ rows: unknown[] }> {
+  const client = await pool.connect();
+  client.on("error", () => undefined);
+  let broken = false;
+  const giveUp = setTimeout(() => {
+    broken = true;
+    destroySocket(client);
+  }, CONNECT_CHECK_MS);
+  try {
+    return await client.query("SELECT 1 FROM pg_namespace WHERE nspname = $1 AND has_schema_privilege(oid, 'USAGE')", [schema]);
+  } catch (err) {
+    broken = true;
+    throw err;
+  } finally {
+    clearTimeout(giveUp);
+    client.release(broken ? new Error("broken") : undefined);
+  }
+}
+
 export function createPostgresAdapter(options?: { capabilities?: Capabilities }): DataSourceAdapter<PostgresConfig> {
   const capabilities = options?.capabilities === undefined ? postgresCapabilities : subset(options.capabilities);
   const own = (conn: Connection): PostgresConnection => {
@@ -63,7 +83,7 @@ export function createPostgresAdapter(options?: { capabilities?: Capabilities })
       const pool = new pg.Pool({ ...cfg, max: 4 });
       pool.on("error", () => undefined);
       try {
-        const { rows } = await pool.query("SELECT 1 FROM pg_namespace WHERE nspname = $1 AND has_schema_privilege(oid, 'USAGE')", [schema]);
+        const { rows } = await checkSchema(pool, schema);
         if (rows.length === 0) {
           await pool.end().catch(() => undefined);
           throw new DataError("invalid_config", "The schema does not exist or the role has no USAGE on it.");
