@@ -88,7 +88,7 @@
 
 ### Requirement: Connection details as separate fields
 
-In the field form of `POST /api/v1/sources` and of `POST /api/v1/sources/test` the service SHALL validate each value and build the URL itself; the client never sends a credential string. `host` SHALL be a string of 1 to 253 characters that is a DNS name (labels of 1 to 63 characters of `[A-Za-z0-9_-]` that do not start or end with `-`, separated by dots, no trailing dot), an IPv4 address or an IPv6 address (with or without brackets, without a zone id); a value with whitespace, `://`, `@`, `/`, `?`, `#`, a port, a non-ASCII character or a last label of only digits that is not a dotted IPv4 address SHALL be refused. `port` SHALL be an integer from 1 to 65535 (default 5432; a string is refused). `database` SHALL be 1 to 63 characters without control characters and without any of `/ ? # ; : @ & = + $ ,`, and not `.` or `..`. `user` SHALL be 1 to 63 characters without control characters. `password` SHALL be 1 to 1024 characters, any character except NUL, and SHALL NOT be trimmed. `sslmode` SHALL be `disable` (default), `require` (encrypt, do not check the certificate) or `verify-full` (encrypt and check the certificate chain and the host name). The service SHALL assemble a `postgresql://` URL with the user, the password, the host, the port, the database and the mapped `sslmode` in the places a connection URL has them, the user, the password and the database percent-encoded by `encodeURIComponent`, an IPv6 host in brackets, and `require` written as `sslmode=no-verify` (the value with which the driver encrypts without checking the certificate), and SHALL use the result exactly as it uses a URL that was sent: validate it, connect with it and store it encrypted. The URL SHALL be read back by the adapter's own URL parser as the same host, port, user, password and database. The assembled URL, the password and the other values SHALL NOT be returned, logged, put in an audit entry, an error or an issue message. The service SHALL apply no rule to the host beyond its syntax: a loopback, private or link-local address is allowed, as the host of a URL is.
+In the field form of `POST /api/v1/sources` and of `POST /api/v1/sources/test` the service SHALL validate each value and build the URL itself; the client never sends a credential string. `host` SHALL be a string of 1 to 253 characters that is a DNS name (labels of 1 to 63 characters of `[A-Za-z0-9_-]` that do not start or end with `-`, separated by dots, one trailing dot allowed), an IPv4 address or an IPv6 address (with or without brackets, without a zone id); a value with whitespace, `://`, `@`, `/`, `?`, `#`, a port, a non-ASCII character or a last label of only digits that is not a dotted IPv4 address SHALL be refused. `port` SHALL be an integer from 1 to 65535 (default 5432; a string is refused). `database` SHALL be 1 to 63 characters without control characters and without any of `/ ? # ; : @ & = + $ ,`, and not `.` or `..`. `user` SHALL be 1 to 63 characters without control characters. `password` SHALL be 1 to 1024 characters, any character except NUL, and SHALL NOT be trimmed. `sslmode` SHALL be `disable`, `require` (encrypt, do not check the certificate) or `verify-full` (encrypt and check the certificate chain and the host name). When `sslmode` is omitted it SHALL be `disable` if the host, with one pair of brackets and one trailing dot removed and in lower case, is exactly `localhost`, `127.0.0.1` or `::1`, and `require` for every other host; an explicit `sslmode` SHALL always win, so `disable` to a remote host is accepted. The resolved value is the one written into the assembled URL. The URL form is not affected: a URL without `sslmode` connects as it did before. The service SHALL assemble a `postgresql://` URL with the user, the password, the host, the port, the database and the mapped `sslmode` in the places a connection URL has them, the user, the password and the database percent-encoded by `encodeURIComponent`, an IPv6 host in brackets, and `require` written as `sslmode=no-verify` (the value with which the driver encrypts without checking the certificate), and SHALL use the result exactly as it uses a URL that was sent: validate it, connect with it and store it encrypted. The URL SHALL be read back by the adapter's own URL parser as the same host, port, user, password and database. The assembled URL, the password and the other values SHALL NOT be returned, logged, put in an audit entry, an error or an issue message. The service SHALL apply no rule to the host beyond its syntax: a loopback, private or link-local address is allowed, as the host of a URL is.
 
 #### Scenario: Characters that need encoding
 
@@ -97,7 +97,7 @@ In the field form of `POST /api/v1/sources` and of `POST /api/v1/sources/test` t
 
 #### Scenario: Hosts
 
-- **WHEN** the hosts `db.internal`, `my_service`, `10.0.0.5`, `::1`, `[::1]` and `DB.Example.com` are sent
+- **WHEN** the hosts `db.internal`, `my_service`, `10.0.0.5`, `::1`, `[::1]`, `DB.Example.com` and `db.example.com.` are sent
 - **THEN** each is accepted; and the hosts `postgres://h`, `user@h`, `h/x`, `h?x`, `h:5432`, `127.1`, `0x7f.1`, `a..b`, `-a.b`, `fe80::1%eth0`, `/var/run/postgresql`, `db.exämple.com`, an empty string and a 254-character name are each `400` at `/host`
 
 #### Scenario: Ports
@@ -109,6 +109,29 @@ In the field form of `POST /api/v1/sources` and of `POST /api/v1/sources/test` t
 
 - **WHEN** `sslmode` is `"prefer"` and `"verify-ca"`
 - **THEN** each is `400` at `/sslmode`; and `disable`, `require` and `verify-full` are accepted
+
+#### Scenario: A remote host defaults to encryption
+
+- **GIVEN** a server with TLS (self-signed certificate) reached by its container address, which is not `localhost`
+- **WHEN** a source is registered and tested with the fields and no `sslmode`
+- **THEN** the connection used TLS without checking the certificate (`require`), both answers are successful, and the stored URL carries `sslmode=no-verify`
+
+#### Scenario: A local host defaults to plaintext
+
+- **GIVEN** a server without TLS reached as `localhost`, `127.0.0.1`, `[::1]`, `LOCALHOST` and `localhost.`
+- **WHEN** each is tested with the fields and no `sslmode`
+- **THEN** every test is `200` (the connection used no TLS)
+
+#### Scenario: Other loopback spellings are not local
+
+- **WHEN** the host is `127.0.0.2`, `::ffff:127.0.0.1` or `host.docker.internal` and `sslmode` is omitted
+- **THEN** the connection asks for TLS (`require`), and against a server without TLS the answer is `422` with `reason` `ssl_unsupported`
+
+#### Scenario: An explicit mode wins
+
+- **GIVEN** a server without TLS reached by its container address, which is not `localhost`
+- **WHEN** a source is registered with `sslmode` `disable`
+- **THEN** the status is `201`; and with `sslmode` omitted the same request is `422` with `reason` `ssl_unsupported`; and `sslmode` `disable` to `localhost` and `require` to `localhost` are both accepted
 
 #### Scenario: The database name
 
@@ -122,7 +145,7 @@ In the field form of `POST /api/v1/sources` and of `POST /api/v1/sources/test` t
 
 ### Requirement: Connection failures have a reason
 
-A failure to connect in `POST /api/v1/sources` and `POST /api/v1/sources/test` SHALL be answered `422` with `{ "error": "source_unreachable", "message": <the fixed message>, "reason": <reason> }`, where `reason` is one of `host_unreachable` (the name did not resolve, the connection was refused, timed out or reset, or the host or network was unreachable), `auth_failed` (the user or password was refused, or the user may not connect), `database_missing` (no such database), `schema_missing` (no such schema, or no `USAGE` on it), `ssl_required` (the server refuses a connection without encryption), `ssl_failed` (the server has no SSL, or the TLS handshake or the certificate check failed) or `other`. `error` and `message` are unchanged and `reason` is additive. The reason SHALL come from the `details.reason` of the adapter's `DataError`; a missing or unknown value SHALL be `other`. `GET /api/v1/sources/:id/schema` SHALL keep its `502` `source_unreachable` without a `reason`.
+A failure to connect in `POST /api/v1/sources` and `POST /api/v1/sources/test` SHALL be answered `422` with `{ "error": "source_unreachable", "message": <the fixed message>, "reason": <reason> }`, where `reason` is one of `host_unreachable` (the name did not resolve, the connection was refused, timed out or reset, or the host or network was unreachable), `auth_failed` (the user or password was refused, or the user may not connect), `database_missing` (no such database), `schema_missing` (no such schema, or no `USAGE` on it), `ssl_required` (the server refuses a connection without encryption), `ssl_unsupported` (the connection asked for encryption and the server has no SSL), `ssl_failed` (the TLS handshake or the certificate check failed) or `other`. `error` and `message` are unchanged and `reason` is additive. The reason SHALL come from the `details.reason` of the adapter's `DataError`; a missing or unknown value SHALL be `other`. `GET /api/v1/sources/:id/schema` SHALL keep its `502` `source_unreachable` without a `reason`.
 
 #### Scenario: Wrong password
 
@@ -149,6 +172,12 @@ A failure to connect in `POST /api/v1/sources` and `POST /api/v1/sources/test` S
 - **GIVEN** a server that accepts only TLS connections
 - **WHEN** `sslmode` is `disable`, `require` and `verify-full` (the certificate is self-signed)
 - **THEN** the reasons are `ssl_required`, none (the source is registered) and `ssl_failed`
+
+#### Scenario: A server without encryption
+
+- **GIVEN** a server that has no SSL, reached by an address that is not `localhost`
+- **WHEN** `sslmode` is `require` and `verify-full`, and when it is omitted
+- **THEN** each answer is `422` with `reason` `ssl_unsupported` (not `ssl_failed` and not `ssl_required`), and with `sslmode` `disable` the connection is made
 
 #### Scenario: Nothing else in the answer
 

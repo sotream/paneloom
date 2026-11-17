@@ -27,19 +27,27 @@ The connection part of the body is one of:
 
 | Field | Rule |
 | --- | --- |
-| `host` | a string of 1 to 253 characters that is a DNS name (labels of 1 to 63 of `[A-Za-z0-9_-]`, not starting or ending with `-`, separated by dots, no trailing dot), an IPv4 address (`net.isIPv4`) or an IPv6 address (`net.isIPv6`, with or without brackets, no zone id). Whitespace, `://`, `@`, `/`, `?`, `#`, a `:port` and non-ASCII characters are refused. A name whose last label is all digits and that is not a dotted IPv4 (`127.1`, `0x7f.1`) is refused, because the URL parser would read it as an IPv4 address. A leading `/` (a Unix socket) is refused. Underscores are allowed because Docker service and container names can have them. |
+| `host` | a string of 1 to 253 characters that is a DNS name (labels of 1 to 63 of `[A-Za-z0-9_-]`, not starting or ending with `-`, separated by dots, one trailing dot allowed), an IPv4 address (`net.isIPv4`) or an IPv6 address (`net.isIPv6`, with or without brackets, no zone id). Whitespace, `://`, `@`, `/`, `?`, `#`, a `:port` and non-ASCII characters are refused. A name whose last label is all digits and that is not a dotted IPv4 (`127.1`, `0x7f.1`) is refused, because the URL parser would read it as an IPv4 address. A leading `/` (a Unix socket) is refused. Underscores are allowed because Docker service and container names can have them. |
 | `port` | a JSON integer from 1 to 65535. Default 5432. A string is refused. |
 | `database` | 1 to 63 characters, no control character, none of `/ ? # ; : @ & = + $ ,` (finding 3), not `.` or `..`. The same database cannot be named by a URL either; for such a name nothing works. |
 | `user` | 1 to 63 characters, no control character. Any other character is allowed (percent-encoded on assembly). |
 | `password` | 1 to 1024 characters, any character except NUL (the protocol cannot carry it). Not trimmed. Required and non-empty; a role with no password uses the URL form. |
 | `schema` | as today: 1 to 63 characters, no NUL; default `public`. |
-| `sslmode` | `disable` (default), `require` or `verify-full`. Any other value is `400`. |
+| `sslmode` | `disable`, `require` or `verify-full`; any other value is `400`. When it is omitted the default below applies. |
 
 Messages are fixed sentences that never contain the value (a password in a `400` is the worst case). Issue paths are `/host`, `/port`, `/database`, `/user`, `/password`, `/schema`, `/sslmode`.
 
 `sslmode` means what libpq documents, so the three values mean the same here as in `psql`: `disable` sends no TLS; `require` encrypts and does not check the certificate; `verify-full` encrypts and checks the certificate chain and the host name. The URL written into the store says so in the way `pg` 8.23 reads it: `disable` is `sslmode=disable`, `require` is `sslmode=no-verify` (not `require`, which `pg` 8 reads as `verify-full`), `verify-full` is `sslmode=verify-full`. A test pins this mapping so the `pg` 9 change (finding 2) fails a test instead of changing what `require` does.
 
-**Default.** `disable`, as for a URL without `sslmode` today. A default of `require` would stop the quickstart database (no TLS) from connecting, and `prefer` is not reliable in `pg` 8. The cost is that a password can cross the network unencrypted when the admin leaves the default for a remote host. The UI reduces that: the SSL mode help line says "Off sends the password without encryption. Use Encrypted for hosted databases." and `ssl_required` tells the person to switch. To confirm.
+**Default (decided by the lead's review of 2026-11-17).** The password must not cross the network in plaintext by default. When `sslmode` is omitted in the field form (of `POST /api/v1/sources` and of `POST /api/v1/sources/test`) it is `require` for every host except the three names of this machine, `localhost`, `127.0.0.1` and `::1`, for which it is `disable`. The rule is one function, `resolveSslMode(host, sslmode)`, used before the URL is assembled:
+
+1. An explicit `sslmode` always wins, whatever the host (`disable` to a remote host is accepted: the person chose it).
+2. Otherwise the host is normalised: one pair of brackets removed (`[::1]` is `::1`), lower-cased (`LOCALHOST` is `localhost`), one trailing dot removed (`localhost.` is `localhost`).
+3. If the normalised host is exactly `localhost`, `127.0.0.1` or `::1` the mode is `disable`; any other host is `require`.
+
+Other spellings of a loopback address (`127.0.0.2`, `::ffff:127.0.0.1`, `0:0:0:0:0:0:0:1`) and names that point at this machine (`host.docker.internal`, a Compose service name such as `postgres`) are not in the list and get `require`; the person who runs such a database without TLS chooses `Disable` under Advanced. The resolved value is what is written into the assembled URL (`sslmode=no-verify` or `sslmode=disable`), so the stored URL never depends on this rule afterwards. The URL form keeps its present behaviour (a URL without `sslmode` connects without TLS), so scripts do not change.
+
+The cost is on the person whose database has no TLS and is not on this machine (the Compose quickstart database reached by its service name, a database in a private network): the first Test or Connect fails with `ssl_unsupported`, whose sentence says what to do ("Choose SSL mode: Disable under Advanced if you trust the network"). That is the intended trade: a plaintext password is a choice, not a default. `prefer` stays unavailable because `pg` 8 reads it as `verify-full` (finding 2). `docs/install.md` and the Compose notes say it.
 
 ### 3. The URL is assembled on the server
 
@@ -53,7 +61,7 @@ The alternative, passing the fields to the adapter and never building a URL, was
 
 ### 4. Reasons
 
-The adapter classifies; the backend whitelists. `DataError` has an optional `details`, so no new field is needed: `details.reason` is one of the seven strings below. `mapPgError` sets it for connection failures, and `connect` sets `schema_missing` on its existing `invalid_config` for a missing schema or no `USAGE`. `toJSON` still does not include `details`.
+The adapter classifies; the backend whitelists. `DataError` has an optional `details`, so no new field is needed: `details.reason` is one of the eight strings below. `mapPgError` sets it for connection failures, and `connect` sets `schema_missing` on its existing `invalid_config` for a missing schema or no `USAGE`. `toJSON` still does not include `details`.
 
 | reason | When (driver signal) | Words the app shows |
 | --- | --- | --- |
@@ -61,13 +69,14 @@ The adapter classifies; the backend whitelists. `DataError` has an optional `det
 | `auth_failed` | SQLSTATE `28P01`; `28000` that is not an SSL refusal; `42501` while connecting (no `CONNECT` right) | "The user or password was refused. Check them and try again." |
 | `database_missing` | SQLSTATE `3D000` | "The server has no database with this name, or the user may not open it. Check the database name." |
 | `schema_missing` | the adapter's schema check: no such schema, or no `USAGE` | "The schema was not found, or the user cannot read it. Check the schema under Advanced and the user's rights." |
-| `ssl_required` | SQLSTATE `28000` or `28P01` whose text says the server wants encryption (`no encryption`, `SSL off`, `SSL/TLS required`) and the connection used `disable` | "The server requires an encrypted connection. Open Advanced and set SSL mode to Encrypted." |
-| `ssl_failed` | the driver's "The server does not support SSL connections", a TLS error (`DEPTH_ZERO_SELF_SIGNED_CERT`, `SELF_SIGNED_CERT_IN_CHAIN`, `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`, `CERT_HAS_EXPIRED`, `ERR_TLS_CERT_ALTNAME_INVALID`, any `ERR_SSL_*`) | "The encrypted connection could not be set up. Check the SSL mode under Advanced and the server's certificate." |
+| `ssl_required` | SQLSTATE `28000` or `28P01` whose text says the server wants encryption (`no encryption`, `SSL off`, `SSL/TLS required`) and the connection used `disable` | "The server requires an encrypted connection. Open Advanced and set SSL mode to Require." |
+| `ssl_unsupported` | the driver's "The server does not support SSL connections" (the connection asked for TLS, `require` or `verify-full`, and the server has none) | "The server does not support an encrypted connection. Choose SSL mode: Disable under Advanced if you trust the network." |
+| `ssl_failed` | a TLS error (`DEPTH_ZERO_SELF_SIGNED_CERT`, `SELF_SIGNED_CERT_IN_CHAIN`, `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`, `CERT_HAS_EXPIRED`, `ERR_TLS_CERT_ALTNAME_INVALID`, any `ERR_SSL_*`) | "The encrypted connection could not be set up. Check the SSL mode under Advanced and the server's certificate." |
 | `other` | everything else (`53300` too many connections, `57P03` starting up, any other `08*` or `28*`, an unknown error) | "The database did not accept the connection. Check the details and try again." |
 
 The SSL checks run first, then the code classes. The text of the driver is read only to tell the SSL refusal from a wrong password (both are `28000`); it is never forwarded.
 
-The lead's list had `source_unreachable` for "other". That is the `error` code of the answer, so `reason` for the rest is `other` here, to avoid `{ error: "source_unreachable", reason: "source_unreachable" }`. `ssl_failed` is added to the five the owner named: a certificate or "no SSL on the server" failure is not "ssl required", and telling the person "the server requires SSL" when it has none would be wrong. To confirm.
+The lead's list had `source_unreachable` for "other". That is the `error` code of the answer, so `reason` for the rest is `other` here, to avoid `{ error: "source_unreachable", reason: "source_unreachable" }`. `ssl_unsupported` and `ssl_failed` are added to the `ssl_required` the owner named. With the default now `require`, "the server has no SSL" is the common first failure of a local-network database, and it needs its own sentence (the inverse of `ssl_required`: the person must choose Disable, not Require). A certificate or handshake failure is a third case with a third fix, so `ssl_failed` stays. Eight reasons in all, the same list in `sources-api`, `postgres-adapter`, `source-screens`, the tasks and the tests.
 
 ### 5. The answers
 
@@ -113,11 +122,11 @@ Nothing changes in code: `PATCH` accepts only `currency`, and no route renames. 
 
 ### 9. What the dialog does
 
-- **Fields**: Name, Host, Port (prefilled `5432`), Database, User, Password; collapsed "Advanced": Schema, SSL mode, Currency. The Advanced section is a native `details` element (`summary` "Advanced"), closed when the dialog opens. It opens by itself when a failure points at a field inside it (`schema_missing`, `ssl_required`, `ssl_failed`) or a server `400` names `/schema`, so the field can take focus.
+- **Fields**: Name, Host, Port (prefilled `5432`), Database, User, Password; collapsed "Advanced": Schema, SSL mode, Currency. SSL mode is a select with the options "Default", "Disable", "Require" and "Verify full"; "Default" (the first, selected) sends no `sslmode`, so the server's rule applies; its hint reads "Default is Require, and Disable for localhost. Disable sends the password without encryption."; the others send `disable`, `require` and `verify-full`. The Advanced section is a native `details` element (`summary` "Advanced"), closed when the dialog opens. It opens by itself when a failure points at a field inside it (`schema_missing`, `ssl_required`, `ssl_unsupported`, `ssl_failed`) or a server `400` names `/schema`, so the field can take focus.
 - **Test connection** validates Host, Port, Database, User and Password with the form policy (Name is not needed to test), sends the field body (no `name`, `key`, `currency`), and shows the result as a Notice above the footer: success "Connected" with "<user> can read <n> tables. Nothing was changed in the database." (the user is the text of the field; "1 table"; "at least n tables" when `truncated`); with `tables` 0 a warning "Connected, but nothing to read" ("<user> can connect, but the schema has no tables or views it can read. Check the user's rights."); failure "Couldn’t connect" with the sentence of the reason. Success is a status, failure an alert. The Notice is cleared when any field changes (it describes the values that were tested).
 - **Connect** sends the same fields with `name`, `type`, `currency?` and no `key`, and shows a failure the same way. A `409` cannot come from a derived key; a `400` with a path is the error of that field (fixed sentences below).
 - **Password and the DOM.** The Password field is a `PasswordField` (`autocomplete="off"`, "Show password" / "Hide password"). Its value exists only in the input. After any failed Test or Connect it is emptied and reports nothing until the next submit (the rule the URL had); after a successful Test it stays, so Connect does not ask again. No Notice, hint, title or attribute contains it. The user name appears in the success text, taken from the field, as text.
-- **Focus.** After a failure focus goes to the field the reason points at (`host_unreachable` Host, `auth_failed` Password, `database_missing` Database, `schema_missing` Schema, `ssl_required` and `ssl_failed` SSL mode) and stays on the pressed button for `other`; a success of Test leaves focus on "Test connection". The two buttons are disabled only while a request runs, and "Test connection" reads "Testing..." then. Cancel and Escape during a test abort the request.
+- **Focus.** After a failure focus goes to the field the reason points at (`host_unreachable` Host, `auth_failed` Password, `database_missing` Database, `schema_missing` Schema, `ssl_required`, `ssl_unsupported` and `ssl_failed` SSL mode) and stays on the pressed button for `other`; a success of Test leaves focus on "Test connection". The two buttons are disabled only while a request runs, and "Test connection" reads "Testing..." then. Cancel and Escape during a test abort the request.
 - **The Connection URL is not in the app.** It stays in the API for scripts. The designer's frame has no such field, and the point of the change is that the client does not handle a credential string. A person who has a URL types its parts; an "advanced paste" would put the credential string back in the DOM. To confirm.
 - **The `CREATE ROLE` snippet** and the "use a read-only role" paragraph leave the dialog: the frame has the User hint "Use a read-only role. Paneloom only reads data." and `docs/data-sources.md` and `docs/install.md` keep the statement.
 
@@ -140,12 +149,13 @@ Client validation messages (fixed sentences, no code): Name empty "Enter a name 
 - **The probe is a port scanner for an admin.** `host_unreachable` against `auth_failed` tells an admin that something speaks PostgreSQL at an address. The URL form already told an admin that a connection worked or not; the new reasons make the answer finer. Controls: admin only, 20 probes a minute per actor, 10 s connect timeout, one connection at a time per request, no echo, a documented gap in `docs/threat-model.md`. The address policy is the same as before (none): the owner may later want `SOURCE_HOST_ALLOW`, which is not decided here.
 - **Per-replica limit.** Two replicas allow 40 a minute per actor. Same as `RATE_LIMIT_MODEL`; documented.
 - **`pg` 9** changes the meaning of `sslmode` values; the mapping test fails first (decision 2).
+- **A local-network database without TLS fails on the first try** (the default is `require`): the person reads `ssl_unsupported` and chooses Disable. Accepted by the lead's review; the install docs say it. The list of local names is short on purpose: a longer list (all of `127.0.0.0/8`, `host.docker.internal`) would make the default plaintext for hosts that are not this process's own machine.
 - **`dialog-notice` points here.** Its requirement "The connect and upload dialogs" says the two dialogs hold today's fields "until `connect-postgres-structured` and `replace-csv-source` land", and keeps the failure Notice at the top of the form "until those changes say otherwise". This change says otherwise for Connect (the result Notice sits above the footer, as drawn) and replaces the fields. It modifies no requirement of `dialog-notice`, so the two do not conflict; whichever archives second removes the stale clause of that sentence. `replace-csv-source` (not written yet) will meet this change's edit of the Upload CSV key.
 
 ## To confirm with the owner
 
-1. `sslmode` values and the default `disable` (decision 2).
-2. `ssl_failed` as a seventh reason, and `other` for the rest (decision 4).
+1. ~~`sslmode` values and the default~~ decided by the lead's review of 2026-11-17: values `disable`, `require`, `verify-full`; omitted is `require`, `disable` for `localhost`, `127.0.0.1` and `::1` (decision 2).
+2. `ssl_unsupported` and `ssl_failed` as the sixth and seventh reasons beside `ssl_required`, and `other` for the rest (decision 4).
 3. Test connection also counts `POST /api/v1/sources` in the limit, default 20 a minute (decision 6).
 4. No audit row for a test, only a log line (decision 6).
 5. The key derivation also for Upload CSV, and Cyrillic transliterated rather than `source` (decision 7).
