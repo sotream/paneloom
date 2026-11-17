@@ -23,5 +23,5 @@ export async function findTokenActor(pool: pg.Pool, token: string, now: () => nu
   if (r.last_used_at === null || now() - r.last_used_at.getTime() >= 60_000) {
     void pool.query("UPDATE api_tokens SET last_used_at = $2 WHERE id = $1", [r.id, new Date(now())]).catch(() => undefined);
   }
-  return { id: r.id, kind: "token", role: r.role, label: r.name };
+  return { id: r.id, kind: "token", role: r.role, label: r.name, expiresAt: r.expires_at };
 }
