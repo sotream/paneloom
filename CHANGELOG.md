@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Unhashed public files get a one-day cache
+
+- **Fixed:** `/favicon.svg` was sent with `max-age=31536000, immutable`, so a changed favicon stayed stale for a year. It now has `public, max-age=86400`; only the hashed files under `/assets/` keep `immutable`. `index.html` is unchanged (`no-cache`).
+
+
 ### Outbound safety libraries for alerts and reports (`alerts-and-reports`, pull request 3)
 
 - **Backend, nothing wired in:** `packages/backend/src/notify/` holds the address deny list and `WEBHOOK_ALLOWED_NETWORKS` parsing, the webhook URL rules, a webhook sender on `node:https` (one resolution per attempt, every address vetted, the socket opened to a vetted address, no redirect, 10 s total, 16 KiB response cap, class-only results), HMAC-SHA256 signing with rotation and a verify helper, the recipient and domain checks, the typed `Notice` and its text and JSON renderers. No dependency was added; the mail library, routes, store and config come in later pull requests.
