@@ -7,7 +7,7 @@
 
 ## 2. Frontend (later change, with the dialog)
 
-- [ ] 2.1 `packages/frontend/test/sources.test.tsx`: a list answer with `warnings` shows the warning Notice of that row, without a connect in the same session
+- [x] 2.1 `packages/frontend/test/sources.test.tsx`: a list answer with `warnings` shows the warning Notice of that row, without a connect in the same session
 
 ## 3. Docs
 
