@@ -22,18 +22,26 @@ const name = text(1, 128);
 const alias = z.string().regex(ALIAS);
 const scalar = z.union([text(0, 200), z.number(), z.boolean()]);
 
+/** Most joins a query has, and most steps from the base table to a joined one. */
+export const MAX_JOINS = 4;
+export const MAX_JOIN_DEPTH = 3;
+
+/** One join, many-to-one along a foreign key; the key itself is never written (no `on`). */
+export const joinSchema = z.strictObject({ table: name, as: alias.optional(), via: name.optional() });
+
+// `table` names the base table or a join (`as`, else the join's `table`); absent means the base table
 const measureSchema = z.discriminatedUnion("agg", [
-  z.strictObject({ agg: z.literal("count"), field: name.optional(), alias }),
-  z.strictObject({ agg: z.enum(["count_distinct", "sum", "avg", "min", "max"]), field: name, alias }),
+  z.strictObject({ agg: z.literal("count"), field: name.optional(), table: name.optional(), alias }),
+  z.strictObject({ agg: z.enum(["count_distinct", "sum", "avg", "min", "max"]), field: name, table: name.optional(), alias }),
 ]);
 
-const dimensionSchema = z.strictObject({ field: name, alias, bucket: z.enum(BUCKETS).optional() });
+const dimensionSchema = z.strictObject({ field: name, table: name.optional(), alias, bucket: z.enum(BUCKETS).optional() });
 
 const conditionSchema = z.discriminatedUnion("op", [
-  z.strictObject({ field: name, op: z.enum(SCALAR_OPS), value: scalar }),
-  z.strictObject({ field: name, op: z.enum(LIST_OPS), value: z.array(scalar).min(1).max(100) }),
-  z.strictObject({ field: name, op: z.literal("between"), value: z.array(scalar).min(2).max(2) }),
-  z.strictObject({ field: name, op: z.enum(NULL_OPS) }),
+  z.strictObject({ field: name, table: name.optional(), op: z.enum(SCALAR_OPS), value: scalar }),
+  z.strictObject({ field: name, table: name.optional(), op: z.enum(LIST_OPS), value: z.array(scalar).min(1).max(100) }),
+  z.strictObject({ field: name, table: name.optional(), op: z.literal("between"), value: z.array(scalar).min(2).max(2) }),
+  z.strictObject({ field: name, table: name.optional(), op: z.enum(NULL_OPS) }),
 ]);
 
 const orderBySchema = z.strictObject({ by: alias, dir: z.enum(["asc", "desc"]) });
@@ -41,6 +49,7 @@ const orderBySchema = z.strictObject({ by: alias, dir: z.enum(["asc", "desc"]) }
 export const querySpecSchema = z.strictObject({
   source: name,
   table: name,
+  joins: z.array(joinSchema).max(MAX_JOINS).optional(),
   measures: z.array(measureSchema).max(12),
   dimensions: z.array(dimensionSchema).max(12),
   filters: z.array(conditionSchema).max(20),
@@ -98,6 +107,7 @@ export const dashboardSchema = z.strictObject({
   widgets: z.array(widgetSchema).max(24),
 });
 
+export type Join = z.infer<typeof joinSchema>;
 export type QuerySpec = z.infer<typeof querySpecSchema>;
 export type Widget = z.infer<typeof widgetSchema>;
 export type Dashboard = z.infer<typeof dashboardSchema>;
@@ -105,6 +115,14 @@ export type ComponentName = Widget["component"];
 
 /** Logical column types of a source; adapters map their native types to these. */
 export type ColumnType = "number" | "text" | "boolean" | "date" | "timestamp" | "other";
+/** A many-to-one foreign key: `from` is the table that holds the key, `to` the table it references. A composite key is one relation. */
+export type Relation = { name: string; from: string; to: string };
 export type SourceSchema = {
-  sources: Record<string, { tables: { name: string; columns: { name: string; type: ColumnType; distinct?: number }[] }[] }>;
+  sources: Record<
+    string,
+    {
+      tables: { name: string; columns: { name: string; type: ColumnType; distinct?: number }[] }[];
+      relations?: Relation[];
+    }
+  >;
 };
