@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { ApiDeps } from "./context.js";
-import { clientAddress } from "../limits/address.js";
-import { authenticate, csrfOk } from "../auth/index.js";
+import { addressKey, clientAddress } from "../limits/address.js";
+import { authenticate, csrfOk, presentsCredential } from "../auth/index.js";
 import { requiredRole, rank } from "../auth/roles.js";
 import { tokenRoutes } from "./tokens.js";
 import { csvRoute, sourceRoutes, type Handler, type Route } from "./sources.js";
@@ -14,6 +14,13 @@ import { runRoutes } from "./runs.js";
 
 export const packageVersion = (): string =>
   (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version?: string }).version ?? "0.0.0";
+
+declare module "fastify" {
+  interface FastifyContextConfig {
+    /** Set on the 405 answer for a method a url does not serve: it is no route of the API and needs no role. */
+    methodStub?: boolean;
+  }
+}
 
 const METHODS = ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"] as const;
 
@@ -38,6 +45,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
 
   void app.register(async (api) => {
     api.addHook("onRoute", (r) => {
+      if (r.config?.methodStub) return;
       for (const m of Array.isArray(r.method) ? r.method : [r.method]) registered.push(`${m} ${r.url}`);
     });
     const { limits, metrics, log } = deps;
@@ -49,23 +57,29 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     const isModelCall = (req: FastifyRequest): boolean =>
       req.method === "POST" && ["/api/v1/generate", "/api/v1/dashboards/:id/widgets/:widgetId/edit", "/api/v1/dashboards/:id/chat"].includes(req.routeOptions.url ?? "");
 
-    // Throttling and authentication run before the body is read or any route logic.
+    // Authentication and throttling run before the body is read or any route logic.
     api.addHook("onRequest", async (req, reply) => {
-      const address = clientAddress(req.socket.remoteAddress ?? "", headerOf(req, "x-forwarded-for"), limits.trust);
+      // IPv6 is counted by its /64
+      const address = addressKey(clientAddress(req.socket.remoteAddress ?? "", headerOf(req, "x-forwarded-for"), limits.trust));
+      // an address over the failure limit is refused BEFORE any credential is compared, so it cannot keep guessing; only a request
+      // that presents a credential is held back (a signed-out page load presents none) and only failed credentials count
       const failures = limits.authFailures;
-      if (failures && failures.count(address) >= failures.limit) return refuse(reply, "auth_failures", failures, address, "unknown");
+      const presented = presentsCredential(req, deps.auth);
+      if (failures && presented && failures.count(address) >= failures.limit) return refuse(reply, "auth_failures", failures, address, "unknown");
       const who = await authenticate(req, deps.auth);
       if (!who) {
-        failures?.add(address);
+        if (failures && presented) failures.add(address);
         return reply.code(401).header("www-authenticate", "Bearer").send({ error: "unauthorized" });
       }
       req.actor = who;
+      // signed in, but no group maps to a role and there is no default: nothing is allowed
+      if (who.role === "none") return reply.code(403).send({ error: "no_access" });
       const actor = who.id;
       if (limits.requests && !limits.requests.take(actor)) return refuse(reply, "requests", limits.requests, actor, actor);
       if (limits.model && isModelCall(req) && !limits.model.take(actor)) return refuse(reply, "model", limits.model, actor, actor);
       if (!csrfOk(req, who, deps.auth)) return reply.code(403).send({ error: "csrf" });
-      const needed = requiredRole(req.method, req.routeOptions.url ?? "");
-      if (needed !== undefined && rank(who.role) < rank(needed)) return reply.code(403).send({ error: "forbidden" });
+      if (req.routeOptions.config.methodStub) return; // the handler answers 405
+      if (rank(who.role) < rank(requiredRole(req.method, req.routeOptions.url ?? ""))) return reply.code(403).send({ error: "forbidden" });
     });
 
     const route: Route = (path, handlers) => {
@@ -75,6 +89,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
         api.route({
           method,
           url: path,
+          ...(h ? {} : { config: { methodStub: true } }),
           handler:
             h ??
             (async (_req, reply) => reply.code(405).header("allow", allowed.join(", ")).send({ error: "method_not_allowed" })),

@@ -38,7 +38,7 @@ describe("connect", () => {
     await c.close();
   });
   it("invalid configuration", async () => {
-    const bad: unknown[] = [{}, { url: "mysql://u:p@h/db" }, { url: "not a url" }, { url: READER_URL(), schema: "" }, { url: READER_URL(), schema: "a".repeat(64) }, { url: READER_URL(), extra: 1 }, { url: 5 }, null, { url: READER_URL(), schema: "fx", writerUrl: "x" }];
+    const bad: unknown[] = [{}, { url: "mysql://u:p@h/db" }, { url: "not a url" }, { url: READER_URL(), schema: "" }, { url: READER_URL(), schema: "a".repeat(64) }, { url: READER_URL(), extra: 1 }, { url: 5 }, null, { url: READER_URL(), schema: "fx", writerUrl: "x" }, { url: READER_URL(), maxConnections: 0 }, { url: READER_URL(), maxConnections: 101 }, { url: READER_URL(), maxConnections: 1.5 }, { url: READER_URL(), maxConnections: "4" }];
     for (const c of bad) expect((await rejects(adapter.connect(c as never))).code, JSON.stringify(c)).toBe("invalid_config");
   });
   it("unknown schema", async () => {

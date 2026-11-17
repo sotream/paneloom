@@ -5,7 +5,8 @@ import { DataError, type DataErrorCode } from "../errors.js";
 import type { Compiled, Connection, JsonValue, Limits, QueryResult } from "../types.js";
 import { types } from "./values.js";
 
-export type PostgresConfig = { url: string; schema?: string };
+/** `maxConnections` bounds the sessions the pool opens (1 to 100, default 4). */
+export type PostgresConfig = { url: string; schema?: string; maxConnections?: number };
 export type SessionInfo = {
   defaultTransactionReadOnly: boolean;
   transactionReadOnly: boolean;

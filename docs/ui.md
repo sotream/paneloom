@@ -8,12 +8,12 @@ router library: routes are hash links, so the server needs no fallback route.
 
 | Route | Screen |
 | --- | --- |
-| (sign-in) | in `token` mode an "Access token" field, masked, with a "Show token" button (the token lives in `sessionStorage` under `paneloom.token`, per tab); in `oidc` mode one button, "Sign in with <provider>", a link to `/auth/login` |
+| (sign-in) | in `token` mode an "Access token" field, masked, with a "Show token" button (the token lives in `sessionStorage` under `paneloom.token`, per tab); in `oidc` mode one button, "Sign in with <provider>", a link to `/auth/login`; a signed-in account that holds no role (`403` `no_access`) sees "No access" ("Your account is signed in, but it has no role in Paneloom. Ask an administrator to give you access.") with a "Sign out" link instead |
 | `#/dashboards` | the Dashboards page: a card per dashboard (below) |
 | `#/dashboards/new` | New dashboard: creates an empty dashboard on the source used last (the first one the first time) and opens it with the Ask AI panel focused (below); the address becomes `#/dashboards/<id>` at once |
 | `#/dashboards/<id>` | a stored dashboard: the Ask AI panel on the left, the page title row (below) and the canvas. `new` is matched first; a dashboard id is a UUID |
 | `#/sources` | list, connect PostgreSQL, upload CSV; an admin's row has a "⋯" menu with Delete source (below). With no source (the first-run state, shown to anyone) the animated logo comes first, then the sentence (see "The logo") |
-| `#/sources/<id>` | tables and columns; sample values only when asked (the switch "Show sample values") |
+| `#/sources/<id>` | tables and columns; sample values only when asked (the switch "Show sample values", for an editor or an admin, and only while "Send sample values" is on in Settings; a viewer has no switch) |
 | `#/settings/general` | the theme (System, Light, Dark) and the model, read-only |
 | `#/settings/data-privacy` | where your data goes (including "Category values: sent / not sent"), two switches (sample values, category values) that apply at once, columns to hide in a form of its own (an admin changes them; others see them) |
 | `#/settings/access-tokens` | admin only: API tokens, created with a role and an expiry (the form offers 30 days, 90 days, a year and Never, and starts on 90, also after each created token; Never sends no `expiresInDays`); the value is shown once in a dialog "Access token created" with a Copy button and the line "Role: <role> · expires in <N> days" ("never expires" for none). Each token in the list reads "Role: <role> · expires in <N> days" ("expires today", "never expires") with "Expires <date>", "Expired <date>" past its expiry, and "Revoked <date>" instead for a revoked one. For anyone else the tab is absent and the address shows "Page not found" |

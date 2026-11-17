@@ -25,6 +25,18 @@ describe("sign-in with an identity provider", () => {
     expect(screen.queryByLabelText("Access token")).toBeNull();
   });
 
+  it("says there is no access, and offers sign-out, when the account holds no role", async () => {
+    const a = fakeApi();
+    a.on("GET", "/auth/config", OIDC);
+    a.on("GET", "/api/v1/session", { status: 403, body: { error: "no_access" } });
+    renderApp(a, { signedIn: false });
+    expect(await screen.findByRole("heading", { name: "No access" })).toBeTruthy();
+    expect(screen.getByText(/Ask an administrator to give you access\./)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Sign out" }).getAttribute("href")).toBe("/auth/logout");
+    // not the sign-in screen, which would loop through the provider
+    expect(screen.queryByRole("link", { name: /Sign in with/ })).toBeNull();
+  });
+
   it("goes straight in when the cookie session is valid, and shows who is signed in", async () => {
     const a = fakeApi();
     a.on("GET", "/auth/config", OIDC);
