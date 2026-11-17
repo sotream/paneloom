@@ -460,7 +460,7 @@ async function openUpload(api: ReturnType<typeof fakeApi>, file: File | null = c
   await r.user.click(await screen.findByRole("button", { name: "Upload CSV" }));
   expect(screen.getByRole("dialog", { name: "Upload CSV" })).toBeTruthy();
   const input = fileInput();
-  expect(input.accept).toBe(".csv,text/csv");
+  expect(input.accept).toBe(".csv,.tsv,text/csv,text/tab-separated-values");
   expect(input.getAttribute("aria-required")).toBe("true");
   if (file) await r.user.upload(input, file);
   return r;
@@ -489,7 +489,7 @@ describe("upload a CSV", () => {
   it("shows the hint, chooses a file and prefills the name; there is no Key field", async () => {
     const { user } = await openUpload(setup(), null);
     expect(screen.getByRole("group", { name: "CSV file" })).toBeTruthy();
-    expect(zoneLine()).toBe("One .csv file, up to 50 MB, 1,000,000 rows and 200 columns.");
+    expect(zoneLine()).toBe("Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.");
     expect(document.activeElement).toBe(fileInput());
     await user.upload(fileInput(), csv());
     expect(screen.getByText("sales.csv")).toBeTruthy();
@@ -556,7 +556,7 @@ describe("upload a CSV", () => {
     dropped([csv(), csv()]);
     expect(await screen.findByText("Drop one file at a time. Choose the file you want to upload.")).toBeTruthy();
     dropped([new File(["x"], "notes.txt", { type: "text/plain" })]);
-    expect(await screen.findByText("That is not a CSV file. Choose a file that ends in .csv. In a spreadsheet, use Save as and pick CSV.")).toBeTruthy();
+    expect(await screen.findByText("That is not a CSV or TSV file. Choose a file that ends in .csv or .tsv. In a spreadsheet, use Save as and pick CSV.")).toBeTruthy();
     dropped([new File([], "empty.csv", { type: "text/csv" })]);
     expect(await screen.findByText("The file is empty. Choose a file whose first line holds the column names.")).toBeTruthy();
     const big = new File(["x"], "big.csv", { type: "text/csv" });
@@ -603,9 +603,9 @@ describe("upload a CSV", () => {
     const { user } = await openUpload(api);
     const want = [
       /^That file is larger than 50 MB\. Remove columns or rows you do not need, or split it into smaller files\.$/,
-      /^Only CSV files can be uploaded\. Choose a file that ends in \.csv\.$/,
+      /^Only CSV or TSV files can be uploaded\. Choose a file that ends in \.csv or \.tsv\.$/,
       /^The file is empty\. Choose a file whose first line holds the column names\.$/,
-      /^Row 7 could not be read\. Row 1 is the column names\. Check that values/,
+      /^Row 7 could not be read\. Row 1 is the column names\. Check that every row uses the same separator/,
       /^The file could not be read as CSV\. Open it in a spreadsheet, look for a stray quotation mark/,
       /^That file could not be read as CSV\. Open it in a spreadsheet, check it/,
       /^That file could not be read as CSV\. Open it in a spreadsheet, check it/,

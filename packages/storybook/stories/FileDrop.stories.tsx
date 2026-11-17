@@ -7,7 +7,7 @@ const meta = { title: "FileDrop", component: FileDrop, parameters: { design: { f
 export default meta;
 type Story = StoryObj;
 
-const HINT = "One .csv file, up to 50 MB, 1,000,000 rows and 200 columns.";
+const HINT = "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.";
 const FILE = { name: "sales.csv", size: 2150 };
 
 type ZoneProps = { file?: typeof FILE; uploading?: boolean; disabled?: boolean; error?: string; label: string };
@@ -15,7 +15,7 @@ function Zone({ label, error, ...rest }: ZoneProps) {
   return (
     <Box>
       <FormField label={label} help={HINT} error={error} required>
-        {(c) => <FileDrop {...c} accept=".csv,text/csv" onFiles={() => undefined} onCancel={() => undefined} {...rest} />}
+        {(c) => <FileDrop {...c} accept=".csv,.tsv,text/csv,text/tab-separated-values" onFiles={() => undefined} onCancel={() => undefined} {...rest} />}
       </FormField>
     </Box>
   );
@@ -40,7 +40,7 @@ export const States: Story = {
       <Dragging><Zone label="Drag over" /></Dragging>
       <Zone label="Selected" file={FILE} />
       <Zone label="Uploading" file={FILE} uploading />
-      <Zone label="Error" error="That is not a CSV file. Choose a file that ends in .csv. In a spreadsheet, use Save as and pick CSV." />
+      <Zone label="Error" error="That is not a CSV or TSV file. Choose a file that ends in .csv or .tsv. In a spreadsheet, use Save as and pick CSV." />
       <Zone label="Disabled" disabled />
     </Row>
   ),
@@ -58,7 +58,7 @@ export const Interactive: Story = {
           {(c) => (
             <FileDrop
               {...c}
-              accept=".csv,text/csv"
+              accept=".csv,.tsv,text/csv,text/tab-separated-values"
               file={file}
               uploading={uploading}
               onFiles={(files) => {
