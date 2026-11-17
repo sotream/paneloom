@@ -95,7 +95,8 @@ export class OidcRuntime {
   async actorOfJwt(token: string): Promise<Actor | undefined> {
     const claims = await verifyJwt(token, this.keys, { issuer: this.config.issuer, audience: this.config.clientId, now: this.nowS() });
     if (!claims) return undefined;
-    return { id: this.userId(claims), kind: "user", role: this.roleOf(claims), label: this.labelOf(claims) };
+    // the verifier requires a numeric `exp`; a token minted with this JWT cannot outlive it (a cookie session is deliberately uncapped)
+    return { id: this.userId(claims), kind: "user", role: this.roleOf(claims), label: this.labelOf(claims), expiresAt: new Date((claims["exp"] as number) * 1000) };
   }
 
   /** The actor of the session cookie, or undefined when it is missing, altered or expired. */
