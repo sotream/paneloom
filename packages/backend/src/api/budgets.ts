@@ -22,32 +22,52 @@ export async function takeSourceQuery(deps: ApiDeps, entry: Pick<AuditEntry, "so
   throw refused(deps, "source_queries", v.retryAfter);
 }
 
-/** Refuses a model call when the actor's daily token budget is spent (the entry is written first). */
-export async function checkModelBudget(deps: ApiDeps, entry: Pick<AuditEntry, "kind" | "sourceId" | "dashboardId" | "widgetId" | "text" | "traceId" | "actor">): Promise<void> {
-  const v = await deps.limits.budgets.exhausted("model_tokens", entry.actor?.id ?? "static", deps.limits.modelTokenBudget, DAY_MS);
-  if (v.ok) return;
+/** Tokens held for a model call until it ends: roughly one generation (a schema, an answer and a repair). */
+const MODEL_CALL_RESERVE = 8000;
+
+/** What a model call holds in the token budget; `amount` is 0 when the budget is off. */
+export type Reservation = { actorId: string; amount: number };
+
+/**
+ * Reserves tokens for a model call before it starts, or refuses it: `429` when the actor's daily budget is spent (the entry is
+ * written first), `503` `budget_unavailable` when the count cannot be used (fail closed, nothing is written to the audit).
+ */
+export async function reserveModelTokens(deps: ApiDeps, entry: Pick<AuditEntry, "kind" | "sourceId" | "dashboardId" | "widgetId" | "text" | "traceId" | "actor">): Promise<Reservation> {
+  const actorId = entry.actor?.id ?? "static";
+  const limit = deps.limits.modelTokenBudget;
+  if (limit <= 0) return { actorId, amount: 0 };
+  const amount = Math.min(MODEL_CALL_RESERVE, limit);
+  const v = await deps.limits.budgets.reserve("model_tokens", actorId, limit, DAY_MS, amount);
+  if (v.ok) return { actorId, amount };
+  if (v.unavailable) {
+    deps.metrics.budgetRejected("model_tokens");
+    throw new ApiError(503, "budget_unavailable", "The usage count is not available. Try again in a moment.", undefined, { "retry-after": String(v.retryAfter) });
+  }
   await audit(deps, { ...entry, status: "rejected", durationMs: 0 });
   throw refused(deps, "model_tokens", v.retryAfter);
 }
 
 const warned = new Set<string>();
 
-/** Adds the tokens the provider reported for a finished model flow to the budget and to the metrics. */
-export async function recordTokens(deps: ApiDeps, trace: Trace, actorId: string): Promise<void> {
+/**
+ * Ends a reservation: replaces it with the tokens the provider reported for the finished flow (`trace`), or gives it back
+ * when the flow failed before it had one or the provider reports no usage. Also feeds the metrics.
+ */
+export async function settleTokens(deps: ApiDeps, reservation: Reservation, trace?: Trace): Promise<void> {
   let input = 0;
   let output = 0;
   let reported = false;
-  for (const a of trace.attempts) {
+  for (const a of trace?.attempts ?? []) {
     if (a.usage) reported = true;
     input += a.usage?.inputTokens ?? 0;
     output += a.usage?.outputTokens ?? 0;
   }
-  if (!reported && trace.attempts.length > 0 && !warned.has(trace.model)) {
+  if (trace && !reported && trace.attempts.length > 0 && !warned.has(trace.model)) {
     warned.add(trace.model);
     deps.log.info({ model: trace.model }, "the model provider reports no token usage; tokens are not counted");
   }
-  deps.metrics.modelTokens(input, output);
-  await deps.limits.budgets.record("model_tokens", actorId, input + output);
+  if (trace) deps.metrics.modelTokens(input, output);
+  await deps.limits.budgets.record("model_tokens", reservation.actorId, input + output - reservation.amount);
 }
 
 /** A `traceparent` for calls to the model host: the request's trace id with a new span id. */

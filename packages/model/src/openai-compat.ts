@@ -1,5 +1,7 @@
 import { ModelError } from "./errors.js";
-import { classify } from "./ollama.js";
+import { classify, isPlainHttpToRemote } from "./ollama.js";
+
+export { isPlainHttpToRemote };
 import type { CallOptions, ChatRequest, ChatResponse, FinishReason, ModelProvider, Usage } from "./types.js";
 import { API_KEY, MODEL_NAME, intInRange, invalidConfig, normalizeHost } from "./validate.js";
 
@@ -11,12 +13,6 @@ const USER_AGENT = "paneloom-model/1";
 
 const finish = (v: unknown): FinishReason => (v === "stop" ? "stop" : v === "length" ? "length" : "other");
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-
-/** True when `baseUrl` would send a key in clear text to a host that is not local. */
-export function isPlainHttpToRemote(baseUrl: string): boolean {
-  const host = normalizeHost(baseUrl);
-  return host !== undefined && new URL(host).protocol === "http:" && classify(host).location === "remote";
-}
 
 /**
  * A provider for any server that speaks `POST /chat/completions` (OpenAI's protocol), for example Google's

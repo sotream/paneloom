@@ -76,6 +76,18 @@ describe("connect PostgreSQL", () => {
     await waitFor(() => expect(document.activeElement).toBe(item));
   });
 
+  it("a role that can create tables shows a warning on the new row, and a plain source does not (audit L4)", async () => {
+    const api = setup();
+    api.on("POST", S, { status: 201, body: { ...SRC, warnings: [{ code: "role_can_create", schema: "crm" }] } });
+    const { user } = await openConnect(api);
+    await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw@h/db", schema: "crm" });
+    await user.click(connect());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const item = screen.getByText("CRM").closest("li")!;
+    expect(item.textContent).toContain("This role can create tables in crm. Use a role that can only read.");
+    expect(item.querySelector(".notice-warn")).toBeTruthy();
+  });
+
   it("sends no schema when empty", async () => {
     const api = setup();
     api.on("POST", S, { status: 201, body: SRC });
@@ -157,6 +169,16 @@ describe("connect PostgreSQL", () => {
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(UNREACHABLE));
     expect(screen.queryByText("That key is already used. Choose another one.")).toBeNull();
     expect(screen.getByLabelText("Key").getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("a role that can change data is refused with its own sentence (audit L4)", async () => {
+    const api = setup();
+    api.on("POST", S, { status: 422, body: { error: "source_role_writable", message: "This database user can change data. Use a read-only role." } });
+    const { user } = await openConnect(api);
+    await fill(user, { key: "crm", name: "CRM", url: "postgres://h/db" });
+    await user.click(connect());
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("This database user can change data. Use a read-only role."));
+    expect((screen.getByLabelText("Connection URL") as HTMLInputElement).value).toBe("");
   });
 
   it("editing Key clears the server error", async () => {

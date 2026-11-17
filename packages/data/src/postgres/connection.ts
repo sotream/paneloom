@@ -15,6 +15,10 @@ export type SessionInfo = {
   applicationName: string;
   role: string;
   roleWritable: boolean;
+  /** Superuser, a write privilege on a table of the schema, or a member of a server-file role: refused by the service. */
+  roleCanChangeData: boolean;
+  /** `CREATE` on the schema or the database: a warning only. */
+  roleCanCreate: boolean;
   serverVersion: string;
 };
 
@@ -40,6 +44,9 @@ export function clientConfig(url: string): PgClientConfig {
     application_name: "paneloom-source",
     options: STARTUP_OPTIONS,
     connectionTimeoutMillis: 10_000,
+    // a silent network path ends the socket instead of leaving a session that never answers
+    keepAlive: true,
+    keepAliveInitialDelayMillis: 10_000,
     types,
   };
 }
@@ -65,6 +72,21 @@ function validateLimits(limits: unknown): Limits {
   if (typeof l !== "object" || l === null || !int(l.timeoutMs, 1, 600_000) || !int(l.maxRows, 1, 100_000))
     throw new DataError("invalid_limits", "The limits are not valid.");
   return l as Limits;
+}
+
+/** After `statement_timeout` and the cancel request, how long a query may still wait for the server before its socket is destroyed. */
+const HARD_GRACE_MS = 5000;
+/** After an abort, how long a query may wait for the server to confirm the cancel before its socket is destroyed. */
+const ABORT_GRACE_MS = 2000;
+/** The longest a session read (introspection, `describeSession`) or the connect check may take in all. */
+export const SESSION_HARD_MS = 60_000;
+export const CONNECT_CHECK_MS = 10_000;
+/** The longest a ROLLBACK or a cancel request may take. */
+const CLEANUP_MS = 5000;
+
+/** Closes the socket of a client at once. A server that stopped answering never answers a polite `end()`. */
+export function destroySocket(client: pg.ClientBase): void {
+  (client as unknown as { connection?: { stream?: { destroy(): void } } }).connection?.stream?.destroy();
 }
 
 type State = { pool: pg.Pool; namespace: string; cancelConfig: PgClientConfig; closed: boolean };
@@ -101,12 +123,16 @@ export function assertOpen(conn: unknown): void {
   if (stateOf(conn).closed) throw new DataError("connection_closed", "The connection is closed.");
 }
 
-/** Runs `fn` in a transaction on a pooled session; always rolls back (unless `commit`), always releases. Internal. */
+/**
+ * Runs `fn` in a transaction on a pooled session; always rolls back (unless `commit`), always releases. Internal.
+ * Gives up after `hardMs`: the socket is destroyed and the call rejects with `timeout`, whatever the server does.
+ */
 export async function withTransaction<T>(
   conn: unknown,
   mode: "READ ONLY" | "READ WRITE",
   fn: (client: pg.PoolClient) => Promise<T>,
   commit = false,
+  hardMs = SESSION_HARD_MS,
 ): Promise<T> {
   assertOpen(conn);
   const st = stateOf(conn);
@@ -116,18 +142,40 @@ export async function withTransaction<T>(
   } catch (err) {
     throw st.closed ? new DataError("connection_closed", "The connection is closed.") : mapPgError(err, "connection_failed");
   }
+  // a destroyed socket makes the client emit `error`; a checked-out client has no other listener
+  const ignore = () => undefined;
+  client.on("error", ignore);
   let broken = false;
-  try {
-    await client.query(`BEGIN ${mode}`);
-    // After any query the transaction mode can no longer be changed (SET TRANSACTION READ WRITE is refused).
-    await client.query("SELECT 1");
-    const result = await fn(client);
-    if (commit) await client.query("COMMIT");
-    return result;
-  } finally {
-    await client.query("ROLLBACK").catch(() => {
+  let hard: NodeJS.Timeout | undefined;
+  const stalled = new Promise<never>((_, reject) => {
+    hard = setTimeout(() => {
       broken = true;
-    });
+      destroySocket(client);
+      reject(new DataError("timeout", "The data source did not answer in time."));
+    }, hardMs);
+  });
+  try {
+    const work = (async () => {
+      await client.query(`BEGIN ${mode}`);
+      // After any query the transaction mode can no longer be changed (SET TRANSACTION READ WRITE is refused).
+      await client.query("SELECT 1");
+      const result = await fn(client);
+      if (commit) await client.query("COMMIT");
+      return result;
+    })();
+    work.catch(() => undefined); // when the deadline wins, the late failure of the destroyed session is not reported
+    return await Promise.race([work, stalled]);
+  } finally {
+    clearTimeout(hard);
+    if (broken) destroySocket(client);
+    else {
+      const cleanup = setTimeout(() => destroySocket(client), CLEANUP_MS);
+      await client.query("ROLLBACK").catch(() => {
+        broken = true;
+      });
+      clearTimeout(cleanup);
+    }
+    client.removeListener("error", ignore);
     client.release(broken ? new Error("broken") : undefined);
   }
 }
@@ -135,6 +183,7 @@ export async function withTransaction<T>(
 async function cancelBackend(st: State, pid: number): Promise<void> {
   const c = new pg.Client(st.cancelConfig);
   c.on("error", () => undefined);
+  const giveUp = setTimeout(() => destroySocket(c), CLEANUP_MS);
   try {
     await c.connect();
     await c.query("SELECT pg_cancel_backend($1)", [pid]);
@@ -142,6 +191,7 @@ async function cancelBackend(st: State, pid: number): Promise<void> {
     // best effort: the statement timeout still applies
   } finally {
     await c.end().catch(() => undefined);
+    clearTimeout(giveUp);
   }
 }
 
@@ -158,9 +208,12 @@ export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Lim
   let aborted = false;
   return withTransaction(conn, "READ ONLY", async (client) => {
     const pid = (client as unknown as { processID: number }).processID;
+    let abortKill: NodeJS.Timeout | undefined;
     const onAbort = () => {
       aborted = true;
       void cancelBackend(st, pid);
+      // a server that does not confirm the cancel is cut off: the query then ends as cancelled
+      abortKill = setTimeout(() => destroySocket(client), ABORT_GRACE_MS);
     };
     signal?.addEventListener("abort", onAbort, { once: true });
     const backstop = setTimeout(() => void cancelBackend(st, pid), limits.timeoutMs + 3000);
@@ -186,9 +239,10 @@ export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Lim
       throw mapPgError(err);
     } finally {
       clearTimeout(backstop);
+      clearTimeout(abortKill);
       signal?.removeEventListener("abort", onAbort);
     }
-  });
+  }, false, limits.timeoutMs + HARD_GRACE_MS);
 }
 
 async function describeSession(conn: unknown): Promise<SessionInfo> {
@@ -205,7 +259,16 @@ async function describeSession(conn: unknown): Promise<SessionInfo> {
                  OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                             WHERE n.nspname = $1 AND c.relkind IN ('r', 'p')
                               AND (has_table_privilege(c.oid, 'INSERT') OR has_table_privilege(c.oid, 'UPDATE')
-                                   OR has_table_privilege(c.oid, 'DELETE') OR has_table_privilege(c.oid, 'TRUNCATE')))) AS w`,
+                                   OR has_table_privilege(c.oid, 'DELETE') OR has_table_privilege(c.oid, 'TRUNCATE')))) AS w,
+                (EXISTS (SELECT 1 FROM pg_roles WHERE rolname = current_user AND rolsuper)
+                 OR pg_has_role(current_user, 'pg_read_server_files', 'MEMBER')
+                 OR pg_has_role(current_user, 'pg_write_server_files', 'MEMBER')
+                 OR pg_has_role(current_user, 'pg_execute_server_program', 'MEMBER')
+                 OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                            WHERE n.nspname = $1 AND c.relkind IN ('r', 'p')
+                              AND (has_table_privilege(c.oid, 'INSERT') OR has_table_privilege(c.oid, 'UPDATE')
+                                   OR has_table_privilege(c.oid, 'DELETE') OR has_table_privilege(c.oid, 'TRUNCATE')))) AS cd,
+                (has_schema_privilege(current_user, $1, 'CREATE') OR has_database_privilege(current_user, current_database(), 'CREATE')) AS cc`,
         [namespace],
       );
       const r = rows[0] as Record<string, string | boolean>;
@@ -217,6 +280,8 @@ async function describeSession(conn: unknown): Promise<SessionInfo> {
         applicationName: String(r["an"]),
         role: String(r["role"]),
         roleWritable: r["w"] === true,
+        roleCanChangeData: r["cd"] === true,
+        roleCanCreate: r["cc"] === true,
         serverVersion: String(r["v"]),
       };
     });

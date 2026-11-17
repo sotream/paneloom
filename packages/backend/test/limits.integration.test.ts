@@ -131,6 +131,53 @@ describe("model token budget", () => {
     expect(used.rows[0].n).toBe(1200);
   });
 
+  // audit L11: the count is taken when the call starts, so calls that arrive together cannot all pass
+  it("does not let calls that arrive together overshoot the budget", async () => {
+    const { svc, generate } = await setup({ MODEL_TOKEN_BUDGET: "1000" }, { ...USAGE, evalCount: 200, delayMs: 800 } as ReturnType<typeof json>);
+    const chats = () => svc.fake.requests.filter((r) => r.path === "/api/chat").length;
+    const answers = await Promise.all(Array.from({ length: 8 }, () => generate()));
+    expect(answers.filter((a) => a.status === 200)).toHaveLength(1);
+    expect(answers.filter((a) => a.status === 429).every((a) => a.body.error === "budget_exceeded")).toBe(true);
+    expect(chats()).toBe(1);
+    // the reservation was replaced by what the provider reported
+    const used = await withClient((c) => c.query("SELECT sum(amount)::int AS n FROM usage WHERE kind = 'model_tokens'"));
+    expect(used.rows[0].n).toBe(600);
+  });
+
+  it("gives the reservation back when the call fails, so a failed call costs nothing", async () => {
+    const { svc, generate } = await setup({ MODEL_TOKEN_BUDGET: "1000" });
+    svc.script([{ status: 500, body: {} }]);
+    expect((await generate()).body).toMatchObject({ status: "failed" });
+    const used = await withClient((c) => c.query("SELECT COALESCE(sum(amount), 0)::int AS n FROM usage WHERE kind = 'model_tokens'"));
+    expect(used.rows[0].n).toBe(0);
+  });
+
+  it("fails closed: when the count cannot be read or written the model is not called", async () => {
+    const { svc, generate, edit } = await setup({ MODEL_TOKEN_BUDGET: "1000" });
+    const chats = () => svc.fake.requests.filter((r) => r.path === "/api/chat").length;
+    await withClient((c) => c.query("ALTER TABLE usage RENAME TO usage_away"));
+    try {
+      const r = await generate();
+      expect([r.status, r.body.error]).toEqual([503, "budget_unavailable"]);
+      expect(Number(r.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+      expect((await edit()).status).toBe(503);
+      expect(chats()).toBe(0);
+    } finally {
+      await withClient((c) => c.query("ALTER TABLE usage_away RENAME TO usage"));
+    }
+    expect((await generate()).status).toBe(200);
+  });
+
+  it("is not asked when the budget is off, even if the count cannot be reached", async () => {
+    const { generate } = await setup();
+    await withClient((c) => c.query("ALTER TABLE usage RENAME TO usage_away"));
+    try {
+      expect((await generate()).status).toBe(200);
+    } finally {
+      await withClient((c) => c.query("ALTER TABLE usage_away RENAME TO usage"));
+    }
+  });
+
   it("does not refuse a provider that reports no usage, and says so once", async () => {
     const { svc, generate } = await setup({ MODEL_TOKEN_BUDGET: "1" }, json(D));
     for (let i = 0; i < 3; i++) expect((await generate()).status).toBe(200);

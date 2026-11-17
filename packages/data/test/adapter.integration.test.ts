@@ -343,6 +343,53 @@ describe("more connection, limits and value cases", () => {
     });
   });
 
+  // audit L4: what the role can change (refused by the service) is told apart from what it can only create (a warning)
+  describe("roleCanChangeData and roleCanCreate", () => {
+    const logins = ["fx_cc_create", "fx_cc_dbcreate", "fx_cc_insert", "fx_cc_update", "fx_cc_delete", "fx_cc_truncate", "fx_cc_filegroup_member", "fx_cc_noinherit"];
+    afterAll(async () => {
+      for (const r of [...logins, "fx_cc_group"]) await adminQuery(`DROP OWNED BY ${r}; DROP ROLE IF EXISTS ${r}`);
+    });
+    const asRole = (role: string) => {
+      const u = new URL(READER_URL());
+      u.username = role;
+      u.password = `test-only-${role}`;
+      return u.toString();
+    };
+    const flags = async (urlText: string) => {
+      const c = await adapter.connect({ url: urlText, schema: "fx" });
+      try {
+        const s = await (c as PostgresConnection).describeSession();
+        return { change: s.roleCanChangeData, create: s.roleCanCreate, writable: s.roleWritable };
+      } finally {
+        await c.close();
+      }
+    };
+    it("tells create-only from change, for write privileges, server-file roles and a superuser", async () => {
+      const login = (r: string, extra = "") => adminQuery(`CREATE ROLE ${r} LOGIN PASSWORD 'test-only-${r}' ${extra}; GRANT USAGE ON SCHEMA fx TO ${r}; GRANT SELECT ON fx.accounts TO ${r}`);
+      await login("fx_cc_create");
+      await adminQuery("GRANT CREATE ON SCHEMA fx TO fx_cc_create");
+      await login("fx_cc_dbcreate");
+      await adminQuery(`GRANT CREATE ON DATABASE ${DATA_DB} TO fx_cc_dbcreate`);
+      for (const [r, priv] of [["fx_cc_insert", "INSERT"], ["fx_cc_update", "UPDATE"], ["fx_cc_delete", "DELETE"], ["fx_cc_truncate", "TRUNCATE"]] as const) {
+        await login(r);
+        await adminQuery(`GRANT ${priv} ON fx.accounts TO ${r}`);
+      }
+      // a member through a group it inherits from, and a NOINHERIT member: both can reach the server files
+      await adminQuery("CREATE ROLE fx_cc_group NOLOGIN; GRANT pg_read_server_files TO fx_cc_group");
+      await login("fx_cc_filegroup_member");
+      await adminQuery("GRANT fx_cc_group TO fx_cc_filegroup_member");
+      await login("fx_cc_noinherit", "NOINHERIT");
+      await adminQuery("GRANT pg_write_server_files TO fx_cc_noinherit");
+
+      expect(await flags(READER_URL())).toEqual({ change: false, create: false, writable: false });
+      expect(await flags(asRole("fx_cc_create"))).toEqual({ change: false, create: true, writable: true });
+      expect(await flags(asRole("fx_cc_dbcreate"))).toEqual({ change: false, create: true, writable: true });
+      for (const r of ["fx_cc_insert", "fx_cc_update", "fx_cc_delete", "fx_cc_truncate", "fx_cc_filegroup_member", "fx_cc_noinherit"])
+        expect((await flags(asRole(r))).change, r).toBe(true);
+      expect((await flags(adminUrl(DATA_DB))).change).toBe(true);
+    });
+  });
+
   it("close() twice resolves both times; execute afterwards is connection_closed", async () => {
     const c = await open();
     const compiled = adapter.compile(Q_COUNT, schema);

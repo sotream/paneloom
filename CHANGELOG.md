@@ -17,6 +17,16 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Headers (L16):** every answer has `X-Content-Type-Options: nosniff`; every JSON answer has `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`; with an `https` `PUBLIC_URL` every answer has `Strict-Transport-Security: max-age=31536000`. The page's own policy is unchanged.
 - Tests: each finding has a test that fails on the previous code. The OpenSpec change is `authz-and-limits-hardening`.
 
+### Security small batch (`security-small-batch`, audit L4, L5, L8, L11, L15, L17)
+
+- **A source whose role can change data is refused (L4):** `POST /api/v1/sources` checks the new `roleCanChangeData` of `describeSession` (a superuser, `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` on a table of the schema, or membership of `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program`) and answers `422` `source_role_writable`, "This database user can change data. Use a read-only role."; the Connect form shows the sentence. A role that can only `CREATE` on the schema or the database connects: the `201` answer has `warnings: [{ code: "role_can_create", schema }]` and the source row shows a warning ("This role can create tables in <schema>. Use a role that can only read."); the warning is not stored. Sources stored before are not checked again.
+- **A source that stops answering no longer hangs a run (L5):** a query is cut `QUERY_TIMEOUT` plus 5 s after it started (the socket is destroyed and the call ends `timeout`), 2 s after an abort (`cancelled`); the connect check, introspection, rollback and cancel request have limits; TCP keepalive is on; a widget run answers `504` `query_timeout` within `QUERY_TIMEOUT` plus 20 s.
+- **A remote Ollama over plain http with a key is refused (L8):** `OLLAMA_HOST` with `http://` to a host that is not local and `OLLAMA_API_KEY` is a configuration error (and `createOllamaProvider` throws); local hosts over http and https hosts are unchanged.
+- **The model token budget reserves before a call and fails closed (L11):** a call reserves 8000 tokens (or the budget, when smaller), the provider's usage replaces the reservation, a failed call gives it back; concurrent calls cannot all pass; when the count is unavailable the call is refused `503` `budget_unavailable`. The source query budget still fails open (now documented).
+- **The CI job token is not left in the clone (L15):** the clone and fetch commands get it as a scoped HTTP header; no remote URL or `.git/config` holds it. A test covers every workflow.
+- **The release-age policy is written down (L17):** `minimumReleaseAge: 1440` in `pnpm-workspace.yaml`, a Dependabot `cooldown` of 7 days for each ecosystem, both asserted in `repo.test.ts`.
+- **Backlog:** L6 (repair prompt cost) and L12 (pagination) are in `docs/release-checklist.md`.
+
 - A startup warning when `AUTH_MODE=token` is used with a non-loopback `PUBLIC_URL`: token mode has no roles, anyone with the token is an admin (`token-mode-warning`, security follow-up of M6).
 ### CSV upload is bounded in memory and time (security audit M1, `csv-upload-bounds`)
 
