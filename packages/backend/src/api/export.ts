@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import type { FastifyInstance } from "fastify";
-import type { Widget } from "@paneloom/catalog";
+import { displayOrder, type Widget } from "@paneloom/catalog";
 import type { QueryResult } from "@paneloom/data";
 import { csvChunks, type Cell } from "../export/csv.js";
 import { contentDisposition } from "../export/filename.js";
@@ -51,7 +51,7 @@ export function buildTable(widget: Widget, result: QueryResult, currency: string
   }
   return {
     columns: spec.map(({ header, format }) => ({ header, format })),
-    rows: result.rows.map((r) => spec.map((s) => r[s.field] ?? null)),
+    rows: displayOrder(widget, result.columns, result.rows).map((r) => spec.map((s) => r[s.field] ?? null)),
   };
 }
 
