@@ -119,6 +119,7 @@ code { font-family: var(--typography-code-font-family); }
 .screen-back a { text-decoration: none; }
 .screen-meta { margin: calc(-1 * var(--space-2)) 0 var(--space-4); color: var(--color-text-muted); font-size: 0.9rem; }
 .title-input { font: inherit; font-size: 1.6rem; font-weight: 600; flex: 1; min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); background: var(--color-surface-default); color: var(--color-text-default); }
+.title-input--card { width: 100%; font-size: 1rem; }
 /* the control is as wide as its container: a width of its own keeps the three labels whole */
 .theme-choice { display: flex; flex-direction: column; gap: var(--space-2); max-width: 24rem; margin-bottom: var(--space-4); }
 
