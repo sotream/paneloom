@@ -93,7 +93,7 @@ describe("auth and contract", () => {
       "/api/v1/dashboards", "/api/v1/dashboards/{id}", "/api/v1/dashboards/{id}/chat", "/api/v1/dashboards/{id}/revert", "/api/v1/dashboards/{id}/versions",
       "/api/v1/dashboards/{id}/versions/{version}", "/api/v1/dashboards/{id}/widgets/{widgetId}/choices", "/api/v1/dashboards/{id}/widgets/{widgetId}/copy", "/api/v1/dashboards/{id}/widgets/{widgetId}/edit",
       "/api/v1/dashboards/{id}/widgets/{widgetId}/run", "/api/v1/generate", "/api/v1/openapi.json", "/api/v1/runs", "/api/v1/session",
-      "/api/v1/settings", "/api/v1/sources", "/api/v1/sources/csv", "/api/v1/sources/test", "/api/v1/sources/{id}", "/api/v1/sources/{id}/schema", "/api/v1/sources/{id}/suggestions",
+      "/api/v1/settings", "/api/v1/sources", "/api/v1/sources/csv", "/api/v1/sources/test", "/api/v1/sources/{id}", "/api/v1/sources/{id}/csv", "/api/v1/sources/{id}/csv/preview", "/api/v1/sources/{id}/schema", "/api/v1/sources/{id}/suggestions",
     ]);
     const id = "00000000-0000-4000-8000-000000000000";
     for (const [path, methods] of Object.entries<Record<string, unknown>>(body.paths)) {
@@ -802,7 +802,7 @@ describe("store", () => {
   it("applies every migration on a fresh store", async () => {
     // the first service of this file migrated with AUTO_MIGRATE; check the result and the baseline row
     const v = (await withClient((c) => c.query("SELECT version FROM schema_migrations ORDER BY version"))).rows.map((r) => r.version);
-    expect(v).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(v).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect((await withClient((c) => c.query("SELECT * FROM store_info"))).rows).toEqual([{ key: "schema_family", value: "paneloom" }]);
     expect(DATABASE_URL).toBeTruthy();
   });

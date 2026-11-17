@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { createPostgresAdapter, dropDataset, loadCsv, type DataError } from "../src/index.js";
+import { createPostgresAdapter, dropDataset, loadCsv, previewCsv, type DataError } from "../src/index.js";
 import { SANDBOX_DB, SB_READER_URL, WRITER_URL } from "./env.js";
 import { adminQuery } from "./pg.js";
 
@@ -94,6 +94,17 @@ describe("loading", () => {
     const b = await load("t2", enc("a\n1\n"), { filename: "C:\\data\\Ünï.2026.CSV" });
     const c = await load("t3", enc("a\n1\n"));
     expect([a.table, b.table, c.table]).toEqual(["sales_q1", "uni_2026", "data"]);
+  });
+  it("keeps a table name that already is an identifier", async () => {
+    const a = await load("t4", enc("a\n1\n"), { tableName: "shop_orders", filename: "Q4 export.tsv" });
+    const b = await load("t5", enc("a\n1\n"), { tableName: "a_" });
+    const c = await load("t6", enc("a\n1\n"), { tableName: "xmin" });
+    expect([a.table, b.table, c.table]).toEqual(["shop_orders", "a_", "xmin_"]);
+  });
+  it("a preview equals a load", async () => {
+    const p = await previewCsv({ input: enc(MIXED) });
+    const l = await load("t7", enc(MIXED));
+    expect(p).toEqual({ rowCount: l.rowCount, delimiter: l.delimiter, encoding: l.encoding, columns: l.columns });
   });
   it("a larger file", async () => {
     const lines = ["id,name,score,day,flag"];
