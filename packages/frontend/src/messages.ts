@@ -193,11 +193,13 @@ export const SETTING_NOT_SAVED = "The setting was not saved. It is unchanged. Tr
 export const SETTINGS_INVALID = "Some settings are not valid.";
 
 // ---- Upload CSV: what the screen checks before it sends, and what each failure of the server says (design of `form-components`, section 8)
-export const CSV_HINT = "One .csv file, up to 50 MB, 1,000,000 rows and 200 columns.";
+export const CSV_HINT = "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.";
+/** What the file chooser offers, for the upload and the replacement. */
+export const CSV_ACCEPT = ".csv,.tsv,text/csv,text/tab-separated-values";
 export const CSV_MAX_BYTES = 52_428_800;
 export const CSV_REQUIRED = "Choose a CSV file to upload.";
 const CSV_ONE_FILE = "Drop one file at a time. Choose the file you want to upload.";
-const CSV_NOT_CSV = "That is not a CSV file. Choose a file that ends in .csv. In a spreadsheet, use Save as and pick CSV.";
+const CSV_NOT_CSV = "That is not a CSV or TSV file. Choose a file that ends in .csv or .tsv. In a spreadsheet, use Save as and pick CSV.";
 const CSV_TOO_LARGE = "That file is larger than 50 MB. Remove columns or rows you do not need, or split it into smaller files.";
 const CSV_EMPTY = "The file is empty. Choose a file whose first line holds the column names.";
 const CSV_UNREADABLE = "That file could not be read as CSV. Open it in a spreadsheet, check it, and save it again as CSV.";
@@ -215,7 +217,7 @@ export const csvReasonText: Record<string, string> = {
   csv_invalid_encoding: "The file has characters that cannot be read, so it may not be a text file. Open it in a spreadsheet and save it again as CSV (UTF-8).",
 };
 const csvMalformedAt = (row: number) =>
-  `Row ${row} could not be read. Row 1 is the column names. Check that values are separated by commas, that a value with a comma is in quotes, and that every opening quote has a closing one.`;
+  `Row ${row} could not be read. Row 1 is the column names. Check that every row uses the same separator (comma, semicolon or tab), that a value that holds the separator is in quotes, and that every opening quote has a closing one.`;
 /** The sandbox failed, not the file: shown as a notice of the form, and the file stays chosen. */
 export const csvServerReasons: readonly string[] = [
   "permission_denied",
@@ -232,7 +234,7 @@ export function csvFileProblem(files: readonly File[]): string | undefined {
   if (files.length > 1) return CSV_ONE_FILE;
   const f = files[0];
   if (!f) return undefined;
-  if (!/\.csv$/i.test(f.name) && f.type !== "text/csv") return CSV_NOT_CSV;
+  if (!/\.(csv|tsv)$/i.test(f.name) && f.type !== "text/csv" && f.type !== "text/tab-separated-values") return CSV_NOT_CSV;
   if (f.size === 0) return CSV_EMPTY;
   if (f.size > CSV_MAX_BYTES) return CSV_TOO_LARGE;
   return undefined;
@@ -247,7 +249,7 @@ export function csvFailure(e: unknown): CsvFailure {
   if (e.status === 429) return { at: "form", text: RATE_LIMITED };
   if (e.status === 0) return { at: "form", text: "The upload did not reach the server. Check your connection and try again." };
   if (e.status === 413) return { at: "file", text: CSV_TOO_LARGE };
-  if (e.status === 415) return { at: "file", text: "Only CSV files can be uploaded. Choose a file that ends in .csv." };
+  if (e.status === 415) return { at: "file", text: "Only CSV or TSV files can be uploaded. Choose a file that ends in .csv or .tsv." };
   if (e.status === 403) return { at: "form", text: "Only an admin can add a source." };
   if (e.status === 409) return { at: "key", text: KEY_TAKEN };
   if (e.status === 503) return { at: "form", text: "CSV upload is not set up on this server. Ask an admin to check the sandbox database settings." };
@@ -266,6 +268,22 @@ export function csvFailure(e: unknown): CsvFailure {
     return { at: "form", text: DETAILS_INVALID };
   }
   return { at: "form", text: GENERIC };
+}
+
+/** Where a failure of the replacement is shown: on the zone, as a notice, or it ends or restarts the flow (`gone`: the source was deleted; `changed`: another replacement committed first). */
+export type ReplaceFailure = { at: "file" | "form" | "gone" | "changed"; text: string };
+
+/** The failures of "Replace file": the upload's table for the file and the server, and its own words for who may, and for the state of the source. */
+export function replaceFailure(e: unknown): ReplaceFailure {
+  if (e instanceof ApiError) {
+    if (e.status === 403) return { at: "form", text: "Only an admin can replace a file." };
+    if (e.status === 404) return { at: "gone", text: "This source no longer exists." };
+    if (e.code === "source_changed") return { at: "changed", text: "The file of this source was replaced while you were reading this. Choose the file again." };
+    if (e.code === "source_not_csv") return { at: "form", text: "This source has no file to replace." };
+    if (e.status === 409) return { at: "form", text: GENERIC };
+  }
+  const f = csvFailure(e);
+  return f.at === "key" || f.at === "name" ? { at: "form", text: GENERIC } : (f as ReplaceFailure);
 }
 
 /** A name in a dialog title, in curly quotes (U+201C, U+201D), as the person wrote it: `Delete “Q3 sales”?`. */

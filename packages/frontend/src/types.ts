@@ -15,6 +15,15 @@ export interface SourceView {
   dataset?: { table: string; rowCount: number; columns: unknown[] };
 }
 
+/** What replacing the file of a CSV source would do, from `POST /sources/{id}/csv/preview` (and the `preview` of `409 widgets_affected`). */
+export interface ReplacePreview {
+  rows: number;
+  previousRows: number;
+  columns: { kept: string[]; retyped: { name: string; from: string; to: string }[]; added: string[]; removed: string[] };
+  dashboards: { id: string; title: string; widgets: { id: string; title: string; columns: { name: string; problem: "missing" | "type_changed" }[] }[] }[];
+  affected: number;
+}
+
 export interface SchemaColumn {
   name: string;
   type: "number" | "text" | "boolean" | "date" | "timestamp" | "other";

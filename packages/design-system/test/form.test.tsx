@@ -405,7 +405,7 @@ describe("FileDrop", () => {
   const files = (...f: File[]) => ({ dataTransfer: { files: f, types: ["Files"] } });
   type Props = { file?: { name: string; size: number } | null; uploading?: boolean; disabled?: boolean; error?: string; help?: string; onFiles?: (f: File[]) => void; onCancel?: () => void };
   const Zone = (p: Props) => (
-    <FormField label="CSV file" required help={p.help ?? "One .csv file, up to 50 MB."} error={p.error}>
+    <FormField label="CSV file" required help={p.help ?? "Comma, semicolon or tab separated. Up to 50 MB."} error={p.error}>
       {(c) => <FileDrop {...c} accept=".csv,text/csv" file={p.file} uploading={p.uploading} disabled={p.disabled} onFiles={p.onFiles ?? (() => undefined)} onCancel={p.onCancel} />}
     </FormField>
   );

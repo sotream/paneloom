@@ -7,6 +7,7 @@ import type {
   VersionEntry,
   ChatHistory,
   ChatResponse,
+  ReplacePreview,
   RequestFilter,
   RunResult,
   SchemaView,
@@ -122,6 +123,18 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     uploadCsv: (file: File, key: string, name: string, signal?: AbortSignal, currency?: string) =>
       request<SourceView>("POST", "/sources/csv", {
         query: { key, name, currency },
+        body: file,
+        raw: true,
+        headers: { "content-type": "text/csv", "x-paneloom-filename": file.name },
+        signal,
+      }),
+    /** Compares a file with a CSV source and changes nothing (admin): the dashboards on it and the widgets the new columns would break. */
+    previewCsvReplacement: (id: string, file: File, signal?: AbortSignal) =>
+      request<ReplacePreview>("POST", `/sources/${enc(id)}/csv/preview`, { body: file, raw: true, headers: { "content-type": "text/csv", "x-paneloom-filename": file.name }, signal }),
+    /** Replaces the file of a CSV source (admin). `affected` is the number of affected widgets the person was shown; the server refuses (409 `widgets_affected`, with the fresh `preview`) when it is not the current number. */
+    replaceCsv: (id: string, file: File, affected: number, signal?: AbortSignal) =>
+      request<{ source: SourceView; changes: { rows: number } }>("PUT", `/sources/${enc(id)}/csv`, {
+        query: { affected },
         body: file,
         raw: true,
         headers: { "content-type": "text/csv", "x-paneloom-filename": file.name },

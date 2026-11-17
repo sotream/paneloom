@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Replace the file of a CSV source, the dialogs and the CSV hint (`replace-csv-source`, 2 of 2)
+
+- **Replace file (new):** the "⋯" menu of a CSV source (admin only) has "Replace file", between "View data" and the divider. Step 1 chooses the file and analyses it (`POST /sources/{id}/csv/preview`); step 2 is a `confirm` dialog that names the dashboards on the source and the widgets that the new columns would break, and `PUT /sources/{id}/csv?affected=N` replaces the file. Nothing closes the dialog while the `PUT` runs; `409 widgets_affected` shows the fresh list, `409 source_changed`, `413`, `415` and `422` go back to step 1. After a success the row shows the new counts and a status line says what was replaced.
+- **CSV hint (behaviour change):** "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns." for the upload and the replacement. The file chooser accepts `.csv` and `.tsv` (`text/csv`, `text/tab-separated-values`); the client check accepts a name ending in `.csv` or `.tsv`, or either type. The texts for a refused file, a `415` and a malformed row say CSV or TSV and "comma, semicolon or tab" and no longer say "separated by commas".
+
 ### Every dialog and notice uses the design-system Dialog and Notice (`dialog-notice`, 2 of 2)
 
 - **Dialogs:** Connect PostgreSQL and Upload CSV (`connect`, `upload`, close on the scrim only while the form is pristine), delete source, delete dashboard (list and dashboard page) and revoke token (`danger`, Cancel first and the danger button last, the name in curly quotes in the title and in bold in the text, "This can’t be undone."), the Settings privacy question (`confirm`), Version history (`confirm`, no footer) and Access token created (`token`: no "×", only "Done", Escape and the scrim do not close it). The delete-source text is one bold run for up to 5 titles without a comma, else the list.
