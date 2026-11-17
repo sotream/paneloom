@@ -23,7 +23,7 @@ type Control = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement;
  *
  * The hook owns the text values of the fields named in `initial`. Spread `field(key)` on a `TextInput` (and the like), put `form` on the `<form noValidate>`,
  * call `submit()` first in the submit handler (send only when it returns true), `fail(key, message)` for a server error on a field and `clear(key)` to empty
- * a field after a failure without reporting it (the connection URL).
+ * a field after a failure without reporting it (the password).
  */
 export function useFormPolicy<K extends string>(rules: Partial<Record<K, Rule>>, initial: Record<K, string>) {
   const [values, setValues] = useState(initial);
@@ -62,10 +62,10 @@ export function useFormPolicy<K extends string>(rules: Partial<Record<K, Rule>>,
         if (values[k].trim() !== "") setArmed((p) => ({ ...p, [k]: true }));
       },
     }),
-    /** Checks every field, shows every error, asks for focus on the first invalid one. True when the form may be sent. */
-    submit: (): boolean => {
-      const keys = Object.keys(rules) as K[];
-      setArmed(Object.fromEntries(keys.map((k) => [k, true])) as Record<K, boolean>);
+    /** Checks every field (or only `only`), shows every error, asks for focus on the first invalid one. True when the form may be sent. */
+    submit: (only?: readonly K[]): boolean => {
+      const keys = only ?? (Object.keys(rules) as K[]);
+      setArmed((p) => ({ ...p, ...(Object.fromEntries(keys.map((k) => [k, true])) as Record<K, boolean>) }));
       setServer({});
       const bad = keys.some((k) => validate(rules[k], values[k], true) !== undefined);
       if (bad) setAsk((n) => n + 1);
@@ -84,6 +84,14 @@ export function useFormPolicy<K extends string>(rules: Partial<Record<K, Rule>>,
       setArmed((p) => ({ ...p, [k]: false }));
     },
   };
+}
+
+/** The message of the issue of a `400` at `path`, when the server sent one (its sentences are fixed and hold no value). */
+export function issueMessage(e: unknown, path: string): string | undefined {
+  const issues = e instanceof ApiError ? e.body?.["issues"] : undefined;
+  const hit = Array.isArray(issues) ? issues.find((i: unknown) => (i as { path?: unknown })?.path === path) : undefined;
+  const m = (hit as { message?: unknown } | undefined)?.message;
+  return typeof m === "string" && m !== "" ? m : undefined;
 }
 
 /** The paths of the issues of a `400` (`/key`, `/name`). Never their messages: those are the server's text. */
