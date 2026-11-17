@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Connect PostgreSQL dialog with structured fields, Test connection and a derived key (`connect-postgres-structured`, `connect-postgres-tls-hardening`, `source-role-warnings`, 2 of 2)
+
+- **Connect PostgreSQL (behaviour change):** the dialog is the designer's frame: Name, Host and Port, Database, User, Password, a collapsed "Advanced" (Schema, SSL mode, CA certificate, Currency) and a ghost "Test connection" at the left of the footer. **The Key field, the Connection URL field and the `CREATE ROLE` snippet are gone**; the app sends the fields and the server derives the key, which the hint under Name previews (`Key: shop_orders`).
+- **Test connection:** tries the connection without storing it and shows "Connected" with the number of readable tables, or "Couldn’t connect" with the plain sentence of the reason and focus on the field to fix; Connect shows the same sentences. SSL mode is Default, Verify full, Encrypt without verifying or Disable, with a hint that says what each does not stop; a CA certificate can be pasted for a private authority (checked for size and the PEM header before it is sent).
+- **Upload CSV:** no Key field; the hint under Name shows the key the server will derive.
+- **Role warning:** the warning "This role can create tables in <schema>..." shows on the source row after a reload too (the list answer carries `warnings`).
+- **`@paneloom/catalog/source-key`:** a browser entry for `deriveSourceKey` with no `zod`.
+
 ### Every dialog and notice uses the design-system Dialog and Notice (`dialog-notice`, 2 of 2)
 
 - **Dialogs:** Connect PostgreSQL and Upload CSV (`connect`, `upload`, close on the scrim only while the form is pristine), delete source, delete dashboard (list and dashboard page) and revoke token (`danger`, Cancel first and the danger button last, the name in curly quotes in the title and in bold in the text, "This can’t be undone."), the Settings privacy question (`confirm`), Version history (`confirm`, no footer) and Access token created (`token`: no "×", only "Done", Escape and the scrim do not close it). The delete-source text is one bold run for up to 5 titles without a comma, else the list.
