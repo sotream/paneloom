@@ -3,7 +3,7 @@ import { validateDashboard, type ValidationIssue } from "@paneloom/catalog";
 import { DataError, connectionReasons, toSourceSchema, type Connection, type Schema } from "@paneloom/data";
 import { decryptSecret } from "../crypto.js";
 import type { Actor } from "../auth/roles.js";
-import type { ApiDeps, SourceRow } from "./context.js";
+import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import { getSettings } from "./store.js";
 import { ApiError, SecretError } from "./util.js";
 
@@ -54,7 +54,7 @@ export async function withSource<T>(
   }
   const open = async () => {
     try {
-      return await deps.adapter.connect({ ...target(), schema, maxConnections: deps.config.sourcePoolSize });
+      return await adapterFor(deps, source).connect({ ...target(), schema, maxConnections: deps.config.sourcePoolSize });
     } catch (err) {
       if (err instanceof DataError) throw onUnreachable(reasonOf(err));
       throw err;
@@ -78,7 +78,7 @@ export function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpt
     source,
     async (conn) => {
       try {
-        return await deps.adapter.introspect(conn, {
+        return await adapterFor(deps, source).introspect(conn, {
           redactDefaults: true,
           ...(opts.samples ? { samples: opts.samples } : {}),
           ...(opts.values ? { values: true } : {}),

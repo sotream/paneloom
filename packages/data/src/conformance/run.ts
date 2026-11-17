@@ -319,8 +319,12 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
       for (const spec of [count(), q({ dimensions: [dim("id")], limit: 5 })]) {
         const compiled = adapter.compile(spec, sc);
         const plain = await estimate(conn!, compiled, { timeoutMs: 5000 });
-        for (const k of ["totalCost", "planRows", "heldRows"] as const)
-          if (typeof plain[k] !== "number" || !Number.isFinite(plain[k]) || plain[k] < 0) throw new Error(`${k} is not a finite, non-negative number: ${show(plain[k])}`);
+        // `totalCost` may be absent (an adapter that gives no cost); every number that is present must be finite and not negative
+        for (const k of ["totalCost", "planRows", "heldRows"] as const) {
+          const v = plain[k];
+          if (k === "totalCost" && v === undefined) continue;
+          if (typeof v !== "number" || !Number.isFinite(v) || v < 0) throw new Error(`${k} is not a finite, non-negative number: ${show(v)}`);
+        }
         if ("nodes" in plain && plain.nodes !== undefined) throw new Error("nodes are present without options.nodes");
         const withNodes = await estimate(conn!, compiled, { timeoutMs: 5000, nodes: true });
         if (!Array.isArray(withNodes.nodes) || withNodes.nodes.length === 0 || !withNodes.nodes.every((n) => typeof n.type === "string" && n.rows >= 0 && n.cost >= 0 && Number.isInteger(n.depth)))
@@ -334,7 +338,8 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
       if (typeof adapter.estimate !== "function") throw new Skip("the adapter has no estimate");
       const sc = await schema();
       const sorted = adapter.compile(q({ dimensions: [dim("id"), dim("note")], orderBy: [{ by: "note", dir: "asc" }], limit: 5 }), sc);
-      const guard = (maxCost: number) => ({ ...defaultLimits, guard: { maxCost, maxRows: 0, explainTimeoutMs: 5000 } });
+      // both limits are set: an adapter that gives no cost (MariaDB) is refused for the rows it must hold, the others for either
+      const guard = (limit: number) => ({ ...defaultLimits, guard: { maxCost: limit, maxRows: limit, explainTimeoutMs: 5000 } });
       await expectDataError(() => adapter.execute(conn!, sorted, guard(1)), "too_expensive", "a sorted query over a limit of 1");
       const res = await adapter.execute(conn!, sorted, guard(1_000_000_000));
       expectEqual(res.rowCount, 5, "a query within the limit");

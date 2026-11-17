@@ -60,13 +60,29 @@ export type QueryResult = {
 /** `type` is the planner's step name; `relation` and `index` only when the step has them. These names stay in the process. */
 export type PlanNode = { type: string; relation?: string; index?: string; rows: number; cost: number; depth: number };
 /** `heldRows`: the most rows one step (sort, hash, window, materialise) must hold before it returns a row, `0` when there is none. */
-export type Estimate = { totalCost: number; planRows: number; heldRows: number; nodes?: PlanNode[] };
+/** `totalCost` is absent for an adapter that cannot give a cost (MariaDB); the guard then compares only the numbers that are present. */
+export type Estimate = { totalCost?: number; planRows: number; heldRows: number; nodes?: PlanNode[] };
 export type EstimateOptions = { timeoutMs: number; signal?: AbortSignal; nodes?: boolean };
 
 export interface Connection {
   readonly adapterType: string;
   close(): Promise<void>;
+  /** Cuts every socket at once, for a caller whose deadline has passed (a stalled server never answers a polite `close`). */
+  destroy?(): void;
 }
+
+/** What `describeSession` returns at least; an adapter adds its own fields. `roleWritable` is `roleCanChangeData || roleCanCreate`. */
+export type SessionInfo = {
+  role: string;
+  serverVersion: string;
+  roleWritable: boolean;
+  /** Can change data or the server: refused by the service. */
+  roleCanChangeData: boolean;
+  /** Can create objects only: a warning. */
+  roleCanCreate: boolean;
+  /** True when the account could not be read or understood, so `roleCanChangeData` is true because the check fails closed. */
+  roleUnverified?: boolean;
+};
 
 /**
  * `distinct`: a query with dimensions and no measure compiles to SELECT DISTINCT, so `limit` counts distinct rows (a Filter's values).
@@ -85,6 +101,8 @@ export interface DataSourceAdapter<Config = unknown> {
   introspect(connection: Connection, options?: IntrospectOptions): Promise<Schema>;
   compile(spec: QuerySpec | unknown, schema: Schema, options?: CompileOptions): Compiled;
   execute(connection: Connection, compiled: Compiled, limits: Limits): Promise<QueryResult>;
+  /** The account check and diagnostics of a session. An adapter without it cannot be checked, and a source of its type is refused. */
+  describeSession?(connection: Connection): Promise<SessionInfo>;
   /** Plans the query without running it. An adapter without it is simply not guarded. */
   estimate?(connection: Connection, compiled: Compiled, options: EstimateOptions): Promise<Estimate>;
 }

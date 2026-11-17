@@ -4,7 +4,7 @@ import { DataError, type QueryResult } from "@paneloom/data";
 import { dateBounds, filterCompileOptions, filterRunQuery, trimFilterResult } from "./filter-run.js";
 import { audit, introspect, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
-import type { ApiDeps, SourceRow } from "./context.js";
+import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import { findSource, getSettings, type DashboardRow } from "./store.js";
 import { applyFilters, type ParsedFilter } from "./dashboard-filters.js";
 import { countRefusedExtras, guardLimits, refusal } from "./cost-guard.js";
@@ -103,13 +103,14 @@ export async function executeWidget(
         effective = applyFilters(widget, filters, schema, settings.redactColumns);
         const ran = effective.query === widget.query ? widget : { ...widget, query: effective.query };
         return withSource(deps, source, async (conn) => {
-          compiled = deps.adapter.compile(filterRunQuery(ran, ran.query, settings.redactColumns), schema, filterCompileOptions(ran));
-          const raw = await deps.adapter.execute(conn, compiled as never, limits);
+          const adapter = adapterFor(deps, source);
+          compiled = adapter.compile(filterRunQuery(ran, ran.query, settings.redactColumns), schema, filterCompileOptions(ran));
+          const raw = await adapter.execute(conn, compiled as never, limits);
           const main = trimFilterResult(ran, ran.query.limit, raw);
           const bounds = dateBounds(ran, ran.query, raw, settings.redactColumns);
           // a few more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
           const extras = opts.extras
-            ? await runExtras(countRefusedExtras(deps, deps.adapter), conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs, ...(effective.dateRange && { dateRange: effective.dateRange }) })
+            ? await runExtras(countRefusedExtras(deps, adapter), conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs, ...(effective.dateRange && { dateRange: effective.dateRange }) })
             : {};
           return { result: main, facts: { ...extras, ...(bounds && { dataBounds: bounds }) } };
         });

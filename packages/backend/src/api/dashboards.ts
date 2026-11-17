@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import { DataError, displaySql } from "@paneloom/data";
 import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
 import { checkDocument, insertAudit, introspect } from "./access.js";
-import type { ApiDeps } from "./context.js";
+import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, layoutSummary, readDocument, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
@@ -213,7 +213,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const effective = applyFilters(widget, filters, schema, settings.redactColumns);
       let compiled;
       try {
-        compiled = deps.adapter.compile(filterRunQuery(widget, effective.query, settings.redactColumns), schema, filterCompileOptions(widget));
+        compiled = adapterFor(deps, source).compile(filterRunQuery(widget, effective.query, settings.redactColumns), schema, filterCompileOptions(widget));
       } catch (err) {
         if (err instanceof DataError) throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
         throw err;
