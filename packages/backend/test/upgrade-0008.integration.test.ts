@@ -4,7 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { encryptSecret } from "../src/crypto.js";
 import { createFixtures, KEY, SRC_URL, startService, type Service } from "./api-harness.js";
-import { DATABASE_URL, resetDatabase, spawnCli, withClient } from "./helpers.js";
+import { DATABASE_URL, resetDatabase, spawnCli, withClient, migrationVersions } from "./helpers.js";
 
 // The fifth generation of the upgrade fixture: a store with migrations up to 0008 (fixtures/upgrade/README.md).
 // It backs "migrations only go forward" for `sources.currency`.
@@ -34,7 +34,7 @@ describe("a store written before migration 0009", () => {
     expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     const m = spawnCli(["migrate"], { DATABASE_URL });
     expect(await m.exit, m.stderr()).toBe(0);
-    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(await versions()).toEqual(migrationVersions());
     expect((await withClient(async (x) => (await x.query("SELECT currency FROM sources")).rows)).every((r: { currency: unknown }) => r.currency === null)).toBe(true);
   });
 

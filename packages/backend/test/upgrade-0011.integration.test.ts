@@ -4,7 +4,7 @@ import pg from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 import { encryptSecret } from "../src/crypto.js";
 import { createFixtures, KEY, SRC_URL, startService } from "./api-harness.js";
-import { DATABASE_URL, resetDatabase, spawnCli, withClient } from "./helpers.js";
+import { DATABASE_URL, resetDatabase, spawnCli, withClient, migrationVersions } from "./helpers.js";
 
 // The eighth generation of the upgrade fixture: a store with migrations up to 0011 (fixtures/upgrade/README.md).
 // It backs "migrations only go forward" for the columns `ca_ciphertext` and `role_warnings` of `sources`.
@@ -32,7 +32,7 @@ describe("a store written before migration 0012", () => {
     expect(sources.length).toBeGreaterThan(0);
     const m = spawnCli(["migrate"], { DATABASE_URL });
     expect(await m.exit, m.stderr()).toBe(0);
-    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(await versions()).toEqual(migrationVersions());
     expect(await columns()).toEqual(["ca_ciphertext", "role_warnings"]);
     expect(await withClient(async (x) => (await x.query("SELECT id, key, name FROM sources ORDER BY id")).rows)).toEqual(sources);
     expect((await withClient((x) => x.query("SELECT count(*)::int AS n FROM sources WHERE ca_ciphertext IS NOT NULL OR role_warnings IS NOT NULL"))).rows[0].n).toBe(0);

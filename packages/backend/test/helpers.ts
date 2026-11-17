@@ -1,6 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -125,3 +125,7 @@ export function dbProxy(port: number) {
     },
   };
 }
+
+/** The versions every migration in migrations/ stores in schema_migrations, from the file names (0014_x.sql is 14): the lists after a migrate are derived, never typed. */
+export const migrationVersions = (): number[] =>
+  readdirSync(resolve(import.meta.dirname, "../migrations")).filter((f) => /^\d+_.*\.sql$/.test(f)).map((f) => parseInt(f, 10)).sort((a, b) => a - b);

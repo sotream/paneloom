@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import pg from "pg";
 import { describe, expect, it } from "vitest";
-import { DATABASE_URL, resetDatabase, spawnCli, withClient } from "./helpers.js";
+import { DATABASE_URL, resetDatabase, spawnCli, withClient, migrationVersions } from "./helpers.js";
 
 // The sixth generation of the upgrade fixture: a store with migrations up to 0009 (fixtures/upgrade/README.md).
 // It backs "migrations only go forward" for the `delete` audit kind.
@@ -27,7 +27,7 @@ describe("a store written before migration 0010", () => {
     expect(before.length).toBeGreaterThan(0);
     const m = spawnCli(["migrate"], { DATABASE_URL });
     expect(await m.exit, m.stderr()).toBe(0);
-    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(await versions()).toEqual(migrationVersions());
     expect(await withClient(async (x) => (await x.query("SELECT id, kind FROM audit ORDER BY id")).rows)).toEqual(before);
     await insert("delete");
     await expect(insert("nope")).rejects.toThrow(/audit_kind_check/);
