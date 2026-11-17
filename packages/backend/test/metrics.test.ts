@@ -16,6 +16,8 @@ describe("metrics text", () => {
     m.run("generate", "ok", 1.5);
     m.run("run", "ok", 0.1);
     m.run("run", "rejected", 0);
+    m.run("export", "ok", 0.2);
+    m.rateLimited("export");
     m.modelTokens(100, 40);
     m.rateLimited("requests");
     m.budgetRejected("source_queries");
@@ -25,7 +27,9 @@ describe("metrics text", () => {
     expect(t).toContain('paneloom_http_request_duration_seconds_bucket{method="GET",route="/api/v1/dashboards/:id",le="0.025"} 2');
     expect(t).toContain('paneloom_http_request_duration_seconds_count{method="GET",route="/api/v1/dashboards/:id"} 2');
     expect(t).toContain('paneloom_runs_total{kind="generate",status="ok"} 1');
-    expect(t).toContain('paneloom_source_queries_total{status="ok"} 1');
+    expect(t).toContain('paneloom_runs_total{kind="export",status="ok"} 1');
+    expect(t).toContain('paneloom_rate_limited_total{limit="export"} 1');
+    expect(t).toContain('paneloom_source_queries_total{status="ok"} 2'); // a run and an export
     expect(t).toContain('paneloom_source_queries_total{status="rejected"} 1');
     expect(t).toContain('paneloom_model_tokens_total{direction="input"} 100');
     expect(t).toContain('paneloom_model_tokens_total{direction="output"} 40');

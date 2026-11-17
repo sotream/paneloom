@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Export a widget's data to CSV and Excel, backend (`widget-data-export`, 1 of 2)
+
+- **New:** `POST /api/v1/dashboards/{id}/widgets/{widgetId}/export?format=csv|xlsx` (viewer) answers a file with the rows of the widget's query under the dashboard filters: CSV (RFC 4180, UTF-8 with a byte-order mark, a leading `'` on a text cell that starts with `=`, `+`, `-`, `@`, tab or CR) or `.xlsx` (sheets "Data" and "About", written by our own code on `node:zlib`; no new dependency). It runs through the run route's own code (`executeWidget`: hidden-column refusal, run slots, source budget, deadline, row cap) and runs no extra aggregate. `X-Paneloom-Rows` and `X-Paneloom-Truncated` say what was written; a cut result also ends the file name in `-truncated`.
+- **New variable:** `RATE_LIMIT_EXPORT` (default 30 a minute per actor, 0 is off).
+- **New:** audit kind `export` (`GET /api/v1/runs?kind=export`; the message for an unknown kind now reads "Must be generate, edit, run, delete, chat, replace or export."); `export` is a value of the `kind` label of the run series and of the `limit` label of `paneloom_rate_limited_total`.
+- **Upgrade note:** migration `0014_audit_export.sql` rebuilds the `audit.kind` check to allow `export`. It briefly locks `audit`; the table is small.
+
 ### Query cost guard: EXPLAIN before a run refuses over-threshold queries (`query-cost-guard`, roadmap 1)
 
 - **Behaviour change (on by default):** a widget run is planned first (`EXPLAIN (FORMAT JSON)`, never `ANALYZE`, in the same read-only session) and refused with `422 query_too_expensive` when the plan costs more than `QUERY_MAX_COST` (default `1000000`) or holds more than `QUERY_MAX_ESTIMATED_ROWS` (default `5000000`) rows in a sort, hash, window or materialisation. A source with large tables can see refusals after the upgrade that did not exist before: **set `QUERY_MAX_COST=0` and `QUERY_MAX_ESTIMATED_ROWS=0` to turn the guard off** (no `EXPLAIN` is then sent), or raise the limits. `EXPLAIN_TIMEOUT` (default 3 s, 1 to 10) bounds the `EXPLAIN`.

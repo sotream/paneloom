@@ -91,7 +91,7 @@ describe("AUTO_MIGRATE", () => {
   it("three replicas migrate once", async () => {
     const ports = await Promise.all([serve({ AUTO_MIGRATE: "true" }), serve({ AUTO_MIGRATE: "true" }), serve({ AUTO_MIGRATE: "true" })]);
     for (const { port } of ports) await waitFor(async () => (await get(port, "/readyz")).status === 200, 30000);
-    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   });
 });
 

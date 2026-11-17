@@ -5,11 +5,11 @@ import type pg from "pg";
 /** Prometheus text format, written by hand. Every label value comes from a fixed set. */
 
 const METHODS = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"];
-const KINDS = ["generate", "edit", "chat", "run"];
+const KINDS = ["generate", "edit", "chat", "run", "export"];
 const STATUSES = ["ok", "partial", "clarification", "failed", "rejected", "timeout", "unreachable", "conflict", "refused"];
 const QUERY_STATUSES = ["ok", "rejected", "timeout", "unreachable", "refused"];
 const GUARD_RESULTS = ["passed", "refused", "refused_extra", "unavailable"];
-const LIMITS = ["requests", "model", "source_test", "source_test_global", "auth_failures", "run_actor", "run_source"];
+const LIMITS = ["requests", "model", "source_test", "source_test_global", "auth_failures", "run_actor", "run_source", "export"];
 const BUDGETS = ["source_queries", "model_tokens"];
 const BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30];
 
@@ -85,7 +85,7 @@ export class Metrics {
   run(kind: string, status: string, seconds: number): void {
     this.runs.inc({ kind: pick(kind, KINDS), status: pick(status, STATUSES) });
     this.runDuration.observe({ kind: pick(kind, KINDS) }, seconds);
-    if (kind === "run") this.queries.inc({ status: pick(status, QUERY_STATUSES) });
+    if (kind === "run" || kind === "export") this.queries.inc({ status: pick(status, QUERY_STATUSES) });
   }
   modelTokens(input: number, output: number): void {
     if (input > 0) this.tokens.inc({ direction: "input" }, input);

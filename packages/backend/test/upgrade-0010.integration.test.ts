@@ -28,7 +28,7 @@ describe("a store written before migration 0011", () => {
     expect(dashboards.length).toBeGreaterThan(0);
     const m = spawnCli(["migrate"], { DATABASE_URL });
     expect(await m.exit, m.stderr()).toBe(0);
-    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     expect(await withClient(async (x) => (await x.query("SELECT id, current_version FROM dashboards ORDER BY id")).rows)).toEqual(dashboards);
     expect(await withClient(async (x) => (await x.query("SELECT id, kind FROM audit ORDER BY id")).rows)).toEqual(audit);
     await insert("chat");

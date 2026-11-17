@@ -42,6 +42,8 @@ export const PERMISSIONS: Record<string, Role> = {
   "POST /api/v1/dashboards/:id/widgets/:widgetId/run": V,
   "GET /api/v1/dashboards/:id/widgets/:widgetId/choices": V,
   "POST /api/v1/dashboards/:id/widgets/:widgetId/copy": V,
+  // a viewer already gets these rows from the run route (same query, cap, hidden-column refusal, slots and budget); an export that returns more must raise this to editor
+  "POST /api/v1/dashboards/:id/widgets/:widgetId/export": V,
   "POST /api/v1/dashboards": E,
   "PUT /api/v1/dashboards/:id": E,
   "DELETE /api/v1/dashboards/:id": E,

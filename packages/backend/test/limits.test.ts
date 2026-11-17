@@ -102,6 +102,12 @@ describe("configuration of limits", () => {
     expect(loadConfig({ ...base, RATE_LIMIT_SOURCE_TEST: "3", RATE_LIMIT_SOURCE_TEST_GLOBAL: "100000" }, "serve").limits).toMatchObject({ sourceTest: 3, sourceTestGlobal: 100000 });
   });
 
+  it("the export limit: 30 per actor by default, 0 is off", () => {
+    expect(loadConfig(base, "serve").limits.export).toBe(30);
+    expect(loadConfig({ ...base, RATE_LIMIT_EXPORT: "0" }, "serve").limits.export).toBe(0);
+    expect(loadConfig({ ...base, RATE_LIMIT_EXPORT: "100000" }, "serve").limits.export).toBe(100000);
+  });
+
   it("reads values, and 0 turns a limit off", () => {
     const c = loadConfig({ ...base, RATE_LIMIT_REQUESTS: "0", RATE_LIMIT_MODEL: "5", SOURCE_QUERY_BUDGET: "100", MODEL_TOKEN_BUDGET: "50000", METRICS_PORT: "9464", TRUST_PROXY: "private" }, "serve");
     expect(c.limits).toMatchObject({ requests: 0, model: 5 });
@@ -113,6 +119,7 @@ describe("configuration of limits", () => {
   it.each([
     ["RATE_LIMIT_REQUESTS", "abc"], ["RATE_LIMIT_REQUESTS", "100001"], ["RATE_LIMIT_MODEL", "-1"], ["RATE_LIMIT_AUTH_FAILURES", "1.5"],
     ["RATE_LIMIT_SOURCE_TEST", "x"], ["RATE_LIMIT_SOURCE_TEST", "100001"], ["RATE_LIMIT_SOURCE_TEST_GLOBAL", "100001"], ["RATE_LIMIT_SOURCE_TEST_GLOBAL", "x"], ["RATE_LIMIT_SOURCE_TEST_GLOBAL", "-1"],
+    ["RATE_LIMIT_EXPORT", "-1"], ["RATE_LIMIT_EXPORT", "abc"], ["RATE_LIMIT_EXPORT", "100001"],
     ["SOURCE_QUERY_BUDGET", "10000001"], ["MODEL_TOKEN_BUDGET", "x"], ["METRICS_PORT", "0"], ["METRICS_PORT", "70000"], ["METRICS_PORT", "8080"], ["TRUST_PROXY", "nope"],
   ])("rejects %s=%s and names the variable", (name, value) => {
     expect(problems({ [name]: value })).toMatch(new RegExp(`^  ${name}: `, "m"));

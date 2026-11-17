@@ -14,11 +14,11 @@ function refused(deps: ApiDeps, budget: "source_queries" | "model_tokens", retry
   return new ApiError(429, "budget_exceeded", undefined, { budget }, { "retry-after": String(retryAfter) });
 }
 
-/** Counts a widget run against its source's hourly budget, or writes a `rejected` entry and throws a 429. */
-export async function takeSourceQuery(deps: ApiDeps, entry: Pick<AuditEntry, "sourceId" | "dashboardId" | "widgetId" | "traceId" | "actor">): Promise<void> {
+/** Counts a widget run or export (`entry.kind`) against its source's hourly budget, or writes a `rejected` entry and throws a 429. */
+export async function takeSourceQuery(deps: ApiDeps, entry: Pick<AuditEntry, "kind" | "sourceId" | "dashboardId" | "widgetId" | "traceId" | "actor">): Promise<void> {
   const v = await deps.limits.budgets.consume("source_queries", entry.sourceId, deps.limits.sourceQueryBudget, HOUR_MS);
   if (v.ok) return;
-  await audit(deps, { ...entry, kind: "run", status: "rejected", durationMs: 0 });
+  await audit(deps, { ...entry, status: "rejected", durationMs: 0 });
   throw refused(deps, "source_queries", v.retryAfter);
 }
 

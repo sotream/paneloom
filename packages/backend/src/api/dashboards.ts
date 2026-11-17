@@ -1,39 +1,16 @@
-import { dateBounds, filterCompileOptions, filterRunQuery, trimFilterResult } from "./filter-run.js";
+import { filterCompileOptions, filterRunQuery } from "./filter-run.js";
 import type { FastifyInstance } from "fastify";
 import { DataError, displaySql } from "@paneloom/data";
 import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
-import { audit, checkDocument, insertAudit, introspect, withSource } from "./access.js";
-import { takeSourceQuery } from "./budgets.js";
+import { checkDocument, insertAudit, introspect } from "./access.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, layoutSummary, readDocument, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
-import { countRefusedExtras, guardLimits, refusal } from "./cost-guard.js";
-import { runExtras } from "./run-extras.js";
+import { executeWidget } from "./execute-widget.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid } from "./util.js";
 
 type Params = { id: string; widgetId?: string; version?: string };
-
-/** What a widget run may take beyond `QUERY_TIMEOUT` (connect, introspection, the answer): the run's hard maximum is `QUERY_TIMEOUT` plus this. */
-const RUN_GRACE_MS = 20_000;
-
-/** Gives up on `work` after `ms`: aborts it (the data layer then drops its sockets) and rejects with `timeout`. */
-async function withRunDeadline<T>(ac: AbortController, ms: number, work: () => Promise<T>): Promise<T> {
-  let timer: NodeJS.Timeout | undefined;
-  const expired = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => {
-      ac.abort();
-      reject(new DataError("timeout", "The run took too long."));
-    }, ms);
-  });
-  const running = work();
-  running.catch(() => undefined); // when the deadline wins, the late failure is not reported
-  try {
-    return await Promise.race([running, expired]);
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 /** A request as the history shows it: at most 80 characters. */
 const cut = (text: string): string => (text.length > 80 ? `${text.slice(0, 79)}…` : text);
@@ -263,84 +240,9 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
       // validated before a budget unit is taken or anything runs
       const filters = parseFilters(req.body, d.document.widgets);
-      const source = await findSource(pool, d.source_id);
-      const started = performance.now();
-      const ac = new AbortController();
-      reply.raw.once("close", () => {
-        if (!reply.raw.writableFinished) ac.abort();
-      });
-      const entry = { kind: "run" as const, sourceId: source.id, dashboardId: d.id, widgetId: widget.id, traceId: req.traceId, actor: req.actor };
-      // at most a few runs in flight per person and per source: the browser keeps to 4, this holds when a script does not.
-      // A run over a cap is refused at once (it never waits), so the wait costs nothing of the deadline below, which starts with the work.
-      const slot = deps.limits.runs.acquire(req.actor?.id ?? "static", source.id);
-      if (!slot.ok) {
-        const limit = slot.by === "actor" ? "run_actor" : "run_source";
-        deps.metrics.rateLimited(limit);
-        deps.log.warn({ limit, actor: req.actor?.id ?? "unknown" }, "rate limited");
-        throw new ApiError(429, "rate_limited", undefined, {}, { "retry-after": "1" });
-      }
-      try {
-        await takeSourceQuery(deps, entry);
-        const done = (status: string, extra: { sql?: string; params?: unknown; text?: string } = {}) =>
-          audit(deps, { ...entry, status, durationMs: performance.now() - started, ...extra });
-        let compiled: { sql: string; params: readonly unknown[] } | undefined;
-        try {
-          let effective!: ReturnType<typeof applyFilters>;
-          // the whole run, extras included, has a hard maximum: a source that stops answering cannot hold it (audit L5)
-          const { result, facts } = await withRunDeadline(ac, deps.config.queryTimeoutMs + RUN_GRACE_MS, async () => {
-            const settings = await getSettings(pool);
-            // the flag on a hidden column: the compiler refuses a query that touches one (column_hidden)
-            const schema = await introspect(deps, source, { redactColumns: settings.redactColumns });
-            const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal, ...guardLimits(deps, source.id) };
-            // the widget's own query plus the dashboard filters that apply to it; the stored widget is not changed
-            effective = applyFilters(widget, filters, schema, settings.redactColumns);
-            const ran = effective.query === widget.query ? widget : { ...widget, query: effective.query };
-            return withSource(deps, source, async (conn) => {
-              compiled = deps.adapter.compile(filterRunQuery(ran, ran.query, settings.redactColumns), schema, filterCompileOptions(ran));
-              const raw = await deps.adapter.execute(conn, compiled as never, limits);
-              const main = trimFilterResult(ran, ran.query.limit, raw);
-              const bounds = dateBounds(ran, ran.query, raw, settings.redactColumns);
-              // a few more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
-              const extras = await runExtras(countRefusedExtras(deps, deps.adapter), conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs, ...(effective.dateRange && { dateRange: effective.dateRange }) });
-              return { result: main, facts: { ...extras, ...(bounds && { dataBounds: bounds }) } };
-            });
-          });
-          await done("ok", { sql: compiled!.sql, params: compiled!.params });
-          const { columns, rows, rowCount, truncated, durationMs } = result;
-          return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled!.sql, displaySql: displaySql(compiled!.sql), params: compiled!.params, currency: source.currency, ...facts, ...(effective.result && { dashboardFilters: effective.result }) };
-        } catch (err) {
-          const extra = compiled ? { sql: compiled.sql, params: compiled.params } : {};
-          if (err instanceof ApiError && err.code === "source_unreachable") {
-            await done("unreachable", extra);
-            throw err;
-          }
-          if (err instanceof DataError) {
-            if (err.code === "timeout") {
-              await done("timeout", extra);
-              throw new ApiError(504, "query_timeout", "The query took too long.");
-            }
-            if (err.code === "too_expensive") {
-              const r = refusal(deps, err);
-              deps.metrics.queryGuard("refused");
-              await done("refused", { ...extra, text: r.text });
-              throw r.error;
-            }
-            if (err.code === "cancelled") {
-              await done("unreachable", extra);
-              return reply.code(499).send({ error: "bad_request" });
-            }
-            if (err.code === "connection_failed" || err.code === "connection_closed") {
-              await done("unreachable", extra);
-              throw new ApiError(502, "source_unreachable", "The data source could not be reached.");
-            }
-            await done("rejected", extra);
-            throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
-          }
-          throw err;
-        }
-      } finally {
-        slot.release();
-      }
+      const { source, result, facts, effective, compiled } = await executeWidget(deps, req, reply, d, widget, filters, { kind: "run", extras: true });
+      const { columns, rows, rowCount, truncated, durationMs } = result;
+      return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled.sql, displaySql: displaySql(compiled.sql), params: compiled.params, currency: source.currency, ...facts, ...(effective.result && { dashboardFilters: effective.result }) };
     },
   });
 }
