@@ -83,3 +83,63 @@ export function displayOrder<R extends Record<string, unknown>>(widget: OrderWid
   if (!measure) return [...rows];
   return [...rows].sort((a, b) => largestFirst(num(a[measure.alias]), num(b[measure.alias])));
 }
+
+// ---- the number a card shows (one function for the screen, the alert and the report)
+
+type ReadingColumn = { alias: string; kind: string; type: string };
+type ReadingWidget = { component: string; query: { dimensions: { alias: string; bucket?: string | undefined }[]; measures: { alias: string }[] } };
+export type Reading =
+  | { ok: true; value: number | null; bucket?: string }
+  | { ok: false; reason: "not_numeric" | "truncated" | "measure_gone" };
+
+/**
+ * The number a KpiCard shows (its one measure of the last row) or a LineChart's `measure` (default the first) at its `last` or `previous` bucket.
+ * With a time bucket the rows are in ascending bucket order first. `value` is null for no data (no row, a null, a non-finite number); a measure that
+ * is not a number column is `not_numeric`, a cut result `truncated`, a named measure the query lacks `measure_gone`.
+ */
+export function readingNumber(
+  widget: ReadingWidget,
+  result: { columns: readonly ReadingColumn[]; rows: readonly Record<string, unknown>[]; truncated?: boolean },
+  options: { measure?: string; point?: "last" | "previous" } = {},
+): Reading {
+  const alias = options.measure ?? widget.query.measures[0]?.alias;
+  const col = result.columns.find((c) => c.kind === "measure" && c.alias === alias) ?? (options.measure === undefined ? result.columns[0] : undefined);
+  if (alias === undefined || !col || !widget.query.measures.some((m) => m.alias === col.alias)) return { ok: false, reason: "measure_gone" };
+  if (col.type !== "number") return { ok: false, reason: "not_numeric" };
+  if (result.truncated) return { ok: false, reason: "truncated" };
+  const time = widget.query.dimensions.find((d) => d.bucket)?.alias;
+  const rows = time ? [...result.rows].sort((a, b) => String(a[time] ?? "").localeCompare(String(b[time] ?? ""))) : result.rows;
+  const row = rows.at(options.point === "previous" ? -2 : -1);
+  const v = row?.[col.alias];
+  const n = v === null || v === undefined || v === "" ? Number.NaN : Number(v);
+  const bucket = time && row && row[time] !== null && row[time] !== undefined ? String(row[time]) : undefined;
+  return Number.isFinite(n) ? { ok: true, value: n, ...(bucket !== undefined && { bucket }) } : { ok: true, value: null };
+}
+
+const nf = (n: number, decimals?: number) => n.toLocaleString("en-US", { minimumFractionDigits: decimals ?? 0, maximumFractionDigits: decimals ?? 2 });
+
+/** A number as text with the rules of the frontend's `formatValue` (locale en-US; a percent is a fraction shown times 100). */
+export function formatReading(
+  v: unknown,
+  format: "number" | "percent" | "currency" = "number",
+  o: { decimals?: number | undefined; unit?: string | undefined; currency?: string | null | undefined; whole?: boolean; fraction?: "full" | "none" | "auto" } = {},
+): string {
+  if (v === null || v === undefined || v === "") return "–";
+  const n = Number(v);
+  if (!Number.isFinite(n)) return String(v);
+  if (format === "currency") {
+    if (o.unit) return `${o.unit} ${nf(n, o.decimals)}`;
+    if (o.currency) {
+      try {
+        const none = o.whole || o.fraction === "none" || (o.fraction === "auto" && Math.abs(n) >= 1000);
+        const digits = o.decimals !== undefined ? { minimumFractionDigits: o.decimals, maximumFractionDigits: o.decimals } : none ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {};
+        return new Intl.NumberFormat("en-US", { style: "currency", currency: o.currency, ...digits }).format(n);
+      } catch {
+        // an unknown code: the plain number below
+      }
+    }
+    return nf(n, o.decimals);
+  }
+  const s = format === "percent" ? `${nf(n * 100, o.decimals)}%` : nf(n, o.decimals);
+  return o.unit ? `${s} ${o.unit}` : s;
+}

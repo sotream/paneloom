@@ -2,9 +2,9 @@ Nothing here starts until the owner approves this change and the lead has confir
 
 ## 1. The shared run path and the shared number (pull request 1, about 300 lines, no change of behaviour)
 
-- [ ] 1.1 `api/execute-widget.ts`: replace `req` and `reply` by one `ExecuteCaller { traceId, actor, onAbort(cb) }`; the run and export routes build it (`reply.raw.once("close", ...)` is their `onAbort`); `ExecuteOptions.kind` gains `"alert" | "report"`; lines `:94-149` are not edited. The existing run, export, run-deadline and cost-guard tests pass unchanged.
+- [x] 1.1 `api/execute-widget.ts`: replace `req` and `reply` by one `ExecuteCaller { traceId, actor, onAbort(cb) }`; the run and export routes build it (`reply.raw.once("close", ...)` is their `onAbort`); `ExecuteOptions.kind` gains `"alert" | "report"`; lines `:94-149` are not edited. The existing run, export, run-deadline and cost-guard tests pass unchanged.
 - [ ] 1.2 `Actor.kind` gains `"job"` (type only); a test that no route returns a `job` actor.
-- [ ] 1.3 `@paneloom/catalog`: `readingNumber` and `formatReading` next to `displayOrder`, with a test that runs the frontend's `kpiValue` and `formatValue` cases through them (the frontend keeps its own copies; a cleanup is separate). Repro: a card with rows out of order reads the last in time order; a text and a date measure are `not_numeric`; a cut result is `truncated`.
+- [x] 1.3 `@paneloom/catalog`: `readingNumber` and `formatReading` next to `displayOrder`, with a test that runs the frontend's `kpiValue` and `formatValue` cases through them (the frontend keeps its own copies; a cleanup is separate). Repro: a card with rows out of order reads the last in time order; a text and a date measure are `not_numeric`; a cut result is `truncated`.
 
 ## 2. Store, configuration, audit, roles, metrics plumbing (pull request 2, about 900 lines plus the fixture)
 
