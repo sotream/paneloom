@@ -11,6 +11,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **`MenuItem`:** a `tone="danger"` item shows its icon after the label (at the right).
 - **Tests and checks:** dialog and notice tests (roles, focus, closing rules, the clone, footer order, the token value once in the DOM, the `onClose` type test), contrast pairs of the Notice and the Close icon from the token files, a scan of `dialog.css` and `notice.css` for colour, opacity, duration and size literals, the `--z-modal` fallback check; stories for every type and tone in both themes (also over the scrim); a layout check of the dialogs and notices (`layout/components.ts`: widths, 375 px, a tall dialog).
 
+### The animated logo (`animated-logo`, designer 2026-11-17)
+
+- **README:** the designer's animated P (light and dark files in `docs/images/`, committed as she made them) under the `# Paneloom` heading, through her `<picture>` snippet.
+- **First-run screen:** the Sources empty state shows the logo inline, once per appearance (on arriving, after "Try again", after the last source is deleted), above the first-run sentence, for any role. Reduced motion shows the finished P at once. The CSP does not change: her `<style>` block moved unchanged to `src/ui/paneloom-p.css` and `style="overflow:visible"` became a class; a test rebuilds her file and checks the hash.
+- The literal durations and curves of `src/ui/paneloom-p.css` are the one named exception to "every animation takes its time from a token". No dependency added. See `docs/ui.md`, "The logo".
+- Not done, open for the designer: a static P in the top bar and the favicon.
+
 ### Documentation
 
 - **`docs/architecture.md`:** how Paneloom works, with diagrams (the parts, a chat turn, a widget run), a real widget and its run response with the compiled SQL, what each part sees, why it is built this way and the main routes.
