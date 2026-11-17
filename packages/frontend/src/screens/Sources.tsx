@@ -27,7 +27,7 @@ import {
 } from "../messages.js";
 import type { SourceView } from "../types.js";
 import { TrashIcon } from "@paneloom/design-system";
-import { Badge, Button, ConfirmDelete, Dialog, FileInput, Menu, MenuDivider, MenuItem, Notice, PasswordInput, Screen, SelectInput, TextInput } from "../ui/index.js";
+import { Badge, Button, ConfirmDelete, Dialog, FileInput, Menu, MenuDivider, MenuItem, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextInput } from "../ui/index.js";
 
 const KEY_RULE: Rule = { empty: KEY_EMPTY, format: (v) => (KEY_PATTERN.test(v) ? undefined : KEY_INVALID) };
 const UPLOAD_RULES = { key: KEY_RULE, name: { empty: NAME_EMPTY } };
@@ -123,7 +123,10 @@ export function Sources() {
         </>
       )}
       {load.state === "ok" && sources.length === 0 && (
-        <p>{admin ? "No data source yet. Connect a PostgreSQL database or upload a CSV file to start." : "No data source yet. Ask an admin to connect one."}</p>
+        <>
+          <PaneloomLogo />
+          <p>{admin ? "No data source yet. Connect a PostgreSQL database or upload a CSV file to start." : "No data source yet. Ask an admin to connect one."}</p>
+        </>
       )}
       {sources.length > 0 && (
         <ul className="list">
