@@ -1,6 +1,6 @@
 ## 1. Tests that reproduce the findings (they fail on `main`)
 
-- [x] 1.1 `test/authz-hardening.test.ts`: M4 (valid token from a locked-out address, no credential does not count, IPv6 /64, `addressKey`), L16 (nosniff and CSP on JSON, HSTS only for https), M3 (`OIDC_DEFAULT_ROLE` default); `test/roles.test.ts`: L14 (fails closed; every registered route and method has a row); `test/repo.test.ts`: the ConfigMap's `TRUST_PROXY`
+- [x] 1.1 `test/authz-hardening.test.ts`: M4 (no credential does not count, a locked address is refused before comparing, IPv6 /64, `addressKey`; `test/auth-lock.test.ts`), L16 (nosniff and CSP on JSON, HSTS only for https), M3 (`OIDC_DEFAULT_ROLE` default); `test/roles.test.ts`: L14 (fails closed; every registered route and method has a row); `test/repo.test.ts`: the ConfigMap's `TRUST_PROXY`
 - [x] 1.2 `test/authz-hardening.integration.test.ts`: M3 (samples: viewer refused, setting honoured, hidden columns), L13 (the audit row), M5 (cap per actor, cap per source, bounded sessions, one session reused, closed on delete)
 - [x] 1.3 `test/source-pools.test.ts`, `test/max-connections.test.ts` (data): the new parts; `test/access.integration.test.ts`, `test/oidc-provider.integration.test.ts`, `test/limits.integration.test.ts`: the old expectations change with the decisions
 - [x] 1.4 Frontend: the "No access" screen, the viewer without the samples switch

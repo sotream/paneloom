@@ -53,7 +53,7 @@ describe("request limits", () => {
 });
 
 describe("failed sign-ins", () => {
-  it("slow guessing to the limit per address, but the right token still passes afterwards (M4)", async () => {
+  it("slow guessing to the limit per address: the address waits out the window, even with the right token (M4)", async () => {
     const { svc } = await setup({ RATE_LIMIT_AUTH_FAILURES: "10" });
     for (let i = 0; i < 10; i++) {
       const r = await svc.api("GET", "/api/v1/session", undefined, { token: `wrong-${i}`, headers: { "x-forwarded-for": `198.51.100.${i}` } });
@@ -62,9 +62,11 @@ describe("failed sign-ins", () => {
     const more = await svc.api("GET", "/api/v1/session", undefined, { token: "wrong-again" });
     expect(more.status).toBe(429);
     expect(more.headers.get("retry-after")).toBeTruthy();
-    // a valid credential is never refused for the failures of its address
-    expect((await svc.api("GET", "/api/v1/session")).status).toBe(200);
-    // and a request with no credential is a plain 401 that does not count
+    // over the limit, nothing is compared: the right token waits too
+    const right = await svc.api("GET", "/api/v1/session");
+    expect(right.status).toBe(429);
+    expect(right.headers.get("retry-after")).toBeTruthy();
+    // a request with no credential is a plain 401 that does not count
     expect((await svc.api("GET", "/api/v1/session", undefined, { token: null })).status).toBe(401);
     expect((await fetch(`http://127.0.0.1:${svc.port}/livez`)).status).toBe(200);
   });
@@ -74,8 +76,8 @@ describe("failed sign-ins", () => {
     const via = (ip: string, token?: string) => svc.api("GET", "/api/v1/session", undefined, { ...(token ? { token } : {}), headers: { "x-forwarded-for": ip } });
     for (let i = 0; i < 3; i++) expect((await via("203.0.113.9", "wrong")).status).toBe(401);
     expect((await via("203.0.113.9", "wrong")).status).toBe(429);
-    expect((await via("203.0.113.9", TOKEN)).status).toBe(200);
-    expect((await via("198.51.100.1", "wrong")).status).toBe(401);
+    expect((await via("203.0.113.9", TOKEN)).status).toBe(429);
+    expect((await via("198.51.100.1", TOKEN)).status).toBe(200);
   });
 
   it("successes do not count", async () => {

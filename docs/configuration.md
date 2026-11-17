@@ -31,7 +31,7 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `QUERY_MAX_ROWS` | no | no | `10000` | integer, 1 to 100000; rows returned by one widget query |
 | `RATE_LIMIT_REQUESTS` | no | no | `600` | integer requests per minute per actor, 0 to 100000; 0 is off. Per replica |
 | `RATE_LIMIT_MODEL` | no | no | `20` | integer per minute per actor for generation and widget edits, 0 to 100000; 0 is off. Per replica |
-| `RATE_LIMIT_AUTH_FAILURES` | no | no | `10` | integer failed sign-ins per minute per client address (an IPv6 address counts by its /64), 0 to 100000; 0 is off. A request with no credential does not count, and a valid credential always passes |
+| `RATE_LIMIT_AUTH_FAILURES` | no | no | `10` | integer failed sign-ins per minute per client address (an IPv6 address counts by its /64), 0 to 100000; 0 is off. Only a request that presents a credential and fails counts (a signed-out page load does not); an address over the limit gets `429` before any credential is compared, so even a right one waits for the window |
 | `TRUST_PROXY` | no | no | empty | comma list of CIDR ranges, addresses, `loopback` and `private`: the proxies whose `x-forwarded-for` is believed. Set it behind a proxy or Ingress (the Kubernetes example does) |
 | `RUN_CONCURRENCY_ACTOR` | no | no | `4` | integer widget runs in flight per actor, 0 to 1000; 0 is off. A run over the cap gets `429` `rate_limited` with `retry-after`. Per replica |
 | `RUN_CONCURRENCY_SOURCE` | no | no | `8` | integer widget runs in flight per source, over all actors, 0 to 1000; 0 is off. Per replica |

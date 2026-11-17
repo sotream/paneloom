@@ -38,19 +38,27 @@ async function appWith(limits: { requests?: number; authFailures?: number } = {}
 }
 
 describe("M4: the failed-authentication limit", () => {
-  it("lets a valid credential through from an address that is locked out", async () => {
+  it("passes a valid credential from an address under the limit, however many wrong ones came before", async () => {
+    const { get, stop } = await appWith();
+    for (let i = 0; i < 2; i++) expect((await get("203.0.113.9", `wrong-${i}`)).statusCode).toBe(401);
+    expect((await get("203.0.113.9", TOKEN)).statusCode).toBe(200);
+    await stop();
+  });
+
+  it("refuses an address over the limit until the window passes, even with a valid credential, and leaves other addresses alone", async () => {
     const { get, stop } = await appWith();
     for (let i = 0; i < 3; i++) expect((await get("203.0.113.9", `wrong-${i}`)).statusCode).toBe(401);
-    expect((await get("203.0.113.9", "wrong-again")).statusCode).toBe(429);
-    const ok = await get("203.0.113.9", TOKEN);
-    expect(ok.statusCode).toBe(200);
+    const locked = await get("203.0.113.9", TOKEN);
+    expect(locked.statusCode).toBe(429);
+    expect(Number(locked.headers["retry-after"])).toBeGreaterThanOrEqual(1);
+    expect((await get("203.0.113.10", TOKEN)).statusCode).toBe(200);
     await stop();
   });
 
   it("does not count a request that presents no credential", async () => {
     const { get, stop } = await appWith();
     for (let i = 0; i < 12; i++) expect((await get("203.0.113.9")).statusCode).toBe(401);
-    // still not locked: a wrong credential is a plain 401 and the first of three
+    // still not locked: a wrong credential is a plain 401 and the first of three, and the valid one passes
     expect((await get("203.0.113.9", "wrong")).statusCode).toBe(401);
     expect((await get("203.0.113.9", TOKEN)).statusCode).toBe(200);
     await stop();

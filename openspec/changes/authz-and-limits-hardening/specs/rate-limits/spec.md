@@ -2,13 +2,13 @@
 
 ### Requirement: Failed authentication
 
-The service SHALL authenticate a request first. A request with a valid credential SHALL always pass this check, whatever failed before from its address. A request that presents a credential (an `Authorization` header, or in `oidc` mode a session cookie) that does not authenticate SHALL be counted as a failure for its client address and, when `RATE_LIMIT_AUTH_FAILURES` (default 10, `0` off) failures happened in the last minute, SHALL be refused with `429` and `retry-after`. A request that presents no credential (a signed-out page load in `oidc` mode) SHALL be `401` and SHALL NOT count. Successful requests SHALL NOT count. An IPv6 address SHALL be counted by its first 64 bits (its /64), an IPv4 address as it is. The `401` answer for a single failure SHALL be unchanged. The client address SHALL be the socket address, unless `TRUST_PROXY` (a comma list of CIDR ranges or the words `loopback` and `private`; default empty) is set and the connection comes from one of those networks, in which case it is the rightmost address in `x-forwarded-for` that is not in `TRUST_PROXY`. An `x-forwarded-for` from an untrusted peer SHALL be ignored. An invalid `TRUST_PROXY` is a configuration error.
+A request that presents a credential (an `Authorization` header, or in `oidc` mode a session cookie) SHALL be refused with `429` and `retry-after` when its client address already has `RATE_LIMIT_AUTH_FAILURES` (default 10, `0` off) failures in the last minute, before any credential is compared, so a right credential waits for the window too. Otherwise it SHALL be authenticated, and one that does not authenticate SHALL be counted as a failure for its client address. A request that presents no credential (a signed-out page load in `oidc` mode) SHALL be `401` and SHALL NOT count. Successful requests SHALL NOT count. An IPv6 address SHALL be counted by its first 64 bits (its /64), an IPv4 address as it is. The `401` answer for a single failure SHALL be unchanged. The client address SHALL be the socket address, unless `TRUST_PROXY` (a comma list of CIDR ranges or the words `loopback` and `private`; default empty) is set and the connection comes from one of those networks, in which case it is the rightmost address in `x-forwarded-for` that is not in `TRUST_PROXY`. An `x-forwarded-for` from an untrusted peer SHALL be ignored. An invalid `TRUST_PROXY` is a configuration error.
 
 #### Scenario: Guessing slows down
 
 - **GIVEN** the default limit
-- **WHEN** one address sends 10 wrong tokens, then another wrong token, then the correct token
-- **THEN** the ten are `401`, the eleventh request is `429`, and the correct token succeeds from that address and from a different one
+- **WHEN** one address sends 10 wrong tokens, then another wrong token, then the correct token, and a different address sends the correct token
+- **THEN** the ten are `401`, the eleventh and twelfth requests are `429` and no credential was compared for them, and the correct token succeeds from a different address
 
 #### Scenario: Forwarded header from a stranger
 
@@ -24,8 +24,8 @@ The service SHALL authenticate a request first. A request with a valid credentia
 
 #### Scenario: No credential does not count
 
-- **WHEN** one address sends 20 requests with no credential and then one wrong token
-- **THEN** the 20 are `401` and the wrong token is `401`, not `429`
+- **WHEN** one address sends 20 requests with no credential, then one wrong token, then the correct token; and a signed-in person makes 10 requests with a valid session
+- **THEN** the 20 are `401`, the wrong token is `401`, the correct token is `200`, and the session requests are `200`
 
 #### Scenario: IPv6 by /64
 

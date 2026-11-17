@@ -61,15 +61,14 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     api.addHook("onRequest", async (req, reply) => {
       // IPv6 is counted by its /64
       const address = addressKey(clientAddress(req.socket.remoteAddress ?? "", headerOf(req, "x-forwarded-for"), limits.trust));
-      // authenticate first: a valid credential always passes, even from an address that has been failing
+      // an address over the failure limit is refused BEFORE any credential is compared, so it cannot keep guessing; only a request
+      // that presents a credential is held back (a signed-out page load presents none) and only failed credentials count
+      const failures = limits.authFailures;
+      const presented = presentsCredential(req, deps.auth);
+      if (failures && presented && failures.count(address) >= failures.limit) return refuse(reply, "auth_failures", failures, address, "unknown");
       const who = await authenticate(req, deps.auth);
       if (!who) {
-        const failures = limits.authFailures;
-        // only a request that presents a credential and fails counts; a signed-out page load presents none
-        if (failures && presentsCredential(req, deps.auth)) {
-          if (failures.count(address) >= failures.limit) return refuse(reply, "auth_failures", failures, address, "unknown");
-          failures.add(address);
-        }
+        if (failures && presented) failures.add(address);
         return reply.code(401).header("www-authenticate", "Bearer").send({ error: "unauthorized" });
       }
       req.actor = who;

@@ -166,6 +166,28 @@ describe("a person without a role", () => {
   });
 });
 
+describe("the failed-sign-in limit and signed-out page loads (M4)", () => {
+  it("never counts a cookie-less request, never counts a valid session, and counts a bad cookie", async () => {
+    await createFixtures();
+    const limited = await startService(ENV({ RATE_LIMIT_AUTH_FAILURES: "3" }));
+    try {
+      const base = `http://127.0.0.1:${limited.port}`;
+      for (let i = 0; i < 10; i++) expect((await fetch(`${base}/api/v1/session`)).status).toBe(401);
+      const { session } = await signIn({ groups: ["eng"] }, limited);
+      expect(session).toBeDefined();
+      // the person's own requests with a valid session are not failures
+      for (let i = 0; i < 10; i++) expect((await fetch(`${base}/api/v1/session`, { headers: { cookie: session!.cookie } })).status).toBe(200);
+      // a cookie that does not authenticate is a failed credential: three count, then the address waits
+      const bad = { cookie: "paneloom_session=garbage" };
+      for (let i = 0; i < 3; i++) expect((await fetch(`${base}/api/v1/session`, { headers: bad })).status).toBe(401);
+      expect((await fetch(`${base}/api/v1/session`, { headers: bad })).status).toBe(429);
+    } finally {
+      await limited.stop();
+    }
+    svc = await restart();
+  });
+});
+
 async function restart(): Promise<Service> {
   // the service above reset the store: start the main one again with its source and dashboard
   await svc.stop();
