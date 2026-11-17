@@ -119,13 +119,22 @@ for (const server of servers) {
     });
 
     describe("layer 5: the account", () => {
+      // one account that cannot be created fails its own test, loudly, and not the others
+      const setupFailure = new Map<string, unknown>();
       beforeAll(async () => {
-        for (const [name, grants] of ACCOUNTS) await createAccount(server, name, grants);
+        for (const [name, grants] of ACCOUNTS) {
+          try {
+            await createAccount(server, name, grants);
+          } catch (e) {
+            setupFailure.set(name, e);
+          }
+        }
       }, 120_000);
       afterAll(async () => {
         await dropAccounts(server, ACCOUNTS.map(([n]) => n));
       });
       it.each(ACCOUNTS)("%s", async (name, _grants, change, create, db = "fx") => {
+        if (setupFailure.has(name)) throw new Error(`the account ${name} could not be created: ${String((setupFailure.get(name) as Error)?.message ?? setupFailure.get(name))}`);
         const conn = await adapter.connect({ url: ACCOUNT(server, name, db) });
         try {
           const info = await (conn as unknown as { describeSession(): Promise<{ roleCanChangeData: boolean; roleCanCreate: boolean; roleUnverified?: boolean; flavor: string }> }).describeSession();

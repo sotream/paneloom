@@ -61,13 +61,19 @@ export async function seedFixture(server: Server): Promise<void> {
   }
 }
 
-/** An account with `grants` (the text after `GRANT `, each ending `ON ... TO <account>` is added here) and its test-only password. */
+/**
+ * An account with `grants`: each is the text after `GRANT ` up to the `ON ...` object, optionally followed by `WITH GRANT OPTION`, which belongs after the
+ * `TO` clause and is moved there. The account has a test-only password.
+ */
 export async function createAccount(server: Server, name: string, grants: string[]): Promise<void> {
   const a = await adminConnection(server);
   try {
     await a.query(`DROP USER IF EXISTS '${name}'@'%'`);
     await a.query(`CREATE USER '${name}'@'%' IDENTIFIED BY ${lit(PASSWORDS.acct)}`);
-    for (const g of grants) await a.query(`GRANT ${g} TO '${name}'@'%'`);
+    for (const g of grants) {
+      const m = /^(.*?)(\s+WITH GRANT OPTION)?$/i.exec(g)!;
+      await a.query(`GRANT ${m[1]} TO '${name}'@'%'${m[2] ?? ""}`);
+    }
   } finally {
     await a.end();
   }
