@@ -37,7 +37,7 @@ The image runs as a non-root user, needs no writable path, and serves the app an
 
 ## First sign-in
 
-Open the address, sign in with `AUTH_TOKEN`. The token is kept in the browser tab only and is gone when the tab closes. The first screen is Sources.
+Open the address, sign in with `AUTH_TOKEN`. Token mode is for one person or a trusted team: anyone with the token is an admin (use `AUTH_MODE=oidc` for people). The token is kept in the browser tab only and is gone when the tab closes. The first screen is Sources.
 
 ## Connect a source
 
