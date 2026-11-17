@@ -428,6 +428,7 @@ describe("injection corpus against the spec", () => {
     ["write forms", /^w-/],
     ["whole-spec payloads", /^s-/],
     ["rejected value payloads", /^v-/],
+    ["join payloads", /^j-/],
   ])("spec-built %s throw the stated code and path", (_name, re) => {
     let n = 0;
     for (const [id, [s, want]] of spec) {
