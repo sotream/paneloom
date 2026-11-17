@@ -10,7 +10,7 @@ import type { SourcePools } from "./pools.js";
 
 export interface ApiDeps {
   pool: pg.Pool;
-  config: Pick<Config, "authMode" | "authToken" | "secretKey" | "sandbox" | "queryTimeoutMs" | "queryMaxRows" | "model" | "sourcePoolSize">;
+  config: Pick<Config, "authMode" | "authToken" | "secretKey" | "sandbox" | "queryTimeoutMs" | "queryMaxRows" | "queryGuard" | "model" | "sourcePoolSize">;
   limits: Limits;
   auth: Auth;
   metrics: Metrics;

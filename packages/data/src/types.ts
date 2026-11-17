@@ -42,7 +42,11 @@ export type Compiled = {
   readonly columns: readonly ResultColumn[];
 };
 
-export type Limits = { timeoutMs: number; maxRows: number; signal?: AbortSignal };
+/** The cost guard: `execute` estimates the query first and refuses it (`too_expensive`) over a limit; `0` turns a limit off, both off sends nothing. */
+export type Guard = { maxCost: number; maxRows: number; explainTimeoutMs: number };
+/** What `execute` tells `limits.onGuard` about a guarded query that was not refused: `reason` is a SQLSTATE, `bad_json`, `missing_number` or `too_large`. */
+export type GuardEvent = { result: "passed" } | { result: "unavailable"; reason: string };
+export type Limits = { timeoutMs: number; maxRows: number; signal?: AbortSignal; guard?: Guard; onGuard?: (event: GuardEvent) => void };
 export const defaultLimits: Readonly<{ timeoutMs: number; maxRows: number }> = Object.freeze({ timeoutMs: 15000, maxRows: 10000 });
 
 export type QueryResult = {
@@ -52,6 +56,12 @@ export type QueryResult = {
   truncated: boolean;
   durationMs: number;
 };
+
+/** `type` is the planner's step name; `relation` and `index` only when the step has them. These names stay in the process. */
+export type PlanNode = { type: string; relation?: string; index?: string; rows: number; cost: number; depth: number };
+/** `heldRows`: the most rows one step (sort, hash, window, materialise) must hold before it returns a row, `0` when there is none. */
+export type Estimate = { totalCost: number; planRows: number; heldRows: number; nodes?: PlanNode[] };
+export type EstimateOptions = { timeoutMs: number; signal?: AbortSignal; nodes?: boolean };
 
 export interface Connection {
   readonly adapterType: string;
@@ -75,4 +85,6 @@ export interface DataSourceAdapter<Config = unknown> {
   introspect(connection: Connection, options?: IntrospectOptions): Promise<Schema>;
   compile(spec: QuerySpec | unknown, schema: Schema, options?: CompileOptions): Compiled;
   execute(connection: Connection, compiled: Compiled, limits: Limits): Promise<QueryResult>;
+  /** Plans the query without running it. An adapter without it is simply not guarded. */
+  estimate?(connection: Connection, compiled: Compiled, options: EstimateOptions): Promise<Estimate>;
 }

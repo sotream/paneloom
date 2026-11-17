@@ -89,6 +89,22 @@ groups:
           summary: "A source-query or model-token budget is spent"
           runbook: "docs/operations.md#paneloombudgetspent"
 
+      - alert: PaneloomQueriesRefused
+        expr: sum(increase(paneloom_query_guard_total{result="refused"}[1h])) > 0
+        for: 1h
+        labels: { severity: ticket }
+        annotations:
+          summary: "A widget run was refused by the cost guard as too heavy"
+          runbook: "docs/operations.md#paneloomqueriesrefused"
+
+      - alert: PaneloomCostGuardUnavailable
+        expr: sum(rate(paneloom_query_guard_total{result="unavailable"}[5m])) > 0
+        for: 15m
+        labels: { severity: ticket }
+        annotations:
+          summary: "The query cost guard cannot read estimates, so queries run unchecked"
+          runbook: "docs/operations.md#paneloomcostguardunavailable"
+
       - alert: PaneloomEventLoopLag
         expr: max(paneloom_event_loop_lag_seconds) > 0.1
         for: 10m

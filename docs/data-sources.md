@@ -37,6 +37,10 @@ Five layers, each tested on its own:
 | `timeoutMs` (statement time) | 15000 | 1 to 600000 |
 | `maxRows` (rows returned) | 10000 | 1 to 100000 |
 
+`Limits` can also carry a `guard` and an `onGuard` callback, off by default (`defaultLimits` has none): the cost guard. With `guard: { maxCost, maxRows, explainTimeoutMs }` (`maxCost` and `maxRows` integers from 0 to 1000000000000, `0` is off, both `0` sends nothing; `explainTimeoutMs` 1 to 10000) `execute` first asks the database for the plan of the very statement it is about to run, in the same session and read-only transaction (`EXPLAIN (FORMAT JSON)` of the cursor, never `ANALYZE`, so the query is planned and not run), and rejects with `too_expensive` without sending the query when the plan's `totalCost` is above `maxCost` or its `heldRows` above `maxRows`. `details` of that error: `reason` (`rows` or `cost`), `estimated` and `limit` (integers of that reason), `estimatedCost` and `estimatedRows`. A timeout of the estimate is `timeout`, no permission is `permission_denied`, a lost connection `connection_failed`; an estimate that cannot be read (another SQLSTATE, an answer that is not the expected JSON) does not stop the query: it runs under its own limits and `onGuard({ result: "unavailable", reason })` says so (`onGuard({ result: "passed" })` after a passed check). The estimate counts in `durationMs`, and `execute` settles within `timeoutMs + explainTimeoutMs + 5000`. An adapter without `estimate` ignores `guard`. The numbers are the planner's estimates: they can be wrong when statistics are missing or stale, so the guard complements the timeout and the caps and does not replace them.
+
+`estimate(connection, compiled, { timeoutMs, signal?, nodes? })` is the optional adapter function behind it, for callers that want the plan itself: it resolves with `{ totalCost, planRows, heldRows, nodes? }` (`totalCost` in the database's own units, `planRows` the rows the top node returns, `heldRows` the most rows one step (sort, hash, window, materialise) must hold, `0` when none; with `nodes: true` the steps in plan order as `{ type, relation?, index?, rows, cost, depth }`), and rejects with `estimate_unavailable` when the answer cannot be read. It validates `compiled` as `execute` does and never runs the query. The names in `nodes` stay inside the process.
+
 `QuerySpec.limit` (1 to 10000) and `maxRows` both apply; `truncated` is `true` only when rows were dropped by `maxRows`. A query that is still running when the time passes, or when the `AbortSignal` fires, is cancelled on the server. Connections use a pool of at most 4 sessions, a connect timeout of 10 seconds, and the session settings `timezone = UTC`, `search_path = pg_catalog`, `application_name = paneloom-source`.
 
 ## Values
@@ -65,7 +69,7 @@ Results are JSON values: integers, floats, `bigint` and `numeric` become numbers
 
 Every function rejects with a `DataError` (`code`, a one-line `message`, optional `path` and `sqlState`). Messages never contain passwords, host names, SQL text or data values. Codes:
 
-`invalid_config`, `connection_failed`, `connection_closed`, `invalid_limits`, `invalid_query`, `unknown_table`, `unknown_column`, `column_hidden`, `unknown_alias`, `duplicate_alias`, `type_mismatch`, `unsupported_capability`, `invalid_compiled`, `not_a_select`, `timeout`, `cancelled`, `permission_denied`, `read_only_violation`, `execution_failed`, `csv_empty`, `csv_too_large`, `csv_too_many_rows`, `csv_too_many_columns`, `csv_cell_too_large`, `csv_too_many_cells`, `csv_malformed`, `csv_invalid_encoding`, `invalid_dataset_id`, `dataset_exists`, `dataset_not_found`, `sandbox_is_internal_store`.
+`invalid_config`, `connection_failed`, `connection_closed`, `invalid_limits`, `invalid_query`, `unknown_table`, `unknown_column`, `column_hidden`, `unknown_alias`, `duplicate_alias`, `type_mismatch`, `unsupported_capability`, `invalid_compiled`, `not_a_select`, `timeout`, `cancelled`, `permission_denied`, `read_only_violation`, `execution_failed`, `too_expensive`, `estimate_unavailable`, `csv_empty`, `csv_too_large`, `csv_too_many_rows`, `csv_too_many_columns`, `csv_cell_too_large`, `csv_too_many_cells`, `csv_malformed`, `csv_invalid_encoding`, `invalid_dataset_id`, `dataset_exists`, `dataset_not_found`, `sandbox_is_internal_store`.
 
 A failure to connect also carries `details.reason` (not in `toJSON`, never any host, user, password, certificate or driver text): `host_unreachable`, `auth_failed`, `database_missing`, `schema_missing`, `ssl_required`, `ssl_unsupported`, `certificate_untrusted`, `ssl_failed` or `other`. The adapter chooses it from the driver error's `code` and, to tell an SSL refusal from a wrong password, its text (`parseUrlParts`, `connectionReasons` and `validateCaCertificate` are exported).
 
@@ -73,7 +77,7 @@ The connection is given to the driver part by part (host, port, user, database, 
 
 ## Writing an adapter
 
-Implement `DataSourceAdapter`: `type`, `capabilities`, `connect`, `introspect`, `compile(spec, schema, options)`, `execute`. Register it with `createAdapterRegistry().register(adapter)`. Prove it with the conformance suite:
+Implement `DataSourceAdapter`: `type`, `capabilities`, `connect`, `introspect`, `compile(spec, schema, options)`, `execute`, and optionally `estimate`. Register it with `createAdapterRegistry().register(adapter)`. Prove it with the conformance suite:
 
 ```ts
 import { runConformance } from "@paneloom/data/conformance";
@@ -89,4 +93,4 @@ const report = await runConformance({
 console.log(report.ok, report.results);
 ```
 
-The suite does not need a test runner. The 19 checks, in order: `introspect.shape`, `introspect.samples`, `compile.shape`, `compile.rejects-unknown`, `compile.unsupported-capability`, `compile.parameters-only`, `compile.injection-corpus`, `compile.distinct`, `execute.results`, `execute.types`, `execute.row-cap`, `execute.timeout`, `execute.cancel`, `execute.reusable`, `readonly.forged-compiled`, `readonly.write-forms`, `readonly.attempt-write`, `connect.invalid`, `close.idempotent`. A check that needs a missing optional hook is reported as skipped.
+The suite does not need a test runner. The 21 checks, in order: `introspect.shape`, `introspect.samples`, `compile.shape`, `compile.rejects-unknown`, `compile.unsupported-capability`, `compile.parameters-only`, `compile.injection-corpus`, `compile.distinct`, `execute.results`, `execute.types`, `execute.row-cap`, `execute.timeout`, `execute.cancel`, `execute.reusable`, `estimate.shape`, `estimate.guard`, `readonly.forged-compiled`, `readonly.write-forms`, `readonly.attempt-write`, `connect.invalid`, `close.idempotent`. A check that needs a missing optional hook, or an adapter without `estimate` (the two `estimate.*` checks), is reported as skipped.
