@@ -2,7 +2,7 @@ import pg from "pg";
 import { compileQuery } from "../compile.js";
 import { DataError } from "../errors.js";
 import type { Capabilities, CompileOptions, Compiled, Connection, DataSourceAdapter, IntrospectOptions, Limits, QueryResult, Schema } from "../types.js";
-import { CONNECT_CHECK_MS, clientConfig, destroySocket, executeOn, isPostgresConnection, mapPgError, PostgresConnection, type PostgresConfig } from "./connection.js";
+import { CONNECT_CHECK_MS, clientConfig, destroySocket, executeOn, isPostgresConnection, mapPgError, PostgresConnection, trackedPool, type PostgresConfig } from "./connection.js";
 import { introspect } from "./introspect.js";
 
 const DEFAULT_MAX_CONNECTIONS = 4;
@@ -85,7 +85,7 @@ export function createPostgresAdapter(options?: { capabilities?: Capabilities })
     async connect(config: PostgresConfig): Promise<Connection> {
       const { url, schema, ca, maxConnections } = validConfig(config);
       const cfg = clientConfig(url, ca);
-      const pool = new pg.Pool({ ...cfg, max: maxConnections });
+      const { pool, clients } = trackedPool(cfg, maxConnections);
       pool.on("error", () => undefined);
       try {
         const { rows } = await checkSchema(pool, schema);
@@ -94,10 +94,11 @@ export function createPostgresAdapter(options?: { capabilities?: Capabilities })
           throw new DataError("invalid_config", "The schema does not exist or the role has no USAGE on it.", { details: { reason: "schema_missing" } });
         }
       } catch (err) {
+        for (const c of clients) destroySocket(c); // a connect that timed out leaves its socket open
         await pool.end().catch(() => undefined);
         throw err instanceof DataError ? err : mapPgError(err, "connection_failed");
       }
-      return new PostgresConnection(pool, schema, cfg);
+      return new PostgresConnection(pool, schema, cfg, clients);
     },
     introspect: (conn: Connection, opts?: IntrospectOptions): Promise<Schema> => introspect(own(conn), opts),
     compile: (spec: unknown, schema: Schema, options?: CompileOptions): Compiled => compileQuery(spec, schema, capabilities, options),

@@ -514,7 +514,7 @@ describe("failure reasons", () => {
     expect(await storedUrl(r.body.id)).toContain("sslmode=no-verify");
   });
 
-  it.fails("BUG: a TLS handshake error (ERR_SSL_WRONG_VERSION_NUMBER) is reason other, not ssl_failed", async () => {
+  it("a TLS handshake error (ERR_SSL_WRONG_VERSION_NUMBER) is ssl_failed", async () => {
     const bad = await startFake({ kind: "bad-tls" });
     try {
       await both(fields({ host: "127.0.0.1", port: bad.port, sslmode: "no-verify" }), "ssl_failed", "bad tls");
@@ -561,7 +561,7 @@ describe("failure reasons", () => {
     }
   }, 40_000);
 
-  it.fails("BUG: after a probe of a server that never answers, the listener never sees the connection closed", async () => {
+  it("after a probe of a server that never answers, the listener sees the connection closed", async () => {
     const silent = await startFake({ kind: "silent" });
     try {
       await s.api("POST", "/api/v1/sources/test", fields({ host: "127.0.0.1", port: silent.port, sslmode: "disable" }));
