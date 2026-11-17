@@ -3,6 +3,7 @@ import type { Config } from "../config.js";
 import type { Log } from "../logger.js";
 import type pg from "pg";
 import { Budgets } from "./budget.js";
+import { RunSlots } from "./runs.js";
 import { SlidingWindow } from "./window.js";
 
 export type LimitConfig = Pick<Config, "limits" | "budgets">;
@@ -12,6 +13,7 @@ export interface Limits {
   requests: SlidingWindow | undefined;
   model: SlidingWindow | undefined;
   authFailures: SlidingWindow | undefined;
+  runs: RunSlots;
   trust: BlockList | undefined;
   budgets: Budgets;
   sourceQueryBudget: number;
@@ -26,6 +28,7 @@ export function createLimits(config: LimitConfig, pool: pg.Pool, log: Log, now: 
     requests: make(config.limits.requests, now),
     model: make(config.limits.model, now),
     authFailures: make(config.limits.authFailures, now),
+    runs: new RunSlots(config.limits.runsPerActor, config.limits.runsPerSource),
     trust: config.limits.trust,
     budgets: new Budgets(pool, log, now),
     sourceQueryBudget: config.budgets.sourceQueries,

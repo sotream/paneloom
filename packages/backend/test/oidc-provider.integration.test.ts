@@ -83,10 +83,11 @@ describe.skipIf(!ISSUER)("OIDC against Keycloak", () => {
 
   beforeAll(async () => {
     await createFixtures();
-    svc = await startService(env());
+    svc = await startService(env({ OIDC_DEFAULT_ROLE: "viewer" }));
     svc.script([json(D)]);
     await svc.api("POST", "/api/v1/sources", crmBody);
-    strict = await startService(env({ OIDC_DEFAULT_ROLE: "none" }), { reset: false });
+    // the default is none: no OIDC_DEFAULT_ROLE
+    strict = await startService(env(), { reset: false });
   });
   afterAll(async () => {
     await strict?.stop();
@@ -113,18 +114,19 @@ describe.skipIf(!ISSUER)("OIDC against Keycloak", () => {
     });
   }
 
-  it("gives a person in no mapped group the default role (viewer)", async () => {
+  it("gives a person in no mapped group the default role (viewer, set on purpose)", async () => {
     const r = await signIn(base(svc), USERS.nogroup);
     expect(r.callback.status).toBe(302);
     const me = await (await sessionOf(base(svc), r.app)).json();
     expect(me).toMatchObject({ ok: true, actor: { role: "viewer" } });
   });
 
-  it("refuses a person in no mapped group when the default role is none", async () => {
+  it("gives a person in no mapped group no access when the default role is none (the default)", async () => {
     const r = await signIn(base(strict), USERS.nogroup);
-    expect(r.callback.status).toBe(403);
-    expect(r.app.has("paneloom_session")).toBe(false);
-    expect((await sessionOf(base(strict), r.app)).status).toBe(401);
+    expect(r.callback.status).toBe(302);
+    expect(r.app.has("paneloom_session")).toBe(true);
+    const me = await sessionOf(base(strict), r.app);
+    expect([me.status, await me.json()]).toEqual([403, { error: "no_access" }]);
     expect((await signIn(base(strict), USERS.editor)).app.has("paneloom_session")).toBe(true);
   });
 

@@ -50,3 +50,18 @@ export function clientAddress(peer: string, forwardedFor: string | undefined, tr
   }
   return p;
 }
+
+/**
+ * The key a client is counted under: an IPv4 address as it is, an IPv6 address by its /64 (one subscriber or host owns
+ * a whole /64, so counting each full address would let one client rotate through it).
+ */
+export function addressKey(address: string): string {
+  if (isIP(address) !== 6) return address;
+  const [head = "", tail] = address.split("%")[0]!.toLowerCase().split("::") as [string, string | undefined];
+  const groups = (s: string): string[] => (s === "" ? [] : s.split(":"));
+  const h = groups(head);
+  const t = groups(tail ?? "");
+  const tailWidth = t.reduce((n, g) => n + (g.includes(".") ? 2 : 1), 0);
+  const full = tail === undefined ? h : [...h, ...Array<string>(Math.max(0, 8 - h.length - tailWidth)).fill("0"), ...t];
+  return `${full.slice(0, 4).map((g) => (parseInt(g, 16) || 0).toString(16)).join(":")}::/64`;
+}
