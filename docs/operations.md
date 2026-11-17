@@ -4,6 +4,10 @@
 
 The service has `/startupz`, `/livez` and `/readyz` (no token needed). `/readyz` reports the store and migrations. Where there is no HTTP probe (ECS, Docker) use `paneloom healthcheck`, which needs no curl in the image. Logs are structured JSON on stdout (`LOG_LEVEL`); requests are logged with the path without the query, never a credential.
 
+### Behind an Ingress or a load balancer
+
+The probes are for the kubelet, the orchestrator and the load balancer's health check, not for the public: `/readyz` runs a query against the store on every call and has no authentication, so a flood of it can fill the connection pool and mark every replica not ready. The Kubernetes example (`deploy/k8s/ingress.yaml`) routes only `/api`, `/auth`, `/assets`, `/`, `/index.html` and `/favicon.svg`; keep it that way when you add a rule, and do not route `/livez`, `/readyz` or `/startupz` from outside. The probes answer any `Host`, so a pod IP works. Everything else needs the `Host` to match `PUBLIC_URL` (set it, [security.md](security.md)): a `421` on every request after an upgrade means `PUBLIC_URL` is missing or names another host than the one the proxy forwards.
+
 ## Migrations
 
 `paneloom migrate` applies pending SQL migrations and is forward-only. Run it before a new version takes traffic: a Kubernetes Job (`deploy/k8s/migrate-job.yaml`), an init container, or an ECS one-off task with the command override `["migrate"]`. `AUTO_MIGRATE=true` is for the Compose quick start only: replicas would race. See [../deploy/README.md](../deploy/README.md).
@@ -168,4 +172,5 @@ Replicas report different `version` labels of `paneloom_build_info` for over 30 
 - `/readyz` not ready: the database is unreachable or migrations are pending.
 - "The model could not be reached": Ollama is not running or `OLLAMA_HOST` is wrong; `docs/model.md` lists the error codes.
 - "CSV upload is not set up on this server": set both sandbox URLs.
+- "Another file is being loaded right now" (`429 csv_busy`): a replica loads one CSV at a time; wait for the other upload to end and try again. A 50 MiB file needs about 200 MiB of memory at its peak; keep the pod limit at 256Mi or more.
 - "The data source could not be reached": check the URL, the role and the schema of the source.

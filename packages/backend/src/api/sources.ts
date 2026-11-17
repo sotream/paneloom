@@ -224,6 +224,19 @@ export function csvUploadError(err: DataError): ApiError {
   return new ApiError(422, "csv_invalid", `The file was rejected (${err.code}).`, { reason: err.code, ...(typeof row === "number" ? { row } : {}) });
 }
 
+let csvBusy = false;
+/**
+ * The one CSV slot of this process (a replica): a file is held in memory while it is parsed and loaded, so only one load runs at a
+ * time. Returns the release function, or throws `429 csv_busy` when a load is running. Every route that loads a file takes it.
+ */
+export function takeCsvSlot(): () => void {
+  if (csvBusy) throw new ApiError(429, "csv_busy", "Another CSV file is being loaded. Try again in a moment.");
+  csvBusy = true;
+  return () => {
+    csvBusy = false;
+  };
+}
+
 /** `POST /api/v1/sources/csv`: the raw body is the file. */
 export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
   void app.register(async (csv) => {
@@ -245,37 +258,43 @@ export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
         const rawCurrency = q["currency"];
         const currency = readCurrency(rawCurrency === "" ? undefined : rawCurrency, "/currency", issues) ?? null;
         if (issues.length > 0) throw invalid(issues);
-        if (await keyTaken(deps, key)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
-        const filename = req.headers["x-paneloom-filename"];
-        const datasetId = `d${randomBytes(8).toString("hex")}`;
-        let loaded;
+        // one upload at a time per replica (audit M1): the second gets 429 at once and its body is never read
+        const release = takeCsvSlot();
         try {
-          loaded = await loadCsv({
-            writerUrl: sandbox.writerUrl,
-            datasetId,
-            input: req.body as AsyncIterable<Uint8Array>,
-            ...(typeof filename === "string" ? { filename } : {}),
-            grantTo: decodeURIComponent(new URL(sandbox.readerUrl).username),
-          });
-        } catch (err) {
-          if (err instanceof DataError) {
-            throw csvUploadError(err);
+          if (await keyTaken(deps, key)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
+          const filename = req.headers["x-paneloom-filename"];
+          const datasetId = `d${randomBytes(8).toString("hex")}`;
+          let loaded;
+          try {
+            loaded = await loadCsv({
+              writerUrl: sandbox.writerUrl,
+              datasetId,
+              input: req.body as AsyncIterable<Uint8Array>,
+              ...(typeof filename === "string" ? { filename } : {}),
+              grantTo: decodeURIComponent(new URL(sandbox.readerUrl).username),
+            });
+          } catch (err) {
+            if (err instanceof DataError) {
+              throw csvUploadError(err);
+            }
+            throw err;
           }
-          throw err;
+          const id = randomUUID();
+          const dataset = { table: loaded.table, rowCount: loaded.rowCount, columns: loaded.columns.map((c) => ({ name: c.name, type: c.logicalType })) };
+          try {
+            await deps.pool.query(
+              "INSERT INTO sources (id, key, name, type, dataset_id, dataset, currency) VALUES ($1, $2, $3, 'csv', $4, $5, $6)",
+              [id, key, name, datasetId, JSON.stringify(dataset), currency],
+            );
+          } catch (err) {
+            await dropDataset(sandbox.writerUrl, datasetId).catch(() => undefined);
+            if ((err as { code?: string }).code === "23505") throw new ApiError(409, "source_key_taken", "A source with this key exists.");
+            throw err;
+          }
+          return reply.code(201).send(sourceView(await findSource(deps.pool, id)));
+        } finally {
+          release();
         }
-        const id = randomUUID();
-        const dataset = { table: loaded.table, rowCount: loaded.rowCount, columns: loaded.columns.map((c) => ({ name: c.name, type: c.logicalType })) };
-        try {
-          await deps.pool.query(
-            "INSERT INTO sources (id, key, name, type, dataset_id, dataset, currency) VALUES ($1, $2, $3, 'csv', $4, $5, $6)",
-            [id, key, name, datasetId, JSON.stringify(dataset), currency],
-          );
-        } catch (err) {
-          await dropDataset(sandbox.writerUrl, datasetId).catch(() => undefined);
-          if ((err as { code?: string }).code === "23505") throw new ApiError(409, "source_key_taken", "A source with this key exists.");
-          throw err;
-        }
-        return reply.code(201).send(sourceView(await findSource(deps.pool, id)));
       },
     });
   });

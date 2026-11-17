@@ -210,6 +210,7 @@ export const csvReasonText: Record<string, string> = {
   csv_too_many_rows: "The file has more than 1,000,000 rows. Split it into smaller files, or keep only the rows you need.",
   csv_too_many_columns: "The file has more than 200 columns. Remove the columns you do not need.",
   csv_cell_too_large: "A cell or a column name holds more than 64 KB of text. Shorten it or remove that column.",
+  csv_too_many_cells: "The file has too many cells (rows times columns, empty cells count). Remove the columns or rows you do not need, or split it into smaller files.",
   csv_malformed: "The file could not be read as CSV. Open it in a spreadsheet, look for a stray quotation mark, and save it again as CSV.",
   csv_invalid_encoding: "The file has characters that cannot be read, so it may not be a text file. Open it in a spreadsheet and save it again as CSV (UTF-8).",
 };
@@ -242,6 +243,7 @@ export type CsvFailure = { at: "file" | "key" | "name" | "form"; text: string };
 
 export function csvFailure(e: unknown): CsvFailure {
   if (!(e instanceof ApiError)) return { at: "form", text: GENERIC };
+  if (e.status === 429 && e.code === "csv_busy") return { at: "form", text: "Another file is being loaded right now. Wait a moment and try again." };
   if (e.status === 429) return { at: "form", text: RATE_LIMITED };
   if (e.status === 0) return { at: "form", text: "The upload did not reach the server. Check your connection and try again." };
   if (e.status === 413) return { at: "file", text: CSV_TOO_LARGE };

@@ -24,6 +24,15 @@ function installFatalHandlers(log: Log): void {
   process.on("unhandledRejection", fatal);
 }
 
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** One startup warning when token mode (no roles) is reachable at a non-loopback PUBLIC_URL. */
+export function warnTokenMode(config: Pick<Config, "authMode" | "publicUrl">, log: Pick<Log, "warn">): void {
+  if (config.authMode !== "token" || !config.publicUrl) return;
+  if (LOOPBACK.has(new URL(config.publicUrl).hostname.toLowerCase())) return;
+  log.warn("Token mode has no roles: anyone with the token is an admin. Use AUTH_MODE=oidc for people.");
+}
+
 /** Runs the service until a signal arrives. Resolves never; exits the process. */
 export async function serve(config: Config): Promise<void> {
   const log = createLogger(config.logLevel);
@@ -51,9 +60,10 @@ export async function serve(config: Config): Promise<void> {
     log.info({ issuer: config.oidc.issuer }, "oidc sign-in enabled");
     if (config.authToken !== "") log.warn("the static AUTH_TOKEN stays enabled as an admin credential");
   }
+  warnTokenMode(config, log);
   const auth = { mode: config.authMode, staticToken: config.authToken, oidc, pool };
   const api = { pool, config, log, provider, adapter: createPostgresAdapter(), version, limits: createLimits(config, pool, log), metrics, auth };
-  const app = buildApp({ log, readiness, state, api, metrics, ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
+  const app = buildApp({ log, readiness, state, api, metrics, ...(config.publicUrl ? { publicHost: new URL(config.publicUrl).host } : {}), ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
   const metricsListener = config.metricsPort ? metricsServer(metrics, pool) : undefined;
 
   try {
