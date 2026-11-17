@@ -64,10 +64,23 @@ Focus SHALL start on "Cancel". "Replace file" SHALL call `PUT /api/v1/sources/<i
 - **WHEN** the preview succeeds
 - **THEN** an alert dialog named `Replace the file of “paneloom_shop_orders”?` is open with the text "Both dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names.", a list of the two titles, the line "The new file has 1200 rows and 8 columns." (with the counts of the preview), no list of widgets, the buttons "Cancel" then "Replace file", a Close button, and focus is on "Cancel"
 
-#### Scenario: Other numbers of dashboards
+#### Scenario: One dashboard
 
-- **WHEN** the source has 0, 1 and 5 dashboards
-- **THEN** the paragraph reads "No dashboard uses this source yet." (with no designer's sentence and no list), "The dashboard on this source will read the new file. Widgets keep working if the columns they use have the same names." and "All 5 dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names."
+- **GIVEN** the source has one dashboard, "Shop sales"
+- **WHEN** the preview succeeds
+- **THEN** the paragraph reads "The dashboard on this source will read the new file. Widgets keep working if the columns they use have the same names." and the list shows the one title
+
+#### Scenario: More than two dashboards
+
+- **GIVEN** the source has five dashboards
+- **WHEN** the preview succeeds
+- **THEN** the paragraph reads "All 5 dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names." and the list shows the five titles
+
+#### Scenario: No dashboard
+
+- **GIVEN** the source has no dashboard
+- **WHEN** the preview succeeds
+- **THEN** the paragraph reads "No dashboard uses this source yet." with neither the designer's second sentence nor a list, and the button is still "Replace file"
 
 #### Scenario: Affected widgets are named before the confirm
 
