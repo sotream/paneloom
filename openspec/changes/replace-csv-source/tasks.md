@@ -17,11 +17,11 @@
 
 ## 3. Frontend
 
-- [ ] 3.1 The Dialog in the types `upload` and `confirm` and `DialogFooter` (Close button, Cancel first, main action last): use the component of `dialog-notice` if it is built; otherwise add only these properties to the present `Dialog` in the form that change describes (see "Dependency"); the `Notice` tones `error` and `warning` likewise
-- [ ] 3.2 `api.ts`: `previewCsvReplacement(id, file, signal)` and `replaceCsv(id, file, affected, signal)`; `types.ts` for the preview body; the mock API of the tests
-- [ ] 3.3 `messages.ts`: the new `CSV_HINT`, `csvFileProblem` for `.csv` and `.tsv`, the "not a CSV or TSV" text, the `415` text, the malformed-row text without "commas"; a replace-specific failure mapping (`403` "Only an admin can replace a file.", `409` codes, `404`); `csv-messages.test.ts` extended
-- [ ] 3.4 `Sources.tsx`: the "Replace file" item (CSV sources, admin only, between "View data" and the divider); the flow component with the two dialogs; the lists with the 100 cap; the status line; focus return to the ⋯ button; the row's counts update
-- [ ] 3.5 Upload CSV: `accept`, the hint, the client check (`FileDrop` unchanged); the Storybook story and the design-system test that carry the old hint text
+- [x] 3.1 The Dialog in the types `upload` and `confirm` and `DialogFooter` (Close button, Cancel first, main action last): use the component of `dialog-notice` if it is built; otherwise add only these properties to the present `Dialog` in the form that change describes (see "Dependency"); the `Notice` tones `error` and `warning` likewise
+- [x] 3.2 `api.ts`: `previewCsvReplacement(id, file, signal)` and `replaceCsv(id, file, affected, signal)`; `types.ts` for the preview body; the mock API of the tests
+- [x] 3.3 `messages.ts`: the new `CSV_HINT`, `csvFileProblem` for `.csv` and `.tsv`, the "not a CSV or TSV" text, the `415` text, the malformed-row text without "commas"; a replace-specific failure mapping (`403` "Only an admin can replace a file.", `409` codes, `404`); `csv-messages.test.ts` extended
+- [x] 3.4 `Sources.tsx`: the "Replace file" item (CSV sources, admin only, between "View data" and the divider); the flow component with the two dialogs; the lists with the 100 cap; the status line; focus return to the ⋯ button; the row's counts update
+- [x] 3.5 Upload CSV: `accept`, the hint, the client check (`FileDrop` unchanged); the Storybook story and the design-system test that carry the old hint text
 - [ ] 3.6 Frontend tests (`replace-file.test.tsx`): the menu (CSV, PostgreSQL, editor), step 1 and its failures, the analysing state and its Cancel, the confirm text for 0, 1, 2 and 5 dashboards with the designer's sentence verbatim, the affected widgets named before the button, the `PUT` call (`affected`, headers, file), busy state (nothing closes), success (row, status, focus), `409 widgets_affected` with the new list, `409 source_changed`, `422` back to step 1, `404`, Cancel and Escape at both steps, the 100 cap
 - [ ] 3.7 Accessibility and layout: the `a11y` job covers both dialogs in both themes; the layout check at 360 and 1280 px with a long list; no new allowlist entry; reduced motion unchanged (the Dialog's own)
 
