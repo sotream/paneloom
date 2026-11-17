@@ -19,9 +19,9 @@
 - **WHEN** `unsafeExecuteForTests` is called with a Postgres connection and with a MySQL connection
 - **THEN** each runs through its own adapter's session setup, and a connection of any other type is rejected
 
-### Requirement: Optional members of the adapter interface
+### Requirement: An optional describeSession of the adapter interface
 
-`DataSourceAdapter` SHALL have two optional members. `describeSession?(connection): Promise<SessionInfo>` SHALL return at least `role`, `serverVersion`, `roleWritable`, `roleCanChangeData` and `roleCanCreate`, plus fields that are specific to the adapter; the backend SHALL use it for the account check and the Test route instead of casting a connection to a driver class; an adapter that has none SHALL be treated as one that cannot be checked and the registration of a source of its type SHALL be refused. `estimate?` is reserved for `query-cost-guard` and SHALL NOT be defined by this change. The registry's check of required members SHALL stay `connect`, `introspect`, `compile`, `execute`.
+`DataSourceAdapter` SHALL have the optional member: Promise<SessionInfo>` SHALL return at least `role`, `serverVersion`, `roleWritable`, `roleCanChangeData` and `roleCanCreate`, plus fields that are specific to the adapter; the backend SHALL use it for the account check and the Test route instead of casting a connection to a driver class; an adapter that has none SHALL be treated as one that cannot be checked and the registration of a source of its type SHALL be refused. `estimate`, the other optional member, is specified by `query-cost-guard` and this change SHALL NOT define it. The registry's check of required members SHALL stay `connect`, `introspect`, `compile`, `execute`.
 
 #### Scenario: Through the interface
 

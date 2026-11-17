@@ -198,11 +198,22 @@ A filter value that is an ISO date or timestamp SHALL be written by the MySQL di
 - **WHEN** `GET /api/v1/runs` lists a run of a MySQL source and a run of a source that was deleted afterwards
 - **THEN** `displaySql` is the readable form of each stored `sql`
 
-### Requirement: The estimate is optional and is not specified here
+### Requirement: The estimate of a MySQL query maps EXPLAIN FORMAT=JSON
 
-`DataSourceAdapter` MAY have an optional member `estimate?`, to be specified by `query-cost-guard`. This change SHALL NOT define its shape, SHALL NOT call it, and SHALL NOT make an adapter without it invalid. The docs of the MySQL adapter SHALL record, for that change: on MySQL 8 `EXPLAIN FORMAT=JSON` over the checked statement gives `query_block.cost_info.query_cost` and per table `rows_examined_per_scan` and `rows_produced_per_join`; on MariaDB `EXPLAIN FORMAT=JSON` gives a `rows` estimate per table and no total cost that is stable across 10.11 and 11.x; the explain text is a fixed prefix on SQL that `assertSingleSelect` accepted, and `EXPLAIN ANALYZE` (MySQL) and `ANALYZE` (MariaDB) are never sent because they run the statement.
+The interface of `estimate` (`Estimate`, `options`, `estimate_unavailable`, the `guard` in `Limits`) belongs to `query-cost-guard` and SHALL NOT be redefined here. Until the MySQL adapter has `estimate`, it SHALL accept `limits.guard` and `limits.onGuard` and ignore them, and a MySQL source is not guarded; no code path of the group 2 pull request calls `estimate`. When it is implemented (task group 5, after the guard), `estimate` SHALL run `EXPLAIN FORMAT=JSON` as a constant prefix on SQL that `assertSingleSelect(sql, "mysql")` already accepted, with the bound parameters, in the transaction of the run; SHALL NOT send `EXPLAIN ANALYZE` (MySQL) or `ANALYZE` (MariaDB), which run the statement; and SHALL map: on MySQL `totalCost` to `query_block.cost_info.query_cost`, `planRows` to `rows_produced_per_join` of the last table of the join order, `heldRows` to the largest `rows_produced_per_join` of a table inside an `ordering_operation` or `grouping_operation` that has `using_filesort` or `using_temporary_table` true (`0` when none), and `nodes` to the `table` and operation blocks in plan order (`access_type`, `key`, `rows_examined_per_scan`, depth); on MariaDB, where the JSON has per-table `rows` and `filesort` and `temporary_table` blocks and no stable total cost, `estimate` SHALL reject with `estimate_unavailable` unless the spike finds a cost field. An answer that does not parse into finite, non-negative numbers is `estimate_unavailable`.
 
-#### Scenario: Not required
+#### Scenario: Ignored until implemented
 
-- **WHEN** the adapter registry registers the Postgres and the MySQL adapter
-- **THEN** both register without `estimate`, and no code path of this change calls it
+- **WHEN** `execute` of the MySQL adapter is called with `guard` `{ maxCost: 1, maxRows: 1, explainTimeoutMs: 3000 }` before `estimate` exists
+- **THEN** the query runs as without it and no `EXPLAIN` is sent
+
+#### Scenario: The mapping (task group 5)
+
+- **GIVEN** the `EXPLAIN FORMAT=JSON` output of a full-table sorted query, a `LIMIT 5` query and a grouped query captured from MySQL 8.4 as fixtures
+- **WHEN** they are mapped
+- **THEN** `totalCost` is the `query_cost` as a number, `heldRows` is the rows of the sorted input (and `0` for the `LIMIT 5` query without a sort), and no table, index or column name appears in any message, log line or audit entry (they are only in `nodes`, which stays in the process)
+
+#### Scenario: Nothing executes
+
+- **WHEN** `estimate` runs on a CI server
+- **THEN** the server's `Com_select` for the table's rows and the `Handler_read_rnd_next` counter do not change because of it, and `EXPLAIN ANALYZE` appears in no string of the adapter

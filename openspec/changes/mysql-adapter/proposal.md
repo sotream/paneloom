@@ -17,7 +17,8 @@ Three facts make it more than a copy of the Postgres adapter, and this change is
 - **Dialect** (`query-dialects`): a `Dialect` for the compiler; MySQL SQL written out (backticks, `?`, six bucket expressions with ISO Monday weeks, `ISNULL` for null-last, `GROUP BY` for the `distinct` option, a literal `LIMIT`); value normalisation; collation semantics documented; `displaySql` and the reading SQL for both dialects; the Postgres output proven byte-equal.
 - **Conformance** (`adapter-conformance`): two new checks (`execute.null-order`, `execute.buckets`), 21 in all; the MySQL adapter passes all 21 with none skipped on both flavors; the seed is code from `conformanceFixture`, not the eval seeds.
 - **Sources** (`sources-api`, `source-screens`): `type: "mysql"` with fields or a `mysql://` URL, the schema is the database, the TLS vocabulary and default of Postgres, the Test route, a flavor, a migration; the adapter is chosen by the source's type; the Connect dialog's type choice and the list's badges.
-- **CI and docs** (`ci-pipeline`, `support-policy`, `threat-model`, `data-package`): MySQL 8.4 and 8.0 and MariaDB 11.8 and 10.11 containers pinned by digest, the threat-model rows (the hostile server asking for a local file is the new one with weight), `docs/support.md`, the optional `describeSession?` and the reserved `estimate?`.
+- **CI and docs** (`ci-pipeline`, `support-policy`, `threat-model`, `data-package`): MySQL 8.4 and 8.0 and MariaDB 11.8 and 10.11 containers pinned by digest, the threat-model rows (the hostile server asking for a local file is the new one with weight), `docs/support.md`, the optional `describeSession`.
+- **The estimate** (`query-dialects`): the MySQL mapping of `EXPLAIN FORMAT=JSON` to the `estimate` of `query-cost-guard`, specified now and implemented after that change (task group 5); a MySQL source is unguarded until then.
 - **The prompt does not change.** It names no database and the MySQL adapter's capabilities list the same aggregations, operators and buckets, so no prompt text, no prompt id and no billed eval run changes. The evals stay Postgres-only.
 
 ## Capabilities
@@ -52,7 +53,7 @@ None. Every delta is an `ADDED` requirement, on purpose: `connect-postgres-struc
 
 ## Out of scope
 
-- `estimate?` and the query cost guard (`query-cost-guard` specifies it; this change records the MySQL facts it needs).
+- The query cost guard and the shape of `estimate` (`query-cost-guard` specifies them; this change only maps them for MySQL, as task group 5).
 - MySQL in the evals, converted seeds, and any prompt text about dialects (a billed run, and nothing needs it).
 - CSV on MySQL: the sandbox stays PostgreSQL.
 - SSH tunnels, IAM or cloud-token authentication, Unix sockets, client certificates, an `ed25519` or LDAP authentication plugin.
