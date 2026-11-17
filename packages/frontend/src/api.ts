@@ -7,6 +7,7 @@ import type {
   VersionEntry,
   ChatHistory,
   ChatResponse,
+  ReplacePreview,
   RequestFilter,
   RunResult,
   SchemaView,
@@ -31,6 +32,18 @@ export class ApiError extends Error {
   ) {
     super(code ?? `http_${status}`);
   }
+}
+
+/** The connection of a PostgreSQL source in fields: the server builds the URL. `sslmode` and `caCertificate` are sent only when set. */
+export interface ConnectionFields {
+  host: string;
+  port: number;
+  database: string;
+  user: string;
+  password: string;
+  schema?: string;
+  sslmode?: "disable" | "no-verify" | "verify-full";
+  caCertificate?: string;
 }
 
 export const isAbort = (e: unknown): boolean => e instanceof DOMException && e.name === "AbortError";
@@ -117,11 +130,27 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     revokeToken: (id: string) => request<void>("DELETE", `/tokens/${enc(id)}`),
     listSources: (signal?: AbortSignal) => request<{ sources: SourceView[] }>("GET", "/sources", { signal }),
     getSource: (id: string, signal?: AbortSignal) => request<SourceView>("GET", `/sources/${enc(id)}`, { signal }),
-    createSource: (body: { key: string; name: string; type: "postgres"; url: string; schema?: string; currency?: string }) =>
+    /** The connection in fields (the app) or as a URL (scripts); `key` is left out so the server derives it from the name. */
+    createSource: (body: { key?: string; name: string; type: "postgres"; currency?: string } & (ConnectionFields | { url: string; schema?: string })) =>
       request<SourceView>("POST", "/sources", { body }),
-    uploadCsv: (file: File, key: string, name: string, signal?: AbortSignal, currency?: string) =>
+    /** Tries a connection and stores nothing. A failure is a `422` with a `reason` (`ApiError.body`). */
+    testSource: (body: ConnectionFields & { type: "postgres" }, signal?: AbortSignal) =>
+      request<{ ok: true; tables: number; truncated?: boolean }>("POST", "/sources/test", { body, signal }),
+    uploadCsv: (file: File, name: string, signal?: AbortSignal, currency?: string, key?: string) =>
       request<SourceView>("POST", "/sources/csv", {
         query: { key, name, currency },
+        body: file,
+        raw: true,
+        headers: { "content-type": "text/csv", "x-paneloom-filename": file.name },
+        signal,
+      }),
+    /** Compares a file with a CSV source and changes nothing (admin): the dashboards on it and the widgets the new columns would break. */
+    previewCsvReplacement: (id: string, file: File, signal?: AbortSignal) =>
+      request<ReplacePreview>("POST", `/sources/${enc(id)}/csv/preview`, { body: file, raw: true, headers: { "content-type": "text/csv", "x-paneloom-filename": file.name }, signal }),
+    /** Replaces the file of a CSV source (admin). `affected` is the number of affected widgets the person was shown; the server refuses (409 `widgets_affected`, with the fresh `preview`) when it is not the current number. */
+    replaceCsv: (id: string, file: File, affected: number, signal?: AbortSignal) =>
+      request<{ source: SourceView; changes: { rows: number } }>("PUT", `/sources/${enc(id)}/csv`, {
+        query: { affected },
         body: file,
         raw: true,
         headers: { "content-type": "text/csv", "x-paneloom-filename": file.name },

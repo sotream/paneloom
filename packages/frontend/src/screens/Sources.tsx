@@ -1,10 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { ApiError, isAbort } from "../api.js";
+import { deriveSourceKey } from "@paneloom/catalog/source-key";
+import { ApiError, isAbort, type ConnectionFields } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { currencyGroups } from "../currencies.js";
-import { issuePaths, useFormPolicy, type Rule } from "../forms.js";
+import { issueMessage, issuePaths, useFormPolicy, type Rule } from "../forms.js";
 import {
+  CSV_ACCEPT,
+  CA_BEGIN,
+  CA_HINT,
+  CA_INVALID,
+  CA_MAX_CHARS,
+  CONNECT_FAILED,
+  connectFailure,
+  connectFocus,
   CSV_HINT,
   CSV_REQUIRED,
   csvFailure,
@@ -15,25 +24,38 @@ import {
   CURRENCY_NONE,
   CURRENCY_OTHERS,
   CURRENCY_SAVE_FAILED,
-  DETAILS_INVALID,
+  DATABASE_EMPTY,
+  DATABASE_INVALID,
   errorText,
-  KEY_EMPTY,
-  KEY_INVALID,
-  KEY_PATTERN,
-  KEY_TAKEN,
+  GENERIC,
+  HOST_EMPTY,
+  HOST_INVALID,
   NAME_EMPTY,
+  NAME_HINT,
+  PASSWORD_EMPTY,
+  PORT_INVALID,
   quoted,
+  RATE_LIMITED,
   ROLE_WRITABLE,
-  SOURCE_UNREACHABLE,
-  URL_EMPTY,
+  SCHEMA_HINT,
+  SCHEMA_INVALID,
+  SSL_MODES,
+  TEST_CONNECTED,
+  TEST_NOTHING,
+  testCanRead,
+  testNothing,
+  USER_EMPTY,
+  USER_HINT,
 } from "../messages.js";
 import type { SourceView } from "../types.js";
+import { ReplaceFile } from "./ReplaceFile.js";
 import { TrashIcon } from "@paneloom/design-system";
-import { Badge, Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextInput } from "../ui/index.js";
+import { Badge, Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
 
-const KEY_RULE: Rule = { empty: KEY_EMPTY, format: (v) => (KEY_PATTERN.test(v) ? undefined : KEY_INVALID) };
-const UPLOAD_RULES = { key: KEY_RULE, name: { empty: NAME_EMPTY } };
-const CONNECT_RULES = { key: KEY_RULE, name: { empty: NAME_EMPTY }, url: { empty: URL_EMPTY } };
+const NAME_RULE: Rule = { empty: NAME_EMPTY };
+const UPLOAD_RULES = { name: NAME_RULE };
+/** The hint under Name: the designer's sentence, and once there is a name the key the server will derive (the same function, over the keys the page has loaded). */
+const nameHint = (name: string, keys: readonly string[]) => (name.trim() === "" ? NAME_HINT : `${NAME_HINT} Key: ${deriveSourceKey(name, keys)}`);
 
 /** An optional currency: "None", the common codes, then every other code. `value` "" is none. */
 function CurrencySelect({ label, value, onChange, disabled, help }: { label: string; value: string; onChange: (v: string) => void; disabled?: boolean; help?: string }) {
@@ -89,6 +111,8 @@ export function Sources() {
   const admin = useCan("admin");
   const [load, reload, set] = useLoad((signal) => api.listSources(signal), []);
   const [dialog, setDialog] = useState<"pg" | "csv" | SourceView | null>(null);
+  const [replacing, setReplacing] = useState<SourceView>();
+  const [replaced, setReplaced] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
   const items = useRef(new Map<string, HTMLLIElement>());
   const sources = load.state === "ok" ? load.data.sources : [];
@@ -124,6 +148,7 @@ export function Sources() {
           <Button onClick={reload}>Try again</Button>
         </>
       )}
+      {replaced && <p role="status">{replaced}</p>}
       {load.state === "ok" && sources.length === 0 && (
         <>
           <PaneloomLogo />
@@ -157,6 +182,7 @@ export function Sources() {
               {admin && (
                 <Menu label={`Actions for ${s.name}`}>
                   <MenuItem href={`#/sources/${encodeURIComponent(s.id)}`}>View data</MenuItem>
+                  {s.type === "csv" && <MenuItem onSelect={() => { setReplaced(undefined); setReplacing(s); }}>Replace file</MenuItem>}
                   <MenuDivider />
                   <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog(s)}>
                     Delete source
@@ -167,8 +193,23 @@ export function Sources() {
           ))}
         </ul>
       )}
-      {dialog === "pg" && <ConnectForm onDone={added} onCancel={() => setDialog(null)} />}
-      {dialog === "csv" && <UploadForm onDone={added} onCancel={() => setDialog(null)} />}
+      {replacing && (
+        <ReplaceFile
+          source={replacing}
+          onCancel={() => setReplacing(undefined)}
+          onGone={() => {
+            set({ sources: sources.filter((x) => x.id !== replacing.id) });
+            setReplacing(undefined);
+          }}
+          onDone={(u) => {
+            set({ sources: sources.map((x) => (x.id === u.id ? u : x)) });
+            setReplaced(`Replaced the file of ${u.name}. ${u.dataset?.rowCount ?? 0} rows, ${u.dataset?.columns.length ?? 0} columns.`);
+            setReplacing(undefined);
+          }}
+        />
+      )}
+      {dialog === "pg" && <ConnectForm keys={sources.map((x) => x.key)} onDone={added} onCancel={() => setDialog(null)} />}
+      {dialog === "csv" && <UploadForm keys={sources.map((x) => x.key)} onDone={added} onCancel={() => setDialog(null)} />}
       {dialog && typeof dialog === "object" && (
         <DeleteSource
           source={dialog}
@@ -183,53 +224,173 @@ export function Sources() {
   );
 }
 
-function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onCancel: () => void }) {
-  const { api } = useEnv();
-  const f = useFormPolicy(CONNECT_RULES, { key: "", name: "", url: "", schema: "" });
-  const [currency, setCurrency] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  // a typed value or a chosen currency: a click on the scrim then does not close the dialog (and lose it)
-  const dirty = currency !== "" || Object.values(f.values).some((v) => v !== "");
+/** An IPv6 literal has at least two colons and only hex digits, colons and dots (brackets allowed); the server judges the rest. */
+const IPV6 = /^\[?[0-9a-f:.]+\]?$/i;
+const HOST_RULE: Rule = {
+  empty: HOST_EMPTY,
+  format: (v) => (/\s|:\/\/|[/@?#]/.test(v) || (v.includes(":") && !(IPV6.test(v) && v.split(":").length > 2)) ? HOST_INVALID : undefined),
+};
+const PORT_RULE: Rule = { empty: PORT_INVALID, format: (v) => (/^\d+$/.test(v) && Number(v) >= 1 && Number(v) <= 65535 ? undefined : PORT_INVALID) };
+const CA_RULE: Rule = { format: (v) => (v.trimStart().startsWith(CA_BEGIN) && v.length <= CA_MAX_CHARS ? undefined : CA_INVALID) };
+const BASE_RULES = { host: HOST_RULE, port: PORT_RULE, database: { empty: DATABASE_EMPTY }, user: { empty: USER_EMPTY }, password: { empty: PASSWORD_EMPTY } };
+const TEST_KEYS = ["host", "port", "database", "user", "password"] as const;
+/** A `400` that names one of these paths is the error of that field: the form field, the sentence, and whether the field is inside "Advanced". */
+const FIELD_OF_PATH: Record<string, { key: "name" | "host" | "port" | "database" | "user" | "password" | "schema" | "ca"; text: string; advanced: boolean }> = {
+  "/name": { key: "name", text: NAME_EMPTY, advanced: false },
+  "/host": { key: "host", text: HOST_INVALID, advanced: false },
+  "/port": { key: "port", text: PORT_INVALID, advanced: false },
+  "/database": { key: "database", text: DATABASE_INVALID, advanced: false },
+  "/user": { key: "user", text: USER_EMPTY, advanced: false },
+  "/password": { key: "password", text: PASSWORD_EMPTY, advanced: false },
+  "/schema": { key: "schema", text: SCHEMA_INVALID, advanced: true },
+  "/caCertificate": { key: "ca", text: CA_INVALID, advanced: true },
+};
+const PORT_DEFAULT = "5432";
 
-  async function submit(e: FormEvent) {
+type Result = { tone: "success" | "warning" | "error"; title: string; text: string };
+
+function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
+  const { api } = useEnv();
+  const [ssl, setSsl] = useState("");
+  const [currency, setCurrency] = useState("");
+  const [advanced, setAdvanced] = useState(false);
+  const [busy, setBusy] = useState<"test" | "connect">();
+  const [result, setResult] = useState<Result>();
+  // where focus goes after the render that follows a request: a field's `name`, or the pressed button (`test`, `connect`)
+  const [focus, setFocus] = useState<{ to: string; n: number }>();
+  const caShown = ssl === "" || ssl === "verify-full";
+  const f = useFormPolicy({ name: NAME_RULE, ...BASE_RULES, ...(caShown && { ca: CA_RULE }) }, { name: "", host: "", port: PORT_DEFAULT, database: "", user: "", password: "", schema: "", ca: "" });
+  const running = useRef<AbortController | undefined>(undefined);
+  // a typed value or a chosen option: a click on the scrim then does not close the dialog (and lose it)
+  const dirty = ssl !== "" || currency !== "" || Object.entries(f.values).some(([k, v]) => v !== (k === "port" ? PORT_DEFAULT : ""));
+
+  // Cancel, Escape and Close end a test that is still running
+  useEffect(() => () => running.current?.abort(), []);
+  useEffect(() => {
+    if (focus) f.form.current?.querySelector<HTMLElement>(`[name="${focus.to}"]`)?.focus();
+  }, [focus]);
+  const focusOn = (to: string) => setFocus((p) => ({ to, n: (p?.n ?? 0) + 1 }));
+
+  /** A field of the form: any change makes the shown result stale. */
+  const field = (k: keyof typeof f.values) => {
+    const p = f.field(k);
+    return { ...p, name: k === "ca" ? "caCertificate" : k, onChange: (e: Parameters<typeof p.onChange>[0]) => (setResult(undefined), p.onChange(e)) };
+  };
+
+  const fields = (): ConnectionFields & { type: "postgres" } => {
+    const v = f.values;
+    return {
+      type: "postgres",
+      host: v.host,
+      port: Number(v.port),
+      database: v.database,
+      user: v.user,
+      password: v.password,
+      ...(v.schema ? { schema: v.schema } : {}),
+      ...(ssl ? { sslmode: ssl as NonNullable<ConnectionFields["sslmode"]> } : {}),
+      ...(caShown && v.ca.trim() !== "" ? { caCertificate: v.ca } : {}),
+    };
+  };
+
+  /** A failed Test or Connect: the password is emptied; a `400` on a field is that field's error, anything else is the Notice above the buttons. */
+  function failed(err: unknown, pressed: "test" | "connect") {
+    f.clear("password");
+    setBusy(undefined);
+    const hit = err instanceof ApiError && err.status === 400 ? issuePaths(err).map((p) => FIELD_OF_PATH[p]).find(Boolean) : undefined;
+    if (hit) {
+      if (hit.advanced) setAdvanced(true);
+      return f.fail(hit.key, (hit.key === "ca" && issueMessage(err, "/caCertificate")) || hit.text);
+    }
+    if (err instanceof ApiError && err.status === 422 && err.code === "source_role_writable") {
+      setResult({ tone: "error", title: CONNECT_FAILED, text: ROLE_WRITABLE });
+      return focusOn(pressed);
+    }
+    if (err instanceof ApiError && err.status === 422) {
+      const r = connectFailure(err.body?.["reason"], { host: f.values.host, caSent: caShown && f.values.ca.trim() !== "" });
+      setResult({ tone: "error", title: CONNECT_FAILED, text: r.text });
+      const at = connectFocus[r.reason];
+      if (at?.advanced) setAdvanced(true);
+      return focusOn(at?.field ?? pressed);
+    }
+    setResult({ tone: "error", title: CONNECT_FAILED, text: err instanceof ApiError && err.status === 429 ? RATE_LIMITED : errorText(err, { "400": GENERIC }) });
+    focusOn(pressed);
+  }
+
+  async function connect(e: FormEvent) {
     e.preventDefault();
     if (busy || !f.submit()) return;
-    const { key, name, url, schema } = f.values;
-    setBusy(true);
-    setError(undefined);
+    setResult(undefined);
+    setBusy("connect");
     try {
-      onDone(await api.createSource({ key, name, type: "postgres", url, ...(schema ? { schema } : {}), ...(currency ? { currency } : {}) }));
+      onDone(await api.createSource({ name: f.values.name, ...fields(), ...(currency ? { currency } : {}) }));
     } catch (err) {
-      f.clear("url");
-      setBusy(false);
-      const paths = issuePaths(err);
-      if (err instanceof ApiError && (err.code === "source_key_taken" || err.status === 409)) f.fail("key", KEY_TAKEN);
-      else if (paths.includes("/key")) f.fail("key", KEY_INVALID);
-      else if (paths.includes("/name")) f.fail("name", NAME_EMPTY);
-      else {
-        setError(errorText(err, { source_unreachable: SOURCE_UNREACHABLE, source_role_writable: ROLE_WRITABLE, "422": SOURCE_UNREACHABLE, "400": DETAILS_INVALID }));
-        f.refocus();
-      }
+      failed(err, "connect");
     }
   }
 
+  async function test() {
+    if (busy || !f.submit([...TEST_KEYS, ...(caShown ? (["ca"] as const) : [])])) return;
+    setResult(undefined);
+    const ctl = new AbortController();
+    running.current = ctl;
+    setBusy("test");
+    try {
+      const r = await api.testSource(fields(), ctl.signal);
+      setBusy(undefined);
+      const user = f.values.user;
+      setResult(
+        r.tables > 0
+          ? { tone: "success", title: TEST_CONNECTED, text: testCanRead(user, r.tables, r.truncated === true) }
+          : { tone: "warning", title: TEST_NOTHING, text: testNothing(user) },
+      );
+      focusOn("test");
+    } catch (err) {
+      if (isAbort(err)) return;
+      failed(err, "test");
+    }
+  }
+
+  const sslHint = SSL_MODES.find((m) => m.value === ssl)?.hint;
   return (
     <Dialog type="connect" title="Connect PostgreSQL" dirty={dirty} onClose={onCancel}>
-      <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
-        {error && <Notice tone="error">{error}</Notice>}
-        <TextInput label="Key" required help="Lowercase letters, digits, underscore, up to 32." maxLength={64} {...f.field("key")} />
-        <TextInput label="Name" required maxLength={80} {...f.field("name")} />
-        <PasswordInput label="Connection URL" required autoComplete="off" noun="password" {...f.field("url")} />
-        <TextInput label="Schema" optional help="Defaults to public" {...f.field("schema")} />
-        <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
-        <p>Use a read-only role. Adapt this statement:</p>
-        <pre>
-          {"CREATE ROLE paneloom_reader LOGIN PASSWORD '...'; GRANT USAGE ON SCHEMA public TO paneloom_reader; GRANT SELECT ON ALL TABLES IN SCHEMA public TO paneloom_reader;"}
-        </pre>
-        <DialogFooter>
+      <form ref={f.form} noValidate onSubmit={(e) => void connect(e)}>
+        <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...field("name")} />
+        <div className="field-row">
+          <TextInput label="Host" required {...field("host")} />
+          <TextInput label="Port" required inputMode="numeric" {...field("port")} />
+        </div>
+        <TextInput label="Database" required {...field("database")} />
+        <TextInput label="User" required help={USER_HINT} {...field("user")} />
+        <PasswordInput label="Password" required autoComplete="off" noun="password" {...field("password")} />
+        <details className="advanced" open={advanced} onToggle={(e) => setAdvanced(e.currentTarget.open)}>
+          <summary className="pl-t-control">Advanced</summary>
+          <div className="advanced__fields">
+            <TextInput label="Schema" optional help={SCHEMA_HINT} {...field("schema")} />
+            <SelectInput label="SSL mode" help={sslHint} name="sslmode" value={ssl} onChange={(e) => (setResult(undefined), setSsl(e.target.value))}>
+              {SSL_MODES.map((m) => (
+                <option key={m.value} value={m.value}>
+                  {m.label}
+                </option>
+              ))}
+            </SelectInput>
+            {caShown && <TextArea label="CA certificate" optional help={CA_HINT} rows={6} spellCheck={false} className="pl-t-code" {...field("ca")} />}
+            <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
+          </div>
+        </details>
+        {result && (
+          <Notice tone={result.tone} title={result.title}>
+            {result.text}
+          </Notice>
+        )}
+        <DialogFooter
+          start={
+            <Button variant="link" name="test" disabled={!!busy} onClick={() => void test()}>
+              {busy === "test" ? "Testing..." : "Test connection"}
+            </Button>
+          }
+        >
           <Button onClick={onCancel}>Cancel</Button>
-          <Button type="submit" variant="primary" disabled={busy}>
+          <Button type="submit" name="connect" variant="primary" disabled={!!busy}>
             Connect
           </Button>
         </DialogFooter>
@@ -238,9 +399,9 @@ function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; on
   );
 }
 
-function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onCancel: () => void }) {
+function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
-  const f = useFormPolicy(UPLOAD_RULES, { key: "", name: "" });
+  const f = useFormPolicy(UPLOAD_RULES, { name: "" });
   const [file, setFile] = useState<File>();
   const [currency, setCurrency] = useState("");
   const [busy, setBusy] = useState<AbortController>();
@@ -272,7 +433,6 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
     setFileError(undefined);
     const base = picked.name.replace(/\.[^.]*$/, "");
     f.set("name", base);
-    f.set("key", KEY_PATTERN.test(base.toLowerCase()) ? base.toLowerCase() : "");
   }
 
   async function submit(e: FormEvent) {
@@ -288,7 +448,7 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
     const ctl = new AbortController();
     setBusy(ctl);
     try {
-      onDone(await api.uploadCsv(file, f.values.key, f.values.name, ctl.signal, currency || undefined));
+      onDone(await api.uploadCsv(file, f.values.name, ctl.signal, currency || undefined));
     } catch (err) {
       setBusy(undefined);
       if (isAbort(err)) {
@@ -307,9 +467,8 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
     <Dialog type="upload" title="Upload CSV" dirty={dirty} onClose={onCancel}>
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
         {notice && <Notice tone="error">{notice}</Notice>}
-        <FileInput label="CSV file" required help={CSV_HINT} accept=".csv,text/csv" file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
-        <TextInput label="Key" required {...f.field("key")} />
-        <TextInput label="Name" required {...f.field("name")} />
+        <FileInput label="CSV file" required help={CSV_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
+        <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...f.field("name")} />
         <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
         <p>The file is stored in this server's sandbox database. Formulas are not run.</p>
         <DialogFooter>

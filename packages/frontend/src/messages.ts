@@ -27,18 +27,82 @@ export const sourceErrors: Record<string, string> = {
   source_unreachable: "The data source could not be reached.",
 };
 
-export const KEY_PATTERN = /^[a-z][a-z0-9_]{0,31}$/;
-
 /** The messages of the forms (form-components): what is wrong and how to fix it, one sentence, no code. */
-export const KEY_EMPTY = "Enter a key: lowercase letters, digits and underscores, up to 32.";
-export const KEY_INVALID = "Use up to 32 lowercase letters, digits or underscores, starting with a letter.";
-export const KEY_TAKEN = "That key is already used. Choose another one.";
 export const NAME_EMPTY = "Enter a name for this source.";
-export const URL_EMPTY = "Enter the connection URL of the database.";
+export const NAME_HINT = "Shown in Sources and in the chat.";
 export const TOKEN_NAME_EMPTY = "Enter a name for the token, so you can tell it apart later.";
-export const SOURCE_UNREACHABLE = "Could not connect with these details. Check the URL, the role and the schema.";
 export const ROLE_WRITABLE = "This database user can change data. Use a read-only role.";
-export const DETAILS_INVALID = "Some details are not valid. Check the key and the name.";
+export const DETAILS_INVALID = "Some details are not valid. Check the name.";
+
+// ---- Connect PostgreSQL (source-screens)
+export const HOST_EMPTY = "Enter the host name or IP address of the database server.";
+export const HOST_INVALID = "Enter only the host name or IP address, without postgres://, a port or a path.";
+export const PORT_INVALID = "Enter a port number from 1 to 65535.";
+export const DATABASE_EMPTY = "Enter the name of the database.";
+export const DATABASE_INVALID = "The database name cannot contain / ? # ; : @ & = + $ or a comma.";
+export const USER_EMPTY = "Enter the database user.";
+export const PASSWORD_EMPTY = "Enter the password of this user.";
+export const SCHEMA_INVALID = "Enter a schema name of up to 63 characters.";
+export const CA_INVALID = "Paste the certificate in PEM format, starting with -----BEGIN CERTIFICATE-----. It must be smaller than 512 KB.";
+export const CA_HINT =
+  "PEM format. Leave it empty to use the usual public authorities. A server with a private or self-signed certificate needs its CA certificate here. It is used for this source only.";
+export const CA_BEGIN = "-----BEGIN CERTIFICATE-----";
+export const CA_MAX_CHARS = 524_288;
+export const USER_HINT = "Use a read-only role. Paneloom only reads data.";
+export const SCHEMA_HINT = "Defaults to public.";
+
+/** The options of SSL mode, in order: `value` is what is sent (none for Default), `hint` follows the selection. */
+export const SSL_MODES = [
+  { value: "", label: "Default", hint: "Verify full, and Disable for localhost. Verify full checks the server's certificate and name." },
+  { value: "verify-full", label: "Verify full", hint: "Encrypts and checks the server's certificate and name. Stops a man-in-the-middle." },
+  { value: "no-verify", label: "Encrypt without verifying", hint: "Encrypts, but does not check who the server is. Does not stop a man-in-the-middle." },
+  { value: "disable", label: "Disable", hint: "Sends the password and the data without encryption. Does not stop a man-in-the-middle." },
+] as const;
+
+export const CONNECT_FAILED = "Couldn’t connect";
+export const TEST_CONNECTED = "Connected";
+export const TEST_NOTHING = "Connected, but nothing to read";
+const tables = (n: number) => `${n} ${n === 1 ? "table" : "tables"}`;
+export const testCanRead = (user: string, n: number, truncated: boolean) =>
+  `${user} can read ${truncated ? "at least " : ""}${tables(n)}. Nothing was changed in the database.`;
+export const testNothing = (user: string) => `${user} can connect, but the schema has no tables or views it can read. Check the user's rights.`;
+
+const LOCAL_HOST = "From inside Docker, localhost is the container, not your computer.";
+/** The sentence of each reason of a `422 source_unreachable` (the nine of the server) and `other` for an unknown one. */
+export const connectReason: Record<string, string> = {
+  host_unreachable: "The server could not be reached. Check the host and the port, and that the database accepts connections from where Paneloom runs.",
+  auth_failed: "The user or password was refused. Check them and try again.",
+  database_missing: "The server has no database with this name, or the user may not open it. Check the database name.",
+  schema_missing: "The schema was not found, or the user cannot read it. Check the schema under Advanced and the user's rights.",
+  ssl_required: "The server requires an encrypted connection. Open Advanced and set SSL mode to Verify full.",
+  ssl_unsupported: "The server does not support an encrypted connection. Choose SSL mode: Disable under Advanced if you trust the network.",
+  certificate_untrusted:
+    "The server's certificate could not be verified. If it uses a private or self-signed certificate, paste its CA certificate under Advanced. If you trust the network, choose SSL mode: Encrypt without verifying; that does not stop a man-in-the-middle.",
+  ssl_failed: "The encrypted connection could not be set up. Check the SSL mode under Advanced and the server's certificate.",
+  other: "The database did not accept the connection. Check the details and try again.",
+};
+const CERTIFICATE_WITH_CA =
+  "The server's certificate could not be verified with this CA certificate. Check that it is the one that signed the server's certificate, and that the host is the name in that certificate.";
+
+/** The control a reason points at (`name` of the field, or the pressed button for `other`), and whether it is inside "Advanced". */
+export const connectFocus: Record<string, { field: string; advanced: boolean }> = {
+  host_unreachable: { field: "host", advanced: false },
+  auth_failed: { field: "password", advanced: false },
+  database_missing: { field: "database", advanced: false },
+  schema_missing: { field: "schema", advanced: true },
+  ssl_required: { field: "sslmode", advanced: true },
+  ssl_unsupported: { field: "sslmode", advanced: true },
+  ssl_failed: { field: "sslmode", advanced: true },
+  certificate_untrusted: { field: "caCertificate", advanced: true },
+};
+
+/** The text of a failed Test or Connect, from the `reason` of the `422` (and nothing else of the answer). */
+export function connectFailure(reason: unknown, o: { host: string; caSent: boolean }): { reason: string; text: string } {
+  const r = typeof reason === "string" && Object.hasOwn(connectReason, reason) ? reason : "other";
+  if (r === "certificate_untrusted" && o.caSent) return { reason: r, text: CERTIFICATE_WITH_CA };
+  const local = ["localhost", "127.0.0.1", "::1"].includes(o.host.trim().toLowerCase().replace(/^\[|\]$/g, ""));
+  return { reason: r, text: connectReason[r]! + (r === "host_unreachable" && local ? ` ${LOCAL_HOST}` : "") };
+}
 
 /** The inspector's Query tab. */
 export const NOT_RUN = "Run the widget to see its SQL.";
@@ -193,11 +257,13 @@ export const SETTING_NOT_SAVED = "The setting was not saved. It is unchanged. Tr
 export const SETTINGS_INVALID = "Some settings are not valid.";
 
 // ---- Upload CSV: what the screen checks before it sends, and what each failure of the server says (design of `form-components`, section 8)
-export const CSV_HINT = "One .csv file, up to 50 MB, 1,000,000 rows and 200 columns.";
+export const CSV_HINT = "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.";
+/** What the file chooser offers, for the upload and the replacement. */
+export const CSV_ACCEPT = ".csv,.tsv,text/csv,text/tab-separated-values";
 export const CSV_MAX_BYTES = 52_428_800;
 export const CSV_REQUIRED = "Choose a CSV file to upload.";
 const CSV_ONE_FILE = "Drop one file at a time. Choose the file you want to upload.";
-const CSV_NOT_CSV = "That is not a CSV file. Choose a file that ends in .csv. In a spreadsheet, use Save as and pick CSV.";
+const CSV_NOT_CSV = "That is not a CSV or TSV file. Choose a file that ends in .csv or .tsv. In a spreadsheet, use Save as and pick CSV.";
 const CSV_TOO_LARGE = "That file is larger than 50 MB. Remove columns or rows you do not need, or split it into smaller files.";
 const CSV_EMPTY = "The file is empty. Choose a file whose first line holds the column names.";
 const CSV_UNREADABLE = "That file could not be read as CSV. Open it in a spreadsheet, check it, and save it again as CSV.";
@@ -215,7 +281,7 @@ export const csvReasonText: Record<string, string> = {
   csv_invalid_encoding: "The file has characters that cannot be read, so it may not be a text file. Open it in a spreadsheet and save it again as CSV (UTF-8).",
 };
 const csvMalformedAt = (row: number) =>
-  `Row ${row} could not be read. Row 1 is the column names. Check that values are separated by commas, that a value with a comma is in quotes, and that every opening quote has a closing one.`;
+  `Row ${row} could not be read. Row 1 is the column names. Check that every row uses the same separator (comma, semicolon or tab), that a value that holds the separator is in quotes, and that every opening quote has a closing one.`;
 /** The sandbox failed, not the file: shown as a notice of the form, and the file stays chosen. */
 export const csvServerReasons: readonly string[] = [
   "permission_denied",
@@ -232,14 +298,14 @@ export function csvFileProblem(files: readonly File[]): string | undefined {
   if (files.length > 1) return CSV_ONE_FILE;
   const f = files[0];
   if (!f) return undefined;
-  if (!/\.csv$/i.test(f.name) && f.type !== "text/csv") return CSV_NOT_CSV;
+  if (!/\.(csv|tsv)$/i.test(f.name) && f.type !== "text/csv" && f.type !== "text/tab-separated-values") return CSV_NOT_CSV;
   if (f.size === 0) return CSV_EMPTY;
   if (f.size > CSV_MAX_BYTES) return CSV_TOO_LARGE;
   return undefined;
 }
 
 /** Where a failed upload is shown: on the zone, on a field, or as the notice at the top of the form. */
-export type CsvFailure = { at: "file" | "key" | "name" | "form"; text: string };
+export type CsvFailure = { at: "file" | "name" | "form"; text: string };
 
 export function csvFailure(e: unknown): CsvFailure {
   if (!(e instanceof ApiError)) return { at: "form", text: GENERIC };
@@ -247,9 +313,8 @@ export function csvFailure(e: unknown): CsvFailure {
   if (e.status === 429) return { at: "form", text: RATE_LIMITED };
   if (e.status === 0) return { at: "form", text: "The upload did not reach the server. Check your connection and try again." };
   if (e.status === 413) return { at: "file", text: CSV_TOO_LARGE };
-  if (e.status === 415) return { at: "file", text: "Only CSV files can be uploaded. Choose a file that ends in .csv." };
+  if (e.status === 415) return { at: "file", text: "Only CSV or TSV files can be uploaded. Choose a file that ends in .csv or .tsv." };
   if (e.status === 403) return { at: "form", text: "Only an admin can add a source." };
-  if (e.status === 409) return { at: "key", text: KEY_TAKEN };
   if (e.status === 503) return { at: "form", text: "CSV upload is not set up on this server. Ask an admin to check the sandbox database settings." };
   if (e.status === 422 && e.code === "csv_invalid") {
     const reason = e.body?.["reason"];
@@ -261,11 +326,26 @@ export function csvFailure(e: unknown): CsvFailure {
   if (e.status === 400) {
     const issues = e.body?.["issues"];
     const paths = Array.isArray(issues) ? issues.map((i) => (i as { path?: unknown } | null)?.path) : [];
-    if (paths.includes("/key")) return { at: "key", text: KEY_INVALID };
     if (paths.includes("/name")) return { at: "name", text: NAME_EMPTY };
     return { at: "form", text: DETAILS_INVALID };
   }
   return { at: "form", text: GENERIC };
+}
+
+/** Where a failure of the replacement is shown: on the zone, as a notice, or it ends or restarts the flow (`gone`: the source was deleted; `changed`: another replacement committed first). */
+export type ReplaceFailure = { at: "file" | "form" | "gone" | "changed"; text: string };
+
+/** The failures of "Replace file": the upload's table for the file and the server, and its own words for who may, and for the state of the source. */
+export function replaceFailure(e: unknown): ReplaceFailure {
+  if (e instanceof ApiError) {
+    if (e.status === 403) return { at: "form", text: "Only an admin can replace a file." };
+    if (e.status === 404) return { at: "gone", text: "This source no longer exists." };
+    if (e.code === "source_changed") return { at: "changed", text: "The file of this source was replaced while you were reading this. Choose the file again." };
+    if (e.code === "source_not_csv") return { at: "form", text: "This source has no file to replace." };
+    if (e.status === 409) return { at: "form", text: GENERIC };
+  }
+  const f = csvFailure(e);
+  return f.at === "name" ? { at: "form", text: GENERIC } : (f as ReplaceFailure);
 }
 
 /** A name in a dialog title, in curly quotes (U+201C, U+201D), as the person wrote it: `Delete “Q3 sales”?`. */
