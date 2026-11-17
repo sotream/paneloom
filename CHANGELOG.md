@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Export a widget's data to CSV and Excel, backend (`widget-data-export`, 1 of 2)
+
+- **New:** `POST /api/v1/dashboards/{id}/widgets/{widgetId}/export?format=csv|xlsx` (viewer) answers a file with the rows of the widget's query under the dashboard filters: CSV (RFC 4180, UTF-8 with a byte-order mark, a leading `'` on a text cell that starts with `=`, `+`, `-`, `@`, tab or CR) or `.xlsx` (sheets "Data" and "About", written by our own code on `node:zlib`; no new dependency). It runs through the run route's own code (`executeWidget`: hidden-column refusal, run slots, source budget, deadline, row cap) and runs no extra aggregate. `X-Paneloom-Rows` and `X-Paneloom-Truncated` say what was written; a cut result also ends the file name in `-truncated`.
+- **New variable:** `RATE_LIMIT_EXPORT` (default 30 a minute per actor, 0 is off).
+- **New:** audit kind `export` (`GET /api/v1/runs?kind=export`; the message for an unknown kind now reads "Must be generate, edit, run, delete, chat, replace or export."); `export` is a value of the `kind` label of the run series and of the `limit` label of `paneloom_rate_limited_total`.
+- **Upgrade note:** migration `0014_audit_export.sql` rebuilds the `audit.kind` check to allow `export`. It briefly locks `audit`; the table is small.
+
 ### Replace the file of a CSV source, the dialogs and the CSV hint (`replace-csv-source`, 2 of 2)
 
 - **Replace file (new):** the "⋯" menu of a CSV source (admin only) has "Replace file", between "View data" and the divider. Step 1 chooses the file and analyses it (`POST /sources/{id}/csv/preview`); step 2 is a `confirm` dialog that names the dashboards on the source and the widgets that the new columns would break, and `PUT /sources/{id}/csv?affected=N` replaces the file. Nothing closes the dialog while the `PUT` runs; `409 widgets_affected` shows the fresh list, `409 source_changed`, `413`, `415` and `422` go back to step 1. After a success the row shows the new counts and a status line says what was replaced.
