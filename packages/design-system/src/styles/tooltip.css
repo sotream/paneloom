@@ -1,8 +1,12 @@
-/* Tooltip: above the trigger, no arrow. Only token variables. */
-.pl-tooltip-anchor { position: relative; display: inline-flex; flex: none; }
+/* Tooltip: above the trigger, no arrow. Only token variables.
+   The bubble is a child of document.body, not of the anchor: `position: fixed`, with left and top set by Tooltip.tsx through the CSSOM from the trigger's box (above, below when
+   there is no room, 8 px inside the window), so the widget frame's `overflow: clip` cannot cut it. --pl-z-tooltip is above every layer of the app (the design system's
+   own top layer is 30, the frontend's modal is 40): a tooltip inside a dialog shows over the scrim. */
+:root { --pl-z-tooltip: 100; }
+.pl-tooltip-anchor { display: inline-flex; flex: none; }
 .pl-tooltip {
-  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: var(--space-1); z-index: 1;
-  box-sizing: border-box; height: 24px; max-width: 240px; padding: 0 var(--space-2);
+  position: fixed; left: 0; top: 0; z-index: var(--pl-z-tooltip);
+  box-sizing: border-box; height: 24px; width: max-content; max-width: 240px; padding: 0 var(--space-2);
   display: flex; align-items: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none;
   background: var(--color-surface-popover); border: 1px solid var(--color-border-strong); border-radius: var(--radius-control);
   box-shadow: var(--effect-shadow-popover); color: var(--color-text-default);

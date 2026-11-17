@@ -1,7 +1,23 @@
 import { usePresence } from "./presence.js";
-import { cloneElement, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { cloneElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { createPortal } from "react-dom";
 
 export const TOOLTIP_DELAY_MS = 500;
+/** The distance to the trigger (`space-1`) and the least distance to the window's edge. */
+const GAP = 4;
+const EDGE = 8;
+
+/**
+ * Where the bubble goes, in window coordinates: centred above the trigger, below it when there is no room above, kept EDGE px inside the window
+ * (a bubble wider than the window starts at the edge). `side` says which side it ended on.
+ */
+export function placeTooltip(anchor: { left: number; top: number; width: number; height: number }, bubble: { width: number; height: number }, win: { width: number; height: number }): { left: number; top: number; side: "top" | "bottom" } {
+  const above = anchor.top - GAP - bubble.height;
+  const side = above >= EDGE || anchor.top + anchor.height + GAP + bubble.height > win.height - EDGE ? "top" : "bottom";
+  const top = side === "top" ? above : anchor.top + anchor.height + GAP;
+  const left = anchor.left + anchor.width / 2 - bubble.width / 2;
+  return { left: Math.max(EDGE, Math.min(left, win.width - EDGE - bubble.width)), top: Math.max(EDGE, top), side };
+}
 
 export type TooltipProps = {
   /** The short text; a "\n" starts a new line (the tooltip then grows to the lines). Empty text renders no tooltip. */
@@ -10,13 +26,43 @@ export type TooltipProps = {
   children: ReactElement<{ "aria-describedby"?: string }>;
 };
 
-/** Shown above the trigger after 500 ms of hover, at once on keyboard focus; closed on leave, blur and Esc. */
+/**
+ * Shown above the trigger after 500 ms of hover, at once on keyboard focus; closed on leave, blur and Esc. The bubble is rendered in a portal in
+ * `document.body` with `position: fixed`, so no clipping ancestor (the widget frame, a scroll box) can cut it; it follows the trigger on scroll and resize.
+ */
 export function Tooltip({ text, children }: TooltipProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
   const pressed = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const presence = usePresence<HTMLSpanElement>(open);
+  const anchor = useRef<HTMLSpanElement>(null);
+  const bubble = presence.ref;
+  const mounted = presence.mounted;
+
+  // Placed from the trigger's box through the CSSOM (a style attribute in the markup is blocked by the CSP). Before paint, so it never shows at 0,0.
+  const place = useCallback(() => {
+    const a = anchor.current;
+    const b = bubble.current;
+    if (!a || !b) return;
+    const { left, top, side } = placeTooltip(a.getBoundingClientRect(), b.getBoundingClientRect(), { width: window.innerWidth, height: window.innerHeight });
+    b.style.left = `${left}px`;
+    b.style.top = `${top}px`;
+    b.dataset["side"] = side;
+    // a bubble outside the app root (document.body) takes the theme of the trigger's nearest data-theme (a side-by-side view sets it on a wrapper)
+    const theme = a.closest("[data-theme]")?.getAttribute("data-theme");
+    if (theme) b.setAttribute("data-theme", theme);
+  }, [bubble]);
+  useLayoutEffect(() => {
+    if (!mounted) return;
+    place();
+    window.addEventListener("scroll", place, true); // capture: a scroll of any ancestor
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [mounted, place]);
 
   const clear = useCallback(() => {
     if (timer.current !== undefined) clearTimeout(timer.current);
@@ -43,6 +89,7 @@ export function Tooltip({ text, children }: TooltipProps) {
 
   return (
     <span
+      ref={anchor}
       className="pl-tooltip-anchor"
       onPointerEnter={() => {
         clear();
@@ -61,11 +108,13 @@ export function Tooltip({ text, children }: TooltipProps) {
       onKeyDown={onKeyDown}
     >
       {open ? cloneElement(children, { "aria-describedby": id }) : children}
-      {presence.mounted && (
-        <span role="tooltip" id={id} ref={presence.ref} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} className={text.includes("\n") ? "pl-tooltip pl-tooltip--lines pl-t-label" : "pl-tooltip pl-t-label"}>
-          {text.includes("\n") ? text.split("\n").map((line, i) => <span key={i}>{line}</span>) : text}
-        </span>
-      )}
+      {mounted &&
+        createPortal(
+          <span role="tooltip" id={id} ref={presence.ref} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} className={text.includes("\n") ? "pl-tooltip pl-tooltip--lines pl-t-label" : "pl-tooltip pl-t-label"}>
+            {text.includes("\n") ? text.split("\n").map((line, i) => <span key={i}>{line}</span>) : text}
+          </span>,
+          document.body,
+        )}
     </span>
   );
 }

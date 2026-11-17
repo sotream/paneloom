@@ -1,6 +1,7 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IconButton, ShowQuery, TOOLTIP_DELAY_MS, Tooltip } from "../src/index.js";
+import { placeTooltip } from "../src/Tooltip.js";
 import { readStyle } from "./helpers.js";
 
 describe("Tooltip", () => {
@@ -87,6 +88,11 @@ describe("tooltip styles", () => {
     expect(css).toContain("max-width: 240px");
     expect(css).not.toMatch(/::before|::after/);
   });
+  it("is fixed and above the app's modal layer (--z-modal is 40)", () => {
+    expect(css).toMatch(/\.pl-tooltip \{[^}]*position: fixed/);
+    expect(Number(/--pl-z-tooltip:\s*(\d+)/.exec(css)?.[1])).toBeGreaterThan(40);
+    expect(css).toContain("z-index: var(--pl-z-tooltip)");
+  });
 });
 
 describe("Tooltip: pointer focus", () => {
@@ -100,5 +106,94 @@ describe("Tooltip: pointer focus", () => {
     fireEvent.pointerDown(b);
     fireEvent.focus(b);
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+});
+
+describe("Tooltip: portal and placement", () => {
+  const rect = (left: number, top: number, width: number, height: number) => ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON: () => ({}) }) as DOMRect;
+  let anchorBox = rect(100, 200, 28, 28);
+  const bubbleBox = rect(0, 0, 80, 24);
+  beforeEach(() => {
+    vi.useFakeTimers();
+    anchorBox = rect(100, 200, 28, 28);
+    window.innerWidth = 1000;
+    window.innerHeight = 800;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute("role") === "tooltip" ? bubbleBox : this.classList.contains("pl-tooltip-anchor") ? anchorBox : rect(0, 0, 0, 0);
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+  const open = (text = "Show query") => {
+    const { container } = render(
+      <div data-theme="dark">
+        <Tooltip text={text}>
+          <button type="button">Trigger</button>
+        </Tooltip>
+      </div>,
+    );
+    fireEvent.focus(screen.getByRole("button", { name: "Trigger" }));
+    return { container, tip: screen.getByRole("tooltip") };
+  };
+
+  it("renders in document.body, not inside the anchor, and aria-describedby still resolves", () => {
+    const { container, tip } = open();
+    expect(tip.parentElement).toBe(document.body);
+    expect(container.contains(tip)).toBe(false);
+    const b = screen.getByRole("button", { name: "Trigger" });
+    expect(document.getElementById(b.getAttribute("aria-describedby")!)).toBe(tip);
+  });
+
+  it("is placed centred above the trigger, 4 px away, and carries the theme of its trigger", () => {
+    const { tip } = open();
+    expect(tip.style.left).toBe(`${100 + 14 - 40}px`);
+    expect(tip.style.top).toBe(`${200 - 4 - 24}px`);
+    expect(tip.dataset["side"]).toBe("top");
+    expect(tip.getAttribute("data-theme")).toBe("dark");
+  });
+
+  it("flips below when there is no room above", () => {
+    anchorBox = rect(100, 10, 28, 28);
+    const { tip } = open();
+    expect(tip.dataset["side"]).toBe("bottom");
+    expect(tip.style.top).toBe(`${10 + 28 + 4}px`);
+  });
+
+  it("is kept 8 px inside the window on both sides", () => {
+    anchorBox = rect(2, 200, 28, 28);
+    expect(open().tip.style.left).toBe("8px");
+    cleanup();
+    anchorBox = rect(990, 200, 28, 28);
+    expect(open().tip.style.left).toBe(`${1000 - 8 - 80}px`);
+  });
+
+  it("follows the trigger on a scroll of any ancestor and on resize", () => {
+    const { tip } = open();
+    expect(tip.style.top).toBe("172px");
+    anchorBox = rect(100, 300, 28, 28);
+    fireEvent.scroll(document.body);
+    expect(tip.style.top).toBe("272px");
+    anchorBox = rect(100, 350, 28, 28);
+    window.dispatchEvent(new Event("resize"));
+    expect(tip.style.top).toBe("322px");
+  });
+
+  it("stops listening once closed", () => {
+    const { tip } = open();
+    fireEvent.keyDown(screen.getByRole("button", { name: "Trigger" }), { key: "Escape" });
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    anchorBox = rect(100, 600, 28, 28);
+    window.dispatchEvent(new Event("resize"));
+    expect(tip.style.top).toBe("172px");
+  });
+
+  it("placeTooltip: above, flipped, clamped, and a bubble wider than the window starts at the edge", () => {
+    const win = { width: 300, height: 400 };
+    expect(placeTooltip(rect(100, 200, 20, 20), { width: 60, height: 24 }, win)).toEqual({ left: 80, top: 172, side: "top" });
+    expect(placeTooltip(rect(100, 20, 20, 20), { width: 60, height: 24 }, win).side).toBe("bottom");
+    expect(placeTooltip(rect(280, 200, 20, 20), { width: 60, height: 24 }, win).left).toBe(300 - 8 - 60);
+    expect(placeTooltip(rect(100, 200, 20, 20), { width: 400, height: 24 }, win).left).toBe(8);
   });
 });
