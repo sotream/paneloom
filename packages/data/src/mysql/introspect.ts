@@ -1,0 +1,193 @@
+import {
+  CATEGORY_CHARS, CATEGORY_COLUMN_MS, CATEGORY_MAX, CATEGORY_ROWS, CATEGORY_TOTAL_MS, DISTINCT_BAND, DISTINCT_COLUMN_MS, DISTINCT_EXACT_LIMIT,
+  DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS,
+  isHidden, resolveOptions, type Resolved,
+} from "../introspect-shared.js";
+import type { IntrospectOptions, LogicalType, Schema, SchemaColumn, SchemaTable } from "../types.js";
+import { SESSION_HARD_MS, inReadSession, type MysqlConnection, type Reader } from "./connection.js";
+import { mapValue } from "./values.js";
+
+const NUMBERS = new Set(["tinyint", "smallint", "mediumint", "int", "integer", "bigint", "decimal", "numeric", "float", "double", "real", "year"]);
+const TEXTS = new Set(["char", "varchar", "tinytext", "text", "mediumtext", "longtext", "enum", "set", "uuid"]);
+
+/** The logical type of a column from `DATA_TYPE` and `COLUMN_TYPE`; `tinyint(1)` and `bit(1)` are booleans (MariaDB's JSON is `longtext`, so text). */
+export function logicalType(dataType: string, columnType: string): LogicalType {
+  const dt = dataType.toLowerCase();
+  const ct = columnType.toLowerCase();
+  if (ct.startsWith("tinyint(1)") || ct === "bit(1)") return "boolean";
+  if (NUMBERS.has(dt)) return "number";
+  if (TEXTS.has(dt)) return "text";
+  if (dt === "date") return "date";
+  if (dt === "datetime" || dt === "timestamp") return "timestamp";
+  return "other";
+}
+
+/** The labels of `enum('a','b','it''s')` in the order written (a doubled quote is one quote; a comma or parenthesis inside quotes is part of the label), or `undefined` when the text is not that form. */
+export function parseEnumLabels(columnType: string): string[] | undefined {
+  if (!/^enum\(/i.test(columnType)) return undefined;
+  const out: string[] = [];
+  let i = 5;
+  for (;;) {
+    if (columnType[i] !== "'") return undefined;
+    let label = "";
+    i++;
+    for (;;) {
+      const ch = columnType[i];
+      if (ch === undefined) return undefined;
+      if (ch === "\\" && i + 1 < columnType.length) {
+        label += columnType[i + 1];
+        i += 2;
+      } else if (ch === "'") {
+        if (columnType[i + 1] === "'") {
+          label += "'";
+          i += 2;
+        } else break;
+      } else {
+        label += ch;
+        i++;
+      }
+    }
+    out.push(label);
+    i++; // the closing quote
+    if (columnType[i] === ",") i++;
+    else return columnType[i] === ")" && i === columnType.length - 1 ? out : undefined;
+  }
+}
+
+const quote = (name: string) => `\`${name.replace(/`/g, "``")}\``;
+const text = (v: unknown) => (v instanceof Uint8Array ? Buffer.from(v).toString("utf8") : String(v));
+
+export async function introspect(conn: MysqlConnection, options?: IntrospectOptions): Promise<Schema> {
+  const opts = resolveOptions(options);
+  return inReadSession(conn, SESSION_HARD_MS, async (r, database) => {
+    const tableRows = await r.run(
+      `SELECT TABLE_NAME AS n, TABLE_TYPE AS t FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_TYPE IN ('BASE TABLE', 'VIEW', 'SYSTEM VERSIONED') ORDER BY CAST(TABLE_NAME AS BINARY) LIMIT ${MAX_TABLES + 1}`,
+      [database],
+    );
+    let truncated = tableRows.length > MAX_TABLES;
+    const out: SchemaTable[] = tableRows.slice(0, MAX_TABLES).map((t) => ({ name: text(t["n"]), kind: text(t["t"]) === "VIEW" ? "view" : "table", columns: [] }));
+    const byName = new Map(out.map((t) => [t.name, t]));
+    if (out.length > 0) {
+      const COLUMN_BOUND = MAX_TABLES * MAX_COLUMNS;
+      const colRows = await r.run(
+        `SELECT TABLE_NAME AS t, COLUMN_NAME AS c, DATA_TYPE AS dt, COLUMN_TYPE AS ct, IS_NULLABLE AS nl FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME, ORDINAL_POSITION LIMIT ${COLUMN_BOUND + 1}`,
+        [database],
+      );
+      if (colRows.length > COLUMN_BOUND) truncated = true;
+      for (const c of colRows.slice(0, COLUMN_BOUND)) {
+        const table = byName.get(text(c["t"]));
+        if (!table) continue;
+        if (table.columns.length >= MAX_COLUMNS) {
+          truncated = true;
+          continue;
+        }
+        const ct = text(c["ct"]);
+        const col: SchemaColumn = { name: text(c["c"]), type: logicalType(text(c["dt"]), ct), nativeType: ct, nullable: text(c["nl"]) === "YES" };
+        const labels = text(c["dt"]).toLowerCase() === "enum" ? parseEnumLabels(ct) : undefined;
+        if (labels && labels.length <= MAX_ENUM_LABELS) col.enumValues = labels;
+        table.columns.push(col);
+      }
+    }
+    // a hidden column is flagged whatever the options and shows nothing about its values, labels included
+    for (const t of out)
+      for (const c of t.columns) {
+        if (!isHidden(opts, t.name, c)) continue;
+        c.redacted = true;
+        delete c.enumValues;
+      }
+    if (opts.samples > 0) await sample(r, database, out, opts);
+    if (opts.values) await categoryValues(r, database, out, opts);
+    if (opts.distinct) await distinctCounts(r, database, out, opts);
+    return { namespace: database, tables: out, truncated };
+  });
+}
+
+/** A read that fails or times out skips its column: a failing statement does not abort a MySQL transaction, so there is no savepoint. */
+async function tolerate<T>(read: () => Promise<T>): Promise<T | undefined> {
+  try {
+    return await read();
+  } catch {
+    return undefined;
+  }
+}
+
+async function sample(r: Reader, database: string, tables: SchemaTable[], opts: Resolved): Promise<void> {
+  await r.statementTime(5000);
+  for (const t of tables)
+    for (const c of t.columns) {
+      if (c.type === "other" || c.redacted) continue;
+      const col = quote(c.name);
+      const rows = await tolerate(() =>
+        r.run(`SELECT DISTINCT ${col} AS v FROM (SELECT ${col} FROM ${quote(database)}.${quote(t.name)} WHERE ${col} IS NOT NULL LIMIT ${SAMPLE_ROWS}) AS s LIMIT ${opts.samples}`),
+      );
+      const values = (rows ?? [])
+        .map((x) => mapValue(x["v"], c.type))
+        .filter((v): v is string | number | boolean => v !== null) // a NaN maps to null
+        .map((v) => (typeof v === "string" ? v.slice(0, SAMPLE_CHARS) : v));
+      if (values.length > 0) c.samples = values;
+    }
+}
+
+/**
+ * The distinct values of the category columns: text columns (not uuid, not `char(36)`) with at most CATEGORY_MAX distinct values, none longer than
+ * CATEGORY_CHARS, among the first CATEGORY_ROWS non-null rows. Hidden columns and columns with a personal-looking name get none. Under a
+ * case-insensitive collation the database counts case variants as one value.
+ */
+async function categoryValues(r: Reader, database: string, tables: SchemaTable[], opts: Resolved): Promise<void> {
+  const started = Date.now();
+  await r.statementTime(CATEGORY_COLUMN_MS);
+  for (const t of tables)
+    for (const c of t.columns) {
+      if (isHidden(opts, t.name, c)) {
+        c.redacted = true;
+        delete c.samples;
+        continue;
+      }
+      if (c.type !== "text" || c.nativeType === "uuid" || c.nativeType.toLowerCase() === "char(36)" || PERSONAL.test(c.name)) continue;
+      if (Date.now() - started > CATEGORY_TOTAL_MS) return;
+      const col = quote(c.name);
+      const rows = await tolerate(() =>
+        r.run(`SELECT DISTINCT CAST(${col} AS CHAR) AS v FROM (SELECT ${col} FROM ${quote(database)}.${quote(t.name)} WHERE ${col} IS NOT NULL LIMIT ${CATEGORY_ROWS}) AS s LIMIT ${CATEGORY_MAX + 1}`),
+      );
+      if (rows === undefined) continue;
+      const values = rows.map((x) => text(x["v"]));
+      if (values.length === 0 || values.length > CATEGORY_MAX || values.some((v) => v.length > CATEGORY_CHARS)) continue;
+      c.values = values;
+      delete c.samples; // the values include any sample
+    }
+}
+
+/**
+ * How many distinct non-null values each column has. First the statistics of the indexes (`STATISTICS.CARDINALITY` of the largest index that starts with the
+ * column; an estimate that can be stale, absent for an unindexed column); then, for a column with no estimate or one in the band 25 to 100, an exact count
+ * bounded at 51, at most 40 columns, 2 s each and 10 s in all. `TABLE_ROWS` is not read. Only a number is read: no value leaves the source.
+ */
+async function distinctCounts(r: Reader, database: string, tables: SchemaTable[], opts: Resolved): Promise<void> {
+  const estimate = new Map<string, number>();
+  const stats = await tolerate(() =>
+    r.run("SELECT TABLE_NAME AS t, COLUMN_NAME AS c, MAX(CARDINALITY) AS card FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND SEQ_IN_INDEX = 1 GROUP BY TABLE_NAME, COLUMN_NAME", [database]),
+  );
+  for (const s of stats ?? []) {
+    const n = Number(s["card"]);
+    if (s["card"] !== null && Number.isFinite(n)) estimate.set(`${text(s["t"])}.${text(s["c"])}`, Math.max(0, Math.round(n)));
+  }
+  const exact: { t: SchemaTable; c: SchemaColumn }[] = [];
+  for (const t of tables)
+    for (const c of t.columns) {
+      if (c.type === "other" || isHidden(opts, t.name, c)) continue;
+      const e = estimate.get(`${t.name}.${c.name}`);
+      if (e !== undefined) c.distinct = e;
+      if (e === undefined || (e >= DISTINCT_BAND[0] && e <= DISTINCT_BAND[1])) exact.push({ t, c });
+    }
+  const started = Date.now();
+  await r.statementTime(DISTINCT_COLUMN_MS);
+  for (const { t, c } of exact.slice(0, DISTINCT_MAX_COLUMNS)) {
+    if (Date.now() - started > DISTINCT_TOTAL_MS) return;
+    const col = quote(c.name);
+    const rows = await tolerate(() =>
+      r.run(`SELECT count(*) AS n FROM (SELECT DISTINCT ${col} FROM ${quote(database)}.${quote(t.name)} WHERE ${col} IS NOT NULL LIMIT ${DISTINCT_EXACT_LIMIT}) AS s`),
+    );
+    const n = Number(rows?.[0]?.["n"]);
+    if (Number.isFinite(n)) c.distinct = n >= DISTINCT_EXACT_LIMIT ? Math.max(n, c.distinct ?? 0) : n;
+  }
+}

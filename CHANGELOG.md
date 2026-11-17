@@ -9,11 +9,24 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** the designer's static P is drawn inline before the text "Paneloom" in the top bar (`currentColor`, hidden from assistive technology, no request); the favicon is her new `favicon.svg`, which follows the browser's light/dark. Her light and dark P files are in `docs/images/`. All four files are byte for byte hers; the animated logo stays on the first-run screen. The CSP and `static.ts` are unchanged.
 - **Spec:** the top-bar rule of `animated-logo` now allows the static P (new requirement "The static P and the favicon").
 
+### The scheduler core, the pure parts (`alerts-and-reports`, PR 4a)
+
+- **Added, not wired:** `packages/backend/src/jobs/` holds the schedule presets and their validation, the next slot in an IANA zone from `Intl` alone (a time in a gap moves forward by the gap on the same date, a repeated time is the first; one slot per local date), the misfire, in-slot retry and delivery backoff rules as pure functions, and the alert state machine as a pure reducer (`forChecks`, cooldown, reminder, no data, error after three failed fires). `lease-types.ts` is the interface the lease and runner will implement once the migration exists. Nothing calls it yet; no migration, no route, no dependency. The DST vectors of the spec (New York 2026-03-08 and 2026-11-01, Kyiv 2026-03-29 and 2026-10-25) are pinned by tests and match the spec.
+
 ### Shared introspection rules, optional describeSession, the adapter registry in the backend (`mysql-adapter`, group 2a)
 
 - **No change of behaviour.** The hidden-column, personal-name and category rules and the budgets of samples, category values and distinct counts move to one module, `introspect-shared.ts`, that the Postgres adapter imports (no pattern or value changed). `DataSourceAdapter` gets the optional `describeSession` (the Postgres adapter wraps its own) and `Connection` the optional `destroy`; `Estimate.totalCost` is optional (an adapter that gives no cost), and the guard compares only the numbers that are present.
 - **Backend:** `ApiDeps.adapter` is the adapter registry and `adapterFor(deps, source)` picks the adapter by source type (a CSV source uses Postgres); the account check goes through `describeSession` and no code casts a connection to `PostgresConnection` any more. An adapter with no `describeSession` cannot be checked, so a source of its type is refused.
 - **Conformance:** `estimate.guard` sets both limits, so an adapter with no cost is refused for the rows it holds; the inline-mutant test expects the 23 checks.
+
+### MySQL and MariaDB adapter, read-only layers (`mysql-adapter`, group 2)
+
+- **New (`@paneloom/data`):** `createMysqlAdapter` and `mysqlCapabilities` (one adapter type `mysql` for MySQL 8.4 and MariaDB 10.11 and later; the flavor is detected from `SELECT VERSION()`), on `mysql2` at an exact version (no install script). `createAdapterRegistry()` registers it after Postgres. The driver gets explicit options only (never a URL string), the `LOCAL_FILES` and `IGNORE_SPACE` client flags removed, no `infileStreamFactory`; a test serves a hostile handshake that asks for a local file and nothing is read or sent.
+- **Read-only, five layers for MySQL:** `SET SESSION TRANSACTION READ ONLY` and the fixed session (`time_zone`, `sql_mode`, `lock_wait_timeout`, `max_execution_time` or `max_statement_time`) on every checkout, `START TRANSACTION READ ONLY` and a `ROLLBACK` for each query, `KILL QUERY` from a second connection for a cancel (the killed session is destroyed), `assertSingleSelect(sql, "mysql")` as a token allow-list (no quote, comment, `;`, `@`, `INTO`, `FOR UPDATE`, subquery, or call of a stored function), and an account check from `SHOW GRANTS` (three classes of privilege, wildcard databases, roles; a line that does not parse refuses the account). One reproducing test per class of the check.
+- **Introspection, `estimate`:** tables, columns, types, enum labels, samples, category values and distinct counts from `information_schema`, with the hidden-column rules shared with Postgres in one module (`introspect-shared.ts`). `estimate` maps `EXPLAIN FORMAT=JSON`: MySQL gives a cost, MariaDB rows only, so `Estimate.totalCost` is optional and the guard compares only what is present. Tenth connection reason `auth_unsupported` (with the plugin name).
+- **Spec corrections** (`mysql-adapter-corrections`): the pattern fixture of the account scenario, a stored function called by a quoted name and a subquery were accepted by the token list as written; both are refused.
+- **Tests:** unit tests need no server; the integration and conformance tests of the new adapter run against `MYSQL_TEST_URL` and `MARIADB_TEST_URL` and are skipped when unset (`packages/data/test/images/compose.yaml` has the digest-pinned servers).
+
 
 ### The export's xlsx is opened in LibreOffice by a test
 
