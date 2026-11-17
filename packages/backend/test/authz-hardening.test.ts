@@ -99,7 +99,7 @@ describe("L16: headers of API and error responses", () => {
 });
 
 describe("M3: configuration defaults", () => {
-  const base = { DATABASE_URL: "postgres://u:p@db.example/paneloom", SECRET_KEY: "a".repeat(64), OLLAMA_HOST: "http://127.0.0.1:11434", OLLAMA_MODEL: "m" };
+  const base = { DATABASE_URL: "postgres://u:p@db.example/paneloom", SECRET_KEY: "9f2c41e7a6b05d38c1e4f7a29b60d3857ce1a4f0b92d6783e5c0a1d4f8b3726e", OLLAMA_HOST: "http://127.0.0.1:11434", OLLAMA_MODEL: "m" };
   const oidc = { ...base, AUTH_MODE: "oidc", OIDC_ISSUER: "https://idp.example.com", OIDC_CLIENT_ID: "paneloom", PUBLIC_URL: "https://app.example.com" };
 
   it("OIDC_DEFAULT_ROLE is none unless set", () => {
