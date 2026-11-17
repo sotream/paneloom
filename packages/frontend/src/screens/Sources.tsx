@@ -6,6 +6,7 @@ import { useLoad } from "../hooks.js";
 import { currencyGroups } from "../currencies.js";
 import { issueMessage, issuePaths, useFormPolicy, type Rule } from "../forms.js";
 import {
+  CSV_ACCEPT,
   CA_BEGIN,
   CA_HINT,
   CA_INVALID,
@@ -47,6 +48,7 @@ import {
   USER_HINT,
 } from "../messages.js";
 import type { SourceView } from "../types.js";
+import { ReplaceFile } from "./ReplaceFile.js";
 import { TrashIcon } from "@paneloom/design-system";
 import { Badge, Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
 
@@ -109,6 +111,8 @@ export function Sources() {
   const admin = useCan("admin");
   const [load, reload, set] = useLoad((signal) => api.listSources(signal), []);
   const [dialog, setDialog] = useState<"pg" | "csv" | SourceView | null>(null);
+  const [replacing, setReplacing] = useState<SourceView>();
+  const [replaced, setReplaced] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
   const items = useRef(new Map<string, HTMLLIElement>());
   const sources = load.state === "ok" ? load.data.sources : [];
@@ -144,6 +148,7 @@ export function Sources() {
           <Button onClick={reload}>Try again</Button>
         </>
       )}
+      {replaced && <p role="status">{replaced}</p>}
       {load.state === "ok" && sources.length === 0 && (
         <>
           <PaneloomLogo />
@@ -177,6 +182,7 @@ export function Sources() {
               {admin && (
                 <Menu label={`Actions for ${s.name}`}>
                   <MenuItem href={`#/sources/${encodeURIComponent(s.id)}`}>View data</MenuItem>
+                  {s.type === "csv" && <MenuItem onSelect={() => { setReplaced(undefined); setReplacing(s); }}>Replace file</MenuItem>}
                   <MenuDivider />
                   <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog(s)}>
                     Delete source
@@ -186,6 +192,21 @@ export function Sources() {
             </li>
           ))}
         </ul>
+      )}
+      {replacing && (
+        <ReplaceFile
+          source={replacing}
+          onCancel={() => setReplacing(undefined)}
+          onGone={() => {
+            set({ sources: sources.filter((x) => x.id !== replacing.id) });
+            setReplacing(undefined);
+          }}
+          onDone={(u) => {
+            set({ sources: sources.map((x) => (x.id === u.id ? u : x)) });
+            setReplaced(`Replaced the file of ${u.name}. ${u.dataset?.rowCount ?? 0} rows, ${u.dataset?.columns.length ?? 0} columns.`);
+            setReplacing(undefined);
+          }}
+        />
       )}
       {dialog === "pg" && <ConnectForm keys={sources.map((x) => x.key)} onDone={added} onCancel={() => setDialog(null)} />}
       {dialog === "csv" && <UploadForm keys={sources.map((x) => x.key)} onDone={added} onCancel={() => setDialog(null)} />}
@@ -446,7 +467,7 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
     <Dialog type="upload" title="Upload CSV" dirty={dirty} onClose={onCancel}>
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
         {notice && <Notice tone="error">{notice}</Notice>}
-        <FileInput label="CSV file" required help={CSV_HINT} accept=".csv,text/csv" file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
+        <FileInput label="CSV file" required help={CSV_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
         <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...f.field("name")} />
         <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
         <p>The file is stored in this server's sandbox database. Formulas are not run.</p>

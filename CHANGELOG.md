@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Replace the file of a CSV source, the dialogs and the CSV hint (`replace-csv-source`, 2 of 2)
+
+- **Replace file (new):** the "⋯" menu of a CSV source (admin only) has "Replace file", between "View data" and the divider. Step 1 chooses the file and analyses it (`POST /sources/{id}/csv/preview`); step 2 is a `confirm` dialog that names the dashboards on the source and the widgets that the new columns would break, and `PUT /sources/{id}/csv?affected=N` replaces the file. Nothing closes the dialog while the `PUT` runs; `409 widgets_affected` shows the fresh list, `409 source_changed`, `413`, `415` and `422` go back to step 1. After a success the row shows the new counts and a status line says what was replaced.
+- **CSV hint (behaviour change):** "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns." for the upload and the replacement. The file chooser accepts `.csv` and `.tsv` (`text/csv`, `text/tab-separated-values`); the client check accepts a name ending in `.csv` or `.tsv`, or either type. The texts for a refused file, a `415` and a malformed row say CSV or TSV and "comma, semicolon or tab" and no longer say "separated by commas".
+
 ### Connect PostgreSQL dialog with structured fields, Test connection and a derived key (`connect-postgres-structured`, `connect-postgres-tls-hardening`, `source-role-warnings`, 2 of 2)
 
 - **Connect PostgreSQL (behaviour change):** the dialog is the designer's frame: Name, Host and Port, Database, User, Password, a collapsed "Advanced" (Schema, SSL mode, CA certificate, Currency) and a ghost "Test connection" at the left of the footer. **The Key field, the Connection URL field and the `CREATE ROLE` snippet are gone**; the app sends the fields and the server derives the key, which the hint under Name previews (`Key: shop_orders`).
