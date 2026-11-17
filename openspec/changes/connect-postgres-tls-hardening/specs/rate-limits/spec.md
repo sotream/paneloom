@@ -2,7 +2,7 @@
 
 ### Requirement: Request limits
 
-The service SHALL limit requests to `/api/v1` per actor with a sliding one-minute window: `RATE_LIMIT_REQUESTS` (default 600) for all routes, `RATE_LIMIT_MODEL` (default 20) additionally for `POST /api/v1/generate` and the widget `edit` route, and `RATE_LIMIT_SOURCE_TEST` (default 20) additionally for `POST /api/v1/sources/test` and `POST /api/v1/sources` (both open a connection to a host the caller names). The two connection routes SHALL also share one window for all actors, `RATE_LIMIT_SOURCE_TEST_GLOBAL` (default 60), taken after the per-actor window: a request that the per-actor window refuses SHALL NOT use a place in the shared one, so one actor cannot spend more than its own limit of it, and a request that passes the per-actor window and finds the shared one full SHALL be refused. The shared window exists because each API token is its own actor with its own window, and an admin can make any number of tokens. `0` turns a limit off; a non-integer or a value above 100000 is a configuration error naming the variable. A request over a limit SHALL be refused with `429`, `{"error":"rate_limited"}` and a `retry-after` header in whole seconds (at least 1), before the body is read and before any store or source access. The probes, the static app and the metrics port SHALL NOT be limited. Every limit is per replica; `docs/operations.md` SHALL say so, and that the number of probes that all replicas allow together is the number of replicas times `RATE_LIMIT_SOURCE_TEST_GLOBAL`. Refusals SHALL be counted in `paneloom_rate_limited_total{limit}` (the values of `limit` are `requests`, `model`, `source_test`, `source_test_global` and `auth_failures`) and logged with the limit name and actor id only.
+The service SHALL limit requests to `/api/v1` per actor with a sliding one-minute window: `RATE_LIMIT_REQUESTS` (default 600) for all routes, `RATE_LIMIT_MODEL` (default 20) additionally for `POST /api/v1/generate` and the widget `edit` route, and `RATE_LIMIT_SOURCE_TEST` (default 20) additionally for `POST /api/v1/sources/test` and `POST /api/v1/sources` (both open a connection to a host the caller names). `POST /api/v1/sources/test` SHALL also share one window for all actors, `RATE_LIMIT_SOURCE_TEST_GLOBAL` (default 60), taken after the per-actor window (`POST /api/v1/sources` SHALL NOT use it, so that a flood of probes cannot stop an admin from registering a source; it keeps its per-actor limit): a request that the per-actor window refuses SHALL NOT use a place in the shared one, so one actor cannot spend more than its own limit of it, and a request that passes the per-actor window and finds the shared one full SHALL be refused. The shared window exists because each API token is its own actor with its own window, and an admin can make any number of tokens. `0` turns a limit off; a non-integer or a value above 100000 is a configuration error naming the variable. A request over a limit SHALL be refused with `429`, `{"error":"rate_limited"}` and a `retry-after` header in whole seconds (at least 1), before the body is read and before any store or source access. The probes, the static app and the metrics port SHALL NOT be limited. Every limit is per replica; `docs/operations.md` SHALL say so, and that the number of probes that all replicas allow together is the number of replicas times `RATE_LIMIT_SOURCE_TEST_GLOBAL`, and that `POST /sources` is bounded per actor only. Refusals SHALL be counted in `paneloom_rate_limited_total{limit}` (the values of `limit` are `requests`, `model`, `source_test`, `source_test_global` (only `POST /sources/test` counts there) and `auth_failures`) and logged with the limit name and actor id only.
 
 #### Scenario: Over the limit
 
@@ -34,11 +34,11 @@ The service SHALL limit requests to `/api/v1` per actor with a sliding one-minut
 - **WHEN** token A sends five `POST /sources/test` calls and then token B sends one
 - **THEN** A's first call succeeds and the other four are `429` with `limit="source_test"`, and B's call succeeds
 
-#### Scenario: The ceiling counts Connect too
+#### Scenario: Probes cannot block registration
 
-- **GIVEN** `RATE_LIMIT_SOURCE_TEST_GLOBAL=2`
-- **WHEN** one `POST /sources` and one `POST /sources/test` are sent by different tokens, and then a third connection call by a third token
-- **THEN** the third is `429`
+- **GIVEN** `RATE_LIMIT_SOURCE_TEST_GLOBAL=2` and three admin tokens
+- **WHEN** two tokens send one `POST /sources/test` each, a third token sends a third `POST /sources/test`, and then a `POST /sources` with a body that is valid is sent by a fourth token
+- **THEN** the third test is `429` with `limit="source_test_global"` and the registration is not refused by the ceiling (it is `201`, or its own `422`), and `POST /sources` is still `429` with `limit="source_test"` after the per-actor limit of its token
 
 #### Scenario: The ceiling is configured
 
