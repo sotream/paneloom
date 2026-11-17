@@ -60,8 +60,8 @@ export function registerStatic(app: FastifyInstance, dir: string): void {
     app.get(url, page);
     app.route({ method: [...other], url, handler: notAllowed });
   }
-  const immutable = "public, max-age=31536000, immutable";
-  app.get("/favicon.svg", file("favicon.svg", immutable));
+  const immutable = "public, max-age=31536000, immutable"; // hashed files only
+  app.get("/favicon.svg", file("favicon.svg", "public, max-age=86400")); // unhashed: a changed file must show within a day
   app.get("/assets/*", (req, reply) => file(`assets/${(req.params as { "*": string })["*"]}`, immutable)(req, reply));
   for (const url of ["/favicon.svg", "/assets/*"]) app.route({ method: [...other], url, handler: notAllowed });
 }

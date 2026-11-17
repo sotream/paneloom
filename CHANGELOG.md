@@ -10,8 +10,15 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **New:** the tenth reason `auth_unsupported` in a `422 source_unreachable`, with `plugin` (the name of the authentication plugin, only when it looks like an identifier) and nothing else of the driver's text. Migration `0015_source_mysql` widens the `sources.type` check and adds `sources.flavor`; the upgrade fixture of the store before it is `store-0014-v2.sql`.
 - **New:** a source view has `capabilities: { "estimate": false }` when the cost guard is on and the source's adapter cannot estimate (today none: the PostgreSQL and MySQL adapters can). "Copy for AI" fills the parameters of a MySQL source as MySQL literals.
 - **Fixed:** the plugin name of an `auth_unsupported` error was lost when the driver ended it with a full stop ("... unknown plugin x_plugin. See ...").
+- **Fixed:** a MySQL or MariaDB server that stops answering after the handshake no longer holds `connect` open: the whole connect check has one hard deadline of 10 seconds that destroys the session; and a `verify-full` connection to a server with a self-signed certificate is `certificate_untrusted` (the driver's `HANDSHAKE_SSL_ERROR` is read by its cause or Node's text), not `other`.
+- **Spec corrections** (`mysql-adapter-corrections`, added): `tinyint(1) unsigned` is a number on MySQL 8.4 (the server drops the width) and a boolean on MariaDB; MariaDB's `BINLOG MONITOR` stays a refused privilege.
 - **Docs:** `docs/api.md` (the `mysql` fields, `flavor`, the ten reasons, `plugin`), the OpenAPI summaries, `docs/data-sources.md` (collation, time zone and types of MySQL and MariaDB), `docs/threat-model.md` (a hostile server asking for a local file). The Connect dialog's type choice is not in this change (it waits for the designer).
 - **Tests:** unit tests for the field and URL forms; integration tests against real MySQL and MariaDB (`MYSQL_TEST_URL`, `MARIADB_TEST_URL`; skipped when unset) and against a stand-in server that asks for an unknown authentication plugin.
+
+### Unhashed public files get a one-day cache
+
+- **Fixed:** `/favicon.svg` was sent with `max-age=31536000, immutable`, so a changed favicon stayed stale for a year. It now has `public, max-age=86400`; only the hashed files under `/assets/` keep `immutable`. `index.html` is unchanged (`no-cache`).
+
 
 ### Outbound safety libraries for alerts and reports (`alerts-and-reports`, pull request 3)
 
