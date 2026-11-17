@@ -8,6 +8,7 @@ import { tokenRoutes } from "./tokens.js";
 import { csvReplaceRoutes } from "./csv-replace.js";
 import { csvRoute, sourceRoutes, type Handler, type Route } from "./sources.js";
 import { dashboardRoutes } from "./dashboards.js";
+import { exportRoutes } from "./export.js";
 import { chatRoutes } from "./chat.js";
 import { generateRoutes } from "./generate.js";
 import { openapi } from "./openapi.js";
@@ -83,9 +84,11 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
       if (!csrfOk(req, who, deps.auth)) return reply.code(403).send({ error: "csrf" });
       if (req.routeOptions.config.methodStub) return; // the handler answers 405
       if (rank(who.role) < rank(requiredRole(req.method, req.routeOptions.url ?? ""))) return reply.code(403).send({ error: "forbidden" });
+      // exports have their own window, checked before the body is read (a refused call spends no slot, budget unit or audit row)
+      const url = sourceUrl(req);
+      if (limits.export && url === "/api/v1/dashboards/:id/widgets/:widgetId/export" && !limits.export.take(actor)) return refuse(reply, "export", limits.export, actor, actor);
       // both open a connection to a host the caller names; only a test also counts in the window that all actors share, taken after the actor's own
       // (a request the actor's window refuses spends none of it, and registering a source is never held up by a flood of probes)
-      const url = sourceUrl(req);
       if (limits.sourceTest && (url === "/api/v1/sources/test" || url === "/api/v1/sources") && !limits.sourceTest.take(actor)) return refuse(reply, "source_test", limits.sourceTest, actor, actor);
       if (limits.sourceTestGlobal && url === "/api/v1/sources/test" && !limits.sourceTestGlobal.take("all")) return refuse(reply, "source_test_global", limits.sourceTestGlobal, "all", actor);
     });
@@ -114,6 +117,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     tokenRoutes(api, deps, route);
     sourceRoutes(api, deps, route);
     dashboardRoutes(api, deps, route);
+    exportRoutes(api, deps, route);
     generateRoutes(api, deps, route);
     chatRoutes(api, deps, route);
     runRoutes(api, deps, route);

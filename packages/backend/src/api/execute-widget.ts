@@ -39,7 +39,7 @@ export type ExecuteOptions = {
   /** An export keeps the run slot until the caller releases it (the file is written while it is held). A run releases it when this returns. */
   holdSlot?: boolean;
   /** The `text` of the `ok` audit entry, from the result. */
-  okText?: (result: QueryResult) => string;
+  okText?: (result: QueryResult, source: SourceRow) => string;
 };
 
 export type Executed = {
@@ -113,7 +113,7 @@ export async function executeWidget(
           return { result: main, facts: { ...extras, ...(bounds && { dataBounds: bounds }) } };
         });
       });
-      await done("ok", { sql: compiled!.sql, params: compiled!.params, ...(opts.okText && { text: opts.okText(result) }) });
+      await done("ok", { sql: compiled!.sql, params: compiled!.params, ...(opts.okText && { text: opts.okText(result, source) }) });
       keep = opts.holdSlot === true;
       return { source, result, facts, effective, compiled: compiled!, release: slot.release };
     } catch (err) {

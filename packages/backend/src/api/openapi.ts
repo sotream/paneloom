@@ -1,4 +1,4 @@
-type Op = { summary: string; body?: string[]; query?: string[]; codes: number[]; csv?: boolean };
+type Op = { summary: string; body?: string[]; query?: string[]; codes: number[]; csv?: boolean; file?: boolean };
 type Doc = Record<string, Record<string, Op>>;
 
 const err = [401];
@@ -57,6 +57,12 @@ export const operations: Doc = {
   "/api/v1/dashboards/{id}/widgets/{widgetId}/run": {
     post: { summary: "Run the query of a widget, read-only; the optional body { filters: [{ filterId, value }] } applies dashboard filters", body: ["filters?"], codes: [200, 400, 404, 422, 429, 502, 504, ...err] },
   },
+  "/api/v1/dashboards/{id}/widgets/{widgetId}/export": {
+    post: {
+      summary: "Download the rows of a widget's query under the dashboard filters, read-only, as a file: format=csv (UTF-8 with a byte-order mark, comma, CRLF, a text that starts with = + - @ tab or CR gets a leading quote) or format=xlsx (sheets Data and About, text is never a formula); the answer is a file, not JSON, with Content-Disposition, X-Paneloom-Rows and X-Paneloom-Truncated (true when QUERY_MAX_ROWS cut the result; the file name then ends in -truncated); 422 not_exportable for a Filter widget; a viewer may export; limited by RATE_LIMIT_EXPORT and shares the run slots and the source budget",
+      query: ["format"], body: ["filters?"], file: true, codes: [200, 400, 404, 422, 429, 502, 504, ...err],
+    },
+  },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/copy": {
     post: { summary: "Text for another AI tool ({ forAi, sql, parts }: parts holds the same text in pieces, with the source name and schema lines apart) and the SQL with parameters filled in; compiles the query, runs nothing; takes the same optional filters", body: ["filters?"], codes: [200, 400, 404, 422, 502, ...err] },
   },
@@ -79,6 +85,16 @@ export const operations: Doc = {
   },
   "/api/v1/runs": { get: { summary: "Read the audit log", query: ["limit?", "before?", "dashboardId?", "kind?"], codes: [200, 400, ...err] } },
   "/api/v1/openapi.json": { get: { summary: "This document", codes: [200] } },
+};
+
+const FILE_RESPONSE = {
+  description: "Success: the file",
+  headers: {
+    "Content-Disposition": { schema: { type: "string" }, description: 'attachment; filename="<ascii>"; filename*=UTF-8\'\'<percent-encoded>' },
+    "X-Paneloom-Rows": { schema: { type: "string" }, description: "The data rows written" },
+    "X-Paneloom-Truncated": { schema: { type: "string", enum: ["true", "false"] }, description: "true when the row cap cut the result" },
+  },
+  content: { "text/csv": { schema: { type: "string", format: "binary" } }, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": { schema: { type: "string", format: "binary" } } },
 };
 
 export function openapi(version: string): object {
@@ -114,7 +130,7 @@ export function openapi(version: string): object {
               }
             : {}),
         responses: {
-          ...Object.fromEntries(op.codes.map((c) => [String(c), { description: c < 300 ? "Success" : op.csv && c === 422 ? "Error, body { error: csv_invalid, message, reason (the loader code), row? (1-based, header is 1) }" : "Error, body { error, message?, issues? }" }])),
+          ...Object.fromEntries(op.codes.map((c) => [String(c), op.file && c === 200 ? FILE_RESPONSE : { description: c < 300 ? "Success" : op.csv && c === 422 ? "Error, body { error: csv_invalid, message, reason (the loader code), row? (1-based, header is 1) }" : "Error, body { error, message?, issues? }" }])),
           ...(path === "/api/v1/openapi.json" ? {} : { "429": { description: "Rate limited or budget spent, body { error, budget? }; header retry-after in seconds" } }),
         },
       };
