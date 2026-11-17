@@ -7,7 +7,7 @@ TBD - created by archiving change add-limits-and-metrics. Update Purpose after a
 
 ### Requirement: Request limits
 
-The service SHALL limit requests to `/api/v1` per actor with a sliding one-minute window: `RATE_LIMIT_REQUESTS` (default 600) for all routes, and `RATE_LIMIT_MODEL` (default 20) additionally for `POST /api/v1/generate` and the widget `edit` route. `0` turns a limit off; a non-integer or a value above 100000 is a configuration error naming the variable. A request over a limit SHALL be refused with `429`, `{"error":"rate_limited"}` and a `retry-after` header in whole seconds (at least 1), before the body is read and before any store or source access. The probes, the static app and the metrics port SHALL NOT be limited. The limit is per replica; `docs/operations.md` SHALL say so. Refusals SHALL be counted in `paneloom_rate_limited_total{limit}` and logged with the limit name and actor id only.
+The service SHALL limit requests to `/api/v1` per actor with a sliding one-minute window: `RATE_LIMIT_REQUESTS` (default 600) for all routes, `RATE_LIMIT_MODEL` (default 20) additionally for `POST /api/v1/generate` and the widget `edit` route, and `RATE_LIMIT_SOURCE_TEST` (default 20) additionally for `POST /api/v1/sources/test` and `POST /api/v1/sources` (both open a connection to a host the caller names). `POST /api/v1/sources/test` SHALL also share one window for all actors, `RATE_LIMIT_SOURCE_TEST_GLOBAL` (default 60), taken after the per-actor window (`POST /api/v1/sources` SHALL NOT use it, so that a flood of probes cannot stop an admin from registering a source; it keeps its per-actor limit): a request that the per-actor window refuses SHALL NOT use a place in the shared one, so one actor cannot spend more than its own limit of it, and a request that passes the per-actor window and finds the shared one full SHALL be refused. The shared window exists because each API token is its own actor with its own window, and an admin can make any number of tokens. `0` turns a limit off; a non-integer or a value above 100000 is a configuration error naming the variable. A request over a limit SHALL be refused with `429`, `{"error":"rate_limited"}` and a `retry-after` header in whole seconds (at least 1), before the body is read and before any store or source access. The probes, the static app and the metrics port SHALL NOT be limited. Every limit is per replica; `docs/operations.md` SHALL say so, and that the number of probes that all replicas allow together is the number of replicas times `RATE_LIMIT_SOURCE_TEST_GLOBAL`, and that `POST /sources` is bounded per actor only. Refusals SHALL be counted in `paneloom_rate_limited_total{limit}` (the values of `limit` are `requests`, `model`, `source_test`, `source_test_global` (only `POST /sources/test` counts there) and `auth_failures`) and logged with the limit name and actor id only.
 
 #### Scenario: Over the limit
 
@@ -21,9 +21,38 @@ The service SHALL limit requests to `/api/v1` per actor with a sliding one-minut
 - **WHEN** two generations and one `GET /dashboards` are sent
 - **THEN** the first generation and the read succeed and the second generation is `429`
 
+#### Scenario: The connection limit is separate
+
+- **GIVEN** `RATE_LIMIT_SOURCE_TEST=2`
+- **WHEN** three `POST /sources/test` calls and one `GET /sources` are sent within a minute
+- **THEN** the first two tests and the read succeed, the third test is `429` with `retry-after`, and `paneloom_rate_limited_total{limit="source_test"}` is 1; with `RATE_LIMIT_SOURCE_TEST=0` none is limited
+
+#### Scenario: The ceiling over all actors
+
+- **GIVEN** `RATE_LIMIT_SOURCE_TEST=2`, `RATE_LIMIT_SOURCE_TEST_GLOBAL=3` and three admin tokens A, B and C
+- **WHEN** A, B and C each send two `POST /sources/test` calls within a minute
+- **THEN** the first three calls that reach the service succeed, the other three are `429` with `retry-after`, `paneloom_rate_limited_total{limit="source_test_global"}` is 3, and a `GET /sources` from each token still succeeds
+
+#### Scenario: A refusal by the actor limit does not spend the ceiling
+
+- **GIVEN** `RATE_LIMIT_SOURCE_TEST=1` and `RATE_LIMIT_SOURCE_TEST_GLOBAL=2`
+- **WHEN** token A sends five `POST /sources/test` calls and then token B sends one
+- **THEN** A's first call succeeds and the other four are `429` with `limit="source_test"`, and B's call succeeds
+
+#### Scenario: Probes cannot block registration
+
+- **GIVEN** `RATE_LIMIT_SOURCE_TEST_GLOBAL=2` and three admin tokens
+- **WHEN** two tokens send one `POST /sources/test` each, a third token sends a third `POST /sources/test`, and then a `POST /sources` with a body that is valid is sent by a fourth token
+- **THEN** the third test is `429` with `limit="source_test_global"` and the registration is not refused by the ceiling (it is `201`, or its own `422`), and `POST /sources` is still `429` with `limit="source_test"` after the per-actor limit of its token
+
+#### Scenario: The ceiling is configured
+
+- **WHEN** the service starts with `RATE_LIMIT_SOURCE_TEST_GLOBAL=0`, with `100001`, with `x` and with the variable unset
+- **THEN** the first has no ceiling, the next two are a configuration error that names `RATE_LIMIT_SOURCE_TEST_GLOBAL`, and the last has the ceiling 60
+
 #### Scenario: Refused before the body
 
-- **WHEN** a request over the limit carries a body that is not JSON
+- **WHEN** a request over a limit carries a body that is not JSON
 - **THEN** the answer is `429`, not `400`
 
 #### Scenario: Off and open
@@ -34,13 +63,13 @@ The service SHALL limit requests to `/api/v1` per actor with a sliding one-minut
 
 ### Requirement: Failed authentication
 
-The service SHALL count failed credential checks per client address and, when `RATE_LIMIT_AUTH_FAILURES` (default 10, `0` off) failures happened in the last minute, refuse every further request to `/api/v1` from that address with `429` and `retry-after` before the credential is compared, so a correct credential does not pass until the window has moved. Successful requests SHALL NOT count. The `401` answer for a single failure SHALL be unchanged. The client address SHALL be the socket address, unless `TRUST_PROXY` (a comma list of CIDR ranges or the words `loopback` and `private`; default empty) is set and the connection comes from one of those networks, in which case it is the rightmost address in `x-forwarded-for` that is not in `TRUST_PROXY`. An `x-forwarded-for` from an untrusted peer SHALL be ignored. An invalid `TRUST_PROXY` is a configuration error.
+A request that presents a credential (an `Authorization` header, or in `oidc` mode a session cookie) SHALL be refused with `429` and `retry-after` when its client address already has `RATE_LIMIT_AUTH_FAILURES` (default 10, `0` off) failures in the last minute, before any credential is compared, so a right credential waits for the window too. Otherwise it SHALL be authenticated, and one that does not authenticate SHALL be counted as a failure for its client address. A request that presents no credential (a signed-out page load in `oidc` mode) SHALL be `401` and SHALL NOT count. Successful requests SHALL NOT count. An IPv6 address SHALL be counted by its first 64 bits (its /64), an IPv4 address as it is. The `401` answer for a single failure SHALL be unchanged. The client address SHALL be the socket address, unless `TRUST_PROXY` (a comma list of CIDR ranges or the words `loopback` and `private`; default empty) is set and the connection comes from one of those networks, in which case it is the rightmost address in `x-forwarded-for` that is not in `TRUST_PROXY`. An `x-forwarded-for` from an untrusted peer SHALL be ignored. An invalid `TRUST_PROXY` is a configuration error.
 
 #### Scenario: Guessing slows down
 
 - **GIVEN** the default limit
-- **WHEN** one address sends 10 wrong tokens and then the correct token
-- **THEN** the ten are `401`, the eleventh request is `429`, and a different address with the correct token succeeds
+- **WHEN** one address sends 10 wrong tokens, then another wrong token, then the correct token, and a different address sends the correct token
+- **THEN** the ten are `401`, the eleventh and twelfth requests are `429` and no credential was compared for them, and the correct token succeeds from a different address
 
 #### Scenario: Forwarded header from a stranger
 
@@ -53,6 +82,17 @@ The service SHALL count failed credential checks per client address and, when `R
 - **GIVEN** `TRUST_PROXY=10.0.0.0/8` and requests arriving from `10.0.0.5` with `x-forwarded-for: 203.0.113.9`
 - **WHEN** failures accumulate
 - **THEN** they are counted for `203.0.113.9`, not for the proxy
+
+#### Scenario: No credential does not count
+
+- **WHEN** one address sends 20 requests with no credential, then one wrong token, then the correct token; and a signed-in person makes 10 requests with a valid session
+- **THEN** the 20 are `401`, the wrong token is `401`, the correct token is `200`, and the session requests are `200`
+
+#### Scenario: IPv6 by /64
+
+- **GIVEN** a limit of 3
+- **WHEN** three wrong tokens come from `2001:db8:1:2::1`, `::2` and `::3`, and a fourth from `2001:db8:1:2:aaaa:bbbb:cccc:dddd`
+- **THEN** the fourth is `429`; a wrong token from `2001:db8:1:3::1` is `401`
 
 #### Scenario: Successes do not count
 
@@ -67,3 +107,19 @@ The app SHALL show a fixed sentence for `429` ("Too many requests. Wait a moment
 
 - **WHEN** the API answers `429` with a body containing `CANARY`
 - **THEN** the screen shows the fixed sentence and not `CANARY`
+
+### Requirement: Widget runs in flight
+
+The service SHALL limit the widget runs in flight, per actor and per source, in memory (so per replica): `RUN_CONCURRENCY_ACTOR` (default 4) and `RUN_CONCURRENCY_SOURCE` (default 8); each an integer from 0 to 1000, `0` off, another value a configuration error naming the variable. A run is in flight from the check of the request until its answer is sent or the client leaves. A run over a cap SHALL be refused with `429`, `{"error":"rate_limited"}` and `retry-after: 1`, before a source budget unit is taken and before the source is touched, and SHALL be counted in `paneloom_rate_limited_total{limit}` with `limit` `run_actor` or `run_source` and logged with the limit name and actor id only. A slot SHALL be released on every way a run ends. The browser's limit of 4 runs at once is not a limit.
+
+#### Scenario: Over the cap of an actor
+
+- **GIVEN** the defaults and a widget whose query takes several seconds
+- **WHEN** one actor starts 12 runs at once
+- **THEN** 4 run and 8 are `429` with `retry-after`; after they end a new run is `200`
+
+#### Scenario: Over the cap of a source
+
+- **GIVEN** `RUN_CONCURRENCY_ACTOR=0` and `RUN_CONCURRENCY_SOURCE=3`
+- **WHEN** 6 runs of one source start at once
+- **THEN** 3 run and 3 are `429`

@@ -225,33 +225,33 @@ Each of `TextField`, `PasswordField`, `FormField`, `Switch` and `FileDrop` SHALL
 
 ### Requirement: Validation timing
 
-Every form of the frontend that uses `FormField` SHALL follow one policy. A format error of a value that is not empty (for example a key that does not match its pattern) SHALL appear when the field loses focus the first time, and then be re-evaluated on every change, so it disappears as soon as the value is valid; nothing SHALL be reported while the person is typing a value for the first time. An empty required field SHALL be reported on submit (not on blur of a field the person never filled in), and after that on blur and on change. On submit all fields SHALL be validated; when any is invalid no request SHALL be sent, every error SHALL be shown, and focus SHALL move to the first invalid control in document order (a `FileDrop`'s control is its file input). The submit button SHALL NOT be disabled by missing or invalid input; it is disabled only while a request is in flight. A failure of the server that belongs to one field (a key already used, a name or key the server rejects: `409 source_key_taken`, `400 invalid_request` with an issue path `/key` or `/name`) SHALL be shown as the error of that field and move focus to it; a failure that does not belong to one field SHALL stay a `Notice` with `role="alert"` at the top of the form, as today. A server error on a field SHALL clear when the person edits that field. Messages SHALL say what is wrong and how to fix it, in sentence case, with a full stop, and SHALL NOT contain an error code, a status, an identifier of the code or the raw text of the server.
+Every form of the frontend that uses `FormField` SHALL follow one policy. A format error of a value that is not empty (for example a host that holds `postgres://`, or a port that is not a number from 1 to 65535) SHALL appear when the field loses focus the first time, and then be re-evaluated on every change, so it disappears as soon as the value is valid; nothing SHALL be reported while the person is typing a value for the first time. An empty required field SHALL be reported on submit (not on blur of a field the person never filled in), and after that on blur and on change. On submit all fields SHALL be validated; when any is invalid no request SHALL be sent, every error SHALL be shown, and focus SHALL move to the first invalid control in document order (a `FileDrop`'s control is its file input). The submit button SHALL NOT be disabled by missing or invalid input; it is disabled only while a request is in flight. A failure of the server that belongs to one field (a `400 invalid_request` with an issue path such as `/name`, `/host`, `/port`, `/database`, `/user`, `/password` or `/schema`; for a form that still has a key field, a key already used, `409 source_key_taken`) SHALL be shown as the error of that field and move focus to it; a failure that does not belong to one field SHALL stay a `Notice` with `role="alert"` at the top of the form, as today (in the Connect form it is above the buttons, where the designer drew the result of a test). A server error on a field SHALL clear when the person edits that field. Messages SHALL say what is wrong and how to fix it, in sentence case, with a full stop, and SHALL NOT contain an error code, a status, an identifier of the code or the raw text of the server.
 
 #### Scenario: A format error on blur
 
-- **WHEN** the user types `CRM` in "Key" and moves to the next field
-- **THEN** the Key field shows the error and the hint is hidden; typing `crm` clears the error at once
+- **WHEN** the user types `postgres://db` in "Host" and moves to the next field
+- **THEN** the Host field shows the error and the hint is hidden; typing `db` clears the error at once
 
 #### Scenario: Nothing while typing
 
-- **WHEN** the user types `C` in the empty "Key" field and has not left it
+- **WHEN** the user types `p` in the empty "Host" field and has not left it
 - **THEN** no error is shown
 
 #### Scenario: Submit with an empty form
 
 - **WHEN** the user presses "Connect" with every field empty
-- **THEN** no request is sent, the Key, Name and Connection URL fields all show their error, "Connect" was not disabled, and focus is on Key
+- **THEN** no request is sent, the Name, Host, Database, User and Password fields all show their error, "Connect" was not disabled, and focus is on Name
 
 #### Scenario: A server error that belongs to a field
 
-- **GIVEN** the server answers `409 source_key_taken`
+- **GIVEN** the server answers `400` with an issue at `/host`
 - **WHEN** the user presses "Connect"
-- **THEN** "Key" shows "That key is already used. Choose another one.", focus is on Key, no top `Notice` is shown, and editing Key clears the message
+- **THEN** "Host" shows its sentence, focus is on Host, no top `Notice` is shown, and editing Host clears the message
 
 #### Scenario: A failure that belongs to no field
 
-- **GIVEN** the server answers `422 source_unreachable`
-- **THEN** a `Notice` with `role="alert"` at the top of the form says "Could not connect with these details. Check the URL, the role and the schema." and no field is marked invalid
+- **GIVEN** the server answers `422 source_unreachable` with `reason` `other`
+- **THEN** a `Notice` with `role="alert"` above the buttons of the form says "The database did not accept the connection. Check the details and try again." and no field is marked invalid
 
 #### Scenario: No codes
 
@@ -260,17 +260,17 @@ Every form of the frontend that uses `FormField` SHALL follow one policy. A form
 
 ### Requirement: The connection and token forms use the form components
 
-The Connect PostgreSQL form, the Upload CSV form and the token form of Settings -> Access tokens SHALL be built from `FormField` with `TextField`, `PasswordField`, a native select or textarea (below) and, for the file, `FileDrop`; `src/ui` SHALL export the thin wrappers the screens use, and screens SHALL import only from `src/ui`. In the Connect form "Key" (required, hint "Lowercase letters, digits, underscore, up to 32."), "Name" (required), "Connection URL" (required, a `PasswordField` with `autoComplete="off"` and `noun` "password", so the names are "Show password" and "Hide password") and "Schema" (optional, hint "Defaults to public") are fields; the currency select stays a `FormField` with its hint. In the token form "Token name" (required) is a `TextField`, and "Role" and "Expires" are native selects with a value always, so they are neither required nor optional. The sign-in field "Access token" SHALL be a `PasswordField` with `autoComplete="off"` and `noun` "token", and the sign-in button keeps its present behaviour. `SelectInput` and `TextArea` SHALL render their native `select` and `textarea` inside `FormField` with the same border, radius, fill, focus ring and error state as `TextField` through the class `pl-field-native` (CSS only); a design-system `Select` and `TextArea` come with the designer's later components. The messages are: Key empty "Enter a key: lowercase letters, digits and underscores, up to 32."; Key invalid "Use up to 32 lowercase letters, digits or underscores, starting with a letter."; Key taken "That key is already used. Choose another one."; Name empty "Enter a name for this source."; Connection URL empty "Enter the connection URL of the database."; Token name empty "Enter a name for the token, so you can tell it apart later."; File missing "Choose a CSV file to upload." The connection URL SHALL still be cleared after a failed submit and SHALL never be in the DOM outside its input.
+The Connect PostgreSQL form, the Upload CSV form and the token form of Settings -> Access tokens SHALL be built from `FormField` with `TextField`, `PasswordField`, a native select or textarea (below) and, for the file, `FileDrop`; `src/ui` SHALL export the thin wrappers the screens use, and screens SHALL import only from `src/ui`. In the Connect form "Name" (required), "Host", "Port", "Database" and "User" (required) and "Password" (required, a `PasswordField` with `autoComplete="off"` and `noun` "password", so the names are "Show password" and "Hide password") are fields, and "Schema" (optional) and "CA certificate" (optional, a `TextArea` in a monospace face, shown only while "SSL mode" is "Default" or "Verify full") are fields inside the collapsed "Advanced" section; "SSL mode" is a native select with a value always (its options are in `source-screens`), and the currency select stays a `FormField` with its hint (the content of the form is in `source-screens`). In the token form "Token name" (required) is a `TextField`, and "Role" and "Expires" are native selects with a value always, so they are neither required nor optional. The sign-in field "Access token" SHALL be a `PasswordField` with `autoComplete="off"` and `noun` "token", and the sign-in button keeps its present behaviour. `SelectInput` and `TextArea` SHALL render their native `select` and `textarea` inside `FormField` with the same border, radius, fill, focus ring and error state as `TextField` through the class `pl-field-native` (CSS only); a design-system `Select` and `TextArea` come with the designer's later components. The messages are: Name empty "Enter a name for this source."; Host empty "Enter the host name or IP address of the database server."; Database empty "Enter the name of the database."; User empty "Enter the database user."; Password empty "Enter the password of this user."; Token name empty "Enter a name for the token, so you can tell it apart later."; CA certificate wrong "Paste the certificate in PEM format, starting with -----BEGIN CERTIFICATE-----. It must be smaller than 512 KB."; File missing "Choose a CSV file to upload." The password SHALL be cleared after a failed submit and SHALL never be in the DOM outside its input. The CA certificate is not a secret and keeps its value after a failure, but SHALL NOT be written to a log, a message or an attribute by the app.
 
-#### Scenario: The connection URL
+#### Scenario: The password field
 
 - **WHEN** the Connect form is open
-- **THEN** "Connection URL" is an input with `type="password"` and `autocomplete="off"`, with a button named "Show password" after it
+- **THEN** "Password" is an input with `type="password"` and `autocomplete="off"`, with a button named "Show password" after it
 
 #### Scenario: The secret stays out of the DOM
 
-- **WHEN** the form is submitted with the URL `postgres://r:pw-canary@h/db`, after the value was shown and hidden
-- **THEN** `document.body.innerHTML` does not contain `pw-canary` and the URL input is empty after a failure
+- **WHEN** the form is submitted with the password `pw-canary`, after the value was shown and hidden
+- **THEN** `document.body.innerHTML` does not contain `pw-canary` and the Password input is empty after a failure
 
 #### Scenario: The token form
 
@@ -285,7 +285,12 @@ The Connect PostgreSQL form, the Upload CSV form and the token form of Settings 
 #### Scenario: Optional and required in the Connect form
 
 - **WHEN** the Connect form is read by role
-- **THEN** the textbox "Schema (optional)" exists, "Key", "Name" and "Connection URL" have `aria-required="true"`, and none of the labels has an asterisk
+- **THEN** the textboxes "Schema (optional)" and "CA certificate (optional)" exist, "Name", "Host", "Port", "Database", "User" and "Password" have `aria-required="true"`, and none of the labels has an asterisk
+
+#### Scenario: The CA certificate field
+
+- **WHEN** the Connect form is open with "Advanced" open and SSL mode "Default"
+- **THEN** "CA certificate (optional)" is a `textarea` inside `pl-field-native` styling with a monospace face, labelled and described by its hint, and it is not in the document while SSL mode is "Encrypt without verifying" or "Disable"
 
 ### Requirement: Settings that apply at once are switches
 
@@ -321,12 +326,12 @@ In Settings -> Data & privacy, for an admin, "Send sample values to the model" a
 
 ### Requirement: Upload CSV uses the drop zone and says what to do
 
-The Upload CSV form SHALL use `FileDrop` with `accept=".csv,text/csv"` under the label "CSV file" (required) with the hint "One .csv file, up to 50 MB, 1,000,000 rows and 200 columns." (the limits of the server: 52428800 bytes, `maxRows` 1000000, `maxColumns` 200). A file is accepted for upload when exactly one file is given, its name ends in `.csv` (any case) or its type is `text/csv`, it is not empty and it is not larger than 52428800 bytes; otherwise the field SHALL show the error of the first failed check and no file is kept. Choosing or dropping an accepted file SHALL select it, prefill "Name" from the file name without extension and "Key" as today. On submit the form SHALL call `POST /api/v1/sources/csv` as today with the zone in `uploading` and its Cancel aborting the request: after Cancel the zone is `selected` again with the file, the form keeps its values and no error is shown. A failure SHALL be shown according to the table in the design (message and what to do, per status, error and reason): a failure caused by the file is the error of the zone, a failure caused by the server, the key or the name is shown as the validation policy says (a `Notice` or the error of the key or name), and in both cases the person keeps the form. No message SHALL contain a code. The text "The file is stored in this server's sandbox database. Formulas are not run." stays.
+The Upload CSV form SHALL use `FileDrop` with `accept=".csv,text/csv"` under the label "CSV file" (required) with the hint "One .csv file, up to 50 MB, 1,000,000 rows and 200 columns." (the limits of the server: 52428800 bytes, `maxRows` 1000000, `maxColumns` 200). A file is accepted for upload when exactly one file is given, its name ends in `.csv` (any case) or its type is `text/csv`, it is not empty and it is not larger than 52428800 bytes; otherwise the field SHALL show the error of the first failed check and no file is kept. Choosing or dropping an accepted file SHALL select it, prefill "Name" from the file name without extension (there is no "Key" field; the key is shown as the hint under Name, see `source-screens`). On submit the form SHALL call `POST /api/v1/sources/csv` as today, without a `key`, with the zone in `uploading` and its Cancel aborting the request: after Cancel the zone is `selected` again with the file, the form keeps its values and no error is shown. A failure SHALL be shown according to the table in the design (message and what to do, per status, error and reason): a failure caused by the file is the error of the zone, a failure caused by the server, or the name is shown as the validation policy says (a `Notice` or the error of the name), and in both cases the person keeps the form. No message SHALL contain a code. The text "The file is stored in this server's sandbox database. Formulas are not run." stays.
 
 #### Scenario: Choose a file
 
 - **WHEN** the user chooses `sales.csv` with the keyboard-operated button
-- **THEN** the zone shows `sales.csv` and its size, "Name" is `sales` and "Key" is `sales`
+- **THEN** the zone shows `sales.csv` and its size, "Name" is `sales` and the hint under it ends with "Key: sales"
 
 #### Scenario: Not a CSV
 
