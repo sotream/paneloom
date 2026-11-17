@@ -132,7 +132,7 @@ describe("deleting a source", () => {
     expect(log.body.runs).toHaveLength(3);
     expect(log.body.runs.every((r: { kind: string; actor: unknown }) => r.kind === "delete" && r.actor)).toBe(true);
     expect(JSON.stringify(log.body)).not.toContain("CANARY-SAMPLE");
-    expect((await svc.api("GET", "/api/v1/runs?kind=nope")).body.issues[0].message).toBe("Must be generate, edit, run, delete, chat or replace.");
+    expect((await svc.api("GET", "/api/v1/runs?kind=nope")).body.issues[0].message).toBe("Must be generate, edit, run, delete, chat, replace or export.");
   });
 });
 

@@ -43,6 +43,10 @@ The source URL in the dump points at a throwaway database that no longer exists.
 
 `store-0012-v2.sql` is the store written by the code before migration `0013` (the `audit.kind` check allows `replace`): migrations up to `0012_source_ca`, the same rows as `0011-v2`, dashboards at version 2. It was made like `0011-v2`: restoring `store-0011-v2.sql` into a throwaway PostgreSQL 18 database, applying migration `0012` with the built code of `main` at `9b6d2bb` (`paneloom-backend migrate`, with `0013` held back) and dumping it with the same `pg_dump` options and clean-up (no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0012.integration.test.ts`.
 
+## Generation `0013-v2`
+
+`store-0013-v2.sql` is the store written by the code before migration `0014` (the `audit.kind` check allows `export`): migrations up to `0013_audit_replace`, the same rows as `0012-v2`, dashboards at version 2. It was made like `0012-v2`: restoring `store-0012-v2.sql` into a throwaway PostgreSQL 18 database, applying migration `0013` with the built code of `main` at `d53ef68` (`paneloom-backend migrate`, with `0014` not yet written) and dumping it with the same `pg_dump` options and clean-up (no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0013.integration.test.ts`.
+
 ## Make it again
 
 ```sh
