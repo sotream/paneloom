@@ -23,3 +23,44 @@ TBD - created by archiving change add-hardening-and-docs. Update Purpose after a
 
 - **WHEN** the section "Not covered" is read
 - **THEN** it names roles, per-user limits, the shared token and the missing rate limit
+
+### Requirement: DNS rebinding and default credentials
+
+`docs/threat-model.md` SHALL contain a row for DNS rebinding against a local or published instance and for default or placeholder credentials. Its "Control" cell SHALL name the Host check (`421` unless `Host` is the host of `PUBLIC_URL` or a loopback name; the probes are exempt), the refusal of placeholder and weak secrets at startup and the required Compose secrets, and its "Evidence" cell SHALL name existing files that test them.
+
+#### Scenario: Row exists
+
+- **WHEN** the table of `docs/threat-model.md` is parsed
+- **THEN** a row mentions DNS rebinding, and every path in its "Evidence" cell exists
+
+### Requirement: The threat model names the controls of the security small batch
+
+`docs/threat-model.md` SHALL say, in the row for a write through a data source, that a source whose role can change data (`roleWritable`) is refused when it is connected (and not re-checked for stored sources); in the row for denial through slow queries, that a stalled source cannot hold a run longer than `QUERY_TIMEOUT` plus 20 seconds and that the client gives up on a server that stops answering; in the row for use of a remote model, that an API key is never sent over plain http to a remote host; in the row for budgets, that the model token budget reserves before a call and fails closed (`503` `budget_unavailable`) while the source query budget fails open; and in the row for the supply chain, that the CI job token is a header of the clone and fetch commands only and that the release age and the Dependabot cooldown are written down and tested. The evidence cells SHALL name the test files.
+
+#### Scenario: Rows
+
+- **WHEN** `docs/threat-model.md` is read
+- **THEN** each of the five statements is present and the named test files exist
+
+### Requirement: The probe is documented
+
+`docs/threat-model.md` SHALL say, in the row for server-side request forgery and in "Not covered", that "Test connection" and "Connect PostgreSQL" connect to any host the admin names (the host of a URL and the `host` field are checked for syntax only, a Unix socket path is refused, and a loopback, private or link-local address is allowed), that the answer tells an admin whether a host answers, whether it speaks PostgreSQL and whether the credentials work (the reasons `host_unreachable`, `auth_failed`, `database_missing`), so an admin can map the network the service runs in, and which controls apply: the `admin` role, `RATE_LIMIT_SOURCE_TEST` (per actor and per replica) and `RATE_LIMIT_SOURCE_TEST_GLOBAL` (all actors, per replica), the 10 second connect timeout and the 20 second bound of the probe, the field form only on the test route, no echo of the host, user, password or driver text in any answer or log, and no write path. It SHALL say what stays open: the limits are per replica (the total is the number of replicas times the ceiling); a person who can sign in as admin can still probe at the ceiling's rate; the reason codes (`host_unreachable`, `auth_failed`, `database_missing`, `certificate_untrusted` and the rest) are an oracle that tells an admin what is at an address, by design, because the dialog needs them; `POST /sources` is bounded per actor only (it is not under the ceiling, so probes cannot block registration), so an admin with many tokens can use it as a slower probe, and a failed registration leaves no row; and the address policy is none. It SHALL keep pointing to `docs/release-checklist.md` for the gaps. The evidence cell of the row SHALL name the test files of the route.
+
+#### Scenario: The row and the gap
+
+- **WHEN** `docs/threat-model.md` is read
+- **THEN** the forgery row and the "Not covered" list both name Test connection and both limits, say that the ceiling counts only the test route, say what the limits do not bound (replicas, the reason codes, `POST /sources` per actor), and every path in the evidence cell exists
+
+### Requirement: The TLS choices are documented
+
+`docs/threat-model.md` and `docs/security.md` SHALL say what each SSL mode protects against, for the connection from the service to a PostgreSQL source: `verify-full` (the default for every host but `localhost`, `127.0.0.1` and `::1`) keeps a passive observer and an attacker between the service and the database from reading the password and the data, and stops the attacker from posing as the server, because the certificate chain and the host name are checked; `no-verify` ("Encrypt without verifying") hides the traffic from a passive observer but does not stop a man-in-the-middle, who can read the password and the data; `disable` stops neither. They SHALL say that a CA certificate entered for a source is trusted for that source only and replaces the default authorities for it, that it is stored encrypted and never shown again, that a source made before this change keeps the connection it stored (a URL without `sslmode` connects without encryption) and has to be registered again to change it, that the URL form is checked like the fields (no password, no socket, no file parameters), and that the driver is told its TLS settings, user and password explicitly so the service's own `PG*` variables are never used for a source. The row "exposure of source credentials" SHALL name the TLS modes in its control cell.
+
+#### Scenario: Modes in the document
+
+- **WHEN** `docs/threat-model.md` and `docs/security.md` are read
+- **THEN** each says that `verify-full` stops a man-in-the-middle and `no-verify` and `disable` do not, that the default is `verify-full` except for the three local names, and that a CA certificate is per source, encrypted and never returned
+
+#### Scenario: Old sources
+
+- **WHEN** the section on stored sources is read
+- **THEN** it says that a source without `sslmode` in its stored URL connects without encryption and that registering it again with the fields gives the new default
