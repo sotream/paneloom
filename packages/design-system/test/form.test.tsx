@@ -70,7 +70,7 @@ describe("TextField", () => {
     expect(form(".pl-textfield:focus-visible")).toContain("box-shadow: var(--pl-ring)");
     expect(readStyle("form.css")).not.toMatch(/\.pl-(?:textfield|field-native|switch)[^{,]*:focus(?!-visible)/);
     // the ring is the Button's: one definition, shared through the selector list of controls.css
-    expect(declarations("controls.css", ".pl-textfield")).toContain("--pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-canvas)), 0 0 0 4px var(--color-accent-fill)");
+    expect(declarations("controls.css", ".pl-textfield")).toContain("--pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-canvas)), 0 0 0 4px var(--color-text-default)");
   });
 
   it("disabled: border-default, transparent fill, text-subtle, no opacity, no hover", () => {

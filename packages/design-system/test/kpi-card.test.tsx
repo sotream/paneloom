@@ -381,7 +381,7 @@ describe("KpiCard valueTitle", () => {
   });
 
   it("the focus ring of a focusable value is the control ring with the surface as the gap", () => {
-    expect(css).toMatch(/\.pl-kpi__value\[tabindex\]:focus-visible \{[^}]*0 0 0 2px var\(--ring-offset, var\(--color-surface-default\)\), 0 0 0 4px var\(--color-accent-fill\)/);
+    expect(css).toMatch(/\.pl-kpi__value\[tabindex\]:focus-visible \{[^}]*0 0 0 2px var\(--ring-offset, var\(--color-surface-default\)\), 0 0 0 4px var\(--color-text-default\)/);
     expect(css).not.toMatch(/\.pl-kpi__value[^{]*:focus(?!-visible)/);
   });
 });

@@ -123,7 +123,7 @@ describe("the SegmentedControl stylesheet", () => {
   const css = readStyle("segmented.css");
   it("uses only token variables for colour, size and radius, with the shared ring", () => {
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsl/);
-    expect(css).toContain("--pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-canvas)), 0 0 0 4px var(--color-accent-fill)");
+    expect(css).toContain("--pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-canvas)), 0 0 0 4px var(--color-text-default)");
     expect(css).toContain("box-shadow: var(--pl-ring)");
     expect(css).toContain("var(--size-control-s)");
     expect(css).toContain("var(--radius-control)");

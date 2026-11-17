@@ -13,7 +13,7 @@ import { SourceOverview } from "./screens/SourceOverview.js";
 import { Sources } from "./screens/Sources.js";
 import { AccountMenu, NewDashboardButton, SectionNav, ThemeToggle, sectionOf } from "./topbar.js";
 import { RouteView } from "./route-view.js";
-import { Button, NavigatedContext, Screen, Skeleton } from "./ui/index.js";
+import { BrandP, Button, NavigatedContext, Screen, Skeleton } from "./ui/index.js";
 import type { Me } from "./types.js";
 
 export interface AppProps {
@@ -205,7 +205,10 @@ function Shell({ hash, me, withToken, onSignOut, onNavigate }: { hash: string; m
         Skip to content
       </a>
       <header className="topbar">
-        <span className="brand">Paneloom</span>
+        <span className="brand">
+          <BrandP />
+          Paneloom
+        </span>
         {narrow && (
           <Button aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>
             Menu
