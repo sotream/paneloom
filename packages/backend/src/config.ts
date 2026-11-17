@@ -45,6 +45,7 @@ export const ENV_VARS = [
   "RATE_LIMIT_AUTH_FAILURES",
   "RATE_LIMIT_SOURCE_TEST",
   "RATE_LIMIT_SOURCE_TEST_GLOBAL",
+  "RATE_LIMIT_EXPORT",
   "TRUST_PROXY",
   "RUN_CONCURRENCY_ACTOR",
   "RUN_CONCURRENCY_SOURCE",
@@ -90,8 +91,8 @@ export interface Config {
   model: ModelConfig;
   /** Built app to serve; unset when there is none. */
   staticDir?: string;
-  /** Per minute; 0 is off. `trust` lists the proxies whose `x-forwarded-for` is believed. `runsPerActor` and `runsPerSource` cap widget runs in flight (0 is off). `sourceTest` and `sourceTestGlobal` limit connection tests per actor and over all actors. */
-  limits: { requests: number; model: number; authFailures: number; sourceTest: number; sourceTestGlobal: number; trust: BlockList | undefined; runsPerActor: number; runsPerSource: number };
+  /** Per minute; 0 is off. `trust` lists the proxies whose `x-forwarded-for` is believed. `runsPerActor` and `runsPerSource` cap widget runs in flight (0 is off). `sourceTest` and `sourceTestGlobal` limit connection tests per actor and over all actors. `export` limits widget exports per actor. */
+  limits: { requests: number; model: number; authFailures: number; sourceTest: number; sourceTestGlobal: number; export: number; trust: BlockList | undefined; runsPerActor: number; runsPerSource: number };
   /** Sessions one replica opens to one source database (the size of its shared pool). */
   sourcePoolSize: number;
   /** Units per rolling window; 0 is off. */
@@ -408,7 +409,7 @@ export function loadConfig(env: Env, command: Command): Config {
     else for (const e of m.errors) problems.push(`${e.variable}: ${e.message}`);
   }
 
-  const limits: Config["limits"] = { requests: 600, model: 20, authFailures: 10, sourceTest: 20, sourceTestGlobal: 60, trust: undefined, runsPerActor: 4, runsPerSource: 8 };
+  const limits: Config["limits"] = { requests: 600, model: 20, authFailures: 10, sourceTest: 20, sourceTestGlobal: 60, export: 30, trust: undefined, runsPerActor: 4, runsPerSource: 8 };
   let sourcePoolSize = 8;
   const budgets: Config["budgets"] = { sourceQueries: 0, modelTokens: 0 };
   let metricsPort: number | undefined;
@@ -425,6 +426,7 @@ export function loadConfig(env: Env, command: Command): Config {
     limits.authFailures = num("RATE_LIMIT_AUTH_FAILURES", 100_000) ?? limits.authFailures;
     limits.sourceTest = num("RATE_LIMIT_SOURCE_TEST", 100_000) ?? limits.sourceTest;
     limits.sourceTestGlobal = num("RATE_LIMIT_SOURCE_TEST_GLOBAL", 100_000) ?? limits.sourceTestGlobal;
+    limits.export = num("RATE_LIMIT_EXPORT", 100_000) ?? limits.export;
     limits.runsPerActor = num("RUN_CONCURRENCY_ACTOR", 1000) ?? limits.runsPerActor;
     limits.runsPerSource = num("RUN_CONCURRENCY_SOURCE", 1000) ?? limits.runsPerSource;
     const rawPool = get(env, "SOURCE_POOL_SIZE");
