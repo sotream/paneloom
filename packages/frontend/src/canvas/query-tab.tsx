@@ -2,10 +2,28 @@ import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { queryDetails } from "@paneloom/catalog/describe-query";
 import { choiceRows } from "@paneloom/catalog/reading";
-import { Button, ChoiceSource, CopyButton } from "@paneloom/design-system";
+import { Button, ChoiceSource, CopyButton, Notice } from "@paneloom/design-system";
+import { isAbort, type ExportedFile } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CHANGE_BUTTON, CHOICES_EMPTY, CHOICES_HEADING, CHOICES_SUBTITLE, COPY_LOAD_FAILED, NOT_RUN, SET_MANUALLY, setBy } from "../messages.js";
+import {
+  CHANGE_BUTTON,
+  CHOICES_EMPTY,
+  CHOICES_HEADING,
+  CHOICES_SUBTITLE,
+  COPY_LOAD_FAILED,
+  EXPORT_BUSY,
+  EXPORT_CANCEL,
+  EXPORT_HEADING,
+  EXPORT_PREPARING,
+  NOT_RUN,
+  SET_MANUALLY,
+  exportCut,
+  exportDone,
+  exportFailure,
+  exportHelp,
+  setBy,
+} from "../messages.js";
 import type { RequestFilter, RunResult } from "../types.js";
 import { kpiValue } from "./money.js";
 import { periodText } from "./period.js";
@@ -139,8 +157,99 @@ export function QueryTab({
         )}
       </section>
 
+      {widget.component !== "Filter" && <ExportSection key={widget.id} dashboardId={dashboardId} widgetId={widget.id} limit={widget.query.limit} filters={filters} />}
+
       <p className="help">This query is read-only: it runs on a read-only connection.</p>
     </div>
+  );
+}
+
+type Format = "csv" | "xlsx";
+type Export = { kind: "idle" } | { kind: "busy"; format: Format } | { kind: "done"; name: string; rows: number | undefined; truncated: boolean } | { kind: "failed"; text: string };
+
+/** The Lucide `download` path (ISC licence), inlined like the chevron. */
+const DownloadIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="pl-icon">
+    <path d="M12 15V3" />
+    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+    <path d="m7 10 5 5 5-5" />
+  </svg>
+);
+
+/** Saves a Blob through a detached link; the object URL is revoked after 10 s. */
+function save({ blob, filename }: ExportedFile) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+function ExportSection({ dashboardId, widgetId, limit, filters }: { dashboardId: string; widgetId: string; limit: number; filters: RequestFilter[] | undefined }) {
+  const { api } = useEnv();
+  const [state, setState] = useState<Export>({ kind: "idle" });
+  const ctl = useRef<AbortController | undefined>(undefined);
+  const box = useRef<HTMLDivElement>(null);
+  const busy = state.kind === "busy";
+  const pressed = useRef<Format | undefined>(undefined);
+  useEffect(() => () => ctl.current?.abort(), []);
+  // the pressed button was disabled and the Cancel button goes away: focus returns to the pressed one, never to the page
+  useEffect(() => {
+    if (!busy && pressed.current) box.current?.querySelector<HTMLElement>(`[data-format="${pressed.current}"]`)?.focus();
+  }, [busy]);
+
+  async function start(format: Format) {
+    if (ctl.current) return; // one download at a time
+    const mine = (ctl.current = new AbortController());
+    pressed.current = format;
+    setState({ kind: "busy", format });
+    try {
+      const file = await api.exportWidget(dashboardId, widgetId, format, filters, mine.signal);
+      save(file);
+      setState({ kind: "done", name: file.filename, rows: file.rows, truncated: file.truncated });
+    } catch (e) {
+      if (mine.signal.aborted && isAbort(e)) {
+        // cancelled by the person (or the section went away): no message
+        setState({ kind: "idle" });
+      } else setState({ kind: "failed", text: exportFailure(e) });
+    } finally {
+      ctl.current = undefined;
+    }
+  }
+
+  const button = (format: Format, label: string) => (
+    <Button
+      data-format={format}
+      variant="secondary"
+      size="s"
+      icon={<DownloadIcon />}
+      disabled={busy}
+      aria-busy={busy}
+      onClick={() => void start(format)}
+    >
+      {state.kind === "busy" && state.format === format ? EXPORT_PREPARING : label}
+    </Button>
+  );
+  return (
+    <section aria-labelledby="qt-export">
+      <h3 id="qt-export">{EXPORT_HEADING}</h3>
+      <p className="help">{exportHelp(limit)}</p>
+      <div className="query-tab__export" ref={box}>
+        {button("csv", "Download CSV")}
+        {button("xlsx", "Download Excel")}
+        {busy && (
+          <Button variant="ghost" size="s" onClick={() => ctl.current?.abort()}>
+            {EXPORT_CANCEL}
+          </Button>
+        )}
+      </div>
+      <p role="status" className="help">
+        {busy ? EXPORT_BUSY : state.kind === "done" ? exportDone(state.name, state.rows) : ""}
+      </p>
+      {state.kind === "done" && state.truncated && <Notice tone="warning">{exportCut(state.rows)}</Notice>}
+      {state.kind === "failed" && <Notice tone="error">{state.text}</Notice>}
+    </section>
   );
 }
 

@@ -1,4 +1,5 @@
 import { ApiError } from "./api.js";
+import { tooExpensiveSentence, type TooExpensive } from "./canvas/error-codes.js";
 
 export const GENERIC = "Something went wrong. Try again.";
 export const RATE_LIMITED = "Too many requests. Wait a moment and try again.";
@@ -117,6 +118,27 @@ export function noCategory(label?: string): string {
   return `(No ${/^[A-Z][^A-Z]*$/.test(name) ? name[0]!.toLowerCase() + name.slice(1) : name})`;
 }
 export const POLARITY_CONFLICT = "The dashboard changed in the meantime, so your change was not saved. Try again.";
+
+/** The Export data section of the Query tab. */
+export const EXPORT_HEADING = "Export data";
+export const EXPORT_PREPARING = "Preparing...";
+export const EXPORT_BUSY = "Preparing your file. This can take a few seconds.";
+export const EXPORT_CANCEL = "Cancel";
+export const exportHelp = (limit: number) => `Download the rows of this widget, with the dashboard filters you chose. At most ${limit === 1 ? "1 row" : `${grouped(limit)} rows`}.`;
+export const exportDone = (name: string, rows: number | undefined) => `Downloaded ${name}.${rows === undefined ? "" : ` ${rows === 1 ? "1 row" : `${grouped(rows)} rows`}.`}`;
+export const exportCut = (rows: number | undefined) => rows === undefined ? "The file is not complete. The result is longer than the limit of this service." : `The file has the first ${grouped(rows)} rows. The result is longer than the limit of this service.`;
+/** One sentence by status; no code, no status number, no raw text reaches the person. */
+export function exportFailure(e: unknown): string {
+  if (!(e instanceof ApiError)) return "The file could not be created. Try again.";
+  if (e.status === 0) return "The file could not be downloaded. Check your connection and try again.";
+  if (e.status === 429) return "Too many downloads in a short time. Wait a moment and try again.";
+  if (e.status === 422 && e.code === "query_rejected") return "This query can't be run on the source as it is. Try editing the widget.";
+  if (e.status === 422 && e.code === "query_too_expensive") return tooExpensiveSentence(e.body as TooExpensive | undefined);
+  if (e.status === 504) return "The query took too long. Nothing was downloaded.";
+  if (e.status === 502) return "The data source could not be reached.";
+  if (e.status === 404) return "This widget no longer exists.";
+  return "The file could not be created. Try again.";
+}
 export const COPY_LOAD_FAILED = "Could not get the text. Try again.";
 
 /** What category values are, under "Where your data goes" and as the help of the admin switch. */
