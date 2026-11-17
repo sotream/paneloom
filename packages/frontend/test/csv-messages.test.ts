@@ -33,7 +33,7 @@ describe("the CSV error table", () => {
     expect(csvFailure(unprocessable("anything_new")).text).toBe(csvFailure(unprocessable()).text);
     expect(csvFailure(unprocessable("__proto__")).at).toBe("file");
     expect(csvFailure(new ApiError(503, "csv_disabled")).at).toBe("form");
-    expect(csvFailure(new ApiError(409, "source_key_taken")).at).toBe("key");
+    expect(csvFailure(new ApiError(409, "source_key_taken")).at).toBe("form");
   });
 
   it("a busy upload (429 csv_busy) is told apart from the rate limit and stays on the form", () => {

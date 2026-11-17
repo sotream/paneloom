@@ -83,6 +83,11 @@ th { background: var(--color-surface-sunken); }
 /* A form inside a dialog: the box's gap spaces the fields, so a field has no margin of its own there, and the statement has none. */
 .pl-dialog .pl-field { margin-bottom: 0; }
 .pl-dialog pre { margin: 0; }
+/* The Connect form: Host and Port on one row (Port is 96 px, the designer's width); "Advanced" is a native disclosure that holds the rarely used fields. */
+.field-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px; gap: var(--space-3); align-items: start; }
+.advanced > summary { width: fit-content; cursor: pointer; color: var(--color-text-muted); border-radius: var(--radius-control); }
+.advanced > summary:hover { color: var(--color-text-default); }
+.advanced__fields { display: flex; flex-direction: column; gap: var(--space-4); padding-top: var(--space-4); min-width: 0; }
 .dialog-list { margin: 0; padding-left: var(--space-5); max-height: 9.6em; overflow-y: auto; line-height: 1.6; overflow-wrap: anywhere; }
 .dialog-list ul { margin: 0; padding-left: var(--space-4); }
 

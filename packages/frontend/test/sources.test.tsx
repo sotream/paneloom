@@ -1,6 +1,8 @@
+import { resolve } from "node:path";
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fakeApi, never, renderApp, SRC } from "./helpers.js";
+import { connectReason } from "../src/messages.js";
 
 const SALES = { id: "s2", key: "sales", name: "Sales", type: "csv", createdAt: "x", dataset: { table: "sales", rowCount: 2, columns: [] } };
 const S = "/api/v1/sources";
@@ -45,42 +47,168 @@ async function openConnect(api: ReturnType<typeof fakeApi>) {
   return { ...r, dialog: screen.getByRole("dialog", { name: "Connect PostgreSQL" }) };
 }
 
-async function fill(user: ReturnType<typeof renderApp>["user"], o: { key?: string; name?: string; url?: string; schema?: string }) {
-  if (o.key !== undefined) await user.type(screen.getByLabelText("Key"), o.key);
-  if (o.name !== undefined) await user.type(screen.getByLabelText("Name"), o.name);
-  if (o.url !== undefined) await user.type(screen.getByLabelText("Connection URL"), o.url);
-  if (o.schema !== undefined) await user.type(screen.getByLabelText("Schema (optional)"), o.schema);
+const PEM = "-----BEGIN CERTIFICATE-----\nMIIBkTCB+wIJAKHBfpegPjMCMA0GCSqGSIb3DQEBCwUAMBExDzANBgNVBAMMBnRl\n-----END CERTIFICATE-----\n";
+type Who = ReturnType<typeof renderApp>["user"];
+const input = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+const typeInto = async (user: Who, label: string, value: string) => {
+  await user.clear(input(label));
+  await user.type(input(label), value);
+};
+const GOOD = { name: "CRM", host: "db.internal", database: "crm", user: "reader", password: "pw" };
+const LABELS = { name: "Name", host: "Host", database: "Database", user: "User", password: "Password", schema: "Schema (optional)" } as const;
+async function fill(user: Who, o: Partial<Record<keyof typeof LABELS, string>>) {
+  for (const [k, label] of Object.entries(LABELS)) if (o[k as keyof typeof LABELS] !== undefined) await user.type(input(label), o[k as keyof typeof LABELS]!);
 }
-
-const KEY_EMPTY = "Enter a key: lowercase letters, digits and underscores, up to 32.";
-const KEY_INVALID = "Use up to 32 lowercase letters, digits or underscores, starting with a letter.";
-const UNREACHABLE = "Could not connect with these details. Check the URL, the role and the schema.";
+const advanced = () => document.querySelector("details.advanced") as HTMLDetailsElement;
+const openAdvanced = (user: Who) => user.click(screen.getByText("Advanced"));
 const connect = () => screen.getByRole("button", { name: "Connect" }) as HTMLButtonElement;
+const testButton = () => screen.getByRole("button", { name: "Test connection" }) as HTMLButtonElement;
+const T = `${S}/test`;
+const REASON: Record<string, string> = connectReason;
 
 describe("connect PostgreSQL", () => {
-  it("connects", async () => {
+  it("has the fields of the designer's frame, a closed Advanced, and Test connection on the left of the footer", async () => {
+    const { dialog } = await openConnect(setup());
+    for (const n of ["Name", "Host", "Port", "Database", "User", "Password"]) expect(within(dialog).getByRole(n === "Password" ? "button" : "textbox", { name: n === "Password" ? "Show password" : n }) ).toBeTruthy();
+    for (const n of ["Name", "Host", "Port", "Database", "User", "Password"]) expect(input(n).getAttribute("aria-required")).toBe("true");
+    expect(input("Port").value).toBe("5432");
+    expect(input("Password").type).toBe("password");
+    expect(input("Password").getAttribute("autocomplete")).toBe("off");
+    expect(screen.getByText("Use a read-only role. Paneloom only reads data.")).toBeTruthy();
+    expect(screen.queryByLabelText("Key")).toBeNull();
+    expect(screen.queryByLabelText("Connection URL")).toBeNull();
+    expect(dialog.textContent).not.toMatch(/CREATE ROLE|\*/);
+    expect(advanced().open).toBe(false);
+    for (const n of ["Schema (optional)", "SSL mode", "CA certificate (optional)"]) expect(advanced().contains(screen.getByLabelText(n))).toBe(true);
+    expect(advanced().contains(screen.getByLabelText(/Currency/))).toBe(true);
+    const footer = dialog.querySelector(".pl-dialog__footer") as HTMLElement;
+    expect([...footer.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Test connection", "Cancel", "Connect"]);
+    expect(footer.querySelector(".pl-dialog__start")?.textContent).toBe("Test connection");
+    expect(document.activeElement).toBe(input("Name"));
+  });
+
+  it("connects with the fields, no key and no url, and focuses the new row", async () => {
     const api = setup();
     api.on("POST", S, { status: 201, body: SRC });
     const { user } = await openConnect(api);
-    const url = screen.getByLabelText("Connection URL") as HTMLInputElement;
-    expect(url.type).toBe("password");
-    expect(url.getAttribute("autocomplete")).toBe("off");
-    expect(screen.getByRole("button", { name: "Show password" })).toBeTruthy();
-    expect(screen.getByText(/CREATE ROLE paneloom_reader/)).toBeTruthy();
-    await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw@h/db", schema: "crm" });
+    await fill(user, GOOD);
     await user.click(connect());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect((await api.waitForCalls("POST", S, 1))[0]?.body).toEqual({ key: "crm", name: "CRM", type: "postgres", url: "postgres://r:pw@h/db", schema: "crm" });
+    expect((await api.waitForCalls("POST", S, 1))[0]?.body).toEqual({ name: "CRM", type: "postgres", host: "db.internal", port: 5432, database: "crm", user: "reader", password: "pw" });
     const item = screen.getByText("CRM").closest("li");
-    expect(item).toBeTruthy();
     await waitFor(() => expect(document.activeElement).toBe(item));
   });
 
-  it("a role that can create tables shows a warning on the new row, and a plain source does not (audit L4)", async () => {
+  it("Advanced: schema, SSL mode, the CA certificate and the currency are sent", async () => {
+    const api = setup();
+    api.on("POST", S, { status: 201, body: SRC });
+    const { user } = await openConnect(api);
+    await fill(user, GOOD);
+    await openAdvanced(user);
+    expect(advanced().open).toBe(true);
+    await fill(user, { schema: "sales" });
+    await user.selectOptions(screen.getByLabelText("SSL mode"), "Verify full");
+    await user.click(screen.getByLabelText("CA certificate (optional)"));
+    await user.paste(PEM);
+    await user.selectOptions(screen.getByLabelText(/Currency/), "EUR");
+    await user.click(connect());
+    const body = (await api.waitForCalls("POST", S, 1))[0]?.body as Record<string, unknown>;
+    expect(body).toMatchObject({ schema: "sales", sslmode: "verify-full", caCertificate: PEM, currency: "EUR" });
+    expect(body).not.toHaveProperty("key");
+    expect(body).not.toHaveProperty("url");
+  });
+
+  it("SSL mode: the four options with their hints, the CA field only for Default and Verify full, kept and not sent while hidden", async () => {
+    const api = setup();
+    api.on("POST", S, { status: 422, body: { error: "source_unreachable", reason: "other" } });
+    const { user } = await openConnect(api);
+    const ssl = screen.getByLabelText("SSL mode") as HTMLSelectElement;
+    expect([...ssl.options].map((o) => [o.textContent, o.value])).toEqual([["Default", ""], ["Verify full", "verify-full"], ["Encrypt without verifying", "no-verify"], ["Disable", "disable"]]);
+    const hint = () => document.getElementById(ssl.getAttribute("aria-describedby")!)!.textContent;
+    expect(hint()).toBe("Verify full, and Disable for localhost. Verify full checks the server's certificate and name.");
+    await user.selectOptions(ssl, "no-verify");
+    expect(hint()).toBe("Encrypts, but does not check who the server is. Does not stop a man-in-the-middle.");
+    await user.selectOptions(ssl, "disable");
+    expect(hint()).toBe("Sends the password and the data without encryption. Does not stop a man-in-the-middle.");
+    expect(screen.queryByLabelText("CA certificate (optional)")).toBeNull();
+    await user.selectOptions(ssl, "Default");
+    const ca = screen.getByLabelText("CA certificate (optional)") as HTMLTextAreaElement;
+    expect(ca.tagName).toBe("TEXTAREA");
+    expect(ca.rows).toBe(6);
+    await user.click(ca);
+    await user.paste(PEM);
+    await fill(user, GOOD);
+    await user.selectOptions(ssl, "disable");
+    await user.click(connect());
+    await screen.findByRole("alert");
+    await user.selectOptions(ssl, "Default");
+    expect((screen.getByLabelText("CA certificate (optional)") as HTMLTextAreaElement).value).toBe(PEM);
+    await user.type(input("Password"), "pw");
+    await user.click(connect());
+    const calls = await api.waitForCalls("POST", S, 2);
+    expect(calls[0]?.body).toMatchObject({ sslmode: "disable" });
+    expect(calls[0]?.body).not.toHaveProperty("caCertificate");
+    expect(calls[1]?.body).toMatchObject({ caCertificate: PEM });
+    expect(calls[1]?.body).not.toHaveProperty("sslmode");
+  });
+
+  it("the key hint follows the name and counts the loaded keys; with no name there is no key", async () => {
+    const { user } = await openConnect(setup([{ ...SRC, key: "shop_orders" }]));
+    const hint = () => document.getElementById(input("Name").getAttribute("aria-describedby")!)!.textContent;
+    expect(hint()).toBe("Shown in Sources and in the chat.");
+    await user.type(input("Name"), "Shop orders");
+    expect(hint()).toBe("Shown in Sources and in the chat. Key: shop_orders_2");
+    await user.clear(input("Name"));
+    expect(hint()).toBe("Shown in Sources and in the chat.");
+  });
+
+  it("validation: nothing is reported while typing, a format error shows when the field is left, an empty submit sends nothing and focuses the first invalid field", async () => {
+    const api = setup();
+    const { user } = await openConnect(api);
+    await user.type(input("Host"), "postgres://db");
+    expect(input("Host").getAttribute("aria-invalid")).toBeNull();
+    await user.tab();
+    const err = (el: HTMLElement) => document.getElementById(el.getAttribute("aria-describedby")!)!.textContent;
+    expect(err(input("Host"))).toBe("Enter only the host name or IP address, without postgres://, a port or a path.");
+    expect(connect().disabled).toBe(false);
+    await user.click(connect());
+    expect(api.callsTo("POST", S)).toHaveLength(0);
+    expect(err(input("Name"))).toBe("Enter a name for this source.");
+    expect(err(input("Database"))).toBe("Enter the name of the database.");
+    expect(err(input("User"))).toBe("Enter the database user.");
+    expect(err(input("Password"))).toBe("Enter the password of this user.");
+    expect(document.activeElement).toBe(input("Name"));
+    await user.clear(input("Host"));
+    await user.type(input("Host"), "::1");
+    expect(input("Host").getAttribute("aria-invalid")).toBeNull();
+    await typeInto(user, "Port", "70000");
+    await user.tab();
+    expect(err(input("Port"))).toBe("Enter a port number from 1 to 65535.");
+  });
+
+  it("a CA certificate that is not a certificate shows its message on blur and blocks Connect", async () => {
+    const api = setup();
+    const { user } = await openConnect(api);
+    await fill(user, GOOD);
+    await openAdvanced(user);
+    const ca = screen.getByLabelText("CA certificate (optional)");
+    await user.type(ca, "hello");
+    await user.tab();
+    expect(document.getElementById(ca.getAttribute("aria-describedby")!)!.textContent).toBe(
+      "Paste the certificate in PEM format, starting with -----BEGIN CERTIFICATE-----. It must be smaller than 512 KB.",
+    );
+    await user.click(connect());
+    expect(api.callsTo("POST", S)).toHaveLength(0);
+    expect(document.activeElement).toBe(ca);
+  });
+});
+
+describe("the warning of a role that can create tables", () => {
+  it("shows on the new row, and a plain source has none (audit L4)", async () => {
     const api = setup();
     api.on("POST", S, { status: 201, body: { ...SRC, warnings: [{ code: "role_can_create", schema: "crm" }] } });
     const { user } = await openConnect(api);
-    await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw@h/db", schema: "crm" });
+    await fill(user, GOOD);
     await user.click(connect());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const item = screen.getByText("CRM").closest("li")!;
@@ -91,156 +219,235 @@ describe("connect PostgreSQL", () => {
     expect(within(item).queryByRole("alert")).toBeNull();
   });
 
-  it("sends no schema when empty", async () => {
+  it("is shown from the list after a reload, with no connect in this session (source-role-warnings 2.1)", async () => {
+    renderApp(setup([{ ...SRC, warnings: [{ code: "role_can_create", schema: "crm" }] }, { ...SRC, id: "s3", key: "erp", name: "ERP" }]), { hash: "#/sources" });
+    const first = (await screen.findByText("CRM")).closest("li")!;
+    const second = screen.getByText("ERP").closest("li")!;
+    expect(first.querySelector(".pl-notice--warning")?.textContent).toBe("This role can create tables in crm. Use a role that can only read.");
+    expect(second.querySelector(".pl-notice")).toBeNull();
+  });
+});
+
+describe("Test connection", () => {
+  it("success: a status Notice, the body has no name and no currency, the password stays, the list is unchanged and focus stays on the button", async () => {
     const api = setup();
-    api.on("POST", S, { status: 201, body: SRC });
+    api.on("POST", T, { body: { ok: true, tables: 12 } });
     const { user } = await openConnect(api);
-    await fill(user, { key: "crm", name: "CRM", url: "postgres://h/db" });
-    await user.click(connect());
-    await waitFor(() => expect(api.callsTo("POST", S)).toHaveLength(1));
-    expect((await api.waitForCalls("POST", S, 1))[0]?.body).not.toHaveProperty("schema");
-  });
-
-  it("marks what is required and what is optional, with no asterisk", async () => {
-    const { dialog } = await openConnect(setup());
-    for (const n of ["Key", "Name", "Connection URL"]) expect(within(dialog).getByLabelText(n).getAttribute("aria-required")).toBe("true");
-    expect(within(dialog).getByRole("textbox", { name: "Schema (optional)" })).toBeTruthy();
-    expect(within(dialog).getByLabelText("Schema (optional)").getAttribute("aria-required")).toBeNull();
-    expect(dialog.textContent).not.toContain("*");
-  });
-
-  it("a format error shows when the field is left, in place of the hint; nothing while typing; it follows the value", async () => {
-    const { user } = await openConnect(setup());
-    const key = screen.getByLabelText("Key");
-    await user.type(key, "C");
-    expect(screen.queryByText(KEY_INVALID)).toBeNull();
-    expect(screen.getByText("Lowercase letters, digits, underscore, up to 32.")).toBeTruthy();
-    await user.type(key, "RM");
-    await user.tab();
-    expect(screen.getByText(KEY_INVALID)).toBeTruthy();
-    expect(screen.queryByText("Lowercase letters, digits, underscore, up to 32.")).toBeNull();
-    expect(key.getAttribute("aria-invalid")).toBe("true");
-    expect(connect().disabled).toBe(false);
-    await user.clear(key);
-    await user.type(key, "crm");
-    expect(screen.queryByText(KEY_INVALID)).toBeNull();
-    expect(key.getAttribute("aria-invalid")).toBeNull();
-  });
-
-  it("an empty submit sends nothing, shows every message and focuses the first invalid field", async () => {
-    const api = setup();
-    const { user } = await openConnect(api);
-    expect(connect().disabled).toBe(false);
-    await user.click(connect());
-    expect(screen.getByText(KEY_EMPTY)).toBeTruthy();
-    expect(screen.getByText("Enter a name for this source.")).toBeTruthy();
-    expect(screen.getByText("Enter the connection URL of the database.")).toBeTruthy();
+    await fill(user, { host: "db", database: "crm", user: "paneloom_reader", password: "pw" });
+    await user.selectOptions(screen.getByLabelText("SSL mode"), "Disable");
+    await user.click(testButton());
+    const note = await screen.findByRole("status");
+    expect(note.textContent).toBe("Connectedpaneloom_reader can read 12 tables. Nothing was changed in the database.");
+    expect((await api.waitForCalls("POST", T, 1))[0]?.body).toEqual({ type: "postgres", host: "db", port: 5432, database: "crm", user: "paneloom_reader", password: "pw", sslmode: "disable" });
     expect(api.callsTo("POST", S)).toHaveLength(0);
-    expect(document.activeElement).toBe(screen.getByLabelText("Key"));
-    await fill(user, { key: "crm" });
-    await user.click(connect());
-    expect(document.activeElement).toBe(screen.getByLabelText("Name"));
-    expect(screen.queryByText(KEY_EMPTY)).toBeNull();
+    expect(input("Password").value).toBe("pw");
+    expect(screen.getByRole("dialog", { name: "Connect PostgreSQL" })).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(testButton()));
+    expect(note.compareDocumentPosition(document.querySelector(".pl-dialog__footer")!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("an invalid key on submit puts focus on it and sends nothing", async () => {
+  it("one table, a truncated count and no tables", async () => {
     const api = setup();
-    const { user } = await openConnect(api);
-    await fill(user, { key: "CRM", name: "n", url: "u" });
-    await user.click(connect());
-    expect(screen.getByText(KEY_INVALID)).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByLabelText("Key"));
-    expect(api.callsTo("POST", S)).toHaveLength(0);
-  });
-
-  it("a taken key is the error of Key with focus on it, then 422 is the alert; values stay and the URL is cleared", async () => {
-    const api = setup();
+    const answers = [{ ok: true, tables: 1 }, { ok: true, tables: 200, truncated: true }, { ok: true, tables: 0 }];
     let n = 0;
-    api.on("POST", S, () => (n++ === 0 ? { status: 409, body: { error: "source_key_taken" } } : { status: 422, body: { error: "source_unreachable" } }));
+    api.on("POST", T, () => ({ body: answers[n++] }));
     const { user } = await openConnect(api);
-    await fill(user, { key: "crm", name: "CRM", url: "postgres://h/db" });
-    await user.click(connect());
-    expect(await screen.findByText("That key is already used. Choose another one.")).toBeTruthy();
+    await fill(user, { host: "db", database: "crm", user: "u", password: "pw" });
+    await user.click(testButton());
+    await screen.findByText("u can read 1 table. Nothing was changed in the database.");
+    await user.click(testButton());
+    await screen.findByText("u can read at least 200 tables. Nothing was changed in the database.");
+    await user.click(testButton());
+    const note = await screen.findByRole("alert");
+    expect(note.textContent).toBe("Connected, but nothing to readu can connect, but the schema has no tables or views it can read. Check the user's rights.");
+    expect(note.className).toContain("pl-notice--warning");
+  });
+
+  it("shows 'Testing...' with both buttons disabled while it runs", async () => {
+    const api = setup();
+    api.on("POST", T, never);
+    const { user } = await openConnect(api);
+    await fill(user, { host: "db", database: "crm", user: "u", password: "pw" });
+    await user.click(testButton());
+    const busy = await screen.findByRole("button", { name: "Testing..." });
+    expect((busy as HTMLButtonElement).disabled).toBe(true);
+    expect(connect().disabled).toBe(true);
+  });
+
+  it("an empty form sends nothing and focuses Host; Name is not needed; the button was not disabled", async () => {
+    const api = setup();
+    const { user } = await openConnect(api);
+    await user.type(input("Name"), "CRM");
+    expect(testButton().disabled).toBe(false);
+    await user.click(testButton());
+    expect(api.callsTo("POST", T)).toHaveLength(0);
+    expect(input("Host").getAttribute("aria-invalid")).toBe("true");
+    expect(input("Database").getAttribute("aria-invalid")).toBe("true");
+    expect(input("User").getAttribute("aria-invalid")).toBe("true");
+    expect(input("Password").getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(input("Host"));
+  });
+
+  it("Escape during a test aborts the request and closes the form", async () => {
+    const api = setup();
+    api.on("POST", T, never);
+    const { user } = await openConnect(api);
+    await fill(user, { host: "db", database: "crm", user: "u", password: "pw" });
+    await user.click(testButton());
+    const [call] = await api.waitForCalls("POST", T, 1);
+    await user.keyboard("{Escape}");
+    expect(call?.signal?.aborted).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Key")));
-    expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("crm");
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("CRM");
-    expect((screen.getByLabelText("Connection URL") as HTMLInputElement).value).toBe("");
-    expect(screen.queryByText("Enter the connection URL of the database.")).toBeNull();
-    await fill(user, { url: "postgres://h/db" });
-    await user.click(connect());
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(UNREACHABLE));
-    expect(screen.queryByText("That key is already used. Choose another one.")).toBeNull();
-    expect(screen.getByLabelText("Key").getAttribute("aria-invalid")).toBeNull();
   });
 
-  it("a role that can change data is refused with its own sentence (audit L4)", async () => {
+  it("any edit removes the result", async () => {
     const api = setup();
-    api.on("POST", S, { status: 422, body: { error: "source_role_writable", message: "This database user can change data. Use a read-only role." } });
+    api.on("POST", T, { body: { ok: true, tables: 3 } });
     const { user } = await openConnect(api);
-    await fill(user, { key: "crm", name: "CRM", url: "postgres://h/db" });
-    await user.click(connect());
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("This database user can change data. Use a read-only role."));
-    expect((screen.getByLabelText("Connection URL") as HTMLInputElement).value).toBe("");
+    await fill(user, { host: "db", database: "crm", user: "u", password: "pw" });
+    await user.click(testButton());
+    await screen.findByRole("status");
+    await user.type(input("Host"), "x");
+    expect(screen.queryByRole("status")).toBeNull();
+    await user.click(testButton());
+    await screen.findByRole("status");
+    await user.selectOptions(screen.getByLabelText("SSL mode"), "Disable");
+    expect(screen.queryByRole("status")).toBeNull();
   });
+});
 
-  it("editing Key clears the server error", async () => {
+describe("a failed Test or Connect", () => {
+  const FOCUS: Record<string, string> = {
+    host_unreachable: "Host",
+    auth_failed: "Password",
+    database_missing: "Database",
+    schema_missing: "Schema (optional)",
+    ssl_required: "SSL mode",
+    ssl_unsupported: "SSL mode",
+    ssl_failed: "SSL mode",
+    certificate_untrusted: "CA certificate (optional)",
+  };
+  const REASONS = [...Object.keys(connectReason), "never_heard_of_it"];
+
+  it.each(REASONS)("%s: its own sentence in an alert, the password emptied, focus on the field, Advanced opened when it is there", async (reason) => {
     const api = setup();
-    api.on("POST", S, { status: 409, body: { error: "source_key_taken" } });
+    api.on("POST", T, { status: 422, body: { error: "source_unreachable", reason } });
     const { user } = await openConnect(api);
-    await fill(user, { key: "crm", name: "CRM", url: "u" });
-    await user.click(connect());
-    await screen.findByText("That key is already used. Choose another one.");
-    await user.type(screen.getByLabelText("Key"), "2");
-    expect(screen.queryByText("That key is already used. Choose another one.")).toBeNull();
+    await fill(user, { host: "db", database: "crm", user: "u-canary", password: "pw-canary" });
+    await user.click(testButton());
+    const alert = await screen.findByRole("alert");
+    const known = Object.hasOwn(REASON, reason) ? reason : "other";
+    expect(alert.textContent).toBe(`Couldn’t connect${REASON[known]}`);
+    expect(alert.textContent).not.toMatch(/[a-z]_[a-z]|\b\d{3}\b|db/);
+    expect(input("Password").value).toBe("");
+    expect(input("Password").getAttribute("aria-invalid")).toBeNull();
+    const want = FOCUS[known];
+    if (want) await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText(want)));
+    else await waitFor(() => expect(document.activeElement).toBe(testButton()));
+    expect(advanced().open).toBe(["schema_missing", "ssl_required", "ssl_unsupported", "ssl_failed", "certificate_untrusted"].includes(known));
+    expect(document.body.innerHTML).not.toContain("pw-canary");
   });
 
-  it("a 400 names the field by the path of the issue, else it is the alert; others are the generic one", async () => {
+  it("every reason of the server has a sentence", async () => {
+    const { readFileSync } = await import("node:fs");
+    const list = readFileSync(resolve(import.meta.dirname, "../../data/src/postgres/tls.ts"), "utf8").match(/connectionReasons = \[([^\]]*)\]/)![1]!.match(/"(\w+)"/g)!.map((x) => x.slice(1, -1));
+    expect(list).toHaveLength(9);
+    for (const r of list) expect(REASON[r], r).toBeTruthy();
+  });
+
+  it("Connect uses the same sentences; the other fields keep their values, the password is empty and has focus", async () => {
+    const api = setup();
+    api.on("POST", S, { status: 422, body: { error: "source_unreachable", reason: "auth_failed" } });
+    const { user } = await openConnect(api);
+    await fill(user, GOOD);
+    await user.click(connect());
+    expect((await screen.findByRole("alert")).textContent).toBe("Couldn’t connectThe user or password was refused. Check them and try again.");
+    expect(input("Name").value).toBe("CRM");
+    expect(input("Host").value).toBe("db.internal");
+    expect(input("Password").value).toBe("");
+    await waitFor(() => expect(document.activeElement).toBe(input("Password")));
+    expect(screen.queryByText("Enter the password of this user.")).toBeNull();
+  });
+
+  it("localhost in Docker, a certificate that a CA was sent for, and a role that can change data", async () => {
     const api = setup();
     const answers = [
-      { status: 400, body: { error: "invalid_request", issues: [{ path: "/name", message: "Must be 1 to 80 characters." }] } },
-      { status: 400, body: { error: "invalid_request" } },
-      { status: 500 },
+      { status: 422, body: { error: "source_unreachable", reason: "host_unreachable" } },
+      { status: 422, body: { error: "source_unreachable", reason: "certificate_untrusted" } },
+      { status: 422, body: { error: "source_role_writable" } },
+    ];
+    let n = 0;
+    api.on("POST", T, () => answers[n++] ?? { status: 500 });
+    const { user } = await openConnect(api);
+    await fill(user, { host: "localhost", database: "crm", user: "u", password: "pw" });
+    await user.click(testButton());
+    expect((await screen.findByRole("alert")).textContent).toMatch(/where Paneloom runs\. From inside Docker, localhost is the container, not your computer\.$/);
+    await openAdvanced(user);
+    await user.selectOptions(screen.getByLabelText("SSL mode"), "Verify full");
+    await user.click(screen.getByLabelText("CA certificate (optional)"));
+    await user.paste(PEM);
+    await user.type(input("Password"), "pw");
+    await user.click(testButton());
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toMatch(/could not be verified with this CA certificate\./));
+    await user.type(input("Password"), "pw");
+    await user.click(testButton());
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Couldn’t connectThis database user can change data. Use a read-only role."));
+  });
+
+  it("a 429 and a network failure have fixed sentences", async () => {
+    const api = setup();
+    const answers = [{ status: 429, body: { error: "rate_limited" } }, { status: 500 }];
+    let n = 0;
+    api.on("POST", T, () => answers[n++] ?? { status: 500 });
+    const { user } = await openConnect(api);
+    await fill(user, { host: "db", database: "crm", user: "u", password: "pw" });
+    await user.click(testButton());
+    expect((await screen.findByRole("alert")).textContent).toBe("Couldn’t connectToo many requests. Wait a moment and try again.");
+    await user.type(input("Password"), "pw");
+    await user.click(testButton());
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Couldn’t connectSomething went wrong. Try again."));
+  });
+
+  it("a 400 names the field by its path: the sentence is on the field, with focus, and Advanced opens for the fields inside it", async () => {
+    const api = setup();
+    const answers = [
+      { status: 400, body: { error: "invalid_request", issues: [{ path: "/host", message: "x" }] } },
+      { status: 400, body: { error: "invalid_request", issues: [{ path: "/schema", message: "x" }] } },
+      { status: 400, body: { error: "invalid_request", issues: [{ path: "/caCertificate", message: "The CA certificate is larger than 512 KB." }] } },
     ];
     let n = 0;
     api.on("POST", S, () => answers[n++] ?? { status: 500 });
     const { user } = await openConnect(api);
-    await fill(user, { key: "crm", name: "CRM", url: "u" });
+    await fill(user, GOOD);
     await user.click(connect());
-    expect(await screen.findByText("Enter a name for this source.")).toBeTruthy();
+    await screen.findByText("Enter only the host name or IP address, without postgres://, a port or a path.");
+    await waitFor(() => expect(document.activeElement).toBe(input("Host")));
     expect(screen.queryByRole("alert")).toBeNull();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Name")));
-    await fill(user, { url: "u" });
+    await user.type(input("Password"), "pw");
     await user.click(connect());
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Some details are not valid. Check the key and the name."));
-    await fill(user, { url: "u" });
+    await screen.findByText("Enter a schema name of up to 63 characters.");
+    expect(advanced().open).toBe(true);
+    await waitFor(() => expect(document.activeElement).toBe(input("Schema (optional)")));
+    await user.type(input("Password"), "pw");
     await user.click(connect());
-    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("Something went wrong. Try again."));
+    await screen.findByText("The CA certificate is larger than 512 KB.");
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("CA certificate (optional)")));
   });
 
-  it("shows and hides the URL, and the secret stays out of the DOM", async () => {
+  it("the secrets stay out of the DOM after a success and after a failure", async () => {
     const api = setup();
-    api.on("POST", S, { status: 201, body: SRC });
+    api.on("POST", S, { status: 422, body: { error: "source_unreachable", reason: "other" } });
+    api.on("POST", T, { body: { ok: true, tables: 2 } });
     const { user } = await openConnect(api);
-    await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw-canary@h/db" });
-    const url = screen.getByLabelText("Connection URL") as HTMLInputElement;
+    await fill(user, { name: "CRM", host: "db", database: "crm", user: "u", password: "pw-canary" });
     await user.click(screen.getByRole("button", { name: "Show password" }));
-    expect(url.type).toBe("text");
     await user.click(screen.getByRole("button", { name: "Hide password" }));
-    expect(url.type).toBe("password");
-    await user.click(connect());
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    expect(document.body.innerHTML).not.toContain("pw-canary");
-  });
-
-  it("the URL is empty after a failure and the secret is not in the DOM", async () => {
-    const api = setup();
-    api.on("POST", S, { status: 422, body: { error: "source_unreachable" } });
-    const { user } = await openConnect(api);
-    await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw-canary@h/db" });
+    await user.click(testButton());
+    await screen.findByRole("status");
     await user.click(connect());
     await screen.findByRole("alert");
-    expect((screen.getByLabelText("Connection URL") as HTMLInputElement).value).toBe("");
+    expect(input("Password").value).toBe("");
     expect(document.body.innerHTML).not.toContain("pw-canary");
   });
 });
@@ -269,9 +476,9 @@ describe("connect PostgreSQL: focus after a failure", () => {
       return { status: 422, body: { error: "source_unreachable" } };
     });
     const { user, dialog } = await openConnect(api);
-    await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw@h/db" });
+    await fill(user, GOOD);
     await user.click(connect());
-    expect((await screen.findByRole("alert")).textContent).toBe(UNREACHABLE);
+    expect((await screen.findByRole("alert")).textContent).toBe(`Couldn’t connect${connectReason.other}`);
     await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -279,7 +486,7 @@ describe("connect PostgreSQL: focus after a failure", () => {
 });
 
 describe("upload a CSV", () => {
-  it("shows the hint, chooses a file and prefills the key and the name", async () => {
+  it("shows the hint, chooses a file and prefills the name; there is no Key field", async () => {
     const { user } = await openUpload(setup(), null);
     expect(screen.getByRole("group", { name: "CSV file" })).toBeTruthy();
     expect(zoneLine()).toBe("Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.");
@@ -287,8 +494,14 @@ describe("upload a CSV", () => {
     await user.upload(fileInput(), csv());
     expect(screen.getByText("sales.csv")).toBeTruthy();
     expect(screen.getByText("Choose another file")).toBeTruthy();
-    expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("sales");
+    expect(screen.queryByLabelText("Key")).toBeNull();
     expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("sales");
+  });
+
+  it("the hint under Name shows the key the server will derive", async () => {
+    const { user } = await openUpload(setup([{ ...SRC, key: "shop_orders" }]), null);
+    await user.upload(fileInput(), new File(["a\n1\n"], "Shop orders.csv", { type: "text/csv" }));
+    expect(document.getElementById(screen.getByLabelText("Name").getAttribute("aria-describedby")!)!.textContent).toBe("Shown in Sources and in the chat. Key: shop_orders_2");
   });
 
   it("uploads", async () => {
@@ -299,7 +512,7 @@ describe("upload a CSV", () => {
     await user.click(screen.getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const c = (await api.waitForCalls("POST", `${S}/csv`, 1))[0];
-    expect(c?.query.get("key")).toBe("sales");
+    expect(c?.query.has("key")).toBe(false);
     expect(c?.query.get("name")).toBe("sales");
     expect(c?.headers["content-type"]).toBe("text/csv");
     expect(c?.headers["x-paneloom-filename"]).toBe("sales.csv");
@@ -316,27 +529,12 @@ describe("upload a CSV", () => {
     expect(zoneLine()).toBe("Choose a CSV file to upload.");
     expect(fileInput().getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(fileInput());
-    expect(screen.getByLabelText("Key").getAttribute("aria-invalid")).toBe("true");
     expect(screen.getByLabelText("Name").getAttribute("aria-invalid")).toBe("true");
   });
 
-  it("key and name: the format error on blur, empty ones on submit, focus on the first invalid", async () => {
+  it("an empty name on submit shows its message and takes focus", async () => {
     const api = setup();
     const { user } = await openUpload(api);
-    const key = screen.getByLabelText("Key") as HTMLInputElement;
-    await user.clear(key);
-    await user.type(key, "S");
-    expect(key.getAttribute("aria-invalid")).toBeNull();
-    await user.tab();
-    expect(document.getElementById(key.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
-      "Use up to 32 lowercase letters, digits or underscores, starting with a letter.",
-    );
-    await user.clear(key);
-    await user.click(screen.getByRole("button", { name: "Upload" }));
-    expect(document.getElementById(key.getAttribute("aria-describedby") ?? "")?.textContent).toBe("Enter a key: lowercase letters, digits and underscores, up to 32.");
-    expect(document.activeElement).toBe(key);
-    await user.type(key, "sales");
-    expect(key.getAttribute("aria-invalid")).toBeNull();
     const name = screen.getByLabelText("Name") as HTMLInputElement;
     await user.clear(name);
     await user.click(screen.getByRole("button", { name: "Upload" }));
@@ -385,7 +583,7 @@ describe("upload a CSV", () => {
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.getByText("sales.csv")).toBeTruthy();
     expect(screen.getByText("Choose another file")).toBeTruthy();
-    expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("sales");
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("sales");
     await waitFor(() => expect(document.activeElement).toBe(fileInput()));
   });
 
@@ -417,8 +615,7 @@ describe("upload a CSV", () => {
       await waitFor(() => expect(zoneLine()).toMatch(w));
       expect(fileInput().getAttribute("aria-invalid")).toBe("true");
       expect(screen.queryByRole("alert")).toBeNull();
-      expect((screen.getByLabelText("Key") as HTMLInputElement).value).toBe("sales");
-      // choosing the file again clears the error
+      expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("sales");
     }
     expect(JSON.stringify([...document.querySelectorAll("p")].map((p) => p.textContent))).not.toMatch(/csv_|payload_too_large|unsupported_media_type/);
   });
@@ -441,7 +638,7 @@ describe("upload a CSV", () => {
       "The server could not store this file. The file may be fine. Try again, and if it keeps failing ask an admin to check the sandbox database.",
       "Only an admin can add a source.",
       "Too many requests. Wait a moment and try again.",
-      "Some details are not valid. Check the key and the name.",
+      "Some details are not valid. Check the name.",
       "Something went wrong. Try again.",
     ];
     for (const w of want) {
@@ -492,22 +689,10 @@ describe("upload a CSV", () => {
     expect((await screen.findByRole("alert")).textContent).toBe("The upload did not reach the server. Check your connection and try again.");
   });
 
-  it("a key taken is the error of Key with focus on it; editing clears it; the name error of a 400 is on Name", async () => {
+  it("the name error of a 400 is on Name", async () => {
     const api = setup();
-    const answers = [
-      { status: 409, body: { error: "source_key_taken" } },
-      { status: 400, body: { error: "invalid_request", issues: [{ path: "/name" }] } },
-    ];
-    let n = 0;
-    api.on("POST", `${S}/csv`, () => answers[n++] ?? { status: 500 });
+    api.on("POST", `${S}/csv`, { status: 400, body: { error: "invalid_request", issues: [{ path: "/name" }] } });
     const { user } = await openUpload(api);
-    await user.click(screen.getByRole("button", { name: "Upload" }));
-    const key = screen.getByLabelText("Key") as HTMLInputElement;
-    await waitFor(() => expect(document.getElementById(key.getAttribute("aria-describedby") ?? "")?.textContent).toBe("That key is already used. Choose another one."));
-    expect(document.activeElement).toBe(key);
-    expect(screen.queryByRole("alert")).toBeNull();
-    await user.type(key, "2");
-    expect(key.getAttribute("aria-invalid")).toBeNull();
     await user.click(screen.getByRole("button", { name: "Upload" }));
     const name = screen.getByLabelText("Name");
     await waitFor(() => expect(name.getAttribute("aria-invalid")).toBe("true"));
@@ -708,9 +893,9 @@ describe("the Connect and Upload dialogs", () => {
   it("Connect: the header has Close, the footer is Cancel then the primary Connect (the last button), focus is on the first field", async () => {
     const { dialog } = await openConnect(setup());
     expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByLabelText("Key"));
+    expect(document.activeElement).toBe(input("Name"));
     const footer = dialog.querySelector(".pl-dialog__footer") as HTMLElement;
-    expect([...footer.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Cancel", "Connect"]);
+    expect([...footer.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Test connection", "Cancel", "Connect"]);
     expect(footer.lastElementChild!.className).toContain("pl-button--primary");
     expect(footer.parentElement!.tagName).toBe("FORM");
   });
@@ -725,7 +910,7 @@ describe("the Connect and Upload dialogs", () => {
     await fill(user, { name: "CRM" });
     await clickScrim(user, dialog);
     expect(screen.getByRole("dialog", { name: "Connect PostgreSQL" })).toBeTruthy();
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("CRM");
+    expect(input("Name").value).toBe("CRM");
     await user.click(within(dialog).getByRole("button", { name: "Close" }));
     expect(screen.queryByRole("dialog")).toBeNull();
   });

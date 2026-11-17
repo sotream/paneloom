@@ -34,6 +34,18 @@ export class ApiError extends Error {
   }
 }
 
+/** The connection of a PostgreSQL source in fields: the server builds the URL. `sslmode` and `caCertificate` are sent only when set. */
+export interface ConnectionFields {
+  host: string;
+  port: number;
+  database: string;
+  user: string;
+  password: string;
+  schema?: string;
+  sslmode?: "disable" | "no-verify" | "verify-full";
+  caCertificate?: string;
+}
+
 export const isAbort = (e: unknown): boolean => e instanceof DOMException && e.name === "AbortError";
 
 interface Options {
@@ -118,9 +130,13 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     revokeToken: (id: string) => request<void>("DELETE", `/tokens/${enc(id)}`),
     listSources: (signal?: AbortSignal) => request<{ sources: SourceView[] }>("GET", "/sources", { signal }),
     getSource: (id: string, signal?: AbortSignal) => request<SourceView>("GET", `/sources/${enc(id)}`, { signal }),
-    createSource: (body: { key: string; name: string; type: "postgres"; url: string; schema?: string; currency?: string }) =>
+    /** The connection in fields (the app) or as a URL (scripts); `key` is left out so the server derives it from the name. */
+    createSource: (body: { key?: string; name: string; type: "postgres"; currency?: string } & (ConnectionFields | { url: string; schema?: string })) =>
       request<SourceView>("POST", "/sources", { body }),
-    uploadCsv: (file: File, key: string, name: string, signal?: AbortSignal, currency?: string) =>
+    /** Tries a connection and stores nothing. A failure is a `422` with a `reason` (`ApiError.body`). */
+    testSource: (body: ConnectionFields & { type: "postgres" }, signal?: AbortSignal) =>
+      request<{ ok: true; tables: number; truncated?: boolean }>("POST", "/sources/test", { body, signal }),
+    uploadCsv: (file: File, name: string, signal?: AbortSignal, currency?: string, key?: string) =>
       request<SourceView>("POST", "/sources/csv", {
         query: { key, name, currency },
         body: file,
