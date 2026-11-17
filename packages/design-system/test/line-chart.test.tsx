@@ -298,6 +298,10 @@ describe("note and parts", () => {
     expect(card.querySelector(".pl-lc-tooltip__names")!.textContent).toContain("New leads");
     expect(card.querySelector(".pl-lc-tooltip__values")!.textContent).toContain("9");
   });
+  it("hides the table caption visually, in the inherited font, and keeps it for screen readers", () => {
+    expect(css).toMatch(/\.pl-lc__sr caption \{[^}]*position: absolute[^}]*clip-path: inset\(50%\)[^}]*font: inherit/);
+  });
+
   it("the stylesheet has no colour literal and no opacity", () => {
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(css).not.toMatch(/\brgba?\(/);
