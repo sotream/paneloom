@@ -16,18 +16,19 @@ export const postgresCapabilities: Capabilities = Object.freeze({
   features: Object.freeze({ ilike: true, percentile: true, windowFunctions: true }),
 }) as Capabilities;
 
-function validConfig(config: unknown): { url: string; schema: string; maxConnections: number } {
+function validConfig(config: unknown): { url: string; schema: string; ca?: string; maxConnections: number } {
   const bad = (m: string) => new DataError("invalid_config", m);
   if (typeof config !== "object" || config === null || Array.isArray(config)) throw bad("The configuration must be an object.");
   const c = config as Record<string, unknown>;
-  for (const k of Object.keys(c)) if (k !== "url" && k !== "schema" && k !== "maxConnections") throw bad(`Unknown configuration key ${k}.`);
+  for (const k of Object.keys(c)) if (k !== "url" && k !== "schema" && k !== "ca" && k !== "maxConnections") throw bad(`Unknown configuration key ${k}.`);
   if (typeof c["url"] !== "string") throw bad("The url must be a string.");
   const schema = c["schema"] ?? "public";
   if (typeof schema !== "string" || schema.length < 1 || schema.length > 63 || schema.includes("\0"))
     throw bad("The schema must be a string of 1 to 63 characters.");
+  if (c["ca"] !== undefined && typeof c["ca"] !== "string") throw bad("The ca must be a string.");
   const max = c["maxConnections"] === undefined ? DEFAULT_MAX_CONNECTIONS : c["maxConnections"];
   if (typeof max !== "number" || !Number.isInteger(max) || max < 1 || max > 100) throw bad("The maxConnections must be an integer from 1 to 100.");
-  return { url: c["url"], schema, maxConnections: max };
+  return { url: c["url"], schema, maxConnections: max, ...(typeof c["ca"] === "string" ? { ca: c["ca"] } : {}) };
 }
 
 function subset(requested: unknown): Capabilities {
@@ -82,15 +83,15 @@ export function createPostgresAdapter(options?: { capabilities?: Capabilities })
     type: "postgres",
     capabilities,
     async connect(config: PostgresConfig): Promise<Connection> {
-      const { url, schema, maxConnections } = validConfig(config);
-      const cfg = clientConfig(url);
+      const { url, schema, ca, maxConnections } = validConfig(config);
+      const cfg = clientConfig(url, ca);
       const pool = new pg.Pool({ ...cfg, max: maxConnections });
       pool.on("error", () => undefined);
       try {
         const { rows } = await checkSchema(pool, schema);
         if (rows.length === 0) {
           await pool.end().catch(() => undefined);
-          throw new DataError("invalid_config", "The schema does not exist or the role has no USAGE on it.");
+          throw new DataError("invalid_config", "The schema does not exist or the role has no USAGE on it.", { details: { reason: "schema_missing" } });
         }
       } catch (err) {
         await pool.end().catch(() => undefined);

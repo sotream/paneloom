@@ -22,7 +22,7 @@ async function appWith() {
   const config = {
     authMode: "token" as const, authToken: TOKEN, secretKey: Buffer.alloc(32), sandbox: undefined, queryTimeoutMs: 1, queryMaxRows: 1, sourcePoolSize: 8,
     model: { provider: "ollama" as const, allowRemote: false, ollama: { host: "http://127.0.0.1:1", model: "m", timeoutMs: 1000, numCtx: 4096 } },
-    limits: { requests: 0, model: 0, authFailures: 3, trust: undefined, runsPerActor: 4, runsPerSource: 8 }, budgets: { sourceQueries: 0, modelTokens: 0 },
+    limits: { requests: 0, model: 0, authFailures: 3, sourceTest: 0, sourceTestGlobal: 0, trust: undefined, runsPerActor: 4, runsPerSource: 8 }, budgets: { sourceQueries: 0, modelTokens: 0 },
   };
   const deps = {
     pool, config, log, provider: {} as never, adapter: {} as never, version: "0", limits: createLimits(config, pool, log), metrics: new Metrics("0"),

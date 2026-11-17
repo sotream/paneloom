@@ -13,7 +13,10 @@ export const sourceView = (r: SourceRow) => ({
   type: r.type,
   currency: r.currency,
   createdAt: r.created_at.toISOString(),
+  ...(r.type === "postgres" ? { hasCaCertificate: r.ca_ciphertext !== null } : {}),
   ...(r.type === "csv" && r.dataset ? { dataset: r.dataset } : {}),
+  // found when the source was connected and stored with it, so the list shows it after a reload
+  ...(r.role_warnings && r.role_warnings.length > 0 ? { warnings: r.role_warnings } : {}),
 });
 
 export async function findSource(db: Db, id: string): Promise<SourceRow> {

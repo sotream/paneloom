@@ -57,6 +57,8 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     const isModelCall = (req: FastifyRequest): boolean =>
       req.method === "POST" && ["/api/v1/generate", "/api/v1/dashboards/:id/widgets/:widgetId/edit", "/api/v1/dashboards/:id/chat"].includes(req.routeOptions.url ?? "");
 
+    const sourceUrl = (req: FastifyRequest): string | undefined => (req.method === "POST" ? req.routeOptions.url : undefined);
+
     // Authentication and throttling run before the body is read or any route logic.
     api.addHook("onRequest", async (req, reply) => {
       // IPv6 is counted by its /64
@@ -80,6 +82,11 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
       if (!csrfOk(req, who, deps.auth)) return reply.code(403).send({ error: "csrf" });
       if (req.routeOptions.config.methodStub) return; // the handler answers 405
       if (rank(who.role) < rank(requiredRole(req.method, req.routeOptions.url ?? ""))) return reply.code(403).send({ error: "forbidden" });
+      // both open a connection to a host the caller names; only a test also counts in the window that all actors share, taken after the actor's own
+      // (a request the actor's window refuses spends none of it, and registering a source is never held up by a flood of probes)
+      const url = sourceUrl(req);
+      if (limits.sourceTest && (url === "/api/v1/sources/test" || url === "/api/v1/sources") && !limits.sourceTest.take(actor)) return refuse(reply, "source_test", limits.sourceTest, actor, actor);
+      if (limits.sourceTestGlobal && url === "/api/v1/sources/test" && !limits.sourceTestGlobal.take("all")) return refuse(reply, "source_test_global", limits.sourceTestGlobal, "all", actor);
     });
 
     const route: Route = (path, handlers) => {
