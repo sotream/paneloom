@@ -128,7 +128,7 @@ describe("distinct counts", () => {
     expect(col(s, "fresh", "id").distinct).toBe(51); // more than 50: the count stops at 51
     expect(col(s, "fresh", "kind").distinct).toBe(3);
     expect(col(s, "fresh", "blob")).not.toHaveProperty("distinct");
-    expect(col(s, "fresh", "blob").redacted).toBeUndefined();
+    expect(col(s, "fresh", "blob").redacted).toBe(true); // flagged whatever the options (audit M2)
   });
   it("statistics give an estimate without reading the table: a column of 120 distinct values after ANALYZE", async () => {
     await adminQuery("ANALYZE fx.fresh");
@@ -281,6 +281,17 @@ describe("samples", () => {
     const c = await open();
     await c.close();
     await expect(adapter.introspect(c)).rejects.toMatchObject({ code: "connection_closed" });
+  });
+});
+
+describe("a hidden column is always flagged (audit M2)", () => {
+  it("with no samples and no values, a Settings column, a default-pattern column and a type-other column", async () => {
+    await adminQuery("DROP TABLE IF EXISTS fx.flagged; CREATE TABLE fx.flagged (id integer, plan text, password text, secret_blob bytea); GRANT SELECT ON fx.flagged TO fx_reader");
+    const s = await adapter.introspect(conn, { redactColumns: ["flagged.plan"] });
+    expect(["id", "plan", "password", "secret_blob"].map((n) => col(s, "flagged", n).redacted)).toEqual([undefined, true, true, true]);
+    const view = toSourceSchema("x", s).sources["x"]!.tables.find((t) => t.name === "flagged")!.columns.map((c) => c.name);
+    expect(view).toEqual(["id"]);
+    await adminQuery("DROP TABLE fx.flagged");
   });
 });
 

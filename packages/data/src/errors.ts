@@ -6,6 +6,7 @@ export const dataErrorCodes = [
   "invalid_query",
   "unknown_table",
   "unknown_column",
+  "column_hidden",
   "unknown_alias",
   "duplicate_alias",
   "type_mismatch",

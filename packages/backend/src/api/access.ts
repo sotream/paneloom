@@ -4,6 +4,7 @@ import { DataError, toSourceSchema, type Connection, type Schema } from "@panelo
 import { decryptSecret } from "../crypto.js";
 import type { Actor } from "../auth/roles.js";
 import type { ApiDeps, SourceRow } from "./context.js";
+import { getSettings } from "./store.js";
 import { ApiError, SecretError } from "./util.js";
 
 const unreachable = (): ApiError => new ApiError(502, "source_unreachable", "The data source could not be reached.");
@@ -73,7 +74,8 @@ export function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpt
 
 /** Validates a document against the live schema of its source; throws 422 invalid_dashboard. */
 export async function checkDocument(deps: ApiDeps, source: SourceRow, doc: unknown): Promise<import("@paneloom/catalog").Dashboard> {
-  const schema = await introspect(deps, source);
+  // the Settings list of hidden columns applies here too: a hidden column is not in the schema the document is checked against
+  const schema = await introspect(deps, source, { redactColumns: (await getSettings(deps.pool)).redactColumns });
   const r = validateDashboard(doc, { schema: toSourceSchema(source.key, schema) });
   if (!r.ok) throw new ApiError(422, "invalid_dashboard", "The dashboard is not valid.", { issues: r.errors as ValidationIssue[] });
   return r.value;
