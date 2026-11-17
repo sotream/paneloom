@@ -19,10 +19,10 @@ The repository SHALL have an integration test that runs `AUTH_MODE=oidc` against
 - **WHEN** users in the groups mapped to `viewer`, `editor` and `admin` sign in
 - **THEN** each gets that role, and a user in no group gets `OIDC_DEFAULT_ROLE`
 
-#### Scenario: Refused sign-in
+#### Scenario: No access
 
 - **WHEN** a user in no mapped group signs in and the default role is `none`
-- **THEN** the service refuses the sign-in and sets no session
+- **THEN** the service sets a session, and `GET /api/v1/session` with it answers `403` `no_access`
 
 #### Scenario: Logout
 
