@@ -1,6 +1,6 @@
 ## 1. Backend
 
-- [x] 1.1 The token actor carries `expiresAt`; `POST /tokens` applies the cap and the `forbidden_role` code
+- [x] 1.1 The token actor carries `expiresAt`; `POST /tokens` applies the cap
 - [x] 1.2 Integration test (fails on main): an admin token that expires in 30 days mints a child with no expiry, 31 and 365 days
 
 ## 2. Frontend and docs

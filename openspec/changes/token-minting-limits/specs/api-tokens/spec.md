@@ -2,7 +2,7 @@
 
 ### Requirement: Minting limits
 
-A token minted with a bearer API token SHALL NOT have a role higher than that token's (`403` `forbidden_role`) and SHALL NOT expire later than that token. When the minting token has an expiry, a requested expiry later than it SHALL be `400` `expires_after_parent` with `maxExpiresAt`, and an omitted `expiresInDays` SHALL give the minting token's own expiry instead of no expiry. A minting token without an expiry SHALL impose no cap. A session, an OIDC bearer JWT and the static `AUTH_TOKEN` SHALL have no parent and no cap (the static token is an admin credential that does not expire). Revoking a token SHALL NOT revoke the tokens it minted.
+A token minted with a bearer API token SHALL NOT have a role higher than that token's (`403` `forbidden`, as in "No escalation") and SHALL NOT expire later than that token. When the minting token has an expiry, a requested expiry later than it SHALL be `400` `expires_after_parent` with `maxExpiresAt`, and an omitted `expiresInDays` SHALL give the minting token's own expiry instead of no expiry. A minting token without an expiry SHALL impose no cap. A session, an OIDC bearer JWT and the static `AUTH_TOKEN` SHALL have no parent and no cap (the static token is an admin credential that does not expire). Revoking a token SHALL NOT revoke the tokens it minted.
 
 #### Scenario: Child cannot outlive its parent
 

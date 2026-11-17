@@ -7,7 +7,7 @@ Owner decision of 2026-11-17, relayed by the lead: a token cannot mint a token w
 ## What Changes
 
 - `POST /api/v1/tokens` by a bearer API token: the new token's expiry is at most the parent's. Too long is `400 expires_after_parent` with `maxExpiresAt`. `expiresInDays` omitted defaults to the parent's own expiry instead of "never".
-- Role ceiling stays (`403`), now with the code `forbidden_role` and a plain message (it was `forbidden`). It is only reachable for a non-admin, who is stopped earlier by the route's role check, so no new behaviour.
+- Role ceiling stays as it is (`403` `forbidden`, as the living "No escalation" scenario says). It is only reachable for a non-admin, who is stopped earlier by the route's role check, so no new behaviour.
 - Sessions, OIDC bearer JWTs and the static `AUTH_TOKEN` have no parent and are not capped; the static token is an admin credential with no expiry.
 - The Access form shows the server's refusal in plain words. No other UI change.
 

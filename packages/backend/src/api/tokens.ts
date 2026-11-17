@@ -32,7 +32,7 @@ export function tokenRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
       if (days !== undefined && (typeof days !== "number" || !Number.isInteger(days) || days < 1 || days > 365)) issues.push({ path: "/expiresInDays", message: "Must be an integer from 1 to 365." });
       if (issues.length > 0 || !isRole(role)) throw invalid(issues);
       const actor = req.actor!;
-      if (rank(role) > rank(actor.role)) throw new ApiError(403, "forbidden_role", "A token cannot create a token with a higher role than its own.");
+      if (rank(role) > rank(actor.role)) throw new ApiError(403, "forbidden");
       const { token, hash } = newApiToken();
       // a token (not a session or the static token) cannot mint one that outlives it; no expiry asked = its own
       const cap = actor.kind === "token" ? actor.expiresAt ?? null : null;
