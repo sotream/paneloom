@@ -18,6 +18,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Spec corrections** (`mysql-adapter-corrections`): the pattern fixture of the account scenario, a stored function called by a quoted name and a subquery were accepted by the token list as written; both are refused.
 - **Tests:** unit tests need no server; the integration and conformance tests of the new adapter run against `MYSQL_TEST_URL` and `MARIADB_TEST_URL` and are skipped when unset (`packages/data/test/images/compose.yaml` has the digest-pinned servers).
 
+
 ### The export's xlsx is opened in LibreOffice by a test
 
 - **Test:** `packages/backend/test/export-soffice.test.ts` writes an xlsx with the backend's own writer (formula-looking text, tab, negative numbers, Cyrillic, quotes and newlines, `'-5` text next to a number, dates, timestamps, a pre-1900 date, booleans, nulls), converts it with `soffice --headless` (private profile, 60 s timeout) and compares each cell with what the sheet should show; no cell may be a formula. It also round-trips the CSV with its BOM. It runs in `pnpm test` (about 2 s) and is skipped, with a visible reason, when `soffice` is not on PATH and `SOFFICE_BIN` is unset.
