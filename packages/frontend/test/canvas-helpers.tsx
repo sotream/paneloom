@@ -46,7 +46,7 @@ export function viewport(width: number) {
   }) as unknown as typeof window.matchMedia;
 }
 
-type CanvasOptions = { dashboard?: Dashboard; version?: number; now?: () => number; onRecord?: (r: unknown) => void; onAsk?: (widgetId: string, text: string) => void; onScope?: (widgetId: string) => void; id?: string; role?: Role; heading?: boolean };
+type CanvasOptions = { dashboard?: Dashboard; version?: number; now?: () => number; onRecord?: (r: unknown) => void; onAsk?: (widgetId: string, text: string) => void; onScope?: (widgetId: string | undefined) => void; id?: string; role?: Role; heading?: boolean };
 
 export function renderCanvas(api: ReturnType<typeof fakeApi>, o: CanvasOptions = {}) {
   const env = {

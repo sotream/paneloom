@@ -145,8 +145,8 @@ describe("the Sources screen", () => {
     const { user } = renderApp(api, { hash: "#/sources" });
     await user.click(await screen.findByRole("button", { name: "Connect PostgreSQL" }));
     const dialog = screen.getByRole("dialog", { name: "Connect PostgreSQL" });
-    expect(within(dialog).getByText("Used to format money values in this source's widgets. A widget's own unit wins.")).toBeTruthy();
-    const select = within(dialog).getByLabelText("Currency") as HTMLSelectElement;
+    expect(within(dialog).getByText("Formatting only, nothing is converted. You can change it later.")).toBeTruthy();
+    const select = within(dialog).getByLabelText("Show money values in") as HTMLSelectElement;
     expect(select.value).toBe("");
     for (const [label, value] of [["Name", "CRM"], ["Host", "db"], ["Database", "crm"], ["User", "r"], ["Password", "pw"]] as const) await user.type(within(dialog).getByLabelText(label), value);
     await user.selectOptions(select, "USD");
@@ -162,7 +162,7 @@ describe("the Sources screen", () => {
     await user.click(await screen.findByRole("button", { name: "Upload CSV" }));
     const dialog = screen.getByRole("dialog", { name: "Upload CSV" });
     await user.upload(within(dialog).getByLabelText("CSV file", { selector: "input" }), new File(["id\n1\n"], "sales.csv", { type: "text/csv" }));
-    await user.selectOptions(within(dialog).getByLabelText("Currency"), "PLN");
+    await user.selectOptions(within(dialog).getByLabelText("Show money values in"), "PLN");
     await user.click(within(dialog).getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(api.callsTo("POST", `${S}/csv`)).toHaveLength(1));
     expect((await api.waitForCalls("POST", `${S}/csv`, 1))[0]!.query.get("currency")).toBe("PLN");

@@ -4,7 +4,7 @@
 html { font-family: var(--typography-body-font-family); font-size: var(--typography-body-font-size); font-weight: var(--typography-body-font-weight); letter-spacing: var(--typography-body-letter-spacing); }
 body { margin: 0; background: var(--color-surface-canvas); color: var(--color-text-default); line-height: var(--typography-body-line-height); }
 a { color: var(--color-accent-text); }
-:focus-visible { outline: 3px solid var(--color-accent-fill); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--color-text-default); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .skip { position: absolute; left: var(--space-2); top: -4rem; background: var(--color-accent-fill); color: var(--color-text-on-accent); padding: var(--space-2) var(--space-3); z-index: var(--z-bar); border-radius: var(--radius-widget); }
 .skip:focus { top: var(--space-2); }
@@ -59,6 +59,13 @@ a { color: var(--color-accent-text); }
 .field-check { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .field-check .help, .field-check .field-error { flex-basis: 100%; }
 .field input:not([type="checkbox"]), .field select, .field textarea { font: inherit; padding: var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-widget); background: var(--color-surface-default); color: var(--color-text-default); max-width: 100%; }
+/* Browser autofill (Chrome paints the field yellow): the field keeps its own tokens. The fill's background cannot be set, so an inset shadow in the field's colour covers it; the focus ring is kept beside it. */
+.pl-textfield:-webkit-autofill, .pl-textfield:-webkit-autofill:hover, .pl-textfield:-webkit-autofill:focus, .pl-field-native:-webkit-autofill {
+  box-shadow: inset 0 0 0 100vmax var(--color-surface-default);
+  -webkit-text-fill-color: var(--color-text-default);
+  caret-color: var(--color-text-default);
+}
+.pl-textfield:-webkit-autofill:focus-visible, .pl-field-native:-webkit-autofill:focus-visible { box-shadow: inset 0 0 0 100vmax var(--color-surface-default), 0 0 0 2px var(--color-surface-canvas), 0 0 0 4px var(--color-text-default); }
 /* A form field of the design system: the space between two of them (the field itself has none). */
 .pl-field, .pl-switch-field { margin-bottom: var(--space-3); }
 .help { margin: 0; color: var(--color-text-muted); font-size: 0.9rem; }
@@ -95,7 +102,15 @@ th { background: var(--color-surface-sunken); }
 
 .list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-3); }
 .list-item { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }
-.list-item:focus { outline: 3px solid var(--color-accent-fill); }
+.list-item:focus { outline: none; }
+.list-item:focus-visible { outline: 3px solid var(--color-text-default); outline-offset: 2px; }
+/* A source that was just added: a short wash of accent-wash that fades out. Under reduced motion the wash is held and then gone, with no fade. */
+.list-item--new { animation: list-item-new calc(var(--motion-duration-slow) * 5) var(--motion-ease-exit) both; }
+@keyframes list-item-new { from { background-color: var(--color-accent-wash); } to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .list-item--new { animation-name: list-item-new-still; }
+  @keyframes list-item-new-still { 0%, 99% { background-color: var(--color-accent-wash); } 100% { background-color: transparent; } }
+}
 .list-item .grow { flex: 1; min-width: 10rem; display: flex; flex-direction: column; }
 .signin { max-width: 26rem; }
 pre { font-family: var(--typography-code-font-family); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--color-surface-sunken); padding: var(--space-3); border-radius: var(--radius-widget); }
@@ -106,9 +121,9 @@ code { font-family: var(--typography-code-font-family); }
 .screen-back a { text-decoration: none; }
 .screen-meta { margin: calc(-1 * var(--space-2)) 0 var(--space-4); color: var(--color-text-muted); font-size: 0.9rem; }
 .title-input { font: inherit; font-size: 1.6rem; font-weight: 600; flex: 1; min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); background: var(--color-surface-default); color: var(--color-text-default); }
-.radio-group { border: 0; padding: 0; margin: 0 0 var(--space-4); }
-.radio-group legend { padding: 0; margin-bottom: var(--space-2); font-weight: 600; }
-.radio { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
+.title-input--card { width: 100%; font-size: 1rem; }
+/* the control is as wide as its container: a width of its own keeps the three labels whole */
+.theme-choice { display: flex; flex-direction: column; gap: var(--space-2); max-width: 24rem; margin-bottom: var(--space-4); }
 
 /* the Dashboards page: cards with a layout thumbnail */
 .dcards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-4); }
@@ -120,7 +135,7 @@ code { font-family: var(--typography-code-font-family); }
 .dcard__link { color: var(--color-text-default); text-decoration: none; }
 .dcard__link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-widget); }
 .dcard__link:focus-visible { outline: none; }
-.dcard__link:focus-visible::after { outline: 3px solid var(--color-accent-fill); outline-offset: 2px; }
+.dcard__link:focus-visible::after { outline: 3px solid var(--color-text-default); outline-offset: 2px; }
 .dcard__body .help { margin-top: var(--space-1); }
 .dcard__menu { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 1; opacity: 0; transition: opacity var(--motion-duration-fast) var(--motion-ease-standard); }
 .dcard:hover .dcard__menu, .dcard:focus-within .dcard__menu { opacity: 1; }

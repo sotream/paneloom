@@ -19,6 +19,7 @@ import {
   csvFailure,
   csvFileProblem,
   CURRENCY_COMMON,
+  CURRENCY_FIELD,
   CURRENCY_HELP,
   CURRENCY_LABEL,
   CURRENCY_NONE,
@@ -48,6 +49,7 @@ import {
   USER_HINT,
 } from "../messages.js";
 import type { SourceView } from "../types.js";
+import { nameFromFile } from "../source-name.js";
 import { ReplaceFile } from "./ReplaceFile.js";
 import { TrashIcon } from "@paneloom/design-system";
 import { Badge, Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
@@ -114,6 +116,8 @@ export function Sources() {
   const [replacing, setReplacing] = useState<SourceView>();
   const [replaced, setReplaced] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
+  // the source just added is washed once (see `.list-item--new`)
+  const [newId, setNewId] = useState<string>();
   const items = useRef(new Map<string, HTMLLIElement>());
   const sources = load.state === "ok" ? load.data.sources : [];
 
@@ -124,6 +128,7 @@ export function Sources() {
   const added = (s: SourceView) => {
     set({ sources: [...sources, s] });
     setFocusId(s.id);
+    setNewId(s.id);
     setDialog(null);
   };
 
@@ -161,7 +166,8 @@ export function Sources() {
             <li
               key={s.id}
               tabIndex={-1}
-              className="list-item"
+              className={s.id === newId ? "list-item list-item--new" : "list-item"}
+              onAnimationEnd={() => s.id === newId && setNewId(undefined)}
               ref={(el) => {
                 if (el) items.current.set(s.id, el);
                 else items.current.delete(s.id);
@@ -181,9 +187,12 @@ export function Sources() {
               </a>
               {admin && (
                 <Menu label={`Actions for ${s.name}`}>
-                  <MenuItem href={`#/sources/${encodeURIComponent(s.id)}`}>View data</MenuItem>
-                  {s.type === "csv" && <MenuItem onSelect={() => { setReplaced(undefined); setReplacing(s); }}>Replace file</MenuItem>}
-                  <MenuDivider />
+                  {s.type === "csv" && (
+                    <>
+                      <MenuItem onSelect={() => { setReplaced(undefined); setReplacing(s); }}>Replace file</MenuItem>
+                      <MenuDivider />
+                    </>
+                  )}
                   <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog(s)}>
                     Delete source
                   </MenuItem>
@@ -374,7 +383,7 @@ function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDo
               ))}
             </SelectInput>
             {caShown && <TextArea label="CA certificate" optional help={CA_HINT} rows={6} spellCheck={false} className="pl-t-code" {...field("ca")} />}
-            <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
+            <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
           </div>
         </details>
         {result && (
@@ -431,8 +440,7 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
     const picked = files[0];
     setFile(picked);
     setFileError(undefined);
-    const base = picked.name.replace(/\.[^.]*$/, "");
-    f.set("name", base);
+    f.set("name", nameFromFile(picked.name));
   }
 
   async function submit(e: FormEvent) {
@@ -469,8 +477,8 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
         {notice && <Notice tone="error">{notice}</Notice>}
         <FileInput label="CSV file" required help={CSV_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
         <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...f.field("name")} />
-        <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
-        <p>The file is stored in this server's sandbox database. Formulas are not run.</p>
+        <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
+        <Notice>The file is stored in this server's sandbox database. Formulas are not run.</Notice>
         <DialogFooter>
           <Button onClick={onCancel}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={!!busy}>
