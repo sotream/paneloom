@@ -22,7 +22,7 @@ L6 (the repair prompt rebuild blocks the event loop) and L12 (no pagination on d
 
 ## What Changes
 
-- **L4**: `POST /api/v1/sources` refuses a source whose role can change data: `422` `source_role_writable`, message "This database user can change data. Use a read-only role.". "Roles that can change data" is exactly the adapter's `roleWritable` (superuser, `CREATE` on the schema or the database, or a write privilege on a table of the schema). The Connect form shows the sentence. The route for "Test connection" of `connect-postgres-structured` has not been built; that change adds the same check to it (see design.md, "Absorbing it into connect-postgres-structured").
+- **L4** (rule revised the same day by the lead, see design.md): `POST /api/v1/sources` refuses a source whose role can change data: `422` `source_role_writable`, message "This database user can change data. Use a read-only role.". That means a superuser, `INSERT`, `UPDATE`, `DELETE` or `TRUNCATE` on a table of the schema, or membership of `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program` (new `roleCanChangeData` of `describeSession`). `CREATE` on the schema or the database is only a warning: the source connects and the `201` view carries `warnings: [{ code: "role_can_create", schema }]`, which the source row shows as a warning Notice. The Connect form shows the refusal sentence. The route for "Test connection" of `connect-postgres-structured` has not been built; that change adds the same check to it (see design.md, "Absorbing it into connect-postgres-structured").
 - **L5**: the data layer gives up on a source that stops answering: a query waits `QUERY_TIMEOUT` plus 5 s for the server, then its socket is destroyed and the call rejects with `timeout`; an aborted query waits 2 s for the cancel and ends `cancelled`; the connect check, introspection, rollback and cancel request have their own limits; TCP keepalive is on. A widget run, extras included, has a hard maximum of `QUERY_TIMEOUT` plus 20 s and answers `504` `query_timeout` when it is reached.
 - **L8**: `OLLAMA_HOST` over plain `http` to a host that is not local, together with `OLLAMA_API_KEY`, is a configuration error (and `createOllamaProvider` rejects it), as for the OpenAI-compatible provider. `isPlainHttpToRemote` moves next to `classify` and is exported as before.
 - **L11**: a model call reserves tokens in the budget before it starts (8 000, or the whole budget when that is smaller), and replaces the reservation with the provider's reported usage when it ends (a failed call or a provider without usage gives it back). Concurrent calls therefore see each other; the budget can be passed by at most the excess of one call over its reservation. When the count cannot be read or written the call is refused `503` `budget_unavailable` before the model is called (fail closed). The source query budget is unchanged and stays fail open, now written down.
@@ -38,9 +38,9 @@ None.
 
 ### Modified Capabilities
 
-- `sources-api`: ADDED "A source whose role can change data is refused".
-- `source-screens`: ADDED the sentence of the Connect form for that refusal.
-- `postgres-adapter`: ADDED "A source that stops answering is given up on".
+- `sources-api`: ADDED "A source whose role can change data is refused, one that can create tables is warned about".
+- `source-screens`: ADDED the refusal sentence of the Connect form and the warning Notice of the row.
+- `postgres-adapter`: ADDED "The session says what the role can change and create" and "A source that stops answering is given up on".
 - `dashboards-api`: ADDED "A widget run has a hard maximum".
 - `ollama-client`: ADDED "A key is not sent over plain http to a remote host".
 - `budgets`: MODIFIED "Model token budget" and "Storage" (reservation, fail closed).
@@ -52,11 +52,11 @@ None.
 ## Impact
 
 - `packages/data` (`postgres/connection.ts`, `postgres/adapter.ts`), `packages/model` (`ollama.ts`, `config.ts`, `openai-compat.ts`), `packages/backend` (`api/sources.ts`, `api/dashboards.ts`, `api/budgets.ts`, `limits/budget.ts`, `api/generate.ts`, `api/chat.ts`), `packages/frontend` (one sentence), `.github/`, `pnpm-workspace.yaml`, docs. No migration (the `usage` table takes the reservations as it takes counts).
-- Behaviour that can break an existing setup: a source whose role can write (on PostgreSQL 14 and older the default `CREATE` on schema `public` counts) can no longer be connected until the role is made read-only; existing sources are not checked again. A remote Ollama with a key over `http://` fails to start.
+- Behaviour that can break an existing setup: a source whose role can change data can no longer be connected until the role is made read-only (a role that can only create tables still connects, with a warning); existing sources are not checked again. A remote Ollama with a key over `http://` fails to start.
 
 ## Out of scope
 
 - L6 (repair prompt cost) and L12 (pagination): backlog.
-- Roles that are members of `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program` without being superusers: `roleWritable` does not cover them (see design.md).
+- Storing the `role_can_create` warning (it is returned once, see design.md).
 - Re-checking the role of stored sources at start or at run time; a client-side deadline for every library call that is not listed.
 - A budget for source queries that fails closed.

@@ -4,19 +4,21 @@ Each finding has its own place in the code; this change does not add a subsystem
 
 ## Decisions
 
-### L4: one rule, one code, checked where the source is created
+### L4: refuse what can change data, warn about what can create
 
-1. **The rule is `roleWritable`, unchanged.** It is `true` for a superuser, a role with `CREATE` on the schema or the database, or a role with `INSERT`, `UPDATE`, `DELETE` or `TRUNCATE` on a table of the schema (`openspec/specs/postgres-adapter`). Using the existing definition keeps one meaning of "can change data" in the code and in the docs. It does not cover a role that is only a member of `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program`; the audit named them, the owner chose the existing check, so they are a later change (the same query gains one `pg_has_role` clause).
-2. **Code and place.** `422` `source_role_writable` with the message "This database user can change data. Use a read-only role.". It is a distinct `error`, not a `reason` of `source_unreachable`: the connection worked, the refusal is about the role, and the frontend table of reason sentences ("Couldn't connect ...") must not show a connectivity sentence for it. The check runs after the introspection that proves the connection, on a second short-lived connection, before anything is stored; the connection is closed in every case. A failure of the check itself is the same `422 source_unreachable` as any connection failure.
-3. **Existing sources are not re-checked.** Refusing at run time would turn a working dashboard into a failure after an upgrade. The Settings and docs say what to do (a read-only role); a later change can add a warning.
-4. **PostgreSQL 14 and older.** `PUBLIC` has `CREATE` on schema `public` by default there, so almost every role is "writable" for `schema=public` until `REVOKE CREATE ON SCHEMA public FROM PUBLIC` is run. The docs say so (`docs/data-sources.md`). PostgreSQL 15 and later do not have that default.
+1. **The rule (revised 2026-11-17, lead's decision).** The first version refused every role for which `roleWritable` is true, which includes `CREATE` on the schema or the database. On PostgreSQL 14 and older `PUBLIC` has `CREATE` on schema `public` by default, so that rule would have refused nearly every role there, and `CREATE` alone does not let a role change data that exists. The rule is now split in the adapter (`describeSession`, one statement, `roleWritable` itself unchanged because its spec and tests are older):
+   - `roleCanChangeData`: a superuser, `INSERT`, `UPDATE`, `DELETE` or `TRUNCATE` on a table of the schema, or a member of `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program`. It is **refused**. The audit named the server-file roles because they let a non-superuser read or write files of the database host (`COPY ... TO`, `pg_read_file`), which the read-only transaction does not stop. Membership is tested with `pg_has_role(current_user, <role>, 'MEMBER')`: `USAGE` would miss a `NOINHERIT` member, who can still `SET ROLE` to it; `MEMBER` covers direct, indirect and `NOINHERIT` membership, and a superuser. Over-refusing here is the safe side and is rare.
+   - `roleCanCreate`: `CREATE` on the schema or the database. It is a **warning**: the connection works.
+2. **Code and place of the refusal.** `422` `source_role_writable` with the message "This database user can change data. Use a read-only role.". It is a distinct `error`, not a `reason` of `source_unreachable`: the connection worked, and the frontend table of reason sentences ("Couldn't connect ...") must not show a connectivity sentence for it. The check runs after the introspection that proves the connection, on a second short-lived connection, before anything is stored; the connection is closed in every case. A failure of the check itself is the same `422 source_unreachable` as any connection failure.
+3. **The warning is returned once, not stored.** The `201` source view carries `warnings: [{ code: "role_can_create", schema }]` (additive; absent otherwise) and the frontend shows a warning `Notice` on the new row. Storing it needs a migration and, because the upgrade tests list every migration, a new upgrade fixture generation, and another change may take the next migration number; computing it when the list or the detail is read means one connection to every source per list request, which is slow when a source is down and gives a viewer's read an outbound connection. A later change can add a stored flag or a "Check role" action; until then the warning is visible when the source is connected and in the docs.
+4. **Existing sources are not re-checked.** Refusing at run time would turn a working dashboard into a failure after an upgrade.
 
 #### Absorbing it into connect-postgres-structured
 
 That change (merged, not built) defines `POST /api/v1/sources/test` and a closed set of `reason` values on `422` `source_unreachable`. It can absorb this one without rework:
 
-- `POST /sources` already refuses as above when it is built; its field form calls the same `assertReadOnlyRole` helper after the introspection.
-- `POST /sources/test` calls the same helper after its introspection and answers the same `422` `source_role_writable` (not a new `reason`); a success of the test therefore means "can be connected", as Connect does.
+- `POST /sources` already refuses and warns as above when it is built; its field form calls the same helper after the introspection.
+- `POST /sources/test` calls the same helper after its introspection, answers the same `422` `source_role_writable` (not a new `reason`), and may return the same `warnings` in its `200` body; a success of the test therefore means "can be connected", as Connect does.
 - `source-screens` ("Messages for a failed connection") gets one more row keyed by `error`, not by `reason`: `source_role_writable` shows "This database user can change data. Use a read-only role.", focus on User. The sentence is fixed text of the frontend, the server's `message` is not shown.
 - The reasons table of `sources-api` and the `postgres-adapter` reasons list stay as they are. The list of codes of `api-contract` gains `source_role_writable` (that list is already missing `budget_exceeded` and `rate_limited`; a cleanup is not part of this change).
 
@@ -51,7 +53,7 @@ The workflow has no checkout action (everything runs from digest-pinned images, 
 
 ## Risks
 
-- A deployment whose source role can write fails to connect after the upgrade. Mitigation: the message says what to do, the docs say how, and stored sources keep working.
+- A deployment whose source role can change data fails to connect after the upgrade; a role that can only create tables connects with a warning. Mitigation: the message says what to do, the docs say how, and stored sources keep working.
 - The 60 s ceiling of a session read may cut a very slow introspection with `samples`, `values` and `distinct` on a huge schema; the call then fails with `timeout` instead of waiting.
 - A reservation counts until it is settled; a crash leaves up to 8 000 tokens counted for a day.
 - The CI header approach cannot be run here; it is checked by the parsing test, and the first run of the workflow on the pull request is the proof for the job.

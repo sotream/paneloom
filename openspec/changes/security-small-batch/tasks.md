@@ -9,7 +9,7 @@
 
 ## 3. Backend
 
-- [x] 3.1 L4: fixtures with a writable role and the superuser, test in `api.integration.test.ts` (fails on main: `201`), `assertReadOnlyRole` in `sources.ts`; the Connect form sentence and its test
+- [x] 3.1 L4: fixtures with a role per write privilege, a create-only role, server-file roles and the superuser, test in `api.integration.test.ts` (fails on main: `201`), `roleCanChangeData` and `roleCanCreate` in `describeSession` (test in `packages/data`), `assertReadOnlyRole` in `sources.ts` (refuse, or `warnings`); the Connect form sentence, the row Notice and their tests
 - [x] 3.2 L5: `run-deadline.integration.test.ts` (fails on main: no answer), `withRunDeadline` in `dashboards.ts`
 - [x] 3.3 L11: tests in `limits.integration.test.ts` and `budgets.integration.test.ts` (concurrency, a failed call, fail closed, off means untouched), `reserve` and `settle` in `limits/budget.ts`, the callers in `generate.ts` and `chat.ts`, `budget_unavailable`
 

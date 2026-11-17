@@ -14,6 +14,10 @@ export type SessionInfo = {
   applicationName: string;
   role: string;
   roleWritable: boolean;
+  /** Superuser, a write privilege on a table of the schema, or a member of a server-file role: refused by the service. */
+  roleCanChangeData: boolean;
+  /** `CREATE` on the schema or the database: a warning only. */
+  roleCanCreate: boolean;
   serverVersion: string;
 };
 
@@ -254,7 +258,16 @@ async function describeSession(conn: unknown): Promise<SessionInfo> {
                  OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                             WHERE n.nspname = $1 AND c.relkind IN ('r', 'p')
                               AND (has_table_privilege(c.oid, 'INSERT') OR has_table_privilege(c.oid, 'UPDATE')
-                                   OR has_table_privilege(c.oid, 'DELETE') OR has_table_privilege(c.oid, 'TRUNCATE')))) AS w`,
+                                   OR has_table_privilege(c.oid, 'DELETE') OR has_table_privilege(c.oid, 'TRUNCATE')))) AS w,
+                (EXISTS (SELECT 1 FROM pg_roles WHERE rolname = current_user AND rolsuper)
+                 OR pg_has_role(current_user, 'pg_read_server_files', 'MEMBER')
+                 OR pg_has_role(current_user, 'pg_write_server_files', 'MEMBER')
+                 OR pg_has_role(current_user, 'pg_execute_server_program', 'MEMBER')
+                 OR EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                            WHERE n.nspname = $1 AND c.relkind IN ('r', 'p')
+                              AND (has_table_privilege(c.oid, 'INSERT') OR has_table_privilege(c.oid, 'UPDATE')
+                                   OR has_table_privilege(c.oid, 'DELETE') OR has_table_privilege(c.oid, 'TRUNCATE')))) AS cd,
+                (has_schema_privilege(current_user, $1, 'CREATE') OR has_database_privilege(current_user, current_database(), 'CREATE')) AS cc`,
         [namespace],
       );
       const r = rows[0] as Record<string, string | boolean>;
@@ -266,6 +279,8 @@ async function describeSession(conn: unknown): Promise<SessionInfo> {
         applicationName: String(r["an"]),
         role: String(r["role"]),
         roleWritable: r["w"] === true,
+        roleCanChangeData: r["cd"] === true,
+        roleCanCreate: r["cc"] === true,
         serverVersion: String(r["v"]),
       };
     });

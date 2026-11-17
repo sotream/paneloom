@@ -143,6 +143,9 @@ export function Sources() {
             >
               <span className="grow">
                 <strong>{s.name}</strong>
+                {s.warnings?.filter((w) => w.code === "role_can_create").map((w) => (
+                  <Notice key={w.code} tone="warn">{`This role can create tables in ${w.schema}. Use a role that can only read.`}</Notice>
+                ))}
                 {s.dataset && <span className="help">{`${s.dataset.rowCount} rows, ${s.dataset.columns.length} columns`}</span>}
               </span>
               <Badge>{s.type === "csv" ? "CSV" : "PostgreSQL"}</Badge>

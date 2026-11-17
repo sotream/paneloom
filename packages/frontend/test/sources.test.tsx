@@ -76,6 +76,18 @@ describe("connect PostgreSQL", () => {
     await waitFor(() => expect(document.activeElement).toBe(item));
   });
 
+  it("a role that can create tables shows a warning on the new row, and a plain source does not (audit L4)", async () => {
+    const api = setup();
+    api.on("POST", S, { status: 201, body: { ...SRC, warnings: [{ code: "role_can_create", schema: "crm" }] } });
+    const { user } = await openConnect(api);
+    await fill(user, { key: "crm", name: "CRM", url: "postgres://r:pw@h/db", schema: "crm" });
+    await user.click(connect());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    const item = screen.getByText("CRM").closest("li")!;
+    expect(item.textContent).toContain("This role can create tables in crm. Use a role that can only read.");
+    expect(item.querySelector(".notice-warn")).toBeTruthy();
+  });
+
   it("sends no schema when empty", async () => {
     const api = setup();
     api.on("POST", S, { status: 201, body: SRC });

@@ -33,20 +33,24 @@ function validUrl(v: unknown): v is string {
 
 const ROLE_WRITABLE = "This database user can change data. Use a read-only role.";
 
-/** A source role that can change data is refused: the database layer of the read-only guarantee needs a role that cannot (audit L4). */
-async function assertReadOnlyRole(deps: ApiDeps, row: SourceRow, onUnreachable: () => ApiError): Promise<void> {
-  await withSource(
+/**
+ * A source role that can change data is refused: the database layer of the read-only guarantee needs a role that cannot (audit L4).
+ * Returns the warnings of a role that can only create tables (`CREATE` on the schema or the database): the source connects.
+ */
+async function assertReadOnlyRole(deps: ApiDeps, row: SourceRow, onUnreachable: () => ApiError): Promise<{ code: string; schema: string }[]> {
+  return withSource(
     deps,
     row,
     async (conn) => {
-      let writable: boolean;
+      let info: Awaited<ReturnType<PostgresConnection["describeSession"]>>;
       try {
-        writable = (await (conn as PostgresConnection).describeSession()).roleWritable;
+        info = await (conn as PostgresConnection).describeSession();
       } catch (err) {
         if (err instanceof DataError) throw onUnreachable();
         throw err;
       }
-      if (writable) throw new ApiError(422, "source_role_writable", ROLE_WRITABLE);
+      if (info.roleCanChangeData) throw new ApiError(422, "source_role_writable", ROLE_WRITABLE);
+      return info.roleCanCreate ? [{ code: "role_can_create", schema: row.pg_schema ?? "public" }] : [];
     },
     onUnreachable,
   );
@@ -89,7 +93,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       // proves the connection and the schema before anything is stored
       const unreachable = () => new ApiError(422, "source_unreachable", "The data source could not be reached.");
       await introspect(deps, row, {}, unreachable);
-      await assertReadOnlyRole(deps, row, unreachable);
+      const warnings = await assertReadOnlyRole(deps, row, unreachable);
       try {
         await deps.pool.query(
           "INSERT INTO sources (id, key, name, type, config_ciphertext, pg_schema, currency) VALUES ($1, $2, $3, 'postgres', $4, $5, $6)",
@@ -99,7 +103,8 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
         if (isUniqueViolation(err)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
         throw err;
       }
-      return reply.code(201).send(sourceView(await findSource(deps.pool, id)));
+      // returned once, not stored (a stored flag needs a migration)
+      return reply.code(201).send({ ...sourceView(await findSource(deps.pool, id)), ...(warnings.length > 0 && { warnings }) });
     },
   });
 

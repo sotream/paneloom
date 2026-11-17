@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import pg from "pg";
 import { DATABASE_URL, waitFor, withClient } from "./helpers.js";
 import {
-  activeSourceQueries, crmBody, createFixtures, D, D_V1, json, SANDBOX_WRITER, SRC_URL, startService, SUPER_SRC_URL, TOKEN, WRITER_SRC_URL, type Service,
+  activeSourceQueries, CHANGING_ROLES, CREATOR_SRC_URL, crmBody, createFixtures, D, D_V1, json, roleUrl, SANDBOX_WRITER, SRC_URL, startService, SUPER_SRC_URL, TOKEN, WRITER_SRC_URL, type Service,
 } from "./api-harness.js";
 
 const CSV = "id,name,amount\n1,a,10\n2,b,20\n";
@@ -159,7 +159,9 @@ describe("sources", () => {
 
   it("refuses a source whose role can change data (audit L4)", async () => {
     const before = (await api("GET", "/api/v1/sources")).body.sources.length;
-    for (const [i, url] of [WRITER_SRC_URL, SUPER_SRC_URL].entries()) {
+    // INSERT, UPDATE, DELETE and TRUNCATE on a table, a member of pg_read_server_files through a group, a NOINHERIT member of pg_write_server_files, a superuser
+    const urls = [WRITER_SRC_URL, ...CHANGING_ROLES.map(roleUrl), SUPER_SRC_URL];
+    for (const [i, url] of urls.entries()) {
       const r = await api("POST", "/api/v1/sources", { ...crmBody, key: `w${i}`, url });
       expect([r.status, r.body], url).toEqual([422, { error: "source_role_writable", message: "This database user can change data. Use a read-only role." }]);
       expect(JSON.stringify(r.body)).not.toMatch(/writer-src-test-only|pa_writer|postgres:/);
@@ -170,6 +172,18 @@ describe("sources", () => {
     expect((await api("POST", "/api/v1/sources", { ...crmBody, key: "ro1", name: "RO" })).status).toBe(201);
     const id = (await api("GET", "/api/v1/sources")).body.sources.find((s: { key: string }) => s.key === "ro1").id;
     expect((await api("DELETE", `/api/v1/sources/${id}`)).status).toBe(204);
+  });
+
+  it("connects a role that can only create tables, with a warning that is returned once (audit L4)", async () => {
+    const r = await api("POST", "/api/v1/sources", { ...crmBody, key: "cr1", name: "Creator", url: CREATOR_SRC_URL });
+    expect([r.status, r.body.warnings]).toEqual([201, [{ code: "role_can_create", schema: "crm" }]]);
+    expect(JSON.stringify(r.body)).not.toMatch(/pa_creator|test-only/);
+    const listed = (await api("GET", "/api/v1/sources")).body.sources.find((s: { key: string }) => s.key === "cr1");
+    expect(listed.warnings).toBeUndefined();
+    // a read-only role has no warnings field at all
+    const ro = await api("POST", "/api/v1/sources", { ...crmBody, key: "ro2", name: "RO2" });
+    expect([ro.status, "warnings" in ro.body]).toEqual([201, false]);
+    for (const id of [r.body.id, ro.body.id]) expect((await api("DELETE", `/api/v1/sources/${id}`)).status).toBe(204);
   });
 
   it("returns the schema, with samples only on request and never for redacted columns", async () => {

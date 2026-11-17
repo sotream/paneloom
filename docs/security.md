@@ -4,7 +4,7 @@ What Paneloom does and does not protect, for people who run it. The attacker-by-
 
 ## Read-only by construction
 
-There is no write path to your data in the code. The query language has no write form; the SQL text is checked before it runs; every session and every query is read-only; and a read-only database role is the last layer. Details and the five layers: [data-sources.md](data-sources.md). Use a read-only role: a source whose role can change data (a superuser, a role with `CREATE` on the schema or the database, or with a write privilege on a table of the schema) is refused when you connect it (`422`, "This database user can change data. Use a read-only role."). Sources connected before this check are not checked again.
+There is no write path to your data in the code. The query language has no write form; the SQL text is checked before it runs; every session and every query is read-only; and a read-only database role is the last layer. Details and the five layers: [data-sources.md](data-sources.md). Use a read-only role: a source whose role can change data (a superuser, a role with `INSERT`, `UPDATE`, `DELETE` or `TRUNCATE` on a table of the schema, or a member of `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program`) is refused when you connect it (`422`, "This database user can change data. Use a read-only role."). A role that can also create tables (`CREATE` on the schema or the database) connects, and the new source shows a warning. Sources connected before this check are not checked again.
 
 ## What the model sees
 
