@@ -217,7 +217,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const filters = parseFilters(req.body, d.document.widgets);
       const source = await findSource(pool, d.source_id);
       const settings = await getSettings(pool);
-      const schema = await introspect(deps, source);
+      const schema = await introspect(deps, source, { redactColumns: settings.redactColumns });
       const effective = applyFilters(widget, filters, schema, settings.redactColumns);
       let compiled;
       try {
@@ -263,8 +263,9 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         let effective!: ReturnType<typeof applyFilters>;
         // the whole run, extras included, has a hard maximum: a source that stops answering cannot hold it (audit L5)
         const { result, facts } = await withRunDeadline(ac, deps.config.queryTimeoutMs + RUN_GRACE_MS, async () => {
-          const schema = await introspect(deps, source);
           const settings = await getSettings(pool);
+          // the flag on a hidden column: the compiler refuses a query that touches one (column_hidden)
+          const schema = await introspect(deps, source, { redactColumns: settings.redactColumns });
           const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal };
           // the widget's own query plus the dashboard filters that apply to it; the stored widget is not changed
           effective = applyFilters(widget, filters, schema, settings.redactColumns);
