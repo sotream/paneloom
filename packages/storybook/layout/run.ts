@@ -19,6 +19,9 @@ import { RUNS, WIDGETS } from "./fixture.ts";
 const root = resolve(import.meta.dirname, "../../frontend/dist");
 if (!existsSync(join(root, "index.html"))) throw new Error("packages/frontend/dist is missing: run `pnpm --filter @paneloom/frontend build` first");
 const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".png": "image/png", ".ico": "image/x-icon" };
+/** The app's own Content-Security-Policy, read from the backend source so this run cannot drift from it: every page below is served with it and a violation fails the run. */
+const CSP = /const CSP =\s*"([^"]+)"/.exec(readFileSync(resolve(import.meta.dirname, "../../backend/src/static.ts"), "utf8"))?.[1];
+if (!CSP) throw new Error("the CSP constant was not found in packages/backend/src/static.ts");
 const server = createServer((req, res) => {
   const path = normalize(decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)).replace(/^([/\\])+/, "");
   const file = resolve(root, path === "" ? "index.html" : path);
@@ -26,7 +29,7 @@ const server = createServer((req, res) => {
     res.writeHead(404).end();
     return;
   }
-  res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+  res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream", "content-security-policy": CSP }).end(readFileSync(file));
 });
 await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
 const address = server.address();
@@ -108,6 +111,73 @@ async function panelProblems(page: import("playwright-core").Page, where: string
   if (scrolls > 1) out.push(`${where} the page scrolls sideways by ${scrolls} px`);
   return out;
 }
+/** The fake API of the dashboard `layout`; any other origin fails. */
+const route = (context: import("playwright-core").BrowserContext) =>
+  context.route("**/*", (route) => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin) return route.abort();
+    const path = url.pathname;
+    if (path === "/api/v1/session") return route.fulfill(json({ version: "layout", actor: { kind: "static", role: "admin", label: "layout" } }));
+    if (path === "/auth/config") return route.fulfill(json({ mode: "token" }));
+    if (path === "/api/v1/sources") return route.fulfill(json({ sources: [{ id: "src", key: "crm", name: "CRM", type: "postgres", currency: null }] }));
+    if (path === `/api/v1/dashboards/${ID}`) return route.fulfill(json(record));
+    if (path === `/api/v1/dashboards/${ID}/chat`) return route.fulfill(json(CHAT));
+    const run = /^\/api\/v1\/dashboards\/layout\/widgets\/([^/]+)\/run$/.exec(path);
+    if (run) return route.fulfill(json({ widgetId: run[1], currency: null, ...(RUNS[run[1]!] ?? { columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 1, sql: "", params: [] }) }));
+    if (path.startsWith("/api/")) return route.fulfill(json({ error: "not_found" }, 404));
+    return route.continue();
+  });
+/** Securitypolicyviolation events of every page of this run (the CSP above is on every response). */
+const violations: string[] = [];
+const watchCsp = (page: import("playwright-core").Page, where: string) =>
+  page.exposeFunction("__plCsp", (d: string) => violations.push(`${where} ${d}`)).then(() =>
+    page.addInitScript(() => document.addEventListener("securitypolicyviolation", (e) => (window as unknown as { __plCsp(d: string): void }).__plCsp(`${e.violatedDirective} ${e.blockedURI} ${e.sourceFile}:${e.lineNumber}`))));
+
+/**
+ * Tooltips are not clipped by the widget frame (the bug: they were children of their trigger inside `overflow: clip`): for every header button of three widgets (one at the right
+ * edge of the grid) the bubble is hovered open and its four corners must be the topmost element at their point (elementFromPoint), inside the window with 8 px to spare.
+ */
+async function tooltipProblems(page: import("playwright-core").Page, where: string): Promise<string[]> {
+  const out: string[] = [];
+  for (const id of ["line", "bar", "kpi-note"]) {
+    const buttons = page.locator(`[data-widget-id='${id}'] .pl-shell__header button.pl-icon-button`);
+    const n = await buttons.count();
+    if (n < 1) out.push(`${where} ${id}: ${n} icon buttons in the header`);
+    for (let i = 0; i < n; i++) {
+      const b = buttons.nth(i);
+      const name = (await b.getAttribute("aria-label")) ?? (await b.innerText());
+      await b.scrollIntoViewIfNeeded();
+      const tip = page.getByRole("tooltip");
+      await page.mouse.move(0, 0);
+      await tip.waitFor({ state: "detached" }); // the previous one finishes its exit first
+      await b.hover();
+      try {
+        await tip.waitFor({ state: "visible", timeout: 2000 });
+      } catch {
+        out.push(`${where} ${id} "${name}": no tooltip after hovering`);
+        continue;
+      }
+      await page.waitForTimeout(250); // the fade (reduced motion: opacity only)
+      const r = await tip.evaluate((el) => {
+        const box = el.getBoundingClientRect();
+        const hit = (x: number, y: number) => { const e = document.elementFromPoint(x, y); return e === el || !!e && el.contains(e) || e === null; };
+        // pointer-events is none on the bubble: elementFromPoint skips it, so ask with it enabled
+        (el as HTMLElement).style.pointerEvents = "auto";
+        // 4 px in from the box: the corners are rounded
+        const corners = [[box.left + 4, box.top + 4], [box.right - 4, box.top + 4], [box.left + 4, box.bottom - 4], [box.right - 4, box.bottom - 4]] as const;
+        const seen = corners.filter(([x, y]) => hit(x, y)).length;
+        (el as HTMLElement).style.pointerEvents = "";
+        return { seen, box: { l: Math.round(box.left), t: Math.round(box.top), r: Math.round(box.right), b: Math.round(box.bottom) }, w: window.innerWidth, h: window.innerHeight, parent: el.parentElement === document.body, text: el.textContent };
+      });
+      if (r.seen !== 4) out.push(`${where} ${id} "${name}": only ${r.seen} of 4 tooltip corners are visible (box ${JSON.stringify(r.box)})`);
+      if (!r.parent) out.push(`${where} ${id} "${name}": the tooltip is not a child of body`);
+      if (r.box.l < 8 || r.box.t < 0 || r.box.r > r.w - 8 || r.box.b > r.h) out.push(`${where} ${id} "${name}": the tooltip (${JSON.stringify(r.box)}) is not 8 px inside the ${r.w} x ${r.h} window`);
+      tooltipsChecked++;
+    }
+  }
+  return out;
+}
+let tooltipsChecked = 0;
 const browser = await chromium.launch({ headless: true, ...(process.env["A11Y_BROWSER"] && { executablePath: process.env["A11Y_BROWSER"] }) });
 try {
   for (const theme of THEMES) {
@@ -117,21 +187,9 @@ try {
         window.sessionStorage.setItem("paneloom.token", "layout");
         if (collapsed) window.localStorage.setItem("paneloom.chat.collapsed", "1");
       }, state === "collapsed");
-      await context.route("**/*", (route) => {
-        const url = new URL(route.request().url());
-        if (url.origin !== origin) return route.abort();
-        const path = url.pathname;
-        if (path === "/api/v1/session") return route.fulfill(json({ version: "layout", actor: { kind: "static", role: "admin", label: "layout" } }));
-        if (path === "/auth/config") return route.fulfill(json({ mode: "token" }));
-        if (path === "/api/v1/sources") return route.fulfill(json({ sources: [{ id: "src", key: "crm", name: "CRM", type: "postgres", currency: null }] }));
-        if (path === `/api/v1/dashboards/${ID}`) return route.fulfill(json(record));
-        if (path === `/api/v1/dashboards/${ID}/chat`) return route.fulfill(json(CHAT));
-        const run = /^\/api\/v1\/dashboards\/layout\/widgets\/([^/]+)\/run$/.exec(path);
-        if (run) return route.fulfill(json({ widgetId: run[1], currency: null, ...(RUNS[run[1]!] ?? { columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 1, sql: "", params: [] }) }));
-        if (path.startsWith("/api/")) return route.fulfill(json({ error: "not_found" }, 404));
-        return route.continue();
-      });
+      await route(context);
       const page = await context.newPage();
+      await watchCsp(page, `[${theme}, ${width} px]`);
       await page.emulateMedia({ colorScheme: theme });
       await page.addInitScript((t) => { document.documentElement.setAttribute("data-theme", t); }, theme);
       await page.goto(`${origin}/#/dashboards/${ID}`, { waitUntil: "load" });
@@ -196,6 +254,25 @@ try {
       await context.close();
     }
   }
+  // tooltips of the widget headers, at a desktop and a phone width
+  for (const theme of THEMES) {
+    for (const width of [1440, 390]) {
+      const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme: theme });
+      await context.addInitScript(() => window.sessionStorage.setItem("paneloom.token", "layout"));
+      await route(context);
+      const page = await context.newPage();
+      const where = `[tooltips, ${theme}, ${width} px]`;
+      await watchCsp(page, where);
+      await page.emulateMedia({ colorScheme: theme });
+      await page.addInitScript((t) => { document.documentElement.setAttribute("data-theme", t); }, theme);
+      await page.goto(`${origin}/#/dashboards/${ID}`, { waitUntil: "load" });
+      await page.waitForSelector("[data-widget-id='table'] .pl-table, [data-widget-id='table'] [role=table], [data-widget-id='table'] table", { timeout: 20_000 });
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(600);
+      problems.push(...(await tooltipProblems(page, where)));
+      await context.close();
+    }
+  }
   // stacking: while a dialog is open, the top bar (and the Ask AI button) is under the scrim, so a click at a link of the bar lands on the scrim
   for (const theme of THEMES) {
     const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 800 }, colorScheme: theme });
@@ -225,6 +302,14 @@ try {
       const bar = await page.evaluate(() => { const z = (s: string) => Number(getComputedStyle(document.querySelector(s)!).zIndex); return { bar: z(".topbar"), backdrop: z(".backdrop") }; });
       if (!(bar.backdrop > bar.bar)) problems.push(`[${theme}] stacking: the scrim (z-index ${bar.backdrop}) is not above the top bar (${bar.bar})`);
     }
+    // a tooltip is above the modal layer: the theme toggle (under the scrim) is focused by script, its tooltip must be the topmost element at its centre
+    await page.getByRole("button", { name: /^Switch to (dark|light) theme$/ }).evaluate((el) => (el as HTMLElement).focus());
+    const tip = page.getByRole("tooltip");
+    await tip.waitFor({ state: "visible", timeout: 2000 }).catch(() => problems.push(`[${theme}] stacking: no tooltip for the focused theme toggle`));
+    if (await tip.count()) {
+      const top = await tip.evaluate((el) => { el.style.pointerEvents = "auto"; const b = el.getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); el.style.pointerEvents = ""; return e === el || (!!e && el.contains(e)); });
+      if (!top) problems.push(`[${theme}] stacking: a tooltip is under the dialog's scrim`);
+    }
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
     await context.close();
@@ -234,9 +319,10 @@ try {
   server.close();
 }
 
+for (const v of violations) problems.push(`CSP violation ${v}`);
 if (problems.length > 0) {
   console.error(`layout: ${problems.length} problem${problems.length === 1 ? "" : "s"}`);
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout: ${WIDTHS.length} widths x ${STATES.length} panel states x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell; the Ask AI panel, its box and the inspector follow the rules; a dialog's scrim covers the top bar`);
+console.log(`layout: ${WIDTHS.length} widths x ${STATES.length} panel states x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell; the Ask AI panel, its box and the inspector follow the rules; a dialog's scrim covers the top bar and a tooltip is above it; ${tooltipsChecked} header tooltips (light and dark, 1440 and 390 px) show all four corners; no CSP violation on any page`);

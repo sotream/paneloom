@@ -34,7 +34,10 @@ export function tokenRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
       const actor = req.actor!;
       if (rank(role) > rank(actor.role)) throw new ApiError(403, "forbidden");
       const { token, hash } = newApiToken();
-      const expires = typeof days === "number" ? new Date(Date.now() + days * DAY_MS) : null;
+      // a token (not a session or the static token) cannot mint one that outlives it; no expiry asked = its own
+      const cap = actor.kind === "token" ? actor.expiresAt ?? null : null;
+      const expires = typeof days === "number" ? new Date(Date.now() + days * DAY_MS) : cap;
+      if (cap !== null && expires !== null && expires > cap) throw new ApiError(400, "expires_after_parent", "This token expires on " + cap.toISOString() + ", so it cannot create a token that lasts longer. Choose a shorter expiry.", { maxExpiresAt: cap.toISOString() });
       const { rows } = await pool.query("INSERT INTO api_tokens (name, role, token_hash, created_by, expires_at) VALUES ($1, $2, $3, $4, $5) RETURNING *", [name, role, hash, actor.id, expires]);
       deps.log.info({ tokenId: rows[0].id, actor: actor.id }, "api token created");
       return reply.code(201).send({ ...view(rows[0]), token });
