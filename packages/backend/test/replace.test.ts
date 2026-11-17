@@ -35,7 +35,7 @@ const filterWidget = (id: string, field: string, row: number) => ({
 });
 const sum = { agg: "sum", field: "amount", alias: "total" };
 const count = { agg: "count", alias: "n" };
-const dash = (id: string, title: string, widgets: object[]) => ({ id, title, document: { version: 2, title, widgets } });
+const dash = (id: string, title: string, widgets: object[]): { id: string; title: string; document: unknown } => ({ id, title, document: { version: 2, title, widgets } });
 
 const run = (dashboards: ReturnType<typeof dash>[], cols: ReturnType<typeof col>[]) => affectedWidgets(dashboards, "s", "t", cols);
 
