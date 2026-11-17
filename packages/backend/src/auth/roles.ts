@@ -13,7 +13,7 @@ export interface Actor {
   label: string;
   /** Set for cookie sessions: the CSRF value the browser must send back. */
   session?: { csrf: string };
-  /** Set for bearer API tokens: when this token expires (null: never). A token cannot mint a token that outlives it. */
+  /** Set for bearer API tokens (null: never) and bearer JWTs (their `exp`): a token minted by this actor cannot outlive it. Cookie sessions and the static token leave it unset, uncapped on purpose. */
   expiresAt?: Date | null;
 }
 
