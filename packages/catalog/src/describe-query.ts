@@ -9,12 +9,22 @@ const DATE_ONLY = /^\d{4}-\d{2}-\d{2}/;
 const show = (v: Scalar): string => String(v);
 const list = (v: readonly Scalar[]): string => v.map(show).join(", ");
 
-function measureLine(m: QuerySpec["measures"][number]): string {
-  if (m.agg === "count") return m.field === undefined ? `count of rows as ${m.alias}` : `count of ${m.field} as ${m.alias}`;
-  return `${AGG_WORD[m.agg]} of ${m.field} as ${m.alias}`;
+type Ref = { field: string; table?: string | undefined };
+
+/** The table a reference names, or "" for the base table (absent, or the base table's own name). */
+const tableKey = (query: Pick<QuerySpec, "table">, r: { table?: string | undefined }): string => (r.table === undefined || r.table === query.table ? "" : r.table);
+/** A field as the lines write it: `<join>.<field>` for a joined table, the bare field for the base table. */
+const qualified = (query: Pick<QuerySpec, "table">, r: Ref): string => (tableKey(query, r) === "" ? r.field : `${tableKey(query, r)}.${r.field}`);
+/** The key a field is matched by: (table, field). */
+const fieldKey = (query: Pick<QuerySpec, "table">, r: Ref): string => `${tableKey(query, r)}\0${r.field}`;
+
+function measureLine(query: QuerySpec, m: QuerySpec["measures"][number]): string {
+  if (m.agg === "count") return m.field === undefined ? `count of rows as ${m.alias}` : `count of ${qualified(query, { field: m.field, table: m.table })} as ${m.alias}`;
+  return `${AGG_WORD[m.agg]} of ${qualified(query, { field: m.field, table: m.table })} as ${m.alias}`;
 }
 
-function conditionLine(f: Condition): string {
+function conditionLine(query: QuerySpec, c: Condition): string {
+  const f = { ...c, field: qualified(query, c) };
   switch (f.op) {
     case "eq": return `${f.field} is ${show(f.value)}`;
     case "neq": return `${f.field} is not ${show(f.value)}`;
@@ -27,7 +37,7 @@ function conditionLine(f: Condition): string {
     case "in": return `${f.field} is one of ${list(f.value)}`;
     case "not_in": return `${f.field} is none of ${list(f.value)}`;
     case "between": return `${f.field} between ${show(f.value[0]!)} and ${show(f.value[1]!)}`;
-    case "is_null": return `${f.field} is empty`;
+    case "is_null": return tableKey(query, c) === "" ? `${f.field} is empty` : `${f.field} is empty or has no match`;
     case "is_not_null": return `${f.field} is not empty`;
   }
 }
@@ -39,21 +49,28 @@ export type QueryDetails = {
   grouping: string | null;
   sort: string | null;
   limit: string | null;
+  /** What was joined ("joined: customers, addresses (as billing)"), or null. */
+  joins: string | null;
 };
 
 // the lines of a query by part; `describeQuery` and `queryDetails` both read this, so they cannot drift
 function parts(query: QuerySpec) {
-  const dims = query.dimensions.map((d) => (d.bucket !== undefined ? `by ${d.bucket} of ${d.field} as ${d.alias}` : `by ${d.field} as ${d.alias}`));
+  const dims = query.dimensions.map((d) => {
+    const field = qualified(query, d);
+    return d.bucket !== undefined ? `by ${d.bucket} of ${field} as ${d.alias}` : `by ${field} as ${d.alias}`;
+  });
+  // in the order listed: the relations that would give the resolved order are not known here
+  const joined = (query.joins ?? []).map((j) => (j.as !== undefined && j.as !== j.table ? `${j.table} (as ${j.as})` : j.table));
 
   // a two-bound filter on a bucketed field, or on bounds that read as dates, is the period
-  const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => d.field));
+  const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => fieldKey(query, d)));
   const periods: string[] = [];
   const isPeriod = new Set<Condition>();
   for (const f of query.filters) {
     if (f.op !== "between") continue;
     const [a, b] = f.value;
-    if (bucketed.has(f.field) || (typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b))) {
-      periods.push(`period: ${f.field} from ${show(a!)} to ${show(b!)}`);
+    if (bucketed.has(fieldKey(query, f)) || (typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b))) {
+      periods.push(`period: ${qualified(query, f)} from ${show(a!)} to ${show(b!)}`);
       isPeriod.add(f);
     }
   }
@@ -63,11 +80,12 @@ function parts(query: QuerySpec) {
     measures.has(o.by) ? `${o.dir === "asc" ? "lowest" : "highest"} ${o.by} first` : `sorted by ${o.by}, ${o.dir === "asc" ? "ascending" : "descending"}`,
   );
   return {
-    measures: query.measures.map(measureLine),
+    joined: joined.length === 0 ? null : `joined: ${joined.join(", ")}`,
+    measures: query.measures.map((m) => measureLine(query, m)),
     dims,
     periods,
-    filters: query.filters.map(conditionLine),
-    otherFilters: query.filters.filter((f) => !isPeriod.has(f)).map(conditionLine),
+    filters: query.filters.map((f) => conditionLine(query, f)),
+    otherFilters: query.filters.filter((f) => !isPeriod.has(f)).map((f) => conditionLine(query, f)),
     sorts,
     limit: query.limit === 1 ? "first 1 row" : `first ${query.limit} rows`,
   };
@@ -81,6 +99,7 @@ export function describeQuery(query: QuerySpec): string[] {
   const p = parts(query);
   return [
     `from ${query.table} of ${query.source}`,
+    ...(p.joined === null ? [] : [p.joined]),
     ...p.measures,
     ...p.dims,
     ...p.periods,
@@ -94,25 +113,27 @@ export function describeQuery(query: QuerySpec): string[] {
 export function queryDetails(query: QuerySpec): QueryDetails {
   const p = parts(query);
   const join = (l: string[]): string | null => (l.length === 0 ? null : l.join("; "));
-  return { period: join(p.periods), filters: p.otherFilters, aggregation: p.measures.join("; "), grouping: join(p.dims), sort: join(p.sorts), limit: p.limit };
+  return { period: join(p.periods), filters: p.otherFilters, aggregation: p.measures.join("; "), grouping: join(p.dims), sort: join(p.sorts), limit: p.limit, joins: p.joined };
 }
 
 // ---- the empty state's wording
 
 /** The period of a query: its first two-bound filter on a bucketed field or on date-like bounds, or null. */
-export function periodOf(query: QuerySpec): { field: string; from: string; to: string } | null {
+export function periodOf(query: QuerySpec): { field: string; table?: string; from: string; to: string } | null {
   const i = periodFilterIndex(query);
   const f = i < 0 ? undefined : query.filters[i];
-  return f && f.op === "between" ? { field: f.field, from: show(f.value[0]!), to: show(f.value[1]!) } : null;
+  if (!f || f.op !== "between") return null;
+  const table = tableKey(query, f);
+  return { field: f.field, ...(table === "" ? {} : { table }), from: show(f.value[0]!), to: show(f.value[1]!) };
 }
 
 /** The position in `query.filters` of the filter that is the query's period (see `periodOf`), or -1. */
 export function periodFilterIndex(query: QuerySpec): number {
-  const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => d.field));
+  const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => fieldKey(query, d)));
   return query.filters.findIndex((f) => {
     if (f.op !== "between") return false;
     const [a, b] = f.value;
-    return bucketed.has(f.field) || (typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b));
+    return bucketed.has(fieldKey(query, f)) || (typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b));
   });
 }
 
@@ -173,8 +194,8 @@ export function humanField(field: string): string {
 /** The title of an empty widget: what was asked, from the query alone ("No leads from 1 to 28 Feb 2025 where stage is won"). */
 export function emptyTitle(query: QuerySpec): string {
   const period = periodOf(query);
-  const periodFilter = period ? query.filters.find((f) => f.op === "between" && f.field === period.field && show(f.value[0]!) === period.from && show(f.value[1]!) === period.to) : undefined;
-  const others = query.filters.filter((f) => f !== periodFilter).map(conditionLine);
+  const periodFilter = period ? query.filters[periodFilterIndex(query)] : undefined;
+  const others = query.filters.filter((f) => f !== periodFilter).map((f) => conditionLine(query, f));
   let title = `No ${tableNoun(query.table)}`;
   if (period) title += ` ${shortDateRange(period.from, period.to)}`;
   others.slice(0, 2).forEach((c, i) => (title += `${i === 0 ? " where " : " and "}${c}`));
