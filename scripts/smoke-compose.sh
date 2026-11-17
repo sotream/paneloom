@@ -6,7 +6,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 project="paneloom-smoke"
 compose=(docker compose -p "$project" -f deploy/compose.yaml)
-token="${PANELOOM_AUTH_TOKEN:-paneloom-dev-only-token}"
+# Compose requires both (no default, and the service refuses placeholders): generated for this run, never printed
+export PANELOOM_AUTH_TOKEN="${PANELOOM_AUTH_TOKEN:-$(openssl rand -hex 32)}"
+export PANELOOM_SECRET_KEY="${PANELOOM_SECRET_KEY:-$(openssl rand -hex 32)}"
+token="$PANELOOM_AUTH_TOKEN"
 sandbox_writer_pw="${PANELOOM_SANDBOX_WRITER_PASSWORD:-sandbox-writer-dev-only}"
 sandbox_reader_pw="${PANELOOM_SANDBOX_READER_PASSWORD:-sandbox-reader-dev-only}"
 tmp="$(mktemp -d)"
@@ -41,6 +44,8 @@ grep -qi '^content-security-policy:' "$tmp/h" || fail "GET / has no content-secu
 pass "content-security-policy on /"
 expect "$(req -H "Authorization: Bearer $token" "$base/api/v1/session")" 200 "session with the token"
 expect "$(req "$base/api/v1/session")" 401 "session without the token"
+expect "$(req -H "Host: rebind.attacker.example:$port" -H "Authorization: Bearer $token" "$base/api/v1/session")" 421 "a foreign Host is refused even with the token"
+expect "$(req -H "Host: rebind.attacker.example:$port" "$base/readyz")" 200 "the probes ignore the Host"
 
 printf 'name,amount\nalpha,1\nbeta,2\n' > "$tmp/smoke.csv"
 code="$(req -X POST -H "Authorization: Bearer $token" -H 'Content-Type: text/csv' -H 'x-paneloom-filename: smoke.csv' \

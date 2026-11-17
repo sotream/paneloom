@@ -42,7 +42,7 @@ docker run --rm --name "$app-migrate" --network "$net" "${hardening[@]}" \
 
 docker run -d --name "$app" --network "$net" "${hardening[@]}" \
   -e DATABASE_URL="$db_url" -e AUTH_TOKEN=smoke-test-token-0123456789 \
-  -e SECRET_KEY=0000000000000000000000000000000000000000000000000000000000000000 \
+  -e SECRET_KEY=3f8a1c5e9b2d47608a1e3c5f7b9d2046e8a1c3f5b7d9024681a3c5e7f9b1d357 \
   -p 127.0.0.1::8080 "$image" serve >/dev/null || fail "start serve"
 port="$(docker port "$app" 8080/tcp | head -n1 | sed 's/.*://')"
 [ -n "$port" ] || fail "published port"
@@ -89,7 +89,7 @@ variant() { # name, then docker run flags that replace or add to the hardening
   if [ "${1:-}" = "--user" ]; then user="$2"; shift 2; fi
   docker run -d --name "$name" --network "$net" --read-only --cap-drop=ALL --security-opt no-new-privileges --user "$user" "$@" \
     -e DATABASE_URL="$db_url" -e AUTH_TOKEN=smoke-test-token-0123456789 \
-    -e SECRET_KEY=0000000000000000000000000000000000000000000000000000000000000000 \
+    -e SECRET_KEY=3f8a1c5e9b2d47608a1e3c5f7b9d2046e8a1c3f5b7d9024681a3c5e7f9b1d357 \
     "$image" serve >/dev/null || fail "start variant $name"
   local up=""
   for _ in $(seq 1 30); do
@@ -109,7 +109,7 @@ docker network create --internal "$internal" >/dev/null || fail "create internal
 docker network connect "$internal" "$pg" || fail "connect postgres to the internal network"
 docker run -d --name "$app-internal" --network "$internal" "${hardening[@]}" \
   -e DATABASE_URL="$db_url" -e AUTH_TOKEN=smoke-test-token-0123456789 \
-  -e SECRET_KEY=0000000000000000000000000000000000000000000000000000000000000000 \
+  -e SECRET_KEY=3f8a1c5e9b2d47608a1e3c5f7b9d2046e8a1c3f5b7d9024681a3c5e7f9b1d357 \
   "$image" serve >/dev/null || fail "start serve on the internal network"
 up=""
 for _ in $(seq 1 30); do

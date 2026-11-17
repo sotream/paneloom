@@ -4,7 +4,10 @@ import type { Log } from "../logger.js";
 export const MINUTE_MS = 60_000;
 const KEEP_MS = 48 * 3_600_000;
 
-export type Verdict = { ok: true } | { ok: false; retryAfter: number };
+/** `unavailable`: the count could not be used (only from a call that fails closed). */
+export type Verdict = { ok: true } | { ok: false; retryAfter: number; unavailable?: true };
+
+const UNAVAILABLE: Verdict = { ok: false, retryAfter: 5, unavailable: true };
 
 /** Counts shared by every replica through the internal store, in one-minute buckets. */
 export class Budgets {
@@ -24,12 +27,21 @@ export class Budgets {
   }
 
   /** Counts one unit unless the window is already at `limit`. Atomic across replicas; fails open. */
-  async consume(kind: string, key: string, limit: number, windowMs: number): Promise<Verdict> {
+  consume(kind: string, key: string, limit: number, windowMs: number): Promise<Verdict> {
+    return this.take(kind, key, limit, windowMs, 1, { ok: true });
+  }
+
+  /** Reserves `amount` (a token budget before a call) unless the window is already at `limit`. Atomic across replicas; fails closed. */
+  reserve(kind: string, key: string, limit: number, windowMs: number, amount: number): Promise<Verdict> {
+    return this.take(kind, key, limit, windowMs, amount, UNAVAILABLE);
+  }
+
+  private async take(kind: string, key: string, limit: number, windowMs: number, amount: number, onError: Verdict): Promise<Verdict> {
     if (limit <= 0) return { ok: true };
     const c = await this.pool.connect().catch(() => undefined);
     if (!c) {
       this.log.error({ budget: kind }, "budget count unavailable");
-      return { ok: true };
+      return onError;
     }
     try {
       await c.query("BEGIN");
@@ -43,36 +55,21 @@ export class Budgets {
         await c.query("COMMIT");
         return this.refusal(rows[0]!.oldest, windowMs);
       }
-      await this.add(c, kind, key, 1);
+      await this.add(c, kind, key, amount);
       await c.query("COMMIT");
       return { ok: true };
     } catch {
       await c.query("ROLLBACK").catch(() => undefined);
       this.log.error({ budget: kind }, "budget count failed");
-      return { ok: true };
+      return onError;
     } finally {
       c.release();
     }
   }
 
-  /** Whether the window is already at `limit`; counts nothing. Fails open. */
-  async exhausted(kind: string, key: string, limit: number, windowMs: number): Promise<Verdict> {
-    if (limit <= 0) return { ok: true };
-    try {
-      const { rows } = await this.pool.query<{ used: string; oldest: Date | null }>(
-        "SELECT COALESCE(sum(amount), 0) AS used, min(bucket_start) AS oldest FROM usage WHERE kind = $1 AND key = $2 AND bucket_start > $3",
-        [kind, key, new Date(this.now() - windowMs)],
-      );
-      return Number(rows[0]!.used) >= limit ? this.refusal(rows[0]!.oldest, windowMs) : { ok: true };
-    } catch {
-      this.log.error({ budget: kind }, "budget read failed");
-      return { ok: true };
-    }
-  }
-
-  /** Adds to the current bucket; a failure is logged and ignored. */
+  /** Adds to the current bucket (negative to give back a reservation); a failure is logged and ignored. */
   async record(kind: string, key: string, amount: number): Promise<void> {
-    if (amount <= 0) return;
+    if (amount === 0) return;
     try {
       await this.add(this.pool, kind, key, amount);
     } catch {

@@ -1,0 +1,146 @@
+## MODIFIED Requirements
+
+### Requirement: Connect PostgreSQL
+
+"Connect PostgreSQL" SHALL open a form (`role="dialog"`, name "Connect PostgreSQL") built from the form components of `form-components`, with the fields "Name" (required, hint "Shown in Sources and in the chat." and, once Name is not empty, the same hint followed by " Key: <key>", where <key> is `deriveSourceKey` of `@paneloom/catalog` applied to the name and to the keys of the sources the page has loaded), "Host" and "Port" on one row (Host required, Port 96 px wide, a number field with the value `5432`), "Database" (required), "User" (required, hint "Use a read-only role. Paneloom only reads data.") and "Password" (required, a `PasswordField`: `type="password"` while masked, `autocomplete="off"`, with the button "Show password" / "Hide password"). Below them SHALL be a section "Advanced", a disclosure that is closed when the form opens, holding "Schema" (optional, hint "Defaults to public."), "SSL mode", "CA certificate" and the currency select. "SSL mode" SHALL be a select with the options "Default", "Verify full", "Encrypt without verifying" and "Disable", "Default" selected, and its hint SHALL follow the selected option: "Default" "Verify full, and Disable for localhost. Verify full checks the server's certificate and name."; "Verify full" "Encrypts and checks the server's certificate and name. Stops a man-in-the-middle."; "Encrypt without verifying" "Encrypts, but does not check who the server is. Does not stop a man-in-the-middle."; "Disable" "Sends the password and the data without encryption. Does not stop a man-in-the-middle." "CA certificate" SHALL be an optional multi-line text field (a `TextArea`, in a monospace face, 6 rows, hint "PEM format. Leave it empty to use the usual public authorities. A server with a private or self-signed certificate needs its CA certificate here. It is used for this source only.") that is shown while SSL mode is "Default" or "Verify full" and not shown for "Encrypt without verifying" and "Disable" (what was typed is kept while it is hidden and is not sent). The buttons SHALL be "Test connection" (the ghost button, left of the others), "Cancel" and "Connect". There SHALL be no "Key" field, no "Connection URL" field and no `CREATE ROLE` statement. The Connection URL stays in the API for scripts and is not in the app. "Connect" and "Test connection" SHALL NOT be disabled by missing or invalid values, only while a request is in flight. Validation SHALL follow "Validation timing" of `form-components`; an empty Name, Host, Database, User or Password shows "Enter a name for this source.", "Enter the host name or IP address of the database server.", "Enter the name of the database.", "Enter the database user." or "Enter the password of this user." on submit; a Host that holds `://`, a space, `/`, `@`, `?` or `#`, or a `:` and is not an IPv6 address shows "Enter only the host name or IP address, without postgres://, a port or a path." when it loses focus; a Port that is not an integer from 1 to 65535 shows "Enter a port number from 1 to 65535."; a CA certificate that is not empty and does not start (after white space) with `-----BEGIN CERTIFICATE-----` or is longer than 524288 characters shows "Paste the certificate in PEM format, starting with -----BEGIN CERTIFICATE-----. It must be smaller than 512 KB." when it loses focus; on submit with an invalid field no call is made and focus goes to the first invalid field. Submitting a valid form SHALL call `POST /api/v1/sources` with `{ name, type: "postgres", host, port, database, user, password }` and, only when set, `schema`, `sslmode` (`verify-full`, `no-verify` or `disable`; "Default" sends none), `caCertificate` (the text of the field, only while the field is shown and not empty) and `currency`; it SHALL send no `key` and no `url`, so the server derives the key. On `201` it SHALL close the form, add the source to the list and set focus on the new item. A failure SHALL be shown as "Messages for a failed connection" says. A `400` with an issue path `/host`, `/port`, `/database`, `/user`, `/password`, `/schema`, `/caCertificate` or `/name` SHALL be the error of that field (with the sentences above, or "Enter a schema name of up to 63 characters.", "The database name cannot contain / ? # ; : @ & = + $ or a comma." and, for the CA certificate, the sentence of the server), with focus on it and Advanced open when the field is inside it; a `429` the fixed sentence of the app; other failures the generic message. After a failure the entered values stay, except Password, which is emptied and reports nothing until the next submit. The password SHALL never be shown after submit, in a message or in the DOM outside its input.
+
+#### Scenario: Connect
+
+- **WHEN** the user opens the form, fills Name `CRM`, Host `db.internal`, Database `crm`, User `reader`, Password `pw` and presses "Connect"
+- **THEN** `POST /api/v1/sources` was called with `{ name: "CRM", type: "postgres", host: "db.internal", port: 5432, database: "crm", user: "reader", password: "pw" }`, with no `key`, `url`, `schema`, `sslmode`, `caCertificate` or `currency`, the form closes, and "CRM" is in the list
+
+#### Scenario: Advanced
+
+- **WHEN** the form opens, and then the user opens "Advanced", types Schema `sales`, chooses SSL mode "Verify full", pastes a PEM certificate in "CA certificate", chooses the currency `EUR`, and connects
+- **THEN** the section was closed at first, and the call also carries `schema: "sales"`, `sslmode: "verify-full"`, `caCertificate` with the pasted text and `currency: "EUR"`
+
+#### Scenario: The options of SSL mode
+
+- **WHEN** "Advanced" is open
+- **THEN** SSL mode has the options "Default", "Verify full", "Encrypt without verifying" and "Disable" in that order, with the values (none), `verify-full`, `no-verify` and `disable`, and no option is named "Require"
+
+#### Scenario: The hints say what is not stopped
+
+- **WHEN** the user chooses "Encrypt without verifying", and then "Disable"
+- **THEN** the hint under SSL mode reads "Encrypts, but does not check who the server is. Does not stop a man-in-the-middle." and then "Sends the password and the data without encryption. Does not stop a man-in-the-middle."
+
+#### Scenario: The CA certificate depends on the mode
+
+- **GIVEN** a pasted PEM certificate in "CA certificate"
+- **WHEN** the user chooses "Disable" and connects, and then chooses "Default" and connects
+- **THEN** the textbox "CA certificate (optional)" is not shown while "Disable" is chosen, the first call carries no `caCertificate`, and the second carries it
+
+#### Scenario: A CA certificate that is not a certificate
+
+- **WHEN** the user types `hello` in "CA certificate" and leaves the field
+- **THEN** the field shows "Paste the certificate in PEM format, starting with -----BEGIN CERTIFICATE-----. It must be smaller than 512 KB." in place of its hint, "Connect" is not disabled, and pressing it sends no request and puts focus on the field
+
+#### Scenario: The key hint
+
+- **WHEN** the user types `Shop orders` in Name, and a loaded source has the key `shop_orders`
+- **THEN** the hint under Name reads "Shown in Sources and in the chat. Key: shop_orders_2", and with Name empty it reads "Shown in Sources and in the chat."
+
+#### Scenario: No fields for the old form
+
+- **WHEN** the form is read by role
+- **THEN** there is no textbox named "Key" or "Connection URL", the textboxes "Name", "Host", "Port", "Database", "User" and "Password" have `aria-required="true"`, and "Schema (optional)" and "CA certificate (optional)" are inside the "Advanced" section
+
+#### Scenario: Validation
+
+- **WHEN** Host is `postgres://db` and the user leaves the field
+- **THEN** the Host field shows "Enter only the host name or IP address, without postgres://, a port or a path." in place of its hint, and "Connect" is not disabled; pressing it sends no request and puts focus on Host
+
+#### Scenario: A failure
+
+- **GIVEN** `API` answers `422` with `reason` `auth_failed`
+- **WHEN** the user presses "Connect"
+- **THEN** a Notice above the buttons says "The user or password was refused. Check them and try again.", the other fields keep their values, Password is empty and has focus
+
+#### Scenario: A server answer for the CA field
+
+- **GIVEN** `API` answers `400` with an issue at `/caCertificate`
+- **WHEN** the user presses "Connect" with Advanced closed
+- **THEN** Advanced is open and the CA certificate field shows the sentence of the server with focus on it
+
+#### Scenario: Secret stays out of the DOM
+
+- **WHEN** the form was submitted with Password `pw-canary` and User `user-canary`
+- **THEN** `document.body.innerHTML` contains neither, except in the `value` of the User input
+
+### Requirement: Test connection
+
+"Test connection" SHALL check Host, Port, Database, User, Password and the CA certificate with the validation policy (a missing or invalid one shows its error, sends nothing and moves focus to the first invalid field; Name is not needed), and otherwise call `POST /api/v1/sources/test` with `{ type: "postgres", host, port, database, user, password }` and, only when set, `schema`, `sslmode` and `caCertificate` (as "Connect PostgreSQL" sends them). While the call runs both buttons SHALL be disabled, "Test connection" SHALL read "Testing..." and Cancel and Escape SHALL abort the call. The result SHALL be a Notice above the buttons, titled and worded as follows. On `200` with `tables` above 0: a success Notice (`role="status"`) "Connected" with "<user> can read <n> tables. Nothing was changed in the database." (<user> is the text of the User field; "1 table"; "at least <n> tables" when `truncated`); with `tables` 0: a warning Notice "Connected, but nothing to read" with "<user> can connect, but the schema has no tables or views it can read. Check the user's rights." On a failure: an error Notice (`role="alert"`) "Couldn’t connect" with the sentence of the reason ("Messages for a failed connection"). After a failure focus SHALL go to the field the reason points at and Password SHALL be emptied; after a success focus SHALL stay on "Test connection" and Password SHALL keep its value. The Notice SHALL be removed when any field changes (the SSL mode and the CA certificate included). A test SHALL NOT add a source to the list and SHALL NOT close the form.
+
+#### Scenario: Success
+
+- **GIVEN** `API` answers `200 { ok: true, tables: 12 }`
+- **WHEN** Host, Database, User `paneloom_reader` and Password are filled and the user presses "Test connection"
+- **THEN** the call is `POST /api/v1/sources/test` with no `name` and no `currency`, a status Notice "Connected" says "paneloom_reader can read 12 tables. Nothing was changed in the database.", Password keeps its value, the list is unchanged and the form is open
+
+#### Scenario: What a test sends
+
+- **WHEN** SSL mode "Verify full" is chosen, a PEM certificate is pasted and "Test connection" is pressed
+- **THEN** the body has `sslmode: "verify-full"` and `caCertificate` and no `url`, `name`, `key` or `currency`
+
+#### Scenario: No tables
+
+- **GIVEN** `API` answers `200 { ok: true, tables: 0 }`
+- **THEN** the warning Notice "Connected, but nothing to read" is shown
+
+#### Scenario: Failure
+
+- **GIVEN** `API` answers `422` with `reason` `database_missing`
+- **THEN** the alert "Couldn’t connect" says "The server has no database with this name, or the user may not open it. Check the database name.", Password is empty and focus is on Database
+
+#### Scenario: Stale result
+
+- **WHEN** a Notice is shown and the user edits Host
+- **THEN** the Notice is gone
+
+#### Scenario: Empty form
+
+- **WHEN** the user presses "Test connection" with Name filled and the other fields empty
+- **THEN** no request is sent, Host, Database, User and Password show their errors, focus is on Host and the button was not disabled
+
+#### Scenario: Cancel during a test
+
+- **GIVEN** a test that does not finish
+- **WHEN** the user presses Escape
+- **THEN** the request was aborted and the form closed with no error
+
+### Requirement: Messages for a failed connection
+
+A failed "Test connection" or "Connect" SHALL show an error Notice (`role="alert"`) with the title "Couldn’t connect" (Connect too) and a sentence chosen by the `reason` of the `422` `source_unreachable` answer, and nothing else of the answer: `host_unreachable` "The server could not be reached. Check the host and the port, and that the database accepts connections from where Paneloom runs." (followed by " From inside Docker, localhost is the container, not your computer." when Host is `localhost`, `127.0.0.1` or `::1`), `auth_failed` "The user or password was refused. Check them and try again.", `database_missing` "The server has no database with this name, or the user may not open it. Check the database name.", `schema_missing` "The schema was not found, or the user cannot read it. Check the schema under Advanced and the user's rights.", `ssl_required` "The server requires an encrypted connection. Open Advanced and set SSL mode to Verify full.", `ssl_unsupported` "The server does not support an encrypted connection. Choose SSL mode: Disable under Advanced if you trust the network.", `certificate_untrusted` when the CA certificate field is empty or not shown "The server's certificate could not be verified. If it uses a private or self-signed certificate, paste its CA certificate under Advanced. If you trust the network, choose SSL mode: Encrypt without verifying; that does not stop a man-in-the-middle.", `certificate_untrusted` when a CA certificate was sent "The server's certificate could not be verified with this CA certificate. Check that it is the one that signed the server's certificate, and that the host is the name in that certificate.", `ssl_failed` "The encrypted connection could not be set up. Check the SSL mode under Advanced and the server's certificate.", and `other`, an unknown reason or a `422` with none "The database did not accept the connection. Check the details and try again." A `429` SHALL show "Too many requests. Wait a moment and try again." and any other failure the generic message. Focus SHALL go to Host (`host_unreachable`), Password (`auth_failed`), Database (`database_missing`), Schema (`schema_missing`, with Advanced opened), the CA certificate (`certificate_untrusted`, with Advanced opened and the field shown) or SSL mode (`ssl_required`, `ssl_unsupported` and `ssl_failed`, with Advanced opened), and stay on the pressed button for `other`. No message SHALL contain a reason code, a status, the host, the port, any part of a certificate or a word of the driver.
+
+#### Scenario: Every reason has a sentence
+
+- **WHEN** every reason of `sources-api` is answered in turn
+- **THEN** each shows its own sentence, none contains `_`, a three-digit number or the value typed in a field, and an unknown reason shows the sentence of `other`
+
+#### Scenario: Advanced opens for its own fields
+
+- **GIVEN** `reason` `schema_missing` and Advanced closed
+- **WHEN** the user presses "Connect"
+- **THEN** Advanced is open and focus is on Schema
+
+#### Scenario: A server without encryption
+
+- **GIVEN** `reason` `ssl_unsupported`, Advanced closed and SSL mode "Default"
+- **WHEN** the user presses "Test connection"
+- **THEN** the alert says "The server does not support an encrypted connection. Choose SSL mode: Disable under Advanced if you trust the network.", Advanced is open and focus is on SSL mode, whose options are "Default", "Verify full", "Encrypt without verifying" and "Disable"
+
+#### Scenario: A certificate that is not trusted
+
+- **GIVEN** `reason` `certificate_untrusted`, Advanced closed, SSL mode "Default" and an empty CA certificate
+- **WHEN** the user presses "Test connection"
+- **THEN** the alert says "The server's certificate could not be verified. If it uses a private or self-signed certificate, paste its CA certificate under Advanced. If you trust the network, choose SSL mode: Encrypt without verifying; that does not stop a man-in-the-middle.", Advanced is open and focus is on "CA certificate"; and when a certificate was sent the alert is the sentence that names "this CA certificate"
+
+#### Scenario: Choosing a mode
+
+- **WHEN** the user chooses SSL mode "Disable" and presses "Connect", and then "Encrypt without verifying" and presses "Connect"
+- **THEN** the calls carry `sslmode: "disable"` and `sslmode: "no-verify"`, and with "Default" the call carries no `sslmode`
+
+#### Scenario: Localhost in Docker
+
+- **GIVEN** Host `localhost` and `reason` `host_unreachable`
+- **THEN** the sentence ends with "From inside Docker, localhost is the container, not your computer."

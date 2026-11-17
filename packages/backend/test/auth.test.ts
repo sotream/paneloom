@@ -139,7 +139,7 @@ describe("API tokens", () => {
 });
 
 describe("configuration of the sign-in", () => {
-  const baseEnv = { DATABASE_URL: "postgres://u:p@db.example/paneloom", SECRET_KEY: "a".repeat(64), OLLAMA_HOST: "http://127.0.0.1:11434", OLLAMA_MODEL: "m" };
+  const baseEnv = { DATABASE_URL: "postgres://u:p@db.example/paneloom", SECRET_KEY: "9f2c41e7a6b05d38c1e4f7a29b60d3857ce1a4f0b92d6783e5c0a1d4f8b3726e", OLLAMA_HOST: "http://127.0.0.1:11434", OLLAMA_MODEL: "m" };
   const oidcEnv = { ...baseEnv, AUTH_MODE: "oidc", OIDC_ISSUER: "https://idp.example.com", OIDC_CLIENT_ID: "paneloom", PUBLIC_URL: "https://app.example.com" };
   const problems = (env: Record<string, string>): string => {
     try {
@@ -153,7 +153,7 @@ describe("configuration of the sign-in", () => {
 
   it("token mode is the default and needs the token", () => {
     expect(problems(baseEnv)).toMatch(/AUTH_TOKEN: required/);
-    const c = loadConfig({ ...baseEnv, AUTH_TOKEN: "t".repeat(32) }, "serve");
+    const c = loadConfig({ ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB" }, "serve");
     expect([c.authMode, c.oidc]).toEqual(["token", undefined]);
   });
 
@@ -163,7 +163,7 @@ describe("configuration of the sign-in", () => {
     expect(c.authToken).toBe("");
     expect(c.oidc).toMatchObject({ issuer: "https://idp.example.com", publicUrl: "https://app.example.com", scopes: "openid profile", roleClaim: "groups", defaultRole: "none", sessionTtl: 600, providerName: "Acme" });
     expect(c.oidc?.roleMap).toEqual([["viewer", "eng"], ["admin", "platform"]]);
-    expect(loadConfig({ ...oidcEnv, AUTH_TOKEN: "t".repeat(32) }, "serve").authToken).toHaveLength(32);
+    expect(loadConfig({ ...oidcEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB" }, "serve").authToken).toBe("test-token-Zk3qR9vLm2XwP7aB");
   });
 
   it.each([
@@ -187,8 +187,8 @@ describe("configuration of the sign-in", () => {
   });
 
   it("refuses the sign-in variables in token mode, naming the variable", () => {
-    const env = { ...baseEnv, AUTH_TOKEN: "t".repeat(32), OIDC_ISSUER: "https://idp.example.com" };
+    const env = { ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", OIDC_ISSUER: "https://idp.example.com" };
     expect(problems(env)).toMatch(/^ {2}OIDC_ISSUER: only valid with AUTH_MODE=oidc/m);
-    expect(problems({ ...baseEnv, AUTH_TOKEN: "t".repeat(32), SESSION_TTL: "600" })).toMatch(/^ {2}SESSION_TTL: only valid/m);
+    expect(problems({ ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", SESSION_TTL: "600" })).toMatch(/^ {2}SESSION_TTL: only valid/m);
   });
 });

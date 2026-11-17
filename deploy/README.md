@@ -3,14 +3,25 @@
 All examples use the same image. The image reference in `k8s/` and `ecs/` is a placeholder
 (`ghcr.io/sotream/paneloom@sha256:` followed by zeros): nothing is published yet.
 
-- `compose.yaml`: quick start. `docker compose -f deploy/compose.yaml up -d --build --wait`. The
-  database password comes from `PANELOOM_DB_PASSWORD`; the default `paneloom-dev-only` is for local use only.
-  The defaults are for local use only (the token `paneloom-dev-only-token`, the all-zero `SECRET_KEY`, and the
-  three dev-only passwords): for anything shared set `PANELOOM_AUTH_TOKEN`, `PANELOOM_SECRET_KEY`,
-  `PANELOOM_DB_PASSWORD`, `PANELOOM_SANDBOX_WRITER_PASSWORD` and `PANELOOM_SANDBOX_READER_PASSWORD`.
+- `compose.yaml`: quick start. `PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY` are required and have no default
+  (Compose stops with a message when one is missing; the service refuses placeholder values such as all zeros).
+  Write both once to `deploy/.env` (ignored by git), then `docker compose -f deploy/compose.yaml up -d --build --wait`:
+
+  ```sh
+  [ -f deploy/.env ] || (umask 077; printf 'PANELOOM_AUTH_TOKEN=%s\nPANELOOM_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > deploy/.env)
+  ```
+
+  Keep the file: the key decrypts the stored source credentials, so a second run must not replace it (the line above
+  does not). Sign in with the token in it. The three database passwords (`PANELOOM_DB_PASSWORD`,
+  `PANELOOM_SANDBOX_WRITER_PASSWORD`, `PANELOOM_SANDBOX_READER_PASSWORD`) keep dev-only defaults for local use; set
+  your own for anything shared. The app answers only for the host names `127.0.0.1` and `localhost`; reach it by
+  another name with `PANELOOM_PUBLIC_URL` (the origin, for example `https://paneloom.example.com`), otherwise every
+  request is answered `421`.
 - `k8s/`: kustomize (`kubectl kustomize deploy/k8s`). `secret.example.yaml` is not part of the
-  kustomization; create the Secret yourself.
-- `ecs/`: Fargate task definition, one-off migration task and service.
+  kustomization; create the Secret yourself (its two values are placeholders the service refuses). Set `PUBLIC_URL` in
+  `configmap.yaml` to your host. The Ingress lists only the paths of the app: do not route `/readyz`, `/livez` or
+  `/startupz` from outside.
+- `ecs/`: Fargate task definition (set `PUBLIC_URL`), one-off migration task and service.
 
 ## First run with Compose
 

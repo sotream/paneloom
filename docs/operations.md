@@ -4,6 +4,10 @@
 
 The service has `/startupz`, `/livez` and `/readyz` (no token needed). `/readyz` reports the store and migrations. Where there is no HTTP probe (ECS, Docker) use `paneloom healthcheck`, which needs no curl in the image. Logs are structured JSON on stdout (`LOG_LEVEL`); requests are logged with the path without the query, never a credential.
 
+### Behind an Ingress or a load balancer
+
+The probes are for the kubelet, the orchestrator and the load balancer's health check, not for the public: `/readyz` runs a query against the store on every call and has no authentication, so a flood of it can fill the connection pool and mark every replica not ready. The Kubernetes example (`deploy/k8s/ingress.yaml`) routes only `/api`, `/auth`, `/assets`, `/`, `/index.html` and `/favicon.svg`; keep it that way when you add a rule, and do not route `/livez`, `/readyz` or `/startupz` from outside. The probes answer any `Host`, so a pod IP works. Everything else needs the `Host` to match `PUBLIC_URL` (set it, [security.md](security.md)): a `421` on every request after an upgrade means `PUBLIC_URL` is missing or names another host than the one the proxy forwards.
+
 ## Migrations
 
 `paneloom migrate` applies pending SQL migrations and is forward-only. Run it before a new version takes traffic: a Kubernetes Job (`deploy/k8s/migrate-job.yaml`), an init container, or an ECS one-off task with the command override `["migrate"]`. `AUTO_MIGRATE=true` is for the Compose quick start only: replicas would race. See [../deploy/README.md](../deploy/README.md).
@@ -52,6 +56,8 @@ The service is stateless, so any number of replicas can run behind a load balanc
 
 `QUERY_TIMEOUT` (default 15 s) cancels one widget query on the server; `QUERY_MAX_ROWS` (default 10000) caps the rows one query returns, and the app says when a widget shows only the first rows. A source connection uses a small pool. Model calls are limited by `OLLAMA_TIMEOUT`.
 
+The server cancels a query at `QUERY_TIMEOUT`, but a server that stops answering cannot do that, so the service also gives up on its side: it drops the connection after `QUERY_TIMEOUT` plus 5 seconds (2 seconds after the client goes away), and a widget run, whatever it is waiting for, answers `504` `query_timeout` no later than `QUERY_TIMEOUT` plus 20 seconds. Source connections use TCP keepalive.
+
 ### Rate limits
 
 Each replica counts requests per minute: `RATE_LIMIT_REQUESTS` (default 600) for all of `/api/v1` and `RATE_LIMIT_MODEL` (default 20) for generation and widget edits. Failed sign-ins are counted per client address: after `RATE_LIMIT_AUTH_FAILURES` (default 10) in a minute, every request from that address gets `429` until the window moves, even with the right token. `0` turns a limit off. A refusal is `429` `{"error":"rate_limited"}` with `retry-after`. The probes, the app files and the metrics port are never limited.
@@ -60,7 +66,7 @@ The counters live in each process, so with N replicas the real limit is up to N 
 
 ### Budgets
 
-`SOURCE_QUERY_BUDGET` bounds widget runs against one source per rolling hour, and `MODEL_TOKEN_BUDGET` bounds model tokens (input plus output, as the provider reports them) per rolling 24 hours. Both are off by default because a sensible number depends on your data and model. They are counted in the internal store, so all replicas share them, in one-minute steps. An exhausted budget answers `429` `{"error":"budget_exceeded","budget":"source_queries"|"model_tokens"}` with `retry-after` and writes an audit entry with status `rejected`. A model call that starts under the budget may end over it, and a provider that reports no usage is not counted (the log says so once).
+`SOURCE_QUERY_BUDGET` bounds widget runs against one source per rolling hour, and `MODEL_TOKEN_BUDGET` bounds model tokens (input plus output, as the provider reports them) per rolling 24 hours. Both are off by default because a sensible number depends on your data and model. They are counted in the internal store, so all replicas share them, in one-minute steps. An exhausted budget answers `429` `{"error":"budget_exceeded","budget":"source_queries"|"model_tokens"}` with `retry-after` and writes an audit entry with status `rejected`. A model call reserves tokens before it starts (8000, or the whole budget when that is smaller) and the reservation is replaced by the usage the provider reports when it ends, so calls that arrive together cannot all pass: the budget can be passed only by the part of one call that is larger than its reservation. A failed call, and a provider that reports no usage, count 0 (the log says so once). The model token budget fails closed: when the count cannot be read or written the call is refused with `503` `{"error":"budget_unavailable"}` and `retry-after` before the model is called (the log has `budget count unavailable`); when the budget is off the store is not asked. A process that dies during a call leaves its reservation counted for up to 24 hours. The source query budget fails open: if its count cannot be written the run goes ahead and the log says so.
 
 ## Metrics and tracing
 
@@ -166,4 +172,5 @@ Replicas report different `version` labels of `paneloom_build_info` for over 30 
 - `/readyz` not ready: the database is unreachable or migrations are pending.
 - "The model could not be reached": Ollama is not running or `OLLAMA_HOST` is wrong; `docs/model.md` lists the error codes.
 - "CSV upload is not set up on this server": set both sandbox URLs.
+- "Another file is being loaded right now" (`429 csv_busy`): a replica loads one CSV at a time; wait for the other upload to end and try again. A 50 MiB file needs about 200 MiB of memory at its peak; keep the pod limit at 256Mi or more.
 - "The data source could not be reached": check the URL, the role and the schema of the source.

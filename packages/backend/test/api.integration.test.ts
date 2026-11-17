@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import http from "node:http";
 import pg from "pg";
 import { DATABASE_URL, waitFor, withClient } from "./helpers.js";
 import {
-  activeSourceQueries, crmBody, createFixtures, D, D_V1, json, SANDBOX_WRITER, SRC_URL, startService, TOKEN, type Service,
+  activeSourceQueries, CHANGING_ROLES, CREATOR_SRC_URL, crmBody, createFixtures, D, D_V1, json, roleUrl, SANDBOX_WRITER, SRC_URL, startService, SUPER_SRC_URL, TOKEN, WRITER_SRC_URL, type Service,
 } from "./api-harness.js";
 
 const CSV = "id,name,amount\n1,a,10\n2,b,20\n";
@@ -157,6 +158,35 @@ describe("sources", () => {
     expect((await api("GET", "/api/v1/sources/x")).body.error).toBe("source_not_found");
   });
 
+  it("refuses a source whose role can change data (audit L4)", async () => {
+    const before = (await api("GET", "/api/v1/sources")).body.sources.length;
+    // INSERT, UPDATE, DELETE and TRUNCATE on a table, a member of pg_read_server_files through a group, a NOINHERIT member of pg_write_server_files, a superuser
+    const urls = [WRITER_SRC_URL, ...CHANGING_ROLES.map(roleUrl), SUPER_SRC_URL];
+    for (const [i, url] of urls.entries()) {
+      const r = await api("POST", "/api/v1/sources", { ...crmBody, key: `w${i}`, url });
+      expect([r.status, r.body], url).toEqual([422, { error: "source_role_writable", message: "This database user can change data. Use a read-only role." }]);
+      expect(JSON.stringify(r.body)).not.toMatch(/writer-src-test-only|pa_writer|postgres:/);
+    }
+    // nothing was stored, no session of ours is left, and the read-only role still connects
+    expect((await api("GET", "/api/v1/sources")).body.sources).toHaveLength(before);
+    expect(await activeSourceQueries()).toBe(0);
+    expect((await api("POST", "/api/v1/sources", { ...crmBody, key: "ro1", name: "RO" })).status).toBe(201);
+    const id = (await api("GET", "/api/v1/sources")).body.sources.find((s: { key: string }) => s.key === "ro1").id;
+    expect((await api("DELETE", `/api/v1/sources/${id}`)).status).toBe(204);
+  });
+
+  it("connects a role that can only create tables, with a warning that is returned once (audit L4)", async () => {
+    const r = await api("POST", "/api/v1/sources", { ...crmBody, key: "cr1", name: "Creator", url: CREATOR_SRC_URL });
+    expect([r.status, r.body.warnings]).toEqual([201, [{ code: "role_can_create", schema: "crm" }]]);
+    expect(JSON.stringify(r.body)).not.toMatch(/pa_creator|test-only/);
+    const listed = (await api("GET", "/api/v1/sources")).body.sources.find((s: { key: string }) => s.key === "cr1");
+    expect(listed.warnings).toBeUndefined();
+    // a read-only role has no warnings field at all
+    const ro = await api("POST", "/api/v1/sources", { ...crmBody, key: "ro2", name: "RO2" });
+    expect([ro.status, "warnings" in ro.body]).toEqual([201, false]);
+    for (const id of [r.body.id, ro.body.id]) expect((await api("DELETE", `/api/v1/sources/${id}`)).status).toBe(204);
+  });
+
   it("returns the schema, with samples only on request and never for redacted columns", async () => {
     const s = await api("GET", `/api/v1/sources/${srcId}/schema`);
     expect(s.body.namespace).toBe("crm");
@@ -241,6 +271,34 @@ describe("csv", () => {
     await c.connect();
     expect((await c.query("SELECT 1 FROM pg_namespace WHERE nspname LIKE 'csv\\_%'")).rowCount).toBe(0);
     await c.end();
+  });
+
+  it("refuses a file whose short rows would be padded to a wide header (audit M1), and the service stays up", async () => {
+    const header = Array.from({ length: 200 }, (_, i) => `c${i}`).join(",");
+    const r = await upload("key=padded&name=P", `${header}\n${"a\n".repeat(1_000_000)}`);
+    expect([r.status, r.body.error, r.body.reason]).toEqual([422, "csv_invalid", "csv_too_many_cells"]);
+    expect((await api("GET", "/api/v1/session")).status).toBe(200);
+  });
+
+  it("loads one file at a time: a second upload while one is being read answers 429 csv_busy, and the slot is freed after", async () => {
+    // upload A is held open: its headers and the first bytes are sent, the rest is withheld
+    const slow = http.request({ host: "127.0.0.1", port: svc.port, method: "POST", path: "/api/v1/sources/csv?key=slow&name=Slow", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "text/csv", "transfer-encoding": "chunked" } });
+    const done = new Promise<number>((resolve, reject) => {
+      slow.on("response", (res) => { res.resume(); resolve(res.statusCode ?? 0); });
+      slow.on("error", reject);
+    });
+    slow.write("id,name\n1,a\n");
+    await new Promise((r) => setTimeout(r, 500));
+    const busy = await upload("key=second&name=Second", CSV);
+    expect([busy.status, busy.body.error]).toEqual([429, "csv_busy"]);
+    slow.end("2,b\n");
+    expect(await done).toBe(201);
+    const third = await upload("key=third&name=Third", CSV);
+    expect(third.status).toBe(201);
+    const keys = (await api("GET", "/api/v1/sources")).body.sources as { id: string; key: string }[];
+    expect(keys.map((s) => s.key)).not.toContain("second");
+    // later tests count the sources: remove the two this one made
+    for (const s of keys.filter((s) => s.key === "slow" || s.key === "third")) expect((await api("DELETE", `/api/v1/sources/${s.id}`)).status).toBe(204);
   });
 
   it("treats formulas as data", async () => {
@@ -469,7 +527,7 @@ describe("generate and edit", () => {
     svc.fake.requests.length = 0;
     svc.script([json(D)]);
     await generate();
-    expect(columns().find((x) => x.name === "id")).not.toHaveProperty("distinct");
+    expect(columns().find((x) => x.name === "id")).toBeUndefined(); // a hidden column is not in the block at all (audit M2)
     await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
   });
 
@@ -712,7 +770,7 @@ describe("model and source failures", () => {
   });
 
   it("answers source_unreachable when the source cannot be used and a wrong key breaks only the secret", async () => {
-    const other = "f".repeat(64);
+    const other = "9f2c41e7a6b05d38c1e4f7a29b60d3857ce1a4f0b92d6783e5c0a1d4f8b3726e";
     const s = await startService({ SECRET_KEY: other }, { reset: false });
     try {
       const sch = await s.api("GET", `/api/v1/sources/${srcId}/schema`);

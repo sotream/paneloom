@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse, parseAllDocuments } from "yaml";
-import { ENV_VARS } from "../src/config.js";
+import { ENV_VARS, loadConfig } from "../src/config.js";
 
 const root = resolve(import.meta.dirname, "../../..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -88,6 +88,35 @@ describe("workspace", () => {
 
   it("does not bypass the release-age policy", () => {
     expect(read("pnpm-workspace.yaml")).not.toContain("minimumReleaseAgeExclude");
+  });
+
+  // audit L17: the policy is written down, so a pnpm default change or a `0` cannot weaken it unnoticed
+  it("sets a release age of at least one day, and Dependabot waits before it proposes a version", () => {
+    expect(yaml("pnpm-workspace.yaml").minimumReleaseAge, "minimumReleaseAge (minutes)").toBeGreaterThanOrEqual(1440);
+    const updates = yaml(".github/dependabot.yml").updates as Any[];
+    expect(updates.map((u) => u["package-ecosystem"]).sort()).toEqual(["docker", "docker-compose", "github-actions", "npm"]);
+    for (const u of updates) expect(u.cooldown?.["default-days"], `cooldown of ${u["package-ecosystem"]}`).toBeGreaterThanOrEqual(7);
+  });
+});
+
+// audit L15: the job token must not stay in the clone while a pull request's code runs
+describe("CI credentials", () => {
+  const workflows = readdirSync(join(root, ".github/workflows")).filter((f) => /\.ya?ml$/.test(f));
+  it.each(workflows)("%s keeps GITHUB_TOKEN out of the clone", (file) => {
+    const text = read(`.github/workflows/${file}`);
+    // no token in a remote URL (it would be written to .git/config)
+    expect(text).not.toMatch(/https?:\/\/[^\s"']*\$\{\{\s*secrets\./);
+    expect(text).not.toMatch(/x-access-token:\$\{\{/);
+    // a git command that talks to the remote passes the token as a header of that command only
+    for (const line of text.split("\n").filter((l) => /\bgit\b.*\b(clone|fetch|pull|push|ls-remote)\b/.test(l) && !l.trim().startsWith("#")))
+      expect(line, line).toContain('-c "http.https://github.com/.extraheader=$auth"');
+    expect(text).not.toMatch(/\bgit\b.*\bpush\b/);
+    expect(text).not.toMatch(/git config[^\n]*(extraheader|credential)/);
+    // and a checkout action, if one is ever used, does not persist it
+    const doc = parse(text) as Any;
+    for (const job of Object.values<Any>(doc.jobs ?? {}))
+      for (const step of job.steps ?? [])
+        if (typeof step.uses === "string" && step.uses.startsWith("actions/checkout")) expect(step.with?.["persist-credentials"], "persist-credentials").toBe(false);
   });
 });
 
@@ -189,6 +218,13 @@ describe("compose", () => {
     expect(Object.keys(c.volumes)).toContain("pgdata");
     expect(read("deploy/compose.yaml")).toContain("PANELOOM_DB_PASSWORD");
   });
+
+  it("requires the token and the key: no default, no placeholder (audit M6)", () => {
+    const env = c.services.app.environment;
+    expect(env.AUTH_TOKEN).toMatch(/^\$\{PANELOOM_AUTH_TOKEN:\?.+\}$/);
+    expect(env.SECRET_KEY).toMatch(/^\$\{PANELOOM_SECRET_KEY:\?.+\}$/);
+    expect(read("deploy/compose.yaml")).not.toMatch(/dev-only-token|0{64}/);
+  });
 });
 
 describe("kubernetes", () => {
@@ -267,6 +303,27 @@ describe("kubernetes", () => {
     expect(container.ports).toContainEqual(expect.objectContaining({ name: "http", containerPort: 8080 }));
     expect(kind("HorizontalPodAutoscaler").apiVersion).toBe("autoscaling/v2");
     expect(kind("PodDisruptionBudget").apiVersion).toBe("policy/v1");
+  });
+
+  it("the Ingress routes the paths of the app and not the probes (audit L10)", () => {
+    const paths: Any[] = kind("Ingress").spec.rules.flatMap((r: Any) => r.http.paths);
+    expect(paths.map((p: Any) => `${p.pathType} ${p.path}`).sort()).toEqual(
+      ["Exact /", "Exact /favicon.svg", "Exact /index.html", "Prefix /api", "Prefix /assets", "Prefix /auth"],
+    );
+    for (const p of paths as Any[]) for (const probe of ["/readyz", "/livez", "/startupz"]) {
+      expect(p.pathType === "Prefix" ? probe.startsWith(p.path + "/") || probe === p.path : probe === p.path, `${p.path} routes ${probe}`).toBe(false);
+    }
+  });
+
+  it("PUBLIC_URL of the ConfigMap is the Ingress host, so the Host check passes (audit M6)", () => {
+    const hosts = kind("Ingress").spec.rules.map((r: Any) => r.host);
+    expect(hosts).toContain(new URL(kind("ConfigMap").data.PUBLIC_URL).host);
+  });
+
+  it("the example Secret holds placeholders that the service refuses", () => {
+    const d = yaml(`${dir}/secret.example.yaml`).stringData;
+    const env = { DATABASE_URL: "postgres://u:p@db.example/paneloom", AUTH_TOKEN: d["auth-token"], SECRET_KEY: d["secret-key"] };
+    expect(() => loadConfig(env, "serve")).toThrow(/AUTH_TOKEN: refused[\s\S]*SECRET_KEY/);
   });
 
   it("network policy selects the pods of the Deployment and the Job", () => {

@@ -73,7 +73,11 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   if (!table) return fail("unknown_table", "The table is not in the schema.", "/table");
   const columns = new Map(table.columns.map((c) => [c.name, c.type]));
   const columnsInfo = new Map(table.columns.map((c) => [c.name, c]));
-  const typeOf = (field: string, path: string): LogicalType => columns.get(field) ?? fail("unknown_column", "The column is not in the table.", path);
+  // a hidden column is never read, whatever asks for it (a measure, a dimension, a filter); the schema carries the flag, see `introspect`
+  const typeOf = (field: string, path: string): LogicalType => {
+    if (columnsInfo.get(field)?.redacted === true) return fail("column_hidden", "The column is hidden and cannot be queried.", path);
+    return columns.get(field) ?? fail("unknown_column", "The column is not in the table.", path);
+  };
 
   const types = {
     measures: q.measures.map((m, k) => (m.field === undefined ? undefined : typeOf(m.field, `/measures/${k}/field`))),

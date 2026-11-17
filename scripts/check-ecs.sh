@@ -29,7 +29,7 @@ check "DATABASE_URL from Secrets Manager" "$task" \
   "[$c.secrets[] | select(.name == \"DATABASE_URL\") | .valueFrom | startswith(\"arn:aws:secretsmanager:\")] == [true]"
 check "awslogs" "$task" "$c.logConfiguration.logDriver == \"awslogs\""
 check "health check" "$task" "$c.healthCheck.command == [\"CMD\", \"/nodejs/bin/node\", \"/app/dist/cli.js\", \"healthcheck\"]"
-check "no credential in environment" "$task" "[$c.environment[] | select(.name | test(\"URL|PASSWORD|SECRET|TOKEN|KEY\"))] == []"
+check "no credential in environment" "$task" "[$c.environment[] | select(.name != \"PUBLIC_URL\" and (.name | test(\"URL|PASSWORD|SECRET|TOKEN|KEY\")))] == []"
 
 check "migrate command" "$migrate" "$c.command == [\"migrate\"]"
 check "migrate has no ports" "$migrate" "$c | has(\"portMappings\") | not"

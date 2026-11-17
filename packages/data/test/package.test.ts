@@ -30,7 +30,7 @@ describe("package", () => {
 
 describe("public API", () => {
   it("values exist", () => {
-    for (const n of ["createPostgresAdapter", "postgresCapabilities", "createAdapterRegistry", "DataError", "dataErrorCodes", "defaultLimits", "assertSingleSelect", "toSourceSchema", "analyzeCsv", "loadCsv", "dropDataset", "sanitizeIdentifier", "csvDefaultLimits"])
+    for (const n of ["createPostgresAdapter", "postgresCapabilities", "createAdapterRegistry", "DataError", "dataErrorCodes", "defaultLimits", "assertSingleSelect", "toSourceSchema", "analyzeCsv", "scanCsv", "loadCsv", "dropDataset", "sanitizeIdentifier", "csvDefaultLimits"])
       expect(main, n).toHaveProperty(n);
     for (const n of ["runConformance", "conformanceFixture", "injectionCorpus"]) expect(conformance, n).toHaveProperty(n);
     expect(testing).toHaveProperty("unsafeExecuteForTests");
@@ -70,8 +70,8 @@ describe("DataError", () => {
     expect(JSON.parse(JSON.stringify(new DataError("timeout", "x")))).toEqual({ code: "timeout", message: "x" });
   });
   it("code list", () => {
-    expect(dataErrorCodes).toHaveLength(29);
-    expect(new Set(dataErrorCodes).size).toBe(29);
+    expect(dataErrorCodes).toHaveLength(31);
+    expect(new Set(dataErrorCodes).size).toBe(31);
   });
 });
 

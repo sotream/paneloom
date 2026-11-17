@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DataError, assertSingleSelect, createPostgresAdapter, postgresCapabilities } from "../src/index.js";
+import { DataError, assertSingleSelect, createPostgresAdapter, postgresCapabilities, toSourceSchema } from "../src/index.js";
 import { injectionCorpus } from "../src/conformance/index.js";
 import { FX_SCHEMA, Q_COUNT, Q_RAW, clone, withQuery } from "./fixtures.js";
 import { specCorpus } from "./spec-corpus.js";
@@ -446,6 +446,30 @@ describe("injection corpus against the spec", () => {
       for (const x of Array.isArray(v) ? v : [v])
         if (String(x).length >= 3 && !/^\$\d+$/.test(String(x))) expect(c.sql.includes(String(x)), id).toBe(false);
     }
+  });
+});
+
+describe("a hidden column is never queried (security audit M2)", () => {
+  const hidden = clone(FX_SCHEMA);
+  for (const col of hidden.tables.find((t) => t.name === "events")!.columns) if (col.name === "note" || col.name === "kind") col.redacted = true;
+  const refused = (patch: Record<string, unknown>) => fails(withQuery(Q_RAW, patch), hidden);
+  it("as a dimension, a measure, a filter and in a list of columns, with the path of the field", () => {
+    const dim = refused({ dimensions: [{ field: "id", alias: "id" }, { field: "note", alias: "note" }], orderBy: [], limit: 10000 });
+    expect([dim.code, dim.path]).toEqual(["column_hidden", "/dimensions/1/field"]);
+    const measure = refused({ dimensions: [], measures: [{ agg: "count_distinct", field: "kind", alias: "k" }] });
+    expect([measure.code, measure.path]).toEqual(["column_hidden", "/measures/0/field"]);
+    const filter = refused({ filters: [{ field: "note", op: "is_null" }] });
+    expect([filter.code, filter.path]).toEqual(["column_hidden", "/filters/0/field"]);
+    // the filter value and the type checks do not come first
+    expect(refused({ filters: [{ field: "kind", op: "eq", value: "x" }] }).code).toBe("column_hidden");
+  });
+  it("the visible columns of the same table still compile, and an unflagged schema is unchanged", () => {
+    expect(() => compile(Q_RAW, hidden)).not.toThrow();
+    expect(() => compile(withQuery(Q_RAW, { dimensions: [{ field: "note", alias: "note" }], orderBy: [] }))).not.toThrow();
+  });
+  it("a hidden column is an unknown column in the validator view", () => {
+    const view = toSourceSchema("x", hidden).sources["x"]!.tables.find((t) => t.name === "events")!.columns.map((c) => c.name);
+    expect(view).toEqual(["id", "amount", "happened_at", "ok"]);
   });
 });
 

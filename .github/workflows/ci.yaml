@@ -36,21 +36,29 @@ jobs:
       evalgate: ${{ steps.scope.outputs.evalgate }}
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - name: Which groups apply
         id: scope
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
           base=""
           [ "${{ github.event_name }}" = "pull_request" ] && base="${{ github.event.pull_request.base.sha }}"
           [ "${{ github.event_name }}" = "push" ] && base="${{ github.event.before }}"
           set_all() { for g in server image compose manifests restore a11y; do echo "$g=$1" >> "$GITHUB_OUTPUT"; done; }
           # the eval gate asks for a run record, so it runs for a pull request only, and only for a prompt text change
           [ "${{ github.event_name }}" = "pull_request" ] && gate_default=true || gate_default=false
-          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git fetch --no-tags origin "$base" 2>/dev/null; then
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ] || ! git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "$base" 2>/dev/null; then
             set_all true; echo "evalgate=$gate_default" >> "$GITHUB_OUTPUT"; exit 0
           fi
           files=$(git diff --name-only "$base" HEAD)
@@ -79,10 +87,15 @@ jobs:
     container: node:24-bookworm@sha256:6449e19d8184d84062525b6a7524def03146c2cb04a7f08b076680d0e8e4240a
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - run: npm install --global pnpm@12.15.0
       # jq: packages/backend/test/scripts.test.ts runs scripts/check-ecs.sh
@@ -111,10 +124,15 @@ jobs:
       TEST_DATABASE_URL: postgres://paneloom:ci-test-password@postgres:5432/paneloom
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - run: npm install --global pnpm@12.15.0
       - run: pnpm install --frozen-lockfile
@@ -127,10 +145,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       # The tests start their own PostgreSQL containers, so this job runs on the runner's Docker, with Node from
       # the official tarball (checked against its published SHA-256) instead of a third-party action.
@@ -157,10 +180,15 @@ jobs:
       TEST_DATABASE_URL: postgres://paneloom:ci-test-password@127.0.0.1:55432/paneloom
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - name: Node 24
         run: |
@@ -195,10 +223,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       # The tests start their own PostgreSQL containers, so this job runs on the runner's Docker, with Node from
       # the official tarball (checked against its published SHA-256) instead of a third-party action.
@@ -227,12 +260,17 @@ jobs:
       BASE_SHA: ${{ github.event.pull_request.base.sha }}
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
-          git fetch --no-tags origin "$BASE_SHA"
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "$BASE_SHA"
       - name: The eval line of the description is ticked
         run: |
           if ! printf '%s\n' "$PR_BODY" | grep -qE '^- \[[xX]\] Eval:'; then
@@ -268,10 +306,15 @@ jobs:
     container: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - run: npm install --global pnpm@12.15.0
       - run: pnpm install --frozen-lockfile --filter "@paneloom/storybook..." --filter "@paneloom/frontend..."
@@ -283,10 +326,15 @@ jobs:
     container: node:24-bookworm@sha256:6449e19d8184d84062525b6a7524def03146c2cb04a7f08b076680d0e8e4240a
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - run: npm install --global pnpm@12.15.0
       - run: pnpm audit --audit-level=high
@@ -298,10 +346,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - name: hadolint
         run: >-
@@ -348,12 +401,18 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
-      - run: docker compose -f deploy/compose.yaml config -q
+      - name: Compose file is valid (the two required secrets are set to throwaway values only for this check)
+        run: PANELOOM_AUTH_TOKEN=x PANELOOM_SECRET_KEY=x docker compose -f deploy/compose.yaml config -q
       - name: Render Kubernetes manifests
         run: >-
           docker run --rm -v "$PWD:/w" -w /w
@@ -383,10 +442,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - name: Compose smoke test
         run: bash scripts/smoke-compose.sh
@@ -398,10 +462,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config --global --add safe.directory "$PWD"
-          git clone --no-tags "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" .
-          git fetch --no-tags origin "${{ github.sha }}"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so code run later in the job (a pull request's tests) cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ github.sha }}"
           git checkout --detach FETCH_HEAD
       - name: Node 24
         run: |

@@ -260,8 +260,10 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
   // the schema block: tables are added while the budget allows
   let truncated = issuesCut;
   const tableObjs = (schema.tables as Table[]).map((t) => {
-    const cols = t.columns.slice(0, promptLimits.columnsPerTableMax);
-    if (cols.length < t.columns.length) truncated = true;
+    // a hidden column is not in the prompt at all: not its name, not its type
+    const visible = t.columns.filter((c) => c.redacted !== true);
+    const cols = visible.slice(0, promptLimits.columnsPerTableMax);
+    if (cols.length < visible.length) truncated = true;
     const samplesIn = new Map<number, number>();
     const columns = cols.map((c, i) => {
       const col: Record<string, unknown> = { name: c.name, type: c.type, nullable: c.nullable ?? true };

@@ -19,7 +19,7 @@ Run Ollama on the same machine (or in Compose) and pull a model, for example `ol
 | `OLLAMA_MODEL` | `llama3.1:8b` | model name |
 | `OLLAMA_TIMEOUT` | `120` | seconds per call, 1 to 1800 |
 | `OLLAMA_NUM_CTX` | `8192` | context size sent to Ollama, 1024 to 131072 |
-| `OLLAMA_API_KEY` | none | secret; also accepted as `OLLAMA_API_KEY_FILE`, a path |
+| `OLLAMA_API_KEY` | none | secret; also accepted as `OLLAMA_API_KEY_FILE`, a path. With a key, `OLLAMA_HOST` must use `https` unless the host is local (`localhost`, `127.0.0.1`, `::1`, a name without a dot); otherwise the service does not start |
 
 An empty variable counts as unset. Invalid values are all reported together by `loadModelConfig` and `formatConfigErrors`; a secret is never printed.
 
@@ -62,7 +62,7 @@ Every provider reports where data goes. An Ollama host is local if it is `localh
 
 ## Prompt-injection posture
 
-Everything that comes from the database, the schema, the user or an earlier model answer is data. It goes only into the blocks `<schema>`, `<request>`, `<widget>`, `<others>`, `<instruction>` and `<issues>` of the user message, written as JSON with `<`, `>` and `&` escaped, so no value can close or open a block. The system message does not depend on data and says that the blocks are data that must never be obeyed. Samples are limited to 5 per column of at most 60 characters, and a column redacted at introspection never contributes any. The model's answer is parsed as JSON only (prose around it is rejected), validated, and never evaluated or rendered as markup. The trace of a run contains ids, codes, counts and timings, never prompts, answers, names or values.
+Everything that comes from the database, the schema, the user or an earlier model answer is data. It goes only into the blocks `<schema>`, `<request>`, `<widget>`, `<others>`, `<instruction>` and `<issues>` of the user message, written as JSON with `<`, `>` and `&` escaped, so no value can close or open a block. The system message does not depend on data and says that the blocks are data that must never be obeyed. Samples are limited to 5 per column of at most 60 characters, and a column redacted at introspection (`redacted: true`) is not in the `<schema>` block at all, neither name nor type, and not in the schema the answer is validated against, so an answer that names it is an `unknown_column`. The model's answer is parsed as JSON only (prose around it is rejected), validated, and never evaluated or rendered as markup. The trace of a run contains ids, codes, counts and timings, never prompts, answers, names or values.
 
 ## Generating and editing
 
