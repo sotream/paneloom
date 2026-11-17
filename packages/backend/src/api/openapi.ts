@@ -7,10 +7,19 @@ export const operations: Doc = {
   "/api/v1/session": { get: { summary: "Check the token", codes: [200, ...err] } },
   "/api/v1/sources": {
     get: { summary: "List sources", codes: [200, ...err] },
-    post: { summary: "Register a PostgreSQL source", body: ["key", "name", "type", "url", "schema?", "currency?"], codes: [201, 400, 409, 413, 415, 422, ...err] },
+    post: {
+      summary: "Register a PostgreSQL source with url (a URL with a user and a password) or with host, database, user and password (port?, sslmode? verify-full, no-verify or disable, never both); caCertificate? is a PEM bundle of up to 256 certificates and 512 KB; key? is derived from the name when absent; 422 carries reason (host_unreachable, auth_failed, database_missing, schema_missing, ssl_required, ssl_unsupported, certificate_untrusted, ssl_failed, other); the source view has hasCaCertificate and, when the role can create tables, warnings",
+      body: ["name", "type", "key?", "url?", "host?", "port?", "database?", "user?", "password?", "schema?", "sslmode?", "caCertificate?", "currency?"], codes: [201, 400, 409, 413, 415, 422, 429, ...err],
+    },
+  },
+  "/api/v1/sources/test": {
+    post: {
+      summary: "Admin: try a connection and store nothing. The fields only (host, database, user, password, port?, sslmode?, schema?, caCertificate?); 200 { ok, tables, truncated? } or 422 with reason; limited per actor and over all actors",
+      body: ["host", "database", "user", "password", "type?", "port?", "schema?", "sslmode?", "caCertificate?"], codes: [200, 400, 403, 413, 415, 422, 429, ...err],
+    },
   },
   "/api/v1/sources/csv": {
-    post: { summary: "Upload a CSV file as a source (raw text/csv body)", query: ["key", "name", "currency?"], csv: true, codes: [201, 400, 409, 413, 415, 422, 429, 503, ...err] },
+    post: { summary: "Upload a CSV file as a source (raw text/csv body)", query: ["name", "key?", "currency?"], csv: true, codes: [201, 400, 409, 413, 415, 422, 429, 503, ...err] },
   },
   "/api/v1/sources/{id}": {
     get: { summary: "Get a source", codes: [200, 404, ...err] },

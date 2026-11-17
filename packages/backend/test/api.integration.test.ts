@@ -93,7 +93,7 @@ describe("auth and contract", () => {
       "/api/v1/dashboards", "/api/v1/dashboards/{id}", "/api/v1/dashboards/{id}/chat", "/api/v1/dashboards/{id}/revert", "/api/v1/dashboards/{id}/versions",
       "/api/v1/dashboards/{id}/versions/{version}", "/api/v1/dashboards/{id}/widgets/{widgetId}/choices", "/api/v1/dashboards/{id}/widgets/{widgetId}/copy", "/api/v1/dashboards/{id}/widgets/{widgetId}/edit",
       "/api/v1/dashboards/{id}/widgets/{widgetId}/run", "/api/v1/generate", "/api/v1/openapi.json", "/api/v1/runs", "/api/v1/session",
-      "/api/v1/settings", "/api/v1/sources", "/api/v1/sources/csv", "/api/v1/sources/{id}", "/api/v1/sources/{id}/csv", "/api/v1/sources/{id}/csv/preview", "/api/v1/sources/{id}/schema", "/api/v1/sources/{id}/suggestions",
+      "/api/v1/settings", "/api/v1/sources", "/api/v1/sources/csv", "/api/v1/sources/test", "/api/v1/sources/{id}", "/api/v1/sources/{id}/csv", "/api/v1/sources/{id}/csv/preview", "/api/v1/sources/{id}/schema", "/api/v1/sources/{id}/suggestions",
     ]);
     const id = "00000000-0000-4000-8000-000000000000";
     for (const [path, methods] of Object.entries<Record<string, unknown>>(body.paths)) {
@@ -110,7 +110,7 @@ describe("sources", () => {
   it("registers, lists and fetches a postgres source without leaking the credential", async () => {
     const r = await api("POST", "/api/v1/sources", crmBody);
     expect(r.status).toBe(201);
-    expect(Object.keys(r.body).sort()).toEqual(["createdAt", "currency", "id", "key", "name", "type"]);
+    expect(Object.keys(r.body).sort()).toEqual(["createdAt", "currency", "hasCaCertificate", "id", "key", "name", "type"]);
     srcId = r.body.id;
     const list = await api("GET", "/api/v1/sources");
     expect(list.body.sources.map((s: { id: string }) => s.id)).toEqual([srcId]);
@@ -175,12 +175,13 @@ describe("sources", () => {
     expect((await api("DELETE", `/api/v1/sources/${id}`)).status).toBe(204);
   });
 
-  it("connects a role that can only create tables, with a warning that is returned once (audit L4)", async () => {
+  it("connects a role that can only create tables, with a warning that is stored and returned by the list (audit L4)", async () => {
     const r = await api("POST", "/api/v1/sources", { ...crmBody, key: "cr1", name: "Creator", url: CREATOR_SRC_URL });
     expect([r.status, r.body.warnings]).toEqual([201, [{ code: "role_can_create", schema: "crm" }]]);
     expect(JSON.stringify(r.body)).not.toMatch(/pa_creator|test-only/);
     const listed = (await api("GET", "/api/v1/sources")).body.sources.find((s: { key: string }) => s.key === "cr1");
-    expect(listed.warnings).toBeUndefined();
+    expect(listed.warnings).toEqual([{ code: "role_can_create", schema: "crm" }]);
+    expect((await api("GET", `/api/v1/sources/${r.body.id}`)).body.warnings).toEqual([{ code: "role_can_create", schema: "crm" }]);
     // a read-only role has no warnings field at all
     const ro = await api("POST", "/api/v1/sources", { ...crmBody, key: "ro2", name: "RO2" });
     expect([ro.status, "warnings" in ro.body]).toEqual([201, false]);
@@ -801,7 +802,7 @@ describe("store", () => {
   it("applies every migration on a fresh store", async () => {
     // the first service of this file migrated with AUTO_MIGRATE; check the result and the baseline row
     const v = (await withClient((c) => c.query("SELECT version FROM schema_migrations ORDER BY version"))).rows.map((r) => r.version);
-    expect(v).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(v).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect((await withClient((c) => c.query("SELECT * FROM store_info"))).rows).toEqual([{ key: "schema_family", value: "paneloom" }]);
     expect(DATABASE_URL).toBeTruthy();
   });

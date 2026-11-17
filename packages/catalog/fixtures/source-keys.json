@@ -1,0 +1,126 @@
+[
+ {
+  "name": "Shop orders",
+  "key": "shop_orders"
+ },
+ {
+  "name": "  Shop   orders  ",
+  "key": "shop_orders"
+ },
+ {
+  "name": "Production replica",
+  "key": "production_replica"
+ },
+ {
+  "name": "Café Münster",
+  "key": "cafe_munster"
+ },
+ {
+  "name": "Продажі 2024",
+  "key": "prodazhi_2024"
+ },
+ {
+  "name": "Їжа й напої",
+  "key": "yizha_y_napoyi"
+ },
+ {
+  "name": "Съезд",
+  "key": "sezd"
+ },
+ {
+  "name": "Об'єкт",
+  "key": "obyekt"
+ },
+ {
+  "name": "2024 Sales",
+  "key": "s_2024_sales"
+ },
+ {
+  "name": "销售",
+  "key": "source"
+ },
+ {
+  "name": "!!!",
+  "key": "source"
+ },
+ {
+  "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+  "key": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ },
+ {
+  "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ },
+ {
+  "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "taken": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  ],
+  "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_2"
+ },
+ {
+  "name": "Shop orders",
+  "taken": [
+   "shop_orders"
+  ],
+  "key": "shop_orders_2"
+ },
+ {
+  "name": "Shop orders",
+  "taken": [
+   "shop_orders",
+   "shop_orders_2"
+  ],
+  "key": "shop_orders_3"
+ },
+ {
+  "name": "Shop orders",
+  "taken": [
+   "shop_orders",
+   "shop_orders_2",
+   "shop_orders_3",
+   "shop_orders_4",
+   "shop_orders_5",
+   "shop_orders_6",
+   "shop_orders_7",
+   "shop_orders_8",
+   "shop_orders_9",
+   "shop_orders_10",
+   "shop_orders_11"
+  ],
+  "key": "shop_orders_12"
+ },
+ {
+  "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaa bc",
+  "taken": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bc"
+  ],
+  "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaa_2"
+ },
+ {
+  "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa b",
+  "taken": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_b"
+  ],
+  "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa_2"
+ },
+ {
+  "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaa bcd",
+  "taken": [
+   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaa_bc"
+  ],
+  "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaa_2"
+ },
+ {
+  "name": "Ünïcödé",
+  "key": "unicode"
+ },
+ {
+  "name": "ЄВРОПА",
+  "key": "yevropa"
+ },
+ {
+  "name": "tab\tname",
+  "key": "tab_name"
+ }
+]

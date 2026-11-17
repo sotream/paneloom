@@ -3,8 +3,8 @@
 --
 
 
--- Dumped from database version 18.7
--- Dumped by pg_dump version 18.7
+-- Dumped from database version 18.6
+-- Dumped by pg_dump version 18.6
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -251,7 +251,7 @@ INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUE
 INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (8, 'version_actor', 'ed99800561698f6eae25e6d11a466d0bba325f21d3c4a6a1276c950504b4fba3', '2026-11-12 22:18:26.497433+00');
 INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (9, 'source_currency', 'd6771bcc1862a6f3a123ffefea5320a3ebaf4c3b3f9f1e54cc3f35b42009c54a', '2026-11-16 14:41:52.948048+00');
 INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (10, 'audit_delete', '482c5026fbb6680586999df6fd2e523c71a5fe157743ea499d9ecdfe653c692c', '2026-11-16 15:42:20.817155+00');
-INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (11, 'dashboard_messages', 'bd357bb48e73bd19d804e7c68b5cf3f248787721e62f8452ee5b56e0cc964a25', '2026-11-17 16:02:03.123446+00');
+INSERT INTO public.schema_migrations (version, name, checksum, applied_at) VALUES (11, 'dashboard_messages', 'bd357bb48e73bd19d804e7c68b5cf3f248787721e62f8452ee5b56e0cc964a25', '2026-11-17 16:15:39.960725+00');
 
 
 --

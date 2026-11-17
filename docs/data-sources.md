@@ -67,6 +67,10 @@ Every function rejects with a `DataError` (`code`, a one-line `message`, optiona
 
 `invalid_config`, `connection_failed`, `connection_closed`, `invalid_limits`, `invalid_query`, `unknown_table`, `unknown_column`, `column_hidden`, `unknown_alias`, `duplicate_alias`, `type_mismatch`, `unsupported_capability`, `invalid_compiled`, `not_a_select`, `timeout`, `cancelled`, `permission_denied`, `read_only_violation`, `execution_failed`, `csv_empty`, `csv_too_large`, `csv_too_many_rows`, `csv_too_many_columns`, `csv_cell_too_large`, `csv_too_many_cells`, `csv_malformed`, `csv_invalid_encoding`, `invalid_dataset_id`, `dataset_exists`, `dataset_not_found`, `sandbox_is_internal_store`.
 
+A failure to connect also carries `details.reason` (not in `toJSON`, never any host, user, password, certificate or driver text): `host_unreachable`, `auth_failed`, `database_missing`, `schema_missing`, `ssl_required`, `ssl_unsupported`, `certificate_untrusted`, `ssl_failed` or `other`. The adapter chooses it from the driver error's `code` and, to tell an SSL refusal from a wrong password, its text (`parseUrlParts`, `connectionReasons` and `validateCaCertificate` are exported).
+
+The connection is given to the driver part by part (host, port, user, database, a password function, `ssl`), never as a `connectionString`: only the `sslmode` of the URL's query is read (`disable`, `no-verify`, `verify-full`; a stored `require`, `prefer` or `verify-ca` is `verify-full`; none is no TLS), no `PG*` variable and no `.pgpass` is used, a Unix socket host or a URL without a user is `invalid_config`, and a CA certificate is the `ca` key of `connect` (one to 256 PEM certificates, only with `verify-full`).
+
 ## Writing an adapter
 
 Implement `DataSourceAdapter`: `type`, `capabilities`, `connect`, `introspect`, `compile(spec, schema, options)`, `execute`. Register it with `createAdapterRegistry().register(adapter)`. Prove it with the conformance suite:

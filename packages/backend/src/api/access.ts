@@ -1,41 +1,51 @@
 import { createHash, randomUUID } from "node:crypto";
 import { validateDashboard, type ValidationIssue } from "@paneloom/catalog";
-import { DataError, toSourceSchema, type Connection, type Schema } from "@paneloom/data";
+import { DataError, connectionReasons, toSourceSchema, type Connection, type Schema } from "@paneloom/data";
 import { decryptSecret } from "../crypto.js";
 import type { Actor } from "../auth/roles.js";
 import type { ApiDeps, SourceRow } from "./context.js";
 import { getSettings } from "./store.js";
 import { ApiError, SecretError } from "./util.js";
 
-const unreachable = (): ApiError => new ApiError(502, "source_unreachable", "The data source could not be reached.");
+const unreachable: Unreachable = () => new ApiError(502, "source_unreachable", "The data source could not be reached.");
 
-/** Which version of a source a pool was opened for: it changes when the stored address, the schema or the dataset does. Never the address itself. */
+/** The reason of a failed connection, whitelisted: anything the adapter did not name is `other`. */
+export const reasonOf = (err: unknown): string => {
+  const r = err instanceof DataError ? err.details?.["reason"] : undefined;
+  return typeof r === "string" && (connectionReasons as readonly string[]).includes(r) ? r : "other";
+};
+
+export type Unreachable = (reason?: string) => ApiError;
+
+/** Which version of a source a pool was opened for: it changes when the stored address, the CA certificate, the schema or the dataset does. Never the address itself. */
 const versionOf = (source: SourceRow, schema: string): string =>
-  createHash("sha256").update(`${source.type}\n${source.config_ciphertext ?? ""}\n${schema}\n${source.dataset_id ?? ""}`).digest("hex");
+  createHash("sha256").update(`${source.type}\n${source.config_ciphertext ?? ""}\n${source.ca_ciphertext ?? ""}\n${schema}\n${source.dataset_id ?? ""}`).digest("hex");
 
 /**
  * Runs `fn` on the read-only connection of the source. The connection is one bounded pool per source, shared by all
  * runs and closed when the source is deleted or changed, when idle, and on shutdown (see `SourcePools`). Maps data
- * errors the same way everywhere.
+ * errors the same way everywhere; the reason of a failure to connect goes to `onUnreachable`.
  */
 export async function withSource<T>(
   deps: ApiDeps,
   source: SourceRow,
   fn: (conn: Connection) => Promise<T>,
-  onUnreachable: () => ApiError = unreachable,
+  onUnreachable: Unreachable = unreachable,
 ): Promise<T> {
   let schema: string;
-  let target: () => string;
+  let target: () => { url: string; ca?: string };
   if (source.type === "csv") {
     const sandbox = deps.config.sandbox;
     if (!sandbox) throw new ApiError(503, "csv_disabled", "CSV upload is not configured.");
-    target = () => sandbox.readerUrl;
+    target = () => ({ url: sandbox.readerUrl });
     schema = `csv_${source.dataset_id}`;
   } else {
-    // decrypted only when a pool is opened, and not kept here
+    // decrypted only when a pool is opened, and not kept here; each column has its own additional data, so a ciphertext moved
+    // between the URL's column and the certificate's column (or between rows) does not open
     target = () => {
       try {
-        return decryptSecret(deps.config.secretKey, source.id, source.config_ciphertext ?? "");
+        const url = decryptSecret(deps.config.secretKey, source.id, source.config_ciphertext ?? "");
+        return source.ca_ciphertext === null ? { url } : { url, ca: decryptSecret(deps.config.secretKey, `${source.id}:ca`, source.ca_ciphertext) };
       } catch {
         throw new SecretError(source.id);
       }
@@ -44,9 +54,9 @@ export async function withSource<T>(
   }
   const open = async () => {
     try {
-      return await deps.adapter.connect({ url: target(), schema, maxConnections: deps.config.sourcePoolSize });
+      return await deps.adapter.connect({ ...target(), schema, maxConnections: deps.config.sourcePoolSize });
     } catch (err) {
-      if (err instanceof DataError) throw onUnreachable();
+      if (err instanceof DataError) throw onUnreachable(reasonOf(err));
       throw err;
     }
   };
@@ -54,7 +64,7 @@ export async function withSource<T>(
     try {
       return await fn(conn);
     } catch (err) {
-      if (err instanceof DataError && (err.code === "connection_failed" || err.code === "connection_closed")) throw onUnreachable();
+      if (err instanceof DataError && (err.code === "connection_failed" || err.code === "connection_closed")) throw onUnreachable(reasonOf(err));
       throw err;
     }
   });
@@ -62,7 +72,7 @@ export async function withSource<T>(
 
 export type IntrospectOpts = { samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[] };
 
-export function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts = {}, onUnreachable?: () => ApiError): Promise<Schema> {
+export function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts = {}, onUnreachable?: Unreachable): Promise<Schema> {
   return withSource(
     deps,
     source,
@@ -77,7 +87,7 @@ export function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpt
           ...(opts.redactColumns?.length ? { redactColumns: opts.redactColumns.map((c) => (c.includes(".") ? c : `*.${c}`)) } : {}),
         });
       } catch (err) {
-        if (err instanceof DataError) throw onUnreachable ? onUnreachable() : unreachable();
+        if (err instanceof DataError) throw (onUnreachable ?? unreachable)(reasonOf(err));
         throw err;
       }
     },
