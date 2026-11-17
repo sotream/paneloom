@@ -10,7 +10,7 @@ export const operations: Doc = {
     post: { summary: "Register a PostgreSQL source", body: ["key", "name", "type", "url", "schema?", "currency?"], codes: [201, 400, 409, 413, 415, 422, ...err] },
   },
   "/api/v1/sources/csv": {
-    post: { summary: "Upload a CSV file as a source (raw text/csv body)", query: ["key", "name", "currency?"], csv: true, codes: [201, 400, 409, 413, 415, 422, 503, ...err] },
+    post: { summary: "Upload a CSV file as a source (raw text/csv body)", query: ["key", "name", "currency?"], csv: true, codes: [201, 400, 409, 413, 415, 422, 429, 503, ...err] },
   },
   "/api/v1/sources/{id}": {
     get: { summary: "Get a source", codes: [200, 404, ...err] },

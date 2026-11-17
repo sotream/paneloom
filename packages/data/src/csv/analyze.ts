@@ -1,13 +1,17 @@
+import { isUtf8 } from "node:buffer";
 import { DataError } from "../errors.js";
 import { isIsoDate } from "../compile.js";
 import { sanitizeIdentifier } from "./sanitize.js";
 
-export type CsvLimits = { maxBytes: number; maxRows: number; maxColumns: number; maxCellBytes: number };
+export type CsvLimits = { maxBytes: number; maxRows: number; maxColumns: number; maxCellBytes: number; maxCells: number };
 export const csvDefaultLimits: Readonly<CsvLimits> = Object.freeze({
   maxBytes: 52_428_800,
   maxRows: 1_000_000,
   maxColumns: 200,
   maxCellBytes: 65_536,
+  // rows x columns, padding included. A file within maxBytes has at most 26,214,400 cells that hold a value (one character and one
+  // delimiter each), so this only refuses files whose short rows are padded to a wide header.
+  maxCells: 30_000_000,
 });
 
 export type CsvColumn = {
@@ -40,86 +44,122 @@ export function resolveLimits(partial: unknown): CsvLimits {
   return out;
 }
 
-function decode(bytes: Uint8Array): { text: string; encoding: CsvAnalysis["encoding"] } {
-  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return { text: new TextDecoder("utf-8").decode(bytes.subarray(3)), encoding: "utf-8" };
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return { text: new TextDecoder("utf-16le").decode(bytes.subarray(2)), encoding: "utf-16le" };
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return { text: new TextDecoder("utf-16be").decode(bytes.subarray(2)), encoding: "utf-16be" };
-  try {
-    return { text: new TextDecoder("utf-8", { fatal: true }).decode(bytes), encoding: "utf-8" };
-  } catch {
-    return { text: new TextDecoder("windows-1252").decode(bytes), encoding: "windows-1252" };
-  }
+type Source = { bytes: Buffer; encoding: CsvAnalysis["encoding"] };
+
+/** UTF-16 to UTF-8, in slices into one buffer of the largest possible size (3 bytes per 2 input bytes), so no whole-file string exists. */
+function utf16ToUtf8(bytes: Buffer, from: number, label: "utf-16le" | "utf-16be"): Buffer {
+  const out = Buffer.allocUnsafe(Math.ceil(((bytes.length - from) * 3) / 2));
+  const dec = new TextDecoder(label);
+  let at = 0;
+  const SLICE = 1 << 20;
+  for (let i = from; i < bytes.length; i += SLICE) at += out.write(dec.decode(bytes.subarray(i, Math.min(i + SLICE, bytes.length)), { stream: i + SLICE < bytes.length }), at, "utf8");
+  return out.subarray(0, at);
 }
 
-type Parsed = { records: string[][]; skipped: number };
-type ParseOptions = { maxRecords?: number; limits?: CsvLimits };
+/**
+ * The bytes the parser reads. UTF-8 (the usual case) and windows-1252 are read in place: the parser works on bytes (the delimiters
+ * and quotes are ASCII in both) and decodes one cell at a time, so the file is never held a second time as a string. UTF-16 is
+ * converted once.
+ */
+function sourceOf(input: Uint8Array): Source {
+  const bytes = Buffer.from(input.buffer, input.byteOffset, input.byteLength);
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return { bytes: bytes.subarray(3), encoding: "utf-8" };
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return { bytes: utf16ToUtf8(bytes, 2, "utf-16le"), encoding: "utf-16le" };
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return { bytes: utf16ToUtf8(bytes, 2, "utf-16be"), encoding: "utf-16be" };
+  return { bytes, encoding: isUtf8(bytes) ? "utf-8" : "windows-1252" };
+}
 
 const malformed = (row: number, reason: string): never => {
   throw new DataError("csv_malformed", `The file is malformed at record ${row}.`, { details: { row, reason } });
 };
+const tooLarge = () => new DataError("csv_cell_too_large", "A cell is larger than the limit.");
 
-function parse(text: string, delimiter: string, opts: ParseOptions = {}): Parsed {
-  const records: string[][] = [];
-  let skipped = 0;
-  const n = text.length;
-  let i = 0;
-  const limits = opts.limits;
-  const checkCell = (cell: string) => {
-    if (limits && (cell.length > limits.maxCellBytes || Buffer.byteLength(cell) > limits.maxCellBytes))
-      throw new DataError("csv_cell_too_large", "A cell is larger than the limit.");
+// windows-1252 differs from Latin-1 only in 0x80-0x9F
+const HIGH = /[\u0080-\u009f]/;
+const w1252 = new TextDecoder("windows-1252");
+const Q = 0x22;
+const LF = 0x0a;
+const CR = 0x0d;
+
+/**
+ * The records of a UTF-8 file, one at a time (nothing is kept); a cell is decoded when it is read. With `limits` the cell size is
+ * checked while a cell is read, so a huge or unterminated cell is refused before it is built, and rows, columns and
+ * rows x columns are checked as the records arrive.
+ */
+function* records(src: Source, delimiter: string, limits?: CsvLimits, stats?: { skipped: number }): Generator<string[], void> {
+  const buf = src.bytes;
+  const latin = src.encoding === "windows-1252";
+  const cellOf = (from: number, to: number): string => {
+    if (!latin) return buf.toString("utf8", from, to);
+    const t = buf.toString("latin1", from, to);
+    return HIGH.test(t) ? w1252.decode(buf.subarray(from, to)) : t;
   };
+  const d = delimiter.charCodeAt(0);
+  const n = buf.length;
+  const maxCell = limits?.maxCellBytes ?? Infinity;
+  let i = 0;
+  let count = 0;
+  let width = 0;
   while (i < n) {
-    if (opts.maxRecords !== undefined && records.length >= opts.maxRecords) break;
-    const row = records.length + 1;
+    const row = count + 1;
     // an empty line is skipped
-    if (text[i] === "\n") { skipped++; i++; continue; }
-    if (text[i] === "\r") { skipped++; i += text[i + 1] === "\n" ? 2 : 1; continue; }
+    if (buf[i] === LF) { if (stats) stats.skipped++; i++; continue; }
+    if (buf[i] === CR) { if (stats) stats.skipped++; i += buf[i + 1] === LF ? 2 : 1; continue; }
     const fields: string[] = [];
     for (;;) {
-      let cell = "";
-      if (text[i] === '"') {
+      let cell: string;
+      if (buf[i] === Q) {
         i++;
+        cell = "";
+        let size = 0;
         for (;;) {
-          if (i >= n) return malformed(row, "unterminated_quote");
-          if (text[i] === '"') {
-            if (text[i + 1] === '"') { cell += '"'; i += 2; continue; }
-            i++;
-            break;
-          }
-          cell += text[i];
-          i++;
+          const q = buf.indexOf(Q, i);
+          if (q < 0) return malformed(row, "unterminated_quote");
+          if (size + q - i > maxCell) throw tooLarge();
+          const piece = cellOf(i, q);
+          size += latin ? Buffer.byteLength(piece) : q - i;
+          if (size > maxCell) throw tooLarge();
+          cell += piece;
+          if (buf[q + 1] === Q) { cell += '"'; size++; i = q + 2; continue; }
+          i = q + 1;
+          break;
         }
-        const after = text[i];
-        if (!(i >= n || after === delimiter || after === "\n" || after === "\r")) return malformed(row, "bad_quote");
+        const after = buf[i];
+        if (!(i >= n || after === d || after === LF || after === CR)) return malformed(row, "bad_quote");
       } else {
         const start = i;
-        while (i < n && text[i] !== delimiter && text[i] !== "\n" && text[i] !== "\r") i++;
-        cell = text.slice(start, i);
+        while (i < n && buf[i] !== d && buf[i] !== LF && buf[i] !== CR) i++;
+        if (i - start > maxCell) throw tooLarge();
+        cell = cellOf(start, i);
+        if (latin && Buffer.byteLength(cell) > maxCell) throw tooLarge();
       }
-      checkCell(cell);
       fields.push(cell);
-      if (limits && records.length === 0 && fields.length > limits.maxColumns)
-        throw new DataError("csv_too_many_columns", "The file has more columns than the limit.");
-      if (i < n && text[i] === delimiter) { i++; continue; }
+      if (limits && count === 0 && fields.length > limits.maxColumns) throw new DataError("csv_too_many_columns", "The file has more columns than the limit.");
+      if (i < n && buf[i] === d) { i++; continue; }
       break;
     }
-    if (i < n) i += text[i] === "\r" && text[i + 1] === "\n" ? 2 : 1;
-    if (records.length > 0 && fields.length > records[0]!.length) return malformed(row, "too_many_fields");
-    records.push(fields);
-    if (limits && records.length - 1 > limits.maxRows) throw new DataError("csv_too_many_rows", "The file has more rows than the limit.");
+    if (i < n) i += buf[i] === CR && buf[i + 1] === LF ? 2 : 1;
+    if (count === 0) width = fields.length;
+    else if (fields.length > width) return malformed(row, "too_many_fields");
+    count++;
+    if (limits && count > 1) {
+      if (count - 1 > limits.maxRows) throw new DataError("csv_too_many_rows", "The file has more rows than the limit.");
+      if ((count - 1) * width > limits.maxCells) throw new DataError("csv_too_many_cells", "The file has more cells (rows times columns) than the limit.");
+    }
+    yield fields;
   }
-  return { records, skipped };
 }
 
-function detectDelimiter(text: string): string {
+function detectDelimiter(src: Source, limits: CsvLimits): string {
   let best = ",";
   let bestScore = 0;
   for (const d of DELIMITERS) {
     let score = 0;
     try {
-      const { records } = parse(text, d, { maxRecords: 20 });
-      const h = records[0]?.length ?? 0;
-      if (h >= 2) score = records.filter((r) => r.length === h).length;
+      const recs: string[][] = [];
+      for (const r of records(src, d, limits)) if (recs.push(r) >= 20) break;
+      const h = recs[0]?.length ?? 0;
+      if (h >= 2) score = recs.filter((r) => r.length === h).length;
     } catch {
       score = 0;
     }
@@ -152,46 +192,128 @@ function isTimestamp(v: string): boolean {
   return isIsoDate(iso);
 }
 
-function inferType(values: string[]): CsvColumn["type"] {
-  if (values.length === 0) return "text";
-  if (values.every((v) => BOOL.test(v))) return "boolean";
-  if (values.every(fitsBigint)) return "bigint";
-  if (values.every((v) => v.length <= 100 && DEC.test(v))) return "numeric";
-  if (values.every((v) => DATE.test(v) && isIsoDate(v))) return "date";
-  if (values.every((v) => (DATE.test(v) && isIsoDate(v)) || isTimestamp(v))) return "timestamptz";
-  return "text";
+/** The type of a column, decided cell by cell: a flag stays true while every cell so far fits (the first that still fits in the order below wins). */
+class TypeState {
+  private seen = false;
+  private bool = true;
+  private big = true;
+  private num = true;
+  private date = true;
+  private stamp = true;
+  add(v: string): void {
+    this.seen = true;
+    if (this.bool && !BOOL.test(v)) this.bool = false;
+    if (this.big && !fitsBigint(v)) this.big = false;
+    if (this.num && !(v.length <= 100 && DEC.test(v))) this.num = false;
+    if (!this.date && !this.stamp) return;
+    const d = DATE.test(v) && isIsoDate(v);
+    if (!d) this.date = false;
+    if (!d && !isTimestamp(v)) this.stamp = false;
+  }
+  type(): CsvColumn["type"] {
+    if (!this.seen) return "text";
+    return this.bool ? "boolean" : this.big ? "bigint" : this.num ? "numeric" : this.date ? "date" : this.stamp ? "timestamptz" : "text";
+  }
 }
 
 const LOGICAL: Record<CsvColumn["type"], CsvColumn["logicalType"]> = {
   boolean: "boolean", bigint: "number", numeric: "number", date: "date", timestamptz: "timestamp", text: "text",
 };
 
-/** Pure: bytes in, encoding, delimiter, typed columns and rows out. */
-export function analyzeCsv(input: Uint8Array, options: { delimiter?: string; limits?: Partial<CsvLimits> } = {}): CsvAnalysis {
+type Options = { delimiter?: string; limits?: Partial<CsvLimits> };
+type Prepared = { src: Source; delimiter: string; limits: CsvLimits };
+
+function prepare(input: Uint8Array, options: Options): Prepared {
   const limits = resolveLimits(options.limits);
   if (options.delimiter !== undefined && !DELIMITERS.includes(options.delimiter))
     throw new DataError("invalid_config", "The delimiter must be a comma, semicolon, tab or pipe.");
   if (input.length > limits.maxBytes) throw new DataError("csv_too_large", "The file is larger than the limit.");
-  const { text, encoding } = decode(input);
-  if (text.includes("\0")) throw new DataError("csv_invalid_encoding", "The file contains NUL characters.");
-  if (text.replace(/[\r\n]/g, "") === "") throw new DataError("csv_empty", "The file has no content.");
-  const delimiter = options.delimiter ?? detectDelimiter(text);
-  const { records, skipped } = parse(text, delimiter, { limits });
-  const header = records[0]!;
-  const used = new Set<string>();
-  const columns: CsvColumn[] = header.map((h) => {
-    // eslint-disable-next-line no-control-regex
-    const label = h.replace(new RegExp("[\\u0000-\\u001F\\u007F\\u2028\\u2029]", "g"), " ").trim().slice(0, 200);
-    return { name: sanitizeIdentifier(h, used), label, type: "text", logicalType: "text" };
-  });
-  const rows = records.slice(1).map((r) => {
-    const row: (string | null)[] = r.map((c) => (c === "" ? null : c));
-    while (row.length < columns.length) row.push(null);
-    return row;
-  });
-  columns.forEach((c, k) => {
-    c.type = inferType(rows.flatMap((r) => (r[k] === null ? [] : [r[k] as string])));
-    c.logicalType = LOGICAL[c.type];
-  });
-  return { encoding, delimiter, columns, rows, rowCount: rows.length, skippedEmptyLines: skipped };
+  const src = sourceOf(input);
+  if (src.bytes.includes(0)) throw new DataError("csv_invalid_encoding", "The file contains NUL characters.");
+  if (!src.bytes.some((b) => b !== LF && b !== CR)) throw new DataError("csv_empty", "The file has no content.");
+  return { src, delimiter: options.delimiter ?? detectDelimiter(src, limits), limits };
+}
+
+/** Takes the records of a file in order: the first is the header, the others feed the column types. Holds O(columns), never the rows. */
+class Scanner {
+  columns: CsvColumn[] = [];
+  rowCount = 0;
+  private types: TypeState[] = [];
+  feed(rec: string[]): void {
+    if (this.columns.length === 0) {
+      const used = new Set<string>();
+      this.columns = rec.map((h) => {
+        // eslint-disable-next-line no-control-regex
+        const label = h.replace(new RegExp("[\\u0000-\\u001F\\u007F\\u2028\\u2029]", "g"), " ").trim().slice(0, 200);
+        return { name: sanitizeIdentifier(h, used), label, type: "text", logicalType: "text" };
+      });
+      this.types = rec.map(() => new TypeState());
+      return;
+    }
+    this.rowCount++;
+    for (let k = 0; k < rec.length; k++) if (rec[k] !== "") this.types[k]!.add(rec[k]!);
+  }
+  done(): CsvColumn[] {
+    this.columns.forEach((c, k) => {
+      c.type = this.types[k]!.type();
+      c.logicalType = LOGICAL[c.type];
+    });
+    return this.columns;
+  }
+}
+
+const padded = (rec: string[], width: number): (string | null)[] => {
+  const row: (string | null)[] = new Array<string | null>(width).fill(null);
+  for (let k = 0; k < rec.length; k++) if (rec[k] !== "") row[k] = rec[k]!;
+  return row;
+};
+
+/**
+ * Pure: bytes in, encoding, delimiter, typed columns and ALL rows out, in one parse. The rows are held in memory, so this is for
+ * small files and tests; a server uses `scanCsv`, which keeps no rows.
+ */
+export function analyzeCsv(input: Uint8Array, options: Options = {}): CsvAnalysis {
+  const { src, delimiter, limits } = prepare(input, options);
+  const encoding = src.encoding;
+  const stats = { skipped: 0 };
+  const sc = new Scanner();
+  const rows: (string | null)[][] = [];
+  for (const rec of records(src, delimiter, limits, stats)) {
+    sc.feed(rec);
+    if (sc.rowCount > 0) rows.push(padded(rec, sc.columns.length));
+  }
+  return { encoding, delimiter, columns: sc.done(), rows, rowCount: sc.rowCount, skippedEmptyLines: stats.skipped };
+}
+
+export type CsvScan = Omit<CsvAnalysis, "rows"> & {
+  /** A second parse of the file, row by row, padded to the header width: nothing is kept, so a caller can insert in batches. */
+  rows(): Generator<(string | null)[], void>;
+};
+
+const RECORDS_PER_TURN = 2048;
+
+/**
+ * The same analysis as `analyzeCsv` without the rows: the memory is the decoded file plus O(columns), and the event loop gets a turn
+ * every few thousand records. Every limit and every `DataError` is the same. `rows()` of the result re-reads the file.
+ */
+export async function scanCsv(input: Uint8Array, options: Options = {}): Promise<CsvScan> {
+  const { src, delimiter, limits } = prepare(input, options);
+  const encoding = src.encoding;
+  const stats = { skipped: 0 };
+  const sc = new Scanner();
+  let n = 0;
+  for (const rec of records(src, delimiter, limits, stats)) {
+    sc.feed(rec);
+    if (++n % RECORDS_PER_TURN === 0) await new Promise<void>((resolve) => setImmediate(resolve));
+  }
+  const columns = sc.done();
+  const width = columns.length;
+  function* rows(): Generator<(string | null)[], void> {
+    let first = true;
+    for (const rec of records(src, delimiter)) {
+      if (first) first = false;
+      else yield padded(rec, width);
+    }
+  }
+  return { encoding, delimiter, columns, rowCount: sc.rowCount, skippedEmptyLines: stats.skipped, rows };
 }

@@ -5,7 +5,7 @@
 - Docker (or a Kubernetes or ECS cluster) to run the image. No image is published yet: build it from this repository with the `Dockerfile` at the root.
 - PostgreSQL 16 or newer for the internal store (dashboards, source records, settings, audit log). Compose starts one for you. Use a database of its own: Paneloom creates its tables in it.
 - A model. The only provider today is Ollama, on this machine or reachable from the service. Use a model that follows JSON instructions well (7B to 8B and up); see [model.md](model.md).
-- For CSV upload: a second database (the sandbox) with two roles, one that may create schemas and one that only reads. It must not be the internal store. See [configuration.md](configuration.md) (`SANDBOX_WRITER_URL`, `SANDBOX_READER_URL`). Without them CSV upload is off.
+- For CSV upload: a second database (the sandbox) with two roles, one that may create schemas and one that only reads. It must not be the internal store. See [configuration.md](configuration.md) (`SANDBOX_WRITER_URL`, `SANDBOX_READER_URL`). Without them CSV upload is off. A file is loaded in a bounded way: at most 50 MiB, 1,000,000 rows, 200 columns, 30,000,000 cells (rows times columns) and 64 KiB per cell; one file at a time per replica (a second upload answers `429 csv_busy`). Loading a 50 MiB file takes up to about 200 MiB of memory at its peak, which fits the 256Mi limit of `deploy/k8s/deployment.yaml` (the base process uses about 50 MiB).
 - Two secrets: `AUTH_TOKEN` (the access token) and `SECRET_KEY` (encrypts stored source credentials). Generate both with `openssl rand -hex 32`; a placeholder or a pattern such as all zeros is refused at startup.
 
 ## Docker Compose (local)
@@ -41,7 +41,7 @@ With `AUTH_MODE=oidc` map your groups to roles with `OIDC_ROLE_MAP`. A person in
 
 ## First sign-in
 
-Open the address, sign in with `AUTH_TOKEN`. The token is kept in the browser tab only and is gone when the tab closes. The first screen is Sources.
+Open the address, sign in with `AUTH_TOKEN`. Token mode is for one person or a trusted team: anyone with the token is an admin (use `AUTH_MODE=oidc` for people). The token is kept in the browser tab only and is gone when the tab closes. The first screen is Sources.
 
 ## Connect a source
 

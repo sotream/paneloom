@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import http from "node:http";
 import pg from "pg";
 import { DATABASE_URL, waitFor, withClient } from "./helpers.js";
 import {
@@ -245,6 +246,34 @@ describe("csv", () => {
     await c.connect();
     expect((await c.query("SELECT 1 FROM pg_namespace WHERE nspname LIKE 'csv\\_%'")).rowCount).toBe(0);
     await c.end();
+  });
+
+  it("refuses a file whose short rows would be padded to a wide header (audit M1), and the service stays up", async () => {
+    const header = Array.from({ length: 200 }, (_, i) => `c${i}`).join(",");
+    const r = await upload("key=padded&name=P", `${header}\n${"a\n".repeat(1_000_000)}`);
+    expect([r.status, r.body.error, r.body.reason]).toEqual([422, "csv_invalid", "csv_too_many_cells"]);
+    expect((await api("GET", "/api/v1/session")).status).toBe(200);
+  });
+
+  it("loads one file at a time: a second upload while one is being read answers 429 csv_busy, and the slot is freed after", async () => {
+    // upload A is held open: its headers and the first bytes are sent, the rest is withheld
+    const slow = http.request({ host: "127.0.0.1", port: svc.port, method: "POST", path: "/api/v1/sources/csv?key=slow&name=Slow", headers: { authorization: `Bearer ${TOKEN}`, "content-type": "text/csv", "transfer-encoding": "chunked" } });
+    const done = new Promise<number>((resolve, reject) => {
+      slow.on("response", (res) => { res.resume(); resolve(res.statusCode ?? 0); });
+      slow.on("error", reject);
+    });
+    slow.write("id,name\n1,a\n");
+    await new Promise((r) => setTimeout(r, 500));
+    const busy = await upload("key=second&name=Second", CSV);
+    expect([busy.status, busy.body.error]).toEqual([429, "csv_busy"]);
+    slow.end("2,b\n");
+    expect(await done).toBe(201);
+    const third = await upload("key=third&name=Third", CSV);
+    expect(third.status).toBe(201);
+    const keys = (await api("GET", "/api/v1/sources")).body.sources as { id: string; key: string }[];
+    expect(keys.map((s) => s.key)).not.toContain("second");
+    // later tests count the sources: remove the two this one made
+    for (const s of keys.filter((s) => s.key === "slow" || s.key === "third")) expect((await api("DELETE", `/api/v1/sources/${s.id}`)).status).toBe(204);
   });
 
   it("treats formulas as data", async () => {

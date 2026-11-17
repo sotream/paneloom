@@ -170,4 +170,5 @@ Replicas report different `version` labels of `paneloom_build_info` for over 30 
 - `/readyz` not ready: the database is unreachable or migrations are pending.
 - "The model could not be reached": Ollama is not running or `OLLAMA_HOST` is wrong; `docs/model.md` lists the error codes.
 - "CSV upload is not set up on this server": set both sandbox URLs.
+- "Another file is being loaded right now" (`429 csv_busy`): a replica loads one CSV at a time; wait for the other upload to end and try again. A 50 MiB file needs about 200 MiB of memory at its peak; keep the pod limit at 256Mi or more.
 - "The data source could not be reached": check the URL, the role and the schema of the source.

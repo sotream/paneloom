@@ -36,6 +36,12 @@ describe("the CSV error table", () => {
     expect(csvFailure(new ApiError(409, "source_key_taken")).at).toBe("key");
   });
 
+  it("a busy upload (429 csv_busy) is told apart from the rate limit and stays on the form", () => {
+    const busy = csvFailure(new ApiError(429, "csv_busy"));
+    expect(busy.at).toBe("form");
+    expect(busy.text).not.toBe(csvFailure(new ApiError(429)).text);
+  });
+
   it("uses the row of a malformed file only when there is one", () => {
     expect(csvFailure(unprocessable("csv_malformed", 7)).text).toMatch(/^Row 7 could not be read\. Row 1 is the column names\./);
     expect(csvFailure(unprocessable("csv_malformed")).text).toBe(csvReasonText["csv_malformed"]);
@@ -46,6 +52,7 @@ describe("the CSV error table", () => {
       ...Object.values(csvReasonText),
       ...[413, 415, 403, 503, 0, 500, 429].map((s) => csvFailure(new ApiError(s)).text),
       ...[undefined, "csv_empty", "csv_malformed", "permission_denied", "x"].map((r) => csvFailure(unprocessable(r, 3)).text),
+      csvFailure(new ApiError(429, "csv_busy")).text,
       csvFailure(new Error("boom")).text,
       csvFileProblem([new File([], "a.csv"), new File([], "b.csv")]) ?? "",
       csvFileProblem([new File(["x"], "a.txt", { type: "text/plain" })]) ?? "",
