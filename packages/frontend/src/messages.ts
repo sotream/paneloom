@@ -37,6 +37,7 @@ export const NAME_EMPTY = "Enter a name for this source.";
 export const URL_EMPTY = "Enter the connection URL of the database.";
 export const TOKEN_NAME_EMPTY = "Enter a name for the token, so you can tell it apart later.";
 export const SOURCE_UNREACHABLE = "Could not connect with these details. Check the URL, the role and the schema.";
+export const ROLE_WRITABLE = "This database user can change data. Use a read-only role.";
 export const DETAILS_INVALID = "Some details are not valid. Check the key and the name.";
 
 /** The inspector's Query tab. */

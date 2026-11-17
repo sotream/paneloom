@@ -89,6 +89,35 @@ describe("workspace", () => {
   it("does not bypass the release-age policy", () => {
     expect(read("pnpm-workspace.yaml")).not.toContain("minimumReleaseAgeExclude");
   });
+
+  // audit L17: the policy is written down, so a pnpm default change or a `0` cannot weaken it unnoticed
+  it("sets a release age of at least one day, and Dependabot waits before it proposes a version", () => {
+    expect(yaml("pnpm-workspace.yaml").minimumReleaseAge, "minimumReleaseAge (minutes)").toBeGreaterThanOrEqual(1440);
+    const updates = yaml(".github/dependabot.yml").updates as Any[];
+    expect(updates.map((u) => u["package-ecosystem"]).sort()).toEqual(["docker", "docker-compose", "github-actions", "npm"]);
+    for (const u of updates) expect(u.cooldown?.["default-days"], `cooldown of ${u["package-ecosystem"]}`).toBeGreaterThanOrEqual(7);
+  });
+});
+
+// audit L15: the job token must not stay in the clone while a pull request's code runs
+describe("CI credentials", () => {
+  const workflows = readdirSync(join(root, ".github/workflows")).filter((f) => /\.ya?ml$/.test(f));
+  it.each(workflows)("%s keeps GITHUB_TOKEN out of the clone", (file) => {
+    const text = read(`.github/workflows/${file}`);
+    // no token in a remote URL (it would be written to .git/config)
+    expect(text).not.toMatch(/https?:\/\/[^\s"']*\$\{\{\s*secrets\./);
+    expect(text).not.toMatch(/x-access-token:\$\{\{/);
+    // a git command that talks to the remote passes the token as a header of that command only
+    for (const line of text.split("\n").filter((l) => /\bgit\b.*\b(clone|fetch|pull|push|ls-remote)\b/.test(l) && !l.trim().startsWith("#")))
+      expect(line, line).toContain('-c "http.https://github.com/.extraheader=$auth"');
+    expect(text).not.toMatch(/\bgit\b.*\bpush\b/);
+    expect(text).not.toMatch(/git config[^\n]*(extraheader|credential)/);
+    // and a checkout action, if one is ever used, does not persist it
+    const doc = parse(text) as Any;
+    for (const job of Object.values<Any>(doc.jobs ?? {}))
+      for (const step of job.steps ?? [])
+        if (typeof step.uses === "string" && step.uses.startsWith("actions/checkout")) expect(step.with?.["persist-credentials"], "persist-credentials").toBe(false);
+  });
 });
 
 describe("configuration docs", () => {
