@@ -98,6 +98,7 @@ describe("queryDetails", () => {
       grouping: "by month of created_at as month; by country as country",
       sort: "highest total first",
       limit: "first 10 rows",
+      joins: null,
     });
   });
   it("no filters, no period", () => {

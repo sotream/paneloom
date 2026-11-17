@@ -2,7 +2,7 @@
 .pl-date-popover-anchor { position: absolute; z-index: 5; top: calc(100% + var(--space-1)); left: 0; }
 .pl-date-popover {
   --ring-offset: var(--color-surface-popover);
-  --pl-ring: 0 0 0 2px var(--ring-offset), 0 0 0 4px var(--color-accent-fill);
+  --pl-ring: 0 0 0 2px var(--ring-offset), 0 0 0 4px var(--color-text-default);
   display: flex; flex-direction: column; box-sizing: border-box; overflow: clip; width: max-content;
   background: var(--color-surface-popover); border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); box-shadow: var(--effect-shadow-popover); color: var(--color-text-default);
 }
@@ -10,7 +10,7 @@
 .pl-date-presets { display: flex; flex-direction: column; box-sizing: border-box; flex: none; width: 168px; padding: var(--space-1) 0; border-right: 1px solid var(--color-border-default); }
 .pl-date-preset { display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; height: var(--size-control-m); padding: 0 var(--space-3); cursor: pointer; color: var(--color-text-default); }
 .pl-date-preset:hover { background: var(--color-surface-sunken); }
-.pl-date-preset:focus-visible { outline: none; background: var(--color-surface-sunken); box-shadow: inset 0 0 0 2px var(--color-accent-fill); }
+.pl-date-preset:focus-visible { outline: none; background: var(--color-surface-sunken); box-shadow: inset 0 0 0 2px var(--color-text-default); }
 .pl-date-preset__label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-date-preset .pl-icon { flex: none; color: var(--color-icon-default); }
 .pl-date-popover__right { display: flex; flex-direction: column; padding-bottom: var(--space-3); }
