@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Outbound safety libraries for alerts and reports (`alerts-and-reports`, pull request 3)
+
+- **Backend, nothing wired in:** `packages/backend/src/notify/` holds the address deny list and `WEBHOOK_ALLOWED_NETWORKS` parsing, the webhook URL rules, a webhook sender on `node:https` (one resolution per attempt, every address vetted, the socket opened to a vetted address, no redirect, 10 s total, 16 KiB response cap, class-only results), HMAC-SHA256 signing with rotation and a verify helper, the recipient and domain checks, the typed `Notice` and its text and JSON renderers. No dependency was added; the mail library, routes, store and config come in later pull requests.
+### The designer's text round: delete and revoke dialogs, token expiry options (`designer-text-round`)
+
+- **Delete dashboard:** the body reads "The dashboard and its version history will be deleted. This can’t be undone." (no bold name; the title keeps the name in curly quotes), button "Delete dashboard".
+- **Revoke token:** body "Apps and scripts using <name> will lose access immediately. This can’t be undone.", button "Revoke token".
+- **Token expiry:** the options are "30 days", "90 days" (default), "1 year" (365) and "No expiration"; the list shows "Expires 17 Nov 2027" or "Never expires", the created dialog "expires 17 Nov 2027" or "never expires" (day, short English month, year, one style everywhere). The API is unchanged.
 ### The static P in the top bar and the new favicon (`static-logo-favicon`)
 
 - **Added:** the designer's static P is drawn inline before the text "Paneloom" in the top bar (`currentColor`, hidden from assistive technology, no request); the favicon is her new `favicon.svg`, which follows the browser's light/dark. Her light and dark P files are in `docs/images/`. All four files are byte for byte hers; the animated logo stays on the first-run screen. The CSP and `static.ts` are unchanged.

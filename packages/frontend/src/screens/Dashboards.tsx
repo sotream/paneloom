@@ -7,7 +7,7 @@ import { useLoad } from "../hooks.js";
 import { SETTINGS_CONFLICT, errorText, quoted, relativeTime } from "../messages.js";
 import type { DashboardSummary } from "../types.js";
 import { copyTitle } from "./dashboard-header.js";
-import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Name, Notice, Screen, Skeleton } from "../ui/index.js";
+import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
 
 export function Dashboards() {
   const { api, now, navigate } = useEnv();
@@ -129,9 +129,7 @@ export function Dashboards() {
         <ConfirmDelete
           title={`Delete ${quoted(target.title)}?`}
           text={
-            <>
-              This removes <Name>{target.title}</Name> and its history. This can’t be undone.
-            </>
+            "The dashboard and its version history will be deleted. This can’t be undone."
           }
           confirm="Delete dashboard"
           busy={busy}
