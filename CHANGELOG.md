@@ -11,6 +11,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - The literal durations and curves of `src/ui/paneloom-p.css` are the one named exception to "every animation takes its time from a token". No dependency added. See `docs/ui.md`, "The logo".
 - Not done, open for the designer: a static P in the top bar and the favicon.
 
+### New tokens default to 90 days (`token-expiry-default`)
+
+- **Form:** "Expires" offers In 30 days, In 90 days, In a year, Never (in that order), starts on 90 and returns to 90 after each created token; Never sends no `expiresInDays`. The API default is unchanged: omitted means never expires.
+- **Created dialog:** "Access token created", the designer's text, the token with a Copy button, and "Role: <role> · expires in <N> days" (or "never expires").
+- **List:** each token shows its role and relative expiry, "Expires <date>", and "Expired <date>" once past; a revoked token keeps "Revoked".
+- **Tests:** the backend rejects `expiresInDays: null` (`400`).
+
 ### Tests
 
 - **Frontend:** the tests that read the mock API's recorded calls right after an action now wait for the call (`api.waitForCalls`, `waitFor`), so they no longer flake under a loaded `pnpm check`.

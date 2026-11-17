@@ -4,9 +4,21 @@ import { useLoad } from "../hooks.js";
 import { useFormPolicy } from "../forms.js";
 import { errorText, TOKEN_NAME_EMPTY } from "../messages.js";
 import type { Role, TokenView } from "../types.js";
+import { CopyButton } from "@paneloom/design-system";
 import { Button, Dialog, Notice, SelectInput, Skeleton, TextInput } from "../ui/index.js";
 
 const when = (iso: string | null, none: string) => (iso === null ? none : new Date(iso).toLocaleString("en-US"));
+
+const DAY = 86_400_000;
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+/** "expires in 12 days" / "expires today" / "never expires": days rounded up from `expiresAt`, so a token made with 90 reads 90. */
+function expiry(iso: string | null, fresh = false): string {
+  if (iso === null) return "never expires";
+  const left = Date.parse(iso) - Date.now();
+  // a token just made for 1 day has a hair under 1 day left: it reads "1 day", not "today"
+  const n = fresh ? Math.max(1, Math.ceil(left / DAY)) : left < DAY ? 0 : Math.ceil(left / DAY);
+  return n < 1 ? "expires today" : `expires in ${n} ${n === 1 ? "day" : "days"}`;
+}
 
 /** The Access tokens tab of Settings (Settings shows it to an admin only): asks for nothing until the role is known. */
 export function AccessTokens() {
@@ -17,7 +29,7 @@ export function AccessTokens() {
 function Tokens() {
   const { api } = useEnv();
   const [load, reload] = useLoad((s) => api.listTokens(s), []);
-  const [created, setCreated] = useState<{ name: string; token: string }>();
+  const [created, setCreated] = useState<{ token: string; role: Role; expiresAt: string | null }>();
   const [revoking, setRevoking] = useState<TokenView>();
   const [error, setError] = useState<string>();
 
@@ -47,8 +59,15 @@ function Tokens() {
               <li key={t.id} className="list-item">
                 <span className="grow">
                   <strong>{t.name}</strong>
-                  <span className="help">{`Role: ${t.role}`}</span>
-                  <span className="help">{`Created ${when(t.createdAt, "")}. Last used ${when(t.lastUsedAt, "never")}. Expires ${when(t.expiresAt, "never")}.`}</span>
+                  <span className="help">
+                    {t.revokedAt
+                      ? `Role: ${t.role}`
+                      : t.expiresAt !== null && Date.parse(t.expiresAt) <= Date.now()
+                        ? `Role: ${t.role} · Expired ${day(t.expiresAt)}`
+                        : `Role: ${t.role} · ${expiry(t.expiresAt)}`}
+                  </span>
+                  {!t.revokedAt && t.expiresAt !== null && Date.parse(t.expiresAt) > Date.now() && <span className="help">{`Expires ${day(t.expiresAt)}`}</span>}
+                  <span className="help">{`Created ${when(t.createdAt, "")}. Last used ${when(t.lastUsedAt, "never")}.`}</span>
                   {t.revokedAt && <span className="help">{`Revoked ${when(t.revokedAt, "")}`}</span>}
                 </span>
                 {!t.revokedAt && (
@@ -61,11 +80,13 @@ function Tokens() {
           </ul>
         ))}
       {created && (
-        <Dialog title="Token created" onClose={() => setCreated(undefined)}>
-          <p>{`Copy the token for ${created.name} now. It is shown only once.`}</p>
+        <Dialog title="Access token created" onClose={() => setCreated(undefined)}>
+          <p>Copy it now and keep it somewhere safe. You won’t see it again: if you lose it, revoke it and create a new one.</p>
           <p>
             <code>{created.token}</code>
           </p>
+          <CopyButton label="Copy" getText={() => created.token} />
+          <p className="help">{`Role: ${created.role} · ${expiry(created.expiresAt, true)}`}</p>
           <div className="actions">
             <Button variant="primary" onClick={() => setCreated(undefined)} data-autofocus>
               Done
@@ -100,11 +121,11 @@ function Tokens() {
 
 const TOKEN_RULES = { name: { empty: TOKEN_NAME_EMPTY } };
 
-function NewToken({ onCreated }: { onCreated: (t: { name: string; token: string }) => void }) {
+function NewToken({ onCreated }: { onCreated: (t: { token: string; role: Role; expiresAt: string | null }) => void }) {
   const { api } = useEnv();
   const f = useFormPolicy(TOKEN_RULES, { name: "" });
   const [role, setRole] = useState<Role>("viewer");
-  const [days, setDays] = useState("");
+  const [days, setDays] = useState("90");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -116,8 +137,8 @@ function NewToken({ onCreated }: { onCreated: (t: { name: string; token: string 
     try {
       const r = await api.createToken({ name: f.values.name.trim(), role, ...(days === "" ? {} : { expiresInDays: Number(days) }) });
       f.clear("name");
-      setDays("");
-      onCreated({ name: r.name, token: r.token });
+      setDays("90");
+      onCreated({ token: r.token, role: r.role, expiresAt: r.expiresAt });
     } catch (err) {
       setError(errorText(err, { "400": "The name or the expiry is not valid." }));
       f.refocus();
@@ -135,10 +156,10 @@ function NewToken({ onCreated }: { onCreated: (t: { name: string; token: string 
         <option value="admin">Admin: everything</option>
       </SelectInput>
       <SelectInput label="Expires" value={days} onChange={(e) => setDays(e.target.value)}>
-        <option value="">Never</option>
         <option value="30">In 30 days</option>
         <option value="90">In 90 days</option>
         <option value="365">In a year</option>
+        <option value="">Never</option>
       </SelectInput>
       <Button type="submit" disabled={busy}>
         Create token
