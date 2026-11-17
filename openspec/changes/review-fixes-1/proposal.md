@@ -4,7 +4,7 @@ The designer's build review of 17 November lists defects and small divergences f
 
 ## What changes
 
-- Selection: the selected widget and the Ask AI scope chip are one state, cleared by the chip's ×, a click on the empty canvas or Escape; selected is the border and ring, and the `accent-wash` fill is only the "changed through the chat" highlight.
+- Selection: the selected widget and the Ask AI scope chip are one state, cleared by the chip's ×, a click on the empty canvas or Escape; the `accent-wash` fill is only the "changed through the chat" highlight, apart from the shell's selected state. The app's own focus rings follow the ink ring of the design system.
 - Browser autofill keeps the field tokens.
 - A newly added source is washed once with `accent-wash` and the focus outline is `:focus-visible` only; "View data" is in the row only, not again in its menu.
 - Upload CSV: a human Name from the file name ("Ariel product metrics"); the sandbox sentence is an `info` Notice; the currency field says it only formats ("Show money values in", "Formatting only, nothing is converted. You can change it later.").

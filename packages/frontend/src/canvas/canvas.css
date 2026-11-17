@@ -1,7 +1,5 @@
 .widget { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .widget > .pl-shell { flex: 1; height: auto; }
-/* Selected is the border and the ring, nothing else: no resize exists, so the corner square of the shell's selected state is left out until the designer decides (the fill is the "changed by the chat" wash only). */
-.widget .pl-shell__handle { display: none; }
 .data-table { height: 100%; min-height: 0; }
 .noted--fill { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .noted--fill > .line-chart { flex: 1; }
@@ -71,6 +69,6 @@
 .setting__sort { display: flex; align-items: center; gap: var(--space-2); }
 .setting__sort select { flex: 1 1 auto; min-width: 0; }
 /* focus moved by the code ("Change" on a row that points at a field): the same ring as :focus-visible, for the Edit tab's own fields */
-.edit-tab input[data-focus-ring]:focus, .edit-tab select[data-focus-ring]:focus, .edit-tab textarea[data-focus-ring]:focus { outline: none; box-shadow: 0 0 0 2px var(--color-surface-canvas), 0 0 0 4px var(--color-accent-fill); }
+.edit-tab input[data-focus-ring]:focus, .edit-tab select[data-focus-ring]:focus, .edit-tab textarea[data-focus-ring]:focus { outline: none; box-shadow: 0 0 0 2px var(--color-surface-canvas), 0 0 0 4px var(--color-text-default); }
 /* the notes under a widget: the same spacing under every kind of widget */
 .data-notes { display: flex; flex-direction: column; padding: var(--space-2) 0; }

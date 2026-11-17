@@ -1,7 +1,7 @@
 ## 1. Canvas and chat
 
 - [x] 1.1 One selection state for the card and the chip; the chip's ×, a click on the empty canvas and Escape clear it and close the inspector
-- [x] 1.2 The selected card has no fill and no resize square (`canvas.css`)
+- [x] 1.2 The selected card is the shell's own selected state; the fill `accent-wash` is the chat highlight only (no change to the shell)
 
 ## 2. Forms and Sources
 

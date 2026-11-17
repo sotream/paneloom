@@ -11,7 +11,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ### The designer's build review of 17 November, quick wins (`review-fixes-1`)
 
-- **Selection:** the selected widget and the Ask AI chip are one state; the chip's ×, a click on the empty canvas and Escape clear it, and the inspector closes with it. A selected card is the border and ring only: no `accent-wash` fill (that stays the "changed through the chat" highlight) and no corner square.
+- **Selection:** the selected widget and the Ask AI chip are one state; the chip's ×, a click on the empty canvas and Escape clear it, and the inspector closes with it. The selected card is the shell's own selected state; `accent-wash` stays the "changed through the chat" highlight only. The app's own focus rings (the page, a source row, a dashboard card, the Edit tab's fields, the autofill ring) are the ink ring of the design system now.
 - **Forms:** browser autofill no longer paints a field yellow. A newly added source is washed once with `accent-wash` (reduced-motion safe) and its row is framed only for `:focus-visible`; "View data" is the row's link only, not repeated in its menu.
 - **Upload CSV:** the Name is made human from the file name ("Ariel product metrics" for `ariel_product_metrics.csv`); the sandbox sentence is an `info` Notice; the currency field reads "Show money values in" with "Formatting only, nothing is converted. You can change it later."
 - **Inspector:** a long SQL line wraps instead of being cut. History merges pin and unpin of one field into one row (nothing for a net zero) and an undo reads "Undo: unpinned "Title""; the Undo button is named the same way.

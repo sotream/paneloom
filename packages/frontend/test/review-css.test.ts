@@ -21,7 +21,6 @@ it("the new-source wash is accent-wash and has a reduced-motion variant", () => 
   expect(ui).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.list-item--new \{ animation-name: list-item-new-still/);
 });
 
-it("a long SQL line wraps, and the selected card has no corner square", () => {
+it("a long SQL line wraps", () => {
   expect(canvas).toMatch(/\.query-tab__sql \{[^}]*white-space: pre-wrap/);
-  expect(canvas).toMatch(/\.widget \.pl-shell__handle \{ display: none; \}/);
 });
