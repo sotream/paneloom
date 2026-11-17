@@ -11,6 +11,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **`MenuItem`:** a `tone="danger"` item shows its icon after the label (at the right).
 - **Tests and checks:** dialog and notice tests (roles, focus, closing rules, the clone, footer order, the token value once in the DOM, the `onClose` type test), contrast pairs of the Notice and the Close icon from the token files, a scan of `dialog.css` and `notice.css` for colour, opacity, duration and size literals, the `--z-modal` fallback check; stories for every type and tone in both themes (also over the scrim); a layout check of the dialogs and notices (`layout/components.ts`: widths, 375 px, a tall dialog).
 
+### Documentation
+
+- **`docs/architecture.md`:** how Paneloom works, with diagrams (the parts, a chat turn, a widget run), a real widget and its run response with the compiled SQL, what each part sees, why it is built this way and the main routes.
+
 ### New tokens default to 90 days (`token-expiry-default`)
 
 - **Form:** "Expires" offers In 30 days, In 90 days, In a year, Never (in that order), starts on 90 and returns to 90 after each created token; Never sends no `expiresInDays`. The API default is unchanged: omitted means never expires.

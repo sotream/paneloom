@@ -6,6 +6,7 @@
 | [configuration.md](configuration.md) | Every environment variable, its default and valid values |
 | [operations.md](operations.md) | Probes, logs, migrations, backup and restore, replicas, limits, metrics, alerts and runbook, rotating secrets |
 | [upgrade.md](upgrade.md) | Moving to a new version, migration order, rollback |
+| [architecture.md](architecture.md) | How Paneloom works: the parts, a chat turn and a widget run with real examples, what each part sees |
 | [security.md](security.md) | The security model for people who use and run Paneloom |
 | [threat-model.md](threat-model.md) | Threats, the control against each and the test that shows it |
 | [api.md](api.md) | The HTTP API under `/api/v1` |
