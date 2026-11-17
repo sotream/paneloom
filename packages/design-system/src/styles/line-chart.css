@@ -40,4 +40,6 @@
 .pl-lc-tooltip__value--breach { color: var(--data-semantic-threshold); }
 
 /* Text for assistive technology only. */
-.pl-lc__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pl-lc__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font: inherit; }
+/* A table ignores width and height, so its caption is hidden on its own: still read by screen readers, never drawn. */
+.pl-lc__sr caption { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; font: inherit; }
