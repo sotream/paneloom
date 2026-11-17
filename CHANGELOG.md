@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The designer's text round: delete and revoke dialogs, token expiry options (`designer-text-round`)
+
+- **Delete dashboard:** the body reads "The dashboard and its version history will be deleted. This can’t be undone." (no bold name; the title keeps the name in curly quotes), button "Delete dashboard".
+- **Revoke token:** body "Apps and scripts using <name> will lose access immediately. This can’t be undone.", button "Revoke token".
+- **Token expiry:** the options are "30 days", "90 days" (default), "1 year" (365) and "No expiration"; the list shows "Expires 17 Nov 2027" or "Never expires", the created dialog "expires 17 Nov 2027" or "never expires" (day, short English month, year, one style everywhere). The API is unchanged.
+
 ### Shared introspection rules, optional describeSession, the adapter registry in the backend (`mysql-adapter`, group 2a)
 
 - **No change of behaviour.** The hidden-column, personal-name and category rules and the budgets of samples, category values and distinct counts move to one module, `introspect-shared.ts`, that the Postgres adapter imports (no pattern or value changed). `DataSourceAdapter` gets the optional `describeSession` (the Postgres adapter wraps its own) and `Connection` the optional `destroy`; `Estimate.totalCost` is optional (an adapter that gives no cost), and the guard compares only the numbers that are present.

@@ -8,7 +8,7 @@ import { SETTINGS_CONFLICT, errorText, history, quoted, relativeTime } from "../
 import { titleOf } from "../canvas/index.js";
 import type { Dashboard, RequestFilter, VersionEntry } from "../types.js";
 import { chosenFilterTexts, dashboardText, type WidgetCopy } from "./dashboard-copy.js";
-import { ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Name, Notice, Skeleton } from "../ui/index.js";
+import { ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Notice, Skeleton } from "../ui/index.js";
 
 /** The title limit of the catalog. */
 const TITLE_MAX = 120;
@@ -157,9 +157,7 @@ export function useDashboardHeader(p: {
         <ConfirmDelete
           title={`Delete ${quoted(record.title)}?`}
           text={
-            <>
-              This removes <Name>{record.title}</Name> and its history. This can’t be undone.
-            </>
+            "The dashboard and its version history will be deleted. This can’t be undone."
           }
           confirm="Delete dashboard"
           busy={busy}
