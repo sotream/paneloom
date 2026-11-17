@@ -16,7 +16,7 @@ const typeOf = (cells: string[]) => analyzeCsv(enc(`c\n${cells.join("\n")}\n`)).
 
 describe("limits", () => {
   it("defaults", () => {
-    expect(csvDefaultLimits).toEqual({ maxBytes: 52428800, maxRows: 1000000, maxColumns: 200, maxCellBytes: 65536 });
+    expect(csvDefaultLimits).toEqual({ maxBytes: 52428800, maxRows: 1000000, maxColumns: 200, maxCellBytes: 65536, maxCells: 30000000 });
   });
   it("bytes", () => {
     const file = "a\n" + "x".repeat(98); // 100 bytes
@@ -30,6 +30,11 @@ describe("limits", () => {
   it("columns", () => {
     expect(fails(() => analyzeCsv(enc("a,b,c,d\n1,2,3,4\n"), { limits: { maxColumns: 3 } })).code).toBe("csv_too_many_columns");
     expect(analyzeCsv(enc("a,b,c,d\n1,2,3,4\n"), { limits: { maxColumns: 4 } }).columns).toHaveLength(4);
+  });
+  it("cells (rows times columns, a short row counts as a full row)", () => {
+    const file = "a,b,c\n1\n2\n3\n4\n";
+    expect(fails(() => analyzeCsv(enc(file), { limits: { maxCells: 11 } })).code).toBe("csv_too_many_cells");
+    expect(analyzeCsv(enc(file), { limits: { maxCells: 12 } }).rowCount).toBe(4);
   });
   it("cell size", () => {
     expect(fails(() => analyzeCsv(enc(`a\n${"x".repeat(70000)}\n`))).code).toBe("csv_cell_too_large");

@@ -1,6 +1,6 @@
 import { DataError, dataErrorCodes } from "@paneloom/data";
 import { describe, expect, it } from "vitest";
-import { csvUploadError } from "../src/api/sources.js";
+import { csvUploadError, takeCsvSlot } from "../src/api/sources.js";
 
 describe("csvUploadError", () => {
   it("maps every loader code: 413, 503 or 422 csv_invalid with reason (a new code cannot ship unmapped)", () => {
@@ -15,5 +15,12 @@ describe("csvUploadError", () => {
   it("carries row only when the loader gives one", () => {
     expect(csvUploadError(new DataError("csv_malformed", "x", { details: { row: 2, reason: "r" } })).extra).toEqual({ reason: "csv_malformed", row: 2 });
     expect(csvUploadError(new DataError("csv_empty", "x")).extra).toEqual({ reason: "csv_empty" });
+  });
+
+  it("has one slot: a second take answers 429 csv_busy until the first is released", () => {
+    const release = takeCsvSlot();
+    expect(() => takeCsvSlot()).toThrowError(expect.objectContaining({ status: 429, code: "csv_busy" }));
+    release();
+    takeCsvSlot()();
   });
 });
