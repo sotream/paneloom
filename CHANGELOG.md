@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Replace the file of a CSV source, backend (`replace-csv-source`, 1 of 2)
+
+- **New:** `PUT /api/v1/sources/{id}/csv?affected=N` (admin) replaces the file of a CSV source: the new file is loaded into a new dataset under the old table name, the columns are compared by name, and in one transaction the source is pointed at the new dataset and an audit entry of kind `replace` is written; the old dataset is dropped after the commit. A failure before the commit keeps the old data and drops the new dataset. `POST /api/v1/sources/{id}/csv/preview` (admin) compares a file with the source without loading it (rows, columns kept, retyped, added and removed, every dashboard of the source and the widgets that would break, by title). Without the right `affected` number a replacement that would break widgets answers `409 widgets_affected` with a fresh preview; `409 source_not_csv`, `409 source_changed`, `429 csv_busy` (one CSV file per replica at a time). Nothing is fixed: affected widgets show their normal error.
+- **New:** `previewCsv` in `@paneloom/data`; `loadCsv` keeps a `tableName` that already is an identifier. `text/tab-separated-values` is accepted next to `text/csv` on the upload and the two new routes.
+- **Upgrade note:** migration `0012_audit_replace.sql` rebuilds the `audit.kind` check to allow `replace`. It briefly locks `audit`; the table is small. `GET /api/v1/runs?kind=replace` and its message for an unknown kind ("Must be generate, edit, run, delete, chat or replace.") follow. The dialogs and the "Replace file" menu item are the second half of this change.
+
 ### Security small batch (`security-small-batch`, audit L4, L5, L8, L11, L15, L17)
 
 - **A source whose role can change data is refused (L4):** `POST /api/v1/sources` checks the new `roleCanChangeData` of `describeSession` (a superuser, `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` on a table of the schema, or membership of `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program`) and answers `422` `source_role_writable`, "This database user can change data. Use a read-only role."; the Connect form shows the sentence. A role that can only `CREATE` on the schema or the database connects: the `201` answer has `warnings: [{ code: "role_can_create", schema }]` and the source row shows a warning ("This role can create tables in <schema>. Use a role that can only read."); the warning is not stored. Sources stored before are not checked again.

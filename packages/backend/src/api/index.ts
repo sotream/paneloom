@@ -5,6 +5,7 @@ import { clientAddress } from "../limits/address.js";
 import { authenticate, csrfOk } from "../auth/index.js";
 import { requiredRole, rank } from "../auth/roles.js";
 import { tokenRoutes } from "./tokens.js";
+import { csvReplaceRoutes } from "./csv-replace.js";
 import { csvRoute, sourceRoutes, type Handler, type Route } from "./sources.js";
 import { dashboardRoutes } from "./dashboards.js";
 import { chatRoutes } from "./chat.js";
@@ -96,6 +97,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     runRoutes(api, deps, route);
     // /sources/csv takes the raw body, so it has its own encapsulated plugin; other methods answer 405.
     csvRoute(api, deps);
+    csvReplaceRoutes(api, deps);
   });
   return registered;
 }

@@ -17,6 +17,15 @@ export const operations: Doc = {
     patch: { summary: "Set the currency of a source (the one field that can change)", body: ["currency"], codes: [200, 400, 404, 413, 415, ...err] },
     delete: { summary: "Delete a source; with dashboards=N, also its N dashboards (409 dashboards_changed when the number differs, 409 source_in_use without it)", query: ["dashboards?"], codes: [204, 400, 404, 409, ...err] },
   },
+  "/api/v1/sources/{id}/csv": {
+    put: {
+      summary: "Replace the file of a CSV source (raw text/csv or text/tab-separated-values body): same table name, columns compared by name; 409 widgets_affected with a preview unless affected=N is the number of affected widgets; 409 source_not_csv, 409 source_changed",
+      query: ["affected?"], csv: true, codes: [200, 400, 404, 409, 413, 415, 422, 429, 503, ...err],
+    },
+  },
+  "/api/v1/sources/{id}/csv/preview": {
+    post: { summary: "Compare a file with the data of a CSV source, changing nothing: rows, columns kept, retyped, added and removed, every dashboard of the source with the widgets that would break", csv: true, codes: [200, 404, 409, 413, 415, 422, 429, 503, ...err] },
+  },
   "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source", query: ["samples?"], codes: [200, 400, 404, 502, ...err] } },
   "/api/v1/settings": {
     get: { summary: "Read settings and where data goes", codes: [200, ...err] },
@@ -77,7 +86,7 @@ export function openapi(version: string): object {
         ...(path === "/api/v1/openapi.json" ? { security: [] } : { security: [{ bearerAuth: [] }] }),
         ...(parameters.length ? { parameters } : {}),
         ...(op.csv
-          ? { requestBody: { required: true, content: { "text/csv": { schema: { type: "string", format: "binary" } } } } }
+          ? { requestBody: { required: true, content: { "text/csv": { schema: { type: "string", format: "binary" } }, "text/tab-separated-values": { schema: { type: "string", format: "binary" } } } } }
           : op.body
             ? {
                 requestBody: {
