@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative, sep } from "node:path";
 import { act, fireEvent, renderHook, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
@@ -260,8 +260,14 @@ describe("the canvas animates", () => {
 describe("no literal duration or curve in the frontend stylesheets either", () => {
   const dir = join(import.meta.dirname, "../src");
   const sheets = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? sheets(join(d, e.name)) : e.name.endsWith(".css") ? [join(d, e.name)] : []));
+  // The designer's logo carries its own durations and curves (no motion token expresses a logo's choreography): one file, by path.
+  const EXCEPTIONS = ["ui/paneloom-p.css"];
+  it("the exception list is exactly the logo's stylesheet", () => {
+    expect(EXCEPTIONS).toEqual(["ui/paneloom-p.css"]);
+  });
   it("every transition and animation takes its time from a token (a loop that never ends is ambient)", () => {
     for (const f of sheets(dir)) {
+      if (EXCEPTIONS.includes(relative(dir, f).split(sep).join("/"))) continue;
       const css = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
       for (const decl of css.match(/(?:^|[;{\s])(?:transition|animation)\s*:[^;}]+/g) ?? []) {
         if (/\binfinite\b/.test(decl) || /:\s*none\b/.test(decl)) continue;
