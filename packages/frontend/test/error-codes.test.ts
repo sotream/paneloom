@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { widgetErrorCode } from "../src/canvas/error-codes.js";
+import { tooExpensiveSentence, widgetErrorCode, words } from "../src/canvas/error-codes.js";
 
 describe("widgetErrorCode", () => {
   it.each([
@@ -20,5 +20,31 @@ describe("widgetErrorCode", () => {
       const r = widgetErrorCode(raw, 500);
       expect(r).toEqual({ code: "E_UNKNOWN", sentence: "This widget could not load." });
     }
+  });
+
+  it("maps query_too_expensive to its sentence, built from the numbers", () => {
+    expect(widgetErrorCode("query_too_expensive", 422, { reason: "rows", estimated: 12000000, limit: 5000000 })).toEqual({
+      code: "E_QUERY_TOO_EXPENSIVE",
+      sentence: "This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter.",
+    });
+    expect(widgetErrorCode("query_too_expensive", 422, { reason: "cost", estimated: 1200000, limit: 1000000 }).sentence).toBe(
+      "This query is expected to be very heavy for the data source (estimated cost about 1.2 million; the limit is 1 million). Narrow the period or add a filter.",
+    );
+  });
+
+  it("a missing or non-numeric number gives the fixed sentence", () => {
+    const fixed = "This query is too heavy to run. Narrow the period or add a filter.";
+    for (const d of [undefined, {}, { reason: "rows", limit: 5 }, { reason: "cost", estimated: "9", limit: 5 }, { reason: "other", estimated: 9, limit: 5 }, { reason: "rows", estimated: Number.NaN, limit: 5 }])
+      expect(tooExpensiveSentence(d)).toBe(fixed);
+    expect(widgetErrorCode("query_too_expensive", 422).code).toBe("E_QUERY_TOO_EXPENSIVE");
+  });
+
+  // the same cases are in packages/backend/test/cost-guard.test.ts: the two wordings and the rounding stay equal
+  it("writes numbers as the server does", () => {
+    const cases: [number, string][] = [
+      [0, "0"], [999, "999"], [1000, "1 thousand"], [100_000, "100 thousand"], [850_000, "850 thousand"], [999_999, "999 thousand"], [1_000_000, "1 million"],
+      [1_200_000, "1.2 million"], [1_299_999, "1.2 million"], [5_000_000, "5 million"], [12_000_000, "12 million"], [1_500_000_000, "1.5 billion"],
+    ];
+    for (const [n, text] of cases) expect(words(n), String(n)).toBe(text);
   });
 });

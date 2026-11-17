@@ -11,7 +11,7 @@ export type { DataErrorCode } from "./errors.js";
 export { defaultLimits } from "./types.js";
 export type {
   DataSourceAdapter, CompileOptions, Connection, Capabilities, Schema, SchemaTable, SchemaColumn, Compiled, Limits, QueryResult,
-  ResultColumn, JsonValue, IntrospectOptions,
+  ResultColumn, JsonValue, IntrospectOptions, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode,
 } from "./types.js";
 export { displaySql } from "./display-sql.js";
 export { assertSingleSelect } from "./check-sql.js";

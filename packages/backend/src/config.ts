@@ -39,6 +39,9 @@ export const ENV_VARS = [
   "SANDBOX_READER_URL_FILE",
   "QUERY_TIMEOUT",
   "QUERY_MAX_ROWS",
+  "QUERY_MAX_COST",
+  "QUERY_MAX_ESTIMATED_ROWS",
+  "EXPLAIN_TIMEOUT",
   "STATIC_DIR",
   "RATE_LIMIT_REQUESTS",
   "RATE_LIMIT_MODEL",
@@ -88,6 +91,8 @@ export interface Config {
   sandbox?: { writerUrl: string; readerUrl: string };
   queryTimeoutMs: number;
   queryMaxRows: number;
+  /** The cost guard: the estimate a widget query may reach before it is refused (`0` is off), and the time its `EXPLAIN` may take. */
+  queryGuard: { maxCost: number; maxEstimatedRows: number; explainTimeoutMs: number };
   model: ModelConfig;
   /** Built app to serve; unset when there is none. */
   staticDir?: string;
@@ -350,6 +355,7 @@ export function loadConfig(env: Env, command: Command): Config {
   let publicUrl: string | undefined;
   let queryTimeoutMs = 15_000;
   let queryMaxRows = 10_000;
+  const queryGuard: Config["queryGuard"] = { maxCost: 1_000_000, maxEstimatedRows: 5_000_000, explainTimeoutMs: 3000 };
   let model: ModelConfig = { provider: "ollama", allowRemote: false, generateAttempts: 2, ollama: { host: "", model: "", timeoutMs: 0, numCtx: 0 } };
   if (command === "serve") {
     const rawMode = get(env, "AUTH_MODE");
@@ -403,6 +409,19 @@ export function loadConfig(env: Env, command: Command): Config {
       const n = intInRange(rawRows, 1, 100_000);
       if (n === undefined) problems.push("QUERY_MAX_ROWS: must be an integer from 1 to 100000");
       else queryMaxRows = n;
+    }
+    for (const [name, key] of [["QUERY_MAX_COST", "maxCost"], ["QUERY_MAX_ESTIMATED_ROWS", "maxEstimatedRows"]] as const) {
+      const raw = get(env, name);
+      if (raw === undefined) continue;
+      const n = intInRange(raw, 0, 1_000_000_000_000);
+      if (n === undefined) problems.push(`${name}: must be an integer from 0 to 1000000000000 (0 is off)`);
+      else queryGuard[key] = n;
+    }
+    const rawExplain = get(env, "EXPLAIN_TIMEOUT");
+    if (rawExplain !== undefined) {
+      const n = intInRange(rawExplain, 1, 10);
+      if (n === undefined) problems.push("EXPLAIN_TIMEOUT: must be an integer from 1 to 10");
+      else queryGuard.explainTimeoutMs = n * 1000;
     }
     const m = loadModelConfig(env);
     if (m.ok) model = m.config;
@@ -466,5 +485,5 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}) };
+  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}) };
 }

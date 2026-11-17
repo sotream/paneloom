@@ -316,7 +316,7 @@ function WidgetFrame({
   const result = state?.status === "ready" ? state.result : undefined;
   const low = widget.component !== "Filter" && widget.confidence !== undefined && widget.confidence < LOW_CONFIDENCE;
   const cancelled = state?.status === "cancelled";
-  const failure = state?.status === "error" ? widgetErrorCode(state.code, state.httpStatus) : undefined;
+  const failure = state?.status === "error" ? widgetErrorCode(state.code, state.httpStatus, state.tooExpensive) : undefined;
   const shown = withAppliedPeriod(widget, result);
   const covers = result?.dataBounds?.min && result.dataBounds.max ? dataCoversText(result.dataBounds.min, result.dataBounds.max) : undefined;
   // the chosen period lies wholly outside the table's dates: said plainly, centred, with the data's bounds

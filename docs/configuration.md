@@ -29,6 +29,9 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `SANDBOX_READER_URL` | yes | no | none | same database, another role that only reads; also as `SANDBOX_READER_URL_FILE` |
 | `QUERY_TIMEOUT` | no | no | `15` | integer seconds, 1 to 300; limit of one widget query |
 | `QUERY_MAX_ROWS` | no | no | `10000` | integer, 1 to 100000; rows returned by one widget query |
+| `QUERY_MAX_COST` | no | no | `1000000` | integer, 0 to 1000000000000 (`0` is off); a widget query whose planned cost (`EXPLAIN`, never run) is above it is refused before it runs (`422 query_too_expensive`) |
+| `QUERY_MAX_ESTIMATED_ROWS` | no | no | `5000000` | integer, 0 to 1000000000000 (`0` is off); the same for the most rows a sort, hash or window step of the plan must hold; both limits `0` sends no `EXPLAIN` |
+| `EXPLAIN_TIMEOUT` | no | no | `3` | integer seconds, 1 to 10; how long the `EXPLAIN` of the guard may take (a timeout ends the run as `504 query_timeout`) |
 | `RATE_LIMIT_REQUESTS` | no | no | `600` | integer requests per minute per actor, 0 to 100000; 0 is off. Per replica |
 | `RATE_LIMIT_MODEL` | no | no | `20` | integer per minute per actor for generation and widget edits, 0 to 100000; 0 is off. Per replica |
 | `RATE_LIMIT_SOURCE_TEST` | no | no | `20` | integer per minute per actor for `POST /api/v1/sources/test` and `POST /api/v1/sources` (both open a connection to a host the caller names), 0 to 100000; 0 is off. Per replica |

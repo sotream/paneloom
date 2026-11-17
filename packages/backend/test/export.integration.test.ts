@@ -99,6 +99,23 @@ describe("exporting a widget", () => {
     }
   });
 
+  // the cost guard sits in executeWidget, so an export gets it with the run
+  it("an over-threshold widget is refused by the query cost guard in both formats, with no file and a refused row", async () => {
+    const strict = await startService({ QUERY_MAX_ESTIMATED_ROWS: "100" }, { reset: false });
+    try {
+      for (const format of ["csv", "xlsx"]) {
+        const r = await fetch(`http://127.0.0.1:${strict.port}/api/v1/dashboards/${url}/widgets/big/export?format=${format}`, {
+          method: "POST", headers: { authorization: `Bearer ${viewer}`, "content-type": "application/json" }, body: "{}",
+        });
+        expect([format, r.status, r.headers.get("content-disposition")]).toEqual([format, 422, null]);
+        expect((await r.json()).error).toBe("query_too_expensive");
+      }
+      expect((await auditRows()).filter((r) => r.status === "refused" && r.widgetId === "big")).toHaveLength(2);
+    } finally {
+      await strict.stop();
+    }
+  });
+
   it("refuses before anything runs: no credential, a bad format, a Filter widget, an unknown widget", async () => {
     const before = (await auditRows()).length;
     expect((await exportAs("recent-leads", "csv", null)).status).toBe(401);

@@ -13,7 +13,7 @@ async function registeredRoutes(): Promise<string[]> {
   const pool = new pg.Pool({ connectionString: "postgres://127.0.0.1:1/none" });
   pool.on("error", () => undefined);
   const config = {
-    authMode: "token" as const, authToken: "t".repeat(32), secretKey: Buffer.alloc(32), sandbox: undefined, queryTimeoutMs: 1, queryMaxRows: 1,
+    authMode: "token" as const, authToken: "t".repeat(32), secretKey: Buffer.alloc(32), sandbox: undefined, queryTimeoutMs: 1, queryMaxRows: 1, queryGuard: { maxCost: 0, maxEstimatedRows: 0, explainTimeoutMs: 1000 },
     model: { provider: "ollama" as const, allowRemote: false, ollama: { host: "http://127.0.0.1:1", model: "m", timeoutMs: 1000, numCtx: 4096 } },
     limits: { requests: 0, model: 0, authFailures: 0, sourceTest: 0, sourceTestGlobal: 0, export: 0, trust: undefined, runsPerActor: 4, runsPerSource: 8 }, sourcePoolSize: 8, budgets: { sourceQueries: 0, modelTokens: 0 },
   };

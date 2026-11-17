@@ -6,8 +6,9 @@ import type pg from "pg";
 
 const METHODS = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"];
 const KINDS = ["generate", "edit", "chat", "run", "export"];
-const STATUSES = ["ok", "partial", "clarification", "failed", "rejected", "timeout", "unreachable", "conflict"];
-const QUERY_STATUSES = ["ok", "rejected", "timeout", "unreachable"];
+const STATUSES = ["ok", "partial", "clarification", "failed", "rejected", "timeout", "unreachable", "conflict", "refused"];
+const QUERY_STATUSES = ["ok", "rejected", "timeout", "unreachable", "refused"];
+const GUARD_RESULTS = ["passed", "refused", "refused_extra", "unavailable"];
 const LIMITS = ["requests", "model", "source_test", "source_test_global", "auth_failures", "run_actor", "run_source", "export"];
 const BUDGETS = ["source_queries", "model_tokens"];
 const BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30];
@@ -68,10 +69,12 @@ export class Metrics {
   private queries = new Counter("paneloom_source_queries_total", "Widget queries sent to data sources by status.");
   private limited = new Counter("paneloom_rate_limited_total", "Requests refused by a rate limit.");
   private refused = new Counter("paneloom_budget_rejected_total", "Calls refused because a budget is spent.");
+  private guarded = new Counter("paneloom_query_guard_total", "Widget statements checked by the query cost guard, by result.");
   private loop = monitorEventLoopDelay({ resolution: 20 });
 
   constructor(private readonly version: string) {
     this.loop.enable();
+    for (const r of GUARD_RESULTS) this.guarded.inc({ result: r }, 0);
   }
 
   http(method: string, route: string, status: number, seconds: number): void {
@@ -91,6 +94,9 @@ export class Metrics {
   rateLimited(limit: string): void {
     this.limited.inc({ limit: pick(limit, LIMITS) });
   }
+  queryGuard(result: string): void {
+    this.guarded.inc({ result: pick(result, GUARD_RESULTS) });
+  }
   budgetRejected(budget: string): void {
     this.refused.inc({ budget: pick(budget, BUDGETS) });
   }
@@ -98,7 +104,7 @@ export class Metrics {
   render(pool?: pg.Pool): string {
     const out = [
       ...this.requests.render(), ...this.duration.render(), ...this.runs.render(), ...this.runDuration.render(),
-      ...this.tokens.render(), ...this.queries.render(), ...this.limited.render(), ...this.refused.render(),
+      ...this.tokens.render(), ...this.queries.render(), ...this.limited.render(), ...this.refused.render(), ...this.guarded.render(),
       "# HELP paneloom_store_pool Connections of the internal store pool.", "# TYPE paneloom_store_pool gauge",
     ];
     if (pool) {

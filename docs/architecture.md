@@ -103,7 +103,7 @@ sequenceDiagram
 ```
 
 - Any role can run a widget (`viewer` and up). The run takes one unit of `SOURCE_QUERY_BUDGET` (off by default) and writes one audit entry of kind `run` with the SQL and parameters.
-- One query is limited by `QUERY_TIMEOUT` (15 seconds by default) and `QUERY_MAX_ROWS` (10 000 rows by default). A timeout is `504 query_timeout`.
+- One query is limited by `QUERY_TIMEOUT` (15 seconds by default) and `QUERY_MAX_ROWS` (10 000 rows by default). A timeout is `504 query_timeout`. Before it runs, the query is planned (`EXPLAIN`, never `ANALYZE`, same session) and refused with `422 query_too_expensive` when the estimate is over `QUERY_MAX_COST` or `QUERY_MAX_ESTIMATED_ROWS`.
 - The facts (`dataBounds`, `partialBuckets`, `missing`, `repeats`, `nonPositive`, `comparison`) come from **at most two extra single-row aggregate queries** that run after the main one, in the same source call, within the time left of the timeout. A failed extra leaves its fields out and does not fail the run. They are counts and column names, never values, and only for the screen.
 
 ### What the backend returns
