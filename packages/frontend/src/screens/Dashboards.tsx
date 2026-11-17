@@ -1,15 +1,16 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LayoutThumbnail, LinkIcon, TrashIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useCopyLink } from "../copy.js";
 import { useLoad } from "../hooks.js";
-import { errorText, quoted, relativeTime } from "../messages.js";
+import { SETTINGS_CONFLICT, errorText, quoted, relativeTime } from "../messages.js";
 import type { DashboardSummary } from "../types.js";
+import { copyTitle } from "./dashboard-header.js";
 import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
 
 export function Dashboards() {
-  const { api, now } = useEnv();
+  const { api, now, navigate } = useEnv();
   const editor = useCan("editor");
   const [load, reload, set] = useLoad(async (s) => {
     const [d, src] = await Promise.all([api.listDashboards(s), api.listSources(s)]);
@@ -18,6 +19,33 @@ export function Dashboards() {
   const [target, setTarget] = useState<{ id: string; title: string }>();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  // the card whose title is being edited, and the one whose action failed
+  const [renaming, setRenaming] = useState<string>();
+  const [actionError, setActionError] = useState<string>();
+
+  /** Rename saves a new version with `PUT`, Duplicate stores a copy with `POST` and opens it: the same two calls as the dashboard page's menu. */
+  async function rename(id: string, title: string) {
+    if (load.state !== "ok") return;
+    setActionError(undefined);
+    try {
+      const fresh = await api.getDashboard(id);
+      await api.saveDashboard(id, fresh.version, { ...fresh.dashboard, title });
+      set({ ...load.data, dashboards: load.data.dashboards.map((d) => (d.id === id ? { ...d, title, updatedAt: new Date(now()).toISOString() } : d)) });
+    } catch (e) {
+      setActionError(e instanceof ApiError && e.status === 409 ? SETTINGS_CONFLICT : errorText(e));
+    }
+    setRenaming(undefined);
+  }
+  async function duplicate(id: string) {
+    setActionError(undefined);
+    try {
+      const fresh = await api.getDashboard(id);
+      const copy = await api.createDashboard(fresh.sourceId, { ...fresh.dashboard, title: copyTitle(fresh.title) });
+      navigate(`#/dashboards/${encodeURIComponent(copy.id)}`);
+    } catch (e) {
+      setActionError(errorText(e));
+    }
+  }
 
   async function remove(id: string) {
     if (load.state !== "ok") return;
@@ -38,6 +66,7 @@ export function Dashboards() {
 
   return (
     <Screen title="Dashboards">
+      {actionError && <Notice tone="error">{actionError}</Notice>}
       {load.state === "loading" && <Skeleton />}
       {load.state === "error" && (
         <>
@@ -75,9 +104,13 @@ export function Dashboards() {
                 </div>
                 <div className="dcard__body">
                   <h2 className="dcard__title">
-                    <a className="dcard__link" href={`#/dashboards/${encodeURIComponent(d.id)}`}>
-                      {d.title}
-                    </a>
+                    {renaming === d.id ? (
+                      <CardRename id={d.id} title={d.title} onSave={(t) => void rename(d.id, t)} onCancel={() => setRenaming(undefined)} />
+                    ) : (
+                      <a className="dcard__link" data-dcard={d.id} href={`#/dashboards/${encodeURIComponent(d.id)}`}>
+                        {d.title}
+                      </a>
+                    )}
                   </h2>
                   <p className="help">{load.data.names.get(d.sourceId) ?? ""}</p>
                   <p className="help">
@@ -87,7 +120,7 @@ export function Dashboards() {
                     </time>
                   </p>
                 </div>
-                <CardMenu summary={d} editor={editor} onDelete={() => setTarget({ id: d.id, title: d.title })} />
+                <CardMenu summary={d} editor={editor} onRename={() => setRenaming(d.id)} onDuplicate={() => void duplicate(d.id)} onDelete={() => setTarget({ id: d.id, title: d.title })} />
               </li>
             ))}
           </ul>
@@ -110,11 +143,13 @@ export function Dashboards() {
 }
 
 /** The card's "⋯": a sibling of the card's link (a button inside a link is invalid), shown on hover and on focus within the card. */
-function CardMenu({ summary, editor, onDelete }: { summary: DashboardSummary; editor: boolean; onDelete: () => void }) {
+function CardMenu({ summary, editor, onRename, onDuplicate, onDelete }: { summary: DashboardSummary; editor: boolean; onRename: () => void; onDuplicate: () => void; onDelete: () => void }) {
   const { text, copy } = useCopyLink(summary.id);
   return (
     <div className="dcard__menu">
       <Menu label={`Actions for ${summary.title}`}>
+        {editor && <MenuItem onSelect={onRename}>Rename</MenuItem>}
+        {editor && <MenuItem onSelect={onDuplicate}>Duplicate</MenuItem>}
         <MenuItem icon={<LinkIcon />} keepOpen onSelect={copy}>
           {text}
         </MenuItem>
@@ -128,5 +163,42 @@ function CardMenu({ summary, editor, onDelete }: { summary: DashboardSummary; ed
         )}
       </Menu>
     </div>
+  );
+}
+
+/** The card's title as an input: Enter saves, Escape or leaving the field cancels; focus goes back to the title's link. */
+function CardRename({ id, title, onSave, onCancel }: { id: string; title: string; onSave: (title: string) => void; onCancel: () => void }) {
+  const [draft, setDraft] = useState(title);
+  const input = useRef<HTMLInputElement>(null);
+  const done = useRef(false);
+  useEffect(() => {
+    input.current?.focus();
+    input.current?.select();
+  }, []);
+  // the field is gone: focus goes back to the title's link
+  useEffect(() => () => void requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-dcard="${CSS.escape(id)}"]`)?.focus()), [id]);
+  const t = draft.trim();
+  return (
+    <input
+      ref={input}
+      className="title-input title-input--card"
+      aria-label="Dashboard title"
+      value={draft}
+      maxLength={120}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={() => !done.current && onCancel()}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          e.preventDefault();
+          done.current = true;
+          onCancel();
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          done.current = true;
+          if (t === "" || t === title) onCancel();
+          else onSave(t);
+        }
+      }}
+    />
   );
 }
