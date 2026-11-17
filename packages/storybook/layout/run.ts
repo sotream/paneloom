@@ -302,6 +302,14 @@ try {
       const bar = await page.evaluate(() => { const z = (s: string) => Number(getComputedStyle(document.querySelector(s)!).zIndex); return { bar: z(".topbar"), backdrop: z(".backdrop") }; });
       if (!(bar.backdrop > bar.bar)) problems.push(`[${theme}] stacking: the scrim (z-index ${bar.backdrop}) is not above the top bar (${bar.bar})`);
     }
+    // a tooltip is above the modal layer: the theme toggle (under the scrim) is focused by script, its tooltip must be the topmost element at its centre
+    await page.getByRole("button", { name: /^Switch to (dark|light) theme$/ }).evaluate((el) => (el as HTMLElement).focus());
+    const tip = page.getByRole("tooltip");
+    await tip.waitFor({ state: "visible", timeout: 2000 }).catch(() => problems.push(`[${theme}] stacking: no tooltip for the focused theme toggle`));
+    if (await tip.count()) {
+      const top = await tip.evaluate((el) => { el.style.pointerEvents = "auto"; const b = el.getBoundingClientRect(); const e = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2); el.style.pointerEvents = ""; return e === el || (!!e && el.contains(e)); });
+      if (!top) problems.push(`[${theme}] stacking: a tooltip is under the dialog's scrim`);
+    }
     await page.keyboard.press("Escape");
     await dialog.waitFor({ state: "detached" });
     await context.close();
@@ -317,4 +325,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout: ${WIDTHS.length} widths x ${STATES.length} panel states x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell; the Ask AI panel, its box and the inspector follow the rules; a dialog's scrim covers the top bar; ${tooltipsChecked} header tooltips (light and dark, 1440 and 390 px) show all four corners; no CSP violation on any page`);
+console.log(`layout: ${WIDTHS.length} widths x ${STATES.length} panel states x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell; the Ask AI panel, its box and the inspector follow the rules; a dialog's scrim covers the top bar and a tooltip is above it; ${tooltipsChecked} header tooltips (light and dark, 1440 and 390 px) show all four corners; no CSP violation on any page`);
