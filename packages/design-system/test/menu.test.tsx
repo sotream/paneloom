@@ -1,8 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Menu, MenuDivider, MenuItem } from "../src/index.js";
-import { readStyle } from "./helpers.js";
+import { Menu, MenuDivider, MenuItem, PencilIcon, TrashIcon } from "../src/index.js";
+import { declarations, readStyle } from "./helpers.js";
 
 function setup(onDelete = vi.fn()) {
   const user = userEvent.setup();
@@ -116,6 +116,45 @@ describe("Menu (menu button pattern)", () => {
       </Menu>,
     );
     expect(screen.getByRole("button", { name: "Ada Lovelace" })).toBeTruthy();
+  });
+});
+
+describe("the icon of an item (dialog-notice)", () => {
+  const order = (el: HTMLElement) => [...el.children].map((c) => (c.tagName.toLowerCase() === "svg" ? "svg" : c.className));
+  function open() {
+    render(
+      <Menu label="Dashboard actions" defaultOpen>
+        <MenuItem icon={<PencilIcon />}>Rename</MenuItem>
+        <MenuItem icon={<TrashIcon />} tone="danger">Delete dashboard</MenuItem>
+      </Menu>,
+    );
+    return { rename: screen.getByRole("menuitem", { name: "Rename" }), del: screen.getByRole("menuitem", { name: "Delete dashboard" }) };
+  }
+
+  it("a danger item has its label first and its trash-2 icon last, at the right end of the row", () => {
+    const { del } = open();
+    expect(order(del)).toEqual(["pl-menu-item__label", "svg"]);
+    expect(del.querySelector("svg")?.getAttribute("class")).toContain("lucide-trash-2");
+    expect(del.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("an item of the default tone has its icon before the label", () => {
+    const { rename } = open();
+    expect(order(rename)).toEqual(["svg", "pl-menu-item__label"]);
+  });
+
+  it("the label takes the free width, so the icon lands last, and both are status-error in the danger tone (and a danger link too)", () => {
+    expect(declarations("menu.css", ".pl-menu-item__label")).toMatch(/flex: 1 1 0/);
+    expect(declarations("menu.css", ".pl-menu-item")).toMatch(/gap: var\(--space-2\)/);
+    expect(declarations("menu.css", ".pl-menu-item--danger")).toMatch(/color: var\(--color-status-error\)/);
+    expect(declarations("menu.css", ".pl-menu-item--danger .pl-icon")).toMatch(/color: var\(--color-status-error\)/);
+    render(<Menu label="m" defaultOpen><MenuItem href="#/x" icon={<TrashIcon />} tone="danger">Remove</MenuItem></Menu>);
+    expect(order(screen.getByRole("menuitem", { name: "Remove" }))).toEqual(["pl-menu-item__label", "svg"]);
+  });
+
+  it("a highlighted or focused danger item keeps the sunken fill: there is no selected state", () => {
+    expect(declarations("menu.css", ".pl-menu-item:hover")).toMatch(/background: var\(--color-surface-sunken\)/);
+    expect(readStyle("menu.css")).not.toMatch(/aria-selected|--selected/);
   });
 });
 

@@ -76,6 +76,9 @@ const SHOWN_IN: Record<string, string> = {
   UploadIcon: "FileDrop",
   FileTextIcon: "FileDrop",
   CircleAlertIcon: "FormField",
+  DialogFooter: "Dialog",
+  TokenValue: "Dialog",
+  TriangleAlertIcon: "Notice",
 };
 
 describe("stories", () => {

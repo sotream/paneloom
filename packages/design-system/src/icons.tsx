@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Eye, EyeOff, FileText, Link, Minus, Moon, PanelLeftClose, Pencil, Pin, Sparkles, Sun, Trash2, Undo2, Upload, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Eye, EyeOff, FileText, Link, Minus, Moon, PanelLeftClose, Pencil, Pin, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -61,3 +61,6 @@ export const EyeOffIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <
 export const UploadIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Upload size={size} className={className} aria-hidden="true" />;
 export const FileTextIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <FileText size={size} className={className} aria-hidden="true" />;
 export const CircleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <CircleAlert size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `triangle-alert`: the warning tone of a `Notice`. */
+export const TriangleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <TriangleAlert size={size} className={className} aria-hidden="true" />;

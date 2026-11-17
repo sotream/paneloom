@@ -1,0 +1,19 @@
+/* Notice. Only token variables. The one literal size is the 2 px edge, a named property (no token has it). */
+.pl-notice {
+  --pl-notice-edge: 2px;
+  /* TODO(token-export): `status-success` and `status-warning` are not in the designer's export yet (their values equal the two data colours in both themes).
+     When the export has them, delete these two fallbacks and read the tokens directly: a test fails while the export has either token and the fallback is here. */
+  --pl-notice-success: var(--color-status-success, var(--data-semantic-favourable));
+  --pl-notice-warning: var(--color-status-warning, var(--data-semantic-threshold));
+  --pl-notice-tone: var(--color-icon-muted);
+  display: flex; align-items: flex-start; gap: var(--space-2); box-sizing: border-box; min-width: 0; margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-sunken); border-radius: var(--radius-control); border-left: var(--pl-notice-edge) solid var(--pl-notice-tone);
+}
+.pl-notice--success { --pl-notice-tone: var(--pl-notice-success); }
+.pl-notice--warning { --pl-notice-tone: var(--pl-notice-warning); }
+.pl-notice--error { --pl-notice-tone: var(--color-status-error); }
+.pl-notice__icon { color: var(--pl-notice-tone); }
+.pl-notice__text { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.pl-notice__title { margin: 0; color: var(--color-text-default); }
+.pl-notice__message { color: var(--color-text-muted); }

@@ -8,6 +8,12 @@ export const styleFiles = readdirSync(stylesDir).filter((f) => f.endsWith(".css"
 export const readStyle = (file: string) => readFileSync(join(stylesDir, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 export const allStyles = () => styleFiles.map(readStyle).join("\n");
 
+/**
+ * The names a stylesheet reads with a fallback and the export does not define: `notice.css` reads the two status colours until the designer's export has them
+ * (`TODO(token-export)`; a test in dialog-notice.test.ts fails when it has), and `dialog.css` reads the app's layer `--z-modal` (the frontend's, a test keeps the fallback equal).
+ */
+export const NAMED_FALLBACKS = ["--color-status-success", "--color-status-warning", "--z-modal"] as const;
+
 /** Variable names a stylesheet uses but neither defines itself nor finds in `available`. */
 export function missingVariables(css: string, available: ReadonlySet<string>): string[] {
   const defined = new Set([...css.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1] as string));
@@ -42,7 +48,7 @@ export function fixtureCss(): string {
       ...Object.fromEntries(["standard", "enter", "exit"].map((n) => [`motion-ease-${n}`, { $type: "cubicBezier", $value: [0.2, 0, 0, 1] }])),
     },
     dimension: Object.fromEntries(
-      ["space-1", "space-2", "space-3", "space-4", "space-7", "size-control-m", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding"].map(
+      ["space-1", "space-2", "space-3", "space-4", "space-5", "space-7", "size-control-m", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding"].map(
         (n) => [n, dim("4px")],
       ),
     ),
@@ -65,7 +71,7 @@ export function fixtureCss(): string {
       caption: text(),
       "kpi-xl": text({ fontSize: "44px", fontWeight: 500 }, { [NS]: { fontVariantNumeric: "proportional-nums" } }),
       "kpi-m": text({ fontSize: "28px", fontWeight: 500 }, { [NS]: { fontVariantNumeric: "proportional-nums" } }),
-      title: text(), "body-strong": text(), label: text(), control: text(), code: text({ fontFamily: "Example Mono" }),
+      title: text(), body: text(), "body-strong": text(), label: text(), control: text(), code: text({ fontFamily: "Example Mono" }),
       data: text({}, { [NS]: { fontVariantNumeric: "tabular-nums" } }),
       axis: text({}, { [NS]: { fontVariantNumeric: "tabular-nums" } }),
     },

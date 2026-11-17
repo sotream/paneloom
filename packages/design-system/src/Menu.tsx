@@ -140,7 +140,7 @@ export function Menu({ label, trigger = "icon", text, tooltip, align = "end", he
 }
 
 type ItemBase = {
-  /** Leading 16 px icon. */
+  /** A 16 px icon before the label, or after it (at the right end of the row) in the `danger` tone. */
   icon?: ReactNode;
   /** `danger`: the label and the icon take the error colour (Delete). */
   tone?: "default" | "danger";
@@ -161,8 +161,9 @@ export function MenuItem({ icon, tone = "default", keepOpen, onSelect, children,
   };
   const inner = (
     <>
-      {icon}
+      {tone !== "danger" && icon}
       <span className="pl-menu-item__label">{children}</span>
+      {tone === "danger" && icon}
     </>
   );
   if ("href" in rest && rest.href !== undefined) {
