@@ -330,7 +330,7 @@ describe("API tokens", () => {
     await withClient((x) => x.query("UPDATE api_tokens SET expires_at = now() - interval '1 second' WHERE id = $1", [t.id]));
     expect((await bearer(t.token, "GET", "/api/v1/session")).status).toBe(401);
 
-    for (const body of [{ name: "n", role: "owner" }, { name: "", role: "viewer" }, { name: "n", role: "viewer", expiresInDays: 0 }, { name: "n", role: "viewer", expiresInDays: 366 }, { name: "n" }, { name: "n", role: "viewer", extra: 1 }])
+    for (const body of [{ name: "n", role: "owner" }, { name: "", role: "viewer" }, { name: "n", role: "viewer", expiresInDays: 0 }, { name: "n", role: "viewer", expiresInDays: 366 }, { name: "n", role: "viewer", expiresInDays: null }, { name: "n" }, { name: "n", role: "viewer", extra: 1 }])
       expect((await asUser(session!, "POST", "/api/v1/tokens", body)).status).toBe(400);
     expect((await asUser(session!, "DELETE", "/api/v1/tokens/not-a-uuid")).status).toBe(404);
     expect((await asUser(session!, "DELETE", "/api/v1/tokens/11111111-1111-4111-8111-111111111111")).status).toBe(404);
