@@ -8,6 +8,7 @@ import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, layoutSummary, readDocument, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
+import { countRefusedExtras, guardLimits, refusal } from "./cost-guard.js";
 import { runExtras } from "./run-extras.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid } from "./util.js";
 
@@ -280,7 +281,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       }
       try {
         await takeSourceQuery(deps, entry);
-        const done = (status: string, extra: { sql?: string; params?: unknown } = {}) =>
+        const done = (status: string, extra: { sql?: string; params?: unknown; text?: string } = {}) =>
           audit(deps, { ...entry, status, durationMs: performance.now() - started, ...extra });
         let compiled: { sql: string; params: readonly unknown[] } | undefined;
         try {
@@ -290,7 +291,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
             const settings = await getSettings(pool);
             // the flag on a hidden column: the compiler refuses a query that touches one (column_hidden)
             const schema = await introspect(deps, source, { redactColumns: settings.redactColumns });
-            const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal };
+            const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal, ...guardLimits(deps, source.id) };
             // the widget's own query plus the dashboard filters that apply to it; the stored widget is not changed
             effective = applyFilters(widget, filters, schema, settings.redactColumns);
             const ran = effective.query === widget.query ? widget : { ...widget, query: effective.query };
@@ -300,7 +301,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
               const main = trimFilterResult(ran, ran.query.limit, raw);
               const bounds = dateBounds(ran, ran.query, raw, settings.redactColumns);
               // a few more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
-              const extras = await runExtras(deps.adapter, conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs, ...(effective.dateRange && { dateRange: effective.dateRange }) });
+              const extras = await runExtras(countRefusedExtras(deps, deps.adapter), conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs, ...(effective.dateRange && { dateRange: effective.dateRange }) });
               return { result: main, facts: { ...extras, ...(bounds && { dataBounds: bounds }) } };
             });
           });
@@ -317,6 +318,12 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
             if (err.code === "timeout") {
               await done("timeout", extra);
               throw new ApiError(504, "query_timeout", "The query took too long.");
+            }
+            if (err.code === "too_expensive") {
+              const r = refusal(deps, err);
+              deps.metrics.queryGuard("refused");
+              await done("refused", { ...extra, text: r.text });
+              throw r.error;
             }
             if (err.code === "cancelled") {
               await done("unreachable", extra);

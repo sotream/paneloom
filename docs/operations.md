@@ -56,6 +56,14 @@ The service is stateless, so any number of replicas can run behind a load balanc
 
 `QUERY_TIMEOUT` (default 15 s) cancels one widget query on the server; `QUERY_MAX_ROWS` (default 10000) caps the rows one query returns, and the app says when a widget shows only the first rows. Each replica keeps one pool per source with at most `SOURCE_POOL_SIZE` (default 8) sessions to it, shared by all runs; it closes after 5 idle minutes, when the source is deleted or changes, and on shutdown. Size the pools together with the source's `max_connections`: `replicas x SOURCE_POOL_SIZE` per source. Model calls are limited by `OLLAMA_TIMEOUT`.
 
+### Heavy queries are refused before they run
+
+Before a widget query runs, the service asks the source for the planner's estimate of that same statement (`EXPLAIN (FORMAT JSON)`, never `ANALYZE`, in the same read-only session, so the query itself is not run) and refuses it with `422 query_too_expensive` when the estimate is over a limit. Two numbers are compared: the plan's total cost (`QUERY_MAX_COST`, default `1000000`) and the most rows one sort, hash, window or materialize step must hold (`QUERY_MAX_ESTIMATED_ROWS`, default `5000000`). `0` turns a limit off; both `0` sends no `EXPLAIN` at all. `EXPLAIN_TIMEOUT` (default 3 s, at most 10) bounds the `EXPLAIN` alone. The limits are per replica and read at start, like `QUERY_TIMEOUT`. They apply to every widget run (a Filter's value list included) and to the extra aggregates of a run, which are skipped when refused; CSV sources use them too and never reach the defaults (a 1 000 000-row file costs about 20 000 to scan and about 70 000 to sort). A refused run still counts against `SOURCE_QUERY_BUDGET`.
+
+The estimate is not a bound: with missing or stale statistics it can be far off in either direction, so the guard complements `QUERY_TIMEOUT`, `QUERY_MAX_ROWS` and the caps and does not replace them. A cost is in the planner's own units (about one sequential page read), so a number is comparable only on one server. An `EXPLAIN` that times out ends the run as `504 query_timeout` (a source that cannot plan a query in three seconds will not run it in fifteen); an estimate that cannot be read (an unexpected SQLSTATE, an answer that is not the expected JSON) does not stop the query: it runs under its own limits, the log says `cost guard unavailable` at most once a minute per source (a SQLSTATE or a fixed reason, never SQL) and `paneloom_query_guard_total{result="unavailable"}` counts it.
+
+Tuning: run `EXPLAIN (FORMAT JSON)` on the slow query, compare its `Total Cost` with its real duration, and set `QUERY_MAX_COST` to the cost of the heaviest query that is acceptable. The refusal and its audit entry (status `refused`, text "Estimated cost ..., ... rows held ...") say the numbers that were refused.
+
 The server cancels a query at `QUERY_TIMEOUT`, but a server that stops answering cannot do that, so the service also gives up on its side: it drops the connection after `QUERY_TIMEOUT` plus 5 seconds (2 seconds after the client goes away), and a widget run, whatever it is waiting for, answers `504` `query_timeout` no later than `QUERY_TIMEOUT` plus 20 seconds. Source connections use TCP keepalive.
 
 ### Rate limits
@@ -76,10 +84,11 @@ Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second 
 | --- | --- | --- |
 | `paneloom_http_requests_total` | counter | `method`, `route`, `status_class` (`1xx` to `5xx`) |
 | `paneloom_http_request_duration_seconds` | histogram | `method`, `route` |
-| `paneloom_runs_total` | counter | `kind` (`generate`, `edit`, `chat`, `run`), `status` (`ok`, `partial`, `clarification`, `failed`, `rejected`, `timeout`, `unreachable`, `conflict`: a chat turn whose answer was dropped because the dashboard changed while the model worked) |
+| `paneloom_runs_total` | counter | `kind` (`generate`, `edit`, `chat`, `run`), `status` (`ok`, `partial`, `clarification`, `failed`, `rejected`, `timeout`, `unreachable`, `conflict`: a chat turn whose answer was dropped because the dashboard changed while the model worked; `refused`: a widget run the cost guard refused as too heavy) |
 | `paneloom_run_duration_seconds` | histogram | `kind` |
 | `paneloom_model_tokens_total` | counter | `direction` (`input`, `output`) |
-| `paneloom_source_queries_total` | counter | `status` (`ok`, `rejected`, `timeout`, `unreachable`) |
+| `paneloom_source_queries_total` | counter | `status` (`ok`, `rejected`, `timeout`, `unreachable`, `refused`) |
+| `paneloom_query_guard_total` | counter | `result` (`passed`, `refused`, `refused_extra`, `unavailable`) |
 | `paneloom_rate_limited_total` | counter | `limit` (`requests`, `model`, `source_test`, `source_test_global`, `auth_failures`, `run_actor`, `run_source`) |
 | `paneloom_budget_rejected_total` | counter | `budget` (`source_queries`, `model_tokens`) |
 | `paneloom_store_pool` | gauge | `state` (`total`, `idle`, `waiting`) |
@@ -110,6 +119,8 @@ docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring:/r:ro" prom/pro
 | `PaneloomSignInFailures` | refused failed sign-ins above 0.2 per second | 10m | ticket |
 | `PaneloomRateLimited` | requests refused by `requests` or `model` limits above 1 per second | 10m | ticket |
 | `PaneloomBudgetSpent` | any budget refusal in the last hour | 0m | ticket |
+| `PaneloomQueriesRefused` | a widget run was refused as too heavy in the last hour | 1h | ticket |
+| `PaneloomCostGuardUnavailable` | the cost guard could not read an estimate | 15m | ticket |
 | `PaneloomEventLoopLag` | event loop lag above 0.1 s on any replica | 10m | ticket |
 | `PaneloomVersionSkew` | more than one `version` of `paneloom_build_info` | 30m | ticket |
 
@@ -152,6 +163,14 @@ Requests are refused by `RATE_LIMIT_REQUESTS`, `RATE_LIMIT_MODEL`, `RATE_LIMIT_S
 ### PaneloomBudgetSpent
 
 A source-query or model-token budget refused a call (`budget_exceeded`). First: `curl -s "http://$METRICS/metrics" | grep paneloom_budget_rejected_total` and `curl -s -H "Authorization: Bearer $TOKEN" "$URL/api/v1/runs?limit=50" | jq -c '.runs[] | select(.status == "rejected")'`. First fix: wait for the rolling window (`retry-after` says how long), find the heavy dashboard or user in the audit entries, or raise `SOURCE_QUERY_BUDGET` or `MODEL_TOKEN_BUDGET`.
+
+### PaneloomQueriesRefused
+
+The cost guard refused a widget run as too heavy: somebody has a dashboard that is too heavy for the source, or the planner's estimate is wrong. First: `curl -s "http://$METRICS/metrics" | grep paneloom_query_guard_total` and `curl -s -H "Authorization: Bearer $TOKEN" "$URL/api/v1/runs?kind=run&limit=50" | jq -c '.runs[] | select(.status == "refused") | {widgetId,dashboardId,text,sql}'` (the entry says the estimated cost and rows and the limits). First fix: narrow the widget (a period, a filter), or, when the table is small and the estimate is wrong because statistics are missing or stale, run `ANALYZE` on it in the source (the usual fix; Retry in the widget works at once), then raise `QUERY_MAX_COST` or `QUERY_MAX_ESTIMATED_ROWS`, or set it to `0`.
+
+### PaneloomCostGuardUnavailable
+
+The guard could not read an estimate, so queries run without that check (under `QUERY_TIMEOUT`, `QUERY_MAX_ROWS` and the caps). First: `curl -s "http://$METRICS/metrics" | grep 'result="unavailable"'` and the log: `jq -c 'select(.msg == "cost guard unavailable") | {sourceId,reason}'` (`reason` is a SQLSTATE, or `bad_json`, `missing_number`, `too_large`). A managed service that restricts `EXPLAIN`, or a role without the privilege, is the usual cause. First fix: allow `EXPLAIN` for the role, or accept that the source is not guarded (set both limits to `0` to stop the extra statement).
 
 ### PaneloomEventLoopLag
 

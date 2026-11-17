@@ -18,6 +18,8 @@ export const dataErrorCodes = [
   "permission_denied",
   "read_only_violation",
   "execution_failed",
+  "too_expensive",
+  "estimate_unavailable",
   "csv_empty",
   "csv_too_large",
   "csv_too_many_rows",

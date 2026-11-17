@@ -2,10 +2,48 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { DataError, createPostgresAdapter, defaultLimits } from "@paneloom/data";
 import { createScriptedProvider } from "@paneloom/model";
-import { evalCases, runCli, runEvals, scriptedProviderForCase } from "../src/index.js";
+import { evalCases, loadSeed, runCli, runEvals, scriptedProviderForCase } from "../src/index.js";
 import { read } from "./helpers.js";
 import { writerUrl } from "./env.js";
+
+describe("the cost guard and the seeds", () => {
+  it("no widget query of the eval cases is refused by the default limits", async () => {
+    const adapter = createPostgresAdapter();
+    const guard = { maxCost: 1_000_000, maxRows: 5_000_000, explainTimeoutMs: 3000 };
+    let ran = 0;
+    for (const ds of [...new Set(evalCases.map((c) => c.dataset))]) {
+      await loadSeed(writerUrl(), ds);
+      const conn = await adapter.connect({ url: writerUrl(), schema: `eval_${ds}` });
+      const schema = await adapter.introspect(conn);
+      for (const c of evalCases.filter((x) => x.dataset === ds)) {
+        const file = JSON.parse(read(`scripted/${c.id}.json`)) as { responses: string[] };
+        for (const text of file.responses) {
+          let widgets: { component: string; query: unknown }[] = [];
+          try {
+            widgets = (JSON.parse(text) as { widgets?: { component: string; query: unknown }[] }).widgets ?? [];
+          } catch {
+            // not a dashboard answer
+          }
+          for (const w of widgets) {
+            let compiled;
+            try {
+              compiled = adapter.compile(w.query, schema, { distinct: w.component === "Filter" });
+            } catch {
+              continue; // a query the compiler refuses never runs
+            }
+            await adapter.execute(conn, compiled, { ...defaultLimits, guard }).then(() => void ran++, (e: unknown) => {
+              expect(e instanceof DataError ? `${c.id}: ${e.code}` : String(e)).toMatch(/^[^:]+: (?!too_expensive)/);
+            });
+          }
+        }
+      }
+      await conn.close();
+    }
+    expect(ran).toBeGreaterThan(20);
+  });
+});
 
 describe("execute mode", () => {
   it("every case passes against the real seeds", async () => {
