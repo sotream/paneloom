@@ -22,3 +22,4 @@ export { LOW_CONFIDENCE, directionLines, storedAssumptions, shownAssumptions, ch
 export { issueCodes, type IssueCode, type ValidationIssue } from "./issues.js";
 export { validateDashboard, validateWidget, type ValidationResult, type WidgetValidationResult } from "./validate.js";
 export { DASHBOARD_VERSION, dashboardMigrations, migrateDashboard, type Migration, type MigrationResult } from "./migrate.js";
+export { deriveSourceKey } from "./source-key.js";
