@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Outbound safety libraries for alerts and reports (`alerts-and-reports`, pull request 3)
+
+- **Backend, nothing wired in:** `packages/backend/src/notify/` holds the address deny list and `WEBHOOK_ALLOWED_NETWORKS` parsing, the webhook URL rules, a webhook sender on `node:https` (one resolution per attempt, every address vetted, the socket opened to a vetted address, no redirect, 10 s total, 16 KiB response cap, class-only results), HMAC-SHA256 signing with rotation and a verify helper, the recipient and domain checks, the typed `Notice` and its text and JSON renderers. No dependency was added; the mail library, routes, store and config come in later pull requests.
+
 ### Shared introspection rules, optional describeSession, the adapter registry in the backend (`mysql-adapter`, group 2a)
 
 - **No change of behaviour.** The hidden-column, personal-name and category rules and the budgets of samples, category values and distinct counts move to one module, `introspect-shared.ts`, that the Postgres adapter imports (no pattern or value changed). `DataSourceAdapter` gets the optional `describeSession` (the Postgres adapter wraps its own) and `Connection` the optional `destroy`; `Estimate.totalCost` is optional (an adapter that gives no cost), and the guard compares only the numbers that are present.
