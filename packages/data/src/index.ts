@@ -13,8 +13,8 @@ export type {
 export { displaySql } from "./display-sql.js";
 export { assertSingleSelect } from "./check-sql.js";
 export { toSourceSchema } from "./toSourceSchema.js";
-export { analyzeCsv, csvDefaultLimits } from "./csv/analyze.js";
-export type { CsvAnalysis, CsvColumn, CsvLimits } from "./csv/analyze.js";
+export { analyzeCsv, scanCsv, csvDefaultLimits } from "./csv/analyze.js";
+export type { CsvAnalysis, CsvColumn, CsvLimits, CsvScan } from "./csv/analyze.js";
 export { loadCsv, dropDataset } from "./csv/load.js";
 export type { LoadCsvOptions, LoadCsvResult } from "./csv/load.js";
 export { sanitizeIdentifier } from "./csv/sanitize.js";

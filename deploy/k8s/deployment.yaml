@@ -82,6 +82,7 @@ spec:
               memory: 128Mi
             limits:
               cpu: 500m
+              # A 50 MiB CSV upload peaks at about 200 MiB (one upload per replica at a time; docs/security.md). Keep at least 256Mi.
               memory: 256Mi
           startupProbe:
             httpGet:
