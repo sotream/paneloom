@@ -1,3 +1,4 @@
+import type net from "node:net";
 import pg from "pg";
 import { assertSingleSelect } from "../check-sql.js";
 import { isCompiled } from "../compile.js";
@@ -72,13 +73,14 @@ export function connectionReason(err: unknown): ConnectionReason {
   if (/does not support SSL connections/i.test(text)) return "ssl_unsupported";
   if (typeof code === "string") {
     if (CERTIFICATE_CODES.has(code)) return "certificate_untrusted";
-    if (/^ERR_(SSL|OSSL)_/.test(code)) return "ssl_failed";
+    // EPROTO is how Node reports an OpenSSL handshake failure (wrong version number, bad record, alert); the text names the library
+    if (/^ERR_(SSL|OSSL)_/.test(code) || code === "EPROTO") return "ssl_failed";
     if (NETWORK_CODES.has(code)) return "host_unreachable";
     if (code === "28000" || code === "28P01") return /no encryption|SSL off|SSL\/TLS required/i.test(text) ? "ssl_required" : "auth_failed";
     if (code === "3D000") return "database_missing";
     if (code === "42501") return "auth_failed";
   }
-  if (/error establishing an SSL connection/i.test(text)) return "ssl_failed";
+  if (/error establishing an SSL connection|SSL routines|ssl\/tls alert|tlsv1 alert|ssl3_|wrong version number/i.test(text)) return "ssl_failed";
   // the driver's own connect timeout (it has no code)
   if (/timeout expired|timeout exceeded when trying to connect/i.test(text)) return "host_unreachable";
   return "other";
@@ -129,7 +131,7 @@ export function destroySocket(client: pg.ClientBase): void {
   (client as unknown as { connection?: { stream?: { destroy(): void } } }).connection?.stream?.destroy();
 }
 
-type State = { pool: pg.Pool; namespace: string; cancelConfig: PgClientConfig; closed: boolean };
+type State = { pool: pg.Pool; namespace: string; cancelConfig: PgClientConfig; closed: boolean; clients: Set<pg.Client> };
 const states = new WeakMap<object, State>();
 
 const stateOf = (conn: unknown): State => {
@@ -141,8 +143,13 @@ const stateOf = (conn: unknown): State => {
 export class PostgresConnection implements Connection {
   readonly adapterType = "postgres";
 
-  constructor(pool: pg.Pool, namespace: string, cancelConfig: PgClientConfig) {
-    states.set(this, { pool, namespace, cancelConfig, closed: false });
+  constructor(pool: pg.Pool, namespace: string, cancelConfig: PgClientConfig, clients: Set<pg.Client> = new Set()) {
+    states.set(this, { pool, namespace, cancelConfig, closed: false, clients });
+  }
+
+  /** Cuts every socket of the pool at once, for a caller whose deadline has passed; `close()` then ends the pool. */
+  destroy(): void {
+    for (const c of stateOf(this).clients) destroySocket(c);
   }
 
   async close(): Promise<void> {
@@ -155,6 +162,36 @@ export class PostgresConnection implements Connection {
   describeSession(): Promise<SessionInfo> {
     return describeSession(this);
   }
+}
+
+/**
+ * A pool whose clients are listed in `clients` until their socket is gone. The pool drops a client that timed out while connecting without closing
+ * its socket (a server that never answers keeps the connection open), so the list lets the caller destroy it.
+ */
+export function trackedPool(cfg: PgClientConfig, max: number | undefined): { pool: pg.Pool; clients: Set<pg.Client> } {
+  const clients = new Set<pg.Client>();
+  class Tracked extends pg.Client {
+    constructor(c?: string | pg.ClientConfig) {
+      super(c);
+      clients.add(this);
+      // a stalled peer gets a reset, not a polite FIN it may never read, so its listener sees the connection end
+      const sock = (this as unknown as { connection: { stream: net.Socket } }).connection.stream;
+      const plain = sock.destroy.bind(sock);
+      let resetting = false;
+      sock.destroy = (e?: Error) => {
+        if (resetting || sock.destroyed) return plain(e);
+        resetting = true; // resetAndDestroy calls destroy itself
+        sock.resetAndDestroy();
+        if (e) sock.emit("error", e);
+        return sock;
+      };
+      // a client ended by the pool's connect timeout still has its socket open: it stays listed until the socket is gone
+      this.once("end", () => {
+        if ((this as unknown as { connection?: { stream?: { destroyed?: boolean } } }).connection?.stream?.destroyed) clients.delete(this);
+      });
+    }
+  }
+  return { pool: new pg.Pool({ ...cfg, max, Client: Tracked }), clients };
 }
 
 export const isPostgresConnection = (conn: unknown): conn is PostgresConnection => typeof conn === "object" && conn !== null && states.has(conn);
