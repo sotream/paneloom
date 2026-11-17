@@ -22,7 +22,8 @@ export interface Call {
   body: unknown;
   signal?: AbortSignal | null;
 }
-export type Answer = { status?: number; body?: unknown };
+/** `file` answers with those bytes (text) and no JSON; `headers` are added to the answer. */
+export type Answer = { status?: number; body?: unknown; file?: string; headers?: Record<string, string> };
 export type Handler = Answer | ((call: Call) => Answer | Promise<Answer>);
 
 /** A fake `fetch`: answers from a `{ method, path } -> handler` table, records every call, 404 for the rest. */
@@ -60,7 +61,8 @@ export function fakeApi() {
       run().then(resolve, reject);
     });
     const status = answer.status ?? 200;
-    return new Response(status === 204 ? null : JSON.stringify(answer.body ?? {}), { status, headers: { "content-type": "application/json" } });
+    if (answer.file !== undefined) return new Response(answer.file, { status, headers: answer.headers ?? {} });
+    return new Response(status === 204 ? null : JSON.stringify(answer.body ?? {}), { status, headers: { "content-type": "application/json", ...answer.headers } });
   }) as typeof fetch;
   const callsTo = (method: string, path: string) => calls.filter((c) => c.method === method && c.path === path);
   // the request may not be made yet under load: wait until n calls are recorded

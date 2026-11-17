@@ -6,22 +6,24 @@
  */
 const CLAUSES = [" FROM ", " WHERE ", " GROUP BY ", " ORDER BY ", " LIMIT "] as const;
 
+const ISNULL_KEY = / ISNULL\((?:`(?:[^`]|``)*`|"(?:[^"]|"")*")\)$/;
+
 export function displaySql(sql: string): string {
   if (!sql.startsWith("SELECT ")) return sql;
   // top-level positions of the clause keywords, the commas and the ANDs
   type Mark = { at: number; text: string };
   const clauses: Mark[] = [];
-  const commas: number[] = [];
+  const allCommas: number[] = [];
   const ands: number[] = [];
   let depth = 0;
-  let ident = false;
+  let ident: '"' | "`" | undefined; // the character that opened the identifier being read
   let str = false;
   for (let i = 0; i < sql.length; i++) {
     const ch = sql[i]!;
     if (ident) {
-      if (ch === '"') {
-        if (sql[i + 1] === '"') i++;
-        else ident = false;
+      if (ch === ident) {
+        if (sql[i + 1] === ident) i++;
+        else ident = undefined;
       }
       continue;
     }
@@ -32,12 +34,12 @@ export function displaySql(sql: string): string {
       }
       continue;
     }
-    if (ch === '"') ident = true;
+    if (ch === '"' || ch === "`") ident = ch;
     else if (ch === "'") str = true;
     else if (ch === "(") depth++;
     else if (ch === ")") depth--;
     else if (depth === 0) {
-      if (ch === ",") commas.push(i);
+      if (ch === ",") allCommas.push(i);
       else if (ch === " ") {
         const hit = CLAUSES.find((c) => sql.startsWith(c, i));
         if (hit) clauses.push({ at: i, text: hit });
@@ -63,6 +65,8 @@ export function displaySql(sql: string): string {
     const piece = sql.slice(before, p);
     return !/ BETWEEN [^ ]+$/.test(piece);
   });
+  // `ISNULL(x), x ASC` (MySQL's null-last key) is one key: the comma after the call does not split an ORDER BY
+  const commas = allCommas.filter((p) => !(clauseAt(p) === "ORDER BY" && ISNULL_KEY.test(sql.slice(0, p))));
   const cut = new Map<number, string>(); // position of a separator -> what replaces it
   for (const c of clauses) cut.set(c.at, `\n${c.text.slice(1)}`);
   for (const p of splitAnds) if (clauseAt(p) === "WHERE") cut.set(p, "\n  AND ");

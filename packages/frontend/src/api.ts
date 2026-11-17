@@ -46,6 +46,31 @@ export interface ConnectionFields {
   caCertificate?: string;
 }
 
+/** The file name of a `Content-Disposition` header: `filename*` (RFC 5987, UTF-8) first, else `filename`; `undefined` when neither is usable. */
+export function dispositionName(header: string | null): string | undefined {
+  if (!header) return undefined;
+  const star = /filename\*\s*=\s*UTF-8''([^;]+)/i.exec(header)?.[1];
+  if (star) {
+    try {
+      return decodeURIComponent(star.trim());
+    } catch {
+      // not valid percent-encoding: try the plain name
+    }
+  }
+  const plain = /filename\s*=\s*(?:"((?:[^"\\]|\\.)*)"|([^;]+))/i.exec(header);
+  const name = (plain?.[1]?.replace(/\\(.)/g, "$1") ?? plain?.[2])?.trim();
+  return name || undefined;
+}
+
+/** A downloaded file: the answer of the export route. */
+export interface ExportedFile {
+  blob: Blob;
+  filename: string;
+  /** From `X-Paneloom-Rows`; `undefined` when the header is missing. */
+  rows: number | undefined;
+  truncated: boolean;
+}
+
 export const isAbort = (e: unknown): boolean => e instanceof DOMException && e.name === "AbortError";
 
 interface Options {
@@ -61,7 +86,8 @@ interface Options {
 export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauthorized: () => void }) {
   /** The CSRF value of a cookie session; unset for a token. Kept in memory only. */
   let csrf: string | undefined;
-  async function request<T>(method: string, path: string, o: Options = {}): Promise<T> {
+  /** One call with the app's headers (bearer or CSRF); a failed answer is thrown as an `ApiError`, a good one is returned unread. */
+  async function call(method: string, path: string, o: Options = {}): Promise<Response> {
     const qs = Object.entries(o.query ?? {}).filter((e): e is [string, string | number] => e[1] !== undefined);
     const url = `/api/v1${path}${qs.length ? `?${qs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&")}` : ""}`;
     const headers: Record<string, string> = { ...o.headers };
@@ -96,6 +122,10 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       }
       throw new ApiError(res.status, code, body);
     }
+    return res;
+  }
+  async function request<T>(method: string, path: string, o: Options = {}): Promise<T> {
+    const res = await call(method, path, o);
     if (res.status === 204) return undefined as T;
     try {
       return (await res.json()) as T;
@@ -184,6 +214,24 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** Runs a widget; `filters` are the dashboard filters with a value (a Filter widget's id and the chosen value): the server applies them. */
     runWidget: (id: string, widgetId: string, signal?: AbortSignal, filters?: RequestFilter[]) =>
       request<RunResult>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/run`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) }),
+    /** The rows of a widget as a file (`csv` or `xlsx`), under the dashboard filters with a value. Read as a Blob; a body that stops is `ApiError(0, "network")`. */
+    exportWidget: async (id: string, widgetId: string, format: "csv" | "xlsx", filters?: RequestFilter[], signal?: AbortSignal): Promise<ExportedFile> => {
+      const res = await call("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/export`, { query: { format }, signal, ...(filters && filters.length > 0 && { body: { filters } }) });
+      let blob: Blob;
+      try {
+        blob = await res.blob();
+      } catch (e) {
+        if (isAbort(e)) throw e;
+        throw new ApiError(0, "network");
+      }
+      const rows = Number(res.headers.get("x-paneloom-rows"));
+      return {
+        blob,
+        filename: dispositionName(res.headers.get("content-disposition")) ?? `${widgetId}.${format}`,
+        rows: res.headers.get("x-paneloom-rows") !== null && Number.isFinite(rows) ? rows : undefined,
+        truncated: res.headers.get("x-paneloom-truncated") === "true",
+      };
+    },
     /** The texts of a widget (`forAi`, `sql`, and `parts`: `forAi` in pieces, for a text of several widgets), built on the server for the current version. Nothing runs on the source. */
     copyTexts: (id: string, widgetId: string, signal?: AbortSignal, filters?: RequestFilter[]) =>
       request<CopyTexts>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/copy`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) }),
