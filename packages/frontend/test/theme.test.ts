@@ -64,11 +64,11 @@ describe("token contrast (the designer's export)", () => {
 
 describe("frontend stylesheets and the tokens", () => {
   const src = resolve(import.meta.dirname, "../src");
-  const sheets = [join(src, "ui/ui.css"), join(src, "canvas/canvas.css")];
+  const sheets = [join(src, "ui/ui.css"), join(src, "canvas/canvas.css"), join(src, "ui/paneloom-p.css")];
   const defined = new Set([...tokenCss.matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1] as string));
   const sheet = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  // the stacking layers are the one family of variables the frontend defines itself (the export has none)
-  for (const m of sheets.map(sheet).join("\n").matchAll(/(--z-[a-z-]+)\s*:/g)) defined.add(m[1] as string);
+  // the stacking layers and the logo's own timing (`--p2m-*`, the designer's, in paneloom-p.css) are the families of variables the frontend defines itself (the export has none)
+  for (const m of sheets.map(sheet).join("\n").matchAll(/(--(?:z|p2m)-[a-z-]+)\s*:/g)) defined.add(m[1] as string);
 
   it("has no theme file of its own", () => {
     expect(readdirSync(src)).not.toContain("theme.css");
