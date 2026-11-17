@@ -53,7 +53,7 @@ export async function serve(config: Config): Promise<void> {
   }
   const auth = { mode: config.authMode, staticToken: config.authToken, oidc, pool };
   const api = { pool, config, log, provider, adapter: createPostgresAdapter(), version, limits: createLimits(config, pool, log), metrics, auth };
-  const app = buildApp({ log, readiness, state, api, metrics, ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
+  const app = buildApp({ log, readiness, state, api, metrics, ...(config.publicUrl ? { publicHost: new URL(config.publicUrl).host } : {}), ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
   const metricsListener = config.metricsPort ? metricsServer(metrics, pool) : undefined;
 
   try {

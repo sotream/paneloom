@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { request } from "node:http";
 import net from "node:net";
 import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { networkInterfaces, tmpdir } from "node:os";
@@ -319,4 +320,36 @@ describe("no password in any output", () => {
     expect(everything(p)).not.toContain(CANARY);
     expect(everything(m)).not.toContain(CANARY);
   }, 30_000);
+});
+
+describe("Host check and placeholder secrets (audit M6)", () => {
+  const withHost = (port: number, host: string, path: string) =>
+    new Promise<number>((resolve, reject) => {
+      const req = request({ host: "127.0.0.1", port, path, headers: { host, authorization: "Bearer helper-token-0123456789abcdef" } }, (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      });
+      req.on("error", reject).end();
+    });
+
+  it("answers 421 to a foreign Host even with the right token, accepts loopback, exempts the probes", async () => {
+    const { port } = await serve({ AUTO_MIGRATE: "true" });
+    expect(await withHost(port, "rebind.attacker.example:8080", "/api/v1/session")).toBe(421);
+    expect(await withHost(port, `127.0.0.1:${port}`, "/api/v1/session")).toBe(200);
+    await waitFor(async () => (await withHost(port, "10.1.2.3:8080", "/readyz")) === 200);
+  });
+
+  it("with PUBLIC_URL answers its host and refuses loopback-looking foreign ones", async () => {
+    const { port } = await serve({ AUTO_MIGRATE: "true", PUBLIC_URL: "https://paneloom.example.com" });
+    expect(await withHost(port, "paneloom.example.com", "/api/v1/session")).toBe(200);
+    expect(await withHost(port, "other.example.com", "/api/v1/session")).toBe(421);
+  });
+
+  it("refuses to start with the old Compose defaults and says how to generate values", async () => {
+    const p = spawnCli(["serve"], { DATABASE_URL, AUTH_TOKEN: "paneloom-dev-only-token", SECRET_KEY: "0".repeat(64) });
+    expect(await p.exit).toBe(1);
+    expect(p.stderr()).toMatch(/AUTH_TOKEN: refused[\s\S]*openssl rand -hex 32/);
+    expect(p.stderr()).toMatch(/SECRET_KEY: refused[\s\S]*openssl rand -hex 32/);
+    expect(p.stderr()).not.toContain("paneloom-dev-only-token");
+  });
 });

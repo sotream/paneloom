@@ -1,4 +1,6 @@
-# Quick start: docker compose -f deploy/compose.yaml up -d --build --wait
+# Quick start (README.md): write PANELOOM_AUTH_TOKEN and PANELOOM_SECRET_KEY to deploy/.env once (openssl rand -hex 32 each), then
+# docker compose -f deploy/compose.yaml up -d --build --wait
+# Both are required: there is no default, and the service refuses placeholder values (docs/security.md).
 # PANELOOM_DB_PASSWORD, PANELOOM_SANDBOX_WRITER_PASSWORD and PANELOOM_SANDBOX_READER_PASSWORD default to dev-only values.
 # Override all three for anything shared. With a model in Compose: docker compose -f deploy/compose.yaml --profile ollama up -d --build --wait
 name: paneloom
@@ -14,9 +16,11 @@ services:
     environment:
       DATABASE_URL: postgres://paneloom:${PANELOOM_DB_PASSWORD:-paneloom-dev-only}@postgres:5432/paneloom
       AUTO_MIGRATE: "true"
-      # dev-only defaults for the quick start; set both for anything shared (openssl rand -hex 32)
-      AUTH_TOKEN: ${PANELOOM_AUTH_TOKEN:-paneloom-dev-only-token}
-      SECRET_KEY: ${PANELOOM_SECRET_KEY:-0000000000000000000000000000000000000000000000000000000000000000}
+      # required, no default (openssl rand -hex 32 each); keep the key, it decrypts the stored source credentials
+      AUTH_TOKEN: ${PANELOOM_AUTH_TOKEN:?set PANELOOM_AUTH_TOKEN, for example in deploy/.env (openssl rand -hex 32)}
+      SECRET_KEY: ${PANELOOM_SECRET_KEY:?set PANELOOM_SECRET_KEY, for example in deploy/.env (openssl rand -hex 32)}
+      # the origin people open, when it is not http://127.0.0.1:8080 or http://localhost:8080 (docs/security.md, Host check)
+      PUBLIC_URL: ${PANELOOM_PUBLIC_URL:-}
       SHUTDOWN_TIMEOUT: "20"
       # the model: the `ollama` profile below, or an Ollama of your own (see deploy/README.md)
       OLLAMA_HOST: ${PANELOOM_OLLAMA_HOST:-http://ollama:11434}

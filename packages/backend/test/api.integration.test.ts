@@ -741,7 +741,7 @@ describe("model and source failures", () => {
   });
 
   it("answers source_unreachable when the source cannot be used and a wrong key breaks only the secret", async () => {
-    const other = "f".repeat(64);
+    const other = "9f2c41e7a6b05d38c1e4f7a29b60d3857ce1a4f0b92d6783e5c0a1d4f8b3726e";
     const s = await startService({ SECRET_KEY: other }, { reset: false });
     try {
       const sch = await s.api("GET", `/api/v1/sources/${srcId}/schema`);

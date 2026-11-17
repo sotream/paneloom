@@ -23,7 +23,17 @@ Each dashboard has one conversation (`GET` and `POST /api/v1/dashboards/{id}/cha
 ## Secrets
 
 - Source connection URLs are encrypted with AES-256-GCM (`SECRET_KEY`, the row id as associated data) and are never returned by the API, shown in the app or written to logs. Losing or changing `SECRET_KEY` makes stored sources unreadable: you must connect them again.
+- A placeholder or weak `AUTH_TOKEN` or `SECRET_KEY` stops the service at startup, with an error that names the variable (never the value) and says `openssl rand -hex 32`. Refused: a value that contains `dev-only`, `not-a-real`, `replace-me`, `changeme`, `change-me`, `your-token` or `your-secret` (token), a token with fewer than 8 distinct characters, and a key whose 32 bytes have fewer than 8 distinct values (all zeros, one repeated byte, a short pattern). This is a guard against the values that appear in documentation and examples, not a strength meter: generate both with `openssl rand -hex 32`.
 - `AUTH_TOKEN` is compared in constant time. In the default `token` mode it is shared by everyone who signs in and acts as `admin`: anyone with it can connect sources, read the data those sources expose and edit every dashboard. Treat it like a password. For more than one person use `AUTH_MODE=oidc` (below).
+
+## The Host header
+
+The service answers only requests whose `Host` header names it, so a web page cannot reach a local or private instance through DNS rebinding (the page's own domain is made to resolve to `127.0.0.1`, which makes the browser treat the instance as the page's own origin, with the page's `Host`). A request with another `Host` is answered `421` with `{ "error": "misdirected_request" }`, before authentication and before any route.
+
+- Allowed: the host of `PUBLIC_URL` (with its port when it has one; case does not matter) and the loopback names `localhost`, `127.0.0.1` and `[::1]` on any port.
+- `PUBLIC_URL` unset: only the loopback names. This is the Compose quick start, which publishes on `127.0.0.1:8080` only.
+- Set `PUBLIC_URL` (`https://paneloom.example.com`) for any deployment that people reach by another name. It is required with `AUTH_MODE=oidc` and optional in `token` mode. If the service is behind a reverse proxy, the proxy must pass the original `Host` (nginx: `proxy_set_header Host $host;`) or `PUBLIC_URL` must be the name the proxy sends.
+- `/livez`, `/readyz` and `/startupz` answer whatever the `Host` is, because an orchestrator calls a pod by its IP. Keep them off the public network: the Kubernetes Ingress example lists only the paths of the app, so the probes are not routed ([operations.md](operations.md)).
 
 ## Sign-in and roles
 

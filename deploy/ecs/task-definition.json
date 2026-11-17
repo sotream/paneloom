@@ -20,7 +20,8 @@
         { "name": "PORT", "value": "8080" },
         { "name": "SHUTDOWN_TIMEOUT", "value": "30" },
         { "name": "LOG_LEVEL", "value": "info" },
-        { "name": "AUTO_MIGRATE", "value": "false" }
+        { "name": "AUTO_MIGRATE", "value": "false" },
+        { "name": "PUBLIC_URL", "value": "https://paneloom.example.com" }
       ],
       "secrets": [
         {

@@ -6,16 +6,17 @@
 - PostgreSQL 16 or newer for the internal store (dashboards, source records, settings, audit log). Compose starts one for you. Use a database of its own: Paneloom creates its tables in it.
 - A model. The only provider today is Ollama, on this machine or reachable from the service. Use a model that follows JSON instructions well (7B to 8B and up); see [model.md](model.md).
 - For CSV upload: a second database (the sandbox) with two roles, one that may create schemas and one that only reads. It must not be the internal store. See [configuration.md](configuration.md) (`SANDBOX_WRITER_URL`, `SANDBOX_READER_URL`). Without them CSV upload is off. A file is loaded in a bounded way: at most 50 MiB, 1,000,000 rows, 200 columns, 30,000,000 cells (rows times columns) and 64 KiB per cell; one file at a time per replica (a second upload answers `429 csv_busy`). Loading a 50 MiB file takes up to about 200 MiB of memory at its peak, which fits the 256Mi limit of `deploy/k8s/deployment.yaml` (the base process uses about 50 MiB).
-- Two secrets: `AUTH_TOKEN` (the access token) and `SECRET_KEY` (encrypts stored source credentials). Generate both with `openssl rand -hex 32`.
+- Two secrets: `AUTH_TOKEN` (the access token) and `SECRET_KEY` (encrypts stored source credentials). Generate both with `openssl rand -hex 32`; a placeholder or a pattern such as all zeros is refused at startup.
 
 ## Docker Compose (local)
 
 ```sh
+[ -f deploy/.env ] || (umask 077; printf 'PANELOOM_AUTH_TOKEN=%s\nPANELOOM_SECRET_KEY=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > deploy/.env)
 docker compose -f deploy/compose.yaml --profile ollama up -d --build --wait
 docker compose -f deploy/compose.yaml exec ollama ollama pull llama3.1:8b
 ```
 
-The Compose file starts the service, PostgreSQL and (with the profile) Ollama, applies migrations at start (`AUTO_MIGRATE`), and publishes the app on `127.0.0.1:8080` only. Its defaults for the token, the database password and the key are for local use only; set your own before sharing the machine. Details and variables: [../deploy/README.md](../deploy/README.md).
+The Compose file starts the service, PostgreSQL and (with the profile) Ollama, applies migrations at start (`AUTO_MIGRATE`), and publishes the app on `127.0.0.1:8080` only. The first line writes a generated `PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY` to `deploy/.env` (ignored by git) only if the file is missing: Compose requires both, there is no default, and the service refuses placeholder values. Keep the file; the key decrypts the stored source credentials. Sign in with the token in it. The database and sandbox passwords keep local-only defaults; set your own before sharing the machine. The app answers only for the host names `127.0.0.1` and `localhost`: set `PANELOOM_PUBLIC_URL` to reach it by another name (see [security.md](security.md)). Details and variables: [../deploy/README.md](../deploy/README.md).
 
 If Ollama already runs on your machine, skip the profile and set `PANELOOM_OLLAMA_HOST` (and `PANELOOM_OLLAMA_MODEL` if you use another model).
 
@@ -28,11 +29,11 @@ If Ollama already runs on your machine, skip the profile and set `PANELOOM_OLLAM
 ```sh
 docker build -t paneloom:local .
 docker run --rm -p 127.0.0.1:8080:8080 \
-  -e DATABASE_URL=... -e AUTH_TOKEN=... -e SECRET_KEY=... -e AUTO_MIGRATE=true \
+  -e DATABASE_URL=... -e AUTH_TOKEN=... -e SECRET_KEY=... -e AUTO_MIGRATE=true -e PUBLIC_URL=... \
   --read-only --cap-drop ALL paneloom:local
 ```
 
-The image runs as a non-root user, needs no writable path, and serves the app and the API on port 8080 (`PORT`). Put TLS and any outer authentication in front of it: the service speaks plain HTTP.
+The image runs as a non-root user, needs no writable path, and serves the app and the API on port 8080 (`PORT`). Put TLS and any outer authentication in front of it: the service speaks plain HTTP. Set `PUBLIC_URL` to the address people use (for example `https://paneloom.example.com`); without it the service answers only the loopback names `localhost`, `127.0.0.1` and `[::1]` and refuses every other `Host` with `421` (see [security.md](security.md)). Keep `/livez`, `/readyz` and `/startupz` off the public network.
 
 ## First sign-in
 
