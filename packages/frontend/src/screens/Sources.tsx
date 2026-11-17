@@ -114,6 +114,8 @@ export function Sources() {
   const [replacing, setReplacing] = useState<SourceView>();
   const [replaced, setReplaced] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
+  // the source just added is washed once (see `.list-item--new`)
+  const [newId, setNewId] = useState<string>();
   const items = useRef(new Map<string, HTMLLIElement>());
   const sources = load.state === "ok" ? load.data.sources : [];
 
@@ -124,6 +126,7 @@ export function Sources() {
   const added = (s: SourceView) => {
     set({ sources: [...sources, s] });
     setFocusId(s.id);
+    setNewId(s.id);
     setDialog(null);
   };
 
@@ -161,7 +164,8 @@ export function Sources() {
             <li
               key={s.id}
               tabIndex={-1}
-              className="list-item"
+              className={s.id === newId ? "list-item list-item--new" : "list-item"}
+              onAnimationEnd={() => s.id === newId && setNewId(undefined)}
               ref={(el) => {
                 if (el) items.current.set(s.id, el);
                 else items.current.delete(s.id);

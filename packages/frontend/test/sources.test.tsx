@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fakeApi, never, renderApp, SRC } from "./helpers.js";
 import { connectReason } from "../src/messages.js";
@@ -97,6 +97,10 @@ describe("connect PostgreSQL", () => {
     expect((await api.waitForCalls("POST", S, 1))[0]?.body).toEqual({ name: "CRM", type: "postgres", host: "db.internal", port: 5432, database: "crm", user: "reader", password: "pw" });
     const item = screen.getByText("CRM").closest("li");
     await waitFor(() => expect(document.activeElement).toBe(item));
+    // the new row is washed once, not framed (the frame is :focus-visible only, in ui.css)
+    expect(item?.classList.contains("list-item--new")).toBe(true);
+    for (const type of ["animationend", "webkitAnimationEnd"]) fireEvent(item as Element, new Event(type, { bubbles: true }));
+    expect(item?.classList.contains("list-item--new")).toBe(false);
   });
 
   it("Advanced: schema, SSL mode, the CA certificate and the currency are sent", async () => {
