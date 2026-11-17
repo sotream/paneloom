@@ -2,15 +2,15 @@ The implementation starts only after the owner approves this change. Suggested p
 
 ## 1. Dialect refactor (no change of behaviour)
 
-- [ ] 1.1 Golden file first: compile every query of `packages/data/test/compile.test.ts` and `spec-corpus.ts` (with `distinct` and `extraRow` variants) with the current code and commit `sql` and `params` as `packages/data/test/golden/postgres-compile.json`
-- [ ] 1.2 `src/dialect.ts`: the `Dialect` interface and `postgresDialect` with exactly today's text; `compileQuery(spec, schema, capabilities, options, dialect = postgresDialect)`; the golden test passes byte-equal; every `DataError` code and path is unchanged
-- [ ] 1.3 `src/check-sql.ts`: `assertSingleSelect(sql, dialect = "postgres")`; the Postgres grammar untouched; the existing accepted and rejected strings pass; the MySQL grammar is added in group 2
-- [ ] 1.4 `src/display-sql.ts`: one scanner for `"` and backtick identifiers (it remembers which character opened); `ORDER BY ISNULL(x), x ASC` stays one key; backend `copy.ts`: `fillParams` and `literal` by dialect (`$n` and `?`), `sqlForReading(compiled, hideNamespace?, dialect)`
+- [x] 1.1 Golden file first: compile every query of `packages/data/test/compile.test.ts` and `spec-corpus.ts` (with `distinct` and `extraRow` variants) with the current code and commit `sql` and `params` as `packages/data/test/golden/postgres-compile.json`
+- [x] 1.2 `src/dialect.ts`: the `Dialect` interface and `postgresDialect` with exactly today's text; `compileQuery(spec, schema, capabilities, options, dialect = postgresDialect)`; the golden test passes byte-equal; every `DataError` code and path is unchanged
+- [x] 1.3 `src/check-sql.ts`: `assertSingleSelect(sql, dialect = "postgres")`; the Postgres grammar untouched; the existing accepted and rejected strings pass; the MySQL grammar is added in group 2
+- [x] 1.4 `src/display-sql.ts`: one scanner for `"` and backtick identifiers (it remembers which character opened); `ORDER BY ISNULL(x), x ASC` stays one key; backend `copy.ts`: `fillParams` and `literal` by dialect (`$n` and `?`), `sqlForReading(compiled, hideNamespace?, dialect)`
 - [ ] 1.5 `src/introspect-shared.ts`: move `SENSITIVE`, `PERSONAL`, the `CATEGORY_*`, `DISTINCT_*` and the other budget constants, `isHidden` and the options resolver out of `postgres/introspect.ts`; no pattern or value changes (the dirty-data decision is not touched); `hidden.test.ts`, `category-values.test.ts`, `naming.test.ts`, `id-like.test.ts` pass unchanged
 - [ ] 1.6 `types.ts`: optional `describeSession?` and the reserved `estimate?` on `DataSourceAdapter`; the Postgres adapter gets `describeSession` that wraps its current one; `registry-default.ts` unchanged until group 2
-- [ ] 1.7 Conformance: `execute.null-order` and `execute.buckets` (21 checks, the order of the `adapter-conformance` delta), the fixture untouched; Postgres passes both; wrapped-adapter tests for a null-first order and a Sunday week
+- [x] 1.7 Conformance: `execute.null-order` and `execute.buckets` (21 checks, the order of the `adapter-conformance` delta), the fixture untouched; Postgres passes both; wrapped-adapter tests for a null-first order and a Sunday week
 - [ ] 1.8 Backend: `ApiDeps.adapter` becomes the registry plus `adapterFor(source)` (a CSV source uses the Postgres adapter); `withSource`, `introspect`, the run route, `run-extras`, the test route and the role check use it; the casts to `PostgresConnection` go away (`describeSession()` through the interface); no route behaviour changes; the existing API tests pass unchanged
-- [ ] 1.9 `docs/data-sources.md` ("Writing an adapter": 21 checks, the `Dialect` and the optional members)
+- [x] 1.9 `docs/data-sources.md` ("Writing an adapter": 21 checks, the `Dialect` and the optional members)
 - [ ] 1.10 `pnpm check`, `pnpm test:integration`, `pnpm --filter @paneloom/data test:integration` pass; the Postgres conformance report is `ok` with 21 passed
 
 ## 2. MySQL adapter, introspection, read-only enforcement

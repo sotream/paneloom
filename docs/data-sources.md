@@ -77,7 +77,7 @@ The connection is given to the driver part by part (host, port, user, database, 
 
 ## Writing an adapter
 
-Implement `DataSourceAdapter`: `type`, `capabilities`, `connect`, `introspect`, `compile(spec, schema, options)`, `execute`, and optionally `estimate`. Register it with `createAdapterRegistry().register(adapter)`. Prove it with the conformance suite:
+Implement `DataSourceAdapter`: `type`, `capabilities`, `connect`, `introspect`, `compile(spec, schema, options)`, `execute`, and optionally `estimate`. An adapter for a SQL database does not write its own compiler: it passes a `Dialect` to the shared one (see below). Register it with `createAdapterRegistry().register(adapter)`. Prove it with the conformance suite:
 
 ```ts
 import { runConformance } from "@paneloom/data/conformance";
@@ -93,4 +93,24 @@ const report = await runConformance({
 console.log(report.ok, report.results);
 ```
 
-The suite does not need a test runner. The 21 checks, in order: `introspect.shape`, `introspect.samples`, `compile.shape`, `compile.rejects-unknown`, `compile.unsupported-capability`, `compile.parameters-only`, `compile.injection-corpus`, `compile.distinct`, `execute.results`, `execute.types`, `execute.row-cap`, `execute.timeout`, `execute.cancel`, `execute.reusable`, `estimate.shape`, `estimate.guard`, `readonly.forged-compiled`, `readonly.write-forms`, `readonly.attempt-write`, `connect.invalid`, `close.idempotent`. A check that needs a missing optional hook, or an adapter without `estimate` (the two `estimate.*` checks), is reported as skipped.
+The suite does not need a test runner. The 23 checks, in order: `introspect.shape`, `introspect.samples`, `compile.shape`, `compile.rejects-unknown`, `compile.unsupported-capability`, `compile.parameters-only`, `compile.injection-corpus`, `compile.distinct`, `execute.results`, `execute.null-order`, `execute.buckets`, `execute.types`, `execute.row-cap`, `execute.timeout`, `execute.cancel`, `execute.reusable`, `estimate.shape`, `estimate.guard`, `readonly.forged-compiled`, `readonly.write-forms`, `readonly.attempt-write`, `connect.invalid`, `close.idempotent`. A check that needs a missing optional hook, or an adapter without `estimate` (the two `estimate.*` checks), is reported as skipped.
+
+### The `Dialect`
+
+`compileQuery(spec, schema, capabilities, options, dialect = postgresDialect)` is one body of code for everything that is not SQL text: parsing the `QuerySpec`, the order of errors (every `DataError` code and `path`), the checks of tables, columns, aliases, capabilities and types, the whole-day rewrite of a date-only value on a timestamp column, the `distinct` and `extraRow` options, and the `columns` and `enumOrder` of the result. A `Dialect` supplies only the text, and every value must go through its `param` callback so that it is a parameter and never part of the SQL:
+
+| Member | Postgres | What it decides |
+| --- | --- | --- |
+| `quote(identifier)` | `"a"` | quoting, with the quote character doubled |
+| `placeholder(index)` | `$1` | the placeholder of the n-th parameter |
+| `bucket(bucket, column, param)` | `date_trunc($n::text, c)` | the six time buckets (week starts on Monday, in UTC) |
+| `inList(column, values, not, param)` | `c = ANY($n)` / `c <> ALL($n)` | `in` and `not_in` |
+| `textMatch(column, pattern, param)` | `c ILIKE $n` | `contains` and `starts_with`, case-insensitive; the pattern arrives escaped |
+| `orderItem(column, alias, dir)` | `"a" ASC NULLS LAST` | one `ORDER BY` key; `NULL` must sort last in both directions |
+| `limit(n, param)` | `LIMIT $n` | the row limit (`n` is already `limit + 1` with `extraRow`) |
+| `groupDistinct` | `false` | `false`: `SELECT DISTINCT`; `true`: `GROUP BY` the dimensions |
+| `dateValue(iso)` | identity | the form in which a date or timestamp value is bound |
+| `literal(value)` | `'it''s'` | a parameter as text, for the copy of a query for reading only |
+
+`postgresDialect` writes exactly the text the compiler has always written (`packages/data/test/golden/postgres-compile.json` freezes it). `assertSingleSelect(sql, dialect = "postgres")` is the check every `execute` runs on the SQL text; the Postgres grammar is the default and a dialect needs its own token list. `displaySql` reads a `"` and a backtick as the start of a quoted name, so it lays out a statement of either dialect.
+

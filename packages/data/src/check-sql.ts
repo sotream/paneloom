@@ -16,7 +16,9 @@ const isSpace = (c: string | undefined) => c === " " || c === "\t" || c === "\n"
  * Accepts only the token set the compiler writes (see the query-compiler spec); anything else is refused.
  * Quoted identifiers are skipped as a whole, so their content is neither inspected nor able to end the statement.
  */
-export function assertSingleSelect(sql: unknown): void {
+export function assertSingleSelect(sql: unknown, dialect: "postgres" | "mysql" = "postgres"): void {
+  // the MySQL token allow-list comes with the MySQL adapter; until then nothing is accepted for it
+  if (dialect !== "postgres") return fail();
   if (typeof sql !== "string" || sql.trim().length === 0 || sql.length > MAX_LENGTH) return fail();
   const n = sql.length;
   let i = 0;

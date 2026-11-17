@@ -13,6 +13,8 @@ export type {
   DataSourceAdapter, CompileOptions, Connection, Capabilities, Schema, SchemaTable, SchemaColumn, Compiled, Limits, QueryResult,
   ResultColumn, JsonValue, IntrospectOptions, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode,
 } from "./types.js";
+export { postgresDialect } from "./dialect.js";
+export type { Dialect, AddParam } from "./dialect.js";
 export { displaySql } from "./display-sql.js";
 export { assertSingleSelect } from "./check-sql.js";
 export { toSourceSchema } from "./toSourceSchema.js";
