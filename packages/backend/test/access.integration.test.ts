@@ -363,6 +363,25 @@ describe("API tokens", () => {
     expect(r.status).toBe(201);
   });
 
+  it("a bearer JWT cannot mint a token that outlives it; a cookie session is not capped (audit L1, JWT path)", async () => {
+    const exp = Math.floor(Date.now() / 1000) + 300;
+    const jwt = issuer.token({ groups: ["platform"], exp });
+    const child = (b: Record<string, unknown>) => bearer(jwt, "POST", "/api/v1/tokens", b);
+    const asIso = new Date(exp * 1000).toISOString();
+    const long = await child({ name: "long", role: "viewer", expiresInDays: 30 });
+    expect(long.status).toBe(400);
+    expect(await long.json()).toMatchObject({ error: "expires_after_parent", maxExpiresAt: asIso });
+    // an omitted expiry inherits the JWT's exp
+    const inherit = await child({ name: "inherit", role: "viewer" });
+    expect(inherit.status).toBe(201);
+    expect(((await inherit.json()) as { expiresAt: string }).expiresAt).toBe(asIso);
+    // a JWT without exp is not accepted by the verifier at all
+    expect((await bearer(issuer.token({ groups: ["platform"], exp: undefined }), "GET", "/api/v1/session")).status).toBe(401);
+    // a cookie session is deliberately uncapped (the way to mint machine tokens)
+    const { session } = await signIn({ groups: ["platform"] });
+    for (const body of [{ name: "s1", role: "viewer" }, { name: "s2", role: "viewer", expiresInDays: 365 }]) expect((await asUser(session!, "POST", "/api/v1/tokens", body)).status).toBe(201);
+  });
+
   it("also work in token mode, where the static token creates them", async () => {
     await createFixtures();
     const tokenSvc = await startService({ AUTH_MODE: undefined });

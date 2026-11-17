@@ -97,7 +97,8 @@ export class OidcRuntime {
     if (!claims) return undefined;
     const role = this.roleOf(claims);
     if (role === "none") return undefined;
-    return { id: this.userId(claims), kind: "user", role, label: this.labelOf(claims) };
+    // the verifier requires a numeric `exp`; a token minted with this JWT cannot outlive it (a cookie session is deliberately uncapped)
+    return { id: this.userId(claims), kind: "user", role, label: this.labelOf(claims), expiresAt: new Date((claims["exp"] as number) * 1000) };
   }
 
   /** The actor of the session cookie, or undefined when it is missing, altered or expired. */
