@@ -76,8 +76,8 @@ export function fixtureCss(): string {
       axis: text({}, { [NS]: { fontVariantNumeric: "tabular-nums" } }),
     },
     effect: {
-      "focus-ring-canvas": { $type: "shadow", $value: [layer("{color.surface-canvas}", "2px"), layer("{color.accent-fill}", "4px")] },
-      "focus-ring-surface": { $type: "shadow", $value: [layer("{color.surface-default}", "2px"), layer("{color.accent-fill}", "4px")] },
+      "focus-ring-canvas": { $type: "shadow", $value: [layer("{color.surface-canvas}", "2px"), layer("{color.text-default}", "4px")] },
+      "focus-ring-surface": { $type: "shadow", $value: [layer("{color.surface-default}", "2px"), layer("{color.text-default}", "4px")] },
       "shadow-popover": { $type: "shadow", $value: [layer("{color.border-strong}", "0px")] },
       "open-ring": { $type: "shadow", $value: [layer("{color.accent-wash}", "2px")] },
     },

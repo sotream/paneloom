@@ -38,6 +38,43 @@ export const AllStates: Story = {
   ),
 };
 
+/** The border ladder, left to right: default 1 px `border-default`, hover 1 px `border-strong` (editors only, colour only, fast), selected 2 px `text-default`. The hovered one is forced here with a class, so it shows without a pointer. A viewer's widget (no `canEdit`) has no hover. */
+export const Hover: Story = {
+  render: () => (
+    <>
+      <style>{`.force-hover .pl-shell { border-color: var(--color-border-strong); }`}</style>
+      <Row>
+        <Stack>
+          <p className="pl-t-caption">Default</p>
+          <Frame cols={4} rows={4}>
+            <WidgetShell {...base} body={body} />
+          </Frame>
+        </Stack>
+        <Stack>
+          <p className="pl-t-caption">Hover (editor)</p>
+          <div className="force-hover">
+            <Frame cols={4} rows={4}>
+              <WidgetShell {...base} body={body} />
+            </Frame>
+          </div>
+        </Stack>
+        <Stack>
+          <p className="pl-t-caption">Selected</p>
+          <Frame cols={4} rows={4}>
+            <WidgetShell {...base} selected body={body} />
+          </Frame>
+        </Stack>
+        <Stack>
+          <p className="pl-t-caption">Viewer: no hover (point at it)</p>
+          <Frame cols={4} rows={4}>
+            <WidgetShell title="Leads" period="Last 8 months" body={body} />
+          </Frame>
+        </Stack>
+      </Row>
+    </>
+  ),
+};
+
 export const Selected: Story = {
   render: () => (
     <Frame cols={4} rows={4}>

@@ -6,7 +6,7 @@
 .pl-kpi__row > .pl-delta { flex: none; }
 .pl-kpi__row > .pl-tooltip-anchor { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; }
 .pl-kpi__note { display: block; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-text-subtle); white-space: nowrap; }
-.pl-kpi__note:focus-visible { outline: none; border-radius: var(--radius-control); box-shadow: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-accent-fill); }
+.pl-kpi__note:focus-visible { outline: none; border-radius: var(--radius-control); box-shadow: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-text-default); }
 
 .pl-delta { display: flex; align-items: center; gap: var(--space-2); }
 .pl-delta .pl-icon, .pl-meter .pl-icon { width: var(--size-icon); height: var(--size-icon); }
@@ -34,4 +34,4 @@
 .pl-meter--above .pl-meter__status { color: var(--data-semantic-threshold); }
 .pl-meter__limit { color: var(--color-text-subtle); white-space: nowrap; }
 /* A value with a tooltip is focusable: the ring is the one of the controls, with the surface behind it as the gap. */
-.pl-kpi__value[tabindex]:focus-visible { outline: none; border-radius: var(--radius-control); box-shadow: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-accent-fill); }
+.pl-kpi__value[tabindex]:focus-visible { outline: none; border-radius: var(--radius-control); box-shadow: 0 0 0 2px var(--ring-offset, var(--color-surface-default)), 0 0 0 4px var(--color-text-default); }

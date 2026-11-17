@@ -2,7 +2,7 @@
 .pl-table { display: flex; flex-direction: column; box-sizing: border-box; width: 100%; height: 100%; min-width: 0; }
 .pl-table__scroll { flex: 0 1 auto; min-height: 0; overflow: clip; }
 .pl-table__scroll--auto { overflow-y: auto; }
-.pl-table__scroll--auto:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-fill); }
+.pl-table__scroll--auto:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-text-default); }
 .pl-table__scroll--auto .pl-th { position: sticky; top: 0; z-index: 1; background: var(--color-surface-sunken); }
 .pl-table__note { flex: none; margin-top: auto; padding-top: var(--space-2); }
 .pl-table__table { table-layout: fixed; max-width: 100%; border-collapse: separate; border-spacing: 0; }
@@ -11,7 +11,7 @@
 .pl-th:hover, .pl-th:focus-within { background: var(--color-surface-sunken); color: var(--color-text-default); }
 .pl-th__button { --ring-offset: var(--color-surface-default); display: flex; align-items: center; gap: var(--space-1); box-sizing: border-box; width: 100%; height: 100%; padding: 0 var(--space-2); border: 0; background: none; color: inherit; cursor: pointer; text-align: inherit; }
 .pl-th--end .pl-th__button { justify-content: flex-end; }
-.pl-th__button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-accent-fill); }
+.pl-th__button:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-text-default); }
 .pl-th__button .pl-tooltip-anchor { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .pl-th__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-th__sort { width: var(--size-icon); height: var(--size-icon); }
