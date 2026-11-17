@@ -1,7 +1,7 @@
 import pg from "pg";
 import { DataError } from "../errors.js";
 import { resolveLimits, scanCsv, type CsvAnalysis, type CsvColumn, type CsvLimits } from "./analyze.js";
-import { sanitizeIdentifier } from "./sanitize.js";
+import { isReservedIdentifier, sanitizeIdentifier } from "./sanitize.js";
 
 export type LoadCsvOptions = {
   writerUrl: string;
@@ -73,13 +73,26 @@ async function readInput(input: LoadCsvOptions["input"], maxBytes: number): Prom
 }
 
 function tableNameOf(o: LoadCsvOptions): string {
-  if (o.tableName !== undefined) return sanitizeIdentifier(o.tableName);
+  // a name that already is an identifier is kept as it is, so a reload can reuse the table name of an earlier load
+  if (o.tableName !== undefined) return /^[a-z][a-z0-9_]{0,62}$/.test(o.tableName) && !isReservedIdentifier(o.tableName) ? o.tableName : sanitizeIdentifier(o.tableName);
   if (o.filename !== undefined) {
     const base = o.filename.slice(Math.max(o.filename.lastIndexOf("/"), o.filename.lastIndexOf("\\")) + 1);
     const dot = base.lastIndexOf(".");
     return sanitizeIdentifier(dot > 0 ? base.slice(0, dot) : base);
   }
   return "data";
+}
+
+export type PreviewCsvOptions = Pick<LoadCsvOptions, "input" | "delimiter" | "limits">;
+
+/** What `loadCsv` would load, without a database: the same reading, limits and errors; no cell is returned. */
+export async function previewCsv(o: PreviewCsvOptions): Promise<Pick<LoadCsvResult, "rowCount" | "encoding" | "delimiter" | "columns">> {
+  const limits = resolveLimits(o.limits);
+  const bytes = await readInput(o.input, limits.maxBytes);
+  const options: { delimiter?: string; limits: Partial<CsvLimits> } = { limits };
+  if (o.delimiter !== undefined) options.delimiter = o.delimiter;
+  const { rowCount, encoding, delimiter, columns } = await scanCsv(bytes, options);
+  return { rowCount, encoding, delimiter, columns };
 }
 
 export async function loadCsv(o: LoadCsvOptions): Promise<LoadCsvResult> {

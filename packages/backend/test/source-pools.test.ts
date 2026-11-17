@@ -93,4 +93,26 @@ describe("M5: one shared pool per source", () => {
     expect([...pools.keys()]).toEqual([id]);
     await pools.closeAll();
   });
+
+  it("retireSource closes an idle pool at once and one in use when its run ends", async () => {
+    const pools = new SourcePools(60_000, () => 0);
+    const made: ReturnType<typeof fakeConn>[] = [];
+    const open = async () => {
+      const c = fakeConn();
+      made.push(c);
+      return c as never;
+    };
+    await pools.use("idle", "v", open, async () => undefined);
+    await pools.retireSource("idle");
+    expect([made[0]!.closed, pools.size]).toEqual([1, 0]);
+    let release!: () => void;
+    const running = pools.use("busy", "v", open, () => new Promise<void>((r) => (release = r)));
+    await new Promise((r) => setTimeout(r, 5));
+    await pools.retireSource("busy");
+    expect([made[1]!.closed, pools.size]).toEqual([0, 0]);
+    release();
+    await running;
+    expect(made[1]!.closed).toBe(1);
+    await pools.closeAll();
+  });
 });

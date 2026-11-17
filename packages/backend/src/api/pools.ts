@@ -65,6 +65,14 @@ export class SourcePools {
     await this.close(entry);
   }
 
+  /** Takes the pool of a source whose data was replaced out of use: runs in flight finish on it, then it closes. */
+  async retireSource(id: string): Promise<void> {
+    const entry = this.entries.get(id);
+    if (!entry) return;
+    this.entries.delete(id);
+    await this.retire(entry);
+  }
+
   /** Closes the pools nobody has used for the idle time. */
   async sweep(): Promise<void> {
     const t = this.now();
