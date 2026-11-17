@@ -32,7 +32,7 @@ describe("a store written before migration 0012", () => {
     expect(sources.length).toBeGreaterThan(0);
     const m = spawnCli(["migrate"], { DATABASE_URL });
     expect(await m.exit, m.stderr()).toBe(0);
-    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
     expect(await columns()).toEqual(["ca_ciphertext", "role_warnings"]);
     expect(await withClient(async (x) => (await x.query("SELECT id, key, name FROM sources ORDER BY id")).rows)).toEqual(sources);
     expect((await withClient((x) => x.query("SELECT count(*)::int AS n FROM sources WHERE ca_ciphertext IS NOT NULL OR role_warnings IS NOT NULL"))).rows[0].n).toBe(0);

@@ -169,6 +169,7 @@ All routes are under `/api/v1`. [api.md](api.md) lists every route, field, role 
 | Route | What it does |
 | --- | --- |
 | `POST /sources`, `POST /sources/csv` | Connect a PostgreSQL database or upload a CSV (admin) |
+| `PUT /sources/{id}/csv`, `POST /sources/{id}/csv/preview` | Replace the file of a CSV source, or compare a file with it first (admin) |
 | `POST /dashboards/{id}/chat` | One turn of the conversation: the model changes the dashboard, asks or answers (editor) |
 | `POST /dashboards/{id}/widgets/{widgetId}/run` | Run a widget's query with the chosen filters and return rows (viewer) |
 | `GET /dashboards` | The dashboards with a layout for thumbnails and no data |
