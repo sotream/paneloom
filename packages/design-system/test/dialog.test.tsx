@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -211,10 +211,6 @@ describe("Dialog: initial focus", () => {
     expect(document.activeElement).toBe(boxOf());
   });
 });
-
-function cleanup() {
-  document.body.innerHTML = "";
-}
 
 describe("Dialog: Escape", () => {
   for (const type of ["confirm", "danger", "connect", "upload"] as const) {
