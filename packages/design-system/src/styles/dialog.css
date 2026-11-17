@@ -1,0 +1,58 @@
+/* Dialog, DialogFooter, TokenValue. Only token variables. The sizes without a token are named properties: the two widths (the designer's 440 and 480)
+   and, in the z-index, the number of the app's layer list (`--z-modal` is the frontend's; a test keeps the fallback equal to it). */
+.pl-dialog__scrim {
+  position: fixed; inset: 0; z-index: var(--z-modal, 40); display: flex; align-items: center; justify-content: center; box-sizing: border-box; overflow: hidden;
+  padding: var(--space-4); background: var(--color-surface-scrim);
+}
+.pl-dialog {
+  --pl-dialog-width: 440px; --pl-dialog-width-form: 480px; --ring-offset: var(--color-surface-popover);
+  display: flex; flex-direction: column; gap: var(--space-4); box-sizing: border-box; width: var(--pl-dialog-width); max-width: 100%; max-height: 100%; overflow: auto;
+  padding: var(--space-5); background: var(--color-surface-popover); color: var(--color-text-default);
+  border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); box-shadow: var(--effect-shadow-popover);
+}
+.pl-dialog--wide { width: var(--pl-dialog-width-form); }
+.pl-dialog:focus { outline: none; }
+
+.pl-dialog__header { display: flex; align-items: center; gap: var(--space-2); }
+.pl-dialog__title { flex: 1 1 0; min-width: 0; margin: 0; color: var(--color-text-default); overflow-wrap: anywhere; }
+
+/* Body text: a paragraph that is a direct child of the box, of a wrapper or of the form. `:where` keeps it from winning over a component's own rule. */
+:where(.pl-dialog > p, .pl-dialog > div > p, .pl-dialog > form > p) {
+  margin: 0; color: var(--color-text-muted);
+  font-family: var(--typography-body-font-family); font-size: var(--typography-body-font-size); font-weight: var(--typography-body-font-weight);
+  line-height: var(--typography-body-line-height); letter-spacing: var(--typography-body-letter-spacing);
+}
+/* The name of what goes: `body-strong` in `text-default`. */
+.pl-dialog strong {
+  color: var(--color-text-default);
+  font-family: var(--typography-body-strong-font-family); font-size: var(--typography-body-strong-font-size); font-weight: var(--typography-body-strong-font-weight);
+  line-height: var(--typography-body-strong-line-height); letter-spacing: var(--typography-body-strong-letter-spacing);
+}
+/* A form is a column with the box's own gap, so the fields and the footer inside it keep the box's rhythm. */
+.pl-dialog > form { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; margin: 0; }
+
+.pl-dialog__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); padding-top: var(--space-1); }
+.pl-dialog__start { margin-right: auto; }
+
+/* The token row: the value on one line, `Copy` at the right. */
+.pl-token { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.pl-token__row {
+  display: flex; align-items: center; gap: var(--space-2); box-sizing: border-box; min-width: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3); background: var(--color-surface-sunken); border-radius: var(--radius-control);
+}
+.pl-token__value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
+.pl-token__row .pl-copy { flex: 0 1 auto; min-width: 0; gap: 0; }
+.pl-token__row .pl-copy__status:not(:empty) { margin-left: var(--space-2); min-width: 0; }
+.pl-token__meta { margin: 0; color: var(--color-text-subtle); }
+
+/* A dialog scales from 0.98 to 1 and fades in over slow; the scrim fades in over the same time. */
+.pl-dialog__scrim { animation: pl-in-fade var(--motion-duration-slow) var(--motion-ease-enter) backwards; }
+.pl-dialog { animation: pl-in-scale var(--motion-duration-slow) var(--motion-ease-enter) backwards; }
+/* The exit (see `leave` in Dialog.tsx): the scrim and the dialog fade out together over fast; under reduced motion it is the same fade. */
+.pl-dialog__scrim[data-state="closed"] { pointer-events: none; animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
+.pl-dialog__scrim[data-state="closed"] .pl-dialog { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .pl-dialog__scrim { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
+  .pl-dialog { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
+  .pl-dialog__scrim[data-state="closed"] .pl-dialog { animation: none; }
+}

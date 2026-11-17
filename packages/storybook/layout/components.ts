@@ -1,0 +1,99 @@
+/**
+ * Layout check of the design-system Dialog and Notice (dialog-notice): the static Storybook build is served from 127.0.0.1 and measured in Chromium in both themes.
+ * A dialog is 440 px wide (480 for the forms); at 375 px it is full width with 16 px margins (343 px), is never taller than the viewport and nothing scrolls sideways;
+ * a notice takes the width of its container at four widths and nothing sticks out of it. Needs a built `storybook-static/` (`pnpm layout` builds it) and a Chromium (`A11Y_BROWSER`).
+ */
+import { createServer } from "node:http";
+import { readFileSync, existsSync, statSync } from "node:fs";
+import { extname, join, normalize, resolve } from "node:path";
+import { chromium, type Page } from "playwright-core";
+
+const root = resolve(import.meta.dirname, "../storybook-static");
+if (!existsSync(join(root, "index.html"))) throw new Error("storybook-static/ is missing: run `pnpm build-storybook` first");
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".png": "image/png", ".ico": "image/x-icon" };
+const server = createServer((req, res) => {
+  const path = normalize(decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)).replace(/^([/\\])+/, "");
+  const file = resolve(root, path === "" ? "index.html" : path);
+  if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) {
+    res.writeHead(404).end();
+    return;
+  }
+  res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+});
+await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+const address = server.address();
+const origin = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`;
+
+const THEMES = ["light", "dark"] as const;
+const NOTICE_WIDTHS = [375, 800, 1024, 1280];
+const problems: string[] = [];
+
+async function open(page: Page, id: string, theme: string) {
+  await page.goto(`${origin}/iframe.html?id=${id}&viewMode=story&globals=theme:${theme}`, { waitUntil: "load" });
+  await page.waitForSelector("#storybook-root > *", { timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+}
+const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+
+const browser = await chromium.launch({ headless: true, ...(process.env["A11Y_BROWSER"] && { executablePath: process.env["A11Y_BROWSER"] }) });
+try {
+  for (const theme of THEMES) {
+    // the widths of the five types (a viewport wide enough for the stage)
+    const wide = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: theme });
+    const page = await wide.newPage();
+    for (const [id, want] of [["dialog--confirm", 440], ["dialog--danger", 440], ["dialog--token", 440], ["dialog--connect", 480], ["dialog--upload", 480]] as const) {
+      await open(page, id, theme);
+      const w = await page.locator(".pl-dialog").evaluate((el) => el.getBoundingClientRect().width);
+      if (Math.abs(w - want) > 1) problems.push(`[${theme}] ${id} is ${Math.round(w)} px wide, it should be ${want}`);
+    }
+    await open(page, "dialog--long-content", theme);
+    const long = await page.locator(".pl-dialog").evaluate((el) => ({ box: el.getBoundingClientRect().height, stage: (el.parentElement as HTMLElement).getBoundingClientRect().height, scrolls: el.scrollHeight > el.clientHeight, scrimScrolls: (el.parentElement as HTMLElement).scrollHeight > (el.parentElement as HTMLElement).clientHeight }));
+    if (long.box > long.stage + 1 || !long.scrolls || long.scrimScrolls) problems.push(`[${theme}] a tall dialog: box ${Math.round(long.box)} px in a stage of ${Math.round(long.stage)}, scrolls ${long.scrolls}, the scrim scrolls ${long.scrimScrolls}`);
+    await wide.close();
+
+    // a phone: the dialog open at 375 px
+    const phone = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 375, height: 667 }, colorScheme: theme });
+    const p = await phone.newPage();
+    await open(p, "dialog--viewport", theme);
+    const box = await p.locator(".pl-dialog").evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.x, w: r.width, h: r.height, vh: window.innerHeight, scrolls: el.scrollHeight > el.clientHeight };
+    });
+    if (Math.abs(box.w - 343) > 1 || Math.abs(box.x - 16) > 1) problems.push(`[${theme}] 375 px: the dialog is ${Math.round(box.w)} px wide at x ${Math.round(box.x)}, it should be 343 at 16`);
+    if (box.h > box.vh + 1) problems.push(`[${theme}] 375 px: the dialog is ${Math.round(box.h)} px high in a ${box.vh} px viewport`);
+    if ((await sideways(p)) > 0) problems.push(`[${theme}] 375 px: the page scrolls sideways with a dialog open`);
+    await phone.close();
+
+    // a notice at four widths
+    for (const width of NOTICE_WIDTHS) {
+      const ctx = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme: theme });
+      const n = await ctx.newPage();
+      for (const id of ["notice--with-title", "notice--without-title", "notice--long-message", "notice--widths"]) {
+        await open(n, id, theme);
+        const out = await n.locator(".pl-notice").evaluateAll((els) =>
+          els.flatMap((el, i) => {
+            const r = el.getBoundingClientRect();
+            const parent = (el.parentElement as HTMLElement).getBoundingClientRect();
+            const bad: string[] = [];
+            if (r.right > parent.right + 1 || r.left < parent.left - 1) bad.push(`notice ${i} (${Math.round(r.width)} px) is outside its container (${Math.round(parent.width)} px)`);
+            if (el.scrollWidth > el.clientWidth + 1) bad.push(`notice ${i} has content past its edge`);
+            return bad;
+          }),
+        );
+        for (const o of out) problems.push(`[${theme}] ${width} px ${id}: ${o}`);
+        if ((await sideways(n)) > 0) problems.push(`[${theme}] ${width} px ${id}: the page scrolls sideways`);
+      }
+      await ctx.close();
+    }
+  }
+} finally {
+  await browser.close();
+  server.close();
+}
+
+if (problems.length > 0) {
+  console.error(`layout (dialog and notice): ${problems.length} problem${problems.length === 1 ? "" : "s"}`);
+  for (const p of problems) console.error(`  ${p}`);
+  process.exit(1);
+}
+console.log(`layout (dialog and notice): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes`);
