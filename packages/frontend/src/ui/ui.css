@@ -62,12 +62,9 @@ a { color: var(--color-accent-text); }
 .help { margin: 0; color: var(--color-text-muted); font-size: 0.9rem; }
 .field-error { margin: 0; color: var(--color-status-error); font-size: 0.9rem; }
 
-.notice { padding: var(--space-3); border-radius: var(--radius-widget); border: 1px solid var(--color-border-strong); background: var(--color-surface-default); margin: var(--space-3) 0; }
-.notice p { margin: 0; }
-.notice-heading { font-weight: 700; }
-.notice-danger { border-color: var(--color-status-error); color: var(--color-status-error); }
-.notice-success { border-color: var(--data-semantic-favourable); color: var(--data-semantic-favourable); }
-.notice-warn { border-color: var(--data-semantic-threshold); color: var(--data-semantic-threshold); }
+
+/* A Notice has no margin of its own (the container's gap spaces it: a dialog's box and form do). In the page flow it keeps the 12 px above and below the old notice had. */
+:not(.pl-dialog, .pl-dialog > form) > .pl-notice { margin: var(--space-3) 0; }
 
 .badge { display: inline-block; padding: 0 var(--space-2); border: 1px solid var(--color-border-strong); border-radius: 999px; font-size: 0.8rem; color: var(--color-text-muted); background: var(--color-surface-default); }
 .skeleton { min-height: 3rem; border-radius: var(--radius-widget); background: var(--color-surface-skeleton); animation: pulse 1.4s ease-in-out infinite; }
@@ -79,22 +76,14 @@ table { border-collapse: collapse; width: 100%; }
 th, td { text-align: left; padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border-default); }
 th { background: var(--color-surface-sunken); }
 
-.backdrop { position: fixed; inset: 0; background: var(--color-surface-scrim); display: flex; align-items: center; justify-content: center; padding: var(--space-4); z-index: var(--z-modal); overflow: auto; }
-.dialog { background: var(--color-surface-popover); color: var(--color-text-default); border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); padding: var(--space-6); width: min(36rem, 100%); max-height: 100%; overflow: auto; }
-.dialog { --ring-offset: var(--color-surface-popover); }
-.dialog h2 { margin-top: 0; }
 /* The list of what goes with a deletion: six rows show, the rest scrolls (the list takes focus to be scrollable by keyboard). */
-.dialog-list { margin: var(--space-2) 0; padding-left: var(--space-5); max-height: 9.6em; overflow-y: auto; line-height: 1.6; overflow-wrap: anywhere; }
-/* A dialog scales from 0.98 to 1 and fades in over slow; the scrim fades in over the same time. */
-.backdrop { animation: pl-in-fade var(--motion-duration-slow) var(--motion-ease-enter) backwards; }
-.dialog { animation: pl-in-scale var(--motion-duration-slow) var(--motion-ease-enter) backwards; }
-/* The exit (see `leave` in index.tsx): the scrim and the dialog fade out together over fast; under reduced motion it is the same fade. */
-.backdrop[data-state="closed"] { pointer-events: none; animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
-.backdrop[data-state="closed"] .dialog { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  .backdrop { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
-  .dialog { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
-}
+/* The paragraphs, the list and the sentences that a danger dialog's description is made of: the space between them. */
+.dialog-text { display: flex; flex-direction: column; gap: var(--space-2); }
+.dialog-text p { margin: 0; }
+/* A form inside a dialog: the box's gap spaces the fields, so a field has no margin of its own there, and the statement has none. */
+.pl-dialog .pl-field { margin-bottom: 0; }
+.pl-dialog pre { margin: 0; }
+.dialog-list { margin: 0; padding-left: var(--space-5); max-height: 9.6em; overflow-y: auto; line-height: 1.6; overflow-wrap: anywhere; }
 
 .list { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-3); }
 .list-item { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }
@@ -104,7 +93,6 @@ th { background: var(--color-surface-sunken); }
 pre { font-family: var(--typography-code-font-family); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--color-surface-sunken); padding: var(--space-3); border-radius: var(--radius-widget); }
 code { font-family: var(--typography-code-font-family); }
 
-.notice li span + span::before { content: " \2014  "; }
 
 .screen-back { margin: 0 0 var(--space-2); }
 .screen-back a { text-decoration: none; }

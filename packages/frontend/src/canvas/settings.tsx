@@ -66,7 +66,7 @@ export function Settings({ dashboardId, version, dashboard, widget, focus, onSav
   const { api } = useEnv();
   const root = useRef<HTMLElement>(null);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ tone: "warn" | "danger"; text: string }>();
+  const [note, setNote] = useState<{ tone: "warning" | "error"; text: string }>();
   const fields = fieldsOf(widget);
   const headingId = useId();
 
@@ -91,9 +91,9 @@ export function Settings({ dashboardId, version, dashboard, widget, focus, onSav
       return true;
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
-        setNote({ tone: "warn", text: SETTINGS_CONFLICT });
+        setNote({ tone: "warning", text: SETTINGS_CONFLICT });
         onConflict();
-      } else setNote({ tone: "danger", text: errorText(e) });
+      } else setNote({ tone: "error", text: errorText(e) });
       return false;
     } finally {
       setBusy(false);
@@ -104,7 +104,7 @@ export function Settings({ dashboardId, version, dashboard, widget, focus, onSav
   async function edit(f: Field, next: Widget, value: string | undefined): Promise<boolean> {
     const pinned = pinnedWith(next, f);
     if (!pinned) {
-      setNote({ tone: "danger", text: PIN_LIMIT });
+      setNote({ tone: "error", text: PIN_LIMIT });
       return false;
     }
     return save(pinned, { widgetId: widget.id, action: "edit", field: f.id, ...(value !== undefined && value !== "" && { value: value.slice(0, 80) }) });
@@ -114,7 +114,7 @@ export function Settings({ dashboardId, version, dashboard, widget, focus, onSav
     const on = !isPinned(widget, f);
     const pins = withPins(widget, f, on);
     if (!pins) {
-      setNote({ tone: "danger", text: PIN_LIMIT });
+      setNote({ tone: "error", text: PIN_LIMIT });
       return;
     }
     await save(withPinned(widget, pins), { widgetId: widget.id, action: on ? "pin" : "unpin", field: f.id });

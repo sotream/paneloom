@@ -277,12 +277,3 @@ describe("no literal duration or curve in the frontend stylesheets either", () =
     }
   });
 });
-
-describe("the exit of a dialog is in the stylesheet", () => {
-  const css = readFileSync(join(import.meta.dirname, "../src/ui/ui.css"), "utf8");
-  it("fades over fast with the exit curve (the same fade under reduced motion), and the dialog does not scale again", () => {
-    expect(css).toMatch(/\.backdrop\[data-state="closed"\]\s*\{[^}]*animation: pl-out-fade var\(--motion-duration-fast\) var\(--motion-ease-exit\) forwards/);
-    expect(css).toMatch(/\.backdrop\[data-state="closed"\] \.dialog\s*\{\s*animation: none/);
-    expect(css.indexOf('.backdrop[data-state="closed"] .dialog')).toBeGreaterThan(-1);
-  });
-});

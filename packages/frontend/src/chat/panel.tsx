@@ -276,7 +276,7 @@ export function AskAi(p: AskAiProps) {
         footer={
           p.editor ? (
             <>
-              {note && <Notice tone="danger">{note}</Notice>}
+              {note && <Notice tone="error">{note}</Notice>}
               {p.scope && <ScopeChip title={p.scope.title} onClear={p.onClearScope} />}
               <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={setText} onSend={submit} busy={busy} caption={caption} textareaRef={box} maxLength={2000} />
             </>
@@ -317,7 +317,7 @@ export function AskAi(p: AskAiProps) {
         )}
         {chat.state === "error" && (
           <div className="chat-intro">
-            <Notice tone="danger">{CHAT_LOAD_FAILED}</Notice>
+            <Notice tone="error">{CHAT_LOAD_FAILED}</Notice>
             <Button size="s" onClick={reloadChat}>Try again</Button>
           </div>
         )}

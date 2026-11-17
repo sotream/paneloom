@@ -78,11 +78,11 @@ describe("frontend stylesheets and the tokens", () => {
     const used = [...new Set([...texts.matchAll(/var\((--[a-z0-9-]+)/g)].map((m) => m[1] as string))];
     expect(used.filter((v) => !defined.has(v))).toEqual([]);
   });
-  it("defines no colour, type or space variable and writes no colour literal (except the dialog scrim)", () => {
+  it("defines no colour, type or space variable and writes no colour literal", () => {
     for (const f of sheets) {
       const css = sheet(f);
       expect(css, f).not.toMatch(/--(color|data|space|font|series|typography)[a-z0-9-]*\s*:/);
-      expect(css.replace(/\.backdrop \{[^}]*\}/, ""), f).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/);
+      expect(css, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/);
     }
   });
 });

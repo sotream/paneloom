@@ -4,9 +4,9 @@ import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useCopyLink } from "../copy.js";
 import { useLoad } from "../hooks.js";
-import { errorText, relativeTime } from "../messages.js";
+import { errorText, quoted, relativeTime } from "../messages.js";
 import type { DashboardSummary } from "../types.js";
-import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
+import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Name, Notice, Screen, Skeleton } from "../ui/index.js";
 
 export function Dashboards() {
   const { api, now } = useEnv();
@@ -41,7 +41,7 @@ export function Dashboards() {
       {load.state === "loading" && <Skeleton />}
       {load.state === "error" && (
         <>
-          <Notice tone="danger">The dashboards could not be loaded.</Notice>
+          <Notice tone="error">The dashboards could not be loaded.</Notice>
           <Button onClick={reload}>Try again</Button>
         </>
       )}
@@ -94,8 +94,12 @@ export function Dashboards() {
         ))}
       {target && (
         <ConfirmDelete
-          title={`Delete ${target.title}?`}
-          text="This removes the dashboard and its history."
+          title={`Delete ${quoted(target.title)}?`}
+          text={
+            <>
+              This removes <Name>{target.title}</Name> and its history. This can’t be undone.
+            </>
+          }
           confirm="Delete dashboard"
           busy={busy}
           error={error}

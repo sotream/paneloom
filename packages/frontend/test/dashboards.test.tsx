@@ -55,8 +55,12 @@ describe("dashboards page", () => {
     expect(items[1]!.className).toContain("pl-menu-item--danger");
     expect(screen.getByRole("menu").querySelector('[role="separator"]')).toBeTruthy();
     await user.click(items[1]!);
-    const d = screen.getByRole("alertdialog", { name: "Delete CRM overview?" });
-    expect(within(d).getByText("This removes the dashboard and its history.")).toBeTruthy();
+    const d = screen.getByRole("alertdialog", { name: "Delete “CRM overview”?" });
+    expect(within(d).getByText("CRM overview", { selector: "strong" })).toBeTruthy();
+    expect(document.getElementById(d.getAttribute("aria-describedby")!)!.textContent).toBe("This removes CRM overview and its history. This can’t be undone.");
+    expect(within(d).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Close", "Cancel", "Delete dashboard"]);
+    expect(document.activeElement).toBe(within(d).getByRole("button", { name: "Cancel" }));
+    expect(within(d).getByRole("button", { name: "Delete dashboard" }).className).toContain("pl-button--danger");
     await user.click(within(d).getByRole("button", { name: "Delete dashboard" }));
     await waitFor(() => expect(screen.queryByRole("link", { name: "CRM overview" })).toBeNull());
     await waitFor(() => expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1));

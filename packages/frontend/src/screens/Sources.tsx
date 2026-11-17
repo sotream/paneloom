@@ -22,13 +22,14 @@ import {
   KEY_PATTERN,
   KEY_TAKEN,
   NAME_EMPTY,
+  quoted,
   ROLE_WRITABLE,
   SOURCE_UNREACHABLE,
   URL_EMPTY,
 } from "../messages.js";
 import type { SourceView } from "../types.js";
 import { TrashIcon } from "@paneloom/design-system";
-import { Badge, Button, ConfirmDelete, Dialog, FileInput, Menu, MenuDivider, MenuItem, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextInput } from "../ui/index.js";
+import { Badge, Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextInput } from "../ui/index.js";
 
 const KEY_RULE: Rule = { empty: KEY_EMPTY, format: (v) => (KEY_PATTERN.test(v) ? undefined : KEY_INVALID) };
 const UPLOAD_RULES = { key: KEY_RULE, name: { empty: NAME_EMPTY } };
@@ -78,7 +79,7 @@ function SourceCurrency({ source, admin, onChanged }: { source: SourceView; admi
   return (
     <div className="source-currency">
       <CurrencySelect label={`${CURRENCY_LABEL} of ${source.name}`} value={source.currency ?? ""} disabled={busy} onChange={(v) => void change(v)} />
-      {failed && <Notice tone="danger">{CURRENCY_SAVE_FAILED}</Notice>}
+      {failed && <Notice tone="error">{CURRENCY_SAVE_FAILED}</Notice>}
     </div>
   );
 }
@@ -116,10 +117,10 @@ export function Sources() {
         )
       }
     >
-      {load.state === "loading" && <Notice>Loading sources...</Notice>}
+      {load.state === "loading" && <p role="status">Loading sources...</p>}
       {load.state === "error" && (
         <>
-          <Notice tone="danger">The sources could not be loaded.</Notice>
+          <Notice tone="error">The sources could not be loaded.</Notice>
           <Button onClick={reload}>Try again</Button>
         </>
       )}
@@ -144,7 +145,7 @@ export function Sources() {
               <span className="grow">
                 <strong>{s.name}</strong>
                 {s.warnings?.filter((w) => w.code === "role_can_create").map((w) => (
-                  <Notice key={w.code} tone="warn">{`This role can create tables in ${w.schema}. Use a role that can only read.`}</Notice>
+                  <Notice key={w.code} tone="warning" role="none">{`This role can create tables in ${w.schema}. Use a role that can only read.`}</Notice>
                 ))}
                 {s.dataset && <span className="help">{`${s.dataset.rowCount} rows, ${s.dataset.columns.length} columns`}</span>}
               </span>
@@ -188,6 +189,8 @@ function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; on
   const [currency, setCurrency] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  // a typed value or a chosen currency: a click on the scrim then does not close the dialog (and lose it)
+  const dirty = currency !== "" || Object.values(f.values).some((v) => v !== "");
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -212,24 +215,24 @@ function ConnectForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; on
   }
 
   return (
-    <Dialog title="Connect PostgreSQL" onClose={onCancel}>
+    <Dialog type="connect" title="Connect PostgreSQL" dirty={dirty} onClose={onCancel}>
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
-        {error && <Notice tone="danger">{error}</Notice>}
+        {error && <Notice tone="error">{error}</Notice>}
         <TextInput label="Key" required help="Lowercase letters, digits, underscore, up to 32." maxLength={64} {...f.field("key")} />
         <TextInput label="Name" required maxLength={80} {...f.field("name")} />
         <PasswordInput label="Connection URL" required autoComplete="off" noun="password" {...f.field("url")} />
         <TextInput label="Schema" optional help="Defaults to public" {...f.field("schema")} />
         <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
-        <p className="help">Use a read-only role. Adapt this statement:</p>
+        <p>Use a read-only role. Adapt this statement:</p>
         <pre>
           {"CREATE ROLE paneloom_reader LOGIN PASSWORD '...'; GRANT USAGE ON SCHEMA public TO paneloom_reader; GRANT SELECT ON ALL TABLES IN SCHEMA public TO paneloom_reader;"}
         </pre>
-        <div className="actions">
+        <DialogFooter>
+          <Button onClick={onCancel}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={busy}>
             Connect
           </Button>
-          <Button onClick={onCancel}>Cancel</Button>
-        </div>
+        </DialogFooter>
       </form>
     </Dialog>
   );
@@ -244,6 +247,8 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
   const [notice, setNotice] = useState<string>();
   const [fileError, setFileError] = useState<string>();
   const refocusFile = useRef(false);
+  // a chosen file, a typed value or a chosen currency: a click on the scrim then does not close the dialog
+  const dirty = !!file || currency !== "" || Object.values(f.values).some((v) => v !== "");
   const fileInput = () => f.form.current?.querySelector<HTMLInputElement>("input[type=file]");
 
   // after Cancel the Cancel button is gone: focus goes to the file control
@@ -299,20 +304,20 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
   }
 
   return (
-    <Dialog title="Upload CSV" onClose={onCancel}>
+    <Dialog type="upload" title="Upload CSV" dirty={dirty} onClose={onCancel}>
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
-        {notice && <Notice tone="danger">{notice}</Notice>}
+        {notice && <Notice tone="error">{notice}</Notice>}
         <FileInput label="CSV file" required help={CSV_HINT} accept=".csv,text/csv" file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
         <TextInput label="Key" required {...f.field("key")} />
         <TextInput label="Name" required {...f.field("name")} />
         <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
-        <p className="help">The file is stored in this server's sandbox database. Formulas are not run.</p>
-        <div className="actions">
+        <p>The file is stored in this server's sandbox database. Formulas are not run.</p>
+        <DialogFooter>
+          <Button onClick={onCancel}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={!!busy}>
             Upload
           </Button>
-          <Button onClick={onCancel}>Cancel</Button>
-        </div>
+        </DialogFooter>
       </form>
     </Dialog>
   );
@@ -320,6 +325,8 @@ function UploadForm({ onDone, onCancel }: { onDone: (s: SourceView) => void; onC
 
 /** Titles listed in the dialog; the count (and the button) are always exact. */
 const LIST_CAP = 100;
+/** Up to this many titles (none with a comma in it) are one bold run inside the sentence; more are the list. */
+const INLINE_MAX = 5;
 const plural = (n: number) => `${n} ${n === 1 ? "dashboard" : "dashboards"}`;
 
 /** What deleting a source takes with it, shown before the person confirms: the dashboards (loaded here) and, for a CSV, the uploaded data. */
@@ -349,31 +356,49 @@ function DeleteSource({ source, onCancel, onDeleted }: { source: SourceView; onC
       } else setError(errorText(err));
     }
   }
+  const n = list?.length ?? 0;
+  const lead = `${plural(n)} ${n === 1 ? "uses" : "use"} this source and will be deleted too:`;
+  const rest = `${source.type === "csv" ? "The uploaded data is removed too." : "This removes the connection."} This can’t be undone.`;
+  const inline = list !== undefined && n > 0 && n <= INLINE_MAX && !list.some((d) => d.title.includes(","));
+  const loading = list === undefined && load.state === "loading";
   return (
     <ConfirmDelete
-      title={`Delete ${source.name}?`}
-      text={source.type === "csv" ? undefined : "This removes the connection."}
-      confirm={list === undefined || list.length === 0 ? "Delete source" : `Delete source and ${plural(list.length)}`}
+      title={`Delete ${quoted(source.name)}?`}
+      text={
+        inline ? (
+          <>
+            {lead} <Name>{list.map((d) => d.title).join(", ")}</Name>. {rest}
+          </>
+        ) : list && n > 0 ? (
+          lead
+        ) : loading ? (
+          "Loading dashboards..."
+        ) : (
+          rest
+        )
+      }
+      confirm={n === 0 ? "Delete source" : `Delete source and ${plural(n)}`}
       busy={busy}
       disabled={list === undefined}
       error={error ?? (load.state === "error" && !changed ? "The dashboards of this source could not be loaded." : undefined)}
+      warning={notice ? "The dashboards changed. Check the list and confirm again." : undefined}
       onConfirm={() => void remove()}
       onCancel={onCancel}
     >
-      {list === undefined && load.state === "loading" && <p className="help">Loading dashboards...</p>}
-      {list && list.length > 0 && (
+      {list && n > 0 && !inline && (
         <>
-          <p>{`${plural(list.length)} ${list.length === 1 ? "uses" : "use"} this source and will be deleted too:`}</p>
           <ul className="dialog-list" tabIndex={0} aria-label="Dashboards that will be deleted">
             {list.slice(0, LIST_CAP).map((d) => (
-              <li key={d.id}>{d.title}</li>
+              <li key={d.id}>
+                <Name>{d.title}</Name>
+              </li>
             ))}
-            {list.length > LIST_CAP && <li>{`and ${list.length - LIST_CAP} more`}</li>}
+            {n > LIST_CAP && <li>{`and ${n - LIST_CAP} more`}</li>}
           </ul>
+          <p>{rest}</p>
         </>
       )}
-      {source.type === "csv" && <p>The uploaded data is removed too.</p>}
-      {notice && <Notice>The dashboards changed. Check the list and confirm again.</Notice>}
+      {loading && <p>{rest}</p>}
     </ConfirmDelete>
   );
 }

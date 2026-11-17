@@ -244,7 +244,7 @@ describe("the first-run screen", () => {
     await user.click(await screen.findByRole("button", { name: "Actions for CRM" }));
     expect(logos()).toHaveLength(0);
     await user.click(screen.getByRole("menuitem", { name: "Delete source" }));
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete CRM?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Delete “CRM”?" });
     await user.click(await within(dialog).findByRole("button", { name: "Delete source" }));
     await screen.findByText(/No data source yet/);
     expect(logos()).toHaveLength(1);
