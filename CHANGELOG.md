@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Replace the file of a CSV source, backend (`replace-csv-source`, 1 of 2)
+
+- **New:** `PUT /api/v1/sources/{id}/csv?affected=N` (admin) replaces the file of a CSV source: the new file is loaded into a new dataset under the old table name, the columns are compared by name, and in one transaction the source is pointed at the new dataset and an audit entry of kind `replace` is written; the old dataset is dropped after the commit. A failure before the commit keeps the old data and drops the new dataset. `POST /api/v1/sources/{id}/csv/preview` (admin) compares a file with the source without loading it (rows, columns kept, retyped, added and removed, every dashboard of the source and the widgets that would break, by title). Without the right `affected` number a replacement that would break widgets answers `409 widgets_affected` with a fresh preview; `409 source_not_csv`, `409 source_changed`, `429 csv_busy` (one CSV file per replica at a time). Nothing is fixed: affected widgets show their normal error.
+- **New:** `previewCsv` in `@paneloom/data`; `loadCsv` keeps a `tableName` that already is an identifier. `text/tab-separated-values` is accepted next to `text/csv` on the upload and the two new routes.
+- **Upgrade note:** migration `0013_audit_replace.sql` rebuilds the `audit.kind` check to allow `replace`. It briefly locks `audit`; the table is small. `GET /api/v1/runs?kind=replace` and its message for an unknown kind ("Must be generate, edit, run, delete, chat or replace.") follow. The dialogs and the "Replace file" menu item are the second half of this change.
+
 ### Every dialog and notice uses the design-system Dialog and Notice (`dialog-notice`, 2 of 2)
 
 - **Dialogs:** Connect PostgreSQL and Upload CSV (`connect`, `upload`, close on the scrim only while the form is pristine), delete source, delete dashboard (list and dashboard page) and revoke token (`danger`, Cancel first and the danger button last, the name in curly quotes in the title and in bold in the text, "This can’t be undone."), the Settings privacy question (`confirm`), Version history (`confirm`, no footer) and Access token created (`token`: no "×", only "Done", Escape and the scrim do not close it). The delete-source text is one bold run for up to 5 titles without a comma, else the list.

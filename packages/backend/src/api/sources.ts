@@ -319,7 +319,7 @@ export function takeCsvSlot(): () => void {
 export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
   void app.register(async (csv) => {
     csv.removeAllContentTypeParsers();
-    csv.addContentTypeParser("text/csv", (_req, payload, done) => done(null, payload));
+    csv.addContentTypeParser(["text/csv", "text/tab-separated-values"], (_req, payload, done) => done(null, payload));
     csv.route({
       method: "POST",
       url: "/api/v1/sources/csv",
