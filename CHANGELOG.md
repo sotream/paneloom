@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Tests derive migration counts
+
+- **Changed:** the backend integration tests take the applied-version lists and the migration count after a migrate from the file names in `packages/backend/migrations/` (`migrationVersions()`), so a new migration needs no test edit.
+
 ### Export a widget's data to CSV and Excel, backend (`widget-data-export`, 1 of 2)
 
 - **New:** `POST /api/v1/dashboards/{id}/widgets/{widgetId}/export?format=csv|xlsx` (viewer) answers a file with the rows of the widget's query under the dashboard filters: CSV (RFC 4180, UTF-8 with a byte-order mark, a leading `'` on a text cell that starts with `=`, `+`, `-`, `@`, tab or CR) or `.xlsx` (sheets "Data" and "About", written by our own code on `node:zlib`; no new dependency). It runs through the run route's own code (`executeWidget`: hidden-column refusal, run slots, source budget, deadline, row cap) and runs no extra aggregate. `X-Paneloom-Rows` and `X-Paneloom-Truncated` say what was written; a cut result also ends the file name in `-truncated`.
