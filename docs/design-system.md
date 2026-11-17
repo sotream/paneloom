@@ -40,7 +40,7 @@ The stylesheet needs the token CSS loaded first. The light theme is `:root`, the
 | `BarChart`, `BarRow` | The body of a widget: one series as horizontal bars, one `BarRow` per category, largest first, `Other` last. |
 | `DataTable`, `TableHeaderCell`, `TableCell` | The body of a widget: a header row and body rows, sortable headers, columns by priority, a note that is always shown. |
 | `DataNote` | The line under a chart or table: what was done with the data (folded, cut, sorted) and at most one action. |
-| `WidgetShell` | The frame around every widget: header, body, and in some states a footer. It sets `--ring-offset` for the controls inside it. The header icons are in two groups: those that change the view in place (`tableToggle`, "Show as table") first, then a 1 px `border-default` divider (`role="separator"`, shown only when both groups are present), then Show query and Edit. |
+| `WidgetShell` | The frame around every widget: header, body, and in some states a footer. It sets `--ring-offset` for the controls inside it. The header icons are in two groups: those that change the view in place (`tableToggle`, "Show as table") first, then a 1 px `border-default` divider (`role="separator"`, shown only when both groups are present), then Show query and Edit. The border ladder: default 1 px `border-default`, hover 1 px `border-strong` (only with `canEdit`, colour only, `motion-duration-fast`, default cursor, not on touch), peek 2 px `border-strong` (not built yet), selected 2 px `text-default`. Story: `WidgetShell / Hover`. |
 
 Not a catalog entry: the model never emits these, so they are not part of the dashboard description.
 
@@ -48,7 +48,7 @@ Not a catalog entry: the model never emits these, so they are not part of the da
 
 Hover and focus are CSS (`:hover`, `:focus-visible`), not props, so no ring appears after a click. Disabled is the native `disabled` attribute, changes colour only, never opacity, and does not react to hover or to a press. Pressed (`:active`) is a scale to 0.98 of `Button` and `IconButton` over `--motion-duration-fast` and `--motion-ease-standard`, with no colour change; with reduced motion there is no transform at all; menu items and cards have no pressed state (the designer's answer of 2026-11-16). Application state is a prop (`pressed`, `selected`); a Figma variant that only describes interaction is CSS.
 
-The focus ring is one shape: a 2 px gap in the colour of the surface behind the control, then a 4 px accent ring. The gap colour is the variable `--ring-offset`, which defaults to the canvas colour. A surface that is not the canvas sets it to its own fill: `WidgetShell` does (`--color-surface-default`), and a popover must set `--color-surface-popover`: `.pl-filter-popover` does (a test keeps it; the Storybook story `Filter / Popover focus` shows the ring of Clear and Apply). Figma has two ring styles only because it cannot read the parent's fill.
+The focus ring is one shape: a 2 px gap in the colour of the surface behind the control, then a 4 px ring in ink (`text-default`, not the accent: the accent reads like `status-error`). The gap colour is the variable `--ring-offset`, which defaults to the canvas colour. A surface that is not the canvas sets it to its own fill: `WidgetShell` does (`--color-surface-default`), and a popover must set `--color-surface-popover`: `.pl-filter-popover` does (a test keeps it; the Storybook story `Filter / Popover focus` shows the ring of Clear and Apply). Figma has two ring styles only because it cannot read the parent's fill.
 
 ### KpiCard
 
