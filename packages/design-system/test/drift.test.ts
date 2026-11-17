@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { allStyles, cssNames, exportCss, fixtureCss, missingVariables, styleFiles, readStyle } from "./helpers.js";
+import { NAMED_FALLBACKS, allStyles, cssNames, exportCss, fixtureCss, missingVariables, styleFiles, readStyle } from "./helpers.js";
 
 describe("token drift", () => {
   it("every variable the stylesheets use exists in the token CSS (neutral fixture of the designer's shape)", () => {
-    expect(missingVariables(allStyles(), cssNames(fixtureCss()))).toEqual([]);
+    expect(missingVariables(allStyles(), new Set([...cssNames(fixtureCss()), ...NAMED_FALLBACKS]))).toEqual([]);
   });
 
   it("names the missing variable", () => {
@@ -16,7 +16,7 @@ describe("token drift", () => {
   });
 
   it("every variable exists in the committed export (both themes)", () => {
-    expect(missingVariables(allStyles(), cssNames(exportCss()))).toEqual([]);
+    expect(missingVariables(allStyles(), new Set([...cssNames(exportCss()), ...NAMED_FALLBACKS]))).toEqual([]);
   });
 
   // The ring is one shape in CSS (2 px gap, 4 px accent) because the effect tokens bake the gap colour in.

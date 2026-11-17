@@ -1,0 +1,223 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useId, useState, type ReactNode } from "react";
+import { Button, Dialog, DialogFooter, FileDrop, FormField, Notice, PasswordField, TextField, TokenValue } from "@paneloom/design-system";
+import { Stack } from "./frame.js";
+
+const meta = { title: "Dialog", component: Dialog, parameters: { design: { figma: "Dialog" } } } satisfies Meta<typeof Dialog>;
+export default meta;
+type Story = StoryObj;
+
+/** Three cards on the canvas, as in the designer's example: what the scrim covers. */
+function Cards() {
+  const card = { flex: "none", boxSizing: "border-box", width: "calc(var(--layout-row-unit) * 2.8)", height: "calc(var(--layout-row-unit) * 1.95)", background: "var(--color-surface-default)", border: "1px solid var(--color-border-default)", borderRadius: "var(--radius-widget)" } as const;
+  return (
+    <div style={{ display: "flex", gap: "var(--space-6)", boxSizing: "border-box", width: "100%", overflow: "hidden", padding: "var(--space-7)", paddingTop: "calc(var(--layout-row-unit) * 1.3)" }}>
+      <div style={card} />
+      <div style={card} />
+      <div style={card} />
+    </div>
+  );
+}
+
+/**
+ * A stage the size of a screen piece. A transform makes it the containing block of the fixed scrim, so the dialog fills the stage and not the whole Storybook page;
+ * in the app the scrim fills the viewport. Closing (Escape, the x, Cancel, the scrim where the type allows it) shows a button that opens it again.
+ */
+function Stage({ cards = false, make }: { cards?: boolean; make: (close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(true);
+  return (
+    <div style={{ position: "relative", transform: "translateZ(0)", overflow: "hidden", boxSizing: "border-box", height: "calc(var(--layout-row-unit) * 9)", background: "var(--color-surface-canvas)", border: "1px solid var(--color-border-default)" }}>
+      {cards && <Cards />}
+      {!open && (
+        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Button onClick={() => setOpen(true)}>Open the dialog</Button>
+        </div>
+      )}
+      {open && make(() => setOpen(false))}
+    </div>
+  );
+}
+
+function ConfirmDialog({ close }: { close: () => void }) {
+  const d = useId();
+  return (
+    <Dialog type="confirm" title="Replace the file of “paneloom_shop_orders”?" describedBy={d} onClose={close}>
+      <p id={d}>Both dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names.</p>
+      <DialogFooter>
+        <Button onClick={close}>Cancel</Button>
+        <Button variant="primary" onClick={close}>Replace file</Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
+function DangerDialog({ close }: { close: () => void }) {
+  const d = useId();
+  return (
+    <Dialog type="danger" title="Delete “Q3 sales”?" describedBy={d} onClose={close}>
+      <p id={d}>
+        This removes <strong>Q3 sales</strong> and its history. This can’t be undone.
+      </p>
+      <DialogFooter>
+        <Button onClick={close}>Cancel</Button>
+        <Button variant="danger" onClick={close}>Delete dashboard</Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
+function ConnectDialog({ close, result }: { close: () => void; result?: boolean }) {
+  const [name, setName] = useState("");
+  return (
+    <Dialog type="connect" title="Connect PostgreSQL" dirty={name !== ""} onClose={close}>
+      <form onSubmit={(e) => { e.preventDefault(); close(); }}>
+        <FormField label="Name" help="Shown in Sources and in the chat." required>
+          {(c) => <TextField {...c} value={name} onChange={(e) => setName(e.target.value)} />}
+        </FormField>
+        <div style={{ display: "flex", gap: "var(--space-3)" }}>
+          <div style={{ flex: "1 1 0", minWidth: 0 }}>
+            <FormField label="Host" required>{(c) => <TextField {...c} defaultValue="db.internal.example.com" />}</FormField>
+          </div>
+          <div style={{ flex: "none", width: "calc(var(--space-7) * 3)" }}>
+            <FormField label="Port" required>{(c) => <TextField {...c} defaultValue="5432" />}</FormField>
+          </div>
+        </div>
+        <FormField label="Database" required>{(c) => <TextField {...c} defaultValue="analytics" />}</FormField>
+        <FormField label="User" help="Use a read-only role. Paneloom only reads data." required>{(c) => <TextField {...c} defaultValue="paneloom_reader" />}</FormField>
+        <FormField label="Password" required>{(c) => <PasswordField {...c} autoComplete="off" defaultValue="example-password" />}</FormField>
+        {result && (
+          <Notice tone="error" title="Couldn’t connect">
+            Password authentication failed for user “analyst”. Check the password, then test again.
+          </Notice>
+        )}
+        <DialogFooter start={<Button variant="ghost">Test connection</Button>}>
+          <Button onClick={close}>Cancel</Button>
+          <Button variant="primary" type="submit">Connect</Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
+  );
+}
+
+function UploadDialog({ close }: { close: () => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  return (
+    <Dialog type="upload" title="Upload CSV" dirty={file !== null} onClose={close}>
+      <form onSubmit={(e) => { e.preventDefault(); close(); }}>
+        <FormField label="Name" help="Defaults to the file name.">
+          {(c) => <TextField {...c} defaultValue="Shop orders" />}
+        </FormField>
+        <FormField label="File" required>
+          {(c) => <FileDrop {...c} accept=".csv,text/csv" file={file} onFiles={(f) => setFile(f[0] ?? null)} onCancel={() => setFile(null)} />}
+        </FormField>
+        <DialogFooter>
+          <Button onClick={close}>Cancel</Button>
+          <Button variant="primary" type="submit">Upload</Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
+  );
+}
+
+/** The value is example text, not a secret. */
+function TokenDialog({ close }: { close: () => void }) {
+  const d = useId();
+  return (
+    <Dialog type="token" title="Access token created" describedBy={d}>
+      <p id={d}>Copy it now and keep it somewhere safe. You won’t see it again: if you lose it, revoke it and create a new one.</p>
+      <TokenValue value="pnl_example0000_not_a_real_token" copyable meta="Role: editor · expires in 90 days" />
+      <DialogFooter>
+        <Button variant="primary" onClick={close}>Done</Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
+const VERSIONS = ["Version 7, today", "Version 6, yesterday", "Version 5, 3 days ago", "Version 4, last week"];
+function InformationDialog({ close }: { close: () => void }) {
+  return (
+    <Dialog type="confirm" role="dialog" title="Version history" onClose={close}>
+      <ul style={{ margin: 0, paddingLeft: "var(--space-5)", color: "var(--color-text-muted)" }}>
+        {VERSIONS.map((v) => <li key={v}>{v}</li>)}
+      </ul>
+    </Dialog>
+  );
+}
+
+function LongDialog({ close }: { close: () => void }) {
+  const d = useId();
+  return (
+    <Dialog type="danger" title="Delete “Orders”?" describedBy={d} onClose={close}>
+      <div id={d}>
+        <p>These 40 dashboards use this source and will be deleted too:</p>
+        <ul style={{ margin: "var(--space-2) 0 0", paddingLeft: "var(--space-5)", color: "var(--color-text-muted)" }}>
+          {Array.from({ length: 40 }, (_, i) => <li key={i}><strong>Dashboard {i + 1}</strong></li>)}
+        </ul>
+      </div>
+      <DialogFooter>
+        <Button onClick={close}>Cancel</Button>
+        <Button variant="danger" onClick={close}>Delete source and 40 dashboards</Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
+const make = {
+  confirm: (close: () => void) => <ConfirmDialog close={close} />,
+  danger: (close: () => void) => <DangerDialog close={close} />,
+  connect: (close: () => void) => <ConnectDialog close={close} />,
+  upload: (close: () => void) => <UploadDialog close={close} />,
+  token: (close: () => void) => <TokenDialog close={close} />,
+  information: (close: () => void) => <InformationDialog close={close} />,
+};
+
+/** `confirm`: a decision that is not destructive; "Cancel" first and the `primary` main action last, focus on Cancel. Esc and the scrim close it. */
+export const Confirm: Story = { render: () => <Stage make={make.confirm} /> };
+/** `danger`: an alert dialog; the name in bold, "This can’t be undone.", Cancel first with focus, the `danger` button last. Esc and the scrim close it. */
+export const Danger: Story = { render: () => <Stage make={make.danger} /> };
+/** `connect`: a form, 480 px, focus on the first field, "Test connection" (ghost) at the left. Esc closes; the scrim closes it only while nothing is typed (type in Name, then click the scrim). */
+export const Connect: Story = { render: () => <Stage make={make.connect} /> };
+/** `connect` with the result of a test above the footer, as a `Notice`. */
+export const ConnectTestResult: Story = { render: () => <Stage make={(close) => <ConnectDialog close={close} result />} /> };
+/** `upload`: a form, 480 px, focus on the file control; the scrim closes it until a file is chosen. */
+export const Upload: Story = { render: () => <Stage make={make.upload} /> };
+/** `token`: no x; Esc and the scrim do nothing, only "Done" closes it. The value is in the row once, and `Copy` has the focus. */
+export const Token: Story = { render: () => <Stage make={make.token} /> };
+/** The information-only `confirm` (Version history): `role="dialog"`, no footer, the x has the focus; Esc, the x and the scrim close it. */
+export const InformationOnly: Story = { render: () => <Stage make={make.information} /> };
+/** Taller than the stage: the box scrolls as a whole and the scrim does not. */
+export const LongContent: Story = { render: () => <Stage make={(close) => <LongDialog close={close} />} /> };
+
+/** The five types and the information-only one over the scrim with cards behind it, as in the designer's example. */
+export const ConfirmOverScrim: Story = { render: () => <Stage cards make={make.confirm} /> };
+export const DangerOverScrim: Story = { render: () => <Stage cards make={make.danger} /> };
+export const ConnectOverScrim: Story = { render: () => <Stage cards make={make.connect} /> };
+export const UploadOverScrim: Story = { render: () => <Stage cards make={make.upload} /> };
+export const TokenOverScrim: Story = { render: () => <Stage cards make={make.token} /> };
+export const InformationOnlyOverScrim: Story = { render: () => <Stage cards make={make.information} /> };
+
+/** A phone: 375 px wide, the box is full width with 16 px margins and nothing scrolls sideways. */
+export const Phone: Story = {
+  render: () => (
+    <Stack>
+      <div style={{ width: 375, maxWidth: "100%" }}>
+        <Stage cards make={make.connect} />
+      </div>
+    </Stack>
+  ),
+};
+
+/** The scrim of the real thing: it fills the viewport (no stage), so the layout check can open a dialog at 375 px. Escape and Cancel close it. */
+export const Viewport: Story = {
+  render: () => <Page />,
+};
+function Page() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      <Cards />
+      {!open && <Button onClick={() => setOpen(true)}>Open the dialog</Button>}
+      {open && <ConnectDialog close={() => setOpen(false)} />}
+    </>
+  );
+}

@@ -109,3 +109,39 @@ describe("the layout thumbnail (designer answers 2026-11-16)", () => {
     });
   }
 });
+
+describe("the Notice and the dialog's Close icon (dialog-notice)", () => {
+  const read = (file: string) => JSON.parse(readFileSync(resolve(dir, file), "utf8")) as Record<string, Record<string, { $value: string }>>;
+  /** A colour token as `#rrggbb`, following `{color.x}` aliases. `status-success` and `status-warning` come from the export when it has them, else from the data colours they equal (notice.css does the same). */
+  const colour = (theme: "light" | "dark", name: string): string => {
+    const data = { "status-success": "semantic-favourable", "status-warning": "semantic-threshold" } as Record<string, string>;
+    let v = hex(theme, name) || read(`data.${theme}.json`)["data"]?.[data[name] ?? ""]?.$value || "";
+    for (let i = 0; i < 5 && v.startsWith("{color."); i++) v = hex(theme, v.slice(7, -1));
+    return v;
+  };
+  // [what it is for, foreground, background, limit]: text 4.5 (WCAG 1.4.3), a tone edge or an icon 3 (1.4.11). A failure names the pair.
+  const pairs: [string, string, string, number][] = [
+    ["the title", "text-default", "surface-sunken", 4.5],
+    ["the message", "text-muted", "surface-sunken", 4.5],
+    ["the info edge and icon", "icon-muted", "surface-sunken", 3],
+    ["the success edge and icon", "status-success", "surface-sunken", 3],
+    ["the warning edge and icon", "status-warning", "surface-sunken", 3],
+    ["the error edge and icon", "status-error", "surface-sunken", 3],
+    ["the Close icon on the dialog box", "icon-muted", "surface-popover", 3],
+  ];
+  for (const theme of ["light", "dark"] as const) {
+    for (const [what, fg, bg, limit] of pairs) {
+      it(`${what}: ${fg} on ${bg} is at least ${limit}:1 in the ${theme} theme`, () => {
+        const [a, b] = [colour(theme, fg), colour(theme, bg)];
+        expect(a, fg).toMatch(/^#[0-9a-f]{6}$/i);
+        expect(b, bg).toMatch(/^#[0-9a-f]{6}$/i);
+        expect(ratio(a, b), `${fg} on ${bg}`).toBeGreaterThanOrEqual(limit);
+      });
+    }
+  }
+  it("the pairs are measured, not assumed: the ratios are the ones the spec lists", () => {
+    expect(ratio(colour("light", "status-warning"), colour("light", "surface-sunken"))).toBeCloseTo(4.3, 1);
+    expect(ratio(colour("dark", "status-success"), colour("dark", "surface-sunken"))).toBeCloseTo(7.1, 1);
+    expect(ratio(colour("light", "text-muted"), colour("light", "surface-sunken"))).toBeCloseTo(7.4, 1);
+  });
+});
