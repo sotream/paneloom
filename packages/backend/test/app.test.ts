@@ -1,7 +1,7 @@
 import net from "node:net";
 import { Writable } from "node:stream";
 import { describe, expect, it } from "vitest";
-import { buildApp, createState } from "../src/app.js";
+import { buildApp, createState, hostAllowed } from "../src/app.js";
 import { withTransitionLog, type Readiness } from "../src/health.js";
 import { createLogger } from "../src/logger.js";
 
@@ -246,5 +246,55 @@ describe("error format over a real socket", () => {
       expect(res.json()).toEqual({ error: "not_found" });
       expect(res.headers["content-type"]).toBe(JSON_CT);
     }
+  });
+});
+
+describe("Host check (audit M6, DNS rebinding)", () => {
+  const get = (app: ReturnType<typeof setup>["app"], host: string, url = "/api/v1/session") => app.inject({ url, headers: { host } });
+
+  it("answers 421 for a foreign Host, with the usual headers and no data", async () => {
+    const { app } = setup();
+    const res = await get(app, "rebind.attacker.example:8080");
+    expect(res.statusCode).toBe(421);
+    expect(res.json()).toEqual({ error: "misdirected_request" });
+    expect(res.headers["cache-control"]).toBe("no-store");
+    expect(res.headers["x-request-id"]).toBeTruthy();
+  });
+
+  it("without PUBLIC_URL accepts loopback names on any port, and nothing else", async () => {
+    const { app } = setup();
+    for (const h of ["localhost", "localhost:8080", "LOCALHOST:1", "127.0.0.1:8080", "[::1]:8080", "[::1]"]) expect((await get(app, h, "/livez")).statusCode, h).toBe(200);
+    for (const h of ["paneloom.example.com", "127.0.0.1.attacker.example", "localhost.attacker.example:8080", "[::2]:8080", "0.0.0.0:8080"]) {
+      expect((await get(app, h, "/api/v1/session")).statusCode, h).toBe(421);
+    }
+  });
+
+  it("with PUBLIC_URL accepts its host, with the port when it has one", async () => {
+    const log = createLogger("silent", new Writable({ write: (_c, _e, cb) => cb() }));
+    const app = buildApp({ log, state: createState(), readiness: async () => ({ store: "ok", migrations: "ok" }), publicHost: "paneloom.example.com" });
+    expect((await get(app, "paneloom.example.com", "/nope")).statusCode).toBe(404);
+    expect((await get(app, "PANELOOM.example.com", "/nope")).statusCode).toBe(404);
+    expect((await get(app, "paneloom.example.com:8443", "/nope")).statusCode).toBe(421);
+    expect((await get(app, "other.example.com", "/nope")).statusCode).toBe(421);
+    expect((await get(app, "127.0.0.1:8080", "/nope")).statusCode).toBe(404);
+    const withPort = buildApp({ log, state: createState(), readiness: async () => ({ store: "ok", migrations: "ok" }), publicHost: "10.0.0.5:8080" });
+    expect((await get(withPort, "10.0.0.5:8080", "/nope")).statusCode).toBe(404);
+    expect((await get(withPort, "10.0.0.5", "/nope")).statusCode).toBe(421);
+  });
+
+  it("a missing Host is refused", () => {
+    expect(hostAllowed(undefined)).toBe(false);
+    expect(hostAllowed("")).toBe(false);
+  });
+
+  it("exempts the probes: the orchestrator calls a pod by its IP", async () => {
+    const { app, state } = setup();
+    state.started = true;
+    for (const url of ["/livez", "/readyz", "/startupz"]) expect((await get(app, "10.1.2.3:8080", url)).statusCode, url).toBe(200);
+  });
+
+  it("checks every route, static files and unknown paths included", async () => {
+    const { app } = setup();
+    for (const url of ["/", "/assets/x.js", "/auth/login", "/nope"]) expect((await get(app, "evil.example", url)).statusCode, url).toBe(421);
   });
 });

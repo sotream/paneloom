@@ -19,7 +19,7 @@ afterAll(async () => {
 /** Sends the request line as written, so the client does not normalise the path. */
 function raw(port: number, method: string, path: string): Promise<string> {
   return new Promise((resolve, reject) => {
-    const s = net.connect(port, "127.0.0.1", () => s.write(`${method} ${path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n`));
+    const s = net.connect(port, "127.0.0.1", () => s.write(`${method} ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n`));
     let out = "";
     s.on("data", (d) => (out += d));
     s.on("end", () => resolve(out));

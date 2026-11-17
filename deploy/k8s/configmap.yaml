@@ -7,3 +7,5 @@ data:
   SHUTDOWN_TIMEOUT: "30"
   LOG_LEVEL: info
   AUTO_MIGRATE: "false"
+  # the origin people use, the same as the Ingress host; any other Host is answered 421 (docs/security.md)
+  PUBLIC_URL: https://paneloom.example.com

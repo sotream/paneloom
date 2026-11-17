@@ -5,8 +5,8 @@ import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "../src/config.js";
 
 const URL_OK = "postgres://u:p@db.example/paneloom";
-const TOKEN = "t".repeat(32);
-const KEY = "a".repeat(64);
+const TOKEN = "test-token-Zk3qR9vLm2XwP7aB";
+const KEY = "9f2c41e7a6b05d38c1e4f7a29b60d3857ce1a4f0b92d6783e5c0a1d4f8b3726e";
 const SECRETS = { AUTH_TOKEN: TOKEN, SECRET_KEY: KEY };
 
 function problems(env: Record<string, string>, cmd: "serve" | "migrate" | "healthcheck" = "serve") {
@@ -159,8 +159,8 @@ describe("app variables (serve only)", () => {
   });
 
   it("accepts the key as hex and as padded or unpadded base64", () => {
-    const raw = Buffer.alloc(32, 9);
-    for (const k of ["b".repeat(64), raw.toString("base64"), raw.toString("base64url"), raw.toString("base64").replace(/\+/g, "-").replace(/\//g, "_")])
+    const raw = Buffer.from("9f2c41e7a6b05d38c1e4f7a29b60d3857ce1a4f0b92d6783e5c0a1d4f8b3726e", "hex");
+    for (const k of ["9f2c41e7a6b05d38c1e4f7a29b60d3857ce1a4f0b92d6783e5c0a1d4f8b3726e", raw.toString("base64"), raw.toString("base64url"), raw.toString("base64").replace(/\+/g, "-").replace(/\//g, "_")])
       expect(loadConfig({ ...base, SECRET_KEY: k }, "serve").secretKey).toHaveLength(32);
     expect(() => loadConfig({ ...base, SECRET_KEY: Buffer.alloc(31).toString("base64") }, "serve")).toThrow();
   });
@@ -168,7 +168,7 @@ describe("app variables (serve only)", () => {
   it("limits the token to printable ASCII without whitespace", () => {
     for (const t of ["a b".padEnd(20, "x"), "x".repeat(257), "tøken".padEnd(20, "x"), "x".repeat(15)])
       expect(() => loadConfig({ ...base, AUTH_TOKEN: t }, "serve"), t).toThrow();
-    expect(loadConfig({ ...base, AUTH_TOKEN: "x".repeat(256) }, "serve").authToken).toHaveLength(256);
+    expect(loadConfig({ ...base, AUTH_TOKEN: "abcdefghij".repeat(26).slice(0, 256) }, "serve").authToken).toHaveLength(256);
   });
 
   it("takes the sandbox as a pair of different users and not the store", () => {
@@ -189,4 +189,57 @@ describe("app variables (serve only)", () => {
     expect(loadConfig({ DATABASE_URL: URL_OK, SECRET_KEY: KEY, AUTH_TOKEN_FILE: join(dir, "t") }, "serve").authToken).toBe(TOKEN);
     expect(() => loadConfig({ DATABASE_URL: URL_OK, AUTH_TOKEN: "x" }, "migrate")).not.toThrow();
   });
+});
+
+describe("placeholder and weak secrets (audit M6)", () => {
+  const env = (o: Record<string, string>) => ({ DATABASE_URL: URL_OK, ...SECRETS, ...o });
+  const ZEROS = "0".repeat(64);
+
+  it.each([
+    ["the all-zero key of the old Compose default", { SECRET_KEY: ZEROS }],
+    ["one repeated byte", { SECRET_KEY: "ab".repeat(32) }],
+    ["a short pattern", { SECRET_KEY: "0123".repeat(16) }],
+    ["the same key as base64 zeros", { SECRET_KEY: Buffer.alloc(32).toString("base64") }],
+    ["the old Compose token", { AUTH_TOKEN: "paneloom-dev-only-token" }],
+    ["the Kubernetes example token", { AUTH_TOKEN: "example-not-a-real-token-replace-me" }],
+    ["a repeated character", { AUTH_TOKEN: "t".repeat(32) }],
+  ])("refuses %s, says how to generate one and never prints it", (_what, o) => {
+    const name = Object.keys(o)[0]!;
+    const e = problems(env(o)).format();
+    expect(e).toMatch(new RegExp(`^ {2}${name}: refused, .*openssl rand -hex 32`, "m"));
+    expect(e).not.toContain(Object.values(o)[0]!);
+  });
+
+  it("refuses them from a file too", () => {
+    const dir = mkdtempSync(join(tmpdir(), "paneloom-weak-"));
+    writeFileSync(join(dir, "k"), ZEROS + "\n");
+    expect(problems({ DATABASE_URL: URL_OK, AUTH_TOKEN: TOKEN, SECRET_KEY_FILE: join(dir, "k") }).format()).toMatch(/^ {2}SECRET_KEY: refused/m);
+  });
+
+  it("still accepts a placeholder token only where there is no token check: migrate does not read it", () => {
+    expect(() => loadConfig({ DATABASE_URL: URL_OK, AUTH_TOKEN: "paneloom-dev-only-token", SECRET_KEY: ZEROS }, "migrate")).not.toThrow();
+  });
+
+  it("accepts generated values", () => {
+    expect(() => loadConfig(env({ AUTH_TOKEN: "3b9f0c7e5d1a4826b7c09e3f1d5a8b64c2e7f0a9d3b6851c4e7a2f9d0b3c6e18" }), "serve")).not.toThrow();
+  });
+});
+
+describe("PUBLIC_URL (the Host allowlist, audit M6)", () => {
+  const env = (o: Record<string, string> = {}) => ({ DATABASE_URL: URL_OK, ...SECRETS, ...o });
+
+  it("is optional in token mode and unset means loopback only", () => {
+    expect(loadConfig(env(), "serve").publicUrl).toBeUndefined();
+  });
+
+  it("is accepted in token mode, as an origin", () => {
+    expect(loadConfig(env({ PUBLIC_URL: "https://paneloom.example.com" }), "serve").publicUrl).toBe("https://paneloom.example.com");
+    expect(loadConfig(env({ PUBLIC_URL: "http://10.0.0.5:8080" }), "serve").publicUrl).toBe("http://10.0.0.5:8080");
+  });
+
+  it.each(["paneloom.example.com", "https://paneloom.example.com/app", "https://u:p@paneloom.example.com", "ftp://x.example"])(
+    "refuses %s", (v) => {
+      expect(problems(env({ PUBLIC_URL: v })).format()).toMatch(/^ {2}PUBLIC_URL: must be the origin/m);
+    },
+  );
 });
