@@ -1,5 +1,7 @@
 # Upgrade fixture: a store written by the previous version
 
+The applied-version lists asserted after a migrate (and the migration counts) are derived from `packages/backend/migrations/` by `migrationVersions()` in `packages/backend/test/helpers.ts`; a new migration needs no test edit. Only the list a fixture starts with is written out.
+
 `store-0004-v1.sql` is a plain SQL dump (`pg_dump --no-owner --no-privileges --column-inserts`, PostgreSQL 16.9) of an internal store written by the code before dashboard version 2 and before migration `0005`.
 
 | | |

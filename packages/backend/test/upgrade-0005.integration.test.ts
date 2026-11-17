@@ -4,7 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { encryptSecret } from "../src/crypto.js";
 import { createFixtures, KEY, SRC_URL, startService, type Service } from "./api-harness.js";
-import { DATABASE_URL, resetDatabase, spawnCli, withClient } from "./helpers.js";
+import { DATABASE_URL, resetDatabase, spawnCli, withClient, migrationVersions } from "./helpers.js";
 
 // The second generation of the upgrade fixture: a store written by the code before migration 0006 (dashboards already at version 2).
 // It backs "migrations only go forward" for the setting `category_values` (fixtures/upgrade/README.md).
@@ -35,7 +35,7 @@ describe("a store written before migration 0006", () => {
     expect(await m.exit, m.stderr()).toBe(0);
     const settings = await withClient(async (x) => (await x.query("SELECT include_samples, redact_columns, category_values FROM settings WHERE id = 1")).rows[0]);
     expect(settings).toEqual({ include_samples: false, redact_columns: [], category_values: true });
-    expect((await withClient(async (x) => (await x.query("SELECT version FROM schema_migrations ORDER BY version")).rows)).map((r: { version: number }) => r.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect((await withClient(async (x) => (await x.query("SELECT version FROM schema_migrations ORDER BY version")).rows)).map((r: { version: number }) => r.version)).toEqual(migrationVersions());
   });
 
   it("serves the old store: the dashboard reads, its widgets run and the settings say category values are on", async () => {
