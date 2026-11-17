@@ -274,7 +274,7 @@ describe("the body, the history and the cap", () => {
     for (const i of [1, 2]) expect(history, `turn ${i}`).not.toContain(`turn-marker-${String(i).padStart(2, "0")}`);
   });
 
-  it.fails("BUG: turns that arrive at the same time leave more than 500 messages stored (502 after 251 turns), and the oldest stays", async () => {
+  it("turns that arrive at the same time leave more than 500 messages stored (502 after 251 turns), and the oldest stays", async () => {
     const d = await newDash();
     svc().script([json({ outcome: "message", text: "ok" })]);
     // the first turn alone, then 250 more in batches (their order among themselves does not matter here)
@@ -294,7 +294,7 @@ describe("the body, the history and the cap", () => {
     expect(stored).toBe(500);
     expect(t.messages).toHaveLength(500);
     expect(texts).not.toContain("m-first");
-    expect(t.messages[0].role).toBe("assistant"); // the answer to m-first is the oldest left
+    expect(t.messages[0].role).toBe("user"); // m-first and its answer (the first two) are dropped; each turn stores its pair together, so the oldest left starts a pair
   }, 600_000);
 });
 
