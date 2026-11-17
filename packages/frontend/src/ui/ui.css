@@ -65,7 +65,7 @@ a { color: var(--color-accent-text); }
   -webkit-text-fill-color: var(--color-text-default);
   caret-color: var(--color-text-default);
 }
-.pl-textfield:-webkit-autofill:focus-visible, .pl-field-native:-webkit-autofill:focus-visible { box-shadow: inset 0 0 0 100vmax var(--color-surface-default), var(--pl-ring); }
+.pl-textfield:-webkit-autofill:focus-visible, .pl-field-native:-webkit-autofill:focus-visible { box-shadow: inset 0 0 0 100vmax var(--color-surface-default), 0 0 0 2px var(--color-surface-canvas), 0 0 0 4px var(--color-accent-fill); }
 /* A form field of the design system: the space between two of them (the field itself has none). */
 .pl-field, .pl-switch-field { margin-bottom: var(--space-3); }
 .help { margin: 0; color: var(--color-text-muted); font-size: 0.9rem; }
