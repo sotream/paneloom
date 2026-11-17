@@ -1,7 +1,7 @@
 import { DataError } from "./errors.js";
 
 const KEYWORDS = new Set(
-  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC NULLS LAST LIMIT AS DISTINCT IS NOT NULL ILIKE ANY ALL BETWEEN TEXT".split(" "),
+  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC NULLS LAST LIMIT AS DISTINCT IS NOT NULL ILIKE ANY ALL BETWEEN TEXT LEFT JOIN ON".split(" "),
 );
 const FUNCTIONS = new Set(["count", "sum", "avg", "min", "max", "date_trunc"]);
 const MAX_LENGTH = 100_000;
@@ -11,6 +11,48 @@ const fail = (): never => {
 };
 const isWord = (c: string | undefined) => c !== undefined && /[A-Za-z0-9_$]/.test(c);
 const isSpace = (c: string | undefined) => c === " " || c === "\t" || c === "\n" || c === "\r";
+
+
+const MAX_JOINS = 4;
+const CLAUSE_END = new Set(["WHERE", "GROUP", "ORDER", "LIMIT"]);
+
+/**
+ * The FROM clause, checked over the tokens of a statement whose every token the scan already allowed (`Q` a quoted identifier, words upper-cased,
+ * punctuation as itself): there is one `FROM`, and up to the next clause the tokens are `Q [. Q]` and then one to four times
+ * `LEFT JOIN Q . Q AS Q ON Q . Q = Q . Q [AND Q . Q = Q . Q]*`; `LEFT`, `JOIN` and `ON` appear nowhere else. So there is no comma join and no other join.
+ */
+function assertFromClause(toks: readonly string[]): void {
+  const from = toks.indexOf("FROM");
+  if (from < 0) return toks.some((t) => t === "LEFT" || t === "JOIN" || t === "ON") ? fail() : undefined;
+  if (toks.indexOf("FROM", from + 1) >= 0) return fail();
+  let end = from + 1;
+  while (end < toks.length && !CLAUSE_END.has(toks[end]!)) end++;
+  if (toks.some((t, i) => (t === "LEFT" || t === "JOIN" || t === "ON") && (i <= from || i >= end))) return fail();
+  const r = toks.slice(from + 1, end);
+  let p = 0;
+  const take = (...want: string[]) => {
+    for (const w of want) if (r[p++] !== w) return fail();
+  };
+  const col = () => take("Q", ".", "Q");
+  take("Q");
+  if (r[p] === ".") take(".", "Q");
+  let joins = 0;
+  while (p < r.length) {
+    if (++joins > MAX_JOINS) return fail();
+    take("LEFT", "JOIN");
+    col();
+    take("AS", "Q", "ON");
+    col();
+    take("=");
+    col();
+    while (r[p] === "AND") {
+      p++;
+      col();
+      take("=");
+      col();
+    }
+  }
+}
 
 /**
  * Accepts only the token set the compiler writes (see the query-compiler spec); anything else is refused.
@@ -23,6 +65,7 @@ export function assertSingleSelect(sql: unknown, dialect: "postgres" | "mysql" =
   const n = sql.length;
   let i = 0;
   let first = true;
+  const toks: string[] = [];
   while (i < n) {
     const c = sql[i]!;
     if (isSpace(c)) {
@@ -42,17 +85,20 @@ export function assertSingleSelect(sql: unknown, dialect: "postgres" | "mysql" =
         } else j++;
       }
       if (j === i + 1) return fail(); // empty identifier
+      toks.push("Q");
       i = j + 1;
     } else if (c === "$") {
       let j = i + 1;
       while (j < n && /[0-9]/.test(sql[j]!)) j++;
       const digits = j - i - 1;
       if (digits < 1 || digits > 5 || isWord(sql[j])) return fail();
+      toks.push("P");
       i = j;
     } else if (/[0-9]/.test(c)) {
       let j = i;
       while (j < n && /[0-9]/.test(sql[j]!)) j++;
       if (isWord(sql[j])) return fail();
+      toks.push("N");
       i = j;
     } else if (/[A-Za-z_]/.test(c)) {
       let j = i;
@@ -61,6 +107,8 @@ export function assertSingleSelect(sql: unknown, dialect: "postgres" | "mysql" =
       const word = sql.slice(i, j);
       const upper = word.toUpperCase();
       if (first && upper !== "SELECT") return fail();
+      if (!first && upper === "SELECT") return fail(); // no subquery: SELECT is the first token and only that
+      toks.push(upper);
       if (!KEYWORDS.has(upper)) {
         if (!FUNCTIONS.has(word.toLowerCase())) return fail();
         let k = j;
@@ -70,17 +118,22 @@ export function assertSingleSelect(sql: unknown, dialect: "postgres" | "mysql" =
       i = j;
     } else {
       const two = sql.slice(i, i + 2);
-      if (two === "<>" || two === ">=" || two === "<=" || two === "::") i += 2;
-      else if ("(),.*=<>".includes(c)) i++;
-      else return fail();
+      if (two === "<>" || two === ">=" || two === "<=" || two === "::") {
+        toks.push(two);
+        i += 2;
+      } else if ("(),.*=<>".includes(c)) {
+        toks.push(c);
+        i++;
+      } else return fail();
     }
     first = false;
   }
   if (first) return fail();
+  assertFromClause(toks);
 }
 
 const MYSQL_KEYWORDS = new Set(
-  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC LIMIT AS DISTINCT IS NOT NULL LIKE IN BETWEEN CAST DATETIME INTERVAL DAY HOUR MONTH".split(" "),
+  "SELECT FROM WHERE AND GROUP BY ORDER ASC DESC LIMIT AS DISTINCT IS NOT NULL LIKE IN BETWEEN CAST DATETIME INTERVAL DAY HOUR MONTH LEFT JOIN ON".split(" "),
 );
 const MYSQL_FUNCTIONS = new Set("count sum avg min max lower isnull date date_sub date_add weekday dayofmonth year quarter hour makedate".split(" "));
 
@@ -110,6 +163,7 @@ function assertMysqlSelect(sql: unknown): void {
   let i = 0;
   let first = true;
   let afterDot = false;
+  const toks: string[] = [];
   while (i < n) {
     const c = sql[i]!;
     if (isSpace(c)) {
@@ -122,17 +176,20 @@ function assertMysqlSelect(sql: unknown): void {
     if (c === "`") {
       const end = backtickEnd(sql, i);
       if (end < 0) return fail();
+      toks.push("Q");
       i = end + 1;
       // a quoted name followed by `(` is a call of a stored function (`db`.`f`(1)): the compiler never writes one
       let k = i;
       while (isSpace(sql[k])) k++;
       if (sql[k] === "(") return fail();
     } else if (c === "?") {
+      toks.push("P");
       i++;
     } else if (/[0-9]/.test(c)) {
       let j = i;
       while (j < n && /[0-9]/.test(sql[j]!)) j++;
       if (isWord(sql[j])) return fail();
+      toks.push("N");
       i = j;
     } else if (/[A-Za-z_]/.test(c)) {
       let j = i;
@@ -142,6 +199,7 @@ function assertMysqlSelect(sql: unknown): void {
       const upper = word.toUpperCase();
       if (first && upper !== "SELECT") return fail();
       if (!first && upper === "SELECT") return fail(); // no subquery: SELECT is the first token and only that
+      toks.push(upper);
       if (!MYSQL_KEYWORDS.has(upper)) {
         if (!MYSQL_FUNCTIONS.has(word.toLowerCase()) || sql[j] !== "(") return fail();
       }
@@ -149,15 +207,19 @@ function assertMysqlSelect(sql: unknown): void {
     } else {
       const two = sql.slice(i, i + 2);
       if (two === "--") return fail();
-      if (two === "<>" || two === ">=" || two === "<=") i += 2;
-      else if ("(),.*=<>-".includes(c)) {
+      if (two === "<>" || two === ">=" || two === "<=") {
+        toks.push(two);
+        i += 2;
+      } else if ("(),.*=<>-".includes(c)) {
         afterDot = c === ".";
+        toks.push(c);
         i++;
       } else return fail();
     }
     first = false;
   }
   if (first || afterDot) return fail();
+  assertFromClause(toks);
 }
 
 /** The number of `?` placeholders outside backtick identifiers of a statement that `assertSingleSelect(sql, "mysql")` accepted. */

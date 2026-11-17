@@ -98,6 +98,12 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
     schemaPromise ??= withTimeout(Promise.resolve(adapter.introspect(conn)), CHECK_TIMEOUT_MS, "introspect");
     return schemaPromise;
   };
+  // the relations of the fixture, for the adapter that lists none of its own yet (introspection of relations is checked by its own task)
+  const joinSchema = async (): Promise<Schema> => {
+    const sc = await schema();
+    return { ...sc, relations: sc.relations ?? conformanceFixture.relations.map((r) => ({ ...r, columns: r.columns.map((c) => ({ ...c })) })) };
+  };
+  const joined = async (spec: Spec, options?: Parameters<typeof adapter.compile>[2]) => adapter.execute(conn!, adapter.compile(spec, await joinSchema(), options), { ...defaultLimits });
   const run = async (spec: Spec | unknown, limits = defaultLimits) => {
     const sc = await schema();
     return adapter.execute(conn!, adapter.compile(spec, sc), { ...limits });
@@ -311,6 +317,62 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
     } },
     { id: "execute.reusable", title: "the connection survives", fn: async () => {
       expectEqual(await rowsOf(count()), [{ n: 12 }], "count after timeout and cancel");
+    } },
+    { id: "compile.joins", title: "joins follow the relations of the schema and nothing else", fn: async () => {
+      const sc = await joinSchema();
+      const orders = (over: Spec) => q({ table: "orders", measures: [{ agg: "count", alias: "n" }], limit: 10, ...over });
+      const c = adapter.compile(orders({ joins: [{ table: "customers" }], dimensions: [dim("region", "region", { table: "customers" })] }), sc);
+      if (!/\bLEFT JOIN\b/i.test(c.sql) || /\b(INNER|RIGHT|FULL|CROSS|NATURAL|USING)\b/i.test(c.sql)) throw new Error("the join is not a LEFT JOIN");
+      if (/orders_customer_fk/.test(c.sql)) throw new Error("a relation name is in the SQL");
+      const two = adapter.compile(orders({ joins: [{ table: "addresses", as: "billing", via: "orders_billing_fk" }, { table: "addresses", as: "shipping", via: "orders_shipping_fk" }] }), sc);
+      if (!two.sql.includes("billing") || !two.sql.includes("shipping") || /_fk/.test(two.sql)) throw new Error("two names for one table are not written as two joins, or a via is in the SQL");
+      const cases: [string, Spec, string, string | undefined][] = [
+        ["join_no_relation", orders({ joins: [{ table: "accounts" }] }), "join_no_relation", "/joins/0"],
+        ["join_ambiguous", orders({ joins: [{ table: "addresses" }] }), "join_ambiguous", "/joins/0"],
+        ["join_fan_out", q({ table: "customers", joins: [{ table: "orders" }], measures: [{ agg: "count", alias: "n" }] }), "join_fan_out", "/joins/0"],
+        ["join_alias", orders({ joins: [{ table: "customers", as: "orders" }] }), "join_alias", "/joins/0"],
+        ["unknown join table", orders({ joins: [{ table: "nope" }] }), "unknown_table", "/joins/0/table"],
+        ["a reference to a table that is not joined", orders({ dimensions: [dim("region", "r", { table: "customers" })] }), "unknown_table", "/dimensions/0/table"],
+      ];
+      for (const [what, spec, code, path] of cases) {
+        const err = await expectDataError(() => adapter.compile(spec, sc), code, what);
+        if (err.path !== path) throw new Error(`${what}: expected path ${show(path)}, got ${show(err.path)}`);
+      }
+      const two2 = orders({ joins: [{ table: "customers" }, { table: "addresses", as: "billing", via: "orders_billing_fk" }] });
+      await expectDataError(() => adapter.compile(two2, sc, { maxJoins: 1 }), "join_limit", "a join over maxJoins");
+      await expectDataError(() => adapter.compile(two2, sc, { maxJoins: 0 }), "join_disabled", "joins turned off");
+    } },
+    { id: "execute.joins", title: "a joined query returns the rows of its tables", fn: async () => {
+      const byRegion = q({ table: "orders", joins: [{ table: "customers" }], dimensions: [dim("region", "region", { table: "customers" })], measures: [{ agg: "sum", field: "amount", alias: "revenue" }], orderBy: [{ by: "region", dir: "asc" }] });
+      // the NULL key and the orphan have no customer: their rows stay, with an empty region, last
+      expectEqual((await joined(byRegion)).rows, [{ region: "EU", revenue: 90 }, { region: "US", revenue: 30 }, { region: null, revenue: 90 }], "revenue by the region of the customer");
+      const cities = q({
+        table: "orders", joins: [{ table: "addresses", as: "billing", via: "orders_billing_fk" }, { table: "addresses", as: "shipping", via: "orders_shipping_fk" }],
+        dimensions: [dim("city", "billed", { table: "billing" }), dim("city", "shipped", { table: "shipping" })], measures: [{ agg: "count", alias: "n" }],
+        orderBy: [{ by: "billed", dir: "asc" }, { by: "shipped", dir: "asc" }],
+      });
+      expectEqual((await joined(cities)).rows, [
+        { billed: "Austin", shipped: "Austin", n: 2 }, { billed: "Berlin", shipped: "Berlin", n: 1 }, { billed: "Berlin", shipped: "Paris", n: 1 },
+        { billed: "Paris", shipped: "Berlin", n: 1 }, { billed: "Paris", shipped: "Paris", n: 1 },
+      ], "orders by billing and shipping city");
+      // `id` is a column of both tables: a reference reads the table it names
+      const ids = q({ table: "orders", joins: [{ table: "customers" }], dimensions: [dim("id", "oid"), dim("id", "cid", { table: "customers" })], orderBy: [{ by: "oid", dir: "asc" }] });
+      expectEqual((await joined(ids)).rows, [[1, 1], [2, 1], [3, 2], [4, null], [5, null], [6, 3]].map(([oid, cid]) => ({ oid, cid })), "the id of the order and of the customer");
+    } },
+    { id: "execute.join-row-count", title: "a join never changes the rows of the base table", fn: async () => {
+      const totals = (over: Spec = {}) => q({ table: "orders", measures: [{ agg: "count", alias: "n" }, { agg: "sum", field: "amount", alias: "total" }], limit: 1, ...over });
+      const plain = (await joined(totals())).rows;
+      expectEqual(plain, [{ n: 6, total: 210 }], "orders without a join");
+      for (const joins of [
+        [{ table: "customers" }],
+        [{ table: "addresses", as: "billing", via: "orders_billing_fk" }, { table: "addresses", as: "shipping", via: "orders_shipping_fk" }],
+        [{ table: "customers" }, { table: "addresses", as: "billing", via: "orders_billing_fk" }],
+      ]) expectEqual((await joined(totals({ joins }))).rows, plain, `orders with ${joins.length} join(s): the NULL key and the orphan row are still counted`);
+      // a condition on a joined column removes the base rows that have no match, as it reads (it is in WHERE, not in ON)
+      const eu = totals({ joins: [{ table: "customers" }], filters: [{ field: "region", table: "customers", op: "eq", value: "EU" }] });
+      expectEqual((await joined(eu)).rows, [{ n: 3, total: 90 }], "orders of customers in the EU");
+      const none = totals({ joins: [{ table: "customers" }], filters: [{ field: "region", table: "customers", op: "is_null" }] });
+      expectEqual((await joined(none)).rows, [{ n: 2, total: 90 }], "orders whose customer region is empty or missing");
     } },
     { id: "estimate.shape", title: "estimate gives a plan of the query without running it", fn: async () => {
       if (typeof adapter.estimate !== "function") throw new Skip("the adapter has no estimate");
