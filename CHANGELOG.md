@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Export a widget's data to CSV and Excel, the Query tab section (`widget-data-export`, 2 of 2)
+
+- **New:** the inspector's Query tab ends, after Parameters and before the read-only note, with "Export data": "Download CSV" and "Download Excel" for every widget except a Filter, a viewer included. The call carries the CSRF header or the bearer token and the dashboard filters that have a value, the file is saved from a Blob under the name of `Content-Disposition`, a cut file shows a warning and a failure shows one plain sentence (never the raw error). A cancel button aborts a download that is slow. The widget header has no new icon; no CSP change (`blob:` is not needed).
+
 ### Export a widget's data to CSV and Excel, backend (`widget-data-export`, 1 of 2)
 
 - **New:** `POST /api/v1/dashboards/{id}/widgets/{widgetId}/export?format=csv|xlsx` (viewer) answers a file with the rows of the widget's query under the dashboard filters: CSV (RFC 4180, UTF-8 with a byte-order mark, a leading `'` on a text cell that starts with `=`, `+`, `-`, `@`, tab or CR) or `.xlsx` (sheets "Data" and "About", written by our own code on `node:zlib`; no new dependency). It runs through the run route's own code (`executeWidget`: hidden-column refusal, run slots, source budget, deadline, row cap) and runs no extra aggregate. `X-Paneloom-Rows` and `X-Paneloom-Truncated` say what was written; a cut result also ends the file name in `-truncated`.

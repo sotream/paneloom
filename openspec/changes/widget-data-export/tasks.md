@@ -21,10 +21,10 @@ Nothing here starts until the owner approves this change and the lead has confir
 
 Starts after the designer has answered "To confirm" 5 (the place and wording).
 
-- [ ] 2.1 `api.ts`: one call that sends the app's headers (CSRF or bearer) with `{ filters }`, returns `{ blob, filename, rows, truncated }`, takes the name from `filename*` then `filename`, and supports an `AbortSignal`; the mock API of the tests.
-- [ ] 2.2 `messages.ts`: the section text, the status lines and the failure sentences of the `widget-inspector` delta, one function from status to sentence; no raw error text; a unit test for each status.
-- [ ] 2.3 `canvas/query-tab.tsx`: the section after Parameters, absent for a Filter widget, the two buttons, busy, Cancel, done, the warning Notice for a cut file, the error Notice, focus left on the button; the Blob link and the revoke after 10 s; the filters from the same prop as Copy for AI.
-- [ ] 2.4 Tests: viewer in cookie mode (CSRF, body, the `<a download>` name), token mode (bearer, no CSRF), busy and Cancel, cut file, every failure sentence, Filter widget has no section, the header's icons unchanged.
+- [x] 2.1 `api.ts`: one call that sends the app's headers (CSRF or bearer) with `{ filters }`, returns `{ blob, filename, rows, truncated }`, takes the name from `filename*` then `filename`, and supports an `AbortSignal`; the mock API of the tests.
+- [x] 2.2 `messages.ts`: the section text, the status lines and the failure sentences of the `widget-inspector` delta, one function from status to sentence; no raw error text; a unit test for each status.
+- [x] 2.3 `canvas/query-tab.tsx`: the section after Parameters, absent for a Filter widget, the two buttons, busy, Cancel, done, the warning Notice for a cut file, the error Notice, focus left on the button; the Blob link and the revoke after 10 s; the filters from the same prop as Copy for AI.
+- [x] 2.4 Tests: viewer in cookie mode (CSRF, body, the `<a download>` name), token mode (bearer, no CSRF), busy and Cancel, cut file, every failure sentence, Filter widget has no section, the header's icons unchanged.
 - [ ] 2.5 The download under the strict CSP checked by hand in Chrome, Firefox and Safari (no `blob:` entry needed); keyboard-only pass and VoiceOver on the status and the alert; the layout check at 360 and 1280 px; the `a11y` job (no new allowlist entry).
-- [ ] 2.6 `docs/ui.md` (the section in "The Query tab, top to bottom", the Roles paragraph: a viewer may download), `CHANGELOG.md`.
+- [x] 2.6 `docs/ui.md` (the section in "The Query tab, top to bottom", the Roles paragraph: a viewer may download), `CHANGELOG.md`.
 - [ ] 2.7 `pnpm check` through `heavy.sh`, `pnpm build`, the `a11y` job and the layout check.
