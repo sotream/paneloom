@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The scheduler core, the pure parts (`alerts-and-reports`, PR 4a)
+
+- **Added, not wired:** `packages/backend/src/jobs/` holds the schedule presets and their validation, the next slot in an IANA zone from `Intl` alone (a time in a gap moves forward by the gap on the same date, a repeated time is the first; one slot per local date), the misfire, in-slot retry and delivery backoff rules as pure functions, and the alert state machine as a pure reducer (`forChecks`, cooldown, reminder, no data, error after three failed fires). `lease-types.ts` is the interface the lease and runner will implement once the migration exists. Nothing calls it yet; no migration, no route, no dependency. The DST vectors of the spec (New York 2026-03-08 and 2026-11-01, Kyiv 2026-03-29 and 2026-10-25) are pinned by tests and match the spec.
+
 ### Shared introspection rules, optional describeSession, the adapter registry in the backend (`mysql-adapter`, group 2a)
 
 - **No change of behaviour.** The hidden-column, personal-name and category rules and the budgets of samples, category values and distinct counts move to one module, `introspect-shared.ts`, that the Postgres adapter imports (no pattern or value changed). `DataSourceAdapter` gets the optional `describeSession` (the Postgres adapter wraps its own) and `Connection` the optional `destroy`; `Estimate.totalCost` is optional (an adapter that gives no cost), and the guard compares only the numbers that are present.
