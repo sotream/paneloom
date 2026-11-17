@@ -85,7 +85,10 @@ describe("connect PostgreSQL", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const item = screen.getByText("CRM").closest("li")!;
     expect(item.textContent).toContain("This role can create tables in crm. Use a role that can only read.");
-    expect(item.querySelector(".pl-notice--warning")).toBeTruthy();
+    const notice = item.querySelector(".pl-notice--warning");
+    expect(notice).toBeTruthy();
+    expect(notice!.hasAttribute("role")).toBe(false); // page text, present on load: not an alert, not a status
+    expect(within(item).queryByRole("alert")).toBeNull();
   });
 
   it("sends no schema when empty", async () => {
