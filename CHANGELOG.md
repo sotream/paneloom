@@ -4,6 +4,16 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The designer's build review of 17 November, quick wins (`review-fixes-1`)
+
+- **Selection:** the selected widget and the Ask AI chip are one state; the chip's ×, a click on the empty canvas and Escape clear it, and the inspector closes with it. A selected card is the border and ring only: no `accent-wash` fill (that stays the "changed through the chat" highlight) and no corner square.
+- **Forms:** browser autofill no longer paints a field yellow. A newly added source is washed once with `accent-wash` (reduced-motion safe) and its row is framed only for `:focus-visible`; "View data" is the row's link only, not repeated in its menu.
+- **Upload CSV:** the Name is made human from the file name ("Ariel product metrics" for `ariel_product_metrics.csv`); the sandbox sentence is an `info` Notice; the currency field reads "Show money values in" with "Formatting only, nothing is converted. You can change it later."
+- **Inspector:** a long SQL line wraps instead of being cut. History merges pin and unpin of one field into one row (nothing for a net zero) and an undo reads "Undo: unpinned "Title""; the Undo button is named the same way.
+- **Settings -> General:** Theme is a `SegmentedControl` (System, Light, Dark); the model reads "Claude Sonnet 5.5 · Anthropic" (made from the provider and model of the settings answer) with a link to Data & privacy.
+- **Dashboards:** the card's "⋯" menu has Rename (in place) and Duplicate, for editors and admins; no new route.
+- **Not changed:** the inspector rule (beside the canvas only while it keeps 960 px); see the pull request.
+
 ### The scheduler core, the pure parts (`alerts-and-reports`, PR 4a)
 
 - **Added, not wired:** `packages/backend/src/jobs/` holds the schedule presets and their validation, the next slot in an IANA zone from `Intl` alone (a time in a gap moves forward by the gap on the same date, a repeated time is the first; one slot per local date), the misfire, in-slot retry and delivery backoff rules as pure functions, and the alert state machine as a pure reducer (`forChecks`, cooldown, reminder, no data, error after three failed fires). `lease-types.ts` is the interface the lease and runner will implement once the migration exists. Nothing calls it yet; no migration, no route, no dependency. The DST vectors of the spec (New York 2026-03-08 and 2026-11-01, Kyiv 2026-03-29 and 2026-10-25) are pinned by tests and match the spec.
