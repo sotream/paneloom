@@ -4,14 +4,14 @@ import { runConformance } from "../src/conformance/index.js";
 import { unsafeExecuteForTests } from "../src/testing/index.js";
 import { adapter, postgresSubject } from "./subject.js";
 
-const IDS = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "compile.distinct", "execute.results", "execute.null-order", "execute.buckets", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "estimate.shape", "estimate.guard", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
+const IDS = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "compile.distinct", "execute.results", "execute.null-order", "execute.buckets", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "compile.joins", "execute.joins", "execute.join-row-count", "estimate.shape", "estimate.guard", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
 
 describe("the Postgres adapter", () => {
   it("passes the suite", async () => {
     const subject = postgresSubject();
     const report = await runConformance(subject);
     expect(report.results.filter((r) => r.status === "failed")).toEqual([]);
-    expect(report).toMatchObject({ adapterType: "postgres", ok: true, failed: 0, skipped: 1, passed: 22 });
+    expect(report).toMatchObject({ adapterType: "postgres", ok: true, failed: 0, skipped: 1, passed: 25 });
     expect(report.results.map((r) => r.id)).toEqual(IDS);
     const skipped = report.results.filter((r) => r.status === "skipped");
     expect(skipped.map((r) => r.id)).toEqual(["compile.unsupported-capability"]);
@@ -60,6 +60,18 @@ const mutants: Mutant[] = [
   {
     name: "the week starts on Sunday", failing: ["execute.buckets"],
     wrap: (r) => wrap(r, { compile: (s, sc, o) => { const c = r.compile(s, sc, o); return c.params[0] === "week" ? { ...c, sql: c.sql.replace(/date_trunc\(\$1::text, ("[a-z_]+")\)/, (_m, col: string) => `date_trunc($1::text, ${col} + interval '1 day') - interval '1 day'`) } as Compiled : c; } }),
+  },
+  {
+    name: "compile writes INNER JOIN", failing: ["execute.join-row-count"],
+    wrap: (r) => wrap(r, { compile: (s, sc, o) => { const c = r.compile(s, sc, o); return { ...c, sql: c.sql.replaceAll("LEFT JOIN", "INNER JOIN") } as Compiled; } }),
+  },
+  {
+    name: "compile puts a condition of the joined table in ON", failing: ["execute.join-row-count"],
+    wrap: (r) => wrap(r, { compile: (s, sc, o) => { const c = r.compile(s, sc, o); return { ...c, sql: c.sql.includes("LEFT JOIN") ? c.sql.replace(" WHERE ", " AND ") : c.sql } as Compiled; } }),
+  },
+  {
+    name: "compile does not qualify a column", failing: ["execute.joins"],
+    wrap: (r) => wrap(r, { compile: (s, sc, o) => { const c = r.compile(s, sc, o); return { ...c, sql: c.sql.includes("LEFT JOIN") ? c.sql.replace(/"(orders|customers|billing|shipping)"\./g, "") : c.sql } as Compiled; } }),
   },
   { name: "execute ignores the signal", failing: ["execute.cancel"], wrap: (r) => wrap(r, { execute: (c, q, l) => { const { signal: _s, ...rest } = l; void _s; return r.execute(c, q, rest); } }) },
   {

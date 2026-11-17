@@ -139,5 +139,22 @@ export function specCorpus(): Map<string, [unknown, SpecExpect]> {
   code("v-in-101", filter("kind", "in", Array.from({ length: 101 }, (_, i) => `k${i}`)), "invalid_query", "/filters/0/value");
   code("v-iso", filter("happened_at", "eq", "2026-01-05T10:00:00Z; DROP TABLE events"), "type_mismatch", "/filters/0/value");
   code("v-between-text", filter("amount", "between", [0, "1; DROP TABLE events"]), "type_mismatch", "/filters/0/value/1");
+
+  // joins: the fixture schema has no relation between events and accounts, so a well-formed join ends as join_no_relation; nothing hostile reaches SQL
+  const join = (id: string, joins: unknown, c: string, path: string) => code(id, mk((s) => (s.joins = joins)), c, path);
+  join("j-table-semicolon", [{ table: "accounts; DROP TABLE events" }], "unknown_table", "/joins/0/table");
+  join("j-table-quoted", [{ table: '"accounts"' }], "unknown_table", "/joins/0/table");
+  join("j-table-join", [{ table: 'accounts" JOIN events ON 1=1 --' }], "unknown_table", "/joins/0/table");
+  join("j-as-injection", [{ table: "accounts", as: 'a" ON 1=1 --' }], "invalid_query", "/joins/0/as");
+  join("j-as-upper", [{ table: "accounts", as: "A" }], "invalid_query", "/joins/0/as");
+  join("j-as-base", [{ table: "accounts", as: "events" }], "join_alias", "/joins/0");
+  join("j-via-injection", [{ table: "accounts", via: "x'; DROP TABLE events; --" }], "join_no_relation", "/joins/0");
+  join("j-no-relation", [{ table: "accounts" }], "join_no_relation", "/joins/0");
+  join("j-on-key", [{ table: "accounts", on: "1=1" }], "invalid_query", "/joins/0/on");
+  join("j-type-key", [{ table: "accounts", type: "inner" }], "invalid_query", "/joins/0/type");
+  join("j-fifth", Array.from({ length: 5 }, (_, i) => ({ table: "accounts", as: `a${i}` })), "invalid_query", "/joins");
+  code("j-ref-table-injection", mk((s) => (s.dimensions[0].table = "accounts; DROP TABLE events")), "unknown_table", "/dimensions/0/table");
+  code("j-ref-table-not-joined", mk((s) => (s.filters = [{ field: "email", table: "accounts", op: "eq", value: "x" }])), "unknown_table", "/filters/0/table");
+  code("j-ref-table-measure", mk((s) => (s.measures = [{ agg: "sum", field: "amount", table: "accounts", alias: "n" }])), "unknown_table", "/measures/0/table");
   return m;
 }

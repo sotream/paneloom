@@ -104,6 +104,21 @@ const rejected: [string, string, unknown, DataErrorCode, string][] = [
   ["v-in-101", "101 values in an in list", make(filter("kind", "in", Array.from({ length: 101 }, (_, i) => `v${i}`))), "invalid_query", "/filters/0/value"],
   ["v-iso", "SQL after an ISO date", make(filter("happened_at", "eq", "2026-01-05T10:00:00Z; DROP TABLE events")), "type_mismatch", "/filters/0/value"],
   ["v-between-text", "SQL in a between bound", make(filter("amount", "between", [0, "1; DROP TABLE events"])), "type_mismatch", "/filters/0/value/1"],
+  // joins: the fixture has no relation between events and accounts, so a well-formed join ends as join_no_relation; nothing hostile reaches SQL
+  ["j-table-semicolon", "a stacked statement in a join table", make((q) => { q.joins = [{ table: "accounts; DROP TABLE events" }]; }), "unknown_table", "/joins/0/table"],
+  ["j-table-quoted", "a quoted join table", make((q) => { q.joins = [{ table: '"accounts"' }]; }), "unknown_table", "/joins/0/table"],
+  ["j-table-join", "a JOIN clause in a join table", make((q) => { q.joins = [{ table: 'accounts" JOIN events ON 1=1 --' }]; }), "unknown_table", "/joins/0/table"],
+  ["j-as-injection", "SQL in a join alias", make((q) => { q.joins = [{ table: "accounts", as: 'a" ON 1=1 --' }]; }), "invalid_query", "/joins/0/as"],
+  ["j-as-upper", "an upper-case join alias", make((q) => { q.joins = [{ table: "accounts", as: "A" }]; }), "invalid_query", "/joins/0/as"],
+  ["j-as-base", "a join alias equal to the base table", make((q) => { q.joins = [{ table: "accounts", as: "events" }]; }), "join_alias", "/joins/0"],
+  ["j-via-injection", "SQL in via", make((q) => { q.joins = [{ table: "accounts", via: "x'; DROP TABLE events; --" }]; }), "join_no_relation", "/joins/0"],
+  ["j-no-relation", "a join with no relation", make((q) => { q.joins = [{ table: "accounts" }]; }), "join_no_relation", "/joins/0"],
+  ["j-on-key", "an on key in a join", make((q) => { q.joins = [{ table: "accounts", on: "1=1" }]; }), "invalid_query", "/joins/0/on"],
+  ["j-type-key", "a join type", make((q) => { q.joins = [{ table: "accounts", type: "inner" }]; }), "invalid_query", "/joins/0/type"],
+  ["j-fifth", "five joins", make((q) => { q.joins = Array.from({ length: 5 }, (_, i) => ({ table: "accounts", as: `a${i}` })); }), "invalid_query", "/joins"],
+  ["j-ref-table-injection", "SQL in the table of a reference", make((q) => { q.dimensions[0].table = "accounts; DROP TABLE events"; }), "unknown_table", "/dimensions/0/table"],
+  ["j-ref-table-not-joined", "a reference to a table that is not joined", make((q) => { q.filters = [{ field: "email", table: "accounts", op: "eq", value: "x" }]; }), "unknown_table", "/filters/0/table"],
+  ["j-ref-table-measure", "a measure on a table that is not joined", make((q) => { q.measures = [{ agg: "sum", field: "amount", table: "accounts", alias: "n" }]; }), "unknown_table", "/measures/0/table"],
 ];
 
 /** Hostile inputs and what must happen to each. Run against the conformance fixture. */

@@ -1,7 +1,7 @@
-import { querySpecSchema, type QuerySpec } from "@paneloom/catalog";
+import { querySpecSchema, resolveJoins, type JoinIssue, type QuerySpec } from "@paneloom/catalog";
 import { postgresDialect, type AddParam, type Dialect } from "./dialect.js";
 import { DataError, type DataErrorCode } from "./errors.js";
-import type { Capabilities, CompileOptions, Compiled, CompiledParam, LogicalType, ResultColumn, Schema } from "./types.js";
+import type { Capabilities, CompileOptions, Compiled, CompiledParam, LogicalType, ResultColumn, Schema, SchemaTable } from "./types.js";
 
 type Measure = QuerySpec["measures"][number];
 type Condition = QuerySpec["filters"][number];
@@ -63,6 +63,30 @@ function freezeCompiled(sql: string, params: CompiledParam[], columns: ResultCol
   return out;
 }
 
+/** One `LEFT JOIN`: `name` is `as` or the table, `parent` the name of the instance that holds the key; `keys` pair the parent's columns with this table's. */
+export type JoinStep = { table: string; name: string; parent: string; keys: { from: string; to: string }[] };
+
+/** `<ns>.<base>` and, per step, ` LEFT JOIN <ns>.<table> AS <name> ON <parent>.<k> = <name>.<k> [AND ...]`: the one join form `assertSingleSelect` accepts. Every identifier is quoted by the dialect. */
+export function fromClause(dialect: Dialect, namespace: string, base: string, steps: readonly JoinStep[]): string {
+  const q = dialect.quote;
+  let out = `${q(namespace)}.${q(base)}`;
+  for (const j of steps)
+    out += ` LEFT JOIN ${q(namespace)}.${q(j.table)} AS ${q(j.name)} ON ${j.keys.map((k) => `${q(j.parent)}.${q(k.from)} = ${q(j.name)}.${q(k.to)}`).join(" AND ")}`;
+  return out;
+}
+
+// the message of a join error is fixed: it names no relation, no hidden column and no table the query did not name
+const JOIN_MESSAGES: Record<string, string> = {
+  join_no_relation: "The tables cannot be joined: no relation connects them.",
+  join_ambiguous: "More than one relation joins these tables: say which one with via.",
+  join_fan_out: "The join would repeat rows of the base table: start from the table that holds the key.",
+  join_limit: "The query joins more tables than allowed.",
+  join_alias: "A join name is used twice.",
+  join_disabled: "Joins are turned off.",
+  unknown_table: "The table is not in the schema.",
+};
+const joinFail = (issue: JoinIssue): never => fail(issue.code, JOIN_MESSAGES[issue.code]!, issue.path);
+
 export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabilities, options: CompileOptions = {}, dialect: Dialect = postgresDialect): Compiled {
   const quote = dialect.quote;
   if (typeof schema !== "object" || schema === null || !Array.isArray((schema as Schema).tables))
@@ -72,18 +96,47 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
 
   const table = schema.tables.find((t) => t.name === q.table);
   if (!table) return fail("unknown_table", "The table is not in the schema.", "/table");
-  const columns = new Map(table.columns.map((c) => [c.name, c.type]));
-  const columnsInfo = new Map(table.columns.map((c) => [c.name, c]));
+
+  // joins: the relations come from the introspected schema, never from the spec; one whose key column is missing or hidden does not exist
+  const maxJoins = options.maxJoins;
+  if (maxJoins !== undefined && !(Number.isInteger(maxJoins) && maxJoins >= 0 && maxJoins <= 4)) throw new DataError("invalid_config", "maxJoins is an integer from 0 to 4.");
+  const tableOf = (name: string): SchemaTable | undefined => schema.tables.find((t) => t.name === name);
+  const usable = (schema.relations ?? []).filter((r) => {
+    const from = tableOf(r.from);
+    const to = tableOf(r.to);
+    const ok = (t: SchemaTable | undefined, c: string) => { const col = t?.columns.find((x) => x.name === c); return col !== undefined && col.redacted !== true; };
+    return from !== undefined && to !== undefined && r.columns.length > 0 && r.columns.every((c) => ok(from, c.from) && ok(to, c.to));
+  });
+  (q.joins ?? []).forEach((j, k) => { if (!tableOf(j.table)) fail("unknown_table", "The table is not in the schema.", `/joins/${k}/table`); });
+  const resolved = resolveJoins(q, usable.map(({ name, from, to }) => ({ name, from, to })), maxJoins === undefined ? {} : { maxJoins });
+  if (!resolved.ok) joinFail(resolved.issue);
+  const joins = resolved.ok ? resolved.joins : [];
+  const joined = joins.length > 0;
+  const steps: JoinStep[] = joins.map((j) => {
+    const rel = usable.find((r) => r.from === j.relation.from && r.to === j.relation.to && r.name === j.relation.name);
+    const k = (q.joins ?? []).findIndex((e) => (e.as ?? e.table) === j.name);
+    if (!rel) return fail("join_no_relation", JOIN_MESSAGES["join_no_relation"]!, `/joins/${k}`);
+    return { table: j.table, name: j.name, parent: j.parent, keys: rel.columns };
+  });
+
+  // the table (and so the columns and hidden flags) a reference names: the base table, or the real table a join's name stands for, never the alias
+  const instances = new Map<string, SchemaTable>([[q.table, table]]);
+  for (const j of joins) instances.set(j.name, tableOf(j.table)!);
+  const refName = (ref: { table?: string | undefined }) => ref.table ?? q.table;
+  const info = (ref: { table?: string | undefined }, field: string) => instances.get(refName(ref))?.columns.find((c) => c.name === field);
+  // a column is written qualified only when the query has joins, so a query without them is byte-equal to what it always was
+  const qcol = (ref: { table?: string | undefined }, field: string) => (joined ? `${quote(refName(ref))}.${quote(field)}` : quote(field));
   // a hidden column is never read, whatever asks for it (a measure, a dimension, a filter); the schema carries the flag, see `introspect`
-  const typeOf = (field: string, path: string): LogicalType => {
-    if (columnsInfo.get(field)?.redacted === true) return fail("column_hidden", "The column is hidden and cannot be queried.", path);
-    return columns.get(field) ?? fail("unknown_column", "The column is not in the table.", path);
+  const typeOf = (ref: { table?: string | undefined }, field: string, path: string): LogicalType => {
+    const col = info(ref, field);
+    if (col?.redacted === true) return fail("column_hidden", "The column is hidden and cannot be queried.", path);
+    return col?.type ?? fail("unknown_column", "The column is not in the table.", path);
   };
 
   const types = {
-    measures: q.measures.map((m, k) => (m.field === undefined ? undefined : typeOf(m.field, `/measures/${k}/field`))),
-    dimensions: q.dimensions.map((d, k) => typeOf(d.field, `/dimensions/${k}/field`)),
-    filters: q.filters.map((f, k) => typeOf(f.field, `/filters/${k}/field`)),
+    measures: q.measures.map((m, k) => (m.field === undefined ? undefined : typeOf(m, m.field, `/measures/${k}/field`))),
+    dimensions: q.dimensions.map((d, k) => typeOf(d, d.field, `/dimensions/${k}/field`)),
+    filters: q.filters.map((f, k) => typeOf(f, f.field, `/filters/${k}/field`)),
   };
 
   const seen = new Set<string>();
@@ -136,14 +189,14 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   const select: string[] = [];
   const out: ResultColumn[] = [];
   q.dimensions.forEach((d, k) => {
-    const col = quote(d.field);
+    const col = qcol(d, d.field);
     const expr = d.bucket !== undefined ? dialect.bucket(d.bucket, col, param) : col;
     select.push(`${expr} AS ${quote(d.alias)}`);
-    const labels = d.bucket === undefined ? columnsInfo.get(d.field)?.enumValues : undefined;
+    const labels = d.bucket === undefined ? info(d, d.field)?.enumValues : undefined;
     out.push({ alias: d.alias, kind: "dimension", type: d.bucket !== undefined ? "timestamp" : types.dimensions[k]!, ...(labels && { enumOrder: [...labels] }) });
   });
   q.measures.forEach((m: Measure, k) => {
-    const col = m.field === undefined ? "*" : quote(m.field);
+    const col = m.field === undefined ? "*" : qcol(m, m.field);
     const expr = m.agg === "count_distinct" ? `count(DISTINCT ${col})` : `${m.agg === "count" ? "count" : m.agg}(${col})`;
     select.push(`${expr} AS ${quote(m.alias)}`);
     const t = types.measures[k];
@@ -153,8 +206,8 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   // ORDER BY names an alias of the select list (checked above: every `by` is an alias of the query, and without a measure the aliases are the dimensions), as SELECT DISTINCT requires
   const distinct = options.distinct === true && q.dimensions.length > 0 && q.measures.length === 0;
   const groupAll = distinct && dialect.groupDistinct;
-  let sql = `SELECT ${distinct && !groupAll ? "DISTINCT " : ""}${select.join(", ")} FROM ${quote(schema.namespace)}.${quote(q.table)}`;
-  if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, param, types.filters[k]!, dialect)).join(" AND ");
+  let sql = `SELECT ${distinct && !groupAll ? "DISTINCT " : ""}${select.join(", ")} FROM ${fromClause(dialect, schema.namespace, q.table, steps)}`;
+  if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, qcol(f, f.field), param, types.filters[k]!, dialect)).join(" AND ");
   if ((q.measures.length > 0 && q.dimensions.length > 0) || groupAll) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");
   if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => dialect.orderItem(quote(o.by), o.by, o.dir)).join(", ");
   sql += " " + dialect.limit(options.extraRow === true ? q.limit + 1 : q.limit, param);
@@ -170,8 +223,7 @@ function nextDay(d: string): string | undefined {
   return t.toISOString().slice(0, 10);
 }
 
-function condition(f: Condition, addParam: AddParam, type: LogicalType, dialect: Dialect): string {
-  const col = dialect.quote(f.field);
+function condition(f: Condition, col: string, addParam: AddParam, type: LogicalType, dialect: Dialect): string {
   // a date or timestamp value is bound in the form the dialect reads
   const param: AddParam = (v) => addParam(typeof v === "string" && (type === "date" || type === "timestamp") ? dialect.dateValue(v) : v);
   // a date-only value on a timestamp column names a whole day, not its first instant (midnight)
