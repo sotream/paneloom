@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ModelError, createOpenAiCompatProvider, createProviderFromConfig, createProviderRegistry, loadModelConfig, modelNameOf } from "../src/index.js";
 
 const KEY = "k-canary-1234567890";
@@ -146,11 +146,24 @@ describe("openai-compatible provider: keys and errors", () => {
 
 describe("openai-compatible provider: spacing", () => {
   it("starts the second call at least the interval after the first", async () => {
-    const { url, seen } = await start((_r, res) => ok(res));
-    const p = make(url, { minIntervalMs: 400 });
-    await Promise.all([p.chat(req), p.chat(req)]);
-    expect(seen).toHaveLength(2);
-    expect((seen[1]?.at ?? 0) - (seen[0]?.at ?? 0)).toBeGreaterThanOrEqual(380);
+    // Measure when each call leaves the provider (fetch invoked, monotonic clock), not when the
+    // server sees it: arrival includes connection setup, which under load delays the first
+    // request more than the second and shrinks the observed gap below the interval.
+    const { url } = await start((_r, res) => ok(res));
+    const sent: number[] = [];
+    const real = globalThis.fetch;
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation((...a) => {
+      sent.push(performance.now());
+      return real(...a);
+    });
+    try {
+      const p = make(url, { minIntervalMs: 400 });
+      await Promise.all([p.chat(req), p.chat(req)]);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(sent).toHaveLength(2);
+    expect((sent[1] ?? 0) - (sent[0] ?? 0)).toBeGreaterThanOrEqual(400 - 5); // timer granularity only
   });
   it("fails with provider_timeout and sends nothing when the wait alone exceeds the timeout", async () => {
     const { url, seen } = await start((_r, res) => ok(res));
