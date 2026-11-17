@@ -148,13 +148,11 @@ describe("the Sources screen", () => {
     expect(within(dialog).getByText("Used to format money values in this source's widgets. A widget's own unit wins.")).toBeTruthy();
     const select = within(dialog).getByLabelText("Currency") as HTMLSelectElement;
     expect(select.value).toBe("");
-    await user.type(within(dialog).getByLabelText("Key"), "crm");
-    await user.type(within(dialog).getByLabelText("Name"), "CRM");
-    await user.type(within(dialog).getByLabelText("Connection URL"), "postgres://r:pw@h/db");
+    for (const [label, value] of [["Name", "CRM"], ["Host", "db"], ["Database", "crm"], ["User", "r"], ["Password", "pw"]] as const) await user.type(within(dialog).getByLabelText(label), value);
     await user.selectOptions(select, "USD");
     await user.click(within(dialog).getByRole("button", { name: "Connect" }));
     await waitFor(() => expect(api.callsTo("POST", S)).toHaveLength(1));
-    expect((await api.waitForCalls("POST", S, 1))[0]!.body).toEqual({ key: "crm", name: "CRM", type: "postgres", url: "postgres://r:pw@h/db", currency: "USD" });
+    expect((await api.waitForCalls("POST", S, 1))[0]!.body).toEqual({ name: "CRM", type: "postgres", host: "db", port: 5432, database: "crm", user: "r", password: "pw", currency: "USD" });
   });
 
   it("the upload form sends the currency as a query parameter", async () => {
