@@ -11,6 +11,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - The literal durations and curves of `src/ui/paneloom-p.css` are the one named exception to "every animation takes its time from a token". No dependency added. See `docs/ui.md`, "The logo".
 - Not done, open for the designer: a static P in the top bar and the favicon.
 
+### Documentation
+
+- **`docs/architecture.md`:** how Paneloom works, with diagrams (the parts, a chat turn, a widget run), a real widget and its run response with the compiled SQL, what each part sees, why it is built this way and the main routes.
+
 ### New tokens default to 90 days (`token-expiry-default`)
 
 - **Form:** "Expires" offers In 30 days, In 90 days, In a year, Never (in that order), starts on 90 and returns to 90 after each created token; Never sends no `expiresInDays`. The API default is unchanged: omitted means never expires.
