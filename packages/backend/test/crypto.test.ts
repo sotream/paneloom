@@ -23,6 +23,15 @@ describe("secrets", () => {
     for (const bad of ["", "v2.a.b", "v1.a", "v1.a.b.c", "v1..", "v1.AAAA.AA"]) expect(() => decryptSecret(key, "row-1", bad), bad).toThrow();
   });
 
+  it("a CA certificate is sealed with the additional data <id>:ca: it opens with that and not with the bare id, and the URL does not open with it", () => {
+    const ca = encryptSecret(key, "row-1:ca", "-----BEGIN CERTIFICATE-----");
+    expect(decryptSecret(key, "row-1:ca", ca)).toBe("-----BEGIN CERTIFICATE-----");
+    expect(() => decryptSecret(key, "row-1", ca)).toThrow("secret_decrypt_failed");
+    expect(() => decryptSecret(key, "row-2:ca", ca)).toThrow();
+    expect(() => decryptSecret(key, "row-1:ca", encryptSecret(key, "row-1", "postgres://u:p@h/db"))).toThrow();
+    expect(ca).not.toContain("BEGIN");
+  });
+
   it("compares secrets", () => {
     expect(sameSecret("abc", "abc")).toBe(true);
     expect(sameSecret("abc", "abd")).toBe(false);

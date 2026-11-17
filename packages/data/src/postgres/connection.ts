@@ -3,10 +3,11 @@ import { assertSingleSelect } from "../check-sql.js";
 import { isCompiled } from "../compile.js";
 import { DataError, type DataErrorCode } from "../errors.js";
 import type { Compiled, Connection, JsonValue, Limits, QueryResult } from "../types.js";
+import { parseUrlParts, sslOption, validateCaCertificate, type ConnectionReason } from "./tls.js";
 import { types } from "./values.js";
 
-/** `maxConnections` bounds the sessions the pool opens (1 to 100, default 4). */
-export type PostgresConfig = { url: string; schema?: string; maxConnections?: number };
+/** `maxConnections` bounds the sessions the pool opens (1 to 100, default 4); `ca` is a CA certificate (PEM) for `verify-full`. */
+export type PostgresConfig = { url: string; schema?: string; ca?: string; maxConnections?: number };
 export type SessionInfo = {
   defaultTransactionReadOnly: boolean;
   transactionReadOnly: boolean;
@@ -24,25 +25,28 @@ export type SessionInfo = {
 
 const STARTUP_OPTIONS =
   "-c default_transaction_read_only=on -c timezone=UTC -c search_path=pg_catalog -c idle_in_transaction_session_timeout=60000";
-const KEPT_PARAMS = ["sslmode", "host"];
-
 export type PgClientConfig = pg.ClientConfig;
 
-/** Pool/client settings from the URL: only host, credentials, database, `sslmode` and `host` are taken from it. */
-export function clientConfig(url: string): PgClientConfig {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    throw new DataError("invalid_config", "The url is not a valid URL.");
-  }
-  if (u.protocol !== "postgres:" && u.protocol !== "postgresql:")
-    throw new DataError("invalid_config", "The url must use the postgres or postgresql scheme.");
-  for (const k of [...u.searchParams.keys()]) if (!KEPT_PARAMS.includes(k)) u.searchParams.delete(k);
+/**
+ * The driver's settings from the URL's parts, given one by one: nothing is passed as a `connectionString` (the driver would parse it,
+ * read the files that `sslrootcert`, `sslcert` and `sslkey` name, and let it override `ssl`), and every value is explicit so the driver
+ * reads no `PG*` variable and no `.pgpass`. The password is a function that returns a string, never `undefined`. `ssl` holds only
+ * `rejectUnauthorized` and, when given, `ca`. Only the `sslmode` of the query is read.
+ */
+export function clientConfig(url: string, ca?: string): PgClientConfig {
+  const p = parseUrlParts(url);
+  const trusted = ca === undefined ? undefined : validateCaCertificate(ca);
   return {
-    connectionString: u.toString(),
+    host: p.host,
+    port: p.port,
+    user: p.user,
+    database: p.database,
+    password: () => p.password,
+    ssl: sslOption(p.sslmode, trusted),
     application_name: "paneloom-source",
     options: STARTUP_OPTIONS,
+    client_encoding: "UTF8",
+    sslnegotiation: "postgres",
     connectionTimeoutMillis: 10_000,
     // a silent network path ends the socket instead of leaving a session that never answers
     keepAlive: true,
@@ -51,19 +55,50 @@ export function clientConfig(url: string): PgClientConfig {
   };
 }
 
+const NETWORK_CODES = new Set(["ENOTFOUND", "EAI_AGAIN", "ECONNREFUSED", "EHOSTUNREACH", "ENETUNREACH", "ETIMEDOUT", "ECONNRESET"]);
+const CERTIFICATE_CODES = new Set([
+  "DEPTH_ZERO_SELF_SIGNED_CERT", "SELF_SIGNED_CERT_IN_CHAIN", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "UNABLE_TO_GET_ISSUER_CERT",
+  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "CERT_HAS_EXPIRED", "CERT_NOT_YET_VALID", "CERT_UNTRUSTED", "CERT_REVOKED", "ERR_TLS_CERT_ALTNAME_INVALID",
+]);
+
+/**
+ * Why a connection failed, from the driver error's `code` and, to tell an SSL refusal from a wrong password and the two driver-worded
+ * cases, its text. The text is only read here; nothing of it is forwarded.
+ */
+export function connectionReason(err: unknown): ConnectionReason {
+  const code = (err as { code?: unknown } | null)?.code;
+  const text = String((err as { message?: unknown } | null)?.message ?? "");
+  if (/does not support SSL connections/i.test(text)) return "ssl_unsupported";
+  if (typeof code === "string") {
+    if (CERTIFICATE_CODES.has(code)) return "certificate_untrusted";
+    if (/^ERR_(SSL|OSSL)_/.test(code)) return "ssl_failed";
+    if (NETWORK_CODES.has(code)) return "host_unreachable";
+    if (code === "28000" || code === "28P01") return /no encryption|SSL off|SSL\/TLS required/i.test(text) ? "ssl_required" : "auth_failed";
+    if (code === "3D000") return "database_missing";
+    if (code === "42501") return "auth_failed";
+  }
+  if (/error establishing an SSL connection/i.test(text)) return "ssl_failed";
+  // the driver's own connect timeout (it has no code)
+  if (/timeout expired|timeout exceeded when trying to connect/i.test(text)) return "host_unreachable";
+  return "other";
+}
+
 export function mapPgError(err: unknown, fallback: DataErrorCode = "execution_failed"): DataError {
   if (err instanceof DataError) return err;
   const code = (err as { code?: unknown } | null)?.code;
+  // a failure to connect carries its reason (the callers that connect pass `connection_failed` as the fallback)
+  const details = (): { details: { reason: ConnectionReason } } | Record<string, never> =>
+    fallback === "connection_failed" ? { details: { reason: connectionReason(err) } } : {};
   if (typeof code === "string" && /^(?=.*[0-9])[0-9A-Z]{5}$/.test(code)) {
     const message = String((err as { message?: unknown }).message ?? "");
     if (code === "25006" || (code === "25001" && /read-write/.test(message))) return new DataError("read_only_violation", "The statement would write in a read-only transaction.", { sqlState: code });
-    if (code === "42501") return new DataError("permission_denied", "The role has no permission for this.", { sqlState: code });
+    if (code === "42501") return new DataError("permission_denied", "The role has no permission for this.", { sqlState: code, ...details() });
     if (code === "57014") return new DataError("timeout", "The query was cancelled.", { sqlState: code });
     if (code.startsWith("08") || code === "57P01" || code === "57P02" || code === "57P03" || code.startsWith("28"))
-      return new DataError("connection_failed", "The data source connection failed.", { sqlState: code });
-    return new DataError(fallback, "The data source rejected the statement.", { sqlState: code });
+      return new DataError("connection_failed", "The data source connection failed.", { sqlState: code, details: { reason: connectionReason(err) } });
+    return new DataError(fallback, "The data source rejected the statement.", { sqlState: code, ...details() });
   }
-  return new DataError("connection_failed", "The data source connection failed.");
+  return new DataError("connection_failed", "The data source connection failed.", { details: { reason: connectionReason(err) } });
 }
 
 function validateLimits(limits: unknown): Limits {

@@ -17,6 +17,8 @@ const url = (user: string, password: string, db: string): string => {
   u.username = user;
   u.password = password;
   u.pathname = `/${db}`;
+  // the source database is plain on the CI network (a service name, not `localhost`): the mode is not left to the default of a remote host
+  u.searchParams.set("sslmode", "disable");
   return u.toString();
 };
 export const SRC_URL = url("pa_reader", "reader-test-only", "pa_src");
@@ -25,6 +27,7 @@ export const WRITER_SRC_URL = url("pa_writer", "writer-src-test-only", "pa_src")
 export const SUPER_SRC_URL = (() => {
   const u = new URL(DATABASE_URL);
   u.pathname = "/pa_src";
+  u.searchParams.set("sslmode", "disable");
   return u.toString();
 })();
 /** Roles that can change data one way each, and one that can only create tables (audit L4). */
@@ -107,7 +110,7 @@ export async function startService(env: Record<string, string | undefined> = {},
     DATABASE_URL, PORT: String(port), AUTO_MIGRATE: "true", AUTH_TOKEN: TOKEN, SECRET_KEY: KEY,
     SANDBOX_WRITER_URL: SANDBOX_WRITER, SANDBOX_READER_URL: SANDBOX_READER, OLLAMA_HOST: fake.url, OLLAMA_MODEL: "m", LOG_LEVEL: "info",
     // the shared suites send many requests and bad tokens from one address: only the limits tests turn these on
-    RATE_LIMIT_REQUESTS: "0", RATE_LIMIT_MODEL: "0", RATE_LIMIT_AUTH_FAILURES: "0",
+    RATE_LIMIT_REQUESTS: "0", RATE_LIMIT_MODEL: "0", RATE_LIMIT_AUTH_FAILURES: "0", RATE_LIMIT_SOURCE_TEST: "0", RATE_LIMIT_SOURCE_TEST_GLOBAL: "0",
   };
   for (const [k, v] of Object.entries(env)) {
     if (v === undefined) delete full[k];
