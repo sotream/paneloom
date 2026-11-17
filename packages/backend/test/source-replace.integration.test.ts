@@ -340,15 +340,23 @@ describe("the swap", () => {
     expect((await put(gone.id, CSV)).status).toBe(200);
     expect(logFrom(svc, at)).not.toContain('"level":"error"');
 
+    // a schema owned by another role cannot be dropped by the writer (permission denied): the test makes the role and removes it
     const stuck = await csvSource("stuck");
-    await admin(`ALTER SCHEMA ${JSON.stringify(schemaOf(stuck.datasetId))} OWNER TO postgres`, "pa_sandbox");
-    const mark = svc.proc.stdout().length;
-    const r = await put(stuck.id, CSV);
-    expect(r.status).toBe(200);
-    const errors = logFrom(svc, mark).split("\n").filter((l) => l.includes('"level":"error"'));
-    expect(errors).toHaveLength(1);
-    expect(JSON.parse(errors[0]!)).toMatchObject({ sourceId: stuck.id, datasetId: stuck.datasetId });
-    await admin(`DROP SCHEMA ${JSON.stringify(schemaOf(stuck.datasetId))} CASCADE`, "pa_sandbox");
+    const stuckSchema = JSON.stringify(schemaOf(stuck.datasetId));
+    await admin("DROP ROLE IF EXISTS pa_stuck_owner");
+    await admin("CREATE ROLE pa_stuck_owner");
+    try {
+      await admin(`ALTER SCHEMA ${stuckSchema} OWNER TO pa_stuck_owner`, "pa_sandbox");
+      const mark = svc.proc.stdout().length;
+      const r = await put(stuck.id, CSV);
+      expect(r.status).toBe(200);
+      const errors = logFrom(svc, mark).split("\n").filter((l) => l.includes('"level":"error"'));
+      expect(errors).toHaveLength(1);
+      expect(JSON.parse(errors[0]!)).toMatchObject({ sourceId: stuck.id, datasetId: stuck.datasetId });
+    } finally {
+      await admin(`DROP SCHEMA IF EXISTS ${stuckSchema} CASCADE`, "pa_sandbox");
+      await admin("DROP ROLE IF EXISTS pa_stuck_owner");
+    }
   });
 
   it("answers source_changed to the second of two replacements (two replicas), and ends with one dataset", async () => {
