@@ -125,8 +125,14 @@ export async function introspect(conn: PostgresConnection, options?: IntrospectO
         if (enumLabels && enumLabels.length <= MAX_ENUM_LABELS) col.enumValues = enumLabels;
         table.columns.push(col);
       }
-      // a hidden column shows nothing about its values, labels included
-      for (const t of out) for (const c of t.columns) if (c.enumValues && isHidden(opts, t.name, c)) delete c.enumValues;
+      // a hidden column is flagged whatever the options (the validator, the prompt and the compiler go by the flag) and shows nothing about its values, labels included
+      for (const t of out) {
+        for (const c of t.columns) {
+          if (!isHidden(opts, t.name, c)) continue;
+          c.redacted = true;
+          delete c.enumValues;
+        }
+      }
       if (opts.samples > 0) await sample(client, namespaceOf(conn), out, opts);
       if (opts.values) await categoryValues(client, namespaceOf(conn), out, opts);
       if (opts.distinct) await distinctCounts(client, namespaceOf(conn), listed, out, opts);
@@ -140,12 +146,7 @@ export async function introspect(conn: PostgresConnection, options?: IntrospectO
 async function sample(client: pg.PoolClient, namespace: string, tables: SchemaTable[], opts: Resolved): Promise<void> {
   for (const t of tables) {
     for (const c of t.columns) {
-      if (c.type === "other") continue;
-      const listed = opts.redactColumns.includes(`${t.name}.${c.name}`) || opts.redactColumns.includes(`*.${c.name}`);
-      if (listed || (opts.redactDefaults && SENSITIVE.test(c.name))) {
-        c.redacted = true;
-        continue;
-      }
+      if (c.type === "other" || c.redacted) continue;
       const col = quote(c.name);
       const res = await client.query(
         `SELECT DISTINCT ${col} AS v FROM (SELECT ${col} FROM ${quote(namespace)}.${quote(t.name)} WHERE ${col} IS NOT NULL LIMIT 1000) AS s LIMIT $1`,

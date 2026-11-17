@@ -196,7 +196,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const filters = parseFilters(req.body, d.document.widgets);
       const source = await findSource(pool, d.source_id);
       const settings = await getSettings(pool);
-      const schema = await introspect(deps, source);
+      const schema = await introspect(deps, source, { redactColumns: settings.redactColumns });
       const effective = applyFilters(widget, filters, schema, settings.redactColumns);
       let compiled;
       try {
@@ -239,8 +239,9 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         audit(deps, { ...entry, status, durationMs: performance.now() - started, ...extra });
       let compiled: { sql: string; params: readonly unknown[] } | undefined;
       try {
-        const schema = await introspect(deps, source);
         const settings = await getSettings(pool);
+        // the flag on a hidden column: the compiler refuses a query that touches one (column_hidden)
+        const schema = await introspect(deps, source, { redactColumns: settings.redactColumns });
         const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal };
         // the widget's own query plus the dashboard filters that apply to it; the stored widget is not changed
         const effective = applyFilters(widget, filters, schema, settings.redactColumns);

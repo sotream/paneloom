@@ -469,7 +469,7 @@ describe("generate and edit", () => {
     svc.fake.requests.length = 0;
     svc.script([json(D)]);
     await generate();
-    expect(columns().find((x) => x.name === "id")).not.toHaveProperty("distinct");
+    expect(columns().find((x) => x.name === "id")).toBeUndefined(); // a hidden column is not in the block at all (audit M2)
     await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [] });
   });
 
