@@ -1,0 +1,28 @@
+# The database servers of the MySQL and MariaDB integration tests (mysql-adapter, task 4.1 of the change; created with group 2 so the tests have servers).
+# Test only: never deployed, bound to the loopback, test-only root passwords. Each image is `tag@sha256:<index digest>`, resolved on 2026-11-17 from the
+# registry without pulling (`docker buildx imagetools inspect <image:tag>`). Dependabot watches this directory (task 4.1, with `.github/dependabot.yml`).
+#
+#   docker compose -f packages/data/test/images/compose.yaml up -d --wait
+# The tests read MYSQL_TEST_URL and MARIADB_TEST_URL: a mysql:// URL of the root account (database `mysql`, host 127.0.0.1) with the port below and the password
+# of PA_DATA_TEST_DB_PASSWORD (default test-only-root). MySQL 8.4 is on port 33084, MariaDB 11.8 on 33118 and MariaDB 10.11 on 33111.
+#
+# MySQL 8.0 reached end of life and is not supported. The images are pulled by the lead, never by the tests.
+services:
+  mysql84:
+    image: mysql:8.4@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902
+    environment: { MYSQL_ROOT_PASSWORD: ${PA_DATA_TEST_DB_PASSWORD:-test-only-root} }
+    ports: ["127.0.0.1:33084:3306"]
+    tmpfs: ["/var/lib/mysql"]
+    healthcheck: { test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p\"$$MYSQL_ROOT_PASSWORD\""], interval: 2s, timeout: 3s, retries: 60 }
+  mariadb118:
+    image: mariadb:11.8@sha256:d36f18d65a0459510b8b0f643b226a6d299e3206486e2b64ff20754a6d291707
+    environment: { MARIADB_ROOT_PASSWORD: ${PA_DATA_TEST_DB_PASSWORD:-test-only-root} }
+    ports: ["127.0.0.1:33118:3306"]
+    tmpfs: ["/var/lib/mysql"]
+    healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 2s, timeout: 3s, retries: 60 }
+  mariadb1011:
+    image: mariadb:10.11@sha256:7d829180b5b2a9ba74f6242876ab401a0d7dd338a807e522ef92bc9698760f20
+    environment: { MARIADB_ROOT_PASSWORD: ${PA_DATA_TEST_DB_PASSWORD:-test-only-root} }
+    ports: ["127.0.0.1:33111:3306"]
+    tmpfs: ["/var/lib/mysql"]
+    healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 2s, timeout: 3s, retries: 60 }
