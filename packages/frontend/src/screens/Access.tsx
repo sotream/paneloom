@@ -1,11 +1,10 @@
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { useFormPolicy } from "../forms.js";
-import { errorText, TOKEN_NAME_EMPTY } from "../messages.js";
+import { errorText, quoted, TOKEN_NAME_EMPTY } from "../messages.js";
 import type { Role, TokenView } from "../types.js";
-import { CopyButton } from "@paneloom/design-system";
-import { Button, Dialog, Notice, SelectInput, Skeleton, TextInput } from "../ui/index.js";
+import { Button, ConfirmDelete, Dialog, DialogFooter, Name, Notice, SelectInput, Skeleton, TextInput, TokenValue } from "../ui/index.js";
 
 const when = (iso: string | null, none: string) => (iso === null ? none : new Date(iso).toLocaleString("en-US"));
 
@@ -42,11 +41,11 @@ function Tokens() {
           reload();
         }}
       />
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
       {load.state === "loading" && <Skeleton />}
       {load.state === "error" && (
         <>
-          <Notice tone="danger">The tokens could not be loaded.</Notice>
+          <Notice tone="error">The tokens could not be loaded.</Notice>
           <Button onClick={reload}>Try again</Button>
         </>
       )}
@@ -80,42 +79,43 @@ function Tokens() {
           </ul>
         ))}
       {created && (
-        <Dialog title="Access token created" onClose={() => setCreated(undefined)}>
-          <p>Copy it now and keep it somewhere safe. You won’t see it again: if you lose it, revoke it and create a new one.</p>
-          <p>
-            <code>{created.token}</code>
-          </p>
-          <CopyButton label="Copy" getText={() => created.token} />
-          <p className="help">{`Role: ${created.role} · ${expiry(created.expiresAt, true)}`}</p>
-          <div className="actions">
-            <Button variant="primary" onClick={() => setCreated(undefined)} data-autofocus>
-              Done
-            </Button>
-          </div>
-        </Dialog>
+        <TokenCreated {...created} onDone={() => setCreated(undefined)} />
       )}
       {revoking && (
-        <Dialog title={`Revoke ${revoking.name}?`} role="alertdialog" onClose={() => setRevoking(undefined)}>
-          <p>Anything using this token stops working at once.</p>
-          <div className="actions">
-            <Button
-              variant="danger"
-              onClick={() => {
-                const id = revoking.id;
-                setRevoking(undefined);
-                setError(undefined);
-                api.revokeToken(id).then(reload, (e) => setError(errorText(e)));
-              }}
-            >
-              Revoke
-            </Button>
-            <Button onClick={() => setRevoking(undefined)} data-autofocus>
-              Cancel
-            </Button>
-          </div>
-        </Dialog>
+        <ConfirmDelete
+          title={`Revoke ${quoted(revoking.name)}?`}
+          text={
+            <>
+              Anything using <Name>{revoking.name}</Name> stops working at once. This can’t be undone.
+            </>
+          }
+          confirm="Revoke"
+          onConfirm={() => {
+            const id = revoking.id;
+            setRevoking(undefined);
+            setError(undefined);
+            api.revokeToken(id).then(reload, (e) => setError(errorText(e)));
+          }}
+          onCancel={() => setRevoking(undefined)}
+        />
       )}
     </>
+  );
+}
+
+/** The token, shown once: only "Done" closes it (a stray Escape or click on the scrim must not lose the value). `Copy` has the focus. */
+function TokenCreated({ token, role, expiresAt, onDone }: { token: string; role: Role; expiresAt: string | null; onDone: () => void }) {
+  const body = useId();
+  return (
+    <Dialog type="token" title="Access token created" describedBy={body}>
+      <p id={body}>Copy it now and keep it somewhere safe. You won’t see it again: if you lose it, revoke it and create a new one.</p>
+      <TokenValue value={token} copyable meta={`Role: ${role} · ${expiry(expiresAt, true)}`} />
+      <DialogFooter>
+        <Button variant="primary" onClick={onDone}>
+          Done
+        </Button>
+      </DialogFooter>
+    </Dialog>
   );
 }
 
@@ -148,7 +148,7 @@ function NewToken({ onCreated }: { onCreated: (t: { token: string; role: Role; e
 
   return (
     <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
-      {error && <Notice tone="danger">{error}</Notice>}
+      {error && <Notice tone="error">{error}</Notice>}
       <TextInput label="Token name" required maxLength={80} {...f.field("name")} />
       <SelectInput label="Role" value={role} onChange={(e) => setRole(e.target.value as Role)}>
         <option value="viewer">Viewer: read dashboards</option>

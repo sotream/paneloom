@@ -267,3 +267,6 @@ export function csvFailure(e: unknown): CsvFailure {
   }
   return { at: "form", text: GENERIC };
 }
+
+/** A name in a dialog title, in curly quotes (U+201C, U+201D), as the person wrote it: `Delete “Q3 sales”?`. */
+export const quoted = (name: string) => `“${name}”`;

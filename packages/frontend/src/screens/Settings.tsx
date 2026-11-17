@@ -9,7 +9,7 @@ import type { SettingsTab } from "../router.js";
 import { useTheme, type ThemeChoice } from "../theme.js";
 import { AccessTokens } from "./Access.js";
 import { NotFound } from "./NotFound.js";
-import { Button, Dialog, Notice, Screen, Skeleton, Switch, TextArea } from "../ui/index.js";
+import { Button, Dialog, DialogFooter, Notice, Screen, Skeleton, Switch, TextArea } from "../ui/index.js";
 
 const LINES = "Use up to 100 lines of 1 to 128 characters.";
 
@@ -37,7 +37,7 @@ export function Settings({ tab }: { tab: SettingsTab }) {
             {load.state === "loading" && tab === "data-privacy" && <Skeleton />}
             {load.state === "error" && (
               <>
-                <Notice tone="danger">The settings could not be loaded.</Notice>
+                <Notice tone="error">The settings could not be loaded.</Notice>
                 <Button onClick={reload}>Try again</Button>
               </>
             )}
@@ -95,16 +95,14 @@ const SWITCHES: Record<SwitchKey, { label: string; help: string; what: string }>
 function ConfirmSend({ which, target, onConfirm, onCancel }: { which: SwitchKey; target: string; onConfirm: () => void; onCancel: () => void }) {
   const text = `${SWITCHES[which].what} will be sent to ${target}.`;
   return (
-    <Dialog title={`Send ${SWITCHES[which].what.toLowerCase()} to ${target}?`} role="alertdialog" describedBy="send-confirm-text" onClose={onCancel}>
+    <Dialog type="confirm" title={`Send ${SWITCHES[which].what.toLowerCase()} to ${target}?`} describedBy="send-confirm-text" onClose={onCancel}>
       <p id="send-confirm-text">{text}</p>
-      <div className="actions">
+      <DialogFooter>
+        <Button onClick={onCancel}>Cancel</Button>
         <Button variant="primary" onClick={onConfirm}>
           Turn on
         </Button>
-        <Button onClick={onCancel} data-autofocus>
-          Cancel
-        </Button>
-      </div>
+      </DialogFooter>
     </Dialog>
   );
 }
@@ -189,9 +187,9 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
         <p>Query results are never sent to the model.</p>
         {m.location === "remote" &&
           (m.allowRemote ? (
-            <Notice tone="warn">{`Your request and schema are sent to ${m.target}.`}</Notice>
+            <Notice tone="warning" role="none">{`Your request and schema are sent to ${m.target}.`}</Notice>
           ) : (
-            <Notice tone="danger">
+            <Notice tone="error">
               This server is set to use a remote model, which is not allowed. Set MODEL_ALLOW_REMOTE on the server to allow it.
             </Notice>
           ))}
@@ -222,7 +220,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
             ))}
           </div>
           {switchStatus === "saved" && <Notice tone="success">Settings saved.</Notice>}
-          {switchStatus && switchStatus !== "saved" && <Notice tone="danger">{switchStatus}</Notice>}
+          {switchStatus && switchStatus !== "saved" && <Notice tone="error">{switchStatus}</Notice>}
           <form
             ref={hideForm}
             onSubmit={(e) => {
@@ -243,7 +241,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
               </Button>
             </div>
             {hideStatus === "saved" && <Notice tone="success">Settings saved.</Notice>}
-            {hideStatus && hideStatus !== "saved" && <Notice tone="danger">{hideStatus}</Notice>}
+            {hideStatus && hideStatus !== "saved" && <Notice tone="error">{hideStatus}</Notice>}
           </form>
           {asking && (
             <ConfirmSend

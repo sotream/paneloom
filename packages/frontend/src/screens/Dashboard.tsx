@@ -186,7 +186,7 @@ export function Dashboard({ id }: { id?: string }) {
         {sources.state === "loading" && <Skeleton label="Loading sources..." />}
         {sources.state === "error" && (
           <>
-            <Notice tone="danger">The sources could not be loaded.</Notice>
+            <Notice tone="error">The sources could not be loaded.</Notice>
             <Button onClick={reloadSources}>Try again</Button>
           </>
         )}
@@ -202,13 +202,13 @@ export function Dashboard({ id }: { id?: string }) {
         )}
         {createError && (
           <>
-            <Notice tone="danger">{createError}</Notice>
+            <Notice tone="error">{createError}</Notice>
             <Button onClick={() => setCreateError(undefined)}>Try again</Button>
           </>
         )}
         {loadError && (
           <>
-            <Notice tone="danger">The dashboard could not be loaded.</Notice>
+            <Notice tone="error">The dashboard could not be loaded.</Notice>
             <Button onClick={() => setReloadKey((n) => n + 1)}>Try again</Button>
           </>
         )}
