@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The animated logo (`animated-logo`, designer 2026-11-17)
+
+- **README:** the designer's animated P (light and dark files in `docs/images/`, committed as she made them) under the `# Paneloom` heading, through her `<picture>` snippet.
+- **First-run screen:** the Sources empty state shows the logo inline, once per appearance (on arriving, after "Try again", after the last source is deleted), above the first-run sentence, for any role. Reduced motion shows the finished P at once. The CSP does not change: her `<style>` block moved unchanged to `src/ui/paneloom-p.css` and `style="overflow:visible"` became a class; a test rebuilds her file and checks the hash.
+- The literal durations and curves of `src/ui/paneloom-p.css` are the one named exception to "every animation takes its time from a token". No dependency added. See `docs/ui.md`, "The logo".
+- Not done, open for the designer: a static P in the top bar and the favicon.
+
 ### Tests
 
 - **Frontend:** the tests that read the mock API's recorded calls right after an action now wait for the call (`api.waitForCalls`, `waitFor`), so they no longer flake under a loaded `pnpm check`.

@@ -12,7 +12,7 @@ router library: routes are hash links, so the server needs no fallback route.
 | `#/dashboards` | the Dashboards page: a card per dashboard (below) |
 | `#/dashboards/new` | New dashboard: creates an empty dashboard on the source used last (the first one the first time) and opens it with the Ask AI panel focused (below); the address becomes `#/dashboards/<id>` at once |
 | `#/dashboards/<id>` | a stored dashboard: the Ask AI panel on the left, the page title row (below) and the canvas. `new` is matched first; a dashboard id is a UUID |
-| `#/sources` | list, connect PostgreSQL, upload CSV; an admin's row has a "⋯" menu with Delete source (below) |
+| `#/sources` | list, connect PostgreSQL, upload CSV; an admin's row has a "⋯" menu with Delete source (below). With no source (the first-run state, shown to anyone) the animated logo comes first, then the sentence (see "The logo") |
 | `#/sources/<id>` | tables and columns; sample values only when asked (the switch "Show sample values") |
 | `#/settings/general` | the theme (System, Light, Dark) and the model, read-only |
 | `#/settings/data-privacy` | where your data goes (including "Category values: sent / not sent"), two switches (sample values, category values) that apply at once, columns to hide in a form of its own (an admin changes them; others see them) |
@@ -211,6 +211,19 @@ The colours, spacing, type and layout variables are the designer's tokens (`pack
 Chart series use `--data-series-1` to `--data-series-5` and are also told apart by pattern and legend, so colour never
 carries meaning alone.
 
+## The logo
+
+The designer's animated P (her message of 2026-11-17): the letter assembled from parts in 1.7 s, one play, no loop. It is a small detail at the entrance, not part of the interface.
+
+- **Where.** Three places in her words; two are ours. The README shows it through a `<picture>` of the files `docs/images/paneloom-p-animated-light.svg` and `-dark.svg` (committed as she made them, in an `<img>` the page's CSP does not apply to). The first-run state of the Sources screen (no source yet, shown to anyone) draws it inline, once, after the `h1` and above the sentence, left-aligned at 95 by 111 px. The third place is her portfolio.
+- **Where not.** Never a loading indicator (skeletons and status text do that), never the top bar (its brand stays the text "Paneloom"; no static P exists yet and that, with the favicon, is open for the designer), never another screen. Anywhere else the logo is an `<img>` of a file with its own `alt`, since an `<img>` cannot take `currentColor`. At most one `#paneloom-p` may be in a document (the ids repeat otherwise).
+- **How.** `PaneloomLogo` in `src/ui` writes `src/assets/paneloom-p-animated.svg` (`?raw` import) once, with `dangerouslySetInnerHTML`, into `div.logo-p-box`. The string is a build-time constant of the repository, never data from the server or the model. The black parts are `currentColor` (`text-default`); the orange `#D4401A` is the same in both themes, as she wrote.
+- **Two edits to her in-page file**, because the CSP (`style-src 'self'`) blocks both: her `<style>` block moved, unchanged, into `src/ui/paneloom-p.css` between `/* designer: start */` and `/* designer: end */`, and `style="overflow:visible"` became `class="logo-p"` with the rule `.logo-p { overflow: visible; }` after the end marker. `test/paneloom-logo.test.tsx` rebuilds her file from the two and checks its SHA-256. If she sends a new version, the hashes and the stylesheet change together. The CSP did not change.
+- **Replay.** It plays when the element is inserted, which is her "re-insert the element": on arriving at the empty Sources screen, after "Try again" answers with no sources, after the last source is deleted. A re-render (a dialog, a theme change, a refetch of the same list) keeps the node and does not replay it. Never hide and show it (`display: none` restarts a CSS animation).
+- **Motion.** `transform` and `opacity` only, no flashing (single fades, one faint hairline), `overflow: visible` so the overshoot paints outside the 95 by 111 box without taking space; no ancestor may clip it. Under `prefers-reduced-motion: reduce` her own rule shows the finished P at once.
+- **The tokens-only exception.** Her durations and curves are literals in `paneloom-p.css`; that one file, by path, is the exception to "every animation takes its time from a token" (`test/motion.test.tsx` asserts the list is exactly that file). `test/theme.test.ts` still checks the file for colour literals and accepts `--p2m-*` in it.
+- **Build.** Vite's CSS minifier rewrites her transforms (`1700ms` to `1.7s`, `scale(0,1)` to `scaleX(0)`) into the same primitives; `test/build.test.ts` checks the keyframes survive.
+
 ## Security rules for the build
 
 - No request leaves the origin. The built files hold no URL except XML namespace constants and React's
@@ -218,7 +231,7 @@ carries meaning alone.
 - The page is served with a strict CSP: `default-src 'none'; script-src 'self'; style-src 'self'; img-src
   'self' data:; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors
   'none'`. So: no inline `<style>`, no inline script, no `style` attribute written as HTML (React sets styles
-  through the CSSOM, which the CSP allows). Anything added later, including group 5, keeps to it.
+  through the CSSOM, which the CSP allows). Anything added later, including group 5, keeps to it (the logo's two inline-style edits are in "The logo").
 - The access token, the CSRF value, new API tokens (after their dialog is closed) and connection URLs are never written to the DOM, the URL or `localStorage`.
 
 ## Forms

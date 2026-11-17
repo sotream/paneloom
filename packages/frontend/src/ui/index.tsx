@@ -23,6 +23,7 @@ import {
   type PasswordFieldProps,
   type TextFieldProps,
 } from "@paneloom/design-system";
+import logoSvg from "../assets/paneloom-p-animated.svg?raw";
 
 export { Menu, MenuDivider, MenuItem } from "@paneloom/design-system";
 
@@ -67,6 +68,15 @@ export function Screen({
       {children}
     </main>
   );
+}
+
+/**
+ * The designer's animated P, drawn inline once (the first-run screen only; see docs/ui.md "The logo").
+ * It plays when it is inserted. The string never changes, so a re-render leaves the node alone and does not replay it.
+ * `logoSvg` is a build-time constant of the repository, never data from the server or the model.
+ */
+export function PaneloomLogo() {
+  return <div className="logo-p-box" dangerouslySetInnerHTML={{ __html: logoSvg }} />;
 }
 
 /** Frontend variant -> design-system variant. `danger` is the confirm button of a destructive dialog only; an inline control that opens a dialog is a menu item or a plain button. */

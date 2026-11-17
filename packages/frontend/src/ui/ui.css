@@ -47,6 +47,7 @@ a { color: var(--color-accent-text); }
 .screen h1 { margin: 0; font-size: 1.6rem; }
 .screen h1:focus { outline: none; }
 .screen h2 { font-size: 1.2rem; }
+.logo-p-box { margin-bottom: var(--space-4); }
 
 .btn-link-anchor { display: inline-flex; align-items: center; text-decoration: none; color: var(--color-text-default); }
 .btn-link-anchor.pl-button--primary { color: var(--color-text-inverse); }
