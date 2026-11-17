@@ -419,8 +419,14 @@ describe("ci", () => {
   const text = read(".github/workflows/ci.yaml");
   const wf = yaml(".github/workflows/ci.yaml");
   it("triggers, permissions, concurrency", () => {
-    expect(wf.on.pull_request).toBeDefined();
-    expect(wf.on.push.branches).toEqual(["main"]);
+    if (wf.on.pull_request === undefined) {
+      // Paused while Actions billing is off: manual runs only, and the comment keeps the real triggers to restore.
+      expect(Object.keys(wf.on)).toEqual(["workflow_dispatch"]);
+      expect(text).toContain("#   pull_request:");
+      expect(text).toContain("#     branches: [main]");
+    } else {
+      expect(wf.on.push.branches).toEqual(["main"]);
+    }
     expect(wf.permissions).toEqual({ contents: "read" });
     // Cancel older runs of a branch, never a run on main.
     expect(wf.concurrency["cancel-in-progress"]).toBe("${{ github.ref != 'refs/heads/main' }}");
