@@ -19,6 +19,7 @@ import {
   csvFailure,
   csvFileProblem,
   CURRENCY_COMMON,
+  CURRENCY_FIELD,
   CURRENCY_HELP,
   CURRENCY_LABEL,
   CURRENCY_NONE,
@@ -186,9 +187,12 @@ export function Sources() {
               </a>
               {admin && (
                 <Menu label={`Actions for ${s.name}`}>
-                  <MenuItem href={`#/sources/${encodeURIComponent(s.id)}`}>View data</MenuItem>
-                  {s.type === "csv" && <MenuItem onSelect={() => { setReplaced(undefined); setReplacing(s); }}>Replace file</MenuItem>}
-                  <MenuDivider />
+                  {s.type === "csv" && (
+                    <>
+                      <MenuItem onSelect={() => { setReplaced(undefined); setReplacing(s); }}>Replace file</MenuItem>
+                      <MenuDivider />
+                    </>
+                  )}
                   <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog(s)}>
                     Delete source
                   </MenuItem>
@@ -379,7 +383,7 @@ function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDo
               ))}
             </SelectInput>
             {caShown && <TextArea label="CA certificate" optional help={CA_HINT} rows={6} spellCheck={false} className="pl-t-code" {...field("ca")} />}
-            <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
+            <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
           </div>
         </details>
         {result && (
@@ -473,8 +477,8 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
         {notice && <Notice tone="error">{notice}</Notice>}
         <FileInput label="CSV file" required help={CSV_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
         <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...f.field("name")} />
-        <CurrencySelect label={CURRENCY_LABEL} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
-        <p>The file is stored in this server's sandbox database. Formulas are not run.</p>
+        <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
+        <Notice>The file is stored in this server's sandbox database. Formulas are not run.</Notice>
         <DialogFooter>
           <Button onClick={onCancel}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={!!busy}>

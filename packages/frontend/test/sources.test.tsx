@@ -80,7 +80,7 @@ describe("connect PostgreSQL", () => {
     expect(dialog.textContent).not.toMatch(/CREATE ROLE|\*/);
     expect(advanced().open).toBe(false);
     for (const n of ["Schema (optional)", "SSL mode", "CA certificate (optional)"]) expect(advanced().contains(screen.getByLabelText(n))).toBe(true);
-    expect(advanced().contains(screen.getByLabelText(/Currency/))).toBe(true);
+    expect(advanced().contains(screen.getByLabelText(/Show money values in/))).toBe(true);
     const footer = dialog.querySelector(".pl-dialog__footer") as HTMLElement;
     expect([...footer.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Test connection", "Cancel", "Connect"]);
     expect(footer.querySelector(".pl-dialog__start")?.textContent).toBe("Test connection");
@@ -114,7 +114,7 @@ describe("connect PostgreSQL", () => {
     await user.selectOptions(screen.getByLabelText("SSL mode"), "Verify full");
     await user.click(screen.getByLabelText("CA certificate (optional)"));
     await user.paste(PEM);
-    await user.selectOptions(screen.getByLabelText(/Currency/), "EUR");
+    await user.selectOptions(screen.getByLabelText(/Show money values in/), "EUR");
     await user.click(connect());
     const body = (await api.waitForCalls("POST", S, 1))[0]?.body as Record<string, unknown>;
     expect(body).toMatchObject({ schema: "sales", sslmode: "verify-full", caCertificate: PEM, currency: "EUR" });
@@ -513,7 +513,7 @@ describe("upload a CSV", () => {
     const api = setup();
     api.on("POST", `${S}/csv`, { status: 201, body: { ...SALES, dataset: { table: "sales", rowCount: 2, columns: [1, 2, 3] } } });
     const { user } = await openUpload(api);
-    expect(screen.getByText("The file is stored in this server's sandbox database. Formulas are not run.")).toBeTruthy();
+    expect(screen.getByText("The file is stored in this server's sandbox database. Formulas are not run.").closest(".pl-notice--info")).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Upload" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const c = (await api.waitForCalls("POST", `${S}/csv`, 1))[0];
@@ -724,11 +724,11 @@ describe("source row menu", () => {
     const { user } = renderApp(setup([SRC]), { hash: "#/sources" });
     await user.click(await screen.findByRole("button", { name: "Actions for CRM" }));
     const items = screen.getAllByRole("menuitem");
-    expect(items.map((i) => i.textContent)).toEqual(["View data", "Delete source"]);
-    const del = items[1]!;
+    // View data is the row's link, not a second place in the menu
+    expect(items.map((i) => i.textContent)).toEqual(["Delete source"]);
+    const del = items[0]!;
     expect(del.className).toContain("pl-menu-item--danger");
     expect(del.querySelector("svg")).not.toBeNull();
-    expect(del.previousElementSibling?.getAttribute("role")).toBe("separator");
   });
 
   it("is not shown to an editor", async () => {
@@ -922,7 +922,7 @@ describe("the Connect and Upload dialogs", () => {
 
   it("Connect: a chosen currency alone also counts as typed", async () => {
     const { user, dialog } = await openConnect(setup());
-    await user.selectOptions(screen.getByLabelText(/Currency/), "USD");
+    await user.selectOptions(screen.getByLabelText(/Show money values in/), "USD");
     await clickScrim(user, dialog);
     expect(screen.getByRole("dialog", { name: "Connect PostgreSQL" })).toBeTruthy();
   });
