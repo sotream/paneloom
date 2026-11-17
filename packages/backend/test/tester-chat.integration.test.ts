@@ -241,11 +241,13 @@ describe("the body, the history and the cap", () => {
     }
   });
 
-  it.fails("BUG: a tab (a control character other than a line break) in the message is accepted", async () => {
+  it("a tab is allowed (pasted spreadsheet cells): \"a line break or a tab is allowed, other control characters are not\"", async () => {
+    // the lead's decision of 2026-11-17: the code accepts a tab on purpose and docs/api.md is corrected to say so
     const d = await newDash();
     svc().script([json({ outcome: "message", text: "ok" })]);
-    const r = await chat(d.id, { message: "tab\tin", baseVersion: d.version });
-    expect(r.status).toBe(400);
+    const r = await chat(d.id, { message: "a\tb\tc", baseVersion: d.version });
+    expect(r.status).toBe(200);
+    expect((await thread(d.id)).messages[0].text).toBe("a\tb\tc");
   });
 
   it("line breaks: CR and CRLF are allowed", async () => {
