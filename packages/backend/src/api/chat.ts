@@ -50,6 +50,8 @@ type Pending = { role: "user" | "assistant"; text: string; outcome?: string; wid
 /** Appends messages and drops the oldest ones beyond the cap, in the transaction of `c`. Returns the stored rows. */
 async function append(c: pg.PoolClient, dashboardId: string, messages: Pending[]): Promise<Row[]> {
   const out: Row[] = [];
+  // one writer per dashboard at a time: concurrent turns would otherwise each trim against a snapshot that lacks the others' rows
+  await c.query("SELECT id FROM dashboards WHERE id = $1 FOR UPDATE", [dashboardId]);
   for (const m of messages) {
     const r = await c.query<Row>(
       `INSERT INTO dashboard_messages (dashboard_id, role, text, outcome, widget_id, version, detail, actor_id, actor_kind, actor_label)
@@ -59,8 +61,8 @@ async function append(c: pg.PoolClient, dashboardId: string, messages: Pending[]
     out.push(r.rows[0]!);
   }
   await c.query(
-    `DELETE FROM dashboard_messages WHERE dashboard_id = $1
-       AND seq < (SELECT min(seq) FROM (SELECT seq FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq DESC LIMIT ${MAX_MESSAGES}) t)`,
+    `DELETE FROM dashboard_messages WHERE id IN (
+       SELECT id FROM (SELECT id, row_number() OVER (ORDER BY seq DESC) rn FROM dashboard_messages WHERE dashboard_id = $1) t WHERE rn > ${MAX_MESSAGES})`,
     [dashboardId],
   );
   return out;
