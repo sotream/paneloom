@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import http from "node:http";
 import pg from "pg";
-import { DATABASE_URL, waitFor, withClient } from "./helpers.js";
+import { DATABASE_URL, waitFor, withClient, migrationVersions } from "./helpers.js";
 import {
   activeSourceQueries, CHANGING_ROLES, CREATOR_SRC_URL, crmBody, createFixtures, D, D_V1, json, roleUrl, SANDBOX_WRITER, SRC_URL, startService, SUPER_SRC_URL, TOKEN, WRITER_SRC_URL, type Service,
 } from "./api-harness.js";
@@ -802,7 +802,7 @@ describe("store", () => {
   it("applies every migration on a fresh store", async () => {
     // the first service of this file migrated with AUTO_MIGRATE; check the result and the baseline row
     const v = (await withClient((c) => c.query("SELECT version FROM schema_migrations ORDER BY version"))).rows.map((r) => r.version);
-    expect(v).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(v).toEqual(migrationVersions());
     expect((await withClient((c) => c.query("SELECT * FROM store_info"))).rows).toEqual([{ key: "schema_family", value: "paneloom" }]);
     expect(DATABASE_URL).toBeTruthy();
   });
