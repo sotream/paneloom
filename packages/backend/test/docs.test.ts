@@ -194,6 +194,11 @@ describe("release checklist", () => {
       expect(notice).toContain("dokiart (dokiart.com)");
       expect(notice).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
       expect(read("README.md")).toContain("dokiart");
+      for (const file of ["README.md", "docs/README.md"]) {
+        const text = read(file);
+        expect(text, file).toContain("[dokiart.com](https://dokiart.com)");
+        expect(text, file).toContain("[Andrii Prisniak](https://www.linkedin.com/in/andrii-prisniak/)");
+      }
     }
   });
 
