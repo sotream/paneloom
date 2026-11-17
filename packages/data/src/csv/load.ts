@@ -1,6 +1,6 @@
 import pg from "pg";
 import { DataError } from "../errors.js";
-import { analyzeCsv, resolveLimits, type CsvAnalysis, type CsvColumn, type CsvLimits } from "./analyze.js";
+import { resolveLimits, scanCsv, type CsvAnalysis, type CsvColumn, type CsvLimits } from "./analyze.js";
 import { sanitizeIdentifier } from "./sanitize.js";
 
 export type LoadCsvOptions = {
@@ -89,7 +89,7 @@ export async function loadCsv(o: LoadCsvOptions): Promise<LoadCsvResult> {
   const bytes = await readInput(o.input, limits.maxBytes);
   const options: { delimiter?: string; limits: Partial<CsvLimits> } = { limits };
   if (o.delimiter !== undefined) options.delimiter = o.delimiter;
-  const analysis = analyzeCsv(bytes, options);
+  const analysis = await scanCsv(bytes, options);
   const table = tableNameOf(o);
   const namespace = `csv_${datasetId}`;
 
@@ -110,11 +110,20 @@ export async function loadCsv(o: LoadCsvOptions): Promise<LoadCsvResult> {
       const width = analysis.columns.length;
       const batch = Math.max(1, Math.floor(60_000 / width));
       const names = analysis.columns.map((c) => quote(c.name)).join(", ");
-      for (let at = 0; at < analysis.rows.length; at += batch) {
-        const part = analysis.rows.slice(at, at + batch);
+      const insert = async (part: (string | null)[][]) => {
         const values = part.map((_, r) => `(${Array.from({ length: width }, (_, c) => `$${r * width + c + 1}`).join(", ")})`).join(", ");
         await client.query(`INSERT INTO ${target} (${names}) VALUES ${values}`, part.flat());
+      };
+      // the rows are parsed a second time here, one batch at a time: the file is never held as rows
+      let part: (string | null)[][] = [];
+      for (const row of analysis.rows()) {
+        part.push(row);
+        if (part.length >= batch) {
+          await insert(part);
+          part = [];
+        }
       }
+      if (part.length > 0) await insert(part);
       if (o.grantTo !== undefined) {
         await client.query(`GRANT USAGE ON SCHEMA ${quote(namespace)} TO ${quote(o.grantTo)}`);
         await client.query(`GRANT SELECT ON TABLE ${target} TO ${quote(o.grantTo)}`);

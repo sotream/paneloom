@@ -22,6 +22,7 @@ export const dataErrorCodes = [
   "csv_too_many_rows",
   "csv_too_many_columns",
   "csv_cell_too_large",
+  "csv_too_many_cells",
   "csv_malformed",
   "csv_invalid_encoding",
   "invalid_dataset_id",

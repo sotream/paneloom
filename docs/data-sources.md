@@ -53,7 +53,8 @@ Results are JSON values: integers, floats, `bigint` and `numeric` become numbers
 
 `loadCsv` loads a CSV file into a sandbox schema `csv_<datasetId>` of a separate PostgreSQL database, using a writer role that only the loader uses; the adapter then reads it with a read-only role, like any other source. The loader refuses the internal store database (`sandbox_is_internal_store`).
 
-- Limits (override with `limits`): 50 MiB, 1,000,000 data rows, 200 columns, 65,536 bytes per cell.
+- Limits (override with `limits`): 50 MiB, 1,000,000 data rows, 200 columns, 65,536 bytes per cell, and 30,000,000 cells (rows times columns; a short row counts as a full row of empty cells, so a wide header cannot multiply a small file). A cell is checked while it is read, so an oversized or unterminated quoted cell is refused before it is built.
+- Memory: `loadCsv` keeps the file once (as bytes, read in place for UTF-8 and windows-1252) and no rows: it analyses the file in one pass (types per column as the cells arrive, the event loop gets a turn every 2,048 records), then parses it again and inserts in batches. `scanCsv` is that first pass (the analysis without `rows`, plus `rows()` for the second); `analyzeCsv` still returns every row and is for small files and tests.
 - Encodings: UTF-8 (BOM optional), UTF-16 with BOM, windows-1252 as the fallback. Delimiters: comma, semicolon, tab, pipe (detected, or `delimiter`). The first row is the header.
 - Column names are ASCII `[a-z0-9_]` (accents removed, other scripts become `column`, `column_2`); the original header is kept as `label`.
 - Types are inferred from the whole file: `boolean`, `bigint`, `numeric`, `date`, `timestamptz`, else `text`. An empty cell is `NULL`. No cell is ever evaluated; a cell such as `=1+1` is stored as text.
@@ -63,7 +64,7 @@ Results are JSON values: integers, floats, `bigint` and `numeric` become numbers
 
 Every function rejects with a `DataError` (`code`, a one-line `message`, optional `path` and `sqlState`). Messages never contain passwords, host names, SQL text or data values. Codes:
 
-`invalid_config`, `connection_failed`, `connection_closed`, `invalid_limits`, `invalid_query`, `unknown_table`, `unknown_column`, `unknown_alias`, `duplicate_alias`, `type_mismatch`, `unsupported_capability`, `invalid_compiled`, `not_a_select`, `timeout`, `cancelled`, `permission_denied`, `read_only_violation`, `execution_failed`, `csv_empty`, `csv_too_large`, `csv_too_many_rows`, `csv_too_many_columns`, `csv_cell_too_large`, `csv_malformed`, `csv_invalid_encoding`, `invalid_dataset_id`, `dataset_exists`, `dataset_not_found`, `sandbox_is_internal_store`.
+`invalid_config`, `connection_failed`, `connection_closed`, `invalid_limits`, `invalid_query`, `unknown_table`, `unknown_column`, `unknown_alias`, `duplicate_alias`, `type_mismatch`, `unsupported_capability`, `invalid_compiled`, `not_a_select`, `timeout`, `cancelled`, `permission_denied`, `read_only_violation`, `execution_failed`, `csv_empty`, `csv_too_large`, `csv_too_many_rows`, `csv_too_many_columns`, `csv_cell_too_large`, `csv_too_many_cells`, `csv_malformed`, `csv_invalid_encoding`, `invalid_dataset_id`, `dataset_exists`, `dataset_not_found`, `sandbox_is_internal_store`.
 
 ## Writing an adapter
 

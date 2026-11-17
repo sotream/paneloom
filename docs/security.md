@@ -38,6 +38,10 @@ API tokens are for scripts and other services (both modes): an admin creates one
 - The audit log (`GET /api/v1/runs`) holds request text and executed SQL, never sample values, rows or model output. Deleting a source writes entries of kind `delete` (admin only, like the log): one for the source ("Deleted source <name> with N dashboards") and one per deleted dashboard ("Deleted dashboard <title>"), with the actor. Titles are the person's own words, as the request text already is; no row or sample value is recorded. The deletion needs the `admin` role: an `editor` can delete dashboards but not a source, so a cascade never removes what an admin owns.
 - Secrets can be passed as files (`NAME_FILE`) for Kubernetes and ECS. Never put them in an image.
 
+## A hostile CSV
+
+The CSV upload (admin only; in `token` mode that is anyone with the shared token) is bounded in memory and time, so one file cannot take the service down. The limits are 50 MiB, 1,000,000 rows, 200 columns, 65,536 bytes per cell and 30,000,000 cells (rows times columns: a short row counts as a full row, so a wide header cannot multiply a small file). A cell is checked while it is read, so an oversized or unterminated quoted cell is refused before it is built. The file is held once and parsed without holding its rows; the event loop gets a turn every few thousand records. One upload runs at a time per replica; another answers `429 csv_busy`. A 50 MiB file needs about 200 MiB of memory at its peak (measured in a container limited to 256 MiB), which is what the 256Mi limit of `deploy/k8s/deployment.yaml` allows; do not lower it below that where uploads are on. Formulas are not run and no cell reaches SQL text (see `docs/threat-model.md`).
+
 ## The app
 
 The backend serves the app with a strict Content Security Policy (no inline script or style, only its own origin), `X-Frame-Options: DENY`, `nosniff` and no referrer. The app makes requests to `/api/v1` only. Text from the model and from your data is rendered as text, never as HTML.
