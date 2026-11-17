@@ -15,7 +15,7 @@ async function registeredRoutes(): Promise<string[]> {
   const config = {
     authMode: "token" as const, authToken: "t".repeat(32), secretKey: Buffer.alloc(32), sandbox: undefined, queryTimeoutMs: 1, queryMaxRows: 1, queryGuard: { maxCost: 0, maxEstimatedRows: 0, explainTimeoutMs: 1000 },
     model: { provider: "ollama" as const, allowRemote: false, ollama: { host: "http://127.0.0.1:1", model: "m", timeoutMs: 1000, numCtx: 4096 } },
-    limits: { requests: 0, model: 0, authFailures: 0, sourceTest: 0, sourceTestGlobal: 0, trust: undefined, runsPerActor: 4, runsPerSource: 8 }, sourcePoolSize: 8, budgets: { sourceQueries: 0, modelTokens: 0 },
+    limits: { requests: 0, model: 0, authFailures: 0, sourceTest: 0, sourceTestGlobal: 0, export: 0, trust: undefined, runsPerActor: 4, runsPerSource: 8 }, sourcePoolSize: 8, budgets: { sourceQueries: 0, modelTokens: 0 },
   };
   const deps = {
     pool, config, log, provider: {} as never, adapter: {} as never, version: "0", limits: createLimits(config, pool, log), metrics: new Metrics("0"),

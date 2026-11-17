@@ -362,7 +362,7 @@ describe("replace", () => {
     expect(JSON.stringify(mine)).not.toContain("extra");
     const bad = await s.api("GET", "/api/v1/runs?kind=nope");
     expect(bad.status).toBe(400);
-    expect(JSON.stringify(bad.body)).toContain("Must be generate, edit, run, delete, chat or replace.");
+    expect(JSON.stringify(bad.body)).toContain("Must be generate, edit, run, delete, chat, replace or export.");
   });
 
   it("nothing of the file in the log", async () => {
