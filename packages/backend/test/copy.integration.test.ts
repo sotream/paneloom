@@ -34,6 +34,10 @@ async function scans(): Promise<number> {
   const c = new pg.Client({ connectionString: u.toString() });
   await c.connect();
   try {
+    // the service keeps one pooled session per source, and an idle session reports its statistics only after about 10 s:
+    // end the idle ones (their statistics are flushed when a session ends; the pool opens a new one on the next run)
+    await c.query("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE application_name = 'paneloom-source' AND datname = 'pa_src' AND state = 'idle'");
+    await new Promise((r) => setTimeout(r, 300));
     await c.query("SELECT pg_stat_force_next_flush()");
     const r = await c.query("SELECT coalesce(seq_scan, 0) + coalesce(idx_scan, 0) AS n FROM pg_stat_user_tables WHERE schemaname = 'crm' AND relname = 'leads'");
     return Number(r.rows[0].n);

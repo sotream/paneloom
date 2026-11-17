@@ -165,7 +165,11 @@ describe("sources", () => {
       ["id", "number"], ["name", "text"], ["stage", "text"], ["amount", "number"], ["created_at", "timestamp"], ["closed", "boolean"],
     ]);
     expect(leads.columns.some((c: { samples?: unknown }) => c.samples)).toBe(false);
+    // samples are returned only while "Send sample values" is on (security audit M3)
     await api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["name"] });
+    const off = (await api("GET", `/api/v1/sources/${srcId}/schema?samples=2`)).body.tables.find((t: { name: string }) => t.name === "leads");
+    expect(off.columns.some((c: { samples?: unknown }) => c.samples)).toBe(false);
+    await api("PUT", "/api/v1/settings", { includeSamples: true, redactColumns: ["name"] });
     const withSamples = (await api("GET", `/api/v1/sources/${srcId}/schema?samples=2`)).body.tables.find((t: { name: string }) => t.name === "leads");
     const byName = Object.fromEntries(withSamples.columns.map((c: { name: string }) => [c.name, c]));
     expect(byName.stage.samples.length).toBeLessThanOrEqual(2);
