@@ -32,7 +32,8 @@ export interface DashboardCanvasProps {
   panelWidth?: number;
   /** The widget the chat is limited to (the card shows it as selected), and a click on a card, Show query or Edit reports one. */
   scopeId?: string | undefined;
-  onScope?: (widgetId: string) => void;
+  /** A click on a card, Show query or Edit reports the widget; a click on the empty canvas or Esc reports `undefined`: one selection, one chip. */
+  onScope?: (widgetId: string | undefined) => void;
   /** The widget a hovered summary row of the chat stands for: highlighted while the pointer is on the row. */
   hoverId?: string | undefined;
   /** Widgets a chat turn added or replaced: each is washed once it shows its data. A new object is a new turn. */
@@ -116,6 +117,40 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
     setSelection({ widgetId: w.id, tab: "query", opener: "query" });
     setPeriodFocus({ widgetId: w.id, n: (periodFocus?.n ?? 0) + 1 });
   }
+  // The selection and the chip are one state (`scopeId`): when it is cleared from outside (the chip's ×) the inspector goes with it.
+  const wasScoped = useRef(scopeId);
+  useEffect(() => {
+    if (wasScoped.current && !scopeId && selection) close();
+    wasScoped.current = scopeId;
+    // `close` only reads `selection`
+  }, [scopeId]);
+  // Esc clears the selection (the inspector closes on the same key); a dialog, a menu or a list that has focus keeps its own Esc.
+  const marked = scopeId ?? selection?.widgetId;
+  useEffect(() => {
+    if (!marked) return;
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (document.activeElement?.closest('[role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"]')) return;
+      onScope?.(undefined);
+      setSelection(undefined);
+    };
+    document.addEventListener("keydown", onEsc);
+    return () => document.removeEventListener("keydown", onEsc);
+  }, [marked, onScope]);
+  // A click on the empty canvas (the page around and between the cards, nothing that does a job of its own) clears the selection.
+  useEffect(() => {
+    if (!marked) return;
+    const onClick = (e: MouseEvent) => {
+      const t = e.target;
+      if (t instanceof Element && EMPTY.some((c) => t.classList.contains(c))) {
+        onScope?.(undefined);
+        close();
+      }
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+    // `close` only reads `selection`
+  }, [marked, onScope, selection]);
   function select(w: Widget) {
     onScope?.(w.id);
     if (selection && selection.widgetId !== w.id) setSelection({ widgetId: w.id, tab: selection.tab, opener: selection.opener });
@@ -193,7 +228,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
               highlight={changed[w.id] ?? 0}
               style={placement(w)}
               selected={selection?.widgetId === w.id}
-              scoped={scopeId === w.id}
+              marked={marked === w.id}
               held={hoverId === w.id}
               tab={selection?.tab}
               onOpen={(kind) => open(w, kind)}
@@ -273,7 +308,7 @@ function WidgetFrame({
   highlight,
   style,
   selected,
-  scoped,
+  marked,
   held,
   tab,
   renderBody,
@@ -294,8 +329,8 @@ function WidgetFrame({
   style: CSSProperties;
   /** This widget is the one the inspector shows. */
   selected: boolean;
-  /** This widget is the one the chat is limited to. */
-  scoped: boolean;
+  /** This widget is the selected one: the chip shows it, the chat is limited to it and the inspector (when open) is on it. */
+  marked: boolean;
   /** A summary row of the chat that stands for this widget is hovered. */
   held: boolean;
   tab: InspectorTab | undefined;
@@ -355,7 +390,7 @@ function WidgetFrame({
         showQueryLabel={`Show query of ${title}`}
         canEdit={editor}
         editLabel={`Edit ${title}`}
-        selected={selected || scoped}
+        selected={marked}
         editPressed={selected && tab === "edit"}
         onShowQuery={() => onOpen("query")}
         onEdit={() => onOpen("edit")}
@@ -376,6 +411,9 @@ function WidgetFrame({
     </section>
   );
 }
+
+/** The elements that are the empty canvas when they are the target of a click: the canvas and its grid, and the page around them. */
+const EMPTY = ["canvas-layout", "canvas", "canvas-grid", "screen", "dash-page", "shell", "route-view"];
 
 /** A click on these does its own job (Retry, a filter, a sort, Show query, Edit); only the card itself switches the inspector. */
 const INTERACTIVE = "button, input, select, textarea, a, label, [role=tab], [role=option]";
