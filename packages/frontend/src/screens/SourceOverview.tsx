@@ -39,7 +39,7 @@ export function SourceOverview({ id }: { id?: string }) {
       {schema.state === "loading" && <Skeleton />}
       {schema.state === "error" && (
         <>
-          <Notice tone="danger">{errorText(schema.error, { "502": "The data source could not be reached." })}</Notice>
+          <Notice tone="error">{errorText(schema.error, { "502": "The data source could not be reached." })}</Notice>
           <Button onClick={reload}>Try again</Button>
         </>
       )}

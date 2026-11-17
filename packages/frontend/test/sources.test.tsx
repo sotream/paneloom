@@ -85,7 +85,7 @@ describe("connect PostgreSQL", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const item = screen.getByText("CRM").closest("li")!;
     expect(item.textContent).toContain("This role can create tables in crm. Use a role that can only read.");
-    expect(item.querySelector(".notice-warn")).toBeTruthy();
+    expect(item.querySelector(".pl-notice--warning")).toBeTruthy();
   });
 
   it("sends no schema when empty", async () => {
@@ -515,12 +515,15 @@ describe("upload a CSV", () => {
 const DASH = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `d${i + 1}`, sourceId: "s1", title: `Dash ${i + 1}`, version: 1, updatedAt: "2026-10-01T10:00:00.000Z", widgetCount: 1, layout: [] }));
 const LIST = "/api/v1/dashboards";
 
+/** The description of a dialog: the text its `aria-describedby` names. */
+const text = (dialog: HTMLElement) => document.getElementById(dialog.getAttribute("aria-describedby")!)!.textContent;
+
 async function openDelete(api: ReturnType<typeof fakeApi>, name = "CRM") {
   const r = renderApp(api, { hash: "#/sources" });
   const trigger = await screen.findByRole("button", { name: `Actions for ${name}` });
   await r.user.click(trigger);
   await r.user.click(screen.getByRole("menuitem", { name: "Delete source" }));
-  return { ...r, trigger, dialog: await screen.findByRole("alertdialog", { name: `Delete ${name}?` }) };
+  return { ...r, trigger, dialog: await screen.findByRole("alertdialog", { name: `Delete “${name}”?` }) };
 }
 
 describe("source row menu", () => {
@@ -554,6 +557,8 @@ describe("delete a source", () => {
     const button = await within(dialog).findByRole("button", { name: "Delete source" });
     expect(within(dialog).queryByText(/use this source/)).toBeNull();
     expect(within(dialog).queryByRole("list")).toBeNull();
+    expect(text(dialog)).toBe("This removes the connection. This can’t be undone.");
+    expect(within(dialog).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Close", "Cancel", "Delete source"]);
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(button.className).toContain("pl-button--danger");
     await user.click(button);
@@ -562,15 +567,16 @@ describe("delete a source", () => {
     expect(screen.getByText(/No data source yet/)).toBeTruthy();
   });
 
-  it("three: the sentence, the list, the count in the button and in the request", async () => {
+  it("three: the sentence with the titles as one bold run, the count in the button and in the request", async () => {
     const api = setup([SRC]);
     api.on("GET", LIST, { body: { dashboards: DASH(3) } });
     api.on("DELETE", `${S}/s1`, { status: 204 });
     const { user, dialog } = await openDelete(api);
-    expect(await within(dialog).findByText("3 dashboards use this source and will be deleted too:")).toBeTruthy();
-    expect(within(dialog).getAllByRole("listitem").map((i) => i.textContent)).toEqual(["Dash 1", "Dash 2", "Dash 3"]);
-    expect(dialog.getAttribute("aria-describedby")).toBeTruthy();
-    expect(document.getElementById(dialog.getAttribute("aria-describedby")!)!.textContent).toContain("Dash 3");
+    await within(dialog).findByRole("button", { name: "Delete source and 3 dashboards" });
+    expect(text(dialog)).toBe("3 dashboards use this source and will be deleted too: Dash 1, Dash 2, Dash 3. This removes the connection. This can’t be undone.");
+    expect(within(dialog).getByText("Dash 1, Dash 2, Dash 3", { selector: "strong" })).toBeTruthy();
+    expect(within(dialog).queryByRole("list")).toBeNull();
+    expect(within(dialog).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Close", "Cancel", "Delete source and 3 dashboards"]);
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
     await user.click(within(dialog).getByRole("button", { name: "Delete source and 3 dashboards" }));
     await waitFor(() => expect(screen.queryByText("CRM")).toBeNull());
@@ -581,15 +587,45 @@ describe("delete a source", () => {
     const api = setup([SRC]);
     api.on("GET", LIST, { body: { dashboards: DASH(1) } });
     const { dialog } = await openDelete(api);
-    expect(await within(dialog).findByText("1 dashboard uses this source and will be deleted too:")).toBeTruthy();
+    await within(dialog).findByRole("button", { name: "Delete source and 1 dashboard" });
+    expect(text(dialog)).toBe("1 dashboard uses this source and will be deleted too: Dash 1. This removes the connection. This can’t be undone.");
+    expect(within(dialog).getByText("Dash 1", { selector: "strong" })).toBeTruthy();
     expect(within(dialog).getByRole("button", { name: "Delete source and 1 dashboard" })).toBeTruthy();
+  });
+
+  it("five titles are still the inline run", async () => {
+    const api = setup([SRC]);
+    api.on("GET", LIST, { body: { dashboards: DASH(5) } });
+    const { dialog } = await openDelete(api);
+    await within(dialog).findByRole("button", { name: "Delete source and 5 dashboards" });
+    expect(within(dialog).queryByRole("list")).toBeNull();
+    expect(within(dialog).getByText("Dash 1, Dash 2, Dash 3, Dash 4, Dash 5", { selector: "strong" })).toBeTruthy();
+  });
+
+  it("six titles are the list, one bold row each, with the closing sentences after it", async () => {
+    const api = setup([SRC]);
+    api.on("GET", LIST, { body: { dashboards: DASH(6) } });
+    const { dialog } = await openDelete(api);
+    await within(dialog).findByRole("button", { name: "Delete source and 6 dashboards" });
+    const items = within(dialog).getAllByRole("listitem");
+    expect(items.map((i) => i.querySelector("strong")?.textContent)).toEqual(["Dash 1", "Dash 2", "Dash 3", "Dash 4", "Dash 5", "Dash 6"]);
+    expect(text(dialog)).toBe("6 dashboards use this source and will be deleted too:Dash 1Dash 2Dash 3Dash 4Dash 5Dash 6This removes the connection. This can’t be undone.");
+  });
+
+  it("a title with a comma cannot be read as two: the list, even for two titles", async () => {
+    const api = setup([SRC]);
+    api.on("GET", LIST, { body: { dashboards: [{ ...DASH(1)[0]!, title: "Sales, Q3" }, DASH(2)[1]!] } });
+    const { dialog } = await openDelete(api);
+    await within(dialog).findByRole("button", { name: "Delete source and 2 dashboards" });
+    expect(within(dialog).getAllByRole("listitem").map((i) => i.textContent)).toEqual(["Sales, Q3", "Dash 2"]);
   });
 
   it("130: lists 100, then 'and 30 more', and the button says 130", async () => {
     const api = setup([SRC]);
     api.on("GET", LIST, { body: { dashboards: DASH(130) } });
     const { dialog } = await openDelete(api);
-    await within(dialog).findByText("130 dashboards use this source and will be deleted too:");
+    await within(dialog).findByRole("button", { name: "Delete source and 130 dashboards" });
+    expect(within(dialog).getByText("130 dashboards use this source and will be deleted too:")).toBeTruthy();
     const items = within(dialog).getAllByRole("listitem");
     expect(items).toHaveLength(101);
     expect(items[100]!.textContent).toBe("and 30 more");
@@ -600,7 +636,7 @@ describe("delete a source", () => {
     const api = setup([SALES]);
     api.on("GET", LIST, { body: { dashboards: [] } });
     const { dialog } = await openDelete(api, "Sales");
-    expect(within(dialog).getByText("The uploaded data is removed too.")).toBeTruthy();
+    expect(text(dialog)).toBe("The uploaded data is removed too. This can’t be undone.");
   });
 
   it("the button waits for the list, and a failed list cannot be confirmed", async () => {
@@ -618,8 +654,10 @@ describe("delete a source", () => {
     api.on("DELETE", `${S}/s1`, () => (++n === 1 ? { status: 409, body: { error: "dashboards_changed", dashboards: DASH(3).map(({ id, title }) => ({ id, title })) } } : { status: 204 }));
     const { user, dialog } = await openDelete(api);
     await user.click(await within(dialog).findByRole("button", { name: "Delete source and 2 dashboards" }));
-    expect(await within(dialog).findByText("The dashboards changed. Check the list and confirm again.")).toBeTruthy();
-    expect(within(dialog).getAllByRole("listitem")).toHaveLength(3);
+    const warning = await within(dialog).findByRole("alert");
+    expect(warning.textContent).toBe("The dashboards changed. Check the list and confirm again.");
+    expect(warning.className).toContain("pl-notice--warning");
+    expect(text(dialog)).toContain("3 dashboards use this source and will be deleted too: Dash 1, Dash 2, Dash 3.");
     expect(screen.getByText("CRM", { selector: "strong" })).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Delete source and 3 dashboards" }));
     await waitFor(() => expect(screen.queryByText("CRM", { selector: "strong" })).toBeNull());
@@ -654,5 +692,72 @@ describe("delete a source", () => {
     await user.click(await within(dialog).findByRole("button", { name: "Delete source" }));
     expect(await within(dialog).findByRole("alert")).toBeTruthy();
     expect(screen.getByText("CRM", { selector: "strong" })).toBeTruthy();
+  });
+});
+
+/** The press and the release both on the scrim: a click on it. */
+const clickScrim = async (user: ReturnType<typeof renderApp>["user"], dialog: HTMLElement) => {
+  const scrim = dialog.parentElement as HTMLElement;
+  await user.pointer([{ keys: "[MouseLeft>]", target: scrim }, { keys: "[/MouseLeft]", target: scrim }]);
+};
+
+describe("the Connect and Upload dialogs", () => {
+  it("Connect: the header has Close, the footer is Cancel then the primary Connect (the last button), focus is on the first field", async () => {
+    const { dialog } = await openConnect(setup());
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
+    expect(document.activeElement).toBe(screen.getByLabelText("Key"));
+    const footer = dialog.querySelector(".pl-dialog__footer") as HTMLElement;
+    expect([...footer.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Cancel", "Connect"]);
+    expect(footer.lastElementChild!.className).toContain("pl-button--primary");
+    expect(footer.parentElement!.tagName).toBe("FORM");
+  });
+
+  it("Connect: a pristine form closes on the scrim, one with a typed value does not (Escape, Close and Cancel still close it)", async () => {
+    const first = await openConnect(setup());
+    await clickScrim(first.user, first.dialog);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    first.unmount();
+
+    const { user, dialog } = await openConnect(setup());
+    await fill(user, { name: "CRM" });
+    await clickScrim(user, dialog);
+    expect(screen.getByRole("dialog", { name: "Connect PostgreSQL" })).toBeTruthy();
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("CRM");
+    await user.click(within(dialog).getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("Connect: a chosen currency alone also counts as typed", async () => {
+    const { user, dialog } = await openConnect(setup());
+    await user.selectOptions(screen.getByLabelText(/Currency/), "USD");
+    await clickScrim(user, dialog);
+    expect(screen.getByRole("dialog", { name: "Connect PostgreSQL" })).toBeTruthy();
+  });
+
+  it("Upload: the footer is Cancel then the primary Upload; a pristine form closes on the scrim, a chosen file does not", async () => {
+    const first = await openUpload(setup(), null);
+    const dialog = screen.getByRole("dialog", { name: "Upload CSV" });
+    expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
+    const footer = dialog.querySelector(".pl-dialog__footer") as HTMLElement;
+    expect([...footer.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Cancel", "Upload"]);
+    expect(footer.lastElementChild!.className).toContain("pl-button--primary");
+    await clickScrim(first.user, dialog);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    first.unmount();
+
+    const { user } = await openUpload(setup());
+    const open = screen.getByRole("dialog", { name: "Upload CSV" });
+    await clickScrim(user, open);
+    expect(screen.getByRole("dialog", { name: "Upload CSV" })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("the dialogs of the delete have no old class names", async () => {
+    const api = setup([SRC]);
+    api.on("GET", LIST, { body: { dashboards: [] } });
+    const { dialog } = await openDelete(api);
+    expect(dialog.className).toContain("pl-dialog");
+    expect(document.querySelector(".backdrop, .dialog, [class*='notice-']")).toBeNull();
   });
 });

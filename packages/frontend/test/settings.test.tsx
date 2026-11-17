@@ -223,6 +223,8 @@ describe("turning a switch on with a remote model asks first", () => {
     expect(within(dialog).getByText("Sample values will be sent to api.example.test.")).toBeTruthy();
     expect(dialog.getAttribute("aria-describedby")).toBe(within(dialog).getByText("Sample values will be sent to api.example.test.").id);
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect([...dialog.querySelectorAll(".pl-dialog__footer button")].map((b) => b.textContent)).toEqual(["Cancel", "Turn on"]);
+    expect(within(dialog).getByRole("button", { name: "Turn on" }).className).toContain("pl-button--primary");
     expect(api.callsTo("PUT", P)).toHaveLength(0);
     expect(sw(SAMPLES).checked).toBe(false);
     // a second toggle while the dialog is open is ignored

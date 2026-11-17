@@ -63,7 +63,7 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
   const { api, now } = useEnv();
   const [list] = useLoad((signal) => api.listVersions(dashboardId, widget.id, signal), [dashboardId, widget.id, version]);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ tone: "warn" | "danger"; text: string }>();
+  const [note, setNote] = useState<{ tone: "warning" | "error"; text: string }>();
   const entries = list.state === "ok" ? list.data.versions.slice(0, SHOWN) : [];
   const latest = entries[0];
   const can = undoable(latest);
@@ -78,7 +78,7 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
       const before = await api.getVersion(dashboardId, entry.version - 1);
       const old = before.dashboard.widgets.find((w) => w.id === widget.id);
       if (!old) {
-        setNote({ tone: "danger", text: UNDO_FAILED });
+        setNote({ tone: "error", text: UNDO_FAILED });
         return;
       }
       const doc: Dashboard = { ...dashboard, widgets: dashboard.widgets.map((w) => (w.id === widget.id ? old : w)) };
@@ -87,9 +87,9 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
       onSaved(r.version, r.dashboard);
     } catch (e) {
       if (e instanceof ApiError && e.status === 409) {
-        setNote({ tone: "warn", text: SETTINGS_CONFLICT });
+        setNote({ tone: "warning", text: SETTINGS_CONFLICT });
         onConflict();
-      } else setNote({ tone: "danger", text: UNDO_FAILED });
+      } else setNote({ tone: "error", text: UNDO_FAILED });
     } finally {
       setBusy(false);
     }

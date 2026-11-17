@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Every dialog and notice uses the design-system Dialog and Notice (`dialog-notice`, 2 of 2)
+
+- **Dialogs:** Connect PostgreSQL and Upload CSV (`connect`, `upload`, close on the scrim only while the form is pristine), delete source, delete dashboard (list and dashboard page) and revoke token (`danger`, Cancel first and the danger button last, the name in curly quotes in the title and in bold in the text, "This can’t be undone."), the Settings privacy question (`confirm`), Version history (`confirm`, no footer) and Access token created (`token`: no "×", only "Done", Escape and the scrim do not close it). The delete-source text is one bold run for up to 5 titles without a comma, else the list.
+- **Notices:** all 30 call sites use the design-system `Notice`; the tones are `info`, `success`, `warning`, `error` (`danger` became `error`, `warn` became `warning`, which is an alert now except the static Settings line). "Loading sources..." is a status line, not a notice.
+- **Removed:** the frontend's own `Dialog`, `Notice`, their stylesheet rules and the dialog tests that the design system now has.
+
 ### Security small batch (`security-small-batch`, audit L4, L5, L8, L11, L15, L17)
 
 - **A source whose role can change data is refused (L4):** `POST /api/v1/sources` checks the new `roleCanChangeData` of `describeSession` (a superuser, `INSERT`/`UPDATE`/`DELETE`/`TRUNCATE` on a table of the schema, or membership of `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program`) and answers `422` `source_role_writable`, "This database user can change data. Use a read-only role."; the Connect form shows the sentence. A role that can only `CREATE` on the schema or the database connects: the `201` answer has `warnings: [{ code: "role_can_create", schema }]` and the source row shows a warning ("This role can create tables in <schema>. Use a role that can only read."); the warning is not stored. Sources stored before are not checked again.
