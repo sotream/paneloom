@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse, parseAllDocuments } from "yaml";
-import { ENV_VARS } from "../src/config.js";
+import { ENV_VARS, loadConfig } from "../src/config.js";
 import { parseTrustProxy } from "../src/limits/address.js";
 
 const root = resolve(import.meta.dirname, "../../..");
@@ -190,6 +190,13 @@ describe("compose", () => {
     expect(Object.keys(c.volumes)).toContain("pgdata");
     expect(read("deploy/compose.yaml")).toContain("PANELOOM_DB_PASSWORD");
   });
+
+  it("requires the token and the key: no default, no placeholder (audit M6)", () => {
+    const env = c.services.app.environment;
+    expect(env.AUTH_TOKEN).toMatch(/^\$\{PANELOOM_AUTH_TOKEN:\?.+\}$/);
+    expect(env.SECRET_KEY).toMatch(/^\$\{PANELOOM_SECRET_KEY:\?.+\}$/);
+    expect(read("deploy/compose.yaml")).not.toMatch(/dev-only-token|0{64}/);
+  });
 });
 
 describe("kubernetes", () => {
@@ -270,6 +277,27 @@ describe("kubernetes", () => {
     expect(container.ports).toContainEqual(expect.objectContaining({ name: "http", containerPort: 8080 }));
     expect(kind("HorizontalPodAutoscaler").apiVersion).toBe("autoscaling/v2");
     expect(kind("PodDisruptionBudget").apiVersion).toBe("policy/v1");
+  });
+
+  it("the Ingress routes the paths of the app and not the probes (audit L10)", () => {
+    const paths: Any[] = kind("Ingress").spec.rules.flatMap((r: Any) => r.http.paths);
+    expect(paths.map((p: Any) => `${p.pathType} ${p.path}`).sort()).toEqual(
+      ["Exact /", "Exact /favicon.svg", "Exact /index.html", "Prefix /api", "Prefix /assets", "Prefix /auth"],
+    );
+    for (const p of paths as Any[]) for (const probe of ["/readyz", "/livez", "/startupz"]) {
+      expect(p.pathType === "Prefix" ? probe.startsWith(p.path + "/") || probe === p.path : probe === p.path, `${p.path} routes ${probe}`).toBe(false);
+    }
+  });
+
+  it("PUBLIC_URL of the ConfigMap is the Ingress host, so the Host check passes (audit M6)", () => {
+    const hosts = kind("Ingress").spec.rules.map((r: Any) => r.host);
+    expect(hosts).toContain(new URL(kind("ConfigMap").data.PUBLIC_URL).host);
+  });
+
+  it("the example Secret holds placeholders that the service refuses", () => {
+    const d = yaml(`${dir}/secret.example.yaml`).stringData;
+    const env = { DATABASE_URL: "postgres://u:p@db.example/paneloom", AUTH_TOKEN: d["auth-token"], SECRET_KEY: d["secret-key"] };
+    expect(() => loadConfig(env, "serve")).toThrow(/AUTH_TOKEN: refused[\s\S]*SECRET_KEY/);
   });
 
   it("network policy selects the pods of the Deployment and the Job", () => {

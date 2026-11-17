@@ -79,7 +79,7 @@ describe("static handler", () => {
 
 describe("STATIC_DIR", () => {
   const env = {
-    DATABASE_URL: "postgres://u:p@h/db", AUTH_TOKEN: "t".repeat(20), SECRET_KEY: "0".repeat(64), OLLAMA_HOST: "http://127.0.0.1:11434", OLLAMA_MODEL: "m",
+    DATABASE_URL: "postgres://u:p@h/db", AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", SECRET_KEY: "9f2c41e7a6b05d38c1e4f7a29b60d3857ce1a4f0b92d6783e5c0a1d4f8b3726e", OLLAMA_HOST: "http://127.0.0.1:11434", OLLAMA_MODEL: "m",
   };
   it("accepts a directory, rejects anything else, only for serve", () => {
     const dir = makeStaticDir();

@@ -55,9 +55,9 @@ export async function serve(config: Config): Promise<void> {
   const auth = { mode: config.authMode, staticToken: config.authToken, oidc, pool };
   const pools = new SourcePools();
   const api = { pool, config, log, provider, adapter: createPostgresAdapter(), pools, version, limits: createLimits(config, pool, log), metrics, auth };
-  // HSTS only when the public address is https (`PUBLIC_URL`, `oidc` mode)
-  const hsts = config.oidc?.publicUrl.startsWith("https://") === true;
-  const app = buildApp({ log, readiness, state, api, metrics, hsts, ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
+  // HSTS only when the public address (`PUBLIC_URL`) is https
+  const hsts = config.publicUrl?.startsWith("https://") === true;
+  const app = buildApp({ log, readiness, state, api, metrics, hsts, ...(config.publicUrl ? { publicHost: new URL(config.publicUrl).host } : {}), ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
   const metricsListener = config.metricsPort ? metricsServer(metrics, pool) : undefined;
 
   try {

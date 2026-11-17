@@ -7,6 +7,8 @@ data:
   SHUTDOWN_TIMEOUT: "30"
   LOG_LEVEL: info
   AUTO_MIGRATE: "false"
+  # the origin people use, the same as the Ingress host; any other Host is answered 421 (docs/security.md)
+  PUBLIC_URL: https://paneloom.example.com
   # Behind the Ingress every request comes from the controller's pod, so without this all clients share one address
   # and one person's failed sign-ins lock out everyone. List the proxies whose `x-forwarded-for` is believed: `private`
   # covers the usual pod networks; narrow it to your Ingress controller's pod range when you know it. Never `0.0.0.0/0`.

@@ -71,6 +71,8 @@ export interface OidcConfig {
 export interface Config {
   authMode: "token" | "oidc";
   oidc?: OidcConfig;
+  /** The origin people use (`PUBLIC_URL`); its host is the only non-loopback `Host` the service answers. Unset: loopback only. */
+  publicUrl?: string;
   databaseUrl: string;
   port: number;
   shutdownTimeout: number;
@@ -187,9 +189,43 @@ const sameDatabase = (a: string, b: string): boolean => dbOf(a) === dbOf(b);
 
 const isLoopbackHost = (h: string): boolean => h === "localhost" || h === "127.0.0.1" || h === "[::1]";
 
+const GENERATE = "generate one with: openssl rand -hex 32";
+/** Values that appear in the repository, its docs or its examples; never a real credential. */
+const PLACEHOLDER = /dev-only|not-a-real|replace-me|changeme|change-me|your-token|your-secret/i;
+const distinct = (v: string | Buffer): number => new Set<string | number>(v).size;
+
+/** Why an AUTH_TOKEN must be refused, or undefined. A random 32 byte value has about 30 distinct bytes; fewer than 8 is a pattern. */
+function weakToken(token: string): string | undefined {
+  if (PLACEHOLDER.test(token)) return "it is a placeholder from the documentation or the examples";
+  if (distinct(token) < 8) return "it has fewer than 8 distinct characters";
+  return undefined;
+}
+
+/** Same for the 32 key bytes: all zeros, one repeated byte or a short pattern. */
+function weakKey(key: Buffer): string | undefined {
+  if (distinct(key) < 8) return "it has fewer than 8 distinct bytes (for example all zeros)";
+  return undefined;
+}
+
 /** Only https, or http on a loopback host (development). */
 function originOk(url: URL): boolean {
   return url.protocol === "https:" || (url.protocol === "http:" && isLoopbackHost(url.hostname));
+}
+
+/** The origin of PUBLIC_URL, or "" after a problem. `anyHttp`: http:// is allowed for any host (token mode, the operator's choice). */
+function publicOrigin(raw: string, anyHttp: boolean, problems: string[]): string {
+  let u: URL | undefined;
+  try {
+    u = new URL(raw);
+  } catch {
+    /* reported below */
+  }
+  const scheme = u && (anyHttp ? u.protocol === "https:" || u.protocol === "http:" : originOk(u));
+  if (!u || !scheme || u.pathname !== "/" || u.search !== "" || u.hash !== "" || u.username !== "") {
+    problems.push(`PUBLIC_URL: must be the origin of the app, https:// (${anyHttp ? "http:// is allowed" : "http:// only for localhost or 127.0.0.1"}), with no path`);
+    return "";
+  }
+  return u.origin;
 }
 
 function oidcConfig(env: Env, problems: string[]): OidcConfig | undefined {
@@ -213,16 +249,7 @@ function oidcConfig(env: Env, problems: string[]): OidcConfig | undefined {
   const publicRaw = get(env, "PUBLIC_URL");
   let publicUrl = "";
   if (publicRaw === undefined) problems.push("PUBLIC_URL: required with AUTH_MODE=oidc");
-  else {
-    let u: URL | undefined;
-    try {
-      u = new URL(publicRaw);
-    } catch {
-      /* reported below */
-    }
-    if (!u || !originOk(u) || u.pathname !== "/" || u.search !== "" || u.hash !== "" || u.username !== "") problems.push("PUBLIC_URL: must be the origin of the app, https:// (http:// only for localhost or 127.0.0.1), with no path");
-    else publicUrl = u.origin;
-  }
+  else publicUrl = publicOrigin(publicRaw, false, problems);
   const scopes = get(env, "OIDC_SCOPES") ?? "openid profile";
   if (!scopes.split(/\s+/).includes("openid") || !/^[\x21-\x7e ]+$/.test(scopes)) problems.push("OIDC_SCOPES: must be space separated scopes and include openid");
   const roleClaim = get(env, "OIDC_ROLE_CLAIM") ?? "groups";
@@ -317,6 +344,7 @@ export function loadConfig(env: Env, command: Command): Config {
   let oidc: OidcConfig | undefined;
   let secretKey: Buffer = Buffer.alloc(0);
   let sandbox: Config["sandbox"];
+  let publicUrl: string | undefined;
   let queryTimeoutMs = 15_000;
   let queryMaxRows = 10_000;
   let model: ModelConfig = { provider: "ollama", allowRemote: false, generateAttempts: 2, ollama: { host: "", model: "", timeoutMs: 0, numCtx: 0 } };
@@ -328,20 +356,27 @@ export function loadConfig(env: Env, command: Command): Config {
     }
     const token = secret(env, "AUTH_TOKEN", problems, authMode === "oidc");
     if (token !== undefined) {
-      if (/^[\x21-\x7e]{16,256}$/.test(token)) authToken = token;
-      else problems.push("AUTH_TOKEN: must be 16 to 256 printable ASCII characters without whitespace (value not shown)");
+      const weak = /^[\x21-\x7e]{16,256}$/.test(token) ? weakToken(token) : undefined;
+      if (!/^[\x21-\x7e]{16,256}$/.test(token)) problems.push("AUTH_TOKEN: must be 16 to 256 printable ASCII characters without whitespace (value not shown)");
+      else if (weak) problems.push(`AUTH_TOKEN: refused, ${weak}; ${GENERATE} (value not shown)`);
+      else authToken = token;
     }
-    const OIDC_ONLY = ["OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_CLIENT_SECRET_FILE", "OIDC_SCOPES", "OIDC_ROLE_CLAIM", "OIDC_ROLE_MAP", "OIDC_DEFAULT_ROLE", "OIDC_PROVIDER_NAME", "PUBLIC_URL", "SESSION_TTL"];
+    const OIDC_ONLY = ["OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_CLIENT_SECRET_FILE", "OIDC_SCOPES", "OIDC_ROLE_CLAIM", "OIDC_ROLE_MAP", "OIDC_DEFAULT_ROLE", "OIDC_PROVIDER_NAME", "SESSION_TTL"];
     if (authMode === "token") {
       for (const name of OIDC_ONLY) if (get(env, name) !== undefined) problems.push(`${name}: only valid with AUTH_MODE=oidc`);
     } else {
       oidc = oidcConfig(env, problems);
     }
+    publicUrl = oidc?.publicUrl;
+    const rawPublic = get(env, "PUBLIC_URL");
+    if (authMode === "token" && rawPublic !== undefined) publicUrl = publicOrigin(rawPublic, true, problems) || undefined;
     const rawKey = secret(env, "SECRET_KEY", problems);
     if (rawKey !== undefined) {
       const key = parseKey(rawKey);
-      if (key) secretKey = key;
-      else problems.push("SECRET_KEY: must be 64 hex characters or base64 of exactly 32 bytes (value not shown)");
+      const weak = key ? weakKey(key) : undefined;
+      if (!key) problems.push("SECRET_KEY: must be 64 hex characters or base64 of exactly 32 bytes (value not shown)");
+      else if (weak) problems.push(`SECRET_KEY: refused, ${weak}; ${GENERATE} (value not shown)`);
+      else secretKey = key;
     }
     const writer = secret(env, "SANDBOX_WRITER_URL", problems, true);
     const reader = secret(env, "SANDBOX_READER_URL", problems, true);
@@ -425,5 +460,5 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, ...(oidc ? { oidc } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}) };
+  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}) };
 }
