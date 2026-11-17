@@ -173,7 +173,7 @@ describe("the data blocks", () => {
       source: "crm",
       tables: [{ name: "leads", kind: "table", columns: [
         { name: "id", type: "number", nullable: true }, { name: "name", type: "text", nullable: true }, { name: "stage", type: "text", nullable: true },
-        { name: "email", type: "text", nullable: true }, { name: "created_at", type: "timestamp", nullable: true },
+        { name: "created_at", type: "timestamp", nullable: true }, // the redacted `email` is not in the prompt
       ] }],
     });
     expect(JSON.parse(block(u, "request"))).toBe("Leads per stage");
@@ -191,7 +191,7 @@ describe("the data blocks", () => {
     const cols = JSON.parse(block(user(b), "schema")).tables[0].columns as { name: string; samples?: unknown[] }[];
     expect(cols.find((c) => c.name === "name")!.samples).toEqual(["Ann", "Bob"]);
     expect(cols.find((c) => c.name === "stage")!.samples).toEqual(["new", "won"]);
-    expect(cols.find((c) => c.name === "email")).not.toHaveProperty("samples");
+    expect(cols.find((c) => c.name === "email")).toBeUndefined();
     expect(b.messages.map((m) => m.content).join("")).not.toContain("a@example.com");
     expect(b.stats.samplesIncluded).toBe(5);
     expect(user(b)).toContain('"nullable":true,"samples":["Ann","Bob"]');
@@ -346,7 +346,7 @@ describe("limits and input checks", () => {
       expect(kind.values![0]).toHaveLength(64);
       expect(kind).not.toHaveProperty("samples");
       expect(cols.find((c) => c.name === "free")!.samples).toEqual(includeSamples ? ["a-sample"] : undefined);
-      expect(cols.find((c) => c.name === "hidden")).not.toHaveProperty("values");
+      expect(cols.find((c) => c.name === "hidden")).toBeUndefined();
       expect(user(b)).not.toContain("CANARY-HIDDEN");
       expect(b.stats.truncated).toBe(true);
     }
@@ -428,7 +428,7 @@ describe("the Filter rule (at most 50 distinct values)", () => {
     expect(c.find((x) => x.name === "created_at")).not.toHaveProperty("distinct");
   });
   it("a hidden column gives no count", () => {
-    expect(cols(buildPrompt(gen({ schema: withDistinct({ email: 900 }, ["email"]) }))).find((x) => x.name === "email")).not.toHaveProperty("distinct");
+    expect(cols(buildPrompt(gen({ schema: withDistinct({ email: 900 }, ["email"]) }))).find((x) => x.name === "email")).toBeUndefined();
   });
   it("every prompt kind has the rule, and the one that may ask has the clarification for a request that is only that filter", () => {
     for (const b of [buildPrompt(gen()), buildPrompt({ ...gen(), kind: "repair", previousOutput: "x", issues: [] }), buildPrompt(edit())]) {
