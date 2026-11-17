@@ -105,10 +105,11 @@ export async function checkDocument(deps: ApiDeps, source: SourceRow, doc: unkno
 }
 
 export type AuditEntry = {
-  kind: "generate" | "edit" | "run" | "delete" | "chat" | "replace" | "export";
+  kind: "generate" | "edit" | "run" | "delete" | "chat" | "replace" | "export" | "alert" | "report" | "notify" | "job";
   status: string;
   durationMs: number;
-  sourceId: string;
+  /** Null for an entry that has no source (a notification, a change of a job). */
+  sourceId: string | null;
   dashboardId: string | null;
   widgetId?: string;
   text?: string;
@@ -139,7 +140,8 @@ export async function insertAudit(db: Db, e: AuditEntry): Promise<void> {
 
 /** One audit row; a failure is logged without content and never changes the answer. */
 export async function audit(deps: ApiDeps, e: AuditEntry): Promise<void> {
-  deps.metrics.run(e.kind, e.status, e.durationMs / 1000);
+  // a delivery or a change of a job is not a run: it has no query and no duration worth a series
+  if (e.kind !== "notify" && e.kind !== "job") deps.metrics.run(e.kind, e.status, e.durationMs / 1000);
   try {
     await insertAudit(deps.pool, e);
   } catch (err) {

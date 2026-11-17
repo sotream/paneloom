@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Alerts and reports, the foundation (`alerts-and-reports`, PR 2)
+
+- **Not usable yet:** no route, no scheduler. Migration `0015_alerts_reports.sql` (additive: `jobs`, `job_webhooks`, `webhook_destinations`, `job_runs`, `deliveries`, and the `audit.kind` check allows `alert`, `report`, `notify`, `job`; it briefly locks `audit`) with the upgrade fixture `store-0014-v2.sql`. `jobs` keeps `last_trigger_at` and `last_notice_at`, the two timestamps of the alert reducer.
+- **Configuration:** `SCHEDULER_*`, `JOBS_*`, `SMTP_*` (the password through `SMTP_PASSWORD` or `_FILE`), `WEBHOOK_*`, `NOTIFY_*` and `RATE_LIMIT_JOB_ACTIONS`, each validated at start with the variable named in the error and no secret in a message. `docs/configuration.md` has the rows.
+- **Audit, roles, metrics:** `AuditEntry.kind` and `ExecuteOptions.kind` accept the new kinds (a `notify` or `job` entry has no source and is not a run in `paneloom_runs_total`); `GET /runs?kind=` takes them; `Actor.kind` gains `job` (never built by authentication); `JOB_PERMISSIONS` holds the rows of the future routes (none for a viewer); the series `paneloom_job_runs_total`, `paneloom_alert_transitions_total`, `paneloom_notifications_total`, `paneloom_scheduler_claims_total`, the gauge `paneloom_scheduler_lag_seconds` and the new `limit` and `budget` values; the `job_action` window and `takeSend` (a send budget that fails closed).
+- **Dependency:** `nodemailer` 10.5.0, exact pin, no install script, not used yet.
+
 ### The scheduler core, the pure parts (`alerts-and-reports`, PR 4a)
 
 - **Added, not wired:** `packages/backend/src/jobs/` holds the schedule presets and their validation, the next slot in an IANA zone from `Intl` alone (a time in a gap moves forward by the gap on the same date, a repeated time is the first; one slot per local date), the misfire, in-slot retry and delivery backoff rules as pure functions, and the alert state machine as a pure reducer (`forChecks`, cooldown, reminder, no data, error after three failed fires). `lease-types.ts` is the interface the lease and runner will implement once the migration exists. Nothing calls it yet; no migration, no route, no dependency. The DST vectors of the spec (New York 2026-03-08 and 2026-11-01, Kyiv 2026-03-29 and 2026-10-25) are pinned by tests and match the spec.

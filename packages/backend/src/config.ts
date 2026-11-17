@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import type { BlockList } from "node:net";
+import { isIP, type BlockList } from "node:net";
 import { loadModelConfig, type ModelConfig } from "@paneloom/model";
 import { parseTrustProxy } from "./limits/address.js";
 import { isRole, ROLES, type Role } from "./auth/roles.js";
@@ -49,6 +49,7 @@ export const ENV_VARS = [
   "RATE_LIMIT_SOURCE_TEST",
   "RATE_LIMIT_SOURCE_TEST_GLOBAL",
   "RATE_LIMIT_EXPORT",
+  "RATE_LIMIT_JOB_ACTIONS",
   "TRUST_PROXY",
   "RUN_CONCURRENCY_ACTOR",
   "RUN_CONCURRENCY_SOURCE",
@@ -56,6 +57,26 @@ export const ENV_VARS = [
   "SOURCE_QUERY_BUDGET",
   "MODEL_TOKEN_BUDGET",
   "METRICS_PORT",
+  "SCHEDULER_ENABLED",
+  "SCHEDULER_CONCURRENCY",
+  "JOBS_MAX",
+  "JOBS_MIN_PERIOD",
+  "JOBS_MISFIRE_GRACE",
+  "SMTP_HOST",
+  "SMTP_PORT",
+  "SMTP_TLS",
+  "SMTP_USER",
+  "SMTP_PASSWORD",
+  "SMTP_PASSWORD_FILE",
+  "SMTP_FROM",
+  "SMTP_ALLOWED_DOMAINS",
+  "SMTP_TIMEOUT",
+  "WEBHOOK_ALLOWED_HOSTS",
+  "WEBHOOK_ALLOWED_NETWORKS",
+  "WEBHOOK_TIMEOUT",
+  "NOTIFY_EMAIL_PER_HOUR",
+  "NOTIFY_EMAIL_PER_RECIPIENT_DAY",
+  "NOTIFY_WEBHOOK_PER_HOUR",
 ] as const;
 
 export interface OidcConfig {
@@ -97,13 +118,29 @@ export interface Config {
   /** Built app to serve; unset when there is none. */
   staticDir?: string;
   /** Per minute; 0 is off. `trust` lists the proxies whose `x-forwarded-for` is believed. `runsPerActor` and `runsPerSource` cap widget runs in flight (0 is off). `sourceTest` and `sourceTestGlobal` limit connection tests per actor and over all actors. `export` limits widget exports per actor. */
-  limits: { requests: number; model: number; authFailures: number; sourceTest: number; sourceTestGlobal: number; export: number; trust: BlockList | undefined; runsPerActor: number; runsPerSource: number };
+  limits: { requests: number; model: number; authFailures: number; sourceTest: number; sourceTestGlobal: number; export: number; jobActions: number; trust: BlockList | undefined; runsPerActor: number; runsPerSource: number };
   /** Sessions one replica opens to one source database (the size of its shared pool). */
   sourcePoolSize: number;
   /** Units per rolling window; 0 is off. */
   budgets: { sourceQueries: number; modelTokens: number };
   /** Second listener for `/metrics`; unset is off. */
   metricsPort?: number;
+  /** Jobs, mail, webhooks and the send limits (`serve` only; the defaults elsewhere). */
+  jobs: JobsConfig;
+}
+
+export interface JobsConfig {
+  scheduler: { enabled: boolean; concurrency: number };
+  /** The most jobs (alerts and reports together; 0 refuses every creation), the shortest period between two runs of a job (minutes) and the lateness (minutes) up to which a report still runs. */
+  max: number;
+  minPeriodMinutes: number;
+  misfireGraceMinutes: number;
+  /** Unset: email is unavailable. `password` comes from SMTP_PASSWORD or its file and is never logged. */
+  smtp?: { host: string; port: number; tls: "starttls" | "tls" | "none"; user?: string; password?: string; from: string; allowedDomains: string[]; timeoutMs: number };
+  /** Unset `allowedHosts`: webhooks are off. Entries are lower-cased `host` or `host:port`. `allowedNetworks` are private or loopback only. */
+  webhook: { allowedHosts: string[]; allowedNetworks: BlockList | undefined; timeoutMs: number };
+  /** Sends per window, shared by replicas; 0 is off. */
+  notify: { emailPerHour: number; emailPerRecipientDay: number; webhookPerHour: number };
 }
 
 export class ConfigError extends Error {
@@ -294,6 +331,102 @@ function oidcConfig(env: Env, problems: string[]): OidcConfig | undefined {
   return { issuer, clientId: clientId as string, ...(clientSecret !== undefined ? { clientSecret } : {}), publicUrl, scopes, roleClaim, roleMap, defaultRole, providerName, sessionTtl };
 }
 
+const HOST_NAME = /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
+const ADDR_SPEC = /^(?=.{3,254}$)[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)+$/;
+const csv = (raw: string): string[] => raw.split(",").map((e) => e.trim()).filter((e) => e !== "");
+
+/** The first and last address of a CIDR or single address as BigInts, with its family; undefined when it is not one. */
+function cidrSpan(entry: string): { family: 4 | 6; lo: bigint; hi: bigint } | undefined {
+  const [addr, prefix, extra] = entry.split("/") as [string, string | undefined, string | undefined];
+  const family = isIP(addr);
+  if (family === 0 || extra !== undefined) return undefined;
+  const bits = family === 4 ? 32 : 128;
+  const p = prefix === undefined ? bits : /^[0-9]{1,3}$/.test(prefix) ? Number(prefix) : -1;
+  if (p < 0 || p > bits) return undefined;
+  const n = family === 4
+    ? addr.split(".").reduce((a, o) => (a << 8n) | BigInt(o), 0n)
+    : (() => {
+        const [head = "", tail] = addr.split("::") as [string, string | undefined];
+        const g = (t: string) => (t === "" ? [] : t.split(":"));
+        const h = g(head);
+        const t = g(tail ?? "");
+        const all = tail === undefined ? h : [...h, ...Array<string>(8 - h.length - t.length).fill("0"), ...t];
+        return all.reduce((a, x) => (a << 16n) | BigInt(parseInt(x || "0", 16)), 0n);
+      })();
+  const host = (1n << BigInt(bits - p)) - 1n;
+  return { family: family as 4 | 6, lo: n & ~host, hi: n | host };
+}
+
+/** Private and loopback space (RFC 1918, fc00::/7, loopback): the only networks a webhook may be allowed to reach. */
+const INSIDE = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.0/8", "fc00::/7", "::1/128"].map((c) => cidrSpan(c)!);
+const insidePrivate = (e: string): boolean => {
+  const s = cidrSpan(e);
+  return s !== undefined && INSIDE.some((r) => r.family === s.family && s.lo >= r.lo && s.hi <= r.hi);
+};
+
+/** The variables of jobs, mail, webhooks and the send limits (`serve` only). Every problem names its variable and never shows a secret. */
+function jobsConfig(env: Env, problems: string[]): JobsConfig {
+  const int = (name: string, min: number, max: number, def: number): number => {
+    const raw = get(env, name);
+    if (raw === undefined) return def;
+    const n = intInRange(raw, min, max);
+    if (n === undefined) {
+      problems.push(`${name}: must be an integer from ${min} to ${max}`);
+      return def;
+    }
+    return n;
+  };
+  const rawSched = get(env, "SCHEDULER_ENABLED");
+  if (rawSched !== undefined && rawSched !== "true" && rawSched !== "false") problems.push("SCHEDULER_ENABLED: must be true or false");
+  const scheduler = { enabled: rawSched !== "false", concurrency: int("SCHEDULER_CONCURRENCY", 1, 16, 2) };
+  const max = int("JOBS_MAX", 0, 1000, 100);
+  const minPeriodMinutes = int("JOBS_MIN_PERIOD", 1, 1440, 5);
+  const misfireGraceMinutes = int("JOBS_MISFIRE_GRACE", 0, 1440, 360);
+
+  let smtp: JobsConfig["smtp"];
+  const host = get(env, "SMTP_HOST");
+  const others = ["SMTP_PORT", "SMTP_TLS", "SMTP_USER", "SMTP_PASSWORD", "SMTP_PASSWORD_FILE", "SMTP_FROM", "SMTP_ALLOWED_DOMAINS", "SMTP_TIMEOUT"];
+  if (host === undefined) {
+    for (const name of others) if (get(env, name) !== undefined) problems.push(`${name}: set only with SMTP_HOST`);
+  } else {
+    if (!HOST_NAME.test(host.toLowerCase()) || isIP(host) !== 0) problems.push("SMTP_HOST: must be a host name");
+    const port = int("SMTP_PORT", 1, 65535, 587);
+    const tls = get(env, "SMTP_TLS") ?? "starttls";
+    if (tls !== "starttls" && tls !== "tls" && tls !== "none") problems.push("SMTP_TLS: must be starttls, tls or none");
+    const user = get(env, "SMTP_USER");
+    const password = secret(env, "SMTP_PASSWORD", problems, true);
+    if (user !== undefined && password === undefined && get(env, "SMTP_PASSWORD_FILE") === undefined) problems.push("SMTP_USER: needs SMTP_PASSWORD or SMTP_PASSWORD_FILE");
+    if (user === undefined && password !== undefined) problems.push("SMTP_PASSWORD: needs SMTP_USER");
+    // eslint-disable-next-line no-control-regex
+    if (user !== undefined && /[\u0000-\u001f\u007f]/.test(user)) problems.push("SMTP_USER: must not contain control characters");
+    const from = get(env, "SMTP_FROM");
+    if (from === undefined) problems.push("SMTP_FROM: required with SMTP_HOST");
+    else if (!ADDR_SPEC.test(from)) problems.push("SMTP_FROM: must be one address, with no display name");
+    const domains = csv(get(env, "SMTP_ALLOWED_DOMAINS") ?? "").map((d) => d.toLowerCase());
+    if (domains.some((d) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d))) problems.push("SMTP_ALLOWED_DOMAINS: must be a comma list of domains such as example.test (no @, space or wildcard)");
+    const timeout = int("SMTP_TIMEOUT", 1, 120, 20);
+    if (from !== undefined && ADDR_SPEC.test(from) && (tls === "starttls" || tls === "tls" || tls === "none"))
+      smtp = { host: host.toLowerCase(), port, tls, ...(user !== undefined ? { user } : {}), ...(password !== undefined ? { password } : {}), from, allowedDomains: domains, timeoutMs: timeout * 1000 };
+  }
+
+  const hosts = csv(get(env, "WEBHOOK_ALLOWED_HOSTS") ?? "").map((h) => h.toLowerCase());
+  const badHost = (h: string): boolean => {
+    const [name = "", port, extra] = h.split(":") as [string, string | undefined, string | undefined];
+    return extra !== undefined || !HOST_NAME.test(name) || isIP(name) !== 0 || (port !== undefined && intInRange(port, 1, 65535) === undefined);
+  };
+  if (hosts.some(badHost)) problems.push("WEBHOOK_ALLOWED_HOSTS: must be a comma list of host or host:port (a name, no scheme, path or address)");
+  let allowedNetworks: BlockList | undefined;
+  const nets = csv(get(env, "WEBHOOK_ALLOWED_NETWORKS") ?? "");
+  if (nets.length > 0) {
+    const r = parseTrustProxy(nets.join(","));
+    if (!r.ok || nets.some((n) => n === "loopback" || n === "private" || !insidePrivate(n))) problems.push("WEBHOOK_ALLOWED_NETWORKS: must be a comma list of CIDR ranges or addresses inside the private or loopback ranges");
+    else allowedNetworks = r.list;
+  }
+  const webhook = { allowedHosts: hosts, allowedNetworks, timeoutMs: int("WEBHOOK_TIMEOUT", 1, 60, 10) * 1000 };
+  const notify = { emailPerHour: int("NOTIFY_EMAIL_PER_HOUR", 0, 1_000_000, 100), emailPerRecipientDay: int("NOTIFY_EMAIL_PER_RECIPIENT_DAY", 0, 100_000, 20), webhookPerHour: int("NOTIFY_WEBHOOK_PER_HOUR", 0, 1_000_000, 120) };
+  return { scheduler, max, minPeriodMinutes, misfireGraceMinutes, ...(smtp ? { smtp } : {}), webhook, notify };
+}
+
 export function loadConfig(env: Env, command: Command): Config {
   const problems: string[] = [];
   const uses = {
@@ -428,7 +561,7 @@ export function loadConfig(env: Env, command: Command): Config {
     else for (const e of m.errors) problems.push(`${e.variable}: ${e.message}`);
   }
 
-  const limits: Config["limits"] = { requests: 600, model: 20, authFailures: 10, sourceTest: 20, sourceTestGlobal: 60, export: 30, trust: undefined, runsPerActor: 4, runsPerSource: 8 };
+  const limits: Config["limits"] = { requests: 600, model: 20, authFailures: 10, sourceTest: 20, sourceTestGlobal: 60, export: 30, jobActions: 10, trust: undefined, runsPerActor: 4, runsPerSource: 8 };
   let sourcePoolSize = 8;
   const budgets: Config["budgets"] = { sourceQueries: 0, modelTokens: 0 };
   let metricsPort: number | undefined;
@@ -446,6 +579,7 @@ export function loadConfig(env: Env, command: Command): Config {
     limits.sourceTest = num("RATE_LIMIT_SOURCE_TEST", 100_000) ?? limits.sourceTest;
     limits.sourceTestGlobal = num("RATE_LIMIT_SOURCE_TEST_GLOBAL", 100_000) ?? limits.sourceTestGlobal;
     limits.export = num("RATE_LIMIT_EXPORT", 100_000) ?? limits.export;
+    limits.jobActions = num("RATE_LIMIT_JOB_ACTIONS", 100_000) ?? limits.jobActions;
     limits.runsPerActor = num("RUN_CONCURRENCY_ACTOR", 1000) ?? limits.runsPerActor;
     limits.runsPerSource = num("RUN_CONCURRENCY_SOURCE", 1000) ?? limits.runsPerSource;
     const rawPool = get(env, "SOURCE_POOL_SIZE");
@@ -471,6 +605,8 @@ export function loadConfig(env: Env, command: Command): Config {
     }
   }
 
+  const jobs = command === "serve" ? jobsConfig(env, problems) : jobsConfig({}, []);
+
   let staticDir: string | undefined;
   if (command === "serve") {
     const raw = get(env, "STATIC_DIR");
@@ -485,5 +621,5 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}) };
+  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}), jobs };
 }

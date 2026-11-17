@@ -53,7 +53,7 @@ export const callerOf = (req: FastifyRequest, reply: FastifyReply): ExecuteCalle
 
 export type ExecuteOptions = {
   /** The audit kind, and the metrics kind, of the call. */
-  kind: "run" | "export";
+  kind: "run" | "export" | "alert" | "report";
   /** The run asks for its extra single-row aggregates; an export runs the one query only. */
   extras: boolean;
   /** An export keeps the run slot until the caller releases it (the file is written while it is held). A run releases it when this returns. */

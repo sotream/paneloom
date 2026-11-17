@@ -38,6 +38,27 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `RATE_LIMIT_EXPORT` | no | no | `30` | integer per minute per actor for `POST /api/v1/dashboards/{id}/widgets/{widgetId}/export`, 0 to 100000; 0 is off. In addition to `RATE_LIMIT_REQUESTS`; an export also takes a run slot and a unit of the source budget. Per replica |
 | `RATE_LIMIT_SOURCE_TEST_GLOBAL` | no | no | `60` | integer per minute over all actors for `POST /api/v1/sources/test` only (each API token is its own actor, so the per-actor limit alone does not bound an admin with many tokens), 0 to 100000; 0 is off. Per replica: with N replicas the total is N times this |
 | `RATE_LIMIT_AUTH_FAILURES` | no | no | `10` | integer failed sign-ins per minute per client address (an IPv6 address counts by its /64), 0 to 100000; 0 is off. Only a request that presents a credential and fails counts (a signed-out page load does not); an address over the limit gets `429` before any credential is compared, so even a right one waits for the window |
+| `RATE_LIMIT_JOB_ACTIONS` | no | no | `10` | integer per minute per actor for "run now" and "test send" of alerts, reports and webhook destinations, 0 to 100000; 0 is off. In addition to `RATE_LIMIT_REQUESTS`. Per replica |
+| `SCHEDULER_ENABLED` | no | no | `true` | exactly `true` or `false`; `false` makes a replica API-only |
+| `SCHEDULER_CONCURRENCY` | no | no | `2` | integer 1 to 16; jobs one replica runs at the same time |
+| `JOBS_MAX` | no | no | `100` | integer 0 to 1000; the most alerts and reports together (paused ones count); 0 refuses every creation |
+| `JOBS_MIN_PERIOD` | no | no | `5` | integer minutes 1 to 1440; the shortest period between two runs of a job |
+| `JOBS_MISFIRE_GRACE` | no | no | `360` | integer minutes 0 to 1440; how late a report may still run after a missed slot |
+| `SMTP_HOST` | no | no | unset (email unavailable) | a host name. Every other `SMTP_*` variable is an error without it |
+| `SMTP_PORT` | no | no | `587` | integer 1 to 65535 |
+| `SMTP_TLS` | no | no | `starttls` | `starttls` (refuses to send in clear), `tls` or `none` |
+| `SMTP_USER` | no | no | unset | the account; needs a password, and a password needs it |
+| `SMTP_PASSWORD` | yes | no | unset | the account's password; or use `SMTP_PASSWORD_FILE`, not both |
+| `SMTP_PASSWORD_FILE` | yes (path) | alternative to `SMTP_PASSWORD` | unset | path of a file containing the password |
+| `SMTP_FROM` | no | with `SMTP_HOST` | none | one address, with no display name |
+| `SMTP_ALLOWED_DOMAINS` | no | no | empty (any) | comma list of domains (lower-cased; no `@`, space or wildcard) that recipients must belong to |
+| `SMTP_TIMEOUT` | no | no | `20` | integer seconds 1 to 120 |
+| `WEBHOOK_ALLOWED_HOSTS` | no | no | unset (webhooks off) | comma list of `host` or `host:port` (a name, no scheme, path or address) |
+| `WEBHOOK_ALLOWED_NETWORKS` | no | no | none | comma list of CIDR ranges or addresses inside the private or loopback ranges that a webhook may reach |
+| `WEBHOOK_TIMEOUT` | no | no | `10` | integer seconds 1 to 60 |
+| `NOTIFY_EMAIL_PER_HOUR` | no | no | `100` | integer 0 to 1000000 emails per rolling hour; 0 is off. Shared by replicas |
+| `NOTIFY_EMAIL_PER_RECIPIENT_DAY` | no | no | `20` | integer 0 to 100000 emails to one recipient per rolling 24 hours; 0 is off. Shared by replicas |
+| `NOTIFY_WEBHOOK_PER_HOUR` | no | no | `120` | integer 0 to 1000000 sends per destination per rolling hour; 0 is off. Shared by replicas |
 | `TRUST_PROXY` | no | no | empty | comma list of CIDR ranges, addresses, `loopback` and `private`: the proxies whose `x-forwarded-for` is believed. Set it behind a proxy or Ingress (the Kubernetes example does) |
 | `RUN_CONCURRENCY_ACTOR` | no | no | `4` | integer widget runs in flight per actor, 0 to 1000; 0 is off. A run over the cap gets `429` `rate_limited` with `retry-after`. Per replica |
 | `RUN_CONCURRENCY_SOURCE` | no | no | `8` | integer widget runs in flight per source, over all actors, 0 to 1000; 0 is off. Per replica |
@@ -46,6 +67,8 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `MODEL_TOKEN_BUDGET` | no | no | `0` | integer model tokens per rolling 24 hours, 0 to 10000000; 0 is off. Shared by replicas |
 | `METRICS_PORT` | no | no | unset (off) | integer 1 to 65535, not `PORT`; serves `GET /metrics` on its own port |
 | `STATIC_DIR` | no | no | `<install>/public` when it exists (`/app/public` in the image) | path of the built app to serve at `/`; must be an existing directory |
+
+No value of `SMTP_PASSWORD` or of a webhook secret is ever put in the repository, in an image or in an example; the examples name a file or a Secret. These variables are read by `serve` only (`migrate` and `healthcheck` ignore them). Alerts and reports are not usable yet: the routes arrive in a later change.
 
 ## Secrets from files
 
