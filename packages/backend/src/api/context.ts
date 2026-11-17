@@ -1,5 +1,5 @@
 import type pg from "pg";
-import type { DataSourceAdapter, Schema } from "@paneloom/data";
+import { DataError, type AdapterRegistry, type DataSourceAdapter, type Schema } from "@paneloom/data";
 import type { ModelProvider } from "@paneloom/model";
 import type { Config } from "../config.js";
 import type { Log } from "../logger.js";
@@ -7,6 +7,9 @@ import type { Limits } from "../limits/index.js";
 import type { Metrics } from "../metrics.js";
 import type { Auth } from "../auth/index.js";
 import type { SourcePools } from "./pools.js";
+
+/** The configuration every adapter's `connect` takes. */
+export type SourceAdapter = DataSourceAdapter<{ url: string; schema?: string; ca?: string; maxConnections?: number }>;
 
 export interface ApiDeps {
   pool: pg.Pool;
@@ -16,7 +19,8 @@ export interface ApiDeps {
   metrics: Metrics;
   log: Log;
   provider: ModelProvider;
-  adapter: DataSourceAdapter<{ url: string; schema?: string; ca?: string; maxConnections?: number }>;
+  /** The adapters by source type; use `adapterFor`. */
+  adapter: AdapterRegistry;
   /** One shared pool per source. */
   pools: SourcePools;
   version: string;
@@ -42,3 +46,11 @@ export type SourceRow = {
 export type SettingsRow = { includeSamples: boolean; redactColumns: string[]; categoryValues: boolean };
 
 export type Introspected = Schema;
+
+/** The adapter of a source (a CSV source reads from the sandbox, a PostgreSQL database, so it uses the Postgres adapter). */
+export function adapterFor(deps: Pick<ApiDeps, "adapter">, source: Pick<SourceRow, "type">): SourceAdapter {
+  const type = source.type === "csv" ? "postgres" : source.type;
+  const adapter = deps.adapter.get(type);
+  if (!adapter) throw new DataError("invalid_config", "No adapter is registered for this source type.");
+  return adapter as unknown as SourceAdapter;
+}

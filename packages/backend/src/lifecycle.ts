@@ -2,7 +2,7 @@ import net from "node:net";
 import { buildApp, createState } from "./app.js";
 import type { Config } from "./config.js";
 import { createProviderFromConfig } from "@paneloom/model";
-import { createPostgresAdapter } from "@paneloom/data";
+import { createAdapterRegistry } from "@paneloom/data";
 import { packageVersion } from "./api/index.js";
 import { createReadinessCheck, withTransitionLog } from "./health.js";
 import { OidcRuntime } from "./auth/oidc.js";
@@ -64,7 +64,7 @@ export async function serve(config: Config): Promise<void> {
   warnTokenMode(config, log);
   const auth = { mode: config.authMode, staticToken: config.authToken, oidc, pool };
   const pools = new SourcePools();
-  const api = { pool, config, log, provider, adapter: createPostgresAdapter(), pools, version, limits: createLimits(config, pool, log), metrics, auth };
+  const api = { pool, config, log, provider, adapter: createAdapterRegistry(), pools, version, limits: createLimits(config, pool, log), metrics, auth };
   // HSTS only when the public address (`PUBLIC_URL`) is https
   const hsts = config.publicUrl?.startsWith("https://") === true;
   const app = buildApp({ log, readiness, state, api, metrics, hsts, ...(config.publicUrl ? { publicHost: new URL(config.publicUrl).host } : {}), ...(config.staticDir ? { staticDir: config.staticDir } : {}) });

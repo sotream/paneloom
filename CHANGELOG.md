@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Shared introspection rules, optional describeSession, the adapter registry in the backend (`mysql-adapter`, group 2a)
+
+- **No change of behaviour.** The hidden-column, personal-name and category rules and the budgets of samples, category values and distinct counts move to one module, `introspect-shared.ts`, that the Postgres adapter imports (no pattern or value changed). `DataSourceAdapter` gets the optional `describeSession` (the Postgres adapter wraps its own) and `Connection` the optional `destroy`; `Estimate.totalCost` is optional (an adapter that gives no cost), and the guard compares only the numbers that are present.
+- **Backend:** `ApiDeps.adapter` is the adapter registry and `adapterFor(deps, source)` picks the adapter by source type (a CSV source uses Postgres); the account check goes through `describeSession` and no code casts a connection to `PostgresConnection` any more. An adapter with no `describeSession` cannot be checked, so a source of its type is refused.
+- **Conformance:** `estimate.guard` sets both limits, so an adapter with no cost is refused for the rows it holds; the inline-mutant test expects the 23 checks.
+
 ### The export's xlsx is opened in LibreOffice by a test
 
 - **Test:** `packages/backend/test/export-soffice.test.ts` writes an xlsx with the backend's own writer (formula-looking text, tab, negative numbers, Cyrillic, quotes and newlines, `'-5` text next to a number, dates, timestamps, a pre-1900 date, booleans, nulls), converts it with `soffice --headless` (private profile, 60 s timeout) and compares each cell with what the sheet should show; no cell may be a formula. It also round-trips the CSV with its BOM. It runs in `pnpm test` (about 2 s) and is skipped, with a visible reason, when `soffice` is not on PATH and `SOFFICE_BIN` is unset.

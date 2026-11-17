@@ -35,7 +35,7 @@ describe("a conformance run against an adapter that inlines values", () => {
     console.log(`took ${Date.now() - t0} ms; failed: ${failed.join(", ")}`);
     expect(report.ok).toBe(false);
     expect(failed).toEqual(expect.arrayContaining(["compile.parameters-only", "compile.injection-corpus"]));
-    expect(report.results).toHaveLength(19);
+    expect(report.results).toHaveLength(23);
     expect(Date.now() - t0).toBeLessThan(150_000);
   }, 170_000);
 });

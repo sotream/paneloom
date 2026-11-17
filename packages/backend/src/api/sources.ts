@@ -2,12 +2,12 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { deriveSourceKey } from "@paneloom/catalog";
 import { describeEgress, modelNameOf } from "@paneloom/model";
-import { DataError, dropDataset, loadCsv, type Connection, type PostgresConnection } from "@paneloom/data";
+import { DataError, dropDataset, loadCsv, type Connection, type SessionInfo } from "@paneloom/data";
 import { encryptSecret } from "../crypto.js";
 import { rank, SAMPLES_ROLE } from "../auth/roles.js";
 import { audit, insertAudit, introspect, reasonOf, withSource, type Unreachable } from "./access.js";
 import { readConnection } from "./connection.js";
-import type { ApiDeps, SourceRow } from "./context.js";
+import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import { findSource, getSettings, sourceView } from "./store.js";
 import { ApiError, bodyObject, invalid, SOURCE_KEY, textField, type Issue } from "./util.js";
 
@@ -25,6 +25,17 @@ function readCurrency(value: unknown, path: string, issues: Issue[]): string | n
 const isUniqueViolation = (err: unknown): boolean => (err as { code?: string }).code === "23505";
 
 const ROLE_WRITABLE = "This database user can change data. Use a read-only role.";
+const ROLE_UNVERIFIED = "Paneloom could not confirm that this database user can only read. Use an account with direct grants and no roles.";
+
+/** The account check through the adapter's interface; an adapter with no `describeSession` cannot be checked, so its source is refused. */
+async function sessionOf(deps: ApiDeps, source: Pick<SourceRow, "type">, conn: Connection): Promise<SessionInfo> {
+  const adapter = adapterFor(deps, source);
+  if (adapter.describeSession === undefined) throw new ApiError(422, "source_role_writable", ROLE_UNVERIFIED);
+  return adapter.describeSession(conn);
+}
+const assertReadOnly = (info: SessionInfo): void => {
+  if (info.roleCanChangeData) throw new ApiError(422, "source_role_writable", info.roleUnverified === true ? ROLE_UNVERIFIED : ROLE_WRITABLE);
+};
 
 /**
  * A source role that can change data is refused: the database layer of the read-only guarantee needs a role that cannot (audit L4).
@@ -35,14 +46,14 @@ async function assertReadOnlyRole(deps: ApiDeps, row: SourceRow, onUnreachable: 
     deps,
     row,
     async (conn) => {
-      let info: Awaited<ReturnType<PostgresConnection["describeSession"]>>;
+      let info: SessionInfo;
       try {
-        info = await (conn as PostgresConnection).describeSession();
+        info = await sessionOf(deps, row, conn);
       } catch (err) {
         if (err instanceof DataError) throw onUnreachable();
         throw err;
       }
-      if (info.roleCanChangeData) throw new ApiError(422, "source_role_writable", ROLE_WRITABLE);
+      assertReadOnly(info);
       return info.roleCanCreate ? [{ code: "role_can_create", schema: row.pg_schema ?? "public" }] : [];
     },
     onUnreachable,
@@ -141,7 +152,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       const work = (async () => {
         let conn: Connection;
         try {
-          conn = await deps.adapter.connect(connection);
+          conn = await adapterFor(deps, { type: "postgres" }).connect(connection);
         } catch (err) {
           if (err instanceof DataError) throw unreachable(reasonOf(err));
           throw err;
@@ -149,9 +160,9 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
         state.conn = conn;
         try {
           if (state.late) throw unreachable("other");
-          const schema = await deps.adapter.introspect(conn);
+          const schema = await adapterFor(deps, { type: "postgres" }).introspect(conn);
           // the same refusal as a registration: a role that can change data is not tested as if it could be used
-          if ((await (conn as PostgresConnection).describeSession()).roleCanChangeData) throw new ApiError(422, "source_role_writable", ROLE_WRITABLE);
+          assertReadOnly(await sessionOf(deps, { type: "postgres" }, conn));
           return { ok: true, tables: schema.tables.length, ...(schema.truncated ? { truncated: true } : {}) };
         } catch (err) {
           if (err instanceof DataError) throw unreachable(reasonOf(err));
@@ -165,7 +176,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       const deadline = new Promise<never>((_, reject) => {
         timer = setTimeout(() => {
           state.late = true;
-          (state.conn as PostgresConnection | undefined)?.destroy(); // a stalled session never answers a polite close
+          state.conn?.destroy?.(); // a stalled session never answers a polite close
           void state.conn?.close().catch(() => undefined);
           reject(unreachable("other"));
         }, PROBE_DEADLINE_MS);

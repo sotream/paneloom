@@ -1,0 +1,66 @@
+import { DataError } from "./errors.js";
+import type { SchemaColumn } from "./types.js";
+
+/** The rules every adapter's introspection shares: which columns are hidden, personal-looking or category columns, and the budgets of samples, category values and distinct counts. */
+export const MAX_TABLES = 500;
+export const MAX_COLUMNS = 200;
+export const MAX_ENUM_LABELS = 200;
+/** Samples: rows looked at and the longest kept sample. */
+export const SAMPLE_ROWS = 1000;
+export const SAMPLE_CHARS = 100;
+export const SENSITIVE = /pass(word)?|passwd|secret|token|api[_-]?key|ssn|card|cvv|iban|private[_-]?key/i;
+
+/**
+ * A column that gets no category values (the owner's list, `default-samples-for-naming-columns`). The short words match as whole words
+ * (separated by anything that is not a letter, so `_` and `-` count), so `capacity` or `template` are not caught. Three groups:
+ * names that suggest personal data (e-mail, phone, name, address, ip, birth, salary ...), free text, where a value may carry an instruction
+ * for the model (subject, body, description, comment, note, message, text, title, summary, content), and people (owner, assignee, agent,
+ * manager, rep, author, reviewer, approver, created_by, updated_by, sales_rep).
+ */
+export const PERSONAL = new RegExp(
+  [
+    "e[-_]?mail|phone|mobile|address|street|postal|birth|passport|licen[sc]e|account[-_]?(no|number)|salary|income",
+    "(first|last|middle|full|sur|user|display|customer|contact|requester|author)[-_]?name",
+    "(^|[^a-z])(tel|telephone|fax|name|ip|dob|lat|lon|lng|zip|city|geo)($|[^a-z])",
+    "(^|[^a-z])(subject|body|description|comments?|notes?|message|text|title|summary|content)($|[^a-z])",
+    "(^|[^a-z])(owner|assignee|agent|manager|rep|author|reviewer|approver|created_by|updated_by|sales_rep)($|[^a-z])",
+  ].join("|"),
+  "i",
+);
+/** The most distinct values a category column may have, the longest value, and how many rows are looked at. */
+export const CATEGORY_MAX = 20;
+export const CATEGORY_CHARS = 64;
+export const CATEGORY_ROWS = 10000;
+export const CATEGORY_COLUMN_MS = 5000;
+export const CATEGORY_TOTAL_MS = 20000;
+
+export type Resolved = { samples: number; values: boolean; distinct: boolean; redactColumns: string[]; redactDefaults: boolean };
+
+export function resolveOptions(options: unknown): Resolved {
+  const bad = () => new DataError("invalid_config", "The introspection options are not valid.");
+  if (options === undefined) return { samples: 0, values: false, distinct: false, redactColumns: [], redactDefaults: true };
+  if (typeof options !== "object" || options === null || Array.isArray(options)) throw bad();
+  const o = options as Record<string, unknown>;
+  for (const k of Object.keys(o)) if (!["samples", "values", "distinct", "redactColumns", "redactDefaults"].includes(k)) throw bad();
+  const samples = o["samples"] ?? 0;
+  if (typeof samples !== "number" || !Number.isInteger(samples) || samples < 0 || samples > 10) throw bad();
+  const values = o["values"] ?? false;
+  if (typeof values !== "boolean") throw bad();
+  const distinct = o["distinct"] ?? false;
+  if (typeof distinct !== "boolean") throw bad();
+  const rc = o["redactColumns"] ?? [];
+  if (!Array.isArray(rc) || !rc.every((x) => typeof x === "string")) throw bad();
+  const rd = o["redactDefaults"] ?? true;
+  if (typeof rd !== "boolean") throw bad();
+  return { samples, values, distinct, redactColumns: rc as string[], redactDefaults: rd };
+}
+
+export const isHidden = (opts: Resolved, table: string, c: SchemaColumn) =>
+  opts.redactColumns.includes(`${table}.${c.name}`) || opts.redactColumns.includes(`*.${c.name}`) || (opts.redactDefaults && SENSITIVE.test(c.name));
+
+/** A column is counted when its estimate is missing or in this band (the estimate cannot say whether it is above 50). */
+export const DISTINCT_BAND = [25, 100] as const;
+export const DISTINCT_EXACT_LIMIT = 51; // "more than 50" is all that is asked
+export const DISTINCT_COLUMN_MS = 2000;
+export const DISTINCT_TOTAL_MS = 10000;
+export const DISTINCT_MAX_COLUMNS = 40;
