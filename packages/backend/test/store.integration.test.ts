@@ -2,8 +2,7 @@ import net from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   DATABASE_URL, appWithMigrations, baselineSql, dbProxy, freePort, get, lines, resetDatabase, spawnCli, waitFor,
-  withClient, type Proc,
-} from "./helpers.js";
+  withClient, type Proc, migrationVersions } from "./helpers.js";
 
 const running: Proc[] = [];
 const LOCK = "hashtextextended('paneloom:migrate', 0)";
@@ -91,7 +90,7 @@ describe("AUTO_MIGRATE", () => {
   it("three replicas migrate once", async () => {
     const ports = await Promise.all([serve({ AUTO_MIGRATE: "true" }), serve({ AUTO_MIGRATE: "true" }), serve({ AUTO_MIGRATE: "true" })]);
     for (const { port } of ports) await waitFor(async () => (await get(port, "/readyz")).status === 200, 30000);
-    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(await versions()).toEqual(migrationVersions());
   });
 });
 

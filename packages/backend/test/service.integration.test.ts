@@ -6,8 +6,7 @@ import { networkInterfaces, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
-  DATABASE_URL, freePort, get, lines, resetDatabase, spawnCli, waitFor, withClient, type Proc,
-} from "./helpers.js";
+  DATABASE_URL, freePort, get, lines, resetDatabase, spawnCli, waitFor, withClient, type Proc, migrationVersions } from "./helpers.js";
 
 const BASELINE = readFileSync(join(import.meta.dirname, "../migrations/0001_baseline.sql"));
 const running: Proc[] = [];
@@ -34,7 +33,7 @@ describe("migrate", () => {
     expect(await first.exit).toBe(0);
     expect(lines(first).find((l) => l.msg === "migration applied")).toMatchObject({ version: 1, name: "baseline" });
     const rows = await withClient((c) => c.query("SELECT * FROM schema_migrations"));
-    expect(rows.rows.map((r) => r.version)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(rows.rows.map((r) => r.version)).toEqual(migrationVersions());
     expect(rows.rows[0].checksum).toBe(createHash("sha256").update(BASELINE).digest("hex"));
     const info = await withClient((c) => c.query("SELECT * FROM store_info"));
     expect(info.rows).toEqual([{ key: "schema_family", value: "paneloom" }]);
@@ -53,7 +52,7 @@ describe("migrate", () => {
     const a = spawnCli(["migrate"], { DATABASE_URL });
     const b = spawnCli(["migrate"], { DATABASE_URL });
     expect([await a.exit, await b.exit]).toEqual([0, 0]);
-    expect((await withClient((c) => c.query("SELECT 1 FROM schema_migrations"))).rowCount).toBe(13);
+    expect((await withClient((c) => c.query("SELECT 1 FROM schema_migrations"))).rowCount).toBe(migrationVersions().length);
   });
 
   it("waits for the advisory lock", async () => {

@@ -4,7 +4,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { encryptSecret } from "../src/crypto.js";
 import { createFixtures, KEY, SRC_URL, startService, type Service } from "./api-harness.js";
-import { DATABASE_URL, resetDatabase, spawnCli, withClient } from "./helpers.js";
+import { DATABASE_URL, resetDatabase, spawnCli, withClient, migrationVersions } from "./helpers.js";
 
 // The fourth generation of the upgrade fixture: a store with migrations up to 0007 (fixtures/upgrade/README.md).
 // It backs "migrations only go forward" for the actor columns of `dashboard_versions`.
@@ -34,7 +34,7 @@ describe("a store written before migration 0008", () => {
     expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7]);
     const m = spawnCli(["migrate"], { DATABASE_URL });
     expect(await m.exit, m.stderr()).toBe(0);
-    expect(await versions()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
+    expect(await versions()).toEqual(migrationVersions());
     const rows = await withClient(async (x) => (await x.query("SELECT actor_id, actor_kind, actor_label FROM dashboard_versions WHERE dashboard_id = $1", [DASHBOARD_ID])).rows);
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.every((r: Record<string, unknown>) => r.actor_id === null && r.actor_kind === null && r.actor_label === null)).toBe(true);

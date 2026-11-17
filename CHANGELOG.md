@@ -7,6 +7,9 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Export a widget's data to CSV and Excel, the Query tab section (`widget-data-export`, 2 of 2)
 
 - **New:** the inspector's Query tab ends, after Parameters and before the read-only note, with "Export data": "Download CSV" and "Download Excel" for every widget except a Filter, a viewer included. The call carries the CSRF header or the bearer token and the dashboard filters that have a value, the file is saved from a Blob under the name of `Content-Disposition`, a cut file shows a warning and a failure shows one plain sentence (never the raw error). A cancel button aborts a download that is slow. The widget header has no new icon; no CSP change (`blob:` is not needed).
+### Tests derive migration counts
+
+- **Changed:** the backend integration tests take the applied-version lists and the migration count after a migrate from the file names in `packages/backend/migrations/` (`migrationVersions()`), so a new migration needs no test edit.
 
 ### Export a widget's data to CSV and Excel, backend (`widget-data-export`, 1 of 2)
 
