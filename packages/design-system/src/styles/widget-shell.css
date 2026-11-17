@@ -5,8 +5,14 @@
   background: var(--color-surface-default); border: 1px solid var(--color-border-default);
   border-radius: var(--radius-widget); overflow: clip; color: var(--color-text-default);
 }
+/* The border ladder: default 1 px border-default, hover 1 px border-strong, peek 2 px border-strong, selected 2 px text-default.
+   Hover is for editors only (`canEdit`), colour only (same width), default cursor, and not on touch. A selected widget keeps its ink border. */
+@media (hover: hover) {
+  .pl-shell[data-editable="true"]:not(.pl-shell--selected):hover { border-color: var(--color-border-strong); cursor: default; }
+}
 .pl-shell--low-confidence { border-style: dashed; border-color: var(--color-border-strong); }
-.pl-shell--selected { border-color: var(--color-accent-fill); box-shadow: var(--effect-open-ring); }
+/* Selected: a 2 px text-default border. The second pixel is an inset shadow over the 1 px border, so the widget does not change size. */
+.pl-shell--selected { border-color: var(--color-text-default); box-shadow: inset 0 0 0 1px var(--color-text-default); }
 
 .pl-shell__header { flex: none; display: flex; gap: var(--space-2); align-items: flex-start; box-sizing: border-box; height: 56px; padding: var(--space-3) var(--space-3) 0 var(--layout-widget-padding); }
 .pl-shell__heading { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); overflow: clip; }
@@ -67,7 +73,7 @@
 @keyframes pl-progress-pulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 @keyframes pl-progress { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 
-.pl-shell__handle { position: absolute; right: 3px; bottom: 3px; box-sizing: border-box; width: 8px; height: 8px; background: var(--color-surface-default); border: 1px solid var(--color-accent-fill); border-radius: var(--radius-mark); }
+.pl-shell__handle { position: absolute; right: 3px; bottom: 3px; box-sizing: border-box; width: 8px; height: 8px; background: var(--color-surface-default); border: 1px solid var(--color-text-default); border-radius: var(--radius-mark); }
 
 @media (prefers-reduced-motion: reduce) {
   .pl-skeleton::after { animation: none; background-image: none; }

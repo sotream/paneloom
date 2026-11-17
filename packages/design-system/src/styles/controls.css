@@ -2,7 +2,7 @@
    The focus ring is one shape: a 2 px gap in the colour of the surface behind the control, then a 4 px accent ring.
    A surface that is not the canvas sets --ring-offset to its own fill (WidgetShell does). The 2 px and 4 px mirror
    the focus-ring effect tokens; a test keeps them equal. */
-.pl-button, .pl-icon-button, .pl-textfield, .pl-field-native, .pl-switch, .pl-filedrop__button { --pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-canvas)), 0 0 0 4px var(--color-accent-fill); }
+.pl-button, .pl-icon-button, .pl-textfield, .pl-field-native, .pl-switch, .pl-filedrop__button { --pl-ring: 0 0 0 2px var(--ring-offset, var(--color-surface-canvas)), 0 0 0 4px var(--color-text-default); }
 .pl-button, .pl-icon-button {
   display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none;
   gap: var(--space-2); border-radius: var(--radius-control); border: 1px solid transparent;
