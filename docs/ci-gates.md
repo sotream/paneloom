@@ -2,6 +2,8 @@
 
 A pull request is merged to `main` only when the jobs below pass. The names are the job ids of `.github/workflows/ci.yaml` (no job sets `name:`, so GitHub shows the id). A test (`packages/backend/test/ops-docs.test.ts`) fails when this list and the workflow differ, so a protection rule cannot keep waiting for a name that no longer reports, and a new job cannot be left off the list.
 
+> **Paused:** until GitHub Actions billing is back, `ci.yaml` runs only by hand (`workflow_dispatch`); pull requests and pushes start no run. Before branch protection is turned on, restore the `pull_request` and `push` triggers (the comment in `ci.yaml` shows them). Until then every pull request is verified locally before merge.
+
 The workflow has no checkout action. Each job clones with plain git and gives `GITHUB_TOKEN` to the `clone` and `fetch` commands as a scoped HTTP header (the `http.extraheader` setting of that git command only, given with `-c`), so the token is not in the remote URL or in `.git/config` while a pull request's tests run. `packages/backend/test/repo.test.ts` ("CI credentials") fails on a token in a URL, on a git command without the header, on `git push` and on a checkout action without `persist-credentials: false`.
 
 ## Required checks
