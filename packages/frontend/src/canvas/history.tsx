@@ -45,6 +45,34 @@ export function entryText(e: VersionEntry, widget: Widget): { text: string; who:
   return { text: c.value ? history.set(c.value) : history.changed(label), who: "you" };
 }
 
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
+const toggled = (e: VersionEntry | undefined) => (e?.change?.action === "pin" || e?.change?.action === "unpin" ? e.change.field : undefined);
+
+/**
+ * What the list shows, newest first. A run of pin and unpin of one field is one row: the toggles cancel in pairs, so an odd run is its latest toggle and an even run (the field is
+ * back where it was) is nothing. An undo that names a field says what it took back ("Undo: unpinned "Title""), by the entry before it.
+ */
+export function historyRows(entries: readonly VersionEntry[], widget: Widget): { version: number; text: string; who: "you" | "ai"; at: string }[] {
+  const rows: ReturnType<typeof historyRows> = [];
+  for (let i = 0; i < entries.length; ) {
+    const e = entries[i]!;
+    const field = toggled(e);
+    let next = i + 1;
+    if (field !== undefined) {
+      while (toggled(entries[next]) === field) next++;
+      if ((next - i) % 2 === 0) {
+        i = next;
+        continue;
+      }
+    }
+    const earlier = entries[i + 1];
+    const text = e.change?.action === "undo" && e.change.field && earlier ? `Undo: ${lower(entryText(earlier, widget).text)}` : entryText(e, widget).text;
+    rows.push({ version: e.version, text, who: entryText(e, widget).who, at: e.createdAt });
+    i = next;
+  }
+  return rows;
+}
+
 /** Undo works on the latest entry when it is a manual change, a pin toggle or an AI edit (not an undo, not the creation). */
 const undoable = (e: VersionEntry | undefined): e is VersionEntry =>
   !!e && e.version > 1 && e.reason !== "generate" && e.reason !== "create" && e.change?.action !== "undo";
@@ -64,7 +92,9 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
   const [list] = useLoad((signal) => api.listVersions(dashboardId, widget.id, signal), [dashboardId, widget.id, version]);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "warning" | "error"; text: string }>();
-  const entries = list.state === "ok" ? list.data.versions.slice(0, SHOWN) : [];
+  const all = list.state === "ok" ? list.data.versions : [];
+  const entries = all.slice(0, SHOWN);
+  const rows = historyRows(all, widget).slice(0, SHOWN);
   const latest = entries[0];
   const can = undoable(latest);
   // nothing to undo and nothing to show: no button next to "No changes yet."
@@ -122,11 +152,10 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
         <p className="help">{NO_HISTORY}</p>
       ) : (
         <ul className="history__list">
-          {entries.map((e) => {
-            const { text, who } = entryText(e, widget);
-            const when = new Date(e.createdAt);
+          {rows.map(({ version: v, text, who, at }) => {
+            const when = new Date(at);
             return (
-              <li key={e.version}>
+              <li key={v}>
                 <span>{text}</span>
                 <span className="help" title={when.toLocaleString()}>{`${whoLabel[who]} · ${relativeTime(when.getTime(), now())}`}</span>
               </li>

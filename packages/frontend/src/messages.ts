@@ -173,7 +173,7 @@ export const NOTHING_TO_UNDO = "Nothing to undo.";
 export const UNDO_FAILED = "The change could not be undone.";
 export const HISTORY_FAILED = "The history could not be loaded.";
 export const pinName = (field: string) => `Pin ${field}`;
-export const undoName = (entry: string) => `Undo: ${entry}`;
+export const undoName = (entry: string) => `Undo: ${entry.charAt(0).toLowerCase()}${entry.slice(1)}`;
 /** The entries of the History list (the text on the left of a row). */
 export const history = {
   created: (request: string) => `Created from "${request}"`,
