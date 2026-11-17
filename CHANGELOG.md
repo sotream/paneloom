@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Security: hidden columns never reach the model and cannot be queried (audit M2)
+
+- **Fixed:** a hidden or sensitive column (Settings `redactColumns`, or the default pattern: password, token, key, card, ssn ...) could be put in a dashboard by a model answer (a planted instruction in a category value, a DataTable over `email` and `ssn` with `limit` 10000 passed the validator, was saved and shown to every viewer), and its name and type went to the model although `docs/architecture.md` said they did not. Now the `<schema>` block of every prompt and the validator view leave hidden columns out (the model never sees the name; an answer that names one is an `unknown_column`, in the answer and in the repair), a hand save over one is `422 invalid_dashboard`, and the compiler refuses a measure, dimension or filter field on one with the new `DataError` code `column_hidden` (30 codes now); a run answers `422 query_rejected` "The query was rejected (column_hidden)." before anything executes (also for a stored widget whose column was hidden later; it runs again when the column is shown).
+- `introspect` now always sets `redacted: true` on a hidden column, whatever `samples` and `values` say (it was only set while sampling or reading category values, so the run, copy and save paths carried no flag), and the run, Copy and save routes introspect with the Settings list. A dashboard that already holds a widget over a column that is hidden cannot be saved again until the widget changes or the column is shown.
+- The prompt text and versions are unchanged (only the data block shrinks): no prompt version bump, no eval run. The Settings overview still lists hidden columns as hidden.
+- Tests: the audit's scripted answer through generate, edit and chat (`packages/model/test/hidden-columns.test.ts`; it passed as `ok` on the previous code), the compiler, the always-flagged introspection, and the routes end to end (`packages/backend/test/hidden-columns.integration.test.ts`). OpenSpec change `hidden-columns-never-reach-the-model`.
+
 ### Credit line links
 
 - The approved credit line ("Design — dokiart (dokiart.com) · Engineering — Andrii Prisniak") links `dokiart.com` to https://dokiart.com and the engineer's name to the owner's LinkedIn page, in `README.md`, `docs/README.md` (Markdown links) and the Storybook introduction (`target="_blank"` with `rel="noopener noreferrer"`). The visible text is unchanged. The plain-text files (`AUTHORS`, `NOTICE`, the token export README) are unchanged. Two tests pin the URLs.
