@@ -2,9 +2,9 @@ Nothing here starts until the owner approves this change and the lead has confir
 
 ## 1. The shared run path and the shared number (pull request 1, about 300 lines, no change of behaviour)
 
-- [ ] 1.1 `api/execute-widget.ts`: replace `req` and `reply` by one `ExecuteCaller { traceId, actor, onAbort(cb) }`; the run and export routes build it (`reply.raw.once("close", ...)` is their `onAbort`); `ExecuteOptions.kind` gains `"alert" | "report"`; lines `:94-149` are not edited. The existing run, export, run-deadline and cost-guard tests pass unchanged.
+- [x] 1.1 `api/execute-widget.ts`: replace `req` and `reply` by one `ExecuteCaller { traceId, actor, onAbort(cb) }`; the run and export routes build it (`reply.raw.once("close", ...)` is their `onAbort`); `ExecuteOptions.kind` gains `"alert" | "report"`; lines `:94-149` are not edited. The existing run, export, run-deadline and cost-guard tests pass unchanged.
 - [ ] 1.2 `Actor.kind` gains `"job"` (type only); a test that no route returns a `job` actor.
-- [ ] 1.3 `@paneloom/catalog`: `readingNumber` and `formatReading` next to `displayOrder`, with a test that runs the frontend's `kpiValue` and `formatValue` cases through them (the frontend keeps its own copies; a cleanup is separate). Repro: a card with rows out of order reads the last in time order; a text and a date measure are `not_numeric`; a cut result is `truncated`.
+- [x] 1.3 `@paneloom/catalog`: `readingNumber` and `formatReading` next to `displayOrder`, with a test that runs the frontend's `kpiValue` and `formatValue` cases through them (the frontend keeps its own copies; a cleanup is separate). Repro: a card with rows out of order reads the last in time order; a text and a date measure are `not_numeric`; a cut result is `truncated`.
 
 ## 2. Store, configuration, audit, roles, metrics plumbing (pull request 2, about 900 lines plus the fixture)
 
@@ -27,7 +27,7 @@ Nothing here starts until the owner approves this change and the lead has confir
 
 ## 4. The scheduler core (pull request 4, about 1.2k lines)
 
-- [ ] 4.1 `jobs/schedule.ts`: the interval slots and the calendar slots with the "compatible" rule, from `Intl` (no dependency); the next slot after an instant. Fixed vectors: `America/New_York` 2026-03-08 and 2026-11-01, `Europe/Kyiv` 2026-03-29 and 2026-10-25, a zone with a 30-minute offset (`Asia/Kolkata`) and `UTC`; weekly with two days, monthly `"last"` in February and a leap year; validation of every bad value of `specs/job-scheduler`. (repro: the daily 02:30 that does not exist.)
+- [x] 4.1 `jobs/schedule.ts`: the interval slots and the calendar slots with the "compatible" rule, from `Intl` (no dependency); the next slot after an instant. Fixed vectors: `America/New_York` 2026-03-08 and 2026-11-01, `Europe/Kyiv` 2026-03-29 and 2026-10-25, a zone with a 30-minute offset (`Asia/Kolkata`) and `UTC`; weekly with two days, monthly `"last"` in February and a leap year; validation of every bad value of `specs/job-scheduler`. (repro: the daily 02:30 that does not exist.)
 - [ ] 4.2 `jobs/lease.ts`: the claim statement (`FOR UPDATE SKIP LOCKED`), the heartbeat, the fenced commit, the release; replica id; the store's `now()` returned by the claim. Integration tests with two pools and a stalled runner: one claim for two ticks, a takeover after expiry, a lost lease writes nothing (repro), skew (a replica whose local clock is shifted by `setSystemTime`).
 - [ ] 4.3 `jobs/runner.ts`: the loop with tick and jitter, the concurrency, the retry of a slot (3 attempts, 30 s and 2 min), the misfire rules for both kinds, the pause for a revoked creator token, a handler interface that the next pull request fills; start in `lifecycle.ts` after `started`, stop on SIGTERM as in `specs/service-lifecycle` (stop claiming, drain, abort, release, count in the in-flight test); `SCHEDULER_ENABLED`. Tests with a fake handler: misfire (alert one catch-up, report within grace and beyond it), retry classes, graceful and forced stop.
 - [ ] 4.4 The `paneloom_scheduler_*` series and the lag gauge wired.

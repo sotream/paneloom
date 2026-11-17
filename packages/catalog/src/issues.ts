@@ -29,6 +29,12 @@ export const issueCodes = [
   "pairing",
   "missing_assumptions",
   "filter_too_many_values",
+  "join_no_relation",
+  "join_ambiguous",
+  "join_fan_out",
+  "join_limit",
+  "join_alias",
+  "join_disabled",
 ] as const;
 export type IssueCode = (typeof issueCodes)[number];
 
