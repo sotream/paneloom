@@ -1,4 +1,4 @@
-The implementation starts only after the owner approves this change. Groups 1 to 3 do not depend on the `dialog-notice` shell; group 4 uses whatever `Dialog` and `Notice` exist when it starts.
+The implementation starts only after the owner approves this change. Groups 1 to 3 do not depend on the `dialog-notice` shell. Group 4 uses the `Dialog` of `dialog-notice` (the ghost "Test connection" in the footer's `start` slot, the dialog's `dirty` flag for the scrim) and its `Notice` (`title`, tones `success`, `warning`, `error`); if that change is not implemented yet when group 4 starts, build group 4 on the present `Dialog` and `Notice` (`tone="danger"` for the error) and let `dialog-notice` migrate the call sites.
 
 ## 1. Data package
 

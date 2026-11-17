@@ -140,7 +140,7 @@ Client validation messages (fixed sentences, no code): Name empty "Enter a name 
 - **The probe is a port scanner for an admin.** `host_unreachable` against `auth_failed` tells an admin that something speaks PostgreSQL at an address. The URL form already told an admin that a connection worked or not; the new reasons make the answer finer. Controls: admin only, 20 probes a minute per actor, 10 s connect timeout, one connection at a time per request, no echo, a documented gap in `docs/threat-model.md`. The address policy is the same as before (none): the owner may later want `SOURCE_HOST_ALLOW`, which is not decided here.
 - **Per-replica limit.** Two replicas allow 40 a minute per actor. Same as `RATE_LIMIT_MODEL`; documented.
 - **`pg` 9** changes the meaning of `sslmode` values; the mapping test fails first (decision 2).
-- **Two specs rewrite the same requirements** (`source-screens` "Connect PostgreSQL" and "Upload a CSV" are also touched by `dialog-notice`): whichever archives second rebases its MODIFIED text on the first.
+- **`dialog-notice` points here.** Its requirement "The connect and upload dialogs" says the two dialogs hold today's fields "until `connect-postgres-structured` and `replace-csv-source` land", and keeps the failure Notice at the top of the form "until those changes say otherwise". This change says otherwise for Connect (the result Notice sits above the footer, as drawn) and replaces the fields. It modifies no requirement of `dialog-notice`, so the two do not conflict; whichever archives second removes the stale clause of that sentence. `replace-csv-source` (not written yet) will meet this change's edit of the Upload CSV key.
 
 ## To confirm with the owner
 

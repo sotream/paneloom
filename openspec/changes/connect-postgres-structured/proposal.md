@@ -16,7 +16,7 @@ File `W4Mo7g2KGL29K7iuzp0V5u` (PTD-Components), Dialog frame node `383-4235`, sy
 - It has no Key, no connection URL, no Schema, no Currency and no `CREATE ROLE` snippet.
 - The footer has a ghost "Test connection" button on the left, then "Cancel", then the primary "Connect". The result of a test is a Notice above the footer: "Connected" ("<user> can read 12 tables. Nothing was changed in the database.") or "Couldn’t connect" (what happened and what to do, in plain words, no driver codes).
 - The Upload CSV symbol (`383:4180`) also has no Key: Name first (hint "Defaults to the file name."), then the file zone.
-- The shell of the dialog (the × in the header, Cancel first and the main action last, the widths, the Notice component and its tones) is the separate change `dialog-notice`. This change describes the content and the behaviour of the `connect` type and does not depend on that shell: it works with the present `Dialog` and `Notice` and takes the new ones when they land.
+- The shell of the dialog (the × in the header, Cancel first and the main action last, the widths, the footer's `start` slot, the `Notice` component with its `title` and its tones `info`, `success`, `warning` and `error`) is the separate change `dialog-notice` (its spec is merged). That change leaves the content of the `connect` and `upload` dialogs to this one ("until `connect-postgres-structured` lands they hold the fields that the app has today", and the failure Notice "stays at the top of the form until those changes say otherwise"). This change describes that content and behaviour, including where the result Notice sits (above the footer, as drawn), and uses the shell and the Notice of `dialog-notice`.
 
 ## What Changes
 
