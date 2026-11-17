@@ -345,7 +345,7 @@ export function replaceFailure(e: unknown): ReplaceFailure {
     if (e.status === 409) return { at: "form", text: GENERIC };
   }
   const f = csvFailure(e);
-  return f.at === "key" || f.at === "name" ? { at: "form", text: GENERIC } : (f as ReplaceFailure);
+  return f.at === "name" ? { at: "form", text: GENERIC } : (f as ReplaceFailure);
 }
 
 /** A name in a dialog title, in curly quotes (U+201C, U+201D), as the person wrote it: `Delete “Q3 sales”?`. */
