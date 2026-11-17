@@ -30,12 +30,15 @@ export type SourceRow = {
   id: string;
   key: string;
   name: string;
-  type: "postgres" | "csv";
+  type: "postgres" | "mysql" | "csv";
   config_ciphertext: string | null;
   /** The CA certificate, sealed with the additional data `<id>:ca`; null when the source has none. */
   ca_ciphertext: string | null;
   /** What was found when the source was connected (`role_can_create`); null or empty means nothing. */
   role_warnings: { code: string; schema: string }[] | null;
+  /** `mysql` or `mariadb` for a `mysql` source, found when it was connected; null for the other types. */
+  flavor: "mysql" | "mariadb" | null;
+  /** The schema of a PostgreSQL source, and the database of a MySQL or MariaDB source (which is its schema). */
   pg_schema: string | null;
   dataset_id: string | null;
   dataset: { table: string; rowCount: number; columns: { name: string; type: string }[] } | null;

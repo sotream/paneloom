@@ -82,6 +82,8 @@ export type SessionInfo = {
   roleCanChangeData: boolean;
   /** Can create objects only: a warning. */
   roleCanCreate: boolean;
+  /** The flavor of the server when the adapter has more than one (`mysql` or `mariadb`). */
+  flavor?: string;
   /** True when the account could not be read or understood, so `roleCanChangeData` is true because the check fails closed. */
   roleUnverified?: boolean;
 };

@@ -14,6 +14,11 @@ describe("connection reasons", () => {
     ["ssl_unsupported", e(undefined, "HANDSHAKE_NO_SSL_SUPPORT")],
     ...["DEPTH_ZERO_SELF_SIGNED_CERT", "SELF_SIGNED_CERT_IN_CHAIN", "UNABLE_TO_VERIFY_LEAF_SIGNATURE", "UNABLE_TO_GET_ISSUER_CERT", "UNABLE_TO_GET_ISSUER_CERT_LOCALLY", "CERT_HAS_EXPIRED", "CERT_NOT_YET_VALID", "CERT_UNTRUSTED", "CERT_REVOKED", "ERR_TLS_CERT_ALTNAME_INVALID"]
       .map((c): [string, unknown] => ["certificate_untrusted", e(undefined, c)]),
+    // the driver's wrapper of a TLS failure: Node's text, or Node's code in the cause
+    ["certificate_untrusted", e(undefined, "HANDSHAKE_SSL_ERROR", "self-signed certificate")], ["certificate_untrusted", e(undefined, "HANDSHAKE_SSL_ERROR", "self-signed certificate in certificate chain")],
+    ["certificate_untrusted", e(undefined, "HANDSHAKE_SSL_ERROR", "Hostname/IP does not match certificate's altnames: x")], ["certificate_untrusted", e(undefined, "HANDSHAKE_SSL_ERROR", "certificate has expired")],
+    ["certificate_untrusted", Object.assign(e(undefined, "HANDSHAKE_SSL_ERROR", "wrapped"), { cause: { code: "DEPTH_ZERO_SELF_SIGNED_CERT", message: "x" } })],
+    ["ssl_failed", e(undefined, "HANDSHAKE_SSL_ERROR", "unsupported protocol")], ["ssl_failed", Object.assign(e(undefined, "HANDSHAKE_SSL_ERROR", "wrapped"), { cause: { code: "ERR_SSL_WRONG_VERSION_NUMBER" } })],
     ["ssl_failed", e(undefined, "ERR_SSL_WRONG_VERSION_NUMBER")], ["ssl_failed", e(undefined, "ERR_OSSL_X")], ["ssl_failed", e(undefined, "EPROTO")],
     ["ssl_failed", new Error("error:0A00010B:SSL routines::wrong version number")],
     ["auth_unsupported", e(1524, "ER_PLUGIN_IS_NOT_LOADED", "Plugin 'auth_ed25519' is not loaded")], ["auth_unsupported", e(1251, "ER_NOT_SUPPORTED_AUTH_MODE")],
@@ -35,6 +40,9 @@ describe("connection reasons", () => {
     expect(mapMysqlError(e(undefined, "AUTH_SWITCH_PLUGIN_ERROR", "Server requests authentication using unknown plugin client_ed25519"), "connection_failed").details).toEqual({ reason: "auth_unsupported", plugin: "client_ed25519" });
     expect(mapMysqlError(e(1251, "ER_NOT_SUPPORTED_AUTH_MODE", "Client does not support authentication protocol requested by server"), "connection_failed").details).toEqual({ reason: "auth_unsupported" });
     expect(mapMysqlError(e(undefined, "AUTH_SWITCH_PLUGIN_ERROR", "Server requests authentication using unknown plugin x; DROP"), "connection_failed").details).toEqual({ reason: "auth_unsupported" });
+    // the real text of the driver: the name is followed by a full stop
+    expect(pluginOf({ message: "Server requests authentication using unknown plugin x_plugin. See TODO: add plugins doco here on how to configure or author authentication plugins." })).toBe("x_plugin");
+    expect(pluginOf({ message: "unknown plugin x; DROP" })).toBeUndefined();
     expect(pluginOf({ message: "unknown plugin 1abc" })).toBeUndefined();
     expect(pluginOf({ message: `unknown plugin ${"a".repeat(65)}` })).toBeUndefined();
   });

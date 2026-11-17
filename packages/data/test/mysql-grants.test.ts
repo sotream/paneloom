@@ -151,6 +151,8 @@ describe("introspection helpers that need no server", () => {
     expect(["tinyint(4)", "smallint", "mediumint", "int", "integer", "bigint unsigned", "decimal(12,2)", "numeric", "float", "double", "real", "year"].map((c) => t(c.split("(")[0]!.split(" ")[0]!, c)))
       .toEqual(Array(12).fill("number"));
     expect([t("tinyint", "tinyint(1)"), t("tinyint", "tinyint(1) unsigned"), t("bit", "bit(1)")]).toEqual(["boolean", "boolean", "boolean"]);
+    // MySQL 8.4 drops the display width of an unsigned tinyint(1) (its COLUMN_TYPE is `tinyint unsigned`): the server no longer says, so it is a number; MariaDB keeps the width
+    expect([t("tinyint", "tinyint unsigned"), t("tinyint", "tinyint(4)"), t("tinyint", "tinyint")]).toEqual(["number", "number", "number"]);
     expect([t("bit", "bit(8)"), t("time"), t("json"), t("blob"), t("varbinary", "varbinary(16)"), t("point"), t("vector")]).toEqual(Array(7).fill("other"));
     expect(["char", "varchar", "tinytext", "text", "mediumtext", "longtext", "enum", "set", "uuid"].map((x) => t(x))).toEqual(Array(9).fill("text"));
     expect([t("longtext")]).toEqual(["text"]); // MariaDB's JSON
