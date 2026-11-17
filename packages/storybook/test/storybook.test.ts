@@ -103,7 +103,16 @@ describe("stories", () => {
       expect(text, f).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
       expect(text, f).not.toMatch(/\b(rgba?|hsla?|oklch|lab|lch)\(/i);
       expect(text, f).not.toMatch(/font-family|fontFamily/);
-      expect(text, f).not.toMatch(/https?:\/\//);
+      // the approved credit line links to two sites; nothing else may name a URL
+      const own = f.endsWith("Introduction.stories.tsx") ? text.replaceAll("https://dokiart.com", "").replaceAll("https://www.linkedin.com/in/andrii-prisniak/", "") : text;
+      expect(own, f).not.toMatch(/https?:\/\//);
+    }
+  });
+
+  it("the two links of the credit line open in a new tab without giving the page to the target", () => {
+    const text = read(join(pkgDir, "stories/Introduction.stories.tsx"));
+    for (const url of ["https://dokiart.com", "https://www.linkedin.com/in/andrii-prisniak/"]) {
+      expect(text).toMatch(new RegExp(`href="${url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}" target="_blank" rel="noopener noreferrer"`));
     }
   });
 });

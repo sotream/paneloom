@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Credit line links
+
+- The approved credit line ("Design — dokiart (dokiart.com) · Engineering — Andrii Prisniak") links `dokiart.com` to https://dokiart.com and the engineer's name to the owner's LinkedIn page, in `README.md`, `docs/README.md` (Markdown links) and the Storybook introduction (`target="_blank"` with `rel="noopener noreferrer"`). The visible text is unchanged. The plain-text files (`AUTHORS`, `NOTICE`, the token export README) are unchanged. Two tests pin the URLs.
+
 ### Dialog (5 types) and Notice (4 tones) in the design system (`dialog-notice`, part 1 of 2)
 
 - **`Dialog`, `DialogFooter`, `TokenValue`:** the designer's five types (`confirm`, `danger`, `connect`, `upload`, `token`) with her box (`surface-popover`, `border-strong`, `radius-widget`, `shadow-popover`, `space-5` padding, `space-4` gap, 440 and 480 px wide), the header with a Close `IconButton` (none for `token`), the right-aligned footer (Cancel first, the main action last, a `start` slot for "Test connection") and the roles, closing rules and initial focus of each type. Escape closes every type but `token`; the scrim closes `confirm` and `danger`, closes a form only while `dirty` is false, and never closes `token`. The focus trap, the document-level Escape, the focus return, the press-and-release scrim rule and the clone-based exit are the frontend's, moved unchanged; motion rules are in `dialog.css`. The frontend still runs its own `Dialog` until part 2.
