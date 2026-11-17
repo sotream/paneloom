@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Unhashed public files get a one-day cache
+
+- **Fixed:** `/favicon.svg` was sent with `max-age=31536000, immutable`, so a changed favicon stayed stale for a year. It now has `public, max-age=86400`; only the hashed files under `/assets/` keep `immutable`. `index.html` is unchanged (`no-cache`).
+
 ### The static P in the top bar and the new favicon (`static-logo-favicon`)
 
 - **Added:** the designer's static P is drawn inline before the text "Paneloom" in the top bar (`currentColor`, hidden from assistive technology, no request); the favicon is her new `favicon.svg`, which follows the browser's light/dark. Her light and dark P files are in `docs/images/`. All four files are byte for byte hers; the animated logo stays on the first-run screen. The CSP and `static.ts` are unchanged.
