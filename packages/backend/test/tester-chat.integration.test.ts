@@ -276,7 +276,7 @@ describe("the body, the history and the cap", () => {
     for (const i of [1, 2]) expect(history, `turn ${i}`).not.toContain(`turn-marker-${String(i).padStart(2, "0")}`);
   });
 
-  it("turns that arrive at the same time leave more than 500 messages stored (502 after 251 turns), and the oldest stays", async () => {
+  it("turns that arrive at the same time still leave exactly 500 messages and drop the oldest pair (251 turns, 10 at a time)", async () => {
     const d = await newDash();
     svc().script([json({ outcome: "message", text: "ok" })]);
     // the first turn alone, then 250 more in batches (their order among themselves does not matter here)
