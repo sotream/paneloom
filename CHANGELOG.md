@@ -4,16 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
-<<<<<<< HEAD
 - A startup warning when `AUTH_MODE=token` is used with a non-loopback `PUBLIC_URL`: token mode has no roles, anyone with the token is an admin (`token-mode-warning`, security follow-up of M6).
-=======
 ### CSV upload is bounded in memory and time (security audit M1, `csv-upload-bounds`)
 
 - **Fixed:** a small CSV could take hundreds of MB to GBs of memory and block the event loop for seconds (a 2 MB file of a 200-column header and one-cell rows, one 5 MiB quoted cell, a 50 MiB file with one unterminated quote), and an ordinary file near 50 MiB would have been killed at the 256Mi pod limit.
 - **Limits:** a new `maxCells` limit (30,000,000, rows times columns, padding included) with the error `csv_too_many_cells`; the cell size is checked while a quoted cell is read, not after it is built.
 - **Parse:** the file is held once (UTF-8 and windows-1252 are read in place, cells decoded one at a time), types are inferred per column as cells arrive, rows are parsed a second time and inserted in batches, and the event loop gets a turn every 2,048 records. `scanCsv` is exported next to `analyzeCsv` (which still returns all rows, for small files and tests). A 50 MiB file peaks at about 200 MiB (container with `--memory=256m`).
 - **One at a time:** one CSV upload per replica; another answers `429 csv_busy`. The frontend shows plain-language messages for both new codes.
->>>>>>> origin/main
 
 ### Host check, no placeholder secrets, Compose requires its secrets, `/readyz` not on the Ingress (`host-and-secret-hardening`, security audit M6 and L10)
 
