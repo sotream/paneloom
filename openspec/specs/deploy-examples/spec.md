@@ -21,16 +21,21 @@ Deployment examples SHALL live under `deploy/`: `deploy/compose.yaml`, `deploy/k
 
 ### Requirement: Compose quick start
 
-`deploy/compose.yaml` SHALL define a service `app` (built from the repository `Dockerfile`) and a service `postgres` (PostgreSQL 16 or newer, image pinned by digest, data in a named volume). Only `app` publishes a port, as `127.0.0.1:8080:8080`. `app` SHALL set `AUTO_MIGRATE=true`, receive `DATABASE_URL` pointing at `postgres`, depend on `postgres` being healthy, and be hardened like the production image: `read_only: true`, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `user: "65532:65532"`, `init: true`, `stop_grace_period` greater than `SHUTDOWN_TIMEOUT`. `postgres` SHALL set `no-new-privileges` and `cap_drop: [ALL]` with a minimal `cap_add`, and SHALL have a health check. The database password SHALL come from `PANELOOM_DB_PASSWORD`, with a documented dev-only default.
+`deploy/compose.yaml` SHALL define a service `app` (built from the repository `Dockerfile`) and a service `postgres` (PostgreSQL 16 or newer, image pinned by digest, data in a named volume). Only `app` publishes a port, as `127.0.0.1:8080:8080`. `app` SHALL set `AUTO_MIGRATE=true`, receive `DATABASE_URL` pointing at `postgres`, depend on `postgres` being healthy, and be hardened like the production image: `read_only: true`, `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`, `user: "65532:65532"`, `init: true`, `stop_grace_period` greater than `SHUTDOWN_TIMEOUT`. `postgres` SHALL set `no-new-privileges` and `cap_drop: [ALL]` with a minimal `cap_add`, and SHALL have a health check. The database password SHALL come from `PANELOOM_DB_PASSWORD`, with a documented dev-only default. `AUTH_TOKEN` and `SECRET_KEY` SHALL come from `PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY` written as `${VAR:?message}`, with no default, so Compose refuses to start without them and the message says how to generate them (`openssl rand -hex 32`); the file SHALL contain neither the old dev token nor an all-zero key. `PUBLIC_URL` SHALL come from `PANELOOM_PUBLIC_URL`, empty by default.
 
 #### Scenario: Valid file
 
-- **WHEN** `docker compose -f deploy/compose.yaml config -q` is run
+- **WHEN** `docker compose -f deploy/compose.yaml config -q` is run with `PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY` set
 - **THEN** it exits `0`
+
+#### Scenario: No secrets, no start
+
+- **WHEN** `docker compose -f deploy/compose.yaml config -q` is run without `PANELOOM_AUTH_TOKEN`
+- **THEN** it exits non-zero and the message names `PANELOOM_AUTH_TOKEN`
 
 #### Scenario: Quick start works
 
-- **WHEN** `docker compose -f deploy/compose.yaml up -d --build --wait` is run on a machine with no other state
+- **WHEN** `PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY` are set (from `deploy/.env`) and `docker compose -f deploy/compose.yaml up -d --build --wait` is run on a machine with no other state
 - **THEN** it exits `0` within 5 minutes and `GET http://127.0.0.1:8080/readyz` returns `200`
 
 #### Scenario: Hardening is effective
@@ -61,7 +66,7 @@ Deployment examples SHALL live under `deploy/`: `deploy/compose.yaml`, `deploy/k
 `deploy/k8s/kustomization.yaml` SHALL render with `kubectl kustomize deploy/k8s` (or `kustomize build`) to valid Kubernetes manifests that include:
 
 - a `Deployment` with at least 2 replicas, rolling update with `maxUnavailable: 0`, pod `securityContext` (`runAsNonRoot: true`, `runAsUser: 65532`, `runAsGroup: 65532`, `fsGroup: 65532`, `seccompProfile.type: RuntimeDefault`), container `securityContext` (`allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, `capabilities.drop: [ALL]`), `automountServiceAccountToken: false`, an `emptyDir` mounted at `/tmp`, `requests` and `limits` for `cpu` and `memory`, `topologySpreadConstraints` over `kubernetes.io/hostname` and `topology.kubernetes.io/zone`, `terminationGracePeriodSeconds` greater than the `SHUTDOWN_TIMEOUT` it sets, HTTP `startupProbe` on `/startupz`, `livenessProbe` on `/livez`, `readinessProbe` on `/readyz` (port `8080`), and `DATABASE_URL_FILE` pointing to a mounted Secret file;
-- a `Service` (port 80 to named container port `http` 8080), an `Ingress`, a `HorizontalPodAutoscaler` (`autoscaling/v2`), a `PodDisruptionBudget` (`policy/v1`), a migration `Job`, and a `ConfigMap`;
+- a `Service` (port 80 to named container port `http` 8080), an `Ingress`, a `HorizontalPodAutoscaler` (`autoscaling/v2`), a `PodDisruptionBudget` (`policy/v1`), a migration `Job`, and a `ConfigMap` that sets `TRUST_PROXY` to a valid list of proxies (with a comment that says why: behind the Ingress every client has the proxy's address unless it is trusted for `x-forwarded-for`);
 - a `NetworkPolicy` that selects the application pods and the migration Job pods, allows ingress only to port `8080`, and allows egress only to DNS and to the PostgreSQL port `5432`;
 - a migration `Job` that runs the same image with `args: ["migrate"]`, the same security contexts, `restartPolicy: Never` or `OnFailure`, `backoffLimit` and `ttlSecondsAfterFinished` set.
 
@@ -76,6 +81,11 @@ An example Secret SHALL be provided as `deploy/k8s/secret.example.yaml`, with a 
 
 - **WHEN** the rendered output and `deploy/k8s/secret.example.yaml` are checked with `kubeconform -strict -summary -kubernetes-version 1.33.0`
 - **THEN** it exits `0` with no invalid and no error resource
+
+#### Scenario: Proxy trusted
+
+- **WHEN** the `ConfigMap` is read
+- **THEN** `TRUST_PROXY` is set and `parseTrustProxy` accepts it
 
 #### Scenario: Lint
 
@@ -144,3 +154,22 @@ Files under `deploy/` SHALL contain no private key, no AWS access key id (`AKIA`
 
 - **WHEN** `deploy/` is scanned with a secret scanner (for example `gitleaks detect --no-git --source deploy`)
 - **THEN** it reports no finding
+
+### Requirement: The Ingress does not route the probes
+
+The `Ingress` of `deploy/k8s` SHALL list the paths the app serves to people, `/api`, `/auth` and `/assets` as `Prefix` and `/`, `/index.html` and `/favicon.svg` as `Exact`, and SHALL NOT contain a rule that matches `/readyz`, `/livez` or `/startupz` (no `/` as `Prefix`). The `ConfigMap` SHALL set `PUBLIC_URL` to an origin whose host is a host of the Ingress. The `Secret` example SHALL hold placeholder values for `auth-token` and `secret-key` that the service refuses at startup. The ECS task definition SHALL set `PUBLIC_URL` as a plain environment entry (it is not a credential).
+
+#### Scenario: Probes are not routed
+
+- **WHEN** the paths of the rendered `Ingress` are read
+- **THEN** they are exactly the six above, and none matches `/readyz`, `/livez` or `/startupz`
+
+#### Scenario: Host check passes through the Ingress
+
+- **WHEN** the `ConfigMap` and the `Ingress` are read
+- **THEN** the host of `PUBLIC_URL` is one of the Ingress hosts
+
+#### Scenario: The Secret example is not usable as is
+
+- **WHEN** the values of `deploy/k8s/secret.example.yaml` are given to the service as `AUTH_TOKEN` and `SECRET_KEY`
+- **THEN** it refuses to start

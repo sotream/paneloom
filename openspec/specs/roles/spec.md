@@ -13,7 +13,7 @@ Every route under `/api/v1` SHALL require the minimum role in this table, enforc
 | --- | --- |
 | `GET /session`, `GET /sources`, `GET /sources/{id}`, `GET /sources/{id}/schema`, `GET /settings`, `GET /dashboards`, `GET /dashboards/{id}`, `GET /dashboards/{id}/versions`, `GET /dashboards/{id}/versions/{version}`, `POST /dashboards/{id}/widgets/{widgetId}/run` | `viewer` |
 | `POST /dashboards`, `PUT /dashboards/{id}`, `DELETE /dashboards/{id}`, `POST /dashboards/{id}/revert`, `POST /dashboards/{id}/widgets/{widgetId}/edit`, `POST /generate` | `editor` |
-| `POST /sources`, `POST /sources/csv`, `DELETE /sources/{id}`, `PUT /settings`, `GET /runs`, `GET/POST/DELETE /tokens` | `admin` |
+| `POST /sources`, `POST /sources/test`, `POST /sources/csv`, `DELETE /sources/{id}`, `PUT /settings`, `GET /runs`, `GET/POST/DELETE /tokens` | `admin` |
 
 A test SHALL enumerate every registered route and fail if one is missing from the table, so a new route cannot ship unguarded. `token` mode (the static token is `admin`) SHALL behave exactly as before. A `403` SHALL happen before the body is read, so a `viewer` posting an invalid body to `POST /generate` gets `403`, not `400`.
 
@@ -24,8 +24,8 @@ A test SHALL enumerate every registered route and fail if one is missing from th
 
 #### Scenario: Editor cannot connect
 
-- **WHEN** an `editor` calls `POST /sources` and `DELETE /sources/{id}`
-- **THEN** both are `403`; the same `editor` can generate and delete a dashboard
+- **WHEN** an `editor` calls `POST /sources`, `POST /sources/test` and `DELETE /sources/{id}`
+- **THEN** all three are `403`; the same `editor` can generate and delete a dashboard
 
 #### Scenario: Table is complete
 
@@ -48,7 +48,7 @@ Every audit entry SHALL carry `actor: { id, kind, label }` of the request that c
 
 ### Requirement: The app follows the role
 
-The app SHALL read the role from `GET /api/v1/session` and not show controls the role cannot use: no source management or settings changes for `viewer` and `editor`, no generation or editing controls for `viewer`, no token screen below `admin`. A `403` from the API SHALL show a fixed sentence, never server text. In `oidc` mode the sign-in screen SHALL show one button, labelled with `OIDC_PROVIDER_NAME` as served by `GET /auth/config` (open, returns `{ mode, providerName }`), that goes to `/auth/login`; in `token` mode the screen is unchanged. The app SHALL send `x-paneloom-csrf` on state-changing requests of a cookie session. The access token and the CSRF value SHALL NOT be written to the URL or `localStorage`.
+The app SHALL read the role from `GET /api/v1/session` and not show controls the role cannot use: no source management or settings changes for `viewer` and `editor`, no "Show sample values" switch for `viewer`, no generation or editing controls for `viewer`, no token screen below `admin`. A `403` from the API SHALL show a fixed sentence, never server text. In `oidc` mode the sign-in screen SHALL show one button, labelled with `OIDC_PROVIDER_NAME` as served by `GET /auth/config` (open, returns `{ mode, providerName }`), that goes to `/auth/login`; in `token` mode the screen is unchanged. The app SHALL send `x-paneloom-csrf` on state-changing requests of a cookie session. The access token and the CSRF value SHALL NOT be written to the URL or `localStorage`.
 
 #### Scenario: Viewer's screens
 
@@ -59,3 +59,29 @@ The app SHALL read the role from `GET /api/v1/session` and not show controls the
 
 - **WHEN** an admin opens the tokens screen, creates a token and closes the dialog
 - **THEN** the plaintext was shown once in the dialog and is not in the DOM afterwards
+
+### Requirement: No role means no access
+
+A signed-in account SHALL hold the role `none` when no group of its ID token maps to a role through `OIDC_ROLE_MAP` and `OIDC_DEFAULT_ROLE` is `none` (its default). The sign-in SHALL succeed and set a session with the role `none`. Every route under `/api/v1`, `GET /session` included, SHALL answer `403` `{"error":"no_access"}` to a session or a bearer JWT with the role `none`, before any rate limit, CSRF or role check, whatever the method. `none` SHALL NOT be a role of an API token. The app SHALL show a screen with the heading "No access", the text "Your account is signed in, but it has no role in Paneloom. Ask an administrator to give you access." and a "Sign out" link to `/auth/logout`, and SHALL NOT show the sign-in button or any other screen.
+
+#### Scenario: Default role none
+
+- **GIVEN** `AUTH_MODE=oidc`, `OIDC_ROLE_MAP=viewer=eng` and no `OIDC_DEFAULT_ROLE`
+- **WHEN** a person in the group `other` signs in and calls `GET /session`, `GET /dashboards` and `DELETE /dashboards/{id}`
+- **THEN** the sign-in redirects to `/` with a session cookie and each call is `403` `{"error":"no_access"}`; a person in `eng` is a `viewer`
+
+#### Scenario: Bearer JWT
+
+- **WHEN** a bearer JWT of the issuer for a person in no mapped group is sent
+- **THEN** the answer is `403` `no_access`, not `401`
+
+#### Scenario: The default is set on purpose
+
+- **GIVEN** `OIDC_DEFAULT_ROLE=viewer`
+- **WHEN** a person in no mapped group signs in
+- **THEN** the session role is `viewer`
+
+#### Scenario: The screen
+
+- **WHEN** the app starts with a cookie session whose `GET /session` answers `403` `no_access`
+- **THEN** the heading "No access" and the "Sign out" link are shown and the sign-in button is not

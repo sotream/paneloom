@@ -66,7 +66,12 @@ TBD - created by archiving change add-app-backend. Update Purpose after archive.
 
 ### Requirement: Delete
 
-`DELETE /api/v1/dashboards/:id` SHALL remove the dashboard, all its versions, and answer `204`; the audit entries that refer to it stay (see `audit-log`) with `dashboardId` kept. An unknown id is `404` `dashboard_not_found`.
+`DELETE /api/v1/dashboards/:id` SHALL remove the dashboard, all its versions, and answer `204`; the audit entries that refer to it stay (see `audit-log`) with `dashboardId` kept. The deletion SHALL write one audit entry of kind `delete`, status `ok`, with the actor, the source id, the dashboard id and the text "Deleted dashboard <title>", in the same transaction as the deletion (so neither happens alone); a request that finds no dashboard writes nothing. An unknown id is `404` `dashboard_not_found`.
+
+#### Scenario: Audit of a delete
+
+- **WHEN** an editor deletes a dashboard
+- **THEN** `GET /api/v1/runs?kind=delete` (admin) lists one entry with the dashboard id, the text "Deleted dashboard <title>" and the editor as actor
 
 #### Scenario: Delete
 
@@ -115,3 +120,28 @@ TBD - created by archiving change add-app-backend. Update Purpose after archive.
 - **GIVEN** a source registered with a role that can write
 - **WHEN** a widget of that source is run
 - **THEN** the data in the source is unchanged afterwards, and a statement that tries to write, run by the suite through the same adapter, fails
+
+### Requirement: A save is checked without the hidden columns
+
+`POST /api/v1/dashboards` and `PUT /api/v1/dashboards/:id` SHALL check the document against the live schema with the Settings list of hidden columns and the default redaction pattern applied, so that a hidden column is an `unknown_column` in `422` `invalid_dashboard`, as it is for the model. A dashboard that already holds such a widget cannot be saved again until the widget is changed or the column is shown; it can still be read, and its run is refused (see `widget-run`).
+
+#### Scenario: A hand save over a hidden column
+
+- **WHEN** a client posts a dashboard with a DataTable over a column that Settings hide
+- **THEN** the status is `422` `invalid_dashboard` and `issues` contains `unknown_column` for that field
+
+### Requirement: A widget run has a hard maximum
+
+`POST /api/v1/dashboards/:id/widgets/:widgetId/run` SHALL answer no later than `QUERY_TIMEOUT` plus 20 seconds after the source part starts, whatever the source does: at that time the run SHALL be aborted and answered `504` `query_timeout`, with an audit entry `timeout`. The limit covers the introspection, the connection, the main query and the extras.
+
+#### Scenario: A source that stops answering during the whole run
+
+- **GIVEN** `QUERY_TIMEOUT` 1 and a source that stops answering once the run starts
+- **WHEN** the run is requested
+- **THEN** the answer is `504` `query_timeout` after more than 15 s and less than 30 s, and an audit entry of status `timeout` is written
+
+#### Scenario: A query that is never answered
+
+- **GIVEN** `QUERY_TIMEOUT` 1 and a source that stops answering when the main query is sent
+- **WHEN** the run is requested
+- **THEN** the answer is `504` `query_timeout` in less than 12 s
