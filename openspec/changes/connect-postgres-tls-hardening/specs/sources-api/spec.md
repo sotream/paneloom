@@ -1,0 +1,347 @@
+## MODIFIED Requirements
+
+### Requirement: Register a PostgreSQL source
+
+`POST /api/v1/sources` with a JSON body SHALL register a PostgreSQL source. The body has the common keys `name` (1 to 80 characters without control characters, required), `type` (`"postgres"`, required), `key` (optional, see "The key of a source is derived from its name") and `currency` (optional), and the connection in exactly one of two forms: the URL form, `url` (a `postgres://` or `postgresql://` URL, checked as "The URL form is checked" says); or the field form, `host`, `database`, `user` and `password` (required), `port` and `sslmode` (optional), validated as "Connection details as separate fields" says. `schema` and `caCertificate` (see "A CA certificate for the server") are optional in both forms. A request is in the field form when any of `host`, `port`, `database`, `user`, `password` or `sslmode` is present and in the URL form when `url` is present. A request in both forms SHALL be `400` `invalid_request` with an issue, "Send either url or the separate fields, not both.", at `/url` and at every field that was sent; a request in neither SHALL be `400` with the issue "Send url, or host, database, user and password." at `/url`. `schema` is optional, as the group 3 adapter accepts it, default `public`; no other key is allowed. The service SHALL resolve the SSL mode ("The SSL mode of a connection"), connect through the `postgres` adapter of `@paneloom/data` (with the CA certificate when there is one), introspect once to prove the connection and the schema, store the source (the URL, given or assembled, with the resolved `sslmode` in it, encrypted, and the CA certificate encrypted, see `secrets`), and answer `201` with the source view, whose `key` is the key that was stored. Failure answers: `400` `invalid_request` (body invalid, with `issues`: `[{ path, message }]`, the messages being fixed sentences that never contain a value), `409` `source_key_taken` (an explicit `key` that is in use), `422` `source_unreachable` (the adapter could not connect, authenticate, verify the certificate or find the schema; the message is generic, the body carries `reason` as "Connection failures have a reason" says, and neither SHALL repeat the URL, the host, the user, the password, the certificate or the driver's message). The connection opened for the check SHALL be closed before the answer. A request SHALL count against `RATE_LIMIT_SOURCE_TEST` (per actor) but not against `RATE_LIMIT_SOURCE_TEST_GLOBAL` (see `rate-limits`), so that a flood of probes cannot stop an admin from registering a source.
+
+`GET /api/v1/sources` SHALL answer `200` `{ "sources": [source view...] }` ordered by `createdAt` then `id`; `GET /api/v1/sources/:id` the source view or `404` `source_not_found` (also for an id that is not a UUID).
+
+#### Scenario: Register with a URL
+
+- **WHEN** `POST /api/v1/sources` is sent with `{ name: "CRM", type: "postgres", key: "crm", url: <the fixture URL, with a password> }`
+- **THEN** the status is `201`, the body has exactly the keys `id`, `key`, `name`, `type`, `currency`, `hasCaCertificate`, `createdAt` with `key` `"crm"`, `type` `"postgres"` and `hasCaCertificate` `false`, and `GET /api/v1/sources` lists exactly that source
+
+#### Scenario: Register with the fields
+
+- **WHEN** `POST /api/v1/sources` is sent with `{ name: "CRM", type: "postgres", host, port, database, user, password }` for the fixture database
+- **THEN** the status is `201`, the body has the same keys with `key` `"crm"`, `GET /api/v1/sources/<id>/schema` lists the fixture's tables, and no response and no log line contains the host, the user or the password
+
+#### Scenario: Both forms or neither
+
+- **WHEN** a body has `url` and `host`, a body has `url` and `sslmode`, and a body has neither `url` nor any field
+- **THEN** each response is `400` `invalid_request`, the first two with an issue at `/url` and at `/host` or `/sslmode`, the third with an issue at `/url`, and no source was stored
+
+#### Scenario: An incomplete field form
+
+- **WHEN** a body has only `host`
+- **THEN** the response is `400` with the issue "Required." at `/database`, `/user` and `/password`
+
+#### Scenario: Invalid bodies
+
+- **WHEN** `POST /api/v1/sources` is sent with a body that is not JSON, with `key` `"CRM"`, `name` `""`, `type` `"mysql"`, `url` `"http://x"`, an extra key `"x"`, and with no connection at all
+- **THEN** each response is `400` `invalid_request` and no source was stored
+
+#### Scenario: Key taken
+
+- **GIVEN** the source of the first scenario
+- **WHEN** `key` `"crm"` is posted again
+- **THEN** the status is `409` `source_key_taken`
+
+#### Scenario: Unreachable
+
+- **WHEN** `POST /api/v1/sources` is sent with a URL whose password is wrong, and with a URL whose port is closed, and with `schema` `"nope"`
+- **THEN** each response is `422` `source_unreachable` with a `reason` (`auth_failed`, `host_unreachable`, `schema_missing`), and no response or log line contains the password or the URL
+
+#### Scenario: Not found
+
+- **WHEN** `GET /api/v1/sources/00000000-0000-4000-8000-000000000000` and `GET /api/v1/sources/x` are sent
+- **THEN** both are `404` `source_not_found`
+
+### Requirement: Connection details as separate fields
+
+In the field form of `POST /api/v1/sources` and of `POST /api/v1/sources/test` the service SHALL validate each value and build the URL itself; the client never sends a credential string. `host` SHALL be a string of 1 to 253 characters that is a DNS name (labels of 1 to 63 characters of `[A-Za-z0-9_-]` that do not start or end with `-`, separated by dots, one trailing dot allowed), an IPv4 address or an IPv6 address (with or without brackets, without a zone id); a value with whitespace, `://`, `@`, `/`, `?`, `#`, a port, a non-ASCII character or a last label of only digits that is not a dotted IPv4 address SHALL be refused, and so SHALL a value that starts with `/` (a Unix socket path). `port` SHALL be an integer from 1 to 65535 (default 5432; a string is refused). `database` SHALL be 1 to 63 characters without control characters and without any of `/ ? # ; : @ & = + $ ,`, and not `.` or `..`. `user` SHALL be 1 to 63 characters without control characters. `password` SHALL be 1 to 1024 characters, any character except NUL, and SHALL NOT be trimmed. `sslmode` SHALL be one of the values of "The SSL mode of a connection", and the value used is the one that requirement resolves. The service SHALL assemble a `postgresql://` URL with the user, the password, the host, the port, the database and the resolved `sslmode` (`verify-full`, `no-verify` or `disable`, written as it is, with no mapping) in the places a connection URL has them, the user, the password and the database percent-encoded by `encodeURIComponent`, and an IPv6 host in brackets, and SHALL use the result exactly as it uses a URL that was sent: validate it, connect with it and store it encrypted. The URL SHALL be read back by the adapter's own URL parser as the same host, port, user, password and database. The assembled URL, the password and the other values SHALL NOT be returned, logged, put in an audit entry, an error or an issue message. The service SHALL apply no rule to the host beyond its syntax and the refusal of a socket path: a loopback, private or link-local address is allowed, as the host of a URL is.
+
+#### Scenario: Characters that need encoding
+
+- **WHEN** a source is registered with the user `a@b:c` and the password `p@ss:w/rd%20#?&=+ ü '"\`
+- **THEN** the status is `201` and the connection that was made used exactly that user and password
+
+#### Scenario: Hosts
+
+- **WHEN** the hosts `db.internal`, `my_service`, `10.0.0.5`, `::1`, `[::1]`, `DB.Example.com` and `db.example.com.` are sent
+- **THEN** each is accepted; and the hosts `postgres://h`, `user@h`, `h/x`, `h?x`, `h:5432`, `127.1`, `0x7f.1`, `a..b`, `-a.b`, `fe80::1%eth0`, `/var/run/postgresql`, `/tmp`, `db.exämple.com`, an empty string and a 254-character name are each `400` at `/host`
+
+#### Scenario: Ports
+
+- **WHEN** `port` is `0`, `65536`, `"5432"` and `5432.5`, and when it is left out
+- **THEN** the first four are `400` at `/port` and a missing port connects to 5432
+
+#### Scenario: The database name
+
+- **WHEN** `database` is `a/b`, `a?b`, `.`, `..` and `my db`
+- **THEN** the first four are `400` at `/database` and `my db` is accepted
+
+#### Scenario: The assembled URL carries the resolved mode
+
+- **WHEN** a source is registered with the fields and `sslmode` omitted for a remote host, with `no-verify`, and with `disable`
+- **THEN** the URLs that were read back by the adapter's parser (in a unit test of the builder) carry `sslmode=verify-full`, `sslmode=no-verify` and `sslmode=disable`
+
+#### Scenario: The password is not in a message
+
+- **WHEN** a body has the password `pw-canary-1`, a `port` of `0` and a host of `x/y`
+- **THEN** the `400` body does not contain `pw-canary-1`
+
+### Requirement: Connection failures have a reason
+
+A failure to connect in `POST /api/v1/sources` and `POST /api/v1/sources/test` SHALL be answered `422` with `{ "error": "source_unreachable", "message": <the fixed message>, "reason": <reason> }`, where `reason` is one of `host_unreachable` (the name did not resolve, the connection was refused, timed out or reset, or the host or network was unreachable), `auth_failed` (the user or password was refused, or the user may not connect), `database_missing` (no such database), `schema_missing` (no such schema, or no `USAGE` on it), `ssl_required` (the server refuses a connection without encryption), `ssl_unsupported` (the connection asked for encryption and the server has no SSL), `certificate_untrusted` (the server's certificate could not be verified: it is self-signed or signed by an authority that is not trusted, it is expired, or its name does not match the host), `ssl_failed` (any other failure of the TLS handshake) or `other`. `error` and `message` are unchanged and `reason` is additive. The reason SHALL come from the `details.reason` of the adapter's `DataError`; a missing or unknown value SHALL be `other`. `GET /api/v1/sources/:id/schema` SHALL keep its `502` `source_unreachable` without a `reason`.
+
+#### Scenario: Wrong password
+
+- **WHEN** a source is registered with a wrong password
+- **THEN** the answer is `422` `source_unreachable` with `reason` `auth_failed` and the message of every other failure
+
+#### Scenario: Wrong database
+
+- **WHEN** the database does not exist on the server
+- **THEN** the reason is `database_missing`
+
+#### Scenario: Closed port and unknown name
+
+- **WHEN** the port is closed (`127.0.0.1:1`) and when the host is `nonexistent.invalid`
+- **THEN** both reasons are `host_unreachable`
+
+#### Scenario: Wrong schema
+
+- **WHEN** `schema` is `"nope"`, and when it is a schema the role has no `USAGE` on
+- **THEN** both reasons are `schema_missing`
+
+#### Scenario: A server that accepts only encryption
+
+- **GIVEN** a server that accepts only TLS connections, with a self-signed certificate
+- **WHEN** `sslmode` is `disable`, `no-verify`, `verify-full` without a CA certificate, and `verify-full` with the PEM of that certificate as `caCertificate`
+- **THEN** the reasons are `ssl_required`, none (the source is registered), `certificate_untrusted` and none (the source is registered)
+
+#### Scenario: A certificate for another name
+
+- **GIVEN** the same server reached by an address its certificate does not name, with the right `caCertificate`
+- **WHEN** `sslmode` is `verify-full`
+- **THEN** the reason is `certificate_untrusted`
+
+#### Scenario: A server without encryption
+
+- **GIVEN** a server that has no SSL, reached by an address that is not `localhost`
+- **WHEN** `sslmode` is `verify-full` and `no-verify`, and when it is omitted
+- **THEN** each answer is `422` with `reason` `ssl_unsupported` (not `ssl_failed` and not `ssl_required`), and with `sslmode` `disable` the connection is made
+
+#### Scenario: Nothing else in the answer
+
+- **WHEN** any failure above is read
+- **THEN** the body has exactly `error`, `message` and `reason`, and contains no host, port, user, database, password, URL, certificate or driver text
+
+#### Scenario: The schema route
+
+- **WHEN** the database of a registered source stops and its schema is requested
+- **THEN** the answer is `502` `source_unreachable` with no `reason`
+
+### Requirement: Test a connection
+
+`POST /api/v1/sources/test` SHALL require the `admin` role and take the connection part of the body of `POST /api/v1/sources` in the field form only: `host`, `database`, `user` and `password` (required), `port`, `sslmode`, `schema` and `caCertificate` (optional, validated as above) and optionally `type` (`"postgres"`). A body with `url` SHALL be `400` `invalid_request` with the issue "Send the separate fields here: host, database, user and password." at `/url`, before any connection is made; `name`, `key`, `currency` and any other key are `400` (unknown key). It SHALL connect through the `postgres` adapter, introspect the schema with the defaults (no samples, no values), close the connection, and answer `200` `{ "ok": true, "tables": <n> }` (`n` the number of tables, views and materialized views the role can read in the schema, and `"truncated": true` beside it when the introspection was cut), or `422` `source_unreachable` with a `reason` exactly as `POST /api/v1/sources` does. It SHALL NOT write a row to `sources`, encrypt anything or write an audit entry; it SHALL write one `info` log line holding the actor id, the outcome, the reason and the duration, and never the host, port, user, database, password, certificate or URL. The whole probe SHALL end within 20 seconds: when it does not, the connection SHALL be closed and the answer SHALL be `422` with `reason` `other`. The route SHALL count against `RATE_LIMIT_SOURCE_TEST` and `RATE_LIMIT_SOURCE_TEST_GLOBAL` (see `rate-limits`). No answer, issue or log line SHALL contain a value of the request or the driver's text. Methods other than `POST` SHALL answer `405`.
+
+#### Scenario: A working connection
+
+- **GIVEN** the fixture database with 3 readable tables
+- **WHEN** an admin posts its fields to `/api/v1/sources/test`
+- **THEN** the answer is `200` `{ "ok": true, "tables": 3 }`, `sources` and `audit` have the same number of rows as before, and `GET /api/v1/sources` is unchanged
+
+#### Scenario: The URL form is not accepted
+
+- **WHEN** an admin posts `{ url: <the fixture URL> }`, and `{ url, host, database, user, password }`
+- **THEN** both answers are `400` `invalid_request` with the issue "Send the separate fields here: host, database, user and password." at `/url`, and no connection was made
+
+#### Scenario: A failure
+
+- **WHEN** an admin posts the fields of a database with a wrong password, an unknown database, a closed port and an unknown schema
+- **THEN** the answers are `422` `source_unreachable` with the reasons `auth_failed`, `database_missing`, `host_unreachable` and `schema_missing`, and nothing was stored
+
+#### Scenario: With a CA certificate
+
+- **GIVEN** a server with a self-signed certificate
+- **WHEN** an admin posts its fields with `sslmode` omitted and no `caCertificate`, and then with `caCertificate` the PEM of its certificate
+- **THEN** the first answer is `422` with `reason` `certificate_untrusted` and the second is `200`, and neither answer nor the log contains the PEM
+
+#### Scenario: Not an admin
+
+- **WHEN** an `editor` and a `viewer` post a body that is not JSON to the route
+- **THEN** both answers are `403` `forbidden`, before the body is read
+
+#### Scenario: The connection part only
+
+- **WHEN** the body has `name` or `key` or `currency`
+- **THEN** the answer is `400` `invalid_request` with the issue "Unknown key." at that path
+
+#### Scenario: A server that never answers
+
+- **GIVEN** a TCP listener that accepts the connection and sends nothing
+- **WHEN** its address is tested
+- **THEN** the answer is `422` with `reason` `other` within 21 seconds and the listener sees the connection closed
+
+#### Scenario: Nothing leaks
+
+- **GIVEN** the canaries `host-canary.invalid`, `user-canary` and `pw-canary-9`
+- **WHEN** a test with them fails and the log output and the answer are searched
+- **THEN** none contains a canary or `postgres`
+
+## ADDED Requirements
+
+### Requirement: The SSL mode of a connection
+
+`sslmode` (a field of the field form, and the query parameter of the URL in the URL form) SHALL be one of `verify-full` (encrypt, check the certificate chain against the trusted authorities and check that the certificate names the host), `no-verify` (encrypt, do not check the certificate: it does not stop an attacker between the service and the database) or `disable` (no encryption: the password and the data cross the network in clear and nothing stops an attacker between the service and the database). Any other value, `require`, `prefer`, `verify-ca` and `allow` included, SHALL be refused with `400` `invalid_request`, "Use verify-full, no-verify or disable." at `/sslmode` (field form) or "The sslmode of the URL must be verify-full, no-verify or disable." at `/url` (URL form). (`require` is not accepted as an alias: libpq reads it as "encrypt without verifying" and the driver reads it as `verify-full`, so a script could not tell which one it got. It was in the first spec of the structured fields and never shipped.) When `sslmode` is absent the service SHALL resolve it as follows: `verify-full` when a `caCertificate` is sent; otherwise `disable` if the host (of the field or of the URL), with one pair of brackets and one trailing dot removed and in lower case, is exactly `localhost`, `127.0.0.1` or `::1`; otherwise `verify-full`. An explicit `sslmode` SHALL always win, so `disable` to a remote host is accepted. The resolved value SHALL be the one in the URL that is stored, so the stored URL never depends on this rule afterwards: the URL form without `sslmode` gets the parameter added to its query and the rest of the URL is kept as it was written. Before the URL is used or stored, the service SHALL read it back with the adapter's own URL parser and SHALL refuse the request (`400` at `/url`, "The URL could not be completed with an SSL mode. Check it.") unless the `sslmode` that the parser finds is exactly the resolved one (a mode that lands anywhere but in the query, as in a fragment, would otherwise read as no mode and connect without encryption). The two forms and `POST /api/v1/sources/test` SHALL resolve in the same way.
+
+#### Scenario: A remote host defaults to verification
+
+- **GIVEN** a server with TLS and a self-signed certificate reached by its container address, which is not `localhost`
+- **WHEN** the fields are tested and registered with no `sslmode` and no `caCertificate`
+- **THEN** both answers are `422` with `reason` `certificate_untrusted`, and with `caCertificate` the PEM of its certificate both succeed and the stored URL carries `sslmode=verify-full`
+
+#### Scenario: A local host defaults to plaintext
+
+- **GIVEN** a server without TLS reached as `localhost`, `127.0.0.1`, `[::1]`, `LOCALHOST` and `localhost.`
+- **WHEN** each is tested with the fields and no `sslmode`
+- **THEN** every test is `200` (the connection used no TLS)
+
+#### Scenario: Other loopback spellings are not local
+
+- **WHEN** the host is `127.0.0.2`, `::ffff:127.0.0.1` or `host.docker.internal` and `sslmode` is omitted
+- **THEN** the connection asks for TLS with verification (`verify-full`), and against a server without TLS the answer is `422` with `reason` `ssl_unsupported`
+
+#### Scenario: A CA certificate means verification
+
+- **WHEN** the host is `localhost`, `sslmode` is omitted and `caCertificate` is sent
+- **THEN** the mode that is used is `verify-full`
+
+#### Scenario: An explicit mode wins
+
+- **GIVEN** a server without TLS reached by its container address, which is not `localhost`
+- **WHEN** a source is registered with `sslmode` `disable`
+- **THEN** the status is `201`; and with `sslmode` omitted the same request is `422` with `reason` `ssl_unsupported`; and `sslmode` `disable` to `localhost` and `verify-full` to `localhost` are both accepted
+
+#### Scenario: The vocabulary
+
+- **WHEN** `sslmode` is `"require"`, `"prefer"`, `"verify-ca"`, `"allow"` and `"VERIFY-FULL"` in the field form, and `?sslmode=require` in the URL form
+- **THEN** each is `400` (at `/sslmode` or at `/url`) with the sentence above, and `disable`, `no-verify` and `verify-full` are accepted
+
+#### Scenario: The URL form gets the same default
+
+- **WHEN** `postgres://u:pw@db.example.com/x` and `postgres://u:pw@localhost/x` and `postgres://u:pw@[::1]:5432/x?application_name=a` are registered with no `sslmode`
+- **THEN** the stored URLs carry `sslmode=verify-full`, `sslmode=disable` and `sslmode=disable` (read back by the adapter's parser in a unit test of the resolver)
+
+#### Scenario: A URL that names the mode
+
+- **WHEN** `postgres://u:pw@db.example.com/x?sslmode=no-verify` is registered
+- **THEN** the stored URL carries `sslmode=no-verify` only once
+
+### Requirement: A CA certificate for the server
+
+`caCertificate` (optional in both forms of `POST /api/v1/sources` and in `POST /api/v1/sources/test`) SHALL be a string of at most 524288 characters (512 KiB, counted on the value as sent, before it is normalised) that holds one to 256 PEM certificates and nothing else: blocks that start with `-----BEGIN CERTIFICATE-----` and end with `-----END CERTIFICATE-----` around base64 lines, separated by whitespace, with `\n` or `\r\n` line ends, each of which SHALL be read as an X.509 certificate by `crypto.X509Certificate`. Any other content (text before, between or after the blocks, another PEM label such as a private key, a certificate request or `TRUSTED CERTIFICATE`) SHALL be refused. The refusals SHALL be `400` `invalid_request` at `/caCertificate` with these fixed sentences, none of which contains any part of the value: "The CA certificate must be one or more PEM certificates (-----BEGIN CERTIFICATE-----) and nothing else.", "The CA certificate is larger than 512 KB.", "Send at most 256 certificates.", "One of the certificates could not be read." and, when `sslmode` is `disable` or `no-verify`, "A CA certificate is used only with Verify full." The accepted value SHALL be normalised (each certificate as the PEM that the parser prints, joined by one `\n`, with a final `\n`) before it is stored and used. The certificates SHALL be the only authorities the service trusts for that source (the driver's `ssl.ca`, as `sslrootcert` is for `psql`); a certificate that is the server's own self-signed certificate is accepted for this purpose. The value SHALL be stored encrypted ("A source stores its CA certificate"), SHALL never be returned (a source says only `hasCaCertificate`), and SHALL NOT be logged, put in an audit entry, a metric label, an error or an issue message. A path to a certificate file SHALL NOT be accepted anywhere: the PEM is sent as text. The checks SHALL run in this order: type and size (at most 524288 characters), the PEM structure, the count (at most 256), then the reading of each certificate; a value of exactly 524288 characters and one of exactly 256 certificates SHALL be accepted when they are otherwise valid. The JSON body limit of these routes (1 MiB, unchanged) is larger than the largest value with its JSON escapes, so a value at the cap is a `400` or a `201`, never a `413`; a body over 1 MiB is `413` `payload_too_large`, as on every JSON route.
+
+#### Scenario: Valid values
+
+- **WHEN** a source is registered with `caCertificate` that holds one PEM certificate, with the same certificate with `\r\n` line ends and a blank line after it, and with a bundle of 3 certificates
+- **THEN** each is `201` and `hasCaCertificate` is `true`
+
+#### Scenario: A bundle the size of the AWS RDS global bundle
+
+- **WHEN** a source is registered with a bundle of 100 certificates of about 2 KB each (about 200 KB), and one of exactly 256 certificates, and one of 256 certificates and exactly 524288 characters in all
+- **THEN** each is `201` with `hasCaCertificate` `true`, the stored value opens and holds all the certificates, a connection that verifies against one of them succeeds
+
+#### Scenario: The boundaries
+
+- **WHEN** `caCertificate` holds 257 certificates, and when it is valid but 524289 characters long
+- **THEN** the first is `400` at `/caCertificate` with "Send at most 256 certificates." and the second is `400` with "The CA certificate is larger than 512 KB.", and no source was stored
+
+#### Scenario: The body limit
+
+- **WHEN** a request body of 1048577 bytes is sent to `POST /api/v1/sources`, and one with a `caCertificate` of 524288 characters
+- **THEN** the first is `413` `payload_too_large` and the second is not (it is `201` or the `400` of the value, never `413`)
+
+#### Scenario: Invalid values
+
+- **WHEN** `caCertificate` is a PEM private key, a certificate with a line of text before it, `-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----`, `""` and `5`
+- **THEN** each is `400` at `/caCertificate` with the sentence for its case (the empty string and the number with the first one) and no source was stored
+
+#### Scenario: With a mode that does not verify
+
+- **WHEN** a valid `caCertificate` is sent with `sslmode` `no-verify`, and with `disable`
+- **THEN** both are `400` at `/caCertificate` with "A CA certificate is used only with Verify full."
+
+#### Scenario: Nothing of it is echoed
+
+- **WHEN** a request with a private key as `caCertificate` fails, and the response and the log output are searched for a line of the key
+- **THEN** none contains it
+
+#### Scenario: A path is not a certificate
+
+- **WHEN** `caCertificate` is `/etc/ssl/certs/ca-certificates.crt`
+- **THEN** the answer is `400` at `/caCertificate`
+
+### Requirement: A source stores its CA certificate
+
+`sources` SHALL have a nullable text column `ca_ciphertext` (a new migration, `00NN_source_ca.sql`, where `NN` is the next free number) that holds the normalised CA certificate of the source sealed as `secrets` says, and `NULL` for a source without one and for every `csv` source; a migration without an upgrade fixture generation made before it SHALL fail the test of `upgrade-test`. The source view of a `postgres` source SHALL carry `hasCaCertificate`, a boolean that is `true` when the column is not `NULL`, in every route that returns a source; a `csv` source SHALL NOT carry it. No route SHALL return the certificate or any part of it. Deleting a source deletes the column with its row.
+
+#### Scenario: The view
+
+- **GIVEN** a source registered with a `caCertificate` and one without
+- **WHEN** `GET /api/v1/sources` is read
+- **THEN** the first has `hasCaCertificate` `true`, the second `false`, a `csv` source has no such key, and no response contains a line of the certificate
+
+#### Scenario: An old store
+
+- **GIVEN** the upgrade fixture made before the migration, with a source row
+- **WHEN** `paneloom migrate` runs and `GET /api/v1/sources` is read
+- **THEN** the source has `hasCaCertificate` `false` and its schema is still read with the stored URL
+
+### Requirement: The URL form is checked
+
+The URL of the URL form of `POST /api/v1/sources` SHALL be refused with `400` `invalid_request` at `/url` (a fixed sentence, never the URL) when: its scheme is not `postgres:` or `postgresql:`; its host, percent-decoded, is empty, starts with `/` (a Unix socket) or does not satisfy the host rule of "Connection details as separate fields" (`postgres://u:p@%2Ftmp/db` is a socket, and so is any host that decodes to a path); its user or its password, percent-decoded, is empty ("The URL must include a user and a password."); its query holds any of `host`, `hostaddr`, `sslrootcert`, `sslcert`, `sslkey` or `sslcrl` ("The URL cannot name a host or certificate files in its query. Send a CA certificate as caCertificate."); its `sslmode` is not one of the values of "The SSL mode of a connection", or it holds more than one `sslmode` parameter ("The URL has more than one sslmode.": a reader that took the last one instead of the first would flip the mode); it holds a `#` anywhere ("The URL cannot have a # fragment."); or a percent escape in its user, password, host or database is not valid (a `%` not followed by two hex digits: "The URL has a character code that is not valid."). Any other query parameter is ignored by the adapter, as it was. (A literal `#` in a password is sent as `%23`.) The checks SHALL run before any connection is made, and the sentences SHALL contain no part of the URL. A service SHALL NOT use `PGUSER`, `PGPASSWORD`, `PGHOST`, `PGPORT`, `PGDATABASE`, `PGSSLMODE`, any other `PG*` variable, the operating system user or a `.pgpass` file for a source connection (see `postgres-adapter`).
+
+#### Scenario: No password
+
+- **WHEN** a URL has no password (`postgres://u@h/db`), an empty one (`postgres://u:@h/db`) and no user (`postgres://:p@h/db`)
+- **THEN** each is `400` at `/url` with "The URL must include a user and a password." and no connection was made
+
+#### Scenario: No password, with the service's own credential set
+
+- **GIVEN** a service started with `PGPASSWORD`, `PGUSER` and `PGHOST` in its environment, and a fake server that records the password it is sent
+- **WHEN** `postgres://u@127.0.0.1:<port>/db` is registered, and a stored source whose URL has no password is read
+- **THEN** the registration is `400`, and the stored source's connection sends an empty password, never the environment's
+
+#### Scenario: A socket
+
+- **WHEN** the URLs `postgres://u:p@%2Fvar%2Frun%2Fpostgresql/db`, `postgres://u:p@h/db?host=/var/run/postgresql` and `postgres://u:p@/db` are registered
+- **THEN** each is `400` at `/url` and no connection was made
+
+#### Scenario: File parameters
+
+- **WHEN** `postgres://u:p@h/db?sslrootcert=/etc/passwd`, `?sslcert=/x`, `?sslkey=/x` and `?host=h2` are registered
+- **THEN** each is `400` at `/url` and no file was read
+
+#### Scenario: The host rule applies to a URL
+
+- **WHEN** `postgres://u:p@db.exämple.com/x` and `postgres://u:p@h..x/db` are registered
+- **THEN** both are `400` at `/url`
+
+#### Scenario: A fragment cannot hide the mode
+
+- **WHEN** `postgres://u:pw@db.example.com/x#a` and `postgres://u:pw@db.example.com/x?sslmode=disable#a` are registered
+- **THEN** both are `400` at `/url` with "The URL cannot have a # fragment." and no connection was made (so a resolved `verify-full` can never be appended into a fragment and read back as no mode)
+
+#### Scenario: The mode is read back
+
+- **GIVEN** a URL that the service completes with the resolved mode
+- **WHEN** the completed URL is read by the adapter's parser in a unit test of the resolver, for `postgres://u:pw@db.example.com/x`, `postgres://u:pw@[::1]:5432/x?application_name=a` and `postgres://u:pw@db.example.com/x?` (a query that is empty)
+- **THEN** the parser finds exactly the resolved mode in each, and a stub parser that finds none makes the registration `400` at `/url`
+
+#### Scenario: Two modes
+
+- **WHEN** `postgres://u:pw@db.example.com/x?sslmode=verify-full&sslmode=disable` and `?sslmode=disable&sslmode=disable` are registered
+- **THEN** both are `400` at `/url` with "The URL has more than one sslmode."
+
+#### Scenario: A bad percent escape
+
+- **WHEN** URLs are registered whose password holds `%zz`, whose user ends in a lone `%`, whose database ends in a lone `%`, and whose host holds `%zz`
+- **THEN** each is `400` at `/url` with "The URL has a character code that is not valid.", never `500`, and no connection was made
+
+#### Scenario: A URL that is accepted
+
+- **WHEN** `postgres://u:pw@db.example.com:5433/x?sslmode=verify-full&application_name=a` is registered against a server that accepts it
+- **THEN** the status is `201`
