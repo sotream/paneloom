@@ -183,6 +183,16 @@ describe("app variables (serve only)", () => {
     expect(loadConfig({ ...base, QUERY_TIMEOUT: "300", QUERY_MAX_ROWS: "100000" }, "serve")).toMatchObject({ queryTimeoutMs: 300000, queryMaxRows: 100000 });
   });
 
+  it("the cost guard variables: defaults, off, and a range", () => {
+    expect(loadConfig(base, "serve").queryGuard).toEqual({ maxCost: 1000000, maxEstimatedRows: 5000000, explainTimeoutMs: 3000 });
+    expect(loadConfig({ ...base, QUERY_MAX_COST: "0", QUERY_MAX_ESTIMATED_ROWS: "0", EXPLAIN_TIMEOUT: "10" }, "serve").queryGuard).toEqual({ maxCost: 0, maxEstimatedRows: 0, explainTimeoutMs: 10000 });
+    for (const [name, value, range] of [["QUERY_MAX_COST", "-1", "0 to 1000000000000 \\(0 is off\\)"], ["QUERY_MAX_ESTIMATED_ROWS", "1e6", "0 to 1000000000000"], ["QUERY_MAX_COST", "1000000000001", "0 to 1000000000000"], ["EXPLAIN_TIMEOUT", "11", "1 to 10"], ["EXPLAIN_TIMEOUT", "0", "1 to 10"]] as const) {
+      const e = problems({ ...base, [name]: value }).format();
+      expect(e).toMatch(new RegExp(`^ {2}${name}: must be an integer from ${range}`, "m"));
+    }
+    expect(() => loadConfig({ ...base, QUERY_MAX_COST: "x" }, "migrate")).not.toThrow();
+  });
+
   it("reads secrets from files and ignores the variables for other commands", () => {
     const dir = mkdtempSync(join(tmpdir(), "cfg2-"));
     writeFileSync(join(dir, "t"), `${TOKEN}\n`);

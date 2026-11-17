@@ -200,6 +200,7 @@ A widget that fails to run shows a short code beside a fixed sentence, never raw
 | `E_QUERY_TIMEOUT` | `query_timeout` | The query took too long. |
 | `E_SOURCE_UNREACHABLE` | `source_unreachable` | The data source could not be reached. |
 | `E_QUERY_REJECTED` | `query_rejected` | This query can't be run on the source as it is. Try editing the widget. |
+| `E_QUERY_TOO_EXPENSIVE` | `query_too_expensive` | Built from the answer's `reason`, `estimated` and `limit`, with the server's words: "This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter." (`rows`) or "This query is expected to be very heavy for the data source (estimated cost about 1.2 million; the limit is 1 million). Narrow the period or add a filter." (`cost`); "This query is too heavy to run. Narrow the period or add a filter." when a number is missing. The widget keeps its error state and Retry; no variable, table or plan is named. |
 | `E_RATE_LIMITED` | HTTP 429 | Too many requests. Wait a moment and try again. |
 | `E_UNKNOWN` | anything else | This widget could not load. |
 

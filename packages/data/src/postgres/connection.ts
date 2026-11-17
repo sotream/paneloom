@@ -2,7 +2,8 @@ import pg from "pg";
 import { assertSingleSelect } from "../check-sql.js";
 import { isCompiled } from "../compile.js";
 import { DataError, type DataErrorCode } from "../errors.js";
-import type { Compiled, Connection, JsonValue, Limits, QueryResult } from "../types.js";
+import type { Compiled, Connection, Estimate, EstimateOptions, Guard, GuardEvent, JsonValue, Limits, QueryResult } from "../types.js";
+import { parsePlan } from "./plan.js";
 import { parseUrlParts, sslOption, validateCaCertificate, type ConnectionReason } from "./tls.js";
 import { types } from "./values.js";
 
@@ -106,6 +107,10 @@ function validateLimits(limits: unknown): Limits {
   const int = (v: unknown, lo: number, hi: number) => typeof v === "number" && Number.isInteger(v) && v >= lo && v <= hi;
   if (typeof l !== "object" || l === null || !int(l.timeoutMs, 1, 600_000) || !int(l.maxRows, 1, 100_000))
     throw new DataError("invalid_limits", "The limits are not valid.");
+  const g = (l as { guard?: unknown }).guard as Partial<Guard> | undefined;
+  if (g !== undefined && (typeof g !== "object" || g === null || !int(g.maxCost, 0, 1e12) || !int(g.maxRows, 0, 1e12) || !int(g.explainTimeoutMs, 1, 10_000)))
+    throw new DataError("invalid_limits", "The limits are not valid.");
+  if (l.onGuard !== undefined && typeof l.onGuard !== "function") throw new DataError("invalid_limits", "The limits are not valid.");
   return l as Limits;
 }
 
@@ -230,16 +235,21 @@ async function cancelBackend(st: State, pid: number): Promise<void> {
   }
 }
 
-export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Limits): Promise<QueryResult> {
-  const limits = validateLimits(limitsIn);
+/** `EXPLAIN` of the cursor that `execute` declares: a constant, so no option (`ANALYZE`) can ever be sent, and no cursor is created. */
+const EXPLAIN_PREFIX = "EXPLAIN (FORMAT JSON) DECLARE paneloom_cursor NO SCROLL CURSOR FOR ";
+
+/** Plans `compiled` in the open transaction of `client` (never runs it), with `timeoutMs` as the statement timeout of the planning alone. */
+async function estimateOn(client: pg.PoolClient, compiled: Compiled, timeoutMs: number, nodes: boolean): Promise<Estimate> {
+  await client.query("SELECT set_config('statement_timeout', $1, true)", [String(timeoutMs)]);
+  const res = await client.query(EXPLAIN_PREFIX + compiled.sql, [...compiled.params]);
+  return parsePlan((res.rows[0] as Record<string, unknown> | undefined)?.["QUERY PLAN"], nodes);
+}
+
+/** Read-only session with the abort and the hard stop that `execute` and `estimate` share: `fn` runs on the pooled client. */
+async function readSession<T>(conn: unknown, signal: AbortSignal | undefined, softMs: number, hardMs: number, fn: (client: pg.PoolClient) => Promise<T>): Promise<T> {
   assertOpen(conn);
   const st = stateOf(conn);
-  const signal = limits.signal;
   if (signal?.aborted) throw new DataError("cancelled", "The query was cancelled.");
-  if (!isCompiled(compiled)) throw new DataError("invalid_compiled", "The query was not produced by compile.");
-  assertSingleSelect(compiled.sql);
-
-  const started = performance.now();
   let aborted = false;
   return withTransaction(conn, "READ ONLY", async (client) => {
     const pid = (client as unknown as { processID: number }).processID;
@@ -251,24 +261,9 @@ export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Lim
       abortKill = setTimeout(() => destroySocket(client), ABORT_GRACE_MS);
     };
     signal?.addEventListener("abort", onAbort, { once: true });
-    const backstop = setTimeout(() => void cancelBackend(st, pid), limits.timeoutMs + 3000);
+    const backstop = setTimeout(() => void cancelBackend(st, pid), softMs + 3000);
     try {
-      await client.query("SELECT set_config('statement_timeout', $1, true)", [String(limits.timeoutMs)]);
-      await client.query(`DECLARE paneloom_cursor NO SCROLL CURSOR FOR ${compiled.sql}`, [...compiled.params]);
-      const res = await client.query(`FETCH FORWARD ${limits.maxRows + 1} FROM paneloom_cursor`);
-      const all = res.rows as Record<string, JsonValue>[];
-      const rows = all.slice(0, limits.maxRows).map((r) => {
-        const o: Record<string, JsonValue> = {};
-        for (const c of compiled.columns) o[c.alias] = r[c.alias] ?? null;
-        return o;
-      });
-      return {
-        columns: compiled.columns.map((c) => ({ ...c })),
-        rows,
-        rowCount: rows.length,
-        truncated: all.length > limits.maxRows,
-        durationMs: Math.max(0, performance.now() - started),
-      };
+      return await fn(client);
     } catch (err) {
       if (aborted) throw new DataError("cancelled", "The query was cancelled.", { sqlState: "57014" });
       throw mapPgError(err);
@@ -277,7 +272,83 @@ export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Lim
       clearTimeout(abortKill);
       signal?.removeEventListener("abort", onAbort);
     }
-  }, false, limits.timeoutMs + HARD_GRACE_MS);
+  }, false, hardMs);
+}
+
+/** Failures of the estimate that end the run; any other failure lets the query run under its own limits. */
+const GUARD_FAILS_CLOSED = new Set<DataErrorCode>(["timeout", "cancelled", "permission_denied", "connection_failed", "connection_closed", "too_expensive"]);
+
+export async function estimateQuery(conn: unknown, compiled: Compiled, optionsIn: EstimateOptions): Promise<Estimate> {
+  const o = optionsIn as Partial<EstimateOptions> | null | undefined;
+  const t = o?.timeoutMs;
+  if (typeof o !== "object" || o === null || typeof t !== "number" || !Number.isInteger(t) || t < 1 || t > 600_000)
+    throw new DataError("invalid_limits", "The options are not valid.");
+  assertOpen(conn);
+  if (!isCompiled(compiled)) throw new DataError("invalid_compiled", "The query was not produced by compile.");
+  assertSingleSelect(compiled.sql);
+  return readSession(conn, o.signal, t, t + HARD_GRACE_MS, (client) => estimateOn(client, compiled, t, o.nodes === true));
+}
+
+export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Limits): Promise<QueryResult> {
+  const limits = validateLimits(limitsIn);
+  assertOpen(conn);
+  if (limits.signal?.aborted) throw new DataError("cancelled", "The query was cancelled.");
+  if (!isCompiled(compiled)) throw new DataError("invalid_compiled", "The query was not produced by compile.");
+  assertSingleSelect(compiled.sql);
+  const g = limits.guard !== undefined && (limits.guard.maxCost > 0 || limits.guard.maxRows > 0) ? limits.guard : undefined;
+  const extra = g ? g.explainTimeoutMs : 0;
+  const report = (event: GuardEvent) => {
+    try {
+      limits.onGuard?.(event);
+    } catch {
+      // a callback that throws changes nothing
+    }
+  };
+
+  const started = performance.now();
+  return readSession(conn, limits.signal, limits.timeoutMs + extra, limits.timeoutMs + extra + HARD_GRACE_MS, async (client) => {
+    if (g) {
+      // a savepoint: a failed EXPLAIN that the query may survive does not abort the transaction the DECLARE then uses
+      await client.query("SAVEPOINT paneloom_guard");
+      try {
+        const est = await estimateOn(client, compiled, g.explainTimeoutMs, false);
+        await client.query("RELEASE SAVEPOINT paneloom_guard");
+        const overRows = g.maxRows > 0 && est.heldRows > g.maxRows;
+        if (overRows || (g.maxCost > 0 && est.totalCost > g.maxCost))
+          throw new DataError("too_expensive", "The query is expected to be too heavy for the data source.", {
+            details: {
+              reason: overRows ? "rows" : "cost",
+              estimated: Math.round(overRows ? est.heldRows : est.totalCost),
+              limit: overRows ? g.maxRows : g.maxCost,
+              estimatedCost: Math.round(est.totalCost),
+              estimatedRows: Math.round(est.heldRows),
+            },
+          });
+        report({ result: "passed" });
+      } catch (err) {
+        const e = mapPgError(err);
+        if (GUARD_FAILS_CLOSED.has(e.code)) throw e;
+        await client.query("ROLLBACK TO SAVEPOINT paneloom_guard");
+        report({ result: "unavailable", reason: e.code === "estimate_unavailable" ? String(e.details?.["reason"]) : (e.sqlState ?? "unknown") });
+      }
+    }
+    await client.query("SELECT set_config('statement_timeout', $1, true)", [String(limits.timeoutMs)]);
+    await client.query(`DECLARE paneloom_cursor NO SCROLL CURSOR FOR ${compiled.sql}`, [...compiled.params]);
+    const res = await client.query(`FETCH FORWARD ${limits.maxRows + 1} FROM paneloom_cursor`);
+    const all = res.rows as Record<string, JsonValue>[];
+    const rows = all.slice(0, limits.maxRows).map((r) => {
+      const o: Record<string, JsonValue> = {};
+      for (const c of compiled.columns) o[c.alias] = r[c.alias] ?? null;
+      return o;
+    });
+    return {
+      columns: compiled.columns.map((c) => ({ ...c })),
+      rows,
+      rowCount: rows.length,
+      truncated: all.length > limits.maxRows,
+      durationMs: Math.max(0, performance.now() - started),
+    };
+  });
 }
 
 async function describeSession(conn: unknown): Promise<SessionInfo> {

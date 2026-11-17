@@ -286,6 +286,33 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
     { id: "execute.reusable", title: "the connection survives", fn: async () => {
       expectEqual(await rowsOf(count()), [{ n: 12 }], "count after timeout and cancel");
     } },
+    { id: "estimate.shape", title: "estimate gives a plan of the query without running it", fn: async () => {
+      if (typeof adapter.estimate !== "function") throw new Skip("the adapter has no estimate");
+      const sc = await schema();
+      const estimate = adapter.estimate.bind(adapter);
+      for (const spec of [count(), q({ dimensions: [dim("id")], limit: 5 })]) {
+        const compiled = adapter.compile(spec, sc);
+        const plain = await estimate(conn!, compiled, { timeoutMs: 5000 });
+        for (const k of ["totalCost", "planRows", "heldRows"] as const)
+          if (typeof plain[k] !== "number" || !Number.isFinite(plain[k]) || plain[k] < 0) throw new Error(`${k} is not a finite, non-negative number: ${show(plain[k])}`);
+        if ("nodes" in plain && plain.nodes !== undefined) throw new Error("nodes are present without options.nodes");
+        const withNodes = await estimate(conn!, compiled, { timeoutMs: 5000, nodes: true });
+        if (!Array.isArray(withNodes.nodes) || withNodes.nodes.length === 0 || !withNodes.nodes.every((n) => typeof n.type === "string" && n.rows >= 0 && n.cost >= 0 && Number.isInteger(n.depth)))
+          throw new Error(`nodes are not a list of { type, rows, cost, depth }: ${show(withNodes.nodes)}`);
+      }
+      const forged = { sql: "DELETE FROM events", params: [], columns: [] };
+      await expectDataError(() => estimate(conn!, forged, { timeoutMs: 5000 }), ["invalid_compiled", "not_a_select"], "forged query");
+      await intact();
+    } },
+    { id: "estimate.guard", title: "execute refuses a query over the guard and runs one within it", fn: async () => {
+      if (typeof adapter.estimate !== "function") throw new Skip("the adapter has no estimate");
+      const sc = await schema();
+      const sorted = adapter.compile(q({ dimensions: [dim("id"), dim("note")], orderBy: [{ by: "note", dir: "asc" }], limit: 5 }), sc);
+      const guard = (maxCost: number) => ({ ...defaultLimits, guard: { maxCost, maxRows: 0, explainTimeoutMs: 5000 } });
+      await expectDataError(() => adapter.execute(conn!, sorted, guard(1)), "too_expensive", "a sorted query over a limit of 1");
+      const res = await adapter.execute(conn!, sorted, guard(1_000_000_000));
+      expectEqual(res.rowCount, 5, "a query within the limit");
+    } },
     { id: "readonly.forged-compiled", title: "forged queries are refused", fn: async () => {
       for (const sql of ["DELETE FROM events", "SELECT 1; DROP TABLE events"]) {
         const forged = { sql, params: [], columns: [] };

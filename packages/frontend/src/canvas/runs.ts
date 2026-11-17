@@ -21,6 +21,8 @@ export interface WState {
   code?: string;
   /** The HTTP status of a failed run, so a 429 shows the rate-limit code. */
   httpStatus?: number;
+  /** `reason`, `estimated` and `limit` of a `query_too_expensive` answer, for its sentence. */
+  tooExpensive?: { reason?: unknown; estimated?: unknown; limit?: unknown };
   /** What the last answer said about the dashboard filters; kept while the widget runs again. */
   filtersInfo?: DashboardFilters;
 }
@@ -86,7 +88,7 @@ export function useRuns(dashboardId: string, widgets: Widget[], filters: readonl
           },
           (e: unknown) => {
             if (g !== gen.current || live.current.get(id)?.ctl !== ctl || isAbort(e)) return;
-            patch(id, (s) => ({ status: "error", code: e instanceof ApiError ? e.code : undefined, httpStatus: e instanceof ApiError ? e.status : undefined, ...(s?.filtersInfo && { filtersInfo: s.filtersInfo }) }));
+            patch(id, (s) => ({ status: "error", code: e instanceof ApiError ? e.code : undefined, httpStatus: e instanceof ApiError ? e.status : undefined, ...(e instanceof ApiError && e.code === "query_too_expensive" && { tooExpensive: { reason: e.body?.["reason"], estimated: e.body?.["estimated"], limit: e.body?.["limit"] } }), ...(s?.filtersInfo && { filtersInfo: s.filtersInfo }) }));
           },
         )
         .finally(() => {
