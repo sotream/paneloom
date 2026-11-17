@@ -1,7 +1,7 @@
 import { X509Certificate } from "node:crypto";
 import { DataError } from "../errors.js";
 
-/** The nine reasons a connection fails (`details.reason` of the `DataError`). The same list is in `sources-api` and the app. */
+/** The ten reasons a connection fails (`details.reason` of the `DataError`); `auth_unsupported` is produced only by the MySQL adapter. The same list is in `sources-api` and the app. */
 export const connectionReasons = [
   "host_unreachable",
   "auth_failed",
@@ -11,6 +11,7 @@ export const connectionReasons = [
   "ssl_unsupported",
   "certificate_untrusted",
   "ssl_failed",
+  "auth_unsupported",
   "other",
 ] as const;
 export type ConnectionReason = (typeof connectionReasons)[number];
