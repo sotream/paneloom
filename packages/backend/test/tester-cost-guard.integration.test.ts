@@ -385,6 +385,28 @@ describe("roles and configuration", () => {
   }, 120_000);
 });
 
+describe("budget and run slots", () => {
+  it("a refused run still counts against SOURCE_QUERY_BUDGET", async () => {
+    await setup({ QUERY_MAX_COST: "1000", SOURCE_QUERY_BUDGET: "2" });
+    expect((await run("heavy")).status).toBe(422);
+    expect((await run("heavy")).status).toBe(422);
+    const third = await run("cheap");
+    expect(third.status).toBe(429);
+    expect(third.body).toMatchObject({ error: "budget_exceeded", budget: "source_queries" });
+    expect(Number(third.headers.get("retry-after"))).toBeGreaterThanOrEqual(1);
+  });
+
+  it("a refusal releases the run slot under the run caps, one after another and at once", async () => {
+    await setup({ QUERY_MAX_COST: "1000", RUN_CONCURRENCY_ACTOR: "1", RUN_CONCURRENCY_SOURCE: "1" });
+    for (let i = 0; i < 5; i++) expect((await run("heavy")).status, String(i)).toBe(422);
+    expect((await run("cheap")).status).toBe(200);
+    // refusals in flight at once: some are refused by the cap, none keeps a slot
+    const burst = await Promise.all(Array.from({ length: 6 }, () => run("heavy")));
+    for (const r of burst) expect([422, 429]).toContain(r.status);
+    expect((await run("cheap")).status).toBe(200);
+  });
+});
+
 describe("a CSV source of 1 000 000 rows", () => {
   it("its heaviest widgets pass the default limits", async () => {
     await s?.stop();
