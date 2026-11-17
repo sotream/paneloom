@@ -44,6 +44,7 @@ For development: `pnpm install && pnpm check` (lint, typecheck, unit tests; no D
 
 Everything is indexed in [`docs/README.md`](docs/README.md). Start with:
 
+- [How it works](docs/architecture.md)
 - [Install](docs/install.md), [Configuration](docs/configuration.md), [Operations](docs/operations.md), [Upgrade](docs/upgrade.md)
 - [Security model](docs/security.md) and [threat model](docs/threat-model.md)
 - [HTTP API](docs/api.md), [The app](docs/ui.md), [Extending](docs/extending.md)
