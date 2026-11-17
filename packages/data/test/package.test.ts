@@ -11,9 +11,10 @@ const frozen = (v: unknown): boolean => typeof v !== "object" || v === null || (
 
 describe("package", () => {
   it("dependencies and exports", () => {
-    expect(Object.keys(pkg.dependencies).sort()).toEqual(["@paneloom/catalog", "pg"]);
+    expect(Object.keys(pkg.dependencies).sort()).toEqual(["@paneloom/catalog", "mysql2", "pg"]);
     expect(pkg.dependencies["@paneloom/catalog"]).toBe("workspace:*");
     expect(pkg.dependencies.pg).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(pkg.dependencies.mysql2).toMatch(/^\d+\.\d+\.\d+$/); // one exact version, no range
     expect(Object.keys(pkg.exports)).toEqual([".", "./conformance", "./testing"]);
     for (const s of ["lint", "typecheck", "test", "test:integration", "build"]) expect(pkg.scripts[s]).toBeTruthy();
   });
@@ -79,17 +80,17 @@ describe("registry", () => {
   const fake = (type: string) => ({ type, capabilities: postgresCapabilities, connect: async () => ({ adapterType: type, close: async () => undefined }), introspect: async () => ({ namespace: "n", tables: [], truncated: false }), compile: () => ({ sql: "", params: [], columns: [] }), execute: async () => ({ columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 0 }) });
   it("default and third party", () => {
     const r = createAdapterRegistry();
-    expect(r.types()).toEqual(["postgres"]);
+    expect(r.types()).toEqual(["postgres", "mysql"]);
     expect(r.get("postgres")?.type).toBe("postgres");
     expect(r.get("nope")).toBeUndefined();
     const f = fake("fake");
     r.register(f as never);
-    expect(r.types()).toEqual(["postgres", "fake"]);
+    expect(r.types()).toEqual(["postgres", "mysql", "fake"]);
     expect(r.get("fake")).toBe(f);
   });
   it("registries are independent of each other", () => {
     createAdapterRegistry().register(fake("fake") as never);
-    expect(createAdapterRegistry().types()).toEqual(["postgres"]);
+    expect(createAdapterRegistry().types()).toEqual(["postgres", "mysql"]);
   });
   it("rejections", () => {
     const r = createAdapterRegistry();
@@ -97,7 +98,7 @@ describe("registry", () => {
     void _e;
     for (const a of [fake("postgres"), fake("Bad Type"), noExecute])
       expect(() => r.register(a as never)).toThrowError(expect.objectContaining({ code: "invalid_config" }));
-    expect(r.types()).toEqual(["postgres"]);
+    expect(r.types()).toEqual(["postgres", "mysql"]);
   });
 });
 

@@ -5,7 +5,7 @@ import type { QueryResult } from "@paneloom/data";
 import { csvChunks, type Cell } from "../export/csv.js";
 import { contentDisposition } from "../export/filename.js";
 import { xlsxChunks, type AboutLine, type XlsxColumn, type XlsxFormat } from "../export/xlsx.js";
-import { executeWidget } from "./execute-widget.js";
+import { callerOf, executeWidget } from "./execute-widget.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { findDashboard } from "./store.js";
@@ -80,7 +80,7 @@ export function exportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
       // a Filter's query is the list of its values, not a result; refused before a slot, a budget unit or the source is touched
       if (widget.component === "Filter") throw new ApiError(422, "not_exportable", "A Filter widget has no data to export.");
       let table!: Table;
-      const { result, effective, release } = await executeWidget(deps, req, reply, d, widget, filters, {
+      const { result, effective, release } = await executeWidget(deps, callerOf(req, reply), d, widget, filters, {
         kind: "export",
         extras: false,
         holdSlot: true, // the file is written while the slot is held
