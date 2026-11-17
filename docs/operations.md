@@ -89,7 +89,7 @@ Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second 
 | `paneloom_model_tokens_total` | counter | `direction` (`input`, `output`) |
 | `paneloom_source_queries_total` | counter | `status` (`ok`, `rejected`, `timeout`, `unreachable`, `refused`) |
 | `paneloom_query_guard_total` | counter | `result` (`passed`, `refused`, `refused_extra`, `unavailable`) |
-| `paneloom_rate_limited_total` | counter | `limit` (`requests`, `model`, `auth_failures`, `run_actor`, `run_source`) |
+| `paneloom_rate_limited_total` | counter | `limit` (`requests`, `model`, `source_test`, `source_test_global`, `auth_failures`, `run_actor`, `run_source`) |
 | `paneloom_budget_rejected_total` | counter | `budget` (`source_queries`, `model_tokens`) |
 | `paneloom_store_pool` | gauge | `state` (`total`, `idle`, `waiting`) |
 | `paneloom_build_info` | gauge | `version` |

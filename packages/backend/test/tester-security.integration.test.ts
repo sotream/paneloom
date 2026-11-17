@@ -136,7 +136,7 @@ describe("the Host check", () => {
     }
   });
 
-  it.fails("BUG: a request with no Host header is 400 from the HTTP server, not 421 (and a probe without Host is 400, not 200)", async () => {
+  it("a request with no Host header is 421, and a probe without Host is 200", async () => {
     refused(await ok(null), "no host");
     expect((await raw(svc().port, "/readyz", { host: null })).status).toBe(200);
   });

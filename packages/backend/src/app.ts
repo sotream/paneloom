@@ -60,6 +60,8 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
     loggerInstance: log as unknown as FastifyBaseLogger,
     logController: new LogController({ disableRequestLogging: true }),
     return503OnClosing: false,
+    // Node answers 400 to a request without Host before any hook runs; the Host hook answers 421 (probes: 200)
+    http: { requireHostHeader: false },
     genReqId: () => randomUUID(),
     requestIdHeader: false,
     // Raised before the hooks run (malformed URL and similar): add what the hooks would have added.
