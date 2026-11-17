@@ -20,6 +20,17 @@ const url = (user: string, password: string, db: string): string => {
   return u.toString();
 };
 export const SRC_URL = url("pa_reader", "reader-test-only", "pa_src");
+/** A role that can change data in the source (INSERT on one table) and the superuser of the test server (audit L4). */
+export const WRITER_SRC_URL = url("pa_writer", "writer-src-test-only", "pa_src");
+export const SUPER_SRC_URL = (() => {
+  const u = new URL(DATABASE_URL);
+  u.pathname = "/pa_src";
+  return u.toString();
+})();
+/** Roles that can change data one way each, and one that can only create tables (audit L4). */
+export const CHANGING_ROLES = ["pa_updater", "pa_deleter", "pa_truncater", "pa_filer", "pa_noinherit"] as const;
+export const roleUrl = (role: string) => url(role, `${role}-test-only`, "pa_src");
+export const CREATOR_SRC_URL = url("pa_creator", "pa_creator-test-only", "pa_src");
 export const SANDBOX_WRITER = url("pa_sbw", "writer-test-only", "pa_sandbox");
 export const SANDBOX_READER = url("pa_sbr", "sbreader-test-only", "pa_sandbox");
 
@@ -38,8 +49,12 @@ export const admin = async (sql: string, db?: string) => {
 /** Source database `pa_src` (schema crm, table leads, a slow view) and sandbox database `pa_sandbox`. */
 export async function createFixtures(): Promise<void> {
   for (const db of ["pa_src", "pa_sandbox"]) await admin(`DROP DATABASE IF EXISTS ${db} WITH (FORCE)`);
-  for (const role of ["pa_reader", "pa_sbw", "pa_sbr"]) await admin(`DROP ROLE IF EXISTS ${role}`);
+  for (const role of ["pa_reader", "pa_writer", "pa_creator", "pa_updater", "pa_deleter", "pa_truncater", "pa_filer", "pa_filegroup", "pa_noinherit", "pa_sbw", "pa_sbr"]) await admin(`DROP ROLE IF EXISTS ${role}`);
   await admin(`CREATE ROLE pa_reader LOGIN PASSWORD 'reader-test-only'`);
+  await admin(`CREATE ROLE pa_writer LOGIN PASSWORD 'writer-src-test-only'`);
+  for (const r of ["pa_creator", "pa_updater", "pa_deleter", "pa_truncater", "pa_filer", "pa_noinherit"])
+    await admin(`CREATE ROLE ${r} LOGIN PASSWORD '${r}-test-only' ${r === "pa_noinherit" ? "NOINHERIT" : ""}`);
+  await admin("CREATE ROLE pa_filegroup NOLOGIN; GRANT pg_read_server_files TO pa_filegroup; GRANT pa_filegroup TO pa_filer; GRANT pg_write_server_files TO pa_noinherit");
   await admin(`CREATE ROLE pa_sbw LOGIN PASSWORD 'writer-test-only'`);
   await admin(`CREATE ROLE pa_sbr LOGIN PASSWORD 'sbreader-test-only'`);
   await admin(`CREATE DATABASE pa_src`);
@@ -54,7 +69,15 @@ export async function createFixtures(): Promise<void> {
        FROM generate_series(1, 30) g;
      CREATE VIEW crm.slow AS SELECT g AS id FROM generate_series(1, 3) g WHERE (SELECT true FROM pg_sleep(6));
      GRANT USAGE ON SCHEMA crm TO pa_reader;
-     GRANT SELECT ON ALL TABLES IN SCHEMA crm TO pa_reader;`,
+     GRANT SELECT ON ALL TABLES IN SCHEMA crm TO pa_reader;
+     GRANT USAGE ON SCHEMA crm TO pa_writer;
+     GRANT SELECT, INSERT ON crm.leads TO pa_writer;
+     GRANT USAGE ON SCHEMA crm TO pa_creator, pa_updater, pa_deleter, pa_truncater, pa_filer, pa_noinherit;
+     GRANT SELECT ON ALL TABLES IN SCHEMA crm TO pa_creator, pa_updater, pa_deleter, pa_truncater, pa_filer, pa_noinherit;
+     GRANT CREATE ON SCHEMA crm TO pa_creator;
+     GRANT UPDATE ON crm.leads TO pa_updater;
+     GRANT DELETE ON crm.leads TO pa_deleter;
+     GRANT TRUNCATE ON crm.leads TO pa_truncater;`,
     "pa_src",
   );
 }

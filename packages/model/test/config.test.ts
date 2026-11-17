@@ -46,6 +46,17 @@ describe("loadModelConfig", () => {
     const r = load({ MODEL_PROVIDER: "ollama", MODEL_ALLOW_REMOTE: "false", OLLAMA_HOST: "http://h:1/" });
     expect(r).toMatchObject({ ok: true, config: { allowRemote: false, ollama: { host: "http://h:1" } } });
   });
+  it("refuses a plain-http remote Ollama host when a key is set (audit L8)", () => {
+    const remote = { OLLAMA_HOST: "http://ollama.example.com:11434", MODEL_ALLOW_REMOTE: "true" };
+    expect(errs({ ...remote, OLLAMA_API_KEY: "k-canary" })).toEqual([{ variable: "OLLAMA_HOST", message: "must use https when an API key is set, unless the host is local" }]);
+    const file = load({ ...remote, OLLAMA_API_KEY_FILE: "/run/secrets/k" }, () => "k-file");
+    expect(file.ok ? [] : file.errors.map((e) => e.variable)).toEqual(["OLLAMA_HOST"]);
+    expect(load({ ...remote, OLLAMA_API_KEY: "k-canary" }).ok).toBe(false);
+    // no key, https, and local http all stay allowed
+    for (const env of [remote, { ...remote, OLLAMA_HOST: "https://ollama.example.com", OLLAMA_API_KEY: "k" }, { OLLAMA_HOST: "http://localhost:11434", OLLAMA_API_KEY: "k" }, { OLLAMA_HOST: "http://127.0.0.1:11434", OLLAMA_API_KEY: "k" }, { OLLAMA_HOST: "http://[::1]:11434", OLLAMA_API_KEY: "k" }])
+      expect(load(env).ok, JSON.stringify(env)).toBe(true);
+    expect(JSON.stringify(errs({ ...remote, OLLAMA_API_KEY: "k-canary" }))).not.toContain("k-canary");
+  });
   it("ignores unknown variables", () => {
     expect(load({ FOO: "bar", OLLAMA_SOMETHING: "x", PATH: "/bin" }).ok).toBe(true);
   });
@@ -119,6 +130,12 @@ describe("createOllamaProvider validation and egress", () => {
       { location: "local", target: "localhost:11434" }, { location: "local", target: "127.0.0.5:80" }, { location: "local", target: "[::1]:11434" },
       { location: "local", target: "ollama:11434" }, { location: "remote", target: "10.0.0.5:11434" }, { location: "remote", target: "ollama.example.com:443" }, { location: "remote", target: "192.168.1.2:80" },
     ]);
+  });
+  it("refuses a key over plain http to a remote host (audit L8)", () => {
+    expect(() => createOllamaProvider({ host: "http://ollama.example.com", model: "m", apiKey: "k" })).toThrowError(expect.objectContaining({ code: "invalid_config" }));
+    expect(() => createOllamaProvider({ host: "http://10.0.0.5:11434", model: "m", apiKey: "k" })).toThrowError(expect.objectContaining({ code: "invalid_config" }));
+    for (const c of [{ host: "https://ollama.example.com", apiKey: "k" }, { host: "http://ollama.example.com" }, { host: "http://localhost:1", apiKey: "k" }, { host: "http://[::1]:1", apiKey: "k" }])
+      expect(() => createOllamaProvider({ model: "m", ...c })).not.toThrow();
   });
   it("accepts boundary provider configurations", () => {
     for (const c of [{ timeoutMs: 1000 }, { timeoutMs: 1800000 }, { numCtx: 1024 }, { numCtx: 131072 }, { apiKey: "k" }])

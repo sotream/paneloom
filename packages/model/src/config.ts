@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { classify } from "./ollama.js";
+import { classify, isPlainHttpToRemote } from "./ollama.js";
 import { API_KEY, MODEL_NAME, normalizeHost } from "./validate.js";
 
 export type ConfigIssue = { variable: string; message: string };
@@ -101,6 +101,7 @@ export function loadModelConfig(
     return undefined;
   };
   const apiKey = readKey("OLLAMA_API_KEY");
+  if (apiKey !== undefined && isPlainHttpToRemote(host)) bad("OLLAMA_HOST", "must use https when an API key is set, unless the host is local");
 
   const COMPAT = ["OPENAI_COMPAT_BASE_URL", "OPENAI_COMPAT_MODEL", "OPENAI_COMPAT_API_KEY", "OPENAI_COMPAT_API_KEY_FILE", "OPENAI_COMPAT_TIMEOUT", "OPENAI_COMPAT_MIN_INTERVAL_MS"];
   let compat: OpenAiCompatConfig | undefined;

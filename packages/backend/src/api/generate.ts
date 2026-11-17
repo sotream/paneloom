@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import { editWidget, generateDashboard, ModelError } from "@paneloom/model";
 import { audit, introspect } from "./access.js";
-import { checkModelBudget, modelTraceparent, recordTokens } from "./budgets.js";
+import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, findDashboard, findSource, getSettings, insertDashboard } from "./store.js";
@@ -48,20 +48,24 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       const prior = priorOf(body);
       if (issues.length > 0) throw invalid(issues);
       const source = await findSource(pool, body["sourceId"] as string);
-      await checkModelBudget(deps, { kind: "generate", sourceId: source.id, dashboardId: null, text: body["request"] as string, traceId: req.traceId, actor: req.actor });
-      const settings = await getSettings(pool);
+      const reservation = await reserveModelTokens(deps, { kind: "generate", sourceId: source.id, dashboardId: null, text: body["request"] as string, traceId: req.traceId, actor: req.actor });
       const started = performance.now();
-      const signal = abortOnClose(reply);
-      // `distinct`: how many values each column has, for the rule that a list filter is only for a column with at most 50 (a generation only: a stored dashboard is not re-judged by it)
-      const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, distinct: true, redactColumns: settings.redactColumns });
-      const result = await generateDashboard({
-        request: body["request"] as string,
-        schema,
-        source: source.key,
-        provider: deps.provider,
-        options: { ...modelOptions(settings.includeSamples, prior, signal, modelTraceparent(req)), attempts: deps.config.model.generateAttempts },
-      }).catch(asInvalid);
-      await recordTokens(deps, result.trace, req.actor!.id);
+      let result: Awaited<ReturnType<typeof generateDashboard>> | undefined;
+      try {
+        const settings = await getSettings(pool);
+        const signal = abortOnClose(reply);
+        // `distinct`: how many values each column has, for the rule that a list filter is only for a column with at most 50 (a generation only: a stored dashboard is not re-judged by it)
+        const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, distinct: true, redactColumns: settings.redactColumns });
+        result = await generateDashboard({
+          request: body["request"] as string,
+          schema,
+          source: source.key,
+          provider: deps.provider,
+          options: { ...modelOptions(settings.includeSamples, prior, signal, modelTraceparent(req)), attempts: deps.config.model.generateAttempts },
+        }).catch(asInvalid);
+      } finally {
+        await settleTokens(deps, reservation, result?.trace);
+      }
       let stored: { dashboardId: string; version: number } | undefined;
       if (result.status === "ok" || result.status === "partial") {
         const row = await insertDashboard(pool, source.id, result.dashboard, "generate", { request: body["request"] as string }, actorOf(req));
@@ -84,21 +88,25 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       const d = await findDashboard(pool, p.id);
       if (!d.document.widgets.some((w) => w.id === p.widgetId)) throw new ApiError(404, "widget_not_found", "No such widget.");
       const source = await findSource(pool, d.source_id);
-      await checkModelBudget(deps, { kind: "edit", sourceId: source.id, dashboardId: d.id, widgetId: p.widgetId, text: body["instruction"], traceId: req.traceId, actor: req.actor });
-      const settings = await getSettings(pool);
+      const reservation = await reserveModelTokens(deps, { kind: "edit", sourceId: source.id, dashboardId: d.id, widgetId: p.widgetId, text: body["instruction"], traceId: req.traceId, actor: req.actor });
       const started = performance.now();
-      const signal = abortOnClose(reply);
-      const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, redactColumns: settings.redactColumns });
-      const result = await editWidget({
-        dashboard: d.document,
-        widgetId: p.widgetId,
-        instruction: body["instruction"],
-        schema,
-        source: source.key,
-        provider: deps.provider,
-        options: modelOptions(settings.includeSamples, prior, signal, modelTraceparent(req)),
-      }).catch(asInvalid);
-      await recordTokens(deps, result.trace, req.actor!.id);
+      let result: Awaited<ReturnType<typeof editWidget>> | undefined;
+      try {
+        const settings = await getSettings(pool);
+        const signal = abortOnClose(reply);
+        const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, redactColumns: settings.redactColumns });
+        result = await editWidget({
+          dashboard: d.document,
+          widgetId: p.widgetId,
+          instruction: body["instruction"],
+          schema,
+          source: source.key,
+          provider: deps.provider,
+          options: modelOptions(settings.includeSamples, prior, signal, modelTraceparent(req)),
+        }).catch(asInvalid);
+      } finally {
+        await settleTokens(deps, reservation, result?.trace);
+      }
       let version: number | undefined;
       if (result.status === "ok") {
         if (!(await addVersion(pool, d.id, d.current_version, result.dashboard, "edit", result.dashboard.title, { request: body["instruction"], widgetId: p.widgetId }, undefined, actorOf(req))))

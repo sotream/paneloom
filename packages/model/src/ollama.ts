@@ -19,6 +19,12 @@ export function classify(host: string): { location: "local" | "remote"; target: 
   return { location: local ? "local" : "remote", target: `${u.hostname}:${port}` };
 }
 
+/** True when `baseUrl` would send a key in clear text to a host that is not local. */
+export function isPlainHttpToRemote(baseUrl: string): boolean {
+  const host = normalizeHost(baseUrl);
+  return host !== undefined && new URL(host).protocol === "http:" && classify(host).location === "remote";
+}
+
 const finish = (v: unknown): FinishReason => (v === "stop" ? "stop" : v === "length" ? "length" : "other");
 function usageOf(o: Record<string, unknown>): Usage | undefined {
   const u: Usage = {};
@@ -39,6 +45,7 @@ export function createOllamaProvider(config: OllamaProviderConfig): OllamaProvid
   const numCtx = config.numCtx ?? 8192;
   if (!intInRange(numCtx, 1024, 131_072)) throw invalidConfig("numCtx must be an integer from 1024 to 131072.");
   if (config.apiKey !== undefined && (typeof config.apiKey !== "string" || !API_KEY.test(config.apiKey))) throw invalidConfig("The API key is not valid.");
+  if (config.apiKey !== undefined && isPlainHttpToRemote(host)) throw invalidConfig("The host must use https when an API key is set, unless the host is local.");
   const model = config.model;
   const apiKey = config.apiKey;
 
