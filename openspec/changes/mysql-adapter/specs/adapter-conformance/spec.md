@@ -42,7 +42,7 @@ The defects of the table "The suite catches broken adapters" SHALL also be injec
 - **WHEN** the files read by the MySQL seeder are listed
 - **THEN** they hold `packages/data/src/conformance/fixture.ts` and no file under `packages/evals/seeds`
 
-#### Scenario: The floor versions
+#### Scenario: The MariaDB floor
 
-- **WHEN** the suite runs on MySQL 8.0 and MariaDB 10.11 (the floor legs of the CI matrix)
-- **THEN** the reports are `ok: true` with no skipped check
+- **WHEN** the suite runs on MariaDB 10.11 and MariaDB 11.8 (the MariaDB legs of the CI matrix)
+- **THEN** both reports are `ok: true` with no skipped check

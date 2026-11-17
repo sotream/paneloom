@@ -198,22 +198,43 @@ A filter value that is an ISO date or timestamp SHALL be written by the MySQL di
 - **WHEN** `GET /api/v1/runs` lists a run of a MySQL source and a run of a source that was deleted afterwards
 - **THEN** `displaySql` is the readable form of each stored `sql`
 
-### Requirement: The estimate of a MySQL query maps EXPLAIN FORMAT=JSON
+### Requirement: The estimate of a MySQL or MariaDB query maps EXPLAIN FORMAT=JSON
 
-The interface of `estimate` (`Estimate`, `options`, `estimate_unavailable`, the `guard` in `Limits`) belongs to `query-cost-guard` and SHALL NOT be redefined here. Until the MySQL adapter has `estimate`, it SHALL accept `limits.guard` and `limits.onGuard` and ignore them, and a MySQL source is not guarded; no code path of the group 2 pull request calls `estimate`. When it is implemented (task group 5, after the guard), `estimate` SHALL run `EXPLAIN FORMAT=JSON` as a constant prefix on SQL that `assertSingleSelect(sql, "mysql")` already accepted, with the bound parameters, in the transaction of the run; SHALL NOT send `EXPLAIN ANALYZE` (MySQL) or `ANALYZE` (MariaDB), which run the statement; and SHALL map: on MySQL `totalCost` to `query_block.cost_info.query_cost`, `planRows` to `rows_produced_per_join` of the last table of the join order, `heldRows` to the largest `rows_produced_per_join` of a table inside an `ordering_operation` or `grouping_operation` that has `using_filesort` or `using_temporary_table` true (`0` when none), and `nodes` to the `table` and operation blocks in plan order (`access_type`, `key`, `rows_examined_per_scan`, depth); on MariaDB, where the JSON has per-table `rows` and `filesort` and `temporary_table` blocks and no stable total cost, `estimate` SHALL reject with `estimate_unavailable` unless the spike finds a cost field. An answer that does not parse into finite, non-negative numbers is `estimate_unavailable`.
+The interface of `estimate` (`Estimate`, `options`, `estimate_unavailable`, the `guard` in `Limits`) belongs to `query-cost-guard` and SHALL NOT be redefined here, except for one widening that this requirement specifies: for an adapter that cannot give a cost, `Estimate.totalCost` MAY be absent. The guard SHALL then compare only the numbers that are present (`heldRows` with the held-rows limit always, `totalCost` with the cost limit only when present), the conformance estimate check SHALL accept an absent `totalCost` and still require every present number to be finite and not negative, and `docs/data-sources.md` SHALL say that the cost limit does not apply to such a source.
+
+Until the MySQL adapter has `estimate`, it SHALL accept `limits.guard` and `limits.onGuard` and ignore them, and a MySQL or MariaDB source is not guarded; no code path of the group 2 pull request calls `estimate`. When it is implemented (task group 5, after the guard), `estimate` SHALL run `EXPLAIN FORMAT=JSON` as a constant prefix on SQL that `assertSingleSelect(sql, "mysql")` already accepted, with the bound parameters, in the transaction of the run, and SHALL NOT send `EXPLAIN ANALYZE` (MySQL) or `ANALYZE` (MariaDB), which run the statement. On MySQL it SHALL map `totalCost` to `query_block.cost_info.query_cost`, `planRows` to `rows_produced_per_join` of the last table of the join order, `heldRows` to the largest `rows_produced_per_join` of a table inside an `ordering_operation` or `grouping_operation` that has `using_filesort` or `using_temporary_table` true (`0` when none), and `nodes` to the `table` and operation blocks in plan order (`access_type`, `key`, `rows_examined_per_scan`, depth).
+
+On MariaDB it SHALL return `totalCost` absent and SHALL map from the `query_block`: for each `table` block `rowsOut = ceil(rows * filtered / 100)` (`filtered` is `100` when absent); `planRows` is `rowsOut` of the last `table` block in plan order, `0` when there is none; `heldRows` is the largest `rowsOut` among the `table` blocks nested inside a `filesort`, `temporary_table` or `duplicates_removal` block, `0` when there is none; `nodes` (only with `options.nodes`) are the `table` blocks in plan order with `type` the `access_type`, `relation` the `table_name`, `index` the `key`, `rows` the `rowsOut`, `cost` `0` and the nesting `depth`. The `r_rows`, `r_filtered` and `r_total_time_ms` fields (they exist only with `ANALYZE`) SHALL NOT be read. An answer with no `query_block`, or with a `rows` or `filtered` that is not a finite non-negative number, SHALL be `estimate_unavailable`. If the spike of task 2.1 shows that these fields do not have one shape on MariaDB 10.11 and 11.8, MariaDB SHALL have no `estimate`, and the source view SHALL say so (see `sources-api`).
 
 #### Scenario: Ignored until implemented
 
 - **WHEN** `execute` of the MySQL adapter is called with `guard` `{ maxCost: 1, maxRows: 1, explainTimeoutMs: 3000 }` before `estimate` exists
 - **THEN** the query runs as without it and no `EXPLAIN` is sent
 
-#### Scenario: The mapping (task group 5)
+#### Scenario: The MySQL mapping (task group 5)
 
 - **GIVEN** the `EXPLAIN FORMAT=JSON` output of a full-table sorted query, a `LIMIT 5` query and a grouped query captured from MySQL 8.4 as fixtures
 - **WHEN** they are mapped
 - **THEN** `totalCost` is the `query_cost` as a number, `heldRows` is the rows of the sorted input (and `0` for the `LIMIT 5` query without a sort), and no table, index or column name appears in any message, log line or audit entry (they are only in `nodes`, which stays in the process)
 
+#### Scenario: The MariaDB mapping, rows only
+
+- **GIVEN** the `EXPLAIN FORMAT=JSON` output of the same three queries captured from MariaDB 10.11 and 11.8 as fixtures, and a table block with `rows` `1000` and `filtered` `25`
+- **WHEN** they are mapped
+- **THEN** `totalCost` is absent, `heldRows` is the `rowsOut` of the table inside the `filesort` or `temporary_table` block (`0` for the query with no sort), that table block has `rowsOut` `250`, the shape is the same on both versions, and no name appears outside `nodes`
+
+#### Scenario: An unexpected answer
+
+- **WHEN** the output has no `query_block`, or a `rows` of `"many"`, or a negative `filtered`
+- **THEN** `estimate` rejects with `estimate_unavailable` and the guard treats it as an estimate that cannot be had
+
+#### Scenario: The guard with no cost
+
+- **GIVEN** a MariaDB source, `QUERY_MAX_COST` `1` and `QUERY_MAX_ESTIMATED_ROWS` `100`, and a sorted query over a table of 10 000 rows
+- **WHEN** the widget runs
+- **THEN** the run is refused for the held rows (`reason` `rows`), and a query with no sort over the same table is not refused for cost, because no cost is compared
+
 #### Scenario: Nothing executes
 
 - **WHEN** `estimate` runs on a CI server
-- **THEN** the server's `Com_select` for the table's rows and the `Handler_read_rnd_next` counter do not change because of it, and `EXPLAIN ANALYZE` appears in no string of the adapter
+- **THEN** the server's `Com_select` for the table's rows and the `Handler_read_rnd_next` counter do not change because of it, and `EXPLAIN ANALYZE` and `ANALYZE` appear in no string of the adapter

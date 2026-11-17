@@ -23,8 +23,18 @@ This requirement builds on the Connect dialog that is merged (`connect-postgres`
 
 #### Scenario: The same sentences
 
-- **WHEN** each of the nine reasons comes back for a MySQL test
+- **WHEN** each of the nine reasons that PostgreSQL has comes back for a MySQL test
 - **THEN** the Notice shows the sentence of that reason as the PostgreSQL dialog does, with no driver word, no code and no status
+
+#### Scenario: An authentication plugin that is not supported
+
+- **WHEN** the server answers `422` `source_unreachable` with `reason` `auth_unsupported` and `plugin` `client_ed25519`, and again with no `plugin`
+- **THEN** the Notice (title "Couldn’t connect") reads "The server asks for the authentication plugin client_ed25519, which Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user." and, with no plugin, "The server asks for an authentication plugin that Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user.", the plugin name is set as text and never as markup, focus goes to the User field, the password field is emptied, and no host, user or database appears in the Notice
+
+#### Scenario: Every reason has a sentence
+
+- **WHEN** the list of reasons of the server (ten) is compared with the messages of the app
+- **THEN** each has a sentence and no sentence contains a code, a status or a driver word (a test keeps it so)
 
 #### Scenario: A role that can change data
 
@@ -62,3 +72,19 @@ A row of the sources list SHALL show a badge with "PostgreSQL", "MySQL" or "Mari
 - **GIVEN** `GET /api/v1/sources` answers `{ "sources": [] }`
 - **WHEN** `#/sources` is opened
 - **THEN** the first-run text and the actions "Connect database" and "Upload CSV" are shown (an admin) and the first sentence names no database product
+
+### Requirement: The list says when the cost guard is not available for a source
+
+A row of the sources list whose source has `capabilities: { estimate: false }` SHALL show a small `info` Notice without a title, "The query cost guard is not available for this source.", in the place of the role warning, with `role="status"`. A row whose source has no `capabilities` SHALL show none. When a source has both the warning and this notice, both SHALL be shown, the warning first. The text SHALL come from the app, not from the server.
+
+#### Scenario: The note
+
+- **GIVEN** `GET /api/v1/sources` answers a MariaDB source with `capabilities: { estimate: false }` and a PostgreSQL source with none
+- **WHEN** `#/sources` is opened
+- **THEN** the MariaDB row shows "The query cost guard is not available for this source." as a status Notice and the PostgreSQL row shows none
+
+#### Scenario: Both
+
+- **GIVEN** a source with `warnings: [{ code: "role_can_create", schema: "shop" }]` and `capabilities: { estimate: false }`
+- **WHEN** `#/sources` is opened
+- **THEN** its row shows the role warning and then the cost guard note

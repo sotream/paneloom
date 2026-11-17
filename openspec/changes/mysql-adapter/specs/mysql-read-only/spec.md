@@ -127,7 +127,7 @@ The refusal at registration and in the Test route SHALL be the existing `422` `s
 
 #### Scenario: Canned grant outputs
 
-- **GIVEN** the output of `SHOW GRANTS` captured from MySQL 8.0, MySQL 8.4 and MariaDB 10.11 and 11.8 for the accounts above (committed as fixtures), including `IDENTIFIED BY PASSWORD '*HASH'` and `REQUIRE SSL` clauses, column grants, wildcard databases, a `GRANT PROXY` line and a MySQL 8 partial `REVOKE`
+- **GIVEN** the output of `SHOW GRANTS` captured from MySQL 8.4 and MariaDB 10.11 and 11.8 for the accounts above (committed as fixtures), including `IDENTIFIED BY PASSWORD '*HASH'` and `REQUIRE SSL` clauses, column grants, wildcard databases, a `GRANT PROXY` line and a MySQL 8 partial `REVOKE`
 - **WHEN** the classifier is run on them with no server
 - **THEN** every account gets the classes of the scenario above, the partial `REVOKE` line changes nothing (the privilege still counts), the `GRANT PROXY` line is in the third class, a line cut in the middle fails closed, and the password hash appears in no output
 

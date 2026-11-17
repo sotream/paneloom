@@ -39,7 +39,7 @@ The logical type of a column SHALL follow `DATA_TYPE` and `COLUMN_TYPE`: `number
 
 #### Scenario: The width of tinyint(1)
 
-- **WHEN** `BOOLEAN`, `tinyint(1)` and `tinyint(1) unsigned` columns are created on MySQL 8.0, 8.4 and on MariaDB 10.11 and 11.8
+- **WHEN** `BOOLEAN`, `tinyint(1)` and `tinyint(1) unsigned` columns are created on MySQL 8.4 and on MariaDB 10.11 and 11.8
 - **THEN** all three are `boolean` on every server
 
 ### Requirement: Enum order

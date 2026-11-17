@@ -6,7 +6,7 @@
 
 `sslmode` is `verify-full`, `no-verify` or `disable`, with the meaning, the default (`verify-full`, except `disable` for `localhost`, `127.0.0.1` and `::1`, and `verify-full` whenever a CA certificate is sent) and the CA certificate rules of the PostgreSQL source; `require`, `prefer`, `verify-ca` and `allow` are `400`. The resolved value is written into the stored URL. The URL form is refused (`400` at `/url`, fixed sentences) with a scheme other than `mysql` (`mariadb://` too), no user or no password, no database path, a socket host, a `#`, a percent escape that does not decode, an `sslmode` outside the three or more than one, and **any other query parameter** (the adapter reads only `sslmode`).
 
-The server SHALL connect through the `mysql` adapter, introspect once to prove the connection and the database, detect the flavor (`mysql` or `mariadb`), check the account (`source_role_writable` and the `role_can_create` warning as in `mysql-read-only`), and store the source with its URL and CA certificate sealed exactly as for a PostgreSQL source (AES-256-GCM, additional data `<id>` and `<id>:ca`; never returned, never logged). The `201` answer and `GET /api/v1/sources` and `GET /api/v1/sources/{id}` SHALL show `type: "mysql"`, `flavor`, `hasCaCertificate` and, when the role can create, `warnings`. A failure to connect SHALL be `422 source_unreachable` with `reason` from the list of nine; nothing of the connection is in an answer or a log line.
+The server SHALL connect through the `mysql` adapter, introspect once to prove the connection and the database, detect the flavor (`mysql` or `mariadb`), check the account (`source_role_writable` and the `role_can_create` warning as in `mysql-read-only`), and store the source with its URL and CA certificate sealed exactly as for a PostgreSQL source (AES-256-GCM, additional data `<id>` and `<id>:ca`; never returned, never logged). The `201` answer and `GET /api/v1/sources` and `GET /api/v1/sources/{id}` SHALL show `type: "mysql"`, `flavor`, `hasCaCertificate` and, when the role can create, `warnings`. A failure to connect SHALL be `422 source_unreachable` with `reason` from the list of ten (the nine of the PostgreSQL source and `auth_unsupported`) and, for `auth_unsupported` when the driver named the plugin, `plugin` (a string that matches `^[A-Za-z][A-Za-z0-9_]{0,63}$`); nothing else of the connection is in an answer or a log line, and the log line of a test holds the reason and not the plugin.
 
 #### Scenario: Register with fields
 
@@ -33,6 +33,12 @@ The server SHALL connect through the `mysql` adapter, introspect once to prove t
 - **WHEN** the password is wrong, the database does not exist, the port is closed, the host is `nonexistent.invalid`, TLS is requested from a server with TLS off, and the certificate is self-signed under `verify-full`
 - **THEN** each response is `422` `source_unreachable` with `reason` `auth_failed`, `database_missing`, `host_unreachable`, `host_unreachable`, `ssl_unsupported` and `certificate_untrusted`, and no response or log line contains the password, the user, the host or the URL
 
+#### Scenario: An authentication plugin that is not supported
+
+- **GIVEN** a server (MariaDB with an `ed25519` account, or a stand-in that answers the handshake with an auth switch to an unknown plugin `x_plugin`)
+- **WHEN** `POST /api/v1/sources` and `POST /api/v1/sources/test` are sent with that account
+- **THEN** both are `422` `source_unreachable` with `reason` `auth_unsupported` and `plugin` `x_plugin` (or the plugin the driver names), nothing is stored, and the answer holds no host, user, database, password or other driver text; for an error with no plugin name `plugin` is absent
+
 #### Scenario: A role that can change data
 
 - **WHEN** the account has `INSERT` on the database
@@ -51,6 +57,11 @@ The server SHALL connect through the `mysql` adapter, introspect once to prove t
 ### Requirement: Test a MySQL or MariaDB connection
 
 `POST /api/v1/sources/test` with `type: "mysql"` SHALL try a MySQL or MariaDB connection and store nothing, with the field form only (`url`, `name`, `key`, `currency` and `schema` are `400`), the same `host`, `port?`, `database`, `user`, `password`, `sslmode?` and `caCertificate?` rules as registration, the same answers (`200 { ok: true, tables, truncated? }`, `422 source_unreachable` with `reason`, `422 source_role_writable`), the same 20 second deadline, the same limits (`RATE_LIMIT_SOURCE_TEST`, `RATE_LIMIT_SOURCE_TEST_GLOBAL`) and the same one `info` log line with no connection detail. A body with no `type` SHALL keep meaning `postgres`. The `type` of a test SHALL be one of `postgres` and `mysql`.
+
+#### Scenario: The reasons of a test
+
+- **WHEN** the route is called for a wrong password, a missing database, a closed port, an unknown host, TLS against a server with TLS off, a self-signed certificate, `require_secure_transport` (MySQL) and an account with an unsupported plugin
+- **THEN** the `422` bodies carry `auth_failed`, `database_missing`, `host_unreachable`, `host_unreachable`, `ssl_unsupported`, `certificate_untrusted`, `ssl_required` and `auth_unsupported` with its `plugin`, and `OpenAPI` lists the ten values and the optional `plugin`
 
 #### Scenario: A test
 
@@ -112,3 +123,24 @@ A migration SHALL widen the `type` check of `sources` to `postgres`, `mysql` and
 - **GIVEN** a database at the previous schema version with a PostgreSQL source and a CSV source
 - **WHEN** the migration runs
 - **THEN** both sources are listed as before, `flavor` is `null` for both, and a MySQL source can be inserted
+
+### Requirement: The source view says when the cost guard cannot check a source
+
+When the deployment's cost guard is on (`QUERY_MAX_COST` or `QUERY_MAX_ESTIMATED_ROWS` is not `0`, see `query-cost-guard`) and the adapter of a source cannot estimate its queries, the source view in `POST /api/v1/sources`, `GET /api/v1/sources` and `GET /api/v1/sources/{id}` SHALL carry `capabilities: { "estimate": false }`. In every other case, including a source whose adapter can estimate and a deployment whose guard is off, `capabilities` SHALL be absent. The adapter of the type, given the stored flavor, SHALL say whether it can estimate: PostgreSQL and CSV sources can; every `mysql` source cannot until task group 5 of this change is implemented; a MariaDB source cannot if the spike of task 2.1 chose the fallback. The view SHALL carry nothing else about the plan or the server.
+
+#### Scenario: A source the guard cannot check
+
+- **GIVEN** `QUERY_MAX_COST` `1000000` and a MySQL source before group 5
+- **WHEN** `GET /api/v1/sources` is called
+- **THEN** the source has `capabilities: { "estimate": false }` and the PostgreSQL source has no `capabilities`
+
+#### Scenario: The guard is off
+
+- **GIVEN** `QUERY_MAX_COST` `0` and `QUERY_MAX_ESTIMATED_ROWS` `0`
+- **WHEN** `GET /api/v1/sources` is called
+- **THEN** no source has `capabilities`
+
+#### Scenario: After group 5
+
+- **WHEN** the guard is on and the MySQL source has an `estimate`
+- **THEN** it has no `capabilities`, and a MariaDB source has none unless the fallback was chosen

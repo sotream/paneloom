@@ -66,7 +66,7 @@ The connection SHALL be established with a connect timeout of 10 seconds; failur
 
 ### Requirement: Connection failures carry a reason
 
-A `DataError` that `connect` rejects with because the connection could not be made SHALL carry `details.reason`, one of the nine reasons of `connectionReasons` (the list is the same for every adapter), chosen only from the driver error's `code`, its `errno` and, where stated, its text. Nothing of the host, port, user, database, password, certificate or driver text SHALL be in the error, its `details` or its `message`. The mapping is:
+A `DataError` that `connect` rejects with because the connection could not be made SHALL carry `details.reason`, one of the ten reasons of `connectionReasons` (the list is the same for every adapter: the nine that exist plus `auth_unsupported`, which only the MySQL adapter produces), chosen only from the driver error's `code`, its `errno` and, where stated, its text. Nothing of the host, port, user, database, password, certificate or driver text SHALL be in the error, its `details` or its `message`. The mapping is:
 
 | Source | Reason |
 | --- | --- |
@@ -78,7 +78,10 @@ A `DataError` that `connect` rejects with because the connection could not be ma
 | `HANDSHAKE_NO_SSL_SUPPORT` (the server does not announce TLS) | `ssl_unsupported` |
 | `DEPTH_ZERO_SELF_SIGNED_CERT`, `SELF_SIGNED_CERT_IN_CHAIN`, `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, `UNABLE_TO_GET_ISSUER_CERT`, `UNABLE_TO_GET_ISSUER_CERT_LOCALLY`, `CERT_HAS_EXPIRED`, `CERT_NOT_YET_VALID`, `CERT_UNTRUSTED`, `CERT_REVOKED`, `ERR_TLS_CERT_ALTNAME_INVALID` | `certificate_untrusted` |
 | `ERR_SSL_*`, `ERR_OSSL_*` and a TLS handshake that fails otherwise | `ssl_failed` |
-| `ER_NOT_SUPPORTED_AUTH_MODE` (1251), the driver's `AUTH_SWITCH_PLUGIN_ERROR`, `ER_CON_COUNT_ERROR` (1040), `ER_USER_LIMIT_REACHED` (1226), `ER_HOST_IS_BLOCKED` (1129), anything not listed | `other` |
+| `ER_PLUGIN_IS_NOT_LOADED` (1524), `ER_NOT_SUPPORTED_AUTH_MODE` (1251), and the driver's `AUTH_SWITCH_PLUGIN_ERROR` (its text: "Server requests authentication using unknown plugin <name>") | `auth_unsupported` |
+| `ER_CON_COUNT_ERROR` (1040), `ER_USER_LIMIT_REACHED` (1226), `ER_HOST_IS_BLOCKED` (1129), anything not listed | `other` |
+
+For `auth_unsupported` the error SHALL also carry `details.plugin`, the name of the authentication plugin, when the driver's text names one: read from `unknown plugin <name>` and from `Plugin '<name>' is not loaded` and kept only if it matches `^[A-Za-z][A-Za-z0-9_]{0,63}$` (otherwise there is no `plugin`; error 1251 names none). Nothing else of the driver's text SHALL be kept. `connectionReasons` of `@paneloom/data` SHALL be extended with `auth_unsupported`, and the PostgreSQL adapter SHALL NOT produce it.
 
 #### Scenario: Each reason against real servers
 
@@ -90,6 +93,17 @@ A `DataError` that `connect` rejects with because the connection could not be ma
 
 - **WHEN** errors with the `code` and `errno` of every row above, and an unknown error, are classified
 - **THEN** each gets the reason of its row and the unknown one gets `other`
+
+#### Scenario: An authentication plugin the client does not implement
+
+- **WHEN** errors for 1524 with the text "Plugin 'auth_ed25519' is not loaded", for `AUTH_SWITCH_PLUGIN_ERROR` with "Server requests authentication using unknown plugin client_ed25519", for 1251 with its fixed text, and for an unknown plugin whose name is `x; DROP` are classified
+- **THEN** the reasons are all `auth_unsupported`, `details.plugin` is `auth_ed25519`, `client_ed25519`, absent and absent, and no other part of the text is kept
+
+#### Scenario: A real account the driver cannot log in as
+
+- **GIVEN** on MariaDB (the image has the plugin) an account created `IDENTIFIED VIA ed25519 USING PASSWORD('x')`
+- **WHEN** `connect` is called with it
+- **THEN** it rejects with `connection_failed`, `details.reason` `auth_unsupported` and a `details.plugin` that matches the pattern; the spike (task 2.1) records the plugin name the driver reports
 
 #### Scenario: Nothing leaks
 
