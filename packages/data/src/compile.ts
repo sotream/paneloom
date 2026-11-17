@@ -1,4 +1,5 @@
 import { querySpecSchema, type QuerySpec } from "@paneloom/catalog";
+import { postgresDialect, type AddParam, type Dialect } from "./dialect.js";
 import { DataError, type DataErrorCode } from "./errors.js";
 import type { Capabilities, CompileOptions, Compiled, CompiledParam, LogicalType, ResultColumn, Schema } from "./types.js";
 
@@ -22,7 +23,6 @@ const COMPARE: Record<string, string> = { eq: "=", neq: "<>", gt: ">", gte: ">="
 const fail = (code: DataErrorCode, message: string, path: string): never => {
   throw new DataError(code, message, { path });
 };
-const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const pointer = (path: readonly PropertyKey[]) => path.map((k) => "/" + String(k).replace(/~/g, "~0").replace(/\//g, "~1")).join("");
 
 export function isIsoDate(s: string): boolean {
@@ -63,7 +63,8 @@ function freezeCompiled(sql: string, params: CompiledParam[], columns: ResultCol
   return out;
 }
 
-export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabilities, options: CompileOptions = {}): Compiled {
+export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabilities, options: CompileOptions = {}, dialect: Dialect = postgresDialect): Compiled {
+  const quote = dialect.quote;
   if (typeof schema !== "object" || schema === null || !Array.isArray((schema as Schema).tables))
     throw new DataError("invalid_config", "The schema is not a Schema.");
   const q = parseSpec(spec);
@@ -131,12 +132,12 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
 
   // ---- build
   const params: CompiledParam[] = [];
-  const param = (v: CompiledParam) => `$${params.push(v)}`;
+  const param: AddParam = (v) => dialect.placeholder(params.push(v));
   const select: string[] = [];
   const out: ResultColumn[] = [];
   q.dimensions.forEach((d, k) => {
     const col = quote(d.field);
-    const expr = d.bucket !== undefined ? `date_trunc(${param(d.bucket)}::text, ${col})` : col;
+    const expr = d.bucket !== undefined ? dialect.bucket(d.bucket, col, param) : col;
     select.push(`${expr} AS ${quote(d.alias)}`);
     const labels = d.bucket === undefined ? columnsInfo.get(d.field)?.enumValues : undefined;
     out.push({ alias: d.alias, kind: "dimension", type: d.bucket !== undefined ? "timestamp" : types.dimensions[k]!, ...(labels && { enumOrder: [...labels] }) });
@@ -151,11 +152,12 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
 
   // ORDER BY names an alias of the select list (checked above: every `by` is an alias of the query, and without a measure the aliases are the dimensions), as SELECT DISTINCT requires
   const distinct = options.distinct === true && q.dimensions.length > 0 && q.measures.length === 0;
-  let sql = `SELECT ${distinct ? "DISTINCT " : ""}${select.join(", ")} FROM ${quote(schema.namespace)}.${quote(q.table)}`;
-  if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, param, types.filters[k]!)).join(" AND ");
-  if (q.measures.length > 0 && q.dimensions.length > 0) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");
-  if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => `${quote(o.by)} ${o.dir === "asc" ? "ASC" : "DESC"} NULLS LAST`).join(", ");
-  sql += ` LIMIT ${param(options.extraRow === true ? q.limit + 1 : q.limit)}`;
+  const groupAll = distinct && dialect.groupDistinct;
+  let sql = `SELECT ${distinct && !groupAll ? "DISTINCT " : ""}${select.join(", ")} FROM ${quote(schema.namespace)}.${quote(q.table)}`;
+  if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, param, types.filters[k]!, dialect)).join(" AND ");
+  if ((q.measures.length > 0 && q.dimensions.length > 0) || groupAll) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");
+  if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => dialect.orderItem(quote(o.by), o.by, o.dir)).join(", ");
+  sql += " " + dialect.limit(options.extraRow === true ? q.limit + 1 : q.limit, param);
   return freezeCompiled(sql, params, out);
 }
 
@@ -168,8 +170,10 @@ function nextDay(d: string): string | undefined {
   return t.toISOString().slice(0, 10);
 }
 
-function condition(f: Condition, param: (v: CompiledParam) => string, type: LogicalType): string {
-  const col = quote(f.field);
+function condition(f: Condition, addParam: AddParam, type: LogicalType, dialect: Dialect): string {
+  const col = dialect.quote(f.field);
+  // a date or timestamp value is bound in the form the dialect reads
+  const param: AddParam = (v) => addParam(typeof v === "string" && (type === "date" || type === "timestamp") ? dialect.dateValue(v) : v);
   // a date-only value on a timestamp column names a whole day, not its first instant (midnight)
   if (type === "timestamp") {
     if (f.op === "between") {
@@ -184,11 +188,11 @@ function condition(f: Condition, param: (v: CompiledParam) => string, type: Logi
   switch (f.op) {
     case "is_null": return `${col} IS NULL`;
     case "is_not_null": return `${col} IS NOT NULL`;
-    case "in": return `${col} = ANY(${param([...f.value] as string[])})`;
-    case "not_in": return `${col} <> ALL(${param([...f.value] as string[])})`;
+    case "in": return dialect.inList(col, f.value, false, param);
+    case "not_in": return dialect.inList(col, f.value, true, param);
     case "between": return `${col} BETWEEN ${param(f.value[0]!)} AND ${param(f.value[1]!)}`;
-    case "contains": return `${col} ILIKE ${param(`%${escape(String(f.value))}%`)}`;
-    case "starts_with": return `${col} ILIKE ${param(`${escape(String(f.value))}%`)}`;
+    case "contains": return dialect.textMatch(col, `%${escape(String(f.value))}%`, param);
+    case "starts_with": return dialect.textMatch(col, `${escape(String(f.value))}%`, param);
     default: return `${col} ${COMPARE[f.op]} ${param(f.value)}`;
   }
 }

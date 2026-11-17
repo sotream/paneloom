@@ -1,5 +1,5 @@
 import { choiceGroups, queryDetails, type Widget } from "@paneloom/catalog";
-import { displaySql, type Compiled, type Schema } from "@paneloom/data";
+import { displaySql, postgresDialect, type Compiled, type Dialect, type Schema } from "@paneloom/data";
 
 type CompiledParam = Compiled["params"][number];
 
@@ -10,15 +10,8 @@ export const AI_CHOICES = "AI assumptions (check):";
 /** One line in `forAi` before the SQL: the copied `sql` itself is SQL only. */
 export const SQL_NOTE = "The SQL below is for reading, not for running as is.";
 
-const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
-
 /** One parameter as a SQL literal, for reading: nothing here is ever sent to a database. */
-export function literal(v: unknown): string {
-  if (v === null || v === undefined) return "NULL";
-  if (Array.isArray(v)) return `(${v.map(literal).join(", ")})`;
-  if (typeof v === "number" || typeof v === "boolean") return String(v);
-  return `'${String(v).replace(/'/g, "''")}'`;
-}
+export const literal = postgresDialect.literal;
 
 const ANY = /^= ANY\(\$(\d+)\)/;
 const ALL = /^<> ALL\(\$(\d+)\)/;
@@ -28,20 +21,29 @@ const REF = /^\$(\d+)/;
  * The compiled SQL with each `$n` replaced by its literal. A `$n` inside a quoted identifier is left alone.
  * `= ANY($n)` and `<> ALL($n)` read as `IN (...)` and `NOT IN (...)`.
  */
-export function fillParams(sql: string, params: readonly CompiledParam[]): string {
+export function fillParams(sql: string, params: readonly CompiledParam[], dialect: Dialect = postgresDialect): string {
+  const mysql = dialect.name === "mysql";
+  const q = mysql ? "`" : '"';
+  let next = 0; // the `?` of MySQL are filled in order
   const value = (n: string): { ok: true; text: string } | { ok: false } => {
     const i = Number(n) - 1;
-    return i >= 0 && i < params.length ? { ok: true, text: literal(params[i]) } : { ok: false };
+    return i >= 0 && i < params.length ? { ok: true, text: dialect.literal(params[i]) } : { ok: false };
   };
   let out = "";
   let i = 0;
   while (i < sql.length) {
     const ch = sql[i]!;
-    if (ch === '"') {
+    if (ch === q) {
       let j = i + 1;
-      while (j < sql.length && !(sql[j] === '"' && sql[j + 1] !== '"')) j += sql[j] === '"' ? 2 : 1;
+      while (j < sql.length && !(sql[j] === q && sql[j + 1] !== q)) j += sql[j] === q ? 2 : 1;
       out += sql.slice(i, j + 1);
       i = j + 1;
+      continue;
+    }
+    if (mysql) {
+      const v = ch === "?" ? value(String(++next)) : { ok: false as const };
+      out += v.ok ? v.text : ch;
+      i += 1;
       continue;
     }
     const rest = sql.slice(i);
@@ -73,14 +75,14 @@ export function fillParams(sql: string, params: readonly CompiledParam[]): strin
  * The SQL of a widget for a person or another AI tool: the display form (one clause per line), parameters filled in, SQL only.
  * `hideNamespace` drops the technical schema qualifier of the table (a CSV source's `csv_<hex>`).
  */
-export function sqlForReading(compiled: { sql: string; params: readonly CompiledParam[] }, hideNamespace?: string): string {
+export function sqlForReading(compiled: { sql: string; params: readonly CompiledParam[] }, hideNamespace?: string, dialect: Dialect = postgresDialect): string {
   let sql = compiled.sql;
   if (hideNamespace !== undefined) {
-    const qualifier = `FROM ${quote(hideNamespace)}.`;
+    const qualifier = `FROM ${dialect.quote(hideNamespace)}.`;
     const at = sql.lastIndexOf(qualifier);
     if (at >= 0) sql = `${sql.slice(0, at)}FROM ${sql.slice(at + qualifier.length)}`;
   }
-  return fillParams(displaySql(sql), compiled.params);
+  return fillParams(displaySql(sql), compiled.params, dialect);
 }
 
 const oneLine = (s: string) => s.replace(/\s*[\r\n]+\s*/g, " ").trim();

@@ -232,6 +232,32 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
       const avg = (await rowsOf(q({ measures: [{ agg: "avg", field: "amount", alias: "a" }], limit: 1 })))[0]?.["a"];
       if (typeof avg !== "number" || Math.abs(avg - 57.436667) > 1e-6) throw new Error(`query I2: average is ${show(avg)}`);
     } },
+    { id: "execute.null-order", title: "NULL sorts last, ascending and descending", fn: async () => {
+      // `events.note` has five NULLs (ids 2, 5, 8, 10, 12); the order of the non-null values follows the collation and is not checked
+      for (const dir of ["asc", "desc"] as const) {
+        const rows = await rowsOf(q({ dimensions: [dim("id"), dim("note")], orderBy: [{ by: "note", dir }, { by: "id", dir: "asc" }] }));
+        expectEqual(rows.map((r) => r["note"] === null), [...Array<boolean>(7).fill(false), ...Array<boolean>(5).fill(true)], `NULL notes last, ${dir}`);
+        expectEqual(rows.slice(7).map((r) => r["id"]), [2, 5, 8, 10, 12], `the NULL rows keep the second key, ${dir}`);
+        const grouped = await rowsOf(q({ dimensions: [dim("note")], measures: [{ agg: "count", alias: "n" }], orderBy: [{ by: "note", dir }] }));
+        expectEqual(grouped.length, 8, `groups of note, ${dir}`);
+        expectEqual(grouped.at(-1), { note: null, n: 5 }, `the NULL group is last, ${dir}`);
+      }
+    } },
+    { id: "execute.buckets", title: "the six buckets cut at the same instants", fn: async () => {
+      // UTC; the week starts on Monday, so a Sunday belongs to the week that began the Monday before
+      const at = (days: string[], n: number[] = days.map(() => 1), time = "T00:00:00.000Z") => days.map((d, i) => ({ t: d + time, n: n[i] }));
+      const expected: Record<string, unknown> = {
+        hour: ["2026-01-05T10", "2026-01-20T12", "2026-01-21T09", "2026-02-02T16", "2026-02-14T08", "2026-02-15T11", "2026-02-28T23", "2026-03-01T00", "2026-03-10T10", "2026-03-11T13", "2026-03-31T22", "2026-04-01T00"]
+          .map((h) => ({ t: `${h}:00:00.000Z`, n: 1 })),
+        day: at(["2026-01-05", "2026-01-20", "2026-01-21", "2026-02-02", "2026-02-14", "2026-02-15", "2026-02-28", "2026-03-01", "2026-03-10", "2026-03-11", "2026-03-31", "2026-04-01"]),
+        week: at(["2026-01-05", "2026-01-19", "2026-02-02", "2026-02-09", "2026-02-23", "2026-03-09", "2026-03-30"], [1, 2, 1, 2, 2, 2, 2]),
+        month: at(["2026-01-01", "2026-02-01", "2026-03-01", "2026-04-01"], [3, 4, 4, 1]),
+        quarter: at(["2026-01-01", "2026-04-01"], [11, 1]),
+        year: at(["2026-01-01"], [12]),
+      };
+      for (const [bucket, rows] of Object.entries(expected))
+        expectEqual(await rowsOf(q({ dimensions: [dim("happened_at", "t", { bucket })], measures: [{ agg: "count", alias: "n" }], orderBy: [{ by: "t", dir: "asc" }] })), rows, `bucket ${bucket}`);
+    } },
     { id: "execute.types", title: "values are mapped", fn: async () => {
       const spec = q({ dimensions: ["id", "amount", "happened_at", "ok", "note"].map((f) => dim(f)), orderBy: [{ by: "id", dir: "asc" }], limit: 2 });
       const res = await run(spec);
