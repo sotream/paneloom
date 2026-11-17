@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { createApi, TOKEN_KEY } from "./api.js";
+import { ApiError, createApi, TOKEN_KEY } from "./api.js";
 import { EnvContext, useEnv, type Env } from "./env.js";
 import { useLoad, useMedia } from "./hooks.js";
 import { legacyTarget, parseHash, type Route } from "./router.js";
 import { Dashboard } from "./screens/Dashboard.js";
 import { Dashboards } from "./screens/Dashboards.js";
+import { NoAccess } from "./screens/NoAccess.js";
 import { NotFound } from "./screens/NotFound.js";
 import { Settings } from "./screens/Settings.js";
 import { SignIn, type SignInMode } from "./screens/SignIn.js";
@@ -24,7 +25,7 @@ export interface AppProps {
 export function App(props: AppProps) {
   const storage = props.storage ?? window.sessionStorage;
   // a typed token is signed in at once; with none, ask how people sign in here (and whether a cookie session exists)
-  const [phase, setPhase] = useState<"discover" | "out" | "in">(() => (storage.getItem(TOKEN_KEY) ? "in" : "discover"));
+  const [phase, setPhase] = useState<"discover" | "out" | "in" | "none">(() => (storage.getItem(TOKEN_KEY) ? "in" : "discover"));
   const [how, setHow] = useState<SignInMode>({ mode: "loading" });
   const [me, setMe] = useState<Me>();
   const [cookieSession, setCookieSession] = useState(false);
@@ -97,7 +98,12 @@ export function App(props: AppProps) {
           setCookieSession(true);
           setPhase("in");
           return;
-        } catch {
+        } catch (e) {
+          // signed in, but the account holds no role: say so instead of offering to sign in again
+          if (live && e instanceof ApiError && e.status === 403 && e.code === "no_access") {
+            setPhase("none");
+            return;
+          }
           // no session yet
         }
         if (!live) return;
@@ -122,6 +128,8 @@ export function App(props: AppProps) {
       live = false;
     };
   }, [phase, me, cookieSession, env.api]);
+
+  if (phase === "none") return <NoAccess />;
 
   if (phase !== "in") {
     return (

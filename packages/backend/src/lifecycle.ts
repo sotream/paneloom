@@ -6,6 +6,7 @@ import { createPostgresAdapter } from "@paneloom/data";
 import { packageVersion } from "./api/index.js";
 import { createReadinessCheck, withTransitionLog } from "./health.js";
 import { OidcRuntime } from "./auth/oidc.js";
+import { SourcePools } from "./api/pools.js";
 import { createLimits } from "./limits/index.js";
 import { createLogger, redact, type Log } from "./logger.js";
 import { Metrics, metricsServer } from "./metrics.js";
@@ -62,8 +63,11 @@ export async function serve(config: Config): Promise<void> {
   }
   warnTokenMode(config, log);
   const auth = { mode: config.authMode, staticToken: config.authToken, oidc, pool };
-  const api = { pool, config, log, provider, adapter: createPostgresAdapter(), version, limits: createLimits(config, pool, log), metrics, auth };
-  const app = buildApp({ log, readiness, state, api, metrics, ...(config.publicUrl ? { publicHost: new URL(config.publicUrl).host } : {}), ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
+  const pools = new SourcePools();
+  const api = { pool, config, log, provider, adapter: createPostgresAdapter(), pools, version, limits: createLimits(config, pool, log), metrics, auth };
+  // HSTS only when the public address (`PUBLIC_URL`) is https
+  const hsts = config.publicUrl?.startsWith("https://") === true;
+  const app = buildApp({ log, readiness, state, api, metrics, hsts, ...(config.publicUrl ? { publicHost: new URL(config.publicUrl).host } : {}), ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
   const metricsListener = config.metricsPort ? metricsServer(metrics, pool) : undefined;
 
   try {
@@ -139,7 +143,7 @@ export async function serve(config: Config): Promise<void> {
         if (finishing || state.inflight > 0 || open > 0) return;
         finishing = true;
         void (async () => {
-          await Promise.race([pool.end().catch(() => {}), sleep(1000)]);
+          await Promise.race([Promise.all([pools.closeAll(), pool.end()]).catch(() => {}), sleep(1000)]);
           log.info("shutdown complete");
           process.exit(0);
         })();

@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { OidcConfig } from "../config.js";
 import type { Log } from "../logger.js";
 import { JwksKeys, verifyJwt, type Claims, type Keys } from "./jwt.js";
-import { isRole, rank, type Actor, type Role } from "./roles.js";
+import { isRole, rank, type AccessRole, type Actor, type Role } from "./roles.js";
 import { cookie, deriveKey, hmac, parseCookies, seal, sha256hex, unseal } from "./seal.js";
 
 export const SESSION_COOKIE = "paneloom_session";
@@ -18,7 +18,7 @@ export interface Endpoints {
   jwks: string;
 }
 
-type Session = { uid: string; label: string; role: Role; exp: number; sid: string };
+type Session = { uid: string; label: string; role: AccessRole; exp: number; sid: string };
 type Login = { state: string; nonce: string; verifier: string; exp: number };
 
 const loopback = (h: string): boolean => h === "localhost" || h === "127.0.0.1" || h === "[::1]";
@@ -70,8 +70,8 @@ export class OidcRuntime {
   private secure = (): boolean => this.config.publicUrl.startsWith("https:");
   private nowS = (): number => Math.floor(this.now() / 1000);
 
-  /** The highest role the claims map to, `none` when nothing matches and the default is `none`. */
-  roleOf(claims: Claims): Role | "none" {
+  /** The highest role the claims map to, else the default (`none` unless `OIDC_DEFAULT_ROLE` says otherwise). */
+  roleOf(claims: Claims): AccessRole {
     const raw = claims[this.config.roleClaim];
     const groups = typeof raw === "string" ? [raw] : Array.isArray(raw) ? raw.filter((g): g is string => typeof g === "string") : [];
     let best: Role | undefined;
@@ -95,20 +95,18 @@ export class OidcRuntime {
   async actorOfJwt(token: string): Promise<Actor | undefined> {
     const claims = await verifyJwt(token, this.keys, { issuer: this.config.issuer, audience: this.config.clientId, now: this.nowS() });
     if (!claims) return undefined;
-    const role = this.roleOf(claims);
-    if (role === "none") return undefined;
     // the verifier requires a numeric `exp`; a token minted with this JWT cannot outlive it (a cookie session is deliberately uncapped)
-    return { id: this.userId(claims), kind: "user", role, label: this.labelOf(claims), expiresAt: new Date((claims["exp"] as number) * 1000) };
+    return { id: this.userId(claims), kind: "user", role: this.roleOf(claims), label: this.labelOf(claims), expiresAt: new Date((claims["exp"] as number) * 1000) };
   }
 
   /** The actor of the session cookie, or undefined when it is missing, altered or expired. */
   actorOfSession(value: string): Actor | undefined {
     const s = unseal<Session>(this.sessionKey, "session", value);
-    if (!s || typeof s.exp !== "number" || s.exp <= this.nowS() || !isRole(s.role) || typeof s.sid !== "string") return undefined;
+    if (!s || typeof s.exp !== "number" || s.exp <= this.nowS() || !(isRole(s.role) || s.role === "none") || typeof s.sid !== "string") return undefined;
     return { id: s.uid, kind: "user", role: s.role, label: s.label, session: { csrf: hmac(this.csrfKey, s.sid) } };
   }
 
-  private sessionCookie(claims: Claims, role: Role): string {
+  private sessionCookie(claims: Claims, role: AccessRole): string {
     const s: Session = { uid: this.userId(claims), label: this.labelOf(claims), role, exp: this.nowS() + this.config.sessionTtl, sid: randomBytes(16).toString("base64url") };
     return cookie(SESSION_COOKIE, seal(this.sessionKey, "session", s), { maxAge: this.config.sessionTtl, path: "/", secure: this.secure() });
   }
@@ -157,10 +155,8 @@ export class OidcRuntime {
         return page(reply, 401, "Sign-in failed.");
       }
       const role = this.roleOf(claims);
-      if (role === "none") {
-        log.warn({ actor: this.userId(claims) }, "sign-in refused: no role");
-        return page(reply, 403, "Your account has no access to this service.");
-      }
+      // a session with no role is kept on purpose: the app shows "No access" instead of a sign-in loop; the API answers 403 to everything
+      if (role === "none") log.warn({ actor: this.userId(claims) }, "signed in with no role: no access");
       return reply.header("set-cookie", this.sessionCookie(claims, role)).redirect("/", 302);
     });
 

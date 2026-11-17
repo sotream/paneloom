@@ -35,6 +35,10 @@ docker run --rm -p 127.0.0.1:8080:8080 \
 
 The image runs as a non-root user, needs no writable path, and serves the app and the API on port 8080 (`PORT`). Put TLS and any outer authentication in front of it: the service speaks plain HTTP. Set `PUBLIC_URL` to the address people use (for example `https://paneloom.example.com`); without it the service answers only the loopback names `localhost`, `127.0.0.1` and `[::1]` and refuses every other `Host` with `421` (see [security.md](security.md)). Keep `/livez`, `/readyz` and `/startupz` off the public network.
 
+## Sign-in with an identity provider
+
+With `AUTH_MODE=oidc` map your groups to roles with `OIDC_ROLE_MAP`. A person in no mapped group has no access: the app shows "No access" and the API answers `403`. Set `OIDC_DEFAULT_ROLE=viewer` only if every account of your provider may read every dashboard. See [security.md](security.md).
+
 ## First sign-in
 
 Open the address, sign in with `AUTH_TOKEN`. Token mode is for one person or a trusted team: anyone with the token is an admin (use `AUTH_MODE=oidc` for people). The token is kept in the browser tab only and is gone when the tab closes. The first screen is Sources.

@@ -11,7 +11,7 @@ const cut = (v: unknown) => {
 };
 
 export function SourceOverview({ id }: { id?: string }) {
-  const { api } = useEnv();
+  const { api, me } = useEnv();
   const sid = id ?? "";
   const [samples, setSamples] = useState(false);
   const [source] = useLoad((s) => api.getSource(sid, s), [sid]);
@@ -30,12 +30,15 @@ export function SourceOverview({ id }: { id?: string }) {
       <p>
         <a href="#/sources">Back to sources</a>
       </p>
-      <Switch
-        label="Show sample values"
-        help={'Sample values are shown here only. They go to the model only if you turn on "Send sample values" in Settings.'}
-        checked={samples}
-        onChange={(e) => setSamples(e.target.checked)}
-      />
+      {/* sample values are raw rows: the server gives them to editors and admins only, and only while "Send sample values" is on */}
+      {me?.role !== "viewer" && (
+        <Switch
+          label="Show sample values"
+          help={'Shown to editors and administrators, and only while "Send sample values" is on in Settings; hidden columns never show values.'}
+          checked={samples}
+          onChange={(e) => setSamples(e.target.checked)}
+        />
+      )}
       {schema.state === "loading" && <Skeleton />}
       {schema.state === "error" && (
         <>
