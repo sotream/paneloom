@@ -140,7 +140,7 @@ function NewToken({ onCreated }: { onCreated: (t: { token: string; role: Role; e
       setDays("90");
       onCreated({ token: r.token, role: r.role, expiresAt: r.expiresAt });
     } catch (err) {
-      setError(errorText(err, { "400": "The name or the expiry is not valid." }));
+      setError(errorText(err, { "400": "The name or the expiry is not valid.", expires_after_parent: "The token you are signed in with expires before that date. Choose a shorter expiry." }));
       f.refocus();
     }
     setBusy(false);

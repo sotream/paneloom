@@ -11,6 +11,8 @@ export interface Actor {
   label: string;
   /** Set for cookie sessions: the CSRF value the browser must send back. */
   session?: { csrf: string };
+  /** Set for bearer API tokens: when this token expires (null: never). A token cannot mint a token that outlives it. */
+  expiresAt?: Date | null;
 }
 
 export const STATIC_ACTOR: Actor = { id: "static", kind: "static", role: "admin", label: "static token" };
