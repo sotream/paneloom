@@ -59,7 +59,7 @@ The technical specification is [`docs/spec.md`](docs/spec.md).
 
 ## Credits
 
-Design — dokiart (dokiart.com) · Engineering — Andrii Prisniak
+Design — dokiart ([dokiart.com](https://dokiart.com)) · Engineering — [Andrii Prisniak](https://www.linkedin.com/in/andrii-prisniak/)
 
 ## Licence
 
