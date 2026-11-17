@@ -467,7 +467,7 @@ describe("races (the test holds the source row lock)", () => {
     expect(r.body.error).toBe("source_not_found");
   });
 
-  it.fails("BUG: a source deleted while its replacement waits leaves the new dataset in the sandbox", async () => {
+  it("a source deleted while its replacement waits leaves no new dataset in the sandbox", async () => {
     const schemasBefore = await csvSchemas();
     const src = (await upload("Deleted meanwhile 2", BASE)).body;
     const oldDs = String((await sourceRow(src.id)).dataset_id);

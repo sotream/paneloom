@@ -163,9 +163,9 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       work.catch(() => undefined);
       let timer: NodeJS.Timeout | undefined;
       const deadline = new Promise<never>((_, reject) => {
-        // ponytail: closing waits for a stalled session to end by its own hard timeout (60 s); a forced close needs a hook in the adapter
         timer = setTimeout(() => {
           state.late = true;
+          (state.conn as PostgresConnection | undefined)?.destroy(); // a stalled session never answers a polite close
           void state.conn?.close().catch(() => undefined);
           reject(unreachable("other"));
         }, PROBE_DEADLINE_MS);
@@ -204,11 +204,14 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       const started = performance.now();
       const entry = { sourceId: source.id, traceId: req.traceId, actor: req.actor } as const;
       const client = await deps.pool.connect();
+      // the dataset of the locked row: a file replaced while this waited has a new one
+      let datasetId = source.dataset_id;
       try {
         await client.query("BEGIN");
         // the row lock makes a dashboard created meanwhile wait (its insert takes a share lock on the source)
-        const locked = await client.query("SELECT 1 FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
+        const locked = await client.query("SELECT dataset_id FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
         if (locked.rowCount === 0) throw new ApiError(404, "source_not_found", "No such source.");
+        datasetId = locked.rows[0].dataset_id;
         const { rows } = await client.query<{ id: string; title: string }>("SELECT id, title FROM dashboards WHERE source_id = $1 ORDER BY updated_at DESC, id", [source.id]);
         if (rows.length > 0 && confirmed === undefined) throw new ApiError(409, "source_in_use", "Dashboards use this source.");
         if (rows.length > 0 && confirmed !== rows.length) throw new ApiError(409, "dashboards_changed", "The dashboards of this source changed.", { dashboards: rows });
@@ -228,10 +231,10 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       }
       await deps.pools.drop(source.id);
       // after the commit and idempotent: a failure leaves an orphan dataset, never a dashboard without data
-      if (source.type === "csv" && source.dataset_id && deps.config.sandbox) {
-        await dropDataset(deps.config.sandbox.writerUrl, source.dataset_id).catch((err: unknown) => {
+      if (source.type === "csv" && datasetId && deps.config.sandbox) {
+        await dropDataset(deps.config.sandbox.writerUrl, datasetId).catch((err: unknown) => {
           if (!(err instanceof DataError && err.code === "dataset_not_found"))
-            deps.log.error({ sourceId: source.id, datasetId: source.dataset_id, err: { name: (err as Error).name } }, "source deleted but its dataset could not be dropped");
+            deps.log.error({ sourceId: source.id, datasetId, err: { name: (err as Error).name } }, "source deleted but its dataset could not be dropped");
         });
       }
       return reply.code(204).send();
