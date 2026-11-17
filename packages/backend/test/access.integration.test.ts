@@ -353,6 +353,33 @@ describe("API tokens", () => {
     expect((await asUser(session!, "DELETE", "/api/v1/tokens/11111111-1111-4111-8111-111111111111")).status).toBe(404);
   });
 
+  it("cannot mint a token that outlives it or has a higher role (audit L1)", async () => {
+    const { session } = await signIn({ groups: ["platform"] });
+    const mint = async (body: Record<string, unknown>) => (await asUser(session!, "POST", "/api/v1/tokens", body));
+    const parent = (await (await mint({ name: "parent", role: "admin", expiresInDays: 30 })).json()) as { token: string; expiresAt: string };
+    const child = (b: Record<string, unknown>) => bearer(parent.token, "POST", "/api/v1/tokens", b);
+
+    const never = await child({ name: "forever", role: "admin" });
+    expect(never.status).toBe(201);
+    expect(((await never.json()) as { expiresAt: string }).expiresAt).toBe(parent.expiresAt);
+    for (const days of [31, 365]) {
+      const r = await child({ name: "longer", role: "viewer", expiresInDays: days });
+      expect([r.status, ((await r.json()) as { error: string }).error]).toEqual([400, "expires_after_parent"]);
+    }
+    const ok = await child({ name: "shorter", role: "editor", expiresInDays: 7 });
+    expect(ok.status).toBe(201);
+
+    const low = (await (await mint({ name: "ed", role: "editor" })).json()) as { token: string };
+    expect((await bearer(low.token, "POST", "/api/v1/tokens", { name: "x", role: "admin" })).status).toBe(403);
+
+    // a session has no parent: no expiry stays no expiry
+    expect(((await (await mint({ name: "free", role: "viewer" })).json()) as { expiresAt: null }).expiresAt).toBeNull();
+    // a parent without expiry imposes no cap
+    const open = (await (await mint({ name: "open", role: "admin" })).json()) as { token: string };
+    const r = await bearer(open.token, "POST", "/api/v1/tokens", { name: "c", role: "viewer", expiresInDays: 365 });
+    expect(r.status).toBe(201);
+  });
+
   it("also work in token mode, where the static token creates them", async () => {
     await createFixtures();
     const tokenSvc = await startService({ AUTH_MODE: undefined });

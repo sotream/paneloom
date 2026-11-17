@@ -15,7 +15,6 @@
 .pl-shell__meta { display: flex; gap: var(--space-1); align-items: baseline; min-width: 0; }
 .pl-shell__meta .pl-shell__period { flex: 0 1 auto; }
 .pl-shell__meta .pl-tooltip-anchor { flex: 0 1 auto; min-width: 0; }
-.pl-shell__meta .pl-tooltip { bottom: auto; top: 100%; margin: var(--space-1) 0 0; left: 0; transform: none; }
 .pl-shell__note { display: block; margin: 0; color: var(--color-text-subtle); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: var(--radius-mark); }
 .pl-shell__note:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-surface); }
 .pl-shell__heading--note { overflow: visible; }

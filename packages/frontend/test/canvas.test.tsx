@@ -668,8 +668,8 @@ describe("filters", () => {
     const note = await within(section("Leads")).findByTestId("filter-note");
     expect(note.textContent).toBe("Not filtered by Stage");
     await user.hover(note);
-    expect(await within(section("Leads")).findByRole("tooltip")).toBeTruthy();
-    expect(within(section("Leads")).getByRole("tooltip").textContent).toBe("No Stage column in this table");
+    expect(await screen.findByRole("tooltip")).toBeTruthy();
+    expect(screen.getByRole("tooltip").textContent).toBe("No Stage column in this table");
     expect(within(section("Leads")).getByText("30")).toBeTruthy();
     expect(await within(f).findByText("Applies to 3 of 4 widgets")).toBeTruthy();
     expect(within(section("Leads by stage")).queryByTestId("filter-note")).toBeNull();
@@ -698,7 +698,7 @@ describe("filters", () => {
     const note = await within(section("Leads")).findByTestId("filter-note");
     expect(note.textContent).toBe("Not filtered by Stage");
     await user.hover(note);
-    expect((await within(section("Leads")).findByRole("tooltip")).textContent).toBe("Stage is a date here, the filter is a list");
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Stage is a date here, the filter is a list");
     expect(within(section("Recent leads")).queryByTestId("filter-note")).toBeNull();
     await choose(user, select, "All");
     await waitFor(() => expect(within(section("Leads")).queryByTestId("filter-note")).toBeNull());
