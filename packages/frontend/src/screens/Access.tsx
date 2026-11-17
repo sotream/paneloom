@@ -8,16 +8,12 @@ import { Button, ConfirmDelete, Dialog, DialogFooter, Name, Notice, SelectInput,
 
 const when = (iso: string | null, none: string) => (iso === null ? none : new Date(iso).toLocaleString("en-US"));
 
-const DAY = 86_400_000;
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-/** "expires in 12 days" / "expires today" / "never expires": days rounded up from `expiresAt`, so a token made with 90 reads 90. */
-function expiry(iso: string | null, fresh = false): string {
-  if (iso === null) return "never expires";
-  const left = Date.parse(iso) - Date.now();
-  // a token just made for 1 day has a hair under 1 day left: it reads "1 day", not "today"
-  const n = fresh ? Math.max(1, Math.ceil(left / DAY)) : left < DAY ? 0 : Math.ceil(left / DAY);
-  return n < 1 ? "expires today" : `expires in ${n} ${n === 1 ? "day" : "days"}`;
-}
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "17 Nov 2027": day without a leading zero, English short month (fixed names: ICU spells September "Sept" in some locales), 4-digit year. */
+const day = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+};
 
 /** The Access tokens tab of Settings (Settings shows it to an admin only): asks for nothing until the role is known. */
 export function AccessTokens() {
@@ -63,9 +59,9 @@ function Tokens() {
                       ? `Role: ${t.role}`
                       : t.expiresAt !== null && Date.parse(t.expiresAt) <= Date.now()
                         ? `Role: ${t.role} · Expired ${day(t.expiresAt)}`
-                        : `Role: ${t.role} · ${expiry(t.expiresAt)}`}
+                        : `Role: ${t.role}`}
                   </span>
-                  {!t.revokedAt && t.expiresAt !== null && Date.parse(t.expiresAt) > Date.now() && <span className="help">{`Expires ${day(t.expiresAt)}`}</span>}
+                  {!t.revokedAt && (t.expiresAt === null ? <span className="help">Never expires</span> : Date.parse(t.expiresAt) > Date.now() && <span className="help">{`Expires ${day(t.expiresAt)}`}</span>)}
                   <span className="help">{`Created ${when(t.createdAt, "")}. Last used ${when(t.lastUsedAt, "never")}.`}</span>
                   {t.revokedAt && <span className="help">{`Revoked ${when(t.revokedAt, "")}`}</span>}
                 </span>
@@ -86,10 +82,10 @@ function Tokens() {
           title={`Revoke ${quoted(revoking.name)}?`}
           text={
             <>
-              Anything using <Name>{revoking.name}</Name> stops working at once. This can’t be undone.
+              Apps and scripts using <Name>{revoking.name}</Name> will lose access immediately. This can’t be undone.
             </>
           }
-          confirm="Revoke"
+          confirm="Revoke token"
           onConfirm={() => {
             const id = revoking.id;
             setRevoking(undefined);
@@ -109,7 +105,7 @@ function TokenCreated({ token, role, expiresAt, onDone }: { token: string; role:
   return (
     <Dialog type="token" title="Access token created" describedBy={body}>
       <p id={body}>Copy it now and keep it somewhere safe. You won’t see it again: if you lose it, revoke it and create a new one.</p>
-      <TokenValue value={token} copyable meta={`Role: ${role} · ${expiry(expiresAt, true)}`} />
+      <TokenValue value={token} copyable meta={`Role: ${role} · ${expiresAt === null ? "never expires" : `expires ${day(expiresAt)}`}`} />
       <DialogFooter>
         <Button variant="primary" onClick={onDone}>
           Done
@@ -156,10 +152,10 @@ function NewToken({ onCreated }: { onCreated: (t: { token: string; role: Role; e
         <option value="admin">Admin: everything</option>
       </SelectInput>
       <SelectInput label="Expires" value={days} onChange={(e) => setDays(e.target.value)}>
-        <option value="30">In 30 days</option>
-        <option value="90">In 90 days</option>
-        <option value="365">In a year</option>
-        <option value="">Never</option>
+        <option value="30">30 days</option>
+        <option value="90">90 days</option>
+        <option value="365">1 year</option>
+        <option value="">No expiration</option>
       </SelectInput>
       <Button type="submit" disabled={busy}>
         Create token

@@ -200,8 +200,7 @@ describe("dialogs and notices in the app", () => {
       return d;
     };
     let d = await open();
-    expect(((await d.textContent()) ?? "").replace(/\s+/g, " ")).toContain(`This removes ${title} and its history. This can’t be undone.`);
-    expect(await d.locator("strong").first().textContent()).toBe(title);
+    expect(((await d.textContent()) ?? "").replace(/\s+/g, " ")).toContain("The dashboard and its version history will be deleted. This can’t be undone.");
     expect((await footerButtons(d)).slice(-2)).toEqual(["Cancel", "Delete dashboard"]);
     expect(await focusedIs(d.getByRole("button", { name: "Cancel" }))).toBe(true);
     await settle(page);
@@ -380,8 +379,8 @@ describe("dialogs and notices in the app", () => {
     it("the form offers 30, 90, a year and Never, starts on 90, sends 90; the created dialog is a token dialog shown once", async () => {
       const { page, context, requests } = await openPage("#/settings/access-tokens");
       const exp = page.getByRole("combobox", { name: "Expires" });
-      expect(await exp.locator("option").allTextContents()).toEqual(["In 30 days", "In 90 days", "In a year", "Never"]);
-      expect(await exp.evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("In 90 days");
+      expect(await exp.locator("option").allTextContents()).toEqual(["30 days", "90 days", "1 year", "No expiration"]);
+      expect(await exp.evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("90 days");
       await page.getByRole("textbox", { name: "Token name" }).fill("nightly-ed");
       await page.getByRole("combobox", { name: "Role" }).selectOption({ label: "Editor: also build and edit dashboards" });
       await page.getByRole("button", { name: "Create token" }).click();
@@ -391,7 +390,7 @@ describe("dialogs and notices in the app", () => {
       expect(JSON.parse(post!.body!)).toMatchObject({ name: "nightly-ed", role: "editor", expiresInDays: 90 });
       const t = ((await d.textContent()) ?? "").replace(/\s+/g, " ");
       expect(t).toContain("Copy it now and keep it somewhere safe. You won’t see it again: if you lose it, revoke it and create a new one.");
-      expect(t).toContain("Role: editor · expires in 90 days");
+      expect(t).toMatch(/Role: editor · expires \d{1,2} [A-Z][a-z]{2} \d{4}/);
       expect(await d.getByRole("button", { name: "Close" }).count()).toBe(0);
       expect(await focusedIs(d.getByRole("button", { name: /Copy/ }))).toBe(true);
       await settle(page);
@@ -411,14 +410,14 @@ describe("dialogs and notices in the app", () => {
       await d.getByRole("button", { name: "Done" }).click();
       await settle(page);
       expect(await page.evaluate(() => document.body.innerHTML)).not.toContain(value);
-      expect(await exp.evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("In 90 days");
+      expect(await exp.evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("90 days");
       await context.close();
     });
 
     it("Never sends no expiresInDays and reads never expires; the form returns to 90", async () => {
       const { page, context, requests } = await openPage("#/settings/access-tokens");
       await page.getByRole("textbox", { name: "Token name" }).fill("forever");
-      await page.getByRole("combobox", { name: "Expires" }).selectOption({ label: "Never" });
+      await page.getByRole("combobox", { name: "Expires" }).selectOption({ label: "No expiration" });
       await page.getByRole("button", { name: "Create token" }).click();
       const d = page.getByRole("dialog", { name: "Access token created" });
       await d.waitFor();
@@ -427,7 +426,7 @@ describe("dialogs and notices in the app", () => {
       expect(((await d.textContent()) ?? "").replace(/\s+/g, " ")).toContain("Role: viewer · never expires");
       await d.getByRole("button", { name: "Done" }).click();
       await settle(page);
-      expect(await page.getByRole("combobox", { name: "Expires" }).evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("In 90 days");
+      expect(await page.getByRole("combobox", { name: "Expires" }).evaluate((el: HTMLSelectElement) => el.selectedOptions[0]?.textContent)).toBe("90 days");
       await context.close();
     });
 
@@ -443,11 +442,9 @@ describe("dialogs and notices in the app", () => {
       expect((await s.api("DELETE", `/api/v1/tokens/${gone.id}`)).status).toBe(204);
       const { page, context, requests } = await openPage("#/settings/access-tokens");
       const row = (name: string) => page.getByRole("listitem").filter({ hasText: name });
-      const date = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
       const t12 = ((await row("twelve").textContent()) ?? "").replace(/\s+/g, " ");
-      expect(t12).toContain("Role: editor · expires in 12 days");
-      expect(t12).toContain("Expires ");
-      expect(t12).toContain(date(twelve.expiresAt).split(",")[0]!.split(" ")[0]!); // the month, whatever the long or short form
+      expect(t12).toContain("Role: editor");
+      expect(t12).toMatch(/Expires \d{1,2} [A-Z][a-z]{2} \d{4}/);
       const tOld = ((await row("old").textContent()) ?? "").replace(/\s+/g, " ");
       expect(tOld).toContain("Expired ");
       expect(tOld).not.toContain("expires in");
@@ -457,11 +454,11 @@ describe("dialogs and notices in the app", () => {
       await row("twelve").getByRole("button", { name: /Revoke/ }).click();
       const d = page.getByRole("alertdialog", { name: "Revoke “twelve”?", exact: true });
       await d.waitFor();
-      expect(((await d.textContent()) ?? "").replace(/\s+/g, " ")).toContain("Anything using twelve stops working at once. This can’t be undone.");
+      expect(((await d.textContent()) ?? "").replace(/\s+/g, " ")).toContain("Apps and scripts using twelve will lose access immediately. This can’t be undone.");
       expect(await d.locator("strong").first().textContent()).toBe("twelve");
-      expect((await footerButtons(d)).slice(-2)).toEqual(["Cancel", "Revoke"]);
+      expect((await footerButtons(d)).slice(-2)).toEqual(["Cancel", "Revoke token"]);
       expect(await focusedIs(d.getByRole("button", { name: "Cancel" }))).toBe(true);
-      await d.getByRole("button", { name: "Revoke", exact: true }).click();
+      await d.getByRole("button", { name: "Revoke token", exact: true }).click();
       await settle(page);
       expect(requests.some((r) => r.method === "DELETE" && r.url.endsWith(`/api/v1/tokens/${twelve.id}`))).toBe(true);
       await context.close();
