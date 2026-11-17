@@ -1,5 +1,7 @@
 import { inflateRawSync, crc32 } from "node:zlib";
 import { describe, expect, it } from "vitest";
+import type { Widget } from "@paneloom/catalog";
+import { buildTable } from "../src/api/export.js";
 import { csvChunks, csvField, BOM, type Cell } from "../src/export/csv.js";
 import { contentDisposition } from "../src/export/filename.js";
 import { serial, xlsxChunks, xmlText, MAX_TEXT, type XlsxInput } from "../src/export/xlsx.js";
@@ -159,5 +161,22 @@ describe("the file name", () => {
     expect(contentDisposition(undefined, "", "xlsx", false).name).toBe("export.xlsx");
     expect(contentDisposition("Top", "w", "csv", true).name).toBe("Top-truncated.csv");
     expect([...contentDisposition("é".repeat(300), "w", "csv", false).name]).toHaveLength(104);
+  });
+});
+
+describe("the row order of an export", () => {
+  const bar = (props: object, orderBy: object[] = []) =>
+    ({ component: "BarChart", props, query: { measures: [{ alias: "n" }], orderBy } }) as unknown as Widget;
+  const result = {
+    columns: [{ alias: "stage", kind: "dimension", type: "text" }, { alias: "n", kind: "measure", type: "number" }],
+    rows: [{ stage: "lost", n: 5 }, { stage: "qualified", n: 9 }, { stage: "won", n: 9 }, { stage: "new", n: 2 }],
+  } as unknown as Parameters<typeof buildTable>[1];
+  const stages = (w: Widget) => buildTable(w, result, null).rows.map((r) => r[0]);
+
+  it("a bar chart's file is largest first, ties in the query's order", () => {
+    expect(stages(bar({}))).toEqual(["qualified", "won", "lost", "new"]);
+  });
+  it("a natural-order chart keeps its orderBy on the category", () => {
+    expect(stages(bar({ categoryOrder: "natural" }, [{ by: "stage", dir: "desc" }]))).toEqual(["won", "qualified", "new", "lost"]);
   });
 });

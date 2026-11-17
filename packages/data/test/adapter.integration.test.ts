@@ -301,7 +301,10 @@ describe("more connection, limits and value cases", () => {
 
   it("a port that accepts but never answers fails with connection_failed within 15 s, without the password", async () => {
     const socks = new Set<Socket>();
-    const server = createServer((c) => socks.add(c));
+    const server = createServer((c) => {
+      c.on("error", () => {}); // the client drops the connection: an ECONNRESET on this fake socket is expected, not unhandled
+      socks.add(c);
+    });
     await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
     const p = (server.address() as { port: number }).port;
     try {
