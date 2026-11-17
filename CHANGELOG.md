@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The export's xlsx is opened in LibreOffice by a test
+
+- **Test:** `packages/backend/test/export-soffice.test.ts` writes an xlsx with the backend's own writer (formula-looking text, tab, negative numbers, Cyrillic, quotes and newlines, `'-5` text next to a number, dates, timestamps, a pre-1900 date, booleans, nulls), converts it with `soffice --headless` (private profile, 60 s timeout) and compares each cell with what the sheet should show; no cell may be a formula. It also round-trips the CSV with its BOM. It runs in `pnpm test` (about 2 s) and is skipped, with a visible reason, when `soffice` is not on PATH and `SOFFICE_BIN` is unset.
+
 ### The export follows the displayed order (`export-display-order`)
 
 - **Fixed:** a CSV or Excel export of a BarChart is in the order the chart shows (largest first, or the natural order of `categoryOrder` `natural`) and no longer in database order; other widgets keep the query's `orderBy`. The rule is `displayOrder` in `@paneloom/catalog`, shared with the screen; the SQL of the run is unchanged.
