@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tooltips were clipped by the widget frame (`tooltip-portal`):** the header icons' tooltips (Show as table, Show query, Edit) opened above the trigger inside the shell's `overflow: clip`, so they were cut or invisible, and a long one ran past the shell's right edge. The design-system `Tooltip` now renders in a portal in `document.body` with `position: fixed`, placed from the trigger's box through the CSSOM (above, below when there is no room, 8 px inside the window), follows its trigger on scroll and resize, carries the trigger's `data-theme`, and has `z-index: var(--pl-z-tooltip)` (100, above the modal layer 40). `aria-describedby`, the 500 ms delay, Esc, the exit motion and the focus behaviour are as before. The tooltip of the filter note and of the inspector header no longer have their own placement rules. The layout check hovers the header icons of three widgets (light and dark, 1440 and 390 px) and requires all four corners of each tooltip to be visible (`elementFromPoint`), and now serves every page with the app's CSP and fails on a violation (none). Checked and not clipped: the line chart's hover card (kept inside its plot by `placeTooltip` in `line-chart.ts`), the Dashboard actions menu, the Select, multi-select and date-range popovers.
+
 ### Credit line links
 
 - The approved credit line ("Design — dokiart (dokiart.com) · Engineering — Andrii Prisniak") links `dokiart.com` to https://dokiart.com and the engineer's name to the owner's LinkedIn page, in `README.md`, `docs/README.md` (Markdown links) and the Storybook introduction (`target="_blank"` with `rel="noopener noreferrer"`). The visible text is unchanged. The plain-text files (`AUTHORS`, `NOTICE`, the token export README) are unchanged. Two tests pin the URLs.
