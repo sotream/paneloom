@@ -15,8 +15,13 @@ export {
   type Widget,
   type QuerySpec,
   type ComponentName,
+  MAX_JOINS,
+  MAX_JOIN_DEPTH,
+  type Join,
+  type Relation,
   type SourceSchema,
 } from "./schema.js";
+export { resolveJoins, type ResolvedJoin, type JoinIssue, type ResolveJoinsResult } from "./joins.js";
 export { describeQuery, queryDetails, periodOf, periodFilterIndex, emptyTitle, dataCoversText, dataSpanText, periodOutsideData, shortDateRange, shortDateSpan, humanField, tableNoun, type QueryDetails } from "./describe-query.js";
 export { LOW_CONFIDENCE, directionLines, storedAssumptions, shownAssumptions, choiceRows, choiceGroups, currentSortText, sortLabel, aliasName, CATEGORY_ORDER_LABEL, NOT_SORTED, type ChoiceRow } from "./reading.js";
 export { issueCodes, type IssueCode, type ValidationIssue } from "./issues.js";

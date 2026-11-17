@@ -7,12 +7,13 @@ Reference for `@paneloom/catalog` (`packages/catalog`): the contract between des
 ```
 Dashboard { version: 2, title, widgets: Widget[0..24] }
 Widget    { id, component, props, query, layout: {col, row, w, h}, confidence, pinned?: string[0..8], assumptions?: string[0..6], periodReading?: { said, chose } }
-QuerySpec { source, table, measures[], dimensions[], filters[], orderBy[], limit }
+QuerySpec { source, table, joins?: { table, as?, via? }[0..4], measures[], dimensions[], filters[], orderBy[], limit }
 ```
 
 - All objects are strict: an unknown key is an error. No default is ever applied; every array and `limit` is required, even when empty.
 - Every string rejects control characters, line separators, zero-width characters, the byte-order mark and bidirectional controls.
 - A query is plain data. Nothing in it is SQL; a `field` is only a name, checked against a source schema when one is supplied.
+- `joins` is optional (a dashboard without it is valid and unchanged; the version stays 2). Each join is many-to-one along one foreign key, always a `LEFT JOIN`, and its key is never written: there is no `on`, `type` or other key. At most 4 joins and 3 steps from the base table; `table` names the table to join, `as` (`[a-z][a-z0-9_]{0,62}`) renames it and is needed for a self-join or a second join to the same table, `via` names the relation when two lead from the same table to the same one. A measure with a `field`, a dimension and a condition may carry `table`, the base table or a join (`as`, else `table`); absent means the base table. `resolveJoins(query, relations, { maxJoins })` builds the join tree and is the one function the validator and the compiler share. A Filter has no joins and no `table`.
 - `layout` is 0-based on a 12-column grid (`col` 0 to 11, `row` 0 to 199, `w` 1 to 12, `h` 1 to 40). `confidence` is a number from 0 to 1.
 - `pinned` is optional (a dashboard saved without it stays valid; adding it did not change the version). It lists the paths a person set by hand: at most 8, no duplicates, each `/query/orderBy`, `/props/<key>` where `<key>` is a prop the widget's component accepts (a pin on `/props/polarity` of a `LineChart` is an error at `/pinned/<index>`), or `/props/columns/<field>/polarity` where `<field>` is a `delta` column of a `DataTable` (the direction of one column; a path that names no delta column of the widget, or a widget that is not a table, is `invalid_value`; adding this path did not change the version). Nothing else can be pinned: not `component`, `layout`, `id`, `confidence` or the rest of `query`. A pin is a path, not a value; a pinned path the widget does not have means "keep it absent". Only people set `pinned` (a dashboard save); the model neither sets nor changes it, see `docs/model.md`.
 - `assumptions` is optional (a dashboard saved without it stays valid at version 2; there is no migration): at most 6 sentences of 1 to 160 characters that pass the safe-text rule, for how the model read the request ("Latest month is Nov 2026", "Higher is better"). Only a model writes it; a person does not edit it and it cannot be pinned. The prompts do not ask for it yet, so a generated widget has none until a prompt change is measured (`docs/model.md`).
@@ -102,8 +103,14 @@ An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received
 | `missing_assumptions` | model output only (option `requireReason`): a widget with `confidence` below `LOW_CONFIDENCE` (0.6) has no assumptions; a `Filter` is exempt, a stored document is never checked |
 | `filter_too_many_values` | with a schema that knows `distinct` for a column: a `Filter` with `control` `select` or `multiselect` on a column with more than 50 distinct values (`expected` 50, `received` the count); a `date_range` Filter and a column with no count are not reported |
 | `pairing` | a pairing rule is broken |
+| `join_no_relation` | a joined table has no usable relation to a table attached before it (or the source lists no relations); the message does not say whether one exists that is not usable; `allowed` lists the tables that can be joined |
+| `join_ambiguous` | two or more relations fit a join: `allowed` lists their names, say which with `via` |
+| `join_fan_out` | the join would go from one row to many (a one-to-many step); the message names the table to start from |
+| `join_limit` | more joins than allowed (`/joins`), or a joined table more than 3 steps from the base (`/joins/<k>`) |
+| `join_alias` | a join's name (`as`, else `table`) equals the base table's or another join's; a self-join needs `as` |
+| `join_disabled` | joins are turned off (`maxJoins` 0) and the query has one |
 
-Source schemas are plain data: `{ sources: { [id]: { tables: { name, columns: { name, type }[] }[] } } }` with column types `number`, `text`, `boolean`, `date`, `timestamp`, `other`. Without one, only structure, layout and data requirements are checked.
+Source schemas are plain data: `{ sources: { [id]: { tables: { name, columns: { name, type }[] }[], relations?: { name, from, to }[] } } }` (a relation is a many-to-one foreign key from the table `from` to the table `to`, composite keys included as one) with column types `number`, `text`, `boolean`, `date`, `timestamp`, `other`. Without one, only structure, layout and data requirements are checked.
 
 ## Widget states
 
