@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { catalog } from "./catalog.js";
 import { issue, jsonType, mapZodIssue, type ValidationIssue } from "./issues.js";
+import { resolveJoins } from "./joins.js";
 import { layoutRules } from "./layout-rules.js";
 import { LOW_CONFIDENCE } from "./reading.js";
 import { FILTER_MAX_VALUES, widgetSchema, type ColumnType, type Dashboard, type SourceSchema, type Widget } from "./schema.js";
@@ -104,6 +105,20 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
     );
 
   if (w.component === "Filter" && w.periodReading !== undefined) add("invalid_value", "/periodReading", "A Filter has no period to read.", { received: "periodReading" });
+
+  // a Filter lists the values of one column of its own table; a count of rows has no column to name a table for
+  if (w.component === "Filter") {
+    if (q.joins !== undefined && q.joins.length > 0) add("invalid_value", "/query/joins", "A Filter does not join.", { received: "joins" });
+    const refs = [["measures", q.measures], ["dimensions", q.dimensions], ["filters", q.filters]] as const;
+    for (const [key, list] of refs)
+      list.forEach((r, k) => {
+        if (r.table !== undefined) add("invalid_value", `/query/${key}/${k}/table`, "A Filter reads one table: leave table out.", { received: "table" });
+      });
+  }
+  q.measures.forEach((m, k) => {
+    if (m.field === undefined && m.table !== undefined)
+      add("invalid_value", `/query/measures/${k}/table`, "A count of rows has no column: leave table out, or name a field.", { received: "table" });
+  });
 
   if (env.earlier.some((e) => e.id === w.id)) add("duplicate_id", "/id", `Another widget already uses the id "${w.id}".`, { received: w.id });
 
@@ -269,10 +284,32 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
     add("unknown_table", "/query/table", `Unknown table "${q.table}".`, { allowed: tables.map((t) => t.name), received: q.table });
     return out;
   }
-  const cols = new Map(table.columns.map((c) => [c.name, c.type]));
-  const distinct = new Map(table.columns.flatMap((c) => (c.distinct === undefined ? [] : [[c.name, c.distinct] as const])));
-  const names = table.columns.map((c) => c.name);
-  const column = (field: string, rel: string): ColumnType | undefined => {
+  // the table a reference names: the base table, or the real table a join name stands for
+  const lookup = (t: { name: string; columns: { name: string; type: ColumnType; distinct?: number }[] }) => ({
+    cols: new Map(t.columns.map((c) => [c.name, c.type])),
+    distinct: new Map(t.columns.flatMap((c) => (c.distinct === undefined ? [] : [[c.name, c.distinct] as const]))),
+    names: t.columns.map((c) => c.name),
+  });
+  const byName = new Map([[table.name, lookup(table)]]);
+  const joins = w.component === "Filter" ? [] : (q.joins ?? []);
+  const hasRef = w.component !== "Filter" && [...q.measures, ...q.dimensions, ...q.filters].some((r) => r.table !== undefined);
+  if (joins.length > 0 || hasRef) {
+    for (const [k, j] of joins.entries())
+      if (!tables.some((t) => t.name === j.table)) {
+        add("unknown_table", `/query/joins/${k}/table`, `Unknown table "${j.table}".`, { allowed: tables.map((t) => t.name), received: j.table });
+        return out;
+      }
+    const r = resolveJoins(q, sources[q.source]!.relations ?? []);
+    if (!r.ok) {
+      add(r.issue.code, `/query${r.issue.path}`, r.issue.message, r.issue.allowed === undefined ? {} : { allowed: r.issue.allowed });
+      return out;
+    }
+    for (const j of r.joins) byName.set(j.name, lookup(tables.find((t) => t.name === j.table)!));
+  }
+  // a Filter's table is already refused above; its column is then read in the base table
+  const of = (ref: string | undefined) => (ref === undefined ? undefined : byName.get(ref)) ?? byName.get(table.name)!;
+  const column = (field: string, rel: string, ref: string | undefined): ColumnType | undefined => {
+    const { cols, names } = of(ref);
     const t = cols.get(field);
     if (t === undefined) add("unknown_column", rel, `Unknown column "${field}".`, { allowed: names, received: field });
     return t;
@@ -283,23 +320,23 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
   q.measures.forEach((m, k) => {
     if (m.field === undefined) return;
     const rel = `/query/measures/${k}/field`;
-    const t = column(m.field, rel);
+    const t = column(m.field, rel, m.table);
     const need = MEASURE_TYPES[m.agg];
     if (t !== undefined && need && !need.includes(t)) mismatch(rel, need, t);
   });
   q.dimensions.forEach((dim, k) => {
     const rel = `/query/dimensions/${k}/field`;
-    const t = column(dim.field, rel);
+    const t = column(dim.field, rel, dim.table);
     if (t === undefined) return;
     const timed = dim.bucket !== undefined || (w.component === "Filter" && w.props.control === "date_range");
     if (timed && t !== "date" && t !== "timestamp") mismatch(rel, ["date", "timestamp"], t);
     // a list of values is for a column that has few: a select or multiselect on one with more than FILTER_MAX_VALUES is not a control
-    const count = distinct.get(dim.field);
+    const count = of(dim.table).distinct.get(dim.field);
     if (w.component === "Filter" && (w.props.control === "select" || w.props.control === "multiselect") && count !== undefined && count > FILTER_MAX_VALUES)
       add("filter_too_many_values", rel, `A filter lists the values of a column; "${dim.field}" has about ${count}, more than ${FILTER_MAX_VALUES}. Leave this filter out.`, { expected: FILTER_MAX_VALUES, received: count });
   });
   q.filters.forEach((f, k) => {
-    const t = column(f.field, `/query/filters/${k}/field`);
+    const t = column(f.field, `/query/filters/${k}/field`, f.table);
     if (t === undefined || f.op === "is_null" || f.op === "is_not_null") return;
     const fits = OP_TYPES[f.op] ?? [];
     if (!fits.includes(t)) return mismatch(`/query/filters/${k}/op`, fits, t);
