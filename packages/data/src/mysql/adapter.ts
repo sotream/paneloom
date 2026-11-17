@@ -62,7 +62,8 @@ export function createMysqlAdapter(options?: { capabilities?: Capabilities }): D
         return new MysqlConnection(pool, opts, database, flavorOf(version), version, sessions);
       } catch (err) {
         for (const s of sessions) s.destroy(); // a connect that timed out leaves its socket open
-        await pool.end().catch(() => undefined);
+        // ending the pool of a server that stopped answering must not hold the rejection back
+        await Promise.race([pool.end().catch(() => undefined), new Promise((r) => setTimeout(r, 2000))]);
         throw err instanceof DataError ? err : mapMysqlError(err, "connection_failed");
       }
     },

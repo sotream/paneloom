@@ -24,6 +24,8 @@ A `mysql` source is checked at registration the way a PostgreSQL one is: the ada
 
 MariaDB names `REPLICATION CLIENT` `BINLOG MONITOR` (and `REPLICATION SLAVE ADMIN`, `SLAVE MONITOR` and similar from 10.5). The check does not know those names, so they count as privileges that change data and **refuse the role**: do not give the reading account `BINLOG MONITOR`, or any privilege that is not in the harmless list above. On MySQL and MariaDB the read-only transaction does not stop `SELECT ... INTO OUTFILE`, `GET_LOCK`, user variables or writes to temporary tables; the SQL check and this account check are what stop them.
 
+Text comparison follows the collation of the column on MySQL and MariaDB: under the usual case-insensitive collations (`utf8mb4_0900_ai_ci`, `utf8mb4_general_ci`) `eq`, `in` and `not_in` treat `Paid` and `paid` as one value, `count_distinct`, `GROUP BY` and the distinct counts of the schema count them once, and under an accent-insensitive collation `é` and `e` are one, where PostgreSQL compares exactly. `contains` and `starts_with` ignore case on both. A `DATETIME` column has no time zone and is read as UTC (the session time zone is `+00:00`, so a `TIMESTAMP` is read in UTC too); a database that stores local time is bucketed by its local clock. A `tinyint(1)` column is a boolean, with any non-zero value true. A number filter is sent as a double, so an equality on a `DECIMAL` with more than 15 significant digits can miss.
+
 ## Read-only enforcement
 
 Five layers, each tested on its own:

@@ -8,13 +8,13 @@ export const operations: Doc = {
   "/api/v1/sources": {
     get: { summary: "List sources", codes: [200, ...err] },
     post: {
-      summary: "Register a PostgreSQL source with url (a URL with a user and a password) or with host, database, user and password (port?, sslmode? verify-full, no-verify or disable, never both); caCertificate? is a PEM bundle of up to 256 certificates and 512 KB; key? is derived from the name when absent; 422 carries reason (host_unreachable, auth_failed, database_missing, schema_missing, ssl_required, ssl_unsupported, certificate_untrusted, ssl_failed, other); the source view has hasCaCertificate and, when the role can create tables, warnings",
+      summary: "Register a PostgreSQL source (type postgres) or a MySQL or MariaDB source (type mysql: port? default 3306, no schema, a mysql:// url whose only query parameter is sslmode) with url (a URL with a user and a password) or with host, database, user and password (port?, sslmode? verify-full, no-verify or disable, never both); caCertificate? is a PEM bundle of up to 256 certificates and 512 KB; key? is derived from the name when absent; 422 carries reason (host_unreachable, auth_failed, database_missing, schema_missing, ssl_required, ssl_unsupported, certificate_untrusted, ssl_failed, auth_unsupported, other) and, for auth_unsupported when the driver named it, plugin; the source view has hasCaCertificate, flavor (mysql or mariadb, for a mysql source), when the role can create tables warnings, and capabilities { estimate: false } when the cost guard is on and the source cannot be estimated",
       body: ["name", "type", "key?", "url?", "host?", "port?", "database?", "user?", "password?", "schema?", "sslmode?", "caCertificate?", "currency?"], codes: [201, 400, 409, 413, 415, 422, 429, ...err],
     },
   },
   "/api/v1/sources/test": {
     post: {
-      summary: "Admin: try a connection and store nothing. The fields only (host, database, user, password, port?, sslmode?, schema?, caCertificate?); 200 { ok, tables, truncated? } or 422 with reason; limited per actor and over all actors",
+      summary: "Admin: try a connection and store nothing. The fields only (type? postgres, the default, or mysql; host, database, user, password, port?, sslmode?, schema? for postgres, caCertificate?); 200 { ok, tables, truncated? } or 422 with reason (and plugin for auth_unsupported); limited per actor and over all actors",
       body: ["host", "database", "user", "password", "type?", "port?", "schema?", "sslmode?", "caCertificate?"], codes: [200, 400, 403, 413, 415, 422, 429, ...err],
     },
   },

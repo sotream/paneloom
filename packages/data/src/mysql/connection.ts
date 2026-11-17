@@ -122,28 +122,48 @@ export function openPool(options: Options): { pool: mysql.Pool; sessions: Set<Se
   return { pool, sessions };
 }
 
-/** The connect check: the version and the visibility of the database, cut off after `CONNECT_CHECK_MS` if the server stops answering after the handshake. */
+/**
+ * The connect check: the version and the visibility of the database. The whole of it, the wait for a session included, has one hard deadline of
+ * `CONNECT_CHECK_MS`: a server that stops answering after the handshake never answers the query, and the driver does not reject a pending
+ * query when its socket is destroyed, so the deadline rejects by itself and destroys the session.
+ */
 export async function checkDatabase(pool: mysql.Pool, sessions: Set<Session>, database: string): Promise<{ version: string; visible: boolean }> {
-  const c = await pool.getConnection();
-  sessions.add(c);
-  c.on("error", () => undefined);
-  let broken = false;
-  const giveUp = setTimeout(() => {
-    broken = true;
-    c.destroy();
-  }, CONNECT_CHECK_MS);
-  try {
-    const [v] = await c.query<mysql.RowDataPacket[]>("SELECT VERSION() AS v");
-    const [s] = await c.execute<mysql.RowDataPacket[]>("SELECT 1 AS ok FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?", [database]);
+  let expired = false;
+  let c: Session | undefined;
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      expired = true;
+      c?.destroy();
+      reject(new DataError("connection_failed", "The data source connection failed.", { details: { reason: "other" } }));
+    }, CONNECT_CHECK_MS);
+  });
+  const work = (async () => {
+    const got = await pool.getConnection();
+    c = got;
+    sessions.add(got);
+    got.on("error", () => undefined);
+    if (expired) {
+      got.destroy(); // the deadline passed while the session was being made
+      throw new DataError("connection_failed", "The data source connection failed.", { details: { reason: "other" } });
+    }
+    const [v] = await got.query<mysql.RowDataPacket[]>("SELECT VERSION() AS v");
+    const [s] = await got.execute<mysql.RowDataPacket[]>("SELECT 1 AS ok FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?", [database]);
     return { version: String(v[0]?.["v"] ?? ""), visible: s.length > 0 };
-  } catch (err) {
-    broken = true;
-    throw err;
+  })();
+  work.catch(() => undefined); // when the deadline wins, the late failure of the destroyed session is not reported
+  let broken = true;
+  try {
+    const r = await Promise.race([work, deadline]);
+    broken = false;
+    return r;
   } finally {
-    clearTimeout(giveUp);
-    sessions.delete(c);
-    if (broken) c.destroy();
-    else c.release();
+    clearTimeout(timer);
+    if (c) {
+      sessions.delete(c);
+      if (broken || expired) c.destroy();
+      else c.release();
+    }
   }
 }
 
