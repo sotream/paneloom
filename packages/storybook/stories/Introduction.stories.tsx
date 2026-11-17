@@ -13,7 +13,14 @@ export const Introduction: Story = {
         The components a Paneloom dashboard is made of, shown in every state, in the light and the dark theme. Switch the theme in the toolbar.
       </p>
       <p className="pl-t-label" style={{ margin: 0, color: "var(--color-text-muted)" }}>
-        Design — dokiart (dokiart.com) · Engineering — Andrii Prisniak
+        Design — dokiart (
+        <a href="https://dokiart.com" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>
+          dokiart.com
+        </a>
+        ) · Engineering —{" "}
+        <a href="https://www.linkedin.com/in/andrii-prisniak/" target="_blank" rel="noopener noreferrer" style={{ color: "inherit" }}>
+          Andrii Prisniak
+        </a>
       </p>
     </main>
   ),
