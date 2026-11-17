@@ -500,7 +500,7 @@ describe("upload a CSV", () => {
     expect(screen.getByText("sales.csv")).toBeTruthy();
     expect(screen.getByText("Choose another file")).toBeTruthy();
     expect(screen.queryByLabelText("Key")).toBeNull();
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("sales");
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Sales");
   });
 
   it("the hint under Name shows the key the server will derive", async () => {
@@ -518,7 +518,7 @@ describe("upload a CSV", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     const c = (await api.waitForCalls("POST", `${S}/csv`, 1))[0];
     expect(c?.query.has("key")).toBe(false);
-    expect(c?.query.get("name")).toBe("sales");
+    expect(c?.query.get("name")).toBe("Sales");
     expect(c?.headers["content-type"]).toBe("text/csv");
     expect(c?.headers["x-paneloom-filename"]).toBe("sales.csv");
     expect(screen.getByText("2 rows, 3 columns")).toBeTruthy();
@@ -588,7 +588,7 @@ describe("upload a CSV", () => {
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.getByText("sales.csv")).toBeTruthy();
     expect(screen.getByText("Choose another file")).toBeTruthy();
-    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("sales");
+    expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Sales");
     await waitFor(() => expect(document.activeElement).toBe(fileInput()));
   });
 
@@ -620,7 +620,7 @@ describe("upload a CSV", () => {
       await waitFor(() => expect(zoneLine()).toMatch(w));
       expect(fileInput().getAttribute("aria-invalid")).toBe("true");
       expect(screen.queryByRole("alert")).toBeNull();
-      expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("sales");
+      expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Sales");
     }
     expect(JSON.stringify([...document.querySelectorAll("p")].map((p) => p.textContent))).not.toMatch(/csv_|payload_too_large|unsupported_media_type/);
   });

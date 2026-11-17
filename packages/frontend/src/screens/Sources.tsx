@@ -48,6 +48,7 @@ import {
   USER_HINT,
 } from "../messages.js";
 import type { SourceView } from "../types.js";
+import { nameFromFile } from "../source-name.js";
 import { ReplaceFile } from "./ReplaceFile.js";
 import { TrashIcon } from "@paneloom/design-system";
 import { Badge, Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
@@ -435,8 +436,7 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
     const picked = files[0];
     setFile(picked);
     setFileError(undefined);
-    const base = picked.name.replace(/\.[^.]*$/, "");
-    f.set("name", base);
+    f.set("name", nameFromFile(picked.name));
   }
 
   async function submit(e: FormEvent) {
