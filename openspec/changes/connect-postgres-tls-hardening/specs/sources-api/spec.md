@@ -232,16 +232,31 @@ A failure to connect in `POST /api/v1/sources` and `POST /api/v1/sources/test` S
 
 ### Requirement: A CA certificate for the server
 
-`caCertificate` (optional in both forms of `POST /api/v1/sources` and in `POST /api/v1/sources/test`) SHALL be a string of at most 65536 characters that holds one to 20 PEM certificates and nothing else: blocks that start with `-----BEGIN CERTIFICATE-----` and end with `-----END CERTIFICATE-----` around base64 lines, separated by whitespace, with `\n` or `\r\n` line ends, each of which SHALL be read as an X.509 certificate by `crypto.X509Certificate`. Any other content (text before, between or after the blocks, another PEM label such as a private key, a certificate request or `TRUSTED CERTIFICATE`) SHALL be refused. The refusals SHALL be `400` `invalid_request` at `/caCertificate` with these fixed sentences, none of which contains any part of the value: "The CA certificate must be one or more PEM certificates (-----BEGIN CERTIFICATE-----) and nothing else.", "The CA certificate is larger than 64 KB.", "Send at most 20 certificates.", "One of the certificates could not be read." and, when `sslmode` is `disable` or `no-verify`, "A CA certificate is used only with Verify full." The accepted value SHALL be normalised (each certificate as the PEM that the parser prints, joined by one `\n`, with a final `\n`) before it is stored and used. The certificates SHALL be the only authorities the service trusts for that source (the driver's `ssl.ca`, as `sslrootcert` is for `psql`); a certificate that is the server's own self-signed certificate is accepted for this purpose. The value SHALL be stored encrypted ("A source stores its CA certificate"), SHALL never be returned (a source says only `hasCaCertificate`), and SHALL NOT be logged, put in an audit entry, a metric label, an error or an issue message. A path to a certificate file SHALL NOT be accepted anywhere: the PEM is sent as text.
+`caCertificate` (optional in both forms of `POST /api/v1/sources` and in `POST /api/v1/sources/test`) SHALL be a string of at most 524288 characters (512 KiB, counted on the value as sent, before it is normalised) that holds one to 256 PEM certificates and nothing else: blocks that start with `-----BEGIN CERTIFICATE-----` and end with `-----END CERTIFICATE-----` around base64 lines, separated by whitespace, with `\n` or `\r\n` line ends, each of which SHALL be read as an X.509 certificate by `crypto.X509Certificate`. Any other content (text before, between or after the blocks, another PEM label such as a private key, a certificate request or `TRUSTED CERTIFICATE`) SHALL be refused. The refusals SHALL be `400` `invalid_request` at `/caCertificate` with these fixed sentences, none of which contains any part of the value: "The CA certificate must be one or more PEM certificates (-----BEGIN CERTIFICATE-----) and nothing else.", "The CA certificate is larger than 512 KB.", "Send at most 256 certificates.", "One of the certificates could not be read." and, when `sslmode` is `disable` or `no-verify`, "A CA certificate is used only with Verify full." The accepted value SHALL be normalised (each certificate as the PEM that the parser prints, joined by one `\n`, with a final `\n`) before it is stored and used. The certificates SHALL be the only authorities the service trusts for that source (the driver's `ssl.ca`, as `sslrootcert` is for `psql`); a certificate that is the server's own self-signed certificate is accepted for this purpose. The value SHALL be stored encrypted ("A source stores its CA certificate"), SHALL never be returned (a source says only `hasCaCertificate`), and SHALL NOT be logged, put in an audit entry, a metric label, an error or an issue message. A path to a certificate file SHALL NOT be accepted anywhere: the PEM is sent as text. The checks SHALL run in this order: type and size (at most 524288 characters), the PEM structure, the count (at most 256), then the reading of each certificate; a value of exactly 524288 characters and one of exactly 256 certificates SHALL be accepted when they are otherwise valid. The JSON body limit of these routes (1 MiB, unchanged) is larger than the largest value with its JSON escapes, so a value at the cap is a `400` or a `201`, never a `413`; a body over 1 MiB is `413` `payload_too_large`, as on every JSON route.
 
 #### Scenario: Valid values
 
 - **WHEN** a source is registered with `caCertificate` that holds one PEM certificate, with the same certificate with `\r\n` line ends and a blank line after it, and with a bundle of 3 certificates
 - **THEN** each is `201` and `hasCaCertificate` is `true`
 
+#### Scenario: A bundle the size of the AWS RDS global bundle
+
+- **WHEN** a source is registered with a bundle of 100 certificates of about 2 KB each (about 200 KB), and one of exactly 256 certificates, and one of 256 certificates and exactly 524288 characters in all
+- **THEN** each is `201` with `hasCaCertificate` `true`, the stored value opens and holds all the certificates, a connection that verifies against one of them succeeds
+
+#### Scenario: The boundaries
+
+- **WHEN** `caCertificate` holds 257 certificates, and when it is valid but 524289 characters long
+- **THEN** the first is `400` at `/caCertificate` with "Send at most 256 certificates." and the second is `400` with "The CA certificate is larger than 512 KB.", and no source was stored
+
+#### Scenario: The body limit
+
+- **WHEN** a request body of 1048577 bytes is sent to `POST /api/v1/sources`, and one with a `caCertificate` of 524288 characters
+- **THEN** the first is `413` `payload_too_large` and the second is not (it is `201` or the `400` of the value, never `413`)
+
 #### Scenario: Invalid values
 
-- **WHEN** `caCertificate` is a PEM private key, a certificate with a line of text before it, `-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----`, 21 certificates, a string of 65537 characters, `""` and `5`
+- **WHEN** `caCertificate` is a PEM private key, a certificate with a line of text before it, `-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----`, `""` and `5`
 - **THEN** each is `400` at `/caCertificate` with the sentence for its case (the empty string and the number with the first one) and no source was stored
 
 #### Scenario: With a mode that does not verify
