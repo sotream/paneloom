@@ -16,7 +16,7 @@ export interface ApiDeps {
   metrics: Metrics;
   log: Log;
   provider: ModelProvider;
-  adapter: DataSourceAdapter<{ url: string; schema?: string; maxConnections?: number }>;
+  adapter: DataSourceAdapter<{ url: string; schema?: string; ca?: string; maxConnections?: number }>;
   /** One shared pool per source. */
   pools: SourcePools;
   version: string;
@@ -28,6 +28,10 @@ export type SourceRow = {
   name: string;
   type: "postgres" | "csv";
   config_ciphertext: string | null;
+  /** The CA certificate, sealed with the additional data `<id>:ca`; null when the source has none. */
+  ca_ciphertext: string | null;
+  /** What was found when the source was connected (`role_can_create`); null or empty means nothing. */
+  role_warnings: { code: string; schema: string }[] | null;
   pg_schema: string | null;
   dataset_id: string | null;
   dataset: { table: string; rowCount: number; columns: { name: string; type: string }[] } | null;

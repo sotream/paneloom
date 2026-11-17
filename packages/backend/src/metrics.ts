@@ -8,7 +8,7 @@ const METHODS = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"];
 const KINDS = ["generate", "edit", "chat", "run"];
 const STATUSES = ["ok", "partial", "clarification", "failed", "rejected", "timeout", "unreachable", "conflict"];
 const QUERY_STATUSES = ["ok", "rejected", "timeout", "unreachable"];
-const LIMITS = ["requests", "model", "auth_failures", "run_actor", "run_source"];
+const LIMITS = ["requests", "model", "source_test", "source_test_global", "auth_failures", "run_actor", "run_source"];
 const BUDGETS = ["source_queries", "model_tokens"];
 const BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30];
 
