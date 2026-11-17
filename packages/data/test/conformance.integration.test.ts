@@ -4,14 +4,14 @@ import { runConformance } from "../src/conformance/index.js";
 import { unsafeExecuteForTests } from "../src/testing/index.js";
 import { adapter, postgresSubject } from "./subject.js";
 
-const IDS = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "compile.distinct", "execute.results", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
+const IDS = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "compile.distinct", "execute.results", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "estimate.shape", "estimate.guard", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
 
 describe("the Postgres adapter", () => {
   it("passes the suite", async () => {
     const subject = postgresSubject();
     const report = await runConformance(subject);
     expect(report.results.filter((r) => r.status === "failed")).toEqual([]);
-    expect(report).toMatchObject({ adapterType: "postgres", ok: true, failed: 0, skipped: 1, passed: 18 });
+    expect(report).toMatchObject({ adapterType: "postgres", ok: true, failed: 0, skipped: 1, passed: 20 });
     expect(report.results.map((r) => r.id)).toEqual(IDS);
     const skipped = report.results.filter((r) => r.status === "skipped");
     expect(skipped.map((r) => r.id)).toEqual(["compile.unsupported-capability"]);
@@ -39,6 +39,7 @@ const wrap = (real: DataSourceAdapter<never>, over: Partial<DataSourceAdapter<ne
   introspect: (c, o) => real.introspect(c, o),
   compile: (s, sc, o) => real.compile(s, sc, o),
   execute: (c, q, l) => real.execute(c, q, l),
+  estimate: (c, q, o) => real.estimate!(c, q, o),
   ...over,
 });
 
@@ -50,6 +51,8 @@ const mutants: Mutant[] = [
     wrap: (r) => wrap(r, { compile: (s, sc, o) => { const c = r.compile(s, sc, o); return { ...c, sql: c.sql.replace(/\$(\d+)/g, (_, n: string) => JSON.stringify(c.params[Number(n) - 1])) } as Compiled; } }),
   },
   { name: "execute runs forged objects", failing: ["readonly.forged-compiled"], wrap: (r) => wrap(r, { execute: async (c, q, l) => { try { return await r.execute(c, q, l); } catch (e) { if (e instanceof DataError && ["invalid_compiled", "not_a_select"].includes(e.code)) return { columns: [], rows: [], rowCount: 0, truncated: false, durationMs: 0 }; throw e; } } }) },
+  { name: "estimate returns a negative number", failing: ["estimate.shape"], wrap: (r) => wrap(r, { estimate: async (c, q, o) => ({ ...(await r.estimate!(c, q, o)), totalCost: -1 }) }) },
+  { name: "execute ignores the guard", failing: ["estimate.guard"], wrap: (r) => wrap(r, { execute: (c, q, l: Limits) => { const { guard: _g, ...rest } = l; void _g; return r.execute(c, q, rest); } }) },
   { name: "execute ignores the signal", failing: ["execute.cancel"], wrap: (r) => wrap(r, { execute: (c, q, l) => { const { signal: _s, ...rest } = l; void _s; return r.execute(c, q, rest); } }) },
   {
     name: "close throws the second time", failing: ["close.idempotent"],

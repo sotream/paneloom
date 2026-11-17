@@ -117,6 +117,22 @@ describe("progressive loading", () => {
     expect(within(s).queryByRole("alert")).toBeNull();
   });
 
+  it("a refusal as too heavy shows the sentence of its numbers, with Retry, and no raw text", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    let n = 0;
+    api.on("POST", run("leads-total"), () => (n++ ? ok("leads-total") : { status: 422, body: { error: "query_too_expensive", message: "RAW-SERVER-TEXT", reason: "rows", estimated: 12000000, limit: 5000000, plan: "Seq Scan on leads" } }));
+    const { user } = renderCanvas(api);
+    const s = section("Leads");
+    const alert = await within(s).findByRole("alert");
+    expect(alert.textContent).toContain("E_QUERY_TOO_EXPENSIVE");
+    expect(alert.textContent).toContain("This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter.");
+    expect(alert.textContent).not.toMatch(/RAW-SERVER-TEXT|Seq Scan|QUERY_MAX/);
+    await user.click(within(s).getByRole("button", { name: "Retry" }));
+    expect(await within(s).findByText("30")).toBeTruthy();
+    expect(n).toBe(2);
+  });
+
   it.each([
     ["source_unreachable", "The data source could not be reached.", "E_SOURCE_UNREACHABLE"],
     ["query_rejected", "This query can't be run on the source as it is. Try editing the widget.", "E_QUERY_REJECTED"],
