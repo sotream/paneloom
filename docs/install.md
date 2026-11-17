@@ -45,7 +45,9 @@ Open the address, sign in with `AUTH_TOKEN`. Token mode is for one person or a t
 
 ## Connect a source
 
-Create a read-only role first; the script is in [data-sources.md](data-sources.md). Then in Sources choose "Connect PostgreSQL", give a key (lowercase letters, digits, underscore), a name, the connection URL and, if needed, a schema. The URL is stored encrypted and is never shown again. Paneloom works read-only even with a writable role, but the role is the last layer of defence, so use a read-only one.
+Create a read-only role first; the script is in [data-sources.md](data-sources.md). Then in Sources choose "Connect PostgreSQL" and give a name, the connection (host, port, database, user and password, or a connection URL with a user and a password; the dialog of this version still asks for a key and a URL, the fields come with its next change) and, if needed, a schema. The connection is stored encrypted and is never shown again. Paneloom works read-only even with a writable role, but the role is the last layer of defence, so use a read-only one.
+
+**The connection is encrypted and verified by default.** For every host except `localhost`, `127.0.0.1` and `::1` the SSL mode is `verify-full` (the server's certificate is checked, and the name in it): a server with a public certificate needs nothing more; a server with a private or self-signed certificate needs its CA certificate (PEM, `caCertificate` in the API), or SSL mode `no-verify` ("Encrypt without verifying"), which encrypts but does not stop a man-in-the-middle. **The Compose database, and any database without TLS that is not on `localhost`, fails the first test** (it is reached by its service name, for example `postgres`, or by `host.docker.internal`, and the official image has no TLS): choose SSL mode `disable` ("Disable" under Advanced) if you trust the network; in a connection URL that is `?sslmode=disable`. `disable` sends the password and the data without encryption.
 
 Or choose "Upload CSV": the file goes to the sandbox database. Formulas are not run.
 

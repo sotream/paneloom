@@ -13,6 +13,10 @@ export interface Limits {
   requests: SlidingWindow | undefined;
   model: SlidingWindow | undefined;
   authFailures: SlidingWindow | undefined;
+  /** `POST /sources/test` and `POST /sources` (they open a connection to a host the caller names), per actor. */
+  sourceTest: SlidingWindow | undefined;
+  /** `POST /sources/test` only, one window for all actors (an admin can make any number of tokens). */
+  sourceTestGlobal: SlidingWindow | undefined;
   runs: RunSlots;
   trust: BlockList | undefined;
   budgets: Budgets;
@@ -28,6 +32,8 @@ export function createLimits(config: LimitConfig, pool: pg.Pool, log: Log, now: 
     requests: make(config.limits.requests, now),
     model: make(config.limits.model, now),
     authFailures: make(config.limits.authFailures, now),
+    sourceTest: make(config.limits.sourceTest, now),
+    sourceTestGlobal: make(config.limits.sourceTestGlobal, now),
     runs: new RunSlots(config.limits.runsPerActor, config.limits.runsPerSource),
     trust: config.limits.trust,
     budgets: new Budgets(pool, log, now),

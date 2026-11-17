@@ -1,10 +1,12 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { deriveSourceKey } from "@paneloom/catalog";
 import { describeEgress, modelNameOf } from "@paneloom/model";
-import { DataError, dropDataset, loadCsv, type PostgresConnection } from "@paneloom/data";
+import { DataError, dropDataset, loadCsv, type Connection, type PostgresConnection } from "@paneloom/data";
 import { encryptSecret } from "../crypto.js";
 import { rank, SAMPLES_ROLE } from "../auth/roles.js";
-import { audit, insertAudit, introspect, withSource } from "./access.js";
+import { audit, insertAudit, introspect, reasonOf, withSource, type Unreachable } from "./access.js";
+import { readConnection } from "./connection.js";
 import type { ApiDeps, SourceRow } from "./context.js";
 import { findSource, getSettings, sourceView } from "./store.js";
 import { ApiError, bodyObject, invalid, SOURCE_KEY, textField, type Issue } from "./util.js";
@@ -22,23 +24,13 @@ function readCurrency(value: unknown, path: string, issues: Issue[]): string | n
 
 const isUniqueViolation = (err: unknown): boolean => (err as { code?: string }).code === "23505";
 
-function validUrl(v: unknown): v is string {
-  if (typeof v !== "string") return false;
-  try {
-    const u = new URL(v);
-    return (u.protocol === "postgres:" || u.protocol === "postgresql:") && (u.hostname !== "" || (u.searchParams.get("host") ?? "") !== "");
-  } catch {
-    return false;
-  }
-}
-
 const ROLE_WRITABLE = "This database user can change data. Use a read-only role.";
 
 /**
  * A source role that can change data is refused: the database layer of the read-only guarantee needs a role that cannot (audit L4).
  * Returns the warnings of a role that can only create tables (`CREATE` on the schema or the database): the source connects.
  */
-async function assertReadOnlyRole(deps: ApiDeps, row: SourceRow, onUnreachable: () => ApiError): Promise<{ code: string; schema: string }[]> {
+async function assertReadOnlyRole(deps: ApiDeps, row: SourceRow, onUnreachable: Unreachable): Promise<{ code: string; schema: string }[]> {
   return withSource(
     deps,
     row,
@@ -62,6 +54,43 @@ async function keyTaken(deps: ApiDeps, key: string): Promise<boolean> {
   return (rowCount ?? 0) > 0;
 }
 
+const KEY_TAKEN = () => new ApiError(409, "source_key_taken", "A source with this key exists.");
+
+/**
+ * Runs `insert` with the key of the source: the explicit one, or one derived from the name against the keys in use. A derived key that another
+ * request took first (the unique index refuses it) is derived again, at most 5 times in all; an explicit one that is taken is `409`.
+ */
+async function insertWithKey(deps: ApiDeps, explicit: string | undefined, name: string, insert: (key: string) => Promise<void>): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    const key = explicit ?? deriveSourceKey(name, (await deps.pool.query<{ key: string }>("SELECT key FROM sources")).rows.map((r) => r.key));
+    try {
+      return await insert(key);
+    } catch (err) {
+      if (!isUniqueViolation(err)) throw err;
+      if (explicit !== undefined || attempt >= 5) throw KEY_TAKEN();
+    }
+  }
+}
+
+/** The keys that only the registration of a source has: `name`, `key` (optional) and `currency`. */
+function commonKeys() {
+  const got = { name: "", key: undefined as string | undefined, currency: null as string | null };
+  const read = (body: Record<string, unknown>, issues: Issue[]) => {
+    got.currency = readCurrency(body["currency"], "/currency", issues) ?? null;
+    if (body["key"] !== undefined) {
+      const key = textField(body, "key", 1, 32, issues);
+      if (key !== "" && !SOURCE_KEY.test(key)) issues.push({ path: "/key", message: "Must match ^[a-z][a-z0-9_]{0,31}$." });
+      got.key = key;
+    }
+    if (body["name"] === undefined) issues.push({ path: "/name", message: "Required." });
+    else got.name = textField(body, "name", 1, 80, issues);
+  };
+  return { got, read };
+}
+
+/** The probe of `POST /sources/test` ends, connection closed, within this time. */
+const PROBE_DEADLINE_MS = 20_000;
+
 export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route): void {
   route("/api/v1/sources", {
     GET: async () => {
@@ -69,50 +98,88 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       return { sources: rows.map(sourceView) };
     },
     POST: async (req, reply) => {
-      const body = bodyObject(req.body, ["key", "name", "type", "url", "schema", "currency"], ["key", "name", "type", "url"]);
-      const issues: Issue[] = [];
-      const currency = readCurrency(body["currency"], "/currency", issues) ?? null;
-      const key = textField(body, "key", 1, 32, issues);
-      if (key !== "" && !SOURCE_KEY.test(key)) issues.push({ path: "/key", message: "Must match ^[a-z][a-z0-9_]{0,31}$." });
-      const name = textField(body, "name", 1, 80, issues);
-      if (body["type"] !== "postgres") issues.push({ path: "/type", message: 'Must be "postgres".' });
-      if (!validUrl(body["url"])) issues.push({ path: "/url", message: "Must be a postgres:// or postgresql:// URL." });
-      let schema = "public";
-      if (body["schema"] !== undefined) {
-        const s = body["schema"];
-        if (typeof s !== "string" || s.length < 1 || s.length > 63 || s.includes("\0")) issues.push({ path: "/schema", message: "Must be a string of 1 to 63 characters." });
-        else schema = s;
-      }
-      if (issues.length > 0) throw invalid(issues);
-      if (await keyTaken(deps, key)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
+      const common = commonKeys();
+      const { connection } = readConnection(req.body, "register", common.read);
+      const { name, key, currency } = common.got;
+      if (key !== undefined && (await keyTaken(deps, key))) throw KEY_TAKEN();
       const id = randomUUID();
-      const url = body["url"] as string;
+      const secretKey = deps.config.secretKey;
       const row = {
-        id, key, name, type: "postgres", config_ciphertext: encryptSecret(deps.config.secretKey, id, url), pg_schema: schema,
-        dataset_id: null, dataset: null, currency, created_at: new Date(),
+        id, key: key ?? deriveSourceKey(name), name, type: "postgres", config_ciphertext: encryptSecret(secretKey, id, connection.url),
+        ca_ciphertext: connection.ca === undefined ? null : encryptSecret(secretKey, `${id}:ca`, connection.ca), role_warnings: null,
+        pg_schema: connection.schema, dataset_id: null, dataset: null, currency, created_at: new Date(),
       } satisfies SourceRow;
-      // proves the connection and the schema before anything is stored
-      const unreachable = () => new ApiError(422, "source_unreachable", "The data source could not be reached.");
+      // proves the connection and the schema before anything is stored; the answer names the reason and nothing of the connection
+      const unreachable: Unreachable = (reason) => new ApiError(422, "source_unreachable", "The data source could not be reached.", { reason: reason ?? "other" });
       let warnings: Awaited<ReturnType<typeof assertReadOnlyRole>>;
       try {
         await introspect(deps, row, {}, unreachable);
         warnings = await assertReadOnlyRole(deps, row, unreachable);
+        await insertWithKey(deps, key, name, async (k) => {
+          await deps.pool.query(
+            "INSERT INTO sources (id, key, name, type, config_ciphertext, ca_ciphertext, role_warnings, pg_schema, currency) VALUES ($1, $2, $3, 'postgres', $4, $5, $6, $7, $8)",
+            [id, k, name, row.config_ciphertext, row.ca_ciphertext, warnings.length > 0 ? JSON.stringify(warnings) : null, connection.schema, currency],
+          );
+        });
       } catch (err) {
-        await deps.pools.drop(id); // a refused source keeps no pool
+        await deps.pools.drop(id); // a refused source, or one that was not stored, keeps no pool
         throw err;
       }
+      return reply.code(201).send(sourceView(await findSource(deps.pool, id)));
+    },
+  });
+
+  // Tries a connection and stores nothing: no row, no audit entry, no secret. One info line holds the actor, the outcome, the reason and the time,
+  // never the host, port, user, database, password, certificate or URL.
+  route("/api/v1/sources/test", {
+    POST: async (req) => {
+      const { connection } = readConnection(req.body, "test");
+      const started = performance.now();
+      const done = (ok: boolean, reason?: string) => deps.log.info({ actor: req.actor?.id, ok, ...(reason ? { reason } : {}), durationMs: Math.round(performance.now() - started) }, "source test");
+      const unreachable: Unreachable = (reason) => new ApiError(422, "source_unreachable", "The data source could not be reached.", { reason: reason ?? "other" });
+      const state: { conn?: Connection; late?: boolean } = {};
+      const work = (async () => {
+        let conn: Connection;
+        try {
+          conn = await deps.adapter.connect(connection);
+        } catch (err) {
+          if (err instanceof DataError) throw unreachable(reasonOf(err));
+          throw err;
+        }
+        state.conn = conn;
+        try {
+          if (state.late) throw unreachable("other");
+          const schema = await deps.adapter.introspect(conn);
+          // the same refusal as a registration: a role that can change data is not tested as if it could be used
+          if ((await (conn as PostgresConnection).describeSession()).roleCanChangeData) throw new ApiError(422, "source_role_writable", ROLE_WRITABLE);
+          return { ok: true, tables: schema.tables.length, ...(schema.truncated ? { truncated: true } : {}) };
+        } catch (err) {
+          if (err instanceof DataError) throw unreachable(reasonOf(err));
+          throw err;
+        } finally {
+          await conn.close().catch(() => undefined);
+        }
+      })();
+      work.catch(() => undefined);
+      let timer: NodeJS.Timeout | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        // ponytail: closing waits for a stalled session to end by its own hard timeout (60 s); a forced close needs a hook in the adapter
+        timer = setTimeout(() => {
+          state.late = true;
+          void state.conn?.close().catch(() => undefined);
+          reject(unreachable("other"));
+        }, PROBE_DEADLINE_MS);
+      });
       try {
-        await deps.pool.query(
-          "INSERT INTO sources (id, key, name, type, config_ciphertext, pg_schema, currency) VALUES ($1, $2, $3, 'postgres', $4, $5, $6)",
-          [id, key, name, row.config_ciphertext, schema, currency],
-        );
+        const result = await Promise.race([work, deadline]);
+        done(true);
+        return result;
       } catch (err) {
-        await deps.pools.drop(id); // the connection that proved the source belongs to nothing
-        if (isUniqueViolation(err)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
+        done(false, err instanceof ApiError && typeof err.extra["reason"] === "string" ? err.extra["reason"] : undefined);
         throw err;
+      } finally {
+        clearTimeout(timer);
       }
-      // returned once, not stored (a stored flag needs a migration)
-      return reply.code(201).send({ ...sourceView(await findSource(deps.pool, id)), ...(warnings.length > 0 && { warnings }) });
     },
   });
 
@@ -261,9 +328,10 @@ export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
         if (!sandbox) throw new ApiError(503, "csv_disabled", "CSV upload is not configured.");
         const q = req.query as Record<string, unknown>;
         const issues: Issue[] = [];
-        const key = typeof q["key"] === "string" ? q["key"] : "";
+        // `key` is optional: when it is absent the server derives it from the name
+        const key = q["key"] === undefined ? undefined : typeof q["key"] === "string" ? q["key"] : "";
         const name = typeof q["name"] === "string" ? q["name"] : "";
-        if (!SOURCE_KEY.test(key)) issues.push({ path: "/key", message: "Must match ^[a-z][a-z0-9_]{0,31}$." });
+        if (key !== undefined && !SOURCE_KEY.test(key)) issues.push({ path: "/key", message: "Must match ^[a-z][a-z0-9_]{0,31}$." });
         // eslint-disable-next-line no-control-regex
         if (name.length < 1 || name.length > 80 || new RegExp("[\\u0000-\\u001F\\u007F]").test(name)) issues.push({ path: "/name", message: "Must be a string of 1 to 80 characters without control characters." });
         const rawCurrency = q["currency"];
@@ -272,7 +340,7 @@ export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
         // one upload at a time per replica (audit M1): the second gets 429 at once and its body is never read
         const release = takeCsvSlot();
         try {
-          if (await keyTaken(deps, key)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
+          if (key !== undefined && (await keyTaken(deps, key))) throw KEY_TAKEN();
           const filename = req.headers["x-paneloom-filename"];
           const datasetId = `d${randomBytes(8).toString("hex")}`;
           let loaded;
@@ -293,13 +361,14 @@ export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
           const id = randomUUID();
           const dataset = { table: loaded.table, rowCount: loaded.rowCount, columns: loaded.columns.map((c) => ({ name: c.name, type: c.logicalType })) };
           try {
-            await deps.pool.query(
-              "INSERT INTO sources (id, key, name, type, dataset_id, dataset, currency) VALUES ($1, $2, $3, 'csv', $4, $5, $6)",
-              [id, key, name, datasetId, JSON.stringify(dataset), currency],
-            );
+            await insertWithKey(deps, key, name, async (k) => {
+              await deps.pool.query(
+                "INSERT INTO sources (id, key, name, type, dataset_id, dataset, currency) VALUES ($1, $2, $3, 'csv', $4, $5, $6)",
+                [id, k, name, datasetId, JSON.stringify(dataset), currency],
+              );
+            });
           } catch (err) {
             await dropDataset(sandbox.writerUrl, datasetId).catch(() => undefined);
-            if ((err as { code?: string }).code === "23505") throw new ApiError(409, "source_key_taken", "A source with this key exists.");
             throw err;
           }
           return reply.code(201).send(sourceView(await findSource(deps.pool, id)));
