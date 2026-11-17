@@ -21,7 +21,7 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `OIDC_SCOPES` | no | no | `openid profile` | space separated, must include `openid` |
 | `OIDC_ROLE_CLAIM` | no | no | `groups` | name of the claim with the person's groups (a string or a list of strings) |
 | `OIDC_ROLE_MAP` | no | no | empty | `viewer=eng,editor=analytics,admin=platform`: role and group pairs; the highest match wins |
-| `OIDC_DEFAULT_ROLE` | no | no | `viewer` | role when no group matches: `viewer`, `editor`, `admin` or `none` (refuse sign-in) |
+| `OIDC_DEFAULT_ROLE` | no | no | `none` | role when no group matches: `none`, `viewer`, `editor` or `admin`. `none` (the default): the person signs in, the app says "No access" and the API answers `403` `no_access` to everything. Set `viewer` to let every account of the provider read |
 | `OIDC_PROVIDER_NAME` | no | no | `your identity provider` | label of the sign-in button, at most 40 characters |
 | `SESSION_TTL` | no | no | `28800` | integer seconds, 300 to 604800; life of a sign-in session |
 | `SECRET_KEY` | yes | for `serve` | none | 64 hex characters, or base64 of exactly 32 bytes; also as `SECRET_KEY_FILE`; encrypts stored source credentials, so keep it and do not change it while sources exist |
@@ -31,8 +31,11 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `QUERY_MAX_ROWS` | no | no | `10000` | integer, 1 to 100000; rows returned by one widget query |
 | `RATE_LIMIT_REQUESTS` | no | no | `600` | integer requests per minute per actor, 0 to 100000; 0 is off. Per replica |
 | `RATE_LIMIT_MODEL` | no | no | `20` | integer per minute per actor for generation and widget edits, 0 to 100000; 0 is off. Per replica |
-| `RATE_LIMIT_AUTH_FAILURES` | no | no | `10` | integer failed sign-ins per minute per client address, 0 to 100000; 0 is off |
-| `TRUST_PROXY` | no | no | empty | comma list of CIDR ranges, addresses, `loopback` and `private`: the proxies whose `x-forwarded-for` is believed |
+| `RATE_LIMIT_AUTH_FAILURES` | no | no | `10` | integer failed sign-ins per minute per client address (an IPv6 address counts by its /64), 0 to 100000; 0 is off. A request with no credential does not count, and a valid credential always passes |
+| `TRUST_PROXY` | no | no | empty | comma list of CIDR ranges, addresses, `loopback` and `private`: the proxies whose `x-forwarded-for` is believed. Set it behind a proxy or Ingress (the Kubernetes example does) |
+| `RUN_CONCURRENCY_ACTOR` | no | no | `4` | integer widget runs in flight per actor, 0 to 1000; 0 is off. A run over the cap gets `429` `rate_limited` with `retry-after`. Per replica |
+| `RUN_CONCURRENCY_SOURCE` | no | no | `8` | integer widget runs in flight per source, over all actors, 0 to 1000; 0 is off. Per replica |
+| `SOURCE_POOL_SIZE` | no | no | `8` | integer, 1 to 100; the most sessions one replica opens to one source database (one shared pool per source). Keep `replicas x SOURCE_POOL_SIZE` below the source's `max_connections` |
 | `SOURCE_QUERY_BUDGET` | no | no | `0` | integer widget runs per source per rolling hour, 0 to 10000000; 0 is off. Shared by replicas |
 | `MODEL_TOKEN_BUDGET` | no | no | `0` | integer model tokens per rolling 24 hours, 0 to 10000000; 0 is off. Shared by replicas |
 | `METRICS_PORT` | no | no | unset (off) | integer 1 to 65535, not `PORT`; serves `GET /metrics` on its own port |

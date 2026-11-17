@@ -2,7 +2,7 @@ import { dateBounds, filterCompileOptions, filterRunQuery, trimFilterResult } fr
 import type { FastifyInstance } from "fastify";
 import { DataError, displaySql } from "@paneloom/data";
 import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
-import { audit, checkDocument, introspect, withSource } from "./access.js";
+import { audit, checkDocument, insertAudit, introspect, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
@@ -94,7 +94,21 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
     },
     DELETE: async (req, reply) => {
       const d = await findDashboard(pool, (req.params as Params).id);
-      await pool.query("DELETE FROM dashboards WHERE id = $1", [d.id]);
+      const started = performance.now();
+      // the row and its audit entry go together, as when a source is deleted
+      const client = await pool.connect();
+      try {
+        await client.query("BEGIN");
+        const gone = await client.query("DELETE FROM dashboards WHERE id = $1", [d.id]);
+        if (gone.rowCount === 0) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
+        await insertAudit(client, { kind: "delete", status: "ok", durationMs: performance.now() - started, sourceId: d.source_id, dashboardId: d.id, text: `Deleted dashboard ${d.title}`, traceId: req.traceId, actor: req.actor });
+        await client.query("COMMIT");
+      } catch (err) {
+        await client.query("ROLLBACK").catch(() => undefined);
+        throw err;
+      } finally {
+        client.release();
+      }
       return reply.code(204).send();
     },
   });
@@ -234,52 +248,64 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         if (!reply.raw.writableFinished) ac.abort();
       });
       const entry = { kind: "run" as const, sourceId: source.id, dashboardId: d.id, widgetId: widget.id, traceId: req.traceId, actor: req.actor };
-      await takeSourceQuery(deps, entry);
-      const done = (status: string, extra: { sql?: string; params?: unknown } = {}) =>
-        audit(deps, { ...entry, status, durationMs: performance.now() - started, ...extra });
-      let compiled: { sql: string; params: readonly unknown[] } | undefined;
+      // at most a few runs in flight per person and per source: the browser keeps to 4, this holds when a script does not
+      const slot = deps.limits.runs.acquire(req.actor?.id ?? "static", source.id);
+      if (!slot.ok) {
+        const limit = slot.by === "actor" ? "run_actor" : "run_source";
+        deps.metrics.rateLimited(limit);
+        deps.log.warn({ limit, actor: req.actor?.id ?? "unknown" }, "rate limited");
+        throw new ApiError(429, "rate_limited", undefined, {}, { "retry-after": "1" });
+      }
       try {
-        const schema = await introspect(deps, source);
-        const settings = await getSettings(pool);
-        const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal };
-        // the widget's own query plus the dashboard filters that apply to it; the stored widget is not changed
-        const effective = applyFilters(widget, filters, schema, settings.redactColumns);
-        const ran = effective.query === widget.query ? widget : { ...widget, query: effective.query };
-        const { result, facts } = await withSource(deps, source, async (conn) => {
-          compiled = deps.adapter.compile(filterRunQuery(ran, ran.query, settings.redactColumns), schema, filterCompileOptions(ran));
-          const raw = await deps.adapter.execute(conn, compiled as never, limits);
-          const main = trimFilterResult(ran, ran.query.limit, raw);
-          const bounds = dateBounds(ran, ran.query, raw, settings.redactColumns);
-          // a few more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
-          const extras = await runExtras(deps.adapter, conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs, ...(effective.dateRange && { dateRange: effective.dateRange }) });
-          return { result: main, facts: { ...extras, ...(bounds && { dataBounds: bounds }) } };
-        });
-        await done("ok", { sql: compiled!.sql, params: compiled!.params });
-        const { columns, rows, rowCount, truncated, durationMs } = result;
-        return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled!.sql, displaySql: displaySql(compiled!.sql), params: compiled!.params, currency: source.currency, ...facts, ...(effective.result && { dashboardFilters: effective.result }) };
-      } catch (err) {
-        const extra = compiled ? { sql: compiled.sql, params: compiled.params } : {};
-        if (err instanceof ApiError && err.code === "source_unreachable") {
-          await done("unreachable", extra);
+        await takeSourceQuery(deps, entry);
+        const done = (status: string, extra: { sql?: string; params?: unknown } = {}) =>
+          audit(deps, { ...entry, status, durationMs: performance.now() - started, ...extra });
+        let compiled: { sql: string; params: readonly unknown[] } | undefined;
+        try {
+          const schema = await introspect(deps, source);
+          const settings = await getSettings(pool);
+          const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal };
+          // the widget's own query plus the dashboard filters that apply to it; the stored widget is not changed
+          const effective = applyFilters(widget, filters, schema, settings.redactColumns);
+          const ran = effective.query === widget.query ? widget : { ...widget, query: effective.query };
+          const { result, facts } = await withSource(deps, source, async (conn) => {
+            compiled = deps.adapter.compile(filterRunQuery(ran, ran.query, settings.redactColumns), schema, filterCompileOptions(ran));
+            const raw = await deps.adapter.execute(conn, compiled as never, limits);
+            const main = trimFilterResult(ran, ran.query.limit, raw);
+            const bounds = dateBounds(ran, ran.query, raw, settings.redactColumns);
+            // a few more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
+            const extras = await runExtras(deps.adapter, conn, schema, ran, main, limits, { hidden: settings.redactColumns, deadline: started + limits.timeoutMs, ...(effective.dateRange && { dateRange: effective.dateRange }) });
+            return { result: main, facts: { ...extras, ...(bounds && { dataBounds: bounds }) } };
+          });
+          await done("ok", { sql: compiled!.sql, params: compiled!.params });
+          const { columns, rows, rowCount, truncated, durationMs } = result;
+          return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled!.sql, displaySql: displaySql(compiled!.sql), params: compiled!.params, currency: source.currency, ...facts, ...(effective.result && { dashboardFilters: effective.result }) };
+        } catch (err) {
+          const extra = compiled ? { sql: compiled.sql, params: compiled.params } : {};
+          if (err instanceof ApiError && err.code === "source_unreachable") {
+            await done("unreachable", extra);
+            throw err;
+          }
+          if (err instanceof DataError) {
+            if (err.code === "timeout") {
+              await done("timeout", extra);
+              throw new ApiError(504, "query_timeout", "The query took too long.");
+            }
+            if (err.code === "cancelled") {
+              await done("unreachable", extra);
+              return reply.code(499).send({ error: "bad_request" });
+            }
+            if (err.code === "connection_failed" || err.code === "connection_closed") {
+              await done("unreachable", extra);
+              throw new ApiError(502, "source_unreachable", "The data source could not be reached.");
+            }
+            await done("rejected", extra);
+            throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
+          }
           throw err;
         }
-        if (err instanceof DataError) {
-          if (err.code === "timeout") {
-            await done("timeout", extra);
-            throw new ApiError(504, "query_timeout", "The query took too long.");
-          }
-          if (err.code === "cancelled") {
-            await done("unreachable", extra);
-            return reply.code(499).send({ error: "bad_request" });
-          }
-          if (err.code === "connection_failed" || err.code === "connection_closed") {
-            await done("unreachable", extra);
-            throw new ApiError(502, "source_unreachable", "The data source could not be reached.");
-          }
-          await done("rejected", extra);
-          throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
-        }
-        throw err;
+      } finally {
+        slot.release();
       }
     },
   });

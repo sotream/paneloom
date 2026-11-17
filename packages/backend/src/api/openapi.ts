@@ -17,7 +17,7 @@ export const operations: Doc = {
     patch: { summary: "Set the currency of a source (the one field that can change)", body: ["currency"], codes: [200, 400, 404, 413, 415, ...err] },
     delete: { summary: "Delete a source; with dashboards=N, also its N dashboards (409 dashboards_changed when the number differs, 409 source_in_use without it)", query: ["dashboards?"], codes: [204, 400, 404, 409, ...err] },
   },
-  "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source", query: ["samples?"], codes: [200, 400, 404, 502, ...err] } },
+  "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source; samples above 0 need editor or admin and the setting Send sample values", query: ["samples?"], codes: [200, 400, 403, 404, 502, ...err] } },
   "/api/v1/settings": {
     get: { summary: "Read settings and where data goes", codes: [200, ...err] },
     put: { summary: "Change settings", body: ["includeSamples", "redactColumns", "categoryValues"], codes: [200, 400, 413, 415, ...err] },
@@ -37,7 +37,7 @@ export const operations: Doc = {
     post: { summary: "Revert to an earlier version (as a new version)", body: ["toVersion", "change?"], codes: [200, 400, 404, 409, 413, 415, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/run": {
-    post: { summary: "Run the query of a widget, read-only; the optional body { filters: [{ filterId, value }] } applies dashboard filters", body: ["filters?"], codes: [200, 400, 404, 422, 502, 504, ...err] },
+    post: { summary: "Run the query of a widget, read-only; the optional body { filters: [{ filterId, value }] } applies dashboard filters", body: ["filters?"], codes: [200, 400, 404, 422, 429, 502, 504, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/copy": {
     post: { summary: "Text for another AI tool ({ forAi, sql, parts }: parts holds the same text in pieces, with the source name and schema lines apart) and the SQL with parameters filled in; compiles the query, runs nothing; takes the same optional filters", body: ["filters?"], codes: [200, 400, 404, 422, 502, ...err] },

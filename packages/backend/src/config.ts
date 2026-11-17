@@ -44,6 +44,9 @@ export const ENV_VARS = [
   "RATE_LIMIT_MODEL",
   "RATE_LIMIT_AUTH_FAILURES",
   "TRUST_PROXY",
+  "RUN_CONCURRENCY_ACTOR",
+  "RUN_CONCURRENCY_SOURCE",
+  "SOURCE_POOL_SIZE",
   "SOURCE_QUERY_BUDGET",
   "MODEL_TOKEN_BUDGET",
   "METRICS_PORT",
@@ -83,8 +86,10 @@ export interface Config {
   model: ModelConfig;
   /** Built app to serve; unset when there is none. */
   staticDir?: string;
-  /** Per minute; 0 is off. `trust` lists the proxies whose `x-forwarded-for` is believed. */
-  limits: { requests: number; model: number; authFailures: number; trust: BlockList | undefined };
+  /** Per minute; 0 is off. `trust` lists the proxies whose `x-forwarded-for` is believed. `runsPerActor` and `runsPerSource` cap widget runs in flight (0 is off). */
+  limits: { requests: number; model: number; authFailures: number; trust: BlockList | undefined; runsPerActor: number; runsPerSource: number };
+  /** Sessions one replica opens to one source database (the size of its shared pool). */
+  sourcePoolSize: number;
   /** Units per rolling window; 0 is off. */
   budgets: { sourceQueries: number; modelTokens: number };
   /** Second listener for `/metrics`; unset is off. */
@@ -236,8 +241,8 @@ function oidcConfig(env: Env, problems: string[]): OidcConfig | undefined {
       roleMap.push([role, group]);
     }
   }
-  const rawDefault = get(env, "OIDC_DEFAULT_ROLE") ?? "viewer";
-  let defaultRole: Role | "none" = "viewer";
+  const rawDefault = get(env, "OIDC_DEFAULT_ROLE") ?? "none";
+  let defaultRole: Role | "none" = "none";
   if (isRole(rawDefault) || rawDefault === "none") defaultRole = rawDefault;
   else problems.push(`OIDC_DEFAULT_ROLE: must be ${ROLES.join(", ")} or none`);
   const providerName = get(env, "OIDC_PROVIDER_NAME") ?? "your identity provider";
@@ -366,7 +371,8 @@ export function loadConfig(env: Env, command: Command): Config {
     else for (const e of m.errors) problems.push(`${e.variable}: ${e.message}`);
   }
 
-  const limits: Config["limits"] = { requests: 600, model: 20, authFailures: 10, trust: undefined };
+  const limits: Config["limits"] = { requests: 600, model: 20, authFailures: 10, trust: undefined, runsPerActor: 4, runsPerSource: 8 };
+  let sourcePoolSize = 8;
   const budgets: Config["budgets"] = { sourceQueries: 0, modelTokens: 0 };
   let metricsPort: number | undefined;
   if (command === "serve") {
@@ -380,6 +386,14 @@ export function loadConfig(env: Env, command: Command): Config {
     limits.requests = num("RATE_LIMIT_REQUESTS", 100_000) ?? limits.requests;
     limits.model = num("RATE_LIMIT_MODEL", 100_000) ?? limits.model;
     limits.authFailures = num("RATE_LIMIT_AUTH_FAILURES", 100_000) ?? limits.authFailures;
+    limits.runsPerActor = num("RUN_CONCURRENCY_ACTOR", 1000) ?? limits.runsPerActor;
+    limits.runsPerSource = num("RUN_CONCURRENCY_SOURCE", 1000) ?? limits.runsPerSource;
+    const rawPool = get(env, "SOURCE_POOL_SIZE");
+    if (rawPool !== undefined) {
+      const n = intInRange(rawPool, 1, 100);
+      if (n === undefined) problems.push("SOURCE_POOL_SIZE: must be an integer from 1 to 100");
+      else sourcePoolSize = n;
+    }
     budgets.sourceQueries = num("SOURCE_QUERY_BUDGET", 10_000_000) ?? 0;
     budgets.modelTokens = num("MODEL_TOKEN_BUDGET", 10_000_000) ?? 0;
     const proxies = get(env, "TRUST_PROXY");
@@ -411,5 +425,5 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, ...(oidc ? { oidc } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, model, ...(staticDir ? { staticDir } : {}), limits, budgets, ...(metricsPort ? { metricsPort } : {}) };
+  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, ...(oidc ? { oidc } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}) };
 }

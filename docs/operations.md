@@ -50,11 +50,11 @@ The service is stateless, so any number of replicas can run behind a load balanc
 
 ## Limits
 
-`QUERY_TIMEOUT` (default 15 s) cancels one widget query on the server; `QUERY_MAX_ROWS` (default 10000) caps the rows one query returns, and the app says when a widget shows only the first rows. A source connection uses a small pool. Model calls are limited by `OLLAMA_TIMEOUT`.
+`QUERY_TIMEOUT` (default 15 s) cancels one widget query on the server; `QUERY_MAX_ROWS` (default 10000) caps the rows one query returns, and the app says when a widget shows only the first rows. Each replica keeps one pool per source with at most `SOURCE_POOL_SIZE` (default 8) sessions to it, shared by all runs; it closes after 5 idle minutes, when the source is deleted or changes, and on shutdown. Size the pools together with the source's `max_connections`: `replicas x SOURCE_POOL_SIZE` per source. Model calls are limited by `OLLAMA_TIMEOUT`.
 
 ### Rate limits
 
-Each replica counts requests per minute: `RATE_LIMIT_REQUESTS` (default 600) for all of `/api/v1` and `RATE_LIMIT_MODEL` (default 20) for generation and widget edits. Failed sign-ins are counted per client address: after `RATE_LIMIT_AUTH_FAILURES` (default 10) in a minute, every request from that address gets `429` until the window moves, even with the right token. `0` turns a limit off. A refusal is `429` `{"error":"rate_limited"}` with `retry-after`. The probes, the app files and the metrics port are never limited.
+Each replica counts requests per minute: `RATE_LIMIT_REQUESTS` (default 600) for all of `/api/v1` and `RATE_LIMIT_MODEL` (default 20) for generation and widget edits. Failed sign-ins are counted per client address (IPv6 by its /64): after `RATE_LIMIT_AUTH_FAILURES` (default 10) failures in a minute, a request from that address with a wrong or expired credential gets `429` until the window moves. A request with a valid credential always passes, and a request that presents no credential (a signed-out page load) is a plain `401` that does not count. Widget runs in flight are capped per actor (`RUN_CONCURRENCY_ACTOR`, default 4) and per source (`RUN_CONCURRENCY_SOURCE`, default 8): a run over a cap gets `429` with `retry-after: 1`. `0` turns a limit off. A refusal is `429` `{"error":"rate_limited"}` with `retry-after`. The probes, the app files and the metrics port are never limited.
 
 The counters live in each process, so with N replicas the real limit is up to N times the setting; put a limit in your proxy when you need an exact number. Behind a proxy or load balancer set `TRUST_PROXY` to its network (`TRUST_PROXY=10.0.0.0/8`, or `private`); without it every client looks like the proxy and shares one failed-sign-in window. Do not set it wider than your proxies: a client could then choose its own address.
 
@@ -74,7 +74,7 @@ Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second 
 | `paneloom_run_duration_seconds` | histogram | `kind` |
 | `paneloom_model_tokens_total` | counter | `direction` (`input`, `output`) |
 | `paneloom_source_queries_total` | counter | `status` (`ok`, `rejected`, `timeout`, `unreachable`) |
-| `paneloom_rate_limited_total` | counter | `limit` (`requests`, `model`, `auth_failures`) |
+| `paneloom_rate_limited_total` | counter | `limit` (`requests`, `model`, `auth_failures`, `run_actor`, `run_source`) |
 | `paneloom_budget_rejected_total` | counter | `budget` (`source_queries`, `model_tokens`) |
 | `paneloom_store_pool` | gauge | `state` (`total`, `idle`, `waiting`) |
 | `paneloom_build_info` | gauge | `version` |
@@ -137,11 +137,11 @@ Requests wait for a connection to the internal store. First: `curl -s "http://$M
 
 ### PaneloomSignInFailures
 
-Failed sign-ins are being refused. First: `curl -s "http://$METRICS/metrics" | grep 'limit="auth_failures"'` and the log: `jq -c 'select(.statusCode == 429 or .statusCode == 401) | {path,statusCode}'`. A steady rate is a guessing client or a client with an old token; behind a proxy without `TRUST_PROXY` every client shares one window, so one bad client locks out everybody. First fix: set `TRUST_PROXY` to the real proxies, block the address at the proxy, or rotate `AUTH_TOKEN` if a leak is possible.
+Failed sign-ins are being refused. First: `curl -s "http://$METRICS/metrics" | grep 'limit="auth_failures"'` and the log: `jq -c 'select(.statusCode == 429 or .statusCode == 401) | {path,statusCode}'`. A steady rate is a guessing client or a client with an old token; behind a proxy without `TRUST_PROXY` every client shares one window, so one bad client gets every other client's bad credentials refused too (a valid credential still passes). First fix: set `TRUST_PROXY` to the real proxies, block the address at the proxy, or rotate `AUTH_TOKEN` if a leak is possible.
 
 ### PaneloomRateLimited
 
-Requests are refused by `RATE_LIMIT_REQUESTS` or `RATE_LIMIT_MODEL`. First: `curl -s "http://$METRICS/metrics" | grep paneloom_rate_limited_total` to see the limit, then the log for the paths (`jq -c 'select(.statusCode == 429) | .path'`). Counters live in each replica. First fix: a script or a polling client is the usual cause; fix the client, or raise the limit if the use is real.
+Requests are refused by `RATE_LIMIT_REQUESTS`, `RATE_LIMIT_MODEL`, or the run caps (`limit="run_actor"` or `"run_source"`: too many widget runs at once). First: `curl -s "http://$METRICS/metrics" | grep paneloom_rate_limited_total` to see the limit, then the log for the paths (`jq -c 'select(.statusCode == 429) | .path'`). Counters live in each replica. First fix: a script or a polling client is the usual cause; fix the client, or raise the limit if the use is real.
 
 ### PaneloomBudgetSpent
 

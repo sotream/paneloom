@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse, parseAllDocuments } from "yaml";
 import { ENV_VARS } from "../src/config.js";
+import { parseTrustProxy } from "../src/limits/address.js";
 
 const root = resolve(import.meta.dirname, "../../..");
 const read = (p: string) => readFileSync(join(root, p), "utf8");
@@ -245,6 +246,8 @@ describe("kubernetes", () => {
     const cm = kind("ConfigMap").data;
     expect(spec.terminationGracePeriodSeconds).toBeGreaterThanOrEqual(Number(cm.SHUTDOWN_TIMEOUT) + 10);
     expect(["false", undefined]).toContain(cm.AUTO_MIGRATE);
+    // behind the Ingress every client has the proxy's address unless the proxy is trusted for `x-forwarded-for` (security audit M4)
+    expect(parseTrustProxy(cm.TRUST_PROXY ?? "")).toMatchObject({ ok: true, list: expect.anything() });
     expect(c.env.some((e: Any) => e.name === "DATABASE_URL")).toBe(false);
     const file = c.env.find((e: Any) => e.name === "DATABASE_URL_FILE").value as string;
     const mount = c.volumeMounts.find((m: Any) => file.startsWith(`${m.mountPath}/`));

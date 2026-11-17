@@ -34,6 +34,10 @@ docker run --rm -p 127.0.0.1:8080:8080 \
 
 The image runs as a non-root user, needs no writable path, and serves the app and the API on port 8080 (`PORT`). Put TLS and any outer authentication in front of it: the service speaks plain HTTP.
 
+## Sign-in with an identity provider
+
+With `AUTH_MODE=oidc` map your groups to roles with `OIDC_ROLE_MAP`. A person in no mapped group has no access: the app shows "No access" and the API answers `403`. Set `OIDC_DEFAULT_ROLE=viewer` only if every account of your provider may read every dashboard. See [security.md](security.md).
+
 ## First sign-in
 
 Open the address, sign in with `AUTH_TOKEN`. The token is kept in the browser tab only and is gone when the tab closes. The first screen is Sources.

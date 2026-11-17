@@ -1,6 +1,6 @@
 # HTTP API
 
-Everything below `/api/v1` needs a credential, except the OpenAPI document: `Authorization: Bearer <AUTH_TOKEN>`, a bearer API token (`pnl_...`), in `oidc` mode a bearer JWT of the issuer, or the session cookie of the app (which also needs the `x-paneloom-csrf` header on `POST`, `PUT`, `PATCH` and `DELETE`). Every route has a minimum role (`viewer`, `editor`, `admin`; see `docs/security.md`); a lower role gets `403` `{"error":"forbidden"}`, a missing CSRF value `403` `{"error":"csrf"}`. Bodies are
+Everything below `/api/v1` needs a credential, except the OpenAPI document: `Authorization: Bearer <AUTH_TOKEN>`, a bearer API token (`pnl_...`), in `oidc` mode a bearer JWT of the issuer, or the session cookie of the app (which also needs the `x-paneloom-csrf` header on `POST`, `PUT`, `PATCH` and `DELETE`). Every route has a minimum role (`viewer`, `editor`, `admin`; see `docs/security.md`); a lower role gets `403` `{"error":"forbidden"}`, a missing CSRF value `403` `{"error":"csrf"}`, and a signed-in account that holds no role (`oidc` mode, no group mapped, `OIDC_DEFAULT_ROLE` unset) gets `403` `{"error":"no_access"}` on every route. A route or method that has no entry in the permission table needs `admin`. JSON answers carry `X-Content-Type-Options: nosniff` and `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'`. Bodies are
 JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Errors are
 `{ "error": "<code>", "message"?, "issues"? }`. The machine-readable description is served at
 `GET /api/v1/openapi.json`.
@@ -17,7 +17,7 @@ JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Err
 | `GET /api/v1/sources/{id}` | one source; every source has `currency`, an ISO 4217 code (`USD`, `EUR`, `UAH`) or `null`, which formats the money values of its widgets (a widget's own `unit` wins; none keeps the plain number). A code is valid when `Intl.supportedValuesOf("currency")` knows it. |
 | `PATCH /api/v1/sources/{id}` | admin: `{ currency }` (a code or `null`), the one field of a source that can change; answers the updated source and logs the change (source id, code, actor id) |
 | `DELETE /api/v1/sources/{id}?dashboards=N` | admin: deletes the source and its dashboards (with their versions) in one transaction, `204`. `N` is the number of dashboards the person was shown: with exactly `N` dashboards they go with the source; with another number nothing is deleted and the answer is `409 dashboards_changed` with `dashboards: [{ id, title }]`, the current list, to show again. Without `dashboards` a source that has dashboards answers `409 source_in_use` (so a script never deletes dashboards by accident); a source with none is deleted with or without it (`dashboards=0`). `400` for a `dashboards` that is not a whole number. The dataset of a CSV source is dropped after the commit, idempotently; if that fails the answer is still `204`, an `error` line names the source and dataset ids for the operator, and the orphan dataset is dropped by hand. One audit entry of kind `delete` is written for the source and one for each dashboard. |
-| `GET /api/v1/sources/{id}/schema?samples=0..5` | tables and columns; samples only on request, never for redacted columns |
+| `GET /api/v1/sources/{id}/schema?samples=0..5` | viewer without `samples` (or `samples=0`): tables and columns. With `samples` above 0: editor or admin (a viewer gets `403` `forbidden`), and the samples are returned only while "Send sample values" is on in Settings; never for hidden columns |
 | `GET /api/v1/sources/{id}/suggestions` | viewer: `{ suggestions: string[] }`, at most 4 short requests built from the column names of the source (a measure by month, a measure by a category, a count by a category ...) for an empty dashboard; no model call, no value and no hidden column, no id column is used (`404 source_not_found`, `502 source_unreachable`) |
 | `GET /api/v1/settings` | `includeSamples`, `redactColumns`, `categoryValues` (default `true`), and where the model call sends data |
 | `PUT /api/v1/settings` | changes `includeSamples`, `redactColumns` (a bare column name, or `table.column`) and, when given, `categoryValues` (a boolean; left as it is when absent); remote models are enabled only by `MODEL_ALLOW_REMOTE` |
@@ -25,7 +25,7 @@ JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Err
 | `POST /api/v1/dashboards` | stores a validated dashboard (`sourceId`, `dashboard`) as version 1 (the row version; the document is at dashboard version 2) |
 | `GET /api/v1/dashboards/{id}` | the dashboard at its current version |
 | `PUT /api/v1/dashboards/{id}` | saves a new version (`baseVersion`, `dashboard`); a widget may carry `pinned` (a hand edit sets or removes pins this way, and a revert brings back the pins of that version); `409 version_conflict` when `baseVersion` is not current |
-| `DELETE /api/v1/dashboards/{id}` | deletes a dashboard and its versions |
+| `DELETE /api/v1/dashboards/{id}` | deletes a dashboard and its versions, and writes an audit entry of kind `delete` ("Deleted dashboard <title>") |
 | `GET /api/v1/dashboards/{id}/versions` | version list, newest first, each with `reason`, `createdAt`, `widgetId`, `change` (what a person changed, see `PUT`) and for a generation or an AI edit the cut `request`; `?widgetId=` limits it to the versions that changed one widget and the generation that created it |
 | `GET /api/v1/dashboards/{id}/versions/{version}` | one version |
 | `POST /api/v1/dashboards/{id}/revert` | `{ toVersion }`: stores the old content as a new version |
@@ -41,7 +41,7 @@ JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Err
 
 Every response carries a `traceparent` header (W3C trace context); send one to keep your trace id, which then
 appears as `traceId` in the log and in the audit entry. Limits answer `429` with `retry-after` (whole seconds):
-`{"error":"rate_limited"}` for a request limit or too many failed sign-ins from one address, and
+`{"error":"rate_limited"}` for a request limit, too many failed sign-ins from one address, or too many widget runs at once (per actor or per source), and
 `{"error":"budget_exceeded","budget":"source_queries"|"model_tokens"}` for a spent budget (see
 `docs/operations.md`). `GET /api/v1/runs` entries have `traceId` and `actor` (`null` for entries written before they existed).
 

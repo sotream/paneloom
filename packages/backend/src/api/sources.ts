@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { describeEgress, modelNameOf } from "@paneloom/model";
 import { DataError, dropDataset, loadCsv } from "@paneloom/data";
 import { encryptSecret } from "../crypto.js";
+import { rank, SAMPLES_ROLE } from "../auth/roles.js";
 import { audit, insertAudit, introspect } from "./access.js";
 import type { ApiDeps, SourceRow } from "./context.js";
 import { findSource, getSettings, sourceView } from "./store.js";
@@ -73,6 +74,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
           [id, key, name, row.config_ciphertext, schema, currency],
         );
       } catch (err) {
+        await deps.pools.drop(id); // the connection that proved the source belongs to nothing
         if (isUniqueViolation(err)) throw new ApiError(409, "source_key_taken", "A source with this key exists.");
         throw err;
       }
@@ -123,6 +125,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       } finally {
         client.release();
       }
+      await deps.pools.drop(source.id);
       // after the commit and idempotent: a failure leaves an orphan dataset, never a dashboard without data
       if (source.type === "csv" && source.dataset_id && deps.config.sandbox) {
         await dropDataset(deps.config.sandbox.writerUrl, source.dataset_id).catch((err: unknown) => {
@@ -143,8 +146,10 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
         if (typeof raw !== "string" || !/^[0-9]$/.test(raw) || Number(raw) > 5) throw invalid([{ path: "/samples", message: "Must be an integer from 0 to 5." }]);
         samples = Number(raw);
       }
+      // sample values are raw rows: an editor or an admin only, and only when "send samples" is on, as for the model; hidden columns never
+      if (samples > 0 && rank(req.actor!.role) < rank(SAMPLES_ROLE)) throw new ApiError(403, "forbidden");
       const settings = await getSettings(deps.pool);
-      return introspect(deps, source, { samples, redactColumns: settings.redactColumns });
+      return introspect(deps, source, { samples: settings.includeSamples ? samples : 0, redactColumns: settings.redactColumns });
     },
   });
 
