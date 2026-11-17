@@ -137,6 +137,6 @@ describe("the classifier", () => {
     expect(mapPgError(err("ECONNREFUSED", "connect ECONNREFUSED 127.0.0.1:1"), "connection_failed").details).toEqual({ reason: "host_unreachable" });
   });
   it("lists nine reasons", () => {
-    expect(connectionReasons).toHaveLength(9);
+    expect(connectionReasons).toHaveLength(10);
   });
 });

@@ -180,6 +180,6 @@ describe("the dialect is the only thing that changes the text", () => {
   it("assertSingleSelect takes the dialect; Postgres is the default", () => {
     expect(() => assertSingleSelect('SELECT "a" AS "a" FROM "s"."t" LIMIT $1')).not.toThrow();
     expect(() => assertSingleSelect('SELECT "a" AS "a" FROM "s"."t" LIMIT $1', "postgres")).not.toThrow();
-    expect(() => assertSingleSelect("SELECT `a` AS `a` FROM `s`.`t` LIMIT 1", "mysql")).toThrowError(expect.objectContaining({ code: "not_a_select" })); // the MySQL grammar comes with the MySQL adapter
+    expect(() => assertSingleSelect("SELECT `a` AS `a` FROM `s`.`t` LIMIT 1", "mysql")).not.toThrow(); // the MySQL grammar is in mysql-check-sql.test.ts
   });
 });
