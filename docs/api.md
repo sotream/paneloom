@@ -9,7 +9,7 @@ JSON (`application/json`, at most 1 MiB); the CSV upload takes the raw file. Err
 | --- | --- |
 | `GET /api/v1/session` | checks the credential; returns the version, `actor` (`kind`, `role`, `label`) and, for a cookie session, `csrf` |
 | `GET /api/v1/tokens` | admin: lists API tokens (never the token itself) |
-| `POST /api/v1/tokens` | admin: `{ name, role, expiresInDays? }` creates a token; the answer holds `token`, shown only this once |
+| `POST /api/v1/tokens` | admin: `{ name, role, expiresInDays? }` creates a token; the answer holds `token`, shown only this once. `expiresInDays` is an integer from 1 to 365; omitted means the token never expires (`expiresAt: null`), and `null` is `400`. The 90-day default belongs to the Access tokens form, not to the API |
 | `DELETE /api/v1/tokens/{id}` | admin: revokes a token (`204`) |
 | `GET /api/v1/sources` | lists sources |
 | `POST /api/v1/sources` | registers a PostgreSQL source (`key`, `name`, `type: "postgres"`, `url`, `schema?`, `currency?`); the URL is stored encrypted and never returned |
