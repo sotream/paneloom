@@ -282,13 +282,46 @@ describe("states", () => {
   });
 });
 
+describe("hover (editors only)", () => {
+  it("only a widget with canEdit is marked editable; a viewer's has no mark", () => {
+    const { unmount } = render(shell({ canEdit: true }));
+    expect(root().getAttribute("data-editable")).toBe("true");
+    unmount();
+    render(shell({ canEdit: false }));
+    expect(root().hasAttribute("data-editable")).toBe(false);
+  });
+
+  it("hover is border-strong, colour only, default cursor, in a hover-capable media query, and never over selected", () => {
+    const block = css.match(/@media \(hover: hover\) \{[^@]*?\n\}/)![0];
+    expect(block).toContain('.pl-shell[data-editable="true"]:not(.pl-shell--selected):hover');
+    expect(block).toContain("border-color: var(--color-border-strong)");
+    expect(block).toContain("cursor: default");
+    expect(block).not.toMatch(/border(-width)?: |box-shadow|outline/);
+    // the rest of the ladder: 1 px border-default, 2 px text-default selected
+    expect(css).toMatch(/\.pl-shell \{[^}]*border: 1px solid var\(--color-border-default\)/);
+    expect(css).toMatch(/\.pl-shell--selected \{[^}]*border-color: var\(--color-text-default\)/);
+  });
+
+  it("the border colour changes over the fast motion token", () => {
+    const motion = readStyle("motion.css");
+    const rule = motion.match(/[^{}]*\.pl-shell[,\s][^{}]*\{[^}]*\}/)![0];
+    expect(rule).toContain("border-color var(--motion-duration-fast)");
+  });
+});
+
 describe("selected", () => {
-  it("ready: accent border and open ring classes, Edit pressed, resize handle", () => {
+  it("ready: 2 px ink border (1 px border plus an inset shadow, no open ring), Edit pressed, resize handle", () => {
     render(shell({ selected: true }));
     expect(root().className).toContain("pl-shell--selected");
     expect(screen.getByRole("button", { name: "Edit" }).getAttribute("aria-pressed")).toBe("true");
     expect(root().querySelector(".pl-shell__handle")).not.toBeNull();
-    expect(css).toMatch(/\.pl-shell--selected \{[^}]*var\(--color-accent-fill\)[^}]*var\(--effect-open-ring\)/);
+    const selected = css.match(/\.pl-shell--selected \{[^}]*\}/)![0];
+    expect(selected).toContain("border-color: var(--color-text-default)");
+    expect(selected).toContain("box-shadow: inset 0 0 0 1px var(--color-text-default)");
+    expect(selected).not.toContain("accent");
+    expect(selected).not.toContain("open-ring");
+    expect(selected).not.toMatch(/(?<!-)border(-width)?: [^;]*2px/);
+    expect(css).toMatch(/\.pl-shell__handle \{[^}]*border: 1px solid var\(--color-text-default\)/);
   });
 
   it("not selected: none of these, Edit not pressed", () => {

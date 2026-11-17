@@ -191,12 +191,12 @@ describe("the first-run screen", () => {
     expect(logos()).toHaveLength(0);
     unmount();
 
-    // the top bar of the empty state: no logo, no image, nothing named Paneloom as a picture
+    // the top bar of the empty state: never the animated logo (the static P is in static-logo.test.tsx)
     renderApp(setup(), { hash: "#/sources" });
     await screen.findByText(/No data source yet/);
     const bar = document.querySelector("header.topbar")!;
-    expect(bar.querySelector("#paneloom-p, img, svg[role=img]")).toBeNull();
-    expect(within(bar as HTMLElement).queryByRole("img", { name: "Paneloom" })).toBeNull();
+    expect(bar.querySelector("#paneloom-p, img")).toBeNull();
+    expect(within(bar as HTMLElement).queryByRole("img", { name: "Paneloom" })).toBeNull(); // the static P is aria-hidden
   });
 
   it("stays the same node through a dialog, a theme change and a re-render, and is a new node after leaving and coming back", async () => {

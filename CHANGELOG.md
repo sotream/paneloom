@@ -4,6 +4,19 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Outbound safety libraries for alerts and reports (`alerts-and-reports`, pull request 3)
+
+- **Backend, nothing wired in:** `packages/backend/src/notify/` holds the address deny list and `WEBHOOK_ALLOWED_NETWORKS` parsing, the webhook URL rules, a webhook sender on `node:https` (one resolution per attempt, every address vetted, the socket opened to a vetted address, no redirect, 10 s total, 16 KiB response cap, class-only results), HMAC-SHA256 signing with rotation and a verify helper, the recipient and domain checks, the typed `Notice` and its text and JSON renderers. No dependency was added; the mail library, routes, store and config come in later pull requests.
+### The designer's text round: delete and revoke dialogs, token expiry options (`designer-text-round`)
+
+- **Delete dashboard:** the body reads "The dashboard and its version history will be deleted. This can’t be undone." (no bold name; the title keeps the name in curly quotes), button "Delete dashboard".
+- **Revoke token:** body "Apps and scripts using <name> will lose access immediately. This can’t be undone.", button "Revoke token".
+- **Token expiry:** the options are "30 days", "90 days" (default), "1 year" (365) and "No expiration"; the list shows "Expires 17 Nov 2027" or "Never expires", the created dialog "expires 17 Nov 2027" or "never expires" (day, short English month, year, one style everywhere). The API is unchanged.
+### The static P in the top bar and the new favicon (`static-logo-favicon`)
+
+- **Added:** the designer's static P is drawn inline before the text "Paneloom" in the top bar (`currentColor`, hidden from assistive technology, no request); the favicon is her new `favicon.svg`, which follows the browser's light/dark. Her light and dark P files are in `docs/images/`. All four files are byte for byte hers; the animated logo stays on the first-run screen. The CSP and `static.ts` are unchanged.
+- **Spec:** the top-bar rule of `animated-logo` now allows the static P (new requirement "The static P and the favicon").
+
 ### The scheduler core, the pure parts (`alerts-and-reports`, PR 4a)
 
 - **Added, not wired:** `packages/backend/src/jobs/` holds the schedule presets and their validation, the next slot in an IANA zone from `Intl` alone (a time in a gap moves forward by the gap on the same date, a repeated time is the first; one slot per local date), the misfire, in-slot retry and delivery backoff rules as pure functions, and the alert state machine as a pure reducer (`forChecks`, cooldown, reminder, no data, error after three failed fires). `lease-types.ts` is the interface the lease and runner will implement once the migration exists. Nothing calls it yet; no migration, no route, no dependency. The DST vectors of the spec (New York 2026-03-08 and 2026-11-01, Kyiv 2026-03-29 and 2026-10-25) are pinned by tests and match the spec.
@@ -153,6 +166,7 @@ The app dialog is a later change; this is the API and the data package.
 
 ### Fixed
 
+- **The chat's 500-message cap raced under concurrent turns (502 rows stayed, the oldest was kept):** every append now locks the dashboard row (`SELECT … FOR UPDATE`) in its transaction, and the trim deletes by rank (`row_number()` over `seq` descending, rank above 500) instead of by a seq bound read from a snapshot. Both writer paths (a turn with changes and one without) go through the same function. The tester's concurrent-turns test is a plain test now. Docs: `POST /chat` says a line break or a tab is allowed (as the code does); `model.md` says the model sees the last 12 messages, not turns.
 - **A request without a `Host` header was answered 400 by Node's HTTP server, not 421:** the server is now created with `requireHostHeader: false`, so the Host hook answers 421 for a missing Host and `/livez`, `/readyz` and `/startupz` answer 200 without one.
 - **Connection-test gaps found by the black-box tests:** a TLS handshake that fails for a reason other than the certificate (a server answers `S` and then sends bytes that are not TLS: `EPROTO` / `wrong version number`) is `ssl_failed`, not `other`; a connection test of a server that never answers destroys its socket (at the 10 s connect timeout and at the 20 s route deadline) instead of leaving it open; `docs/operations.md` lists the `source_test` and `source_test_global` labels of `paneloom_rate_limited_total`.
 - **A bearer JWT could mint a token that outlives it (security audit L1, JWT path, `token-minting-limits-jwt`):** the reviewer's re-check found L1 only partly closed: a bearer OIDC JWT is actor kind `user`, so no cap applied and a short-lived admin JWT could mint a never-expiring admin token. The JWT's `exp` is now the actor's expiry and the cap applies to every actor that has one: a longer request is `400 expires_after_parent` with `maxExpiresAt`, and an omitted `expiresInDays` gives the JWT's `exp`. A JWT without `exp` is not accepted by the verifier. A cookie session and the static `AUTH_TOKEN` stay uncapped on purpose (the way to mint machine tokens), now written down in `docs/security.md`. Correction to #228: its squash commit message says the role case answers `403 forbidden_role` ("The role ceiling already existed on main; it now answers `403 forbidden_role` with a message"), but that code was removed before merge; the role case answers `403 forbidden`, unchanged. The squash message cannot be rewritten.

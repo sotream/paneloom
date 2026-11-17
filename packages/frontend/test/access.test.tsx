@@ -217,7 +217,7 @@ describe("API tokens screen", () => {
     expect(await screen.findByText("ci")).toBeTruthy();
 
     await user.click(screen.getByRole("button", { name: "Revoke nightly" }));
-    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Revoke" }));
+    await user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Revoke token" }));
     await waitFor(() => expect(a.callsTo("DELETE", "/api/v1/tokens/t1")).toHaveLength(1));
   });
 
@@ -228,21 +228,21 @@ describe("API tokens screen", () => {
       return { status: 201, body: { id: "t9", name: "ci", role, createdBy: "u", createdAt: new Date().toISOString(), expiresAt: at, lastUsedAt: null, revokedAt: null, token: "pnl_X" } };
     });
 
-  it("offers 30, 90, a year, Never in that order, starts on 90, and sends 90 by default", async () => {
+  it("offers 30 days, 90 days, 1 year, No expiration in that order, starts on 90, and sends 90 by default", async () => {
     const a = api("admin", (x) => {
       x.on("GET", "/api/v1/tokens", { body: { tokens: [] } });
       created(x);
     });
     const { user } = renderApp(a, { hash: "#/access" });
     const select = (await screen.findByLabelText("Expires")) as HTMLSelectElement;
-    expect([...select.options].map((o) => o.textContent)).toEqual(["In 30 days", "In 90 days", "In a year", "Never"]);
+    expect([...select.options].map((o) => o.textContent)).toEqual(["30 days", "90 days", "1 year", "No expiration"]);
     expect(select.value).toBe("90");
     await user.selectOptions(screen.getByLabelText("Role"), "editor");
     await user.type(screen.getByLabelText("Token name"), "ci");
     await user.click(screen.getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
     expect((await a.waitForCalls("POST", "/api/v1/tokens", 1))[0]!.body).toEqual({ name: "ci", role: "editor", expiresInDays: 90 });
-    expect(within(dialog).getByText("Role: editor · expires in 90 days")).toBeTruthy();
+    expect(within(dialog).getByText(/^Role: editor · expires \d{1,2} [A-Z][a-z]{2} \d{4}$/)).toBeTruthy();
   });
 
   it("Never sends no expiry, the dialog says so, and the select returns to 90", async () => {
@@ -251,7 +251,7 @@ describe("API tokens screen", () => {
       created(x);
     });
     const { user } = renderApp(a, { hash: "#/access" });
-    await user.selectOptions(await screen.findByLabelText("Expires"), "Never");
+    await user.selectOptions(await screen.findByLabelText("Expires"), "No expiration");
     await user.type(screen.getByLabelText("Token name"), "ci");
     await user.click(screen.getByRole("button", { name: "Create token" }));
     const dialog = await screen.findByRole("dialog", { name: "Access token created" });
@@ -274,13 +274,12 @@ describe("API tokens screen", () => {
       renderApp(a, { hash: "#/access" });
       const li = async (n: string) => (await screen.findByText(n)).closest("li")!.textContent ?? "";
       const l12 = await li("a12");
-      expect(l12).toContain("Role: editor · expires in 12 days");
-      expect(l12).toContain("Expires Feb 13, 2027");
-      expect(await li("a0")).toContain("Role: editor · expires today");
-      expect(await li("a1")).toContain("expires in 1 day");
-      expect(await li("anever")).toContain("Role: editor · never expires");
+      expect(l12).toContain("Role: editor");
+      expect(l12).toContain("Expires 13 Feb 2027");
+      expect(await li("a0")).toContain("Expires 1 Feb 2027");
+      expect(await li("anever")).toContain("Never expires");
       const gone = await li("agone");
-      expect(gone).toContain("Role: editor · Expired Jan 31, 2027");
+      expect(gone).toContain("Role: editor · Expired 31 Jan 2027");
       expect(gone).not.toContain("expires in");
       const rev = await li("arev");
       expect(rev).toContain("Revoked");
@@ -360,10 +359,10 @@ describe("the token dialogs", () => {
     await user.click(await screen.findByRole("button", { name: "Revoke nightly" }));
     const dialog = screen.getByRole("alertdialog", { name: "Revoke “nightly”?" });
     const text = document.getElementById(dialog.getAttribute("aria-describedby")!)!;
-    expect(text.textContent).toBe("Anything using nightly stops working at once. This can’t be undone.");
+    expect(text.textContent).toBe("Apps and scripts using nightly will lose access immediately. This can’t be undone.");
     expect(within(text).getByText("nightly", { selector: "strong" })).toBeTruthy();
-    expect(within(dialog).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Close", "Cancel", "Revoke"]);
-    expect(within(dialog).getByRole("button", { name: "Revoke" }).className).toContain("pl-button--danger");
+    expect(within(dialog).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Close", "Cancel", "Revoke token"]);
+    expect(within(dialog).getByRole("button", { name: "Revoke token" }).className).toContain("pl-button--danger");
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("alertdialog")).toBeNull();

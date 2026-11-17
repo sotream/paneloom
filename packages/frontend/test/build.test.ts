@@ -13,8 +13,8 @@ function walk(dir: string): string[] {
 }
 
 // XML namespace constants and React's error-decoder text are strings in the bundle, never requested
-// (the CSP would refuse a request anyway); see docs/ui.md.
-const STRINGS = /^https?:\/\/(www\.w3\.org\/|react\.dev\/errors\/)/;
+// (the CSP would refuse a request anyway; c2pa is the namespace of the designer's static P); see docs/ui.md.
+const STRINGS = /^https?:\/\/(www\.w3\.org\/|react\.dev\/errors\/|c2pa\.org\/manifest$)/;
 
 describe("built output", () => {
   it("is self-contained", () => {
