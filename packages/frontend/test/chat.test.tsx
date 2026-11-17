@@ -331,6 +331,39 @@ describe("the selected widget", () => {
     expect((await api.waitForCalls("POST", chat, 3))[2]?.body).toEqual({ message: "Add a table", baseVersion: 3 });
   });
 
+  const marked = (name: string) => screen.getByRole("region", { name }).querySelector("[data-selected]")?.getAttribute("data-selected");
+  const chip = () => within(panel()).queryByText("Leads", { selector: ".pl-chip__title" });
+
+  it("the selection and the chip are one state: the chip's x clears the card's selection and closes the inspector", async () => {
+    const { user } = await built();
+    await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+    expect(marked("Leads")).toBe("true");
+    expect(screen.getByRole("complementary", { name: "Leads" })).toBeTruthy();
+    await user.click(within(panel()).getByRole("button", { name: "Clear selected widget Leads" }));
+    expect(chip()).toBeNull();
+    expect(marked("Leads")).toBe("false");
+    await waitFor(() => expect(screen.queryByRole("complementary", { name: "Leads" })).toBeNull());
+  });
+
+  it("a click on the empty canvas clears it", async () => {
+    const { user, container } = await built();
+    await user.click(within(screen.getByRole("region", { name: "Leads" })).getByRole("heading", { level: 2 }));
+    expect(chip()).toBeTruthy();
+    expect(marked("Leads")).toBe("true");
+    await user.click(container.querySelector(".canvas-grid") as HTMLElement);
+    expect(chip()).toBeNull();
+    expect(marked("Leads")).toBe("false");
+  });
+
+  it("Esc clears it", async () => {
+    const { user } = await built();
+    await user.click(within(screen.getByRole("region", { name: "Leads" })).getByRole("heading", { level: 2 }));
+    expect(chip()).toBeTruthy();
+    await user.keyboard("{Escape}");
+    expect(chip()).toBeNull();
+    expect(marked("Leads")).toBe("false");
+  });
+
   it("Show query and Edit scope the widget too", async () => {
     const { user } = await built();
     await user.click(screen.getByRole("button", { name: "Show query of Leads per month" }));

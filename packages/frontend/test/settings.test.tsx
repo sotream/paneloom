@@ -301,7 +301,8 @@ describe("tabs and the General tab", () => {
     const { user } = renderApp(api, { hash: "#/settings" });
     // the old address is replaced by the new one
     await waitFor(() => expect(window.location.hash).toBe("#/settings/general"));
-    expect(await screen.findByText("Model: ollama llama3.1:8b")).toBeTruthy();
+    expect(await screen.findByText("llama3.1:8b · Ollama")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Data & privacy" }).getAttribute("href")).toBe("#/settings/data-privacy");
     const tabs = screen.getAllByRole("tab");
     expect(tabs.map((t) => t.textContent)).toEqual(["General", "Data & privacy", "Access tokens"]);
     expect(tabs.filter((t) => t.getAttribute("tabindex") === "0")).toHaveLength(1);
@@ -321,8 +322,8 @@ describe("tabs and the General tab", () => {
 
   it("General offers System, Light and Dark; Light and Dark are stored, System clears the choice", async () => {
     const { user } = renderApp(setup(), { hash: "#/settings/general" });
-    const radio = (name: string) => screen.getByRole("radio", { name }) as HTMLInputElement;
-    expect(radio("System").checked).toBe(true);
+    const radio = (name: string) => screen.getByRole("radio", { name });
+    expect(radio("System").getAttribute("aria-checked")).toBe("true");
     expect(document.documentElement.hasAttribute("data-theme")).toBe(false);
     await user.click(radio("Dark"));
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");

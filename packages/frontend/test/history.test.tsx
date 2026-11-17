@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Dashboard } from "@paneloom/catalog";
 import { D, fakeApi } from "./helpers.js";
 import { answerAll, renderCanvas, viewport } from "./canvas-helpers.js";
-import { entryText } from "../src/canvas/history.js";
+import { entryText, historyRows } from "../src/canvas/history.js";
 import { relativeTime } from "../src/messages.js";
 
 const real = window.matchMedia;
@@ -53,6 +53,27 @@ describe("history entries", () => {
     expect(entryText(entry(4, { reason: "revert", change: { widgetId: W0, action: "undo" } }) as never, w)).toEqual({ text: "Undid the AI edit", who: "you" });
     expect(entryText(entry(4, {}) as never, w)).toEqual({ text: "Changed this widget", who: "you" });
   });
+  describe("rows: toggles of one field are one row", () => {
+    const toggle = (version: number, action: "pin" | "unpin", field = "title") => entry(version, { change: { widgetId: W0, action, field } }) as never;
+    const texts = (list: unknown[]) => historyRows(list as never[], w).map((r) => r.text);
+    const made = entry(1, { reason: "generate", request: "leads", widgetId: null });
+    it("an odd run is its latest toggle", () => {
+      expect(texts([toggle(5, "pin"), toggle(4, "unpin"), toggle(3, "pin"), made])).toEqual(['Pinned "Title"', 'Created from "leads"']);
+    });
+    it("an even run (back where it was) shows nothing", () => {
+      expect(texts([toggle(4, "unpin"), toggle(3, "pin"), made])).toEqual(['Created from "leads"']);
+      expect(texts([toggle(2, "pin"), toggle(1, "unpin")])).toEqual([]);
+    });
+    it("other fields and other changes break the run", () => {
+      const edit = entry(4, { change: { widgetId: W0, action: "edit", field: "title", value: "Won" } }) as never;
+      expect(texts([toggle(5, "unpin"), edit, toggle(3, "pin"), toggle(2, "unpin", "sort")])).toEqual(['Unpinned "Title"', 'Set "Won"', 'Pinned "Title"', 'Unpinned "Sort"']);
+    });
+    it("an undo says what it took back", () => {
+      const undo = entry(5, { change: { widgetId: W0, action: "undo", field: "title" } }) as never;
+      expect(texts([undo, toggle(4, "unpin"), made])).toEqual(['Undo: unpinned "Title"', 'Unpinned "Title"', 'Created from "leads"']);
+      expect(texts([undo])).toEqual(['Undid "Title"']);
+    });
+  });
   it("relative time", () => {
     const now = 10_000_000;
     expect([0, 59_000, 6 * 60_000, 2 * 3600_000, 3 * 86400_000].map((d) => relativeTime(now - d, now))).toEqual(["now", "now", "6 min ago", "2 h ago", "3 d ago"]);
@@ -94,7 +115,7 @@ describe("the History section", () => {
       },
     );
     const panel = await openEdit(user);
-    const undo = await within(panel).findByRole("button", { name: 'Undo: Set "Lower is better"' });
+    const undo = await within(panel).findByRole("button", { name: 'Undo: set "Lower is better"' });
     expect(undo.getAttribute("aria-disabled")).toBe("false");
     await user.click(undo);
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
@@ -114,7 +135,7 @@ describe("the History section", () => {
       },
     });
     const panel = await openEdit(user);
-    await user.click(await within(panel).findByRole("button", { name: 'Undo: Refined: "change it"' }));
+    await user.click(await within(panel).findByRole("button", { name: 'Undo: refined: "change it"' }));
     await waitFor(() => expect(api.callsTo("PUT", put)).toHaveLength(1));
     expect(((await api.waitForCalls("PUT", put, 1))[0]!.body as { change: unknown }).change).toEqual({ widgetId: W0, action: "undo" });
   });
@@ -141,7 +162,7 @@ describe("the History section", () => {
       },
     });
     const panel = await openEdit(rejected.user);
-    await rejected.user.click(await within(panel).findByRole("button", { name: 'Undo: Pinned "Title"' }));
+    await rejected.user.click(await within(panel).findByRole("button", { name: 'Undo: pinned "Title"' }));
     expect(await within(panel).findByText("The change could not be undone.")).toBeTruthy();
   });
 
@@ -154,7 +175,7 @@ describe("the History section", () => {
       },
     });
     const panel = await openEdit(user);
-    await user.click(await within(panel).findByRole("button", { name: 'Undo: Pinned "Title"' }));
+    await user.click(await within(panel).findByRole("button", { name: 'Undo: pinned "Title"' }));
     expect(await within(panel).findByText("The dashboard changed in the meantime, so your change was not saved. Try again.")).toBeTruthy();
     await waitFor(() => expect(api.callsTo("GET", put)).toHaveLength(1));
   });
@@ -171,7 +192,7 @@ describe("the History section's look", () => {
   it("Undo is a ghost button with the icon and the text, like Copy SQL, with the entry in its name", async () => {
     const { user } = setup([entry(3, { change: { widgetId: W0, action: "pin", field: "title" } })]);
     const panel = await openEdit(user);
-    const undo = await within(panel).findByRole("button", { name: 'Undo: Pinned "Title"' });
+    const undo = await within(panel).findByRole("button", { name: 'Undo: pinned "Title"' });
     expect(undo.textContent).toBe("Undo");
     expect(undo.className).toContain("pl-button--ghost");
     expect(undo.querySelector("svg")).toBeTruthy();

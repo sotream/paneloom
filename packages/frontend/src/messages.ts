@@ -173,7 +173,7 @@ export const NOTHING_TO_UNDO = "Nothing to undo.";
 export const UNDO_FAILED = "The change could not be undone.";
 export const HISTORY_FAILED = "The history could not be loaded.";
 export const pinName = (field: string) => `Pin ${field}`;
-export const undoName = (entry: string) => `Undo: ${entry}`;
+export const undoName = (entry: string) => `Undo: ${entry.charAt(0).toLowerCase()}${entry.slice(1)}`;
 /** The entries of the History list (the text on the left of a row). */
 export const history = {
   created: (request: string) => `Created from "${request}"`,
@@ -246,7 +246,9 @@ export const CURRENCY_LABEL = "Currency";
 export const CURRENCY_NONE = "None";
 export const CURRENCY_COMMON = "Common currencies";
 export const CURRENCY_OTHERS = "All other currencies";
-export const CURRENCY_HELP = "Used to format money values in this source's widgets. A widget's own unit wins.";
+/** The field of the Connect and Upload forms; a source's row keeps "Currency of ...". */
+export const CURRENCY_FIELD = "Show money values in";
+export const CURRENCY_HELP = "Formatting only, nothing is converted. You can change it later.";
 export const CURRENCY_SAVE_FAILED = "The currency could not be saved. It is unchanged.";
 
 /** The header note of a widget a chosen dashboard filter was not applied to: "Not filtered by Stage, Owner". */

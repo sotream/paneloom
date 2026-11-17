@@ -46,7 +46,7 @@ describe("the focus ring after Change", () => {
   it("the Edit tab's fields have the ring rule, from token variables only", () => {
     const css = readFileSync(resolve(import.meta.dirname, "../src/canvas/canvas.css"), "utf8");
     const rule = css.slice(css.indexOf(".edit-tab input[data-focus-ring]:focus"), css.indexOf("}", css.indexOf(".edit-tab input[data-focus-ring]:focus")));
-    expect(rule).toContain("box-shadow: 0 0 0 2px var(--color-surface-canvas), 0 0 0 4px var(--color-accent-fill)");
+    expect(rule).toContain("box-shadow: 0 0 0 2px var(--color-surface-canvas), 0 0 0 4px var(--color-text-default)");
     expect(rule).not.toMatch(/#[0-9a-f]{3,8}\b|rgb/i);
   });
 });
