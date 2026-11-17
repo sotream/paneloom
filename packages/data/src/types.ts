@@ -29,7 +29,9 @@ export type SchemaTable = {
   kind: "table" | "view" | "materialized_view";
   columns: SchemaColumn[];
 };
-export type Schema = { namespace: string; tables: SchemaTable[]; truncated: boolean };
+/** A foreign key: `from` holds the key, `to` is the referenced table; `columns` pairs the key columns in constraint order. Read from the database, never from a spec. */
+export type SchemaRelation = { name: string; from: string; to: string; columns: { from: string; to: string }[]; childIndexed: boolean };
+export type Schema = { namespace: string; tables: SchemaTable[]; truncated: boolean; relations?: SchemaRelation[] };
 
 export type IntrospectOptions = { samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[]; redactDefaults?: boolean };
 
@@ -94,6 +96,8 @@ export interface CompileOptions {
   distinct?: boolean;
   /** Ask the database for one row more than `limit` (added after the spec's own limit is validated), to tell whether more rows exist. The caller trims the extra row. */
   extraRow?: boolean;
+  /** At most this many joins (an integer from 0 to 4, default 4); `0` refuses every join (`join_disabled`). */
+  maxJoins?: number;
 }
 
 export interface DataSourceAdapter<Config = unknown> {

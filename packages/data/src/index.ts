@@ -14,7 +14,7 @@ export type { DataErrorCode } from "./errors.js";
 export { defaultLimits } from "./types.js";
 export type {
   DataSourceAdapter, CompileOptions, Connection, Capabilities, Schema, SchemaTable, SchemaColumn, Compiled, Limits, QueryResult,
-  ResultColumn, JsonValue, IntrospectOptions, SessionInfo, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode,
+  ResultColumn, JsonValue, IntrospectOptions, SessionInfo, SchemaRelation, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode,
 } from "./types.js";
 export { postgresDialect } from "./dialect.js";
 export { mysqlDialect } from "./mysql/dialect.js";
