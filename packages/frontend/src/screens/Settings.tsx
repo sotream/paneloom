@@ -1,4 +1,4 @@
-import { Tabs } from "@paneloom/design-system";
+import { SegmentedControl, Tabs } from "@paneloom/design-system";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -6,6 +6,7 @@ import { ApiError } from "../api.js";
 import { CATEGORY_VALUES_HELP, errorText, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
 import type { SettingsView } from "../types.js";
 import type { SettingsTab } from "../router.js";
+import { modelLabel } from "../model-name.js";
 import { useTheme, type ThemeChoice } from "../theme.js";
 import { AccessTokens } from "./Access.js";
 import { NotFound } from "./NotFound.js";
@@ -60,20 +61,17 @@ function General({ model }: { model: SettingsView["model"] | undefined }) {
   const { choice, set } = useTheme();
   return (
     <>
-      <fieldset className="radio-group">
-        <legend>Theme</legend>
-        {THEMES.map((t) => (
-          <label key={t.value} className="radio">
-            <input type="radio" name="theme" value={t.value} checked={choice === t.value} onChange={() => set(t.value)} />
-            {t.label}
-          </label>
-        ))}
+      <div className="theme-choice">
+        <SegmentedControl label="Theme" options={THEMES} value={choice} onChange={(v) => set(v as ThemeChoice)} />
         <p className="help">System follows your device. The choice is kept in this browser only.</p>
-      </fieldset>
+      </div>
       {model && (
         <section aria-labelledby="model">
           <h2 id="model">Model</h2>
-          <p>{`Model: ${model.provider} ${model.model}`}</p>
+          <p>{modelLabel(model.provider, model.model)}</p>
+          <p className="help">
+            What is sent to it is set in <a href="#/settings/data-privacy">Data &amp; privacy</a>.
+          </p>
         </section>
       )}
     </>
