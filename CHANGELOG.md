@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The compiler takes a dialect; Postgres output unchanged (`mysql-adapter`, group 1)
+
+- **No change of behaviour.** `compileQuery(spec, schema, capabilities, options, dialect = postgresDialect)` keeps one body for parsing, the order and the codes of errors, the type and capability checks, the whole-day rewrite, `distinct`, `extraRow` and the result `columns`; the text of the SQL (quoting, placeholders, buckets, `in`, text match, null order, `LIMIT`, `DISTINCT`, date values, literals) is behind the new `Dialect` interface. `postgresDialect` writes exactly the SQL as before: `packages/data/test/golden/postgres-compile.json` (about 630 specs, four option variants each, with the eval cases' widget queries) is compared byte for byte.
+- **`@paneloom/data`:** exports `Dialect`, `AddParam` and `postgresDialect`. `assertSingleSelect(sql, dialect = "postgres")` takes the dialect; the Postgres check is unchanged and `"mysql"` refuses everything until the MySQL grammar comes with the adapter. `displaySql` reads a backtick as the start of a quoted name as it reads a double quote (it remembers which character opened it) and keeps `ISNULL(x), x ASC` as one `ORDER BY` key.
+- **Conformance:** two new dialect-neutral checks after `execute.results`: `execute.null-order` (`NULL` last, ascending and descending) and `execute.buckets` (all six buckets on the fixture, Monday weeks, UTC). The suite has 23 checks (the 21 of the spec plus the two `estimate.*` checks); the Postgres adapter passes both new ones.
+
 ### Export a widget's data to CSV and Excel, the Query tab section (`widget-data-export`, 2 of 2)
 
 - **New:** the inspector's Query tab ends, after Parameters and before the read-only note, with "Export data": "Download CSV" and "Download Excel" for every widget except a Filter, a viewer included. The call carries the CSRF header or the bearer token and the dashboard filters that have a value, the file is saved from a Blob under the name of `Content-Disposition`, a cut file shows a warning and a failure shows one plain sentence (never the raw error). A cancel button aborts a download that is slow. The widget header has no new icon; no CSP change (`blob:` is not needed).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { Schema } from "@paneloom/data";
+import { postgresDialect, type Schema } from "@paneloom/data";
 import { FOR_AI_OPENING, SQL_NOTE, buildForAi, buildForAiParts, fillParams, literal, sqlForReading, whatItShows, widgetTitle, type CopyInput } from "../src/copy.js";
 
 describe("literal", () => {
@@ -41,6 +41,18 @@ describe("fillParams", () => {
   });
   it("leaves a placeholder without a parameter", () => {
     expect(fillParams("LIMIT $3", [1])).toBe("LIMIT $3");
+  });
+});
+
+describe("a `?` dialect", () => {
+  // the shape of the MySQL dialect that group 2 adds: backtick quotes, `?` placeholders, `\\` doubled in a literal
+  const my = { ...postgresDialect, name: "mysql" as const, quote: (n: string) => `\`${n}\``, literal: (v: unknown) => `'${String(v).replace(/[\\']/g, "$&$&")}'` };
+  it("fills `?` in order and leaves one inside a backtick name alone", () => {
+    expect(fillParams("SELECT `a?` FROM t WHERE `k` IN (?, ?) AND `n` = ?", ["a'b", "c\\d", 7], my)).toBe("SELECT `a?` FROM t WHERE `k` IN ('a''b', 'c\\\\d') AND `n` = '7'");
+    expect(fillParams("LIMIT ?", [], my)).toBe("LIMIT ?");
+  });
+  it("hides the namespace with the dialect's quote", () => {
+    expect(sqlForReading({ sql: "SELECT 1 FROM `csv_x`.`t` LIMIT 1", params: [] }, "csv_x", my)).toBe("SELECT\n  1\nFROM `t`\nLIMIT 1");
   });
 });
 
