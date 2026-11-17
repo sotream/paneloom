@@ -141,7 +141,7 @@ The extra facts appear only when they apply, so a plain count by category carrie
 
 | What | Model | Browser | Data source | Internal store |
 | --- | --- | --- | --- | --- |
-| Table and column names and types | Yes, always (hidden columns left out) | Yes | It is the source | Not stored; read again for each call |
+| Table and column names and types | Yes, always, except hidden columns: their names and types are not sent, and a model answer that names one is refused as an unknown column; a stored query that reads one is refused at the run (`column_hidden`) | Yes | It is the source | Not stored; read again for each call |
 | The person's request text | Yes | Yes | No | Yes: the conversation, the version and the audit log |
 | Category values (a text column with at most 20 distinct values of at most 64 characters) | Yes, by default; an admin turns it off ("Send category values"). Never from hidden, sensitive-looking, personal, free-text or people columns | No | They are read from it | No |
 | Sample values (up to 5 per column) | Only when "include samples" is on in Settings; never from hidden or sensitive-looking columns | No | They are read from it | No |
