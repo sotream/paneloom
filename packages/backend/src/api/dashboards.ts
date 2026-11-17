@@ -7,7 +7,7 @@ import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, layoutSummary, readDocument, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
-import { executeWidget } from "./execute-widget.js";
+import { callerOf, executeWidget } from "./execute-widget.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid } from "./util.js";
 
 type Params = { id: string; widgetId?: string; version?: string };
@@ -240,7 +240,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
       // validated before a budget unit is taken or anything runs
       const filters = parseFilters(req.body, d.document.widgets);
-      const { source, result, facts, effective, compiled } = await executeWidget(deps, req, reply, d, widget, filters, { kind: "run", extras: true });
+      const { source, result, facts, effective, compiled } = await executeWidget(deps, callerOf(req, reply), d, widget, filters, { kind: "run", extras: true });
       const { columns, rows, rowCount, truncated, durationMs } = result;
       return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled.sql, displaySql: displaySql(compiled.sql), params: compiled.params, currency: source.currency, ...facts, ...(effective.result && { dashboardFilters: effective.result }) };
     },

@@ -28,4 +28,4 @@ export { issueCodes, type IssueCode, type ValidationIssue } from "./issues.js";
 export { validateDashboard, validateWidget, type ValidationResult, type WidgetValidationResult } from "./validate.js";
 export { DASHBOARD_VERSION, dashboardMigrations, migrateDashboard, type Migration, type MigrationResult } from "./migrate.js";
 export { deriveSourceKey } from "./source-key.js";
-export { displayOrder, naturalSort, compareNatural, compareText, largestFirst, type ValueColumn } from "./display-order.js";
+export { displayOrder, readingNumber, formatReading, type Reading, naturalSort, compareNatural, compareText, largestFirst, type ValueColumn } from "./display-order.js";

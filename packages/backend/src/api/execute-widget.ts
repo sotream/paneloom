@@ -9,6 +9,7 @@ import { findSource, getSettings, type DashboardRow } from "./store.js";
 import { applyFilters, type ParsedFilter } from "./dashboard-filters.js";
 import { countRefusedExtras, guardLimits, refusal } from "./cost-guard.js";
 import { runExtras, type RunFacts } from "./run-extras.js";
+import type { Actor } from "../auth/roles.js";
 import { ApiError } from "./util.js";
 
 /** What a widget run may take beyond `QUERY_TIMEOUT` (connect, introspection, the answer): the run's hard maximum is `QUERY_TIMEOUT` plus this. */
@@ -31,6 +32,24 @@ async function withRunDeadline<T>(ac: AbortController, ms: number, work: () => P
     clearTimeout(timer);
   }
 }
+
+/** What `executeWidget` needs of its caller: a route builds it with `callerOf`, a job from its service actor and its shutdown signal. */
+export type ExecuteCaller = {
+  traceId: string;
+  actor: Actor | null;
+  /** Registers `cb`, called when the caller goes away (a closed connection, a shutdown) before the work is done. */
+  onAbort: (cb: () => void) => void;
+};
+
+export const callerOf = (req: FastifyRequest, reply: FastifyReply): ExecuteCaller => ({
+  traceId: req.traceId,
+  actor: req.actor,
+  onAbort: (cb) => {
+    reply.raw.once("close", () => {
+      if (!reply.raw.writableFinished) cb();
+    });
+  },
+});
 
 export type ExecuteOptions = {
   /** The audit kind, and the metrics kind, of the call. */
@@ -61,8 +80,7 @@ export type Executed = {
  */
 export async function executeWidget(
   deps: ApiDeps,
-  req: FastifyRequest,
-  reply: FastifyReply,
+  caller: ExecuteCaller,
   d: DashboardRow,
   widget: Widget,
   filters: readonly ParsedFilter[],
@@ -72,17 +90,15 @@ export async function executeWidget(
   const source = await findSource(pool, d.source_id);
   const started = performance.now();
   const ac = new AbortController();
-  reply.raw.once("close", () => {
-    if (!reply.raw.writableFinished) ac.abort();
-  });
-  const entry = { kind: opts.kind, sourceId: source.id, dashboardId: d.id, widgetId: widget.id, traceId: req.traceId, actor: req.actor };
+  caller.onAbort(() => ac.abort());
+  const entry = { kind: opts.kind, sourceId: source.id, dashboardId: d.id, widgetId: widget.id, traceId: caller.traceId, actor: caller.actor };
   // at most a few runs in flight per person and per source: the browser keeps to 4, this holds when a script does not.
   // A run over a cap is refused at once (it never waits), so the wait costs nothing of the deadline below, which starts with the work.
-  const slot = deps.limits.runs.acquire(req.actor?.id ?? "static", source.id);
+  const slot = deps.limits.runs.acquire(caller.actor?.id ?? "static", source.id);
   if (!slot.ok) {
     const limit = slot.by === "actor" ? "run_actor" : "run_source";
     deps.metrics.rateLimited(limit);
-    deps.log.warn({ limit, actor: req.actor?.id ?? "unknown" }, "rate limited");
+    deps.log.warn({ limit, actor: caller.actor?.id ?? "unknown" }, "rate limited");
     throw new ApiError(429, "rate_limited", undefined, {}, { "retry-after": "1" });
   }
   let keep = false;
