@@ -36,7 +36,7 @@ describe("static handler", () => {
       const r = await a.inject(url);
       expect(r.statusCode).toBe(200);
       expect(r.headers["content-type"]).toBe(type);
-      expect(r.headers["cache-control"]).toBe("public, max-age=31536000, immutable");
+      expect(r.headers["cache-control"]).toBe(url.startsWith("/assets/") ? "public, max-age=31536000, immutable" : "public, max-age=86400");
       expect(r.headers["x-content-type-options"]).toBe("nosniff");
     }
   });
