@@ -117,6 +117,7 @@ export function WidgetShell(p: WidgetShellProps) {
       aria-busy={state === "loading" || assembling || state === "slow" ? true : undefined}
       data-state={state}
       data-selected={selected}
+      data-editable={p.canEdit ? "true" : undefined}
     >
       {centred && <ProgressBar />}
 
