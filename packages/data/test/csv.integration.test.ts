@@ -104,6 +104,39 @@ describe("loading", () => {
     expect(r.rowCount).toBe(50000);
     expect(Number((await sb("SELECT count(*)::int AS n FROM csv_large.data"))[0]!["n"])).toBe(50000);
   });
+  it("an ordinary file at the 50 MiB limit loads from a stream in bounded memory, with the loop turning (audit M1)", async () => {
+    const row = "12345,Some product name,19.99,2026-01-05,true,Warehouse 7,note\n";
+    const head = "id,name,price,day,ok,place,note\n";
+    const rows = Math.floor((50 * 1024 * 1024 - head.length) / row.length);
+    async function* chunks(): AsyncGenerator<Uint8Array> {
+      yield enc(head);
+      const per = 16384;
+      for (let at = 0; at < rows; at += per) yield enc(row.repeat(Math.min(per, rows - at)));
+    }
+    const used = () => process.memoryUsage().rss;
+    const base = used();
+    let peak = base;
+    let gap = 0;
+    let last = performance.now();
+    const timer = setInterval(() => {
+      const now = performance.now();
+      gap = Math.max(gap, now - last);
+      last = now;
+      peak = Math.max(peak, used());
+    }, 10);
+    const r = await load("fifty", chunks());
+    clearInterval(timer);
+    expect(r.rowCount).toBe(rows);
+    expect(Number((await sb("SELECT count(*)::int AS n FROM csv_fifty.data"))[0]!["n"])).toBe(rows);
+    // the file as bytes (twice for a moment while the chunks are joined) plus the batch in flight; the old loader needed 500 MB of heap more
+    expect((peak - base) / 1048576).toBeLessThan(250);
+    expect(gap).toBeLessThan(1000);
+  }, 300_000);
+  it("a padded file is refused before anything is created", async () => {
+    const header = Array.from({ length: 200 }, (_, i) => `c${i}`).join(",");
+    expect((await rejects(load("padded", enc(`${header}\n${"a\n".repeat(1_000_000)}`)))).code).toBe("csv_too_many_cells");
+    expect(await schemas()).toEqual([]);
+  });
   it("a stream is not read to the end", async () => {
     let chunks = 0;
     async function* endless(): AsyncGenerator<Uint8Array> {
