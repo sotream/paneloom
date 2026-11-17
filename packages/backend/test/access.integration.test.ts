@@ -133,17 +133,56 @@ describe("sign-in flow", () => {
 });
 
 describe("a person without a role", () => {
-  it("is refused when nothing maps and the default is none", async () => {
+  it("signs in with no access when nothing maps (the default role is none), and the API refuses everything", async () => {
+    // svc runs with the default: OIDC_DEFAULT_ROLE is none
+    const r = await signIn({ groups: ["other"] });
+    expect(r.res.status).toBe(302);
+    const cookie = cookiesOf(r.res).find((c) => c.startsWith("paneloom_session=") && !c.includes("Max-Age=0"))!.split(";")[0]!;
+    for (const [m, p] of [["GET", "/api/v1/session"], ["GET", "/api/v1/dashboards"], ["GET", `/api/v1/sources/${srcId}/schema`], ["POST", `/api/v1/dashboards/${dashId}/widgets/${D.widgets[0]!.id}/run`], ["GET", "/api/v1/runs"], ["DELETE", `/api/v1/dashboards/${dashId}`]] as const) {
+      const res = await fetch(url(p), { method: m, headers: { cookie } });
+      expect([m, p, res.status, await res.json()]).toEqual([m, p, 403, { error: "no_access" }]);
+    }
+    // a bearer JWT of a person with no group gets the same answer, not a 401
+    const jwt = await fetch(url("/api/v1/session"), { headers: { authorization: `Bearer ${issuer.token({ groups: ["other"] })}` } });
+    expect([jwt.status, await jwt.json()]).toEqual([403, { error: "no_access" }]);
+    // a mapped person is unaffected
+    expect((await signIn({ groups: ["eng"] })).session).toBeDefined();
+    // the dashboard is still there
+    expect((await admin("GET", `/api/v1/dashboards/${dashId}`)).status).toBe(200);
+  });
+
+  it("gets the default role when OIDC_DEFAULT_ROLE says so (the upgrade path for deployments that relied on viewer)", async () => {
     await createFixtures();
-    const strict = await startService(ENV({ OIDC_DEFAULT_ROLE: "none" }));
+    const open = await startService(ENV({ OIDC_DEFAULT_ROLE: "viewer" }));
     try {
-      const r = await signIn({ groups: ["other"] }, strict);
-      expect(r.res.status).toBe(403);
-      expect(r.session).toBeUndefined();
-      expect((await signIn({ groups: ["eng"] }, strict)).session).toBeDefined();
-      expect((await fetch(`http://127.0.0.1:${strict.port}/api/v1/session`, { headers: { authorization: `Bearer ${issuer.token({ groups: ["other"] })}` } })).status).toBe(401);
+      const r = await signIn({ groups: ["other"] }, open);
+      expect(r.session).toBeDefined();
+      const me = await fetch(`http://127.0.0.1:${open.port}/api/v1/session`, { headers: { cookie: r.session!.cookie } });
+      expect(((await me.json()) as { actor: { role: string } }).actor.role).toBe("viewer");
     } finally {
-      await strict.stop();
+      await open.stop();
+    }
+    svc = await restart();
+  });
+});
+
+describe("the failed-sign-in limit and signed-out page loads (M4)", () => {
+  it("never counts a cookie-less request, never counts a valid session, and counts a bad cookie", async () => {
+    await createFixtures();
+    const limited = await startService(ENV({ RATE_LIMIT_AUTH_FAILURES: "3" }));
+    try {
+      const base = `http://127.0.0.1:${limited.port}`;
+      for (let i = 0; i < 10; i++) expect((await fetch(`${base}/api/v1/session`)).status).toBe(401);
+      const { session } = await signIn({ groups: ["eng"] }, limited);
+      expect(session).toBeDefined();
+      // the person's own requests with a valid session are not failures
+      for (let i = 0; i < 10; i++) expect((await fetch(`${base}/api/v1/session`, { headers: { cookie: session!.cookie } })).status).toBe(200);
+      // a cookie that does not authenticate is a failed credential: three count, then the address waits
+      const bad = { cookie: "paneloom_session=garbage" };
+      for (let i = 0; i < 3; i++) expect((await fetch(`${base}/api/v1/session`, { headers: bad })).status).toBe(401);
+      expect((await fetch(`${base}/api/v1/session`, { headers: bad })).status).toBe(429);
+    } finally {
+      await limited.stop();
     }
     svc = await restart();
   });
@@ -361,6 +400,25 @@ describe("API tokens", () => {
     const open = (await (await mint({ name: "open", role: "admin" })).json()) as { token: string };
     const r = await bearer(open.token, "POST", "/api/v1/tokens", { name: "c", role: "viewer", expiresInDays: 365 });
     expect(r.status).toBe(201);
+  });
+
+  it("a bearer JWT cannot mint a token that outlives it; a cookie session is not capped (audit L1, JWT path)", async () => {
+    const exp = Math.floor(Date.now() / 1000) + 300;
+    const jwt = issuer.token({ groups: ["platform"], exp });
+    const child = (b: Record<string, unknown>) => bearer(jwt, "POST", "/api/v1/tokens", b);
+    const asIso = new Date(exp * 1000).toISOString();
+    const long = await child({ name: "long", role: "viewer", expiresInDays: 30 });
+    expect(long.status).toBe(400);
+    expect(await long.json()).toMatchObject({ error: "expires_after_parent", maxExpiresAt: asIso });
+    // an omitted expiry inherits the JWT's exp
+    const inherit = await child({ name: "inherit", role: "viewer" });
+    expect(inherit.status).toBe(201);
+    expect(((await inherit.json()) as { expiresAt: string }).expiresAt).toBe(asIso);
+    // a JWT without exp is not accepted by the verifier at all
+    expect((await bearer(issuer.token({ groups: ["platform"], exp: undefined }), "GET", "/api/v1/session")).status).toBe(401);
+    // a cookie session is deliberately uncapped (the way to mint machine tokens)
+    const { session } = await signIn({ groups: ["platform"] });
+    for (const body of [{ name: "s1", role: "viewer" }, { name: "s2", role: "viewer", expiresInDays: 365 }]) expect((await asUser(session!, "POST", "/api/v1/tokens", body)).status).toBe(201);
   });
 
   it("also work in token mode, where the static token creates them", async () => {

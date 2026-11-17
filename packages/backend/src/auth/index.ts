@@ -36,6 +36,13 @@ export async function authenticate(req: FastifyRequest, auth: Auth): Promise<Act
   return undefined;
 }
 
+/** Whether the request carries a credential at all (an `Authorization` header, or in `oidc` mode a session cookie), valid or not. */
+export function presentsCredential(req: FastifyRequest, auth: Auth): boolean {
+  const header = req.headers.authorization;
+  if (typeof header === "string" && header.trim() !== "") return true;
+  return auth.oidc !== undefined && parseCookies(req.headers.cookie).get(SESSION_COOKIE) !== undefined;
+}
+
 const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 
 /** A cookie session that changes state must send its CSRF value and, if the browser says, come from the app's origin. */
