@@ -48,7 +48,7 @@
 
 Each grant line SHALL be read by a tokenizer that knows backtick quoting. A line `GRANT <privileges> ON <object> TO <account> ...` gives a set of (scope, privilege) pairs; the scope is global (`*.*`), a database (`` `db`.* ``), a table or column of a database, or a routine; `WITH GRANT OPTION` gives the privilege `GRANT OPTION` at the scope of the line; `REVOKE` lines are ignored; `GRANT <role> TO <account>` lines carry no privilege. Any text after `IDENTIFIED BY PASSWORD` SHALL be dropped before anything is kept. A line that does not parse SHALL make the check fail closed.
 
-A pair counts when its scope is global, or names a database that matches the source's database (a database name in a grant is matched as the server matches it: an unescaped `_` is any one character, an unescaped `%` any run, `\_` and `\%` are literal). Privileges are in three classes: **harmless** (`SELECT`, `USAGE`, `SHOW VIEW`, `SHOW DATABASES`, `REFERENCES`, `EXECUTE`, `PROCESS`, `REPLICATION CLIENT`, `SHOW_ROUTINE`); **create** (`CREATE`, `CREATE VIEW`, `CREATE TEMPORARY TABLES`, `CREATE ROUTINE`, `INDEX`, `LOCK TABLES`); and **changes data or the server**, which is every other privilege name, including those that are in no list. `roleCanChangeData` is true when a counting pair is in the third class, and `roleCanCreate` when one is in the second class. `ALL` and `ALL PRIVILEGES` are in the third class.
+A pair counts when its scope is global, or names a database that matches the source's database (a database name in a grant is matched as the server matches it: an unescaped `_` is any one character, an unescaped `%` any run, `\_` and `\%` are literal). Privileges are in three classes: **harmless** (`SELECT`, `USAGE`, `SHOW VIEW`, `SHOW DATABASES`, `REFERENCES`, `EXECUTE`, `PROCESS`, `REPLICATION CLIENT`, `SHOW_ROUTINE`); **create** (`CREATE`, `CREATE VIEW`, `CREATE TEMPORARY TABLES`, `CREATE ROUTINE`, `INDEX`, `LOCK TABLES`); and **changes data or the server**, which is every other privilege name, including those that are in no list. In particular MariaDB's names for what MySQL calls `REPLICATION CLIENT` (`BINLOG MONITOR`, and from 10.5 `SLAVE MONITOR` and `REPLICA MONITOR`) are in no list: they are in the third class, they refuse the account, and the check does not learn them (it fails closed). `roleCanChangeData` is true when a counting pair is in the third class, and `roleCanCreate` when one is in the second class. `ALL` and `ALL PRIVILEGES` are in the third class.
 
 The refusal at registration and in the Test route SHALL be the existing `422` `source_role_writable` when `roleCanChangeData` is true; when the check failed closed it SHALL be the same code with the message "Paneloom could not confirm that this database user can only read. Use an account with direct grants and no roles." A role that can only create connects, and the answer carries `warnings: [{ "code": "role_can_create", "schema": "<database>" }]`. Sources stored before this check SHALL NOT be checked again.
 
@@ -91,3 +91,9 @@ The refusal at registration and in the Test route SHALL be the existing `422` `s
 
 - **WHEN** a registration and a Test run with an account whose grant line contains a password hash canary
 - **THEN** no response, log line or audit entry contains the canary or a grant line
+
+#### Scenario: A MariaDB monitoring privilege refuses the account
+
+- **GIVEN** a MariaDB account with `SELECT` on the database and `BINLOG MONITOR` on `*.*`
+- **WHEN** `describeSession()` is called
+- **THEN** `roleCanChangeData` is `true`, and registration is refused with `source_role_writable`

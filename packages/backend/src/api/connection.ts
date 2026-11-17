@@ -1,9 +1,11 @@
 import net from "node:net";
-import { DataError, parseUrlParts, urlSslMode, validateCaCertificate } from "@paneloom/data";
+import { DataError, parseMysqlUrl, parseUrlParts, urlSslMode, validateCaCertificate } from "@paneloom/data";
 import { bodyObject, invalid, type Issue } from "./util.js";
 
 export const SSL_MODES = ["verify-full", "no-verify", "disable"] as const;
 export type SslMode = (typeof SSL_MODES)[number];
+/** The source types that connect with a URL: `postgres`, and `mysql` for MySQL and MariaDB. */
+export type SourceType = "postgres" | "mysql";
 
 const FIELDS = ["host", "port", "database", "user", "password", "sslmode"] as const;
 const COMMON = ["type", "schema", "caCertificate"] as const;
@@ -13,15 +15,28 @@ const TEST_KEYS = ["url", ...FIELDS, ...COMMON];
 /** What the connection part of a request gives the routes: the URL to connect with (the resolved mode in it), its CA certificate and schema. Never logged. */
 export type Connection = { url: string; ca?: string; schema: string };
 
+/** What differs between the types in the field and URL forms: the default port, the limits of the names, the URL scheme the stored URL has. */
+const PROFILE = {
+  postgres: { port: 5432, database: 63, user: 63 },
+  mysql: { port: 3306, database: 64, user: 80 },
+} as const;
+
 const BAD = {
   both: "Send either url or the separate fields, not both.",
   neither: "Send url, or host, database, user and password.",
   testUrl: "Send the separate fields here: host, database, user and password.",
   url: "Must be a postgres:// or postgresql:// URL.",
+  urlMysql: "Must be a mysql:// URL.",
+  noDatabase: "The URL must name a database.",
+  mysqlQuery: "The URL can have only sslmode in its query.",
+  noSchema: "A MySQL or MariaDB source has no schema: the database is its schema.",
+  type: 'Must be "postgres" or "mysql".',
   host: "Must be a host name or an IP address, without a scheme, a port or a path.",
   port: "Must be an integer from 1 to 65535.",
   database: "Must be 1 to 63 characters, without control characters or any of / ? # ; : @ & = + $ , and not . or ..",
   user: "Must be 1 to 63 characters without control characters.",
+  databaseMysql: "Must be 1 to 64 characters, without control characters or any of / ? # ; : @ & = + $ , and not . or ..",
+  userMysql: "Must be 1 to 80 characters without control characters.",
   password: "Must be 1 to 1024 characters and cannot contain a NUL character.",
   schema: "Must be a string of 1 to 63 characters.",
   sslmode: "Use verify-full, no-verify or disable.",
@@ -76,10 +91,10 @@ const encodable = (s: string): boolean => {
 
 export type Fields = { host: string; port: number; database: string; user: string; password: string };
 
-/** `postgresql://user:$password@host:port/database?sslmode=mode`, composed (the `URL` setters leave a literal `%` alone), the IPv6 host in brackets. */
-export function buildUrl(f: Fields, mode: SslMode): string {
+/** `postgresql://user:$password@host:port/database?sslmode=mode` (`mysql://` for a MySQL or MariaDB source), composed (the `URL` setters leave a literal `%` alone), the IPv6 host in brackets. */
+export function buildUrl(f: Fields, mode: SslMode, type: SourceType = "postgres"): string {
   const host = net.isIPv6(f.host) ? `[${f.host}]` : f.host;
-  return `postgresql://${encodeURIComponent(f.user)}:${encodeURIComponent(f.password)}@${host}:${f.port}/${encodeURIComponent(f.database)}?sslmode=${mode}`;
+  return `${type === "mysql" ? "mysql" : "postgresql"}://${encodeURIComponent(f.user)}:${encodeURIComponent(f.password)}@${host}:${f.port}/${encodeURIComponent(f.database)}?sslmode=${mode}`;
 }
 
 /** The mode written into the URL when it has none, with the rest of the string as it was written (re-serialising changes percent-encoding). */
@@ -125,6 +140,35 @@ export function urlProblem(url: unknown): string | undefined {
   return undefined;
 }
 
+/** The first thing wrong with a `mysql://` URL, as a fixed sentence (never a part of the URL), or undefined. The adapter reads only `sslmode` of its query. */
+export function mysqlUrlProblem(url: unknown): string | undefined {
+  if (typeof url !== "string") return BAD.urlMysql;
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return BAD.urlMysql;
+  }
+  if (u.protocol !== "mysql:") return BAD.urlMysql;
+  if (url.includes("#")) return BAD.fragment;
+  if (u.searchParams.getAll("sslmode").length > 1) return BAD.twoModes;
+  let parts: ReturnType<typeof parseMysqlUrl>;
+  try {
+    parts = parseMysqlUrl(url);
+  } catch (err) {
+    const p = err instanceof DataError ? err.details?.["problem"] : undefined;
+    if (p === "escape") return BAD.escape;
+    if (p === "user" || p === "password") return BAD.userinfo;
+    if (p === "database") return BAD.noDatabase;
+    if (p === "param") return BAD.mysqlQuery;
+    if (p === "sslmode") return BAD.urlMode;
+    if (p === "host") return BAD.socket;
+    return BAD.urlMysql;
+  }
+  if (!validHost(net.isIPv6(parts.host) ? `[${parts.host}]` : parts.host)) return BAD.socket;
+  return undefined;
+}
+
 function readCa(value: unknown, mode: SslMode | undefined, issues: Issue[]): string | undefined {
   if (value === undefined) return undefined;
   try {
@@ -142,14 +186,15 @@ function readCa(value: unknown, mode: SslMode | undefined, issues: Issue[]): str
 
 /**
  * The connection part of a request body: the URL form (`url`) or the field form (`host`, `database`, `user`, `password`, `port?`, `sslmode?`), exactly one,
- * and `schema?` and `caCertificate?` in both. `POST /sources/test` takes the field form only. Every message is a fixed sentence that holds no value.
+ * and `schema?` (PostgreSQL only: a MySQL or MariaDB source has none, its database is its schema) and `caCertificate?` in both. `type` is `postgres` or `mysql`
+ * (a test with no `type` is `postgres`). `POST /sources/test` takes the field form only. Every message is a fixed sentence that holds no value.
  * `common` checks the keys that belong to the route alone (`name`, `key`, `currency`), so one answer lists every issue.
  */
 export function readConnection(
   rawBody: unknown,
   route: "register" | "test",
   common?: (body: Record<string, unknown>, issues: Issue[]) => void,
-): { body: Record<string, unknown>; connection: Connection; mode: SslMode } {
+): { body: Record<string, unknown>; connection: Connection; mode: SslMode; type: SourceType } {
   const body = bodyObject(rawBody, route === "register" ? REGISTER_KEYS : TEST_KEYS, []);
   const issues: Issue[] = [];
   const sent = FIELDS.filter((k) => body[k] !== undefined);
@@ -158,48 +203,58 @@ export function readConnection(
   if (hasUrl && sent.length > 0) throw invalid([{ path: "/url", message: BAD.both }, ...sent.map((k) => ({ path: `/${k}`, message: BAD.both }))]);
   if (!hasUrl && sent.length === 0) throw invalid([{ path: "/url", message: BAD.neither }]);
 
+  const asked = body["type"];
+  const type: SourceType = asked === "mysql" ? "mysql" : "postgres";
+  if (asked === undefined ? route === "register" : asked !== "postgres" && asked !== "mysql")
+    issues.push({ path: "/type", message: asked === undefined ? "Required." : BAD.type });
+  const profile = PROFILE[type];
+  const my = type === "mysql";
+
   let schema = "public";
   if (body["schema"] !== undefined) {
     const s = body["schema"];
-    if (typeof s !== "string" || s.length < 1 || s.length > 63 || s.includes("\0")) issues.push({ path: "/schema", message: BAD.schema });
+    if (my) issues.push({ path: "/schema", message: BAD.noSchema });
+    else if (typeof s !== "string" || s.length < 1 || s.length > 63 || s.includes("\0")) issues.push({ path: "/schema", message: BAD.schema });
     else schema = s;
   }
-  if (body["type"] !== undefined ? body["type"] !== "postgres" : route === "register") issues.push({ path: "/type", message: body["type"] === undefined ? "Required." : 'Must be "postgres".' });
   common?.(body, issues);
 
   let url: string;
   let mode: SslMode;
   let ca: string | undefined;
   if (hasUrl) {
-    const problem = urlProblem(body["url"]);
+    const problem = my ? mysqlUrlProblem(body["url"]) : urlProblem(body["url"]);
     if (problem) issues.push({ path: "/url", message: problem });
     const given = typeof body["url"] === "string" ? body["url"] : "";
     const explicit = problem === undefined ? (new URL(given).searchParams.get("sslmode") as SslMode | null) : null;
     ca = readCa(body["caCertificate"], explicit ?? undefined, issues);
     if (issues.length > 0) throw invalid(issues);
-    mode = resolveSslMode(parseUrlParts(given).host, explicit ?? undefined, ca !== undefined);
-    url = explicit === null ? completeUrl(given, mode) : given;
+    const parse = my ? parseMysqlUrl : parseUrlParts;
+    mode = resolveSslMode(parse(given).host, explicit ?? undefined, ca !== undefined);
+    url = explicit === null ? completeUrl(given, mode, my ? (u) => parseMysqlUrl(u).sslmode : urlSslMode) : given;
+    if (my) schema = parseMysqlUrl(url).database;
   } else {
     for (const k of ["host", "database", "user", "password"] as const) if (body[k] === undefined) issues.push({ path: `/${k}`, message: "Required." });
     const { host, port, database, user, password } = body;
     if (host !== undefined && !validHost(host)) issues.push({ path: "/host", message: BAD.host });
     if (port !== undefined && !(typeof port === "number" && Number.isInteger(port) && port >= 1 && port <= 65535)) issues.push({ path: "/port", message: BAD.port });
-    if (database !== undefined && !(typeof database === "string" && database.length >= 1 && database.length <= 63 && !CONTROL.test(database) && !/[/?#;:@&=+$,]/.test(database) && database !== "." && database !== ".." && encodable(database)))
-      issues.push({ path: "/database", message: BAD.database });
-    if (user !== undefined && !(typeof user === "string" && user.length >= 1 && user.length <= 63 && !CONTROL.test(user) && encodable(user))) issues.push({ path: "/user", message: BAD.user });
+    if (database !== undefined && !(typeof database === "string" && database.length >= 1 && database.length <= profile.database && !CONTROL.test(database) && !/[/?#;:@&=+$,]/.test(database) && database !== "." && database !== ".." && encodable(database)))
+      issues.push({ path: "/database", message: my ? BAD.databaseMysql : BAD.database });
+    if (user !== undefined && !(typeof user === "string" && user.length >= 1 && user.length <= profile.user && !CONTROL.test(user) && encodable(user))) issues.push({ path: "/user", message: my ? BAD.userMysql : BAD.user });
     if (password !== undefined && !(typeof password === "string" && password.length >= 1 && password.length <= 1024 && !password.includes("\0") && encodable(password)))
       issues.push({ path: "/password", message: BAD.password });
     const explicit = body["sslmode"];
     if (explicit !== undefined && !(SSL_MODES as readonly unknown[]).includes(explicit)) issues.push({ path: "/sslmode", message: BAD.sslmode });
     ca = readCa(body["caCertificate"], (SSL_MODES as readonly unknown[]).includes(explicit) ? (explicit as SslMode) : undefined, issues);
     if (issues.length > 0) throw invalid(issues);
-    const f = { host: host as string, port: (port as number | undefined) ?? 5432, database: database as string, user: user as string, password: password as string };
+    const f = { host: host as string, port: (port as number | undefined) ?? profile.port, database: database as string, user: user as string, password: password as string };
     mode = resolveSslMode(f.host, explicit as SslMode | undefined, ca !== undefined);
-    url = buildUrl(f, mode);
+    url = buildUrl(f, mode, type);
+    if (my) schema = f.database;
     // what the adapter reads back is what was sent
     let back: ReturnType<typeof parseUrlParts> | undefined;
     try {
-      back = parseUrlParts(url);
+      back = (my ? parseMysqlUrl : parseUrlParts)(url);
     } catch {
       back = undefined;
     }
@@ -207,5 +262,5 @@ export function readConnection(
     if (!back || !sameHost || back.port !== f.port || back.user !== f.user || back.password !== f.password || back.database !== f.database || back.sslmode !== mode)
       throw invalid([{ path: "", message: BAD.assembled }]);
   }
-  return { body, connection: { url, schema, ...(ca !== undefined ? { ca } : {}) }, mode };
+  return { body, connection: { url, schema, ...(ca !== undefined ? { ca } : {}) }, mode, type };
 }
