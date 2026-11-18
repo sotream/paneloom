@@ -33,7 +33,7 @@ function Conversation() {
 
 function Box({ value: initial = "" }: { value?: string }) {
   const [value, setValue] = useState(initial);
-  return <MessageBox label="Message to Ask AI" placeholder="Describe the dashboard you want" value={value} onChange={setValue} onSend={() => setValue("")} caption="Source: CRM. Messages are visible to everyone who can open the dashboard." />;
+  return <MessageBox label="Message to Ask AI" placeholder="Describe the dashboard you want" value={value} onChange={setValue} onSend={() => setValue("")} source="CRM" caption="Visible to everyone with access to this dashboard." />;
 }
 
 /** Expanded: 340 px, the log (user messages on the right on `surface-sunken`, answers with steps, summary and Undo), the scope chip and the box. */

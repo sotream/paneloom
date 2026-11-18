@@ -145,15 +145,17 @@ export type MessageBoxProps = {
   placeholder?: string;
   /** A turn is running: the arrow is off, the text stays editable. */
   busy?: boolean;
-  /** Under the field: the source and who can read the messages. */
+  /** The first line under the field: "Source: <name>" (the name in `text-muted`). Not given while a source select is above the field. */
+  source?: string;
+  /** The second line under the field: who can read the messages. */
   caption?: ReactNode;
   textareaRef?: RefObject<HTMLTextAreaElement | null>;
   maxLength?: number;
   describedBy?: string;
 };
 
-/** A labelled textarea that grows to 8 lines (160 px), then scrolls. Enter sends, Shift+Enter adds a line; an arrow button sits inside the field. */
-export function MessageBox({ value, onChange, onSend, label, placeholder, busy, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
+/** A labelled textarea, 72 px high when empty, that grows to 8 lines (160 px), then scrolls. Enter sends, Shift+Enter adds a line; an arrow button sits inside the field. */
+export function MessageBox({ value, onChange, onSend, label, placeholder, busy, source, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const ref = textareaRef ?? own;
   const empty = value.trim() === "";
@@ -175,7 +177,7 @@ export function MessageBox({ value, onChange, onSend, label, placeholder, busy, 
       <div className="pl-msgbox__field">
         <textarea
           ref={ref}
-          className="pl-msgbox__input pl-t-data"
+          className="pl-msgbox__input pl-t-body"
           aria-label={label}
           aria-describedby={describedBy}
           placeholder={placeholder}
@@ -187,7 +189,16 @@ export function MessageBox({ value, onChange, onSend, label, placeholder, busy, 
         />
         <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" disabled={empty || busy} onClick={onSend} />
       </div>
-      {caption && <div className="pl-msgbox__caption pl-t-caption">{caption}</div>}
+      {(source || caption) && (
+        <div className="pl-msgbox__lines pl-t-label">
+          {source && (
+            <p className="pl-msgbox__source">
+              Source: <span className="pl-msgbox__source-name">{source}</span>
+            </p>
+          )}
+          {caption && <p className="pl-msgbox__caption">{caption}</p>}
+        </div>
+      )}
     </div>
   );
 }
