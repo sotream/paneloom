@@ -29,10 +29,10 @@ describe("dashboards page", () => {
     expect(screen.getByRole("link", { name: "Pipeline" }).closest("li")!.textContent).toContain("1 widget · ");
     expect(card.querySelector("time")?.getAttribute("datetime")).toBe("2026-10-02T10:00:00.000Z");
     // the thumbnail: a rectangle per widget, hidden from assistive technology, no text
-    const svg = card.querySelector("svg.pl-thumb")!;
-    expect(svg.getAttribute("aria-hidden")).toBe("true");
-    expect(svg.querySelectorAll("rect")).toHaveLength(2);
-    expect(svg.textContent).toBe("");
+    const thumb = card.querySelector(".pl-thumb")!;
+    expect(thumb.getAttribute("aria-hidden")).toBe("true");
+    expect(thumb.querySelectorAll("rect.pl-thumb__cell")).toHaveLength(2);
+    expect(thumb.textContent).toBe("");
   });
 
   it("puts the menu button beside the link, never inside it", async () => {

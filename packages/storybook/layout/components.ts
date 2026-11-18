@@ -26,6 +26,8 @@ const origin = `http://127.0.0.1:${typeof address === "object" && address ? addr
 
 const THEMES = ["light", "dark"] as const;
 const NOTICE_WIDTHS = [375, 800, 1024, 1280];
+/** The viewport widths of the card grid and the columns each must give (the page's story is 1200 wide at most, minus the story's own 20 px padding): 1280 gives three of 384, 800 two, 600 one, 320 one that fits. */
+const GRID_WIDTHS: [number, number][] = [[1280, 3], [800, 2], [600, 1], [320, 1]];
 const problems: string[] = [];
 
 async function open(page: Page, id: string, theme: string) {
@@ -85,6 +87,46 @@ try {
       }
       await ctx.close();
     }
+    // the shell's components: the card grid at four widths, the cards' size, the bar, the nav item's width, the empty state
+    for (const [width, columns] of GRID_WIDTHS) {
+      const ctx = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme: theme });
+      const g = await ctx.newPage();
+      for (const id of ["dashboardcard--in-the-grid", "sourcecard--in-the-grid"]) {
+        await open(g, id, theme);
+        const cells = await g.locator(".pl-card-grid > *").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { x: Math.round(r.x), w: r.width }; }));
+        const cols = new Set(cells.map((c) => c.x)).size;
+        if (cols !== columns) problems.push(`[${theme}] ${width} px ${id}: ${cols} columns, it should be ${columns}`);
+        if (width === 1280 && cells.some((c) => Math.abs(c.w - 384) > 1)) problems.push(`[${theme}] 1280 px ${id}: a card is ${cells.map((c) => Math.round(c.w)).join(", ")} px wide, it should be 384`);
+        if ((await sideways(g)) > 0) problems.push(`[${theme}] ${width} px ${id}: the page scrolls sideways`);
+      }
+      await ctx.close();
+    }
+    const shell = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: theme });
+    const sp = await shell.newPage();
+    await open(sp, "dashboardcard--states", theme);
+    const thumbs = await sp.locator(".pl-thumb").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return [r.width, r.height]; }));
+    if (thumbs.length !== 3 || thumbs.some(([w, h]) => Math.abs(w! - 384) > 1 || Math.abs(h! - 240) > 1)) problems.push(`[${theme}] a dashboard card's thumbnail is ${JSON.stringify(thumbs.map((t) => t.map(Math.round)))}, it should be 384 x 240 three times`);
+    await open(sp, "sourcecard--states", theme);
+    const heights = await sp.locator(".pl-scard").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    if (heights.length !== 6 || heights.some((h) => Math.abs(h - 200) > 1)) problems.push(`[${theme}] the six source cards are ${heights.map(Math.round).join(", ")} px high, they should be 200`);
+    await open(sp, "appnav--sections", theme);
+    const bars = await sp.locator(".pl-appnav").evaluateAll((els) => els.map((el) => {
+      const r = el.getBoundingClientRect();
+      const link = el.querySelector(".pl-nav-item")!.getBoundingClientRect();
+      const logo = el.querySelector(".pl-appnav__logo")!.getBoundingClientRect();
+      const line = el.querySelector<HTMLElement>(".pl-appnav__line")!;
+      const lr = line.getBoundingClientRect();
+      return { h: r.height, link: link.height, centre: Math.abs(link.y + link.height / 2 - (logo.y + logo.height / 2)), on: line.dataset["on"], lineH: lr.height, lineBottom: lr.bottom - r.bottom };
+    }));
+    if (bars.length !== 3 || bars.some((b) => Math.abs(b.h - 56) > 0.5 || Math.abs(b.link - 56) > 0.5 || b.centre > 1)) problems.push(`[${theme}] the bar: ${JSON.stringify(bars)}; it should be 56 high, its links 56 high and centred on the logo's line`);
+    if (bars.map((b) => b.on).join() !== "true,true,false" || bars.some((b) => b.on === "true" && (Math.abs(b.lineH - 2) > 0.5 || Math.abs(b.lineBottom) > 0.5))) problems.push(`[${theme}] the bar's line: ${JSON.stringify(bars)}; it should show under the current link only, 2 px high on the bar's bottom edge`);
+    await open(sp, "navitem--states", theme);
+    const widths = await sp.locator(".pl-nav-item").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+    if (widths.length !== 3 || Math.max(...widths) - Math.min(...widths) > 0.5) problems.push(`[${theme}] a nav item is ${widths.map((w) => w.toFixed(1)).join(", ")} px wide in its three states, the width must not change`);
+    await open(sp, "emptystate--pages", theme);
+    const empties = await sp.locator(".pl-empty").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); const tile = el.querySelector(".pl-empty__tile")!.getBoundingClientRect(); return { w: r.width, tile: tile.width, x: tile.x - r.x }; }));
+    if (empties.some((e) => e.w > 440.5 || Math.abs(e.tile - 48) > 0.5 || Math.abs(e.x) > 0.5)) problems.push(`[${theme}] an empty state: ${JSON.stringify(empties)}; at most 440 wide, a 48 px tile at the left`);
+    await shell.close();
   }
 } finally {
   await browser.close();
@@ -92,8 +134,8 @@ try {
 }
 
 if (problems.length > 0) {
-  console.error(`layout (dialog and notice): ${problems.length} problem${problems.length === 1 ? "" : "s"}`);
+  console.error(`layout (dialog, notice and the shell's components): ${problems.length} problem${problems.length === 1 ? "" : "s"}`);
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout (dialog and notice): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes`);
+console.log(`layout (dialog, notice and the shell's components): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes; the card grid gives three, two and one columns (three of 384 px at 1200), the thumbnail is 384 x 240, a source card 200 px high, the bar 56 px high with one 2 px line, a nav item keeps its width, an empty state is at most 440 px wide`);

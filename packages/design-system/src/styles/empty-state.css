@@ -1,0 +1,8 @@
+/* EmptyState. Only token variables; the 48 px tile and its 24 px icon are --pl-empty-tile, and the 440 px width --pl-empty-max (app-shell.css). */
+.pl-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-4); box-sizing: border-box; width: 100%; max-width: var(--pl-empty-max); }
+.pl-empty__tile { display: flex; align-items: center; justify-content: center; flex: none; width: var(--pl-empty-tile); height: var(--pl-empty-tile); background: var(--color-surface-sunken); border-radius: var(--radius-widget); color: var(--color-icon-muted); }
+.pl-empty__tile svg { width: 24px; height: 24px; }
+.pl-empty__text { display: flex; flex-direction: column; gap: var(--space-1); }
+.pl-empty__heading { margin: 0; color: var(--color-text-default); }
+.pl-empty__line { margin: 0; color: var(--color-text-muted); }
+.pl-empty__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
