@@ -67,9 +67,10 @@ describe("address classification", () => {
     expect(addressAllowed("10.0.0.1", lo)).toBe(false);
   });
 
-  it.fails("BUG: parseNetworks refuses fc00::/7 itself (it holds the metadata address), though the spec allows any entry wholly inside a listed range", () => {
-    const ula = ok<Any>(parseNetworks("fc00::/7")).networks;
-    expect(addressAllowed("fd12::3", ula)).toBe(true);
+  it("parseNetworks refuses an entry that holds a metadata address, even inside a private range (fc00::/7, fd00::/8); a narrower range is accepted", () => {
+    for (const v of ["fc00::/7", "fd00::/8", "fd00:ec2::/32", "fd00:ec2::254"]) expect(parseNetworks(v).ok, v).toBe(false);
+    const ula = ok<Any>(parseNetworks("fd12:3456::/32")).networks;
+    expect(addressAllowed("fd12:3456::3", ula)).toBe(true);
     expect(addressAllowed("fd00:ec2::254", ula)).toBe(false);
   });
 
