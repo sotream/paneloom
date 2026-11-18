@@ -67,7 +67,7 @@ describe("New dashboard is created once (review item 2)", () => {
   it("the button of the empty Dashboards page is the same button", async () => {
     const { api, release } = slowCreate();
     const { user } = renderApp(api, { hash: "#/dashboards" });
-    await screen.findByText("No dashboards yet.");
+    await screen.findByRole("heading", { name: "Build your first dashboard" });
     await user.click(screen.getAllByRole("link", { name: "New dashboard" })[1]!);
     expect(((await screen.findAllByRole("button", { name: "New dashboard" }))[0] as HTMLButtonElement).disabled).toBe(true);
     release();

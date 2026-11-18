@@ -156,6 +156,7 @@ describe("DashboardCard", () => {
     expect(dashboardMeta({ source: "Sales CRM", widgetCount: 4, updated: "1 h ago" })).toBe("Sales CRM · 4 widgets · Updated 1 h ago");
     expect(dashboardMeta({ source: "Sales CRM", widgetCount: 1, updated: "now" })).toBe("Sales CRM · 1 widget · Updated now");
     expect(dashboardMeta({ source: "Sales CRM", widgetCount: 0, updated: "now" })).toBe("Sales CRM · No widgets yet · Updated now");
+    expect(dashboardMeta({ source: "", widgetCount: 2, updated: "now" })).toBe("2 widgets · Updated now");
   });
 
   it("is one link named by its title, with the thumbnail and the meta line; the ⋯ is a sibling of the link, not inside it", () => {
@@ -185,7 +186,8 @@ describe("DashboardCard", () => {
     expect(css).toMatch(/\.pl-dcard:hover \.pl-thumb \{ border-color: var\(--color-border-strong\); box-shadow: var\(--effect-shadow-popover\)/);
     expect(css).toMatch(/\.pl-dcard:has\(\.pl-dcard__link:focus-visible\) \.pl-thumb \{ box-shadow: var\(--effect-focus-ring-canvas\)/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{[^@]*\.pl-dcard:hover \{ transform: translateY\(-2px\)/);
-    expect(css).toMatch(/@media \(hover: hover\) \{[^@]*\.pl-dcard__menu[^}]*clip-path: inset\(50%\)/);
+    expect(css).toMatch(/@media \(hover: hover\) \{[^@]*\.pl-dcard__menu \.pl-menu__button[^}]*color: transparent/);
+    expect(css).not.toContain("clip-path");
   });
 });
 
