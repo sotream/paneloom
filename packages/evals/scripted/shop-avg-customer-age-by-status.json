@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Customer age by order status\",\"widgets\":[{\"id\":\"age-by-status\",\"component\":\"BarChart\",\"props\":{\"title\":\"Average customer age by order status\"},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"}],\"measures\":[{\"agg\":\"avg\",\"field\":\"age\",\"table\":\"customers\",\"alias\":\"average_age\"}],\"dimensions\":[{\"field\":\"status\",\"alias\":\"status\"}],\"filters\":[],\"orderBy\":[{\"by\":\"status\",\"dir\":\"asc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"The age is the age of the customer who placed the order; orders with no customer or no age are left out of the average.\"]}]}"
+  ]
+}

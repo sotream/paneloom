@@ -8,9 +8,12 @@ const scriptedRun = () => runEvals({ cases: evalCases, provider: scriptedProvide
 describe("the runner", () => {
   it("all cases pass with scripted answers", async () => {
     const r = await scriptedRun();
-    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 43, passed: 43 }, infra: { total: 17, passed: 17 }, helpdesk: { total: 14, passed: 14 } } });
-    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 13, passed: 13 }, injection: { total: 3, passed: 3 }, unanswerable: { total: 5, passed: 5 }, chat: { total: 11, passed: 11 } });
-    expect(r).toMatchObject({ repeat: 1, promptVersions: ["chat@4", "generate@6"] });
+    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 43, passed: 43 }, infra: { total: 17, passed: 17 }, helpdesk: { total: 14, passed: 14 }, shop: { total: 15, passed: 15 } } });
+    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 14, passed: 14 }, injection: { total: 4, passed: 4 }, unanswerable: { total: 7, passed: 7 }, chat: { total: 13, passed: 13 } });
+    expect(r).toMatchObject({ repeat: 1 });
+    // the cases of the three older seeds use the old prompts; the shop cases use the join prompts once the model has them
+    expect(r.promptVersions).toEqual(expect.arrayContaining(["chat@4", "generate@6"]));
+    expect((r.promptVersions ?? []).every((id) => ["chat@4", "generate@6", "chat@5", "generate@7"].includes(id))).toBe(true);
     for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
     for (const c of r.cases) {
@@ -98,7 +101,7 @@ describe("the Markdown report", () => {
   it("a passing report", async () => {
     const md = toMarkdown(await scriptedRun());
     expect(md.startsWith(`# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (${evalCases.length}/${evalCases.length})\n\n| Case | Category | Dataset | Result | Attempts | Checks |`)).toBe(true);
-    expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-") || l.startsWith("| hd-") || l.startsWith("| chat-"))).toHaveLength(evalCases.length);
+    expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-") || l.startsWith("| hd-") || l.startsWith("| chat-") || l.startsWith("| shop-"))).toHaveLength(evalCases.length);
     expect(md).toContain("| crm-total-leads | kpi | crm | passed | 1 | 5/5 (+1 skipped) |");
     expect(md).not.toContain("## Failures");
     expect(md.endsWith("\n")).toBe(true);

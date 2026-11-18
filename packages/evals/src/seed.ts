@@ -3,12 +3,12 @@ import pg from "pg";
 import { EvalError } from "./errors.js";
 
 const MARKER = "paneloom:eval-seed";
-const DATASETS = ["crm", "infra", "helpdesk"] as const;
+const DATASETS = ["crm", "infra", "helpdesk", "shop"] as const;
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
-function dataset(name: unknown): "crm" | "infra" | "helpdesk" {
-  if (name !== "crm" && name !== "infra" && name !== "helpdesk") throw new EvalError("invalid_dataset", "The dataset must be crm, infra or helpdesk.");
-  return name;
+function dataset(name: unknown): (typeof DATASETS)[number] {
+  if (!(DATASETS as readonly unknown[]).includes(name)) throw new EvalError("invalid_dataset", "The dataset must be crm, infra, helpdesk or shop.");
+  return name as (typeof DATASETS)[number];
 }
 
 async function connect(databaseUrl: string): Promise<pg.Client> {

@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"clarification\":{\"question\":\"Audit events are not linked to orders. What should I show instead?\",\"options\":[\"Audit events per kind\",\"Orders per status\"]}}"
+  ]
+}

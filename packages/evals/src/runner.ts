@@ -1,7 +1,7 @@
 import { createPostgresAdapter, defaultLimits, type Connection, type Schema } from "@paneloom/data";
 import { chatTurn, generateDashboard, type GenerationResult, type ModelProvider, type Trace } from "@paneloom/model";
 import { evaluateCheck, type CheckResult, type ChecksContext, type EvalOutcome } from "./checks.js";
-import { categories, datasets, type EvalCase } from "./cases.js";
+import { categories, checkTables, datasets, type EvalCase } from "./cases.js";
 import { EvalError } from "./errors.js";
 import { summarize, type CaseResult, type EvalReport } from "./report.js";
 import { schemaForCase } from "./schemas.js";
@@ -76,6 +76,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
   if (mode === "execute" && (typeof options.databaseUrl !== "string" || options.databaseUrl === "")) throw new EvalError("invalid_options", "Execute mode needs databaseUrl.");
   for (const c of options.cases) {
     if (!(datasets as readonly string[]).includes(c.dataset) || !(categories as readonly string[]).includes(c.category) || !Array.isArray(c.checks) || c.checks.length === 0) throw new EvalError("invalid_case", `The case ${String(c.id)} is not valid.`);
+    checkTables(c);
   }
   const repeat = options.repeat ?? 1;
   if (!Number.isInteger(repeat) || repeat < 1 || repeat > 20) throw new EvalError("invalid_options", "repeat must be an integer from 1 to 20.");
@@ -89,7 +90,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
     let entry = connections.get(ds);
     if (!entry) {
       const conn = await adapter.connect({ url: options.databaseUrl as string, schema: `eval_${ds}` });
-      entry = { conn, schema: await adapter.introspect(conn) };
+      entry = { conn, schema: await adapter.introspect(conn, { relations: true }) };
       connections.set(ds, entry);
     }
     return entry;
