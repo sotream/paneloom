@@ -56,7 +56,7 @@ For every route that has a dashboard id, a source id or a job id, the row SHALL 
 
 ### Requirement: A dashboard grant runs what is saved; the schema needs the source grant
 
-A level on a dashboard SHALL be enough to read it and its versions (`view`), and to run, export and copy its widgets (`view`), whether or not the caller can see its source. Every route that reads the source's schema or sends it to a model SHALL need `use` on the source in addition to its dashboard level: `POST /generate`, `POST /dashboards/{id}/widgets/{widgetId}/edit`, `POST /dashboards/{id}/chat`, `GET /dashboards/{id}/chat` (its stored assistant turns were written after the model saw the schema), `PUT /dashboards/{id}`, `POST /dashboards`, a change of source, `GET /sources/{id}`, `GET /sources/{id}/schema` and `GET /sources/{id}/suggestions`; without it these answer `404` `source_not_found`. `DELETE /dashboards/{id}` and `POST /dashboards/{id}/revert` read no source and SHALL need `edit` on the dashboard only. A run answer for a caller without `use` SHALL omit `hints` and `repeats`. The source of a dashboard SHALL be read only through a function that takes the authorized dashboard, and the unfiltered lookup SHALL NOT be reachable from any route module. `POST .../copy` without `use` SHALL list only the schema lines of the tables the widget's query uses (its base table and its joins), and never a relation of another table. `executeWidget` SHALL accept only a dashboard that the access lookup returned. The hidden-column rules, the cost guard, the row cap and the budgets SHALL be unchanged.
+A level on a dashboard SHALL be enough to read it and its versions (`view`), and to run, export and copy its widgets (`view`), whether or not the caller can see its source. Every route that reads the source's schema or sends it to a model SHALL need `use` on the source in addition to its dashboard level: `POST /generate`, `POST /dashboards/{id}/widgets/{widgetId}/edit`, `POST /dashboards/{id}/chat`, `GET /dashboards/{id}/chat` (its stored assistant turns were written after the model saw the schema), `PUT /dashboards/{id}`, `POST /dashboards`, a change of source, `GET /sources/{id}`, `GET /sources/{id}/schema` and `GET /sources/{id}/suggestions`; without it these answer `404` `source_not_found`. `DELETE /dashboards/{id}` and `POST /dashboards/{id}/revert` read no source and SHALL need `edit` on the dashboard only. A run answer for a caller without `use` SHALL omit `hints` and `repeats`. The source of a dashboard SHALL be read only through a function that takes the authorized dashboard and a purpose, `run` (no source grant check) or `use` (the grant checked, `404` `source_not_found` without it); every model route and the save path SHALL call it with `use`, and the unfiltered lookup SHALL NOT be reachable from any route module. `POST .../copy` without `use` SHALL list only the schema lines of the tables the widget's query uses (its base table and its joins), and never a relation of another table. `executeWidget` SHALL accept only a dashboard that the access lookup returned. The hidden-column rules, the cost guard, the row cap and the budgets SHALL be unchanged.
 
 #### Scenario: A viewer runs a dashboard over a hidden source
 
@@ -101,7 +101,7 @@ A level on a dashboard SHALL be enough to read it and its versions (`view`), and
 
 ### Requirement: A restricted source is not exposed through a dashboard
 
-A dashboard on a `restricted` source SHALL be `restricted` and SHALL NOT be set `open` while its source is `restricted` (`409` `source_restricted`, an `admin` included). `POST /dashboards` and `POST /generate` SHALL create such a dashboard restricted with its creator as owner whatever `RESOURCE_ACCESS_DEFAULT` says, and a change of source onto a restricted source SHALL restrict the dashboard in the same transaction. `PATCH /sources/{id}/access` with `restricted` SHALL be refused with `409` `dashboards_open` and a body `{ dashboards: [{ id, title }] }` while any dashboard of the source is `open`, unless the body has `restrictDashboards: true`, which restricts them all in the same transaction and writes one `access` audit entry per dashboard. Setting a source back to `open` SHALL leave its dashboards restricted.
+A dashboard on a `restricted` source SHALL be `restricted` and SHALL NOT be set `open` while its source is `restricted` (`409` `source_restricted`, an `admin` included). `POST /dashboards` and `POST /generate` SHALL create such a dashboard restricted with its creator as owner whatever `RESOURCE_ACCESS_DEFAULT` says, and a change of source onto a restricted source SHALL restrict the dashboard in the same transaction. `PATCH /sources/{id}/access` with `restricted` SHALL be refused with `409` `dashboards_open` and a body `{ dashboards: [{ id, title }] }` while any dashboard of the source is `open`, unless the body has `restrictDashboards: true`, which restricts them all in the same transaction and writes one `access` audit entry per dashboard. The check and the write SHALL be serialized by a lock on the source row: creating or moving a dashboard and setting a dashboard `open` SHALL read the source's mode under `FOR SHARE`, and the source's `access` change SHALL take `FOR UPDATE`, so that no dashboard is `open` on a `restricted` source after any interleaving. The `409` body of `dashboards_open` SHALL be `{ dashboards: [{ id, title, jobs }], jobs }`, where `jobs` counts the alerts and reports on those dashboards whose creator is not the owner and has no grant. `restrictDashboards` SHALL be accepted on `PATCH /sources/{id}/access` only; `PATCH /dashboards/{id}/access` takes `{ mode }` and nothing else. Setting a source back to `open` SHALL leave its dashboards restricted.
 
 #### Scenario: A use grantee creates a dashboard on an HR source
 
@@ -114,6 +114,24 @@ A dashboard on a `restricted` source SHALL be `restricted` and SHALL NOT be set 
 - **GIVEN** a source with 2 open dashboards
 - **WHEN** an admin sends `PATCH /sources/{id}/access` with `restricted`, and then again with `restrictDashboards: true`
 - **THEN** the first is `409` `dashboards_open` listing the two, and the second restricts the source and both dashboards in one transaction with three `access` audit entries
+
+#### Scenario: A create races a restriction
+
+- **GIVEN** a source that is `open` and an editor creating a dashboard on it, with the create held after it read the source and before it commits, and an admin restricting the source (with `restrictDashboards: true`) at the same time
+- **WHEN** both finish, in either order
+- **THEN** no dashboard of the source is `open`: the create either committed first and was restricted by the admin's request, or saw `restricted` and was created restricted
+
+#### Scenario: A dashboard opened while its source is restricted
+
+- **GIVEN** a restricted dashboard on an open source, an owner setting it `open`, and an admin restricting the source at the same time
+- **WHEN** both finish
+- **THEN** the dashboard is `restricted` or the source `PATCH` is `409` `dashboards_open`, never an `open` dashboard on a `restricted` source
+
+#### Scenario: The jobs at risk are counted
+
+- **GIVEN** an open dashboard with one report by a non-owner editor without a grant
+- **WHEN** an admin sends `PATCH /sources/{id}/access` with `restricted`
+- **THEN** the `409` body has `jobs` 1 for that dashboard and in total, and `PATCH /dashboards/{id}/access` with `restrictDashboards` is `400`
 
 #### Scenario: A move onto a restricted source
 
@@ -150,7 +168,7 @@ A grant SHALL be created, changed or revoked by a caller who has `manage` on the
 
 ### Requirement: Jobs are re-authorized at every claim
 
-Creating or changing an alert or a report SHALL need the role `editor` and `edit` on its dashboard; it SHALL NOT need `use` on the source. The check of the level SHALL come before `widget_not_found`, `not_alertable`, any configuration issue and the `JOBS_MAX` count, so a caller with `view` gets `403` `forbidden` and learns nothing of the widgets. The job row SHALL keep its creator as today and SHALL add the creator's groups and role at creation or at their last change. Listing, reading, running, testing and changing a job SHALL need `edit` on its dashboard; a job on a dashboard the caller cannot see SHALL be absent from lists and `404` by id. At each claim, when the job's dashboard is `restricted`, the scheduler SHALL compute the creator's live level: the owner of the dashboard, or a grant of `edit` or `manage` to the creator's id or to one of the stored groups, or an admin (the static token; an API token whose stored role is read at the claim; a person whose stored role was `admin`). When there is none it SHALL pause the job (`disabled_reason` `access_lost`), run nothing, send nothing and write one `job` audit entry. A job on an `open` dashboard SHALL run as today and SHALL be checked the same way once the dashboard is restricted. A job SHALL still run as its service actor through `executeWidget`, with every check of a person's run, and only for its own dashboard. A `PATCH` by an admin SHALL replace the stored creator, groups and role with the admin's; a `PATCH` by another caller SHALL NOT.
+Creating or changing an alert or a report SHALL need the role `editor` and `edit` on its dashboard; it SHALL NOT need `use` on the source. The check of the level SHALL come before `widget_not_found`, `not_alertable`, any configuration issue and the `JOBS_MAX` count, so a caller with `view` gets `403` `forbidden` and learns nothing of the widgets. The job row SHALL keep its creator as today and SHALL add the creator's groups and role at creation or at their last change. Listing, reading, running, testing and changing a job SHALL need `edit` on its dashboard; a job on a dashboard the caller cannot see SHALL be absent from lists and `404` by id. At each claim, when the job's dashboard is `restricted`, the scheduler SHALL compute the creator's live level as the lower of the role ceiling and the access level, and SHALL require `edit` or more: the role is `static` as `admin`, a token's `api_tokens.role` read at the claim, and for a person the stored creator role; it SHALL be `editor` or above. The access level is `manage` for the owner of the dashboard, else a grant of `edit` or `manage` to the creator's id or to one of the stored groups; an admin role needs none. When there is none it SHALL pause the job (`disabled_reason` `access_lost`), run nothing, send nothing and write one `job` audit entry. A job on an `open` dashboard SHALL run as today and SHALL be checked the same way once the dashboard is restricted. A job SHALL still run as its service actor through `executeWidget`, with every check of a person's run, and only for its own dashboard. A `PATCH` by an admin SHALL replace the stored creator, groups and role with the admin's; a `PATCH` by another caller SHALL NOT.
 
 #### Scenario: The grant is revoked
 
@@ -175,6 +193,24 @@ Creating or changing an alert or a report SHALL need the role `editor` and `edit
 - **GIVEN** a report created by the owner of a dashboard
 - **WHEN** the dashboard is restricted and its grants are all removed
 - **THEN** the next fire runs
+
+#### Scenario: An owner token demoted
+
+- **GIVEN** a report created by an API token of role `editor` that owns the dashboard, which is restricted, and the token's stored role then changed to `viewer`
+- **WHEN** the next fire is claimed
+- **THEN** the job is paused with `access_lost` and nothing is sent
+
+#### Scenario: A grantee token demoted
+
+- **GIVEN** a report created by an `editor` token with an `edit` grant, and the token then set to `viewer`
+- **WHEN** the next fire is claimed
+- **THEN** the job is paused with `access_lost`
+
+#### Scenario: A person's stored role is below editor
+
+- **GIVEN** a job whose creator's stored role is `viewer` (a job row written by a migration or a restore) on a restricted dashboard the creator owns
+- **WHEN** the next fire is claimed
+- **THEN** the job is paused with `access_lost`
 
 #### Scenario: An admin token demoted
 
