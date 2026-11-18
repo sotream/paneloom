@@ -11,14 +11,16 @@ it("autofill keeps the field tokens", () => {
   expect(ui).toMatch(/\.pl-textfield:-webkit-autofill[^{]*\{[^}]*box-shadow: inset 0 0 0 100vmax var\(--color-surface-default\)[^}]*-webkit-text-fill-color: var\(--color-text-default\)/);
 });
 
-it("a source row is framed for :focus-visible only", () => {
-  expect(ui).toMatch(/\.list-item:focus \{ outline: none; \}/);
-  expect(ui).toMatch(/\.list-item:focus-visible \{ outline: 3px/);
+it("a source card is framed for :focus-visible only", () => {
+  expect(ui).toMatch(/\.source-item:focus \{ outline: none; \}/);
+  expect(ui).toMatch(/\.source-item:focus-visible \.pl-scard \{ box-shadow: var\(--effect-focus-ring-canvas\); \}/);
 });
 
-it("the new-source wash is accent-wash and has a reduced-motion variant", () => {
-  expect(ui).toMatch(/@keyframes list-item-new \{ from \{ background-color: var\(--color-accent-wash\)/);
-  expect(ui).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.list-item--new \{ animation-name: list-item-new-still/);
+it("the new-source wash is accent-wash, in SourceCard (the design system), and has a reduced-motion variant; the app's stylesheet has none of its own", () => {
+  const cards = readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/cards.css"), "utf8");
+  expect(cards).toMatch(/@keyframes pl-scard-new \{ from \{ background-color: var\(--color-accent-wash\)/);
+  expect(cards).toMatch(/prefers-reduced-motion: reduce\) \{\s*\.pl-scard--new::before \{ animation-name: pl-scard-new-still/);
+  expect(ui).not.toContain("list-item--new");
 });
 
 it("a long SQL line wraps", () => {

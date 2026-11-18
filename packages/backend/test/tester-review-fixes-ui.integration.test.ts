@@ -16,6 +16,17 @@ const sb = (p: string) => pathToFileURL(resolve(import.meta.dirname, "../../stor
 let pw: Any;
 let browser: Any;
 let s: Service;
+/** The two forms open from the empty page's buttons, or from the Add source menu once there is a source (app-shell, group 7). */
+const openAdd = async (page: Any, item: "Upload CSV" | "Connect PostgreSQL") => {
+  const direct = page.getByRole("button", { name: item });
+  const add = page.getByRole("button", { name: "Add source" });
+  await direct.or(add).first().waitFor();
+  if (await direct.count()) await direct.first().click();
+  else {
+    await add.click();
+    await page.getByRole("menuitem", { name: item }).click();
+  }
+};
 let ready = false;
 let sourceId = "";
 let source2 = "";
@@ -343,7 +354,7 @@ describe("review fixes in the browser", () => {
   describe("sources", () => {
     it("Upload CSV: a human Name from the file name, the key hint, Show money values in with its help, the sandbox sentence as an info notice", async () => {
       const { page, context } = await open("#/sources");
-      await page.getByRole("button", { name: "Upload CSV" }).click();
+      await openAdd(page, "Upload CSV");
       const d = page.getByRole("dialog", { name: "Upload CSV" });
       await d.waitFor();
       await d.locator("input[type=file]").setInputFiles({ name: "ariel_product_metrics.csv", mimeType: "text/csv", buffer: Buffer.from("id,a\n1,2\n") });
@@ -362,9 +373,9 @@ describe("review fixes in the browser", () => {
       await context.close();
     });
 
-    it("Connect has the same currency label; a PostgreSQL row's menu holds Delete source only", async () => {
+    it("Connect has the same currency label; a PostgreSQL card's menu holds Currency and Delete source", async () => {
       const { page, context } = await open("#/sources");
-      await page.getByRole("button", { name: /Connect/ }).first().click();
+      await openAdd(page, "Connect PostgreSQL");
       const d = page.getByRole("dialog").first();
       await d.waitFor();
       const adv = d.getByText("Advanced");
@@ -373,22 +384,24 @@ describe("review fixes in the browser", () => {
       await page.keyboard.press("Escape");
       await settle(page);
       await page.getByRole("button", { name: "Actions for CRM" }).click();
-      expect(await page.getByRole("menu").getByRole("menuitem").allTextContents()).toEqual(["Delete source"]);
+      expect(await page.getByRole("menu").getByRole("menuitem").allTextContents()).toEqual(["Currency", "Delete source"]);
       await context.close();
     });
 
     it("a source just added takes focus with the wash and no frame", async () => {
       const { page, context } = await open("#/sources");
-      await page.getByRole("button", { name: "Upload CSV" }).click();
+      await openAdd(page, "Upload CSV");
       const d = page.getByRole("dialog", { name: "Upload CSV" });
       await d.locator("input[type=file]").setInputFiles({ name: "washed_source.csv", mimeType: "text/csv", buffer: Buffer.from("id,a\n1,2\n") });
       await d.getByRole("button", { name: "Upload" }).click();
       const item = page.getByRole("listitem").filter({ hasText: "Washed source" });
       await item.waitFor();
       await settle(page, 300);
+      // the wash is on the card (SourceCard `isNew`, its ::before); the focused item is the card's list item
       const st = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement;
-        return { text: el?.textContent ?? "", anim: getComputedStyle(el).animationName, outline: getComputedStyle(el).outlineStyle, visible: el?.matches(":focus-visible") };
+        const card = el?.querySelector(".pl-scard") as HTMLElement;
+        return { text: el?.textContent ?? "", anim: getComputedStyle(card, "::before").animationName, outline: getComputedStyle(el).outlineStyle, visible: el?.matches(":focus-visible") };
       });
       expect(st.text).toContain("Washed source");
       expect(st.anim).not.toBe("none");

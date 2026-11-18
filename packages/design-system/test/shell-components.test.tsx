@@ -85,6 +85,24 @@ describe("AccountButton", () => {
   });
 });
 
+describe("Menu trigger button", () => {
+  it("is a secondary m button with the icon before the label, named by its label, that opens the list", async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />}>
+        <MenuItem>Upload CSV</MenuItem>
+      </Menu>,
+    );
+    const b = screen.getByRole("button", { name: "Add source" });
+    expect(b.className).toContain("pl-button--secondary");
+    expect(b.className).toContain("pl-button--m");
+    expect(b.firstElementChild!.tagName.toLowerCase()).toBe("svg");
+    expect(b.getAttribute("aria-haspopup")).toBe("menu");
+    await user.click(b);
+    expect(screen.getByRole("menuitem", { name: "Upload CSV" })).toBeTruthy();
+  });
+});
+
 describe("PageHeader", () => {
   it("the title is the h1, focusable by code, and a top header has the action and no link back", () => {
     const ref = createRef<HTMLHeadingElement>();

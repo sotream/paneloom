@@ -98,7 +98,7 @@ describe("the role decides what is shown", () => {
     await user.click(within(nav).getByRole("link", { name: "Sources" }));
     expect(await screen.findByRole("heading", { name: "Sources" })).toBeTruthy();
     await screen.findByText("CRM");
-    for (const name of ["Connect PostgreSQL", "Upload CSV", "Delete CRM"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    for (const name of ["Add source", "Connect PostgreSQL", "Upload CSV", "Delete CRM", "Actions for CRM"]) expect(screen.queryByRole("button", { name })).toBeNull();
     await toSettings(user);
     expect(screen.queryByRole("tab", { name: "Access tokens" })).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Data & privacy" }));
@@ -128,7 +128,7 @@ describe("the role decides what is shown", () => {
     expect(screen.getByRole("link", { name: "New dashboard" }).getAttribute("href")).toBe("#/dashboards/new");
     await user.click(within(nav).getByRole("link", { name: "Sources" }));
     await screen.findByText("CRM");
-    expect(screen.queryByRole("button", { name: "Connect PostgreSQL" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Add source" })).toBeNull();
     await toSettings(user);
     expect(screen.queryByRole("tab", { name: "Access tokens" })).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Data & privacy" }));
@@ -140,7 +140,7 @@ describe("the role decides what is shown", () => {
     a.on("GET", "/api/v1/settings", SETTINGS);
     a.on("GET", "/api/v1/tokens", { body: { tokens: [] } });
     const { user } = renderApp(a, { hash: "#/sources" });
-    expect(await screen.findByRole("button", { name: "Connect PostgreSQL" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Add source" })).toBeTruthy();
     await toSettings(user);
     await user.click(screen.getByRole("tab", { name: "Access tokens" }));
     expect(await screen.findByText("No API tokens yet.")).toBeTruthy();

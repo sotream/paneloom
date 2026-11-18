@@ -290,7 +290,8 @@ try {
     await page.goto(`${origin}/#/sources`, { waitUntil: "load" });
     const link = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboards" });
     await link.waitFor();
-    await page.getByRole("button", { name: "Upload CSV" }).click();
+    await page.getByRole("button", { name: "Add source" }).click();
+    await page.getByRole("menuitem", { name: "Upload CSV" }).click();
     const dialog = page.getByRole("dialog", { name: "Upload CSV" });
     await dialog.waitFor();
     await page.waitForTimeout(300); // the dialog's entrance
