@@ -289,6 +289,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
         title={titleOf(shownPanel.selected)}
         widget={shownPanel.selected}
         result={states[shownPanel.selected.id]?.result}
+        hints={states[shownPanel.selected.id]?.hints ?? states[shownPanel.selected.id]?.result?.hints}
         filters={requestFilters(active)}
         tab={shownPanel.selection.tab}
         mode={mode}
