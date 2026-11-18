@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### A disabled Undo says why
+
+- **Fixed:** in the widget inspector's History, after a press turned Undo disabled, "Nothing to undo." did not show on hover or keyboard focus (the tooltip kept its "pointer pressed" state). The tooltip now starts fresh and a focused Undo keeps its focus.
+
 ### The designer's build review, decided items (`review-fixes-2`)
 
 - **Fixed:** a double click on New dashboard made two "Untitled dashboard"s. From the click until the dashboard is on screen the button (the top bar's, the empty Dashboards page's, a source row's) is a disabled button with a spinner. Creating only after the first chat message is not done.
