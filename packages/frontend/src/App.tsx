@@ -33,6 +33,10 @@ export function App(props: AppProps) {
   const [cookieSession, setCookieSession] = useState(false);
   const [ended, setEnded] = useState(false);
   const [hash, setHash] = useState(() => window.location.hash);
+  // a hash change that is undone before React draws it (back right after a click) leaves the hash as it was: the page is reloaded for it
+  const [bounce, setBounce] = useState(0);
+  const shownHash = useRef(hash);
+  shownHash.current = hash;
   const navigated = useRef(false);
   const clock = useRef(props.now);
   clock.current = props.now;
@@ -77,8 +81,11 @@ export function App(props: AppProps) {
   );
 
   useEffect(() => {
-    const on = () => {
+    const on = (e: HashChangeEvent) => {
       navigated.current = true;
+      // this event left the page on screen (oldURL) for an address that is not where the address is now, and the address is back at that page
+      const at = (u: string) => new URL(u).hash;
+      if (e.oldURL && e.newURL && at(e.oldURL) === shownHash.current && at(e.newURL) !== window.location.hash && window.location.hash === shownHash.current) setBounce((n) => n + 1);
       setHash(window.location.hash);
     };
     window.addEventListener("hashchange", on);
@@ -155,6 +162,7 @@ export function App(props: AppProps) {
       <NavigatedContext.Provider value={navigated}>
       <Shell
         hash={hash}
+        bounce={bounce}
         me={me}
         withToken={!cookieSession}
         onNavigate={() => {
@@ -175,7 +183,7 @@ export function App(props: AppProps) {
   );
 }
 
-function Shell({ hash, me, withToken, onSignOut, onNavigate }: { hash: string; me?: Me; withToken: boolean; onSignOut: () => void; onNavigate: () => void }) {
+function Shell({ hash, bounce, me, withToken, onSignOut, onNavigate }: { hash: string; bounce: number; me?: Me; withToken: boolean; onSignOut: () => void; onNavigate: () => void }) {
   const { replace } = useEnv();
   // an old address (`#/build`, `#/access`, ...) is replaced by the new one; until then it shows what it stands for
   const old = legacyTarget(hash);
@@ -246,7 +254,7 @@ function Shell({ hash, me, withToken, onSignOut, onNavigate }: { hash: string; m
         )}
       </div>
       <RouteView routeKey={routeKey(route)}>
-        <Screens route={route} key={clicks} />
+        <Screens route={route} key={`${clicks}.${bounce}`} />
       </RouteView>
     </div>
   );

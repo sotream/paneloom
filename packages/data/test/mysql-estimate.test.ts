@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { DataError } from "../src/index.js";
 import { parseMysqlEstimate } from "../src/mysql/estimate.js";
+import { recordedJoinPlans } from "./fixtures/mysql-explain-joins.js";
 import { mariadbGrouped, mariadbLimit, mariadbSorted, mysqlGrouped, mysqlLimit, mysqlSorted } from "./fixtures/mysql-explain.js";
 
 const unavailable = (answer: unknown, flavor: "mysql" | "mariadb") => {
@@ -26,7 +27,7 @@ describe("the MySQL mapping (synthetic fixtures)", () => {
   });
   it("the answer can be text, and nodes only when asked, with names only in nodes", () => {
     const r = parseMysqlEstimate(JSON.stringify(mysqlSorted), "mysql", true);
-    expect(r.nodes).toEqual([{ type: "ALL", relation: "events", rows: 1000, cost: 200.25, depth: 1 }]);
+    expect(r.nodes).toEqual([{ type: "ALL", relation: "events", rows: 1000, cost: 200.25, depth: 1, fullScan: true }]);
     expect(JSON.stringify({ ...r, nodes: undefined })).not.toContain("events");
   });
   it("an answer that is not the expected one is unavailable", () => {
@@ -58,7 +59,7 @@ describe("the MariaDB mapping, rows only (synthetic fixtures)", () => {
     expect(parseMysqlEstimate({ query_block: { message: "no tables" } }, "mariadb")).toEqual({ planRows: 0, heldRows: 0 });
   });
   it("the nodes are the table blocks in plan order, with a placeholder cost", () => {
-    expect(parseMysqlEstimate(mariadbSorted, "mariadb", true).nodes).toEqual([{ type: "ALL", relation: "events", rows: 250, cost: 0, depth: 1 }]);
+    expect(parseMysqlEstimate(mariadbSorted, "mariadb", true).nodes).toEqual([{ type: "ALL", relation: "events", rows: 250, cost: 0, depth: 1, fullScan: true }]);
   });
   it("a rows or filtered that is not a finite non-negative number, or no query_block, is unavailable; r_rows is never read", () => {
     expect(unavailable({ query_block: { table: { rows: "many" } } }, "mariadb")).toBe("missing_number");
@@ -66,5 +67,27 @@ describe("the MariaDB mapping, rows only (synthetic fixtures)", () => {
     expect(unavailable({ query_block: { table: { rows: Infinity } } }, "mariadb")).toBe("missing_number");
     expect(unavailable({ table: {} }, "mariadb")).toBe("bad_json");
     expect(unavailable({ query_block: { table: { r_rows: 5 } } }, "mariadb")).toBe("missing_number");
+  });
+});
+
+describe("fullScan on plans recorded from the real servers", () => {
+  for (const [name, flavor] of [["mysql84", "mysql"], ["mariadb118", "mariadb"], ["mariadb1011", "mariadb"]] as const) {
+    const plans = recordedJoinPlans[name];
+    it(`${plans.version}: the child read in full is marked, the parent read by its key and a point lookup are not`, () => {
+      const joined = parseMysqlEstimate(plans.joinAll, flavor, true).nodes!;
+      expect(joined.filter((n) => n.fullScan).map((n) => [n.relation, n.rows])).toEqual([["orders", 3000]]);
+      expect(joined.find((n) => n.relation === "customers")).not.toHaveProperty("fullScan");
+      expect(parseMysqlEstimate(plans.byKey, flavor, true).nodes!.some((n) => n.fullScan)).toBe(false);
+    });
+    it(`${plans.version}: without nodes the estimate is what it was, with no name in it`, () => {
+      const plain = parseMysqlEstimate(plans.joinAll, flavor);
+      expect(plain).not.toHaveProperty("nodes");
+      expect(JSON.stringify(plain)).not.toMatch(/orders|customers/);
+    });
+  }
+  it("only access_type ALL is a full scan: a full index scan, a range and a ref are not", () => {
+    const block = (access: string) => ({ query_block: { select_id: 1, cost_info: { query_cost: "1.0" }, table: { table_name: "t", access_type: access, rows_examined_per_scan: 10, rows_produced_per_join: 10, cost_info: { prefix_cost: "1.0" } } } });
+    for (const [access, expected] of [["ALL", true], ["index", false], ["range", false], ["ref", false], ["eq_ref", false], ["const", false]] as const)
+      expect(parseMysqlEstimate(block(access), "mysql", true).nodes![0]!.fullScan === true, access).toBe(expected);
   });
 });

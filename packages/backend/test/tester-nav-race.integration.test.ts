@@ -88,9 +88,7 @@ describe("quick navigations during the page transition", () => {
       }
     });
 
-    // returning to the page being left within ~80 ms leaves it blank (opacity 0) and its title without focus
-    const quick = gap <= 80;
-    (quick ? it.fails : it)(`${quick ? "BUG: " : ""}back ${gap} ms after a click: the first page is shown again with focus on its title`, async () => {
+    it(`back ${gap} ms after a click: the first page is shown again with focus on its title`, async () => {
       const { page, context } = await open("#/dashboards");
       try {
         await navLink(page, "Sources").click();
@@ -104,7 +102,7 @@ describe("quick navigations during the page transition", () => {
       }
     });
 
-    (quick ? it.fails : it)(`${quick ? "BUG: " : ""}a click back to the page being left, ${gap} ms into its fade-out: it is shown with focus on its title`, async () => {
+    it(`a click back to the page being left, ${gap} ms into its fade-out: it is shown with focus on its title`, async () => {
       const { page, context } = await open("#/dashboards");
       try {
         await navLink(page, "Sources").click();
@@ -117,7 +115,7 @@ describe("quick navigations during the page transition", () => {
     });
   }
 
-  it.fails("BUG: four links in a row 40 ms apart ending on the first page leave it blank", async () => {
+  it("four links in a row 40 ms apart ending on the first page: it is shown with focus on its title", async () => {
     const { page, context } = await open("#/dashboards");
     try {
       await navLink(page, "Sources").click();

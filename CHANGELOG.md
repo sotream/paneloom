@@ -7,6 +7,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### App shell, group 6: the Dashboards page (`app-shell`)
 
 - **Changed:** the Dashboards page is a grid of the design system's `DashboardCard`s: the thumbnail with no frame around it, the title and the "⋯" in one row, one meta line ("Shop orders · 4 widgets · Updated 1 h ago", "No widgets yet" for an empty dashboard, which has the dashed thumbnail). Hover lifts the thumbnail, keyboard focus rings it. The "⋯" menu, Rename in place (now in the name row), Duplicate, Copy link and Delete are the same. The empty page is an `EmptyState`: "Build your first dashboard" with New dashboard, "Add your data" with a button to Sources when there is no source, and for a viewer "No dashboards yet" / "Ask an editor to create one." with no button. The `.dcard` rules are gone from the app's stylesheet. New dashboard keeps the in-flight behaviour.
+### Fixed
+
+- **Going back to the page you are leaving, within about 80 ms of leaving it** (browser back, a click on its own link, or a quick series of links that ends on the first page), left that page invisible (`data-phase="exit"` with no timer to end it) and without focus on its heading. The latest navigation now wins: `RouteView` ends the exit, mounts the page again and enters it, and its heading takes focus. A change of the address that is undone before the page is drawn (back right after a click) reloads the page and gives its heading focus, as a click on its own link does. The tester's seven `it.fails` in `tester-nav-race.integration.test.ts` are plain tests, and `page-transition.test.tsx` covers it with fake timers.
+
 ### Alerts and reports: documents, operations, deploy and corrections (`alerts-and-reports`, PR 7)
 
 - **Alerts and reports, as a whole (PRs 2 to 7):** a scheduler in every replica (a lease per job, the store's clock), alerts on a `KpiCard` or a `LineChart` with `ok`, `triggered` and `error` states, reports of `KpiCard`s on a calendar in an IANA time zone, SMTP email and signed HTTPS webhooks, an outbox that sends at least once, and the routes `/api/v1/alerts`, `/reports` and `/webhooks`. No UI yet.

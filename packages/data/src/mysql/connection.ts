@@ -293,7 +293,7 @@ function validateLimits(limits: unknown): Limits {
   if (typeof l !== "object" || l === null || !int(l.timeoutMs, 1, 600_000) || !int(l.maxRows, 1, 100_000))
     throw new DataError("invalid_limits", "The limits are not valid.");
   const g = (l as { guard?: unknown }).guard as Partial<Guard> | undefined;
-  if (g !== undefined && (typeof g !== "object" || g === null || !int(g.maxCost, 0, 1e12) || !int(g.maxRows, 0, 1e12) || !int(g.explainTimeoutMs, 1, 10_000)))
+  if (g !== undefined && (typeof g !== "object" || g === null || !int(g.maxCost, 0, 1e12) || !int(g.maxRows, 0, 1e12) || !int(g.explainTimeoutMs, 1, 10_000) || (g.nodes !== undefined && typeof g.nodes !== "boolean")))
     throw new DataError("invalid_limits", "The limits are not valid.");
   if (l.onGuard !== undefined && typeof l.onGuard !== "function") throw new DataError("invalid_limits", "The limits are not valid.");
   return l as Limits;
@@ -356,7 +356,7 @@ export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Lim
           void killQuery(st, c.threadId);
         }, g.explainTimeoutMs);
         try {
-          const est = await estimateOn(c, st.flavor, compiled, false);
+          const est = await estimateOn(c, st.flavor, compiled, g.nodes === true);
           clearTimeout(timer);
           const cost = est.totalCost;
           const overRows = g.maxRows > 0 && est.heldRows > g.maxRows;
@@ -369,9 +369,10 @@ export async function executeOn(conn: unknown, compiled: Compiled, limitsIn: Lim
                 limit: overRows ? g.maxRows : g.maxCost,
                 estimatedCost: Math.round(cost ?? 0),
                 estimatedRows: Math.round(est.heldRows),
+                ...(g.nodes === true && est.nodes !== undefined && { nodes: est.nodes }),
               },
             });
-          report({ result: "passed" });
+          report(g.nodes === true && est.nodes !== undefined ? { result: "passed", nodes: est.nodes } : { result: "passed" });
         } catch (err) {
           clearTimeout(timer);
           const e = mapMysqlError(err);
