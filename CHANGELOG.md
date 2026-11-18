@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Fixed
+
+- **Going back to the page you are leaving, within about 80 ms of leaving it** (browser back, a click on its own link, or a quick series of links that ends on the first page), left that page invisible (`data-phase="exit"` with no timer to end it) and without focus on its heading. The latest navigation now wins: `RouteView` ends the exit, mounts the page again and enters it, and its heading takes focus. A change of the address that is undone before the page is drawn (back right after a click) reloads the page and gives its heading focus, as a click on its own link does. The tester's seven `it.fails` in `tester-nav-race.integration.test.ts` are plain tests, and `page-transition.test.tsx` covers it with fake timers.
+
 ### Alerts and reports: documents, operations, deploy and corrections (`alerts-and-reports`, PR 7)
 
 - **Alerts and reports, as a whole (PRs 2 to 7):** a scheduler in every replica (a lease per job, the store's clock), alerts on a `KpiCard` or a `LineChart` with `ok`, `triggered` and `error` states, reports of `KpiCard`s on a calendar in an IANA time zone, SMTP email and signed HTTPS webhooks, an outbox that sends at least once, and the routes `/api/v1/alerts`, `/reports` and `/webhooks`. No UI yet.

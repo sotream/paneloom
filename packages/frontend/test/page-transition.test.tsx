@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { RouteView } from "../src/route-view.js";
 import { fakeApi, renderApp, SRC } from "./helpers.js";
 
 const css = readFileSync(resolve(import.meta.dirname, "../src/ui/ui.css"), "utf8");
@@ -38,6 +39,53 @@ describe("page transition", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Sources" })).toBeTruthy();
     await waitFor(() => expect(view.getAttribute("data-phase")).toBe("idle"), { timeout: 5000 });
     expect(document.querySelector(".topbar > header")).toBe(header);
+  });
+
+  it("the latest navigation wins: A to B and back to A during the exit ends with A shown, not stuck in exit", () => {
+    vi.useFakeTimers();
+    try {
+      document.documentElement.style.setProperty("--motion-duration-fast", "100ms");
+      document.documentElement.style.setProperty("--motion-duration-base", "200ms");
+      const settle = () => {
+        for (let i = 0; i < 20; i++) act(() => void vi.advanceTimersByTime(100)); // effects run between the steps
+      };
+      const at = (key: string) => <RouteView routeKey={key}><p>page {key}</p></RouteView>;
+      const { rerender, container } = render(at("a"));
+      const view = container.querySelector(".route-view")!;
+      rerender(at("b"));
+      expect(view.getAttribute("data-phase")).toBe("exit");
+      act(() => void vi.advanceTimersByTime(30));
+      rerender(at("a"));
+      // the page that was leaving is entered again, and settles; the stale exit timer does not fire
+      expect(view.getAttribute("data-phase")).toBe("enter");
+      expect(container.textContent).toBe("page a");
+      settle();
+      expect(view.getAttribute("data-phase")).toBe("idle");
+      expect(container.textContent).toBe("page a");
+      // A to B to C: the last one is shown
+      rerender(at("b"));
+      act(() => void vi.advanceTimersByTime(30));
+      rerender(at("c"));
+      settle();
+      expect(view.getAttribute("data-phase")).toBe("idle");
+      expect(container.textContent).toBe("page c");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("a hash change undone before it is drawn (back right after a click) still gives the page its heading focus", async () => {
+    renderApp(api(), { hash: "#/dashboards" });
+    await screen.findByRole("heading", { level: 1, name: "Dashboards" });
+    // the browser reports both changes after the address is back: each event names its own newURL
+    const url = (h: string) => `${window.location.origin}${window.location.pathname}${h}`;
+    act(() => {
+      window.history.pushState(null, "", "#/dashboards");
+      window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL: url("#/dashboards"), newURL: url("#/sources") }));
+      window.dispatchEvent(new HashChangeEvent("hashchange", { oldURL: url("#/sources"), newURL: url("#/dashboards") }));
+    });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "Dashboards" });
+    await waitFor(() => expect(document.activeElement).toBe(h1));
   });
 
   it("a dashboard that was just built becomes its own page without a fade", async () => {
