@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The `auth_unsupported` sentences (`mysql-adapter`, task 3.5, sentences part)
+
+- A connect failure with reason `auth_unsupported` shows the designer's sentence (with the server's plugin name when it is a plain identifier of at most 64 characters, shown as text only; without it otherwise), puts focus on the User field and empties the password. The test that every reason has a sentence now covers all ten. The MySQL type choice in the Connect dialog is not built yet.
+
 ### Security audit L6 and L12 (`security-l6-l12`)
 
 - **L6:** a repair prompt no longer rebuilds its messages for every table count and issue count; the sizes are computed once (a wide schema took seconds, now milliseconds). The prompt is byte for byte the same.
