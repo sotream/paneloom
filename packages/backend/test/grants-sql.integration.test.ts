@@ -22,7 +22,7 @@ PRINCIPALS.push({ id: "u_1", kind: "job", role: "admin" }, { id: "u_1", kind: "r
 
 describe("the predicate builders against the real 0017 schema", () => {
   it("select exactly what levelOf and sourceLevelOf say", async () => {
-    const { dashboardId } = await freshStore();
+    await freshStore();
     const facts = new Map<string, ResourceFacts>();
     const sfacts = new Map<string, ResourceFacts>();
     const jobOf = new Map<string, string>();
