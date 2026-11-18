@@ -6,6 +6,7 @@ import { COLLAPSED_KEY, emptyDashboard, LAST_SOURCE_KEY, PANEL_WIDTH, SHEET_BELO
 import { useCan, useEnv } from "../env.js";
 import { useLoad, useMedia, useTopbarHeight } from "../hooks.js";
 import { errorText, sourceErrors } from "../messages.js";
+import { setCreating } from "../new-dashboard.js";
 import type { DashboardRecord, RequestFilter } from "../types.js";
 import { Button, Notice, Screen, Skeleton } from "../ui/index.js";
 import { useDashboardHeader } from "./dashboard-header.js";
@@ -73,6 +74,7 @@ export function Dashboard({ id }: { id?: string }) {
 
   async function create(sid: string) {
     creating.current = true;
+    setCreating(true);
     setSourceId(sid);
     setCreateError(undefined);
     try {
@@ -85,6 +87,7 @@ export function Dashboard({ id }: { id?: string }) {
       setCreateError(errorText(e, sourceErrors));
     }
     creating.current = false;
+    setCreating(false);
   }
 
   // `#/dashboards/new`: the empty dashboard, on the last source used
@@ -96,6 +99,11 @@ export function Dashboard({ id }: { id?: string }) {
     if (pick) void create(pick.id);
     // `create` only reads state it sets itself
   }, [id, editor, sources, shown, createError]);
+
+  // nothing is being created (the dashboard is shown, the create failed, or there is no source or no right to create): the New dashboard buttons are free again
+  useEffect(() => {
+    if (id || !editor || shown || createError || sources.state === "error" || (sources.state === "ok" && list.length === 0)) setCreating(false);
+  }, [id, editor, shown, createError, sources.state, list.length]);
 
   async function changeSource(sid: string) {
     if (!shown || creating.current || sid === sourceId) return;

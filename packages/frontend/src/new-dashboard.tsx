@@ -1,0 +1,48 @@
+import { useSyncExternalStore } from "react";
+import { Button, LinkButton } from "./ui/index.js";
+import { LAST_SOURCE_KEY, writeStored } from "./chat/model.js";
+
+// ---- a dashboard being created: from the click on a New dashboard button until it is on screen, failed, or there was nothing to create
+let busy = false;
+const listeners = new Set<() => void>();
+export function setCreating(b: boolean): void {
+  if (busy === b) return;
+  busy = b;
+  listeners.forEach((l) => l());
+}
+export const useCreating = (): boolean =>
+  useSyncExternalStore(
+    (l) => {
+      listeners.add(l);
+      return () => void listeners.delete(l);
+    },
+    () => busy,
+  );
+
+/**
+ * A button that goes to `#/dashboards/new`. While a dashboard is being created it is a disabled button with a spinner (a second click on the link would make a second
+ * dashboard). With `sourceId` the new dashboard starts on that source (the choice the chat panel remembers).
+ */
+export function NewDashboardButton({ children, variant = "primary", sourceId, label, onNavigate }: { children: string; variant?: "primary" | "secondary"; sourceId?: string; label?: string; onNavigate?: (href: string) => void }) {
+  const creating = useCreating();
+  if (creating)
+    return (
+      <Button variant={variant} disabled aria-busy="true" {...(label && { "aria-label": label })} icon={<span className="spinner" aria-hidden="true" />}>
+        {children}
+      </Button>
+    );
+  return (
+    <LinkButton
+      variant={variant}
+      href="#/dashboards/new"
+      {...(label && { "aria-label": label })}
+      onClick={() => {
+        if (sourceId) writeStored(LAST_SOURCE_KEY, sourceId);
+        setCreating(true);
+        onNavigate?.("#/dashboards/new");
+      }}
+    >
+      {children}
+    </LinkButton>
+  );
+}
