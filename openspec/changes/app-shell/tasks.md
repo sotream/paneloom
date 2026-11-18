@@ -53,10 +53,10 @@ The implementation starts only after the owner approves this change **and** the 
 
 ## 8. Frontend: the Ask AI panel's states (about 500 lines; after 5; **after rf2**)
 
-- [ ] 8.1 `chat.css`, `Chat.tsx`: the header 48, the composer spacing, the placeholder and the box text, the two lines under the box, the unread dot's place
-- [ ] 8.2 `chat/panel.tsx`: the empty state (the heading, the one line, "Data source" and the select in the composer, the box, the note; the suggestions stay under the line); the source select is the form select as `review-fixes-2` leaves it
-- [ ] 8.3 Tests (the empty and conversation composers, the dot, the heading text); `docs/ui.md`
-- [ ] 8.4 `pnpm check` through `heavy.sh`
+- [x] 8.1 `chat.css`, `Chat.tsx`: the header 48, the composer spacing, the placeholder and the box text, the two lines under the box, the unread dot's place
+- [x] 8.2 `chat/panel.tsx`: the empty state (the heading, the one line, "Data source" and the select in the composer, the box, the note; the suggestions stay under the line); the source select is the form select as `review-fixes-2` leaves it
+- [x] 8.3 Tests (the empty and conversation composers, the dot, the heading text); `docs/ui.md`
+- [x] 8.4 `pnpm check` through `heavy.sh`
 
 ## 9. Release
 

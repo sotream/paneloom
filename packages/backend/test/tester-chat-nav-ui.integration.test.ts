@@ -112,7 +112,7 @@ describe("the Ask AI panel", () => {
     expect(await log.getAttribute("aria-live")).toBe("polite");
     expect(await box(page).count()).toBe(1);
     expect(await panel(page).getByRole("button", { name: "Collapse Ask AI" }).getAttribute("aria-expanded")).toBe("true");
-    expect(await panel(page).getByText("Your request is kept with the dashboard and is visible to everyone who can open it.").count()).toBe(1);
+    expect(await panel(page).getByText("Visible to everyone with access to this dashboard.").count()).toBe(1);
     await context.close();
   });
 

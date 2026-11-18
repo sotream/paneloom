@@ -25,6 +25,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Deleting:** the audit entry of a dashboard delete says how many alerts and reports went with it.
 - **Fixed:** a `WEBHOOK_ALLOWED_HOSTS` entry with one trailing dot (`hooks.example.test.`) was refused; it is lower-cased and one trailing dot is removed, as the spec says (two dots, or a dot alone, are still refused). The tester's `it.fails` test is a plain test.
 
+### App shell, group 8: the Ask AI panel's drawn states (`app-shell`)
+
+- **Changed:** the Ask AI panel as the designer drew it: the header is 48 px with `space-4` before the title and `space-3` after the button; the composer has `space-4` around it and `space-3` above; the box is 72 px high when empty, its placeholder is `text-subtle` and its text `body` (13/20, it was `data` 12); under it two lines in `label`, "Source: <name>" and "Visible to everyone with access to this dashboard." (the sentence replaces "Your request is kept with the dashboard and is visible to everyone who can open it."); the unread dot is centred on the strip button's top right corner. `MessageBox` takes `source` for the first line, `caption` is the second.
+- **Changed:** the empty panel has the heading "Describe the dashboard you want" (`heading`) and one line of `body` / `text-muted`; "Data source" and the select moved from the log area into the composer, above the box, and the "Source:" line is not drawn while the select is there. The suggestions stay in the panel under the line. The select is still shown only while the dashboard has no widget and is not source-locked.
 
 ### App shell, group 5: the bar and the page header on the screens (`app-shell`)
 
