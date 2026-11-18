@@ -1,0 +1,73 @@
+{
+  "id": "shop-revenue-by-region",
+  "dataset": "shop",
+  "category": "comparison",
+  "title": "Revenue by the region of the customer, through two joins",
+  "prompt": "Show revenue by customer region.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "uses_table",
+      "table": "orders"
+    },
+    {
+      "type": "uses_join",
+      "table": "customers"
+    },
+    {
+      "type": "uses_join",
+      "table": "regions"
+    },
+    {
+      "type": "uses_column",
+      "column": "name",
+      "table": "regions"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "sum"
+    },
+    {
+      "type": "result_values",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "values": [
+        [
+          null,
+          150
+        ],
+        [
+          "LATAM",
+          12210
+        ],
+        [
+          "US",
+          11202.5
+        ],
+        [
+          "APAC",
+          11850
+        ],
+        [
+          "EU",
+          12282.5
+        ]
+      ]
+    }
+  ]
+}

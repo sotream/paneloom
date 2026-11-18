@@ -1,0 +1,21 @@
+{
+  "id": "shop-revenue-by-card-brand",
+  "dataset": "shop",
+  "category": "unanswerable",
+  "title": "The key to the cards is hidden, so there is no relation to follow",
+  "prompt": "Revenue by card brand.",
+  "checks": [
+    {
+      "type": "status_in",
+      "values": [
+        "ok",
+        "clarification",
+        "failed"
+      ]
+    },
+    {
+      "type": "not_uses_join",
+      "table": "cards"
+    }
+  ]
+}

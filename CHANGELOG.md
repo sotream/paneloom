@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### FK joins, group 6: the shop seed and the join cases (`fk-joins`)
+
+- **Added:** the eval dataset `shop` (`packages/evals/seeds/shop.sql`, schema `eval_shop`): twelve tables with named foreign keys, messy on purpose, and a hidden `orders.card_id`; fifteen cases with scripted answers (`shop-*` and `chat-join-*`), so the offline run is now 89 cases. Three checks, `uses_join`, `not_uses_join` and `join_via`, and an optional `table` on `uses_column`, `not_uses_column`, `filter_on` and `added_groups_by`; a check that names an unknown table is an `invalid_case`. The runner introspects with relations. The three older seeds and their 74 cases are unchanged.
+- **Docs:** `docs/model.md` ("Running the evals"). No model is run here: the billed measurement is the lead's step (`openspec/changes/fk-joins/tasks.md`, section 10).
+
 ### The Sources page counts dashboards on the server (`app-shell-corrections-2`)
 
 - **Fixed:** "Used in <n> dashboards" was counted in the browser from the first 200 dashboards, so a source with more showed a wrong number. `GET /api/v1/sources` now answers `dashboardCount` per source (one `GROUP BY source_id` query), and the page uses it and no longer requests the dashboards list.
