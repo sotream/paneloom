@@ -120,3 +120,19 @@ groups:
         annotations:
           summary: "Replicas run different versions for more than 30 minutes"
           runbook: "docs/operations.md#paneloomversionskew"
+
+      - alert: PaneloomSchedulerLate
+        expr: max(paneloom_scheduler_lag_seconds) > 300
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Alerts or reports are due and no replica has claimed them for more than 5 minutes"
+          runbook: "docs/operations.md#paneloomschedulerlate"
+
+      - alert: PaneloomNotificationsFailing
+        expr: sum(increase(paneloom_notifications_total{status="failed"}[1h])) > 0
+        for: 0m
+        labels: { severity: ticket }
+        annotations:
+          summary: "An alert or report notification failed for good"
+          runbook: "docs/operations.md#paneloomnotificationsfailing"

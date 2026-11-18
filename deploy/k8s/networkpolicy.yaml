@@ -22,3 +22,19 @@ spec:
     - ports:
         - protocol: TCP
           port: 5432
+    # Alerts and reports (optional): the network layer is the second control after SMTP_ALLOWED_DOMAINS and
+    # WEBHOOK_ALLOWED_HOSTS. Uncomment only what you use and replace the example addresses (documentation
+    # ranges) with those of your mail relay and your webhook receivers. Webhooks are https, so port 443
+    # unless a host:port entry says otherwise; 587 is the usual STARTTLS port of SMTP_PORT (465 for SMTP_TLS=tls).
+    # - to:
+    #     - ipBlock:
+    #         cidr: 203.0.113.10/32   # the SMTP relay of SMTP_HOST
+    #   ports:
+    #     - protocol: TCP
+    #       port: 587
+    # - to:
+    #     - ipBlock:
+    #         cidr: 198.51.100.20/32  # a webhook receiver of WEBHOOK_ALLOWED_HOSTS
+    #   ports:
+    #     - protocol: TCP
+    #       port: 443
