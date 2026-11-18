@@ -50,10 +50,6 @@ describe("the designer's files", () => {
     expect(refs.length).toBeGreaterThan(0);
     for (const r of refs) expect(r, r).toMatch(/^(\/assets\/[^/]+|\/favicon\.svg)$/);
   });
-
-  it.skipIf(!built).fails("BUG: the built app holds URLs beyond the SVG and c2pa namespaces (xlink, MathML, XML namespace, https://react.dev/errors/)", () => {
-    expect(builtUrls().filter((u) => u !== "http://www.w3.org/2000/svg" && u !== "http://c2pa.org/manifest")).toEqual([]);
-  });
 });
 
 let pw: Any;

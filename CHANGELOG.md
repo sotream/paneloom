@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### App shell, the allowed strings of the built files (`app-shell-corrections`)
+
+- **Changed:** the spec of the built files lists exactly the strings allowed in the bundle (the SVG, XLink, MathML and XML namespace constants, the `react.dev/errors/` base and the `c2pa` name); the tester's strict test of the old text is removed. Two timing tests (`repair prompt cost`, the page transition) no longer fail under load.
+
 ### A disabled Undo says why
 
 - **Fixed:** in the widget inspector's History, after a press turned Undo disabled, "Nothing to undo." did not show on hover or keyboard focus (the tooltip kept its "pointer pressed" state). The tooltip now starts fresh and a focused Undo keeps its focus.
