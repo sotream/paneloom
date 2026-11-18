@@ -6,7 +6,7 @@ import { runConformance, type ConformanceSubject } from "../src/conformance/inde
 import { unsafeExecuteForTests } from "../src/testing/index.js";
 import { OWNER, READER, adminConnection, seedFixture, servers, urlFor, type Server } from "./mysql-env.js";
 
-const IDS = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "compile.distinct", "execute.results", "execute.null-order", "execute.buckets", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "compile.joins", "execute.joins", "execute.join-row-count", "estimate.shape", "estimate.guard", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
+const IDS = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "compile.distinct", "execute.results", "execute.null-order", "execute.buckets", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "introspect.relations", "compile.joins", "execute.joins", "execute.join-row-count", "estimate.shape", "estimate.guard", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
 const adapter = createMysqlAdapter();
 
 function subject(server: Server, over: Partial<ConformanceSubject> = {}): ConformanceSubject {
@@ -32,6 +32,7 @@ function subject(server: Server, over: Partial<ConformanceSubject> = {}): Confor
         await owner.close();
       }
     },
+    foreignKeysIndexed: true, // InnoDB indexes every foreign key
     badConfigs: [
       { config: { url: "mysql://u:pw-canary-3@127.0.0.1:1/db" }, secret: "pw-canary-3" },
       { config: { url: urlFor(server, "fx_reader", "pw-canary-4", "fx") }, secret: "pw-canary-4" },
@@ -55,6 +56,10 @@ const mutants: { name: string; failing: string[]; over(r: DataSourceAdapter<neve
   { name: "ascending order puts NULL first", failing: ["execute.null-order"], over: (r) => rewrite(r, (sql) => sql.replace(/ISNULL\(`[^`]+`\), /g, "")) },
   { name: "the week starts on Sunday", failing: ["execute.buckets"], over: (r) => rewrite(r, (sql) => sql.replaceAll("WEEKDAY(", "(DAYOFWEEK(").replace(/\(DAYOFWEEK\((`[^`]+`)\)/g, "(DAYOFWEEK($1) - 1")) },
   { name: "LIKE without LOWER (case-sensitive)", failing: ["compile.injection-corpus"], over: (r) => rewrite(r, (sql) => sql.replace(/LOWER\((`[^`]+`)\) LIKE LOWER\(\?\)/g, "$1 LIKE BINARY ?")) },
+  {
+    name: "introspect lists a relation with a hidden key", failing: ["introspect.relations"],
+    over: (r) => ({ introspect: async (c, o) => { const s = await r.introspect(c, o); const all = await r.introspect(c, { ...o, redactColumns: [], redactDefaults: false }); return o?.relations ? { ...s, relations: all.relations } : s; } }),
+  },
   { name: "compile writes INNER JOIN", failing: ["execute.join-row-count"], over: (r) => rewrite(r, (sql) => sql.replaceAll("LEFT JOIN", "INNER JOIN")) },
   { name: "compile puts a condition of the joined table in ON", failing: ["execute.join-row-count"], over: (r) => rewrite(r, (sql) => (sql.includes("LEFT JOIN") ? sql.replace(" WHERE ", " AND ") : sql)) },
   { name: "compile does not qualify a column", failing: ["execute.joins"], over: (r) => rewrite(r, (sql) => (sql.includes("LEFT JOIN") ? sql.replace(/`(orders|customers|billing|shipping)`\./g, "") : sql)) },
@@ -68,7 +73,7 @@ for (const server of servers) {
       expect(report.results.map((r) => r.id)).toEqual(IDS);
       // the estimate checks run: MySQL gives a cost, MariaDB none, and both give rows; only compile.unsupported-capability skips (the adapter supports the whole vocabulary)
       expect(report.results.filter((r) => r.status === "skipped").map((r) => r.id)).toEqual(["compile.unsupported-capability"]);
-      expect(report).toMatchObject({ adapterType: "mysql", ok: true, failed: 0, skipped: 1, passed: 25 });
+      expect(report).toMatchObject({ adapterType: "mysql", ok: true, failed: 0, skipped: 1, passed: 26 });
       expect(JSON.stringify(report)).not.toMatch(/test-only|pw-canary/);
     });
     for (const m of mutants)

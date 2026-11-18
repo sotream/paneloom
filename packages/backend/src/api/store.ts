@@ -128,6 +128,9 @@ export async function insertDashboard(
   return findDashboard(pool, id);
 }
 
+/** Versions kept per dashboard; older ones are deleted when a new one is written. */
+export const VERSIONS_KEPT = 500;
+
 /** Adds a version if the current one is still `base`; false when it is not. */
 export async function addVersion(
   pool: pg.Pool,
@@ -168,6 +171,8 @@ export async function addVersion(
         actor?.label ?? null,
       ],
     );
+    // Audit L12: a dashboard keeps its newest VERSIONS_KEPT versions, so the history cannot grow without limit
+    await c.query("DELETE FROM dashboard_versions WHERE dashboard_id = $1 AND version <= $2", [id, base + 1 - VERSIONS_KEPT]);
     await inTx?.(c);
     await c.query("COMMIT");
     return true;

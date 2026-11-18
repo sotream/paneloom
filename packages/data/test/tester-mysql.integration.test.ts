@@ -590,8 +590,8 @@ for (const server of SERVERS) {
       });
 
       it("tinyint(1) unsigned follows the server's COLUMN_TYPE (MySQL 8.4 stores it as tinyint unsigned)", async () => {
-        // spec issue reported: "The width of tinyint(1)" expects boolean on every server, but MySQL 8.4 drops the width of an
-        // unsigned tinyint(1) from COLUMN_TYPE ("tinyint unsigned"), so the rule "COLUMN_TYPE starts with tinyint(1)" gives number there
+        // mysql-adapter-corrections, "The width of tinyint(1)": MySQL 8.4 drops the width of an unsigned tinyint(1) from COLUMN_TYPE
+        // ("tinyint unsigned"), so it is number there; MariaDB keeps "tinyint(1) unsigned" and it is boolean
         const c = await open(url("pt_reader", "pt_fx"));
         const t = (await adapter.introspect(c)).tables.find((x) => x.name === "types")!;
         const native = t.columns.find((x: Any) => x.name === "ub")!.nativeType as string;
@@ -655,8 +655,7 @@ for (const server of SERVERS) {
       }
 
       it("REPLICATION CLIENT: harmless on MySQL; on MariaDB the server shows it as BINLOG MONITOR, which the spec's list does not name", async () => {
-        // spec issue reported: MariaDB 10.5+ shows REPLICATION CLIENT as BINLOG MONITOR, so by "every other privilege name" it is in the
-        // third class there; the test records what the spec as written gives
+        // mysql-adapter-corrections: MariaDB 10.5+ shows REPLICATION CLIENT as BINLOG MONITOR, which stays in the third class (fail closed)
         const s1 = await session(await mkUser("pt_g_replclient", ["SELECT ON `{db}`.*", "REPLICATION CLIENT ON *.*"]));
         expect(s1.roleCanChangeData).toBe(isMaria());
       });

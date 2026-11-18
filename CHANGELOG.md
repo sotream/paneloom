@@ -11,6 +11,15 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** the suggestions of an empty dashboard come from the numeric columns ("Mrr per month", "Churned accounts by plan"); a request that counts rows is offered only for a table with no numeric column. Built in code, no prompt change.
 - **New:** a "Create dashboard" button on each source row (editors and admins); the app does not navigate after a source is added.
 - **Changed:** the Edit tab of the inspector shows Settings first, then History collapsed to its latest 5 rows with "Show all (N)".
+- **New:** `GET /api/v1/dashboards/{id}` answers `sourceLocked` (true once any version has held a widget, the same helper as the `409 source_locked` check); the Ask AI source select shows only while it is false.
+- **Changed:** the inspector sits beside the canvas from a canvas of 600 px (was 960): a window of 1372 px with the Ask AI panel open, 1080 px with it collapsed; narrower it floats as before. The selected widget is scrolled into view once the grid has settled.
+- **Fixed:** a KPI value is never cut with an ellipsis: under a card width of 260 px it takes the `kpi-m` size (a container query on the card, the sparkline stays) and, if it still does not fit, its short text ("$184.3K") shows with the full value as the tooltip. New `KpiCard` prop `shortValue`.
+- **Changed:** the inspector's section titles use the `heading` text style; the dialog widths and the notice edge read the export's `size-dialog`, `size-dialog-form` and `border-width-emphasis`.
+
+### Security audit L6 and L12 (`security-l6-l12`)
+
+- **L6:** a repair prompt no longer rebuilds its messages for every table count and issue count; the sizes are computed once (a wide schema took seconds, now milliseconds). The prompt is byte for byte the same.
+- **L12:** `GET /api/v1/dashboards`, `GET /api/v1/dashboards/{id}/versions` and `GET /api/v1/tokens` take `limit` (1 to 200, default 200) and `offset` and answer `next`. A dashboard keeps its newest 500 versions; older ones are deleted when a new one is saved. The app shows the first 200 rows of each list; paging in the UI is not built yet.
 
 ### Alerts and reports, the SMTP sender (`alerts-and-reports`, task 3.5)
 

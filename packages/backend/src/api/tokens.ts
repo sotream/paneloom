@@ -3,7 +3,7 @@ import { isRole, rank } from "../auth/roles.js";
 import { newApiToken } from "../auth/tokens.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { ApiError, bodyObject, invalid, isUuid, textField, type Issue } from "./util.js";
+import { ApiError, bodyObject, invalid, isUuid, pageOf, pageRows, textField, type Issue } from "./util.js";
 
 const DAY_MS = 86_400_000;
 const view = (r: Record<string, unknown>) => ({
@@ -18,9 +18,11 @@ export function tokenRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
   const pool = deps.pool;
 
   route("/api/v1/tokens", {
-    GET: async () => {
-      const { rows } = await pool.query("SELECT * FROM api_tokens ORDER BY created_at DESC, id");
-      return { tokens: rows.map(view) };
+    GET: async (req) => {
+      const page = pageOf(req.query);
+      const { rows } = await pool.query("SELECT * FROM api_tokens ORDER BY created_at DESC, id LIMIT $1 OFFSET $2", [page.limit + 1, page.offset]);
+      const p = pageRows(rows, page);
+      return { tokens: p.rows.map(view), next: p.next };
     },
     POST: async (req, reply) => {
       const body = bodyObject(req.body, ["name", "role", "expiresInDays"], ["name", "role"]);
