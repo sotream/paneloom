@@ -5,7 +5,8 @@ import { dateBounds, filterCompileOptions, filterRunQuery, trimFilterResult } fr
 import { audit, introspect, wantsRelations, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
-import { findSource, getSettings, type DashboardRow } from "./store.js";
+import { getSettings, sourceOfAuthorized, type DashboardRow } from "./store.js";
+import type { Authorized } from "./grants.js";
 import { applyFilters, type ParsedFilter } from "./dashboard-filters.js";
 import { countRefusedExtras, guardLimits, refusal } from "./cost-guard.js";
 import { runExtras, type RunFacts } from "./run-extras.js";
@@ -84,13 +85,13 @@ export type Executed = {
 export async function executeWidget(
   deps: ApiDeps,
   caller: ExecuteCaller,
-  d: DashboardRow,
+  d: Authorized<DashboardRow>,
   widget: Widget,
   filters: readonly ParsedFilter[],
   opts: ExecuteOptions,
 ): Promise<Executed> {
   const pool = deps.pool;
-  const source = await findSource(pool, d.source_id);
+  const source = await sourceOfAuthorized(pool, d, "run");
   const started = performance.now();
   const ac = new AbortController();
   caller.onAbort(() => ac.abort());

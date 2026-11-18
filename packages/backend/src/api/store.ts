@@ -3,6 +3,7 @@ import type pg from "pg";
 import { migrateDashboard, validateDashboard, type Dashboard } from "@paneloom/catalog";
 import { ApiError, isUuid } from "./util.js";
 import type { SettingsRow, SourceRow } from "./context.js";
+import { authorize, levelOf, meets, visibleDashboards, visibleSources, type Authorized, type DashboardLevel, type Grant, type Principal, type SourceLevel } from "./grants.js";
 
 type Db = pg.Pool | pg.PoolClient;
 
@@ -22,11 +23,36 @@ export const sourceView = (r: SourceRow, capabilities?: { estimate: false }) => 
   ...(r.role_warnings && r.role_warnings.length > 0 ? { warnings: r.role_warnings } : {}),
 });
 
-export async function findSource(db: Db, id: string): Promise<SourceRow> {
-  if (!isUuid(id)) throw new ApiError(404, "source_not_found", "No such source.");
+const NO_SOURCE = () => new ApiError(404, "source_not_found", "No such source.");
+
+/**
+ * The source of `id` if the actor may use it: one statement filters and looks up, so a hidden source and an unknown id take the same path and
+ * answer the same `404`. `need` is required (design 6); a source has the one level `use`, so no level is `404` and there is no `403` to give.
+ */
+export async function findSource(db: Db, id: string, by: { actor: Principal | null; need: SourceLevel }): Promise<Authorized<SourceRow>> {
+  if (!isUuid(id) || by.actor === null) throw NO_SOURCE();
+  const v = visibleSources(by.actor, "s", 2);
+  const { rows } = await db.query<SourceRow>(`SELECT s.* FROM sources s WHERE s.id = $1 AND ${v.sql}`, [id, ...v.params]);
+  if (!rows[0]) throw NO_SOURCE();
+  return authorize(rows[0]);
+}
+
+/** Every source lookup that has no actor behind it: reached only through `sourceOfAuthorized`. */
+async function findSourceUnchecked(db: Db, id: string): Promise<SourceRow> {
+  if (!isUuid(id)) throw NO_SOURCE();
   const { rows } = await db.query<SourceRow>("SELECT * FROM sources WHERE id = $1", [id]);
-  if (!rows[0]) throw new ApiError(404, "source_not_found", "No such source.");
+  if (!rows[0]) throw NO_SOURCE();
   return rows[0];
+}
+
+/**
+ * The source of an authorized dashboard (design 6). `"run"`: no second check, the dashboard grant lets a `view` holder run, export and copy
+ * what is saved (design 4). `"use"`: the source grant is checked in the lookup, `404 source_not_found` without it; it needs the actor.
+ */
+export function sourceOfAuthorized(db: Db, d: Authorized<DashboardRow>, purpose: "run"): Promise<SourceRow>;
+export function sourceOfAuthorized(db: Db, d: Authorized<DashboardRow>, purpose: "use", actor: Principal | null): Promise<SourceRow>;
+export function sourceOfAuthorized(db: Db, d: Authorized<DashboardRow>, purpose: "run" | "use", actor?: Principal | null): Promise<SourceRow> {
+  return purpose === "run" ? findSourceUnchecked(db, d.source_id) : findSource(db, d.source_id, { actor: actor ?? null, need: "use" });
 }
 
 export async function getSettings(db: Db): Promise<SettingsRow> {
@@ -43,6 +69,9 @@ export type DashboardRow = {
   current_version: number;
   updated_at: Date;
   document: Dashboard;
+  access: "open" | "restricted";
+  owner_id: string | null;
+  owner_kind: string | null;
 };
 
 /**
@@ -56,16 +85,40 @@ export function readDocument(stored: unknown): Dashboard {
   return v.value;
 }
 
-export async function findDashboard(db: Db, id: string): Promise<DashboardRow> {
-  if (!isUuid(id)) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
-  const { rows } = await db.query<DashboardRow>(
-    `SELECT d.id, d.source_id, d.title, d.current_version, d.updated_at, v.document
-       FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
-      WHERE d.id = $1`,
-    [id],
+const NO_DASHBOARD = () => new ApiError(404, "dashboard_not_found", "No such dashboard.");
+const COLUMNS = "d.id, d.source_id, d.title, d.current_version, d.updated_at, d.access, d.owner_id, d.owner_kind, v.document";
+const FROM = "FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version";
+
+/**
+ * The dashboard of `id` for an actor who needs `need` on it (design 5, 6). One statement filters and looks up at `view`, so a hidden dashboard and
+ * an unknown id answer the same `404`; a level below `need` is `403 forbidden`. The row comes back branded with the actor's level.
+ */
+export async function findDashboard(db: Db, id: string, by: { actor: Principal | null; need: DashboardLevel }): Promise<Authorized<DashboardRow>> {
+  if (!isUuid(id) || by.actor === null) throw NO_DASHBOARD();
+  const v = visibleDashboards(by.actor, "view", "d", 2);
+  const { rows } = await db.query<DashboardRow & { grants: { kind: Grant["kind"]; id: string; level: Grant["level"] }[] }>(
+    `SELECT ${COLUMNS},
+            COALESCE((SELECT json_agg(json_build_object('kind', g.principal_kind, 'id', g.principal_id, 'level', g.level)) FROM dashboard_grants g WHERE g.dashboard_id = d.id), '[]'::json) AS grants
+       ${FROM} WHERE d.id = $1 AND ${v.sql}`,
+    [id, ...v.params],
   );
-  if (!rows[0]) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
-  return { ...rows[0], document: readDocument(rows[0].document) };
+  const r = rows[0];
+  if (!r) throw NO_DASHBOARD();
+  const level = levelOf(by.actor, { access: r.access, ownerId: r.owner_id, ownerKind: r.owner_kind, grants: r.grants });
+  if (level === null) throw NO_DASHBOARD();
+  if (!meets(level, by.need)) throw new ApiError(403, "forbidden");
+  return authorize({ id: r.id, source_id: r.source_id, title: r.title, current_version: r.current_version, updated_at: r.updated_at, access: r.access, owner_id: r.owner_id, owner_kind: r.owner_kind, document: readDocument(r.document) });
+}
+
+/**
+ * The dashboard of `id` with no actor behind the lookup: the scheduler's loader and the job routes. Their access check
+ * (design 8, corrections 2) lands in a later slice and this goes with it; until then they behave as before.
+ */
+export async function findDashboardUnchecked(db: Db, id: string): Promise<Authorized<DashboardRow>> {
+  if (!isUuid(id)) throw NO_DASHBOARD();
+  const { rows } = await db.query<DashboardRow>(`SELECT ${COLUMNS} ${FROM} WHERE d.id = $1`, [id]);
+  if (!rows[0]) throw NO_DASHBOARD();
+  return authorize({ ...rows[0], document: readDocument(rows[0].document) });
 }
 
 /** Whether any version of the dashboard, the current or an earlier one, has held a widget: from then on its source cannot change (a revert restores an old document without checking it against the source). */
@@ -108,12 +161,19 @@ export async function insertDashboard(
   reason: "create" | "generate",
   made?: VersionRequest,
   actor?: VersionActor,
-): Promise<DashboardRow> {
+): Promise<Authorized<DashboardRow>> {
   const id = randomUUID();
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
-    await c.query("INSERT INTO dashboards (id, source_id, title, current_version) VALUES ($1, $2, $3, 1)", [id, sourceId, doc.title]);
+    // design 18: a dashboard on a restricted source is restricted. ponytail: no lock on the source row yet (design 18 asks for FOR SHARE);
+    // nothing can set `restricted` until slice 1e, which adds the lock with the route that races it (tester-replace-csv holds this row and creates a dashboard)
+    const mode = (await c.query<{ access: string }>("SELECT access FROM sources WHERE id = $1", [sourceId])).rows[0]?.access;
+    // the owner is a person, a token or the static token; a job never owns a dashboard (design 3)
+    const owner = actor && (actor.kind === "user" || actor.kind === "token" || actor.kind === "static") ? actor : undefined;
+    await c.query("INSERT INTO dashboards (id, source_id, title, current_version, access, owner_id, owner_kind) VALUES ($1, $2, $3, 1, $4, $5, $6)", [
+      id, sourceId, doc.title, mode === "restricted" ? "restricted" : "open", owner?.id ?? null, owner?.kind ?? null,
+    ]);
     await c.query(
       "INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id, actor_id, actor_kind, actor_label) VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8)",
       [id, reason, JSON.stringify(doc), made?.request ?? null, made?.widgetId ?? null, actor?.id ?? null, actor?.kind ?? null, actor?.label ?? null],
@@ -125,7 +185,7 @@ export async function insertDashboard(
   } finally {
     c.release();
   }
-  return findDashboard(pool, id);
+  return findDashboardUnchecked(pool, id);
 }
 
 /** Versions kept per dashboard; older ones are deleted when a new one is written. */

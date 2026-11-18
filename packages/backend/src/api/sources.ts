@@ -158,7 +158,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
         await deps.pools.drop(id); // a refused source, or one that was not stored, keeps no pool
         throw err;
       }
-      return reply.code(201).send(viewOf(deps, await findSource(deps.pool, id)));
+      return reply.code(201).send(viewOf(deps, await findSource(deps.pool, id, { actor: req.actor, need: "use" })));
     },
   });
 
@@ -217,20 +217,20 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   });
 
   route("/api/v1/sources/:id", {
-    GET: async (req) => viewOf(deps, await findSource(deps.pool, (req.params as { id: string }).id)),
+    GET: async (req) => viewOf(deps, await findSource(deps.pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" })),
     // the one field of a source that can change: the currency its widgets format money values with
     PATCH: async (req) => {
-      const source = await findSource(deps.pool, (req.params as { id: string }).id);
+      const source = await findSource(deps.pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" });
       const body = bodyObject(req.body, ["currency"], ["currency"]);
       const issues: Issue[] = [];
       const currency = readCurrency(body["currency"], "/currency", issues);
       if (issues.length > 0 || currency === undefined) throw invalid(issues.length > 0 ? issues : [{ path: "/currency", message: "Required." }]);
       await deps.pool.query("UPDATE sources SET currency = $2 WHERE id = $1", [source.id, currency]);
       deps.log.info({ sourceId: source.id, currency, actor: req.actor?.id }, "source currency changed");
-      return viewOf(deps, await findSource(deps.pool, source.id));
+      return viewOf(deps, await findSource(deps.pool, source.id, { actor: req.actor, need: "use" }));
     },
     DELETE: async (req, reply) => {
-      const source = await findSource(deps.pool, (req.params as { id: string }).id);
+      const source = await findSource(deps.pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" });
       const raw = (req.query as Record<string, unknown>)["dashboards"];
       if (raw !== undefined && (typeof raw !== "string" || !/^[0-9]{1,9}$/.test(raw))) throw invalid([{ path: "/dashboards", message: "Must be the number of dashboards you were shown." }]);
       const confirmed = raw === undefined ? undefined : Number(raw);
@@ -276,7 +276,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
 
   route("/api/v1/sources/:id/schema", {
     GET: async (req) => {
-      const source = await findSource(deps.pool, (req.params as { id: string }).id);
+      const source = await findSource(deps.pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" });
       const raw = (req.query as Record<string, unknown>)["samples"];
       let samples = 0;
       if (raw !== undefined) {
@@ -407,7 +407,7 @@ export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
             await dropDataset(sandbox.writerUrl, datasetId).catch(() => undefined);
             throw err;
           }
-          return reply.code(201).send(sourceView(await findSource(deps.pool, id)));
+          return reply.code(201).send(sourceView(await findSource(deps.pool, id, { actor: req.actor, need: "use" })));
         } finally {
           release();
         }

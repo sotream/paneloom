@@ -39,7 +39,7 @@ async function previewOf(db: Db, source: SourceRow, loaded: { rowCount: number; 
 
 /** The checks both routes share, in the order of the spec: 404, 409 source_not_csv, 503, then (in the caller) the rest. */
 async function csvSource(deps: ApiDeps, req: FastifyRequest): Promise<SourceRow> {
-  const source = await findSource(deps.pool, (req.params as { id: string }).id);
+  const source = await findSource(deps.pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" });
   if (source.type !== "csv" || !source.dataset || !source.dataset_id) throw new ApiError(409, "source_not_csv", "Only a CSV source has a file to replace.");
   if (!deps.config.sandbox) throw new ApiError(503, "csv_disabled", "CSV upload is not configured.");
   return source;
@@ -148,7 +148,7 @@ export function csvReplaceRoutes(app: FastifyInstance, deps: ApiDeps): void {
             "csv file replaced",
           );
           return reply.send({
-            source: sourceView(await findSource(deps.pool, source.id)),
+            source: sourceView(await findSource(deps.pool, source.id, { actor: req.actor, need: "use" })),
             changes: {
               rows: summary.rows, previousRows: summary.previousRows, columnsKept: c.kept.length, columnsRetyped: c.retyped.length,
               columnsAdded: c.added.length, columnsRemoved: c.removed.length, widgetsAffected: summary.affected,
