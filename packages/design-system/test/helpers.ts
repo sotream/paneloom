@@ -71,7 +71,7 @@ export function fixtureCss(): string {
       caption: text(),
       "kpi-xl": text({ fontSize: "44px", fontWeight: 500 }, { [NS]: { fontVariantNumeric: "proportional-nums" } }),
       "kpi-m": text({ fontSize: "28px", fontWeight: 500 }, { [NS]: { fontVariantNumeric: "proportional-nums" } }),
-      title: text(), body: text(), "body-strong": text(), label: text(), control: text(), code: text({ fontFamily: "Example Mono" }),
+      title: text(), heading: text(), "page-title": text(), body: text(), "body-strong": text(), label: text(), control: text(), code: text({ fontFamily: "Example Mono" }),
       data: text({}, { [NS]: { fontVariantNumeric: "tabular-nums" } }),
       axis: text({}, { [NS]: { fontVariantNumeric: "tabular-nums" } }),
     },

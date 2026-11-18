@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Plus } from "lucide-react";
-import { Button } from "@paneloom/design-system";
+import { Button, PlusIcon } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
 const meta = { title: "Button", component: Button, parameters: { design: { figma: "Button" } } } satisfies Meta<typeof Button>;
@@ -8,7 +7,7 @@ export default meta;
 type Story = StoryObj;
 
 const variants = ["primary", "secondary", "ghost"] as const;
-const icon = <Plus size={16} aria-hidden="true" />;
+const icon = <PlusIcon />;
 
 export const Variants: Story = {
   render: () => (

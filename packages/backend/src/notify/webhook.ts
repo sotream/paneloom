@@ -24,7 +24,7 @@ export type SendOptions = {
   url: string;
   allowedHosts: readonly AllowedHost[];
   /** `WEBHOOK_ALLOWED_NETWORKS` (private and loopback only). */
-  networks?: Networks;
+  networks?: Networks | ((address: string) => boolean);
   headers: Record<string, string>;
   body: Buffer | string;
   timeoutMs?: number;
