@@ -3,9 +3,11 @@ import { LayoutThumbnail, type ThumbnailWidget } from "./LayoutThumbnail.js";
 
 /** The meta line: "<source> · <n> widgets · Updated <time>"; a dashboard with no widget says "No widgets yet" in place of the count. */
 export function dashboardMeta({ source, widgetCount, updated }: { source: string; widgetCount: number; updated: string }): string {
-  const count = widgetCount === 0 ? "No widgets yet" : widgetCount === 1 ? "1 widget" : `${widgetCount} widgets`;
-  return `${source} · ${count} · Updated ${updated}`;
+  return `${metaLead(source, widgetCount)}${updated}`;
 }
+/** The source segment is left out when the source's name is not known. */
+const metaLead = (source: string, widgetCount: number) =>
+  `${[source, widgetCount === 0 ? "No widgets yet" : widgetCount === 1 ? "1 widget" : `${widgetCount} widgets`].filter(Boolean).join(" · ")} · Updated `;
 
 export type DashboardCardProps = {
   /** The dashboard's title: the text of the link. */
@@ -18,8 +20,8 @@ export type DashboardCardProps = {
   widgetCount: number;
   /** The source's name. */
   source: string;
-  /** When it was updated, as the app writes it everywhere ("1 h ago", "now"). */
-  updated: string;
+  /** When it was updated, as the app writes it everywhere ("1 h ago", "now"); a `time` element is fine. */
+  updated: ReactNode;
   /** The "⋯" `Menu`, in the name row; a sibling of the link, never inside it. */
   menu?: ReactNode;
   /** Replaces the link in the name row (the input of Rename in place). The card is then not a link. */
@@ -47,7 +49,10 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
           )}
           {menu && <div className="pl-dcard__menu">{menu}</div>}
         </div>
-        <p className="pl-dcard__meta pl-t-label">{dashboardMeta({ source, widgetCount, updated })}</p>
+        <p className="pl-dcard__meta pl-t-label">
+          {metaLead(source, widgetCount)}
+          {updated}
+        </p>
       </div>
     </div>
   );

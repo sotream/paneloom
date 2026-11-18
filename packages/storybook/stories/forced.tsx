@@ -9,7 +9,7 @@ export function ForcedStates() {
       .force-hover .pl-dcard .pl-thumb { border-color: var(--color-border-strong); box-shadow: var(--effect-shadow-popover); }
       .force-focus .pl-dcard .pl-thumb { box-shadow: var(--effect-focus-ring-canvas); }
       .force-hover .pl-scard { border-color: var(--color-border-strong); }
-      .force-hover .pl-dcard__menu, .force-focus .pl-dcard__menu, .force-hover .pl-scard__menu { clip-path: none; }
+      .force-hover .pl-dcard__menu .pl-menu__button, .force-focus .pl-dcard__menu .pl-menu__button, .force-hover .pl-scard__menu .pl-menu__button { color: var(--color-icon-muted); }
       .force-hover .pl-nav-item { color: var(--color-text-default); }
     `}</style>
   );
