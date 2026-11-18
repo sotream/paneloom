@@ -162,6 +162,12 @@ describe("EmptyState", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("the icon is optional: without it there is no tile", () => {
+    const { container } = render(<EmptyState heading="Add your data">One line.</EmptyState>);
+    expect(container.querySelector(".pl-empty__tile")).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "Add your data" })).toBeTruthy();
+  });
+
   it("is at most 440 wide and 48 / 24 in the tile, from the named measures", () => {
     const css = readStyle("empty-state.css");
     expect(css).toMatch(/\.pl-empty \{[^}]*max-width: var\(--pl-empty-max\)/);

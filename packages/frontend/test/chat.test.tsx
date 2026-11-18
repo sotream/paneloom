@@ -420,7 +420,7 @@ describe("the selected widget", () => {
 
   it("the selection and the chip are one state: the chip's x clears the card's selection and closes the inspector", async () => {
     const { user } = await built();
-    await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+    await user.click(screen.getByRole("button", { name: "Show query for Leads" }));
     expect(marked("Leads")).toBe("true");
     expect(screen.getByRole("complementary", { name: "Leads" })).toBeTruthy();
     await user.click(within(panel()).getByRole("button", { name: "Clear selected widget Leads" }));
@@ -450,7 +450,7 @@ describe("the selected widget", () => {
 
   it("Show query and Edit scope the widget too", async () => {
     const { user } = await built();
-    await user.click(screen.getByRole("button", { name: "Show query of Leads per month" }));
+    await user.click(screen.getByRole("button", { name: "Show query for Leads per month" }));
     expect(within(panel()).getByText("Leads per month", { selector: ".pl-chip__title" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Edit Leads" }));
     expect(within(panel()).getByText("Leads", { selector: ".pl-chip__title" })).toBeTruthy();
@@ -490,7 +490,7 @@ describe("the selected widget", () => {
     await send(user, "Leads by stage");
     const leads = await screen.findByRole("region", { name: "Leads" });
     await within(leads).findByText("30");
-    await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+    await user.click(screen.getByRole("button", { name: "Show query for Leads" }));
     await user.click(await screen.findByRole("button", { name: "Change: Counts all leads." }));
     await waitFor(() => expect((screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement).value).toBe('Change this: "Counts all leads.". Instead: '));
     expect(within(panel()).getByText("Leads", { selector: ".pl-chip__title" })).toBeTruthy();
@@ -558,7 +558,7 @@ describe("layout rules", () => {
     answerAll(api, "d1");
     const r = renderApp(api, { hash: "#/dashboards/d1" });
     await within(await screen.findByRole("region", { name: "Leads" })).findByText("30");
-    await r.user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+    await r.user.click(screen.getByRole("button", { name: "Show query for Leads" }));
     return r;
   }
 

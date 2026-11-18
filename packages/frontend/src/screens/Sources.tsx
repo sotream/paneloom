@@ -53,7 +53,7 @@ import type { SourceView } from "../types.js";
 import { nameFromFile } from "../source-name.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { ReplaceFile } from "./ReplaceFile.js";
-import { DatabaseIcon, EmptyState, PlusIcon, SourceCard, TrashIcon } from "@paneloom/design-system";
+import { EmptyState, PlusIcon, SourceCard, TrashIcon } from "@paneloom/design-system";
 import { sourceMeta } from "../source-meta.js";
 import { Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
 
@@ -188,21 +188,20 @@ export function Sources() {
           <PaneloomLogo />
           {admin ? (
             <EmptyState
-              icon={<DatabaseIcon />}
               heading="Add your data"
               actions={
                 <>
-                  <Button variant="primary" onClick={() => setDialog("csv")}>
-                    Upload CSV
+                  <Button variant="primary" onClick={() => setDialog("pg")}>
+                    Connect database
                   </Button>
-                  <Button onClick={() => setDialog("pg")}>Connect PostgreSQL</Button>
+                  <Button onClick={() => setDialog("csv")}>Upload CSV file</Button>
                 </>
               }
             >
               Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.
             </EmptyState>
           ) : (
-            <EmptyState icon={<DatabaseIcon />} heading="No sources yet">
+            <EmptyState heading="No sources yet">
               Ask an admin to connect a database or upload a CSV file.
             </EmptyState>
           )}

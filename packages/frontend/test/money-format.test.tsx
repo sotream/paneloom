@@ -103,7 +103,7 @@ describe("the Result row", () => {
     api.on("POST", "/api/v1/dashboards/d1/widgets/leads-total/run", { body: { ...RUN["leads-total"], rows: [{ lead_count: 1344500 }], currency: "EUR" } });
     const { user } = renderCanvas(api, { dashboard: d });
     await screen.findByText("€1,344,500");
-    await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+    await user.click(screen.getByRole("button", { name: "Show query for Leads" }));
     expect(within(screen.getByRole("complementary", { name: "Leads" })).getByText("1 row · €1,344,500.00")).toBeTruthy();
   });
   it("other widgets and a KPI whose value was not cut keep the plain count", async () => {
@@ -113,7 +113,7 @@ describe("the Result row", () => {
     api.on("GET", "/api/v1/sources", { body: { sources: [] } });
     const { user } = renderCanvas(api);
     await screen.findAllByText("30");
-    await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+    await user.click(screen.getByRole("button", { name: "Show query for Leads" }));
     expect(within(screen.getByRole("complementary", { name: "Leads" })).getByText("1 row")).toBeTruthy();
   });
 });
