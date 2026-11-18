@@ -59,3 +59,28 @@ export const ExactValue: Story = {
     </Row>
   ),
 };
+
+const narrow = (title: string, body: ReactNode, width: number) => (
+  <div key={title} style={{ width, height: 248 }}>
+    <WidgetShell title={title} period="This quarter" body={body} columns={3} />
+  </div>
+);
+
+/** Under a card width of 260 px the value takes the kpi-m size (a container query on the card) and keeps its sparkline: a 207 px widget, as with the inspector open on a 6-column grid. */
+export const NarrowCard: Story = {
+  render: () => (
+    <Row>
+      {narrow("Revenue", <KpiCard value="$184,260" current={184260} previous={176850} polarity="higher_is_better" comparison="vs Sep" series={series} />, 207)}
+      {card("Revenue (wide)", <KpiCard value="$184,260" current={184260} previous={176850} polarity="higher_is_better" comparison="vs Sep" series={series} />)}
+    </Row>
+  ),
+};
+
+/** A value that does not fit even at kpi-m is replaced by its short text ($1.3B) with the full value as the tooltip (hover or Tab to it): never an ellipsis. */
+export const TooLongForTheCard: Story = {
+  render: () => (
+    <Row>
+      {narrow("Total pipeline", <KpiCard value="$1,344,500,000" shortValue="$1.3B" current={61} previous={52} polarity="higher_is_better" comparison="vs Sep" series={series} />, 207)}
+    </Row>
+  ),
+};

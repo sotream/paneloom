@@ -20,7 +20,8 @@ import type { Dashboard, VersionEntry } from "../types.js";
 import { Notice } from "../ui/index.js";
 import { fieldName, fieldsOf } from "./settings-model.js";
 
-const SHOWN = 20;
+/** The rows shown before "Show all". */
+const COLLAPSED = 5;
 
 /** The name of a `change.field` for a history entry; a table's direction row names its column. */
 function fieldLabel(widget: Widget, id: string | undefined): string {
@@ -93,8 +94,10 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<{ tone: "warning" | "error"; text: string }>();
   const all = list.state === "ok" ? list.data.versions : [];
-  const entries = all.slice(0, SHOWN);
-  const rows = historyRows(all, widget).slice(0, SHOWN);
+  const [showAll, setShowAll] = useState(false);
+  const entries = all;
+  const rows = historyRows(all, widget);
+  const shown = showAll ? rows : rows.slice(0, COLLAPSED);
   const latest = entries[0];
   const can = undoable(latest);
   // nothing to undo and nothing to show: no button next to "No changes yet."
@@ -152,7 +155,7 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
         <p className="help">{NO_HISTORY}</p>
       ) : (
         <ul className="history__list">
-          {rows.map(({ version: v, text, who, at }) => {
+          {shown.map(({ version: v, text, who, at }) => {
             const when = new Date(at);
             return (
               <li key={v}>
@@ -162,6 +165,11 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
             );
           })}
         </ul>
+      )}
+      {rows.length > COLLAPSED && (
+        <Button variant="ghost" size="s" className="history__more" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+          {showAll ? "Show fewer" : `Show all (${rows.length})`}
+        </Button>
       )}
       {note && <Notice tone={note.tone}>{note.text}</Notice>}
     </section>

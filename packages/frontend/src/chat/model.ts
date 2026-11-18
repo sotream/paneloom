@@ -32,7 +32,7 @@ export const PANEL_WIDTH = 340;
 export const STRIP_WIDTH = 48;
 export const INSPECTOR_WIDTH = 400;
 /** The inspector moves the canvas aside only while the canvas keeps at least this width; otherwise it floats over it. */
-export const CANVAS_MIN = 960;
+export const CANVAS_MIN = 600;
 /** The page keeps 16 px on each side of the canvas, and the canvas is at most 1400 px wide with them (`.screen`). */
 const SCREEN_MAX = 1400;
 const SCREEN_PADDING = 32;

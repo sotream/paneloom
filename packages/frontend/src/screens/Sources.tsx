@@ -50,6 +50,7 @@ import {
 } from "../messages.js";
 import type { SourceView } from "../types.js";
 import { nameFromFile } from "../source-name.js";
+import { NewDashboardButton } from "../new-dashboard.js";
 import { ReplaceFile } from "./ReplaceFile.js";
 import { TrashIcon } from "@paneloom/design-system";
 import { Badge, Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
@@ -111,6 +112,7 @@ function SourceCurrency({ source, admin, onChanged }: { source: SourceView; admi
 export function Sources() {
   const { api } = useEnv();
   const admin = useCan("admin");
+  const editor = useCan("editor");
   const [load, reload, set] = useLoad((signal) => api.listSources(signal), []);
   const [dialog, setDialog] = useState<"pg" | "csv" | SourceView | null>(null);
   const [replacing, setReplacing] = useState<SourceView>();
@@ -185,6 +187,11 @@ export function Sources() {
               <a href={`#/sources/${encodeURIComponent(s.id)}`} aria-label={`View data of ${s.name}`}>
                 View data
               </a>
+              {editor && (
+                <NewDashboardButton variant="secondary" sourceId={s.id} label={`Create dashboard on ${s.name}`}>
+                  Create dashboard
+                </NewDashboardButton>
+              )}
               {admin && (
                 <Menu label={`Actions for ${s.name}`}>
                   {s.type === "csv" && (

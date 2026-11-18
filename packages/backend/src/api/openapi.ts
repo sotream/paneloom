@@ -45,8 +45,8 @@ export const operations: Doc = {
     post: { summary: "Store a dashboard", body: ["sourceId", "dashboard"], codes: [201, 400, 404, 413, 415, 422, 502, ...err] },
   },
   "/api/v1/dashboards/{id}": {
-    get: { summary: "Get a dashboard", codes: [200, 404, ...err] },
-    put: { summary: "Save a new version", body: ["baseVersion", "dashboard", "change?"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
+    get: { summary: "Get a dashboard; sourceLocked is true once any version has held a widget (its source can no longer change)", codes: [200, 404, ...err] },
+    put: { summary: "Save a new version; sourceId (optional) moves a dashboard that has never had a widget to another source, 409 source_locked otherwise", body: ["baseVersion", "dashboard", "change?", "sourceId?"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
     delete: { summary: "Delete a dashboard", codes: [204, 404, ...err] },
   },
   "/api/v1/dashboards/{id}/versions": { get: { summary: "List versions, each with the widget it changed and what a person changed; widgetId limits the list to one widget", query: ["widgetId?", "limit?", "offset?"], codes: [200, 400, 404, ...err] } },

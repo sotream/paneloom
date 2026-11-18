@@ -1,6 +1,6 @@
-/* Notice. Only token variables. The one literal size is the 2 px edge, a named property (no token has it). */
+/* Notice. Only token variables. The 2 px edge is the export's `border-width-emphasis`. */
 .pl-notice {
-  --pl-notice-edge: 2px;
+  --pl-notice-edge: var(--border-width-emphasis);
   --pl-notice-success: var(--color-status-success);
   --pl-notice-warning: var(--color-status-warning);
   --pl-notice-tone: var(--color-icon-muted);

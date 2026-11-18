@@ -60,10 +60,12 @@ export interface DashboardRecord {
   version: number;
   updatedAt: string;
   dashboard: Dashboard;
+  /** Only in the answer of `GET /dashboards/{id}`: any version has held a widget, so the source can no longer change. */
+  sourceLocked?: boolean;
 }
 
 /** One line of `GET /dashboards`: no widgets' titles, queries or data, only where each widget sits. */
-export interface DashboardSummary extends Omit<DashboardRecord, "dashboard"> {
+export interface DashboardSummary extends Omit<DashboardRecord, "dashboard" | "sourceLocked"> {
   layout: { x: number; y: number; w: number; h: number; type: string }[];
   widgetCount: number;
 }

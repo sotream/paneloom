@@ -88,7 +88,7 @@ The answer is exactly one of four shapes, parsed as JSON like every answer: `{ "
 
 **What the model sees.** The `<dashboard>` block (title and widgets as stored; if that is more than 6000 characters, each widget in short: id, component, title, layout, query), the `<history>` block (the last 12 messages, each cut to 400 characters; the text of the person and of the assistant only) and the `<request>` block, with the schema as before; all of them are data blocks, escaped. A chat prompt has its own budget of 24 000 characters (`promptLimits.chatBudgetChars`); the schema is cut to fit, the dashboard and history are not (`prompt_too_large` when they alone do not fit). The thread is capped: 500 messages per dashboard, older ones are dropped from the table; the model gets 12 of them.
 
-**Suggestions for an empty dashboard.** `suggestPrompts(schema)` builds up to 4 short requests ("Amount per month", "Amount by stage", "Number of leads by stage") from the column names and types alone: no model call, no value, no redacted column, no id column. `GET /api/v1/sources/{id}/suggestions` serves them.
+**Suggestions for an empty dashboard.** `suggestPrompts(schema)` builds up to 4 short requests from the column names and types alone: no model call, no prompt, no value, no redacted column, no id column. The numeric columns come first ("Mrr per month", "Churned accounts by plan"); a request that counts rows ("Number of leads by stage") is offered only for a table with no numeric column. `GET /api/v1/sources/{id}/suggestions` serves them.
 
 ## Error codes
 

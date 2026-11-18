@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Widget } from "@paneloom/catalog";
 import { withAppliedPeriod } from "../src/canvas/effective.js";
-import { kpiCompare, kpiValue } from "../src/canvas/money.js";
+import { kpiCompare, kpiShort, kpiValue } from "../src/canvas/money.js";
 import type { RunResult } from "../src/types.js";
 
 const kpi = (dimensions: object[] = [], filters: object[] = []) =>
@@ -61,5 +61,18 @@ describe("what a KPI card compares", () => {
   });
   it("a zero total is a number: it is used", () => {
     expect(kpiCompare(monthly, result(buckets, { comparison: { previous: { from: "a", to: "b", value: 4 }, total: 0 } }), [5, 8, 6])).toEqual({ current: 0, previous: 4 });
+  });
+});
+
+describe("the short form of a KPI value (a card too narrow for the full text)", () => {
+  const money = (props: object) => ({ ...kpi(), props: { title: "T", ...props } }) as unknown as Extract<Widget, { component: "KpiCard" }>;
+  it("is abbreviated with the currency of the source: $184.3K, 1.3M", () => {
+    expect(kpiShort(money({ format: "currency" }), result([{ n: 184260 }], { currency: "USD" }))).toBe("$184.3K");
+    expect(kpiShort(money({ format: "number" }), result([{ n: 1344500 }]))).toBe("1.3M");
+    expect(kpiShort(money({ format: "currency", unit: "kr" }), result([{ n: 184260 }]))).toBe("kr 184.3K");
+  });
+  it("has none for a percent or a value under 1,000", () => {
+    expect(kpiShort(money({ format: "percent" }), result([{ n: 12345 }]))).toBeUndefined();
+    expect(kpiShort(money({ format: "currency" }), result([{ n: 999 }], { currency: "USD" }))).toBeUndefined();
   });
 });

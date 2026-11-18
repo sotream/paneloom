@@ -1,11 +1,11 @@
-/* Dialog, DialogFooter, TokenValue. Only token variables. The sizes without a token are named properties: the two widths (the designer's 440 and 480)
-   and, in the z-index, the number of the app's layer list (`--z-modal` is the frontend's; a test keeps the fallback equal to it). */
+/* Dialog, DialogFooter, TokenValue. Only token variables. The two widths are the export's `size-dialog` (440) and `size-dialog-form` (480);
+   the z-index is the number of the app's layer list (`--z-modal` is the frontend's; a test keeps the fallback equal to it). */
 .pl-dialog__scrim {
   position: fixed; inset: 0; z-index: var(--z-modal, 40); display: flex; align-items: center; justify-content: center; box-sizing: border-box; overflow: hidden;
   padding: var(--space-4); background: var(--color-surface-scrim);
 }
 .pl-dialog {
-  --pl-dialog-width: 440px; --pl-dialog-width-form: 480px; --ring-offset: var(--color-surface-popover);
+  --pl-dialog-width: var(--size-dialog); --pl-dialog-width-form: var(--size-dialog-form); --ring-offset: var(--color-surface-popover);
   display: flex; flex-direction: column; gap: var(--space-4); box-sizing: border-box; width: var(--pl-dialog-width); max-width: 100%; max-height: 100%; overflow: auto;
   padding: var(--space-5); background: var(--color-surface-popover); color: var(--color-text-default);
   border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); box-shadow: var(--effect-shadow-popover);

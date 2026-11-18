@@ -4,6 +4,17 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The designer's build review, decided items (`review-fixes-2`)
+
+- **Fixed:** a double click on New dashboard made two "Untitled dashboard"s. From the click until the dashboard is on screen the button (the top bar's, the empty Dashboards page's, a source row's) is a disabled button with a spinner. Creating only after the first chat message is not done.
+- **New:** `PUT /api/v1/dashboards/{id}` takes an optional `sourceId`: a dashboard that has never had a widget (no version of it holds one) moves to another source, in the transaction of the new version; after that, `409 source_locked`. The Ask AI source select is now on every empty dashboard (it was only on the visit that created it) and moves the same dashboard instead of deleting it and creating another.
+- **Changed:** the suggestions of an empty dashboard come from the numeric columns ("Mrr per month", "Churned accounts by plan"); a request that counts rows is offered only for a table with no numeric column. Built in code, no prompt change.
+- **New:** a "Create dashboard" button on each source row (editors and admins); the app does not navigate after a source is added.
+- **Changed:** the Edit tab of the inspector shows Settings first, then History collapsed to its latest 5 rows with "Show all (N)".
+- **New:** `GET /api/v1/dashboards/{id}` answers `sourceLocked` (true once any version has held a widget, the same helper as the `409 source_locked` check); the Ask AI source select shows only while it is false.
+- **Changed:** the inspector sits beside the canvas from a canvas of 600 px (was 960): a window of 1372 px with the Ask AI panel open, 1080 px with it collapsed; narrower it floats as before. The selected widget is scrolled into view once the grid has settled.
+- **Fixed:** a KPI value is never cut with an ellipsis: under a card width of 260 px it takes the `kpi-m` size (a container query on the card, the sparkline stays) and, if it still does not fit, its short text ("$184.3K") shows with the full value as the tooltip. New `KpiCard` prop `shortValue`.
+- **Changed:** the inspector's section titles use the `heading` text style; the dialog widths and the notice edge read the export's `size-dialog`, `size-dialog-form` and `border-width-emphasis`.
 ### Alerts and reports, the scheduler lease, runner and metrics (`alerts-and-reports`, PR 4b)
 
 - **Not usable yet:** the scheduler runs in every replica of `serve` (unless `SCHEDULER_ENABLED=false`) but claims nothing until the alert and report handlers are registered by the next change; no route, no mail, no webhook.
