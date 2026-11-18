@@ -11,7 +11,7 @@ import type { DashboardRecord, RequestFilter } from "../types.js";
 import { Button, Notice, Screen, Skeleton } from "../ui/index.js";
 import { useDashboardHeader } from "./dashboard-header.js";
 
-type Shown = Pick<DashboardRecord, "id" | "version" | "dashboard"> & { title: string; sourceId?: string; updatedAt?: string };
+type Shown = Pick<DashboardRecord, "id" | "version" | "dashboard"> & { title: string; sourceId?: string; updatedAt?: string; sourceLocked?: boolean };
 
 const UNTITLED = "Untitled dashboard";
 
@@ -57,7 +57,7 @@ export function Dashboard({ id }: { id?: string }) {
     setLoadError(false);
     api.getDashboard(id, c.signal).then(
       (r) => {
-        setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: r.updatedAt });
+        setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: r.updatedAt, ...(r.sourceLocked !== undefined && { sourceLocked: r.sourceLocked }) });
         setSourceId(r.sourceId);
       },
       (e: unknown) => {
@@ -120,14 +120,14 @@ export function Dashboard({ id }: { id?: string }) {
 
   // a new version (a chat turn, an undo, an applied removal, a manual save, a rename) is dated now: the list answers with the server's time when the page is next opened
   const onRecord = (r: Pick<DashboardRecord, "id" | "version" | "dashboard">, changed?: string[]) => {
-    setShown((s) => (s ? { ...s, ...r, title: r.dashboard.title, updatedAt: new Date(now()).toISOString() } : s));
+    setShown((s) => (s ? { ...s, ...r, title: r.dashboard.title, updatedAt: new Date(now()).toISOString(), sourceLocked: s.sourceLocked || r.dashboard.widgets.length > 0 } : s));
     if (changed && changed.length > 0) setWashed({ ids: changed });
   };
   async function reload(): Promise<number | undefined> {
     if (!shown) return undefined;
     try {
       const r = await api.getDashboard(shown.id);
-      setShown((s) => (s ? { ...s, id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, updatedAt: r.updatedAt } : s));
+      setShown((s) => (s ? { ...s, id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, updatedAt: r.updatedAt, sourceLocked: (r.sourceLocked ?? s.sourceLocked ?? false) || r.dashboard.widgets.length > 0 } : s));
       return r.version;
     } catch {
       return undefined;
@@ -166,7 +166,7 @@ export function Dashboard({ id }: { id?: string }) {
           record={shown ? { id: shown.id, version: shown.version, dashboard: shown.dashboard } : null}
           sources={list}
           sourceId={sourceId}
-          {...(editor && shown && shown.dashboard.widgets.length === 0 && list.length > 0 && { onSource: (sid: string) => void changeSource(sid) })}
+          {...(editor && shown && shown.dashboard.widgets.length === 0 && !shown.sourceLocked && list.length > 0 && { onSource: (sid: string) => void changeSource(sid) })}
           editor={editor}
           scope={scopeWidget && { id: scopeWidget.id, title: titleOf(scopeWidget) }}
           onClearScope={() => setScopeId(undefined)}

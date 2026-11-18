@@ -112,6 +112,18 @@ describe("a new dashboard", () => {
     expect(within(panel()).queryByLabelText("Data source")).toBeNull();
   });
 
+  it("an empty dashboard that has had a widget (sourceLocked) shows the source as text: the UI does not offer what the server refuses", async () => {
+    const api = fakeApi();
+    api.on("GET", "/api/v1/sources", { body: { sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] } });
+    api.on("GET", "/api/v1/dashboards/d9", { body: { id: "d9", sourceId: "s1", title: "Emptied", version: 5, updatedAt: at, sourceLocked: true, dashboard: { version: 2, title: "Emptied", widgets: [] } } });
+    api.on("GET", "/api/v1/dashboards/d9/chat", { body: { version: 5, messages: [] } });
+    api.on("GET", "/api/v1/sources/s1/suggestions", { body: { suggestions: [] } });
+    renderApp(api, { hash: "#/dashboards/d9" });
+    const aside = await screen.findByRole("complementary", { name: "Ask AI" });
+    await within(aside).findByLabelText("Message to Ask AI");
+    expect(within(aside).queryByLabelText("Data source")).toBeNull();
+  });
+
   it("when the server says the source is locked the panel says so and keeps the old source", async () => {
     const api = setup({ sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] });
     api.on("PUT", `/api/v1/dashboards/${EMPTY_ID}`, { status: 409, body: { error: "source_locked", message: "x" } });

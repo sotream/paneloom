@@ -6,7 +6,7 @@ import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
 import { checkDocument, insertAudit, introspect } from "./access.js";
 import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, layoutSummary, readDocument, type VersionChange } from "./store.js";
+import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, readDocument, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid } from "./util.js";
@@ -75,7 +75,11 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
   });
 
   route("/api/v1/dashboards/:id", {
-    GET: async (req) => dashboardView(await findDashboard(pool, (req.params as Params).id)),
+    GET: async (req) => {
+      const d = await findDashboard(pool, (req.params as Params).id);
+      // the same rule as the `source_locked` check of PUT
+      return { ...dashboardView(d), sourceLocked: await hasHeldWidget(pool, d.id) };
+    },
     PUT: async (req) => {
       const id = (req.params as Params).id;
       const body = bodyObject(req.body, ["baseVersion", "dashboard", "change", "sourceId"], ["baseVersion", "dashboard"]);
@@ -92,11 +96,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (moves) {
         const sent = body["dashboard"];
         const sentWidgets = isRecord(sent) && Array.isArray(sent["widgets"]) ? sent["widgets"].length : 0;
-        const { rowCount } = await pool.query(
-          "SELECT 1 FROM dashboard_versions WHERE dashboard_id = $1 AND jsonb_typeof(document->'widgets') = 'array' AND jsonb_array_length(document->'widgets') > 0 LIMIT 1",
-          [id],
-        );
-        if (sentWidgets > 0 || rowCount) throw new ApiError(409, "source_locked", "The source of a dashboard that has had a widget cannot change.");
+        if (sentWidgets > 0 || (await hasHeldWidget(pool, id))) throw new ApiError(409, "source_locked", "The source of a dashboard that has had a widget cannot change.");
       }
       const doc = await checkDocument(deps, source, body["dashboard"]);
       const change = readChange(body["change"], doc);

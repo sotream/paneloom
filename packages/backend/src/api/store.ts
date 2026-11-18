@@ -68,6 +68,15 @@ export async function findDashboard(db: Db, id: string): Promise<DashboardRow> {
   return { ...rows[0], document: readDocument(rows[0].document) };
 }
 
+/** Whether any version of the dashboard, the current or an earlier one, has held a widget: from then on its source cannot change (a revert restores an old document without checking it against the source). */
+export async function hasHeldWidget(db: Db, id: string): Promise<boolean> {
+  const { rowCount } = await db.query(
+    "SELECT 1 FROM dashboard_versions WHERE dashboard_id = $1 AND jsonb_typeof(document->'widgets') = 'array' AND jsonb_array_length(document->'widgets') > 0 LIMIT 1",
+    [id],
+  );
+  return (rowCount ?? 0) > 0;
+}
+
 export const dashboardView = (r: DashboardRow) => ({
   id: r.id,
   sourceId: r.source_id,

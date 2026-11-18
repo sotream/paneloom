@@ -333,7 +333,7 @@ describe("dashboards", () => {
     expect(c.status).toBe(201);
     expect(c.body).toMatchObject({ version: 1, dashboard: D, sourceId: srcId });
     id = c.body.id;
-    expect((await api("GET", `/api/v1/dashboards/${id}`)).body).toEqual(c.body);
+    expect((await api("GET", `/api/v1/dashboards/${id}`)).body).toEqual({ ...c.body, sourceLocked: false });
     const bad = await api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: withBadColumn(D) });
     expect([bad.status, bad.body.error]).toEqual([422, "invalid_dashboard"]);
     expect(bad.body.issues).toContainEqual(expect.objectContaining({ code: "unknown_column", path: "/widgets/1/query/dimensions/0/field" }));
@@ -487,6 +487,7 @@ describe("dashboards", () => {
     expect((await api("PUT", url, { baseVersion: 9, dashboard: empty, sourceId: other.body.id })).body.error).toBe("version_conflict");
     // a document with a widget cannot come with a new source
     expect((await api("PUT", url, { baseVersion: 1, dashboard: D, sourceId: other.body.id })).body.error).toBe("source_locked");
+    expect((await api("GET", url)).body.sourceLocked).toBe(false);
     const moved = await api("PUT", url, { baseVersion: 1, dashboard: empty, sourceId: other.body.id });
     expect([moved.status, moved.body.version, moved.body.sourceId]).toEqual([200, 2, other.body.id]);
     expect((await api("GET", `/api/v1/dashboards?sourceId=${other.body.id}`)).body.dashboards.map((x: { id: string }) => x.id)).toEqual([c.body.id]);
@@ -500,7 +501,8 @@ describe("dashboards", () => {
     expect((await api("PUT", url, { baseVersion: 4, dashboard: empty })).status).toBe(200);
     const locked = await api("PUT", url, { baseVersion: 5, dashboard: empty, sourceId: other.body.id });
     expect([locked.status, locked.body.error]).toEqual([409, "source_locked"]);
-    expect((await api("GET", url)).body).toMatchObject({ sourceId: srcId, version: 5 });
+    // the GET says so, by the same rule, so the UI does not offer what the server refuses
+    expect((await api("GET", url)).body).toMatchObject({ sourceId: srcId, version: 5, sourceLocked: true });
     expect((await api("DELETE", url)).status).toBe(204);
     expect((await api("DELETE", `/api/v1/sources/${other.body.id}`)).status).toBe(204);
   });

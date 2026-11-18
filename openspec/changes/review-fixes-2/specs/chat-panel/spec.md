@@ -2,7 +2,7 @@
 
 ### Requirement: New dashboard
 
-New dashboard SHALL open an empty dashboard on a source chosen in the panel, with the message box focused and suggestions based on the source's columns. The source MAY be changed from the panel's select as long as the dashboard has never had a widget (the rule of `dashboards-api`, "A dashboard's source can change until it has had a widget"), including when the empty dashboard is opened again later, and SHALL NOT change after the first widget: the panel then shows the source as text. Changing it SHALL keep the dashboard (its address and history) and SHALL NOT delete and create another. An empty dashboard MAY be saved without a message; it SHALL be listed and can be deleted.
+New dashboard SHALL open an empty dashboard on a source chosen in the panel, with the message box focused and suggestions based on the source's columns. The panel's select of the source SHALL be shown only while the dashboard has no widget and `GET /dashboards/:id` answers `sourceLocked: false` (the rule of `dashboards-api`, "A dashboard's source can change until it has had a widget"), including when the empty dashboard is opened again later; otherwise, after the first widget and for a dashboard whose widgets were all removed again, the panel SHALL show the source as text, so that it never offers a choice the server refuses. Changing it SHALL keep the dashboard (its address and history) and SHALL NOT delete and create another. An empty dashboard MAY be saved without a message; it SHALL be listed and can be deleted.
 
 #### Scenario: Choosing a source
 
@@ -29,6 +29,12 @@ New dashboard SHALL open an empty dashboard on a source chosen in the panel, wit
 
 - **WHEN** the dashboard has a widget
 - **THEN** the panel shows the source as text and offers no select
+
+#### Scenario: Emptied again
+
+- **GIVEN** a dashboard that had a widget and was saved empty again (`sourceLocked: true`)
+- **WHEN** an editor opens it
+- **THEN** the panel shows the source as text and no select
 
 #### Scenario: The server refuses
 
