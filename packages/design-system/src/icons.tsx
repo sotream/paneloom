@@ -43,7 +43,7 @@ export const TrashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <T
 
 /**
  * Lucide `moon` and `sun`: the theme toggle shows the moon in the light theme and the sun in the dark one.
- * `turn`: the icon turns in when it mounts (a quarter turn and a fade over the fast duration; a fade only under reduced motion). The toggle sets it only after the first
+ * `turn`: the icon turns in when it mounts (a quarter turn and a fade over the base duration; a fade only under reduced motion). The toggle sets it only after the first
  * switch, so the icon of a page load is at rest.
  */
 export type ThemeIconProps = IconProps & { turn?: boolean };

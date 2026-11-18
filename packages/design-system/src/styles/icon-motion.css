@@ -5,7 +5,7 @@
    Devices without hover get no gesture: a tap acts at once, so there is nothing to watch. Under reduced motion the icons stay still.
    The theme toggle has no hover gesture: its gesture is the turn of the incoming icon when the theme changes (`turn` on SunIcon and MoonIcon). */
 @keyframes pl-gesture-lid { 0%, 100% { transform: none; } 40% { transform: translateY(-2.5px) rotate(-10deg); } }
-@keyframes pl-gesture-write { 0%, 100% { transform: none; } 30% { transform: rotate(-12deg); } 60% { transform: rotate(6deg); } 80% { transform: rotate(-3deg); } }
+@keyframes pl-gesture-write { 0%, 100% { transform: none; } 50% { transform: rotate(-12deg); } }
 @keyframes pl-gesture-twinkle { 0%, 100% { transform: none; opacity: 1; } 45% { transform: scale(0.3); opacity: 0.2; } }
 @keyframes pl-gesture-breathe { 0%, 100% { transform: none; } 45% { transform: scale(0.88); } }
 @keyframes pl-icon-turn-in { from { opacity: 0; transform: rotate(-90deg) scale(0.6); } to { opacity: 1; transform: none; } }
@@ -28,7 +28,7 @@
 }
 
 /* The incoming icon of the theme toggle turns in. Only after a real switch: the toggle sets `turn` from its first click, so a page load shows the icon at rest. */
-.pl-icon--turn-in { animation: pl-icon-turn-in var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
+.pl-icon--turn-in { animation: pl-icon-turn-in var(--motion-duration-base) var(--motion-ease-enter) backwards; }
 
 @media (prefers-reduced-motion: reduce) {
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--trash path:nth-child(n+4) { animation: none; }
