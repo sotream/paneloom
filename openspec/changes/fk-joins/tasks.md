@@ -49,11 +49,11 @@ Dependency order: `1 -> 2 -> 3 -> 4 -> 7 -> 8 -> 11`; `1 -> 5`; `2, 3, 5 -> 6`; 
 
 ## 6. Evals: the shop seed, cases, checks, scripted answers (6 of 10, about 1 100 lines without the cases' JSON)
 
-- [ ] 6.1 `packages/evals/seeds/shop.sql` (the tables, constraints and flaws of the `eval-harness` delta, deterministic by `generate_series` and arithmetic as the other seeds are), `seed.ts` (`DATASETS`, `dataset()`), `cases.ts` (`datasets`), `schemas.ts` (`seedSchemas.shop` with relations and the hidden `card_id`, `seedCategoryValues`), the three older seed files untouched
-- [ ] 6.2 `checks.ts` and `cases.ts`: `uses_join`, `not_uses_join`, `join_via`, the optional `table` of `uses_column` and `added_groups_by`, `queryFields` by `(table, field)`; the case-load error for an unknown table; unit tests of every scenario of `eval-checks`
-- [ ] 6.3 The fifteen cases (`cases/*.json`) and their scripted answers (`scripted/*.json`), `caseIds`; the numbers in `result_*` come from queries on the seed, written down in the pull request; `packages/evals/test/cases.test.ts` count and the living-spec count line it reads
-- [ ] 6.4 `seeds.integration.test.ts` for `shop` (the load twice, the flaws, the constraints enforced, the static schema equals the introspection with relations and the default redaction), `execute.integration.test.ts` for the new cases through the real adapter; the offline run (`paneloom-eval run`) passes all 89 cases
-- [ ] 6.5 `docs/model.md` ("Running the evals": the new seed, cases, checks, the case count), `pnpm check` and `pnpm --filter @paneloom/evals test:integration` through `heavy.sh`. No billed run here (section 10)
+- [x] 6.1 `packages/evals/seeds/shop.sql` (the tables, constraints and flaws of the `eval-harness` delta, deterministic by `generate_series` and arithmetic as the other seeds are), `seed.ts` (`DATASETS`, `dataset()`), `cases.ts` (`datasets`), `schemas.ts` (`seedSchemas.shop` with relations and the hidden `card_id`, `seedCategoryValues`), the three older seed files untouched
+- [x] 6.2 `checks.ts` and `cases.ts`: `uses_join`, `not_uses_join`, `join_via`, the optional `table` of `uses_column` and `added_groups_by`, `queryFields` by `(table, field)`; the case-load error for an unknown table; unit tests of every scenario of `eval-checks`
+- [x] 6.3 The fifteen cases (`cases/*.json`) and their scripted answers (`scripted/*.json`), `caseIds`; the numbers in `result_*` come from queries on the seed, written down in the pull request; `packages/evals/test/cases.test.ts` count and the living-spec count line it reads
+- [x] 6.4 `seeds.integration.test.ts` for `shop` (the load twice, the flaws, the constraints enforced, the static schema equals the introspection with relations and the default redaction), `execute.integration.test.ts` for the new cases through the real adapter; the offline run (`paneloom-eval run`) passes all 89 cases
+- [x] 6.5 `docs/model.md` ("Running the evals": the new seed, cases, checks, the case count), `pnpm check` and `pnpm --filter @paneloom/evals test:integration` through `heavy.sh`. No billed run here (section 10)
 
 ## 7. Hints: the index advice, the suggested SQL, the guard's nodes, the run answer (7 of 10, about 1 300 lines)
 

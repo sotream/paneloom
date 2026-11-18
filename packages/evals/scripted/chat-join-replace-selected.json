@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"changes\",\"text\":\"Split revenue by month by customer segment.\",\"widget\":{\"id\":\"revenue-by-month\",\"component\":\"DataTable\",\"props\":{\"title\":\"Revenue by month and customer segment\",\"columns\":[{\"field\":\"month\",\"label\":\"Month\",\"type\":\"date\",\"priority\":1},{\"field\":\"segment\",\"label\":\"Segment\",\"type\":\"text\",\"priority\":1},{\"field\":\"revenue\",\"label\":\"Revenue\",\"type\":\"currency\",\"priority\":1}]},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"revenue\"}],\"dimensions\":[{\"field\":\"created_at\",\"alias\":\"month\",\"bucket\":\"month\"},{\"table\":\"customers\",\"field\":\"segment\",\"alias\":\"segment\"}],\"filters\":[],\"orderBy\":[{\"by\":\"month\",\"dir\":\"asc\"}],\"limit\":120},\"layout\":{\"col\":3,\"row\":0,\"w\":9,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order amount by month, split by the segment of the customer.\"]}}"
+  ]
+}
