@@ -31,6 +31,28 @@ describe("sources list", () => {
     expect(screen.getByRole("link", { name: "View data of Sales" }).getAttribute("href")).toBe("#/sources/s2");
   });
 
+  it("each source has Create dashboard for an editor: it remembers the source and goes to the new dashboard (decision H)", async () => {
+    window.localStorage.clear();
+    const api = setup([SRC, SALES]);
+    api.on("POST", "/api/v1/dashboards", { status: 500, body: { error: "x" } });
+    const { user } = renderApp(api, { hash: "#/sources" });
+    await screen.findByText("CRM");
+    expect(screen.getAllByRole("link", { name: /^Create dashboard on / }).map((a) => a.textContent)).toEqual(["Create dashboard", "Create dashboard"]);
+    await user.click(screen.getByRole("link", { name: "Create dashboard on Sales" }));
+    expect(window.location.hash).toBe("#/dashboards/new");
+    expect(window.localStorage.getItem("paneloom.chat.source")).toBe("s2");
+    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 1))[0]?.body).toMatchObject({ sourceId: "s2" });
+    window.localStorage.clear();
+  });
+
+  it("a viewer has no Create dashboard", async () => {
+    const api = setup([SRC]);
+    api.on("GET", "/api/v1/session", { body: { actor: { kind: "token", role: "viewer", label: "Vi" } } });
+    renderApp(api, { hash: "#/sources" });
+    await screen.findByText("CRM");
+    expect(screen.queryByRole("link", { name: /^Create dashboard/ })).toBeNull();
+  });
+
   it("load fails and retries", async () => {
     const api = fakeApi();
     api.on("GET", S, { status: 500 });
@@ -99,6 +121,9 @@ describe("connect PostgreSQL", () => {
     await waitFor(() => expect(document.activeElement).toBe(item));
     // the new row is washed once, not framed (the frame is :focus-visible only, in ui.css)
     expect(item?.classList.contains("list-item--new")).toBe(true);
+    // the person stays on Sources (nothing navigates by itself) and the new row has Create dashboard
+    expect(window.location.hash).toBe("#/sources");
+    expect(within(item as HTMLElement).getByRole("link", { name: "Create dashboard on CRM" })).toBeTruthy();
     for (const type of ["animationend", "webkitAnimationEnd"]) fireEvent(item as Element, new Event(type, { bubbles: true }));
     expect(item?.classList.contains("list-item--new")).toBe(false);
   });

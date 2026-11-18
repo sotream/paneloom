@@ -238,6 +238,9 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** Saves a new version; `409 version_conflict` when `baseVersion` is no longer current. */
     saveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, change?: VersionChange) =>
       request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: change ? { baseVersion, dashboard, change } : { baseVersion, dashboard } }),
+    /** Moves a dashboard that has never had a widget to another source (a save of its empty document); `409 source_locked` otherwise. */
+    moveDashboard: (id: string, baseVersion: number, dashboard: Dashboard, sourceId: string) =>
+      request<DashboardRecord>("PUT", `/dashboards/${enc(id)}`, { body: { baseVersion, dashboard, sourceId } }),
     /** The conversation of a dashboard, oldest first. */
     getChat: (id: string, signal?: AbortSignal) => request<ChatHistory>("GET", `/dashboards/${enc(id)}/chat`, { signal }),
     /** One turn: `baseVersion` is the version the panel showed (`409 version_changed` when it is not current); `widgetId` is the selected widget. */
