@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The mixed-quantities filter rule was dropped (`prompt-filter-mixed-metrics-superseded`)
+
+- **Docs:** the rule of `prompt-filter-mixed-metrics` did not improve the five `infra-*` cases without category values (0/25 before and after) and cost a case on the default set (75/75 to 73/75), so it is not in `main` (#358 closed). The record is `docs/eval-runs/prompt-filter-mixed-metrics.md`; no prompt version changed.
+
 ### An abort while waiting for a MySQL session; a never-ready test service is killed (`mysql-adapter`, Cancel)
 
 - **Fixed:** on MySQL and MariaDB an abort that arrives while the pool is still waiting for a session (for a free slot or for the handshake) now rejects `cancelled` at once. Before, the run waited for the session and ended at `timeoutMs`. A session that arrives after the abort is destroyed, never used and never returned to the pool.
