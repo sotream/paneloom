@@ -1,4 +1,5 @@
-import { CircleDashed, Pencil, RotateCw, Table2 } from "lucide-react";
+import { CircleDashed, RotateCw, Table2 } from "lucide-react";
+import { PencilIcon } from "./icons.js";
 import { useId, type CSSProperties, type ReactNode } from "react";
 import { CircleAlertIcon } from "./icons.js";
 import { usePresence } from "./presence.js";
@@ -150,7 +151,7 @@ export function WidgetShell(p: WidgetShellProps) {
             {p.tableToggle && <IconButton icon={<Table2 className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.tableToggle.label} pressed={p.tableToggle.pressed} onClick={p.tableToggle.onClick} />}
             {p.tableToggle && (hasQuery || p.canEdit) && <span role="separator" aria-orientation="vertical" className="pl-shell__divider" />}
             {hasQuery && <ShowQuery label={false} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} disabled={p.queryDisabled} />}
-            {p.canEdit && <IconButton icon={<Pencil className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.editLabel ?? "Edit"} pressed={p.editPressed ?? selected} onClick={p.onEdit} />}
+            {p.canEdit && <IconButton icon={<PencilIcon />} aria-label={p.editLabel ?? "Edit"} pressed={p.editPressed ?? selected} onClick={p.onEdit} />}
           </div>
         )}
       </div>
