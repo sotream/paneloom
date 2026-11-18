@@ -37,7 +37,10 @@ describe("suggestIndexSql", () => {
     expect(suggestIndexSql(postgresDialect, "shop", advice)).toBe(a);
   });
   it("a dialect without createIndex, and no columns, give no text", () => {
-    expect(suggestIndexSql(mysqlDialect, "shop", { table: "orders", columns: ["customer_id"], rows: 1 })).toBeUndefined();
+    const bare = { ...postgresDialect, createIndex: undefined, createView: undefined };
+    expect(suggestIndexSql(bare, "shop", { table: "orders", columns: ["customer_id"], rows: 1 })).toBeUndefined();
+    const { q, joins } = joined(revenue);
+    expect(suggestViewSql(bare, "shop", JOIN_SCHEMA, q, joins)).toBeUndefined();
     expect(suggestIndexSql(postgresDialect, "shop", { table: "orders", columns: [], rows: 1 })).toBeUndefined();
   });
 });
@@ -156,5 +159,34 @@ describe("the texts are never run", () => {
       const text = readFileSync(file, "utf8");
       if (/createIndex|createView|suggestIndexSql|suggestViewSql/.test(text)) expect(text, file).not.toMatch(/(execute|query|estimate)\w*\([^)]*(createIndex|createView|suggest(Index|View)Sql)/);
     }
+  });
+});
+
+describe("the MySQL and MariaDB dialect", () => {
+  const view = (spec: object) => {
+    const { q, joins } = joined(spec);
+    return suggestViewSql(mysqlDialect, "shop", JOIN_SCHEMA, q, joins);
+  };
+  it("the index text: backticks, no CONCURRENTLY, no comment line of the dialect's own", () => {
+    expect(suggestIndexSql(mysqlDialect, "shop", { table: "orders", columns: ["customer_id"], rows: 1 })).toBe(`${NOTE}\nCREATE INDEX \`orders_customer_id_idx\` ON \`shop\`.\`orders\` (\`customer_id\`);`);
+    expect(suggestIndexSql(mysqlDialect, "shop", { table: "Order Items", columns: ["Дата", "b-c"], rows: 1 })).toContain("ON `shop`.`Order Items` (`Дата`, `b-c`);");
+  });
+  it("the view text: the compiler's own backtick FROM and join", () => {
+    expect(view(revenue)).toBe(
+      `${NOTE}\nCREATE VIEW \`shop\`.\`orders_with_customers\` AS SELECT \`orders\`.\`amount\`, \`customers\`.\`region\` AS \`customers_region\` FROM \`shop\`.\`orders\` LEFT JOIN \`shop\`.\`customers\` AS \`customers\` ON \`orders\`.\`customer_id\` = \`customers\`.\`id\`;`,
+    );
+  });
+  it("neither text is a SELECT for the MySQL check, and the select inside the view passes it", () => {
+    const text = view(revenue)!;
+    expect(() => assertSingleSelect(text, "mysql")).toThrowError(expect.objectContaining({ code: "not_a_select" }));
+    expect(() => assertSingleSelect(suggestIndexSql(mysqlDialect, "shop", { table: "orders", columns: ["customer_id"], rows: 1 })!, "mysql")).toThrowError(expect.objectContaining({ code: "not_a_select" }));
+    expect(() => assertSingleSelect(/ AS (SELECT .*);$/.exec(text.replace(/\n/g, " "))![1]!, "mysql")).not.toThrow();
+  });
+  // Security: a backtick, a quote, a semicolon or a line break in an identifier never reaches a MySQL text
+  it("hostile identifiers give no text", () => {
+    for (const bad of ["a`b", "x`; DROP TABLE t; --", 'a"b', "a;b", "a\nb", "a\u202Eb", "a\u200Bb", "a".repeat(64)])
+      for (const advice of [{ table: bad, columns: ["a"], rows: 1 }, { table: "t", columns: [bad], rows: 1 }])
+        expect(suggestIndexSql(mysqlDialect, "shop", advice), JSON.stringify(bad)).toBeUndefined();
+    expect(suggestIndexSql(mysqlDialect, "sh`op", { table: "t", columns: ["a"], rows: 1 })).toBeUndefined();
   });
 });
