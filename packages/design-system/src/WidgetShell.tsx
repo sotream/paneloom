@@ -31,7 +31,7 @@ export type WidgetShellProps = {
   queryDisabled?: boolean;
   /** Sets aria-expanded on Show query; absent means no attribute. */
   queryOpen?: boolean;
-  /** Accessible name of Show query, for example "Show query of Leads". Default "Show query". */
+  /** Accessible name of Show query, for example "Show query for Leads". Default "Show query". */
   showQueryLabel?: string;
   /** Accessible name of Edit. Default "Edit". */
   editLabel?: string;

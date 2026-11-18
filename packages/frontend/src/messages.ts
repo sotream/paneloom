@@ -197,10 +197,10 @@ export const history = {
 } as const;
 export const whoLabel = { you: "You", ai: "AI" } as const;
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "now", "20 min ago", "5 h ago", "Yesterday", "3 days ago", "Nov 12", "Nov 12, 2025": local time zone, calendar days; the future is "now". */
+/** "just now", "20 min ago", "5 h ago", "Yesterday", "3 days ago", "Nov 12", "Nov 12, 2025": local time zone, calendar days; the future is "just now". */
 export function relativeTime(thenMs: number, nowMs: number): string {
   const s = Math.max(0, Math.floor((nowMs - thenMs) / 1000));
-  if (s < 60) return "now";
+  if (s < 60) return "just now";
   const m = Math.floor(s / 60);
   if (m < 60) return `${m} min ago`;
   const then = new Date(thenMs);

@@ -157,6 +157,16 @@ describe("dashboards page", () => {
     expect(screen.queryByRole("link", { name: "New dashboard" })).toBeNull();
   });
 
+  it("empty with no sources, an editor who is not an admin: No data yet, ask an admin, no button", async () => {
+    const api = setup([], []);
+    api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: "editor", label: "Ed" } } });
+    renderApp(api, { hash: "#/dashboards" });
+    expect(await screen.findByRole("heading", { level: 2, name: "No data yet" })).toBeTruthy();
+    expect(screen.getByText("Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here.")).toBeTruthy();
+    expect(document.querySelector(".pl-empty__actions")).toBeNull();
+    expect(screen.queryByRole("link", { name: "Add your data" })).toBeNull();
+  });
+
   it("empty with no sources: Add your data, a button to Sources, and no card", async () => {
     renderApp(setup([], []), { hash: "#/dashboards" });
     expect(await screen.findByRole("heading", { level: 2, name: "Add your data" })).toBeTruthy();

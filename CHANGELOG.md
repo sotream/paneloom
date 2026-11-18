@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Corrections to review-fixes-3 (`review-fixes-3-corrections`)
+
+- **Changed:** the first-run Sources page shows only the animated P (the design-system `EmptyState` `icon` is now optional), with two buttons side by side: "Connect database" (PostgreSQL) and "Upload CSV file". An editor who is not an admin sees "No data yet" on an empty Dashboards page with no source, with no button.
+- **Changed:** a time under a minute reads "just now" ("Updated just now"). The accessible name of Show query is "Show query for <title>"; its tooltip stays "Show query".
+- **Changed:** "Copy SQL" in the Query tab is a ghost button with the copy icon. The SQL never breaks inside an identifier: a long line scrolls sideways with an edge shadow, in a focusable region named "Query text".
+
 ### Release pipeline, deploy guide and release labels in the image check (`release-images`)
 
 - **Added:** `.github/workflows/release.yaml`, started by a `v*` tag or by hand (a dry run by default). It builds `linux/amd64` and `linux/arm64` once into a registry on the runner, runs hadolint, Trivy, the SPDX check, `scripts/check-image.sh` and `scripts/smoke-image.sh` on both platforms, and only then promotes that digest to `ghcr.io/sotream/paneloom`, signs it keyless with cosign, attaches the SBOM and provenance attestations, verifies them, moves `X.Y` and `latest` where they apply and creates the GitHub release. `scripts/release-preflight.sh` (tested offline) checks the tag, that it is on `main`, the changelog section, and that no placeholder digest is left. It has never run: nothing is published and the repository is private.

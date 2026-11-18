@@ -98,7 +98,7 @@ describe("the role decides what is shown", () => {
     await user.click(within(nav).getByRole("link", { name: "Sources" }));
     expect(await screen.findByRole("heading", { name: "Sources" })).toBeTruthy();
     await screen.findByText("CRM");
-    for (const name of ["Add source", "Connect PostgreSQL", "Upload CSV", "Delete CRM", "Actions for CRM"]) expect(screen.queryByRole("button", { name })).toBeNull();
+    for (const name of ["Add source", "Connect PostgreSQL", "Upload CSV", "Connect database", "Upload CSV file", "Delete CRM", "Actions for CRM"]) expect(screen.queryByRole("button", { name })).toBeNull();
     await toSettings(user);
     expect(screen.queryByRole("tab", { name: "Access tokens" })).toBeNull();
     await user.click(screen.getByRole("tab", { name: "Data & privacy" }));

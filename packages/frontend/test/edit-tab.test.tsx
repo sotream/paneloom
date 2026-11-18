@@ -28,7 +28,7 @@ function setup(o: { dashboard?: Dashboard; list?: unknown[]; answer?: (api: Retu
 }
 async function openEdit(user: ReturnType<typeof setup>["user"], name: string, label = name) {
   await waitFor(() => expect(screen.getByRole("region", { name }).querySelector('[data-state="ready"]')).toBeTruthy());
-  await user.click(screen.getByRole("button", { name: `Show query of ${label}` }));
+  await user.click(screen.getByRole("button", { name: `Show query for ${label}` }));
   await user.click(screen.getByRole("tab", { name: "Edit" }));
   return screen.getByRole("complementary", { name });
 }

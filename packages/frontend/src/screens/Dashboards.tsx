@@ -13,6 +13,7 @@ import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Notice,
 export function Dashboards() {
   const { api, now, navigate } = useEnv();
   const editor = useCan("editor");
+  const admin = useCan("admin");
   const [load, reload, set] = useLoad(async (s) => {
     const [d, src] = await Promise.all([api.listDashboards(s), api.listSources(s)]);
     return { dashboards: d.dashboards, names: new Map(src.sources.map((x) => [x.id, x.name])), sources: src.sources.length };
@@ -88,7 +89,7 @@ export function Dashboards() {
       )}
       {load.state === "ok" &&
         (load.data.dashboards.length === 0 ? (
-          <EmptyDashboards editor={editor} hasSources={load.data.sources > 0} />
+          <EmptyDashboards editor={editor} admin={admin} hasSources={load.data.sources > 0} />
         ) : (
           <ul className="pl-card-grid">
             {load.data.dashboards.map((d) => (
@@ -128,12 +129,19 @@ export function Dashboards() {
   );
 }
 
-/** No dashboard: with a source an editor is asked to build the first one; with none, to add data; anyone else is told where dashboards will appear. */
-function EmptyDashboards({ editor, hasSources }: { editor: boolean; hasSources: boolean }) {
+/** No dashboard: with a source an editor is asked to build the first one; with none an admin is sent to Sources and an editor is told to ask an admin; anyone else is told where dashboards will appear. */
+function EmptyDashboards({ editor, admin, hasSources }: { editor: boolean; admin: boolean; hasSources: boolean }) {
   if (!editor)
     return (
       <EmptyState icon={<LayoutGridIcon />} heading="No dashboards yet">
         Dashboards your team creates will appear here.
+      </EmptyState>
+    );
+  // only an admin can add a source: an editor is told to ask, with no button
+  if (!hasSources && !admin)
+    return (
+      <EmptyState icon={<LayoutGridIcon />} heading="No data yet">
+        Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here.
       </EmptyState>
     );
   if (!hasSources)

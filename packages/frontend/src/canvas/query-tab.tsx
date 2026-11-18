@@ -137,7 +137,7 @@ export function QueryTab({
       <section aria-labelledby="qt-sql">
         <div className="query-tab__head">
           <h3 id="qt-sql">SQL</h3>
-          <CopyButton label="Copy SQL" size="sm" getText={copy("sql")} loadFailed={COPY_LOAD_FAILED} />
+          <CopyButton label="Copy SQL" size="sm" variant="ghost" getText={copy("sql")} loadFailed={COPY_LOAD_FAILED} />
         </div>
         {result ? <Sql sql={result.displaySql ?? result.sql} /> : <p>{NOT_RUN}</p>}
       </section>
@@ -273,7 +273,7 @@ function Sql({ sql }: { sql: string }) {
   const long = lines.length > COLLAPSED;
   return (
     <>
-      <pre className="query-tab__sql">{long && !open ? lines.slice(0, COLLAPSED).join("\n") : sql}</pre>
+      <pre className="query-tab__sql" role="region" tabIndex={0} aria-label="Query text">{long && !open ? lines.slice(0, COLLAPSED).join("\n") : sql}</pre>
       {long && (
         <Button
           variant="ghost"
