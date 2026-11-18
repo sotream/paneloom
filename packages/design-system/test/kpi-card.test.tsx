@@ -391,7 +391,7 @@ describe("KpiCard in a WidgetShell", () => {
     const shell = screen.getByRole("group", { name: "MRR" });
     expect(within(shell).getByText("$184,260")).toBeTruthy();
     expect(within(shell).getByText("+10.0%")).toBeTruthy();
-    expect(within(shell).getAllByRole("button").map((b) => b.textContent)).toEqual(["Show query"]);
+    expect(within(shell).getAllByRole("button").map((b) => b.textContent)).toEqual([""]);
   });
 });
 

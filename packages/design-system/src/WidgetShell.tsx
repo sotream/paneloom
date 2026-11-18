@@ -24,7 +24,7 @@ export type WidgetShellProps = {
   filterNote?: { text: string; reasons: readonly string[] };
   /** Exactly one catalog component. Shown in ready and low_confidence. */
   body?: ReactNode;
-  /** The widget width in grid columns; at 4 or fewer, Show query is icon-only. */
+  /** The widget width in grid columns; Show query is always icon-only in the header (a tooltip names it), so it never cuts the title. */
   columns?: number;
   hasQuery?: boolean;
   /** With hasQuery: show Show query disabled, for example before a result exists. */
@@ -101,7 +101,6 @@ export function WidgetShell(p: WidgetShellProps) {
   const selected = p.selected ?? false;
   const assembling = state === "assembling";
   const hasQuery = p.hasQuery ?? true;
-  const iconOnlyQuery = (p.columns ?? 12) <= 4;
   const centred = state === "loading" || state === "slow";
   const noteId = useId();
   const hasFooter = state !== "ready" && state !== "loading";
@@ -151,7 +150,7 @@ export function WidgetShell(p: WidgetShellProps) {
             {/* The icons that change the view in place come first (Show as table), then a divider, then the icons that open the inspector. */}
             {p.tableToggle && <IconButton icon={<Table2 className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.tableToggle.label} pressed={p.tableToggle.pressed} onClick={p.tableToggle.onClick} />}
             {p.tableToggle && (hasQuery || p.canEdit) && <span role="separator" aria-orientation="vertical" className="pl-shell__divider" />}
-            {hasQuery && <ShowQuery label={!iconOnlyQuery} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} disabled={p.queryDisabled} />}
+            {hasQuery && <ShowQuery label={false} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} disabled={p.queryDisabled} />}
             {p.canEdit && <IconButton icon={<PencilIcon />} aria-label={p.editLabel ?? "Edit"} pressed={p.editPressed ?? selected} onClick={p.onEdit} />}
           </div>
         )}

@@ -10,6 +10,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** `docs/deploy-guide.md` (build, push, pull, verify, PostgreSQL, Kubernetes and EKS, ECS on Fargate, Compose), linked from `deploy/README.md`, `docs/README.md` and `docs/install.md`; the section "After the first release" in `docs/release-checklist.md`; a section in `docs/ci-gates.md`.
 - **Changed:** `scripts/check-image.sh` takes `EXPECT_VERSION`, `EXPECT_REVISION` and `EXPECT_CREATED` (all three or none) for a release image; with none set it checks the same defaults as before.
 
+### Design system: review-fixes-3, part B (`review-fixes-3`)
+
+- **Design system:** Ask AI panel sizes (message text `body`, steps `label`, log padding 16, summary row `6px 10px`); `FileDrop` error is one `role="alert"` line under the field and the status region no longer repeats it; `WidgetShell` Show query is icon-only at every width; `CopyButton` takes `variant` `"ghost"`.
+
 ### SMTP_TIMEOUT is one deadline for the whole attempt (`alerts-and-reports-corrections-4`)
 
 - **Fixed:** the deadline of an email attempt now starts before the host name is looked up, and the connection, greeting and socket timeouts get only what is left of it. Before, a slow lookup plus a silent server could take up to twice `SMTP_TIMEOUT`. On expiry the class is `timeout`, as before.

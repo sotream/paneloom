@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { createContext, useContext, useId, useLayoutEffect, useState, type ReactNode } from "react";
 import { CircleAlertIcon } from "./icons.js";
 import type { FieldState } from "./TextField.js";
 
@@ -30,6 +30,13 @@ export type FormFieldProps = {
 /** The id of the label element of a field with this control id (`FileDrop` names its group by it). */
 export const fieldLabelId = (id: string) => `${id}-label`;
 
+const AlertLine = createContext<(() => void) | null>(null);
+/** `FileDrop` calls this: the error line of its field gets `role="alert"` (the one exception; the other controls' lines stay plain). */
+export function useAlertLine() {
+  const on = useContext(AlertLine);
+  useLayoutEffect(() => on?.(), [on]);
+}
+
 /** A label, a control and one line: the hint, or the error in place of it. The error line is not a live region: focus goes to the invalid field and its description is read then. */
 export function FormField({ label, help, error, required, optional, id, children }: FormFieldProps) {
   const generated = useId();
@@ -37,20 +44,23 @@ export function FormField({ label, help, error, required, optional, id, children
   const hasError = error !== undefined && error !== "";
   const hasLine = hasError || (help !== undefined && help !== null && help !== false && help !== "");
   const lineId = `${controlId}-line`;
+  const [alert, setAlert] = useState(false);
   return (
     <div className="pl-field">
-      <label id={fieldLabelId(controlId)} htmlFor={controlId} className="pl-field__label pl-t-label">
-        {optional ? `${label} (optional)` : label}
-      </label>
-      {children({
-        id: controlId,
-        "aria-describedby": hasLine ? lineId : undefined,
-        "aria-invalid": hasError ? true : undefined,
-        "aria-required": required ? true : undefined,
-        state: hasError ? "error" : "default",
-      })}
+      <AlertLine.Provider value={() => setAlert(true)}>
+        <label id={fieldLabelId(controlId)} htmlFor={controlId} className="pl-field__label pl-t-label">
+          {optional ? `${label} (optional)` : label}
+        </label>
+        {children({
+          id: controlId,
+          "aria-describedby": hasLine ? lineId : undefined,
+          "aria-invalid": hasError ? true : undefined,
+          "aria-required": required ? true : undefined,
+          state: hasError ? "error" : "default",
+        })}
+      </AlertLine.Provider>
       {hasLine && (
-        <p id={lineId} className={hasError ? "pl-field__line pl-field__line--error pl-t-caption" : "pl-field__line pl-t-caption"}>
+        <p id={lineId} role={hasError && alert ? "alert" : undefined} className={hasError ? "pl-field__line pl-field__line--error pl-t-caption" : "pl-field__line pl-t-caption"}>
           {hasError && <CircleAlertIcon />}
           <span>{hasError ? error : help}</span>
         </p>
