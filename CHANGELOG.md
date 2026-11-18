@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### FK joins: what is on, the switch and the advice, and the closing docs (`fk-joins`, group 11)
+
+- **Added (summary of groups 1 to 7 and 9):** a widget query may join tables along the foreign keys that the source's database declares and the service's role can read (PostgreSQL, MySQL and MariaDB). Joins are on wherever such foreign keys exist; a source with none, and a CSV source, have none. `QUERY_MAX_JOINS=0` turns them off (the default is in `docs/configuration.md`). A run that the cost guard refuses, or that reads a table in full, may carry `hints`: the index advice and the suggested `CREATE INDEX` or `CREATE VIEW` text are advice only, and the service never runs them. The Query tab section that shows them (group 8) is not built yet.
+- **Docs:** `docs/threat-model.md` (five rows, the relation graph as an asset, the note on relation names in "Not covered"), `docs/security.md` ("Joins follow foreign keys and nothing else"), `docs/support.md` (which sources can join). The record of the billed eval is under `docs/eval-runs/fk-joins/`.
+
 ### Two findings of the fk-joins eval: the shop seed's `regions.market` and the chain rule (`fk-joins-corrections-5`)
 
 The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were below 3 of 5, and a diagnostic with the raw answers found one cause each.
