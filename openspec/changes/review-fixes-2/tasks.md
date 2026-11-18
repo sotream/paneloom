@@ -31,3 +31,11 @@
 ## 7. Release
 
 - [x] 7.1 `CHANGELOG.md`; `pnpm check`; a headless-browser smoke drive in both themes
+
+## 8. After the handoff of 18 Nov
+
+- [x] 8.1 `sourceLocked` on `GET /dashboards/{id}`, the select only while it is false
+- [ ] 8.2 Review item 6: `CANVAS_MIN` 600, scroll the selected widget into view, the layout runner
+- [ ] 8.3 KPI value never cut: `kpi-m` under 260 px by a container query, the short text and tooltip; a11y and layout runners
+- [ ] 8.4 Inspector section titles in the `heading` style (separate branch until the token export lands)
+
