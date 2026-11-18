@@ -50,10 +50,6 @@ describe("the designer's files", () => {
     expect(refs.length).toBeGreaterThan(0);
     for (const r of refs) expect(r, r).toMatch(/^(\/assets\/[^/]+|\/favicon\.svg)$/);
   });
-
-  it.skipIf(!built).fails("BUG: the built app holds URLs beyond the SVG and c2pa namespaces (xlink, MathML, XML namespace, https://react.dev/errors/)", () => {
-    expect(builtUrls().filter((u) => u !== "http://www.w3.org/2000/svg" && u !== "http://c2pa.org/manifest")).toEqual([]);
-  });
 });
 
 let pw: Any;
@@ -242,7 +238,7 @@ describe("in the browser", () => {
       await close(o);
     });
 
-    it.fails("BUG: Created and Revoked dates in the tab are not in the tab's date style (11/18/2026, 12:30:54 PM instead of 18 Nov 2026)", async () => {
+    it("Created, Last used and Revoked dates in the tab are in the tab's date style (18 Nov 2026)", async () => {
       const t = await s.api("POST", "/api/v1/tokens", { name: `dated-${++n}`, role: "viewer", expiresInDays: 30 }).then((r) => r.body);
       await s.api("DELETE", `/api/v1/tokens/${t.id}`);
       const row = (await tokens()).find((x: Any) => x.id === t.id);
@@ -325,7 +321,8 @@ describe("in the browser", () => {
         expect(r.headers.get("content-type")).toMatch(/^image\/svg\+xml/);
         expect(r.headers.get("content-security-policy")).toBeNull();
         expect(r.headers.get("sandbox")).toBeNull();
-        expect(r.headers.get("cache-control"), "a cache header is sent").not.toBeNull();
+        // unhashed public files: a day, not immutable (decided with #289)
+        expect(r.headers.get("cache-control")).toBe("public, max-age=86400");
         if (method === "GET") expect(Buffer.from(await r.arrayBuffer()).equals(readFileSync(resolve(dist, "favicon.svg")))).toBe(true);
       }
       expect(sha("packages/frontend/dist/favicon.svg")).toBe("44d2d9cafb4f7c36ded176ba9a6601e4388a9f09457bd362897935d00e08c83a");

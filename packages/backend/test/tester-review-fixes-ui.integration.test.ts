@@ -174,7 +174,7 @@ describe("review fixes in the browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: a disabled Undo does not say \"Nothing to undo.\" (no text, title, description or tooltip on hover or focus)", async () => {
+    it("a disabled Undo does not say \"Nothing to undo.\" (no text, title, description or tooltip on hover or focus)", async () => {
       const d = await newDash();
       const { page, context } = await open(`#/dashboards/${d.id}`);
       try {
