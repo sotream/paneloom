@@ -11,7 +11,7 @@
 
 ## 3. Measurement (the owner, with their key; never an agent)
 
-- [ ] 3.1 Before and after on the default setting, the 15 cases of the requirement "The measured acceptance of the rule", `--repeat 5`; `compare ... --min-repeat 5 --current` exits 0
+- [ ] 3.1 Before and after on the default setting, the 15 cases of the requirement "The measured acceptance of the rule", `--repeat 5`; `compare ... --min-repeat 5` exits 0
 - [ ] 3.2 Before and after with `--no-category-values`, the five `infra-*` cases, `--repeat 5`; the five improve and none ends below 4 of 5
 - [ ] 3.3 The record `docs/eval-runs/prompt-filter-mixed-metrics/`
 
