@@ -1,0 +1,239 @@
+import { isIP } from "node:net";
+import { audit } from "../api/access.js";
+import type { ApiDeps } from "../api/context.js";
+import type { JobsConfig } from "../config.js";
+import { takeSend } from "../limits/send.js";
+import { buildNotice, type Notice } from "../notify/notice.js";
+import { sendEmail, type EmailResult } from "../notify/smtp.js";
+import { renderJson } from "../notify/render-json.js";
+import { renderText } from "../notify/render-text.js";
+import { liveSecrets, unseal, webhookHeaders } from "../notify/sign.js";
+import { parseAllowedHosts } from "../notify/url.js";
+import { sendWebhook, type WebhookResult } from "../notify/webhook.js";
+import { emailTarget } from "./outbox.js";
+import { afterDeliveryFailure, isStaleDelivery } from "./policy.js";
+import { jobActor } from "./run-widget.js";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export type DeliveryRow = { id: string; runId: string; jobId: string; channel: "email" | "webhook"; target: string; event: string; attempts: number; createdAt: number; now: number };
+
+/** What one attempt came to, in the fixed words of the spec: never a body, header, address, status text or upstream message. */
+type Attempt =
+  | { type: "sent" }
+  | { type: "dropped"; class: string }
+  | { type: "failed"; class: string; final: boolean; status?: "blocked" };
+
+export type DeliveryDeps = {
+  api: ApiDeps;
+  /** The id of this process, written to `deliveries.lease_owner`. */
+  owner: string;
+  jobs: JobsConfig;
+  publicUrl?: string;
+  /** Test seams: the senders, and a CA / resolver for the webhook sender. */
+  senders?: { webhook?: typeof sendWebhook; email?: typeof sendEmail; resolve?: Parameters<typeof sendWebhook>[0]["resolve"]; ca?: string };
+};
+
+/**
+ * The claim of the outbox: pending, due, unleased, `FOR UPDATE SKIP LOCKED`; the lease is `leaseMs` from the store's now(). The claim counts the attempt, so a claimer
+ * that dies after the send has used one of the five: the delivery is claimed again and sent again with the same id and body.
+ */
+export async function claimDeliveries(api: Pick<ApiDeps, "pool">, owner: string, limit: number, leaseMs: number): Promise<DeliveryRow[]> {
+  if (limit <= 0) return [];
+  const { rows } = await api.pool.query<{ id: string; run_id: string; job_id: string; channel: "email" | "webhook"; target: string; event: string; attempts: number; created_ms: number; now_ms: number }>(
+    `UPDATE deliveries SET attempts = attempts + 1, lease_owner = $1, lease_until = now() + ($3::float8 * interval '1 millisecond')
+      WHERE id IN (SELECT id FROM deliveries WHERE status = 'pending' AND next_attempt_at <= now() AND (lease_until IS NULL OR lease_until <= now())
+                    ORDER BY next_attempt_at LIMIT $2 FOR UPDATE SKIP LOCKED)
+      RETURNING id, run_id, job_id, channel, target, event, attempts, (extract(epoch from created_at) * 1000)::float8 AS created_ms, (extract(epoch from now()) * 1000)::float8 AS now_ms`,
+    [owner, limit, leaseMs],
+  );
+  return rows.map((r) => ({ id: r.id, runId: r.run_id, jobId: r.job_id, channel: r.channel, target: r.target, event: r.event, attempts: r.attempts, createdAt: Math.round(r.created_ms), now: Math.round(r.now_ms) }));
+}
+
+const fromEmail = (r: EmailResult): Attempt => (r.status === "sent" ? { type: "sent" } : { type: "failed", class: r.class, final: r.final, ...(r.status === "blocked" ? { status: "blocked" as const } : {}) });
+const fromWebhook = (r: WebhookResult): Attempt =>
+  r.status === "sent" ? { type: "sent" } : { type: "failed", class: r.status === "blocked" ? (r.reason ?? "blocked") : r.class, final: r.final, ...(r.status === "blocked" ? { status: "blocked" as const } : {}) };
+
+/** Everything one attempt needs, then the send. Returns a fixed class; throws only on a bug or a store failure (the lease then expires and the delivery is claimed again). */
+async function attemptDelivery(deps: DeliveryDeps, d: DeliveryRow): Promise<Attempt> {
+  const { api, jobs } = deps;
+  const { rows: jr } = await api.pool.query<{ name: string; recipients: string[] }>("SELECT name, recipients FROM jobs WHERE id = $1", [d.jobId]);
+  const job = jr[0];
+  if (!job) return { type: "dropped", class: "job_gone" };
+  if (isStaleDelivery(d.createdAt, d.now)) return { type: "dropped", class: "stale" };
+  const { rows: nr } = await api.pool.query<{ notice: Notice | null }>("SELECT outcome -> 'notice' AS notice FROM job_runs WHERE id = $1", [d.runId]);
+  if (!nr[0]?.notice) return { type: "dropped", class: "job_gone" };
+  const notice = buildNotice(nr[0].notice);
+  const created = new Date(d.createdAt);
+  const refused = async (kind: "notify_email" | "notify_email_recipient" | "notify_webhook", key: string, limit: number) => !(await takeSend(api.limits.budgets, api.metrics, kind, key, limit)).ok;
+  const limited: Attempt = { type: "failed", class: "limit", final: false, status: "blocked" };
+
+  if (d.channel === "email") {
+    const smtp = jobs.smtp;
+    if (!smtp) return { type: "dropped", class: "channel_unavailable" };
+    const to = job.recipients.find((a) => emailTarget(a) === d.target);
+    if (!to) return { type: "dropped", class: "recipient_removed" };
+    const msg = renderText(notice, { at: created, ...(deps.publicUrl ? { publicUrl: deps.publicUrl } : {}) });
+    if (!msg.ok) return { type: "failed", class: msg.class, final: true };
+    if (await refused("notify_email", "all", jobs.notify.emailPerHour)) return limited;
+    if (await refused("notify_email_recipient", d.target, jobs.notify.emailPerRecipientDay)) {
+      await api.limits.budgets.record("notify_email", "all", -1); // the global unit was not used
+      return limited;
+    }
+    return fromEmail(await (deps.senders?.email ?? sendEmail)(smtp, { to, subject: msg.subject, text: msg.text, deliveryId: d.id, ...(deps.senders?.ca ? { ca: deps.senders.ca } : {}) }));
+  }
+
+  const hosts = parseAllowedHosts(jobs.webhook.allowedHosts.join(","));
+  if (jobs.webhook.allowedHosts.length === 0 || !hosts.ok) return { type: "dropped", class: "channel_unavailable" };
+  if (!UUID.test(d.target)) return { type: "dropped", class: "destination_gone" };
+  const { rows: dr } = await api.pool.query<{ url_ciphertext: string; secret_ciphertext: string; previous_secret_ciphertext: string | null; previous_secret_until: Date | null }>(
+    `SELECT w.url_ciphertext, w.secret_ciphertext, w.previous_secret_ciphertext, w.previous_secret_until FROM webhook_destinations w
+       JOIN job_webhooks jw ON jw.destination_id = w.id AND jw.job_id = $2 WHERE w.id = $1`,
+    [d.target, d.jobId],
+  );
+  const dest = dr[0];
+  if (!dest) return { type: "dropped", class: "destination_gone" };
+  const key = api.config.secretKey;
+  const url = unseal(key, d.target, "webhook-url", dest.url_ciphertext);
+  const secret = unseal(key, d.target, "webhook-secret", dest.secret_ciphertext);
+  if (!url.ok || !secret.ok) {
+    api.log.warn({ destination: d.target, delivery: d.id }, "webhook destination unreadable");
+    return { type: "failed", class: "secret_unreadable", final: true };
+  }
+  const prev = dest.previous_secret_ciphertext ? unseal(key, d.target, "webhook-secret-prev", dest.previous_secret_ciphertext) : undefined;
+  const body = renderJson(notice, { id: d.id, createdAt: created, ...(deps.publicUrl ? { publicUrl: deps.publicUrl } : {}) });
+  if (await refused("notify_webhook", d.target, jobs.notify.webhookPerHour)) return limited;
+  const headers = webhookHeaders({ deliveryId: d.id, secrets: liveSecrets(secret.value, prev?.ok ? prev.value : undefined, dest.previous_secret_until ?? undefined, new Date()), body, version: api.version, now: new Date() });
+  const nets = jobs.webhook.allowedNetworks;
+  return fromWebhook(
+    await (deps.senders?.webhook ?? sendWebhook)({
+      url: url.value, allowedHosts: hosts.hosts, headers, body, timeoutMs: jobs.webhook.timeoutMs,
+      ...(nets ? { networks: (a: string) => nets.check(a, isIP(a) === 6 ? "ipv6" : "ipv4") } : {}),
+      ...(deps.senders?.resolve ? { resolve: deps.senders.resolve } : {}),
+      ...(deps.senders?.ca ? { ca: deps.senders.ca } : {}),
+    }),
+  );
+}
+
+/** Marks the row after the attempt, fenced by the lease, and writes the audit entry and the metric of a final outcome. */
+async function settle(deps: DeliveryDeps, d: DeliveryRow, a: Attempt): Promise<void> {
+  const { api } = deps;
+  const n = d.attempts;
+  let status: "sent" | "failed" | "blocked" | "dropped" | "pending";
+  let cls: string | null = null;
+  let delayMs = 0;
+  if (a.type === "sent") status = "sent";
+  else if (a.type === "dropped") {
+    status = "dropped";
+    cls = a.class;
+  }
+  else {
+    cls = a.class;
+    const next = a.final ? ({ status: "failed" } as const) : afterDeliveryFailure(n, false);
+    if (next.status === "retry") {
+      status = "pending";
+      delayMs = next.delayMs;
+    } else status = a.final && a.status === "blocked" ? "blocked" : "failed";
+  }
+  const { rowCount } = await api.pool.query(
+    `UPDATE deliveries SET status = $3, attempts = $4, error_class = $5, lease_owner = NULL, lease_until = NULL,
+            next_attempt_at = CASE WHEN $3 = 'pending' THEN now() + ($6::float8 * interval '1 millisecond') ELSE next_attempt_at END,
+            sent_at = CASE WHEN $3 = 'sent' THEN now() ELSE sent_at END
+      WHERE id = $1 AND lease_owner = $2`,
+    [d.id, deps.owner, status, n, cls, delayMs],
+  );
+  if (rowCount !== 1) return; // the lease was lost: the claimer that has it settles it
+  const retry = status === "pending";
+  api.metrics.notification(d.channel, retry ? (cls === "limit" ? "blocked" : "retry") : (status as "sent" | "failed" | "blocked" | "dropped"));
+  api.log.info({ delivery: d.id, run: d.runId, job: d.jobId, channel: d.channel, status, class: cls, attempt: n }, "delivery attempt");
+  if (retry) return;
+  const { rows } = await api.pool.query<{ dashboard_id: string; widget_id: string | null }>("SELECT dashboard_id, widget_id FROM jobs WHERE id = $1", [d.jobId]);
+  await audit(api, {
+    kind: "notify", status: status === "sent" ? "ok" : status, durationMs: 0, sourceId: null, dashboardId: rows[0]?.dashboard_id ?? null,
+    ...(rows[0]?.widget_id ? { widgetId: rows[0].widget_id } : {}),
+    text: `${d.channel} ${d.event}: ${status === "sent" ? (d.channel === "email" ? "sent" : "2xx") : cls}, attempt ${n}`, actor: jobActor(d.jobId),
+  });
+}
+
+/** One claimed delivery, start to finish. A throw leaves the lease to expire: the delivery is claimed again and sent again with the same id and body (at least once). */
+export async function processDelivery(deps: DeliveryDeps, d: DeliveryRow): Promise<void> {
+  await settle(deps, d, await attemptDelivery(deps, d));
+}
+
+export type WorkerOptions = {
+  concurrency?: number;
+  tickMs?: number;
+  jitterMs?: number;
+  leaseMs?: number;
+  /** Counted in the service's in-flight count that decides when the process may exit. */
+  inflight: { begin: () => void; end: () => void };
+};
+
+/** The outbox worker: every replica claims due deliveries by itself (`FOR UPDATE SKIP LOCKED`) and sends them, a few at once. */
+export class DeliveryWorker {
+  private readonly running = new Set<Promise<void>>();
+  private stopping = false;
+  private started = false;
+  private timer: NodeJS.Timeout | undefined;
+  private tickDone: Promise<void> = Promise.resolve();
+  private readonly leaseMs: number;
+
+  constructor(private readonly deps: DeliveryDeps, private readonly o: WorkerOptions) {
+    // longer than the slowest attempt (the senders are bounded by their timeouts)
+    this.leaseMs = o.leaseMs ?? Math.max(deps.jobs.smtp?.timeoutMs ?? 0, deps.jobs.webhook.timeoutMs) + 60_000;
+  }
+
+  start(): void {
+    if (this.stopping || this.started) return;
+    this.started = true;
+    const loop = (): void => {
+      if (this.stopping) return;
+      this.tickDone = this.tick().finally(() => {
+        if (!this.stopping) this.timer = setTimeout(loop, (this.o.tickMs ?? 5000) + Math.random() * (this.o.jitterMs ?? 1000));
+      });
+    };
+    loop();
+  }
+
+  async tick(): Promise<void> {
+    if (this.stopping) return;
+    this.o.inflight.begin();
+    try {
+      const free = (this.o.concurrency ?? 4) - this.running.size;
+      for (const d of await claimDeliveries(this.deps.api, this.deps.owner, free, this.leaseMs)) {
+        if (this.stopping) {
+          await this.release(d);
+          continue;
+        }
+        this.launch(d);
+      }
+    } catch (err) {
+      this.deps.api.log.warn({ err: { name: (err as Error).name } }, "delivery tick failed");
+    } finally {
+      this.o.inflight.end();
+    }
+  }
+
+  private release(d: DeliveryRow): Promise<unknown> {
+    return this.deps.api.pool.query("UPDATE deliveries SET lease_until = now(), lease_owner = NULL WHERE id = $1 AND lease_owner = $2", [d.id, this.deps.owner]).catch(() => undefined);
+  }
+
+  private launch(d: DeliveryRow): void {
+    this.o.inflight.begin();
+    const p: Promise<void> = processDelivery(this.deps, d)
+      .catch((err: unknown) => this.deps.api.log.error({ delivery: d.id, err: { name: (err as Error).name } }, "delivery failed unexpectedly"))
+      .finally(() => {
+        this.running.delete(p);
+        this.o.inflight.end();
+      });
+    this.running.add(p);
+  }
+
+  /** Stops claiming and lets the attempts in flight finish within `deadlineMs`; the rest stays pending and is claimed by another replica. */
+  async stop(deadlineMs: number): Promise<void> {
+    this.stopping = true;
+    clearTimeout(this.timer);
+    const settled = Promise.all([this.tickDone, ...this.running]);
+    await Promise.race([settled, new Promise((r) => setTimeout(r, deadlineMs).unref())]);
+  }
+}
