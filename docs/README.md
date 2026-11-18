@@ -5,6 +5,7 @@
 | [install.md](install.md) | Requirements and ways to run Paneloom: Compose, Kubernetes, ECS, the bare image; first sign-in |
 | [configuration.md](configuration.md) | Every environment variable, its default and valid values |
 | [operations.md](operations.md) | Probes, logs, migrations, backup and restore, replicas, limits, metrics, alerts and runbook, rotating secrets |
+| [deploy-guide.md](deploy-guide.md) | Build, push, verify and deploy the image: Kubernetes and EKS, ECS on Fargate, Compose, PostgreSQL |
 | [upgrade.md](upgrade.md) | Moving to a new version, migration order, rollback |
 | [architecture.md](architecture.md) | How Paneloom works: the parts, a chat turn and a widget run with real examples, what each part sees |
 | [security.md](security.md) | The security model for people who use and run Paneloom |

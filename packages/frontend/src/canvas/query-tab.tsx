@@ -98,7 +98,7 @@ export function QueryTab({
         {rows.length === 0 ? (
           <p>{CHOICES_EMPTY}</p>
         ) : (
-          <ul>
+          <ul className="choices__list">
             {rows.map((row, i) => (
               <li key={`${row.kind}-${row.field ?? ""}-${i}`} data-choice={row.kind} tabIndex={row.kind === "period" ? -1 : undefined}>
                 <span>{row.text}</span>

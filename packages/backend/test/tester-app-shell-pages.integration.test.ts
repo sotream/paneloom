@@ -432,7 +432,7 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("the empty page: an admin gets Add your data with Upload CSV and Connect PostgreSQL and no Add source; an editor gets No data source yet and no button", async () => {
+    it("the empty page: an admin gets Add your data with Upload CSV and Connect PostgreSQL and no Add source; an editor gets No sources yet and no button", async () => {
       const ad = await open("#/sources", { empty: ["sources"] });
       const main = ad.page.getByRole("main");
       await main.getByText("Add your data", { exact: true }).waitFor();
@@ -443,8 +443,8 @@ describe("the app-shell pages in the browser", () => {
       await ad.context.close();
       const ed = await open("#/sources", { role: "editor", empty: ["sources"] });
       const emain = ed.page.getByRole("main");
-      await emain.getByText("No data source yet", { exact: true }).waitFor();
-      expect(await text(emain)).toContain("Ask an admin to connect one.");
+      await emain.getByText("No sources yet", { exact: true }).waitFor();
+      expect(await text(emain)).toContain("Ask an admin to connect a database or upload a CSV file.");
       expect(await emain.getByRole("button").count()).toBe(0);
       await ed.context.close();
     });
