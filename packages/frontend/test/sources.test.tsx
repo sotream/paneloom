@@ -723,22 +723,22 @@ describe("upload a CSV", () => {
     const api = setup();
     await openUpload(api, null);
     const zone = screen.getByRole("group", { name: "CSV file" });
-    // two files dropped on the zone
+    // two files dropped on the zone. The message is read from the zone line: the zone repeats it in its live region (role status), so findByText finds two elements once that renders
     const dropped = (files: File[]) => {
       const e = new Event("drop", { bubbles: true, cancelable: true });
       Object.defineProperty(e, "dataTransfer", { value: { types: ["Files"], files } });
       zone.dispatchEvent(e);
     };
     dropped([csv(), csv()]);
-    expect(await screen.findByText("Drop one file at a time. Choose the file you want to upload.")).toBeTruthy();
+    await waitFor(() => expect(zoneLine()).toBe("Drop one file at a time. Choose the file you want to upload."));
     dropped([new File(["x"], "notes.txt", { type: "text/plain" })]);
-    expect(await screen.findByText("That is not a CSV or TSV file. Choose a file that ends in .csv or .tsv. In a spreadsheet, use Save as and pick CSV.")).toBeTruthy();
+    await waitFor(() => expect(zoneLine()).toBe("That is not a CSV or TSV file. Choose a file that ends in .csv or .tsv. In a spreadsheet, use Save as and pick CSV."));
     dropped([new File([], "empty.csv", { type: "text/csv" })]);
-    expect(await screen.findByText("The file is empty. Choose a file whose first line holds the column names.")).toBeTruthy();
+    await waitFor(() => expect(zoneLine()).toBe("The file is empty. Choose a file whose first line holds the column names."));
     const big = new File(["x"], "big.csv", { type: "text/csv" });
     Object.defineProperty(big, "size", { value: 52_428_801 });
     dropped([big]);
-    expect(await screen.findByText(/^That file is larger than 50 MB\./)).toBeTruthy();
+    await waitFor(() => expect(zoneLine()).toMatch(/^That file is larger than 50 MB\./));
     // no file is kept
     expect(screen.queryByText("big.csv")).toBeNull();
     expect(screen.getByText("Choose file")).toBeTruthy();
