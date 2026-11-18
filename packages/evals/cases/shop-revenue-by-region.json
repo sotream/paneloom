@@ -33,7 +33,7 @@
     },
     {
       "type": "uses_column",
-      "column": "name",
+      "column": "market",
       "table": "regions"
     },
     {

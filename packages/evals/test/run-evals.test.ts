@@ -13,7 +13,7 @@ describe("the runner", () => {
     expect(r).toMatchObject({ repeat: 1 });
     // the cases of the three older seeds use the old prompts; the shop cases use the join prompts once the model has them
     expect(r.promptVersions).toEqual(expect.arrayContaining(["chat@4", "generate@6"]));
-    expect((r.promptVersions ?? []).every((id) => ["chat@4", "generate@6", "chat@5", "generate@7"].includes(id))).toBe(true);
+    expect((r.promptVersions ?? []).every((id) => ["chat@4", "generate@6", "chat@6", "generate@8"].includes(id))).toBe(true);
     for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
     for (const c of r.cases) {

@@ -4,7 +4,7 @@ import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.j
 
 export const promptVersions = { generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 4, "chat-repair": 4 } as const;
 /** The versions used instead when the schema lists at least one relation the model may use (fk-joins); every other schema keeps `promptVersions`, so the older prompts and their measurements stay valid. */
-export const joinPromptVersions = { generate: 7, repair: 7, edit: 7, "edit-repair": 7, chat: 5, "chat-repair": 5 } as const;
+export const joinPromptVersions = { generate: 8, repair: 8, edit: 8, "edit-repair": 8, chat: 6, "chat-repair": 6 } as const;
 /** At most this many relations are listed in a prompt. */
 const RELATIONS_MAX = 60;
 /** A constraint name the model may be told (as `via`): letters, digits, "_", "$" and "-" only, so a name cannot carry words that read as an order. */
@@ -89,6 +89,7 @@ function text(value: unknown, field: string, max: number): string {
 const JOIN_RULES = [
   '- A query may also carry "joins": [ { "table", "as", "via" } ], at most 4. Name a join only when the request needs a column of another table, and then only a table that the "relations" list of the schema connects: { "from", "to" } means that "from" holds a key to "to"; no other relation exists. The code builds the join from that key, so the answer never contains a join condition, a join type or a key column.',
   '- The table that holds the key is the base of the query ("table"), the "many" side: for orders by customer region the base is orders and customers is joined, never the other way round. For a many-to-many question the base is the table that holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side.',
+  '- A join may reach a table through a table that is already joined (a chain): the table it reaches is one that the base table or an already joined table holds a key to, by the "relations" list, and the joins may be listed in any order. A question that needs columns of tables reached by several chains is still one query. Example from another domain: in a library, loans by book genre has the base "loans" (it holds the key to copies), "joins": [ { "table": "copies" }, { "table": "books" } ] (copies holds the key to books) and the dimension { "table": "books", "field": "genre", "alias": "genre" }.',
   '- "via" is written only for a pair that the relations list marks with "via", and is copied from it. "as" is needed to join one table twice or a table to itself, and is a lowercase alias (letters, digits and "_", starting with a letter). A join is named by its "as", else by its table.',
   '- A column of a joined table carries "table" with the name of the join, in a measure, a dimension or a filter; a column of the base table has no "table". A Filter has no joins. Leave "joins" out when there is none.',
   '- Example from another domain: in a library, loans by member city has the base "loans" (it holds the key to members), "joins": [ { "table": "members" } ] and the dimension { "table": "members", "field": "city", "alias": "city" }.',

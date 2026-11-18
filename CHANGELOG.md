@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Two findings of the fk-joins eval: the shop seed's `regions.market` and the chain rule (`fk-joins-corrections-5`)
+
+The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were below 3 of 5, and a diagnostic with the raw answers found one cause each.
+
+- **Fixed:** the shop seed's `regions.name` is now `regions.market`. This was a bug of the case, found by measurement, not a failure of the model: a column named `name` matches the personal-data pattern, so the model was given no category values for it and could not know that "EU" exists (`shop-eu-revenue-filter`, 0 of 5: it asked, or filtered on `country = 'Germany'`). The seed, `seedSchemas.shop`, `seedCategoryValues.shop` (`regions.market` is listed), the three scripted answers and the checks of `shop-revenue-by-region` and `shop-eu-revenue-filter` follow; no number of any case changes. The integration test now checks that `market` is not hidden and that its values are listed.
+- **Changed:** the join prompts have one more rule, on chains: a join may reach a table through a table that is already joined, listed in any order, with a library example (loans, copies, books). The measured model said that `shop-segment-category-matrix` "cannot be joined in one query" and split it into two widgets (2 of 5). The ids are now `generate@8`, `repair@8`, `edit@8`, `edit-repair@8`, `chat@6` and `chat-repair@6`; the prompts of a source with no relation (`generate@6`, `chat@4` and the others) are byte for byte unchanged. The `eval-gate` check fails on this change by design (a prompt change needs before and after reports); the lead runs the 15 cases once after it merges.
+- **Docs:** `docs/model.md` ("Joins: the join prompts", "Running the evals").
+
 ### MySQL and MariaDB: CI, support and the audit of the change (`mysql-adapter`, groups 4 and 5)
 
 - **Changed (CI):** the `integration` job has MySQL 8.4 and MariaDB 11.8 service containers (the digests of `packages/data/test/images/compose.yaml`) and `MYSQL_TEST_URL` and `MARIADB_TEST_URL`; with `CI` set `pnpm --filter @paneloom/data test:integration` starts MySQL 8.4, MariaDB 11.8 and MariaDB 10.11 itself, and a MySQL suite with no server fails instead of skipping. Dependabot watches the compose file. The workflow is still started by hand.

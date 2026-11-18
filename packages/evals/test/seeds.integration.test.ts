@@ -102,6 +102,8 @@ describe("facts about the shop data", () => {
     expect(await one("SELECT count(*)::int FROM eval_shop.employees WHERE manager_id IS NULL")).toBe(1);
     expect((await q("SELECT DISTINCT status FROM eval_shop.orders WHERE lower(status) = 'paid' ORDER BY 1")).map((r) => r["status"])).toEqual(["Paid", "paid"]);
     expect(await one("SELECT count(*)::int FROM eval_shop.products WHERE category_id IS NULL")).toBe(1);
+    // the market that a case filters on: no column called name, and four markets with "EU" among them
+    expect((await q("SELECT market FROM eval_shop.regions ORDER BY 1")).map((r) => r["market"])).toEqual(["APAC", "EU", "LATAM", "US"]);
     // two keys lead to addresses and two to warehouses: a pair of tables with more than one relation
     expect(await one("SELECT count(*)::int FROM eval_shop.orders WHERE billing_address_id <> shipping_address_id")).toBeGreaterThan(0);
     expect(await one("SELECT count(*)::int FROM eval_shop.shipments WHERE origin_id <> destination_id")).toBeGreaterThan(0);
@@ -189,6 +191,10 @@ describe("the static schema of the shop matches the introspection with relations
     expect((real.relations ?? []).some((r) => r.to === "cards")).toBe(false);
     expect(real.tables.find((t) => t.name === "orders")!.columns.find((c) => c.name === "card_id")!.redacted).toBe(true);
     expect(toSourceSchema("shop", real).sources["shop"]!.tables.find((t) => t.name === "orders")!.columns.map((c) => c.name)).not.toContain("card_id");
+    // regions.market is not named `name`, so the personal-data pattern does not hide it ("EU" must be visible to the model)
+    expect(real.tables.find((t) => t.name === "regions")!.columns.map((c) => ({ name: c.name, redacted: c.redacted === true }))).toEqual([
+      { name: "id", redacted: false }, { name: "market", redacted: false }, { name: "country", redacted: false },
+    ]);
   });
   it("the category values and the distinct counts are what introspection returns, by table.column", async () => {
     const adapter = createPostgresAdapter();
@@ -198,6 +204,7 @@ describe("the static schema of the shop matches the introspection with relations
     await conn.close();
     const foundValues = Object.fromEntries(values.tables.flatMap((t) => t.columns.filter((c) => c.values).map((c) => [`${t.name}.${c.name}`, [...c.values!].sort()])));
     expect(foundValues).toEqual(Object.fromEntries(Object.entries(seedCategoryValues.shop).map(([k, v]) => [k, [...v].sort()])));
+    expect(foundValues["regions.market"]).toEqual(["APAC", "EU", "LATAM", "US"]);
     // the introspection counts the first 40 columns only, so a column after them is not reported; every column it reports is in the table, and every column in the table is reported or is one of those
     const all = distinct.tables.flatMap((t) => t.columns.map((c) => ({ name: `${t.name}.${c.name}`, distinct: c.distinct })));
     const foundDistinct = Object.fromEntries(all.filter((c) => (c.distinct ?? 0) > 20).map((c) => [c.name, c.distinct!]));
