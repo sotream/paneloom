@@ -8,7 +8,7 @@ import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
  * smtp.timeoutMs"), so no name ever goes to a real resolver. Kept apart from tester-smtp-resolve.test.ts so the mock does
  * not leak there.
  * Spec: notification-delivery "Other failures (timeout, connection error, …) SHALL be retried"; email-channel
- * "SMTP_TIMEOUT … bounds connect, greeting and send together"; the host name is the TLS name.
+ * "SMTP_TIMEOUT … one deadline for the whole attempt, … covering the lookup, connect, greeting and send together"; the host name is the TLS name.
  */
 
 const dns = vi.hoisted(() => ({ impl: ((): Promise<unknown> => Promise.reject(new Error("unset"))) as (host: string, o?: unknown) => Promise<unknown>, calls: [] as string[] }));
@@ -76,7 +76,7 @@ describe("the SMTP host lookup (node:dns/promises stubbed)", () => {
     expect(srv.commands).toEqual([]);
   });
 
-  it("a slow lookup followed by a silent server still ends as timeout, retried, within lookup plus timeoutMs", async () => {
+  it("One deadline: a 600 ms lookup and a silent server end as timeout after about timeoutMs (1 s), not 1.6 s", async () => {
     const srv = await fakeSmtp({ mode: "none", silent: true });
     servers.push(srv);
     dns.impl = (_h, o: Any) => new Promise((r) => setTimeout(() => r(o?.all ? [{ address: "127.0.0.1", family: 4 }] : { address: "127.0.0.1", family: 4 }), 600));
@@ -84,8 +84,9 @@ describe("the SMTP host lookup (node:dns/promises stubbed)", () => {
     const r: Any = await sendEmail(cfg(srv.port, { tls: "none", timeoutMs: 1000 }) as Any, msg(cert.cert) as Any);
     const took = Date.now() - t0;
     expect(r).toMatchObject({ status: "failed", class: "timeout", final: false });
-    // email-channel bounds "connect, greeting and send together" and does not name the lookup (webhook-channel names
-    // "resolution"); reported as a spec gap. Only the outer bound is pinned here: the lookup time plus one timeoutMs.
-    expect(took).toBeLessThan(600 + 1000 + 700);
+    // email-channel (alerts-and-reports-corrections-4): "one deadline for the whole attempt, started before the host name
+    // is looked up"; "after about 1 second, not 1.6". 400 ms of slack, which still tells 1.0 s from 1.6 s.
+    expect(took).toBeGreaterThanOrEqual(950);
+    expect(took).toBeLessThan(1000 + 400);
   });
 });

@@ -86,16 +86,23 @@ afterAll(async () => {
 });
 
 /**
- * The audit entries of these kinds. audit-log requires that an `alert` or `report` entry holds "sql and params as a run
- * entry holds them", which the canary scenario's "every audit entry" contradicts (reported); those three fields are
- * left out of the check for those two kinds, and every other field and kind is checked.
+ * The audit entries of these kinds. notification-delivery (alerts-and-reports-corrections-4): "the audit entries of kind
+ * alert and report may hold sql and params as a run entry holds them (audit-log), and hold no row, no value of a hidden
+ * column, no source host or name". So for those two kinds the SQL and the parameter canary are allowed in `sql`,
+ * `displaySql` and `params` only, and the rest of the entry is checked like any other.
  */
+const ALLOWED_IN_QUERY_FIELDS: (string | RegExp)[] = ["CANARY-ROW", /\bSELECT\b/, /"notes"\./, "pt_n"];
+const QUERY_FIELDS = ["sql", "displaySql", "params"];
 const auditText = async () => {
   const parts: string[] = [];
   for (const kind of ["alert", "report", "notify", "job"]) {
     const b = (await s.api("GET", `/api/v1/runs?kind=${kind}&limit=200`)).body;
     const rows: Any[] = b.runs ?? b;
-    parts.push(JSON.stringify(kind === "alert" || kind === "report" ? rows.map((r: Any) => Object.fromEntries(Object.entries(r).filter(([k]) => !["sql", "displaySql", "params"].includes(k)))) : rows));
+    if (kind === "alert" || kind === "report") {
+      // the query fields: nothing but the SQL and its parameters (no hidden value, no source name or address)
+      clean(`audit ${kind} query fields`, JSON.stringify(rows.map((r: Any) => QUERY_FIELDS.map((k) => r[k]))), CANARIES.filter((c) => !ALLOWED_IN_QUERY_FIELDS.some((a) => String(a) === String(c))));
+      parts.push(JSON.stringify(rows.map((r: Any) => Object.fromEntries(Object.entries(r).filter(([k]) => !QUERY_FIELDS.includes(k))))));
+    } else parts.push(JSON.stringify(rows));
   }
   return parts.join("\n");
 };
