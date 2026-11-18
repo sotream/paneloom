@@ -14,7 +14,7 @@ Nothing here starts until the owner approves this change and the lead has confir
 - [x] 2.4 `AuditEntry.kind`, `runs.ts` `KINDS` and its message, `audit()` skips `metrics.run` for `notify` and `job`; `metrics.ts` kinds, limit and budget label values, the new series and the gauge at zero (`specs/metrics`).
 - [x] 2.5 `PERMISSIONS` rows (`specs/roles`); the "every registered route has a row" test is extended when the routes land (pull request 6).
 - [x] 2.6 `limits/index.ts`: the `job_action` window; the three send budget kinds (a helper over `Budgets.reserve`, fail closed). Tests for the window, the bad value and the bounded series.
-- [ ] 2.7 `pnpm check` through `heavy.sh`, `pnpm test:integration`.
+- [x] 2.7 `pnpm check` through `heavy.sh`, `pnpm test:integration`.
 
 ## 3. Outbound safety and the notice (pull request 3, about 1.4k lines, no scheduler yet)
 
@@ -31,7 +31,7 @@ Nothing here starts until the owner approves this change and the lead has confir
 - [x] 4.2 `jobs/lease.ts`: the claim statement (`FOR UPDATE SKIP LOCKED`), the heartbeat, the fenced commit, the release; replica id; the store's `now()` returned by the claim. Integration tests with two pools and a stalled runner: one claim for two ticks, a takeover after expiry, a lost lease writes nothing (repro), skew (a replica whose local clock is shifted by `setSystemTime`).
 - [x] 4.3 `jobs/runner.ts`: the loop with tick and jitter, the concurrency, the retry of a slot (3 attempts, 30 s and 2 min), the misfire rules for both kinds, the pause for a revoked creator token, a handler interface that the next pull request fills; start in `lifecycle.ts` after `started`, stop on SIGTERM as in `specs/service-lifecycle` (stop claiming, drain, abort, release, count in the in-flight test); `SCHEDULER_ENABLED`. Tests with a fake handler: misfire (alert one catch-up, report within grace and beyond it), retry classes, graceful and forced stop.
 - [x] 4.4 The `paneloom_scheduler_*` series and the lag gauge wired.
-- [ ] 4.5 `pnpm check` through `heavy.sh`, `pnpm test:integration`.
+- [x] 4.5 `pnpm check` through `heavy.sh`, `pnpm test:integration`.
 
 ## 5. Alerts, reports and the outbox (pull request 5, about 1.4k lines)
 
