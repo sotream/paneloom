@@ -101,6 +101,7 @@ describe("Replace file in the browser", () => {
     if (!ready) ctx.skip();
   });
 
+  // review-fixes-1 ("View data" is the card's link only, not repeated in the menu) supersedes the replace-csv-source list; app-shell adds Currency
   it("the menu of a CSV source has Currency, Replace file, a divider, Delete source; a PostgreSQL source has no Replace file", async () => {
     const name = uniq("menu_csv");
     await uploadSrc(name);

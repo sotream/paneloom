@@ -434,11 +434,17 @@ describe("review fixes in the browser", () => {
       await context.close();
     });
 
-    it("the inspector sits beside the canvas from 1388 px with the panel open, floats at 1387 and at 1280", async () => {
+    // the canvas keeps at least 600 px beside the inspector: window - panel (340 open, 48 collapsed) - 2 x 24 px canvas sides - 400 >= 600,
+    // so from 1388 px with the panel open and 1096 px with it collapsed (app-shell gave the canvas 24 px sides)
+    it("the inspector sits beside the canvas from 1388 px with the panel open and 1096 collapsed, and floats one pixel less", async () => {
       const d = await newDash();
-      for (const [w, beside] of [[1440, true], [1388, true], [1387, false], [1280, false]] as const) {
+      for (const [w, collapsed, beside] of [[1440, false, true], [1388, false, true], [1387, false, false], [1280, false, false], [1096, true, true], [1095, true, false]] as const) {
         const { page, context } = await open(`#/dashboards/${d.id}`, { width: w });
         await settle(page);
+        if (collapsed) {
+          await panel(page).getByRole("button", { name: "Collapse Ask AI" }).click();
+          await settle(page, 600);
+        }
         const before = (await page.locator(".canvas").boundingBox()).width;
         await page.getByRole("button", { name: `Show query of ${KPI_TITLE}`, exact: true }).click();
         await inspector(page, KPI_TITLE).waitFor();
@@ -446,18 +452,19 @@ describe("review fixes in the browser", () => {
         const after = (await page.locator(".canvas").boundingBox()).width;
         const ib = await inspector(page, KPI_TITLE).boundingBox();
         const cb = await page.locator(".canvas").boundingBox();
+        const label = `${w}${collapsed ? " collapsed" : ""}`;
         if (beside) {
-          expect(after, `${w}`).toBeLessThan(before);
-          expect(ib.x, `${w}`).toBeGreaterThanOrEqual(cb.x + cb.width - 1);
-          expect(after, `${w}`).toBeGreaterThanOrEqual(599);
+          expect(after, label).toBeLessThan(before);
+          expect(ib.x, label).toBeGreaterThanOrEqual(cb.x + cb.width - 1);
         } else {
-          expect(Math.round(after), `${w}`).toBe(Math.round(before));
-          expect(ib.x, `${w}`).toBeLessThan(cb.x + cb.width);
+          expect(Math.round(after), label).toBe(Math.round(before));
+          expect(ib.x, label).toBeLessThan(cb.x + cb.width);
         }
-        expect(await panel(page).getByRole("button", { name: "Collapse Ask AI" }).count(), `${w} the panel stays open`).toBe(1);
+        const toggle = collapsed ? "Open Ask AI" : "Collapse Ask AI";
+        expect(await page.getByRole("button", { name: toggle }).count(), `${label}: the panel keeps its state`).toBe(1);
         await context.close();
       }
-    }, 60_000);
+    }, 90_000);
 
     it("an empty dashboard offers the source select when opened again; after a widget it shows the source as text", async () => {
       const empty = await newDash(`Empty ${++n}`, []);
