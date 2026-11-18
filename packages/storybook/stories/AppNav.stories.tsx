@@ -1,0 +1,77 @@
+import { useState } from "react";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { AccountButton, AppNav, Button, IconButton, MenuItem, MoonIcon, NavItem, SunIcon } from "@paneloom/design-system";
+import { Stack } from "./frame.js";
+
+const meta = { title: "AppNav", component: AppNav, parameters: { design: { figma: "AppNav" } } } satisfies Meta<typeof AppNav>;
+export default meta;
+type Story = StoryObj;
+
+type Section = "dashboards" | "sources" | undefined;
+
+function Bar({ section, dark, onPick }: { section: Section; dark?: boolean; onPick?: (s: Section) => void }) {
+  const pick = (s: Section) => (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    onPick?.(s);
+  };
+  return (
+    <AppNav
+      logo={<span>Paneloom</span>}
+      links={
+        <>
+          <NavItem href="#/dashboards" selected={section === "dashboards"} onClick={pick("dashboards")}>
+            Dashboards
+          </NavItem>
+          <NavItem href="#/sources" selected={section === "sources"} onClick={pick("sources")}>
+            Sources
+          </NavItem>
+        </>
+      }
+      actions={
+        <>
+          <Button variant="primary">New dashboard</Button>
+          <IconButton aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} icon={dark ? <SunIcon /> : <MoonIcon />} />
+          <AccountButton name="Admin" header={<><div><strong>Admin</strong></div><div>Signed in with an access token</div></>}>
+            <MenuItem href="#/settings/general">Settings</MenuItem>
+            <MenuItem>Sign out</MenuItem>
+          </AccountButton>
+        </>
+      }
+    />
+  );
+}
+
+/** The three bars the designer drew: Dashboards current, Sources current, and none (Settings: no line). The bar is a `banner` 56 px high on `surface-default` with a 1 px `border-default` bottom line and `space-6` at its sides; the logo, a 32 px gap, the links, then at the right the primary New dashboard, the theme toggle (moon in light, sun in dark) and the account control. The logo here is plain text: the static P is the app's. */
+export const Sections: Story = {
+  render: () => (
+    <Stack>
+      <div style={{ width: "100%" }}><Bar section="dashboards" /></div>
+      <div style={{ width: "100%" }}><Bar section="sources" /></div>
+      <div style={{ width: "100%" }}><Bar section={undefined} /></div>
+    </Stack>
+  ),
+};
+
+function Moving() {
+  const [section, setSection] = useState<Section>("dashboards");
+  return (
+    <div style={{ width: "100%" }}>
+      <Bar section={section} onPick={setSection} />
+    </div>
+  );
+}
+
+/** One 2 px line on the bar's bottom edge moves between the links over the fast duration; with reduced motion it fades out and in again at its new place. Press a link. */
+export const MovingLine: Story = { render: () => <Moving /> };
+
+/** The account control: a 24 px circle on `surface-sunken` with the initial in `control` and `text-muted`, and a chevron-down; named "Account menu", with a tooltip that says the name (Tab to it); the menu keeps the name, the role, "Signed in with an access token", Settings and Sign out. `AccountButton` is a `Menu` underneath: Enter, Space and the arrow keys open it, Escape closes it. */
+export const Account: Story = {
+  render: () => (
+    <div style={{ height: "calc(var(--layout-row-unit) * 3)", display: "flex", justifyContent: "flex-end", width: "100%" }}>
+      <AccountButton name="Ariel" header={<><div><strong>Ariel</strong></div><div>Editor</div></>}>
+        <MenuItem href="#/settings/general">Settings</MenuItem>
+        <MenuItem>Sign out</MenuItem>
+      </AccountButton>
+    </div>
+  ),
+};

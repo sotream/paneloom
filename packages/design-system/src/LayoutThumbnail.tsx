@@ -1,45 +1,60 @@
-import { ChartBar, ChartLine, Hash, ListFilter, Table2, type LucideIcon } from "lucide-react";
+import { LayoutGridIcon } from "./icons.js";
+import { FRAME, placeholderCells, thumbnailCells, type Glyph, type Rect, type ThumbnailCell, type ThumbnailWidget } from "./layout-thumbnail.js";
 
-export type ThumbnailWidget = { x: number; y: number; w: number; h: number; type: string };
+export type { ThumbnailWidget } from "./layout-thumbnail.js";
 export type LayoutThumbnailProps = {
   /** Each widget's position and size on the 12-column grid (`x` the column, `y` the row, `w` columns, `h` rows) and its component name. Nothing else: no title, query or data. */
   widgets: readonly ThumbnailWidget[];
+  /** The dashed variant with "No widgets yet": a dashboard with no widget. Default: `widgets` is empty. */
+  empty?: boolean;
 };
 
-const ICONS: Record<string, LucideIcon> = { KpiCard: Hash, LineChart: ChartLine, BarChart: ChartBar, DataTable: Table2, Filter: ListFilter };
+const bar = (r: Rect, k: string | number) => <rect key={k} className="pl-thumb__bar" x={r.x} y={r.y} width={r.w} height={r.h} />;
 
-// One grid column is 10 units wide and one row 9 units high (about the proportions of the canvas: a column step of 101 px, a row step of 88 px).
-const COL = 10;
-const ROW = 9;
-const GAP = 1.5;
-/** The drawing is at least this high and at most this high, so a one-row dashboard and a very long one still make a card of a similar shape. */
-const MIN_H = 36;
-const MAX_H = 81;
+function glyph(g: Glyph) {
+  switch (g.kind) {
+    case "kpi":
+      return [bar(g.label, "l"), bar(g.value, "v")];
+    case "bars":
+      return g.bars.map(bar);
+    case "table":
+      return [bar(g.head, "h"), ...g.rows.map(bar)];
+    case "line":
+      return <polyline className="pl-thumb__line" points={g.points.map((p) => p.join(",")).join(" ")} />;
+    default:
+      return null;
+  }
+}
+
+function cell(c: ThumbnailCell, i: number) {
+  return (
+    <g key={i} transform={`translate(${c.x} ${c.y})`}>
+      <rect className="pl-thumb__cell" x={0.5} y={0.5} width={c.w - 1} height={c.h - 1} />
+      {glyph(c.glyph)}
+    </g>
+  );
+}
 
 /**
- * The layout of a dashboard as a drawing: a rounded rectangle per widget at its place on the 12-column grid, with a small icon of its
- * component, filled `border-strong`, on a drawing that is `surface-sunken` as a whole with a 1 px `border-default` outline. It shows no data and carries no text, so it is hidden from assistive technology;
- * the card around it names the dashboard.
+ * The layout of a dashboard as a schematic, 16:10 (384 x 240 in a card of a 1200 page), hidden from assistive technology: the card around it names the
+ * dashboard. Each widget is a cell at its place on the 12-column grid with the glyph of its component (`KpiCard` a label bar and a value bar, `LineChart`
+ * a polyline, `BarChart` bars that shorten downwards, `DataTable` a header bar and row bars), the whole on `surface-sunken` with a 1 px `border-default`.
+ * No data and no text, except the label of the `empty` variant. The geometry is `thumbnailCells`; only token variables are used.
  */
-export function LayoutThumbnail({ widgets }: LayoutThumbnailProps) {
-  const rows = Math.max(0, ...widgets.map((w) => w.y + w.h));
-  const height = Math.min(MAX_H, Math.max(MIN_H, rows * ROW));
+export function LayoutThumbnail({ widgets, empty = widgets.length === 0 }: LayoutThumbnailProps) {
   return (
-    <svg className="pl-thumb" viewBox={`0 0 ${12 * COL} ${height}`} preserveAspectRatio="xMidYMin meet" aria-hidden="true" focusable="false">
-      {widgets.map((w, i) => {
-        const x = w.x * COL + GAP / 2;
-        const y = w.y * ROW + GAP / 2;
-        const width = w.w * COL - GAP;
-        const h = w.h * ROW - GAP;
-        const Icon = ICONS[w.type];
-        const size = Math.min(6, width - 2, h - 2);
-        return (
-          <g key={i}>
-            <rect className="pl-thumb__rect" x={x} y={y} width={width} height={h} rx={1.5} />
-            {Icon && size >= 3 && <Icon className="pl-thumb__icon" x={x + 1.5} y={y + 1.5} size={size} strokeWidth={2} />}
-          </g>
-        );
-      })}
-    </svg>
+    <div className={empty ? "pl-thumb pl-thumb--empty" : "pl-thumb"} aria-hidden="true">
+      <svg className="pl-thumb__svg" viewBox={`0 0 ${FRAME.w} ${FRAME.h}`} focusable="false">
+        {empty
+          ? placeholderCells().map((r, i) => <rect key={i} className="pl-thumb__ghost" x={r.x + 0.5} y={r.y + 0.5} width={r.w - 1} height={r.h - 1} />)
+          : thumbnailCells(widgets).map(cell)}
+      </svg>
+      {empty && (
+        <span className="pl-thumb__label pl-t-label">
+          <LayoutGridIcon />
+          No widgets yet
+        </span>
+      )}
+    </div>
   );
 }
