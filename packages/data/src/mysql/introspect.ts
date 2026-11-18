@@ -3,6 +3,7 @@ import {
   DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS,
   isHidden, resolveOptions, type Resolved,
 } from "../introspect-shared.js";
+import { filterRelations, type RawRelation } from "../relations.js";
 import type { IntrospectOptions, LogicalType, Schema, SchemaColumn, SchemaTable } from "../types.js";
 import { SESSION_HARD_MS, inReadSession, type MysqlConnection, type Reader } from "./connection.js";
 import { mapValue } from "./values.js";
@@ -95,10 +96,62 @@ export async function introspect(conn: MysqlConnection, options?: IntrospectOpti
         c.redacted = true;
         delete c.enumValues;
       }
+    const relations = opts.relations && out.length > 0 ? filterRelations(await rawRelations(r, database), out) : opts.relations ? [] : undefined;
     if (opts.samples > 0) await sample(r, database, out, opts);
     if (opts.values) await categoryValues(r, database, out, opts);
     if (opts.distinct) await distinctCounts(r, database, out, opts);
-    return { namespace: database, tables: out, truncated };
+    return { namespace: database, tables: out, truncated, ...(relations && { relations }) };
+  });
+}
+
+/**
+ * The foreign keys of the database (`KEY_COLUMN_USAGE`, both sides in this database) and, from `STATISTICS`, which of them reference a unique key (InnoDB
+ * accepts a foreign key to a non-unique key, which would fan out a join: such a key is not unique here, so the shared filter drops it) and whether the child
+ * table has an index that starts with the key columns in order. A prefix index (`SUB_PART`), a full-text or spatial index and an expression index do not count.
+ * ponytail: an invisible index (MySQL 8 `IS_VISIBLE`) still counts, the column does not exist on MariaDB; the hint is advice only. At most 5 000 key-column rows
+ * and 100 000 index-column rows are read.
+ */
+async function rawRelations(r: Reader, database: string): Promise<RawRelation[]> {
+  const fks = await r.run(
+    `SELECT TABLE_NAME AS t, CONSTRAINT_NAME AS n, COLUMN_NAME AS c, ORDINAL_POSITION AS o, REFERENCED_TABLE_NAME AS rt, REFERENCED_COLUMN_NAME AS rc
+     FROM information_schema.KEY_COLUMN_USAGE
+     WHERE TABLE_SCHEMA = ? AND REFERENCED_TABLE_SCHEMA = ? AND REFERENCED_TABLE_NAME IS NOT NULL
+     ORDER BY CAST(TABLE_NAME AS BINARY), CAST(CONSTRAINT_NAME AS BINARY), ORDINAL_POSITION LIMIT 5000`,
+    [database, database],
+  );
+  if (fks.length === 0) return [];
+  const stats = await r.run(
+    `SELECT TABLE_NAME AS t, INDEX_NAME AS i, NON_UNIQUE AS nu, SEQ_IN_INDEX AS s, COLUMN_NAME AS c, SUB_PART AS sp, INDEX_TYPE AS ty
+     FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ?
+     ORDER BY CAST(TABLE_NAME AS BINARY), CAST(INDEX_NAME AS BINARY), SEQ_IN_INDEX LIMIT 100000`,
+    [database],
+  );
+  // per table, per index, the key columns in order; null for a part that is a prefix or an expression, which makes the index no use for either question
+  const indexes = new Map<string, { unique: boolean; cols: (string | null)[]; plain: boolean }[]>();
+  const byIndex = new Map<string, { unique: boolean; cols: (string | null)[]; plain: boolean }>();
+  for (const x of stats) {
+    const table = text(x["t"]);
+    const key = `${table}\0${text(x["i"])}`;
+    let ix = byIndex.get(key);
+    if (!ix) {
+      ix = { unique: Number(x["nu"]) === 0, cols: [], plain: ["BTREE", "HASH"].includes(text(x["ty"]).toUpperCase()) };
+      byIndex.set(key, ix);
+      indexes.set(table, [...(indexes.get(table) ?? []), ix]);
+    }
+    ix.cols.push(x["c"] === null || x["sp"] !== null ? null : text(x["c"]));
+  }
+  const grouped = new Map<string, RawRelation>();
+  for (const k of fks) {
+    const id = `${text(k["t"])}\0${text(k["n"])}`;
+    const g = grouped.get(id) ?? { name: text(k["n"]), from: text(k["t"]), to: text(k["rt"]), columns: [], childIndexed: false, parentUnique: false };
+    g.columns.push({ from: text(k["c"]), to: text(k["rc"]) });
+    grouped.set(id, g);
+  }
+  return [...grouped.values()].map((g) => {
+    const parentCols = new Set(g.columns.map((c) => c.to));
+    const parentUnique = (indexes.get(g.to) ?? []).some((ix) => ix.unique && ix.plain && ix.cols.length === parentCols.size && ix.cols.every((c) => c !== null && parentCols.has(c)));
+    const childIndexed = (indexes.get(g.from) ?? []).some((ix) => ix.plain && g.columns.every((c, i) => ix.cols[i] === c.from));
+    return { ...g, parentUnique, childIndexed };
   });
 }
 

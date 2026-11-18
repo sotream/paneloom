@@ -4,6 +4,7 @@ import {
   DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS, SENSITIVE,
   isHidden, resolveOptions, type Resolved,
 } from "../introspect-shared.js";
+import { filterRelations, type RawRelation } from "../relations.js";
 import type { IntrospectOptions, LogicalType, Schema, SchemaColumn, SchemaTable } from "../types.js";
 import { assertOpen, mapPgError, namespaceOf, withTransaction, type PostgresConnection } from "./connection.js";
 
@@ -90,14 +91,53 @@ export async function introspect(conn: PostgresConnection, options?: IntrospectO
           delete c.enumValues;
         }
       }
+      const relations = opts.relations ? filterRelations(await rawRelations(client, listed.filter((t) => t.relkind === "r" || t.relkind === "p").map((t) => t.oid), byOid), out) : undefined;
       if (opts.samples > 0) await sample(client, namespaceOf(conn), out, opts);
       if (opts.values) await categoryValues(client, namespaceOf(conn), out, opts);
       if (opts.distinct) await distinctCounts(client, namespaceOf(conn), listed, out, opts);
-      return { namespace: namespaceOf(conn), tables: out, truncated };
+      return { namespace: namespaceOf(conn), tables: out, truncated, ...(relations && { relations }) };
     });
   } catch (err) {
     throw mapPgError(err);
   }
+}
+
+/**
+ * The foreign keys among the listed tables (`pg_constraint`, top-level constraints only, so a partition's clone is not one) and, from `pg_index`, whether the
+ * child table has a valid, plain (not partial, no expression) index whose leading key columns are the constraint's columns in order. Two catalog reads,
+ * no user table. A Postgres foreign key always references a unique key, so `parentUnique` is true; the shared filter applies every other rule.
+ * ponytail: at most 5 000 key-column rows are read; a namespace with more constraints than that is cut in oid order before the filter.
+ */
+async function rawRelations(client: pg.PoolClient, oids: string[], byOid: Map<string, SchemaTable>): Promise<RawRelation[]> {
+  if (oids.length === 0) return [];
+  const fks = await client.query<{ oid: string; name: string; from_oid: string; to_oid: string; att: number; from_col: string; to_col: string }>(
+    `SELECT c.oid::text AS oid, c.conname::text AS name, c.conrelid::text AS from_oid, c.confrelid::text AS to_oid, k.f::int AS att, fa.attname::text AS from_col, ta.attname::text AS to_col
+     FROM pg_constraint c
+     CROSS JOIN LATERAL unnest(c.conkey, c.confkey) WITH ORDINALITY AS k(f, t, ord)
+     JOIN pg_attribute fa ON fa.attrelid = c.conrelid AND fa.attnum = k.f
+     JOIN pg_attribute ta ON ta.attrelid = c.confrelid AND ta.attnum = k.t
+     WHERE c.contype = 'f' AND c.conparentid = 0 AND c.conrelid = ANY($1::oid[]) AND c.confrelid = ANY($1::oid[])
+     ORDER BY c.oid, k.ord LIMIT 5000`,
+    [oids],
+  );
+  const idx = await client.query<{ rel: string; keys: string; n: number }>(
+    `SELECT i.indrelid::text AS rel, i.indkey::text AS keys, i.indnkeyatts::int AS n
+     FROM pg_index i WHERE i.indrelid = ANY($1::oid[]) AND i.indisvalid AND i.indpred IS NULL AND i.indexprs IS NULL LIMIT 20000`,
+    [oids],
+  );
+  const indexes = new Map<string, number[][]>();
+  for (const i of idx.rows) indexes.set(i.rel, [...(indexes.get(i.rel) ?? []), i.keys.split(" ").slice(0, i.n).map(Number)]);
+  const grouped = new Map<string, { raw: RawRelation; atts: number[]; fromOid: string }>();
+  for (const r of fks.rows) {
+    const from = byOid.get(r.from_oid);
+    const to = byOid.get(r.to_oid);
+    if (!from || !to) continue;
+    const g = grouped.get(r.oid) ?? { raw: { name: r.name, from: from.name, to: to.name, columns: [], childIndexed: false, parentUnique: true }, atts: [], fromOid: r.from_oid };
+    g.raw.columns.push({ from: r.from_col, to: r.to_col });
+    g.atts.push(r.att);
+    grouped.set(r.oid, g);
+  }
+  return [...grouped.values()].map((g) => ({ ...g.raw, childIndexed: (indexes.get(g.fromOid) ?? []).some((keys) => g.atts.every((a, i) => keys[i] === a)) }));
 }
 
 async function sample(client: pg.PoolClient, namespace: string, tables: SchemaTable[], opts: Resolved): Promise<void> {

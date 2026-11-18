@@ -49,10 +49,12 @@ export const conformanceFixture = deepFreeze({
     { name: "addresses", columns: [col("id", "number"), col("city", "text")], rows: addresses },
     { name: "orders", columns: [col("id", "number"), col("customer_id", "number", true), col("billing_id", "number"), col("shipping_id", "number"), col("amount", "number")], rows: orders },
   ],
-  // the foreign keys of the join tables as the fixture states them; the constraints themselves are not created yet, so the orphan row loads
+  // The foreign keys of the join tables, as the introspection must list them. The adapter's setup creates them after the rows are loaded, so the orphan row
+  // (order 5, customer 99) loads: Postgres adds each constraint `NOT VALID`, MySQL and MariaDB add it with `FOREIGN_KEY_CHECKS = 0`. `orders.customer_id` has an
+  // index (`orders_customer_idx`); the two keys to `addresses` have none (a server that indexes every foreign key says so with `foreignKeysIndexed`). In the order of the introspection: `from`, then `name`.
   relations: [
-    { name: "orders_customer_fk", from: "orders", to: "customers", columns: [{ from: "customer_id", to: "id" }], childIndexed: false },
     { name: "orders_billing_fk", from: "orders", to: "addresses", columns: [{ from: "billing_id", to: "id" }], childIndexed: false },
+    { name: "orders_customer_fk", from: "orders", to: "customers", columns: [{ from: "customer_id", to: "id" }], childIndexed: true },
     { name: "orders_shipping_fk", from: "orders", to: "addresses", columns: [{ from: "shipping_id", to: "id" }], childIndexed: false },
   ],
 });
