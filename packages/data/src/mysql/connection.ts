@@ -202,6 +202,30 @@ async function killQuery(st: State, threadId: number): Promise<void> {
   }
 }
 
+/**
+ * A pooled session, or `cancelled` at once when the signal fires while the pool is still waiting (for a slot or for the handshake). A session that
+ * arrives after that is destroyed, never used and never returned to the pool; destroying it frees its slot.
+ */
+function checkout(pool: mysql.Pool, signal: AbortSignal | undefined): Promise<Session> {
+  const got = pool.getConnection();
+  if (signal === undefined) return got;
+  return new Promise<Session>((resolve, reject) => {
+    const onAbort = () => reject(new DataError("cancelled", "The query was cancelled.", { sqlState: "70100" }));
+    signal.addEventListener("abort", onAbort, { once: true });
+    got.then(
+      (c) => {
+        signal.removeEventListener("abort", onAbort);
+        if (signal.aborted) c.destroy();
+        else resolve(c);
+      },
+      (err: unknown) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(err);
+      },
+    );
+  });
+}
+
 type Work<T> = (c: Session, ctl: { killed(): void; aborted(): boolean }) => Promise<T>;
 
 /**
@@ -219,8 +243,9 @@ async function readSession<T>(
   if (opts.signal?.aborted) throw new DataError("cancelled", "The query was cancelled.");
   let c: Session;
   try {
-    c = await st.pool.getConnection();
+    c = await checkout(st.pool, opts.signal);
   } catch (err) {
+    if (err instanceof DataError && err.code === "cancelled") throw err;
     throw st.closed ? new DataError("connection_closed", "The connection is closed.") : mapMysqlError(err, "connection_failed");
   }
   st.sessions.add(c);
