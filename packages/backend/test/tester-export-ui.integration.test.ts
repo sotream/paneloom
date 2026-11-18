@@ -182,7 +182,7 @@ describe("the Export data section", () => {
     await context.close();
   });
 
-  it("busy: both buttons disabled and aria-busy, Preparing..., the status, no second request; Cancel aborts, clears, re-enables, no Notice, focus on the pressed button", async () => {
+  it("busy: both buttons disabled and aria-busy, Preparing…, the status, no second request; Cancel aborts, clears, re-enables, no Notice, focus on the pressed button", async () => {
     const { page, context, exports } = await openDash();
     const region = await openQuery(page, "By stage");
     let release: () => void = () => undefined;
@@ -199,7 +199,7 @@ describe("the Export data section", () => {
     const xlsx = region.getByRole("button", { name: /Download Excel|Preparing/ }).last();
     await region.getByRole("button", { name: "Download CSV" }).click();
     await region.getByText("Preparing your file. This can take a few seconds.").waitFor();
-    expect(await region.getByRole("button", { name: "Preparing..." }).count()).toBe(1);
+    expect(await region.getByRole("button", { name: "Preparing…" }).count()).toBe(1);
     for (const b of [csv, xlsx]) {
       expect(await b.isDisabled()).toBe(true);
       expect(await b.getAttribute("aria-busy")).toBe("true");
