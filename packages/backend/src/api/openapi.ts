@@ -41,7 +41,7 @@ export const operations: Doc = {
     put: { summary: "Change settings", body: ["includeSamples", "redactColumns", "categoryValues"], codes: [200, 400, 413, 415, ...err] },
   },
   "/api/v1/dashboards": {
-    get: { summary: "List dashboards, each with its layout (x, y, w, h, type per widget) and widgetCount, no titles, queries or data; sourceId limits the list to one source", query: ["sourceId?"], codes: [200, 400, ...err] },
+    get: { summary: "List dashboards, each with its layout (x, y, w, h, type per widget) and widgetCount, no titles, queries or data; sourceId limits the list to one source", query: ["sourceId?", "limit?", "offset?"], codes: [200, 400, ...err] },
     post: { summary: "Store a dashboard", body: ["sourceId", "dashboard"], codes: [201, 400, 404, 413, 415, 422, 502, ...err] },
   },
   "/api/v1/dashboards/{id}": {
@@ -49,7 +49,7 @@ export const operations: Doc = {
     put: { summary: "Save a new version", body: ["baseVersion", "dashboard", "change?"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
     delete: { summary: "Delete a dashboard", codes: [204, 404, ...err] },
   },
-  "/api/v1/dashboards/{id}/versions": { get: { summary: "List versions, each with the widget it changed and what a person changed; widgetId limits the list to one widget", query: ["widgetId?"], codes: [200, 400, 404, ...err] } },
+  "/api/v1/dashboards/{id}/versions": { get: { summary: "List versions, each with the widget it changed and what a person changed; widgetId limits the list to one widget", query: ["widgetId?", "limit?", "offset?"], codes: [200, 400, 404, ...err] } },
   "/api/v1/dashboards/{id}/versions/{version}": { get: { summary: "Get one version", codes: [200, 404, ...err] } },
   "/api/v1/dashboards/{id}/revert": {
     post: { summary: "Revert to an earlier version (as a new version)", body: ["toVersion", "change?"], codes: [200, 400, 404, 409, 413, 415, ...err] },

@@ -310,12 +310,23 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
       { role: "user", content: `<issues>\n${escapeJson(issues.slice(0, k))}\n</issues>\nAnswer again with the corrected JSON only.` },
     ];
   };
-  const size = (n: number, k: number) => messages(n, k).reduce((a, m) => a + m.content.length, 0);
-
+  // Sizes by arithmetic, not by rebuilding the messages for every (tables, issues) pair: the escape is per character, so the length of the schema block is the sum
+  // of the lengths of its parts. Audit L6: the rebuild took seconds on a wide schema.
   const maxN = Math.min(total, promptLimits.tablesMax);
+  const tableLen = tableObjs.slice(0, maxN).map((t) => escapeJson(t.obj).length);
+  const schemaFixed = escapeJson({ source: input.source, tables: [] }).length; // `{"source":S,"tables":[]}`
+  const omittedFixed = escapeJson({ omittedTables: 0 }).length; // `{"omittedTables":0}`: the comma replaces the braces, the digit count is added below
+  const schemaLen = (nn: number, tablesSum: number): number =>
+    "<schema>\n".length + schemaFixed + tablesSum + Math.max(nn - 1, 0) + (total - nn > 0 ? omittedFixed - 1 + String(total - nn).length - 1 : 0) + "\n</schema>".length;
+  const fixedLen = system.length + firstUser(0).length - schemaLen(0, 0) + previous.length;
+  const sums = [0];
+  for (let i = 0; i < maxN; i++) sums.push(sums[i]! + tableLen[i]!);
+  const issuesLen = (kk: number): number => (repair ? `<issues>\n${escapeJson(issues.slice(0, kk))}\n</issues>\nAnswer again with the corrected JSON only.`.length : 0);
+  const budget = chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars;
   let k = issues.length;
   const fit = (kk: number): number => {
-    for (let n = maxN; n >= 0; n--) if (size(n, kk) <= (chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars)) return n;
+    const rest = fixedLen + issuesLen(kk);
+    for (let n = maxN; n >= 0; n--) if (rest + schemaLen(n, sums[n]!) <= budget) return n;
     return -1;
   };
   let n = fit(k);
