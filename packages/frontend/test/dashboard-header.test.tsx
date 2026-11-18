@@ -25,9 +25,13 @@ describe("the dashboard page header", () => {
   it("has the back link, the title, the metadata row and the menu", async () => {
     renderApp(setup(), { hash: "#/dashboards/d1", now: () => NOW });
     const h1 = await screen.findByRole("heading", { level: 1, name: "CRM overview" });
-    expect(screen.getByRole("link", { name: "‹ Dashboards" }).getAttribute("href")).toBe("#/dashboards");
-    const meta = h1.closest("main")!.querySelector(".screen-meta")!;
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Dashboards" }).getAttribute("href")).toBe("#/dashboards");
+    const meta = h1.closest("main")!.querySelector(".pl-page-header__meta")!;
     expect(meta.textContent).toBe(`CRM · ${D.widgets.length} widgets · Updated 2 d ago`);
+    // top to bottom: the link, the title with the ⋯ button at its right, the meta row (the nested page header)
+    const order = [...h1.closest("main")!.querySelectorAll(".pl-page-header__back, h1, .pl-menu__button, .pl-page-header__meta")].map((e) => (e.tagName === "H1" ? "h1" : e.className.split(" ")[0]));
+    expect(order).toEqual(["pl-page-header__back", "h1", "pl-icon-button", "pl-page-header__meta"]);
+    expect(h1.closest(".pl-page-header")!.classList.contains("pl-page-header--nested")).toBe(true);
   });
 
   it("the menu, in order: Rename, Duplicate, Copy link, Copy for AI, Version history, a divider, Delete dashboard", async () => {
