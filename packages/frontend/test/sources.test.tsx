@@ -53,29 +53,26 @@ describe("sources list", () => {
 
   it("the two lines of a card: type, size and currency; Uploaded or Connected, and how many dashboards use it", async () => {
     const api = setup([
-      { ...SRC, currency: "USD", createdAt: "2026-10-01T10:00:00.000Z" },
-      { ...SALES, currency: "UAH", createdAt: "2026-10-02T10:00:00.000Z", dataset: { table: "sales", rowCount: 3808, columns: new Array(15).fill(0) } },
-      { ...SRC, id: "s3", key: "erp", name: "ERP", createdAt: "2026-10-02T10:00:00.000Z" },
+      { ...SRC, currency: "USD", createdAt: "2026-10-01T10:00:00.000Z", dashboardCount: 1 },
+      { ...SALES, currency: "UAH", createdAt: "2026-10-02T10:00:00.000Z", dataset: { table: "sales", rowCount: 3808, columns: new Array(15).fill(0) }, dashboardCount: 201 },
+      { ...SRC, id: "s3", key: "erp", name: "ERP", createdAt: "2026-10-02T10:00:00.000Z", dashboardCount: 0 },
     ]);
-    const d = (id: string, sourceId: string) => ({ id, sourceId, title: id, version: 1, updatedAt: "x", widgetCount: 1, layout: [] });
-    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [d("a", "s1"), d("b", "s2"), d("c", "s2")] } });
     renderApp(api, { hash: "#/sources", now: () => Date.parse("2026-10-03T12:00:00.000Z") });
     await screen.findByRole("link", { name: "View data of CRM" });
     const lines = [...document.querySelectorAll(".pl-scard")].map((c) => [...c.querySelectorAll(".pl-scard__meta")].map((p) => p.textContent));
     expect(lines).toEqual([
       ["PostgreSQL · USD", "Connected 2 d ago · Used in 1 dashboard"],
-      ["CSV · 3,808 rows · 15 columns · UAH", "Uploaded 1 d ago · Used in 2 dashboards"],
+      ["CSV · 3,808 rows · 15 columns · UAH", "Uploaded 1 d ago · Used in 201 dashboards"],
       ["PostgreSQL", "Connected 1 d ago · Not used yet"],
     ]);
   });
 
-  it("when the dashboards cannot be counted the card leaves 'Used in' out", async () => {
-    const api = setup([SRC]);
-    api.on("GET", "/api/v1/dashboards", { status: 500 });
+  it("the page counts nothing itself: no request to the dashboards list", async () => {
+    const api = setup([{ ...SRC, dashboardCount: 2 }]);
     renderApp(api, { hash: "#/sources" });
     await screen.findByRole("link", { name: "View data of CRM" });
-    expect(document.querySelectorAll(".pl-scard__meta")[1]!.textContent).toMatch(/^Connected /);
-    expect(document.querySelectorAll(".pl-scard__meta")[1]!.textContent).not.toContain("Used in");
+    expect(document.querySelectorAll(".pl-scard__meta")[1]!.textContent).toMatch(/Used in 2 dashboards$/);
+    expect(api.callsTo("GET", "/api/v1/dashboards")).toHaveLength(0);
   });
 
   it("the type map is the design system's: one more entry gives a source of that type its tile and label", async () => {

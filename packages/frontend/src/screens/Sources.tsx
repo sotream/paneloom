@@ -123,13 +123,7 @@ export function Sources() {
   const { api, now } = useEnv();
   const admin = useCan("admin");
   const editor = useCan("editor");
-  // the sources, and how many dashboards use each (counted here from the dashboards list: no API change); a failed count leaves "Used in" out
-  const [load, reload, set] = useLoad(async (signal) => {
-    const [list, dashboards] = await Promise.all([api.listSources(signal), api.listDashboards(signal).catch((e: unknown) => (isAbort(e) ? Promise.reject(e) : undefined))]);
-    const used = dashboards && new Map<string, number>();
-    dashboards?.dashboards.forEach((d) => used!.set(d.sourceId, (used!.get(d.sourceId) ?? 0) + 1));
-    return { sources: list.sources, used };
-  }, []);
+  const [load, reload, set] = useLoad(async (signal) => ({ sources: (await api.listSources(signal)).sources }), []);
   const [dialog, setDialog] = useState<"pg" | "csv" | SourceView | null>(null);
   const [currencyOf, setCurrencyOf] = useState<SourceView>();
   const [replacing, setReplacing] = useState<SourceView>();
@@ -139,7 +133,6 @@ export function Sources() {
   const [newId, setNewId] = useState<string>();
   const items = useRef(new Map<string, HTMLLIElement>());
   const sources = load.state === "ok" ? load.data.sources : [];
-  const used = load.state === "ok" ? load.data.used : undefined;
   const setSources = (next: SourceView[]) => load.state === "ok" && set({ ...load.data, sources: next });
 
   useEffect(() => {
@@ -147,22 +140,22 @@ export function Sources() {
   }, [focusId, sources.length]);
 
   const added = (s: SourceView) => {
-    setSources([...sources, s]);
+    setSources([...sources, { dashboardCount: 0, ...s }]);
     setFocusId(s.id);
     setNewId(s.id);
     setDialog(null);
   };
 
-  /** "Uploaded 2 h ago · Used in 2 dashboards": a CSV was uploaded, a database connected; "Not used yet" for none; the count is left out when it could not be loaded. */
+  /** "Uploaded 2 h ago · Used in 2 dashboards": a CSV was uploaded, a database connected; "Not used yet" for none; the count is `dashboardCount` of the list. */
   const status = (s: SourceView) => {
-    const n = used?.get(s.id) ?? 0;
+    const n = s.dashboardCount;
     return (
       <>
         {s.type === "csv" ? "Uploaded " : "Connected "}
         <time dateTime={s.createdAt} title={new Date(s.createdAt).toLocaleString("en-US")}>
           {relativeTime(new Date(s.createdAt).getTime(), now())}
         </time>
-        {used && ` · ${n === 0 ? "Not used yet" : `Used in ${n} ${n === 1 ? "dashboard" : "dashboards"}`}`}
+        {n !== undefined && ` · ${n === 0 ? "Not used yet" : `Used in ${n} ${n === 1 ? "dashboard" : "dashboards"}`}`}
       </>
     );
   };
@@ -281,7 +274,7 @@ export function Sources() {
           source={currencyOf}
           onCancel={() => setCurrencyOf(undefined)}
           onSaved={(u) => {
-            setSources(sources.map((x) => (x.id === u.id ? u : x)));
+            setSources(sources.map((x) => (x.id === u.id ? { ...x, ...u } : x)));
             setCurrencyOf(undefined);
           }}
         />
@@ -295,7 +288,7 @@ export function Sources() {
             setReplacing(undefined);
           }}
           onDone={(u) => {
-            setSources(sources.map((x) => (x.id === u.id ? u : x)));
+            setSources(sources.map((x) => (x.id === u.id ? { ...x, ...u } : x)));
             setReplaced(`Replaced the file of ${u.name}. ${u.dataset?.rowCount ?? 0} rows, ${u.dataset?.columns.length ?? 0} columns.`);
             setReplacing(undefined);
           }}
