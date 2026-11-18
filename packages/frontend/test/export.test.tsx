@@ -92,7 +92,7 @@ describe("the Export data section", () => {
   it("is busy and cancels with no message; a cut file warns; a 429 says it in words", async () => {
     const { a, user, panel } = await open("editor", (x) => x.on("POST", route, never));
     await user.click(within(panel).getByRole("button", { name: "Download Excel" }));
-    const pressed = within(panel).getByRole("button", { name: "Preparing..." });
+    const pressed = within(panel).getByRole("button", { name: "Preparing…" });
     expect(pressed.getAttribute("aria-busy")).toBe("true");
     expect((within(panel).getByRole("button", { name: "Download CSV" }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(panel).getByText("Preparing your file. This can take a few seconds.")).toBeTruthy();
