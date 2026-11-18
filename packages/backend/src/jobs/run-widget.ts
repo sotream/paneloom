@@ -18,7 +18,7 @@ export type RunClass =
 type Result = { columns: { alias: string; kind: string; type: string }[]; rows: Record<string, unknown>[]; truncated?: boolean };
 export type WidgetRun =
   | { ok: true; result: Result; widget: Widget; currency: string | null }
-  | { ok: false; errorClass: RunClass };
+  | { ok: false; errorClass: RunClass; /** A 429 of the run slots or the source budget, for a route to pass through. */ rejection?: ApiError };
 
 /** An `executeWidget` failure as a class: the hidden-column refusal arrives as `query_rejected` with its data code in the sentence. */
 export function classOf(err: unknown): RunClass {
@@ -44,6 +44,6 @@ export const createWidgetRunner = (deps: ApiDeps): WidgetRunner => async (jobId,
     const done = await executeWidget(deps, caller, dashboard, widget, [], { kind, extras: false });
     return { ok: true, result: done.result as Result, widget, currency: done.source.currency };
   } catch (err) {
-    return { ok: false, errorClass: classOf(err) };
+    return { ok: false, errorClass: classOf(err), ...(err instanceof ApiError && err.status === 429 ? { rejection: err } : {}) };
   }
 };
