@@ -4,10 +4,10 @@ Dependency order: `1`, `2`, `3` are inside the backend pull request(s) of `per-r
 
 ## 1. Migration and fixture (amends `per-resource-access` 1.1; mandatory in group 1)
 
-- [ ] 1.1 `0017_resource_access.sql` adds to `jobs`: `created_by_groups text[] NOT NULL DEFAULT '{}'` and `created_by_role text` (nullable, no default, no check beyond what the role column elsewhere uses). Test: a job that existed before the migration has `{}` and NULL
-- [ ] 1.2 Fixture `packages/backend/test/fixtures/upgrade/store-0016-v2.sql`: a pure `pg_dump` (same options and clean-up as the other fixtures) of the store at migrations up to `0016_alerts_reports`, dashboards at version 2, test values only; no row written through the API. `upgrade-fixture.test.ts` (`missingFixture`, needs a fixture ending at the newest migration minus one) fails without it
-- [ ] 1.3 `packages/backend/test/fixtures/upgrade/README.md`: a paragraph "Generation `0016-v2`" (commit it was made from, the commands, "restored by `upgrade-0016.integration.test.ts`"); the README test checks that every fixture file is named in it
-- [ ] 1.4 `packages/backend/test/upgrade-0016.integration.test.ts`: restores the fixture, inserts the rows the dump lacks (a job with a creator, a dashboard whose first version has an actor for the `owner_id` backfill, a job with a NULL creator), migrates, asserts every dashboard and source `open`, the backfill, `created_by_groups = '{}'` and `created_by_role IS NULL` on the inserted jobs, and the "An upgrade" scenario's lists
+- [x] 1.1 `0017_resource_access.sql` adds to `jobs`: `created_by_groups text[] NOT NULL DEFAULT '{}'` and `created_by_role text` (nullable, no default, no check beyond what the role column elsewhere uses). Test: a job that existed before the migration has `{}` and NULL
+- [x] 1.2 Fixture `packages/backend/test/fixtures/upgrade/store-0016-v2.sql`: a pure `pg_dump` (same options and clean-up as the other fixtures) of the store at migrations up to `0016_alerts_reports`, dashboards at version 2, test values only; no row written through the API. `upgrade-fixture.test.ts` (`missingFixture`, needs a fixture ending at the newest migration minus one) fails without it
+- [x] 1.3 `packages/backend/test/fixtures/upgrade/README.md`: a paragraph "Generation `0016-v2`" (commit it was made from, the commands, "restored by `upgrade-0016.integration.test.ts`"); the README test checks that every fixture file is named in it
+- [x] 1.4 `packages/backend/test/upgrade-0016.integration.test.ts`: restores the fixture, inserts the rows the dump lacks (a job with a creator, a dashboard whose first version has an actor for the `owner_id` backfill, a job with a NULL creator), migrates, asserts every dashboard and source `open`, the backfill, `created_by_groups = '{}'` and `created_by_role IS NULL` on the inserted jobs, and the "An upgrade" scenario's lists
 
 ## 2. The claim check (amends `per-resource-access` 1.9)
 
@@ -41,7 +41,7 @@ Dependency order: `1`, `2`, `3` are inside the backend pull request(s) of `per-r
 
 ## 6. Living spec
 
-- [ ] 6.1 `internal-store` "The tables of jobs": the fixture rule is the newest-1 rule, no file name (the delta of this change). Not stated there and left alone: the requirement still says migration `0015_alerts_reports.sql` while the file is `0016_alerts_reports.sql` (the text hedges with "the next free number when it is written")
+- [x] 6.1 `internal-store` "The tables of jobs": the fixture rule is the newest-1 rule, no file name (the delta of this change). Not stated there and left alone: the requirement still says migration `0015_alerts_reports.sql` while the file is `0016_alerts_reports.sql` (the text hedges with "the next free number when it is written")
 
 ## Open questions
 
