@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { AccountButton, IconButton, MoonIcon, NavItem, SunIcon } from "@paneloom/design-system";
 import { useCan } from "./env.js";
 import { useTheme } from "./theme.js";
@@ -39,8 +40,10 @@ export function NewDashboardTop({ onNavigate }: { onNavigate: (href: string) => 
 
 export function ThemeToggle() {
   const { dark, set } = useTheme();
+  // the incoming icon turns in only after the first click here, so a page load shows it at rest
+  const [turn, setTurn] = useState(false);
   const label = dark ? "Switch to light theme" : "Switch to dark theme";
-  return <IconButton icon={dark ? <SunIcon /> : <MoonIcon />} aria-label={label} onClick={() => set(dark ? "light" : "dark")} />;
+  return <IconButton icon={dark ? <SunIcon turn={turn} /> : <MoonIcon turn={turn} />} aria-label={label} onClick={() => { setTurn(true); set(dark ? "light" : "dark"); }} />;
 }
 
 const ROLE_LABEL: Record<Role, string> = { viewer: "Viewer", editor: "Editor", admin: "Admin" };
