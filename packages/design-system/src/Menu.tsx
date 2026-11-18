@@ -9,11 +9,11 @@ const Close = createContext<() => void>(() => {});
 export type MenuProps = {
   /** The accessible name of the button, for example "Dashboard actions". */
   label: string;
-  /** `icon` is a 28 px icon button with "⋯" (a tooltip says `label`); `text` is a ghost button that shows `text` and a chevron. */
-  trigger?: "icon" | "text";
-  /** With `trigger="text"`: what the button shows (a name). */
+  /** `icon` is a 28 px icon button with "⋯" (a tooltip says `label`); `text` is a ghost button that shows `text` and a chevron; `avatar` is the account control: `text` (one letter) in a 24 px circle and a chevron. */
+  trigger?: "icon" | "text" | "avatar";
+  /** With `trigger="text"`: what the button shows (a name). With `avatar`: the initial. */
   text?: ReactNode;
-  /** With `trigger="text"`: a tooltip for the button (the full name when `text` is cut). */
+  /** With `trigger="text"` or `"avatar"`: a tooltip for the button (the full name when `text` is cut). */
   tooltip?: string;
   /** Which edge of the button the menu lines up with. Default `end`. */
   align?: "start" | "end";
@@ -117,6 +117,15 @@ export function Menu({ label, trigger = "icon", text, tooltip, align = "end", he
         <Tooltip text={label}>
           <button {...common} aria-label={label} className="pl-icon-button pl-menu__button">
             <Ellipsis className="pl-icon" size={16} aria-hidden="true" />
+          </button>
+        </Tooltip>
+      ) : trigger === "avatar" ? (
+        <Tooltip text={tooltip ?? ""}>
+          <button {...common} aria-label={label} className="pl-account pl-menu__button">
+            <span className="pl-account__avatar pl-t-control" aria-hidden="true">
+              {text}
+            </span>
+            <ChevronDownIcon />
           </button>
         </Tooltip>
       ) : (

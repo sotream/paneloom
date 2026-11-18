@@ -1,4 +1,11 @@
-/* LayoutThumbnail: the whole drawing sits on the sunken surface with a 1 px default outline; the widgets are border-strong rectangles with their type icon. Only token variables. */
-.pl-thumb { display: block; box-sizing: border-box; width: 100%; height: auto; background: var(--color-surface-sunken); border: 1px solid var(--color-border-default); border-radius: var(--radius-control); }
-.pl-thumb__rect { fill: var(--color-border-strong); }
-.pl-thumb__icon { color: var(--color-icon-muted); }
+/* LayoutThumbnail: the frame is 16:10 on the sunken surface with a 1 px default border; the schematic is an SVG over the frame's padding box (382 x 238 units, scaled with the frame).
+   Cells are surface-default with a default border; bars and the line are border-strong. The strokes keep 1 px at any size. Only token variables; the 16:10 is --pl-thumb-ratio (app-shell.css). */
+.pl-thumb { position: relative; box-sizing: border-box; width: 100%; aspect-ratio: var(--pl-thumb-ratio); overflow: clip; background: var(--color-surface-sunken); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }
+.pl-thumb__svg { display: block; width: 100%; height: 100%; }
+.pl-thumb__cell { fill: var(--color-surface-default); stroke: var(--color-border-default); stroke-width: 1px; vector-effect: non-scaling-stroke; rx: var(--radius-control); }
+.pl-thumb__bar { fill: var(--color-border-strong); rx: var(--radius-mark); }
+.pl-thumb__line { fill: none; stroke: var(--color-border-strong); stroke-width: 1.5px; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+/* the empty variant: five dashed outlines (border-strong at 70%, a mix: the stylesheets use no opacity) behind a centred label */
+.pl-thumb__ghost { fill: none; stroke: color-mix(in srgb, var(--color-border-strong) 70%, transparent); stroke-width: 1px; stroke-dasharray: 4 3; vector-effect: non-scaling-stroke; rx: var(--radius-control); }
+.pl-thumb__label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 6px; padding: var(--space-1) 10px; white-space: nowrap; background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-control); color: var(--color-text-subtle); }
+.pl-thumb__label .pl-icon { color: var(--color-icon-muted); }

@@ -1,0 +1,227 @@
+import { createRef } from "react";
+import { render, screen, within } from "@testing-library/react";
+import { userEvent } from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import {
+  AccountButton, AppNav, Button, DashboardCard, DatabaseIcon, EmptyState, LayoutGridIcon, Menu, MenuItem, NavItem, PageHeader, PlusIcon, SOURCE_TYPES, SourceCard,
+  dashboardMeta, initialOf, sourceTypeLabel,
+} from "../src/index.js";
+import { readStyle } from "./helpers.js";
+
+describe("NavItem and AppNav", () => {
+  it("a link is current only when selected, and has its own line only with `indicator`", () => {
+    const { container, rerender } = render(<NavItem href="#/sources">Sources</NavItem>);
+    const a = screen.getByRole("link", { name: "Sources" });
+    expect(a.getAttribute("aria-current")).toBeNull();
+    rerender(<NavItem href="#/sources" selected>Sources</NavItem>);
+    expect(a.getAttribute("aria-current")).toBe("page");
+    expect(container.querySelector(".pl-nav-item__line")).toBeNull();
+    rerender(<NavItem href="#/sources" selected indicator>Sources</NavItem>);
+    expect(container.querySelectorAll(".pl-nav-item__line")).toHaveLength(1);
+    rerender(<NavItem href="#/sources" indicator>Sources</NavItem>);
+    expect(container.querySelector(".pl-nav-item__line")).toBeNull();
+  });
+
+  it("a link's width cannot change between states: no state rule sets weight, padding, border or font", () => {
+    const css = readStyle("app-nav.css");
+    const stateRules = [...css.matchAll(/(\.pl-nav-item[^{,]*(?::hover|\[aria-current="page"\]|:focus-visible)[^{]*)\{([^}]*)\}/g)];
+    expect(stateRules.length).toBeGreaterThanOrEqual(2);
+    for (const [, , body] of stateRules) expect(body).not.toMatch(/font|padding|border|margin|letter-spacing|width/);
+    expect(css).toMatch(/\.pl-nav-item \{[^}]*min-height: var\(--pl-topbar\)/);
+  });
+
+  it("the bar is a banner with the logo, the links in a navigation and the actions; one line, only for the current link", () => {
+    const bar = (current: boolean) => (
+      <AppNav logo={<span>Paneloom</span>} links={<><NavItem href="#/dashboards" selected={current}>Dashboards</NavItem><NavItem href="#/sources">Sources</NavItem></>} actions={<Button variant="primary">New dashboard</Button>} />
+    );
+    const { container, rerender } = render(bar(true));
+    expect(screen.getByRole("banner")).toBeTruthy();
+    const nav = screen.getByRole("navigation", { name: "Main" });
+    expect(within(nav).getAllByRole("link").map((l) => l.textContent)).toEqual(["Dashboards", "Sources"]);
+    expect(screen.getByRole("button", { name: "New dashboard" })).toBeTruthy();
+    expect(container.querySelectorAll(".pl-appnav__line")).toHaveLength(1);
+    expect(container.querySelector(".pl-nav-item__line")).toBeNull();
+    expect(container.querySelector(".pl-appnav__line")!.getAttribute("data-on")).toBe("true");
+    rerender(bar(false)); // Settings: no current link, no line
+    expect(container.querySelectorAll(".pl-appnav__line")).toHaveLength(1);
+    expect(container.querySelector(".pl-appnav__line")!.getAttribute("data-on")).toBe("false");
+  });
+
+  it("the bar is 56 high with a 1 px border-default bottom line and space-6 at its sides", () => {
+    const css = readStyle("app-nav.css");
+    expect(css).toMatch(/\.pl-appnav \{[^}]*height: var\(--pl-topbar\)[^}]*padding: 0 var\(--space-6\)[^}]*border-bottom: 1px solid var\(--color-border-default\)/);
+    expect(readStyle("chat.css")).toContain("--pl-topbar: 56px");
+  });
+});
+
+describe("AccountButton", () => {
+  it("the initial: the first letter, upper case; none gives a question mark", () => {
+    expect([initialOf("Ariel"), initialOf("  ada lovelace"), initialOf("élan"), initialOf("")]).toEqual(["A", "A", "É", "?"]);
+  });
+
+  it("shows the initial, is named Account menu, says the name in its tooltip and in the menu's header, and keeps the menu keys", async () => {
+    const user = userEvent.setup();
+    render(
+      <AccountButton name="Ariel" header={<strong>Ariel</strong>}>
+        <MenuItem>Sign out</MenuItem>
+      </AccountButton>,
+    );
+    const button = screen.getByRole("button", { name: "Account menu" });
+    expect(button.textContent).toBe("A");
+    await user.tab();
+    expect(screen.getByRole("tooltip").textContent).toBe("Ariel");
+    await user.keyboard("{Enter}");
+    expect(screen.getByRole("menu", { name: "Account menu" })).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe("Sign out");
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(button);
+  });
+});
+
+describe("PageHeader", () => {
+  it("the title is the h1, focusable by code, and a top header has the action and no link back", () => {
+    const ref = createRef<HTMLHeadingElement>();
+    render(<PageHeader title="Sources" titleRef={ref} action={<Button icon={<PlusIcon />}>Add source</Button>} parent={{ label: "Home", href: "#/" }} menu={<span>menu</span>} meta="meta" />);
+    const h1 = screen.getByRole("heading", { level: 1, name: "Sources" });
+    expect(ref.current).toBe(h1);
+    expect(h1.getAttribute("tabindex")).toBe("-1");
+    expect(screen.getByRole("button", { name: "Add source" })).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.queryByText("menu")).toBeNull();
+    expect(screen.queryByText("meta")).toBeNull();
+  });
+
+  it("a nested header has the link to the parent, the title, the menu and the meta row, in that order", () => {
+    const { container } = render(
+      <PageHeader level="nested" title="Sales overview" parent={{ label: "Dashboards", href: "#/dashboards" }} menu={<Menu label="Dashboard actions"><MenuItem>Rename</MenuItem></Menu>} meta="Sales CRM · 7 widgets · Updated now" />,
+    );
+    const link = screen.getByRole("link", { name: "Dashboards" });
+    expect(link.getAttribute("href")).toBe("#/dashboards");
+    const order = [...container.querySelectorAll(".pl-page-header__back, h1, button, .pl-page-header__meta")].map((e) => (e.tagName === "H1" ? "H1" : e.className));
+    expect(order[0]).toContain("pl-page-header__back");
+    expect(order[1]).toBe("H1");
+    expect(order[2]).toContain("pl-menu__button");
+    expect(order[3]).toContain("pl-page-header__meta");
+    expect(container.querySelector(".pl-page-header__meta")!.textContent).toBe("Sales CRM · 7 widgets · Updated now");
+  });
+
+  it("the ⋯ is drawn only with a menu", () => {
+    render(<PageHeader level="nested" title="Shop orders" parent={{ label: "Sources", href: "#/sources" }} meta="CSV" />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("EmptyState", () => {
+  it("is the tile, an h2, one line and the actions; no actions, no row", () => {
+    const { container, rerender } = render(
+      <EmptyState icon={<LayoutGridIcon />} heading="Build your first dashboard" actions={<Button variant="primary">New dashboard</Button>}>
+        Describe what you want to see.
+      </EmptyState>,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Build your first dashboard" })).toBeTruthy();
+    expect(screen.getByText("Describe what you want to see.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "New dashboard" })).toBeTruthy();
+    expect(container.querySelector(".pl-empty__tile svg")).toBeTruthy();
+    rerender(
+      <EmptyState icon={<DatabaseIcon />} heading="No data source yet">
+        Ask an admin to connect one.
+      </EmptyState>,
+    );
+    expect(container.querySelector(".pl-empty__actions")).toBeNull();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("is at most 440 wide and 48 / 24 in the tile, from the named measures", () => {
+    const css = readStyle("empty-state.css");
+    expect(css).toMatch(/\.pl-empty \{[^}]*max-width: var\(--pl-empty-max\)/);
+    expect(css).toMatch(/\.pl-empty__tile \{[^}]*width: var\(--pl-empty-tile\)/);
+  });
+});
+
+describe("DashboardCard", () => {
+  it("the meta line: source, widget count and update time; no widget says so in place of the count", () => {
+    expect(dashboardMeta({ source: "Sales CRM", widgetCount: 4, updated: "1 h ago" })).toBe("Sales CRM · 4 widgets · Updated 1 h ago");
+    expect(dashboardMeta({ source: "Sales CRM", widgetCount: 1, updated: "now" })).toBe("Sales CRM · 1 widget · Updated now");
+    expect(dashboardMeta({ source: "Sales CRM", widgetCount: 0, updated: "now" })).toBe("Sales CRM · No widgets yet · Updated now");
+  });
+
+  it("is one link named by its title, with the thumbnail and the meta line; the ⋯ is a sibling of the link, not inside it", () => {
+    const { container } = render(
+      <DashboardCard name="Sales pipeline" href="#/dashboards/d1" widgets={[{ x: 0, y: 0, w: 12, h: 4, type: "LineChart" }]} widgetCount={1} source="Sales CRM" updated="1 h ago" menu={<Menu label="Actions for Sales pipeline"><MenuItem>Rename</MenuItem></Menu>} />,
+    );
+    const link = screen.getByRole("link", { name: "Sales pipeline" });
+    expect(link.getAttribute("href")).toBe("#/dashboards/d1");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    const button = screen.getByRole("button", { name: "Actions for Sales pipeline" });
+    expect(link.contains(button)).toBe(false);
+    expect(container.querySelector(".pl-dcard")!.contains(button)).toBe(true);
+    expect(container.querySelector(".pl-thumb")!.getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText("Sales CRM · 1 widget · Updated 1 h ago")).toBeTruthy();
+    expect(container.querySelector(".pl-thumb--empty")).toBeNull();
+  });
+
+  it("a dashboard with no widget has the dashed thumbnail; Rename in place replaces the link", () => {
+    const { container } = render(<DashboardCard name="Untitled" href="#/d" widgets={[]} widgetCount={0} source="Shop orders" updated="now" renaming={<input aria-label="Dashboard name" defaultValue="Untitled" />} />);
+    expect(container.querySelector(".pl-thumb--empty")).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Dashboard name" })).toBeTruthy();
+  });
+
+  it("hover, focus and the lift are CSS: border-strong and shadow-popover, focus-ring-canvas on the thumbnail, the lift only without a reduced-motion preference", () => {
+    const css = readStyle("cards.css");
+    expect(css).toMatch(/\.pl-dcard:hover \.pl-thumb \{ border-color: var\(--color-border-strong\); box-shadow: var\(--effect-shadow-popover\)/);
+    expect(css).toMatch(/\.pl-dcard:has\(\.pl-dcard__link:focus-visible\) \.pl-thumb \{ box-shadow: var\(--effect-focus-ring-canvas\)/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{[^@]*\.pl-dcard:hover \{ transform: translateY\(-2px\)/);
+    expect(css).toMatch(/@media \(hover: hover\) \{[^@]*\.pl-dcard__menu[^}]*clip-path: inset\(50%\)/);
+  });
+});
+
+describe("SourceCard", () => {
+  const props = { name: "Shop orders", href: "#/sources/s1", meta: ["CSV · 3,808 rows · 15 columns · UAH", "Uploaded now · Used in 2 dashboards"] } as const;
+
+  it("is one link named by its label, the type tile, the name and two meta lines; the menu and the action are not inside the link", () => {
+    const { container } = render(
+      <SourceCard {...props} type="csv" linkLabel="View data of Shop orders" menu={<Menu label="Actions for Shop orders"><MenuItem>Currency</MenuItem></Menu>} action={<Button size="s" icon={<PlusIcon />}>Create dashboard</Button>} />,
+    );
+    const link = screen.getByRole("link", { name: "View data of Shop orders" });
+    expect(link.textContent).toBe("Shop orders");
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    for (const name of ["Actions for Shop orders", "Create dashboard"]) expect(link.contains(screen.getByRole("button", { name }))).toBe(false);
+    expect([...container.querySelectorAll(".pl-scard__meta")].map((p) => p.textContent)).toEqual(props.meta);
+    expect(container.querySelectorAll(".pl-scard__tile svg")).toHaveLength(1);
+    expect(container.querySelector(".pl-scard--new")).toBeNull();
+  });
+
+  it("the type map gives the label and the icon; one more entry is a new type, and an unknown one shows the database icon and its own name", () => {
+    expect([sourceTypeLabel("csv"), sourceTypeLabel("postgres"), sourceTypeLabel("duckdb")]).toEqual(["CSV", "PostgreSQL", "duckdb"]);
+    const tile = (type: string) => render(<SourceCard {...props} type={type} />).container.querySelector(".pl-scard__tile svg")!.getAttribute("class");
+    expect(tile("csv")).toContain("lucide-file-text");
+    expect(tile("postgres")).toContain("lucide-database");
+    SOURCE_TYPES["mysql"] = { icon: IconStandIn, label: "MySQL" };
+    try {
+      expect(tile("mysql")).toContain("stand-in");
+      expect(sourceTypeLabel("mysql")).toBe("MySQL");
+    } finally {
+      delete SOURCE_TYPES["mysql"];
+    }
+  });
+
+  it("a new source carries the wash class, the keyframes are the row's: accent-wash to transparent over slow x 5, held under reduced motion", () => {
+    const { container } = render(<SourceCard {...props} type="csv" isNew />);
+    expect(container.querySelector(".pl-scard--new")).toBeTruthy();
+    const css = readStyle("cards.css");
+    expect(css).toMatch(/\.pl-scard--new::before \{[^}]*animation: pl-scard-new calc\(var\(--motion-duration-slow\) \* 5\) var\(--motion-ease-exit\) both/);
+    expect(css).toMatch(/@keyframes pl-scard-new \{ from \{ background-color: var\(--color-accent-wash\); \} to \{ background-color: transparent; \} \}/);
+    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[^@]*animation-name: pl-scard-new-still[^@]*@keyframes pl-scard-new-still \{ 0%, 99% \{ background-color: var\(--color-accent-wash\)/);
+  });
+
+  it("is at least 200 high with space-5 padding and a border-strong hover", () => {
+    const css = readStyle("cards.css");
+    expect(css).toMatch(/\.pl-scard \{[^}]*min-height: var\(--pl-source-card-min\)[^}]*padding: var\(--space-5\)/);
+    expect(css).toMatch(/\.pl-scard:hover \{ border-color: var\(--color-border-strong\)/);
+  });
+});
+
+function IconStandIn() {
+  return <svg className="stand-in" />;
+}
