@@ -43,7 +43,7 @@
     "motion-duration-gesture": {
       "$type": "duration",
       "$value": "480ms",
-      "$description": "Icon gestures on hover or focus (the bin's lid, the pencil, the sparkles): one short gesture, once.",
+      "$description": "Icon gestures on hover or focus (the bin's lid, the pencil, the sparkles, the menu dots): one short gesture, once.",
       "$extensions": {
         "com.figma.codeSyntax": {
           "WEB": "var(--motion-duration-gesture)"
