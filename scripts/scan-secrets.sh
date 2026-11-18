@@ -27,13 +27,32 @@ trap 'rm -f "$found" "$added" "$hits"' EXIT
 # "commit<TAB>file<TAB>text", newest first. A secret that is in some commit was added by one, so this sees
 # the same set as grepping every tree, without one git grep of a full tree per commit.
 tab=$(printf '\t')
-git log --all -m -p -U0 --no-color --no-ext-diff --no-textconv --format='@@commit %H' 2>/dev/null | awk -v t="$tab" '
+# Git settings that change what log -p shows are pinned: root commits shown, no path prefixes, no quoting, no rename pairing
+# (a rename is then a delete plus an add, so the new path is credited too).
+if [ "$(git rev-parse --is-shallow-repository 2>/dev/null)" = true ]; then
+  echo "scan-secrets: WARNING shallow repository: history below the boundary is NOT scanned" >&2
+fi
+git_log() {
+  git -c log.showRoot=true -c diff.noprefix=false -c diff.mnemonicPrefix=false -c core.quotePath=false -c diff.renames=false \
+    log --all -m -p -U0 --no-color --no-ext-diff --no-textconv --no-relative --format='@@commit %H'
+}
+rawlog=$(mktemp)
+trap 'rm -f "$found" "$added" "$hits" "$rawlog"' EXIT
+if ! git_log >"$rawlog"; then
+  echo "scan-secrets: git log failed; the history was not scanned" >&2
+  exit 2
+fi
+awk -v t="$tab" '
   /^@@commit / { c = $2; hdr = 0; next }
   /^diff --git / { hdr = 1; f = ""; next }
   hdr && /^\+\+\+ / { f = ($0 == "+++ /dev/null") ? "" : substr($0, 7); next }
   /^@@ / { hdr = 0; next }
   !hdr && f != "" && /^\+/ { print c t f t substr($0, 2) }
-' >"$added"
+' "$rawlog" >"$added"
+if [ ! -s "$added" ] && [ -n "$(git rev-list --all 2>/dev/null | head -n 1)" ]; then
+  echo "scan-secrets: the history produced no added lines; refusing to report no findings" >&2
+  exit 2
+fi
 
 # scan KIND REGEX [FILTER]: reads "ref<TAB>file<TAB>match" lines, ref being a commit or "worktree"
 scan() {
