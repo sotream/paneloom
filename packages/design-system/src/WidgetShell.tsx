@@ -49,6 +49,8 @@ export type WidgetShellProps = {
   errorCode?: string;
   /** error: one sentence, printed as given. */
   errorMessage?: string;
+  /** error: replaces Retry with this one secondary button; `null` leaves the footer out (text only). */
+  errorAction?: { label: string; onClick: () => void } | null;
   /** empty: the title, which names the condition that made it empty. Default "No rows for this period". */
   emptyTitle?: string;
   /** empty: why nothing is shown, one sentence (for example what range the data covers). */
@@ -103,7 +105,7 @@ export function WidgetShell(p: WidgetShellProps) {
   const hasQuery = p.hasQuery ?? true;
   const centred = state === "loading" || state === "slow";
   const noteId = useId();
-  const hasFooter = state !== "ready" && state !== "loading";
+  const hasFooter = state !== "ready" && state !== "loading" && !(state === "error" && p.errorAction === null);
   // the skeleton of an assembling widget cross-fades to its content: it stays, out of the flow, while it fades
   const skeleton = usePresence<HTMLDivElement>(assembling);
   const slotClass = cx("pl-shell__slot", p.appear && "pl-appear", p.appear === "fade" && "pl-appear--fade");
@@ -195,11 +197,17 @@ export function WidgetShell(p: WidgetShellProps) {
           {p.progress?.step !== undefined && <span className="pl-t-data">{p.progress.step}</span>}
         </div>
       )}
-      {state === "error" && (
+      {state === "error" && p.errorAction !== null && (
         <div className="pl-shell__footer">
-          <Button variant="secondary" size="m" icon={<RotateCw className="pl-icon" size={16} aria-hidden="true" />} onClick={p.onRetry}>
-            Retry
-          </Button>
+          {p.errorAction ? (
+            <Button variant="secondary" size="m" onClick={p.errorAction.onClick}>
+              {p.errorAction.label}
+            </Button>
+          ) : (
+            <Button variant="secondary" size="m" icon={<RotateCw className="pl-icon" size={16} aria-hidden="true" />} onClick={p.onRetry}>
+              Retry
+            </Button>
+          )}
         </div>
       )}
       {state === "slow" && (

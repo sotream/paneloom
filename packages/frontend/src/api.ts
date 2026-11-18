@@ -165,7 +165,7 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       request<SourceView>("POST", "/sources", { body }),
     /** Tries a connection and stores nothing. A failure is a `422` with a `reason` (`ApiError.body`). */
     testSource: (body: ConnectionFields & { type: "postgres" }, signal?: AbortSignal) =>
-      request<{ ok: true; tables: number; truncated?: boolean }>("POST", "/sources/test", { body, signal }),
+      request<{ ok: true; tables: number; truncated?: boolean; capabilities?: { estimate: false } }>("POST", "/sources/test", { body, signal }),
     uploadCsv: (file: File, name: string, signal?: AbortSignal, currency?: string, key?: string) =>
       request<SourceView>("POST", "/sources/csv", {
         query: { key, name, currency },

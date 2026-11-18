@@ -117,7 +117,7 @@ describe("progressive loading", () => {
     expect(within(s).queryByRole("alert")).toBeNull();
   });
 
-  it("a refusal as too heavy shows the sentence of its numbers, with Retry, and no raw text", async () => {
+  it("a refusal as too heavy shows the sentence of its numbers, with Edit widget instead of Retry, and no raw text", async () => {
     const api = fakeApi();
     answerAll(api);
     let n = 0;
@@ -128,9 +128,34 @@ describe("progressive loading", () => {
     expect(alert.textContent).toContain("E_QUERY_TOO_EXPENSIVE");
     expect(alert.textContent).toContain("This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter.");
     expect(alert.textContent).not.toMatch(/RAW-SERVER-TEXT|Seq Scan|QUERY_MAX/);
-    await user.click(within(s).getByRole("button", { name: "Retry" }));
-    expect(await within(s).findByText("30")).toBeTruthy();
-    expect(n).toBe(2);
+    expect(within(s).queryByRole("button", { name: "Retry" })).toBeNull();
+    await user.click(within(s).getByRole("button", { name: "Edit widget" }));
+    expect(await screen.findByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
+    expect(n).toBe(1);
+  });
+
+  it("a refusal on cost has no numbers, still no Retry", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    api.on("POST", run("leads-total"), { status: 422, body: { error: "query_too_expensive", reason: "cost", estimated: 1200000, limit: 1000000 } });
+    renderCanvas(api);
+    const s = section("Leads");
+    const alert = await within(s).findByRole("alert");
+    expect(alert.textContent).toContain("This query is expected to be very heavy for the data source. Narrow the period or add a filter.");
+    expect(alert.textContent).not.toMatch(/estimated|limit|1\.2/);
+    expect(within(s).queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(within(s).getByRole("button", { name: "Edit widget" })).toBeTruthy();
+  });
+
+  it("a viewer sees the refusal as text only: no Retry, no Edit widget, no footer button", async () => {
+    const api = fakeApi();
+    answerAll(api);
+    api.on("POST", run("leads-total"), { status: 422, body: { error: "query_too_expensive", reason: "rows", estimated: 12000000, limit: 5000000 } });
+    renderCanvas(api, { role: "viewer" });
+    const s = section("Leads");
+    expect((await within(s).findByRole("alert")).textContent).toContain("about 12 million rows");
+    expect(within(s).queryByRole("button", { name: "Retry" })).toBeNull();
+    expect(within(s).queryByRole("button", { name: "Edit widget" })).toBeNull();
   });
 
   it.each([

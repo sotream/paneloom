@@ -41,6 +41,7 @@ import {
   ROLE_WRITABLE,
   SCHEMA_HINT,
   SCHEMA_INVALID,
+  COST_GUARD_UNAVAILABLE,
   SSL_MODES,
   TEST_CONNECTED,
   TEST_NOTHING,
@@ -233,7 +234,6 @@ export function Sources() {
                     .map((w) => (
                       <Notice key={w.code} tone="warning" role="none">{`This role can create tables in ${w.schema}. Use a role that can only read.`}</Notice>
                     )),
-                  ...(s.capabilities?.estimate === false ? [<Notice key="estimate" tone="info">The query cost guard is not available for this source.</Notice>] : []),
                 ]}
                 action={
                   editor && (
@@ -332,7 +332,7 @@ const FIELD_OF_PATH: Record<string, { key: "name" | "host" | "port" | "database"
 };
 const PORT_DEFAULT = "5432";
 
-type Result = { tone: "success" | "warning" | "error"; title: string; text: string };
+type Result = { tone: "success" | "warning" | "error"; title: string; text: string; extra?: string };
 
 function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
@@ -425,7 +425,7 @@ function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDo
       const user = f.values.user;
       setResult(
         r.tables > 0
-          ? { tone: "success", title: TEST_CONNECTED, text: testCanRead(user, r.tables, r.truncated === true) }
+          ? { tone: "success", title: TEST_CONNECTED, text: testCanRead(user, r.tables, r.truncated === true), ...(r.capabilities?.estimate === false && { extra: COST_GUARD_UNAVAILABLE }) }
           : { tone: "warning", title: TEST_NOTHING, text: testNothing(user) },
       );
       focusOn("test");
@@ -464,7 +464,8 @@ function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDo
         </details>
         {result && (
           <Notice tone={result.tone} title={result.title}>
-            {result.text}
+            {result.extra ? <p>{result.text}</p> : result.text}
+            {result.extra && <p>{result.extra}</p>}
           </Notice>
         )}
         <DialogFooter

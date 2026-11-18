@@ -56,11 +56,13 @@ export const SCHEMA_HINT = "Defaults to public.";
 
 /** The options of SSL mode, in order: `value` is what is sent (none for Default), `hint` follows the selection. */
 export const SSL_MODES = [
-  { value: "", label: "Default", hint: "Verify full, and Disable for localhost. Verify full checks the server's certificate and name." },
+  { value: "", label: "Default", hint: "Verifies the server for remote hosts. No encryption for localhost." },
   { value: "verify-full", label: "Verify full", hint: "Encrypts and checks the server's certificate and name. Stops a man-in-the-middle." },
   { value: "no-verify", label: "Encrypt without verifying", hint: "Encrypts, but does not check who the server is. Does not stop a man-in-the-middle." },
   { value: "disable", label: "Disable", hint: "Sends the password and the data without encryption. Does not stop a man-in-the-middle." },
 ] as const;
+
+export const COST_GUARD_UNAVAILABLE = "The query cost guard is not available for this source.";
 
 export const CONNECT_FAILED = "Couldn’t connect";
 export const TEST_CONNECTED = "Connected";
@@ -81,7 +83,7 @@ export const connectReason: Record<string, string> = {
   ssl_required: "The server requires an encrypted connection. Open Advanced and set SSL mode to Verify full.",
   ssl_unsupported: "The server does not support an encrypted connection. Choose SSL mode: Disable under Advanced if you trust the network.",
   certificate_untrusted:
-    "The server's certificate could not be verified. If it uses a private or self-signed certificate, paste its CA certificate under Advanced. If you trust the network, choose SSL mode: Encrypt without verifying; that does not stop a man-in-the-middle.",
+    "The server's certificate could not be verified. Paste its CA certificate under Advanced, or choose Encrypt without verifying if you trust the network.",
   ssl_failed: "The encrypted connection could not be set up. Check the SSL mode under Advanced and the server's certificate.",
   auth_unsupported:
     "The server asks this user to sign in in a way Paneloom does not support. Use a user that signs in with a password (caching_sha2_password or mysql_native_password), or ask the database admin to switch this user to one.",
