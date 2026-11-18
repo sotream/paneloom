@@ -18,6 +18,8 @@ The way back that is tested is the restore of the backup taken before the upgrad
 
 Do not roll back without the backup after a joined dashboard was saved. A dashboard with `joins` or a `table` on a field is still version 2, but an older release does not know those keys and its strict structure check refuses them, so that dashboard can no longer be validated or saved there until it is restored from the backup or the joins are removed by hand. Dashboards without joins are untouched by a rollback.
 
+Migration `0016_alerts_reports.sql` (alerts, reports and webhook destinations) is additive: it creates the tables `jobs`, `job_runs`, `job_webhooks`, `deliveries` and `webhook_destinations` and changes one existing thing, the check on `audit.kind` (it briefly locks the small `audit` table), so replicas of the previous version keep running while it is applied and while the new image rolls out; they do not touch the new tables or write the new audit kinds. After it, the scheduler of the new image starts and claims nothing until a job exists. Review the new variables in [configuration.md](configuration.md) (`SMTP_*`, `WEBHOOK_*`, `NOTIFY_*`, `SCHEDULER_*`, `JOBS_*`, `RATE_LIMIT_JOB_ACTIONS`); none is required, and email and webhooks stay off until they are set. Set `SOURCE_QUERY_BUDGET` before you create alerts ([operations.md](operations.md)).
+
 Rolling the image back to the previous digest is not tested: no test runs an older image against a newer schema. It is safe only when the changelog says the migration was additive. When it was not, restore the backup. Never edit migration history by hand.
 
 ## What the upgrade test proves
