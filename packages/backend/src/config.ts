@@ -42,6 +42,7 @@ export const ENV_VARS = [
   "QUERY_MAX_COST",
   "QUERY_MAX_ESTIMATED_ROWS",
   "QUERY_MAX_JOINS",
+  "QUERY_INDEX_HINT_ROWS",
   "EXPLAIN_TIMEOUT",
   "STATIC_DIR",
   "RATE_LIMIT_REQUESTS",
@@ -115,8 +116,8 @@ export interface Config {
   queryMaxRows: number;
   /** The cost guard: the estimate a widget query may reach before it is refused (`0` is off), and the time its `EXPLAIN` may take. */
   queryGuard: { maxCost: number; maxEstimatedRows: number; explainTimeoutMs: number };
-  /** `maxJoins`: the most joins a query may have, from 0 to 4; 0 turns joins off (no relation is read or accepted). */
-  queryJoins: { maxJoins: number };
+  /** `maxJoins`: the most joins a query may have, from 0 to 4; 0 turns joins off (no relation is read or accepted). `indexHintRows`: a full scan of a table with at least this many rows, under a join whose key has no index, gets an index hint; 0 turns the hint off. */
+  queryJoins: { maxJoins: number; indexHintRows: number };
   model: ModelConfig;
   /** Built app to serve; unset when there is none. */
   staticDir?: string;
@@ -492,7 +493,7 @@ export function loadConfig(env: Env, command: Command): Config {
   let queryTimeoutMs = 15_000;
   let queryMaxRows = 10_000;
   const queryGuard: Config["queryGuard"] = { maxCost: 1_000_000, maxEstimatedRows: 5_000_000, explainTimeoutMs: 3000 };
-  const queryJoins: Config["queryJoins"] = { maxJoins: 4 };
+  const queryJoins: Config["queryJoins"] = { maxJoins: 4, indexHintRows: 100_000 };
   let model: ModelConfig = { provider: "ollama", allowRemote: false, generateAttempts: 2, ollama: { host: "", model: "", timeoutMs: 0, numCtx: 0 } };
   if (command === "serve") {
     const rawMode = get(env, "AUTH_MODE");
@@ -559,6 +560,12 @@ export function loadConfig(env: Env, command: Command): Config {
       const n = intInRange(rawJoins, 0, 4);
       if (n === undefined) problems.push("QUERY_MAX_JOINS: must be an integer from 0 to 4 (0 is off)");
       else queryJoins.maxJoins = n;
+    }
+    const rawHint = get(env, "QUERY_INDEX_HINT_ROWS");
+    if (rawHint !== undefined) {
+      const n = intInRange(rawHint, 0, 1_000_000_000_000);
+      if (n === undefined) problems.push("QUERY_INDEX_HINT_ROWS: must be an integer from 0 to 1000000000000 (0 is off)");
+      else queryJoins.indexHintRows = n;
     }
     const rawExplain = get(env, "EXPLAIN_TIMEOUT");
     if (rawExplain !== undefined) {

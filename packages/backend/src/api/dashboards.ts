@@ -262,9 +262,9 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
       // validated before a budget unit is taken or anything runs
       const filters = parseFilters(req.body, d.document.widgets);
-      const { source, result, facts, effective, compiled } = await executeWidget(deps, callerOf(req, reply), d, widget, filters, { kind: "run", extras: true });
+      const { source, result, facts, effective, compiled, hints } = await executeWidget(deps, callerOf(req, reply), d, widget, filters, { kind: "run", extras: true });
       const { columns, rows, rowCount, truncated, durationMs } = result;
-      return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled.sql, displaySql: displaySql(compiled.sql), params: compiled.params, currency: source.currency, ...facts, ...(effective.result && { dashboardFilters: effective.result }) };
+      return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled.sql, displaySql: displaySql(compiled.sql), params: compiled.params, currency: source.currency, ...facts, ...(effective.result && { dashboardFilters: effective.result }), ...(hints && { hints }) };
     },
   });
 }
