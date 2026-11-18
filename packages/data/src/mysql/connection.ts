@@ -256,9 +256,15 @@ async function readSession<T>(
         await setUp(c, st.flavor, opts.statementMs);
       } catch (err) {
         broken = true; // no query runs on a session whose setup failed
+        if (aborted) throw new DataError("cancelled", "The query was cancelled.", { sqlState: "70100" });
         throw mapMysqlError(err);
       }
-      await c.query(opts.readOnlyTransaction === false ? "START TRANSACTION" : "START TRANSACTION READ ONLY");
+      // the kill of an abort that arrives now ends this statement, not the query: it is a cancel too, never the driver's error
+      await c.query(opts.readOnlyTransaction === false ? "START TRANSACTION" : "START TRANSACTION READ ONLY").catch((err: unknown) => {
+        broken = true;
+        if (aborted) throw new DataError("cancelled", "The query was cancelled.", { sqlState: "70100" });
+        throw mapMysqlError(err);
+      });
       try {
         const result = await fn(c, { killed: () => void (killed = true), aborted: () => aborted });
         if (opts.commit === true) await c.query("COMMIT");

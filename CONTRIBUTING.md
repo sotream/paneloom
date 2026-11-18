@@ -20,7 +20,11 @@ pnpm --filter @paneloom/data test:integration
 pnpm --filter @paneloom/evals test:integration
 ```
 
-The last two start their own PostgreSQL container and need Docker. The image and Compose checks are shell scripts that
+The last two start their own PostgreSQL container and need Docker. The MySQL and MariaDB tests of `@paneloom/data` and of the backend
+read the root account of a server from `MYSQL_TEST_URL` (MySQL 8.4) and `MARIADB_TEST_URL` (MariaDB 11.8 or 10.11), a `mysql://` URL with
+database `mysql`; start the servers from `packages/data/test/images/compose.yaml` (`docker compose -f ... up -d --wait`). A suite whose variable is
+unset is skipped, except when `CI` is set: there `pnpm --filter @paneloom/data test:integration` starts all three servers itself and a missing one
+fails the run. The image and Compose checks are shell scripts that
 need Docker too: `scripts/check-image.sh IMAGE`, `scripts/smoke-image.sh IMAGE`, `scripts/test-smoke-image.sh IMAGE`
 and `scripts/smoke-compose.sh`. The acceptance tests written from the specs live in these places like all other tests.
 

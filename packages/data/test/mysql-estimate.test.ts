@@ -85,6 +85,16 @@ describe("fullScan on plans recorded from the real servers", () => {
       expect(JSON.stringify(plain)).not.toMatch(/orders|customers/);
     });
   }
+  it("the MariaDB mapping gives the same estimate for the plans of 10.11 and of 11.8 (11.8 adds cost and loops fields, which are never read), with the grouped join holding its rows", () => {
+    for (const plan of ["joinAll", "byKey"] as const) {
+      const a = parseMysqlEstimate(recordedJoinPlans.mariadb1011[plan], "mariadb");
+      expect(parseMysqlEstimate(recordedJoinPlans.mariadb118[plan], "mariadb"), plan).toEqual(a);
+      expect(a).not.toHaveProperty("totalCost");
+    }
+    expect(parseMysqlEstimate(recordedJoinPlans.mariadb1011.joinAll, "mariadb").heldRows).toBeGreaterThan(0);
+    expect(parseMysqlEstimate(recordedJoinPlans.mariadb1011.byKey, "mariadb").heldRows).toBe(0);
+    expect(parseMysqlEstimate(recordedJoinPlans.mysql84.joinAll, "mysql").totalCost).toBeGreaterThan(0);
+  });
   it("only access_type ALL is a full scan: a full index scan, a range and a ref are not", () => {
     const block = (access: string) => ({ query_block: { select_id: 1, cost_info: { query_cost: "1.0" }, table: { table_name: "t", access_type: access, rows_examined_per_scan: 10, rows_produced_per_join: 10, cost_info: { prefix_cost: "1.0" } } } });
     for (const [access, expected] of [["ALL", true], ["index", false], ["range", false], ["ref", false], ["eq_ref", false], ["const", false]] as const)

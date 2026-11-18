@@ -198,4 +198,5 @@ for (const server of servers) {
   });
 }
 
+if (process.env["CI"] && servers.length === 0) throw new Error("CI is set and neither MYSQL_TEST_URL nor MARIADB_TEST_URL is: the MySQL suites need a server");
 if (servers.length === 0) describe("mysql sources", () => it.skip("set MYSQL_TEST_URL and/or MARIADB_TEST_URL to run (see the header of this file)", () => undefined));
