@@ -106,6 +106,9 @@ describe("the URL rules", () => {
 
   it("an escaped host name is the same name, and a 2048-character URL is the longest", () => {
     expect(checkWebhookUrl("https://exa%6dple.test/", allowed("example.test")).ok).toBe(true);
+    // an entry with a trailing dot is the same name as the URL's host with or without one, in any case
+    for (const url of ["https://upper.example.test/", "https://UPPER.Example.test./", "https://upper.example.test./x"]) expect(checkWebhookUrl(url, allowed("Upper.Example.Test.")).ok, url).toBe(true);
+    expect(checkWebhookUrl("https://upper.example.test../", allowed("upper.example.test")).ok).toBe(false);
     const url = `https://hooks.example.test/${"a".repeat(2048 - 27)}`;
     expect(url.length).toBe(2048);
     expect(checkWebhookUrl(url, HOSTS).ok).toBe(true);
@@ -113,6 +116,9 @@ describe("the URL rules", () => {
 
   it("parses the host list and refuses what the spec forbids", () => {
     expect(allowed("Hooks.Example.test., a.test:444")).toEqual([{ host: "hooks.example.test", port: 443 }, { host: "a.test", port: 444 }]);
+    // one trailing dot is removed and the entry is lower-cased; two dots, or a dot alone, are not a host
+    expect(parseAllowedHosts("Upper.Example.Test.,hooks.example.test.:8443")).toEqual({ ok: true, hosts: [{ host: "upper.example.test", port: 443 }, { host: "hooks.example.test", port: 8443 }] });
+    for (const bad of ["a.test..", ".", "a.test..:443", "..", "a..test"]) expect(parseAllowedHosts(bad).ok, bad).toBe(false);
     for (const bad of ["127.0.0.1", "[::1]", "2130706433", "*.example.test", "https://a.test", "a.test/x", "a.test:0", "a.test:99999", "a.test:x"]) expect(parseAllowedHosts(bad).ok, bad).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import type { Widget } from "@paneloom/catalog";
 import { formatReading, readingNumber } from "@paneloom/catalog";
 import { buildNotice, type Notice, type NoticeItem } from "../notify/notice.js";
+import type { ApiError } from "../api/util.js";
 import type { AlertDeps } from "./alert.js";
 import type { JobRow } from "./lease-types.js";
 import { deliveriesFor, unavailableItem } from "./outbox.js";
@@ -15,7 +16,7 @@ export const REPORT_DEADLINE_MS = 300_000;
 export type ReportDeps = Omit<AlertDeps, "metrics"> & { deadlineMs?: number };
 
 type Card = Extract<Widget, { component: "KpiCard" }>;
-export type ReportLine = { item: NoticeItem; errorClass?: RunClass };
+export type ReportLine = { item: NoticeItem; errorClass?: RunClass; rejection?: ApiError };
 
 /** The selected cards: the listed ids in the order given (a missing or changed one is a `widget_gone` line), or every KpiCard in layout order (row, then column), at most 12. */
 export function selectCards(widgets: readonly Widget[], ids: readonly string[] | undefined): { id: string; card?: Card }[] {
@@ -52,7 +53,7 @@ export async function readReport(deps: ReportDeps, row: JobRow, signal: AbortSig
     }
     const ran = await deps.run(row.id, "report", card, dash, signal);
     if (!ran.ok) {
-      lines.push({ item: unavailableItem(title, ran.errorClass), errorClass: ran.errorClass });
+      lines.push({ item: unavailableItem(title, ran.errorClass), errorClass: ran.errorClass, ...(ran.rejection ? { rejection: ran.rejection } : {}) });
       continue;
     }
     const reading = readingNumber(card, ran.result);
@@ -67,8 +68,8 @@ export async function readReport(deps: ReportDeps, row: JobRow, signal: AbortSig
   return { lines, dashboard: { id: dash.id, title: dash.title }, version: dash.current_version };
 }
 
-export const reportNotice = (row: JobRow, dashboard: { id: string; title: string }, items: NoticeItem[]): Notice =>
-  buildNotice({ event: "report", job: { id: row.id, kind: "report", name: row.name }, dashboard, items, test: false });
+export const reportNotice = (row: JobRow, dashboard: { id: string; title: string }, items: NoticeItem[], test = false): Notice =>
+  buildNotice({ event: "report", job: { id: row.id, kind: "report", name: row.name }, dashboard, items, test });
 
 export function createReportHandler(deps: ReportDeps): JobHandler {
   return {

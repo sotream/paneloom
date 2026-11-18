@@ -66,7 +66,7 @@ export const actorOf = (req: { actor: { id: string; kind: string; label: string 
   req.actor ? { id: req.actor.id, kind: req.actor.kind, label: publicLabel(req.actor.label) } : undefined;
 
 /** `limit` (1 to 200, default 200) and `offset` of a list; another value is `400`. Audit L12: no list answers without a bound. */
-export function pageOf(query: unknown): { limit: number; offset: number } {
+export function pageOf(query: unknown, defaultLimit = 200): { limit: number; offset: number } {
   const q = isRecord(query) ? query : {};
   const num = (key: string, min: number, max: number, def: number): number => {
     const v = q[key];
@@ -74,7 +74,7 @@ export function pageOf(query: unknown): { limit: number; offset: number } {
     if (typeof v !== "string" || !/^[0-9]{1,9}$/.test(v) || Number(v) < min || Number(v) > max) throw invalid([{ path: `/${key}`, message: `Must be an integer from ${min} to ${max}.` }]);
     return Number(v);
   };
-  return { limit: num("limit", 1, 200, 200), offset: num("offset", 0, 1_000_000_000, 0) };
+  return { limit: num("limit", 1, 200, defaultLimit), offset: num("offset", 0, 1_000_000_000, 0) };
 }
 
 /** Ask for `limit + 1` rows; this cuts the extra one and says where the next page starts (`null` on the last). */
