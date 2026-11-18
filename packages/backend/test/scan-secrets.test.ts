@@ -45,7 +45,7 @@ describe("scripts/scan-secrets.sh", () => {
     const r = spawnSync("bash", [script], { cwd: root, encoding: "utf8" });
     expect(r.stdout + r.stderr).toContain("no findings");
     expect(r.status).toBe(0);
-  }, 300_000); // the history scan grows with the repository (about two minutes at 89 commits)
+  }, 300_000); // one pass over the history (about 15 s at 540 commits); the limit is for a machine under heavy load
 
   it("finds a key committed once and removed later, names shape, file and commit, never the key", () => {
     const d = repo();
@@ -84,5 +84,39 @@ describe("scripts/scan-secrets.sh", () => {
     const d = repo();
     commit(d, { "b.env": "X=" + url("dev-only-pw") });
     expect(scan(d, "dev-only-pw  documented dev value\n")).toMatchObject({ code: 0 });
+  });
+  it("finds a key that only the root commit of a one-commit repository holds, also with log.showRoot off", () => {
+    for (const showRoot of [null, "false"]) {
+      const d = repo();
+      if (showRoot) git(d, "config", "log.showRoot", showRoot);
+      const sha = commit(d, { "root.pem": KEY });
+      const { code, out } = scan(d);
+      expect(code).toBe(1);
+      expect(out).toContain(`private key in root.pem at ${sha}`);
+    }
+  });
+
+  it("finds a key added and removed again on the second parent of a merge", () => {
+    const d = repo();
+    commit(d, { "a.txt": "a\n" });
+    const main = git(d, "rev-parse", "--abbrev-ref", "HEAD");
+    git(d, "checkout", "-q", "-b", "side");
+    commit(d, { "side/key.pem": KEY });
+    commit(d, { "side/key.pem": "removed\n" });
+    git(d, "checkout", "-q", main);
+    commit(d, { "b.txt": "b\n" });
+    git(d, "merge", "-q", "--no-ff", "-m", "merge", "side");
+    const { code, out } = scan(d);
+    expect(code).toBe(1);
+    expect(out).toContain("side/key.pem");
+  });
+
+  it("fails, and does not say no findings, when git log fails", () => {
+    const d = repo();
+    commit(d, { "a.txt": "a\n" });
+    writeFileSync(join(d, ".git", "refs", "heads", "broken"), "0".repeat(40) + "\n");
+    const { code, out } = scan(d);
+    expect(code).not.toBe(0);
+    expect(out).not.toContain("no findings");
   });
 });
