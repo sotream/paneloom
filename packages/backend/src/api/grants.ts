@@ -94,6 +94,16 @@ export type Authorized<T> = T & { readonly [authorizedBrand]: { readonly level: 
 /** A type-level brand: nothing is added to the row at runtime. */
 export const authorize = <T>(row: T): Authorized<T> => row as Authorized<T>;
 
+/**
+ * A row loaded with no actor behind the lookup: the scheduler's loader, whose own check is the claim (design 8). Not `Authorized`: a route cannot
+ * pass it where a person's level is needed, and `executeWidget` takes it only by name (`Runnable`).
+ */
+declare const jobLoadedBrand: unique symbol;
+export type JobLoaded<T> = T & { readonly [jobLoadedBrand]: true };
+export const jobLoaded = <T>(row: T): JobLoaded<T> => row as JobLoaded<T>;
+/** What `executeWidget` accepts: a row a person was authorized on, or one the scheduler loaded after its claim check. */
+export type Runnable<T> = Authorized<T> | JobLoaded<T>;
+
 // ---------------------------------------------------------------------------------------------------------------
 // The table of needs (design 12). Keys are those of PERMISSIONS (auth/roles.ts); a test keeps every `:id` route in it.
 

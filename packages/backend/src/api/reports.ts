@@ -4,9 +4,9 @@ import { readReport, reportNotice, selectCards } from "../jobs/report.js";
 import { nextReportSlot, parseReportSchedule, type ReportSchedule } from "../jobs/schedule.js";
 import { renderText } from "../notify/render-text.js";
 import type { ApiDeps } from "./context.js";
-import { abortOnClose, baseView, createJob, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, type Change, type JobDb } from "./jobs.js";
+import { abortOnClose, baseView, createJob, dashboardOfJob, refuseLostCreator, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, type Change, type JobDb } from "./jobs.js";
 import type { Route } from "./sources.js";
-import { findDashboardUnchecked } from "./store.js";
+import { findDashboard } from "./store.js";
 import { ApiError, bodyObject, invalid, type Issue } from "./util.js";
 
 const KEYS = ["name", "dashboardId", "widgetIds", "schedule", "timezone", "recipients", "webhookIds", "enabled"];
@@ -36,8 +36,9 @@ function checkCards(ids: unknown, issues: Issue[]): string[] | null | undefined 
   }
   return ids as string[];
 }
-async function requireCards(deps: ApiDeps, dashboardId: string, ids: string[] | null | undefined): Promise<void> {
-  const d = await findDashboardUnchecked(deps.pool, dashboardId);
+async function requireCards(deps: ApiDeps, req: FastifyRequest, dashboardId: string, ids: string[] | null | undefined): Promise<void> {
+  // design 19: the access lookup comes before the card checks
+  const d = await findDashboard(deps.pool, dashboardId, { actor: req.actor, need: "edit" });
   if (!ids) return;
   const picked = selectCards(d.document.widgets, ids);
   if (picked.some((p) => !p.card)) throw new ApiError(422, "not_reportable", "Only KPI cards of the dashboard can be in a report.", { path: `/widgetIds/${picked.findIndex((p) => !p.card)}` });
@@ -48,7 +49,7 @@ export function reportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
 
   route("/api/v1/reports", {
     GET: async (req) => {
-      const { rows, next } = await listJobs(deps, "report", req.query, STATES);
+      const { rows, next } = await listJobs(deps, req.actor, "report", req.query, STATES);
       return { reports: rows.map((r) => view(deps, r)), next };
     },
     POST: async (req, reply) => {
@@ -62,7 +63,7 @@ export function reportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
       const ids = checkCards(body["widgetIds"], issues);
       const ch = await readChannels(deps, body, undefined, issues);
       if (issues.length > 0 || !sch.ok) throw invalid(issues);
-      await requireCards(deps, body["dashboardId"] as string, ids);
+      await requireCards(deps, req, body["dashboardId"] as string, ids);
       if (ch.refusal) throw ch.refusal;
       const { schedule, timezone } = sch.value;
       const id = await createJob(deps, req, {
@@ -89,7 +90,7 @@ export function reportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
       const ids = checkCards(body["widgetIds"], issues);
       const ch = await readChannels(deps, body, { recipients: r.recipients, webhookIds: r.webhook_ids ?? [] }, issues);
       if (issues.length > 0) throw invalid(issues);
-      if (ids) await requireCards(deps, r.dashboard_id, ids);
+      if (ids) await requireCards(deps, req, r.dashboard_id, ids);
       if (ch.refusal) throw ch.refusal;
 
       const fields: string[] = [];
@@ -128,17 +129,20 @@ export function reportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
 
   route("/api/v1/reports/:id/runs", {
     GET: async (req) =>
-      listRuns(deps, "report", (req.params as { id: string }).id, req.query, (o) => {
+      listRuns(deps, req.actor, "report", (req.params as { id: string }).id, req.query, (o) => {
         const items = (o["notice"] as { items?: { title: string; status: string; formatted: string; bucket?: string }[] } | undefined)?.items;
         return { items: items?.map((i) => ({ title: i.title, status: i.status, formatted: i.formatted, ...(i.bucket ? { bucket: i.bucket } : {}) })) ?? null };
       }),
   });
 
   /** The cards run once, as the scheduler does; a 429 of the run slots or the source budget passes through. */
-  const read = async (req: FastifyRequest) => {
+  const read = async (req: FastifyRequest, test: boolean) => {
     const r = await findJob(deps, "report", (req.params as { id: string }).id);
+    // the caller's own row, not the scheduler's loader (design 8): a hidden dashboard is report_not_found
+    const dash = await dashboardOfJob(deps, req, r);
+    if (test) await refuseLostCreator(deps, r, dash);
     const row = toJobRow(r);
-    const out = await readReport(jobDeps, row, abortOnClose(req));
+    const out = await readReport({ ...jobDeps, loadDashboard: async () => dash }, row, abortOnClose(req));
     if (!("error" in out)) {
       const rejected = out.lines.find((l) => l.rejection);
       if (rejected?.rejection) throw rejected.rejection;
@@ -148,7 +152,7 @@ export function reportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
 
   route("/api/v1/reports/:id/run", {
     POST: async (req) => {
-      const { r, row, out } = await read(req);
+      const { r, row, out } = await read(req, false);
       if ("error" in out) {
         await recordManualRun(deps, r, { status: "error", errorClass: out.error, outcome: {}, traceId: req.traceId });
         return { status: "error", items: [], subject: null, text: null, errorClass: out.error };
@@ -168,7 +172,7 @@ export function reportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
 
   route("/api/v1/reports/:id/test", {
     POST: async (req) => {
-      const { r, row, out } = await read(req);
+      const { r, row, out } = await read(req, true);
       const dashboard = "error" in out ? { id: r.dashboard_id, title: "Dashboard" } : out.dashboard;
       const items = "error" in out ? [] : out.lines.map((l) => l.item);
       return { results: await sendTest(deps, req, r, reportNotice(row, dashboard, items, true)) };

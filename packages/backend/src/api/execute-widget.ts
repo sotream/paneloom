@@ -6,7 +6,7 @@ import { audit, introspect, wantsRelations, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import { getSettings, sourceOfAuthorized, type DashboardRow } from "./store.js";
-import type { Authorized } from "./grants.js";
+import type { Runnable } from "./grants.js";
 import { applyFilters, type ParsedFilter } from "./dashboard-filters.js";
 import { countRefusedExtras, guardLimits, refusal } from "./cost-guard.js";
 import { runExtras, type RunFacts } from "./run-extras.js";
@@ -85,7 +85,7 @@ export type Executed = {
 export async function executeWidget(
   deps: ApiDeps,
   caller: ExecuteCaller,
-  d: Authorized<DashboardRow>,
+  d: Runnable<DashboardRow>,
   widget: Widget,
   filters: readonly ParsedFilter[],
   opts: ExecuteOptions,

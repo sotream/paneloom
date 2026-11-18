@@ -3,7 +3,7 @@ import type pg from "pg";
 import { migrateDashboard, validateDashboard, type Dashboard } from "@paneloom/catalog";
 import { ApiError, isUuid } from "./util.js";
 import type { SettingsRow, SourceRow } from "./context.js";
-import { authorize, levelOf, meets, visibleDashboards, visibleSources, type Authorized, type DashboardLevel, type Grant, type Principal, type SourceLevel } from "./grants.js";
+import { authorize, jobLoaded, levelOf, meets, visibleDashboards, visibleSources, type Authorized, type DashboardLevel, type Grant, type JobLoaded, type Principal, type Runnable, type SourceLevel } from "./grants.js";
 
 type Db = pg.Pool | pg.PoolClient;
 
@@ -49,9 +49,9 @@ async function findSourceUnchecked(db: Db, id: string): Promise<SourceRow> {
  * The source of an authorized dashboard (design 6). `"run"`: no second check, the dashboard grant lets a `view` holder run, export and copy
  * what is saved (design 4). `"use"`: the source grant is checked in the lookup, `404 source_not_found` without it; it needs the actor.
  */
-export function sourceOfAuthorized(db: Db, d: Authorized<DashboardRow>, purpose: "run"): Promise<SourceRow>;
+export function sourceOfAuthorized(db: Db, d: Runnable<DashboardRow>, purpose: "run"): Promise<SourceRow>;
 export function sourceOfAuthorized(db: Db, d: Authorized<DashboardRow>, purpose: "use", actor: Principal | null): Promise<SourceRow>;
-export function sourceOfAuthorized(db: Db, d: Authorized<DashboardRow>, purpose: "run" | "use", actor?: Principal | null): Promise<SourceRow> {
+export function sourceOfAuthorized(db: Db, d: Runnable<DashboardRow>, purpose: "run" | "use", actor?: Principal | null): Promise<SourceRow> {
   return purpose === "run" ? findSourceUnchecked(db, d.source_id) : findSource(db, d.source_id, { actor: actor ?? null, need: "use" });
 }
 
@@ -111,14 +111,14 @@ export async function findDashboard(db: Db, id: string, by: { actor: Principal |
 }
 
 /**
- * The dashboard of `id` with no actor behind the lookup: the scheduler's loader and the job routes. Their access check
- * (design 8, corrections 2) lands in a later slice and this goes with it; until then they behave as before.
+ * The dashboard of `id` with no actor behind the lookup: the scheduler's loader (its check is the claim) and `insertDashboard`.
+ * The brand is `JobLoaded`, not `Authorized`: no route can hand it to a lookup that wants a person's level.
  */
-export async function findDashboardUnchecked(db: Db, id: string): Promise<Authorized<DashboardRow>> {
+export async function findDashboardUnchecked(db: Db, id: string): Promise<JobLoaded<DashboardRow>> {
   if (!isUuid(id)) throw NO_DASHBOARD();
   const { rows } = await db.query<DashboardRow>(`SELECT ${COLUMNS} ${FROM} WHERE d.id = $1`, [id]);
   if (!rows[0]) throw NO_DASHBOARD();
-  return authorize({ ...rows[0], document: readDocument(rows[0].document) });
+  return jobLoaded({ ...rows[0], document: readDocument(rows[0].document) });
 }
 
 /** Whether any version of the dashboard, the current or an earlier one, has held a widget: from then on its source cannot change (a revert restores an old document without checking it against the source). */
@@ -185,7 +185,8 @@ export async function insertDashboard(
   } finally {
     c.release();
   }
-  return findDashboardUnchecked(pool, id);
+  // the creator holds what it just made: the row is read back without a lookup by level
+  return authorize(await findDashboardUnchecked(pool, id));
 }
 
 /** Versions kept per dashboard; older ones are deleted when a new one is written. */

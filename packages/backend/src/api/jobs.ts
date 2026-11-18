@@ -9,6 +9,8 @@ import { buildNotice, type Notice } from "../notify/notice.js";
 import { renderJson } from "../notify/render-json.js";
 import { checkRecipients } from "../notify/email.js";
 import { audit, insertAudit } from "./access.js";
+import { creatorLevel, meets, visibleJobs, type Authorized, type Principal } from "./grants.js";
+import { findDashboard, type DashboardRow } from "./store.js";
 import type { ApiDeps } from "./context.js";
 import { ApiError, invalid, isRecord, isUuid, pageOf, pageRows, publicLabel, type Issue } from "./util.js";
 
@@ -20,6 +22,7 @@ export type JobDb = {
   created_by_kind: string | null; created_by_label: string | null; created_at: Date; updated_at: Date;
   webhook_ids: string[] | null; last_status: string | null;
   anchor_ms: number; next_ms: number | null; trigger_ms: number | null; notice_ms: number | null; created_by_id: string | null;
+  created_by_groups: string[]; created_by_role: string | null;
 };
 
 const SELECT = `SELECT j.*, extract(epoch from j.anchor_at) * 1000 AS anchor_ms, extract(epoch from j.next_run_at) * 1000 AS next_ms,
@@ -29,10 +32,41 @@ const SELECT = `SELECT j.*, extract(epoch from j.anchor_at) * 1000 AS anchor_ms,
   FROM jobs j`;
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
-export async function findJob(deps: Pick<ApiDeps, "pool">, kind: JobKind, id: string): Promise<JobDb> {
-  const { rows } = isUuid(id) ? await deps.pool.query<JobDb>(`${SELECT} WHERE j.id = $1 AND j.kind = $2`, [id, kind]) : { rows: [] as JobDb[] };
+/** With `actor`, a job whose dashboard the actor does not hold `edit` on is not found (design 12; the lists of runs). */
+export async function findJob(deps: Pick<ApiDeps, "pool">, kind: JobKind, id: string, actor?: Principal | null): Promise<JobDb> {
+  const v = actor === undefined ? { sql: "TRUE", params: [] as unknown[] } : actor === null ? { sql: "FALSE", params: [] as unknown[] } : visibleJobs(actor, "j", 3);
+  const { rows } = isUuid(id) ? await deps.pool.query<JobDb>(`${SELECT} WHERE j.id = $1 AND j.kind = $2 AND ${v.sql}`, [id, kind, ...v.params]) : { rows: [] as JobDb[] };
   if (!rows[0]) throw new ApiError(404, `${kind}_not_found`, `No such ${kind}.`);
   return rows[0];
+}
+
+/**
+ * The dashboard of a job for the caller of Run now or Test (design 8, 12): `edit` on it, looked up by the caller's own row, not the scheduler's loader.
+ * A hidden dashboard is the job's own `404` (`alert_not_found`, `report_not_found`), so the answer cannot tell a hidden dashboard from a missing job.
+ */
+export async function dashboardOfJob(deps: Pick<ApiDeps, "pool">, req: FastifyRequest, r: JobDb): Promise<Authorized<DashboardRow>> {
+  try {
+    return await findDashboard(deps.pool, r.dashboard_id, { actor: req.actor, need: "edit" });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) throw new ApiError(404, `${r.kind}_not_found`, `No such ${r.kind}.`);
+    throw err;
+  }
+}
+
+/**
+ * Test refuses when the creator's live level fails the claim rule (corrections 2.1, 3.2): `edit` or above through the role ceiling, on a restricted dashboard only.
+ * Decided before the source is touched; the two reads here are of the store (the token's current role, the grants).
+ */
+export async function refuseLostCreator(deps: Pick<ApiDeps, "pool">, r: JobDb, d: Authorized<DashboardRow>): Promise<void> {
+  if (d.access !== "restricted") return;
+  let role = r.created_by_role;
+  if (r.created_by_kind === "token") {
+    const { rows } = await deps.pool.query<{ role: string }>("SELECT role FROM api_tokens WHERE id::text = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())", [r.created_by_id]);
+    role = rows[0]?.role ?? null;
+  }
+  const { rows: g } = await deps.pool.query<{ kind: "user" | "group" | "token"; id: string; level: "view" | "edit" | "manage" }>("SELECT principal_kind AS kind, principal_id AS id, level FROM dashboard_grants WHERE dashboard_id = $1", [d.id]);
+  const level = creatorLevel({ id: r.created_by_id, kind: r.created_by_kind, role, groups: r.created_by_groups }, { access: d.access, ownerId: d.owner_id, ownerKind: d.owner_kind, grants: g });
+  if (!meets(level, "edit")) throw new ApiError(409, "access_lost", "The creator of this job no longer has access to its dashboard.");
 }
 
 /** The `JobRow` the handlers read, from a stored row. */
@@ -124,9 +158,9 @@ export async function createJob(deps: ApiDeps, req: FastifyRequest, j: NewJob): 
     const id = randomUUID();
     const a = req.actor;
     await client.query(
-      `INSERT INTO jobs (id, kind, name, dashboard_id, widget_id, config, schedule, timezone, enabled, disabled_reason, anchor_at, next_run_at, recipients, created_by_id, created_by_kind, created_by_label)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, ${at("$11")}, ${at("$12")}, $13, $14, $15, $16)`,
-      [id, j.kind, j.name, j.dashboardId, j.widgetId, JSON.stringify(j.config), JSON.stringify(j.schedule), j.timezone, j.enabled, j.enabled ? null : "manual", now, j.nextRun(now), j.recipients, a?.id ?? null, a?.kind ?? null, a ? publicLabel(a.label) : null],
+      `INSERT INTO jobs (id, kind, name, dashboard_id, widget_id, config, schedule, timezone, enabled, disabled_reason, anchor_at, next_run_at, recipients, created_by_id, created_by_kind, created_by_label, created_by_groups, created_by_role)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, ${at("$11")}, ${at("$12")}, $13, $14, $15, $16, $17, $18)`,
+      [id, j.kind, j.name, j.dashboardId, j.widgetId, JSON.stringify(j.config), JSON.stringify(j.schedule), j.timezone, j.enabled, j.enabled ? null : "manual", now, j.nextRun(now), j.recipients, a?.id ?? null, a?.kind ?? null, a ? publicLabel(a.label) : null, a?.kind === "user" ? (a.groups ?? []) : [], a?.kind === "user" ? a.role : null],
     );
     for (const w of j.webhookIds) await client.query("INSERT INTO job_webhooks (job_id, destination_id) VALUES ($1, $2)", [id, w]);
     await insertAudit(client, { kind: "job", status: "ok", durationMs: 0, sourceId: null, dashboardId: j.dashboardId, ...(j.widgetId ? { widgetId: j.widgetId } : {}), text: `Created ${j.kind} ${id}`, traceId: req.traceId, actor: a });
@@ -208,7 +242,7 @@ export async function deleteJob(deps: ApiDeps, req: FastifyRequest, r: JobDb): P
 }
 
 /** A page of jobs of one kind, newest first, with the filters of the spec (a bad value is `400` at its name). */
-export async function listJobs(deps: ApiDeps, kind: JobKind, query: unknown, states: readonly string[]): Promise<{ rows: JobDb[]; next: number | null }> {
+export async function listJobs(deps: ApiDeps, actor: Principal | null, kind: JobKind, query: unknown, states: readonly string[]): Promise<{ rows: JobDb[]; next: number | null }> {
   const q = isRecord(query) ? query : {};
   const page = pageOf(query, 50);
   const where = ["j.kind = $1"];
@@ -229,6 +263,10 @@ export async function listJobs(deps: ApiDeps, kind: JobKind, query: unknown, sta
     args.push(q["enabled"] === "true");
     where.push(`j.enabled = $${args.length}`);
   }
+  // the visibility predicate sits in the WHERE, before ORDER BY ... LIMIT/OFFSET, so `next` and the page fill count visible rows only
+  const vis = actor === null ? { sql: "FALSE", params: [] } : visibleJobs(actor, "j", args.length + 1);
+  args.push(...vis.params);
+  where.push(vis.sql);
   args.push(page.limit + 1, page.offset);
   const { rows } = await deps.pool.query<JobDb>(`${SELECT} WHERE ${where.join(" AND ")} ORDER BY j.created_at DESC, j.id LIMIT $${args.length - 1} OFFSET $${args.length}`, args);
   return pageRows(rows, page);
@@ -237,8 +275,8 @@ export async function listJobs(deps: ApiDeps, kind: JobKind, query: unknown, sta
 type RunDb = { id: string; scheduled_for: Date; started_at: Date; finished_at: Date | null; trigger: string; status: string; attempts: number; error_class: string | null; dashboard_version: number | null; outcome: Record<string, unknown> | null; trace_id: string | null };
 
 /** The runs of a job, newest first, each with its deliveries; `extra` adds what is of its kind (the value of an alert, the lines of a report). */
-export async function listRuns(deps: ApiDeps, kind: JobKind, id: string, query: unknown, extra: (outcome: Record<string, unknown>) => Record<string, unknown>) {
-  await findJob(deps, kind, id);
+export async function listRuns(deps: ApiDeps, actor: Principal | null, kind: JobKind, id: string, query: unknown, extra: (outcome: Record<string, unknown>) => Record<string, unknown>) {
+  await findJob(deps, kind, id, actor);
   const page = pageOf(query, 50);
   const { rows: all } = await deps.pool.query<RunDb>("SELECT * FROM job_runs WHERE job_id = $1 ORDER BY scheduled_for DESC, started_at DESC, id LIMIT $2 OFFSET $3", [id, page.limit + 1, page.offset]);
   const { rows, next } = pageRows(all, page);
