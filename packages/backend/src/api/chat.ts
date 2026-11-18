@@ -5,7 +5,7 @@ import { audit, introspect, wantsRelations } from "./access.js";
 import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, findDashboard, findSource, getSettings, type VersionActor } from "./store.js";
+import { addVersion, findDashboard, findSource, getSettings, sourceOfAuthorized, type VersionActor } from "./store.js";
 import { ApiError, actorOf, bodyObject, invalid, isUuid } from "./util.js";
 
 type Params = { id: string };
@@ -98,6 +98,8 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
   route("/api/v1/dashboards/:id/chat", {
     GET: async (req) => {
       const d = await findDashboard(pool, (req.params as Params).id, { actor: req.actor, need: "view" });
+      // the stored assistant turns were written after the model saw the schema: the source grant is needed too (design 4)
+      await sourceOfAuthorized(pool, d, "use", req.actor);
       const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq LIMIT ${MAX_MESSAGES}`, [d.id]);
       return { version: d.current_version, messages: rows.map((r) => view(r, req.actor?.id)) };
     },
@@ -115,9 +117,9 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       if (issues.length > 0) throw invalid(issues);
 
       const d = await findDashboard(pool, (req.params as Params).id, { actor: req.actor, need: "edit" });
+      const source = await sourceOfAuthorized(pool, d, "use", req.actor);
       if (base !== d.current_version) throw versionChanged(d.current_version);
       if (scope !== undefined && !d.document.widgets.some((w) => w.id === scope)) throw new ApiError(404, "widget_not_found", "No such widget.");
-      const source = await findSource(pool, d.source_id, { actor: req.actor, need: "use" });
       const entry = { sourceId: source.id, dashboardId: d.id, ...(scope !== undefined && { widgetId: scope as string }), text: message, traceId: req.traceId, actor: req.actor };
 
       // the last turns, oldest first; a question that was answered by a question twice in a row is the last one allowed
