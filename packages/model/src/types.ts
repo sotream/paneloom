@@ -39,13 +39,14 @@ export type SchemaColumnInput = {
   redacted?: boolean;
 };
 export type SchemaTableInput = { name: string; kind?: string; columns: SchemaColumnInput[] };
-/** `relations`: the foreign keys a join may use, for the validator only (the prompt does not list them yet); a relation names no column. */
+/** `relations`: the foreign keys a join may use, for the validator and for the join prompts (which list `from` and `to`, and the name only where a pair needs a `via`); a relation names no column. */
 export type SchemaInput = { namespace?: string; tables: SchemaTableInput[]; truncated?: boolean; relations?: { name: string; from: string; to: string }[] };
 
 export type Clarification = { question: string; options: string[] };
 export type Capabilities = { aggregations: string[]; operators: string[]; buckets: string[] };
 
-export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | "chat@1" | "chat-repair@1" | "chat@2" | "chat-repair@2" | "chat@3" | "chat-repair@3" | "chat@4" | "chat-repair@4";
+export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | "chat@1" | "chat-repair@1" | "chat@2" | "chat-repair@2" | "chat@3" | "chat-repair@3" | "chat@4" | "chat-repair@4"
+  | "generate@7" | "repair@7" | "edit@7" | "edit-repair@7" | "chat@5" | "chat-repair@5";
 
 export type WidgetOutcome = {
   index: number;

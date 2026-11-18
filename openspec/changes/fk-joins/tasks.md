@@ -42,10 +42,10 @@ Dependency order: `1 -> 2 -> 3 -> 4 -> 7 -> 8 -> 11`; `1 -> 5`; `2, 3, 5 -> 6`; 
 
 ## 5. Model: the join prompts (5 of 10, about 700 lines)
 
-- [ ] 5.1 `packages/model/src/types.ts` (`SchemaInput.relations`, the six `PromptId`s), `prompt.ts` (`joinPromptVersions`, the relations block with the filters and the cap, the join rules in `sharedRules` and the chat nulls line, the join versions only when a relation is listed), `source-schema.ts` (the relations to the validator)
-- [ ] 5.2 The nulls: `"table": null`, `"joins": []`, `"joins": null` read as absent in the chat code (`chat.ts:49` beside `bucket`) and in the parse of generate and edit
-- [ ] 5.3 Tests (`packages/model/test/join-prompt.test.ts`): the scenarios of the `prompt-builder` and `model-prompt` deltas; the hash test that the six old prompts are byte for byte unchanged for schemas with no relation (recorded from `main` first, in the first commit of the pull request); the structure test (rules after the query rule, the example, no database named); the repair `issues` for `join_ambiguous` and `join_fan_out`. **Security: the reproducing test** that a relation name with a space, a quote, a `<` or more than 63 characters is never in a message, that a hidden key never produces a relation, and that `<`, `>` and `&` in a table name are escaped in the block
-- [ ] 5.4 `docs/model.md`: the ids and when each applies, the block, the rules, the example; `pnpm check` through `heavy.sh`
+- [x] 5.1 `packages/model/src/types.ts` (`SchemaInput.relations`, the six `PromptId`s), `prompt.ts` (`joinPromptVersions`, the relations block with the filters and the cap, the join rules in `sharedRules` and the chat nulls line, the join versions only when a relation is listed), `source-schema.ts` (the relations to the validator)
+- [x] 5.2 The nulls: `"table": null`, `"joins": []`, `"joins": null` read as absent in the chat code (`chat.ts:49` beside `bucket`) and in the parse of generate and edit
+- [x] 5.3 Tests (`packages/model/test/join-prompt.test.ts`): the scenarios of the `prompt-builder` and `model-prompt` deltas; the hash test that the six old prompts are byte for byte unchanged for schemas with no relation (recorded from `main` first, in the first commit of the pull request); the structure test (rules after the query rule, the example, no database named); the repair `issues` for `join_ambiguous` and `join_fan_out`. **Security: the reproducing test** that a relation name with a space, a quote, a `<` or more than 63 characters is never in a message, that a hidden key never produces a relation, and that `<`, `>` and `&` in a table name are escaped in the block
+- [x] 5.4 `docs/model.md`: the ids and when each applies, the block, the rules, the example; `pnpm check` through `heavy.sh`
 
 ## 6. Evals: the shop seed, cases, checks, scripted answers (6 of 10, about 1 100 lines without the cases' JSON)
 

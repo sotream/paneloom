@@ -4,6 +4,7 @@ import {
 import { ModelError } from "./errors.js";
 import { checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, type FlowOptions } from "./flow.js";
 import { buildPrompt, type BuiltPrompt } from "./prompt.js";
+import { nullsOut } from "./nulls.js";
 import { stripPinned } from "./pinned.js";
 import { sourceSchemaOf } from "./source-schema.js";
 import type { Capabilities, GenerationEvent, GenerationResult, ModelProvider, SchemaInput, Trace, WidgetOutcome } from "./types.js";
@@ -110,7 +111,7 @@ async function generateOnce(input: GenerateInput): Promise<GenerationResult> {
     repair: (previousOutput, issues) => buildPrompt({ kind: "repair", request: input.request, ...common, previousOutput, issues }),
     evaluate: (value) => {
       // only people pin fields; strip in place so the per-widget judgement after a failed repair sees the same widgets
-      if (Array.isArray(value["widgets"])) value["widgets"] = value["widgets"].map(stripPinned);
+      if (Array.isArray(value["widgets"])) value["widgets"] = value["widgets"].map((w) => nullsOut(stripPinned(w)));
       const v = validateDashboard(value, { schema, requireReason: true });
       if (!v.ok) return { issues: v.errors };
       if (v.value.widgets.length === 0)
