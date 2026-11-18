@@ -121,6 +121,51 @@ describe("CI credentials", () => {
   });
 });
 
+describe("release workflow", () => {
+  const text = read(".github/workflows/release.yaml");
+  const wf = yaml(".github/workflows/release.yaml");
+  it("runs on a v tag and a manual run only, one run at a time, never cancelled", () => {
+    expect(Object.keys(wf.on).sort()).toEqual(["push", "workflow_dispatch"]);
+    expect(wf.on.push).toEqual({ tags: ["v*"] });
+    expect(Object.keys(wf.on.workflow_dispatch.inputs).sort()).toEqual(["publish", "tag"]);
+    expect(wf.on.workflow_dispatch.inputs.publish.default).toBe(false);
+    expect(wf.concurrency["cancel-in-progress"]).toBe(false);
+    expect(wf.permissions).toEqual({ contents: "read" });
+  });
+  it("gives each job the least permission, and the write rights to one job each", () => {
+    expect(Object.keys(wf.jobs)).toEqual(["preflight", "publish", "release"]);
+    expect(wf.jobs.preflight.permissions).toEqual({ contents: "read" });
+    expect(wf.jobs.publish.permissions).toEqual({ contents: "read", packages: "write", "id-token": "write" });
+    expect(wf.jobs.release.permissions).toEqual({ contents: "write" });
+  });
+  it("pins every action by sha and every image by digest, and has no third-party action or secret", () => {
+    for (const m of text.matchAll(/^\s*-?\s*uses:\s*(\S+)/gm)) expect(m[1], m[1]).toMatch(/^actions\/(upload|download)-artifact@[0-9a-f]{40}$/);
+    for (const m of text.matchAll(/^\s+(?:REGISTRY|BUILDKIT|COSIGN|BINFMT|HADOLINT|TRIVY)_IMAGE:\s*(\S+)/gm)) expect(m[1], m[1]).toMatch(/@sha256:[0-9a-f]{64}$/);
+    for (const m of text.matchAll(/(?<![-\w])secrets\.([A-Za-z_]+)/g)) expect(m[1]).toBe("GITHUB_TOKEN");
+    for (const bad of ["docker/login-action", "docker/build-push-action", "actions/checkout", "actions/cache", "continue-on-error", "|| true", "pull_request", "workflow_run", "issue_comment"])
+      expect(text, bad).not.toContain(bad);
+  });
+  it("has no placeholder left and pins exact tags beside the digests", () => {
+    expect(text).not.toMatch(/sha256:0{64}|@0{40}/);
+    expect(text).toMatch(/REGISTRY_IMAGE: registry:\d+\.\d+\.\d+@sha256:/);
+    expect(text).toMatch(/BUILDKIT_IMAGE: moby\/buildkit:v\d+\.\d+\.\d+@sha256:/);
+    expect(text).toMatch(/COSIGN_IMAGE: ghcr\.io\/sigstore\/cosign\/cosign:v3\.\d+\.\d+@sha256:/);
+  });
+  it("logs in to GHCR only after the checks, and only when it publishes", () => {
+    const names: string[] = wf.jobs.publish.steps.map((st: Any) => String(st.name));
+    const at = (re: RegExp) => names.findIndex((n) => re.test(n));
+    expect(at(/Log in to GHCR/)).toBeGreaterThan(at(/Check each platform/));
+    expect(at(/Log in to GHCR/)).toBeGreaterThan(at(/Keep the bills of materials/));
+    for (const st of wf.jobs.publish.steps.slice(at(/Log in to GHCR/))) expect(String(st.if), st.name).toContain("github.event.inputs.publish == 'true'");
+    expect(text.indexOf("docker login")).toBeGreaterThan(text.indexOf("scripts/smoke-image.sh"));
+    expect(text).not.toContain("--push --tag ghcr.io");
+  });
+  it("lets the preflight script fail the run while a placeholder digest or sha is left", () => {
+    expect(statSync(join(root, "scripts/release-preflight.sh")).mode & 0o111).not.toBe(0);
+    expect(JSON.stringify(wf.jobs.preflight.steps)).toContain("scripts/release-preflight.sh");
+  });
+});
+
 describe("configuration docs", () => {
   it("documents every variable of the schema", () => {
     const doc = read("docs/configuration.md");

@@ -22,7 +22,7 @@ take) and `open: later` (needs its own change). What stands between a green repo
 
 | Item | State | Evidence or reason |
 | --- | --- | --- |
-| Dependabot | done | `.github/dependabot.yml` (npm, docker, docker-compose, github-actions). |
+| Dependabot | done | `.github/dependabot.yml` (npm, docker, docker-compose, github-actions). It does not read image references inside workflow YAML or scripts: the digests in `.github/workflows/release.yaml`, `.github/workflows/ci.yaml` and `scripts/smoke-image.sh` are bumped by hand and compared before a release. |
 | CI actions pinned | done | `.github/workflows/ci.yaml` uses no third-party action; its one action, actions/upload-artifact (GitHub's own), is pinned by commit SHA; tool images are pinned by digest. |
 | Trivy, hadolint and dependency audit in CI | done | `.github/workflows/ci.yaml` jobs `image` (Trivy, hadolint) and `audit`. |
 | Secret scanning by the host | open: owner | A GitHub repository setting; `scripts/scan-secrets.sh` is the check that runs in CI meanwhile. |
@@ -52,10 +52,22 @@ take) and `open: later` (needs its own change). What stands between a green repo
 | Per-source query budgets, model token budgets | done | `packages/backend/test/budgets.integration.test.ts`, `docs/operations.md`. Off by default. |
 | Metrics and tracing hooks | done | `packages/backend/test/metrics.test.ts`, `docs/operations.md`, `deploy/monitoring/paneloom.rules.yaml`. Prometheus text and `traceparent`; no tracing SDK. Alert rules and a runbook, checked by `promtool` in CI. |
 | SBOM for the image | done | The CI job `image` writes an SPDX document for the scanned amd64 image, `scripts/check-sbom.sh` checks it and it is kept as the build artifact `sbom-spdx` for 30 days. Not signed, not published. |
-| Signed container images, SBOM published with them | open: later | Needs a release pipeline and the owner's registry. |
+| Signed container images, SBOM published with them | open: owner | The pipeline is `.github/workflows/release.yaml` (checks both platforms, promotes one digest to GHCR, signs keyless, attaches SBOM and provenance) and the guide is `docs/deploy-guide.md`; it has never run. It needs the first tag and the post-release verification below, and is `done` only when the row "Verify the published image" in "After the first release" is. |
 | Support policy | done | `docs/support.md`, linked from `SECURITY.md`; a docs test keeps its Node and PostgreSQL versions true. It promises nothing beyond the latest commit of `main` until a first release. |
 | WCAG 2.2 AA and light and dark checked in CI for the design system | done | CI job `a11y`: axe-core over every story in both themes (`docs/design-system.md`, "Accessibility check"). Known findings are reported to the designer and allowlisted; a tool covers only part of WCAG, so a person's keyboard and screen-reader review stays a separate step. The interim app theme has a contrast test (`packages/frontend/test/theme.test.ts`). |
 | Docs site (D7) | open: later | Tooling not chosen. |
+
+## After the first release
+
+Nothing is published yet, so no row here is `done`. The release is cut by the owner after the repository is public (keyless signing writes the repository name to the public Rekor log). Until then the placeholder digests stay in `deploy/` and the sentences that say nothing is published stay true.
+
+| Item | State | Evidence or reason |
+| --- | --- | --- |
+| Replace the placeholder digest | open: owner | In `deploy/k8s/deployment.yaml`, `deploy/k8s/migrate-job.yaml`, `deploy/ecs/task-definition.json` and `deploy/ecs/migrate-task-definition.json`: put the released digest (from the GitHub release) in all four, in one pull request. `kubectl kustomize deploy/k8s`, `scripts/check-ecs.sh` and the CI job `manifests` stay green. |
+| Update the sentences that say nothing is published | open: owner | `deploy/README.md` (top), `docs/install.md`, `docs/upgrade.md`, `docs/support.md` and the header of `CHANGELOG.md`. |
+| Set the package visibility | open: owner | A GHCR package setting. Then check an anonymous `docker pull` and `cosign verify`. |
+| Verify the published image | open: owner | Run the commands of `docs/deploy-guide.md` ("Verify the image") once against the published image and write the date and digest here. It is the only test of keyless signing there will be. |
+| Flip "Signed container images, SBOM published with them" to `done` | open: owner | With `.github/workflows/release.yaml` and `docs/deploy-guide.md` as evidence, after the row above. |
 
 ## Backlog from the security audit
 
