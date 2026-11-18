@@ -171,12 +171,13 @@ for (const t of targets) {
       for (const w of ["orders_card_fk", "orders_secret_fk", "orders_far_fk"]) expect(text, w).not.toContain(w);
     });
 
-    // MariaDB shows no relation at all to an account with only column grants on the child table (MySQL and PostgreSQL do)
-    (t.label === "mariadb" ? it.fails : it)(`${t.label === "mariadb" ? "BUG: " : ""}an account with column grants sees the relations whose key columns it may read, and not the one whose key it may not`, async () => {
+    // MariaDB shows a foreign key in information_schema only to an account with a table-level privilege on the child table (SELECT, SHOW VIEW or REFERENCES):
+    // with column grants alone it lists none, so there is no relation (the check fails closed; MySQL and PostgreSQL list the ones whose key columns the account may read)
+    it(`an account with column grants sees the relations whose key columns it may read, and not the one whose key it may not${t.label === "mariadb" ? " (MariaDB: none, the server hides foreign keys from column grants)" : ""}`, async () => {
       const c = await t.adapter.connect({ url: t.url.replace("pt_reader", "pt_colreader"), ...(t.label === "postgres" ? { schema: "s" } : {}) });
       try {
         const s = await t.adapter.introspect(c, { relations: true });
-        expect(s.relations.map((r: Any) => r.name)).toEqual(["orders_billing_fk", "orders_customer_fk", "orders_pair_fk", "orders_shipping_fk"]);
+        expect(s.relations.map((r: Any) => r.name)).toEqual(t.label === "mariadb" ? [] : ["orders_billing_fk", "orders_customer_fk", "orders_pair_fk", "orders_shipping_fk"]);
         expect(JSON.stringify(s)).not.toContain("orders_priv_fk");
       } finally {
         await c.close();
@@ -192,7 +193,7 @@ for (const t of targets) {
       expect(p.relations.map((r: Any) => r.name)).toEqual(["orders_pair_fk"]);
     });
 
-    it.fails("BUG: a bare column name in redactColumns hides nothing (the living schema-introspection spec: \"a bare name or table.column\")", async () => {
+    it("a bare column name in redactColumns hides that column in every table (\"a bare name or table.column\")", async () => {
       const p = await t.adapter.introspect(conn, { redactColumns: ["region"] });
       expect(p.tables.find((x: Any) => x.name === "customers").columns.find((c: Any) => c.name === "region").redacted).toBe(true);
     });
