@@ -125,7 +125,10 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   route("/api/v1/sources", {
     GET: async () => {
       const { rows } = await deps.pool.query<SourceRow>("SELECT * FROM sources ORDER BY created_at, id");
-      return { sources: rows.map((r) => viewOf(deps, r)) };
+      // one GROUP BY for all sources; every dashboard is visible to every actor, so there is no per-actor filter
+      const counts = await deps.pool.query<{ source_id: string; n: number }>("SELECT source_id, count(*)::int AS n FROM dashboards GROUP BY source_id");
+      const byId = new Map(counts.rows.map((c) => [c.source_id, c.n]));
+      return { sources: rows.map((r) => ({ ...viewOf(deps, r), dashboardCount: byId.get(r.id) ?? 0 })) };
     },
     POST: async (req, reply) => {
       const common = commonKeys();
