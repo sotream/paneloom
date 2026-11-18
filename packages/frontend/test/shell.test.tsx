@@ -120,7 +120,8 @@ describe("layout and routing", () => {
     await user.click(b);
     expect(await screen.findByRole("heading", { name: "New dashboard" })).toBeTruthy();
     expect(window.location.hash).toBe("#/dashboards/new");
-    expect(screen.getByRole("link", { name: "New dashboard" })).toBeTruthy();
+    // the button is busy while the dashboard is being created, then a link again (here the creation fails: the fake API has no such route)
+    expect(await screen.findByRole("link", { name: "New dashboard" })).toBeTruthy();
   });
 
   it("unknown route", async () => {
