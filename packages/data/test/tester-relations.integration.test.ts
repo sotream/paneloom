@@ -171,12 +171,14 @@ for (const t of targets) {
       for (const w of ["orders_card_fk", "orders_secret_fk", "orders_far_fk"]) expect(text, w).not.toContain(w);
     });
 
-    // MariaDB shows no relation at all to an account with only column grants on the child table (MySQL and PostgreSQL do)
-    (t.label === "mariadb" ? it.fails : it)(`${t.label === "mariadb" ? "BUG: " : ""}an account with column grants sees the relations whose key columns it may read, and not the one whose key it may not`, async () => {
+    // The amended schema-introspection requirement (fk-joins-corrections-2): on MariaDB a foreign key is listed only when the account has a table-level privilege
+    // (SELECT, SHOW VIEW or REFERENCES) on the child table, so with column-level grants alone it is not listed and nothing is said about it; MySQL and PostgreSQL
+    // list the keys whose key columns the account may read.
+    it(`an account with column grants only: ${t.label === "mariadb" ? "MariaDB lists no relation of the child table (a table-level privilege is needed)" : "the relations whose key columns it may read are listed, and not the one whose key it may not"}`, async () => {
       const c = await t.adapter.connect({ url: t.url.replace("pt_reader", "pt_colreader"), ...(t.label === "postgres" ? { schema: "s" } : {}) });
       try {
         const s = await t.adapter.introspect(c, { relations: true });
-        expect(s.relations.map((r: Any) => r.name)).toEqual(["orders_billing_fk", "orders_customer_fk", "orders_pair_fk", "orders_shipping_fk"]);
+        expect(s.relations.map((r: Any) => r.name)).toEqual(t.label === "mariadb" ? [] : ["orders_billing_fk", "orders_customer_fk", "orders_pair_fk", "orders_shipping_fk"]);
         expect(JSON.stringify(s)).not.toContain("orders_priv_fk");
       } finally {
         await c.close();
@@ -192,7 +194,7 @@ for (const t of targets) {
       expect(p.relations.map((r: Any) => r.name)).toEqual(["orders_pair_fk"]);
     });
 
-    it.fails("BUG: a bare column name in redactColumns hides nothing (the living schema-introspection spec: \"a bare name or table.column\")", async () => {
+    it("a bare column name in redactColumns hides that column in every table (\"a bare name or table.column\")", async () => {
       const p = await t.adapter.introspect(conn, { redactColumns: ["region"] });
       expect(p.tables.find((x: Any) => x.name === "customers").columns.find((c: Any) => c.name === "region").redacted).toBe(true);
     });
@@ -217,3 +219,6 @@ for (const t of targets) {
 }
 
 void TABLES;
+
+// vitest needs a suite in the file: with no database configured this one is reported as skipped
+if (targets.length === 0) it.skip("relations on real databases: set TEST_DATABASE_URL, MYSQL_TEST_URL or MARIADB_TEST_URL to run", () => undefined);

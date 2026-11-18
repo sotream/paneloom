@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DataError, toSourceSchema, type Schema, type SchemaTable } from "../src/index.js";
-import { resolveOptions } from "../src/introspect-shared.js";
+import { isHidden, resolveOptions } from "../src/introspect-shared.js";
 import { filterRelations, type RawRelation } from "../src/relations.js";
 
 const t = (name: string, cols: string[], over: Partial<SchemaTable> = {}, hidden: string[] = []): SchemaTable => ({
@@ -104,5 +104,18 @@ describe("the option and the mapping", () => {
   });
   it("toSourceSchema has no relations key without relations", () => {
     expect(toSourceSchema("s", base).sources["s"]).not.toHaveProperty("relations");
+  });
+});
+
+describe("isHidden: a bare name in redactColumns", () => {
+  const col = (name: string) => ({ name, type: "text" as const, nativeType: "text", nullable: false });
+  const opts = (redactColumns: string[]) => ({ ...resolveOptions({ redactColumns, redactDefaults: false }) });
+  it("hides the column in every table; table.column hides one; another name hides nothing", () => {
+    expect(isHidden(opts(["region"]), "customers", col("region"))).toBe(true);
+    expect(isHidden(opts(["region"]), "orders", col("region"))).toBe(true);
+    expect(isHidden(opts(["region"]), "orders", col("amount"))).toBe(false);
+    expect(isHidden(opts(["orders.region"]), "customers", col("region"))).toBe(false);
+    expect(isHidden(opts(["orders.region"]), "orders", col("region"))).toBe(true);
+    expect(isHidden(opts(["*.region"]), "customers", col("region"))).toBe(true);
   });
 });
