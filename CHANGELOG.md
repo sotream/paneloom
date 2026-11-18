@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The mixed-quantities filter rule was dropped (`prompt-filter-mixed-metrics-superseded`)
+
+- **Docs:** the rule of `prompt-filter-mixed-metrics` did not improve the five `infra-*` cases without category values (0/25 before and after) and cost a case on the default set (75/75 to 73/75), so it is not in `main` (#358 closed). The record is `docs/eval-runs/prompt-filter-mixed-metrics.md`; no prompt version changed.
+
 ### An abort before the query is on the wire (`mysql-adapter`, Cancel)
 
 - **Fixed:** on MySQL and MariaDB an abort that arrives while the session setup statements or `START TRANSACTION READ ONLY` are still pending was not honoured: a `KILL QUERY` cannot stop a statement the server has not received, so the run ended at `timeoutMs` as `timeout`. The adapter now destroys that connection itself, never returns it to the pool (its slot is freed and the next query gets a fresh session with the session statements and the read-only transaction as always) and rejects `cancelled` at once. A running query is still stopped with `KILL QUERY`. The tester's tests for both cases, on the three servers, are plain tests now (they were `it.fails`).
