@@ -42,14 +42,3 @@ The "History" section SHALL list this widget's versions, newest first, the lates
 
 - **GIVEN** a widget with 8 history rows
 - **THEN** 5 show with "Show all (8)", pressing it shows all 8 with "Show fewer", and Undo is unchanged
-
-## ADDED Requirements
-
-### Requirement: Inspector section titles use the heading style
-
-The section titles of the inspector (Choices, Query details, SQL, Parameters, and Settings and History of the Edit tab) SHALL use the text style `heading` (Geist Medium 16/24), as in the designer's handoff of 18 Nov. The `heading` token is part of the designer's token export, which this change does not edit: this requirement takes effect when that export has landed, and the code change that applies it is kept on a separate branch until then.
-
-#### Scenario: A section title
-
-- **WHEN** the Query tab is open
-- **THEN** "Choices", "Query details", "SQL" and "Parameters" are in the `heading` style
