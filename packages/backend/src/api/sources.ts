@@ -246,9 +246,9 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
         const locked = await client.query("SELECT dataset_id FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
         if (locked.rowCount === 0) throw new ApiError(404, "source_not_found", "No such source.");
         datasetId = locked.rows[0].dataset_id;
-        // `hidden`: a dashboard of this source the caller cannot see (the delete would cascade to it); an admin sees all
+        // COALESCE: a NULL owner makes the predicate NULL, which must count as hidden. `hidden`: a dashboard of this source the caller cannot see (the delete would cascade to it); an admin sees all
         const v = visibleDashboards(req.actor!, "view", "d", 2);
-        const { rows: all } = await client.query<{ id: string; title: string; hidden: boolean }>(`SELECT d.id, d.title, NOT (${v.sql}) AS hidden FROM dashboards d WHERE d.source_id = $1 ORDER BY d.updated_at DESC, d.id`, [source.id, ...v.params]);
+        const { rows: all } = await client.query<{ id: string; title: string; hidden: boolean }>(`SELECT d.id, d.title, NOT COALESCE(${v.sql}, FALSE) AS hidden FROM dashboards d WHERE d.source_id = $1 ORDER BY d.updated_at DESC, d.id`, [source.id, ...v.params]);
         // no list and no count of a hidden dashboard, and no delete: the caller cannot confirm what they cannot see
         if (all.some((r) => r.hidden)) throw new ApiError(409, "source_in_use", "Dashboards use this source.");
         const rows = all.map(({ id, title }) => ({ id, title }));
