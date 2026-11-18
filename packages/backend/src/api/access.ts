@@ -102,11 +102,14 @@ export function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpt
   );
 }
 
+/** Whether a path that validates or compiles a query reads the foreign keys: `QUERY_MAX_JOINS` is above 0 (at 0 no relation is read, offered or accepted). */
+export const wantsRelations = (deps: ApiDeps): boolean => deps.config.queryJoins.maxJoins > 0;
+
 /** Validates a document against the live schema of its source; throws 422 invalid_dashboard. */
 export async function checkDocument(deps: ApiDeps, source: SourceRow, doc: unknown): Promise<import("@paneloom/catalog").Dashboard> {
   // the Settings list of hidden columns applies here too: a hidden column is not in the schema the document is checked against
-  const schema = await introspect(deps, source, { redactColumns: (await getSettings(deps.pool)).redactColumns });
-  const r = validateDashboard(doc, { schema: toSourceSchema(source.key, schema) });
+  const schema = await introspect(deps, source, { redactColumns: (await getSettings(deps.pool)).redactColumns, relations: wantsRelations(deps) });
+  const r = validateDashboard(doc, { schema: toSourceSchema(source.key, schema), maxJoins: deps.config.queryJoins.maxJoins });
   if (!r.ok) throw new ApiError(422, "invalid_dashboard", "The dashboard is not valid.", { issues: r.errors as ValidationIssue[] });
   return r.value;
 }

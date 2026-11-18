@@ -11,6 +11,7 @@ export function sourceSchemaOf(schema: SchemaInput, source: string): SourceSchem
         name: t.name,
         columns: t.columns.filter((c) => c.redacted !== true).map((c) => ({ name: c.name, type: c.type, ...(typeof c.distinct === "number" && { distinct: c.distinct }) })),
       })),
+      ...(Array.isArray(schema.relations) && { relations: schema.relations.map((r) => ({ name: r.name, from: r.from, to: r.to })) }),
     },
   });
   return { sources };

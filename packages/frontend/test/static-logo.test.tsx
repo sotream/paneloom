@@ -35,7 +35,7 @@ describe("the static P in the top bar", () => {
     a.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
     renderApp(a, { hash: "#/sources" });
     await screen.findByText(/No data source yet/);
-    const brand = document.querySelector("header.topbar .brand")!;
+    const brand = document.querySelector(".topbar > header .brand")!;
     const p = brand.querySelector(".brand-p")!;
     expect(p.getAttribute("aria-hidden")).toBe("true");
     expect(brand.querySelectorAll("svg")).toHaveLength(1);

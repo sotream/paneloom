@@ -86,6 +86,7 @@ type Env = {
   earlier: readonly Widget[]; // widgets checked for duplicate id and overlap
   others?: readonly Widget[] | undefined; // every other widget, when known (targets, pairing)
   requireReason?: boolean | undefined; // model output: a low-confidence widget must say why
+  maxJoins?: number | undefined; // the most joins a query may have; 0 refuses every join (`join_disabled`)
 };
 
 function semantic(w: Widget, env: Env): ValidationIssue[] {
@@ -299,7 +300,7 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
         add("unknown_table", `/query/joins/${k}/table`, `Unknown table "${j.table}".`, { allowed: tables.map((t) => t.name), received: j.table });
         return out;
       }
-    const r = resolveJoins(q, sources[q.source]!.relations ?? []);
+    const r = resolveJoins(q, sources[q.source]!.relations ?? [], env.maxJoins === undefined ? {} : { maxJoins: env.maxJoins });
     if (!r.ok) {
       add(r.issue.code, `/query${r.issue.path}`, r.issue.message, r.issue.allowed === undefined ? {} : { allowed: r.issue.allowed });
       return out;
@@ -373,7 +374,7 @@ const crash = (): { ok: false; errors: ValidationIssue[]; truncated: boolean } =
 /** A LineChart with several measures needs this many rows: a shorter widget is drawn at the small size, which shows one series. */
 const SEVERAL_SERIES_MIN_H = 4;
 
-export function validateDashboard(input: unknown, options: { schema?: SourceSchema; requireReason?: boolean } = {}): ValidationResult {
+export function validateDashboard(input: unknown, options: { schema?: SourceSchema; requireReason?: boolean; maxJoins?: number } = {}): ValidationResult {
   try {
     const found: ValidationIssue[] = [];
     const top = shell.safeParse(input);
@@ -404,6 +405,7 @@ export function validateDashboard(input: unknown, options: { schema?: SourceSche
           ...semantic(widget, {
             schema: options.schema,
             requireReason: options.requireReason,
+            maxJoins: options.maxJoins,
             prefix: `/widgets/${index}`,
             tag: { widgetIndex: index, widgetId: widget.id },
             earlier: valid.filter((o) => o.index < index).map((o) => o.widget),
@@ -422,7 +424,7 @@ export function validateDashboard(input: unknown, options: { schema?: SourceSche
 
 export function validateWidget(
   input: unknown,
-  options: { schema?: SourceSchema; others?: readonly Widget[]; requireReason?: boolean } = {},
+  options: { schema?: SourceSchema; others?: readonly Widget[]; requireReason?: boolean; maxJoins?: number } = {},
 ): WidgetValidationResult {
   try {
     const parsed = widgetSchema.safeParse(input);
@@ -434,6 +436,7 @@ export function validateWidget(
     const found = semantic(widget, {
       schema: options.schema,
       requireReason: options.requireReason,
+      maxJoins: options.maxJoins,
       prefix: "",
       tag: { widgetId: widget.id },
       earlier: options.others ?? [],

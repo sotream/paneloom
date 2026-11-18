@@ -31,6 +31,7 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `QUERY_MAX_ROWS` | no | no | `10000` | integer, 1 to 100000; rows returned by one widget query |
 | `QUERY_MAX_COST` | no | no | `1000000` | integer, 0 to 1000000000000 (`0` is off); a widget query whose planned cost (`EXPLAIN`, never run) is above it is refused before it runs (`422 query_too_expensive`) |
 | `QUERY_MAX_ESTIMATED_ROWS` | no | no | `5000000` | integer, 0 to 1000000000000 (`0` is off); the same for the most rows a sort, hash or window step of the plan must hold; both limits `0` sends no `EXPLAIN` |
+| `QUERY_MAX_JOINS` | no | no | `4` | integer, 0 to 4 (`0` is off); the most joins one widget query may have. `0` turns joins off: no foreign key is read for a run, a copy or a save, and a query with `joins` is refused (`422 query_rejected` on a run, `422 invalid_dashboard` with `join_disabled` on a save). Per replica, read at start |
 | `EXPLAIN_TIMEOUT` | no | no | `3` | integer seconds, 1 to 10; how long the `EXPLAIN` of the guard may take (a timeout ends the run as `504 query_timeout`) |
 | `RATE_LIMIT_REQUESTS` | no | no | `600` | integer requests per minute per actor, 0 to 100000; 0 is off. Per replica |
 | `RATE_LIMIT_MODEL` | no | no | `20` | integer per minute per actor for generation and widget edits, 0 to 100000; 0 is off. Per replica |

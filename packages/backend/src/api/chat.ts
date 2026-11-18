@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type pg from "pg";
 import { chatTurn, ModelError, promptLimits, suggestPrompts, type ChatResult } from "@paneloom/model";
-import { audit, introspect } from "./access.js";
+import { audit, introspect, wantsRelations } from "./access.js";
 import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
@@ -137,7 +137,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       try {
         const settings = await getSettings(pool);
         const signal = abortOnClose(reply);
-        const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, distinct: true, redactColumns: settings.redactColumns });
+        const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
         result = await chatTurn({
           message, history, dashboard: d.document, ...(scope !== undefined && { widgetId: scope as string }), schema, source: source.key, provider: deps.provider,
           options: { includeSamples: settings.includeSamples, allowRemote: deps.config.model.allowRemote, priorClarifications: Math.min(prior, 2), signal, traceparent: modelTraceparent(req) },
@@ -206,7 +206,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       if (!isUuid(id)) throw new ApiError(404, "source_not_found", "No such source.");
       const source = await findSource(pool, id);
       const settings = await getSettings(pool);
-      const schema = await introspect(deps, source, { distinct: true, redactColumns: settings.redactColumns });
+      const schema = await introspect(deps, source, { distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
       return { suggestions: suggestPrompts(schema) };
     },
   });

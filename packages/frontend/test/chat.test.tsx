@@ -147,7 +147,8 @@ describe("a new dashboard", () => {
     const api = setup();
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
     await box();
-    await user.click(screen.getByRole("link", { name: "Dashboards" }));
+    // the bar's link (the page also has the nested header's link back to Dashboards once the dashboard exists)
+    await user.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Dashboards" }));
     await waitFor(() => expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(1));
     expect(api.callsTo("DELETE", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
   });
@@ -521,23 +522,23 @@ describe("layout rules", () => {
     return r;
   }
 
-  it("at 1371 px with the panel open the inspector floats over the canvas, and the canvas keeps its width", async () => {
-    await open(1371);
+  it("at 1387 px with the panel open the inspector floats over the canvas, and the canvas keeps its width", async () => {
+    await open(1387);
     expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--overlay");
     expect(document.querySelector(".canvas-layout--push")).toBeNull();
   });
 
-  it("from 1372 px with the panel open the inspector sits beside the canvas (review item 6: the canvas keeps 600 px)", async () => {
-    await open(1372);
+  it("from 1388 px with the panel open the inspector sits beside the canvas (review item 6: the canvas keeps 600 px)", async () => {
+    await open(1388);
     expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--push");
     expect(document.querySelector(".canvas-layout--push")).not.toBeNull();
   });
 
-  it("collapsed the inspector sits beside the canvas from 1080 px and floats below", async () => {
-    await open(1080, true);
+  it("collapsed the inspector sits beside the canvas from 1096 px and floats below", async () => {
+    await open(1096, true);
     expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--push");
     cleanup();
-    await open(1079, true);
+    await open(1095, true);
     expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--overlay");
   });
 
