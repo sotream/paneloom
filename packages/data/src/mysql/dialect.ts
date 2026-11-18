@@ -52,4 +52,7 @@ export const mysqlDialect: Dialect = Object.freeze<Dialect>({
   dateValue,
   literal,
   placeholder: () => "?",
+  // no CONCURRENTLY: MySQL and MariaDB build an index online by default for InnoDB; the text has no comment line of its own
+  createIndex: (i) => `CREATE INDEX ${quote(i.name)} ON ${quote(i.schema)}.${quote(i.table)} (${i.columns.map(quote).join(", ")});`,
+  createView: (v) => `CREATE VIEW ${quote(v.schema)}.${quote(v.name)} AS ${v.select};`,
 });
