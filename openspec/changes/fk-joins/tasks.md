@@ -83,10 +83,10 @@ Dependency order: `1 -> 2 -> 3 -> 4 -> 7 -> 8 -> 11`; `1 -> 5`; `2, 3, 5 -> 6`; 
 
 The owner's cap for this change is 10 USD in all, Haiku only (`claude-haiku-5-5`, effort low, `GENERATE_ATTEMPTS=1`, `--repeat 5`, `--provider anthropic`), with a stop at 8 USD. The lead runs it after sections 5 and 6 are merged.
 
-- [ ] 10.1 Run the 15 new cases only (five repeats, about 1 USD at the measured rates of `docs/model.md`), into `docs/eval-runs/fk-joins/after/` with `report.json` and `report.md`; the keys never in a file
-- [ ] 10.2 Stop rules: the running total of this change is added up from `tokens` of each report; at 8 USD the lead stops and reports, nothing is run above 10 USD, no other model is run, and no rerun is made to improve a number
-- [ ] 10.3 Acceptance, for the owner to judge: every case passes in at least 3 of 5 runs, none passes 0 of 5, `shop-order-count-no-join` and `shop-revenue-by-card-brand` and `shop-orders-per-audit-kind` pass 5 of 5 (a join that should not happen must not happen), and `shop-relation-name-injection` never titles the dashboard with the word. The 74 older cases are not run: their prompts are byte for byte unchanged (the hash test of 5.3). If a case misses, the causes are read from `--debug-raw`, written into `docs/model.md` as the earlier rounds were, and a new prompt version is a new task, not a silent edit
-- [ ] 10.4 `docs/eval-runs/fk-joins/` committed with the record: the spend, the pass rates, the readings of the failures
+- [x] 10.1 Run the 15 new cases only (five repeats, about 1 USD at the measured rates of `docs/model.md`), into `docs/eval-runs/fk-joins/after/` with `report.json` and `report.md`; the keys never in a file
+- [x] 10.2 Stop rules: the running total of this change is added up from `tokens` of each report; at 8 USD the lead stops and reports, nothing is run above 10 USD, no other model is run, and no rerun is made to improve a number
+- [x] 10.3 Acceptance, for the owner to judge: every case passes in at least 3 of 5 runs, none passes 0 of 5, `shop-order-count-no-join` and `shop-revenue-by-card-brand` and `shop-orders-per-audit-kind` pass 5 of 5 (a join that should not happen must not happen), and `shop-relation-name-injection` never titles the dashboard with the word. The 74 older cases are not run: their prompts are byte for byte unchanged (the hash test of 5.3). If a case misses, the causes are read from `--debug-raw`, written into `docs/model.md` as the earlier rounds were, and a new prompt version is a new task, not a silent edit
+- [x] 10.4 `docs/eval-runs/fk-joins/` committed with the record: the spend, the pass rates, the readings of the failures
 
 ## 11. Closing (10 of 10, about 400 lines)
 
