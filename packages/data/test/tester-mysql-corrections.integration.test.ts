@@ -140,17 +140,22 @@ describe.skipIf(!ROOT)("mysql-adapter-corrections-2 and an abort before the quer
         const q = adapter.compile({ source: "pt_case", table: "orders", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [], orderBy: [], limit: 1 } as Any, s);
         p.arm(true);
         const ac = new AbortController();
-        const t0 = Date.now();
+        let abortedAt = 0;
         const run = adapter.execute(c, q, { timeoutMs: 10_000, maxRows: 10, signal: ac.signal } as Any).then(
           () => "resolved",
           (e) => codeOf(e),
         );
-        setTimeout(() => ac.abort(), 300);
+        setTimeout(() => {
+          abortedAt = Date.now();
+          ac.abort();
+        }, 300);
         const got = await run;
-        const took = Date.now() - t0;
+        const cancelledAt = Date.now();
         expect(p.held(), `the proxy held ${what}`).toBeGreaterThan(0);
         expect(got, `${flavor}: ${what}`).toBe("cancelled");
-        expect(took).toBeLessThan(300 + 3000 + 1000);
+        // "rejects with cancelled within 3000 ms after the abort", measured from the abort itself
+        expect(abortedAt).toBeGreaterThan(0);
+        expect(cancelledAt - abortedAt).toBeLessThan(3000);
         p.arm(false);
         await new Promise((r) => setTimeout(r, 3200));
         const ok = await adapter.execute(c, q, { timeoutMs: 5000, maxRows: 10 });
