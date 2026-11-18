@@ -15,13 +15,13 @@ services:
     tmpfs: ["/var/lib/mysql"]
     healthcheck: { test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -p\"$$MYSQL_ROOT_PASSWORD\""], interval: 2s, timeout: 3s, retries: 60 }
   mariadb118:
-    image: mariadb:11.8@sha256:d36f18d65a0459510b8b0f643b226a6d299e3206486e2b64ff20754a6d291707
+    image: mariadb:12.2@sha256:6a4c4bbf0447c2247801309513fcc0dd17c3f35390368139ce419387fdd1144d
     environment: { MARIADB_ROOT_PASSWORD: "${PA_DATA_TEST_DB_PASSWORD:-test-only-root}" }
     ports: ["127.0.0.1:33118:3306"]
     tmpfs: ["/var/lib/mysql"]
     healthcheck: { test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"], interval: 2s, timeout: 3s, retries: 60 }
   mariadb1011:
-    image: mariadb:10.11@sha256:7d829180b5b2a9ba74f6242876ab401a0d7dd338a807e522ef92bc9698760f20
+    image: mariadb:12.2@sha256:6a4c4bbf0447c2247801309513fcc0dd17c3f35390368139ce419387fdd1144d
     environment: { MARIADB_ROOT_PASSWORD: "${PA_DATA_TEST_DB_PASSWORD:-test-only-root}" }
     ports: ["127.0.0.1:33111:3306"]
     tmpfs: ["/var/lib/mysql"]
