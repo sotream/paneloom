@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Design system: review-fixes-3, part B (`review-fixes-3`)
+
+- **Design system:** Ask AI panel sizes (message text `body`, steps `label`, log padding 16, summary row `6px 10px`); `FileDrop` error is one `role="alert"` line under the field and the status region no longer repeats it; `WidgetShell` Show query is icon-only at every width; `CopyButton` takes `variant` `"ghost"`.
+
 ### The mixed-quantities filter rule was dropped (`prompt-filter-mixed-metrics-superseded`)
 
 - **Docs:** the rule of `prompt-filter-mixed-metrics` did not improve the five `infra-*` cases without category values (0/25 before and after) and cost a case on the default set (75/75 to 73/75), so it is not in `main` (#358 closed). The record is `docs/eval-runs/prompt-filter-mixed-metrics.md`; no prompt version changed.

@@ -168,6 +168,15 @@ describe("the panel as drawn (app-shell, group 8)", () => {
   const css = readFileSync(resolve(import.meta.dirname, "../src/styles/chat.css"), "utf8");
   const rule = (sel: string) => css.split("\n").find((l) => l.startsWith(`${sel} {`)) ?? "";
 
+  it("sizes the log, the steps, the summary row and the message text (review-fixes-3)", () => {
+    expect(rule(".pl-chat__log")).toContain("padding: var(--space-4);");
+    expect(rule(".pl-summary__row")).toContain("padding: 6px 10px;");
+    expect(rule(".pl-summary__action")).toContain("color: var(--color-text-muted)");
+    const { container } = render(<><ChatMessage from="user">Hi</ChatMessage><ChatSteps steps={[{ label: "Query", done: true }]} /></>);
+    expect(container.querySelector(".pl-msg__text")?.className).toContain("pl-t-body");
+    expect(container.querySelector(".pl-steps")?.className).toContain("pl-t-label");
+  });
+
   it("has a 48 px header, space-4 before the title and space-3 after the button", () => {
     const r = rule(".pl-chat__header");
     expect(r).toContain("height: 48px");

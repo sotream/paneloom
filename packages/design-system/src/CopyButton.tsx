@@ -10,11 +10,13 @@ export type CopyButtonProps = {
   /** May be async (fetched on click). A rejection or a throw counts as a failed copy. */
   getText(): Promise<string> | string;
   size?: "sm" | "md";
+  /** `ghost`: no border, for a copy that is secondary to another. Default `secondary`. */
+  variant?: "secondary" | "ghost";
   /** Shown when `getText` itself fails (nothing to select by hand). Default: the clipboard sentence. */
   loadFailed?: string;
 };
 
-export function CopyButton({ label, getText, size = "md", loadFailed }: CopyButtonProps) {
+export function CopyButton({ label, getText, size = "md", variant = "secondary", loadFailed }: CopyButtonProps) {
   const [state, setState] = useState<"idle" | "copied" | "failed" | "load_failed">("idle");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // the newest click wins: an older one that settles later is ignored, and nothing runs after unmount
@@ -52,7 +54,7 @@ export function CopyButton({ label, getText, size = "md", loadFailed }: CopyButt
   const Icon = state === "copied" ? Check : Copy;
   return (
     <span className="pl-copy">
-      <Button variant="secondary" size={size === "sm" ? "s" : "m"} icon={<Icon size={16} aria-hidden="true" className="pl-icon" />} onClick={() => void copy()}>{label}</Button>
+      <Button variant={variant} size={size === "sm" ? "s" : "m"} icon={<Icon size={16} aria-hidden="true" className="pl-icon" />} onClick={() => void copy()}>{label}</Button>
       <span role="status" className="pl-copy__status pl-t-caption">{state === "copied" ? "Copied" : state === "failed" ? COPY_FAILED : state === "load_failed" ? loadFailed : ""}</span>
     </span>
   );
