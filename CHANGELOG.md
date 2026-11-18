@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Alerts and reports, the scheduler lease, runner and metrics (`alerts-and-reports`, PR 4b)
+
+- **Not usable yet:** the scheduler runs in every replica of `serve` (unless `SCHEDULER_ENABLED=false`) but claims nothing until the alert and report handlers are registered by the next change; no route, no mail, no webhook.
+- **Lease (`jobs/lease.ts`):** one `UPDATE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED)` claims at most `SCHEDULER_CONCURRENCY` minus the running fires of the enabled jobs that are due and unleased by the store's `now()` (returned by the claim; no local clock is read), with a lease of `QUERY_TIMEOUT` plus 60 seconds, extended every third of it. A result (job state, run record, outbox rows, next slot) is written in one transaction fenced by `lease_owner`; a lost lease writes nothing. A job whose creator token is revoked, expired or gone is paused at the claim (`creator_token_revoked`, with a `job` audit entry).
+- **Runner (`jobs/runner.ts`):** tick every 5 seconds plus up to 1 second of jitter, the misfire rules (an alert runs one check, a report runs within `JOBS_MISFIRE_GRACE` or is recorded `skipped`), three attempts inside a slot at 30 seconds and 2 minutes for transient classes, and a handler registry by job kind (`serve(config, handlers)`). On SIGTERM it stops claiming, lets fires finish for 80 percent of `SHUTDOWN_TIMEOUT`, aborts the rest and sets `lease_until` to now; running fires count in the in-flight count that decides when the process exits.
+- **Metrics:** `paneloom_scheduler_claims_total{result}` (`claimed`, `takeover`, `lost`), `paneloom_scheduler_lag_seconds`, `paneloom_job_runs_total` and `paneloom_alert_transitions_total` are written by the runner.
+- **Tests:** a unit test of the runner with a fake store and a fake handler; integration tests with two pools (one claim for two ticks, a takeover after expiry, a lost lease that writes nothing, a skewed clock), the runner on the real store, and the service with a fake handler (graceful and forced stop, `SCHEDULER_ENABLED=false`, order after `started`).
+
 ### Alerts and reports, the foundation (`alerts-and-reports`, PR 2)
 
 - **Not usable yet:** no route, no scheduler. Migration `0016_alerts_reports.sql` (additive: `jobs`, `job_webhooks`, `webhook_destinations`, `job_runs`, `deliveries`, and the `audit.kind` check allows `alert`, `report`, `notify`, `job`; it briefly locks `audit`) with the upgrade fixture `store-0014-v2.sql`. `jobs` keeps `last_trigger_at` and `last_notice_at`, the two timestamps of the alert reducer.
