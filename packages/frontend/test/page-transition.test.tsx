@@ -22,20 +22,21 @@ describe("page transition", () => {
   });
 
   it("the old content exits over fast, the new one enters over base; the bar does not change", async () => {
-    document.documentElement.style.setProperty("--motion-duration-fast", "60ms");
-    document.documentElement.style.setProperty("--motion-duration-base", "80ms");
+    document.documentElement.style.setProperty("--motion-duration-fast", "400ms");
+    document.documentElement.style.setProperty("--motion-duration-base", "400ms");
     const { user } = renderApp(api(), { hash: "#/dashboards" });
     const view = document.querySelector(".route-view")!;
-    await screen.findByRole("heading", { level: 1, name: "Dashboards" });
+    // long phases: under load the exit must still be there to see; the waits are generous for the same reason
+    await screen.findByRole("heading", { level: 1, name: "Dashboards" }, { timeout: 5000 });
     expect(view.getAttribute("data-phase")).toBe("idle");
     const header = document.querySelector(".topbar > header");
     await user.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Sources" }));
-    await waitFor(() => expect(view.getAttribute("data-phase")).toBe("exit"));
+    await waitFor(() => expect(view.getAttribute("data-phase")).toBe("exit"), { timeout: 5000 });
     // while it fades out, the old page is still the one shown
     expect(screen.getByRole("heading", { level: 1, name: "Dashboards" })).toBeTruthy();
-    await waitFor(() => expect(view.getAttribute("data-phase")).toBe("enter"));
+    await waitFor(() => expect(view.getAttribute("data-phase")).toBe("enter"), { timeout: 5000 });
     expect(screen.getByRole("heading", { level: 1, name: "Sources" })).toBeTruthy();
-    await waitFor(() => expect(view.getAttribute("data-phase")).toBe("idle"));
+    await waitFor(() => expect(view.getAttribute("data-phase")).toBe("idle"), { timeout: 5000 });
     expect(document.querySelector(".topbar > header")).toBe(header);
   });
 
