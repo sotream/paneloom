@@ -37,6 +37,12 @@ updates:
     # A new release waits a week before it is proposed (security updates are not delayed).
     cooldown:
       default-days: 7
+    ignore:
+      # The tested lines (MySQL 8.4, MariaDB 11.8 and 10.11) are fixed by the spec and docs/support.md: only digest and patch updates.
+      - dependency-name: mysql
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+      - dependency-name: mariadb
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
