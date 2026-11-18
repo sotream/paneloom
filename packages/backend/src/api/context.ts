@@ -24,6 +24,8 @@ export interface ApiDeps {
   /** One shared pool per source. */
   pools: SourcePools;
   version: string;
+  /** A test seam: the senders of a test send (a resolver and a CA for the webhook sender, a fake mail sender). Unset in the service. */
+  senders?: import("../jobs/deliver.js").DeliveryDeps["senders"];
 }
 
 export type SourceRow = {

@@ -194,9 +194,16 @@ describe("app variables (serve only)", () => {
   });
 
   it("QUERY_MAX_JOINS: default 4, 0 is off, 0 to 4, and the message names only its own variable", () => {
-    expect(loadConfig(base, "serve").queryJoins).toEqual({ maxJoins: 4 });
-    expect(loadConfig({ ...base, QUERY_MAX_JOINS: "0" }, "serve").queryJoins).toEqual({ maxJoins: 0 });
-    expect(loadConfig({ ...base, QUERY_MAX_JOINS: "2" }, "serve").queryJoins).toEqual({ maxJoins: 2 });
+    expect(loadConfig(base, "serve").queryJoins).toEqual({ maxJoins: 4, indexHintRows: 100000 });
+    expect(loadConfig({ ...base, QUERY_MAX_JOINS: "0" }, "serve").queryJoins).toEqual({ maxJoins: 0, indexHintRows: 100000 });
+    expect(loadConfig({ ...base, QUERY_MAX_JOINS: "2" }, "serve").queryJoins).toEqual({ maxJoins: 2, indexHintRows: 100000 });
+    expect(loadConfig({ ...base, QUERY_MAX_JOINS: "0", QUERY_INDEX_HINT_ROWS: "0" }, "serve").queryJoins).toEqual({ maxJoins: 0, indexHintRows: 0 });
+    expect(loadConfig({ ...base, QUERY_INDEX_HINT_ROWS: "1000000000000" }, "serve").queryJoins.indexHintRows).toBe(1_000_000_000_000);
+    for (const value of ["-1", "1000000000001", "many", "1.5", "1e6"]) {
+      const e = problems({ ...base, QUERY_INDEX_HINT_ROWS: value, QUERY_MAX_COST: "7" }).format();
+      expect(e, value).toMatch(/^ {2}QUERY_INDEX_HINT_ROWS: must be an integer from 0 to 1000000000000 \(0 is off\)/m);
+      expect(e).not.toContain("QUERY_MAX_COST");
+    }
     for (const value of ["5", "-1", "two", "1.5", "1e1"]) {
       const e = problems({ ...base, QUERY_MAX_JOINS: value, QUERY_MAX_COST: "7" }).format();
       expect(e, value).toMatch(/^ {2}QUERY_MAX_JOINS: must be an integer from 0 to 4 \(0 is off\)/m);

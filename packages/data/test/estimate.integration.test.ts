@@ -201,4 +201,32 @@ describe("the guard inside execute", () => {
     await adapter.execute(conn, compile(streamed), { ...guard(1e6, 1e6), onGuard: (e) => events.push(e) });
     expect(events).toEqual([{ result: "passed" }]);
   });
+
+  describe("guard.nodes", () => {
+    const withNodes = (maxCost: number, maxRows: number): Limits => ({ ...defaultLimits, guard: { maxCost, maxRows, explainTimeoutMs: 3000, nodes: true } });
+    it("the passed event carries the nodes of the one estimate, a full scan marked, and no second EXPLAIN is sent", async () => {
+      const events: GuardEvent[] = [];
+      const seen = record();
+      await adapter.execute(conn, compile(streamed), { ...withNodes(1e9, 1e9), onGuard: (e) => events.push(e) });
+      expect(seen.filter((x) => /^EXPLAIN/i.test(x.text))).toHaveLength(1);
+      const nodes = (events[0] as { nodes?: { type: string; relation?: string; fullScan?: true }[] }).nodes!;
+      expect(nodes.find((n) => n.relation === "big")).toMatchObject({ type: "Seq Scan", fullScan: true });
+    });
+    it("a refusal carries the nodes in its details, with the numbers unchanged", async () => {
+      const without = await rejects(adapter.execute(conn, compile(sorted), guard(1, 0)));
+      const err = await rejects(adapter.execute(conn, compile(sorted), withNodes(1, 0)));
+      expect(err.code).toBe("too_expensive");
+      const { nodes, ...rest } = err.details as Record<string, unknown>;
+      expect(rest).toEqual(without.details);
+      expect(Array.isArray(nodes) && nodes.length > 0).toBe(true);
+      expect(without.details).not.toHaveProperty("nodes");
+    });
+    it("without nodes the event and the details are exactly what they were; a non-boolean is invalid_limits", async () => {
+      const events: GuardEvent[] = [];
+      await adapter.execute(conn, compile(streamed), { ...guard(1e9, 1e9), onGuard: (e) => events.push(e) });
+      expect(events).toEqual([{ result: "passed" }]);
+      const bad = { ...defaultLimits, guard: { maxCost: 1, maxRows: 0, explainTimeoutMs: 3000, nodes: "yes" } } as unknown as Limits;
+      expect((await rejects(adapter.execute(conn, compile(streamed), bad))).code).toBe("invalid_limits");
+    });
+  });
 });

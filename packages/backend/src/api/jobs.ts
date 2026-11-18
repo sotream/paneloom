@@ -268,7 +268,7 @@ export async function recordManualRun(deps: ApiDeps, job: JobDb, run: { status: 
 
 /** A test send: the notice (marked `test`) to every channel of the job once, with no retry, with an audit entry per channel. */
 export async function sendTest(deps: ApiDeps, req: FastifyRequest, job: JobDb, notice: Notice): Promise<{ channel: "email" | "webhook"; target: string | null; status: "sent" | "failed" | "blocked"; class: string }[]> {
-  const send = { api: deps, jobs: deps.config.jobs, ...(deps.config.publicUrl ? { publicUrl: deps.config.publicUrl } : {}) };
+  const send = { api: deps, jobs: deps.config.jobs, ...(deps.config.publicUrl ? { publicUrl: deps.config.publicUrl } : {}), ...(deps.senders ? { senders: deps.senders } : {}) };
   const n = buildNotice({ ...notice, test: true });
   const at = new Date();
   const results: { channel: "email" | "webhook"; target: string | null; a: Attempt }[] = [];

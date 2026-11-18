@@ -141,7 +141,7 @@ export function webhookRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
       const row = await find((req.params as { id: string }).id);
       const id = randomUUID();
       const body = JSON.stringify({ id, type: "test", test: true, createdAt: new Date().toISOString(), name: row.name });
-      const a = await sendWebhookTo({ api: deps, jobs: config.jobs, ...(config.publicUrl ? { publicUrl: config.publicUrl } : {}) }, { destId: row.id, id, body });
+      const a = await sendWebhookTo({ api: deps, jobs: config.jobs, ...(config.publicUrl ? { publicUrl: config.publicUrl } : {}), ...(deps.senders ? { senders: deps.senders } : {}) }, { destId: row.id, id, body });
       const status = a.type === "sent" ? "sent" : a.type === "failed" && a.status === "blocked" ? "blocked" : "failed";
       const cls = a.type === "sent" ? "2xx" : a.class;
       await record(req, `webhook test: ${cls}, attempt 1`, "notify", status === "sent" ? "ok" : status);
