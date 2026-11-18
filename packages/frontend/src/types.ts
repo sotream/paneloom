@@ -10,6 +10,8 @@ export interface SourceView {
   /** An ISO 4217 code that formats the money values of the source's widgets, or null. */
   currency: string | null;
   createdAt: string;
+  /** Only in `GET /sources`: how many dashboards use the source. */
+  dashboardCount?: number;
   /** Only in the answer that connected the source: `role_can_create`, the role can create tables in `schema`. */
   warnings?: { code: string; schema: string }[];
   dataset?: { table: string; rowCount: number; columns: unknown[] };
