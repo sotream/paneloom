@@ -37,6 +37,7 @@ import {
   PORT_INVALID,
   quoted,
   RATE_LIMITED,
+  relativeTime,
   ROLE_WRITABLE,
   SCHEMA_HINT,
   SCHEMA_INVALID,
@@ -52,8 +53,9 @@ import type { SourceView } from "../types.js";
 import { nameFromFile } from "../source-name.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { ReplaceFile } from "./ReplaceFile.js";
-import { TrashIcon } from "@paneloom/design-system";
-import { Badge, Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
+import { DatabaseIcon, EmptyState, PlusIcon, SourceCard, TrashIcon } from "@paneloom/design-system";
+import { sourceMeta } from "../source-meta.js";
+import { Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
 
 const NAME_RULE: Rule = { empty: NAME_EMPTY };
 const UPLOAD_RULES = { name: NAME_RULE };
@@ -84,54 +86,85 @@ function CurrencySelect({ label, value, onChange, disabled, help }: { label: str
   );
 }
 
-/** One source's currency: a select that saves at once for an admin, text for everyone else. A failure keeps the old value. */
-function SourceCurrency({ source, admin, onChanged }: { source: SourceView; admin: boolean; onChanged: (s: SourceView) => void }) {
+/** "Currency of <name>": the existing select, Save and Cancel; one `PATCH` as before. A failed save keeps the old value and says so, and the dialog stays open. */
+function CurrencyDialog({ source, onSaved, onCancel }: { source: SourceView; onSaved: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
+  const [value, setValue] = useState(source.currency ?? "");
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  if (!admin) return source.currency ? <span className="help">{`${CURRENCY_LABEL}: ${source.currency}`}</span> : null;
-  async function change(v: string) {
+  async function save(e: FormEvent) {
+    e.preventDefault();
     setBusy(true);
     setFailed(false);
     try {
-      onChanged(await api.setSourceCurrency(source.id, v === "" ? null : v));
+      onSaved(await api.setSourceCurrency(source.id, value === "" ? null : value));
     } catch {
       setFailed(true);
-    } finally {
       setBusy(false);
     }
   }
   return (
-    <div className="source-currency">
-      <CurrencySelect label={`${CURRENCY_LABEL} of ${source.name}`} value={source.currency ?? ""} disabled={busy} onChange={(v) => void change(v)} />
-      {failed && <Notice tone="error">{CURRENCY_SAVE_FAILED}</Notice>}
-    </div>
+    <Dialog type="upload" title={`${CURRENCY_LABEL} of ${source.name}`} dirty={value !== (source.currency ?? "")} onClose={onCancel}>
+      <form noValidate onSubmit={(e) => void save(e)}>
+        {failed && <Notice tone="error">{CURRENCY_SAVE_FAILED}</Notice>}
+        <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={value} disabled={busy} onChange={setValue} />
+        <DialogFooter>
+          <Button onClick={onCancel}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={busy}>
+            Save
+          </Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
   );
 }
 
 export function Sources() {
-  const { api } = useEnv();
+  const { api, now } = useEnv();
   const admin = useCan("admin");
   const editor = useCan("editor");
-  const [load, reload, set] = useLoad((signal) => api.listSources(signal), []);
+  // the sources, and how many dashboards use each (counted here from the dashboards list: no API change); a failed count leaves "Used in" out
+  const [load, reload, set] = useLoad(async (signal) => {
+    const [list, dashboards] = await Promise.all([api.listSources(signal), api.listDashboards(signal).catch((e: unknown) => (isAbort(e) ? Promise.reject(e) : undefined))]);
+    const used = dashboards && new Map<string, number>();
+    dashboards?.dashboards.forEach((d) => used!.set(d.sourceId, (used!.get(d.sourceId) ?? 0) + 1));
+    return { sources: list.sources, used };
+  }, []);
   const [dialog, setDialog] = useState<"pg" | "csv" | SourceView | null>(null);
+  const [currencyOf, setCurrencyOf] = useState<SourceView>();
   const [replacing, setReplacing] = useState<SourceView>();
   const [replaced, setReplaced] = useState<string>();
   const [focusId, setFocusId] = useState<string>();
-  // the source just added is washed once (see `.list-item--new`)
+  // the source just added is washed once (`SourceCard` `isNew`) and takes focus
   const [newId, setNewId] = useState<string>();
   const items = useRef(new Map<string, HTMLLIElement>());
   const sources = load.state === "ok" ? load.data.sources : [];
+  const used = load.state === "ok" ? load.data.used : undefined;
+  const setSources = (next: SourceView[]) => load.state === "ok" && set({ ...load.data, sources: next });
 
   useEffect(() => {
     if (focusId) items.current.get(focusId)?.focus();
   }, [focusId, sources.length]);
 
   const added = (s: SourceView) => {
-    set({ sources: [...sources, s] });
+    setSources([...sources, s]);
     setFocusId(s.id);
     setNewId(s.id);
     setDialog(null);
+  };
+
+  /** "Uploaded 2 h ago · Used in 2 dashboards": a CSV was uploaded, a database connected; "Not used yet" for none; the count is left out when it could not be loaded. */
+  const status = (s: SourceView) => {
+    const n = used?.get(s.id) ?? 0;
+    return (
+      <>
+        {s.type === "csv" ? "Uploaded " : "Connected "}
+        <time dateTime={s.createdAt} title={new Date(s.createdAt).toLocaleString("en-US")}>
+          {relativeTime(new Date(s.createdAt).getTime(), now())}
+        </time>
+        {used && ` · ${n === 0 ? "Not used yet" : `Used in ${n} ${n === 1 ? "dashboard" : "dashboards"}`}`}
+      </>
+    );
   };
 
   return (
@@ -139,13 +172,13 @@ export function Sources() {
       title="Sources"
       width="page"
       actions={
-        load.state === "ok" && admin && (
-          <div className="actions">
-            <Button onClick={() => setDialog("pg")}>
-              Connect PostgreSQL
-            </Button>
-            <Button onClick={() => setDialog("csv")}>Upload CSV</Button>
-          </div>
+        load.state === "ok" &&
+        admin &&
+        sources.length > 0 && (
+          <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />}>
+            <MenuItem onSelect={() => setDialog("csv")}>Upload CSV</MenuItem>
+            <MenuItem onSelect={() => setDialog("pg")}>Connect PostgreSQL</MenuItem>
+          </Menu>
         )
       }
     >
@@ -160,66 +193,106 @@ export function Sources() {
       {load.state === "ok" && sources.length === 0 && (
         <>
           <PaneloomLogo />
-          <p>{admin ? "No data source yet. Connect a PostgreSQL database or upload a CSV file to start." : "No data source yet. Ask an admin to connect one."}</p>
+          {admin ? (
+            <EmptyState
+              icon={<DatabaseIcon />}
+              heading="Add your data"
+              actions={
+                <>
+                  <Button variant="primary" onClick={() => setDialog("csv")}>
+                    Upload CSV
+                  </Button>
+                  <Button onClick={() => setDialog("pg")}>Connect PostgreSQL</Button>
+                </>
+              }
+            >
+              Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.
+            </EmptyState>
+          ) : (
+            <EmptyState icon={<DatabaseIcon />} heading="No data source yet">
+              Ask an admin to connect one.
+            </EmptyState>
+          )}
         </>
       )}
       {sources.length > 0 && (
-        <ul className="list">
+        <ul className="pl-card-grid">
           {sources.map((s) => (
             <li
               key={s.id}
               tabIndex={-1}
-              className={s.id === newId ? "list-item list-item--new" : "list-item"}
+              className="source-item"
               onAnimationEnd={() => s.id === newId && setNewId(undefined)}
               ref={(el) => {
                 if (el) items.current.set(s.id, el);
                 else items.current.delete(s.id);
               }}
             >
-              <span className="grow">
-                <strong>{s.name}</strong>
-                {s.warnings?.filter((w) => w.code === "role_can_create").map((w) => (
-                  <Notice key={w.code} tone="warning" role="none">{`This role can create tables in ${w.schema}. Use a role that can only read.`}</Notice>
-                ))}
-                {s.dataset && <span className="help">{`${s.dataset.rowCount} rows, ${s.dataset.columns.length} columns`}</span>}
-              </span>
-              <Badge>{s.type === "csv" ? "CSV" : "PostgreSQL"}</Badge>
-              <SourceCurrency source={s} admin={admin} onChanged={(u) => set({ sources: sources.map((x) => (x.id === u.id ? u : x)) })} />
-              <a href={`#/sources/${encodeURIComponent(s.id)}`} aria-label={`View data of ${s.name}`}>
-                View data
-              </a>
-              {editor && (
-                <NewDashboardButton variant="secondary" sourceId={s.id} label={`Create dashboard on ${s.name}`}>
-                  Create dashboard
-                </NewDashboardButton>
-              )}
-              {admin && (
-                <Menu label={`Actions for ${s.name}`}>
-                  {s.type === "csv" && (
-                    <>
-                      <MenuItem onSelect={() => { setReplaced(undefined); setReplacing(s); }}>Replace file</MenuItem>
+              <SourceCard
+                name={s.name}
+                type={s.type}
+                href={`#/sources/${encodeURIComponent(s.id)}`}
+                linkLabel={`View data of ${s.name}`}
+                isNew={s.id === newId}
+                meta={[sourceMeta(s), status(s)]}
+                notice={s.warnings
+                  ?.filter((w) => w.code === "role_can_create")
+                  .map((w) => (
+                    <Notice key={w.code} tone="warning" role="none">{`This role can create tables in ${w.schema}. Use a role that can only read.`}</Notice>
+                  ))}
+                action={
+                  editor && (
+                    <NewDashboardButton variant="secondary" size="s" icon={<PlusIcon />} sourceId={s.id} label={`Create dashboard on ${s.name}`}>
+                      Create dashboard
+                    </NewDashboardButton>
+                  )
+                }
+                menu={
+                  admin && (
+                    <Menu label={`Actions for ${s.name}`}>
+                      <MenuItem onSelect={() => setCurrencyOf(s)}>{CURRENCY_LABEL}</MenuItem>
+                      {s.type === "csv" && (
+                        <MenuItem
+                          onSelect={() => {
+                            setReplaced(undefined);
+                            setReplacing(s);
+                          }}
+                        >
+                          Replace file
+                        </MenuItem>
+                      )}
                       <MenuDivider />
-                    </>
-                  )}
-                  <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog(s)}>
-                    Delete source
-                  </MenuItem>
-                </Menu>
-              )}
+                      <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog(s)}>
+                        Delete source
+                      </MenuItem>
+                    </Menu>
+                  )
+                }
+              />
             </li>
           ))}
         </ul>
+      )}
+      {currencyOf && (
+        <CurrencyDialog
+          source={currencyOf}
+          onCancel={() => setCurrencyOf(undefined)}
+          onSaved={(u) => {
+            setSources(sources.map((x) => (x.id === u.id ? u : x)));
+            setCurrencyOf(undefined);
+          }}
+        />
       )}
       {replacing && (
         <ReplaceFile
           source={replacing}
           onCancel={() => setReplacing(undefined)}
           onGone={() => {
-            set({ sources: sources.filter((x) => x.id !== replacing.id) });
+            setSources(sources.filter((x) => x.id !== replacing.id));
             setReplacing(undefined);
           }}
           onDone={(u) => {
-            set({ sources: sources.map((x) => (x.id === u.id ? u : x)) });
+            setSources(sources.map((x) => (x.id === u.id ? u : x)));
             setReplaced(`Replaced the file of ${u.name}. ${u.dataset?.rowCount ?? 0} rows, ${u.dataset?.columns.length ?? 0} columns.`);
             setReplacing(undefined);
           }}
@@ -232,7 +305,7 @@ export function Sources() {
           source={dialog}
           onCancel={() => setDialog(null)}
           onDeleted={() => {
-            set({ sources: sources.filter((x) => x.id !== dialog.id) });
+            setSources(sources.filter((x) => x.id !== dialog.id));
             setDialog(null);
           }}
         />

@@ -106,13 +106,18 @@ export function BrandP() {
 /** Frontend variant -> design-system variant. `danger` is the confirm button of a destructive dialog only; an inline control that opens a dialog is a menu item or a plain button. */
 const VARIANT = { primary: "primary", secondary: "secondary", danger: "danger", link: "ghost" } as const;
 
-export function Button({ variant = "secondary", ...p }: Omit<ButtonProps, "variant" | "size" | "icon"> & { variant?: keyof typeof VARIANT }) {
+export function Button({ variant = "secondary", ...p }: Omit<ButtonProps, "variant"> & { variant?: keyof typeof VARIANT }) {
   return <DsButton {...p} variant={VARIANT[variant]} />;
 }
 
 /** A link that looks like a button, for navigation that leaves the app (the sign-in). The design-system Button is a native button only, so the anchor carries its class names. */
-export function LinkButton({ variant = "primary", className, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: "primary" | "secondary" }) {
-  return <a {...p} className={["pl-button", `pl-button--${variant}`, "pl-button--m", "pl-t-control", "btn-link-anchor", className].filter(Boolean).join(" ")} />;
+export function LinkButton({ variant = "primary", size = "m", icon, className, children, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: "primary" | "secondary"; size?: "m" | "s"; icon?: ReactNode }) {
+  return (
+    <a {...p} className={["pl-button", `pl-button--${variant}`, `pl-button--${size}`, "pl-t-control", "btn-link-anchor", className].filter(Boolean).join(" ")}>
+      {icon}
+      {children}
+    </a>
+  );
 }
 
 /** What every field wrapper takes besides the native attributes of its control (see `FormField` of the design system). */

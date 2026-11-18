@@ -44,12 +44,12 @@ The implementation starts only after the owner approves this change **and** the 
 
 ## 7. Frontend: the Sources page (about 1 300 lines; after 4 and 5; **after rf2**, with its group 5 and its `source-screens` delta removed)
 
-- [ ] 7.1 `Sources.tsx`: the grid of `SourceCard`s; the type map (`sourceTypes.ts`); the meta lines; "Used in <n> dashboards" from `GET /api/v1/dashboards` (`sourceId`), loaded with the sources; the card is one link, "View data of <name>"; focus and the wash on a new card; `.list-item` rules deleted
-- [ ] 7.2 The ⋯ menu (admin): Currency (a `Dialog`, the existing select and the one `PATCH`, "Save" and "Cancel"), Replace file, Delete source; the inline currency select of the row deleted
-- [ ] 7.3 "Add source" (a `Menu`: Upload CSV, Connect PostgreSQL) in the page header while there is a source; the empty page as `EmptyState` with the two buttons and the animated P above it
-- [ ] 7.4 "Create dashboard" on each card for an editor and an admin (the stored choice of the panel, then `#/dashboards/new`, the in-flight disabled state of `review-fixes-2`); no navigation after adding
-- [ ] 7.5 Tests (the card's two lines for a CSV and a database, the type map with one more entry, the menu per role, Currency save, cancel and failure, Add source, Create dashboard, no navigation after adding, the empty page per role, the count); `docs/ui.md`, `CHANGELOG.md`
-- [ ] 7.6 `pnpm check` through `heavy.sh`
+- [x] 7.1 `Sources.tsx`: the grid of `SourceCard`s; the type map (`sourceTypes.ts`); the meta lines; "Used in <n> dashboards" from `GET /api/v1/dashboards` (`sourceId`), loaded with the sources; the card is one link, "View data of <name>"; focus and the wash on a new card; `.list-item` rules deleted
+- [x] 7.2 The ⋯ menu (admin): Currency (a `Dialog`, the existing select and the one `PATCH`, "Save" and "Cancel"), Replace file, Delete source; the inline currency select of the row deleted
+- [x] 7.3 "Add source" (a `Menu`: Upload CSV, Connect PostgreSQL) in the page header while there is a source; the empty page as `EmptyState` with the two buttons and the animated P above it
+- [x] 7.4 "Create dashboard" on each card for an editor and an admin (the stored choice of the panel, then `#/dashboards/new`, the in-flight disabled state of `review-fixes-2`); no navigation after adding
+- [x] 7.5 Tests (the card's two lines for a CSV and a database, the type map with one more entry, the menu per role, Currency save, cancel and failure, Add source, Create dashboard, no navigation after adding, the empty page per role, the count); `docs/ui.md`, `CHANGELOG.md`
+- [x] 7.6 `pnpm check` through `heavy.sh`
 
 ## 8. Frontend: the Ask AI panel's states (about 500 lines; after 5; **after rf2**)
 

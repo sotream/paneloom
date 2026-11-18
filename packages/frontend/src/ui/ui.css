@@ -99,13 +99,9 @@ th { background: var(--color-surface-sunken); }
 .list-item { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-3); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); }
 .list-item:focus { outline: none; }
 .list-item:focus-visible { outline: 3px solid var(--color-text-default); outline-offset: 2px; }
-/* A source that was just added: a short wash of accent-wash that fades out. Under reduced motion the wash is held and then gone, with no fade. */
-.list-item--new { animation: list-item-new calc(var(--motion-duration-slow) * 5) var(--motion-ease-exit) both; }
-@keyframes list-item-new { from { background-color: var(--color-accent-wash); } to { background-color: transparent; } }
-@media (prefers-reduced-motion: reduce) {
-  .list-item--new { animation-name: list-item-new-still; }
-  @keyframes list-item-new-still { 0%, 99% { background-color: var(--color-accent-wash); } 100% { background-color: transparent; } }
-}
+/* a source card's item: a card just added takes focus (its wash is SourceCard's `isNew`); only a keyboard user sees the ring, around the card */
+.source-item:focus { outline: none; }
+.source-item:focus-visible .pl-scard { box-shadow: var(--effect-focus-ring-canvas); }
 .list-item .grow { flex: 1; min-width: 10rem; display: flex; flex-direction: column; }
 .signin { max-width: 26rem; }
 pre { font-family: var(--typography-code-font-family); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--color-surface-sunken); padding: var(--space-3); border-radius: var(--radius-widget); }
