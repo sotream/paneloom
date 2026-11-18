@@ -1,6 +1,7 @@
 import { validateDashboard, validateWidget, type Dashboard, type ValidationIssue, type Widget } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
 import { checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, type FlowOptions } from "./flow.js";
+import { nullsOut } from "./nulls.js";
 import { restorePinned, stripPinned } from "./pinned.js";
 import { buildPrompt, promptLimits, type BuiltPrompt, type HistoryTurn } from "./prompt.js";
 import { sourceSchemaOf } from "./source-schema.js";
@@ -45,18 +46,6 @@ const clean = (v: unknown, max: number): string => (typeof v === "string" ? v.re
 const titleOf = (w: Widget): string => {
   const t = (w.props as { title?: unknown }).title;
   return typeof t === "string" && t !== "" ? t : w.id;
-};
-/** A dimension without a bucket is written by some models as "bucket": null; the same as no bucket. */
-const nullBucketsOut = (w: unknown): unknown => {
-  const q = isObject(w) ? w["query"] : undefined;
-  if (!isObject(q) || !Array.isArray(q["dimensions"])) return w;
-  const dimensions = q["dimensions"].map((d: unknown) => {
-    if (!isObject(d) || d["bucket"] !== null) return d;
-    const { bucket: _bucket, ...rest } = d;
-    void _bucket;
-    return rest;
-  });
-  return { ...(w as Record<string, unknown>), query: { ...q, dimensions } };
 };
 const key = (i: ValidationIssue) => `${i.widgetId ?? ""}|${i.code}|${i.path}`;
 
@@ -139,7 +128,7 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     list.forEach((given, i) => {
       const at = (p: string) => `${single ? "/widget" : `/widgets/${i}`}${p}`;
       // with a selection the widget is known: one that leaves out its id is the selected one
-      const item = nullBucketsOut(target && isObject(given) && given["id"] === undefined ? { ...given, id: target.id } : given);
+      const item = nullsOut(target && isObject(given) && given["id"] === undefined ? { ...given, id: target.id } : given, { bucket: true });
       if (!isObject(item) || typeof item["id"] !== "string") {
         issues.push(bad("invalid_type", at(""), "A widget is an object with an id."));
         return;
