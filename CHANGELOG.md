@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### MySQL and MariaDB: CI, support and the audit of the change (`mysql-adapter`, groups 4 and 5)
+
+- **Changed (CI):** the `integration` job has MySQL 8.4 and MariaDB 11.8 service containers (the digests of `packages/data/test/images/compose.yaml`) and `MYSQL_TEST_URL` and `MARIADB_TEST_URL`; with `CI` set `pnpm --filter @paneloom/data test:integration` starts MySQL 8.4, MariaDB 11.8 and MariaDB 10.11 itself, and a MySQL suite with no server fails instead of skipping. Dependabot watches the compose file. The workflow is still started by hand.
+- **Added:** `docs/support.md` names the tested MySQL and MariaDB versions (MySQL 8.0 reached end of life and is not supported); a test keeps the support page, the compose file, the CI file and Dependabot in agreement. The Sources page shows "The query cost guard is not available for this source." on a source whose view has `capabilities.estimate: false`. The docs gain the MySQL read-only account SQL and say that `QUERY_MAX_COST` does not apply to MariaDB.
+
+
 ### FK joins, group 5: the join prompts (`fk-joins`)
 
 - **Added:** a source whose schema lists at least one foreign-key relation the model may use gets the prompt versions `generate@7`, `repair@7`, `edit@7`, `edit-repair@7`, `chat@5` and `chat-repair@5` (`joinPromptVersions`): a `relations` list in the schema block (`from` and `to`, and `via` only where two relations join the same pair and every name is plain), at most 60, cut with the tables, and join rules in the shared rules (the table that holds the key is the base; never a condition; `via` and `as`; a column of a joined table carries `table`; one library example). A constraint name that is not a plain word is never sent. Every other source (no foreign keys, a CSV source, `QUERY_MAX_JOINS=0`) keeps `generate@6` and `chat@4` byte for byte, which `packages/model/test/join-prompt.test.ts` pins with hashes recorded before the change.

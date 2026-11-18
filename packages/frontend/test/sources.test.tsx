@@ -348,6 +348,24 @@ describe("the warning of a role that can create tables", () => {
   });
 });
 
+describe("the note that the query cost guard is not available for a source (mysql-adapter, 5.4)", () => {
+  const NOTE = "The query cost guard is not available for this source.";
+  it("is a status Notice on the row of a source with capabilities.estimate false, and only there", async () => {
+    renderApp(setup([{ ...SRC, capabilities: { estimate: false } }, { ...SRC, id: "s3", key: "erp", name: "ERP" }]), { hash: "#/sources" });
+    const first = (await screen.findByRole("link", { name: "View data of CRM" })).closest("li")!;
+    const second = screen.getByRole("link", { name: "View data of ERP" }).closest("li")!;
+    const notice = within(first).getByRole("status");
+    expect(notice.textContent).toBe(NOTE);
+    expect(notice.classList.contains("pl-notice--info")).toBe(true);
+    expect(second.querySelector(".pl-notice")).toBeNull();
+  });
+  it("comes after the role warning when a row has both", async () => {
+    renderApp(setup([{ ...SRC, warnings: [{ code: "role_can_create", schema: "crm" }], capabilities: { estimate: false } }]), { hash: "#/sources" });
+    const item = (await screen.findByRole("link", { name: "View data of CRM" })).closest("li")!;
+    expect([...item.querySelectorAll(".pl-notice")].map((n) => n.textContent)).toEqual(["This role can create tables in crm. Use a role that can only read.", NOTE]);
+  });
+});
+
 describe("Test connection", () => {
   it("success: a status Notice, the body has no name and no currency, the password stays, the list is unchanged and focus stays on the button", async () => {
     const api = setup();

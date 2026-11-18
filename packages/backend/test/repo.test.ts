@@ -95,7 +95,7 @@ describe("workspace", () => {
   it("sets a release age of at least one day, and Dependabot waits before it proposes a version", () => {
     expect(yaml("pnpm-workspace.yaml").minimumReleaseAge, "minimumReleaseAge (minutes)").toBeGreaterThanOrEqual(1440);
     const updates = yaml(".github/dependabot.yml").updates as Any[];
-    expect(updates.map((u) => u["package-ecosystem"]).sort()).toEqual(["docker", "docker-compose", "github-actions", "npm"]);
+    expect(updates.map((u) => u["package-ecosystem"]).sort()).toEqual(["docker", "docker-compose", "docker-compose", "github-actions", "npm"]);
     for (const u of updates) expect(u.cooldown?.["default-days"], `cooldown of ${u["package-ecosystem"]}`).toBeGreaterThanOrEqual(7);
   });
 });

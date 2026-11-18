@@ -12,6 +12,7 @@ The tests and CI cover these versions, and nothing outside them is promised:
 
 - Node.js 24 (`.nvmrc`, the build image and the runtime image).
 - PostgreSQL 18 for the internal store, the CSV sandbox and the test data sources (`deploy/compose.yaml`, the CI file).
+- MySQL 8.4 LTS, MariaDB 11.8 LTS and MariaDB 10.11 LTS as data sources (the digest-pinned servers of `packages/data/test/images/compose.yaml`; the `data` job runs the adapter's tests, the conformance suite included, against all three, and the `integration` job runs the API tests against MySQL 8.4 and MariaDB 11.8). MySQL 8.0 reached end of life and is not supported. A MySQL or MariaDB older than 8.4 and 10.11 is not refused, and is not promised. Other servers that speak the MySQL protocol (TiDB, Vitess and PlanetScale, SingleStore, Aurora, Percona Server) are not tested and not promised.
 - The container image on `linux/amd64` and `linux/arm64` (both build in CI; the amd64 image is scanned and smoke-tested).
 - Alerts and reports: SMTP email and a signed HTTPS webhook, tested against in-process stand-in servers (an SMTP server and a TLS server with a runtime certificate), not against a particular mail provider or webhook service. The mail relay's own security and deliverability are yours.
 - OpenID Connect against the in-process test issuer and against Keycloak 26.8.1 (see [security.md](security.md)). No other provider is tested.

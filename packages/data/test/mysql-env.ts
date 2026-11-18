@@ -11,6 +11,8 @@ export const servers: Server[] = [
   ...(process.env["MYSQL_TEST_URL"] ? [{ label: "mysql" as const, admin: process.env["MYSQL_TEST_URL"] }] : []),
   ...(process.env["MARIADB_TEST_URL"] ? [{ label: "mariadb" as const, admin: process.env["MARIADB_TEST_URL"] }] : []),
 ];
+// In CI a missing server fails the run instead of skipping every MySQL suite (the script that runs the tests starts the servers there).
+if (process.env["CI"] && servers.length === 0) throw new Error("CI is set and neither MYSQL_TEST_URL nor MARIADB_TEST_URL is: the MySQL suites need a server");
 /** `describe.skipIf(!ran(label))`: only the servers that are configured run. */
 export const configured = (label: Server["label"]) => servers.some((s) => s.label === label);
 
