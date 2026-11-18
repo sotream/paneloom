@@ -1,0 +1,23 @@
+## Why
+
+The designer delivered the app shell on 18 November in the Figma file `PTD-Components` (screens `415:4478`, components `414:4267`; the component names match the code): the navigation bar with its `NavItem`, the page header in two levels, the dashboard card with its layout thumbnail, the source card with a type tile, the empty states, and the Ask AI panel in its states. `docs/spec.md` (group 5, "give the frontend's navigation, cards and chat panel the designer's components, as she draws them") waits for exactly this. The frontend has its own stand-ins today (`.topbar`, `Screen`, `.dcard`, `.list-item`, `.chat-intro`); some behave as she drew them, some differ in size, weight, structure or place.
+
+This change records what is drawn, compares it to the code, and closes the gaps. It does not rebuild what already matches: the routes, the account and theme controls, the card menu, the chat panel's behaviour, the moving line under the current section, the washed new source and the page transitions stay.
+
+## What changes
+
+- **Components** (`@paneloom/design-system`, each with a story in both themes): `NavItem`, `AppNav`, `PageHeader` (`top` and `nested`), `DashboardCard` (default, hover, focus, empty), `SourceCard` (`csv`, `postgres`, and a type set that can grow; default, hover, new), `EmptyState` (dashboards, sources); `LayoutThumbnail` is redrawn as the schematic of the designer (a glyph per widget type, 16:10, and the dashed `empty` variant). The frontend's stand-ins go.
+- **The shell**: the bar is 56 high with `border-default`; `NavItem` is 56 high in `body-strong`, the same weight in every state, with a 2 px `accent-fill` line on the bar's bottom edge; the account control is the avatar initial and a chevron; the pages of the two lists are capped at 1200 with a grid of columns of at least 320 and a gap of `space-6` (three columns of 384).
+- **Page header** (decision C): top level has the title and one page action ("Add source" on Sources, none on Dashboards); nested has "‹ Parent" above the title, "⋯" at the right and a meta row under it, on the dashboard page and on View data. The title style is `page-title` (24/32 Medium, -1%), **pending the token export**: an interim block with the drawn values, removed by the export.
+- **Dashboards page**: the card is the thumbnail with no frame, the name and one meta line; "⋯" in the name row on hover and focus; the empty card ("No widgets yet"); the empty page offers "Build your first dashboard", or, with no source, "Add your data".
+- **Sources page**: a card per source with a type tile instead of the "CSV" badge, the meta line, a "Create dashboard" button (decision H, with no navigation after a source is added) and a "⋯" with Currency, Replace file and Delete source; a click on the card opens View data; one "Add source" action in the header; the empty page as drawn. The decision H text moves here from `review-fixes-2` (see `design.md`, Context).
+- **Ask AI panel**: the states as drawn: conversation, empty (the heading, one line, the source and the box in the composer), collapsed (the 48 strip with an unread dot). Ideas stay in the panel until the designer draws where they go.
+- **Questions for the designer** are listed in `design.md` ("Decided and still open"): the alignment of the 1200 page in a wide window, what "Add source" opens, Currency in the menu, the facts the API does not have yet, empty text for roles that cannot act, ideas on the canvas, the MySQL and MariaDB tile, the first-run logo.
+
+Not in this change (she has not drawn them, so they stay as they are): the pending step and the clarifying question in the chat, the Combobox (the source select stays the form select, placed as drawn), View data's table, Settings, the mobile menu below 640 px, the inspector (see `review-fixes-2`), the widget shell.
+
+## Impact
+
+Capabilities `app-navigation`, `source-screens`, `sources-screen`, `chat-panel`, `app-shell`, `theme-tokens`. Frontend and design-system only, except one optional, deferred item (decision 15: an `updatedAt` on a source). No migration, no model call, no prompt change, no change to `packages/catalog/tokens/export`.
+
+It overlaps two changes: `review-fixes-1` (merged, #291: the card menu, the washed new source, the Upload CSV copy, the currency copy) is kept as it is and referenced; `review-fixes-2` (in progress) owns the inspector, the source lock, the suggestions and the "New dashboard is created once" rule, and **its group 5 and its `source-screens` delta (Create dashboard on a source, decision H) move to this change**. The tasks say which groups wait for it.

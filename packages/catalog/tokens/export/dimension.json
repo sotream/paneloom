@@ -161,6 +161,51 @@
           "WEB": "var(--size-icon)"
         }
       }
+    },
+    "layout-max-page": {
+      "$type": "dimension",
+      "$value": "1200px",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--layout-max-page)"
+        }
+      }
+    },
+    "layout-max-readable": {
+      "$type": "dimension",
+      "$value": "720px",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--layout-max-readable)"
+        }
+      }
+    },
+    "size-dialog": {
+      "$type": "dimension",
+      "$value": "440px",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--size-dialog)"
+        }
+      }
+    },
+    "size-dialog-form": {
+      "$type": "dimension",
+      "$value": "480px",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--size-dialog-form)"
+        }
+      }
+    },
+    "border-width-emphasis": {
+      "$type": "dimension",
+      "$value": "2px",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--border-width-emphasis)"
+        }
+      }
     }
   }
 }
