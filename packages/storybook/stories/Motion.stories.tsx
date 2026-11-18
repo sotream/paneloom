@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BarChart, Button, KpiCard, LineChart, WidgetShell, barRatios } from "@paneloom/design-system";
+import { BarChart, Button, IconButton, KpiCard, LineChart, Menu, MenuDivider, MenuItem, MoonIcon, PencilIcon, SparklesIcon, SunIcon, TrashIcon, WidgetShell, barRatios } from "@paneloom/design-system";
 import { Frame, Row, Sized, Stack } from "./frame.js";
 
 const meta = { title: "Motion", parameters: { design: { figma: "WidgetShell" } } } satisfies Meta;
@@ -178,4 +178,55 @@ export const HighlightOfAChangedWidget: Story = {
     }
     return <Demo />;
   },
+};
+
+/** A theme toggle as the top bar has it: the incoming icon turns in, but only after the first click, so the story opens at rest. */
+function ThemeToggleDemo() {
+  const [dark, setDark] = useState(false);
+  const [turn, setTurn] = useState(false);
+  return (
+    <IconButton
+      icon={dark ? <SunIcon turn={turn} /> : <MoonIcon turn={turn} />}
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      onClick={() => { setTurn(true); setDark(!dark); }}
+    />
+  );
+}
+
+function Labelled({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div style={{ display: "grid", justifyItems: "start", gap: "var(--space-2)", minWidth: 160 }}>
+      {children}
+      <span className="pl-t-label" style={{ color: "var(--color-text-subtle)" }}>{label}</span>
+    </div>
+  );
+}
+
+/**
+ * One gesture per icon, played once when the control is hovered or takes keyboard focus (Tab), never on load and never in a loop: the lid of the bin lifts, the pencil
+ * writes, the small stars of Sparkles twinkle. The theme toggle has no hover gesture: click it and the incoming icon turns in. No gesture on a device without hover;
+ * none under reduced motion (the theme icon only fades).
+ */
+export const IconGestures: Story = {
+  render: () => (
+    <Stack>
+      <Row>
+        <Labelled label="Edit (IconButton)"><IconButton icon={<PencilIcon />} aria-label="Edit" /></Labelled>
+        <Labelled label="Delete (IconButton)"><IconButton icon={<TrashIcon />} aria-label="Delete" /></Labelled>
+        <Labelled label="Open Ask AI (strip)"><IconButton icon={<SparklesIcon />} aria-label="Open Ask AI" /></Labelled>
+        <Labelled label="Theme: click"><ThemeToggleDemo /></Labelled>
+      </Row>
+      <Row>
+        <Labelled label="Ask AI (Button)"><Button variant="primary" icon={<SparklesIcon />}>Ask AI</Button></Labelled>
+        <Labelled label="Disabled: no gesture"><IconButton icon={<TrashIcon />} aria-label="Delete (disabled)" disabled /></Labelled>
+        <Labelled label="Menu: hover or arrow to Delete">
+          <Menu label="Dashboard actions">
+            <MenuItem icon={<PencilIcon />} onSelect={() => {}}>Rename</MenuItem>
+            <MenuDivider />
+            <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => {}}>Delete dashboard</MenuItem>
+          </Menu>
+        </Labelled>
+      </Row>
+    </Stack>
+  ),
 };

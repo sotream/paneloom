@@ -118,7 +118,7 @@ export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "en
       {trigger === "icon" ? (
         <Tooltip text={label}>
           <button {...common} aria-label={label} className="pl-icon-button pl-menu__button">
-            <Ellipsis className="pl-icon" size={16} aria-hidden="true" />
+            <Ellipsis className="pl-icon pl-gesture--ellipsis" size={16} aria-hidden="true" />
           </button>
         </Tooltip>
       ) : trigger === "button" ? (
