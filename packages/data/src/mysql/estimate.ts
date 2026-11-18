@@ -74,6 +74,7 @@ function mysqlEstimate(block: Raw, withNodes: boolean): Estimate {
       const node: PlanNode = { type: typeof t["access_type"] === "string" ? t["access_type"] : "table", rows: num(t["rows_examined_per_scan"] ?? produced), cost, depth: ops.length };
       if (typeof t["table_name"] === "string") node.relation = t["table_name"];
       if (typeof t["key"] === "string") node.index = t["key"];
+      if (node.type === "ALL") node.fullScan = true; // a table read in full
       nodes.push(node);
     }
   });
@@ -98,6 +99,7 @@ function mariadbEstimate(block: Raw, withNodes: boolean): Estimate {
       const node: PlanNode = { type: typeof t["access_type"] === "string" ? t["access_type"] : "table", rows: rowsOut, cost: 0, depth: ops.length }; // cost: a placeholder, nothing reads a MariaDB node's cost
       if (typeof t["table_name"] === "string") node.relation = t["table_name"];
       if (typeof t["key"] === "string") node.index = t["key"];
+      if (node.type === "ALL") node.fullScan = true; // a table read in full
       nodes.push(node);
     }
   });

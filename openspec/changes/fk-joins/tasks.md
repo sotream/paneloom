@@ -73,10 +73,10 @@ Dependency order: `1 -> 2 -> 3 -> 4 -> 7 -> 8 -> 11`; `1 -> 5`; `2, 3, 5 -> 6`; 
 
 ## 9. MySQL and MariaDB hook (9 of 10, about 1 200 lines; after `mysql-adapter` group 5 and after 3 and 7)
 
-- [ ] 9.1 `src/mysql/introspect.ts`: raw foreign keys from `KEY_COLUMN_USAGE` (`REFERENCED_TABLE_NAME` not null, `REFERENCED_TABLE_SCHEMA` the database, `ORDINAL_POSITION`) and `STATISTICS` (`NON_UNIQUE = 0` for `parentUnique`, the leading columns for `childIndexed`) through the shared `relations.ts`; a relation to a non-unique key is dropped; tests with fixtures captured from every CI server
-- [ ] 9.2 `check-sql.ts`: the join form for `mysql` with backticks (the same refused strings as 3.3), `src/mysql/dialect.ts` `createIndex` and `createView`; `packages/data/test/mysql-check-sql.test.ts` rows
-- [ ] 9.3 `src/mysql/estimate.ts`: `fullScan` for `access_type: "ALL"` (and MariaDB's equivalent, confirmed on the fixtures); the nodes through the same `guard.nodes`
-- [ ] 9.4 The four join checks of the conformance suite pass on MySQL 8.4, MariaDB 11.8 and 10.11 with none skipped (the matrix of `mysql-adapter` task 2.13), the MySQL integration test of `join-row-count`
+- [x] 9.1 `src/mysql/introspect.ts`: raw foreign keys from `KEY_COLUMN_USAGE` (`REFERENCED_TABLE_NAME` not null, `REFERENCED_TABLE_SCHEMA` the database, `ORDINAL_POSITION`) and `STATISTICS` (`NON_UNIQUE = 0` for `parentUnique`, the leading columns for `childIndexed`) through the shared `relations.ts`; a relation to a non-unique key is dropped; tests with fixtures captured from every CI server
+- [x] 9.2 `check-sql.ts`: the join form for `mysql` with backticks (the same refused strings as 3.3), `src/mysql/dialect.ts` `createIndex` and `createView`; `packages/data/test/mysql-check-sql.test.ts` rows
+- [x] 9.3 `src/mysql/estimate.ts`: `fullScan` for `access_type: "ALL"` (and MariaDB's equivalent, confirmed on the fixtures); the nodes through the same `guard.nodes`
+- [x] 9.4 The four join checks of the conformance suite pass on MySQL 8.4, MariaDB 11.8 and 10.11 with none skipped (the matrix of `mysql-adapter` task 2.13), the MySQL integration test of `join-row-count`
 - [ ] 9.5 `docs/data-sources.md` (the MySQL rules: InnoDB, unique parents, MyISAM), `docs/support.md`, `CHANGELOG.md`; `pnpm check` and `pnpm --filter @paneloom/data test:integration` through `heavy.sh`
 
 ## 10. The lead: the billed eval run (never an agent's)

@@ -94,3 +94,20 @@ describe("the guard with nodes", () => {
     expect(JSON.stringify(hinted) + hinted.text).not.toContain("CANARY");
   });
 });
+
+describe("a MySQL or MariaDB source", () => {
+  it("InnoDB indexes every foreign key, so a full scan of the child gives no index hint, and a refusal still gets the view with backticks", () => {
+    const { d, counted } = deps();
+    const my = input({ sourceType: "mysql", schema: schema(true), withView: false });
+    expect(joinHints(d, my)).toBeUndefined();
+    const refused = joinHints(d, { ...my, withView: true })!;
+    expect(refused.indexes).toBeUndefined();
+    expect(refused.view!.sql).toContain("CREATE VIEW `shop`.`orders_with_customers` AS SELECT `orders`.`amount`, `customers`.`region` AS `customers_region` FROM `shop`.`orders` LEFT JOIN");
+    expect(counted).toEqual(["view"]);
+  });
+  it("an index text for MySQL is backtick-quoted when the schema does say a key has no index", () => {
+    const { d } = deps();
+    const h = joinHints(d, input({ sourceType: "mysql", schema: schema(false) }))!;
+    expect(h.indexes![0]!.sql).toBe("-- Suggested by Paneloom. Review it before you run it. Paneloom never runs it.\nCREATE INDEX `orders_customer_id_idx` ON `shop`.`orders` (`customer_id`);");
+  });
+});

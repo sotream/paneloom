@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 const cssMs = (name: string): number => {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -10,12 +10,14 @@ const reduced = () => typeof window.matchMedia === "function" && window.matchMed
 /**
  * The content under the top bar. On a change of `routeKey` the old content fades out over `--motion-duration-fast`, then the new content fades
  * in over `--motion-duration-base` with a 4 px rise (the CSS in `ui.css`; with reduced motion the entry is a fade over fast, no rise). The bar is
- * outside this component, so it stays mounted. Where the tokens are not loaded (a test) the durations read as 0 and the content changes at once.
+ * outside this component, so it stays mounted. The latest navigation wins: going back to the page that is still fading out stops the exit,
+ * mounts that page again (its heading takes focus, as after any navigation) and enters it; another page in the meantime just restarts the exit. Where the tokens are not loaded (a test) the durations read as 0 and the content changes at once.
  */
 export function RouteView({ routeKey, children }: { routeKey: string; children: ReactNode }) {
   const [shown, setShown] = useState(routeKey);
   const [phase, setPhase] = useState<"idle" | "exit" | "enter">("idle");
   const last = useRef(children);
+  const [epoch, setEpoch] = useState(0);
   const leaving = routeKey !== shown;
   // the old content stays as it was last drawn while it fades out
   useLayoutEffect(() => {
@@ -36,6 +38,12 @@ export function RouteView({ routeKey, children }: { routeKey: string; children: 
     }, out);
     return () => clearTimeout(t);
   }, [leaving, routeKey]);
+  // back to the page that was exiting: its exit timer is gone (the effect above cleaned it up), so end the exit here
+  useEffect(() => {
+    if (leaving || phase !== "exit") return;
+    setEpoch((n) => n + 1);
+    setPhase("enter");
+  }, [leaving, phase]);
   useEffect(() => {
     if (phase !== "enter") return;
     const t = setTimeout(() => setPhase("idle"), cssMs(reduced() ? "--motion-duration-fast" : "--motion-duration-base"));
@@ -43,7 +51,7 @@ export function RouteView({ routeKey, children }: { routeKey: string; children: 
   }, [phase]);
   return (
     <div className="route-view" data-phase={phase}>
-      {leaving ? last.current : children}
+      <Fragment key={epoch}>{leaving ? last.current : children}</Fragment>
     </div>
   );
 }
