@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Release pipeline, deploy guide and release labels in the image check (`release-images`)
+
+- **Added:** `.github/workflows/release.yaml`, started by a `v*` tag or by hand (a dry run by default). It builds `linux/amd64` and `linux/arm64` once into a registry on the runner, runs hadolint, Trivy, the SPDX check, `scripts/check-image.sh` and `scripts/smoke-image.sh` on both platforms, and only then promotes that digest to `ghcr.io/sotream/paneloom`, signs it keyless with cosign, attaches the SBOM and provenance attestations, verifies them, moves `X.Y` and `latest` where they apply and creates the GitHub release. `scripts/release-preflight.sh` (tested offline) checks the tag, that it is on `main`, the changelog section, and that no placeholder digest is left. It has never run: nothing is published and the repository is private.
+- **Added:** `docs/deploy-guide.md` (build, push, pull, verify, PostgreSQL, Kubernetes and EKS, ECS on Fargate, Compose), linked from `deploy/README.md`, `docs/README.md` and `docs/install.md`; the section "After the first release" in `docs/release-checklist.md`; a section in `docs/ci-gates.md`.
+- **Changed:** `scripts/check-image.sh` takes `EXPECT_VERSION`, `EXPECT_REVISION` and `EXPECT_CREATED` (all three or none) for a release image; with none set it checks the same defaults as before.
+
 ### SMTP_TIMEOUT is one deadline for the whole attempt (`alerts-and-reports-corrections-4`)
 
 - **Fixed:** the deadline of an email attempt now starts before the host name is looked up, and the connection, greeting and socket timeouts get only what is left of it. Before, a slow lookup plus a silent server could take up to twice `SMTP_TIMEOUT`. On expiry the class is `timeout`, as before.
