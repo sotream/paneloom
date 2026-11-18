@@ -67,6 +67,10 @@ async function seed(port: string, adminPassword: string): Promise<void> {
       await o.query(`INSERT INTO fx.${t.name} VALUES (${ph})`, row);
     }
   }
+  // the constraints after the rows, NOT VALID, so the orphan order (customer 99) is loaded and the constraints are still enforced from here on
+  await o.query("CREATE INDEX orders_customer_idx ON fx.orders (customer_id)");
+  for (const [name, col, to] of [["orders_customer_fk", "customer_id", "customers"], ["orders_billing_fk", "billing_id", "addresses"], ["orders_shipping_fk", "shipping_id", "addresses"]])
+    await o.query(`ALTER TABLE fx.orders ADD CONSTRAINT ${name} FOREIGN KEY (${col}) REFERENCES fx.${to} (id) NOT VALID`);
   await o.query("CREATE VIEW fx.recent_events AS SELECT id, kind FROM fx.events WHERE id > 6");
   await o.query("CREATE MATERIALIZED VIEW fx.kind_counts AS SELECT kind, count(*) AS n FROM fx.events GROUP BY kind");
   await o.query("CREATE SEQUENCE fx.some_seq");
