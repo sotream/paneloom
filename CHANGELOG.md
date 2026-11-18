@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Alerts and reports, the foundation (`alerts-and-reports`, PR 2)
+
+- **Not usable yet:** no route, no scheduler. Migration `0016_alerts_reports.sql` (additive: `jobs`, `job_webhooks`, `webhook_destinations`, `job_runs`, `deliveries`, and the `audit.kind` check allows `alert`, `report`, `notify`, `job`; it briefly locks `audit`) with the upgrade fixture `store-0014-v2.sql`. `jobs` keeps `last_trigger_at` and `last_notice_at`, the two timestamps of the alert reducer.
+- **Configuration:** `SCHEDULER_*`, `JOBS_*`, `SMTP_*` (the password through `SMTP_PASSWORD` or `_FILE`), `WEBHOOK_*`, `NOTIFY_*` and `RATE_LIMIT_JOB_ACTIONS`, each validated at start with the variable named in the error and no secret in a message. `docs/configuration.md` has the rows.
+- **Audit, roles, metrics:** `AuditEntry.kind` and `ExecuteOptions.kind` accept the new kinds (a `notify` or `job` entry has no source and is not a run in `paneloom_runs_total`); `GET /runs?kind=` takes them; `Actor.kind` gains `job` (never built by authentication); `JOB_PERMISSIONS` holds the rows of the future routes (none for a viewer); the series `paneloom_job_runs_total`, `paneloom_alert_transitions_total`, `paneloom_notifications_total`, `paneloom_scheduler_claims_total`, the gauge `paneloom_scheduler_lag_seconds` and the new `limit` and `budget` values; the `job_action` window and `takeSend` (a send budget that fails closed).
+- **Dependency:** `nodemailer` 10.5.0, exact pin, no install script, not used yet.
+
 ### Connect, Test and TLS for MySQL and MariaDB sources, backend (`mysql-adapter`, group 3)
 
 - **New:** `POST /api/v1/sources` and `POST /api/v1/sources/test` take `type: "mysql"` (MySQL and MariaDB, one type; the server detects the flavor and the source view has `flavor`). Fields or a `mysql://` URL, port 3306 by default, no `schema` (the database is the schema), `database` up to 64 characters and `user` up to 80; the URL accepts no query parameter but `sslmode` (`flags`, `ssl`, `socketPath`, `multipleStatements` and the rest are `400`). The SSL mode and the CA certificate follow the PostgreSQL rules; the URL and the certificate are sealed as before. The account check goes through `describeSession`: `422 source_role_writable` for an account that can change data (a different message when its grants could not be read), `warnings: [{ code: "role_can_create" }]` for one that can only create. A missing `type` in a test still means `postgres`.

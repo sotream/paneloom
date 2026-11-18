@@ -8,7 +8,7 @@ export const isRole = (v: unknown): v is Role => typeof v === "string" && (ROLES
 /** Who made a request. `id` is the static token, a token id, or a hash of issuer and subject. */
 export interface Actor {
   id: string;
-  kind: "static" | "token" | "user";
+  kind: "static" | "token" | "user" | "job";
   role: AccessRole;
   label: string;
   /** Set for cookie sessions: the CSRF value the browser must send back. */
@@ -66,10 +66,41 @@ export const PERMISSIONS: Record<string, Role> = {
 };
 
 /**
+ * The routes of alerts, reports and webhook destinations (change alerts-and-reports; the routes land in a later pull request, which moves these rows into
+ * `PERMISSIONS`). None is open to a viewer: a job sends data out of the service to people who may not be users, and recipient addresses are personal data.
+ */
+export const JOB_PERMISSIONS: Record<string, Role> = {
+  "GET /api/v1/alerts": E,
+  "POST /api/v1/alerts": E,
+  "GET /api/v1/alerts/:id": E,
+  "PATCH /api/v1/alerts/:id": E,
+  "DELETE /api/v1/alerts/:id": E,
+  "POST /api/v1/alerts/:id/run": E,
+  "POST /api/v1/alerts/:id/test": E,
+  "GET /api/v1/alerts/:id/runs": E,
+  "GET /api/v1/reports": E,
+  "POST /api/v1/reports": E,
+  "GET /api/v1/reports/:id": E,
+  "PATCH /api/v1/reports/:id": E,
+  "DELETE /api/v1/reports/:id": E,
+  "POST /api/v1/reports/:id/run": E,
+  "POST /api/v1/reports/:id/test": E,
+  "GET /api/v1/reports/:id/runs": E,
+  "GET /api/v1/webhooks": E,
+  "GET /api/v1/webhooks/:id": E,
+  "POST /api/v1/webhooks": A,
+  "PATCH /api/v1/webhooks/:id": A,
+  "DELETE /api/v1/webhooks/:id": A,
+  "POST /api/v1/webhooks/:id/rotate": A,
+  "POST /api/v1/webhooks/:id/test": A,
+};
+
+/**
  * The role a request needs: the row of the method and url, else admin (fail closed). The one request that needs no
  * role is a method the url does not serve; the router marks those 405 answers itself and skips this call for them.
  */
 export function requiredRole(method: string, url: string): Role {
   // HEAD runs the GET handler, so it needs the GET role
-  return PERMISSIONS[`${method === "HEAD" ? "GET" : method} ${url}`] ?? A;
+  const key = `${method === "HEAD" ? "GET" : method} ${url}`;
+  return PERMISSIONS[key] ?? JOB_PERMISSIONS[key] ?? A;
 }

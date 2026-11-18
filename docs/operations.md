@@ -88,13 +88,18 @@ Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second 
 | --- | --- | --- |
 | `paneloom_http_requests_total` | counter | `method`, `route`, `status_class` (`1xx` to `5xx`) |
 | `paneloom_http_request_duration_seconds` | histogram | `method`, `route` |
-| `paneloom_runs_total` | counter | `kind` (`generate`, `edit`, `chat`, `run`, `export`), `status` (`ok`, `partial`, `clarification`, `failed`, `rejected`, `timeout`, `unreachable`, `conflict`: a chat turn whose answer was dropped because the dashboard changed while the model worked; `refused`: a widget run the cost guard refused as too heavy) |
+| `paneloom_runs_total` | counter | `kind` (`generate`, `edit`, `chat`, `run`, `export`, `alert`, `report`), `status` (`ok`, `partial`, `clarification`, `failed`, `rejected`, `timeout`, `unreachable`, `conflict`: a chat turn whose answer was dropped because the dashboard changed while the model worked; `refused`: a widget run the cost guard refused as too heavy) |
 | `paneloom_run_duration_seconds` | histogram | `kind` |
 | `paneloom_model_tokens_total` | counter | `direction` (`input`, `output`) |
 | `paneloom_source_queries_total` | counter | `status` (`ok`, `rejected`, `timeout`, `unreachable`, `refused`) |
 | `paneloom_query_guard_total` | counter | `result` (`passed`, `refused`, `refused_extra`, `unavailable`) |
-| `paneloom_rate_limited_total` | counter | `limit` (`requests`, `model`, `source_test`, `source_test_global`, `auth_failures`, `run_actor`, `run_source`, `export`) |
-| `paneloom_budget_rejected_total` | counter | `budget` (`source_queries`, `model_tokens`) |
+| `paneloom_rate_limited_total` | counter | `limit` (`requests`, `model`, `source_test`, `source_test_global`, `auth_failures`, `run_actor`, `run_source`, `export`, `job_action`) |
+| `paneloom_budget_rejected_total` | counter | `budget` (`source_queries`, `model_tokens`, `notify_email`, `notify_email_recipient`, `notify_webhook`) |
+| `paneloom_job_runs_total` | counter | `kind` (`alert`, `report`), `status` (`ok`, `no_data`, `partial`, `error`, `skipped`); at zero until the scheduler arrives |
+| `paneloom_alert_transitions_total` | counter | `to` (`triggered`, `ok`, `error`) |
+| `paneloom_notifications_total` | counter | `channel` (`email`, `webhook`), `status` (`sent`, `retry`, `failed`, `blocked`, `dropped`, `suppressed`) |
+| `paneloom_scheduler_claims_total` | counter | `result` (`claimed`, `takeover`, `lost`) |
+| `paneloom_scheduler_lag_seconds` | gauge | none: how late the most overdue due job was at the last tick |
 | `paneloom_store_pool` | gauge | `state` (`total`, `idle`, `waiting`) |
 | `paneloom_build_info` | gauge | `version` |
 | `paneloom_event_loop_lag_seconds` | gauge | none |

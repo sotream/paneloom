@@ -15,7 +15,7 @@ function refused(deps: ApiDeps, budget: "source_queries" | "model_tokens", retry
 }
 
 /** Counts a widget run or export (`entry.kind`) against its source's hourly budget, or writes a `rejected` entry and throws a 429. */
-export async function takeSourceQuery(deps: ApiDeps, entry: Pick<AuditEntry, "kind" | "sourceId" | "dashboardId" | "widgetId" | "traceId" | "actor">): Promise<void> {
+export async function takeSourceQuery(deps: ApiDeps, entry: Pick<AuditEntry, "kind" | "dashboardId" | "widgetId" | "traceId" | "actor"> & { sourceId: string }): Promise<void> {
   const v = await deps.limits.budgets.consume("source_queries", entry.sourceId, deps.limits.sourceQueryBudget, HOUR_MS);
   if (v.ok) return;
   await audit(deps, { ...entry, status: "rejected", durationMs: 0 });
@@ -32,7 +32,7 @@ export type Reservation = { actorId: string; amount: number };
  * Reserves tokens for a model call before it starts, or refuses it: `429` when the actor's daily budget is spent (the entry is
  * written first), `503` `budget_unavailable` when the count cannot be used (fail closed, nothing is written to the audit).
  */
-export async function reserveModelTokens(deps: ApiDeps, entry: Pick<AuditEntry, "kind" | "sourceId" | "dashboardId" | "widgetId" | "text" | "traceId" | "actor">): Promise<Reservation> {
+export async function reserveModelTokens(deps: ApiDeps, entry: Pick<AuditEntry, "kind" | "dashboardId" | "widgetId" | "text" | "traceId" | "actor"> & { sourceId: string }): Promise<Reservation> {
   const actorId = entry.actor?.id ?? "static";
   const limit = deps.limits.modelTokenBudget;
   if (limit <= 0) return { actorId, amount: 0 };

@@ -19,6 +19,8 @@ export interface Limits {
   sourceTestGlobal: SlidingWindow | undefined;
   /** `POST .../widgets/:widgetId/export`, per actor. */
   export: SlidingWindow | undefined;
+  /** "Run now" and "test send" of alerts, reports and webhook destinations, per actor. */
+  jobActions: SlidingWindow | undefined;
   runs: RunSlots;
   trust: BlockList | undefined;
   budgets: Budgets;
@@ -37,6 +39,7 @@ export function createLimits(config: LimitConfig, pool: pg.Pool, log: Log, now: 
     sourceTest: make(config.limits.sourceTest, now),
     sourceTestGlobal: make(config.limits.sourceTestGlobal, now),
     export: make(config.limits.export, now),
+    jobActions: make(config.limits.jobActions, now),
     runs: new RunSlots(config.limits.runsPerActor, config.limits.runsPerSource),
     trust: config.limits.trust,
     budgets: new Budgets(pool, log, now),
