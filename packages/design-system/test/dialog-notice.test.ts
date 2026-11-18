@@ -53,33 +53,37 @@ describe("Dialog and Notice stylesheets: no literals", () => {
   });
 });
 
-describe("the two status colours of the Notice (TODO(token-export))", () => {
+describe("the two status colours of the Notice", () => {
   const css = readStyle("notice.css");
-  it("reads them with a fallback to the data colours, with the marker, until the export has the tokens", () => {
-    expect(css).toMatch(/--pl-notice-success:\s*var\(--color-status-success,\s*var\(--data-semantic-favourable\)\)/);
-    expect(css).toMatch(/--pl-notice-warning:\s*var\(--color-status-warning,\s*var\(--data-semantic-threshold\)\)/);
-    expect(raw("notice.css")).toContain("TODO(token-export)");
+  it("reads them directly from the export tokens, with no fallback and no marker", () => {
+    expect(css).toMatch(/--pl-notice-success:\s*var\(--color-status-success\);/);
+    expect(css).toMatch(/--pl-notice-warning:\s*var\(--color-status-warning\);/);
+    expect(raw("notice.css")).not.toContain("TODO(token-export)");
   });
 
-  it("the fallback is removed when the export gains the token (fails here, naming it, until it is)", () => {
+  it("no fallback stands in for a token the export has (fails here, naming it, if one comes back)", () => {
     const has = (n: string) => ["color.light.json", "color.dark.json"].some((f) => token(f, "color", n) !== undefined);
     expect(staleFallbacks(css, has), "the export has the token: read it directly in notice.css and delete the fallback and the TODO").toEqual([]);
   });
 
   it("detects a stale fallback (the check is not vacuous)", () => {
-    expect(staleFallbacks(css, (n) => n === "status-success")).toEqual(["status-success"]);
-    expect(staleFallbacks(css, () => true)).toEqual(["status-success", "status-warning"]);
-    expect(staleFallbacks(css, () => false)).toEqual([]);
+    const withFallbacks =
+      ".a { --pl-notice-success: var(--color-status-success, var(--data-semantic-favourable)); --pl-notice-warning: var(--color-status-warning, var(--data-semantic-threshold)); }";
+    expect(staleFallbacks(withFallbacks, (n) => n === "status-success")).toEqual(["status-success"]);
+    expect(staleFallbacks(withFallbacks, () => true)).toEqual(["status-success", "status-warning"]);
+    expect(staleFallbacks(withFallbacks, () => false)).toEqual([]);
+    expect(staleFallbacks(css, () => true)).toEqual([]);
     expect(staleFallbacks(".a { color: var(--color-status-success); }", () => true)).toEqual([]);
   });
 
-  it("the fallback values equal the tokens she references, in both themes (the data colours)", () => {
+  it("the export tokens carry the designer's values in both themes (the same as the data colours)", () => {
     for (const theme of ["light", "dark"] as const) {
       const color = (n: string) => token(`color.${theme}.json`, "color", n);
       const data = (n: string) => token(`data.${theme}.json`, "data", n);
-      // when the export has the token, it is the designer's value; until then the data colour is what the spec lists
-      expect(color("status-success") ?? data("semantic-favourable")?.toLowerCase()).toBe(theme === "light" ? "#1c7347" : "#4cb883");
-      expect(color("status-warning") ?? data("semantic-threshold")?.toLowerCase()).toBe(theme === "light" ? "#a55700" : "#f0a040");
+      expect(color("status-success")).toBe(theme === "light" ? "#1c7347" : "#4cb883");
+      expect(color("status-warning")).toBe(theme === "light" ? "#a55700" : "#f0a040");
+      expect(color("status-success")).toBe(data("semantic-favourable"));
+      expect(color("status-warning")).toBe(data("semantic-threshold"));
     }
   });
 });
