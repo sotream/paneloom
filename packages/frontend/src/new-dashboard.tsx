@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { Button, LinkButton } from "./ui/index.js";
+import { Button } from "@paneloom/design-system";
+import { LinkButton } from "./ui/index.js";
 import { LAST_SOURCE_KEY, writeStored } from "./chat/model.js";
 
 // ---- a dashboard being created: from the click on a New dashboard button until it is on screen, failed, or there was nothing to create
