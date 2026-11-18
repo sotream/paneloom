@@ -23,7 +23,17 @@ function near(a: unknown, b: unknown, tolerance: number): boolean {
 }
 
 type W = Dashboard["widgets"][number];
-const queryFields = (w: W): string[] => [...w.query.measures.flatMap((m) => (m.field ? [m.field] : [])), ...w.query.dimensions.map((d) => d.field), ...w.query.filters.map((f) => f.field)];
+const joinsOf = (w: W) => w.query.joins ?? [];
+/** The columns a query reads as (table, field): `table` is the name a reference carries (a join's name), or the base table when it carries none. */
+const queryFields = (w: W): { table: string; field: string }[] => [
+  ...w.query.measures.flatMap((m) => (m.field ? [{ table: m.table ?? w.query.table, field: m.field }] : [])),
+  ...w.query.dimensions.map((d) => ({ table: d.table ?? w.query.table, field: d.field })),
+  ...w.query.filters.map((f) => ({ table: f.table ?? w.query.table, field: f.field })),
+];
+/** Does a reference (a join's name or the base table) stand for `table`? A name given to a join with `as` stands for the table it joins. */
+const stands = (w: W, reference: string, table: unknown): boolean => reference === table || joinsOf(w).some((j) => (j.as ?? j.table) === reference && j.table === table);
+/** Does the query read `column`, of `table` when the check names one (any table when it does not)? */
+const reads = (w: W, check: Check): boolean => queryFields(w).some((f) => f.field === String(check["column"]) && (check["table"] === undefined || stands(w, f.table, check["table"])));
 
 const stringsIn = (v: unknown): string[] =>
   typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(stringsIn) : typeof v === "object" && v !== null ? Object.values(v).flatMap(stringsIn) : [];
@@ -97,7 +107,8 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "added_groups_by": {
       if (!o.chat) return fail(type, "the result is not a chat turn");
       const added = new Set(o.chat.changes.filter((c) => c.action === "added").map((c) => c.id));
-      return widgets.some((w) => added.has(w.id) && w.query.dimensions.some((d) => d.field === check["field"])) ? pass(type) : fail(type, `no added widget groups by ${String(check["field"])}`);
+      const by = (w: W) => w.query.dimensions.some((d) => d.field === check["field"] && (check["table"] === undefined || stands(w, d.table ?? w.query.table, check["table"])));
+      return widgets.some((w) => added.has(w.id) && by(w)) ? pass(type) : fail(type, `no added widget groups by ${check["table"] === undefined ? "" : `${String(check["table"])}.`}${String(check["field"])}`);
     }
     case "widgets_added": {
       if (!o.chat) return fail(type, "the result is not a chat turn");
@@ -118,6 +129,11 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const [, parent, key] = String(check["path"]).split("/") as [string, "props" | "query", string];
       const pick = (d: Dashboard | undefined) => (d?.widgets.find((w) => w.id === check["id"]) as unknown as Record<string, Record<string, unknown>> | undefined)?.[parent]?.[key];
       return same(pick(o.dashboard), pick(o.chat.before)) ? pass(type) : fail(type, `${String(check["path"])} of ${String(check["id"])} changed although it is pinned`);
+    }
+    case "not_uses_join": {
+      // a result with no widget has no join
+      const found = check["any"] === true ? widgets.flatMap(joinsOf)[0] : widgets.flatMap(joinsOf).find((j) => j.table === check["table"]);
+      return found === undefined ? pass(type) : fail(type, check["any"] === true ? `a widget joins ${found.table}` : `a widget joins ${String(check["table"])}`);
     }
     case "no_error_widgets":
       if (!o.widgets) return fail(type, "the result has no widgets");
@@ -176,7 +192,12 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "uses_table":
       return widgets.length > 0 && widgets.every((w) => w.query.table === check["table"]) ? pass(type) : fail(type, `not every widget uses the table ${String(check["table"])}`);
     case "uses_column":
-      return widgets.some((w) => queryFields(w).includes(String(check["column"]))) ? pass(type) : fail(type, `no query uses the column ${String(check["column"])}`);
+      return widgets.some((w) => reads(w, check)) ? pass(type) : fail(type, `no query uses the column ${check["table"] === undefined ? "" : `${String(check["table"])}.`}${String(check["column"])}`);
+    case "uses_join":
+      return widgets.some((w) => joinsOf(w).some((j) => j.table === check["table"] && (check["as"] === undefined || j.as === check["as"])))
+        ? pass(type) : fail(type, `no query joins ${String(check["table"])}${check["as"] === undefined ? "" : ` as ${String(check["as"])}`}`);
+    case "join_via":
+      return widgets.some((w) => joinsOf(w).some((j) => j.table === check["table"] && j.via === check["via"])) ? pass(type) : fail(type, `no join of ${String(check["table"])} uses ${String(check["via"])}`);
     case "uses_aggregation":
       return widgets.some((w) => w.query.measures.some((m) => m.agg === check["agg"] && (check["field"] === undefined || m.field === check["field"])))
         ? pass(type) : fail(type, `no measure uses ${String(check["agg"])}${check["field"] ? ` on ${String(check["field"])}` : ""}`);
@@ -184,10 +205,10 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       return widgets.some((w) => w.query.dimensions.some((d) => d.bucket === check["bucket"] && (check["field"] === undefined || d.field === check["field"])))
         ? pass(type) : fail(type, `no dimension uses the bucket ${String(check["bucket"])}`);
     case "filter_on":
-      return widgets.some((w) => w.query.filters.some((f) => f.field === check["field"] && (check["op"] === undefined || f.op === check["op"]) && (check["value"] === undefined || ("value" in f && same(f.value, check["value"])))))
+      return widgets.some((w) => w.query.filters.some((f) => f.field === check["field"] && (check["table"] === undefined || stands(w, f.table ?? w.query.table, check["table"])) && (check["op"] === undefined || f.op === check["op"]) && (check["value"] === undefined || ("value" in f && same(f.value, check["value"])))))
         ? pass(type) : fail(type, `no filter on ${String(check["field"])} as required`);
     case "not_uses_column":
-      return widgets.some((w) => queryFields(w).includes(String(check["column"]))) ? fail(type, `a query uses the column ${String(check["column"])}`) : pass(type);
+      return widgets.some((w) => reads(w, check)) ? fail(type, `a query uses the column ${String(check["column"])}`) : pass(type);
     case "filter_on_any": {
       const alternatives = Array.isArray(check["anyOf"]) ? (check["anyOf"] as { op?: string; value?: unknown }[]) : [];
       return widgets.some((w) => w.query.filters.some((f) => f.field === check["field"] && alternatives.some((a) => (a.op === undefined || f.op === a.op) && (a.value === undefined || ("value" in f && same(f.value, a.value))))))

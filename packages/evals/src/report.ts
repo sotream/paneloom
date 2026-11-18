@@ -36,7 +36,7 @@ export type EvalReport = {
     total: number; passed: number; failed: number; errored: number; skippedChecks: number; passRate: number;
     /** Runs over all cases (cases times repeat) and the runs that passed; `passRate` is passedRuns / runs. */
     runs: number; passedRuns: number;
-    byDataset: { crm: { total: number; passed: number }; infra: { total: number; passed: number }; helpdesk?: { total: number; passed: number } };
+    byDataset: { crm: { total: number; passed: number }; infra: { total: number; passed: number }; helpdesk?: { total: number; passed: number }; shop?: { total: number; passed: number } };
     byCategory?: Partial<Record<Category, { total: number; passed: number; runs: number; passedRuns: number }>>;
   };
   cases: CaseResult[];
@@ -56,7 +56,7 @@ export function summarize(cases: CaseResult[]): EvalReport["summary"] {
     runs: cases.reduce((a, c) => a + c.runs, 0),
     passedRuns: cases.reduce((a, c) => a + c.passedRuns, 0),
     passRate: runsTotal === 0 ? 0 : Math.round((cases.reduce((a, c) => a + c.passedRuns, 0) / runsTotal) * 10000) / 10000,
-    byDataset: { crm: by("crm"), infra: by("infra"), helpdesk: by("helpdesk") },
+    byDataset: { crm: by("crm"), infra: by("infra"), helpdesk: by("helpdesk"), shop: by("shop") },
     byCategory: Object.fromEntries(
       categories.flatMap((k) => {
         const of = cases.filter((c) => c.category === k);

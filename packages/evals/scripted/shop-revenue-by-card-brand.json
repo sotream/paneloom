@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"clarification\":{\"question\":\"Orders cannot be linked to the card they were paid with here. Which revenue do you want?\",\"options\":[\"Revenue by customer region\",\"Revenue by order status\"]}}"
+  ]
+}

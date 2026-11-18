@@ -1,0 +1,42 @@
+{
+  "id": "shop-eu-revenue-filter",
+  "dataset": "shop",
+  "category": "filters",
+  "title": "A filter on a joined column: revenue from customers in the EU",
+  "prompt": "Revenue from customers in the EU.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "uses_join",
+      "table": "customers"
+    },
+    {
+      "type": "uses_join",
+      "table": "regions"
+    },
+    {
+      "type": "filter_on",
+      "field": "name",
+      "table": "regions"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "sum"
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 12282.5
+    }
+  ]
+}

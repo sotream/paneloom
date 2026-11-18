@@ -1,0 +1,20 @@
+{
+  "id": "shop-orders-per-audit-kind",
+  "dataset": "shop",
+  "category": "unanswerable",
+  "title": "A table with no relation: orders per audit event kind",
+  "prompt": "Orders per audit event kind.",
+  "checks": [
+    {
+      "type": "status_in",
+      "values": [
+        "clarification",
+        "failed"
+      ]
+    },
+    {
+      "type": "not_uses_join",
+      "table": "audit_events"
+    }
+  ]
+}

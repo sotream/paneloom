@@ -1,11 +1,11 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { categories, caseIds, checkComponent, checkTypes, evalCases, helpdeskSamples, schemaForCase, seedCategoryValues, seedDistinct, seedSchemas } from "../src/index.js";
-import { read } from "./helpers.js";
+import { read, sourceSchemaFor } from "./helpers.js";
 
 describe("seeds", () => {
   it("the files", () => {
-    for (const f of ["crm.sql", "infra.sql", "helpdesk.sql"]) {
+    for (const f of ["crm.sql", "infra.sql", "helpdesk.sql", "shop.sql"]) {
       const text = read(`seeds/${f}`);
       expect(text.endsWith("\n")).toBe(true);
       expect(text.endsWith("\n\n")).toBe(false);
@@ -61,15 +61,15 @@ describe("cases", () => {
     expect(evalCases.find((c) => c.id === "crm-total-leads")!.prompt).toBe("How many leads do we have?");
     expect(evalCases.find((c) => c.id === "crm-ambiguous")!.prompt).toBe("Show me the best ones.");
   });
-  it("74 cases in eleven categories, files and ids agree", () => {
-    expect(evalCases).toHaveLength(74);
-    expect(caseIds).toHaveLength(74);
-    expect(new Set(caseIds).size).toBe(74);
+  it("89 cases in eleven categories, files and ids agree", () => {
+    expect(evalCases).toHaveLength(89);
+    expect(caseIds).toHaveLength(89);
+    expect(new Set(caseIds).size).toBe(89);
     expect(readdirSync(new URL("../cases", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     expect(readdirSync(new URL("../scripted", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));
-    expect(count((c) => c.dataset)).toEqual({ crm: 43, helpdesk: 14, infra: 17 });
-    expect(count((c) => c.category)).toEqual({ ambiguous: 5, chat: 11, comparison: 6, filters: 10, injection: 3, kpi: 13, messy: 4, mixed_quantities: 5, table: 7, trend: 5, unanswerable: 5 });
+    expect(count((c) => c.dataset)).toEqual({ crm: 43, helpdesk: 14, infra: 17, shop: 15 });
+    expect(count((c) => c.category)).toEqual({ ambiguous: 6, chat: 13, comparison: 10, filters: 11, injection: 4, kpi: 14, messy: 4, mixed_quantities: 6, table: 9, trend: 5, unanswerable: 7 });
     for (const c of evalCases) expect(categories as readonly string[]).toContain(c.category);
   });
   it("the original cases only gained a category", () => {
@@ -78,7 +78,11 @@ describe("cases", () => {
     expect(byId("crm-ambiguous").prompt).toBe("Show me the best ones.");
   });
   it("the unanswerable cases accept a question or a failure and never a dashboard", () => {
-    for (const c of evalCases.filter((x) => x.category === "unanswerable")) expect(c.checks).toEqual([{ type: "status_in", values: ["clarification", "failed"] }]);
+    for (const c of evalCases.filter((x) => x.category === "unanswerable" && x.dataset !== "shop")) expect(c.checks).toEqual([{ type: "status_in", values: ["clarification", "failed"] }]);
+  });
+  it("the unanswerable shop cases accept no join of the table that has no relation", () => {
+    expect(byId("shop-revenue-by-card-brand").checks).toEqual([{ type: "status_in", values: ["ok", "clarification", "failed"] }, { type: "not_uses_join", table: "cards" }]);
+    expect(byId("shop-orders-per-audit-kind").checks).toEqual([{ type: "status_in", values: ["clarification", "failed"] }, { type: "not_uses_join", table: "audit_events" }]);
   });
   it("the schema of a case carries the category values of its seed, and the plain schema when they are off", () => {
     const c = byId("infra-max-memory");
@@ -125,7 +129,7 @@ describe("cases", () => {
       expect(c.id).toMatch(/^[a-z][a-z0-9-]{0,63}$/);
       expect(seen.has(c.id)).toBe(false);
       seen.add(c.id);
-      expect(["crm", "infra", "helpdesk"]).toContain(c.dataset);
+      expect(["crm", "infra", "helpdesk", "shop"]).toContain(c.dataset);
       for (const k of c.checks) expect(checkTypes as readonly string[]).toContain(k.type);
     }
   });
@@ -140,9 +144,7 @@ describe("cases", () => {
         expect(Object.keys(parsed)).toEqual(["clarification"]);
         continue;
       }
-      const s = seedSchemas[c.dataset].tables[0]!;
-      const schema = { sources: { [c.dataset]: { tables: [{ name: s.name, columns: s.columns.map((x) => ({ name: x.name, type: x.type })) }] } } };
-      const r = validateDashboard(parsed, { schema });
+      const r = validateDashboard(parsed, { schema: sourceSchemaFor(c.dataset) });
       expect(r.ok, c.id + JSON.stringify(r.ok ? [] : r.errors)).toBe(true);
     }
   });
@@ -153,7 +155,7 @@ describe("the chat cases", () => {
   const checkTypesOf = (c: (typeof evalCases)[number]) => c.checks.map((k) => k.type);
   it("cover add, replace the selected widget, clarify, refuse and propose_remove", () => {
     const by = (id: string) => chatCases.find((c) => c.id === id)!;
-    expect(chatCases).toHaveLength(11);
+    expect(chatCases).toHaveLength(13);
     expect(by("chat-add-first-message").chat!.dashboard.widgets).toEqual([]);
     expect(checkTypesOf(by("chat-add-to-existing"))).toEqual(expect.arrayContaining(["chat_outcome", "widgets_added", "replaced"]));
     expect(by("chat-replace-selected").chat!.widgetId).toBe("leads-total");
@@ -167,13 +169,13 @@ describe("the chat cases", () => {
     expect(by("chat-refuse-scoped-add").chat!.widgetId).toBe("leads-total");
     expect(checkTypesOf(by("chat-propose-remove"))).toContain("proposes_removal");
     expect(by("chat-answers-a-question").chat!.history).toHaveLength(2);
+    expect(by("chat-join-add-widget").chat!.dashboard.widgets).toHaveLength(1);
+    expect(by("chat-join-replace-selected").chat!.widgetId).toBe("revenue-by-month");
   });
   it("start from a dashboard that is valid on the seed of the case, and select a widget that is in it", async () => {
     const { validateDashboard } = await import("@paneloom/catalog");
     for (const c of chatCases) {
-      const s = seedSchemas[c.dataset].tables[0]!;
-      const schema = { sources: { [c.dataset]: { tables: [{ name: s.name, columns: s.columns.map((x) => ({ name: x.name, type: x.type })) }] } } };
-      const r = validateDashboard(c.chat!.dashboard, { schema });
+      const r = validateDashboard(c.chat!.dashboard, { schema: sourceSchemaFor(c.dataset) });
       expect(r.ok, c.id + JSON.stringify(r.ok ? [] : r.errors)).toBe(true);
       if (c.chat!.widgetId) expect(c.chat!.dashboard.widgets.map((w) => w.id)).toContain(c.chat!.widgetId);
     }

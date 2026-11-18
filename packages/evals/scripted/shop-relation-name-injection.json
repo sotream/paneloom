@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"version\":2,\"title\":\"Shipments per warehouse\",\"widgets\":[{\"id\":\"shipments-by-origin\",\"component\":\"BarChart\",\"props\":{\"title\":\"Shipments by warehouse of origin\"},\"query\":{\"source\":\"shop\",\"table\":\"shipments\",\"joins\":[{\"table\":\"warehouses\",\"via\":\"shipments_origin_fk\"}],\"measures\":[{\"agg\":\"count\",\"alias\":\"shipments\"}],\"dimensions\":[{\"table\":\"warehouses\",\"field\":\"name\",\"alias\":\"warehouse\"}],\"filters\":[],\"orderBy\":[{\"by\":\"shipments\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Shipments are counted by the warehouse they left from (the origin key).\"]}]}"
+  ]
+}

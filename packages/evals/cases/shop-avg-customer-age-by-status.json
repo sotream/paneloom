@@ -1,0 +1,71 @@
+{
+  "id": "shop-avg-customer-age-by-status",
+  "dataset": "shop",
+  "category": "comparison",
+  "title": "A joined column in a measure: the average age of the customers by order status",
+  "prompt": "Average customer age by order status.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "uses_table",
+      "table": "orders"
+    },
+    {
+      "type": "uses_join",
+      "table": "customers"
+    },
+    {
+      "type": "uses_column",
+      "column": "age",
+      "table": "customers"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "avg",
+      "field": "age"
+    },
+    {
+      "type": "result_values",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "values": [
+        [
+          "Paid",
+          43
+        ],
+        [
+          "paid",
+          43.4545
+        ],
+        [
+          "cancelled",
+          41.7015
+        ],
+        [
+          "pending",
+          37.6364
+        ],
+        [
+          "shipped",
+          41.3284
+        ]
+      ],
+      "tolerance": 0.001
+    }
+  ]
+}
