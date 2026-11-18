@@ -453,9 +453,23 @@ describe("repair prompt cost (audit L6)", () => {
       })),
     };
     const issues = Array.from({ length: 50 }, (_, i) => ({ path: `widgets/${i}`, message: "x".repeat(200) }));
-    const started = performance.now();
-    const b = buildPrompt({ kind: "repair", request: "r", schema: wide, source: "w", includeSamples: true, previousOutput: "p".repeat(6000), issues });
-    expect(performance.now() - started).toBeLessThan(300); // seconds before the fix
+    // The bound is relative: the repair prompt is timed against the plain generate prompt of the same schema, built in this test, so a slow or busy machine moves both.
+    // The old code rebuilt the messages for every count and took about 11x the generate prompt (776 ms against 69 ms); the fitted one takes about 0.15x.
+    const best = (f: () => unknown) => {
+      let m = Infinity;
+      for (let k = 0; k < 3; k++) {
+        const t = performance.now();
+        f();
+        m = Math.min(m, performance.now() - t);
+      }
+      return m;
+    };
+    const baseline = best(() => buildPrompt({ kind: "generate", request: "r", schema: wide, source: "w", includeSamples: true }));
+    let b!: ReturnType<typeof buildPrompt>;
+    const repair = best(() => {
+      b = buildPrompt({ kind: "repair", request: "r", schema: wide, source: "w", includeSamples: true, previousOutput: "p".repeat(6000), issues });
+    });
+    expect(repair).toBeLessThan(Math.max(3 * baseline, 100));
     expect(b.stats.chars).toBeLessThanOrEqual(promptLimits.budgetChars);
   });
 });
