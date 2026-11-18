@@ -26,6 +26,8 @@ export const modelFailureDefault = "The model could not build a valid dashboard.
 export const sourceErrors: Record<string, string> = {
   source_not_found: "That data source no longer exists.",
   source_unreachable: "The data source could not be reached.",
+  source_locked: "This dashboard has had a widget, so its source can no longer change.",
+  version_conflict: "The dashboard changed meanwhile. Reload the page and try again.",
 };
 
 /** The messages of the forms (form-components): what is wrong and how to fix it, one sentence, no code. */

@@ -3,7 +3,8 @@ import { IconButton, MoonIcon, SunIcon, useReducedMotion } from "@paneloom/desig
 import { useCan } from "./env.js";
 import { useTheme } from "./theme.js";
 import type { Route } from "./router.js";
-import { LinkButton, Menu, MenuItem } from "./ui/index.js";
+import { NewDashboardButton } from "./new-dashboard.js";
+import { Menu, MenuItem } from "./ui/index.js";
 import type { Me, Role } from "./types.js";
 
 /** The sections of the bar. `Settings` is not one: it is in the account menu and has no line. */
@@ -67,14 +68,9 @@ export function SectionNav({ active, narrow, onNavigate }: { active: string | un
   );
 }
 
-export function NewDashboardButton({ onNavigate }: { onNavigate: (href: string) => void }) {
+export function NewDashboardTop({ onNavigate }: { onNavigate: (href: string) => void }) {
   const editor = useCan("editor");
-  if (!editor) return null;
-  return (
-    <LinkButton variant="primary" href="#/dashboards/new" onClick={() => onNavigate("#/dashboards/new")}>
-      New dashboard
-    </LinkButton>
-  );
+  return editor ? <NewDashboardButton onNavigate={onNavigate}>New dashboard</NewDashboardButton> : null;
 }
 
 export function ThemeToggle() {

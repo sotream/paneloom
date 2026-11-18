@@ -6,7 +6,7 @@
  * under a chart or a wide note on a card never makes its row, and the widgets beside it, taller; and at every width nothing inside a widget sticks out past its edges.
  *
  * The Ask AI panel (chat-panel) is checked in the same run: open (340 px) and collapsed (48 px) at every width (a sheet under 1024 px, with a button that opens it), the message box
- * (a 10-line message makes it 160 px high, and the send button stays inside the field), and the inspector opened over it: beside the canvas while the canvas keeps 960 px with it,
+ * (a 10-line message makes it 160 px high, and the send button stays inside the field), and the inspector opened over it: beside the canvas while the canvas keeps 600 px with it,
  * otherwise floating over it with `shadow-popover` and without making the canvas narrower, and never a horizontal scroll of the page.
  * Needs a built `packages/frontend/dist` (`pnpm layout` builds it) and a Chromium: `A11Y_BROWSER` is its path, otherwise the one Playwright finds.
  */
@@ -90,7 +90,7 @@ async function panelProblems(page: import("playwright-core").Page, where: string
       await field.fill("");
     }
   }
-  // the inspector: beside the canvas while it keeps 960 px, else over it
+  // the inspector: beside the canvas while it keeps 600 px (the six-column grid), else over it
   const before = (await page.locator(".canvas").boundingBox())?.width ?? 0;
   await page.getByRole("button", { name: "Show query of Leads per week", exact: true }).click();
   const inspector = page.getByRole("complementary", { name: "Leads per week", exact: true });
@@ -98,7 +98,7 @@ async function panelProblems(page: import("playwright-core").Page, where: string
   await page.waitForTimeout(100);
   const canvasAfter = (await page.locator(".canvas").boundingBox())?.width ?? 0;
   const room = Math.min(1400, width - panelWidth) - 32;
-  const expected = width < 640 ? "sheet" : room - 400 >= 960 ? "push" : "overlay";
+  const expected = width < 640 ? "sheet" : room - 400 >= 600 ? "push" : "overlay";
   const cls = (await inspector.getAttribute("class")) ?? "";
   if (!cls.includes(`pl-inspector--${expected}`)) out.push(`${where} the inspector is ${cls.replace("pl-inspector ", "")}, with a canvas of ${room} px it should be ${expected}`);
   if (expected === "overlay") {
@@ -106,7 +106,7 @@ async function panelProblems(page: import("playwright-core").Page, where: string
     const shadow = await inspector.evaluate((el) => getComputedStyle(el).boxShadow);
     if (shadow === "none") out.push(`${where} the floating inspector has no shadow`);
   }
-  if (expected === "push" && canvasAfter < 960 - 1) out.push(`${where} the canvas is ${Math.round(canvasAfter)} px with the inspector beside it, at least 960 is the rule`);
+  if (expected === "push" && canvasAfter < 600 - 1) out.push(`${where} the canvas is ${Math.round(canvasAfter)} px with the inspector beside it, at least 600 is the rule`);
   const scrolls = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   if (scrolls > 1) out.push(`${where} the page scrolls sideways by ${scrolls} px`);
   return out;

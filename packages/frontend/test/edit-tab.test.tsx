@@ -36,11 +36,11 @@ const body = (api: ReturnType<typeof fakeApi>) => api.callsTo("PUT", put)[0]!.bo
 const widgetOf = (b: { dashboard: Dashboard }, id: string) => b.dashboard.widgets.find((w) => w.id === id) as unknown as W;
 
 describe("the Edit tab", () => {
-  it("shows History and Settings in that order, with the Settings subtitle, and no Refine field", async () => {
+  it("shows Settings and History in that order (decision D), with the Settings subtitle, and no Refine field", async () => {
     const { user } = setup();
     const panel = await openEdit(user, "Leads");
     const headings = within(panel).getAllByRole("heading", { level: 3 }).map((h) => h.textContent);
-    expect(headings).toEqual(["History", "Settings"]);
+    expect(headings).toEqual(["Settings", "History"]);
     expect(within(panel).queryByRole("button", { name: "Refine" })).toBeNull();
     expect(within(panel).getByText("Apply at once. Edited fields are pinned, so AI won't change them.")).toBeTruthy();
   });

@@ -14,12 +14,12 @@ type Props = {
   onGone: () => void;
 };
 
-/** The Edit tab, top to bottom: History, Settings. A change in words is made in the Ask AI panel. */
+/** The Edit tab, top to bottom: Settings, History (collapsed to its latest rows, so it does not push the settings down). A change in words is made in the Ask AI panel. */
 export function EditTab({ dashboardId, version, dashboard, widget, focus, onSaved, onGone }: Props) {
   return (
     <div className="edit-tab">
-      <History dashboardId={dashboardId} version={version} dashboard={dashboard} widget={widget} onSaved={onSaved} onConflict={onGone} />
       <Settings dashboardId={dashboardId} version={version} dashboard={dashboard} widget={widget} focus={focus} onSaved={onSaved} onConflict={onGone} />
+      <History dashboardId={dashboardId} version={version} dashboard={dashboard} widget={widget} onSaved={onSaved} onConflict={onGone} />
     </div>
   );
 }

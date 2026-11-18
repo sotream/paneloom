@@ -11,7 +11,8 @@ import { Settings } from "./screens/Settings.js";
 import { SignIn, type SignInMode } from "./screens/SignIn.js";
 import { SourceOverview } from "./screens/SourceOverview.js";
 import { Sources } from "./screens/Sources.js";
-import { AccountMenu, NewDashboardButton, SectionNav, ThemeToggle, sectionOf } from "./topbar.js";
+import { setCreating } from "./new-dashboard.js";
+import { AccountMenu, NewDashboardTop, SectionNav, ThemeToggle, sectionOf } from "./topbar.js";
 import { RouteView } from "./route-view.js";
 import { BrandP, Button, NavigatedContext, Screen, Skeleton } from "./ui/index.js";
 import type { Me } from "./types.js";
@@ -181,6 +182,10 @@ function Shell({ hash, me, withToken, onSignOut, onNavigate }: { hash: string; m
     if (old) replace(old);
   }, [old, replace]);
   const route = parseHash(old ?? hash);
+  // a dashboard is on screen or the person went elsewhere: the New dashboard buttons are free again
+  useEffect(() => {
+    if (route.name !== "new") setCreating(false);
+  }, [route.name]);
   const narrow = useMedia("(max-width: 639px)");
   const [open, setOpen] = useState(false);
   const [clicks, setClicks] = useState(0);
@@ -218,7 +223,7 @@ function Shell({ hash, me, withToken, onSignOut, onNavigate }: { hash: string; m
           <div className={narrow ? "topbar-panel narrow" : "topbar-panel"}>
             <SectionNav active={sectionOf(route)} narrow={narrow} onNavigate={navigate} />
             <div className="topbar-end">
-              <NewDashboardButton onNavigate={navigate} />
+              <NewDashboardTop onNavigate={navigate} />
               <ThemeToggle />
               <AccountMenu me={me} withToken={withToken} onNavigate={navigate} onSignOut={onSignOut} />
             </div>

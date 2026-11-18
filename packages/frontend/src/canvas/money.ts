@@ -43,3 +43,27 @@ export function kpiValue(widget: Extract<Widget, { component: "KpiCard" }>, resu
   const exact = format === "currency" && p.unit === undefined && p.decimals === undefined ? exactCurrency(v, result.currency) : undefined;
   return exact !== undefined && exact !== value ? { value, exact } : { value };
 }
+
+/**
+ * The KPI value in its short form ("$184.3K", "1.3M"), for a card too narrow for the full text; undefined when it has none (a percent, a value under 1,000, a text).
+ * The currency follows the same precedence as `formatValue`: the widget's `unit`, else the source's code, else the plain number.
+ */
+export function kpiShort(widget: Extract<Widget, { component: "KpiCard" }>, result: RunResult): string | undefined {
+  const col = result.columns.find((c) => c.kind === "measure") ?? result.columns[0];
+  const last = kpiRows(widget, result).at(-1);
+  const p = widget.props;
+  const format = (p.format as NumberFormat | undefined) ?? "number";
+  if (!col || !last || format === "percent") return undefined;
+  const total = result.comparison?.total;
+  const n = Number(typeof total === "number" ? total : last[col.alias]);
+  if (!Number.isFinite(n) || Math.abs(n) < 1000) return undefined;
+  const opts: Intl.NumberFormatOptions = { notation: "compact", maximumFractionDigits: 1 };
+  try {
+    if (format === "currency" && !p.unit && result.currency) return new Intl.NumberFormat("en-US", { ...opts, style: "currency", currency: result.currency }).format(n);
+    const short = new Intl.NumberFormat("en-US", opts).format(n);
+    if (p.unit) return format === "currency" ? `${p.unit} ${short}` : `${short} ${p.unit}`;
+    return short;
+  } catch {
+    return undefined;
+  }
+}
