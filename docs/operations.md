@@ -66,6 +66,8 @@ The estimate is not a bound: with missing or stale statistics it can be far off 
 
 Tuning: run `EXPLAIN (FORMAT JSON)` on the slow query, compare its `Total Cost` with its real duration, and set `QUERY_MAX_COST` to the cost of the heaviest query that is acceptable. The refusal and its audit entry (status `refused`, text "Estimated cost ..., ... rows held ...") say the numbers that were refused.
 
+Joined widgets and `QUERY_INDEX_HINT_ROWS` (default `100000`, `0` is off, PostgreSQL sources): a joined widget goes through the guard like any other, and its plan is the one the guard already read (no second `EXPLAIN` is sent, and none is sent when both limits are `0`). When the plan reads a table of the query in full that has at least that many rows and the foreign key that joins it has no index, the run answer (and a `422 query_too_expensive` body) carries `hints.indexes`, each with the table, the key columns, the planner's row count and a `CREATE INDEX CONCURRENTLY` text; a refusal also carries `hints.view` with a `CREATE VIEW` text over the widget's own `FROM` and joins. The texts are for a person to read and run: the service never runs them, builds them only from the source's own table and column names (a name outside letters, digits, `_`, `$`, space and hyphen, or over 63 characters, gets no text), and names no hidden column. A missing index never refuses a query. A full scan is also what an aggregate over a whole table does, so the hint is a heuristic. No plan, node type or index name is in an answer, an audit entry, a log line or a metric.
+
 The server cancels a query at `QUERY_TIMEOUT`, but a server that stops answering cannot do that, so the service also gives up on its side: it drops the connection after `QUERY_TIMEOUT` plus 5 seconds (2 seconds after the client goes away), and a widget run, whatever it is waiting for, answers `504` `query_timeout` no later than `QUERY_TIMEOUT` plus 20 seconds. Source connections use TCP keepalive.
 
 ### Rate limits
@@ -95,6 +97,7 @@ Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second 
 | `paneloom_model_tokens_total` | counter | `direction` (`input`, `output`) |
 | `paneloom_source_queries_total` | counter | `status` (`ok`, `rejected`, `timeout`, `unreachable`, `refused`) |
 | `paneloom_query_guard_total` | counter | `result` (`passed`, `refused`, `refused_extra`, `unavailable`) |
+| `paneloom_join_hints_total` | counter | `kind` (`index`, `view`): runs and refusals of joined widgets that carried an index hint or a view suggestion, once each |
 | `paneloom_rate_limited_total` | counter | `limit` (`requests`, `model`, `source_test`, `source_test_global`, `auth_failures`, `run_actor`, `run_source`, `export`, `job_action`) |
 | `paneloom_budget_rejected_total` | counter | `budget` (`source_queries`, `model_tokens`, `notify_email`, `notify_email_recipient`, `notify_webhook`) |
 | `paneloom_job_runs_total` | counter | `kind` (`alert`, `report`), `status` (`ok`, `no_data`, `partial`, `error`, `skipped`); at zero until the scheduler arrives |
@@ -177,7 +180,7 @@ A source-query or model-token budget refused a call (`budget_exceeded`). First: 
 
 ### PaneloomQueriesRefused
 
-The cost guard refused a widget run as too heavy: somebody has a dashboard that is too heavy for the source, or the planner's estimate is wrong. First: `curl -s "http://$METRICS/metrics" | grep paneloom_query_guard_total` and `curl -s -H "Authorization: Bearer $TOKEN" "$URL/api/v1/runs?kind=run&limit=50" | jq -c '.runs[] | select(.status == "refused") | {widgetId,dashboardId,text,sql}'` (the entry says the estimated cost and rows and the limits). First fix: narrow the widget (a period, a filter), or, when the table is small and the estimate is wrong because statistics are missing or stale, run `ANALYZE` on it in the source (the usual fix; Retry in the widget works at once), then raise `QUERY_MAX_COST` or `QUERY_MAX_ESTIMATED_ROWS`, or set it to `0`.
+The cost guard refused a widget run as too heavy: somebody has a dashboard that is too heavy for the source, or the planner's estimate is wrong. First: `curl -s "http://$METRICS/metrics" | grep paneloom_query_guard_total` and `curl -s -H "Authorization: Bearer $TOKEN" "$URL/api/v1/runs?kind=run&limit=50" | jq -c '.runs[] | select(.status == "refused") | {widgetId,dashboardId,text,sql}'` (the entry says the estimated cost and rows and the limits). First fix: narrow the widget (a period, a filter), or, when the table is small and the estimate is wrong because statistics are missing or stale, run `ANALYZE` on it in the source (the usual fix; Retry in the widget works at once), then raise `QUERY_MAX_COST` or `QUERY_MAX_ESTIMATED_ROWS`, or set it to `0`. For a joined widget the refusal body may carry `hints`: an index on the foreign key that the plan scans in full is the usual fix (`paneloom_join_hints_total` counts them); run the suggested `CREATE INDEX` text yourself, after reading it.
 
 ### PaneloomCostGuardUnavailable
 

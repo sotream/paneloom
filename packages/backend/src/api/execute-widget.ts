@@ -1,6 +1,6 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Widget } from "@paneloom/catalog";
-import { DataError, type QueryResult } from "@paneloom/data";
+import { DataError, type PlanNode, type QueryResult, type Schema } from "@paneloom/data";
 import { dateBounds, filterCompileOptions, filterRunQuery, trimFilterResult } from "./filter-run.js";
 import { audit, introspect, wantsRelations, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
@@ -9,6 +9,7 @@ import { findSource, getSettings, type DashboardRow } from "./store.js";
 import { applyFilters, type ParsedFilter } from "./dashboard-filters.js";
 import { countRefusedExtras, guardLimits, refusal } from "./cost-guard.js";
 import { runExtras, type RunFacts } from "./run-extras.js";
+import { joinHints, type JoinHints } from "./join-hints.js";
 import type { Actor } from "../auth/roles.js";
 import { ApiError } from "./util.js";
 
@@ -68,6 +69,8 @@ export type Executed = {
   facts: RunFacts & { dataBounds?: { column: string; min: string | null; max: string | null } };
   effective: ReturnType<typeof applyFilters>;
   compiled: { sql: string; params: readonly unknown[] };
+  /** Index hints of a joined run (the run route adds them to its answer); absent for an export and when there is nothing to say. */
+  hints?: JoinHints;
   /** Gives the run slot back (the same call is safe twice). Called by this function itself unless `holdSlot` is set and the call succeeded. */
   release: () => void;
 };
@@ -107,6 +110,10 @@ export async function executeWidget(
     const done = (status: string, extra: { sql?: string; params?: unknown; text?: string } = {}) =>
       audit(deps, { ...entry, status, durationMs: performance.now() - started, ...extra });
     let compiled: { sql: string; params: readonly unknown[] } | undefined;
+    // hints: only a run of a joined widget, with hints on; the guard reads the nodes of its one estimate (no second EXPLAIN), the extras ask for none
+    const hinting = opts.kind === "run" && widget.component !== "Filter" && (widget.query.joins ?? []).length > 0 && deps.config.queryJoins.indexHintRows > 0;
+    let planNodes: PlanNode[] | undefined;
+    let hintContext: { schema: Schema; query: Widget["query"] } | undefined;
     try {
       let effective!: ReturnType<typeof applyFilters>;
       // the whole run, extras included, has a hard maximum: a source that stops answering cannot hold it (audit L5)
@@ -115,13 +122,15 @@ export async function executeWidget(
         // the flag on a hidden column: the compiler refuses a query that touches one (column_hidden)
         const schema = await introspect(deps, source, { redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
         const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal, ...guardLimits(deps, source.id) };
+        const mainLimits = hinting ? { ...limits, ...guardLimits(deps, source.id, (nodes) => void (planNodes ??= nodes)) } : limits;
         // the widget's own query plus the dashboard filters that apply to it; the stored widget is not changed
         effective = applyFilters(widget, filters, schema, settings.redactColumns);
         const ran = effective.query === widget.query ? widget : { ...widget, query: effective.query };
+        hintContext = { schema, query: ran.query };
         return withSource(deps, source, async (conn) => {
           const adapter = adapterFor(deps, source);
           compiled = adapter.compile(filterRunQuery(ran, ran.query, settings.redactColumns), schema, { ...filterCompileOptions(ran), maxJoins: deps.config.queryJoins.maxJoins });
-          const raw = await adapter.execute(conn, compiled as never, limits);
+          const raw = await adapter.execute(conn, compiled as never, mainLimits);
           const main = trimFilterResult(ran, ran.query.limit, raw);
           const bounds = dateBounds(ran, ran.query, raw, settings.redactColumns);
           // a few more single-row aggregates, in the same source call, within the run's remaining time; they never fail the run
@@ -133,7 +142,8 @@ export async function executeWidget(
       });
       await done("ok", { sql: compiled!.sql, params: compiled!.params, ...(opts.okText && { text: opts.okText(result, source) }) });
       keep = opts.holdSlot === true;
-      return { source, result, facts, effective, compiled: compiled!, release: slot.release };
+      const hints = hinting && hintContext ? joinHints(deps, { sourceType: source.type, schema: hintContext.schema, query: hintContext.query, nodes: planNodes, withView: false }) : undefined;
+      return { source, result, facts, effective, compiled: compiled!, release: slot.release, ...(hints && { hints }) };
     } catch (err) {
       const extra = compiled ? { sql: compiled.sql, params: compiled.params } : {};
       if (err instanceof ApiError && err.code === "source_unreachable") {
@@ -146,7 +156,10 @@ export async function executeWidget(
           throw new ApiError(504, "query_timeout", "The query took too long.");
         }
         if (err.code === "too_expensive") {
-          const r = refusal(deps, err);
+          // the nodes ride in the error's details inside the process; only the suggested texts come out of them
+          const nodes = Array.isArray(err.details?.["nodes"]) ? (err.details!["nodes"] as PlanNode[]) : undefined;
+          const hints = hinting && hintContext ? joinHints(deps, { sourceType: source.type, schema: hintContext.schema, query: hintContext.query, nodes, withView: true }) : undefined;
+          const r = refusal(deps, err, hints);
           deps.metrics.queryGuard("refused");
           await done("refused", { ...extra, text: r.text });
           throw r.error;

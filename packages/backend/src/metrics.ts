@@ -9,6 +9,7 @@ const KINDS = ["generate", "edit", "chat", "run", "export", "alert", "report"];
 const STATUSES = ["ok", "partial", "clarification", "failed", "rejected", "timeout", "unreachable", "conflict", "refused"];
 const QUERY_STATUSES = ["ok", "rejected", "timeout", "unreachable", "refused"];
 const GUARD_RESULTS = ["passed", "refused", "refused_extra", "unavailable"];
+const HINT_KINDS = ["index", "view"];
 const LIMITS = ["requests", "model", "source_test", "source_test_global", "auth_failures", "run_actor", "run_source", "export", "job_action"];
 const BUDGETS = ["source_queries", "model_tokens", "notify_email", "notify_email_recipient", "notify_webhook"];
 const JOB_KINDS = ["alert", "report"];
@@ -76,6 +77,7 @@ export class Metrics {
   private limited = new Counter("paneloom_rate_limited_total", "Requests refused by a rate limit.");
   private refused = new Counter("paneloom_budget_rejected_total", "Calls refused because a budget is spent.");
   private guarded = new Counter("paneloom_query_guard_total", "Widget statements checked by the query cost guard, by result.");
+  private hints = new Counter("paneloom_join_hints_total", "Runs and refusals of joined widgets that carried an index hint or a view suggestion, by kind.");
   private jobRuns = new Counter("paneloom_job_runs_total", "Finished scheduled runs of alerts and reports by kind and status.");
   private transitions = new Counter("paneloom_alert_transitions_total", "Alert state changes by the state entered.");
   private notifications = new Counter("paneloom_notifications_total", "Notification attempts by channel and outcome.");
@@ -86,6 +88,7 @@ export class Metrics {
   constructor(private readonly version: string) {
     this.loop.enable();
     for (const r of GUARD_RESULTS) this.guarded.inc({ result: r }, 0);
+    for (const k of HINT_KINDS) this.hints.inc({ kind: k }, 0);
     for (const k of JOB_KINDS) for (const st of JOB_RUN_STATUSES) this.jobRuns.inc({ kind: k, status: st }, 0);
     for (const t of ALERT_STATES) this.transitions.inc({ to: t }, 0);
     for (const c of CHANNELS) for (const st of NOTIFY_STATUSES) this.notifications.inc({ channel: c, status: st }, 0);
@@ -112,6 +115,9 @@ export class Metrics {
   queryGuard(result: string): void {
     this.guarded.inc({ result: pick(result, GUARD_RESULTS) });
   }
+  joinHint(kind: string): void {
+    this.hints.inc({ kind: pick(kind, HINT_KINDS) });
+  }
   jobRun(kind: string, status: string): void {
     this.jobRuns.inc({ kind: pick(kind, JOB_KINDS), status: pick(status, JOB_RUN_STATUSES) });
   }
@@ -135,7 +141,7 @@ export class Metrics {
   render(pool?: pg.Pool): string {
     const out = [
       ...this.requests.render(), ...this.duration.render(), ...this.runs.render(), ...this.runDuration.render(),
-      ...this.tokens.render(), ...this.queries.render(), ...this.limited.render(), ...this.refused.render(), ...this.guarded.render(),
+      ...this.tokens.render(), ...this.queries.render(), ...this.limited.render(), ...this.refused.render(), ...this.guarded.render(), ...this.hints.render(),
       ...this.jobRuns.render(), ...this.transitions.render(), ...this.notifications.render(), ...this.claims.render(),
       "# HELP paneloom_scheduler_lag_seconds How late the most overdue due job was at the last tick.", "# TYPE paneloom_scheduler_lag_seconds gauge", `paneloom_scheduler_lag_seconds ${this.lagSeconds}`,
       "# HELP paneloom_store_pool Connections of the internal store pool.", "# TYPE paneloom_store_pool gauge",
