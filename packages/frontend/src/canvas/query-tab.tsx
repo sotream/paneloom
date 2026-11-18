@@ -273,7 +273,7 @@ function Sql({ sql }: { sql: string }) {
   const long = lines.length > COLLAPSED;
   return (
     <>
-      <pre className="query-tab__sql" role="region" tabIndex={0} aria-label="SQL query">{long && !open ? lines.slice(0, COLLAPSED).join("\n") : sql}</pre>
+      <pre className="query-tab__sql" role="region" tabIndex={0} aria-label="Query text">{long && !open ? lines.slice(0, COLLAPSED).join("\n") : sql}</pre>
       {long && (
         <Button
           variant="ghost"

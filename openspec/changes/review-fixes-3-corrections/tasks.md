@@ -14,7 +14,7 @@
 - [x] 3.3 `relativeTime` under a minute: "just now"; tests
 - [x] 3.4 Show query accessible name "Show query for <title>" (`canvas/index.tsx`); every frontend test that names it
 - [x] 3.5 Copy SQL: `variant="ghost"`, size `sm`, the `copy` icon (completes `review-fixes-3` 7.3); test
-- [x] 3.6 Inspector SQL: `white-space: pre`, no mid-word break, sideways scroll with an edge shadow, `role="region"`, `tabindex="0"`, `aria-label="SQL query"`; CSS and DOM tests (`review-css.test.ts`, `query-tab.test.tsx`)
+- [x] 3.6 Inspector SQL: `white-space: pre`, no mid-word break, sideways scroll with an edge shadow, `role="region"`, `tabindex="0"`, `aria-label="Query text"`; CSS and DOM tests (`review-css.test.ts`, `query-tab.test.tsx`)
 
 ## 4. Closing
 

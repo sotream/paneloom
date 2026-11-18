@@ -92,7 +92,7 @@ async function panelProblems(page: import("playwright-core").Page, where: string
   }
   // the inspector: beside the canvas while it keeps 600 px (the six-column grid), else over it
   const before = (await page.locator(".canvas").boundingBox())?.width ?? 0;
-  await page.getByRole("button", { name: "Show query of Leads per week", exact: true }).click();
+  await page.getByRole("button", { name: "Show query for Leads per week", exact: true }).click();
   const inspector = page.getByRole("complementary", { name: "Leads per week", exact: true });
   await inspector.waitFor();
   await page.waitForTimeout(100);

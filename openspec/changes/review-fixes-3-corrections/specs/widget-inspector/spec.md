@@ -17,7 +17,7 @@ The Query tab SHALL show, in order: "Copy for AI" (the text is fetched from the 
 #### Scenario: The SQL scrolls, never breaks a word
 
 - **WHEN** a display SQL line is longer than the panel
-- **THEN** the line does not wrap (an identifier such as `ariel_product_metrics` is never split), the SQL block scrolls sideways, an edge shadow shows on the side that has more, and the block is a `region` named "SQL query" with `tabindex="0"` that takes the keyboard focus and shows a visible focus ring
+- **THEN** the line does not wrap (an identifier such as `ariel_product_metrics` is never split), the SQL block scrolls sideways, an edge shadow shows on the side that has more, and the block is a `region` named "Query text" with `tabindex="0"` that takes the keyboard focus and shows a visible focus ring
 
 #### Scenario: Collapsed SQL
 

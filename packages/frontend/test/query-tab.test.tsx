@@ -78,7 +78,7 @@ describe("the Query tab", () => {
   it("the SQL is a focusable, named scroll region", async () => {
     const { user } = setup();
     const panel = await open(user);
-    const region = within(panel).getByRole("region", { name: "SQL query" });
+    const region = within(panel).getByRole("region", { name: "Query text" });
     expect(region.tagName).toBe("PRE");
     expect(region.getAttribute("tabindex")).toBe("0");
     region.focus();
