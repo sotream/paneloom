@@ -22,6 +22,7 @@
 .history__list li + li { border-top: 1px solid var(--color-border-default); }
 .history__list li > span:first-child { overflow-wrap: anywhere; }
 .history__list li > .help { flex: none; white-space: nowrap; }
+.history__more { margin-top: var(--space-2); }
 .settings { display: flex; flex-direction: column; gap: var(--space-3); }
 .setting { display: flex; flex-direction: column; gap: var(--space-1); }
 .filter-item { display: flex; align-items: center; gap: var(--space-1); }

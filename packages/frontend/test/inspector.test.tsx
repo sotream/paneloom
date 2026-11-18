@@ -42,11 +42,11 @@ describe("the inspector panel", () => {
     expect(screen.getByRole("button", { name: "Edit Leads" }).getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("Edit opens the Edit tab: History and Settings, and no field to describe a change in words (the Ask AI panel does that)", async () => {
+  it("Edit opens the Edit tab: Settings and History, and no field to describe a change in words (the Ask AI panel does that)", async () => {
     const { user } = await ready();
     await user.click(screen.getByRole("button", { name: "Edit Leads" }));
     expect(screen.getByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
-    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["History", "Settings"]);
+    expect(screen.getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Settings", "History"]);
     expect(screen.queryByLabelText("What should change?")).toBeNull();
     expect(screen.queryByRole("button", { name: "Refine" })).toBeNull();
     expect(screen.getByRole("button", { name: "Edit Leads" }).getAttribute("aria-pressed")).toBe("true");

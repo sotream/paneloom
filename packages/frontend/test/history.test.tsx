@@ -92,6 +92,29 @@ describe("the History section", () => {
     expect(items(panel)).toEqual(['Refined: "show it as a total"AI · 6 min ago', 'Set "Won leads"You · now', 'Created from "leads"AI · 2 h ago']);
   });
 
+  it("shows the latest 5 rows and 'Show all (N)' for the rest (decision D)", async () => {
+    const list = Array.from({ length: 8 }, (_, i) => entry(9 - i, { change: { widgetId: W0, action: "edit", field: "title", value: `Title ${9 - i}` }, createdAt: at(i) }));
+    const { user } = setup(list);
+    const panel = await openEdit(user);
+    await waitFor(() => expect(items(panel)).toHaveLength(5));
+    expect(items(panel)[0]).toContain('Set "Title 9"');
+    const more = within(panel).getByRole("button", { name: "Show all (8)" });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    await user.click(more);
+    expect(items(panel)).toHaveLength(8);
+    const fewer = within(panel).getByRole("button", { name: "Show fewer" });
+    expect(fewer.getAttribute("aria-expanded")).toBe("true");
+    await user.click(fewer);
+    expect(items(panel)).toHaveLength(5);
+  });
+
+  it("five rows or fewer have no 'Show all'", async () => {
+    const { user } = setup(Array.from({ length: 5 }, (_, i) => entry(9 - i, { change: { widgetId: W0, action: "edit", field: "title", value: `T${i}` }, createdAt: at(i) })));
+    const panel = await openEdit(user);
+    await waitFor(() => expect(items(panel)).toHaveLength(5));
+    expect(within(panel).queryByRole("button", { name: /Show all|Show fewer/ })).toBeNull();
+  });
+
   it("an empty history says so and has no Undo button", async () => {
     const { user } = setup([]);
     const panel = await openEdit(user);
