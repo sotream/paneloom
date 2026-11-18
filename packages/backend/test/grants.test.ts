@@ -154,7 +154,7 @@ describe("predicate builders (text and parameters only)", () => {
   it("an editor: open, owner, grant; parameters line up with the numbers", () => {
     const f = visibleDashboards(user("editor", ["fin", "ops"]), "view", "d", 3);
     expect(f.sql).toBe(
-      "(d.access = 'open' OR (d.owner_kind = $3 AND d.owner_id = $4) OR EXISTS (SELECT 1 FROM dashboard_grants g WHERE g.dashboard_id = d.id AND g.level = ANY($5::text[]) AND ((g.principal_kind = $6 AND g.principal_id = $7) OR (g.principal_kind = 'group' AND g.principal_id = ANY($8::text[])))))",
+      "COALESCE((d.access = 'open' OR (d.owner_kind = $3 AND d.owner_id = $4) OR EXISTS (SELECT 1 FROM dashboard_grants g WHERE g.dashboard_id = d.id AND g.level = ANY($5::text[]) AND ((g.principal_kind = $6 AND g.principal_id = $7) OR (g.principal_kind = 'group' AND g.principal_id = ANY($8::text[]))))), FALSE)",
     );
     expect(f.params).toEqual(["user", "u_1", ["view", "edit", "manage"], "user", "u_1", ["fin", "ops"]]);
   });
@@ -177,7 +177,7 @@ describe("predicate builders (text and parameters only)", () => {
   });
   it("sources: open or a use grant", () => {
     expect(visibleSources(user("viewer"), "s", 2)).toEqual({
-      sql: "(s.access = 'open' OR EXISTS (SELECT 1 FROM source_grants g WHERE g.source_id = s.id AND g.level = 'use' AND ((g.principal_kind = $2 AND g.principal_id = $3))))",
+      sql: "COALESCE((s.access = 'open' OR EXISTS (SELECT 1 FROM source_grants g WHERE g.source_id = s.id AND g.level = 'use' AND ((g.principal_kind = $2 AND g.principal_id = $3)))), FALSE)",
       params: ["user", "u_1"],
     });
   });

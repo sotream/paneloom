@@ -55,6 +55,14 @@ export function sourceOfAuthorized(db: Db, d: Authorized<DashboardRow>, purpose:
   return purpose === "run" ? findSourceUnchecked(db, d.source_id) : findSource(db, d.source_id, { actor: actor ?? null, need: "use" });
 }
 
+/** Whether the caller holds `use` on the source of an authorized dashboard (no throw): for the answers that are cut without it (design 4). */
+export async function mayUseSourceOf(db: Db, d: Authorized<DashboardRow>, actor: Principal | null): Promise<boolean> {
+  if (actor === null || !isUuid(d.source_id)) return false;
+  const v = visibleSources(actor, "s", 2);
+  const { rowCount } = await db.query(`SELECT 1 FROM sources s WHERE s.id = $1 AND ${v.sql}`, [d.source_id, ...v.params]);
+  return (rowCount ?? 0) > 0;
+}
+
 export async function getSettings(db: Db): Promise<SettingsRow> {
   const { rows } = await db.query<{ include_samples: boolean; redact_columns: string[]; category_values: boolean }>(
     "SELECT include_samples, redact_columns, category_values FROM settings WHERE id = 1",

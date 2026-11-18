@@ -4,7 +4,7 @@ import { audit, introspect, wantsRelations } from "./access.js";
 import { modelTraceparent, reserveModelTokens, settleTokens } from "./budgets.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, findDashboard, findSource, getSettings, insertDashboard } from "./store.js";
+import { addVersion, findDashboard, findSource, getSettings, insertDashboard, sourceOfAuthorized } from "./store.js";
 import { ApiError, actorOf, bodyObject, invalid, isUuid, type Issue } from "./util.js";
 
 type Params = { id: string; widgetId: string };
@@ -86,8 +86,8 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       if (typeof body["instruction"] !== "string" || body["instruction"].trim() === "") throw invalid([{ path: "/instruction", message: "Must be a non-empty string." }]);
       const prior = priorOf(body);
       const d = await findDashboard(pool, p.id, { actor: req.actor, need: "edit" });
+      const source = await sourceOfAuthorized(pool, d, "use", req.actor);
       if (!d.document.widgets.some((w) => w.id === p.widgetId)) throw new ApiError(404, "widget_not_found", "No such widget.");
-      const source = await findSource(pool, d.source_id, { actor: req.actor, need: "use" });
       const reservation = await reserveModelTokens(deps, { kind: "edit", sourceId: source.id, dashboardId: d.id, widgetId: p.widgetId, text: body["instruction"], traceId: req.traceId, actor: req.actor });
       const started = performance.now();
       let result: Awaited<ReturnType<typeof editWidget>> | undefined;
