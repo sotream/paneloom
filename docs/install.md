@@ -22,7 +22,7 @@ If Ollama already runs on your machine, skip the profile and set `PANELOOM_OLLAM
 
 ## Kubernetes and ECS
 
-`deploy/k8s` (kustomize) and `deploy/ecs` (Fargate task definitions and service) are examples that use the same image. The image reference in them is a placeholder: build and push your own image and pin it by digest. Create the Secret yourself (`deploy/k8s/secret.example.yaml` shows the keys). Run `paneloom migrate` before a new version takes traffic and do not use `AUTO_MIGRATE` with several replicas. See [operations.md](operations.md) and [../deploy/README.md](../deploy/README.md).
+`deploy/k8s` (kustomize) and `deploy/ecs` (Fargate task definitions and service) are examples that use the same image. The image reference in them is a placeholder: build and push your own image and pin it by digest. Create the Secret yourself (`deploy/k8s/secret.example.yaml` shows the keys). Run `paneloom migrate` before a new version takes traffic and do not use `AUTO_MIGRATE` with several replicas. See [operations.md](operations.md), [../deploy/README.md](../deploy/README.md) and the step-by-step [deploy-guide.md](deploy-guide.md).
 
 ## The bare image
 
