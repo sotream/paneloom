@@ -70,11 +70,7 @@ export function KpiCard({ value, valueTitle, shortValue, variant = "default", cu
       ) : (
         <p className={`pl-kpi__value ${type}`}>{shown}</p>
       )}
-      {shortValue !== undefined && (
-        <span className={`pl-kpi__twin ${type}`} ref={twin} aria-hidden="true">
-          {value}
-        </span>
-      )}
+      {shortValue !== undefined && <span className={`pl-kpi__twin ${type}`} ref={twin} data-text={value} aria-hidden="true" />}
       {threshold && current !== undefined ? (
         <ThresholdMeter current={current} {...threshold} />
       ) : (

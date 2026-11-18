@@ -357,6 +357,8 @@ describe("KpiCard", () => {
       expect(container.querySelector(".pl-kpi__value")?.textContent).toBe("$184.3K");
       expect(container.querySelector(".pl-kpi__value")?.getAttribute("tabindex")).toBe("0");
       expect(container.querySelector(".pl-kpi__twin")?.getAttribute("aria-hidden")).toBe("true");
+      expect(container.querySelector(".pl-kpi__twin")?.getAttribute("data-text")).toBe("$184,260");
+      expect(container.querySelector(".pl-kpi__twin")?.textContent).toBe("");
       widths.twin = 100;
       rerender(<KpiCard value="$184,260" shortValue="$184.3K" variant="compact" />);
       expect(container.querySelector(".pl-kpi__value")?.textContent).toBe("$184,260");
