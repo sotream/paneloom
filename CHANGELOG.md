@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### A disabled Undo says why
+
+- **Fixed:** in the widget inspector's History, after a press turned Undo disabled, "Nothing to undo." did not show on hover or keyboard focus (the tooltip kept its "pointer pressed" state). The tooltip now starts fresh and a focused Undo keeps its focus.
+- **Fixed:** the Access tokens list showed Created, Last used and Revoked as "11/18/2026, 12:30:54 PM"; they now read "18 Nov 2026" like Expires.
+
 ### App shell, the design-system components (`app-shell`, groups 2 to 4)
 
 - **Not wired into the screens yet** (groups 5 to 8): `@paneloom/design-system` gets `NavItem`, `AppNav` (with `AccountButton`, a `Menu` with `trigger="avatar"`), `PageHeader`, `EmptyState`, `DashboardCard` and `SourceCard` (with the one map of source types, `SOURCE_TYPES`), the `.pl-card-grid` class, the icons `PlusIcon`, `DatabaseIcon` and `LayoutGridIcon`, and the text classes `.pl-t-page-title` and `.pl-t-heading`. The measures no token carries are named in `app-shell.css`; the 1200 page is the exported `--layout-max-page`.

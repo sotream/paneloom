@@ -242,7 +242,7 @@ describe("in the browser", () => {
       await close(o);
     });
 
-    it.fails("BUG: Created and Revoked dates in the tab are not in the tab's date style (11/18/2026, 12:30:54 PM instead of 18 Nov 2026)", async () => {
+    it("Created, Last used and Revoked dates in the tab are in the tab's date style (18 Nov 2026)", async () => {
       const t = await s.api("POST", "/api/v1/tokens", { name: `dated-${++n}`, role: "viewer", expiresInDays: 30 }).then((r) => r.body);
       await s.api("DELETE", `/api/v1/tokens/${t.id}`);
       const row = (await tokens()).find((x: Any) => x.id === t.id);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { Button, Tooltip, UndoIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
@@ -104,6 +104,15 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
   const empty = list.state === "ok" && entries.length === 0;
   const latestText = latest ? entryText(latest, widget).text : "";
 
+  // The tooltip is keyed by `can` so it starts fresh when Undo turns disabled (the press left it in a "pointer pressed" state that hides the reason on hover and focus);
+  // the button is a new element then, so a focused Undo gets its focus back.
+  const head = useRef<HTMLDivElement>(null);
+  const hadFocus = useRef(false);
+  hadFocus.current = !!head.current?.contains(document.activeElement);
+  useLayoutEffect(() => {
+    if (hadFocus.current) head.current?.querySelector("button")?.focus();
+  }, [can]);
+
   async function undo(entry: VersionEntry) {
     setBusy(true);
     setNote(undefined);
@@ -130,10 +139,10 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
 
   return (
     <section className="history" aria-labelledby="history-heading">
-      <div className="history__head">
+      <div className="history__head" ref={head}>
         <h3 id="history-heading">{HISTORY_HEADING}</h3>
         {!empty && (
-          <Tooltip text={can ? undoName(latestText) : NOTHING_TO_UNDO}>
+          <Tooltip key={String(can)} text={can ? undoName(latestText) : NOTHING_TO_UNDO}>
           <Button
             variant="ghost"
             size="s"
