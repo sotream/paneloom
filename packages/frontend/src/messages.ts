@@ -130,7 +130,7 @@ export const POLARITY_CONFLICT = "The dashboard changed in the meantime, so your
 
 /** The Export data section of the Query tab. */
 export const EXPORT_HEADING = "Export data";
-export const EXPORT_PREPARING = "Preparing...";
+export const EXPORT_PREPARING = "Preparing…";
 export const EXPORT_BUSY = "Preparing your file. This can take a few seconds.";
 export const EXPORT_CANCEL = "Cancel";
 export const exportHelp = (limit: number) => `Download the rows of this widget, with the dashboard filters you chose. At most ${limit === 1 ? "1 row" : `${grouped(limit)} rows`}.`;
