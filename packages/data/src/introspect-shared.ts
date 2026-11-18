@@ -57,8 +57,9 @@ export function resolveOptions(options: unknown): Resolved {
   return { samples, values, distinct, redactColumns: rc as string[], redactDefaults: rd, relations };
 }
 
+/** A column is hidden when `redactColumns` lists it as `column` (in every table), `table.column` or `*.column`, or when the default pattern matches (unless `redactDefaults` is off). */
 export const isHidden = (opts: Resolved, table: string, c: SchemaColumn) =>
-  opts.redactColumns.includes(`${table}.${c.name}`) || opts.redactColumns.includes(`*.${c.name}`) || (opts.redactDefaults && SENSITIVE.test(c.name));
+  opts.redactColumns.includes(c.name) || opts.redactColumns.includes(`${table}.${c.name}`) || opts.redactColumns.includes(`*.${c.name}`) || (opts.redactDefaults && SENSITIVE.test(c.name));
 
 /** A column is counted when its estimate is missing or in this band (the estimate cannot say whether it is above 50). */
 export const DISTINCT_BAND = [25, 100] as const;
