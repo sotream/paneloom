@@ -54,7 +54,7 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `SMTP_FROM` | no | with `SMTP_HOST` | none | one address, with no display name |
 | `SMTP_ALLOWED_DOMAINS` | no | no | empty (any) | comma list of domains (lower-cased; no `@`, space or wildcard) that recipients must belong to |
 | `SMTP_TIMEOUT` | no | no | `20` | integer seconds 1 to 120 |
-| `WEBHOOK_ALLOWED_HOSTS` | no | no | unset (webhooks off) | comma list of `host` or `host:port` (a name, no scheme, path or address) |
+| `WEBHOOK_ALLOWED_HOSTS` | no | no | unset (webhooks off) | comma list of `host` or `host:port` (a name, no scheme, path or address; lower-cased, and one trailing dot is removed) |
 | `WEBHOOK_ALLOWED_NETWORKS` | no | no | none | comma list of CIDR ranges or addresses inside the private or loopback ranges that a webhook may reach |
 | `WEBHOOK_TIMEOUT` | no | no | `10` | integer seconds 1 to 60 |
 | `NOTIFY_EMAIL_PER_HOUR` | no | no | `100` | integer 0 to 1000000 emails per rolling hour; 0 is off. Shared by replicas |

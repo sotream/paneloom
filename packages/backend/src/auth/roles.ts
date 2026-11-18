@@ -26,6 +26,35 @@ const A: Role = "admin";
 /** The minimum role to ask for sample values with `GET /sources/:id/schema?samples=n` (n above 0). */
 export const SAMPLES_ROLE: Role = E;
 
+/**
+ * The routes of alerts, reports and webhook destinations (change alerts-and-reports), merged into `PERMISSIONS` below.
+ */
+export const JOB_PERMISSIONS: Record<string, Role> = {
+  "GET /api/v1/alerts": E,
+  "POST /api/v1/alerts": E,
+  "GET /api/v1/alerts/:id": E,
+  "PATCH /api/v1/alerts/:id": E,
+  "DELETE /api/v1/alerts/:id": E,
+  "POST /api/v1/alerts/:id/run": E,
+  "POST /api/v1/alerts/:id/test": E,
+  "GET /api/v1/alerts/:id/runs": E,
+  "GET /api/v1/reports": E,
+  "POST /api/v1/reports": E,
+  "GET /api/v1/reports/:id": E,
+  "PATCH /api/v1/reports/:id": E,
+  "DELETE /api/v1/reports/:id": E,
+  "POST /api/v1/reports/:id/run": E,
+  "POST /api/v1/reports/:id/test": E,
+  "GET /api/v1/reports/:id/runs": E,
+  "GET /api/v1/webhooks": E,
+  "GET /api/v1/webhooks/:id": E,
+  "POST /api/v1/webhooks": A,
+  "PATCH /api/v1/webhooks/:id": A,
+  "DELETE /api/v1/webhooks/:id": A,
+  "POST /api/v1/webhooks/:id/rotate": A,
+  "POST /api/v1/webhooks/:id/test": A,
+};
+
 /** The minimum role of every route and method. A pair that is missing here needs admin; a test keeps this complete. */
 export const PERMISSIONS: Record<string, Role> = {
   "GET /api/v1/session": V,
@@ -63,37 +92,9 @@ export const PERMISSIONS: Record<string, Role> = {
   "GET /api/v1/tokens": A,
   "POST /api/v1/tokens": A,
   "DELETE /api/v1/tokens/:id": A,
+  ...JOB_PERMISSIONS,
 };
 
-/**
- * The routes of alerts, reports and webhook destinations (change alerts-and-reports; the routes land in a later pull request, which moves these rows into
- * `PERMISSIONS`). None is open to a viewer: a job sends data out of the service to people who may not be users, and recipient addresses are personal data.
- */
-export const JOB_PERMISSIONS: Record<string, Role> = {
-  "GET /api/v1/alerts": E,
-  "POST /api/v1/alerts": E,
-  "GET /api/v1/alerts/:id": E,
-  "PATCH /api/v1/alerts/:id": E,
-  "DELETE /api/v1/alerts/:id": E,
-  "POST /api/v1/alerts/:id/run": E,
-  "POST /api/v1/alerts/:id/test": E,
-  "GET /api/v1/alerts/:id/runs": E,
-  "GET /api/v1/reports": E,
-  "POST /api/v1/reports": E,
-  "GET /api/v1/reports/:id": E,
-  "PATCH /api/v1/reports/:id": E,
-  "DELETE /api/v1/reports/:id": E,
-  "POST /api/v1/reports/:id/run": E,
-  "POST /api/v1/reports/:id/test": E,
-  "GET /api/v1/reports/:id/runs": E,
-  "GET /api/v1/webhooks": E,
-  "GET /api/v1/webhooks/:id": E,
-  "POST /api/v1/webhooks": A,
-  "PATCH /api/v1/webhooks/:id": A,
-  "DELETE /api/v1/webhooks/:id": A,
-  "POST /api/v1/webhooks/:id/rotate": A,
-  "POST /api/v1/webhooks/:id/test": A,
-};
 
 /**
  * The role a request needs: the row of the method and url, else admin (fail closed). The one request that needs no
@@ -102,5 +103,5 @@ export const JOB_PERMISSIONS: Record<string, Role> = {
 export function requiredRole(method: string, url: string): Role {
   // HEAD runs the GET handler, so it needs the GET role
   const key = `${method === "HEAD" ? "GET" : method} ${url}`;
-  return PERMISSIONS[key] ?? JOB_PERMISSIONS[key] ?? A;
+  return PERMISSIONS[key] ?? A;
 }

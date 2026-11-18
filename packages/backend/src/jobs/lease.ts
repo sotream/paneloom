@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import type { FireResult, JobKind, JobLeaseStore, JobRow } from "./lease-types.js";
+import { pruneRuns } from "./runs.js";
 
 /** A random id of this process, written to `jobs.lease_owner`. */
 export const newReplicaId = (): string => randomUUID();
@@ -105,6 +106,7 @@ export function createLeaseStore(pool: pg.Pool, leaseMs: number): JobLeaseStore 
         for (const d of result.deliveries ?? []) {
           await client.query("INSERT INTO deliveries (run_id, job_id, channel, target, event) VALUES ($1, $2, $3, $4, $5)", [ins.rows[0]!.id, job.id, d.channel, d.target, d.event]);
         }
+        await pruneRuns(client, job.id);
         await client.query("COMMIT");
         return true;
       } catch (err) {
