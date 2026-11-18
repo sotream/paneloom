@@ -18,14 +18,15 @@ export function words(n: number): string {
   return `${v} ${unit === 1e3 ? "thousand" : unit === 1e6 ? "million" : "billion"}`;
 }
 
-/** The server's refusal sentence (same words), from `reason`, `estimated` and `limit`; a fixed one when any is missing or not a number. */
+const COST_SENTENCE = "This query is expected to be very heavy for the data source. Narrow the period or add a filter.";
+
+/** The server's refusal sentence (`rows`: with its numbers; `cost`: no numbers), from `reason`, `estimated` and `limit`; a fixed one when any is missing or not a number. */
 export function tooExpensiveSentence(d: TooExpensive = {}): string {
   const { reason, estimated, limit } = d;
+  if (reason === "cost") return COST_SENTENCE;
   const num = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
-  if ((reason !== "rows" && reason !== "cost") || !num(estimated) || !num(limit)) return "This query is too heavy to run. Narrow the period or add a filter.";
-  return reason === "rows"
-    ? `This query is expected to sort or group about ${words(estimated)} rows. The limit is ${words(limit)}. Narrow the period or add a filter.`
-    : `This query is expected to be very heavy for the data source (estimated cost about ${words(estimated)}; the limit is ${words(limit)}). Narrow the period or add a filter.`;
+  if (reason !== "rows" || !num(estimated) || !num(limit)) return "This query is too heavy to run. Narrow the period or add a filter.";
+  return `This query is expected to sort or group about ${words(estimated)} rows. The limit is ${words(limit)}. Narrow the period or add a filter.`;
 }
 
 export function widgetErrorCode(code: string | undefined, status?: number, details?: TooExpensive): { code: string; sentence: string } {

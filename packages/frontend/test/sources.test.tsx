@@ -259,7 +259,7 @@ describe("connect PostgreSQL", () => {
     const ssl = screen.getByLabelText("SSL mode") as HTMLSelectElement;
     expect([...ssl.options].map((o) => [o.textContent, o.value])).toEqual([["Default", ""], ["Verify full", "verify-full"], ["Encrypt without verifying", "no-verify"], ["Disable", "disable"]]);
     const hint = () => document.getElementById(ssl.getAttribute("aria-describedby")!)!.textContent;
-    expect(hint()).toBe("Verify full, and Disable for localhost. Verify full checks the server's certificate and name.");
+    expect(hint()).toBe("Verifies the server for remote hosts. No encryption for localhost.");
     await user.selectOptions(ssl, "no-verify");
     expect(hint()).toBe("Encrypts, but does not check who the server is. Does not stop a man-in-the-middle.");
     await user.selectOptions(ssl, "disable");
@@ -362,21 +362,30 @@ describe("the warning of a role that can create tables", () => {
   });
 });
 
-describe("the note that the query cost guard is not available for a source (mysql-adapter, 5.4)", () => {
+describe("the query cost guard note (designer review 4: only in Connect)", () => {
   const NOTE = "The query cost guard is not available for this source.";
-  it("is a status Notice on the row of a source with capabilities.estimate false, and only there", async () => {
-    renderApp(setup([{ ...SRC, capabilities: { estimate: false } }, { ...SRC, id: "s3", key: "erp", name: "ERP" }]), { hash: "#/sources" });
-    const first = (await screen.findByRole("link", { name: "View data of CRM" })).closest("li")!;
-    const second = screen.getByRole("link", { name: "View data of ERP" }).closest("li")!;
-    const notice = within(first).getByRole("status");
-    expect(notice.textContent).toBe(NOTE);
-    expect(notice.classList.contains("pl-notice--info")).toBe(true);
-    expect(second.querySelector(".pl-notice")).toBeNull();
-  });
-  it("comes after the role warning when a row has both", async () => {
-    renderApp(setup([{ ...SRC, warnings: [{ code: "role_can_create", schema: "crm" }], capabilities: { estimate: false } }]), { hash: "#/sources" });
+  it("is not on the Sources card, whatever the source's capabilities", async () => {
+    renderApp(setup([{ ...SRC, capabilities: { estimate: false } }]), { hash: "#/sources" });
     const item = (await screen.findByRole("link", { name: "View data of CRM" })).closest("li")!;
-    expect([...item.querySelectorAll(".pl-notice")].map((n) => n.textContent)).toEqual(["This role can create tables in crm. Use a role that can only read.", NOTE]);
+    expect(item.textContent).not.toContain(NOTE);
+    expect(item.querySelector(".pl-notice")).toBeNull();
+  });
+  it("is its own line of the Test connection success Notice when the answer says estimate false, and only then", async () => {
+    const api = setup();
+    api.on("POST", T, { body: { ok: true, tables: 3, capabilities: { estimate: false } } });
+    const { user } = await openConnect(api);
+    await fill(user, { host: "db", database: "crm", user: "u", password: "pw" });
+    await user.click(testButton());
+    const note = await screen.findByRole("status");
+    expect([...note.querySelectorAll("p:not(.pl-notice__title)")].map((p) => p.textContent)).toEqual(["u can read 3 tables. Nothing was changed in the database.", NOTE]);
+  });
+  it("is absent from the success Notice without capabilities", async () => {
+    const api = setup();
+    api.on("POST", T, { body: { ok: true, tables: 3 } });
+    const { user } = await openConnect(api);
+    await fill(user, { host: "db", database: "crm", user: "u", password: "pw" });
+    await user.click(testButton());
+    expect((await screen.findByRole("status")).textContent).not.toContain(NOTE);
   });
 });
 
