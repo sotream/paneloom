@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -55,14 +57,18 @@ describe("ChatPanel", () => {
 describe("MessageBox", () => {
   function Box({ onSend, busy }: { onSend: () => void; busy?: boolean }) {
     const [v, setV] = useState("");
-    return <MessageBox label="Message to Ask AI" value={v} onChange={setV} onSend={onSend} busy={busy} caption="Source: CRM" />;
+    return <MessageBox label="Message to Ask AI" value={v} onChange={setV} onSend={onSend} busy={busy} placeholder="Ask for a change" source="CRM" caption="Visible to everyone with access to this dashboard." />;
   }
 
   it("has a labelled textarea, the source under it, and the arrow button inside the field", () => {
     const { container } = render(<Box onSend={() => {}} />);
     const ta = screen.getByLabelText("Message to Ask AI");
     expect(ta.tagName).toBe("TEXTAREA");
-    expect(screen.getByText("Source: CRM")).toBeTruthy();
+    const lines = container.querySelectorAll(".pl-msgbox__lines > p");
+    expect([...lines].map((l) => l.textContent)).toEqual(["Source: CRM", "Visible to everyone with access to this dashboard."]);
+    expect(container.querySelector(".pl-msgbox__source-name")?.textContent).toBe("CRM");
+    expect(ta.className).toContain("pl-t-body");
+    expect(container.querySelector(".pl-msgbox__lines")?.className).toContain("pl-t-label");
     const send = screen.getByRole("button", { name: "Send" });
     expect(container.querySelector(".pl-msgbox__field")?.contains(send)).toBe(true);
     expect((send as HTMLButtonElement).disabled).toBe(true);
@@ -155,5 +161,37 @@ describe("the conversation parts", () => {
     expect(screen.getByText("Sales by category")).toBeTruthy();
     await userEvent.setup().click(screen.getByRole("button", { name: "Clear selected widget Sales by category" }));
     expect(clear).toHaveBeenCalled();
+  });
+});
+
+describe("the panel as drawn (app-shell, group 8)", () => {
+  const css = readFileSync(resolve(import.meta.dirname, "../src/styles/chat.css"), "utf8");
+  const rule = (sel: string) => css.split("\n").find((l) => l.startsWith(`${sel} {`)) ?? "";
+
+  it("has a 48 px header, space-4 before the title and space-3 after the button", () => {
+    const r = rule(".pl-chat__header");
+    expect(r).toContain("height: 48px");
+    expect(r).toContain("padding: 0 var(--space-3) 0 var(--space-4)");
+  });
+
+  it("has a composer with space-4 around it and space-3 above, and a 72 px box", () => {
+    expect(rule(".pl-chat__footer")).toContain("padding: var(--space-3) var(--space-4) var(--space-4)");
+    expect(rule(".pl-msgbox__field")).toContain("min-height: 72px");
+    expect(css).toContain(".pl-msgbox__input::placeholder { color: var(--color-text-subtle); }");
+  });
+
+  it("puts the unread dot on the corner of the strip's button, 8 px, accent-fill", () => {
+    const r = rule(".pl-chat__unread");
+    expect(r).toContain("width: 8px");
+    expect(r).toContain("top: calc(var(--pl-chat-inset) - 4px)");
+    expect(r).toContain("right: calc(var(--pl-chat-inset) - 4px)");
+    expect(r).toContain("var(--color-accent-fill)");
+    expect(css).toContain("--pl-chat-inset: calc((48px - var(--size-control-s)) / 2)");
+  });
+
+  it("draws no source line when the box has no source (a select is above it)", () => {
+    const { container } = render(<MessageBox label="m" value="" onChange={() => {}} onSend={() => {}} caption="note" />);
+    expect(container.querySelector(".pl-msgbox__source")).toBeNull();
+    expect(container.querySelector(".pl-msgbox__caption")?.textContent).toBe("note");
   });
 });

@@ -66,6 +66,42 @@ describe("a new dashboard", () => {
     expect(field.value).toBe("Leads by stage");
   });
 
+  it("draws the empty panel: the heading, the line, then in the composer Data source, the select, the box and the note (no Source line, no ideas-on-the-canvas)", async () => {
+    const api = setup();
+    api.on("GET", `/api/v1/sources/${SRC.id}/suggestions`, { body: { suggestions: ["Total leads"] } });
+    renderApp(api, { hash: "#/dashboards/new" });
+    const field = await box();
+    const aside = panel();
+    const heading = await within(aside).findByText("Describe the dashboard you want");
+    expect(heading.tagName).toBe("H3");
+    expect(heading.className).toContain("pl-t-heading");
+    const line = within(aside).getByText("Say what you want to see, in your own words. Paneloom picks the widgets and shows the query behind every number.");
+    expect(line.className).toContain("pl-t-body");
+    expect(aside.textContent).not.toMatch(/canvas/i);
+    // the suggestions stay in the panel, under the line
+    const ideas = await within(aside).findByRole("group", { name: "Suggestions" });
+    expect(line.compareDocumentPosition(ideas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const footer = aside.querySelector(".pl-chat__footer") as HTMLElement;
+    const select = within(footer).getByLabelText("Data source");
+    expect(footer.contains(ideas)).toBe(false);
+    expect(select.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(field.getAttribute("placeholder")).toBe("Describe the dashboard you want");
+    expect(within(footer).queryByText(/^Source:/)).toBeNull();
+    expect(footer.querySelector(".pl-msgbox__source")).toBeNull();
+    expect(footer.querySelector(".pl-msgbox__caption")?.textContent).toBe("Visible to everyone with access to this dashboard.");
+  });
+
+  it("after the first message the composer says 'Source: <name>' and the note as two lines, and the select is gone", async () => {
+    const api = setup();
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await send(user, "Leads by stage");
+    await waitFor(() => expect(panel().getAttribute("data-state")).not.toBe("new"));
+    const footer = panel().querySelector(".pl-chat__footer") as HTMLElement;
+    expect(within(footer).queryByLabelText("Data source")).toBeNull();
+    expect([...footer.querySelectorAll(".pl-msgbox__lines > p")].map((l) => l.textContent)).toEqual(["Source: CRM", "Visible to everyone with access to this dashboard."]);
+    expect(panel().querySelector(".chat-intro")).toBeNull();
+  });
+
   it("preselects the last source used", async () => {
     window.localStorage.setItem("paneloom.chat.source", "s2");
     const api = setup({ sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] });
@@ -122,6 +158,7 @@ describe("a new dashboard", () => {
     const aside = await screen.findByRole("complementary", { name: "Ask AI" });
     await within(aside).findByLabelText("Message to Ask AI");
     expect(within(aside).queryByLabelText("Data source")).toBeNull();
+    expect(aside.querySelector(".pl-msgbox__source")?.textContent).toBe(`Source: ${SRC.name}`);
   });
 
   it("when the server says the source is locked the panel says so and keeps the old source", async () => {
@@ -474,7 +511,10 @@ describe("collapse", () => {
     expect(open.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByRole("img", { name: "New answer" })).toBeNull();
     await act(async () => release({ body: changesAnswer(2) }));
-    expect(await screen.findByRole("img", { name: "New answer" })).toBeTruthy();
+    const dot = await screen.findByRole("img", { name: "New answer" });
+    // the dot sits in the strip with the "Open Ask AI" button, to be placed at its top right corner
+    expect(dot.parentElement?.contains(open)).toBe(true);
+    expect(dot.className).toBe("pl-chat__unread");
     await user.click(open);
     expect(screen.queryByRole("img", { name: "New answer" })).toBeNull();
     expect(window.localStorage.getItem("paneloom.chat.collapsed")).toBe("0");
@@ -599,7 +639,8 @@ describe("roles and accessibility", () => {
     const log = screen.getByRole("log", { name: "Conversation" });
     expect(log.getAttribute("aria-live")).toBe("polite");
     expect(field.getAttribute("aria-label")).toBe("Message to Ask AI");
-    expect(await within(panel()).findByText(/Source: CRM\. Your request is kept with the dashboard and is visible to everyone who can open it\./)).toBeTruthy();
+    await within(panel()).findByText("Visible to everyone with access to this dashboard.");
+    expect(within(panel()).getByText("Visible to everyone with access to this dashboard.")).toBeTruthy();
   });
 
   it("a new message is a live-region child and does not move focus", async () => {

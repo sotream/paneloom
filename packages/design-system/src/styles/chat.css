@@ -14,12 +14,14 @@
 .pl-chat__panel { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 340px; }
 .pl-chat[data-collapsed="false"] .pl-chat__panel { animation: pl-in-fade var(--motion-duration-base) var(--motion-ease-standard) backwards; }
 .pl-chat[data-collapsed="true"] .pl-chat__panel { visibility: hidden; position: absolute; }
-.pl-chat__strip { position: relative; display: flex; justify-content: center; padding: var(--space-3) 0; }
-.pl-chat__unread { position: absolute; top: var(--space-2); right: var(--space-2); width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent-fill); box-shadow: 0 0 0 2px var(--color-surface-default); }
-.pl-chat__header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-border-default); }
+/* the strip's button sits where the header's button does: (48 - 28) / 2 from the top and the side; the unread dot is centred on the button's top right corner (the designer's drawing) */
+.pl-chat { --pl-chat-inset: calc((48px - var(--size-control-s)) / 2); }
+.pl-chat__strip { position: relative; display: flex; justify-content: center; padding: var(--pl-chat-inset) 0 0; }
+.pl-chat__unread { position: absolute; top: calc(var(--pl-chat-inset) - 4px); right: calc(var(--pl-chat-inset) - 4px); width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent-fill); box-shadow: 0 0 0 2px var(--color-surface-default); }
+.pl-chat__header { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); box-sizing: border-box; height: 48px; padding: 0 var(--space-3) 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); }
 .pl-chat__title { margin: 0; }
 .pl-chat__log { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4); }
-.pl-chat__footer { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border-default); }
+.pl-chat__footer { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); border-top: 1px solid var(--color-border-default); }
 /* under 1024 px: a sheet over the page, below the app header */
 .pl-chat[data-sheet="true"] { position: fixed; z-index: 30; top: var(--pl-topbar); left: 0; right: 0; bottom: 0; width: auto; height: auto; box-shadow: var(--effect-shadow-popover); border-right: 0; }
 .pl-chat[data-sheet="true"] .pl-chat__panel { width: 100%; }
@@ -52,12 +54,16 @@
 .pl-chip__clear:focus-visible { outline: none; box-shadow: var(--pl-ring); }
 
 .pl-msgbox { display: flex; flex-direction: column; gap: var(--space-2); }
-.pl-msgbox__field { display: flex; align-items: flex-end; gap: var(--space-2); box-sizing: border-box; padding: var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-widget); background: var(--color-surface-default); }
+/* 72 px high when empty (the designer's measure, 1 + 10 + 54 + 6 + 1), the text 10 px under the top, the send button 6 px from the bottom right */
+.pl-msgbox__field { display: flex; align-items: flex-end; gap: var(--space-2); box-sizing: border-box; min-height: 72px; padding: 10px 6px 6px 12px; border: 1px solid var(--color-border-control); border-radius: var(--radius-widget); background: var(--color-surface-default); }
 .pl-msgbox__field:focus-within { border-color: var(--color-text-default); box-shadow: var(--pl-ring); }
-.pl-msgbox__input { flex: 1; min-width: 0; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: none; resize: none; overflow-y: auto; background: transparent; color: var(--color-text-default); line-height: 20px; max-height: 160px; }
+.pl-msgbox__input { flex: 1; min-width: 0; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: none; resize: none; overflow-y: auto; background: transparent; color: var(--color-text-default); line-height: 20px; min-height: 54px; max-height: 160px; }
 .pl-msgbox__input:focus-visible { outline: none; }
-.pl-msgbox__input::placeholder { color: var(--color-text-muted); }
-.pl-msgbox__caption { margin: 0; color: var(--color-text-muted); }
+.pl-msgbox__input::placeholder { color: var(--color-text-subtle); }
+/* the two lines under the box, 8 apart: the source (its name in text-muted) and the note */
+.pl-msgbox__lines { display: flex; flex-direction: column; gap: var(--space-2); color: var(--color-text-subtle); }
+.pl-msgbox__lines p { margin: 0; }
+.pl-msgbox__source-name { color: var(--color-text-muted); }
 
 @media (prefers-reduced-motion: reduce) {
   .pl-chat { transition: none; } /* the width does not animate */
