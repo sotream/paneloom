@@ -2,6 +2,8 @@
 
 All examples use the same image. The image reference in `k8s/` and `ecs/` is a placeholder
 (`ghcr.io/sotream/paneloom@sha256:` followed by zeros): nothing is published yet.
+The step-by-step guide for building, verifying and deploying the image (Kubernetes, EKS, ECS, Compose, PostgreSQL) is
+[../docs/deploy-guide.md](../docs/deploy-guide.md).
 
 - `compose.yaml`: quick start. `PANELOOM_AUTH_TOKEN` and `PANELOOM_SECRET_KEY` are required and have no default
   (Compose stops with a message when one is missing; the service refuses placeholder values such as all zeros).
