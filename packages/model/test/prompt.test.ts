@@ -455,21 +455,29 @@ describe("repair prompt cost (audit L6)", () => {
     const issues = Array.from({ length: 50 }, (_, i) => ({ path: `widgets/${i}`, message: "x".repeat(200) }));
     // The bound is relative: the repair prompt is timed against the plain generate prompt of the same schema, built in this test, so a slow or busy machine moves both.
     // The old code rebuilt the messages for every count and took about 11x the generate prompt (776 ms against 69 ms); the fitted one takes about 0.15x.
-    const best = (f: () => unknown) => {
-      let m = Infinity;
-      for (let k = 0; k < 3; k++) {
-        const t = performance.now();
+    // Counted work, not wall-clock time: the characters JSON.stringify produces while the prompt is built.
+    const work = (f: () => unknown) => {
+      const real = JSON.stringify;
+      let n = 0;
+      JSON.stringify = ((...a: Parameters<typeof real>) => {
+        const r = real(...a);
+        n += r?.length ?? 0;
+        return r;
+      }) as typeof JSON.stringify;
+      try {
         f();
-        m = Math.min(m, performance.now() - t);
+      } finally {
+        JSON.stringify = real;
       }
-      return m;
+      return n;
     };
-    const baseline = best(() => buildPrompt({ kind: "generate", request: "r", schema: wide, source: "w", includeSamples: true }));
+    const baseline = work(() => buildPrompt({ kind: "generate", request: "r", schema: wide, source: "w", includeSamples: true }));
     let b!: ReturnType<typeof buildPrompt>;
-    const repair = best(() => {
+    const repair = work(() => {
       b = buildPrompt({ kind: "repair", request: "r", schema: wide, source: "w", includeSamples: true, previousOutput: "p".repeat(6000), issues });
     });
-    expect(repair).toBeLessThan(Math.max(3 * baseline, 100));
+    expect(baseline).toBeGreaterThan(0);
+    expect(repair).toBeLessThan(2 * baseline); // about 1.3x now, about 11x when the messages were rebuilt for every count
     expect(b.stats.chars).toBeLessThanOrEqual(promptLimits.budgetChars);
   });
 });
