@@ -109,7 +109,7 @@ describe.skipIf(!DATABASE_URL)("alert channel configuration at start", () => {
       for (const v of ["1", "60"]) await starts({ WEBHOOK_ALLOWED_HOSTS: "hooks.example.test", WEBHOOK_TIMEOUT: v });
     }, 300_000);
 
-    it.fails("BUG: an entry with one trailing dot (upper.example.test.) is refused, though one trailing dot is removed", async () => {
+    it("an entry with one trailing dot (upper.example.test.) starts: the dot is removed and the entry lower-cased", async () => {
       await starts({ WEBHOOK_ALLOWED_HOSTS: "hooks.example.test,Upper.Example.Test." });
     }, 60_000);
 

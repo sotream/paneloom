@@ -409,7 +409,8 @@ function jobsConfig(env: Env, problems: string[]): JobsConfig {
       smtp = { host: host.toLowerCase(), port, tls, ...(user !== undefined ? { user } : {}), ...(password !== undefined ? { password } : {}), from, allowedDomains: domains, timeoutMs: timeout * 1000 };
   }
 
-  const hosts = csv(get(env, "WEBHOOK_ALLOWED_HOSTS") ?? "").map((h) => h.toLowerCase());
+  // lower case, and at most one trailing dot removed from the host part (a second one stays and is refused below)
+  const hosts = csv(get(env, "WEBHOOK_ALLOWED_HOSTS") ?? "").map((h) => h.toLowerCase().replace(/^([^:]*?)\.(?=:|$)/, "$1"));
   const badHost = (h: string): boolean => {
     const [name = "", port, extra] = h.split(":") as [string, string | undefined, string | undefined];
     return extra !== undefined || !HOST_NAME.test(name) || isIP(name) !== 0 || (port !== undefined && intInRange(port, 1, 65535) === undefined);

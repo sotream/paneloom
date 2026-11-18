@@ -12,6 +12,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **A PATCH is fenced against a running fire:** it empties the lease under the row lock, so the fire's commit (fenced on `lease_owner`) is refused and cannot write its old `next_run_at` or state over the change; the slot, still due, is worked again from the start.
 - **Run now and test send:** a dry run through the same code and `executeWidget` changes no state and records a `manual` run; a test sends a `[Test]` notice once to every channel and answers a result per channel (a recipient with no address). A `429` of the run slots or the source budget passes through. `RATE_LIMIT_JOB_ACTIONS` is one window per actor, taken in the `onRequest` hook before the body is read.
 - **Deleting:** the audit entry of a dashboard delete says how many alerts and reports went with it.
+- **Fixed:** a `WEBHOOK_ALLOWED_HOSTS` entry with one trailing dot (`hooks.example.test.`) was refused; it is lower-cased and one trailing dot is removed, as the spec says (two dots, or a dot alone, are still refused). The tester's `it.fails` test is a plain test.
 
 
 ### A disabled Undo says why
