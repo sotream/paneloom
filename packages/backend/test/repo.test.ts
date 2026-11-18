@@ -493,5 +493,11 @@ describe("ci", () => {
     for (const e of ["npm", "docker", "docker-compose", "github-actions"]) expect(eco).toContainEqual([e, "weekly"]);
     const dir = (e: string) => d.updates.find((u: Any) => u["package-ecosystem"] === e).directory;
     expect([dir("npm"), dir("docker"), dir("docker-compose")]).toEqual(["/", "/", "/deploy"]);
+    // the tested MySQL and MariaDB lines stay: only digest and patch updates are proposed
+    const images = d.updates.find((u: Any) => u.directory === "/packages/data/test/images");
+    for (const name of ["mysql", "mariadb"]) {
+      const rule = images.ignore.find((i: Any) => i["dependency-name"] === name);
+      expect(rule?.["update-types"], name).toEqual(["version-update:semver-major", "version-update:semver-minor"]);
+    }
   });
 });
