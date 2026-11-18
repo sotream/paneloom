@@ -350,6 +350,7 @@ describe("a failed Test or Connect", () => {
   const FOCUS: Record<string, string> = {
     host_unreachable: "Host",
     auth_failed: "Password",
+    auth_unsupported: "User",
     database_missing: "Database",
     schema_missing: "Schema (optional)",
     ssl_required: "SSL mode",
@@ -368,7 +369,8 @@ describe("a failed Test or Connect", () => {
     const alert = await screen.findByRole("alert");
     const known = Object.hasOwn(REASON, reason) ? reason : "other";
     expect(alert.textContent).toBe(`Couldn’t connect${REASON[known]}`);
-    expect(alert.textContent).not.toMatch(/[a-z]_[a-z]|\b\d{3}\b|db/);
+    // the two plugin names the sentence advises are the only words with an underscore
+    expect(alert.textContent!.replace(/caching_sha2_password|mysql_native_password/g, "")).not.toMatch(/[a-z]_[a-z]|\b\d{3}\b|db/);
     expect(input("Password").value).toBe("");
     expect(input("Password").getAttribute("aria-invalid")).toBeNull();
     const want = FOCUS[known];
@@ -382,8 +384,36 @@ describe("a failed Test or Connect", () => {
     const { readFileSync } = await import("node:fs");
     const list = readFileSync(resolve(import.meta.dirname, "../../data/src/postgres/tls.ts"), "utf8").match(/connectionReasons = \[([^\]]*)\]/)![1]!.match(/"(\w+)"/g)!.map((x) => x.slice(1, -1));
     expect(list).toHaveLength(10);
-    // `auth_unsupported` (only the MySQL adapter gives it) gets its two sentences and its focus with the Connect dialog of mysql-adapter group 3 (task 3.5)
-    for (const r of list.filter((x) => x !== "auth_unsupported")) expect(REASON[r], r).toBeTruthy();
+    for (const r of list) expect(REASON[r], r).toBeTruthy();
+  });
+
+  const ADMIN = "Use a user that signs in with a password (caching_sha2_password or mysql_native_password), or ask the database admin to switch this user to one.";
+  it.each([
+    ["client_ed25519", `The server asks this user to sign in with client_ed25519, which Paneloom does not support. ${ADMIN}`],
+    [undefined, `The server asks this user to sign in in a way Paneloom does not support. ${ADMIN}`],
+  ])("auth_unsupported with plugin %s: the designer's sentence, focus on User, password emptied", async (plugin, text) => {
+    const api = setup();
+    api.on("POST", T, { status: 422, body: { error: "source_unreachable", reason: "auth_unsupported", ...(plugin ? { plugin } : {}) } });
+    const { user } = await openConnect(api);
+    await fill(user, { host: "db", database: "crm", user: "u-canary", password: "pw-canary" });
+    await user.click(testButton());
+    expect((await screen.findByRole("alert")).textContent).toBe(`Couldn’t connect${text}`);
+    expect(input("Password").value).toBe("");
+    await waitFor(() => expect(document.activeElement).toBe(input("User")));
+    expect(advanced().open).toBe(false);
+  });
+
+  it.each(["<img src=x onerror=alert(1)>", "a".repeat(65), "1abc", ""])("auth_unsupported with a hostile or malformed plugin %j is dropped and creates no element", async (plugin) => {
+    const api = setup();
+    api.on("POST", T, { status: 422, body: { error: "source_unreachable", reason: "auth_unsupported", plugin } });
+    const { user } = await openConnect(api);
+    await fill(user, { host: "db", database: "crm", user: "u", password: "pw" });
+    await user.click(testButton());
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("sign in in a way Paneloom does not support");
+    expect(alert.textContent).not.toContain(plugin || "\0");
+    expect(document.body.querySelector("img")).toBeNull();
+    expect(alert.querySelector("img, script")).toBeNull();
   });
 
   it("Connect uses the same sentences; the other fields keep their values, the password is empty and has focus", async () => {

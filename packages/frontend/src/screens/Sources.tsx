@@ -322,7 +322,7 @@ function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDo
       return focusOn(pressed);
     }
     if (err instanceof ApiError && err.status === 422) {
-      const r = connectFailure(err.body?.["reason"], { host: f.values.host, caSent: caShown && f.values.ca.trim() !== "" });
+      const r = connectFailure(err.body?.["reason"], { host: f.values.host, caSent: caShown && f.values.ca.trim() !== "", plugin: err.body?.["plugin"] });
       setResult({ tone: "error", title: CONNECT_FAILED, text: r.text });
       const at = connectFocus[r.reason];
       if (at?.advanced) setAdvanced(true);
