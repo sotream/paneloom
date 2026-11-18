@@ -10,6 +10,8 @@ export type ConformanceSubject = {
   blockQueries?(): Promise<{ release(): Promise<void> }>;
   attemptWrite?(connection: Connection): Promise<unknown>;
   badConfigs?: { config: unknown; secret?: string }[];
+  /** The server creates an index for every foreign key (InnoDB does), so `childIndexed` is `true` for all of the fixture's relations, not only for the indexed one. */
+  foreignKeysIndexed?: boolean;
 };
 export type ConformanceResult = {
   id: string;
@@ -98,10 +100,15 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
     schemaPromise ??= withTimeout(Promise.resolve(adapter.introspect(conn)), CHECK_TIMEOUT_MS, "introspect");
     return schemaPromise;
   };
-  // the relations of the fixture, for the adapter that lists none of its own yet (introspection of relations is checked by its own task)
-  const joinSchema = async (): Promise<Schema> => {
-    const sc = await schema();
-    return { ...sc, relations: sc.relations ?? conformanceFixture.relations.map((r) => ({ ...r, columns: r.columns.map((c) => ({ ...c })) })) };
+  // the schema with relations, for the join checks: an adapter that lists none has them skipped, as one without `estimate` has the estimate checks
+  let relationPromise: Promise<Schema> | undefined;
+  const joinSchema = (): Promise<Schema> => {
+    if (!conn) return Promise.reject(new Error(setupError ?? "no connection"));
+    relationPromise ??= withTimeout(Promise.resolve(adapter.introspect(conn, { relations: true })), CHECK_TIMEOUT_MS, "introspect");
+    return relationPromise.then((sc) => {
+      if (!Array.isArray(sc.relations)) throw new Skip("the adapter lists no relations");
+      return sc;
+    });
   };
   const joined = async (spec: Spec, options?: Parameters<typeof adapter.compile>[2]) => adapter.execute(conn!, adapter.compile(spec, await joinSchema(), options), { ...defaultLimits });
   const run = async (spec: Spec | unknown, limits = defaultLimits) => {
@@ -317,6 +324,28 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
     } },
     { id: "execute.reusable", title: "the connection survives", fn: async () => {
       expectEqual(await rowsOf(count()), [{ n: 12 }], "count after timeout and cancel");
+    } },
+    { id: "introspect.relations", title: "introspection lists the foreign keys that joins may use", fn: async () => {
+      const plain = await schema();
+      if ("relations" in plain) throw new Error("relations appear although none were requested");
+      const sc = await joinSchema();
+      const names = new Set(conformanceFixture.tables.map((t) => t.name));
+      // only the fixture's tables: another test may have added a table to the schema
+      const of = (x: Schema) => (x.relations ?? []).filter((r) => names.has(r.from) && names.has(r.to));
+      const expected = conformanceFixture.relations.map((r) => ({ ...r, childIndexed: s.foreignKeysIndexed === true ? true : r.childIndexed }));
+      expectEqual(of(sc), expected, "the relations of the fixture");
+      // a hidden key column, either side, takes its relation away without a word
+      const hidden = async (redactColumns: string[]) => {
+        const got = await adapter.introspect(conn!, { relations: true, redactColumns });
+        const flagged = new Set(got.tables.flatMap((t) => t.columns.filter((c) => c.redacted).map((c) => `${t.name}.${c.name}`)));
+        for (const r of got.relations ?? [])
+          for (const c of r.columns) if (flagged.has(`${r.from}.${c.from}`) || flagged.has(`${r.to}.${c.to}`)) throw new Error("a relation has a hidden key column");
+        return got;
+      };
+      const noCustomer = await hidden(["orders.customer_id"]);
+      expectEqual(of(noCustomer).map((r) => r.name), ["orders_billing_fk", "orders_shipping_fk"], "relations with orders.customer_id hidden");
+      if (JSON.stringify(noCustomer.relations).includes("orders_customer_fk")) throw new Error("the relation of a hidden key is named");
+      expectEqual(of(await hidden(["*.id"])), [], "relations with every id hidden");
     } },
     { id: "compile.joins", title: "joins follow the relations of the schema and nothing else", fn: async () => {
       const sc = await joinSchema();

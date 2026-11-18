@@ -56,6 +56,12 @@ export async function seedFixture(server: Server): Promise<void> {
       const marks = t.columns.map(() => "?").join(", ");
       for (const row of t.rows) await a.execute(`INSERT INTO \`fx\`.\`${t.name}\` VALUES (${marks})`, row.map(toSql) as never);
     }
+    // the foreign keys after the rows, with the check off, so the orphan order (customer 99) stays; the index on customer_id is explicit, InnoDB adds one for each of the others
+    await a.query("CREATE INDEX `orders_customer_idx` ON `fx`.`orders` (`customer_id`)");
+    await a.query("SET FOREIGN_KEY_CHECKS = 0");
+    for (const [name, col, to] of [["orders_customer_fk", "customer_id", "customers"], ["orders_billing_fk", "billing_id", "addresses"], ["orders_shipping_fk", "shipping_id", "addresses"]])
+      await a.query(`ALTER TABLE \`fx\`.\`orders\` ADD CONSTRAINT \`${name}\` FOREIGN KEY (\`${col}\`) REFERENCES \`fx\`.\`${to}\` (\`id\`)`);
+    await a.query("SET FOREIGN_KEY_CHECKS = 1");
   } finally {
     await a.end();
   }

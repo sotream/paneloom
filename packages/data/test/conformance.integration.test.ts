@@ -4,14 +4,14 @@ import { runConformance } from "../src/conformance/index.js";
 import { unsafeExecuteForTests } from "../src/testing/index.js";
 import { adapter, postgresSubject } from "./subject.js";
 
-const IDS = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "compile.distinct", "execute.results", "execute.null-order", "execute.buckets", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "compile.joins", "execute.joins", "execute.join-row-count", "estimate.shape", "estimate.guard", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
+const IDS = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "compile.distinct", "execute.results", "execute.null-order", "execute.buckets", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "introspect.relations", "compile.joins", "execute.joins", "execute.join-row-count", "estimate.shape", "estimate.guard", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
 
 describe("the Postgres adapter", () => {
   it("passes the suite", async () => {
     const subject = postgresSubject();
     const report = await runConformance(subject);
     expect(report.results.filter((r) => r.status === "failed")).toEqual([]);
-    expect(report).toMatchObject({ adapterType: "postgres", ok: true, failed: 0, skipped: 1, passed: 25 });
+    expect(report).toMatchObject({ adapterType: "postgres", ok: true, failed: 0, skipped: 1, passed: 26 });
     expect(report.results.map((r) => r.id)).toEqual(IDS);
     const skipped = report.results.filter((r) => r.status === "skipped");
     expect(skipped.map((r) => r.id)).toEqual(["compile.unsupported-capability"]);
@@ -21,6 +21,13 @@ describe("the Postgres adapter", () => {
     expect(Object.keys(parsed).sort()).toEqual(["adapterType", "failed", "ok", "passed", "results", "skipped"]);
     expect(report.passed + report.failed + report.skipped).toBe(report.results.length);
     expect(JSON.stringify(report)).not.toMatch(/test-only|pw-canary/);
+  });
+  it("skips the four join checks for an adapter that lists no relations", async () => {
+    const noRelations = wrap(adapter as never, { introspect: async (c, o) => { const { relations: _r, ...rest } = await adapter.introspect(c, o); void _r; return rest; } });
+    const report = await runConformance(postgresSubject({ adapter: noRelations }));
+    expect(report.results.filter((r) => r.status === "skipped").map((r) => r.id)).toEqual(["introspect.relations", "compile.joins", "execute.joins", "execute.join-row-count", "compile.unsupported-capability"].sort((a, b) => IDS.indexOf(a) - IDS.indexOf(b)));
+    for (const r of report.results.filter((x) => x.status === "skipped" && x.id !== "compile.unsupported-capability")) expect(r.reason).toBeTruthy();
+    expect(report.ok).toBe(true);
   });
   it("skips checks whose optional hooks are missing", async () => {
     const report = await runConformance(postgresSubject({ blockQueries: undefined, attemptWrite: undefined, badConfigs: undefined }));
@@ -72,6 +79,10 @@ const mutants: Mutant[] = [
   {
     name: "compile does not qualify a column", failing: ["execute.joins"],
     wrap: (r) => wrap(r, { compile: (s, sc, o) => { const c = r.compile(s, sc, o); return { ...c, sql: c.sql.includes("LEFT JOIN") ? c.sql.replace(/"(orders|customers|billing|shipping)"\./g, "") : c.sql } as Compiled; } }),
+  },
+  {
+    name: "introspect lists a relation with a hidden key", failing: ["introspect.relations"],
+    wrap: (r) => wrap(r, { introspect: async (c, o) => { const s = await r.introspect(c, o); const all = await r.introspect(c, { ...o, redactColumns: [], redactDefaults: false }); return o?.relations ? { ...s, relations: all.relations } : s; } }),
   },
   { name: "execute ignores the signal", failing: ["execute.cancel"], wrap: (r) => wrap(r, { execute: (c, q, l) => { const { signal: _s, ...rest } = l; void _s; return r.execute(c, q, rest); } }) },
   {

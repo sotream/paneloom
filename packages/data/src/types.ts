@@ -33,7 +33,7 @@ export type SchemaTable = {
 export type SchemaRelation = { name: string; from: string; to: string; columns: { from: string; to: string }[]; childIndexed: boolean };
 export type Schema = { namespace: string; tables: SchemaTable[]; truncated: boolean; relations?: SchemaRelation[] };
 
-export type IntrospectOptions = { samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[]; redactDefaults?: boolean };
+export type IntrospectOptions = { samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[]; redactDefaults?: boolean; relations?: boolean };
 
 /** `enumOrder`: a dimension on an enum column carries its labels in declaration order, the natural order of its values. */
 export type ResultColumn = { alias: string; kind: "dimension" | "measure"; type: LogicalType; enumOrder?: string[] };
