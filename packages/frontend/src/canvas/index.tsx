@@ -406,6 +406,7 @@ function WidgetFrame({
         onEdit={() => onOpen("edit")}
         onRetry={onRetry}
         onCancel={onCancel}
+        {...(failure?.code === "E_QUERY_TOO_EXPENSIVE" && { errorAction: editor ? { label: "Edit widget", onClick: () => onOpen("edit") } : null })}
         {...(failure && { errorCode: failure.code, errorMessage: failure.sentence })}
         {...(cancelled && { emptyTitle: QUERY_CANCELLED, emptyDetail: cancelledDetail(state?.elapsedMs), emptyCentred: true, emptyAction: { label: "Retry", onClick: onRetry } })}
         {...(empty && { emptyTitle: outside ? PERIOD_OUTSIDE_DATA : emptyTitle(shown.query) })}

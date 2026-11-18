@@ -199,6 +199,18 @@ describe("states", () => {
     expect(root().querySelector(".pl-state__detail")).toBeNull();
   });
 
+  it("error: errorAction replaces Retry; null leaves the footer out", async () => {
+    const user = userEvent.setup();
+    const onClick = vi.fn();
+    const { rerender } = render(shell({ state: "error", errorAction: { label: "Edit widget", onClick }, onRetry: vi.fn() }));
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Edit widget" }));
+    expect(onClick).toHaveBeenCalledOnce();
+    rerender(shell({ state: "error", errorAction: null, onRetry: vi.fn() }));
+    expect(screen.queryByRole("button", { name: /Edit widget|Retry/ })).toBeNull();
+    expect(document.querySelector(".pl-shell__footer")).toBeNull();
+  });
+
   it("error: the Retry button calls onRetry", async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();

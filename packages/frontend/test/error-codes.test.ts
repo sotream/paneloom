@@ -28,13 +28,15 @@ describe("widgetErrorCode", () => {
       sentence: "This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter.",
     });
     expect(widgetErrorCode("query_too_expensive", 422, { reason: "cost", estimated: 1200000, limit: 1000000 }).sentence).toBe(
-      "This query is expected to be very heavy for the data source (estimated cost about 1.2 million; the limit is 1 million). Narrow the period or add a filter.",
+      "This query is expected to be very heavy for the data source. Narrow the period or add a filter.",
     );
+    expect(widgetErrorCode("query_too_expensive", 422, { reason: "cost", estimated: 1200000, limit: 1000000 }).sentence).not.toMatch(/\d/);
+    expect(widgetErrorCode("query_too_expensive", 422, { reason: "rows", estimated: 12000000, limit: 5000000 }).sentence).toMatch(/12 million.*5 million/);
   });
 
   it("a missing or non-numeric number gives the fixed sentence", () => {
     const fixed = "This query is too heavy to run. Narrow the period or add a filter.";
-    for (const d of [undefined, {}, { reason: "rows", limit: 5 }, { reason: "cost", estimated: "9", limit: 5 }, { reason: "other", estimated: 9, limit: 5 }, { reason: "rows", estimated: Number.NaN, limit: 5 }])
+    for (const d of [undefined, {}, { reason: "rows", limit: 5 }, { reason: "other", estimated: 9, limit: 5 }, { reason: "rows", estimated: Number.NaN, limit: 5 }])
       expect(tooExpensiveSentence(d)).toBe(fixed);
     expect(widgetErrorCode("query_too_expensive", 422).code).toBe("E_QUERY_TOO_EXPENSIVE");
   });
