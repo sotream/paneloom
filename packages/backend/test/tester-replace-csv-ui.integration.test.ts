@@ -101,7 +101,8 @@ describe("Replace file in the browser", () => {
     if (!ready) ctx.skip();
   });
 
-  it("the menu of a CSV source has View data, Replace file, a divider, Delete source; a PostgreSQL source has no Replace file", async () => {
+  // review-fixes-1 ("View data" is the row's link only, not repeated in the menu) supersedes the replace-csv-source list
+  it("the menu of a CSV source has Replace file, a divider, Delete source; a PostgreSQL source has Delete source only", async () => {
     const name = uniq("menu_csv");
     await uploadSrc(name);
     const pgr = await s.api("POST", "/api/v1/sources", { name: "Pg menu", key: "pg_menu", type: "postgres", url: SRC_URL, schema: "crm" });
@@ -115,8 +116,8 @@ describe("Replace file in the browser", () => {
       await page.getByRole("menu").waitFor({ state: "detached" });
       return out.filter(Boolean);
     };
-    expect(await items(name)).toEqual(["View data", "Replace file", "---", "Delete source"]);
-    expect(await items("Pg menu")).toEqual(["View data", "---", "Delete source"]);
+    expect(await items(name)).toEqual(["Replace file", "---", "Delete source"]);
+    expect(await items("Pg menu")).toEqual(["Delete source"]);
     await context.close();
   });
 

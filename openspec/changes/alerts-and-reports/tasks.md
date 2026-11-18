@@ -55,7 +55,7 @@ Nothing here starts until the owner approves this change and the lead has confir
 
 - [x] 7.1 `docs/api.md` (the routes, bodies, errors, the `429` list), `docs/configuration.md` (checked in 2.3), `docs/security.md` ("What a notice holds", the roles decision, the webhook controls, at-least-once), `docs/operations.md` (a "Jobs" section: replicas, the lease and the takeover time, the send limits, setting `SOURCE_QUERY_BUDGET` before enabling jobs, shutdown, rotating `SECRET_KEY` and webhook secrets, the new series and rules, runbook entries for the two rules), `docs/threat-model.md` (the rows of `specs/threat-model`, with evidence paths that exist), `docs/support.md`, `docs/upgrade.md` (the additive migration), `CHANGELOG.md` (the migration, the dependency, the variables, the routes).
 - [x] 7.2 `deploy/monitoring/paneloom.rules.yaml` (two rules, `promtool` image from the existing CI step), `deploy/k8s/networkpolicy.yaml` (the commented block), the compose and ECS examples left unchanged (a note in `deploy/README.md` on the optional variables).
-- [ ] 7.3 Spec progress paragraph and the archive of this change after it is merged and done (the owner's usual step).
+- [x] 7.3 Spec progress paragraph and the archive of this change after it is merged and done (the owner's usual step).
 - [x] 7.4 `pnpm check` through `heavy.sh`.
 
 ## Not in these tasks
