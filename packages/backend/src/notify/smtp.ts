@@ -44,13 +44,22 @@ export async function sendEmail(smtp: SmtpConfig, o: SendMailOptions): Promise<E
 
   // The name is resolved here with the system resolver, as the webhook sender does (/etc/hosts, the OS order). The library asks the DNS servers first and skips
   // /etc/hosts, so a name such as `localhost` can be answered with a LAN address by the network's resolver. The name stays the TLS server name below.
+  // One deadline for the whole attempt (lookup, connect, greeting, send); the transport gets what is left of it.
+  const deadline = Date.now() + smtp.timeoutMs;
+  let timer: NodeJS.Timeout | undefined;
+  const expired = new Promise<never>((_, no) => {
+    timer = setTimeout(() => no(Object.assign(new Error("deadline"), { code: "ETIMEDOUT" })), smtp.timeoutMs);
+  });
+  expired.catch(() => {});
   let address: string;
   try {
-    const all = await Promise.race([lookup(smtp.host, { all: true }), new Promise<never>((_, no) => setTimeout(() => no(Object.assign(new Error("lookup"), { code: "ETIMEDOUT" })), smtp.timeoutMs).unref())]);
+    const all = await Promise.race([lookup(smtp.host, { all: true }), expired]);
     address = (all.find((a) => a.family === 4) ?? all[0])?.address ?? smtp.host;
   } catch (e) {
+    clearTimeout(timer);
     return classify(e);
   }
+  const left = Math.max(1, deadline - Date.now());
   const transport = createTransport({
     host: address,
     port: smtp.port,
@@ -60,23 +69,19 @@ export async function sendEmail(smtp: SmtpConfig, o: SendMailOptions): Promise<E
     servername: smtp.host,
     tls: { rejectUnauthorized: true, minVersion: "TLSv1.2", servername: smtp.host, ...(o.ca === undefined ? {} : { ca: o.ca }) },
     ...(smtp.user === undefined ? {} : { auth: { user: smtp.user, pass: smtp.password ?? "" } }),
-    connectionTimeout: smtp.timeoutMs,
-    greetingTimeout: smtp.timeoutMs,
-    socketTimeout: smtp.timeoutMs,
-    dnsTimeout: smtp.timeoutMs,
+    connectionTimeout: left,
+    greetingTimeout: left,
+    socketTimeout: left,
+    dnsTimeout: left,
     disableFileAccess: true,
     disableUrlAccess: true,
-  });
-  let timer: NodeJS.Timeout | undefined;
-  const expired = new Promise<EmailResult>((resolve) => {
-    timer = setTimeout(() => resolve(done("failed", "timeout", false)), smtp.timeoutMs);
   });
   try {
     const sent = transport.sendMail(fields).then(
       () => done("sent", "sent", false),
       classify,
     );
-    return await Promise.race([sent, expired]);
+    return await Promise.race([sent, expired.catch(classify)]);
   } catch (e) {
     return classify(e);
   } finally {
