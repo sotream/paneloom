@@ -154,7 +154,7 @@ export const COPY_LOAD_FAILED = "Could not get the text. Try again.";
 export const CATEGORY_VALUES_HELP = "The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal.";
 
 /** Under the message box of the Ask AI panel: the message is kept with the dashboard and shown in "Copy for AI" to every role. */
-export const REQUEST_VISIBLE = "Your request is kept with the dashboard and is visible to everyone who can open it.";
+export const REQUEST_VISIBLE = "Visible to everyone with access to this dashboard.";
 
 // ---- the Edit tab: History, Settings
 export const HISTORY_HEADING = "History";
@@ -278,6 +278,8 @@ export const cancelledDetail = (elapsedMs: number | undefined): string =>
 
 // ---- the Ask AI panel
 export const CHAT_NEW_PROMPT = "Describe the dashboard you want";
+/** The line under the heading of the empty panel; the designer's "Ideas are on the canvas." is left out while the ideas are in the panel (app-shell, open question 6). */
+export const CHAT_NEW_LINE = "Say what you want to see, in your own words. Paneloom picks the widgets and shows the query behind every number.";
 export const CHAT_CHANGED = "The dashboard changed";
 export const CHAT_CHANGED_DETAIL = "Someone changed it after you opened it. Your message was not sent.";
 export const CHAT_FAILED = "The model could not give a valid answer. Nothing was changed. Try again, or say it another way.";

@@ -3,7 +3,7 @@ import { Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSu
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_FAILED, CHAT_LOAD_FAILED, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_UNDO_FAILED, REQUEST_VISIBLE, errorText, modelFailure } from "../messages.js";
+import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_FAILED, CHAT_LOAD_FAILED, CHAT_NEW_LINE, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_UNDO_FAILED, REQUEST_VISIBLE, errorText, modelFailure } from "../messages.js";
 import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
 import { Notice, SelectInput } from "../ui/index.js";
 import { removalApplied, restoredLines, stepsOf, summaryRows, withoutWidgets } from "./model.js";
@@ -247,12 +247,8 @@ export function AskAi(p: AskAiProps) {
   }
 
   const state = turn ? turn.status : isNew ? "new" : "idle";
-  const caption = (
-    <>
-      {source ? `Source: ${source.name}. ` : ""}
-      {REQUEST_VISIBLE}
-    </>
-  );
+  // the source select (the first state of an empty dashboard) is the source; otherwise "Source: <name>" is said under the box
+  const pickSource = isNew && p.editor && !!p.onSource;
   const placeholder = p.scope ? "Describe a change to this widget" : isNew ? CHAT_NEW_PROMPT : "Ask for a change";
 
   return (
@@ -278,7 +274,16 @@ export function AskAi(p: AskAiProps) {
             <>
               {note && <Notice tone="error">{note}</Notice>}
               {p.scope && <ScopeChip title={p.scope.title} onClear={p.onClearScope} />}
-              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={setText} onSend={submit} busy={busy} caption={caption} textareaRef={box} maxLength={2000} />
+              {pickSource && (
+                <SelectInput label="Data source" value={p.sourceId} disabled={!p.record || working} onChange={(e) => p.onSource?.(e.target.value)}>
+                  {p.sources.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </SelectInput>
+              )}
+              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={setText} onSend={submit} busy={busy} {...(!pickSource && source ? { source: source.name } : {})} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
             </>
           ) : (
             <p className="help">Your role can read this conversation but not write to it.</p>
@@ -287,16 +292,10 @@ export function AskAi(p: AskAiProps) {
       >
         {isNew && p.editor && (
           <div className="chat-intro">
-            <p className="chat-intro__prompt">{CHAT_NEW_PROMPT}</p>
-            {p.onSource ? (
-              <SelectInput label="Data source" value={p.sourceId} disabled={!p.record || working} onChange={(e) => p.onSource?.(e.target.value)}>
-                {p.sources.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </SelectInput>
-            ) : null}
+            <div className="chat-intro__text">
+              <h3 className="chat-intro__prompt pl-t-heading">{CHAT_NEW_PROMPT}</h3>
+              <p className="chat-intro__line pl-t-body">{CHAT_NEW_LINE}</p>
+            </div>
             {suggestions.state === "ok" && suggestions.data.suggestions.length > 0 && (
               <div className="chat-intro__suggestions" role="group" aria-label="Suggestions">
                 {suggestions.data.suggestions.map((s) => (

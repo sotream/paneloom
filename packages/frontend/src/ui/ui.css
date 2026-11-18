@@ -137,9 +137,12 @@ code { font-family: var(--typography-code-font-family); }
 .dash-page > .screen { flex: 1 1 0; min-width: 0; }
 .dash-chat { position: sticky; flex: none; }
 .dash-empty { margin: 0 0 var(--space-4); color: var(--color-text-muted); }
-.chat-intro { flex: none; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3) var(--space-4) 0; }
-.chat-intro .pl-field { margin-bottom: 0; }
-.chat-intro__prompt { margin: 0; font-weight: 600; }
+.chat-intro { flex: none; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) var(--space-4) 0; }
+.chat-intro__text { display: flex; flex-direction: column; gap: var(--space-2); }
+.chat-intro__prompt { margin: 0; color: var(--color-text-default); }
+.chat-intro__line { margin: 0; color: var(--color-text-muted); }
+/* "Data source" and its select sit in the composer, 8 apart from the box like its other rows */
+.pl-chat__footer .pl-field { margin-bottom: 0; }
 .chat-intro__suggestions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .chat-intro__suggestions .pl-button { height: auto; min-height: var(--size-control-s); padding-block: var(--space-1); white-space: normal; text-align: left; }
 .chat-open { position: fixed; z-index: var(--z-chat-open); left: var(--space-4); bottom: var(--space-4); box-shadow: var(--effect-shadow-popover); }
