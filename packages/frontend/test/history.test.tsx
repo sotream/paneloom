@@ -258,6 +258,8 @@ describe("the History section's look", () => {
     const rule = (sel: string) => css.slice(css.indexOf(`${sel} {`), css.indexOf("}", css.indexOf(`${sel} {`)));
     expect(rule(".query-tab .choices__list")).toContain("background: var(--color-surface-sunken)");
     expect(rule(".query-tab .choices__list")).toContain("border-radius: var(--radius-control)");
+    // no default list indent: the left edge lines up with the headings (the spacing is inside the backing)
+    expect(rule(".query-tab .choices__list")).toMatch(/padding: 0;/);
     expect(rule(".choices__list li + li")).toContain("border-top: 1px solid var(--color-border-default)");
   });
 });
