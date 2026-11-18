@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Alerts and reports, the SMTP sender (`alerts-and-reports`, task 3.5)
+
+- **Not usable yet:** `notify/smtp.ts` sends one plain-text message per recipient through `nodemailer` (no file or URL access, verified TLS 1.2 or newer with the host name, one total deadline, `Auto-Submitted`, `Message-ID` from the delivery id) and returns a fixed class (`sent`, `4xx`, `5xx`, `timeout`, `network`, `tls`, `auth`, `unsafe_text`, `blocked`) and whether it is final, never the server's text. Tested against an in-process SMTP responder (STARTTLS, implicit TLS, AUTH PLAIN and LOGIN, refused recipients, a wrong certificate, a silent server).
+
 ### Alerts and reports, the foundation (`alerts-and-reports`, PR 2)
 
 - **Not usable yet:** no route, no scheduler. Migration `0016_alerts_reports.sql` (additive: `jobs`, `job_webhooks`, `webhook_destinations`, `job_runs`, `deliveries`, and the `audit.kind` check allows `alert`, `report`, `notify`, `job`; it briefly locks `audit`) with the upgrade fixture `store-0014-v2.sql`. `jobs` keeps `last_trigger_at` and `last_notice_at`, the two timestamps of the alert reducer.
