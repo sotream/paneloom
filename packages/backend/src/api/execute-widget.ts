@@ -60,6 +60,8 @@ export type ExecuteOptions = {
   extras: boolean;
   /** An export keeps the run slot until the caller releases it (the file is written while it is held). A run releases it when this returns. */
   holdSlot?: boolean;
+  /** No index hints in the answer or the refusal: the caller has no `use` on the source (hints name tables and key columns from its relations). */
+  noHints?: boolean;
   /** The `text` of the `ok` audit entry, from the result. */
   okText?: (result: QueryResult, source: SourceRow) => string;
 };
@@ -112,7 +114,7 @@ export async function executeWidget(
       audit(deps, { ...entry, status, durationMs: performance.now() - started, ...extra });
     let compiled: { sql: string; params: readonly unknown[] } | undefined;
     // hints: only a run of a joined widget, with hints on; the guard reads the nodes of its one estimate (no second EXPLAIN), the extras ask for none
-    const hinting = opts.kind === "run" && widget.component !== "Filter" && (widget.query.joins ?? []).length > 0 && deps.config.queryJoins.indexHintRows > 0;
+    const hinting = opts.kind === "run" && !opts.noHints && widget.component !== "Filter" && (widget.query.joins ?? []).length > 0 && deps.config.queryJoins.indexHintRows > 0;
     let planNodes: PlanNode[] | undefined;
     let hintContext: { schema: Schema; query: Widget["query"] } | undefined;
     try {

@@ -60,3 +60,59 @@ describe("the predicate builders against the real 0017 schema", () => {
     });
   });
 });
+
+// the guard of `DELETE /sources/{id}` (1d-ii): the same predicate, asked for the dashboards of one source the caller cannot see
+describe("hidden dashboards of a source", () => {
+  it("a non-admin sees a restricted dashboard as hidden, a grant or an admin does not", async () => {
+    await freshStore();
+    const hidden = async (p: Principal, source: string) => {
+      const v = visibleDashboards(p, "view", "d", 2);
+      return withClient(async (c) => (await c.query(`SELECT d.id FROM dashboards d WHERE d.source_id = $1 AND ${v.sql} IS NOT TRUE`, [source, ...v.params])).rowCount ?? 0);
+    };
+    const s = await withClient(async (c) => {
+      const id = (await c.query("INSERT INTO sources (key, name, type) VALUES ('hid', 's', 'csv') RETURNING id")).rows[0].id as string;
+      const d = (await c.query("INSERT INTO dashboards (source_id, title, current_version, access) VALUES ($1, 't', 1, 'restricted') RETURNING id", [id])).rows[0].id as string;
+      await c.query("INSERT INTO dashboards (source_id, title, current_version, access) VALUES ($1, 'o', 1, 'open')", [id]);
+      return { id, d };
+    });
+    const editor: Principal = { id: "t_9", kind: "token", role: "editor" };
+    expect(await hidden(editor, s.id)).toBe(1);
+    expect(await hidden({ id: "x", kind: "token", role: "admin" }, s.id)).toBe(0);
+    expect(await hidden({ id: "static", kind: "static", role: "admin" }, s.id)).toBe(0);
+    await withClient((c) => c.query("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, 'token', 't_9', 'view')", [s.d]));
+    expect(await hidden(editor, s.id)).toBe(0);
+  });
+});
+
+describe("the predicates are exactly true or false, never NULL", () => {
+  it("as a select-list column, for a NULL-owner restricted dashboard and a restricted source, for every principal", async () => {
+    await freshStore();
+    const ids = await withClient(async (c) => {
+      const out: { d: string; s: string; grants: Grant[] }[] = [];
+      let n = 0;
+      for (const grants of GRANT_SETS) {
+        const s = (await c.query("INSERT INTO sources (key, name, type, access) VALUES ($1, 's', 'csv', 'restricted') RETURNING id", [`n${n++}`])).rows[0].id as string;
+        for (const g of grants) await c.query("INSERT INTO source_grants (source_id, principal_kind, principal_id, level) VALUES ($1, $2, $3, 'use')", [s, g.kind, g.id]);
+        const d = (await c.query("INSERT INTO dashboards (source_id, title, current_version, access) VALUES ($1, 't', 1, 'restricted') RETURNING id", [s])).rows[0].id as string;
+        for (const g of grants) await c.query("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, $2, $3, $4)", [d, g.kind, g.id, g.level]);
+        out.push({ d, s, grants });
+      }
+      return out;
+    });
+    for (const p of PRINCIPALS) {
+      for (const need of DASHBOARD_LEVELS) {
+        const v = visibleDashboards(p, need, "d", 1);
+        const rows = (await withClient((c) => c.query(`SELECT d.id, ${v.sql} AS vis FROM dashboards d`, v.params))).rows as { id: string; vis: unknown }[];
+        for (const { d, grants } of ids) {
+          const vis = rows.find((r) => r.id === d)!.vis;
+          expect(vis, `${p.kind}/${p.role} ${need}`).toBe(meets(levelOf(p, { access: "restricted", ownerId: null, ownerKind: null, grants }), need));
+        }
+      }
+      const sv = visibleSources(p, "s", 1);
+      const srows = (await withClient((c) => c.query(`SELECT s.id, ${sv.sql} AS vis FROM sources s`, sv.params))).rows as { id: string; vis: unknown }[];
+      for (const { s, grants } of ids) {
+        expect(srows.find((r) => r.id === s)!.vis, `${p.kind}/${p.role} source`).toBe(sourceLevelOf(p, { access: "restricted", grants: grants.map((g) => ({ ...g, level: "use" as const })) }) !== null);
+      }
+    }
+  });
+});

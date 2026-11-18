@@ -232,7 +232,8 @@ export function visibleDashboards(p: Principal, need: DashboardLevel = "view", a
       params.push(levels, ...who.params);
     }
   }
-  return branches.length ? { sql: `(${branches.join(" OR ")})`, params } : FALSE;
+  // COALESCE: a NULL owner makes `owner_kind = $n` NULL, and NOT of NULL is NULL: the predicate is always exactly true or false, in a WHERE and in a select list
+  return branches.length ? { sql: `COALESCE((${branches.join(" OR ")}), FALSE)`, params } : FALSE;
 }
 
 /** Sources of `alias` that `p` may use: open, or a `use` grant. */
@@ -242,8 +243,8 @@ export function visibleSources(p: Principal, alias: "s" = "s", from = 1): Fragme
   if (sees(p)) return TRUE;
   if (roleOf(p) === null) return FALSE;
   const who = principalSql(p, from);
-  if (!who) return { sql: `${alias}.access = 'open'`, params: [] };
-  return { sql: `(${alias}.access = 'open' OR EXISTS (SELECT 1 FROM source_grants g WHERE g.source_id = ${alias}.id AND g.level = 'use' AND ${who.sql}))`, params: who.params };
+  if (!who) return { sql: `COALESCE(${alias}.access = 'open', FALSE)`, params: [] };
+  return { sql: `COALESCE((${alias}.access = 'open' OR EXISTS (SELECT 1 FROM source_grants g WHERE g.source_id = ${alias}.id AND g.level = 'use' AND ${who.sql})), FALSE)`, params: who.params };
 }
 
 /** Jobs of `alias` whose dashboard `p` holds `edit` on (design 8, 12; a `view` holder sees none). */

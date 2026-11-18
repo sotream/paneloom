@@ -1,13 +1,13 @@
 import { filterCompileOptions, filterRunQuery } from "./filter-run.js";
 import type { FastifyInstance } from "fastify";
 import type pg from "pg";
-import { DataError, displaySql, mysqlDialect, postgresDialect } from "@paneloom/data";
+import { DataError, displaySql, mysqlDialect, postgresDialect, type Schema } from "@paneloom/data";
 import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
 import { checkDocument, insertAudit, introspect, wantsRelations } from "./access.js";
 import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { visibleDashboards } from "./grants.js";
-import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, readDocument, sourceOfAuthorized, type VersionChange } from "./store.js";
+import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, mayUseSourceOf, readDocument, sourceOfAuthorized, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, pageOf, pageRows } from "./util.js";
@@ -38,6 +38,13 @@ function readChange(value: unknown, doc: { widgets: { id: string }[] }): Version
   if (field !== undefined && (typeof field !== "string" || !FIELD.test(field))) throw bad("/field", "Must be title, polarity, sort or polarity:<alias>.");
   if (text !== undefined && (typeof text !== "string" || text.length < 1 || text.length > 80 || UNSAFE.test(text))) throw bad("/value", "Must be a text of 1 to 80 characters without control characters.");
   return { widgetId, action: action as VersionChange["action"], ...(field !== undefined && { field: field as string }), ...(text !== undefined && { value: text as string }) };
+}
+
+/** The schema with only the named tables, and only the relations between them. */
+export function cutSchema(schema: Schema, tables: readonly string[]): Schema {
+  const keep = new Set(tables);
+  const { relations, ...rest } = schema;
+  return { ...rest, tables: schema.tables.filter((t) => keep.has(t.name)), ...(relations && { relations: relations.filter((r) => keep.has(r.from) && keep.has(r.to)) }) };
 }
 
 export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
@@ -94,11 +101,14 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const wanted = body["sourceId"];
       if (wanted !== undefined && !isUuid(wanted)) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
       const current = await findDashboard(pool, id, { actor: req.actor, need: "edit" });
+      const moves = wanted !== undefined && wanted !== current.source_id;
+      // the move's target comes from the body, so it is looked up on its own id; without a move the dashboard's own source is read through the authorized row
+      const source = moves ? await findSource(pool, wanted, { actor: req.actor, need: "use" }) : await sourceOfAuthorized(pool, current, "use", req.actor);
+      // a move needs `use` on the source it leaves too (design 4)
+      if (moves) await sourceOfAuthorized(pool, current, "use", req.actor);
       if (base !== current.current_version)
         throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: current.current_version });
       // a different source: only while no version has ever held a widget (a revert restores an old document without checking it against the source)
-      const moves = wanted !== undefined && wanted !== current.source_id;
-      const source = await findSource(pool, moves ? wanted : current.source_id, { actor: req.actor, need: "use" });
       if (moves) {
         const sent = body["dashboard"];
         const sentWidgets = isRecord(sent) && Array.isArray(sent["widgets"]) ? sent["widgets"].length : 0;
@@ -236,7 +246,9 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const filters = parseFilters(req.body, d.document.widgets);
       const source = await sourceOfAuthorized(pool, d, "run");
       const settings = await getSettings(pool);
-      const schema = await introspect(deps, source, { redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
+      const full = await introspect(deps, source, { redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
+      // without `use` the schema is cut to the tables of the widget's query before anything is built from it (design 4)
+      const schema = (await mayUseSourceOf(pool, d, req.actor)) ? full : cutSchema(full, [widget.query.table, ...(widget.query.joins ?? []).map((j) => j.table)]);
       const effective = applyFilters(widget, filters, schema, settings.redactColumns);
       let compiled;
       try {
@@ -267,9 +279,12 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
       // validated before a budget unit is taken or anything runs
       const filters = parseFilters(req.body, d.document.widgets);
-      const { source, result, facts, effective, compiled, hints } = await executeWidget(deps, callerOf(req, reply), d, widget, filters, { kind: "run", extras: true });
+      // `hints` and `repeats` come from the schema's relations and columns: left out for a caller without `use` on the source (design 4)
+      const uses = await mayUseSourceOf(pool, d, req.actor);
+      const { source, result, facts, effective, compiled, hints } = await executeWidget(deps, callerOf(req, reply), d, widget, filters, { kind: "run", extras: true, ...(!uses && { noHints: true }) });
       const { columns, rows, rowCount, truncated, durationMs } = result;
-      return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled.sql, displaySql: displaySql(compiled.sql), params: compiled.params, currency: source.currency, ...facts, ...(effective.result && { dashboardFilters: effective.result }), ...(hints && { hints }) };
+      const own = { ...facts, repeats: undefined };
+      return { widgetId: widget.id, columns, rows, rowCount, truncated, durationMs, sql: compiled.sql, displaySql: displaySql(compiled.sql), params: compiled.params, currency: source.currency, ...(uses ? facts : own), ...(effective.result && { dashboardFilters: effective.result }), ...(hints && { hints }) };
     },
   });
 }
