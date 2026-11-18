@@ -90,6 +90,6 @@ The owner's cap for this change is 10 USD in all, Haiku only (`claude-haiku-5-5`
 
 ## 11. Closing (10 of 10, about 400 lines)
 
-- [ ] 11.1 `docs/threat-model.md` (the five rows and the assets sentence, evidence paths that exist), `docs/security.md` ("Joins follow foreign keys and nothing else"), `docs/upgrade.md` (no version bump, no rollback after a joined dashboard), `docs/support.md`, `CHANGELOG.md` (joins are on where foreign keys exist; `QUERY_MAX_JOINS=0` turns them off; the hint and the suggested SQL are advice), `docs/architecture.md` if it names the compile path
+- [x] 11.1 `docs/threat-model.md` (the five rows and the assets sentence, evidence paths that exist), `docs/security.md` ("Joins follow foreign keys and nothing else"), `docs/upgrade.md` (no version bump, no rollback after a joined dashboard), `docs/support.md`, `CHANGELOG.md` (joins are on where foreign keys exist; `QUERY_MAX_JOINS=0` turns them off; the hint and the suggested SQL are advice), `docs/architecture.md` if it names the compile path
 - [ ] 11.2 `packages/backend/test/docs.test.ts` passes with the new evidence paths; `pnpm check`, `pnpm build`, `pnpm test:integration`, `pnpm --filter @paneloom/data test:integration`, `pnpm --filter @paneloom/evals test:integration`, the `a11y` job and the layout check, through `heavy.sh`
 - [ ] 11.3 Archive the change (`openspec archive`), the living specs updated by the deltas; the owner updates the section 4 sketch of `docs/spec.md` (QuerySpec) when he chooses
