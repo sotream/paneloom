@@ -58,12 +58,15 @@ export async function dashboardOfJob(deps: Pick<ApiDeps, "pool">, req: FastifyRe
  * Decided before the source is touched; the two reads here are of the store (the token's current role, the grants).
  */
 export async function refuseLostCreator(deps: Pick<ApiDeps, "pool">, r: JobDb, d: Authorized<DashboardRow>): Promise<void> {
-  if (d.access !== "restricted") return;
   let role = r.created_by_role;
   if (r.created_by_kind === "token") {
+    // liveness holds on an open dashboard too: the claim pauses a job whose creating token is revoked, expired or gone (`creatorRevoked`)
     const { rows } = await deps.pool.query<{ role: string }>("SELECT role FROM api_tokens WHERE id::text = $1 AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now())", [r.created_by_id]);
-    role = rows[0]?.role ?? null;
+    if (!rows[0]) throw new ApiError(409, "access_lost", "The creator of this job no longer has access to its dashboard.");
+    role = rows[0].role;
   }
+  // role and grant level are checked on a restricted dashboard only
+  if (d.access !== "restricted") return;
   const { rows: g } = await deps.pool.query<{ kind: "user" | "group" | "token"; id: string; level: "view" | "edit" | "manage" }>("SELECT principal_kind AS kind, principal_id AS id, level FROM dashboard_grants WHERE dashboard_id = $1", [d.id]);
   const level = creatorLevel({ id: r.created_by_id, kind: r.created_by_kind, role, groups: r.created_by_groups }, { access: d.access, ownerId: d.owner_id, ownerKind: d.owner_kind, grants: g });
   if (!meets(level, "edit")) throw new ApiError(409, "access_lost", "The creator of this job no longer has access to its dashboard.");

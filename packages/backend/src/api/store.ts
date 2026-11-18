@@ -3,7 +3,7 @@ import type pg from "pg";
 import { migrateDashboard, validateDashboard, type Dashboard } from "@paneloom/catalog";
 import { ApiError, isUuid } from "./util.js";
 import type { SettingsRow, SourceRow } from "./context.js";
-import { authorize, jobLoaded, levelOf, meets, visibleDashboards, visibleSources, type Authorized, type DashboardLevel, type Grant, type JobLoaded, type Principal, type Runnable, type SourceLevel } from "./grants.js";
+import { authorize, levelOf, meets, visibleDashboards, visibleSources, type Authorized, type DashboardLevel, type Grant, type Principal, type Runnable, type SourceLevel } from "./grants.js";
 
 type Db = pg.Pool | pg.PoolClient;
 
@@ -111,14 +111,14 @@ export async function findDashboard(db: Db, id: string, by: { actor: Principal |
 }
 
 /**
- * The dashboard of `id` with no actor behind the lookup: the scheduler's loader (its check is the claim) and `insertDashboard`.
- * The brand is `JobLoaded`, not `Authorized`: no route can hand it to a lookup that wants a person's level.
+ * The dashboard of `id` with no actor behind the lookup, as a plain row with no brand. Only `insertDashboard` (here) and the scheduler's loader
+ * (`jobs/job-loader.ts`, which brands it `JobLoaded`) read it; a route cannot get a branded row from it.
  */
-export async function findDashboardUnchecked(db: Db, id: string): Promise<JobLoaded<DashboardRow>> {
+export async function readDashboardRow(db: Db, id: string): Promise<DashboardRow> {
   if (!isUuid(id)) throw NO_DASHBOARD();
   const { rows } = await db.query<DashboardRow>(`SELECT ${COLUMNS} ${FROM} WHERE d.id = $1`, [id]);
   if (!rows[0]) throw NO_DASHBOARD();
-  return jobLoaded({ ...rows[0], document: readDocument(rows[0].document) });
+  return { ...rows[0], document: readDocument(rows[0].document) };
 }
 
 /** Whether any version of the dashboard, the current or an earlier one, has held a widget: from then on its source cannot change (a revert restores an old document without checking it against the source). */
@@ -186,7 +186,7 @@ export async function insertDashboard(
     c.release();
   }
   // the creator holds what it just made: the row is read back without a lookup by level
-  return authorize(await findDashboardUnchecked(pool, id));
+  return authorize(await readDashboardRow(pool, id));
 }
 
 /** Versions kept per dashboard; older ones are deleted when a new one is written. */

@@ -192,4 +192,20 @@ describe("alerts and reports behind the access check", () => {
     expect(hidden).toEqual(missing);
     expect(hidden.status).toBe(404);
   });
+
+  it("Test on an open dashboard still refuses a creator token that is revoked, expired or gone; a live one works", async () => {
+    await sql("UPDATE dashboards SET access = 'open' WHERE id = $1", [dash]);
+    const live = await mint("editor");
+    const a = await job("alert", live);
+    const r = await job("report", live);
+    for (const [kind, id] of [["alerts", a], ["reports", r]] as const) expect((await as(editor.token, "POST", `/api/v1/${kind}/${id}/test`, {})).status).toBe(200);
+    for (const [label, change] of [["revoked", "UPDATE api_tokens SET revoked_at = now() WHERE id = $1"], ["expired", "UPDATE api_tokens SET revoked_at = NULL, expires_at = now() - interval '1 hour' WHERE id = $1"], ["gone", "DELETE FROM api_tokens WHERE id = $1"]] as const) {
+      await sql(change, [live.id]);
+      for (const [kind, id] of [["alerts", a], ["reports", r]] as const) {
+        const res = await as(editor.token, "POST", `/api/v1/${kind}/${id}/test`, {});
+        expect(res.status, `${label} ${kind}`).toBe(409);
+        expect(res.body.error).toBe("access_lost");
+      }
+    }
+  });
 });
