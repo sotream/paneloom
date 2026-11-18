@@ -9,10 +9,12 @@ const Close = createContext<() => void>(() => {});
 export type MenuProps = {
   /** The accessible name of the button, for example "Dashboard actions". */
   label: string;
-  /** `icon` is a 28 px icon button with "⋯" (a tooltip says `label`); `text` is a ghost button that shows `text` and a chevron; `avatar` is the account control: `text` (one letter) in a 24 px circle and a chevron. */
-  trigger?: "icon" | "text" | "avatar";
-  /** With `trigger="text"`: what the button shows (a name). With `avatar`: the initial. */
+  /** `icon` is a 28 px icon button with "⋯" (a tooltip says `label`); `text` is a ghost button that shows `text` and a chevron; `avatar` is the account control: `text` (one letter) in a 24 px circle and a chevron; `button` is a secondary `m` button with `icon` before `text` and no chevron (a page action that opens a list: "Add source"). */
+  trigger?: "icon" | "text" | "avatar" | "button";
+  /** With `trigger="text"`: what the button shows (a name). With `avatar`: the initial. With `button`: its label. */
   text?: ReactNode;
+  /** With `trigger="button"`: a 16 px icon before the label. */
+  icon?: ReactNode;
   /** With `trigger="text"` or `"avatar"`: a tooltip for the button (the full name when `text` is cut). */
   tooltip?: string;
   /** Which edge of the button the menu lines up with. Default `end`. */
@@ -33,7 +35,7 @@ const items = (menu: HTMLElement | null) => [...(menu?.querySelectorAll<HTMLElem
  * (the last); in the menu the arrow keys move and wrap, Home and End go to the ends, a letter goes to the next item that starts with it,
  * Escape closes and gives focus back to the button, Tab and a click outside close. Choosing an item closes the menu unless the item says otherwise.
  */
-export function Menu({ label, trigger = "icon", text, tooltip, align = "end", header, children, className, defaultOpen = false }: MenuProps) {
+export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "end", header, children, className, defaultOpen = false }: MenuProps) {
   const uid = useId();
   const [open, setOpen] = useState(defaultOpen);
   const root = useRef<HTMLDivElement>(null);
@@ -119,6 +121,11 @@ export function Menu({ label, trigger = "icon", text, tooltip, align = "end", he
             <Ellipsis className="pl-icon" size={16} aria-hidden="true" />
           </button>
         </Tooltip>
+      ) : trigger === "button" ? (
+        <button {...common} className="pl-button pl-button--secondary pl-button--m pl-t-control pl-menu__button">
+          {icon}
+          {text}
+        </button>
       ) : trigger === "avatar" ? (
         <Tooltip text={tooltip ?? ""}>
           <button {...common} aria-label={label} className="pl-account pl-menu__button">

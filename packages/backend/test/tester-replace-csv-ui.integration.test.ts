@@ -101,8 +101,8 @@ describe("Replace file in the browser", () => {
     if (!ready) ctx.skip();
   });
 
-  // review-fixes-1 ("View data" is the row's link only, not repeated in the menu) supersedes the replace-csv-source list
-  it("the menu of a CSV source has Replace file, a divider, Delete source; a PostgreSQL source has Delete source only", async () => {
+  // review-fixes-1 ("View data" is the card's link only, not repeated in the menu) supersedes the replace-csv-source list; app-shell adds Currency
+  it("the menu of a CSV source has Currency, Replace file, a divider, Delete source; a PostgreSQL source has no Replace file", async () => {
     const name = uniq("menu_csv");
     await uploadSrc(name);
     const pgr = await s.api("POST", "/api/v1/sources", { name: "Pg menu", key: "pg_menu", type: "postgres", url: SRC_URL, schema: "crm" });
@@ -116,8 +116,8 @@ describe("Replace file in the browser", () => {
       await page.getByRole("menu").waitFor({ state: "detached" });
       return out.filter(Boolean);
     };
-    expect(await items(name)).toEqual(["Replace file", "---", "Delete source"]);
-    expect(await items("Pg menu")).toEqual(["Delete source"]);
+    expect(await items(name)).toEqual(["Currency", "Replace file", "---", "Delete source"]);
+    expect(await items("Pg menu")).toEqual(["Currency", "---", "Delete source"]);
     await context.close();
   });
 
@@ -163,7 +163,7 @@ describe("Replace file in the browser", () => {
     expect(puts()[0]!.headers["content-type"]).toMatch(/^text\/csv/);
     expect(puts()[0]!.headers["x-paneloom-filename"]).toBe("orders.tsv");
     expect(await page.getByRole("alertdialog").count()).toBe(0);
-    await page.getByRole("listitem").filter({ hasText: name }).getByText("3 rows, 4 columns").waitFor();
+    await page.getByRole("listitem").filter({ hasText: name }).getByText("CSV · 3 rows · 4 columns").waitFor();
     expect(await focused(page)).toBe(`Actions for ${name}`);
     expect((await s.api("GET", `/api/v1/sources/${src.id}`)).body.dataset.rowCount).toBe(3);
     await context.close();

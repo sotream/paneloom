@@ -17,12 +17,14 @@ describe("one primary button per layer", () => {
     await screen.findByText("CRM");
     expect(pagePrimaries()).toHaveLength(0);
 
-    await user.click(screen.getByRole("button", { name: "Connect PostgreSQL" }));
+    await user.click(screen.getByRole("button", { name: "Add source" }));
+    await user.click(screen.getByRole("menuitem", { name: "Connect PostgreSQL" }));
     expect(primaries(await screen.findByRole("dialog", { name: "Connect PostgreSQL" }))).toHaveLength(1);
     expect(pagePrimaries()).toHaveLength(0);
     await user.keyboard("{Escape}");
 
-    await user.click(screen.getByRole("button", { name: "Upload CSV" }));
+    await user.click(screen.getByRole("button", { name: "Add source" }));
+    await user.click(screen.getByRole("menuitem", { name: "Upload CSV" }));
     expect(primaries(await screen.findByRole("dialog", { name: "Upload CSV" }))).toHaveLength(1);
     expect(pagePrimaries()).toHaveLength(0);
   });

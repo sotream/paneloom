@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@paneloom/design-system";
 import { LinkButton } from "./ui/index.js";
 import { LAST_SOURCE_KEY, writeStored } from "./chat/model.js";
@@ -24,17 +24,19 @@ export const useCreating = (): boolean =>
  * A button that goes to `#/dashboards/new`. While a dashboard is being created it is a disabled button with a spinner (a second click on the link would make a second
  * dashboard). With `sourceId` the new dashboard starts on that source (the choice the chat panel remembers).
  */
-export function NewDashboardButton({ children, variant = "primary", sourceId, label, onNavigate }: { children: string; variant?: "primary" | "secondary"; sourceId?: string; label?: string; onNavigate?: (href: string) => void }) {
+export function NewDashboardButton({ children, variant = "primary", size = "m", icon, sourceId, label, onNavigate }: { children: string; variant?: "primary" | "secondary"; size?: "m" | "s"; icon?: ReactNode; sourceId?: string; label?: string; onNavigate?: (href: string) => void }) {
   const creating = useCreating();
   if (creating)
     return (
-      <Button variant={variant} disabled aria-busy="true" {...(label && { "aria-label": label })} icon={<span className="spinner" aria-hidden="true" />}>
+      <Button variant={variant} size={size} disabled aria-busy="true" {...(label && { "aria-label": label })} icon={<span className="spinner" aria-hidden="true" />}>
         {children}
       </Button>
     );
   return (
     <LinkButton
       variant={variant}
+      size={size}
+      icon={icon}
       href="#/dashboards/new"
       {...(label && { "aria-label": label })}
       onClick={() => {

@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { sourceMeta } from "../src/screens/SourceOverview.js";
+import { sourceMeta } from "../src/source-meta.js";
 import type { SourceView } from "../src/types.js";
 import { D, fakeApi, renderApp, SRC } from "./helpers.js";
 

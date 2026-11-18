@@ -157,7 +157,7 @@ describe("the first-run screen", () => {
     expect(logos()).toHaveLength(0);
     fail = false;
     await user.click(screen.getByRole("button", { name: "Try again" }));
-    await screen.findByText(/No data source yet/);
+    await screen.findByRole("heading", { level: 2, name: "Add your data" });
     expect(logos()).toHaveLength(1);
     expect(screen.getAllByRole("img", { name: "Paneloom" })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Sources");
@@ -165,7 +165,7 @@ describe("the first-run screen", () => {
 
   it("comes after the h1 and before the sentence, with the actions unchanged", async () => {
     renderApp(setup(), { hash: "#/sources" });
-    const text = await screen.findByText(/No data source yet/);
+    const text = await screen.findByRole("heading", { level: 2, name: "Add your data" });
     const h1 = screen.getByRole("heading", { level: 1 });
     const logo = document.querySelector("#paneloom-p")!;
     expect(h1.compareDocumentPosition(logo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -193,7 +193,7 @@ describe("the first-run screen", () => {
 
     // the top bar of the empty state: never the animated logo (the static P is in static-logo.test.tsx)
     renderApp(setup(), { hash: "#/sources" });
-    await screen.findByText(/No data source yet/);
+    await screen.findByRole("heading", { level: 2, name: "Add your data" });
     const bar = document.querySelector(".topbar > header")!;
     expect(bar.querySelector("#paneloom-p, img")).toBeNull();
     expect(within(bar as HTMLElement).queryByRole("img", { name: "Paneloom" })).toBeNull(); // the static P is aria-hidden
@@ -202,7 +202,7 @@ describe("the first-run screen", () => {
   it("stays the same node through a dialog, a theme change and a re-render, and is a new node after leaving and coming back", async () => {
     const a = setup();
     const { user, store, rerender } = renderApp(a, { hash: "#/sources" });
-    await screen.findByText(/No data source yet/);
+    await screen.findByRole("heading", { level: 2, name: "Add your data" });
     const first = document.querySelector("#paneloom-p")!;
 
     await user.click(screen.getByRole("button", { name: "Upload CSV" }));
@@ -222,8 +222,8 @@ describe("the first-run screen", () => {
     await screen.findByRole("heading", { level: 1, name: "Dashboards" });
     await waitFor(() => expect(logos()).toHaveLength(0));
     await user.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Sources" }));
-    await screen.findByText(/No data source yet/);
-    expect(logos()).toHaveLength(1);
+    // (the empty Dashboards page has the same heading, so wait for the logo, not the heading)
+    await waitFor(() => expect(logos()).toHaveLength(1));
     expect(document.querySelector("#paneloom-p")).not.toBe(first);
   });
 
@@ -231,7 +231,7 @@ describe("the first-run screen", () => {
     const a = setup();
     a.on("GET", "/api/v1/session", ME("viewer"));
     renderApp(a, { hash: "#/sources" });
-    const text = await screen.findByText("No data source yet. Ask an admin to connect one.");
+    const text = await screen.findByText("Ask an admin to connect one.");
     expect(logos()).toHaveLength(1);
     expect(document.querySelector("#paneloom-p")!.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -246,13 +246,13 @@ describe("the first-run screen", () => {
     await user.click(screen.getByRole("menuitem", { name: "Delete source" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Delete “CRM”?" });
     await user.click(await within(dialog).findByRole("button", { name: "Delete source" }));
-    await screen.findByText(/No data source yet/);
+    await screen.findByRole("heading", { level: 2, name: "Add your data" });
     expect(logos()).toHaveLength(1);
   });
 
   it("is text of the asset, with a name, no focus, no ancestor link or button, no inline style, and a reserved size", async () => {
     const { user } = renderApp(setup(), { hash: "#/sources" });
-    await screen.findByText(/No data source yet/);
+    await screen.findByRole("heading", { level: 2, name: "Add your data" });
     const svg = document.querySelector<SVGSVGElement>("#paneloom-p")!;
     const norm = (s: string) => s.replace(/>\s+</g, "><").trim();
     const asset = document.createElement("div");

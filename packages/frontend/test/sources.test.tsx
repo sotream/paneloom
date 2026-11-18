@@ -1,6 +1,7 @@
 import { resolve } from "node:path";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { DatabaseIcon, SOURCE_TYPES } from "@paneloom/design-system";
 import { fakeApi, never, renderApp, SRC } from "./helpers.js";
 import { connectReason } from "../src/messages.js";
 
@@ -17,18 +18,111 @@ describe("sources list", () => {
   it("first run", async () => {
     renderApp(setup(), { hash: "#/sources" });
     expect(screen.getByRole("status").textContent).toBe("Loading sources...");
-    expect(await screen.findByText("No data source yet. Connect a PostgreSQL database or upload a CSV file to start.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Connect PostgreSQL" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Upload CSV" })).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "Add your data" })).toBeTruthy();
+    expect(screen.getByText("Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Upload CSV" }).className).toContain("pl-button--primary");
+    expect(screen.getByRole("button", { name: "Connect PostgreSQL" }).className).toContain("pl-button--secondary");
+    // the page action is not drawn while the page is empty
+    expect(screen.queryByRole("button", { name: "Add source" })).toBeNull();
+    expect(document.querySelector(".pl-empty__tile svg")).toBeTruthy();
+  });
+
+  it("not an admin: the empty page says to ask an admin, with no button", async () => {
+    const api = setup();
+    api.on("GET", "/api/v1/session", { body: { actor: { kind: "token", role: "editor", label: "Ed" } } });
+    renderApp(api, { hash: "#/sources" });
+    expect(await screen.findByRole("heading", { level: 2, name: "No data source yet" })).toBeTruthy();
+    expect(screen.getByText("Ask an admin to connect one.")).toBeTruthy();
+    expect(document.querySelector(".pl-empty__actions")).toBeNull();
   });
 
   it("list", async () => {
     renderApp(setup([SRC, SALES]), { hash: "#/sources" });
-    expect(await screen.findByText("CRM")).toBeTruthy();
-    expect(screen.getByText("PostgreSQL", { selector: ".badge" })).toBeTruthy();
-    expect(screen.getByText("CSV")).toBeTruthy();
+    expect(await screen.findByRole("link", { name: "View data of CRM" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "View data of CRM" }).getAttribute("href")).toBe("#/sources/s1");
     expect(screen.getByRole("link", { name: "View data of Sales" }).getAttribute("href")).toBe("#/sources/s2");
+    // the type is the tile and the first meta line; there is no "View data" link of its own and no badge
+    const [crm, sales] = [...document.querySelectorAll<HTMLElement>(".pl-scard")];
+    expect(crm!.querySelector(".pl-scard__meta")!.textContent).toBe("PostgreSQL");
+    expect(sales!.querySelector(".pl-scard__meta")!.textContent).toBe("CSV · 2 rows · 0 columns");
+    expect(screen.queryByRole("link", { name: "View data" })).toBeNull();
+    expect(document.querySelector(".badge")).toBeNull();
+    expect(screen.getByRole("list").className).toBe("pl-card-grid");
+    expect(screen.getByRole("main").className).toContain("screen--page");
+  });
+
+  it("the two lines of a card: type, size and currency; Uploaded or Connected, and how many dashboards use it", async () => {
+    const api = setup([
+      { ...SRC, currency: "USD", createdAt: "2026-10-01T10:00:00.000Z" },
+      { ...SALES, currency: "UAH", createdAt: "2026-10-02T10:00:00.000Z", dataset: { table: "sales", rowCount: 3808, columns: new Array(15).fill(0) } },
+      { ...SRC, id: "s3", key: "erp", name: "ERP", createdAt: "2026-10-02T10:00:00.000Z" },
+    ]);
+    const d = (id: string, sourceId: string) => ({ id, sourceId, title: id, version: 1, updatedAt: "x", widgetCount: 1, layout: [] });
+    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [d("a", "s1"), d("b", "s2"), d("c", "s2")] } });
+    renderApp(api, { hash: "#/sources", now: () => Date.parse("2026-10-03T12:00:00.000Z") });
+    await screen.findByRole("link", { name: "View data of CRM" });
+    const lines = [...document.querySelectorAll(".pl-scard")].map((c) => [...c.querySelectorAll(".pl-scard__meta")].map((p) => p.textContent));
+    expect(lines).toEqual([
+      ["PostgreSQL · USD", "Connected 2 d ago · Used in 1 dashboard"],
+      ["CSV · 3,808 rows · 15 columns · UAH", "Uploaded 1 d ago · Used in 2 dashboards"],
+      ["PostgreSQL", "Connected 1 d ago · Not used yet"],
+    ]);
+  });
+
+  it("when the dashboards cannot be counted the card leaves 'Used in' out", async () => {
+    const api = setup([SRC]);
+    api.on("GET", "/api/v1/dashboards", { status: 500 });
+    renderApp(api, { hash: "#/sources" });
+    await screen.findByRole("link", { name: "View data of CRM" });
+    expect(document.querySelectorAll(".pl-scard__meta")[1]!.textContent).toMatch(/^Connected /);
+    expect(document.querySelectorAll(".pl-scard__meta")[1]!.textContent).not.toContain("Used in");
+  });
+
+  it("the type map is the design system's: one more entry gives a source of that type its tile and label", async () => {
+    SOURCE_TYPES["mysql"] = { icon: DatabaseIcon, label: "MySQL" };
+    try {
+      renderApp(setup([{ ...SRC, type: "mysql", name: "Shop" }]), { hash: "#/sources" });
+      await screen.findByRole("link", { name: "View data of Shop" });
+      expect(document.querySelector(".pl-scard__meta")!.textContent).toBe("MySQL");
+      expect(document.querySelector(".pl-scard__tile svg")).toBeTruthy();
+    } finally {
+      delete SOURCE_TYPES["mysql"];
+    }
+  });
+
+  it("an admin with a source has Add source: a menu with Upload CSV and Connect PostgreSQL, which open the forms", async () => {
+    const { user } = renderApp(setup([SRC]), { hash: "#/sources" });
+    const add = await screen.findByRole("button", { name: "Add source" });
+    expect(add.className).toContain("pl-button--secondary");
+    expect(add.closest(".pl-page-header")).not.toBeNull();
+    await user.click(add);
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Upload CSV", "Connect PostgreSQL"]);
+    await user.click(screen.getByRole("menuitem", { name: "Upload CSV" }));
+    expect(await screen.findByRole("dialog", { name: "Upload CSV" })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(screen.getByRole("button", { name: "Add source" }));
+    await user.click(screen.getByRole("menuitem", { name: "Connect PostgreSQL" }));
+    expect(await screen.findByRole("dialog", { name: "Connect PostgreSQL" })).toBeTruthy();
+  });
+
+  it("an editor has no Add source", async () => {
+    const api = setup([SRC]);
+    api.on("GET", "/api/v1/session", { body: { actor: { kind: "token", role: "editor", label: "Ed" } } });
+    renderApp(api, { hash: "#/sources" });
+    await screen.findByRole("link", { name: "View data of CRM" });
+    expect(screen.queryByRole("button", { name: "Add source" })).toBeNull();
+  });
+
+  it("a click on the card outside its controls is the link: the link is stretched over the card, and the menu and Create dashboard are not inside it", async () => {
+    renderApp(setup([SRC]), { hash: "#/sources" });
+    const link = await screen.findByRole("link", { name: "View data of CRM" });
+    expect(link.className).toContain("pl-scard__link");
+    for (const name of ["Actions for CRM", "Create dashboard on CRM"]) {
+      const c = screen.getByRole(name.startsWith("Actions") ? "button" : "link", { name });
+      expect(link.contains(c)).toBe(false);
+      expect(link.closest(".pl-scard")!.contains(c)).toBe(true);
+    }
   });
 
   it("each source has Create dashboard for an editor: it remembers the source and goes to the new dashboard (decision H)", async () => {
@@ -65,7 +159,7 @@ describe("sources list", () => {
 
 async function openConnect(api: ReturnType<typeof fakeApi>) {
   const r = renderApp(api, { hash: "#/sources" });
-  await r.user.click(await screen.findByRole("button", { name: "Connect PostgreSQL" }));
+  await openForm(r.user, "Connect PostgreSQL");
   return { ...r, dialog: screen.getByRole("dialog", { name: "Connect PostgreSQL" }) };
 }
 
@@ -117,15 +211,15 @@ describe("connect PostgreSQL", () => {
     await user.click(connect());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect((await api.waitForCalls("POST", S, 1))[0]?.body).toEqual({ name: "CRM", type: "postgres", host: "db.internal", port: 5432, database: "crm", user: "reader", password: "pw" });
-    const item = screen.getByText("CRM").closest("li");
+    const item = (await screen.findByRole("link", { name: "View data of CRM" })).closest("li");
     await waitFor(() => expect(document.activeElement).toBe(item));
-    // the new row is washed once, not framed (the frame is :focus-visible only, in ui.css)
-    expect(item?.classList.contains("list-item--new")).toBe(true);
-    // the person stays on Sources (nothing navigates by itself) and the new row has Create dashboard
+    // the new card is washed once, not framed (the frame is :focus-visible only, in ui.css)
+    expect(item?.querySelector(".pl-scard--new")).not.toBeNull();
+    // the person stays on Sources (nothing navigates by itself) and the new card has Create dashboard
     expect(window.location.hash).toBe("#/sources");
     expect(within(item as HTMLElement).getByRole("link", { name: "Create dashboard on CRM" })).toBeTruthy();
     for (const type of ["animationend", "webkitAnimationEnd"]) fireEvent(item as Element, new Event(type, { bubbles: true }));
-    expect(item?.classList.contains("list-item--new")).toBe(false);
+    expect(item?.querySelector(".pl-scard--new")).toBeNull();
   });
 
   it("Advanced: schema, SSL mode, the CA certificate and the currency are sent", async () => {
@@ -240,7 +334,7 @@ describe("the warning of a role that can create tables", () => {
     await fill(user, GOOD);
     await user.click(connect());
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    const item = screen.getByText("CRM").closest("li")!;
+    const item = screen.getByRole("link", { name: "View data of CRM" }).closest("li")!;
     expect(item.textContent).toContain("This role can create tables in crm. Use a role that can only read.");
     const notice = item.querySelector(".pl-notice--warning");
     expect(notice).toBeTruthy();
@@ -250,8 +344,8 @@ describe("the warning of a role that can create tables", () => {
 
   it("is shown from the list after a reload, with no connect in this session (source-role-warnings 2.1)", async () => {
     renderApp(setup([{ ...SRC, warnings: [{ code: "role_can_create", schema: "crm" }] }, { ...SRC, id: "s3", key: "erp", name: "ERP" }]), { hash: "#/sources" });
-    const first = (await screen.findByText("CRM")).closest("li")!;
-    const second = screen.getByText("ERP").closest("li")!;
+    const first = (await screen.findByRole("link", { name: "View data of CRM" })).closest("li")!;
+    const second = screen.getByRole("link", { name: "View data of ERP" }).closest("li")!;
     expect(first.querySelector(".pl-notice--warning")?.textContent).toBe("This role can create tables in crm. Use a role that can only read.");
     expect(second.querySelector(".pl-notice")).toBeNull();
   });
@@ -515,9 +609,16 @@ describe("a failed Test or Connect", () => {
 const csv = () => new File(["a,b,c\n1,2,3\n"], "sales.csv", { type: "text/csv" });
 const fileInput = (root: HTMLElement | Document = document) => within(root as HTMLElement).getByLabelText("CSV file", { selector: "input" }) as HTMLInputElement;
 
+/** Opens a form: from the empty page's button, or from the Add source menu when there is a source. */
+async function openForm(user: ReturnType<typeof renderApp>["user"], name: "Upload CSV" | "Connect PostgreSQL") {
+  const first = await screen.findByRole("button", { name: new RegExp(`^(${name}|Add source)$`) });
+  await user.click(first);
+  if (first.textContent === "Add source") await user.click(screen.getByRole("menuitem", { name }));
+}
+
 async function openUpload(api: ReturnType<typeof fakeApi>, file: File | null = csv()) {
   const r = renderApp(api, { hash: "#/sources" });
-  await r.user.click(await screen.findByRole("button", { name: "Upload CSV" }));
+  await openForm(r.user, "Upload CSV");
   expect(screen.getByRole("dialog", { name: "Upload CSV" })).toBeTruthy();
   const input = fileInput();
   expect(input.accept).toBe(".csv,.tsv,text/csv,text/tab-separated-values");
@@ -576,7 +677,7 @@ describe("upload a CSV", () => {
     expect(c?.query.get("name")).toBe("Sales");
     expect(c?.headers["content-type"]).toBe("text/csv");
     expect(c?.headers["x-paneloom-filename"]).toBe("sales.csv");
-    expect(screen.getByText("2 rows, 3 columns")).toBeTruthy();
+    expect(screen.getByText("CSV · 2 rows · 3 columns")).toBeTruthy();
   });
 
   it("with no file: no call, the zone says so and focus is on it; the button was not disabled", async () => {
@@ -774,14 +875,14 @@ async function openDelete(api: ReturnType<typeof fakeApi>, name = "CRM") {
   return { ...r, trigger, dialog: await screen.findByRole("alertdialog", { name: `Delete “${name}”?` }) };
 }
 
-describe("source row menu", () => {
+describe("source card menu", () => {
   it("has Delete last, after a divider, with the trash icon in the danger tone", async () => {
     const { user } = renderApp(setup([SRC]), { hash: "#/sources" });
     await user.click(await screen.findByRole("button", { name: "Actions for CRM" }));
     const items = screen.getAllByRole("menuitem");
-    // View data is the row's link, not a second place in the menu
-    expect(items.map((i) => i.textContent)).toEqual(["Delete source"]);
-    const del = items[0]!;
+    // View data is the card's link, not a second place in the menu; Replace file is for a CSV only
+    expect(items.map((i) => i.textContent)).toEqual(["Currency", "Delete source"]);
+    const del = items[1]!;
     expect(del.className).toContain("pl-menu-item--danger");
     expect(del.querySelector("svg")).not.toBeNull();
   });
@@ -801,7 +902,7 @@ describe("delete a source", () => {
     api.on("GET", LIST, { body: { dashboards: [] } });
     api.on("DELETE", `${S}/s1`, { status: 204 });
     const { user, dialog } = await openDelete(api);
-    expect((await api.waitForCalls("GET", LIST, 1))[0]!.query.get("sourceId")).toBe("s1");
+    await waitFor(() => expect(api.callsTo("GET", LIST).some((c) => c.query.get("sourceId") === "s1")).toBe(true));
     const button = await within(dialog).findByRole("button", { name: "Delete source" });
     expect(within(dialog).queryByText(/use this source/)).toBeNull();
     expect(within(dialog).queryByRole("list")).toBeNull();
@@ -812,7 +913,7 @@ describe("delete a source", () => {
     await user.click(button);
     await waitFor(() => expect(screen.queryByText("CRM")).toBeNull());
     expect((await api.waitForCalls("DELETE", `${S}/s1`, 1))[0]!.query.get("dashboards")).toBe("0");
-    expect(screen.getByText(/No data source yet/)).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Add your data" })).toBeTruthy();
   });
 
   it("three: the sentence with the titles as one bold run, the count in the button and in the request", async () => {
@@ -906,9 +1007,9 @@ describe("delete a source", () => {
     expect(warning.textContent).toBe("The dashboards changed. Check the list and confirm again.");
     expect(warning.className).toContain("pl-notice--warning");
     expect(text(dialog)).toContain("3 dashboards use this source and will be deleted too: Dash 1, Dash 2, Dash 3.");
-    expect(screen.getByText("CRM", { selector: "strong" })).toBeTruthy();
+    expect(screen.getByText("CRM", { selector: ".pl-scard__link" })).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Delete source and 3 dashboards" }));
-    await waitFor(() => expect(screen.queryByText("CRM", { selector: "strong" })).toBeNull());
+    await waitFor(() => expect(screen.queryByText("CRM", { selector: ".pl-scard__link" })).toBeNull());
     expect(api.callsTo("DELETE", `${S}/s1`).map((c) => c.query.get("dashboards"))).toEqual(["2", "3"]);
   });
 
@@ -939,7 +1040,7 @@ describe("delete a source", () => {
     const { user, dialog } = await openDelete(api);
     await user.click(await within(dialog).findByRole("button", { name: "Delete source" }));
     expect(await within(dialog).findByRole("alert")).toBeTruthy();
-    expect(screen.getByText("CRM", { selector: "strong" })).toBeTruthy();
+    expect(screen.getByText("CRM", { selector: ".pl-scard__link" })).toBeTruthy();
   });
 });
 

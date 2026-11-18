@@ -24,7 +24,7 @@ export type SourceCardProps = {
   linkLabel?: string;
   onClick?: AnchorHTMLAttributes<HTMLAnchorElement>["onClick"];
   /** The two lines under the name, in `label` and `text-subtle`: "CSV · 3,808 rows · 15 columns · UAH" and "Uploaded 2 h ago · Used in 2 dashboards". */
-  meta: readonly string[];
+  meta: readonly ReactNode[];
   /** The "⋯" `Menu`, at the top right; a sibling of the link. */
   menu?: ReactNode;
   /** The Create dashboard button, at the bottom. */

@@ -3,19 +3,8 @@ import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { errorText } from "../messages.js";
-import type { SourceView } from "../types.js";
+import { sourceMeta } from "../source-meta.js";
 import { Badge, Button, Notice, Screen, Skeleton, Switch, Table } from "../ui/index.js";
-
-const TYPE_LABEL = { csv: "CSV", postgres: "PostgreSQL" } as const;
-const n = (v: number) => v.toLocaleString("en-US");
-
-/** The row under the title: "CSV · 3,808 rows · 15 columns · UAH" for a CSV, "PostgreSQL · USD" for a database (the currency only when one is set). */
-export function sourceMeta(s: SourceView): string {
-  const parts: string[] = [TYPE_LABEL[s.type]];
-  if (s.type === "csv" && s.dataset) parts.push(`${n(s.dataset.rowCount)} ${s.dataset.rowCount === 1 ? "row" : "rows"}`, `${n(s.dataset.columns.length)} ${s.dataset.columns.length === 1 ? "column" : "columns"}`);
-  if (s.currency) parts.push(s.currency);
-  return parts.join(" · ");
-}
 
 const cut = (v: unknown) => {
   const s = String(v);

@@ -76,6 +76,17 @@ async function openPage(hash = "#/sources", opts: { dark?: boolean; width?: numb
   await page.locator("main h1").first().waitFor();
   return { page, context, requests };
 }
+/** The two forms open from the empty page's buttons, or from the Add source menu once there is a source (app-shell, group 7). */
+const openAdd = async (page: Any, item: "Upload CSV" | "Connect PostgreSQL") => {
+  const direct = page.getByRole("button", { name: item });
+  const add = page.getByRole("button", { name: "Add source" });
+  await direct.or(add).first().waitFor();
+  if (await direct.count()) await direct.first().click();
+  else {
+    await add.click();
+    await page.getByRole("menuitem", { name: item }).click();
+  }
+};
 const focusedIs = (loc: Any) => loc.evaluate((el: HTMLElement) => el === document.activeElement);
 const footerButtons = (d: Any) =>
   d.locator("button").evaluateAll((els: HTMLElement[]) => els.filter((e) => !e.closest("header, [data-dialog-header]") && e.getAttribute("aria-label") !== "Close").map((e) => (e.textContent ?? "").trim()).filter(Boolean));
@@ -95,8 +106,12 @@ describe("dialogs and notices in the app", () => {
 
   it("Connect PostgreSQL: a 480 px dialog, Close in the header, the footer, focus on the first field", async () => {
     const { page, context } = await openPage();
-    const opener = page.getByRole("button", { name: "Connect PostgreSQL" });
-    await opener.click();
+    // the empty page's button, or the Add source button once there is a source
+    const direct = page.getByRole("button", { name: "Connect PostgreSQL" });
+    const add = page.getByRole("button", { name: "Add source" });
+    await direct.or(add).first().waitFor();
+    const opener = (await direct.count()) ? direct : add;
+    await openAdd(page, "Connect PostgreSQL");
     const d = page.getByRole("dialog", { name: "Connect PostgreSQL" });
     await d.waitFor();
     expect(await d.getAttribute("aria-modal")).toBe("true");
@@ -121,7 +136,7 @@ describe("dialogs and notices in the app", () => {
 
   it("a typed form survives a scrim click and a drag that ends on the scrim; Escape from the body closes it", async () => {
     const { page, context } = await openPage();
-    await page.getByRole("button", { name: "Connect PostgreSQL" }).click();
+    await openAdd(page, "Connect PostgreSQL");
     const d = page.getByRole("dialog", { name: "Connect PostgreSQL" });
     await d.waitFor();
     await d.getByRole("textbox").first().fill("Typed name");
@@ -146,7 +161,7 @@ describe("dialogs and notices in the app", () => {
 
   it("Tab wraps inside the dialog, both ways", async () => {
     const { page, context } = await openPage();
-    await page.getByRole("button", { name: "Upload CSV" }).click();
+    await openAdd(page, "Upload CSV");
     const d = page.getByRole("dialog", { name: "Upload CSV" });
     await d.waitFor();
     for (let i = 0; i < 25; i++) {
@@ -162,7 +177,7 @@ describe("dialogs and notices in the app", () => {
 
   it("Upload CSV: 480 px, focus on the file control, no Key field, Name from the file with the key as its hint, no key sent", async () => {
     const { page, context, requests } = await openPage();
-    await page.getByRole("button", { name: "Upload CSV" }).click();
+    await openAdd(page, "Upload CSV");
     const d = page.getByRole("dialog", { name: "Upload CSV" });
     await d.waitFor();
     await settle(page);
@@ -177,7 +192,7 @@ describe("dialogs and notices in the app", () => {
     expect(described).toMatch(/Key: shop_orders$/);
     await d.getByRole("button", { name: "Upload" }).click();
     await settle(page);
-    await page.getByText("2 rows, 3 columns").first().waitFor();
+    await page.getByText("CSV · 2 rows · 3 columns").first().waitFor();
     const up = requests.find((r) => r.url.includes("/sources/csv"));
     expect(up).toBeDefined();
     const q = new URL(up!.url).searchParams;
@@ -529,7 +544,7 @@ describe("dialogs and notices in the app", () => {
 
   it("a phone: the dialog is full width with 16 px margins and nothing scrolls sideways", async () => {
     const { page, context } = await openPage("#/sources", { width: 375 });
-    await page.getByRole("button", { name: "Connect PostgreSQL" }).click();
+    await openAdd(page, "Connect PostgreSQL");
     const d = page.getByRole("dialog", { name: "Connect PostgreSQL" });
     await d.waitFor();
     await settle(page);
@@ -543,7 +558,7 @@ describe("dialogs and notices in the app", () => {
 
   it("nothing behind the dialog is clickable", async () => {
     const { page, context } = await openPage();
-    await page.getByRole("button", { name: "Connect PostgreSQL" }).click();
+    await openAdd(page, "Connect PostgreSQL");
     await page.getByRole("dialog", { name: "Connect PostgreSQL" }).waitFor();
     await settle(page);
     const nav = await page.getByRole("link", { name: "Dashboards" }).boundingBox();
@@ -566,10 +581,10 @@ describe("dialogs and notices in the app", () => {
         const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
         expect(r.violations.map((v: Any) => `${v.id}: ${v.nodes.map((x: Any) => x.target.join(" ")).join(", ")}`), label).toEqual([]);
       };
-      await page.getByRole("button", { name: "Connect PostgreSQL" }).click();
+      await openAdd(page, "Connect PostgreSQL");
       await scan("connect");
       await page.keyboard.press("Escape");
-      await page.getByRole("button", { name: "Upload CSV" }).click();
+      await openAdd(page, "Upload CSV");
       await scan("upload");
       await page.keyboard.press("Escape");
       await settle(page);
@@ -583,7 +598,7 @@ describe("dialogs and notices in the app", () => {
 
   it("reduced motion: the box does not scale on open", async () => {
     const { page, context } = await openPage("#/sources", { reducedMotion: true });
-    await page.getByRole("button", { name: "Connect PostgreSQL" }).click();
+    await openAdd(page, "Connect PostgreSQL");
     const d = page.getByRole("dialog", { name: "Connect PostgreSQL" });
     await d.waitFor();
     const transforms: string[] = [];
