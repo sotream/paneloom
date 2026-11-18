@@ -11,6 +11,9 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Runner (`jobs/runner.ts`):** tick every 5 seconds plus up to 1 second of jitter, the misfire rules (an alert runs one check, a report runs within `JOBS_MISFIRE_GRACE` or is recorded `skipped`), three attempts inside a slot at 30 seconds and 2 minutes for transient classes, and a handler registry by job kind (`serve(config, handlers)`). On SIGTERM it stops claiming, lets fires finish for 80 percent of `SHUTDOWN_TIMEOUT`, aborts the rest and sets `lease_until` to now; running fires count in the in-flight count that decides when the process exits.
 - **Metrics:** `paneloom_scheduler_claims_total{result}` (`claimed`, `takeover`, `lost`), `paneloom_scheduler_lag_seconds`, `paneloom_job_runs_total` and `paneloom_alert_transitions_total` are written by the runner.
 - **Tests:** a unit test of the runner with a fake store and a fake handler; integration tests with two pools (one claim for two ticks, a takeover after expiry, a lost lease that writes nothing, a skewed clock), the runner on the real store, and the service with a fake handler (graceful and forced stop, `SCHEDULER_ENABLED=false`, order after `started`).
+### The `auth_unsupported` sentences (`mysql-adapter`, task 3.5, sentences part)
+
+- A connect failure with reason `auth_unsupported` shows the designer's sentence (with the server's plugin name when it is a plain identifier of at most 64 characters, shown as text only; without it otherwise), puts focus on the User field and empties the password. The test that every reason has a sentence now covers all ten. The MySQL type choice in the Connect dialog is not built yet.
 
 ### Security audit L6 and L12 (`security-l6-l12`)
 
