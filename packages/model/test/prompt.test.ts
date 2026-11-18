@@ -43,8 +43,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@6", "repair@6", "edit@6", "edit-repair@6"]);
-    expect(promptVersions).toEqual({ generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 4, "chat-repair": 4 });
+    expect(results.map((r) => r.id)).toEqual(["generate@9", "repair@9", "edit@9", "edit-repair@9"]);
+    expect(promptVersions).toEqual({ generate: 9, repair: 9, edit: 9, "edit-repair": 9, chat: 7, "chat-repair": 7 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -224,7 +224,8 @@ describe("the data blocks", () => {
     expect(JSON.parse(block(u, "request"))).toBe(request);
   });
   it("repair messages", () => {
-    const base = gen();
+    // one small table: with the longest previous output and 50 issues the system text leaves little room for the schema (the budget is shared)
+    const base = gen({ schema: { namespace: "crm", tables: [{ name: "leads", kind: "table", columns: [{ name: "id", type: "number" }] }] } });
     const g = buildPrompt(base);
     const issues = Array.from({ length: 80 }, (_, i) => ({ code: "x", path: `/${i}`, message: "m" }));
     const r = buildPrompt({ ...base, kind: "repair", previousOutput: "y".repeat(10000), issues });

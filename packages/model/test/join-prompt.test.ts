@@ -49,7 +49,7 @@ const hash = (b: ReturnType<typeof buildPrompt>): string =>
 const build = (schema: string, kind: string, prior: number, samples: boolean): ReturnType<typeof buildPrompt> =>
   buildPrompt({ ...KINDS[kind]!, schema: SCHEMAS[schema]!, source: "crm", priorClarifications: prior, includeSamples: samples } as BuildPromptInput);
 
-/** Recorded from `main` before the join prompts. The old ids (`generate@6`, `chat@4`) stay for a schema with no usable relation. */
+/** Recorded from `main` before the join prompts, then recorded again, deliberately, when the mixed-quantities rule changed the shared text (prompt-filter-mixed-metrics): the rule changes the bytes of every prompt, so the old hashes could not stay. The non-join ids (`generate@9`, `chat@7`) stay for a schema with no usable relation. */
 const RECORDED: Record<string, string> = {
   "leads/generate/prior0/samplesfalse": "ab927dc142bde3cf",
   "leads/generate/prior0/samplestrue": "086f67dcc61db50b",
@@ -178,15 +178,15 @@ const relationsOf = (b: ReturnType<typeof buildPrompt>): unknown => (JSON.parse(
 describe("ids", () => {
   it("the six kinds on a schema with one relation", () => {
     const ids = Object.keys(KINDS).map((k) => withKind(k, ONE).id);
-    expect(ids).toEqual(["generate@8", "repair@8", "edit@8", "edit-repair@8", "chat@6", "chat@6", "chat-repair@6"]);
-    expect(joinPromptVersions).toEqual({ generate: 8, repair: 8, edit: 8, "edit-repair": 8, chat: 6, "chat-repair": 6 });
+    expect(ids).toEqual(["generate@10", "repair@10", "edit@10", "edit-repair@10", "chat@8", "chat@8", "chat-repair@8"]);
+    expect(joinPromptVersions).toEqual({ generate: 10, repair: 10, edit: 10, "edit-repair": 10, chat: 8, "chat-repair": 8 });
     expect(Object.keys(KINDS).map((k) => withKind(k, ONE).messages.map((m) => m.role).join(","))).toEqual([
       "system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user", "system,user", "system,user", "system,user,assistant,user",
     ]);
   });
   it("no relation keeps the old ids, also with relations: [] and a cut relation", () => {
     for (const s of ["leads", "relations-empty", "relation-cut"]) {
-      expect(Object.keys(KINDS).map((k) => build(s, k, 0, false).id)).toEqual(["generate@6", "repair@6", "edit@6", "edit-repair@6", "chat@4", "chat@4", "chat-repair@4"]);
+      expect(Object.keys(KINDS).map((k) => build(s, k, 0, false).id)).toEqual(["generate@9", "repair@9", "edit@9", "edit-repair@9", "chat@7", "chat@7", "chat-repair@7"]);
     }
   });
   it("a relation that the budget cuts leaves the old prompt, byte for byte", () => {
@@ -340,13 +340,13 @@ describe("the join rules", () => {
       expect(text.indexOf("(a chain)"), k).toBeLessThan(text.indexOf('- "via" is written only'));
     }
   });
-  it("the ids of the join prompts are the 8 and 6 ones, and the earlier join ids are gone", () => {
+  it("the ids of the join prompts are the 10 and 8 ones, and the earlier join ids are gone", () => {
     for (const k of Object.keys(KINDS)) {
       const b = withKind(k, ONE);
-      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@6$/ : /@8$/);
+      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@8$/ : /@10$/);
       expect(everything(b), k).not.toMatch(/(generate|repair|edit|edit-repair)@7|chat(-repair)?@5/);
     }
-    expect(Object.values(joinPromptVersions)).toEqual([8, 8, 8, 8, 6, 6]);
+    expect(Object.values(joinPromptVersions)).toEqual([10, 10, 10, 10, 8, 8]);
   });
   it("the chat prompts add the nulls line, the others do not", () => {
     for (const k of ["chat", "chat-scoped", "chat-repair"]) expect(sys(k)).toContain('Never write "table": null or "joins": []');
@@ -377,7 +377,7 @@ describe("the repair issues of the validator", () => {
     const b = withKind("repair", SHOP, { previousOutput: JSON.stringify(w), issues: [issue] });
     expect(b.messages[3]!.content).toContain("orders_billing_fk");
     expect(b.messages[3]!.content).toContain("orders_shipping_fk");
-    expect(b.id).toBe("repair@8");
+    expect(b.id).toBe("repair@10");
   });
   it("join_fan_out names the table to start from", async () => {
     const { validateDashboard } = await import("@paneloom/catalog");
@@ -436,5 +436,30 @@ describe("nulls read as absent", () => {
     expect(nullsOut(f)).toBe(f);
     const q = { query: { table: "a", measures: [{ agg: "count", alias: "n" }], dimensions: [], filters: [] } };
     expect(nullsOut(q)).toBe(q);
+  });
+});
+
+// ---- the mixed-quantities rule (prompt-filter-mixed-metrics) ------------------------------------------------------------------------------------
+
+describe("the rule for a table that mixes quantities", () => {
+  const systemOf = (b: ReturnType<typeof buildPrompt>): string => b.messages[0]!.content;
+  const all = (): ReturnType<typeof buildPrompt>[] => Object.keys(KINDS).flatMap((k) => [build("leads", k, 0, false), withKind(k, ONE)]);
+  it("is in the system text of every prompt of both families, once, after the shape of a query", () => {
+    for (const b of all()) {
+      const text = systemOf(b);
+      for (const part of ["names the kind of quantity held in another column", "MUST filter the naming column", '"op": "eq"', "listed for that column in the schema", "when the schema lists none"]) expect(text, `${b.id} ${part}`).toContain(part);
+      expect(text.split("MUST filter the naming column").length - 1, b.id).toBe(1);
+      expect(text.indexOf("MUST filter the naming column"), b.id).toBeGreaterThan(text.indexOf("Every array of a query is required"));
+      expect(text.indexOf("MUST filter the naming column"), b.id).toBeLessThan(text.indexOf("assumptions"));
+    }
+  });
+  it("names no dataset, table or column of the eval data, only neutral words", () => {
+    const rule = systemOf(build("leads", "generate", 0, false)).split("\n").find((l) => l.includes("MUST filter the naming column"))!;
+    for (const word of ["metric", "infra", "cpu", "memory", "disk", "host", "cluster"]) expect(rule.toLowerCase(), word).not.toContain(word);
+    for (const word of ['"kind"', '"amount"']) expect(rule, word).toContain(word);
+  });
+  it("is the same line in every prompt", () => {
+    const lines = new Set(all().map((b) => systemOf(b).split("\n").find((l) => l.includes("MUST filter the naming column"))));
+    expect(lines.size).toBe(1);
   });
 });

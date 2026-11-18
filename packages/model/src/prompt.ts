@@ -2,9 +2,9 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-export const promptVersions = { generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 4, "chat-repair": 4 } as const;
+export const promptVersions = { generate: 9, repair: 9, edit: 9, "edit-repair": 9, chat: 7, "chat-repair": 7 } as const;
 /** The versions used instead when the schema lists at least one relation the model may use (fk-joins); every other schema keeps `promptVersions`, so the older prompts and their measurements stay valid. */
-export const joinPromptVersions = { generate: 8, repair: 8, edit: 8, "edit-repair": 8, chat: 6, "chat-repair": 6 } as const;
+export const joinPromptVersions = { generate: 10, repair: 10, edit: 10, "edit-repair": 10, chat: 8, "chat-repair": 8 } as const;
 /** At most this many relations are listed in a prompt. */
 const RELATIONS_MAX = 60;
 /** A constraint name the model may be told (as `via`): letters, digits, "_", "$" and "-" only, so a name cannot carry words that read as an order. */
@@ -101,6 +101,7 @@ function sharedRules(edit: boolean, join: boolean): string[] {
     '- A widget id is lowercase letters, digits, "_" or "-". "component" is one of the components below, "props" follows that component, "layout" is { "col", "row", "w", "h" } with integers, "confidence" is a number from 0 to 1.',
     '- A query is { "source", "table", "measures": [ { "agg", "field", "alias" } ], "dimensions": [ { "field", "alias", "bucket" } ], "filters": [ { "field", "op", "value" } ], "orderBy": [ { "by", "dir" } ], "limit": <integer 1..10000> }. Use the "source" value of the data block and only tables and columns listed in the schema. "agg" without "field" is only allowed for count. An alias is lowercase letters, digits and "_", starting with a letter. "by" names an alias. "dir" is asc or desc. A bucket makes a dimension a time dimension.',
     "- Every array of a query is required, also when empty.",
+    '- When a table has a column that names the kind of quantity held in another column (a "kind" column next to an "amount" column, so that one column mixes several quantities) and the request is about one quantity, the query MUST filter the naming column to that quantity with an "eq" filter: { "field": "kind", "op": "eq", "value": <that quantity> }. Without it the measure adds up every quantity together. Use a value that appears in the samples or values listed for that column in the schema; when the schema lists none, use the value that matches the words of the request. Example from another domain: in a library, a table "holdings" has "kind" ("books", "dvds") next to "amount"; "how many dvds are held" sums "amount" with the filter { "field": "kind", "op": "eq", "value": "dvds" }.',
     ...(join ? JOIN_RULES : []),
     "",
     edit

@@ -132,7 +132,7 @@ describe("the report", () => {
     const text = JSON.parse(read("scripted/crm-total-leads.json")).responses[0] as string;
     const provider = createScriptedProvider({ responses: [{ text, model: "m", finishReason: "stop", usage: { inputTokens: 100, outputTokens: 20 } }], onExhausted: "repeat-last" });
     const r = await runEvals({ cases: [c], provider: () => provider, repeat: 5 });
-    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@6"] });
+    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@9"] });
     expect(r.cases[0]).toMatchObject({ runs: 5, passedRuns: 5, category: "kpi", tokens: { input: 500, output: 100 } });
     expect(r.summary.byCategory).toEqual({ kpi: { total: 1, passed: 1, runs: 5, passedRuns: 5 } });
     expect(JSON.stringify(r)).not.toContain(c.prompt);
@@ -165,7 +165,7 @@ describe("a chat case", () => {
     const provider = createScriptedProvider({ responses: [JSON.parse(read("scripted/chat-replace-selected.json")).responses[0] as string] });
     const r = await runEvals({ cases: [c], provider: () => provider });
     expect(r.cases[0]!.outcome).toBe("passed");
-    expect(r.promptVersions).toEqual(["chat@4"]);
+    expect(r.promptVersions).toEqual(["chat@7"]);
     const user = provider.calls[0]!.messages.find((m) => m.role === "user")!.content;
     expect(user).toContain("<widget>");
     expect(user).toContain("leads-total");
