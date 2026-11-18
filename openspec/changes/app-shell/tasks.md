@@ -33,7 +33,7 @@ The implementation starts only after the owner approves this change **and** the 
 - [x] 5.2 `ui/index.tsx` `Screen` uses `PageHeader`: `title`, `actions` (top level), `back` as `{ label, href }`, `meta`, the menu slot; the `h1` focus after a navigation kept; the page frame of `app-shell` ("Page frame and grid") for the two list pages (a `width` prop of `Screen`), `space-7` above; Settings and View data keep their width
 - [x] 5.3 The dashboard page (`Dashboard.tsx`, `dashboard-header.tsx`) and View data (`SourceOverview.tsx`) use the nested header (the chevron link, the ⋯ only when there are actions); the canvas has `space-6` around it
 - [x] 5.4 Frontend tests updated or added (the bar's structure, the account button's name and tooltip, one line, the `h1` focus, the nested header's rows, Settings unchanged apart from the title style); `docs/ui.md`
-- [ ] 5.5 `pnpm check` through `heavy.sh`; a headless-browser look at 1440, 1024 and 320 in both themes
+- [x] 5.5 `pnpm check` through `heavy.sh`; a headless-browser look at 1440, 1024 and 320 in both themes
 
 ## 6. Frontend: the Dashboards page (about 800 lines; after 4 and 5; **after rf2**)
 
