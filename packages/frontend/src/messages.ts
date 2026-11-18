@@ -196,15 +196,22 @@ export const history = {
   widget: "Changed this widget",
 } as const;
 export const whoLabel = { you: "You", ai: "AI" } as const;
-/** "now", "6 min ago", "2 h ago", "3 d ago". */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+/** "now", "20 min ago", "5 h ago", "Yesterday", "3 days ago", "Nov 12", "Nov 12, 2025": local time zone, calendar days; the future is "now". */
 export function relativeTime(thenMs: number, nowMs: number): string {
-  const s = Math.max(0, Math.round((nowMs - thenMs) / 1000));
+  const s = Math.max(0, Math.floor((nowMs - thenMs) / 1000));
   if (s < 60) return "now";
   const m = Math.floor(s / 60);
   if (m < 60) return `${m} min ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h} h ago`;
-  return `${Math.floor(h / 24)} d ago`;
+  const then = new Date(thenMs);
+  const now = new Date(nowMs);
+  // calendar days between the two local dates (UTC math on the date parts, so a DST change cannot skew it)
+  const days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(then.getFullYear(), then.getMonth(), then.getDate())) / 86_400_000);
+  if (days === 0) return `${Math.floor(m / 60)} h ago`;
+  if (days === 1) return "Yesterday";
+  if (days <= 7) return `${days} days ago`;
+  const date = `${MONTHS[then.getMonth()]} ${then.getDate()}`;
+  return then.getFullYear() === now.getFullYear() ? date : `${date}, ${then.getFullYear()}`;
 }
 export const CHANGE_BUTTON = "Change";
 
