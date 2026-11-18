@@ -10,7 +10,8 @@ The shape of the answer is fixed by what already exists: roles stay the ceiling 
 - **Role is the ceiling.** The permission table does not change meaning. A grant can only narrow: an `editor` with a `view` grant reads and runs and does not edit; a `viewer` with an `edit` grant is still a viewer.
 - **404, not 403, for what a caller cannot see.** A missing grant answers exactly the existing "not found" body of the same route (`dashboard_not_found`, `source_not_found`, ...), the lists leave the resource out, and counts count only what the caller can see. A caller who can see a resource but lacks the level for the verb gets the existing `403 forbidden`.
 - **Dashboards on a source the person has no grant for**: the dashboard grant is enough to read, run, export and copy its saved widgets; everything that reads the source's schema (generate, edit, chat, save, revert, schema route, suggestions, creating a dashboard on it) needs the source grant as well.
-- **Jobs**: a job keeps running as the service actor but is tied to the grant rows that allowed its creation; each claim re-checks them and pauses the job when they are gone.
+- **A restricted source cannot be exposed through a dashboard**: a dashboard on a restricted source is created restricted and cannot be set open; restricting a source that has open dashboards is refused (with the list) unless the admin asks to restrict them too.
+- **Jobs**: a job keeps running as the service actor, but each claim recomputes the creator's live level on a restricted dashboard (owner, a grant of `edit` or more to the creator or its stored groups, or admin) and pauses the job when there is none.
 - **Migration**: one migration adds `access text NOT NULL DEFAULT 'open'` to `dashboards` and `sources`, two grant tables, an `owner_id` on dashboards and a `people` table. Every existing row is `open`, so nothing changes until someone restricts a resource.
 - **`token` mode**: no new variable is needed and no screen appears; the static token stays `admin` and sees everything.
 - **API**: grants routes under `/dashboards/{id}` and `/sources/{id}`, `GET /people`, an `access` object on the dashboard and source views.
@@ -25,13 +26,14 @@ The shape of the answer is fixed by what already exists: roles stay the ceiling 
 
 ### Modified Capabilities
 
-Every delta is an `ADDED` requirement, as `mysql-adapter` and `fk-joins` did and for the same reason: other changes own the living text.
+Deltas are `ADDED` requirements, as `mysql-adapter` and `fk-joins` did, except where a living requirement would contradict the change (`roles` Permission table, `copy-for-ai`, `jobs-api` "The routes"), which are `MODIFIED` with the whole requirement.
 
-- `roles`: grants cannot raise a role; the new routes have rows in the permission table.
+- `roles` (a `MODIFIED` Permission table and an `ADDED` requirement): grants cannot raise a role; the new routes have rows in the permission table.
+- `copy-for-ai` (`MODIFIED`): the schema in the copy is cut to the widget's tables without `use`.
 - `dashboards-api`, `sources-api`: lists, ids, views and the grants routes.
 - `widget-export`: the export follows the run's access rule.
-- `jobs-api`: creation, listing and the claim-time check.
+- `jobs-api` (`MODIFIED` "The routes" and `ADDED`): creation, listing, the order of checks and the claim-time check.
 - `audit-log`: the `access` kind.
 - `oidc-login`: groups of the ID token travel with the session and the bearer JWT.
 - `auth-modes`: `token` mode is unchanged.
-- `threat-model`: the new rows.
+- `threat-model`: the new rows. The sentence "everyone who can sign in sees every dashboard" lives in `docs/threat-model.md` and `docs/security.md`, not in the living `threat-model` spec, so it is replaced by the docs task and the `ADDED` requirement states it.

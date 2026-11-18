@@ -56,7 +56,7 @@ For every route that has a dashboard id, a source id or a job id, the row SHALL 
 
 ### Requirement: A dashboard grant runs what is saved; the schema needs the source grant
 
-A level on a dashboard SHALL be enough to read it, its versions and its chat thread (`view`), and to run, export and copy its widgets (`view`), whether or not the caller can see its source. Every route that reads the source's schema or sends it to a model SHALL need `use` on the source in addition to its dashboard level: `POST /generate`, `POST /dashboards/{id}/widgets/{widgetId}/edit`, `POST /dashboards/{id}/chat`, `PUT /dashboards/{id}`, `POST /dashboards/{id}/revert`, `POST /dashboards`, a change of source, `GET /sources/{id}`, `GET /sources/{id}/schema` and `GET /sources/{id}/suggestions`; without it these answer `404` `source_not_found`. `POST .../copy` without `use` SHALL list only the schema lines of the tables the widget's query uses (its base table and its joins), and never a relation of another table. `executeWidget` SHALL accept only a dashboard that the access lookup returned. The hidden-column rules, the cost guard, the row cap and the budgets SHALL be unchanged.
+A level on a dashboard SHALL be enough to read it and its versions (`view`), and to run, export and copy its widgets (`view`), whether or not the caller can see its source. Every route that reads the source's schema or sends it to a model SHALL need `use` on the source in addition to its dashboard level: `POST /generate`, `POST /dashboards/{id}/widgets/{widgetId}/edit`, `POST /dashboards/{id}/chat`, `GET /dashboards/{id}/chat` (its stored assistant turns were written after the model saw the schema), `PUT /dashboards/{id}`, `POST /dashboards`, a change of source, `GET /sources/{id}`, `GET /sources/{id}/schema` and `GET /sources/{id}/suggestions`; without it these answer `404` `source_not_found`. `DELETE /dashboards/{id}` and `POST /dashboards/{id}/revert` read no source and SHALL need `edit` on the dashboard only. A run answer for a caller without `use` SHALL omit `hints` and `repeats`. The source of a dashboard SHALL be read only through a function that takes the authorized dashboard, and the unfiltered lookup SHALL NOT be reachable from any route module. `POST .../copy` without `use` SHALL list only the schema lines of the tables the widget's query uses (its base table and its joins), and never a relation of another table. `executeWidget` SHALL accept only a dashboard that the access lookup returned. The hidden-column rules, the cost guard, the row cap and the budgets SHALL be unchanged.
 
 #### Scenario: A viewer runs a dashboard over a hidden source
 
@@ -70,15 +70,60 @@ A level on a dashboard SHALL be enough to read it, its versions and its chat thr
 - **WHEN** the editor calls `PUT /dashboards/{id}`, `POST /dashboards/{id}/chat` and `POST /dashboards/{id}/widgets/{w}/edit`
 - **THEN** each is `404` `source_not_found` and no model call or validation against the source happens
 
+#### Scenario: The chat thread needs the source
+
+- **GIVEN** a dashboard with a stored chat thread, and a caller with `view` on it and no `use` on its source
+- **WHEN** the caller calls `GET /dashboards/{id}/chat`
+- **THEN** the answer is `404` `source_not_found`, and with `use` it is `200`
+
+#### Scenario: Delete and revert need no source grant
+
+- **GIVEN** an editor with `edit` on the dashboard and no `use` on its source
+- **WHEN** the editor calls `DELETE /dashboards/{id}` on one dashboard and `POST /dashboards/{id}/revert` on another
+- **THEN** both succeed, and with only `view` both are `403` `forbidden`
+
+#### Scenario: No source facts in a run answer
+
+- **GIVEN** a joined widget whose plan would give an index hint and a row-counting widget whose id-like column repeats, and a caller with `view` and no `use`
+- **WHEN** each is run
+- **THEN** the answers have neither `hints` nor `repeats`, and with `use` they have them
+
+#### Scenario: No unfiltered source lookup
+
+- **WHEN** the source files of `packages/backend/src` are searched for the unfiltered source lookup
+- **THEN** it is named only in `store.ts`, and `executeWidget` reads its source from the authorized dashboard
+
 #### Scenario: Copy for AI is cut
 
 - **GIVEN** a source with tables `orders`, `customers` and `salaries`, a widget over `orders` joined to `customers`, and a caller without `use`
 - **WHEN** the caller copies the widget for AI
 - **THEN** the schema lines name `orders` and `customers` only
 
+### Requirement: A restricted source is not exposed through a dashboard
+
+A dashboard on a `restricted` source SHALL be `restricted` and SHALL NOT be set `open` while its source is `restricted` (`409` `source_restricted`, an `admin` included). `POST /dashboards` and `POST /generate` SHALL create such a dashboard restricted with its creator as owner whatever `RESOURCE_ACCESS_DEFAULT` says, and a change of source onto a restricted source SHALL restrict the dashboard in the same transaction. `PATCH /sources/{id}/access` with `restricted` SHALL be refused with `409` `dashboards_open` and a body `{ dashboards: [{ id, title }] }` while any dashboard of the source is `open`, unless the body has `restrictDashboards: true`, which restricts them all in the same transaction and writes one `access` audit entry per dashboard. Setting a source back to `open` SHALL leave its dashboards restricted.
+
+#### Scenario: A use grantee creates a dashboard on an HR source
+
+- **GIVEN** a restricted source and an editor with `use` on it, and `RESOURCE_ACCESS_DEFAULT=open`
+- **WHEN** the editor creates a dashboard on it, and then calls `PATCH /dashboards/{id}/access` with `open`
+- **THEN** the dashboard is restricted with the editor as owner, viewers without a grant get `404`, and the `PATCH` is `409` `source_restricted`
+
+#### Scenario: Restricting a source with open dashboards
+
+- **GIVEN** a source with 2 open dashboards
+- **WHEN** an admin sends `PATCH /sources/{id}/access` with `restricted`, and then again with `restrictDashboards: true`
+- **THEN** the first is `409` `dashboards_open` listing the two, and the second restricts the source and both dashboards in one transaction with three `access` audit entries
+
+#### Scenario: A move onto a restricted source
+
+- **GIVEN** an open dashboard that never held a widget
+- **WHEN** an editor with `use` on both sources moves it to a restricted source
+- **THEN** it is restricted afterwards
+
 ### Requirement: Who may grant and revoke
 
-A grant SHALL be created, changed or revoked by a caller who has `manage` on the dashboard and the role `editor` or above, or by an `admin`; on a source only by an `admin`. A caller SHALL NOT grant a level above their own, change their own grant, or revoke the owner, whose access is not a grant row. `PATCH /dashboards/{id}/access` with `{ "mode": "open" | "restricted" }` SHALL need `manage`; the same on a source needs `admin`. A body with any other key or value SHALL be `400`. A grant to a principal that already has one SHALL change its level (`200`), not add a row. A grant or a change of mode SHALL write an `access` audit entry (`audit-log`) in the same transaction.
+A grant SHALL be created, changed or revoked by a caller who has `manage` on the dashboard and the role `editor` or above, or by an `admin`; on a source only by an `admin`. A holder of `edit` or `view` SHALL NOT grant at all (`403` `forbidden`). A caller SHALL NOT grant a level above their own, change their own grant, or revoke the owner, whose access is not a grant row. `PATCH /dashboards/{id}/access` with `{ "mode": "open" | "restricted" }` SHALL need `manage`; the same on a source needs `admin`. A body with any other key or value SHALL be `400`. A grant to a principal that already has one SHALL change its level (`200`), not add a row. A grant or a change of mode SHALL write an `access` audit entry (`audit-log`) in the same transaction.
 
 #### Scenario: A viewer cannot manage
 
@@ -88,9 +133,9 @@ A grant SHALL be created, changed or revoked by a caller who has `manage` on the
 
 #### Scenario: No grant above one's own
 
-- **GIVEN** an editor with `edit` on a dashboard
-- **WHEN** the editor posts a grant of `manage`, and a grant of `view` to a colleague
-- **THEN** the first is `403` `forbidden` and the second is `201`
+- **GIVEN** an editor with `manage` on a dashboard and another editor with only `edit`
+- **WHEN** the manager posts a grant of `edit` to a colleague, and the `edit` holder posts a grant of `view`
+- **THEN** the first is `201` and the second is `403` `forbidden`
 
 #### Scenario: The owner of an open dashboard restricts it
 
@@ -103,9 +148,9 @@ A grant SHALL be created, changed or revoked by a caller who has `manage` on the
 - **WHEN** an editor calls `POST /sources/{id}/grants` for a source they can see
 - **THEN** the answer is `403` `forbidden`
 
-### Requirement: Jobs keep the grants that allowed them
+### Requirement: Jobs are re-authorized at every claim
 
-Creating or changing an alert or a report SHALL need the role `editor` and `edit` on its dashboard; it SHALL NOT need `use` on the source. The job row SHALL record `authorized_by` (`admin`, `owner`, or the id of the grant row that gave its creator `edit`). Listing, reading, running, testing and changing a job SHALL need `edit` on its dashboard; a job on a dashboard the caller cannot see SHALL be absent from lists and `404` by id. At each claim the scheduler SHALL pause a job (`disabled_reason` `access_lost`) when its dashboard is `restricted`, its `authorized_by` is a grant row that no longer exists and its creator is not the owner; it SHALL run nothing and send nothing for it, and SHALL write one `job` audit entry. A job SHALL still run as its service actor, through `executeWidget`, with every check of a person's run, and only for its own dashboard. A `PATCH` by an admin SHALL restamp `authorized_by` as `admin`.
+Creating or changing an alert or a report SHALL need the role `editor` and `edit` on its dashboard; it SHALL NOT need `use` on the source. The check of the level SHALL come before `widget_not_found`, `not_alertable`, any configuration issue and the `JOBS_MAX` count, so a caller with `view` gets `403` `forbidden` and learns nothing of the widgets. The job row SHALL keep its creator as today and SHALL add the creator's groups and role at creation or at their last change. Listing, reading, running, testing and changing a job SHALL need `edit` on its dashboard; a job on a dashboard the caller cannot see SHALL be absent from lists and `404` by id. At each claim, when the job's dashboard is `restricted`, the scheduler SHALL compute the creator's live level: the owner of the dashboard, or a grant of `edit` or `manage` to the creator's id or to one of the stored groups, or an admin (the static token; an API token whose stored role is read at the claim; a person whose stored role was `admin`). When there is none it SHALL pause the job (`disabled_reason` `access_lost`), run nothing, send nothing and write one `job` audit entry. A job on an `open` dashboard SHALL run as today and SHALL be checked the same way once the dashboard is restricted. A job SHALL still run as its service actor through `executeWidget`, with every check of a person's run, and only for its own dashboard. A `PATCH` by an admin SHALL replace the stored creator, groups and role with the admin's; a `PATCH` by another caller SHALL NOT.
 
 #### Scenario: The grant is revoked
 
@@ -113,11 +158,29 @@ Creating or changing an alert or a report SHALL need the role `editor` and `edit
 - **WHEN** the report's next fire is claimed
 - **THEN** the job is paused with `access_lost`, no query ran, no message was queued, and one `job` audit entry exists
 
+#### Scenario: The grant is lowered
+
+- **GIVEN** the same report and a repeated `POST` of the grant to the editor at level `view`, on the same grant row
+- **WHEN** the next fire is claimed
+- **THEN** the job is paused with `access_lost` and nothing is sent
+
+#### Scenario: An open dashboard later restricted
+
+- **GIVEN** a report created by an editor who is not the owner, on an open dashboard, and the dashboard then set to restricted with no grant for that editor
+- **WHEN** the next fire is claimed
+- **THEN** the job is paused with `access_lost`; with an `edit` grant for one of the editor's stored groups it runs
+
 #### Scenario: An owner's job survives a grant change
 
 - **GIVEN** a report created by the owner of a dashboard
 - **WHEN** the dashboard is restricted and its grants are all removed
 - **THEN** the next fire runs
+
+#### Scenario: An admin token demoted
+
+- **GIVEN** a report created by an admin API token on a restricted dashboard, and the token's stored role later changed to `viewer`
+- **WHEN** the next fire is claimed
+- **THEN** the job is paused with `access_lost`
 
 #### Scenario: A job on a hidden dashboard
 
@@ -125,15 +188,15 @@ Creating or changing an alert or a report SHALL need the role `editor` and `edit
 - **WHEN** the editor lists alerts and calls `GET`, `PATCH`, `POST .../run` on it
 - **THEN** the list omits it and the calls are `404` `alert_not_found`
 
-#### Scenario: A viewer's grant is not enough to send data out
+#### Scenario: A viewer's grant is not enough to send data out, and learns no widget type
 
 - **GIVEN** an editor with a `view` grant on a dashboard
-- **WHEN** the editor calls `POST /alerts` for one of its widgets
-- **THEN** the answer is `403` `forbidden`
+- **WHEN** the editor calls `POST /alerts` for a widget that exists, one that does not, and one that is not alertable
+- **THEN** all three answers are `403` `forbidden`
 
 ### Requirement: Groups travel with the actor
 
-`Actor` SHALL carry `groups` for a person of the identity provider: the values of `OIDC_GROUP_CLAIM` (default: the name of `OIDC_ROLE_CLAIM`), each at most 100 characters, at most 32, deduplicated and sorted; a longer list SHALL be cut and logged once as a count. The session cookie SHALL hold them inside the sealed value and SHALL stay under 4 096 bytes; a bearer JWT SHALL give them from its claim on each request. API tokens and the static token have none. A deleted grant SHALL take effect on the next request; a change of group membership at the provider SHALL take effect at the next sign-in, as the role does. A person who signs in or presents a bearer JWT (at most once in 10 minutes per id) SHALL be recorded in `people` with the display label and no email address, and `GET /api/v1/people?q=` SHALL list at most 20 of them to an `editor` or above.
+`Actor` SHALL carry `groups` for a person of the identity provider: the values of `OIDC_GROUP_CLAIM` (default: the name of `OIDC_ROLE_CLAIM`), each at most 100 characters, at most 32, deduplicated and sorted, kept as a deterministic prefix of that sorted list while their JSON is at most 2 400 bytes (the sealed cookie is about 4/3 of its JSON, `auth/seal.ts`); the rest SHALL be dropped and logged once as the counts kept and dropped. The session cookie SHALL hold them inside the sealed value and SHALL stay under 4 096 bytes with its attributes; a bearer JWT SHALL give them from its claim on each request. API tokens and the static token have none. A deleted grant SHALL take effect on the next request; a change of group membership at the provider SHALL take effect at the next sign-in, as the role does. A person who signs in or presents a bearer JWT (at most once in 10 minutes per id) SHALL be recorded in `people` with the display label, cut at the first `@` whichever claim it came from (`name`, `preferred_username` or `email`), and `GET /api/v1/people?q=` SHALL list at most 20 of them to an `editor` or above.
 
 #### Scenario: A group grant reaches a signed-in person
 
@@ -144,12 +207,12 @@ Creating or changing an alert or a report SHALL need the role `editor` and `edit
 #### Scenario: A very large claim
 
 - **WHEN** a person signs in with 200 groups of 100 characters
-- **THEN** the sign-in succeeds, 32 sorted groups are kept, one warning with the count is logged and the cookie is under 4 096 bytes
+- **THEN** the sign-in succeeds, a prefix of the sorted groups within 2 400 bytes is kept, one warning with the counts is logged and the cookie, attributes included, is under 4 096 bytes
 
-#### Scenario: No email
+#### Scenario: No email in any label
 
-- **WHEN** a person whose `preferred_username` is an address signs in and `GET /people?q=` is called
-- **THEN** the label has the part before `@` only
+- **WHEN** three people sign in whose `name`, `preferred_username` and `email` claim respectively is an address, and `GET /people?q=`, the session label, the audit and a grant list are read
+- **THEN** every label is the part before the first `@` (`user` when that is empty), whichever claim was picked
 
 ### Requirement: Migration changes nothing that is visible
 
