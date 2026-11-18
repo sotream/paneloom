@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Static checks of the production image: configuration, labels, contents and size.
-# Usage: scripts/check-image.sh IMAGE. It starts no container; it only creates one stopped container to read the files
+# Usage: scripts/check-image.sh IMAGE. A release image sets all of EXPECT_VERSION, EXPECT_REVISION and EXPECT_CREATED (the
+# label values it was built with); with none set the labels must be the defaults of a build without arguments.
+# It starts no container; it only creates one stopped container to read the files
 # and removes it again.
 set -euo pipefail
 
@@ -31,11 +33,17 @@ cfg() { docker image inspect "$image" --format "{{json $1}}"; }
 [ "$(cfg .Config.Healthcheck.Test | jq -c .)" = '["CMD","/nodejs/bin/node","/app/dist/cli.js","healthcheck"]' ] || fail "healthcheck"
 pass "user, workdir, port, entrypoint, command, stop signal, healthcheck"
 
-# labels: the defaults of a build without arguments
+# labels: the defaults of a build without arguments, or the release values (all three or none)
+set_n=0
+for v in EXPECT_VERSION EXPECT_REVISION EXPECT_CREATED; do [ -z "${!v:-}" ] || set_n=$((set_n + 1)); done
+[ "$set_n" = 0 ] || [ "$set_n" = 3 ] || fail "set all of EXPECT_VERSION, EXPECT_REVISION and EXPECT_CREATED, or none"
+want_version="${EXPECT_VERSION:-0.0.0-dev}"
+want_revision="${EXPECT_REVISION:-unknown}"
+want_created="${EXPECT_CREATED:-1970-01-01T00:00:00Z}"
 label() { cfg .Config.Labels | jq -r --arg k "org.opencontainers.image.$1" '.[$k] // ""'; }
-[ "$(label version)" = "0.0.0-dev" ] || fail "label version"
-[ "$(label revision)" = "unknown" ] || fail "label revision"
-[ "$(label created)" = "1970-01-01T00:00:00Z" ] || fail "label created"
+[ "$(label version)" = "$want_version" ] || fail "label version is not $want_version"
+[ "$(label revision)" = "$want_revision" ] || fail "label revision is not $want_revision"
+[ "$(label created)" = "$want_created" ] || fail "label created is not $want_created"
 [ "$(label title)" = "Paneloom" ] || fail "label title"
 [ "$(label source)" = "https://github.com/sotream/paneloom" ] || fail "label source"
 [ "$(label licenses)" = "NOASSERTION" ] || fail "label licenses"
