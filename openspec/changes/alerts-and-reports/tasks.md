@@ -39,7 +39,7 @@ Nothing here starts until the owner approves this change and the lead has confir
 - [x] 5.2 `jobs/report.ts`: the selection, the sequential runs under the 300 s deadline, the lines, `ok` / `partial` / `error`, nothing sent for an error or a skip. Tests: default selection and layout order, a failing card among good ones, all failing, an empty table, a percent and a currency.
 - [x] 5.3 `jobs/deliver.ts`: the delivery claim, the send through the two senders with the budgets (fail closed), the retry schedule, permanent and transient classes, the stale and dropped cases, the `notify` audit entry, the metrics, the log lines without content. Repro: the crash after the send re-sends with the same id and body (kill the claimer between the response and the update); a spent budget is `blocked` and retried; the log canaries; the audit canaries.
 - [x] 5.4 The `alert` and `report` audit entries come from the run path; the job-state `job` entries are written by the API (pull request 6).
-- [ ] 5.5 `pnpm check` through `heavy.sh`, `pnpm test:integration`.
+- [x] 5.5 `pnpm check` through `heavy.sh`, `pnpm test:integration`.
 
 ## 6. The API (pull request 6, about 1.4k lines)
 
