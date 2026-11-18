@@ -142,7 +142,7 @@ describe("readConnection: forms", () => {
   it("unknown keys and the type", () => {
     expect(issuesOf(() => reg({ ...fields, x: 1 }))).toEqual([{ path: "/x", message: "Unknown key." }]);
     expect(issuesOf(() => readConnection({ name: "N", ...fields }, "register")).map((i) => i.path)).toEqual(["/type"]);
-    expect(issuesOf(() => reg({ ...fields, type: "mysql" })).map((i) => i.path)).toEqual(["/type"]);
+    expect(issuesOf(() => reg({ ...fields, type: "oracle" })).map((i) => i.path)).toEqual(["/type"]);
   });
   it("every field rule: values accepted and refused", () => {
     const bad = (k: string, v: unknown) => issuesOf(() => reg({ ...fields, [k]: v })).map((i) => i.path);

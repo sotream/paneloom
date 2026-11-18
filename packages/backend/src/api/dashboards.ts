@@ -1,6 +1,6 @@
 import { filterCompileOptions, filterRunQuery } from "./filter-run.js";
 import type { FastifyInstance } from "fastify";
-import { DataError, displaySql } from "@paneloom/data";
+import { DataError, displaySql, mysqlDialect, postgresDialect } from "@paneloom/data";
 import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
 import { checkDocument, insertAudit, introspect } from "./access.js";
 import { adapterFor, type ApiDeps } from "./context.js";
@@ -223,7 +223,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
         [d.id, d.current_version, widget.id],
       );
       const requests: RequestLine[] = rows.map((r) => ({ kind: r.widget_id === null ? "request" : "edit", text: r.request }));
-      const sql = sqlForReading(compiled, source.type === "csv" ? schema.namespace : undefined);
+      const sql = sqlForReading(compiled, source.type === "csv" ? schema.namespace : undefined, source.type === "mysql" ? mysqlDialect : postgresDialect);
       const { forAi, parts } = buildForAiParts({
         widget, sql, sourceName: source.name, schema, redactColumns: settings.redactColumns, requests,
         dashboardFilters: effective.result?.applied.map((a) => a.text) ?? [],

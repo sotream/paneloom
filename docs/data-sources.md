@@ -24,13 +24,15 @@ A `mysql` source is checked at registration the way a PostgreSQL one is: the ada
 
 MariaDB names `REPLICATION CLIENT` `BINLOG MONITOR` (and `REPLICATION SLAVE ADMIN`, `SLAVE MONITOR` and similar from 10.5). The check does not know those names, so they count as privileges that change data and **refuse the role**: do not give the reading account `BINLOG MONITOR`, or any privilege that is not in the harmless list above. On MySQL and MariaDB the read-only transaction does not stop `SELECT ... INTO OUTFILE`, `GET_LOCK`, user variables or writes to temporary tables; the SQL check and this account check are what stop them.
 
+Text comparison follows the collation of the column on MySQL and MariaDB: under the usual case-insensitive collations (`utf8mb4_0900_ai_ci`, `utf8mb4_general_ci`) `eq`, `in` and `not_in` treat `Paid` and `paid` as one value, `count_distinct`, `GROUP BY` and the distinct counts of the schema count them once, and under an accent-insensitive collation `é` and `e` are one, where PostgreSQL compares exactly. `contains` and `starts_with` ignore case on both. A `DATETIME` column has no time zone and is read as UTC (the session time zone is `+00:00`, so a `TIMESTAMP` is read in UTC too); a database that stores local time is bucketed by its local clock. A `tinyint(1)` column is a boolean, with any non-zero value true. A number filter is sent as a double, so an equality on a `DECIMAL` with more than 15 significant digits can miss.
+
 ## Read-only enforcement
 
 Five layers, each tested on its own:
 
 1. The query language has no write form: `QuerySpec` allows a closed set of aggregations, operators and buckets, nothing else.
 2. `execute` runs only a `Compiled` object that `compile` produced; copies and hand-made objects are refused (`invalid_compiled`).
-3. `assertSingleSelect` checks the SQL text against the small token set the compiler writes (`not_a_select`).
+3. `assertSingleSelect` checks the SQL text against the small token set the compiler writes (`not_a_select`). It accepts one join form and no other: `LEFT JOIN <schema>.<table> AS <name> ON <a>.<k> = <b>.<k> [AND ...]`, one to four times, after `FROM <schema>.<table>`; a comma join, `INNER`, `RIGHT`, `CROSS`, `NATURAL`, `USING`, a subselect or any other `ON` condition is refused.
 4. Every session has `default_transaction_read_only = on`, and every query runs in an explicit `BEGIN READ ONLY` transaction that is always rolled back.
 5. The database role, ideally the one above, which refuses writes on its own.
 
@@ -75,7 +77,7 @@ Results are JSON values: integers, floats, `bigint` and `numeric` become numbers
 
 Every function rejects with a `DataError` (`code`, a one-line `message`, optional `path` and `sqlState`). Messages never contain passwords, host names, SQL text or data values. Codes:
 
-`invalid_config`, `connection_failed`, `connection_closed`, `invalid_limits`, `invalid_query`, `unknown_table`, `unknown_column`, `column_hidden`, `unknown_alias`, `duplicate_alias`, `type_mismatch`, `unsupported_capability`, `invalid_compiled`, `not_a_select`, `timeout`, `cancelled`, `permission_denied`, `read_only_violation`, `execution_failed`, `too_expensive`, `estimate_unavailable`, `csv_empty`, `csv_too_large`, `csv_too_many_rows`, `csv_too_many_columns`, `csv_cell_too_large`, `csv_too_many_cells`, `csv_malformed`, `csv_invalid_encoding`, `invalid_dataset_id`, `dataset_exists`, `dataset_not_found`, `sandbox_is_internal_store`.
+`invalid_config`, `connection_failed`, `connection_closed`, `invalid_limits`, `invalid_query`, `unknown_table`, `unknown_column`, `column_hidden`, `unknown_alias`, `duplicate_alias`, `join_no_relation`, `join_ambiguous`, `join_fan_out`, `join_limit`, `join_alias`, `join_disabled`, `type_mismatch`, `unsupported_capability`, `invalid_compiled`, `not_a_select`, `timeout`, `cancelled`, `permission_denied`, `read_only_violation`, `execution_failed`, `too_expensive`, `estimate_unavailable`, `csv_empty`, `csv_too_large`, `csv_too_many_rows`, `csv_too_many_columns`, `csv_cell_too_large`, `csv_too_many_cells`, `csv_malformed`, `csv_invalid_encoding`, `invalid_dataset_id`, `dataset_exists`, `dataset_not_found`, `sandbox_is_internal_store`.
 
 A failure to connect also carries `details.reason` (not in `toJSON`, never any host, user, password, certificate or driver text): `host_unreachable`, `auth_failed`, `database_missing`, `schema_missing`, `ssl_required`, `ssl_unsupported`, `certificate_untrusted`, `ssl_failed` or `other`. The adapter chooses it from the driver error's `code` and, to tell an SSL refusal from a wrong password, its text (`parseUrlParts`, `connectionReasons` and `validateCaCertificate` are exported).
 
@@ -99,7 +101,7 @@ const report = await runConformance({
 console.log(report.ok, report.results);
 ```
 
-The suite does not need a test runner. The 23 checks, in order: `introspect.shape`, `introspect.samples`, `compile.shape`, `compile.rejects-unknown`, `compile.unsupported-capability`, `compile.parameters-only`, `compile.injection-corpus`, `compile.distinct`, `execute.results`, `execute.null-order`, `execute.buckets`, `execute.types`, `execute.row-cap`, `execute.timeout`, `execute.cancel`, `execute.reusable`, `estimate.shape`, `estimate.guard`, `readonly.forged-compiled`, `readonly.write-forms`, `readonly.attempt-write`, `connect.invalid`, `close.idempotent`. A check that needs a missing optional hook, or an adapter without `estimate` (the two `estimate.*` checks), is reported as skipped.
+The suite does not need a test runner. The 26 checks, in order: `introspect.shape`, `introspect.samples`, `compile.shape`, `compile.rejects-unknown`, `compile.unsupported-capability`, `compile.parameters-only`, `compile.injection-corpus`, `compile.distinct`, `execute.results`, `execute.null-order`, `execute.buckets`, `execute.types`, `execute.row-cap`, `execute.timeout`, `execute.cancel`, `execute.reusable`, `compile.joins`, `execute.joins`, `execute.join-row-count`, `estimate.shape`, `estimate.guard`, `readonly.forged-compiled`, `readonly.write-forms`, `readonly.attempt-write`, `connect.invalid`, `close.idempotent`. A check that needs a missing optional hook, or an adapter without `estimate` (the two `estimate.*` checks), is reported as skipped.
 
 ### The `Dialect`
 

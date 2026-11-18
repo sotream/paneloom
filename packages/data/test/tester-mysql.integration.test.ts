@@ -222,7 +222,7 @@ describe("a hostile or stalled server (in-process)", () => {
     }
   }, 30_000);
 
-  it.fails("BUG: a server that stops answering after the handshake: connect does not reject within 15 s", async () => {
+  it("a server that stops answering after the handshake: connect rejects within 15 s and no session stays open", async () => {
     const f = await fakeMysql({ onQuery: () => true });
     try {
       const t0 = Date.now();
@@ -332,8 +332,8 @@ for (const server of SERVERS) {
         }
       });
 
-      it.fails("BUG: verify-full against a self-signed certificate gives reason other, not certificate_untrusted (servers with TLS)", async () => {
-        if (!serverTls) throw new Error("this server has no TLS: the case does not apply"); // keeps the expected failure on servers without TLS
+      it("verify-full against a self-signed certificate gives certificate_untrusted (servers with TLS)", async () => {
+        if (!serverTls) return; // this server has no TLS: the case does not apply (ssl_unsupported is asserted above)
         const tls = await err(adapter.connect({ url: url("pt_reader", "pt_fx", "?sslmode=verify-full") }));
         expect([tls.code, tls.details?.reason]).toEqual(["connection_failed", "certificate_untrusted"]);
       });

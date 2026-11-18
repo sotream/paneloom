@@ -71,8 +71,8 @@ describe("DataError", () => {
     expect(JSON.parse(JSON.stringify(new DataError("timeout", "x")))).toEqual({ code: "timeout", message: "x" });
   });
   it("code list", () => {
-    expect(dataErrorCodes).toHaveLength(33);
-    expect(new Set(dataErrorCodes).size).toBe(33);
+    expect(dataErrorCodes).toHaveLength(39);
+    expect(new Set(dataErrorCodes).size).toBe(39);
   });
 });
 

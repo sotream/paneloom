@@ -51,7 +51,11 @@ The source URL in the dump points at a throwaway database that no longer exists.
 
 ## Generation `0014-v2`
 
-`store-0014-v2.sql` is the store written by the code before migration `0015` (the tables of jobs, notifications and webhook destinations, and the `audit.kind` check allows `alert`, `report`, `notify` and `job`): migrations up to `0014_audit_export`, the same rows as `0013-v2`, dashboards at version 2. It was made like `0013-v2`: restoring `store-0013-v2.sql` into a throwaway PostgreSQL 18 database, applying migration `0014` with the built code of `main` at `e3704c4` (`paneloom-backend migrate`, with `0015` not yet written) and dumping it with the same `pg_dump` options and clean-up (the psql-only `\restrict` lines and `SET transaction_timeout` removed; no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0014.integration.test.ts`.
+`store-0014-v2.sql` is the store written by the code before migration `0015` (`sources.type` allows `mysql`, and `sources.flavor`): migrations up to `0014_audit_export`, the same rows as `0013-v2`, dashboards at version 2. It was made like `0013-v2`: restoring `store-0013-v2.sql` into a throwaway PostgreSQL 18.6 database, applying migration `0014` with the built code of `main` at `e3704c4` (`paneloom-backend migrate`, with `0015` held back) and dumping it with the same `pg_dump` options and clean-up (no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0014.integration.test.ts`.
+
+## Generation `0015-v2`
+
+`store-0015-v2.sql` is the store written by the code before migration `0016` (the tables of jobs, notifications and webhook destinations, and the `audit.kind` check allows `alert`, `report`, `notify` and `job`): migrations up to `0015_source_mysql`, the same rows as `0014-v2`, dashboards at version 2. It was made like `0014-v2`: restoring `store-0014-v2.sql` into a throwaway PostgreSQL 18 database, applying migration `0015` with the built code of `main` at `5cad429` (`paneloom-backend migrate`, with `0016` held back) and dumping it with the same `pg_dump` options and clean-up (the psql-only `\restrict` lines and `SET transaction_timeout` removed; no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0015.integration.test.ts`.
 
 ## Make it again
 

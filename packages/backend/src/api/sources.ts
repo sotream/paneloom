@@ -5,7 +5,7 @@ import { describeEgress, modelNameOf } from "@paneloom/model";
 import { DataError, dropDataset, loadCsv, type Connection, type SessionInfo } from "@paneloom/data";
 import { encryptSecret } from "../crypto.js";
 import { rank, SAMPLES_ROLE } from "../auth/roles.js";
-import { audit, insertAudit, introspect, reasonOf, withSource, type Unreachable } from "./access.js";
+import { audit, insertAudit, introspect, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
 import { readConnection } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import { findSource, getSettings, sourceView } from "./store.js";
@@ -41,7 +41,7 @@ const assertReadOnly = (info: SessionInfo): void => {
  * A source role that can change data is refused: the database layer of the read-only guarantee needs a role that cannot (audit L4).
  * Returns the warnings of a role that can only create tables (`CREATE` on the schema or the database): the source connects.
  */
-async function assertReadOnlyRole(deps: ApiDeps, row: SourceRow, onUnreachable: Unreachable): Promise<{ code: string; schema: string }[]> {
+async function assertReadOnlyRole(deps: ApiDeps, row: SourceRow, onUnreachable: Unreachable): Promise<{ warnings: { code: string; schema: string }[]; flavor: "mysql" | "mariadb" | null }> {
   return withSource(
     deps,
     row,
@@ -54,7 +54,8 @@ async function assertReadOnlyRole(deps: ApiDeps, row: SourceRow, onUnreachable: 
         throw err;
       }
       assertReadOnly(info);
-      return info.roleCanCreate ? [{ code: "role_can_create", schema: row.pg_schema ?? "public" }] : [];
+      const flavor = info.flavor === "mysql" || info.flavor === "mariadb" ? info.flavor : null;
+      return { warnings: info.roleCanCreate ? [{ code: "role_can_create", schema: row.pg_schema ?? "public" }] : [], flavor };
     },
     onUnreachable,
   );
@@ -99,6 +100,24 @@ function commonKeys() {
   return { got, read };
 }
 
+/** `422 source_unreachable` with the reason and, for `auth_unsupported` when the adapter named it, the plugin; nothing else of the connection. */
+const unreachable422: Unreachable = (reason, plugin) =>
+  new ApiError(422, "source_unreachable", "The data source could not be reached.", { reason: reason ?? "other", ...(plugin !== undefined ? { plugin } : {}) });
+
+/** The view of a source, with `capabilities: { estimate: false }` when the cost guard is on and the adapter of its type cannot estimate. */
+function viewOf(deps: ApiDeps, row: SourceRow) {
+  const g = deps.config.queryGuard;
+  const guarded = g.maxCost !== 0 || g.maxEstimatedRows !== 0;
+  const estimates = (): boolean => {
+    try {
+      return adapterFor(deps, row).estimate !== undefined;
+    } catch {
+      return true; // no adapter to ask: say nothing
+    }
+  };
+  return sourceView(row, guarded && !estimates() ? { estimate: false } : undefined);
+}
+
 /** The probe of `POST /sources/test` ends, connection closed, within this time. */
 const PROBE_DEADLINE_MS = 20_000;
 
@@ -106,37 +125,37 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   route("/api/v1/sources", {
     GET: async () => {
       const { rows } = await deps.pool.query<SourceRow>("SELECT * FROM sources ORDER BY created_at, id");
-      return { sources: rows.map(sourceView) };
+      return { sources: rows.map((r) => viewOf(deps, r)) };
     },
     POST: async (req, reply) => {
       const common = commonKeys();
-      const { connection } = readConnection(req.body, "register", common.read);
+      const { connection, type } = readConnection(req.body, "register", common.read);
       const { name, key, currency } = common.got;
       if (key !== undefined && (await keyTaken(deps, key))) throw KEY_TAKEN();
       const id = randomUUID();
       const secretKey = deps.config.secretKey;
       const row = {
-        id, key: key ?? deriveSourceKey(name), name, type: "postgres", config_ciphertext: encryptSecret(secretKey, id, connection.url),
+        id, key: key ?? deriveSourceKey(name), name, type, flavor: null, config_ciphertext: encryptSecret(secretKey, id, connection.url),
         ca_ciphertext: connection.ca === undefined ? null : encryptSecret(secretKey, `${id}:ca`, connection.ca), role_warnings: null,
         pg_schema: connection.schema, dataset_id: null, dataset: null, currency, created_at: new Date(),
       } satisfies SourceRow;
       // proves the connection and the schema before anything is stored; the answer names the reason and nothing of the connection
-      const unreachable: Unreachable = (reason) => new ApiError(422, "source_unreachable", "The data source could not be reached.", { reason: reason ?? "other" });
-      let warnings: Awaited<ReturnType<typeof assertReadOnlyRole>>;
+      let warnings: { code: string; schema: string }[];
+      let flavor: SourceRow["flavor"];
       try {
-        await introspect(deps, row, {}, unreachable);
-        warnings = await assertReadOnlyRole(deps, row, unreachable);
+        await introspect(deps, row, {}, unreachable422);
+        ({ warnings, flavor } = await assertReadOnlyRole(deps, row, unreachable422));
         await insertWithKey(deps, key, name, async (k) => {
           await deps.pool.query(
-            "INSERT INTO sources (id, key, name, type, config_ciphertext, ca_ciphertext, role_warnings, pg_schema, currency) VALUES ($1, $2, $3, 'postgres', $4, $5, $6, $7, $8)",
-            [id, k, name, row.config_ciphertext, row.ca_ciphertext, warnings.length > 0 ? JSON.stringify(warnings) : null, connection.schema, currency],
+            "INSERT INTO sources (id, key, name, type, flavor, config_ciphertext, ca_ciphertext, role_warnings, pg_schema, currency) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+            [id, k, name, type, flavor, row.config_ciphertext, row.ca_ciphertext, warnings.length > 0 ? JSON.stringify(warnings) : null, connection.schema, currency],
           );
         });
       } catch (err) {
         await deps.pools.drop(id); // a refused source, or one that was not stored, keeps no pool
         throw err;
       }
-      return reply.code(201).send(sourceView(await findSource(deps.pool, id)));
+      return reply.code(201).send(viewOf(deps, await findSource(deps.pool, id)));
     },
   });
 
@@ -144,28 +163,28 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   // never the host, port, user, database, password, certificate or URL.
   route("/api/v1/sources/test", {
     POST: async (req) => {
-      const { connection } = readConnection(req.body, "test");
+      const { connection, type } = readConnection(req.body, "test");
       const started = performance.now();
       const done = (ok: boolean, reason?: string) => deps.log.info({ actor: req.actor?.id, ok, ...(reason ? { reason } : {}), durationMs: Math.round(performance.now() - started) }, "source test");
-      const unreachable: Unreachable = (reason) => new ApiError(422, "source_unreachable", "The data source could not be reached.", { reason: reason ?? "other" });
+      const unreachable = unreachable422;
       const state: { conn?: Connection; late?: boolean } = {};
       const work = (async () => {
         let conn: Connection;
         try {
-          conn = await adapterFor(deps, { type: "postgres" }).connect(connection);
+          conn = await adapterFor(deps, { type }).connect(connection);
         } catch (err) {
-          if (err instanceof DataError) throw unreachable(reasonOf(err));
+          if (err instanceof DataError) throw unreachable(reasonOf(err), pluginOf(err));
           throw err;
         }
         state.conn = conn;
         try {
           if (state.late) throw unreachable("other");
-          const schema = await adapterFor(deps, { type: "postgres" }).introspect(conn);
+          const schema = await adapterFor(deps, { type }).introspect(conn);
           // the same refusal as a registration: a role that can change data is not tested as if it could be used
-          assertReadOnly(await sessionOf(deps, { type: "postgres" }, conn));
+          assertReadOnly(await sessionOf(deps, { type }, conn));
           return { ok: true, tables: schema.tables.length, ...(schema.truncated ? { truncated: true } : {}) };
         } catch (err) {
-          if (err instanceof DataError) throw unreachable(reasonOf(err));
+          if (err instanceof DataError) throw unreachable(reasonOf(err), pluginOf(err));
           throw err;
         } finally {
           await conn.close().catch(() => undefined);
@@ -195,7 +214,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   });
 
   route("/api/v1/sources/:id", {
-    GET: async (req) => sourceView(await findSource(deps.pool, (req.params as { id: string }).id)),
+    GET: async (req) => viewOf(deps, await findSource(deps.pool, (req.params as { id: string }).id)),
     // the one field of a source that can change: the currency its widgets format money values with
     PATCH: async (req) => {
       const source = await findSource(deps.pool, (req.params as { id: string }).id);
@@ -205,7 +224,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       if (issues.length > 0 || currency === undefined) throw invalid(issues.length > 0 ? issues : [{ path: "/currency", message: "Required." }]);
       await deps.pool.query("UPDATE sources SET currency = $2 WHERE id = $1", [source.id, currency]);
       deps.log.info({ sourceId: source.id, currency, actor: req.actor?.id }, "source currency changed");
-      return sourceView(await findSource(deps.pool, source.id));
+      return viewOf(deps, await findSource(deps.pool, source.id));
     },
     DELETE: async (req, reply) => {
       const source = await findSource(deps.pool, (req.params as { id: string }).id);

@@ -6,15 +6,49 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ### Alerts and reports, the foundation (`alerts-and-reports`, PR 2)
 
-- **Not usable yet:** no route, no scheduler. Migration `0015_alerts_reports.sql` (additive: `jobs`, `job_webhooks`, `webhook_destinations`, `job_runs`, `deliveries`, and the `audit.kind` check allows `alert`, `report`, `notify`, `job`; it briefly locks `audit`) with the upgrade fixture `store-0014-v2.sql`. `jobs` keeps `last_trigger_at` and `last_notice_at`, the two timestamps of the alert reducer.
+- **Not usable yet:** no route, no scheduler. Migration `0016_alerts_reports.sql` (additive: `jobs`, `job_webhooks`, `webhook_destinations`, `job_runs`, `deliveries`, and the `audit.kind` check allows `alert`, `report`, `notify`, `job`; it briefly locks `audit`) with the upgrade fixture `store-0014-v2.sql`. `jobs` keeps `last_trigger_at` and `last_notice_at`, the two timestamps of the alert reducer.
 - **Configuration:** `SCHEDULER_*`, `JOBS_*`, `SMTP_*` (the password through `SMTP_PASSWORD` or `_FILE`), `WEBHOOK_*`, `NOTIFY_*` and `RATE_LIMIT_JOB_ACTIONS`, each validated at start with the variable named in the error and no secret in a message. `docs/configuration.md` has the rows.
 - **Audit, roles, metrics:** `AuditEntry.kind` and `ExecuteOptions.kind` accept the new kinds (a `notify` or `job` entry has no source and is not a run in `paneloom_runs_total`); `GET /runs?kind=` takes them; `Actor.kind` gains `job` (never built by authentication); `JOB_PERMISSIONS` holds the rows of the future routes (none for a viewer); the series `paneloom_job_runs_total`, `paneloom_alert_transitions_total`, `paneloom_notifications_total`, `paneloom_scheduler_claims_total`, the gauge `paneloom_scheduler_lag_seconds` and the new `limit` and `budget` values; the `job_action` window and `takeSend` (a send budget that fails closed).
 - **Dependency:** `nodemailer` 10.5.0, exact pin, no install script, not used yet.
 
+### Connect, Test and TLS for MySQL and MariaDB sources, backend (`mysql-adapter`, group 3)
+
+- **New:** `POST /api/v1/sources` and `POST /api/v1/sources/test` take `type: "mysql"` (MySQL and MariaDB, one type; the server detects the flavor and the source view has `flavor`). Fields or a `mysql://` URL, port 3306 by default, no `schema` (the database is the schema), `database` up to 64 characters and `user` up to 80; the URL accepts no query parameter but `sslmode` (`flags`, `ssl`, `socketPath`, `multipleStatements` and the rest are `400`). The SSL mode and the CA certificate follow the PostgreSQL rules; the URL and the certificate are sealed as before. The account check goes through `describeSession`: `422 source_role_writable` for an account that can change data (a different message when its grants could not be read), `warnings: [{ code: "role_can_create" }]` for one that can only create. A missing `type` in a test still means `postgres`.
+- **New:** the tenth reason `auth_unsupported` in a `422 source_unreachable`, with `plugin` (the name of the authentication plugin, only when it looks like an identifier) and nothing else of the driver's text. Migration `0015_source_mysql` widens the `sources.type` check and adds `sources.flavor`; the upgrade fixture of the store before it is `store-0014-v2.sql`.
+- **New:** a source view has `capabilities: { "estimate": false }` when the cost guard is on and the source's adapter cannot estimate (today none: the PostgreSQL and MySQL adapters can). "Copy for AI" fills the parameters of a MySQL source as MySQL literals.
+- **Fixed:** the plugin name of an `auth_unsupported` error was lost when the driver ended it with a full stop ("... unknown plugin x_plugin. See ...").
+- **Fixed:** a MySQL or MariaDB server that stops answering after the handshake no longer holds `connect` open: the whole connect check has one hard deadline of 10 seconds that destroys the session; and a `verify-full` connection to a server with a self-signed certificate is `certificate_untrusted` (the driver's `HANDSHAKE_SSL_ERROR` is read by its cause or Node's text), not `other`.
+- **Spec corrections** (`mysql-adapter-corrections`, added): `tinyint(1) unsigned` is a number on MySQL 8.4 (the server drops the width) and a boolean on MariaDB; MariaDB's `BINLOG MONITOR` stays a refused privilege.
+- **Docs:** `docs/api.md` (the `mysql` fields, `flavor`, the ten reasons, `plugin`), the OpenAPI summaries, `docs/data-sources.md` (collation, time zone and types of MySQL and MariaDB), `docs/threat-model.md` (a hostile server asking for a local file). The Connect dialog's type choice is not in this change (it waits for the designer).
+- **Tests:** unit tests for the field and URL forms; integration tests against real MySQL and MariaDB (`MYSQL_TEST_URL`, `MARIADB_TEST_URL`; skipped when unset) and against a stand-in server that asks for an unknown authentication plugin.
+
+### Unhashed public files get a one-day cache
+
+- **Fixed:** `/favicon.svg` was sent with `max-age=31536000, immutable`, so a changed favicon stayed stale for a year. It now has `public, max-age=86400`; only the hashed files under `/assets/` keep `immutable`. `index.html` is unchanged (`no-cache`).
+
+
+### Outbound safety libraries for alerts and reports (`alerts-and-reports`, pull request 3)
+
+- **Backend, nothing wired in:** `packages/backend/src/notify/` holds the address deny list and `WEBHOOK_ALLOWED_NETWORKS` parsing, the webhook URL rules, a webhook sender on `node:https` (one resolution per attempt, every address vetted, the socket opened to a vetted address, no redirect, 10 s total, 16 KiB response cap, class-only results), HMAC-SHA256 signing with rotation and a verify helper, the recipient and domain checks, the typed `Notice` and its text and JSON renderers. No dependency was added; the mail library, routes, store and config come in later pull requests.
+### The designer's text round: delete and revoke dialogs, token expiry options (`designer-text-round`)
+
+- **Delete dashboard:** the body reads "The dashboard and its version history will be deleted. This can’t be undone." (no bold name; the title keeps the name in curly quotes), button "Delete dashboard".
+- **Revoke token:** body "Apps and scripts using <name> will lose access immediately. This can’t be undone.", button "Revoke token".
+- **Token expiry:** the options are "30 days", "90 days" (default), "1 year" (365) and "No expiration"; the list shows "Expires 17 Nov 2027" or "Never expires", the created dialog "expires 17 Nov 2027" or "never expires" (day, short English month, year, one style everywhere). The API is unchanged.
 ### The static P in the top bar and the new favicon (`static-logo-favicon`)
 
 - **Added:** the designer's static P is drawn inline before the text "Paneloom" in the top bar (`currentColor`, hidden from assistive technology, no request); the favicon is her new `favicon.svg`, which follows the browser's light/dark. Her light and dark P files are in `docs/images/`. All four files are byte for byte hers; the animated logo stays on the first-run screen. The CSP and `static.ts` are unchanged.
 - **Spec:** the top-bar rule of `animated-logo` now allows the static P (new requirement "The static P and the favicon").
+
+### The designer's build review of 17 November, quick wins (`review-fixes-1`)
+
+- **Selection:** the selected widget and the Ask AI chip are one state; the chip's ×, a click on the empty canvas and Escape clear it, and the inspector closes with it. The selected card is the shell's own selected state; `accent-wash` stays the "changed through the chat" highlight only. The app's own focus rings (the page, a source row, a dashboard card, the Edit tab's fields, the autofill ring) are the ink ring of the design system now.
+- **Forms:** browser autofill no longer paints a field yellow. A newly added source is washed once with `accent-wash` (reduced-motion safe) and its row is framed only for `:focus-visible`; "View data" is the row's link only, not repeated in its menu.
+- **Upload CSV:** the Name is made human from the file name ("Ariel product metrics" for `ariel_product_metrics.csv`); the sandbox sentence is an `info` Notice; the currency field reads "Show money values in" with "Formatting only, nothing is converted. You can change it later."
+- **Inspector:** a long SQL line wraps instead of being cut. History merges pin and unpin of one field into one row (nothing for a net zero) and an undo reads "Undo: unpinned "Title""; the Undo button is named the same way.
+- **Settings -> General:** Theme is a `SegmentedControl` (System, Light, Dark); the model reads "Claude Sonnet 5.5 · Anthropic" (made from the provider and model of the settings answer) with a link to Data & privacy.
+- **Dashboards:** the card's "⋯" menu has Rename (in place) and Duplicate, for editors and admins; no new route.
+- **Not changed:** the inspector rule (beside the canvas only while it keeps 960 px); see the pull request.
 
 ### The scheduler core, the pure parts (`alerts-and-reports`, PR 4a)
 

@@ -92,7 +92,7 @@ describe("registering with the fields and with the URL", () => {
     expect(await paths({ name: "N", type: "postgres" })).toEqual(["/url"]);
     expect(await paths({ name: "N", type: "postgres", host: "h" })).toEqual(["/database", "/user", "/password"]);
     expect(await paths({ type: "postgres", ...fields() })).toEqual(["/name"]);
-    expect(await paths({ name: "N", type: "mysql", ...fields() })).toEqual(["/type"]);
+    expect(await paths({ name: "N", type: "oracle", ...fields() })).toEqual(["/type"]);
     expect(await paths({ name: "N", type: "postgres", ...fields(), key: "CRM" })).toEqual(["/key"]);
     expect(await paths({ name: "N", type: "postgres", ...fields(), x: 1 })).toEqual(["/x"]);
     expect(await count("sources")).toBe(0);

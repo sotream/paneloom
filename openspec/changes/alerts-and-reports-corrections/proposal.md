@@ -7,7 +7,7 @@ Two points of the merged text of `alerts-and-reports` that the implementation of
 
 ## What Changes
 
-- `internal-store`: the two columns replace `last_notified_at` in the table `jobs` (migration `0015_alerts_reports.sql`).
+- `internal-store`: the two columns replace `last_notified_at` in the table `jobs` (migration `0016_alerts_reports.sql`).
 - `alerts`: the reset keeps the notice timestamps; a scenario shows the cooldown holding after a reset.
 - Code: already so in `resetAlert`; pull request 2 adds a test.
 

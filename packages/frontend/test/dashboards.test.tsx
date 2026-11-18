@@ -50,14 +50,13 @@ describe("dashboards page", () => {
     const { user } = renderApp(api, { hash: "#/dashboards" });
     await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
     const items = screen.getAllByRole("menuitem");
-    expect(items.map((i) => i.textContent)).toEqual(["Copy link", "Delete dashboard"]);
+    expect(items.map((i) => i.textContent)).toEqual(["Rename", "Duplicate", "Copy link", "Delete dashboard"]);
     // Delete is last, after a divider, in the danger tone
-    expect(items[1]!.className).toContain("pl-menu-item--danger");
+    expect(items[3]!.className).toContain("pl-menu-item--danger");
     expect(screen.getByRole("menu").querySelector('[role="separator"]')).toBeTruthy();
-    await user.click(items[1]!);
+    await user.click(items[3]!);
     const d = screen.getByRole("alertdialog", { name: "Delete “CRM overview”?" });
-    expect(within(d).getByText("CRM overview", { selector: "strong" })).toBeTruthy();
-    expect(document.getElementById(d.getAttribute("aria-describedby")!)!.textContent).toBe("This removes CRM overview and its history. This can’t be undone.");
+    expect(document.getElementById(d.getAttribute("aria-describedby")!)!.textContent).toBe("The dashboard and its version history will be deleted. This can’t be undone.");
     expect(within(d).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).toEqual(["Close", "Cancel", "Delete dashboard"]);
     expect(document.activeElement).toBe(within(d).getByRole("button", { name: "Cancel" }));
     expect(within(d).getByRole("button", { name: "Delete dashboard" }).className).toContain("pl-button--danger");
@@ -65,6 +64,48 @@ describe("dashboards page", () => {
     await waitFor(() => expect(screen.queryByRole("link", { name: "CRM overview" })).toBeNull());
     await waitFor(() => expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1));
     expect(screen.getByRole("link", { name: "Pipeline" })).toBeTruthy();
+  });
+
+  const REC = { id: "d1", sourceId: "s1", title: "CRM overview", version: 3, updatedAt: "x", dashboard: { version: 2, title: "CRM overview", widgets: [] } };
+
+  it("Rename on the card edits the title in place and saves a new version; Escape cancels", async () => {
+    const api = setup();
+    api.on("GET", "/api/v1/dashboards/d1", { body: REC });
+    api.on("PUT", "/api/v1/dashboards/d1", (c) => ({ body: { ...REC, version: 4, dashboard: (c.body as { dashboard: unknown }).dashboard } }));
+    const { user } = renderApp(api, { hash: "#/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+    const input = (await screen.findByLabelText("Dashboard title")) as HTMLInputElement;
+    expect(document.activeElement).toBe(input);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByLabelText("Dashboard title")).toBeNull();
+    expect(api.callsTo("PUT", "/api/v1/dashboards/d1")).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Actions for CRM overview" }));
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+    await user.clear(await screen.findByLabelText("Dashboard title"));
+    await user.type(screen.getByLabelText("Dashboard title"), "Sales{Enter}");
+    expect(await screen.findByRole("link", { name: "Sales" })).toBeTruthy();
+    expect((await api.waitForCalls("PUT", "/api/v1/dashboards/d1", 1))[0]!.body).toMatchObject({ baseVersion: 3, dashboard: { title: "Sales" } });
+  });
+
+  it("Duplicate on the card stores a copy on the same source and opens it", async () => {
+    const api = setup();
+    api.on("GET", "/api/v1/dashboards/d1", { body: REC });
+    api.on("POST", "/api/v1/dashboards", { status: 201, body: { ...REC, id: "d9", version: 1, title: "CRM overview (copy)" } });
+    api.on("GET", "/api/v1/dashboards/d9", { body: { ...REC, id: "d9", version: 1, title: "CRM overview (copy)" } });
+    const { user } = renderApp(api, { hash: "#/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
+    await user.click(screen.getByRole("menuitem", { name: "Duplicate" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/dashboards/d9"));
+    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 1))[0]!.body).toEqual({ sourceId: "s1", dashboard: { ...REC.dashboard, title: "CRM overview (copy)" } });
+  });
+
+  it("a viewer's card menu has no Rename or Duplicate", async () => {
+    const api = setup();
+    api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: "viewer", label: "Ada" } } });
+    const { user } = renderApp(api, { hash: "#/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Copy link"]);
   });
 
   it("copies the link of a dashboard and says Copied in the item", async () => {

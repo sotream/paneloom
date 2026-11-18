@@ -6,14 +6,17 @@ import type { SettingsRow, SourceRow } from "./context.js";
 
 type Db = pg.Pool | pg.PoolClient;
 
-export const sourceView = (r: SourceRow) => ({
+/** `capabilities` is `{ estimate: false }` when the cost guard is on and the adapter of the source cannot estimate; otherwise `undefined` and the key is absent. */
+export const sourceView = (r: SourceRow, capabilities?: { estimate: false }) => ({
   id: r.id,
   key: r.key,
   name: r.name,
   type: r.type,
   currency: r.currency,
   createdAt: r.created_at.toISOString(),
-  ...(r.type === "postgres" ? { hasCaCertificate: r.ca_ciphertext !== null } : {}),
+  ...(r.type === "postgres" || r.type === "mysql" ? { hasCaCertificate: r.ca_ciphertext !== null } : {}),
+  ...(r.type === "mysql" && r.flavor ? { flavor: r.flavor } : {}),
+  ...(capabilities ? { capabilities } : {}),
   ...(r.type === "csv" && r.dataset ? { dataset: r.dataset } : {}),
   // found when the source was connected and stored with it, so the list shows it after a reload
   ...(r.role_warnings && r.role_warnings.length > 0 ? { warnings: r.role_warnings } : {}),

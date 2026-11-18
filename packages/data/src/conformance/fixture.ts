@@ -15,6 +15,18 @@ const events: unknown[][] = [
   [12, "signup", 12, "2026-04-01T00:00:00Z", true, null],
 ];
 
+// the join tables: `orders` hold a key to `customers` (one NULL, one with no parent row: id 99) and two keys to `addresses`
+const customers: unknown[][] = [[1, "Ann", "EU"], [2, "Bob", "US"], [3, "Cy", "EU"]];
+const addresses: unknown[][] = [[1, "Berlin"], [2, "Austin"], [3, "Paris"]];
+const orders: unknown[][] = [
+  [1, 1, 1, 1, 10],
+  [2, 1, 1, 3, 20],
+  [3, 2, 2, 2, 30],
+  [4, null, 2, 2, 40], // the NULL key
+  [5, 99, 3, 3, 50], // the orphan: no customer 99
+  [6, 3, 3, 1, 60],
+];
+
 function deepFreeze<T>(v: T): T {
   if (typeof v === "object" && v !== null) for (const x of Object.values(v)) deepFreeze(x);
   return Object.freeze(v);
@@ -33,6 +45,15 @@ export const conformanceFixture = deepFreeze({
       columns: [col("id", "number"), col("email", "text")],
       rows: [[1, "a@example.com"], [2, "b@example.com"]],
     },
+    { name: "customers", columns: [col("id", "number"), col("name", "text"), col("region", "text")], rows: customers },
+    { name: "addresses", columns: [col("id", "number"), col("city", "text")], rows: addresses },
+    { name: "orders", columns: [col("id", "number"), col("customer_id", "number", true), col("billing_id", "number"), col("shipping_id", "number"), col("amount", "number")], rows: orders },
+  ],
+  // the foreign keys of the join tables as the fixture states them; the constraints themselves are not created yet, so the orphan row loads
+  relations: [
+    { name: "orders_customer_fk", from: "orders", to: "customers", columns: [{ from: "customer_id", to: "id" }], childIndexed: false },
+    { name: "orders_billing_fk", from: "orders", to: "addresses", columns: [{ from: "billing_id", to: "id" }], childIndexed: false },
+    { name: "orders_shipping_fk", from: "orders", to: "addresses", columns: [{ from: "shipping_id", to: "id" }], childIndexed: false },
   ],
 });
 export type ConformanceFixture = typeof conformanceFixture;

@@ -3,6 +3,7 @@ import { createAdapterRegistry as makeDefault } from "./registry-default.js";
 export { createPostgresAdapter, postgresCapabilities } from "./postgres/adapter.js";
 export type { PostgresConnection } from "./postgres/connection.js";
 export { createMysqlAdapter, mysqlCapabilities } from "./mysql/adapter.js";
+export { parseMysqlUrl } from "./mysql/tls.js";
 export type { MysqlConfig, MysqlConnection, MysqlSessionInfo } from "./mysql/connection.js";
 export type { PostgresConfig, PostgresSessionInfo } from "./postgres/connection.js";
 export { connectionReasons, validateCaCertificate, parseUrlParts, urlSslMode, MAX_CA_CHARS, MAX_CA_CERTS } from "./postgres/tls.js";
@@ -13,7 +14,7 @@ export type { DataErrorCode } from "./errors.js";
 export { defaultLimits } from "./types.js";
 export type {
   DataSourceAdapter, CompileOptions, Connection, Capabilities, Schema, SchemaTable, SchemaColumn, Compiled, Limits, QueryResult,
-  ResultColumn, JsonValue, IntrospectOptions, SessionInfo, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode,
+  ResultColumn, JsonValue, IntrospectOptions, SessionInfo, SchemaRelation, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode,
 } from "./types.js";
 export { postgresDialect } from "./dialect.js";
 export { mysqlDialect } from "./mysql/dialect.js";

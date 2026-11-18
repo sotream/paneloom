@@ -15,7 +15,13 @@ export const reasonOf = (err: unknown): string => {
   return typeof r === "string" && (connectionReasons as readonly string[]).includes(r) ? r : "other";
 };
 
-export type Unreachable = (reason?: string) => ApiError;
+/** The name of the authentication plugin the adapter named, for the one reason that has it (`auth_unsupported`); only a value that looks like an identifier. */
+export const pluginOf = (err: unknown): string | undefined => {
+  const p = err instanceof DataError && err.details?.["reason"] === "auth_unsupported" ? err.details["plugin"] : undefined;
+  return typeof p === "string" && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(p) ? p : undefined;
+};
+
+export type Unreachable = (reason?: string, plugin?: string) => ApiError;
 
 /** Which version of a source a pool was opened for: it changes when the stored address, the CA certificate, the schema or the dataset does. Never the address itself. */
 const versionOf = (source: SourceRow, schema: string): string =>
@@ -56,7 +62,7 @@ export async function withSource<T>(
     try {
       return await adapterFor(deps, source).connect({ ...target(), schema, maxConnections: deps.config.sourcePoolSize });
     } catch (err) {
-      if (err instanceof DataError) throw onUnreachable(reasonOf(err));
+      if (err instanceof DataError) throw onUnreachable(reasonOf(err), pluginOf(err));
       throw err;
     }
   };
@@ -64,7 +70,7 @@ export async function withSource<T>(
     try {
       return await fn(conn);
     } catch (err) {
-      if (err instanceof DataError && (err.code === "connection_failed" || err.code === "connection_closed")) throw onUnreachable(reasonOf(err));
+      if (err instanceof DataError && (err.code === "connection_failed" || err.code === "connection_closed")) throw onUnreachable(reasonOf(err), pluginOf(err));
       throw err;
     }
   });
@@ -87,7 +93,7 @@ export function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpt
           ...(opts.redactColumns?.length ? { redactColumns: opts.redactColumns.map((c) => (c.includes(".") ? c : `*.${c}`)) } : {}),
         });
       } catch (err) {
-        if (err instanceof DataError) throw (onUnreachable ?? unreachable)(reasonOf(err));
+        if (err instanceof DataError) throw (onUnreachable ?? unreachable)(reasonOf(err), pluginOf(err));
         throw err;
       }
     },

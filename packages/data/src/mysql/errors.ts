@@ -19,13 +19,23 @@ const codeOf = (e: Raw): string | undefined => (typeof e?.code === "string" ? e.
 /** The name of the authentication plugin the driver's text names, kept only when it looks like an identifier; nothing else of the text is read out. */
 export function pluginOf(err: unknown): string | undefined {
   const text = String((err as Raw)?.message ?? "");
-  const m = /unknown plugin (\S+)/i.exec(text) ?? /Plugin '([^']{0,100})' is not loaded/i.exec(text);
+  // the driver ends the name with a full stop ("... unknown plugin x_plugin. See ...")
+  const m = /unknown plugin (\S+?)\.?(?:\s|$)/i.exec(text) ?? /Plugin '([^']{0,100})' is not loaded/i.exec(text);
   return m?.[1] !== undefined && PLUGIN.test(m[1]) ? m[1] : undefined;
 }
+
+const CERTIFICATE_TEXT = /self[- ]signed certificate|unable to (verify|get)|certificate (has expired|is not yet valid|chain)|not yet valid|Hostname\/IP does not match|altnames|CERT_|certificate verify failed/i;
 
 /** Why a connection failed, from the driver error's `errno` and `code` and, for the TLS cases that have no code, its text. The text is only read here. */
 export function connectionReason(err: unknown): ConnectionReason {
   const e = err as Raw;
+  // the driver wraps a TLS failure as HANDSHAKE_SSL_ERROR, with Node's code in `cause` when it keeps one and Node's text otherwise
+  const cause = (err as { cause?: unknown } | null)?.cause;
+  if (cause !== undefined && cause !== null && cause !== err) {
+    const inner = connectionReason(cause);
+    if (inner === "certificate_untrusted" || inner === "ssl_failed") return inner;
+  }
+  if (codeOf(e) === "HANDSHAKE_SSL_ERROR") return CERTIFICATE_TEXT.test(String(e?.message ?? "")) ? "certificate_untrusted" : "ssl_failed";
   const n = errno(e);
   const code = codeOf(e);
   if (n === 1524 || n === 1251 || code === "AUTH_SWITCH_PLUGIN_ERROR" || code === "ER_PLUGIN_IS_NOT_LOADED" || code === "ER_NOT_SUPPORTED_AUTH_MODE") return "auth_unsupported";
