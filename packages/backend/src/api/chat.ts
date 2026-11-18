@@ -97,7 +97,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
 
   route("/api/v1/dashboards/:id/chat", {
     GET: async (req) => {
-      const d = await findDashboard(pool, (req.params as Params).id);
+      const d = await findDashboard(pool, (req.params as Params).id, { actor: req.actor, need: "view" });
       const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM dashboard_messages WHERE dashboard_id = $1 ORDER BY seq LIMIT ${MAX_MESSAGES}`, [d.id]);
       return { version: d.current_version, messages: rows.map((r) => view(r, req.actor?.id)) };
     },
@@ -114,10 +114,10 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       if (scope !== undefined && (typeof scope !== "string" || !WIDGET_ID.test(scope))) issues.push({ path: "/widgetId", message: "Must be a widget id." });
       if (issues.length > 0) throw invalid(issues);
 
-      const d = await findDashboard(pool, (req.params as Params).id);
+      const d = await findDashboard(pool, (req.params as Params).id, { actor: req.actor, need: "edit" });
       if (base !== d.current_version) throw versionChanged(d.current_version);
       if (scope !== undefined && !d.document.widgets.some((w) => w.id === scope)) throw new ApiError(404, "widget_not_found", "No such widget.");
-      const source = await findSource(pool, d.source_id);
+      const source = await findSource(pool, d.source_id, { actor: req.actor, need: "use" });
       const entry = { sourceId: source.id, dashboardId: d.id, ...(scope !== undefined && { widgetId: scope as string }), text: message, traceId: req.traceId, actor: req.actor };
 
       // the last turns, oldest first; a question that was answered by a question twice in a row is the last one allowed
@@ -173,7 +173,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
         });
         if (!ok) {
           await done("conflict");
-          throw versionChanged((await findDashboard(pool, d.id)).current_version);
+          throw versionChanged((await findDashboard(pool, d.id, { actor: req.actor, need: "view" })).current_version);
         }
         version = next;
       } else {
@@ -204,7 +204,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
     GET: async (req) => {
       const id = (req.params as Params).id;
       if (!isUuid(id)) throw new ApiError(404, "source_not_found", "No such source.");
-      const source = await findSource(pool, id);
+      const source = await findSource(pool, id, { actor: req.actor, need: "use" });
       const settings = await getSettings(pool);
       const schema = await introspect(deps, source, { distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
       return { suggestions: suggestPrompts(schema) };

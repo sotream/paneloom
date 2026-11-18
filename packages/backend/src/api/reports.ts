@@ -6,7 +6,7 @@ import { renderText } from "../notify/render-text.js";
 import type { ApiDeps } from "./context.js";
 import { abortOnClose, baseView, createJob, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, type Change, type JobDb } from "./jobs.js";
 import type { Route } from "./sources.js";
-import { findDashboard } from "./store.js";
+import { findDashboardUnchecked } from "./store.js";
 import { ApiError, bodyObject, invalid, type Issue } from "./util.js";
 
 const KEYS = ["name", "dashboardId", "widgetIds", "schedule", "timezone", "recipients", "webhookIds", "enabled"];
@@ -37,7 +37,7 @@ function checkCards(ids: unknown, issues: Issue[]): string[] | null | undefined 
   return ids as string[];
 }
 async function requireCards(deps: ApiDeps, dashboardId: string, ids: string[] | null | undefined): Promise<void> {
-  const d = await findDashboard(deps.pool, dashboardId);
+  const d = await findDashboardUnchecked(deps.pool, dashboardId);
   if (!ids) return;
   const picked = selectCards(d.document.widgets, ids);
   if (picked.some((p) => !p.card)) throw new ApiError(422, "not_reportable", "Only KPI cards of the dashboard can be in a report.", { path: `/widgetIds/${picked.findIndex((p) => !p.card)}` });

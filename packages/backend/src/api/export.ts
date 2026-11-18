@@ -70,7 +70,7 @@ export function exportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
   route("/api/v1/dashboards/:id/widgets/:widgetId/export", {
     POST: async (req, reply) => {
       const p = req.params as Params;
-      const d = await findDashboard(deps.pool, p.id);
+      const d = await findDashboard(deps.pool, p.id, { actor: req.actor, need: "view" });
       const widget = d.document.widgets.find((w) => w.id === p.widgetId);
       if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
       const asked = (req.query as Record<string, unknown>)["format"];

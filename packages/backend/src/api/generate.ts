@@ -47,7 +47,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       if (typeof body["request"] !== "string" || body["request"].trim() === "") issues.push({ path: "/request", message: "Must be a non-empty string." });
       const prior = priorOf(body);
       if (issues.length > 0) throw invalid(issues);
-      const source = await findSource(pool, body["sourceId"] as string);
+      const source = await findSource(pool, body["sourceId"] as string, { actor: req.actor, need: "use" });
       const reservation = await reserveModelTokens(deps, { kind: "generate", sourceId: source.id, dashboardId: null, text: body["request"] as string, traceId: req.traceId, actor: req.actor });
       const started = performance.now();
       let result: Awaited<ReturnType<typeof generateDashboard>> | undefined;
@@ -85,9 +85,9 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       const body = bodyObject(req.body, ["instruction", "priorClarifications"], ["instruction"]);
       if (typeof body["instruction"] !== "string" || body["instruction"].trim() === "") throw invalid([{ path: "/instruction", message: "Must be a non-empty string." }]);
       const prior = priorOf(body);
-      const d = await findDashboard(pool, p.id);
+      const d = await findDashboard(pool, p.id, { actor: req.actor, need: "edit" });
       if (!d.document.widgets.some((w) => w.id === p.widgetId)) throw new ApiError(404, "widget_not_found", "No such widget.");
-      const source = await findSource(pool, d.source_id);
+      const source = await findSource(pool, d.source_id, { actor: req.actor, need: "use" });
       const reservation = await reserveModelTokens(deps, { kind: "edit", sourceId: source.id, dashboardId: d.id, widgetId: p.widgetId, text: body["instruction"], traceId: req.traceId, actor: req.actor });
       const started = performance.now();
       let result: Awaited<ReturnType<typeof editWidget>> | undefined;
@@ -110,7 +110,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       let version: number | undefined;
       if (result.status === "ok") {
         if (!(await addVersion(pool, d.id, d.current_version, result.dashboard, "edit", result.dashboard.title, { request: body["instruction"], widgetId: p.widgetId }, undefined, actorOf(req))))
-          throw new ApiError(409, "version_conflict", "The dashboard changed during the edit.", { currentVersion: (await findDashboard(pool, d.id)).current_version });
+          throw new ApiError(409, "version_conflict", "The dashboard changed during the edit.", { currentVersion: (await findDashboard(pool, d.id, { actor: req.actor, need: "view" })).current_version });
         version = d.current_version + 1;
       }
       await audit(deps, {
