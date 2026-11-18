@@ -76,9 +76,13 @@ async function openPage(hash = "#/sources", opts: { dark?: boolean; width?: numb
   await page.locator("main h1").first().waitFor();
   return { page, context, requests };
 }
-/** The two forms open from the empty page's buttons, or from the Add source menu once there is a source (app-shell, group 7). */
+/**
+ * The two forms open from the empty page's buttons ("Upload CSV file", "Connect database": review-fixes-3-corrections),
+ * or from the Add source menu ("Upload CSV", "Connect PostgreSQL") once there is a source (app-shell, group 7).
+ */
+const FIRST_RUN = { "Upload CSV": "Upload CSV file", "Connect PostgreSQL": "Connect database" } as const;
 const openAdd = async (page: Any, item: "Upload CSV" | "Connect PostgreSQL") => {
-  const direct = page.getByRole("button", { name: item });
+  const direct = page.getByRole("button", { name: FIRST_RUN[item], exact: true });
   const add = page.getByRole("button", { name: "Add source" });
   await direct.or(add).first().waitFor();
   if (await direct.count()) await direct.first().click();
@@ -107,7 +111,7 @@ describe("dialogs and notices in the app", () => {
   it("Connect PostgreSQL: a 480 px dialog, Close in the header, the footer, focus on the first field", async () => {
     const { page, context } = await openPage();
     // the empty page's button, or the Add source button once there is a source
-    const direct = page.getByRole("button", { name: "Connect PostgreSQL" });
+    const direct = page.getByRole("button", { name: FIRST_RUN["Connect PostgreSQL"], exact: true });
     const add = page.getByRole("button", { name: "Add source" });
     await direct.or(add).first().waitFor();
     const opener = (await direct.count()) ? direct : add;

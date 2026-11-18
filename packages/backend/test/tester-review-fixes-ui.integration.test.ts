@@ -16,9 +16,13 @@ const sb = (p: string) => pathToFileURL(resolve(import.meta.dirname, "../../stor
 let pw: Any;
 let browser: Any;
 let s: Service;
-/** The two forms open from the empty page's buttons, or from the Add source menu once there is a source (app-shell, group 7). */
+/**
+ * The two forms open from the empty page's buttons ("Upload CSV file", "Connect database": review-fixes-3-corrections),
+ * or from the Add source menu ("Upload CSV", "Connect PostgreSQL") once there is a source (app-shell, group 7).
+ */
+const FIRST_RUN = { "Upload CSV": "Upload CSV file", "Connect PostgreSQL": "Connect database" } as const;
 const openAdd = async (page: Any, item: "Upload CSV" | "Connect PostgreSQL") => {
-  const direct = page.getByRole("button", { name: item });
+  const direct = page.getByRole("button", { name: FIRST_RUN[item], exact: true });
   const add = page.getByRole("button", { name: "Add source" });
   await direct.or(add).first().waitFor();
   if (await direct.count()) await direct.first().click();
@@ -114,7 +118,7 @@ describe("review fixes in the browser", () => {
       const before = await attrsOf(page, KPI_TITLE);
       expect(before).toBe("false");
       const select = async () => {
-        await page.getByRole("button", { name: `Show query of ${KPI_TITLE}`, exact: true }).click();
+        await page.getByRole("button", { name: `Show query for ${KPI_TITLE}`, exact: true }).click();
         await chip(page, KPI_TITLE).waitFor();
         await inspector(page, KPI_TITLE).waitFor();
       };
@@ -246,23 +250,24 @@ describe("review fixes in the browser", () => {
   });
 
   describe("the Query tab SQL", () => {
-    it("a long line wraps inside the panel with no sideways scroll, and keeps the line breaks", async () => {
-      const longTitle = { ...(D.widgets[0] as Any), query: { ...(D.widgets[0] as Any).query, filters: [{ field: "stage", op: "in", value: Array.from({ length: 30 }, (_, i) => `a-rather-long-stage-name-${i}`) }] } };
+    it("a long line does not wrap: a focusable pre region named Query text scrolls sideways and keeps the line breaks", async () => {
+      // review-fixes-3-corrections: white-space pre, sideways scroll, an edge shadow, <pre role="region" tabindex="0">
+      // a 60-character alias gives one line of about 80 characters (an IN list compiles to = ANY($1), so values make no long line)
+      const longTitle = { ...(D.widgets[0] as Any), query: { ...(D.widgets[0] as Any).query, measures: [{ agg: "count", alias: "a_rather_long_alias_name_that_makes_one_long_line_of_sql_x60".slice(0, 60) }] } };
       const d = await newDash(`Long ${++n}`, [longTitle, ...D.widgets.slice(1)]);
       const { page, context } = await open(`#/dashboards/${d.id}`);
-      await page.getByRole("button", { name: `Show query of ${KPI_TITLE}`, exact: true }).click();
-      const sql = inspector(page, KPI_TITLE).getByRole("region", { name: "SQL" });
+      await page.getByRole("button", { name: `Show query for ${KPI_TITLE}`, exact: true }).click();
+      const sql = inspector(page, KPI_TITLE).getByRole("region", { name: "Query text", exact: true });
       await sql.waitFor();
-      const full = sql.getByRole("button", { name: /Show full query/ });
-      if (await full.count()) await full.click();
-      const m = await sql.evaluate((el: HTMLElement) => {
-        const code = el.querySelector("pre, code") as HTMLElement | null;
-        const t = code ?? el;
-        return { ws: getComputedStyle(t).whiteSpace, sw: t.scrollWidth, cw: t.clientWidth, lines: (t.textContent ?? "").split("\n").length };
-      });
-      expect(["pre-wrap", "break-spaces"]).toContain(m.ws);
-      expect(m.sw).toBeLessThanOrEqual(m.cw + 1);
+      const full = inspector(page, KPI_TITLE).getByRole("button", { name: /Show full query/ });
+      if (await full.count()) await full.first().click();
+      const m = await sql.evaluate((el: HTMLElement) => ({ tag: el.tagName, tab: el.getAttribute("tabindex"), ws: getComputedStyle(el).whiteSpace, ox: getComputedStyle(el).overflowX, sw: el.scrollWidth, cw: el.clientWidth, lines: (el.textContent ?? "").split("\n").length }));
+      expect([m.tag, m.tab, m.ws]).toEqual(["PRE", "0", "pre"]);
+      expect(["auto", "scroll"]).toContain(m.ox);
+      expect(m.sw, "the long line scrolls sideways").toBeGreaterThan(m.cw);
       expect(m.lines).toBeGreaterThan(1);
+      await sql.focus();
+      expect(await sql.evaluate((el: HTMLElement) => el === document.activeElement), "the region takes focus").toBe(true);
       await context.close();
     });
   });
@@ -446,7 +451,7 @@ describe("review fixes in the browser", () => {
           await settle(page, 600);
         }
         const before = (await page.locator(".canvas").boundingBox()).width;
-        await page.getByRole("button", { name: `Show query of ${KPI_TITLE}`, exact: true }).click();
+        await page.getByRole("button", { name: `Show query for ${KPI_TITLE}`, exact: true }).click();
         await inspector(page, KPI_TITLE).waitFor();
         await settle(page, 800);
         const after = (await page.locator(".canvas").boundingBox()).width;
