@@ -106,7 +106,11 @@ describe("dialogs and notices in the app", () => {
 
   it("Connect PostgreSQL: a 480 px dialog, Close in the header, the footer, focus on the first field", async () => {
     const { page, context } = await openPage();
-    const opener = page.getByRole("button", { name: "Add source" });
+    // the empty page's button, or the Add source button once there is a source
+    const direct = page.getByRole("button", { name: "Connect PostgreSQL" });
+    const add = page.getByRole("button", { name: "Add source" });
+    await direct.or(add).first().waitFor();
+    const opener = (await direct.count()) ? direct : add;
     await openAdd(page, "Connect PostgreSQL");
     const d = page.getByRole("dialog", { name: "Connect PostgreSQL" });
     await d.waitFor();
