@@ -166,3 +166,17 @@ A message sent from an older version of the dashboard SHALL answer `409` `versio
 
 - **WHEN** a second person's change was stored after the panel loaded and the first sends a message
 - **THEN** the panel says the dashboard changed and offers Send again
+
+### Requirement: Suggestions come from numeric columns
+
+The suggestions of an empty dashboard SHALL be built in code from the column names and types of the source (`suggestPrompts`), with no model call, no prompt and no value from the data. For each table, up to four requests, with the numeric columns (the measures; an id, a redacted column and a column with many distinct text values are not offered) first: the first measure per month when the table has a time column, the second measure (or the first when there is only one) by the first category, then the first measure by the category and the second per month, then "Total <measure>". A request that counts rows ("Number of <table> by <category>", "Number of <table> per month") SHALL be offered only for a table with no measure.
+
+#### Scenario: A table with measures
+
+- **GIVEN** a table with the columns `date`, `plan`, `mrr` and `churned_accounts`
+- **THEN** the suggestions are "Mrr per month", "Churned accounts by plan", "Mrr by plan" and "Churned accounts per month", and none counts rows
+
+#### Scenario: A table with no measure
+
+- **GIVEN** a table with a `status` category and a `created_at` timestamp only
+- **THEN** the suggestions are "Number of <table> by status", "Number of <table> per month" and "The latest <table>"
