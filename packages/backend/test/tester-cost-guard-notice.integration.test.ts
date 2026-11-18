@@ -92,19 +92,22 @@ describe.skipIf(!ROOT)("the cost guard note", () => {
       return { page, context, card };
     };
 
-    it("the note shows as a status in the card exactly when the source has capabilities.estimate false; PostgreSQL shows none", async (ctx) => {
+    // designer-review-4 ("The list says when the cost guard is not available for a source"): a row SHALL NOT show the
+    // note, whatever capabilities its source has; it shows only in the Test connection Notice of Connect (PostgreSQL only
+    // until mysql-adapter 3.5), which tester-designer-review-4-ui covers with an answer given.
+    it("No note on the card: neither the MySQL source (estimate false) nor PostgreSQL shows the note", async (ctx) => {
       if (!browser) return ctx.skip();
-      const { context, card } = await open();
+      const { page, context, card } = await open();
       await card("CRM").waitFor();
-      expect(await card("CRM").getByText(NOTE).count()).toBe(0);
-      const notes = card("Shop").getByRole("status").filter({ hasText: NOTE });
-      expect(await notes.count()).toBe(myCaps ? 1 : 0);
+      await card("Shop").waitFor();
+      expect(await page.getByText(NOTE).count()).toBe(0);
+      expect(await card("Shop").getByRole("status").filter({ hasText: NOTE }).count()).toBe(0);
       await context.close();
     });
 
-    it("the scenarios with the answer given: the note for estimate false, none without capabilities, and both with the role warning first", async (ctx) => {
+    it("with the answer given (estimate false on both, a role warning on CRM): no note anywhere, and the role warning stays", async (ctx) => {
       if (!browser) return ctx.skip();
-      const { context, card } = await open((b) => {
+      const { page, context, card } = await open((b) => {
         for (const x of b.sources as Any[]) {
           if (x.id === myId) x.capabilities = { estimate: false };
           if (x.id === pgId) {
@@ -114,24 +117,12 @@ describe.skipIf(!ROOT)("the cost guard note", () => {
         }
       });
       await card("CRM").waitFor();
-      expect(await card("Shop").getByRole("status").filter({ hasText: NOTE }).count()).toBe(1);
-      const order = await card("CRM").evaluate((li: HTMLElement, note: string) => {
-        const els = Array.from(li.querySelectorAll("[role=status], [role=alert], [role=note], .pl-notice, [class*=notice]")) as HTMLElement[];
-        const texts = els.map((e) => (e.textContent ?? "").trim()).filter(Boolean);
-        const iNote = texts.findIndex((t) => t.includes(note));
-        const iWarn = texts.findIndex((t) => !t.includes(note));
-        return { iNote, iWarn, count: texts.length };
-      }, NOTE);
-      expect(order.iNote).toBeGreaterThanOrEqual(0);
-      expect(order.iWarn).toBeGreaterThanOrEqual(0);
-      expect(order.iWarn).toBeLessThan(order.iNote);
+      expect(await page.getByText(NOTE).count()).toBe(0);
+      const texts = await card("CRM").evaluate((li: HTMLElement) =>
+        (Array.from(li.querySelectorAll("[role=status], [role=alert], [role=note], .pl-notice, [class*=notice]")) as HTMLElement[]).map((e) => (e.textContent ?? "").trim()).filter(Boolean),
+      );
+      expect(texts.length, "the role warning is still on the card").toBeGreaterThan(0);
       await context.close();
-      const plain = await open((b) => {
-        for (const x of b.sources as Any[]) delete x.capabilities;
-      });
-      await plain.card("Shop").waitFor();
-      expect(await plain.page.getByText(NOTE).count()).toBe(0);
-      await plain.context.close();
     });
   });
 

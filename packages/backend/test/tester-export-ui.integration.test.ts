@@ -256,7 +256,8 @@ describe("the Export data section", () => {
     [
       "422 query_too_expensive (cost)",
       { status: 422, json: { error: "query_too_expensive", reason: "cost", estimated: 1200000, limit: 1000000 } },
-      "This query is expected to be very heavy for the data source (estimated cost about 1.2 million; the limit is 1 million). Narrow the period or add a filter.",
+      // designer-review-4: reason cost shows no number in the UI
+      "This query is expected to be very heavy for the data source. Narrow the period or add a filter.",
     ],
   ];
   for (const [label, res, sentence] of FAILURES) {
