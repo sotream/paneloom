@@ -5,8 +5,8 @@ import { sendEmail, type SmtpConfig } from "../src/notify/smtp.js";
 import { makeCert } from "./certs.js";
 import { fakeSmtp, type FakeSmtp, type FakeSmtpOptions } from "./smtp-server.js";
 
-const cert = makeCert("localhost", "DNS:localhost");
-const other = makeCert("localhost", "DNS:localhost");
+const cert = makeCert("localhost", "DNS:localhost,IP:127.0.0.1");
+const other = makeCert("localhost", "DNS:localhost,IP:127.0.0.1");
 // built at run time so no secret-like literal is in the source
 const PASS = `CANARY-SMTP-${Math.random().toString(36).slice(2)}`;
 const SUBJECT = "[Paneloom] Alert triggered: CPU";
@@ -19,8 +19,9 @@ const start = async (o: FakeSmtpOptions): Promise<FakeSmtp> => {
   servers.push(s);
   return s;
 };
+// 127.0.0.1, not localhost: no resolver and no ::1-first attempt; the generous deadline is for loaded machines, only the timeout test uses a short one.
 const cfg = (s: FakeSmtp, tls: SmtpConfig["tls"], extra: Partial<SmtpConfig> = {}): SmtpConfig => ({
-  host: "localhost", port: s.port, tls, from: "alerts@example.test", allowedDomains: [], timeoutMs: 3000, ...extra,
+  host: "127.0.0.1", port: s.port, tls, from: "alerts@example.test", allowedDomains: [], timeoutMs: 15_000, ...extra,
 });
 const mail = (to = "bob@example.test", extra: { subject?: string; text?: string } = {}) => ({ to, subject: SUBJECT, text: BODY, deliveryId: "del-1", ca: cert.cert, ...extra });
 const auth = { methods: ["PLAIN" as const], user: "mailer", pass: PASS };

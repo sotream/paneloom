@@ -10,7 +10,7 @@ const w = (x: number, y: number, ww: number, h: number, type: string): Thumbnail
 const sales = [w(0, 0, 3, 2, "KpiCard"), w(3, 0, 3, 2, "KpiCard"), w(6, 0, 6, 4, "LineChart"), w(0, 2, 6, 4, "BarChart"), w(0, 6, 12, 5, "DataTable")];
 const card = { width: "calc(var(--layout-row-unit) * 4)" } as const;
 
-/** The widgets as `border-strong` rectangles at their grid places on a `surface-sunken` drawing with a 1 px `border-default` outline, with the icon of their type: KPI, line chart, bar chart, table, filter. No data, no text. */
+/** The icons `DatabaseIcon` (a database source) and `LayoutGridIcon` (the empty thumbnail's label) belong to the shell's cards and empty states. The widgets as `border-strong` rectangles at their grid places on a `surface-sunken` drawing with a 1 px `border-default` outline, with the icon of their type: KPI, line chart, bar chart, table, filter. No data, no text. */
 export const Default: Story = {
   render: () => (
     <div style={card}>
