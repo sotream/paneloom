@@ -118,11 +118,12 @@ button, switches the panel to that widget and keeps the tab; a click on a contro
 `Esc` inside the panel closes it and gives focus back to the button it was opened from; if the widget disappears (a chat turn, an undo, a delete
 elsewhere) the panel closes and focus goes to the screen heading. The header reads `<component> · <period or "All time">`.
 
-The inspector is on the right. It sits beside the canvas (the canvas shrinks by 400) only while the canvas would keep at least 960 px with it: the window width, minus the Ask AI panel
-(340 px open, 48 px collapsed, nothing under 1024 px), up to the page's 1400 px maximum, minus the page's 32 px of padding, minus the inspector's 400 px, must be 960 or more, which is a
-window of 1732 px with the panel open and 1440 px with it collapsed (`pushFrom` in `src/chat/model.ts`). Narrower, and from 640 px, it floats over the canvas on the right with
+The inspector is on the right. It sits beside the canvas (the canvas shrinks by 400) only while the canvas would keep at least 600 px with it: the window width, minus the Ask AI panel
+(340 px open, 48 px collapsed, nothing under 1024 px), up to the page's 1400 px maximum, minus the page's 32 px of padding, minus the inspector's 400 px, must be 600 or more, which is a
+window of 1372 px with the panel open and 1080 px with it collapsed (`pushFrom` in `src/chat/model.ts`). Narrower, and from 640 px, it floats over the canvas on the right with
 `shadow-popover`, no scrim and not modal, and the canvas does not shrink for it. Under 640 px it is a full-screen modal sheet that traps focus. The grid goes by the width of the canvas, not of
-the window: 960 px and up has 12 columns, 600 to 959 has 6, below 1. With the panel open at 1440 the canvas is 1068 wide and keeps 12 columns.
+the window: 960 px and up has 12 columns, 600 to 959 has 6, below 1. With the panel open at 1440 the canvas is 1068 wide and keeps 12 columns until the inspector opens beside it (then 700, six columns,
+a widget of `w` columns spanning `ceil(w/2)`). Beside the canvas, once the grid has settled after the inspector opened, the selected widget is scrolled into view (`scrollIntoView({ block: "nearest" })`); the Ask AI panel does not collapse by itself.
 
 An empty run (no rows) is the shell's `empty` state, not a new state: its title names what was asked (`emptyTitle` of the catalog: "No leads from 1 to 28 Feb 2025 where
 stage is won"), its subline says what the data holds ("Data covers Jan–Mar 2026", from the run result's `dataBounds`, month granularity; absent without bounds) and its

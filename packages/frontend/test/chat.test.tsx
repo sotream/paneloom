@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { D, EMPTY_ID, emptyDashboardApi, fakeApi, renderApp, SRC, type Answer } from "./helpers.js";
 import { answerAll, viewport } from "./canvas-helpers.js";
@@ -521,22 +521,38 @@ describe("layout rules", () => {
     return r;
   }
 
-  it("at 1280 px with the panel open the inspector floats over the canvas", async () => {
-    await open(1280);
+  it("at 1371 px with the panel open the inspector floats over the canvas, and the canvas keeps its width", async () => {
+    await open(1371);
     expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--overlay");
     expect(document.querySelector(".canvas-layout--push")).toBeNull();
   });
 
-  it("at 1440 px with the panel open it still floats", async () => {
-    await open(1440);
-    expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--overlay");
-    expect(document.querySelector(".canvas-layout--push")).toBeNull();
-  });
-
-  it("collapsed at 1440 px the inspector sits beside the canvas", async () => {
-    await open(1440, true);
+  it("from 1372 px with the panel open the inspector sits beside the canvas (review item 6: the canvas keeps 600 px)", async () => {
+    await open(1372);
     expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--push");
     expect(document.querySelector(".canvas-layout--push")).not.toBeNull();
+  });
+
+  it("collapsed the inspector sits beside the canvas from 1080 px and floats below", async () => {
+    await open(1080, true);
+    expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--push");
+    cleanup();
+    await open(1079, true);
+    expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--overlay");
+  });
+
+  it("beside the canvas the selected widget is scrolled into view once the layout has settled, with block nearest; the panel stays open", async () => {
+    const spy = vi.fn();
+    const had = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = spy;
+    try {
+      await open(1440);
+      await waitFor(() => expect(spy).toHaveBeenCalledWith({ block: "nearest" }));
+      expect(spy.mock.contexts[0]).toBe(document.querySelector('[data-widget-id="leads-total"]'));
+      expect(screen.getByRole("complementary", { name: "Ask AI" })).toBeTruthy();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = had;
+    }
   });
 
   it("at 1800 px with the panel open it sits beside the canvas", async () => {

@@ -29,7 +29,7 @@
 .canvas > .pl-filter-bar { margin-bottom: var(--layout-gutter); }
 .date-range { display: flex; gap: var(--space-3); flex-wrap: wrap; }
 
-/* The inspector panel: beside the canvas (push, while the canvas keeps 960 px with the Ask AI panel open), over it (overlay: floating, no scrim, not modal) or over everything (sheet). Its 400 px width is the panel's own.
+/* The inspector panel: beside the canvas (push, while the canvas keeps 600 px with the Ask AI panel open), over it (overlay: floating, no scrim, not modal) or over everything (sheet). Its 400 px width is the panel's own.
    The slot is fixed to the viewport: push and overlay start under the app header (the canvas sets `top` to its height) and end at the bottom edge,
    so the panel never starts below the page's forms and never loses its header at the page end. */
 .canvas-layout > .canvas { min-width: 0; }

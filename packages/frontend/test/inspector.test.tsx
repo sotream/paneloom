@@ -131,7 +131,8 @@ describe("the inspector panel", () => {
 
   it.each([
     [1440, "complementary", "pl-inspector--push"],
-    [1280, "complementary", "pl-inspector--overlay"],
+    [1280, "complementary", "pl-inspector--push"],
+    [1031, "complementary", "pl-inspector--overlay"],
     [800, "complementary", "pl-inspector--overlay"],
     [375, "dialog", "pl-inspector--sheet"],
   ] as const)("at %i px it is a %s (%s)", async (width, role, cls) => {
