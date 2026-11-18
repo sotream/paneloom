@@ -117,9 +117,11 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
+        // its alerts and reports go with it (ON DELETE CASCADE); the entry says how many
+        const jobs = Number((await client.query("SELECT count(*) AS n FROM jobs WHERE dashboard_id = $1", [d.id])).rows[0].n);
         const gone = await client.query("DELETE FROM dashboards WHERE id = $1", [d.id]);
         if (gone.rowCount === 0) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
-        await insertAudit(client, { kind: "delete", status: "ok", durationMs: performance.now() - started, sourceId: d.source_id, dashboardId: d.id, text: `Deleted dashboard ${d.title}`, traceId: req.traceId, actor: req.actor });
+        await insertAudit(client, { kind: "delete", status: "ok", durationMs: performance.now() - started, sourceId: d.source_id, dashboardId: d.id, text: `Deleted dashboard ${d.title}${jobs > 0 ? `, and ${jobs} alerts and reports` : ""}`, traceId: req.traceId, actor: req.actor });
         await client.query("COMMIT");
       } catch (err) {
         await client.query("ROLLBACK").catch(() => undefined);
