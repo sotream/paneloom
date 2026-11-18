@@ -146,3 +146,6 @@ for (const t of targets) {
     });
   });
 }
+
+// vitest needs a suite in the file: with no database configured this one is reported as skipped
+if (targets.length === 0) it.skip("joins on real databases: set TEST_DATABASE_URL, MYSQL_TEST_URL or MARIADB_TEST_URL to run", () => undefined);
