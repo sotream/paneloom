@@ -18,7 +18,9 @@ export function parseAllowedHosts(raw: string): { ok: true; hosts: AllowedHost[]
     const m = /^([^:]+)(?::([0-9]{1,5}))?$/.exec(e);
     const port = m?.[2] === undefined ? 443 : Number(m[2]);
     if (m === null || port < 1 || port > 65535) return { ok: false, message: `${e} is not a host or host:port` };
+    // lower case and at most one trailing dot removed: a second dot, or nothing left, is not a host name
     const host = normHost(m[1]!);
+    if (host === "" || host.endsWith(".") || host.includes("..")) return { ok: false, message: `${e} is not a valid host` };
     let parsed: string;
     try {
       parsed = new URL(`https://${host}/`).hostname;

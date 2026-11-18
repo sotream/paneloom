@@ -13,6 +13,9 @@ import { chatRoutes } from "./chat.js";
 import { generateRoutes } from "./generate.js";
 import { openapi } from "./openapi.js";
 import { runRoutes } from "./runs.js";
+import { alertRoutes } from "./alerts.js";
+import { reportRoutes } from "./reports.js";
+import { webhookRoutes } from "./webhooks.js";
 
 export const packageVersion = (): string =>
   (JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version?: string }).version ?? "0.0.0";
@@ -23,6 +26,11 @@ declare module "fastify" {
     methodStub?: boolean;
   }
 }
+
+/** "Run now" and "test send": one window per actor for all of them, taken before the body is read. */
+const JOB_ACTIONS = new Set([
+  "/api/v1/alerts/:id/run", "/api/v1/alerts/:id/test", "/api/v1/reports/:id/run", "/api/v1/reports/:id/test", "/api/v1/webhooks/:id/test",
+]);
 
 const METHODS = ["DELETE", "GET", "OPTIONS", "PATCH", "POST", "PUT"] as const;
 
@@ -87,6 +95,8 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
       // exports have their own window, checked before the body is read (a refused call spends no slot, budget unit or audit row)
       const url = sourceUrl(req);
       if (limits.export && url === "/api/v1/dashboards/:id/widgets/:widgetId/export" && !limits.export.take(actor)) return refuse(reply, "export", limits.export, actor, actor);
+      // run now and test send share one window per actor (a refused call spends no slot, budget unit, send unit or audit row)
+      if (limits.jobActions && url && JOB_ACTIONS.has(url) && !limits.jobActions.take(actor)) return refuse(reply, "job_action", limits.jobActions, actor, actor);
       // both open a connection to a host the caller names; only a test also counts in the window that all actors share, taken after the actor's own
       // (a request the actor's window refuses spends none of it, and registering a source is never held up by a flood of probes)
       if (limits.sourceTest && (url === "/api/v1/sources/test" || url === "/api/v1/sources") && !limits.sourceTest.take(actor)) return refuse(reply, "source_test", limits.sourceTest, actor, actor);
@@ -121,6 +131,9 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     generateRoutes(api, deps, route);
     chatRoutes(api, deps, route);
     runRoutes(api, deps, route);
+    webhookRoutes(api, deps, route);
+    alertRoutes(api, deps, route);
+    reportRoutes(api, deps, route);
     // /sources/csv takes the raw body, so it has its own encapsulated plugin; other methods answer 405.
     csvRoute(api, deps);
     csvReplaceRoutes(api, deps);

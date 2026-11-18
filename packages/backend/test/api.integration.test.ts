@@ -94,7 +94,11 @@ describe("auth and contract", () => {
       "/api/v1/dashboards/{id}/versions/{version}", "/api/v1/dashboards/{id}/widgets/{widgetId}/choices", "/api/v1/dashboards/{id}/widgets/{widgetId}/copy", "/api/v1/dashboards/{id}/widgets/{widgetId}/edit", "/api/v1/dashboards/{id}/widgets/{widgetId}/export",
       "/api/v1/dashboards/{id}/widgets/{widgetId}/run", "/api/v1/generate", "/api/v1/openapi.json", "/api/v1/runs", "/api/v1/session",
       "/api/v1/settings", "/api/v1/sources", "/api/v1/sources/csv", "/api/v1/sources/test", "/api/v1/sources/{id}", "/api/v1/sources/{id}/csv", "/api/v1/sources/{id}/csv/preview", "/api/v1/sources/{id}/schema", "/api/v1/sources/{id}/suggestions",
-    ]);
+      // alerts, reports and webhook destinations
+      "/api/v1/alerts", "/api/v1/alerts/{id}", "/api/v1/alerts/{id}/run", "/api/v1/alerts/{id}/runs", "/api/v1/alerts/{id}/test",
+      "/api/v1/reports", "/api/v1/reports/{id}", "/api/v1/reports/{id}/run", "/api/v1/reports/{id}/runs", "/api/v1/reports/{id}/test",
+      "/api/v1/webhooks", "/api/v1/webhooks/{id}", "/api/v1/webhooks/{id}/rotate", "/api/v1/webhooks/{id}/test",
+    ].sort());
     const id = "00000000-0000-4000-8000-000000000000";
     for (const [path, methods] of Object.entries<Record<string, unknown>>(body.paths)) {
       const real = path.replace("{id}", id).replace("{widgetId}", "w").replace("{version}", "1");
