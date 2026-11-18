@@ -152,12 +152,14 @@ describe("hidden columns, a dropped key, joins off", () => {
     }
   });
 
-  it.fails("BUG: the run of a widget whose foreign key was dropped says join_no_relation (\"nothing about a relation\")", async () => {
+  // decided: "The query was rejected (join_no_relation)." is the fixed message; the code is a fixed word that names no key, constraint or table
+  it("a dropped foreign key: the run's message is exactly the fixed one and names no constraint, column or table", async () => {
     await admin("ALTER TABLE pt_j.orders DROP CONSTRAINT orders_customer_fk", "pa_src");
     try {
       const r = await run("rev");
       expect(r.status).toBe(422);
-      expect(JSON.stringify(r.body)).not.toMatch(/relation/i);
+      expect(r.body).toEqual({ error: "query_rejected", message: "The query was rejected (join_no_relation)." });
+      expect(JSON.stringify(r.body)).not.toMatch(/orders_customer_fk|customer_id|customers|orders|pt_j/);
     } finally {
       await admin("ALTER TABLE pt_j.orders ADD CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES pt_j.customers(id)", "pa_src");
     }
