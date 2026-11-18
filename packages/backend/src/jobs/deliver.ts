@@ -19,7 +19,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type DeliveryRow = { id: string; runId: string; jobId: string; channel: "email" | "webhook"; target: string; event: string; attempts: number; createdAt: number; now: number };
 
 /** What one attempt came to, in the fixed words of the spec: never a body, header, address, status text or upstream message. */
-type Attempt =
+export type Attempt =
   | { type: "sent" }
   | { type: "dropped"; class: string }
   | { type: "failed"; class: string; final: boolean; status?: "blocked" };
@@ -54,9 +54,70 @@ const fromEmail = (r: EmailResult): Attempt => (r.status === "sent" ? { type: "s
 const fromWebhook = (r: WebhookResult): Attempt =>
   r.status === "sent" ? { type: "sent" } : { type: "failed", class: r.status === "blocked" ? (r.reason ?? "blocked") : r.class, final: r.final, ...(r.status === "blocked" ? { status: "blocked" as const } : {}) };
 
+const limited: Attempt = { type: "failed", class: "limit", final: false, status: "blocked" };
+export type SendDeps = Pick<DeliveryDeps, "api" | "jobs" | "publicUrl" | "senders">;
+const refused = async ({ api }: SendDeps, kind: "notify_email" | "notify_email_recipient" | "notify_webhook", key: string, limit: number) =>
+  !(await takeSend(api.limits.budgets, api.metrics, kind, key, limit)).ok;
+
+/** One message to one recipient: the notice rendered, the two email units taken (the hourly one is given back when the recipient's is refused), the send. `target` is the address hash. */
+export async function sendEmailNotice(deps: SendDeps, o: { to: string; target: string; notice: Notice; id: string; at: Date }): Promise<Attempt> {
+  const { api, jobs } = deps;
+  const smtp = jobs.smtp;
+  if (!smtp) return { type: "dropped", class: "channel_unavailable" };
+  const msg = renderText(o.notice, { at: o.at, ...(deps.publicUrl ? { publicUrl: deps.publicUrl } : {}) });
+  if (!msg.ok) return { type: "failed", class: msg.class, final: true };
+  if (await refused(deps, "notify_email", "all", jobs.notify.emailPerHour)) return limited;
+  if (await refused(deps, "notify_email_recipient", o.target, jobs.notify.emailPerRecipientDay)) {
+    await api.limits.budgets.record("notify_email", "all", -1); // the global unit was not used
+    return limited;
+  }
+  return fromEmail(await (deps.senders?.email ?? sendEmail)(smtp, { to: o.to, subject: msg.subject, text: msg.text, deliveryId: o.id, ...(deps.senders?.ca ? { ca: deps.senders.ca } : {}) }));
+}
+
+/**
+ * One signed POST to a destination: unsealed, the hourly unit taken, the URL and the addresses checked by the sender. `body` is the JSON text (the same bytes on every
+ * retry of one delivery). A previous secret past its 24 hours is discarded here, so it is gone from the store.
+ */
+export async function sendWebhookTo(deps: SendDeps, o: { destId: string; id: string; body: string }): Promise<Attempt> {
+  const { api, jobs } = deps;
+  const hosts = parseAllowedHosts(jobs.webhook.allowedHosts.join(","));
+  if (jobs.webhook.allowedHosts.length === 0 || !hosts.ok) return { type: "dropped", class: "channel_unavailable" };
+  if (!UUID.test(o.destId)) return { type: "dropped", class: "destination_gone" };
+  const { rows: dr } = await api.pool.query<{ url_ciphertext: string; secret_ciphertext: string; previous_secret_ciphertext: string | null; previous_secret_until: Date | null; live: boolean }>(
+    "SELECT url_ciphertext, secret_ciphertext, previous_secret_ciphertext, previous_secret_until, COALESCE(previous_secret_until > now(), false) AS live FROM webhook_destinations WHERE id = $1",
+    [o.destId],
+  );
+  const dest = dr[0];
+  if (!dest) return { type: "dropped", class: "destination_gone" };
+  if (dest.previous_secret_ciphertext && !dest.live) await purgePreviousSecrets(api.pool);
+  const key = api.config.secretKey;
+  const url = unseal(key, o.destId, "webhook-url", dest.url_ciphertext);
+  const secret = unseal(key, o.destId, "webhook-secret", dest.secret_ciphertext);
+  if (!url.ok || !secret.ok) {
+    api.log.warn({ destination: o.destId, delivery: o.id }, "webhook destination unreadable");
+    return { type: "failed", class: "secret_unreadable", final: true };
+  }
+  const prev = dest.live && dest.previous_secret_ciphertext ? unseal(key, o.destId, "webhook-secret-prev", dest.previous_secret_ciphertext) : undefined;
+  if (await refused(deps, "notify_webhook", o.destId, jobs.notify.webhookPerHour)) return limited;
+  const headers = webhookHeaders({ deliveryId: o.id, secrets: liveSecrets(secret.value, prev?.ok ? prev.value : undefined, dest.previous_secret_until ?? undefined, new Date()), body: o.body, version: api.version, now: new Date() });
+  const nets = jobs.webhook.allowedNetworks;
+  return fromWebhook(
+    await (deps.senders?.webhook ?? sendWebhook)({
+      url: url.value, allowedHosts: hosts.hosts, headers, body: o.body, timeoutMs: jobs.webhook.timeoutMs,
+      ...(nets ? { networks: (a: string) => nets.check(a, isIP(a) === 6 ? "ipv6" : "ipv4") } : {}),
+      ...(deps.senders?.resolve ? { resolve: deps.senders.resolve } : {}),
+      ...(deps.senders?.ca ? { ca: deps.senders.ca } : {}),
+    }),
+  );
+}
+
+/** A previous secret whose 24 hours are over is removed from the store. */
+export const purgePreviousSecrets = (pool: Pick<ApiDeps["pool"], "query">): Promise<unknown> =>
+  pool.query("UPDATE webhook_destinations SET previous_secret_ciphertext = NULL, previous_secret_until = NULL WHERE previous_secret_ciphertext IS NOT NULL AND previous_secret_until <= now()");
+
 /** Everything one attempt needs, then the send. Returns a fixed class; throws only on a bug or a store failure (the lease then expires and the delivery is claimed again). */
 async function attemptDelivery(deps: DeliveryDeps, d: DeliveryRow): Promise<Attempt> {
-  const { api, jobs } = deps;
+  const { api } = deps;
   const { rows: jr } = await api.pool.query<{ name: string; recipients: string[] }>("SELECT name, recipients FROM jobs WHERE id = $1", [d.jobId]);
   const job = jr[0];
   if (!job) return { type: "dropped", class: "job_gone" };
@@ -65,54 +126,16 @@ async function attemptDelivery(deps: DeliveryDeps, d: DeliveryRow): Promise<Atte
   if (!nr[0]?.notice) return { type: "dropped", class: "job_gone" };
   const notice = buildNotice(nr[0].notice);
   const created = new Date(d.createdAt);
-  const refused = async (kind: "notify_email" | "notify_email_recipient" | "notify_webhook", key: string, limit: number) => !(await takeSend(api.limits.budgets, api.metrics, kind, key, limit)).ok;
-  const limited: Attempt = { type: "failed", class: "limit", final: false, status: "blocked" };
-
   if (d.channel === "email") {
-    const smtp = jobs.smtp;
-    if (!smtp) return { type: "dropped", class: "channel_unavailable" };
+    if (!deps.jobs.smtp) return { type: "dropped", class: "channel_unavailable" };
     const to = job.recipients.find((a) => emailTarget(a) === d.target);
     if (!to) return { type: "dropped", class: "recipient_removed" };
-    const msg = renderText(notice, { at: created, ...(deps.publicUrl ? { publicUrl: deps.publicUrl } : {}) });
-    if (!msg.ok) return { type: "failed", class: msg.class, final: true };
-    if (await refused("notify_email", "all", jobs.notify.emailPerHour)) return limited;
-    if (await refused("notify_email_recipient", d.target, jobs.notify.emailPerRecipientDay)) {
-      await api.limits.budgets.record("notify_email", "all", -1); // the global unit was not used
-      return limited;
-    }
-    return fromEmail(await (deps.senders?.email ?? sendEmail)(smtp, { to, subject: msg.subject, text: msg.text, deliveryId: d.id, ...(deps.senders?.ca ? { ca: deps.senders.ca } : {}) }));
+    return sendEmailNotice(deps, { to, target: d.target, notice, id: d.id, at: created });
   }
-
-  const hosts = parseAllowedHosts(jobs.webhook.allowedHosts.join(","));
-  if (jobs.webhook.allowedHosts.length === 0 || !hosts.ok) return { type: "dropped", class: "channel_unavailable" };
   if (!UUID.test(d.target)) return { type: "dropped", class: "destination_gone" };
-  const { rows: dr } = await api.pool.query<{ url_ciphertext: string; secret_ciphertext: string; previous_secret_ciphertext: string | null; previous_secret_until: Date | null }>(
-    `SELECT w.url_ciphertext, w.secret_ciphertext, w.previous_secret_ciphertext, w.previous_secret_until FROM webhook_destinations w
-       JOIN job_webhooks jw ON jw.destination_id = w.id AND jw.job_id = $2 WHERE w.id = $1`,
-    [d.target, d.jobId],
-  );
-  const dest = dr[0];
-  if (!dest) return { type: "dropped", class: "destination_gone" };
-  const key = api.config.secretKey;
-  const url = unseal(key, d.target, "webhook-url", dest.url_ciphertext);
-  const secret = unseal(key, d.target, "webhook-secret", dest.secret_ciphertext);
-  if (!url.ok || !secret.ok) {
-    api.log.warn({ destination: d.target, delivery: d.id }, "webhook destination unreadable");
-    return { type: "failed", class: "secret_unreadable", final: true };
-  }
-  const prev = dest.previous_secret_ciphertext ? unseal(key, d.target, "webhook-secret-prev", dest.previous_secret_ciphertext) : undefined;
-  const body = renderJson(notice, { id: d.id, createdAt: created, ...(deps.publicUrl ? { publicUrl: deps.publicUrl } : {}) });
-  if (await refused("notify_webhook", d.target, jobs.notify.webhookPerHour)) return limited;
-  const headers = webhookHeaders({ deliveryId: d.id, secrets: liveSecrets(secret.value, prev?.ok ? prev.value : undefined, dest.previous_secret_until ?? undefined, new Date()), body, version: api.version, now: new Date() });
-  const nets = jobs.webhook.allowedNetworks;
-  return fromWebhook(
-    await (deps.senders?.webhook ?? sendWebhook)({
-      url: url.value, allowedHosts: hosts.hosts, headers, body, timeoutMs: jobs.webhook.timeoutMs,
-      ...(nets ? { networks: (a: string) => nets.check(a, isIP(a) === 6 ? "ipv6" : "ipv4") } : {}),
-      ...(deps.senders?.resolve ? { resolve: deps.senders.resolve } : {}),
-      ...(deps.senders?.ca ? { ca: deps.senders.ca } : {}),
-    }),
-  );
+  const { rowCount } = await api.pool.query("SELECT 1 FROM job_webhooks WHERE job_id = $1 AND destination_id = $2", [d.jobId, d.target]);
+  if (rowCount === 0) return { type: "dropped", class: "destination_gone" };
+  return sendWebhookTo(deps, { destId: d.target, id: d.id, body: renderJson(notice, { id: d.id, createdAt: created, ...(deps.publicUrl ? { publicUrl: deps.publicUrl } : {}) }) });
 }
 
 /** Marks the row after the attempt, fenced by the lease, and writes the audit entry and the metric of a final outcome. */
@@ -199,6 +222,7 @@ export class DeliveryWorker {
     if (this.stopping) return;
     this.o.inflight.begin();
     try {
+      await purgePreviousSecrets(this.deps.api.pool).catch(() => undefined);
       const free = (this.o.concurrency ?? 4) - this.running.size;
       for (const d of await claimDeliveries(this.deps.api, this.deps.owner, free, this.leaseMs)) {
         if (this.stopping) {

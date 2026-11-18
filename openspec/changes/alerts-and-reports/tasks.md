@@ -43,7 +43,7 @@ Nothing here starts until the owner approves this change and the lead has confir
 
 ## 6. The API (pull request 6, about 1.4k lines)
 
-- [ ] 6.1 `api/webhooks.ts`: create (URL rules, allowlist, sealing, the secret once), list, get, patch, rotate, delete (`409 webhook_in_use`), test; `admin` and `editor` rows.
+- [x] 6.1 `api/webhooks.ts`: create (URL rules, allowlist, sealing, the secret once), list, get, patch, rotate, delete (`409 webhook_in_use`), test; `admin` and `editor` rows.
 - [ ] 6.2 `api/alerts.ts` and `api/reports.ts` over shared helpers: bodies and `issues` paths, `not_alertable`, `not_reportable`, `channel_unavailable`, `recipient_not_allowed`, `jobs_limit`, `next_run_at` computation, the state reset, `PATCH`, `DELETE` with the cascade, list filters and paging, the runs history with its 100-run pruning by the writer of a run (`limits/budget.ts:87` is the pattern).
 - [ ] 6.3 `run` and `test` routes: the dry run that changes nothing and records a manual run, the test send with results per channel, the `RATE_LIMIT_JOB_ACTIONS` window in the `onRequest` hook before the body is read (`api/index.ts:88-89` is the pattern), the `429` pass-through.
 - [ ] 6.4 `api/dashboards.ts`: the delete text with the number of jobs; the source-delete cascade test.
