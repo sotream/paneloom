@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Spec text corrections (`spec-text-corrections`)
+
+- **Changed:** the pressed export button reads "Preparing…" (the ellipsis character). The specs of the CSV upload, the Connect type control and the sources list are corrected (no Key field, "Type", engine in the meta line); no other code changed.
+
 ### Corrections to review-fixes-3 (`review-fixes-3-corrections`)
 
 - **Changed:** the first-run Sources page shows only the animated P (the design-system `EmptyState` `icon` is now optional), with two buttons side by side: "Connect database" (PostgreSQL) and "Upload CSV file". An editor who is not an admin sees "No data yet" on an empty Dashboards page with no source, with no button.
