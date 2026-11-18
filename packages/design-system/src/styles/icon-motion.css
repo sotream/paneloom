@@ -1,5 +1,5 @@
 /* Icon gestures. One short gesture per icon, and the gesture says what the icon means: the lid of the bin lifts, the pencil writes, the small
-   stars of Sparkles twinkle. It plays once when the control around the icon (IconButton, Button, MenuItem) is hovered or takes keyboard focus,
+   stars of Sparkles twinkle, the dots of a menu button wave. It plays once when the control around the icon (IconButton, Button, MenuItem) is hovered or takes keyboard focus,
    never on load, never in a loop. Only the icon's own parts move: shape, stroke and size stay the Lucide icon's. The parts are found by their
    place in the SVG of lucide-react (pinned to an exact version); a Lucide update that reorders them shows in the Motion / Icon gestures story.
    Devices without hover get no gesture: a tap acts at once, so there is nothing to watch. Under reduced motion the icons stay still.
@@ -8,10 +8,11 @@
 @keyframes pl-gesture-write { 0%, 100% { transform: none; } 50% { transform: rotate(-12deg); } }
 @keyframes pl-gesture-twinkle { 0%, 100% { transform: none; opacity: 1; } 45% { transform: scale(0.3); opacity: 0.2; } }
 @keyframes pl-gesture-breathe { 0%, 100% { transform: none; } 45% { transform: scale(0.88); } }
+@keyframes pl-gesture-hop { 0%, 100% { transform: none; } 40% { transform: translateY(-2.5px); } }
 @keyframes pl-icon-turn-in { from { opacity: 0; transform: rotate(-90deg) scale(0.6); } to { opacity: 1; transform: none; } }
 
 /* a moving part may leave the 24-unit box (the lifted lid, the tilted pencil): the SVG must not clip it; the control around it has room */
-.pl-gesture--trash, .pl-gesture--pencil, .pl-gesture--sparkles { overflow: visible; }
+.pl-gesture--trash, .pl-gesture--pencil, .pl-gesture--sparkles, .pl-gesture--ellipsis { overflow: visible; }
 .pl-gesture--trash path, .pl-gesture--pencil path, .pl-gesture--sparkles path, .pl-gesture--sparkles circle { transform-box: view-box; }
 /* the lid (its line and handle) hinges at its left end; the pencil turns about its tip; each star about its own centre */
 .pl-gesture--trash path:nth-child(n+4) { transform-origin: 3px 6px; }
@@ -27,6 +28,10 @@
   /* the plus first, the dot one stagger later */
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles path:nth-child(n+2) { animation: pl-gesture-twinkle var(--motion-duration-gesture) var(--motion-ease-standard); }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles circle { animation: pl-gesture-twinkle var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  /* the dots wave left to right; in the SVG they are middle, right, left */
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(3) { animation: pl-gesture-hop var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(1) { animation: pl-gesture-hop var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(2) { animation: pl-gesture-hop var(--motion-duration-gesture) var(--motion-ease-standard) calc(var(--motion-stagger) * 2) backwards; }
 }
 
 /* The incoming icon of the theme toggle turns in. Only after a real switch: the toggle sets `turn` from its first click, so a page load shows the icon at rest. */
@@ -38,5 +43,8 @@
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles path:nth-child(1) { animation: none; }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles path:nth-child(n+2) { animation: none; }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles circle { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(3) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(1) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--ellipsis circle:nth-child(2) { animation: none; }
   .pl-icon--turn-in { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
 }
