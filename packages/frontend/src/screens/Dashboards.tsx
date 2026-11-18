@@ -6,8 +6,9 @@ import { useCopyLink } from "../copy.js";
 import { useLoad } from "../hooks.js";
 import { SETTINGS_CONFLICT, errorText, quoted, relativeTime } from "../messages.js";
 import type { DashboardSummary } from "../types.js";
+import { NewDashboardButton } from "../new-dashboard.js";
 import { copyTitle } from "./dashboard-header.js";
-import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
+import { Button, ConfirmDelete, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
 
 export function Dashboards() {
   const { api, now, navigate } = useEnv();
@@ -89,9 +90,7 @@ export function Dashboards() {
             <>
               <p>No dashboards yet.</p>
               {editor && (
-                <LinkButton variant="primary" href="#/dashboards/new">
-                  New dashboard
-                </LinkButton>
+                <NewDashboardButton>New dashboard</NewDashboardButton>
               )}
             </>
           )

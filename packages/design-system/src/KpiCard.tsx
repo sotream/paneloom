@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState } from "react";
 import { Delta } from "./Delta.js";
 import type { Polarity } from "./kpi.js";
 import { Sparkline } from "./Sparkline.js";
@@ -15,6 +16,11 @@ export type KpiCardProps = {
    * tooltip of the value, which then takes the keyboard focus so the tooltip can be reached; otherwise nothing changes.
    */
   valueTitle?: string;
+  /**
+   * The value shortened by the caller's money rules ("$184.3K"), shown only when the full `value` does not fit the card even at the `kpi-m` size; the full text (`valueTitle`, else
+   * `value`) is then the tooltip of the value, which takes the keyboard focus. Without it the value is never cut: it keeps its full text.
+   */
+  shortValue?: string;
   /** default: big value and a sparkline. compact: smaller value, no sparkline. */
   variant?: "default" | "compact";
   current?: number;
@@ -33,19 +39,38 @@ export type KpiCardProps = {
 };
 
 /** The body of a WidgetShell: it fills the shell body and does not format or fetch anything. */
-export function KpiCard({ value, valueTitle, variant = "default", current, previous, polarity, comparison, unit, threshold, series, note }: KpiCardProps) {
+export function KpiCard({ value, valueTitle, shortValue, variant = "default", current, previous, polarity, comparison, unit, threshold, series, note }: KpiCardProps) {
   if (threshold && current === undefined) throw new Error("KpiCard: threshold needs current");
+  // an unseen twin of the full value is measured against the card, so the choice does not depend on which text is shown
+  const box = useRef<HTMLDivElement>(null);
+  const twin = useRef<HTMLSpanElement>(null);
+  const [short, setShort] = useState(false);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const m = twin.current;
+    if (shortValue === undefined || !el || !m) return setShort(false);
+    const check = () => setShort(m.offsetWidth > el.clientWidth);
+    check();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [value, shortValue, variant]);
+  const type = variant === "compact" ? "pl-t-kpi-m" : "pl-t-kpi-xl";
+  const shown = short && shortValue !== undefined ? shortValue : value;
+  const tip = short ? (valueTitle ?? value) : valueTitle !== undefined && valueTitle !== value ? valueTitle : undefined;
   return (
-    <div className={`pl-kpi pl-kpi--${variant}`}>
-      {valueTitle !== undefined && valueTitle !== value ? (
-        <Tooltip text={valueTitle}>
-          <p className={`pl-kpi__value ${variant === "compact" ? "pl-t-kpi-m" : "pl-t-kpi-xl"}`} tabIndex={0}>
-            {value}
+    <div className={`pl-kpi pl-kpi--${variant}`} ref={box}>
+      {tip !== undefined ? (
+        <Tooltip text={tip}>
+          <p className={`pl-kpi__value ${type}`} tabIndex={0}>
+            {shown}
           </p>
         </Tooltip>
       ) : (
-        <p className={`pl-kpi__value ${variant === "compact" ? "pl-t-kpi-m" : "pl-t-kpi-xl"}`}>{value}</p>
+        <p className={`pl-kpi__value ${type}`}>{shown}</p>
       )}
+      {shortValue !== undefined && <span className={`pl-kpi__twin ${type}`} ref={twin} data-text={value} aria-hidden="true" />}
       {threshold && current !== undefined ? (
         <ThresholdMeter current={current} {...threshold} />
       ) : (

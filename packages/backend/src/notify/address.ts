@@ -117,11 +117,13 @@ export function parseNetworks(raw: string): { ok: true; networks: Networks } | {
   return { ok: true, networks };
 }
 
-/** True when the address may be connected to, given the operator's opt-in networks. */
-export function addressAllowed(address: string, networks: Networks = []): boolean {
+/** True when the address may be connected to, given the operator's opt-in networks (a list, or a predicate such as the configured `BlockList`'s `check`). */
+export function addressAllowed(address: string, networks: Networks | ((address: string) => boolean) = []): boolean {
   const c = classify(address);
   if (c === "public") return true;
   if (c === "blocked") return false;
   const b = unmap(parseAddress(address)!);
+  // a predicate (the configured `BlockList`) judges the address as written and, for an IPv4-mapped one, the IPv4 inside it
+  if (typeof networks === "function") return networks(address) || (b.length === 4 && networks(b.join(".")));
   return networks.some((n) => within(b, n));
 }

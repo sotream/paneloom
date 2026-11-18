@@ -247,8 +247,15 @@ describe("suggestions from the columns", () => {
   const cols = (...c: [string, string, number?][]) => ({ tables: [{ name: "deals", columns: c.map(([name, type, distinct]) => ({ name, type: type as never, ...(distinct ? { distinct } : {}) })) }] });
   it("a measure, a time and a category give requests built from their names", () => {
     const s = suggestPrompts(cols(["id", "number"], ["amount", "number"], ["created_at", "timestamp"], ["stage", "text", 6], ["customer_name", "text", 51]));
-    expect(s).toEqual(["Amount per month", "Amount by stage", "Number of deals by stage", "Number of deals per month"]);
+    // one measure: no row count while there is a number to show
+    expect(s).toEqual(["Amount per month", "Amount by stage", "Total amount", "The latest deals"]);
     expect(suggestPrompts(cols(["amount", "number"], ["created_at", "date"], ["stage", "text"]), 2)).toEqual(["Amount per month", "Amount by stage"]);
+  });
+  it("numeric columns lead and a row count only comes for a table with none (review item 11)", () => {
+    const metrics = { tables: [{ name: "ariel_product_metrics", columns: [{ name: "date", type: "date" as const }, { name: "region", type: "text" as const, distinct: 5 }, { name: "plan", type: "text" as const, distinct: 3 }, { name: "mrr", type: "number" as const }, { name: "churned_accounts", type: "number" as const }] }] };
+    expect(suggestPrompts(metrics)).toEqual(["Mrr per month", "Churned accounts by region", "Mrr by region", "Churned accounts per month"]);
+    expect(suggestPrompts(metrics).join(" ")).not.toContain("Number of");
+    expect(suggestPrompts(cols(["status", "text", 4], ["created_at", "timestamp"]))).toEqual(["Number of deals by status", "Number of deals per month", "The latest deals"]);
   });
   it("a redacted column and an id never appear; a table with nothing else gets the plain one", () => {
     const s = suggestPrompts({ tables: [{ name: "deals", columns: [{ name: "salary", type: "number", redacted: true }, { name: "deal_id", type: "number" }] }] });

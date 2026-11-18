@@ -47,9 +47,9 @@ describe("Dialog and Notice stylesheets: no literals", () => {
     expect(problems("x.css", ".a { background: white; }")).toHaveLength(1);
   });
 
-  it("the named sizes are the designer's: 440 and 480 wide, a 2 px edge", () => {
-    expect(readStyle("dialog.css")).toMatch(/--pl-dialog-width:\s*440px;\s*--pl-dialog-width-form:\s*480px;/);
-    expect(readStyle("notice.css")).toMatch(/--pl-notice-edge:\s*2px;/);
+  it("the sizes are the export's tokens: size-dialog (440), size-dialog-form (480) and border-width-emphasis (2 px)", () => {
+    expect(readStyle("dialog.css")).toMatch(/--pl-dialog-width:\s*var\(--size-dialog\);\s*--pl-dialog-width-form:\s*var\(--size-dialog-form\);/);
+    expect(readStyle("notice.css")).toMatch(/--pl-notice-edge:\s*var\(--border-width-emphasis\);/);
   });
 });
 

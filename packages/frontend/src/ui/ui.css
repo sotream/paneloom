@@ -156,3 +156,8 @@ code { font-family: var(--typography-code-font-family); }
 .chat-open .chat-open__dot { position: static; display: inline-block; box-shadow: none; background: var(--color-text-on-accent); }
 .chat-restored { margin: 0; }
 .chat-restored__line, .chat-author { display: block; }
+
+/* a button's wait: a ring that turns (the design system has none); still with reduced motion */
+.spinner { display: inline-block; width: var(--space-4); height: var(--space-4); box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin calc(var(--motion-duration-slow) * 3) linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
