@@ -63,5 +63,5 @@ Known and not fixed. Each needs its own change; none is a way in today.
 
 | Finding | State | What |
 | --- | --- | --- |
-| L6 | open: later | Building a repair prompt rebuilds the whole message list for every table count and issue count, which can block the event loop for seconds on a wide schema; the sizes should be computed once. |
-| L12 | open: later | The dashboard, version and token lists have no pagination, and versions of a dashboard grow without limit. |
+| L6 | done | (fixed: the sizes are computed once, `packages/model/src/prompt.ts`) Building a repair prompt rebuilds the whole message list for every table count and issue count, which can block the event loop for seconds on a wide schema; the sizes should be computed once. |
+| L12 | done | (fixed: `limit` and `offset` on the three lists, a dashboard keeps its newest 500 versions) The dashboard, version and token lists have no pagination, and versions of a dashboard grow without limit. |
