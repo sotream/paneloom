@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The mixed-quantities filter rule in the shared prompt text (`prompt-filter-mixed-metrics`)
+
+- **Changed:** one rule in the system text that all six prompts share: when a table has a column that names the kind of quantity held in another column and the request is about one quantity, the query must filter that column to the quantity with an `eq` filter (a value the schema lists, else the value that matches the words of the request). It names no dataset; its example is from a library. The validator is unchanged.
+- **Changed (prompt ids):** the text of every prompt changed, so every prompt has a new version: `generate`, `repair`, `edit` and `edit-repair` 6 to 9 and `chat` and `chat-repair` 4 to 7 for a source with no usable relation; 8 to 10 and 6 to 8 for a source with relations. The numbers 7 and `chat@5` name the retired first join prompts and are not reused. The hash table of the prompts of `join-prompt.test.ts` was re-recorded on purpose (the rule changes their bytes).
+- **Pending:** the measured eval before and after (the owner's step); the cases and the commands are in the pull request and in `openspec/changes/prompt-filter-mixed-metrics-corrections`. The five `infra-*` cases pass 4 or 5 of 5 on the default setting (category values on), so the improvement is measured with `--no-category-values`, where they failed 0 of 5.
+- **Docs:** `docs/model.md` (ids, "A table that mixes quantities").
+
 ### FK joins: what is on, the switch and the advice, and the closing docs (`fk-joins`, group 11)
 
 - **Added (summary of groups 1 to 7 and 9):** a widget query may join tables along the foreign keys that the source's database declares and the service's role can read (PostgreSQL, MySQL and MariaDB). Joins are on wherever such foreign keys exist; a source with none, and a CSV source, have none. `QUERY_MAX_JOINS=0` turns them off (the default is in `docs/configuration.md`). A run that the cost guard refuses, or that reads a table in full, may carry `hints`: the index advice and the suggested `CREATE INDEX` or `CREATE VIEW` text are advice only, and the service never runs them. The Query tab section that shows them (group 8) is not built yet.
