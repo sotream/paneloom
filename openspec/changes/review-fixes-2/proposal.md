@@ -15,6 +15,7 @@ The designer's build review of 17 November has defects and decisions that need n
 - Review item 6: the inspector sits beside the canvas while the canvas keeps 600 px (`CANVAS_MIN` 960 to 600), so from a 1372 px window with the Ask AI panel open and 1080 px with it collapsed; narrower it floats as before. The selected widget is scrolled into view once the grid has settled; the panel does not collapse by itself. The grid is not touched.
 - The KPI value is never cut: under a card width of 260 px it takes `kpi-m` (a container query on the card), and if it still does not fit its short text ("$184.3K") shows with the full value as a tooltip. This changes the design-system `KpiCard`, at her request.
 - The Ask AI source select is hidden once any version has held a widget: `GET /dashboards/{id}` answers `sourceLocked`, computed with the helper of the `source_locked` check, so the UI does not offer what the server refuses.
+- The inspector's section titles in the `heading` text style (16/24 Geist Medium) of the designer's token export of 18 Nov.
 - Decision H (Create dashboard) moves to the app-shell stream, which has the SourceCard; what was built here stays in its own commit for that stream to replace.
 
 ## Impact
