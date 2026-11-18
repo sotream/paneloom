@@ -321,7 +321,8 @@ describe("in the browser", () => {
         expect(r.headers.get("content-type")).toMatch(/^image\/svg\+xml/);
         expect(r.headers.get("content-security-policy")).toBeNull();
         expect(r.headers.get("sandbox")).toBeNull();
-        expect(r.headers.get("cache-control"), "a cache header is sent").not.toBeNull();
+        // unhashed public files: a day, not immutable (decided with #289)
+        expect(r.headers.get("cache-control")).toBe("public, max-age=86400");
         if (method === "GET") expect(Buffer.from(await r.arrayBuffer()).equals(readFileSync(resolve(dist, "favicon.svg")))).toBe(true);
       }
       expect(sha("packages/frontend/dist/favicon.svg")).toBe("44d2d9cafb4f7c36ded176ba9a6601e4388a9f09457bd362897935d00e08c83a");
