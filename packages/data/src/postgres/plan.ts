@@ -43,6 +43,7 @@ export function parsePlan(answer: unknown, withNodes = false): Estimate {
       const node: PlanNode = { type: n["Node Type"], rows: num(n["Plan Rows"]), cost: num(n["Total Cost"]), depth };
       if (typeof n["Relation Name"] === "string") node.relation = n["Relation Name"];
       if (typeof n["Index Name"] === "string") node.index = n["Index Name"];
+      if (n["Node Type"] === "Seq Scan") node.fullScan = true;
       nodes.push(node);
     }
     const kids = n["Plans"];

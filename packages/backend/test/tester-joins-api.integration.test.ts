@@ -181,7 +181,7 @@ describe("hidden columns, a dropped key, joins off", () => {
     }
   }, 60_000);
 
-  it.fails("BUG: QUERY_INDEX_HINT_ROWS is not validated: -1, x and 1000000000001 start", async () => {
+  it("QUERY_INDEX_HINT_ROWS out of range (-1, x, 1000000000001) is a configuration error naming the variable", async () => {
     for (const v of ["-1", "x", "1000000000001"]) {
       const p = spawnCli(["serve"], { DATABASE_URL, PORT: String(await freePort()), AUTH_TOKEN: TOKEN, SECRET_KEY: KEY, QUERY_INDEX_HINT_ROWS: v });
       const timer = setTimeout(() => p.child.kill("SIGKILL"), 15_000);

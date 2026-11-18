@@ -1,3 +1,4 @@
+import type { PlanNode } from "./types.js";
 export const dataErrorCodes = [
   "invalid_config",
   "connection_failed",
@@ -41,13 +42,15 @@ export const dataErrorCodes = [
 ] as const;
 export type DataErrorCode = (typeof dataErrorCodes)[number];
 
-type Extra = { path?: string; sqlState?: string; details?: Record<string, string | number> };
+/** A detail is a number or a short text; the plan nodes of a refusal (`too_expensive`, only when `guard.nodes` is on) stay in the process: no route puts them in an answer. */
+export type DetailValue = string | number | readonly PlanNode[];
+type Extra = { path?: string; sqlState?: string; details?: Record<string, DetailValue> };
 
 export class DataError extends Error {
   readonly code: DataErrorCode;
   readonly path?: string;
   readonly sqlState?: string;
-  readonly details?: Record<string, string | number>;
+  readonly details?: Record<string, DetailValue>;
 
   constructor(code: DataErrorCode, message: string, extra: Extra = {}) {
     // messages are for logs and screens: one short line

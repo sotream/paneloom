@@ -13,6 +13,7 @@ The tests and CI cover these versions, and nothing outside them is promised:
 - Node.js 24 (`.nvmrc`, the build image and the runtime image).
 - PostgreSQL 18 for the internal store, the CSV sandbox and the test data sources (`deploy/compose.yaml`, the CI file).
 - The container image on `linux/amd64` and `linux/arm64` (both build in CI; the amd64 image is scanned and smoke-tested).
+- Alerts and reports: SMTP email and a signed HTTPS webhook, tested against in-process stand-in servers (an SMTP server and a TLS server with a runtime certificate), not against a particular mail provider or webhook service. The mail relay's own security and deliverability are yours.
 - OpenID Connect against the in-process test issuer and against Keycloak 26.8.1 (see [security.md](security.md)). No other provider is tested.
 
 ## What is not promised
@@ -20,6 +21,7 @@ The tests and CI cover these versions, and nothing outside them is promised:
 - Response times, a release cadence or long-term branches.
 - Support for a modified build, a changed image or a deployment that is not one of the examples in `deploy/`.
 - Identity providers other than the ones named in [security.md](security.md) as tested.
+- A mail provider, a chat service or any other receiver of a webhook: the request is a plain signed POST; what a receiver makes of it is not tested here.
 - Model quality: the output of a model is validated, not guaranteed to be useful. See [model.md](model.md).
 
 ## How a fix reaches you

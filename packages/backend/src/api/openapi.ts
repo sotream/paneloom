@@ -96,7 +96,7 @@ export const operations: Doc = {
     post: { summary: "Revert to an earlier version (as a new version)", body: ["toVersion", "change?"], codes: [200, 400, 404, 409, 413, 415, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/run": {
-    post: { summary: "Run the query of a widget, read-only; the optional body { filters: [{ filterId, value }] } applies dashboard filters", body: ["filters?"], codes: [200, 400, 404, 422, 429, 502, 504, ...err] },
+    post: { summary: "Run the query of a widget, read-only; the optional body { filters: [{ filterId, value }] } applies dashboard filters; a joined widget may add hints { indexes?, view? } (CREATE INDEX or CREATE VIEW text to read, never run) to the 200 answer and to a 422 query_too_expensive body", body: ["filters?"], codes: [200, 400, 404, 422, 429, 502, 504, ...err] },
   },
   "/api/v1/dashboards/{id}/widgets/{widgetId}/export": {
     post: {

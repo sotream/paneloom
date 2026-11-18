@@ -30,6 +30,10 @@ export interface Dialect {
   /** A parameter as a SQL literal, for reading only: nothing written with it is ever sent to a database. */
   literal(value: unknown): string;
   placeholder(index: number): string;
+  /** The text of a suggested index, for a person to read and run; every identifier is quoted. Never executed by this package. */
+  createIndex?(index: { schema: string; table: string; columns: readonly string[]; name: string }): string;
+  /** The text of a suggested view over a `SELECT` the compiler wrote. Never executed by this package. */
+  createView?(view: { schema: string; name: string; select: string }): string;
 }
 
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
@@ -53,4 +57,6 @@ export const postgresDialect: Dialect = Object.freeze<Dialect>({
   dateValue: (iso) => iso,
   literal,
   placeholder: (index) => `$${index}`,
+  createIndex: (i) => `-- Run this outside a transaction block.\nCREATE INDEX CONCURRENTLY IF NOT EXISTS ${quote(i.name)} ON ${quote(i.schema)}.${quote(i.table)} (${i.columns.map(quote).join(", ")});`,
+  createView: (v) => `CREATE VIEW ${quote(v.schema)}.${quote(v.name)} AS ${v.select};`,
 });
