@@ -43,10 +43,10 @@ The implementation starts only after the owner approves this change. Suggested p
 
 ## 4. CI and support
 
-- [ ] 4.1 `packages/data/test/images/compose.yaml`: MySQL 8.4, MariaDB 11.8 and MariaDB 10.11, each `tag@sha256:digest` resolved on the day it is added; a test that every reference has a digest; `.github/dependabot.yml` entry for `/packages/data/test/images`
-- [ ] 4.2 `.github/workflows/ci.yaml`: the `integration` job gets MySQL 8.4 and MariaDB 11.8 services with health checks and `TEST_MYSQL_URL` and `TEST_MARIADB_URL`; the `data` job needs no new step (its tests start the four containers); in CI a missing server fails; the job names do not change
-- [ ] 4.3 `docs/support.md` (the versions, the untested servers, and the sentence that MySQL 8.0 reached end of life and is not supported), `docs/ci-gates.md` unchanged names, `CONTRIBUTING.md` line on the MySQL variables
-- [ ] 4.4 A check that the support page, the images file and the `data` job agree
+- [x] 4.1 `packages/data/test/images/compose.yaml`: MySQL 8.4, MariaDB 11.8 and MariaDB 10.11, each `tag@sha256:digest` resolved on the day it is added; a test that every reference has a digest; `.github/dependabot.yml` entry for `/packages/data/test/images`
+- [x] 4.2 `.github/workflows/ci.yaml`: the `integration` job gets MySQL 8.4 and MariaDB 11.8 services with health checks and `TEST_MYSQL_URL` and `TEST_MARIADB_URL`; the `data` job needs no new step (its tests start the four containers); in CI a missing server fails; the job names do not change
+- [x] 4.3 `docs/support.md` (the versions, the untested servers, and the sentence that MySQL 8.0 reached end of life and is not supported), `docs/ci-gates.md` unchanged names, `CONTRIBUTING.md` line on the MySQL variables
+- [x] 4.4 A check that the support page, the images file and the `data` job agree
 
 ## 5. Estimate for MySQL (after `query-cost-guard` is implemented)
 
