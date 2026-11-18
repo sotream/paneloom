@@ -44,3 +44,7 @@ Owner decisions (2026-11-09): 0 required approvals, "Require branches to be up t
 8. Check: open a pull request that breaks a test on purpose, confirm the merge button is blocked, close it unmerged.
 
 Until the owner has done these steps and the check of step 8, "Branch protection on" stays `open: owner` in [release-checklist.md](release-checklist.md).
+
+## Release workflow
+
+`.github/workflows/release.yaml` builds, checks, signs and publishes the image on a `v*` tag. It is not a required check: it runs only on a tag or by hand, never on a pull request, and `ci.yaml` is not changed by it. A manual run on `main` with `publish` left off is a rehearsal: every check runs and nothing is written to the registry. It has never run (Actions billing is paused). Owner steps, done in the settings and never by an agent: a tag ruleset for `v*` (only the owner creates a tag; nobody moves or deletes one), optionally an Environment `release` with the owner as required reviewer (then `environment: release` is added to the `publish` job), the package visibility after the first release, and the first tag itself. The list after the release is "After the first release" in [release-checklist.md](release-checklist.md); the commands to verify an image are in [deploy-guide.md](deploy-guide.md).

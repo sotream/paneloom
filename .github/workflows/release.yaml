@@ -1,0 +1,316 @@
+# Release: builds one multi-platform image, checks both platforms, then promotes the same digest to GHCR, signs it
+# keyless with cosign, attaches the SBOM and provenance attestations and creates the GitHub release.
+# Spec: openspec/changes/release-images (design.md, release-pipeline). Steps for the owner: docs/ci-gates.md, "Release workflow".
+#
+# Policy of ci.yaml: no third-party actions. Every tool runs from a digest-pinned container image, and the repository is
+# fetched with plain git (the token reaches git as a header of that one command, never in .git/config). The only `uses:`
+# are GitHub's own upload-artifact and download-artifact, each pinned by commit sha. cosign runs as a container; if its
+# OIDC hand-off does not work on a hosted runner, the fallback is sigstore/cosign-installer pinned by sha, and the exception
+# is then written here. Nothing here has run yet (Actions billing is off; the first release is after the repository is public).
+#
+# Triggers: a tag v* (SemVer, checked in preflight) or a manual run. A manual run must be started on main, names a tag that
+# exists, and by default only rehearses: every check runs, nothing is logged in to GHCR or written (publish: false).
+#
+# Permissions, per job (a job-level block replaces the top-level one):
+#   preflight  contents: read. Validates the tag; has no package and no OIDC right.
+#   publish    contents: read, packages: write (push to GHCR), id-token: write (keyless signing). Nothing else.
+#   release    contents: write, only to create the GitHub release for the existing tag. No package and no OIDC right.
+#
+# Placeholders: none now. If one (a digest or sha of all zeros) comes back, scripts/release-preflight.sh fails the run.
+#
+# Owner steps (settings, never done by a workflow): a tag ruleset for v* (only the owner creates, nobody moves or deletes),
+# optionally an Environment `release` with a required reviewer (then add `environment: release` to publish), package visibility.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build, for example v1.2.3
+        required: true
+        type: string
+      publish:
+        description: 'Push, sign and release (default: dry run, nothing is written)'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  # A run that has pushed must finish.
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/sotream/paneloom
+  LOCAL_IMAGE: localhost:5000/paneloom
+  # Tags and digests resolved by the lead from the registries' manifests; bump by hand (Dependabot does not read them).
+  REGISTRY_IMAGE: registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
+  BUILDKIT_IMAGE: moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb
+  COSIGN_IMAGE: ghcr.io/sigstore/cosign/cosign:v3.1.4@sha256:0f06154836d2de34f887a5c273506d52ca43edaa1d9e53e6510fa78a48f69c2d
+  # The same digests as ci.yaml.
+  BINFMT_IMAGE: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
+  HADOLINT_IMAGE: hadolint/hadolint@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
+  TRIVY_IMAGE: aquasec/trivy@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c
+  # What a signature must say: this workflow, this repository, a v tag or main.
+  OIDC_ISSUER: https://token.actions.githubusercontent.com
+  IDENTITY_RE: '^https://github\.com/sotream/paneloom/\.github/workflows/release\.yaml@refs/(tags/v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?|heads/main)$'
+  # The predicate type the pinned BuildKit writes (slsaprovenance1 when it is told version=v1); read it from the attestation.
+  PROVENANCE_TYPE: slsaprovenance02
+
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.pf.outputs.version }}
+      minor: ${{ steps.pf.outputs.minor }}
+      prerelease: ${{ steps.pf.outputs.prerelease }}
+      latest_of_line: ${{ steps.pf.outputs.latest_of_line }}
+      latest: ${{ steps.pf.outputs.latest }}
+      sha: ${{ steps.pf.outputs.sha }}
+      created: ${{ steps.pf.outputs.created }}
+    steps:
+      - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin main
+          git -c "http.https://github.com/.extraheader=$auth" fetch --tags origin
+          git checkout --detach "${{ github.sha }}"
+      - name: Check the tag, the commit and the changelog
+        id: pf
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF: ${{ github.ref }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/notes"
+          OUTPUT_FILE="$GITHUB_OUTPUT" NOTES_FILE="$RUNNER_TEMP/notes/release-notes.md" bash scripts/release-preflight.sh .
+      - name: Keep the release notes
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-notes
+          path: ${{ runner.temp }}/notes/release-notes.md
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.promote.outputs.digest }}
+      digests: ${{ steps.promote.outputs.digests }}
+    env:
+      TAG: v${{ needs.preflight.outputs.version }}
+      VERSION: ${{ needs.preflight.outputs.version }}
+      SHA: ${{ needs.preflight.outputs.sha }}
+      CREATED: ${{ needs.preflight.outputs.created }}
+    steps:
+      - name: Checkout the tag's commit
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config,
+          # so the build and every script cannot read it from the clone.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "$SHA"
+          git checkout --detach "$SHA"
+      - name: hadolint
+        run: >-
+          docker run --rm -i -v "$PWD/.hadolint.yaml:/.hadolint.yaml:ro"
+          "$HADOLINT_IMAGE"
+          hadolint --failure-threshold warning - < Dockerfile
+      - name: Emulation for arm64
+        run: docker run --privileged --rm "$BINFMT_IMAGE" --install arm64
+      - name: Local registry and builder (nothing leaves the runner)
+        run: |
+          docker run -d --name release-registry -p 127.0.0.1:5000:5000 "$REGISTRY_IMAGE"
+          for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:5000/v2/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:5000/v2/ >/dev/null
+          docker buildx create --name release --driver docker-container --driver-opt network=host --driver-opt "image=$BUILDKIT_IMAGE" --use
+      - name: Build both platforms once, into the local registry
+        run: |
+          docker buildx build --platform linux/amd64,linux/arm64 --provenance=mode=max \
+            --build-arg "VERSION=$VERSION" --build-arg "REVISION=$SHA" --build-arg "CREATED=$CREATED" \
+            --tag "$LOCAL_IMAGE:candidate" --push .
+          docker buildx imagetools inspect "$LOCAL_IMAGE:candidate" --format '{{json .Manifest}}' > candidate.json
+          digest="$(jq -r .digest candidate.json)"
+          case "$digest" in sha256:????????????????????????????????????????????????????????????????) ;; *) echo "no candidate digest"; exit 1 ;; esac
+          echo "$digest" > candidate.digest
+          for p in amd64 arm64; do
+            jq -er --arg a "$p" '.manifests[] | select(.platform.os == "linux" and .platform.architecture == $a) | .digest' candidate.json > "platform-$p.digest"
+          done
+          echo "candidate $digest, amd64 $(cat platform-amd64.digest), arm64 $(cat platform-arm64.digest)"
+      - name: Check each platform (Trivy, SPDX, labels, smoke test)
+        run: |
+          mkdir -p sbom
+          digest="$(cat candidate.digest)"
+          for p in amd64 arm64; do
+            docker pull --platform "linux/$p" "$LOCAL_IMAGE@$digest"
+            docker tag "$LOCAL_IMAGE@$digest" "paneloom:release-$p"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/.trivyignore:/.trivyignore:ro" \
+              "$TRIVY_IMAGE" \
+              image --ignorefile /.trivyignore --ignore-unfixed --severity HIGH,CRITICAL --exit-code 1 "paneloom:release-$p"
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD/sbom:/out" \
+              "$TRIVY_IMAGE" \
+              image --format spdx-json --output "/out/paneloom-$p.spdx.json" "paneloom:release-$p"
+            bash scripts/check-sbom.sh "sbom/paneloom-$p.spdx.json"
+            EXPECT_VERSION="$VERSION" EXPECT_REVISION="$SHA" EXPECT_CREATED="$CREATED" bash scripts/check-image.sh "paneloom:release-$p"
+            bash scripts/smoke-image.sh "paneloom:release-$p"
+          done
+      - name: Keep the bills of materials
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sbom-spdx
+          path: sbom/*.spdx.json
+          if-no-files-found: error
+          retention-days: 30
+      # A dry run (manual run, publish false) ends here: every check ran, nothing is logged in or written.
+      - name: Log in to GHCR (after every check)
+        if: github.event_name == 'push' || github.event.inputs.publish == 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: printf '%s' "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: cosign wrapper (the container gets the OIDC request variables and the registry login)
+        if: github.event_name == 'push' || github.event.inputs.publish == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          cat > "$RUNNER_TEMP/bin/cosign" <<'WRAPPER'
+          #!/bin/sh
+          exec docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e DOCKER_CONFIG=/dockercfg -e COSIGN_YES=true \
+            -e ACTIONS_ID_TOKEN_REQUEST_URL -e ACTIONS_ID_TOKEN_REQUEST_TOKEN \
+            -v "$HOME/.docker:/dockercfg:ro" -v "$PWD:/w" -w /w "$COSIGN_IMAGE" "$@"
+          WRAPPER
+          chmod +x "$RUNNER_TEMP/bin/cosign"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Promote the checked digest (never overwrites a version tag)
+        id: promote
+        if: github.event_name == 'push' || github.event.inputs.publish == 'true'
+        run: |
+          digest="$(cat candidate.digest)"
+          if out="$(docker buildx imagetools inspect "$IMAGE:$TAG" 2>&1)"; then
+            echo "$IMAGE:$TAG already exists: a version tag is never overwritten"; exit 1
+          elif ! printf '%s' "$out" | grep -qi 'not found'; then
+            echo "could not tell whether $IMAGE:$TAG exists: $out"; exit 1
+          fi
+          docker buildx imagetools create --tag "$IMAGE:$TAG" "$LOCAL_IMAGE@$digest"
+          got="$(docker buildx imagetools inspect "$IMAGE:$TAG" --format '{{json .Manifest}}' | jq -r .digest)"
+          [ "$got" = "$digest" ] || { echo "digest at GHCR is $got, the checked one is $digest"; exit 1; }
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          echo "digests=amd64=$(cat platform-amd64.digest),arm64=$(cat platform-arm64.digest)" >> "$GITHUB_OUTPUT"
+      - name: Sign the index and each platform manifest (keyless, by digest)
+        if: github.event_name == 'push' || github.event.inputs.publish == 'true'
+        run: |
+          for d in "$(cat candidate.digest)" "$(cat platform-amd64.digest)" "$(cat platform-arm64.digest)"; do
+            cosign sign --yes "$IMAGE@$d"
+          done
+      - name: Attest the SBOM and the provenance of each platform
+        if: github.event_name == 'push' || github.event.inputs.publish == 'true'
+        run: |
+          docker buildx imagetools inspect "$LOCAL_IMAGE@$(cat candidate.digest)" --format '{{json .Provenance}}' > provenance.json
+          for p in amd64 arm64; do
+            jq -e --arg p "linux/$p" '.[$p].SLSA' provenance.json > "provenance-$p.json"
+            d="$(cat "platform-$p.digest")"
+            cosign attest --yes --type spdxjson --predicate "sbom/paneloom-$p.spdx.json" "$IMAGE@$d"
+            cosign attest --yes --type "$PROVENANCE_TYPE" --predicate "provenance-$p.json" "$IMAGE@$d"
+          done
+      - name: Verify the signatures and attestations before any moving tag
+        if: github.event_name == 'push' || github.event.inputs.publish == 'true'
+        run: |
+          for d in "$(cat candidate.digest)" "$(cat platform-amd64.digest)" "$(cat platform-arm64.digest)"; do
+            cosign verify --certificate-oidc-issuer "$OIDC_ISSUER" --certificate-identity-regexp "$IDENTITY_RE" "$IMAGE@$d" >/dev/null
+          done
+          for p in amd64 arm64; do
+            d="$(cat "platform-$p.digest")"
+            for t in spdxjson "$PROVENANCE_TYPE"; do
+              cosign verify-attestation --type "$t" --certificate-oidc-issuer "$OIDC_ISSUER" --certificate-identity-regexp "$IDENTITY_RE" "$IMAGE@$d" >/dev/null
+            done
+          done
+      - name: Moving tags (only after verification)
+        if: github.event_name == 'push' || github.event.inputs.publish == 'true'
+        env:
+          MINOR: ${{ needs.preflight.outputs.minor }}
+          LATEST_OF_LINE: ${{ needs.preflight.outputs.latest_of_line }}
+          LATEST: ${{ needs.preflight.outputs.latest }}
+        run: |
+          digest="$(cat candidate.digest)"
+          if [ "$LATEST_OF_LINE" = true ]; then docker buildx imagetools create --tag "$IMAGE:$MINOR" "$IMAGE@$digest"; fi
+          if [ "$LATEST" = true ]; then docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$digest"; fi
+      - name: Log out of GHCR
+        if: always() && (github.event_name == 'push' || github.event.inputs.publish == 'true')
+        run: docker logout ghcr.io
+
+  release:
+    needs: [preflight, publish]
+    if: needs.publish.result == 'success' && (github.event_name == 'push' || github.event.inputs.publish == 'true')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      TAG: v${{ needs.preflight.outputs.version }}
+      DIGEST: ${{ needs.publish.outputs.digest }}
+      MINOR: ${{ needs.preflight.outputs.minor }}
+      PRERELEASE: ${{ needs.preflight.outputs.prerelease }}
+      LATEST_OF_LINE: ${{ needs.preflight.outputs.latest_of_line }}
+      LATEST: ${{ needs.preflight.outputs.latest }}
+      DIGESTS: ${{ needs.publish.outputs.digests }}
+    steps:
+      - name: Checkout
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config --global --add safe.directory "$PWD"
+          # The token reaches git as an HTTP header for these commands only: it is in no remote URL and not in .git/config.
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"
+          git -c "http.https://github.com/.extraheader=$auth" clone --no-tags "https://github.com/${{ github.repository }}.git" .
+          git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ needs.preflight.outputs.sha }}"
+          git checkout --detach "${{ needs.preflight.outputs.sha }}"
+      - name: Fetch the SPDX files and the release notes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: artifacts
+      - name: Create the release (fails if it exists; creates no tag and uploads no image)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then echo "release $TAG exists; edit it by hand"; exit 1; fi
+          tags="$TAG"
+          if [ "$LATEST_OF_LINE" = true ]; then tags="$tags, $MINOR"; fi
+          if [ "$LATEST" = true ]; then tags="$tags, latest"; fi
+          {
+            echo "Image: \`$IMAGE@$DIGEST\`"
+            echo
+            echo "Tags: $tags. Platforms: linux/amd64, linux/arm64 ($DIGESTS)."
+            echo
+            echo '```sh'
+            echo "docker pull $IMAGE@$DIGEST"
+            echo "cosign verify \\"
+            echo "  --certificate-oidc-issuer $OIDC_ISSUER \\"
+            printf "  --certificate-identity-regexp '%s' \\\\\n" "$IDENTITY_RE"
+            echo "  $IMAGE@$DIGEST"
+            echo '```'
+            echo
+            echo "Deploy by digest, never by tag. The SPDX files attached here are copies; verify the attestation, not the asset (docs/deploy-guide.md)."
+            echo
+            cat artifacts/release-notes/release-notes.md
+          } > notes.md
+          flags=()
+          if [ "$PRERELEASE" = true ]; then flags+=(--prerelease --latest=false); elif [ "$LATEST" = true ]; then flags+=(--latest); else flags+=(--latest=false); fi
+          gh release create "$TAG" --verify-tag --title "$TAG" --notes-file notes.md "${flags[@]}" artifacts/sbom-spdx/*.spdx.json
