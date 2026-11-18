@@ -159,6 +159,17 @@ describe("CopyButton", () => {
     expect(screen.queryByText("Copied")).toBeNull();
   });
 
+  it("is secondary by default and ghost with variant ghost, the copy icon in both", () => {
+    const { rerender } = render(<CopyButton label="Copy SQL" getText={() => "x"} />);
+    expect(screen.getByRole("button", { name: /Copy SQL/ }).className).toContain("pl-button--secondary");
+    rerender(<CopyButton label="Copy SQL" size="sm" variant="ghost" getText={() => "x"} />);
+    const b = screen.getByRole("button", { name: /Copy SQL/ });
+    expect(b.className).toContain("pl-button--ghost");
+    expect(b.className).not.toContain("pl-button--secondary");
+    expect(b.className).toContain("pl-button--s");
+    expect(b.querySelector("svg.lucide-copy")).not.toBeNull();
+  });
+
   it("a rejected clipboard write shows the fixed sentence, never Copied", async () => {
     setClipboard({ writeText: vi.fn().mockRejectedValue(new Error("denied")) });
     render(<CopyButton label="Copy for AI" getText={() => "x"} />);

@@ -128,12 +128,13 @@ describe("WidgetShell frame", () => {
 });
 
 describe("header", () => {
-  it("at 4 columns or fewer Show query is icon-only, wider it has its text", () => {
+  it("Show query is icon-only at every width, and the label names the widget", () => {
     const { rerender } = render(shell({ columns: 4 }));
-    const icon = screen.getByRole("button", { name: "Show query" });
-    expect(icon.textContent).toBe("");
-    rerender(shell({ columns: 5 }));
-    expect(screen.getByRole("button", { name: "Show query" }).textContent).toBe("Show query");
+    expect(screen.getByRole("button", { name: "Show query" }).textContent).toBe("");
+    for (const columns of [5, 6, 12]) {
+      rerender(shell({ columns, showQueryLabel: "Show query of Sample widget" }));
+      expect(screen.getByRole("button", { name: "Show query of Sample widget" }).textContent).toBe("");
+    }
   });
 
   it("assembling: the title stays, the period is a skeleton bar, no buttons", () => {

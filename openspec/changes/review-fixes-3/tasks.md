@@ -22,17 +22,17 @@
 
 ## 5. Ask AI panel (design-system request, hers)
 
-- [ ] 5.1 **Design-system request to the designer:** `packages/design-system/src/Chat.tsx` message text `pl-t-body` (13/20) and steps `pl-t-label` (12/16); `styles/chat.css` log padding `var(--space-4)`, summary row `padding: 6px 10px`; the action word stays `text-muted`. Her pull request, or the owner's go-ahead for ours, reviewed by her
-- [ ] 5.2 Rule checks in `packages/design-system/test/chat.test.tsx` (as `:178`); run the layout suite (`packages/storybook/layout`) and the a11y suite
+- [x] 5.1 **Design-system request to the designer:** `packages/design-system/src/Chat.tsx` message text `pl-t-body` (13/20) and steps `pl-t-label` (12/16); `styles/chat.css` log padding `var(--space-4)`, summary row `padding: 6px 10px`; the action word stays `text-muted`. Her pull request, or the owner's go-ahead for ours, reviewed by her
+- [x] 5.2 Rule checks in `packages/design-system/test/chat.test.tsx` (as `:178`); run the layout suite (`packages/storybook/layout`) and the a11y suite
 
 ## 6. FileDrop accessibility (design-system request, hers)
 
-- [ ] 6.1 **Design-system request to the designer:** the error line of a `FileDrop` field has `role="alert"` (`FormField` for that control, `form-components`); `FileDrop.tsx` stops copying the error into the status region (remove the effect that reads the description line); the status region keeps "ready to upload", "Uploading" and "Upload cancelled"; no `aria-errormessage`
+- [x] 6.1 **Design-system request to the designer:** the error line of a `FileDrop` field has `role="alert"` (`FormField` for that control, `form-components`); `FileDrop.tsx` stops copying the error into the status region (remove the effect that reads the description line); the status region keeps "ready to upload", "Uploading" and "Upload cancelled"; no `aria-errormessage`
 - [ ] 6.2 Tests: `packages/design-system/test/form.test.tsx:562-578`, `:536-547`; `packages/frontend/test/sources.test.tsx:793` (one alert, the zone line); the other FormField error lines stay without a role (`form.test.tsx:139-140`); story `FileDrop.stories.tsx`
 
 ## 7. Found in the build
 
-- [ ] 7.1 **Design-system request (hers):** `WidgetShell.tsx` always draws Show query icon-only (remove `iconOnlyQuery`); update `widget-shell.test.tsx:131-137`, `kpi-card.test.tsx:394`, `WidgetShell.stories.tsx:86-102`
+- [x] 7.1 **Design-system request (hers):** `WidgetShell.tsx` always draws Show query icon-only (remove `iconOnlyQuery`); update `widget-shell.test.tsx:131-137`, `kpi-card.test.tsx:394`, `WidgetShell.stories.tsx:86-102`
 - [ ] 7.2 Choices rows in one list with the look of `.history__list` (`surface-sunken`, `radius-control`, divider) in `packages/frontend/src/canvas/canvas.css` and `query-tab.tsx`; a CSS test as `history.test.tsx:233-237`
 - [ ] 7.3 **Design-system request (hers):** `CopyButton` gets `variant` `"secondary" | "ghost"`; `query-tab.tsx:140` passes `variant="ghost"` with `size="sm"`; "Copy for AI" stays secondary; tests `inspector.test.tsx` (design-system) and `query-tab.test.tsx`; story `CopyButton.stories.tsx`
 
