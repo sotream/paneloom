@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Eye, EyeOff, FileText, Link, Minus, Moon, PanelLeftClose, Pencil, Pin, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Database, Eye, EyeOff, FileText, LayoutGrid, Link, Minus, Moon, PanelLeftClose, Pencil, Pin, Plus, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -64,3 +64,8 @@ export const CircleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProps)
 
 /** Lucide `triangle-alert`: the warning tone of a `Notice`. */
 export const TriangleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <TriangleAlert size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `plus` (add, create), `database` (a database source, the Sources empty tile) and `layout-grid` (the Dashboards empty tile, the empty thumbnail's label). */
+export const PlusIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Plus size={size} className={className} aria-hidden="true" />;
+export const DatabaseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Database size={size} className={className} aria-hidden="true" />;
+export const LayoutGridIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <LayoutGrid size={size} className={className} aria-hidden="true" />;

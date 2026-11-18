@@ -6,9 +6,9 @@ The implementation starts only after the owner approves this change **and** the 
 
 ## 2. Tokens, icons and measures (about 250 lines)
 
-- [ ] 2.1 `packages/design-system/src/styles/pending-tokens.css`: `--typography-page-title-*` (24/32, weight 500, `-0.01em`) and `--typography-heading-*` (16/24, weight 500) with the interim comment; `typography.css` gets `.pl-t-page-title` and `.pl-t-heading`; the styles are copied by `scripts/copy-styles.mjs` like the others. **Pending the token export:** the test `pending-tokens.test.ts` fails when `typography.json` defines either name and names the file to delete
-- [ ] 2.2 `packages/design-system/src/styles/app-shell.css`: the named measures (the 1200 page, the 320 card minimum, the 16:10 thumbnail, the 200 source card minimum) with the comment; one use of `1200px` (a test searches for a second)
-- [ ] 2.3 `icons.tsx`: `PlusIcon`, `DatabaseIcon`, `LayoutGridIcon` (Lucide, the existing wrapper pattern, `aria-hidden`); the ellipsis, chevron-left, panel-left-close and sparkles exist
+- [x] 2.1 **Not needed: the tokens landed in #296** (`page-title`, `heading`, `layout-max-page`, `layout-max-readable`, `size-dialog`, `size-dialog-form`, `border-width-emphasis` are in the export; no `pending-tokens.css`, no pinning test; `typography.css` gets the two classes). Original text: `packages/design-system/src/styles/pending-tokens.css`: `--typography-page-title-*` (24/32, weight 500, `-0.01em`) and `--typography-heading-*` (16/24, weight 500) with the interim comment; `typography.css` gets `.pl-t-page-title` and `.pl-t-heading`; the styles are copied by `scripts/copy-styles.mjs` like the others. **Pending the token export:** the test `pending-tokens.test.ts` fails when `typography.json` defines either name and names the file to delete
+- [x] 2.2 `packages/design-system/src/styles/app-shell.css`: the named measures (the 1200 page, the 320 card minimum, the 16:10 thumbnail, the 200 source card minimum) with the comment; one use of `1200px` (a test searches for a second)
+- [x] 2.3 `icons.tsx`: `PlusIcon`, `DatabaseIcon`, `LayoutGridIcon` (Lucide, the existing wrapper pattern, `aria-hidden`); the ellipsis, chevron-left, panel-left-close and sparkles exist
 - [ ] 2.4 `pnpm check` through `heavy.sh`
 
 ## 3. Design system: NavItem, AppNav, PageHeader, EmptyState (about 1 000 lines)
