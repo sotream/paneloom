@@ -1,10 +1,12 @@
 import { readFileSync } from "node:fs";
 import { componentNames, type Dashboard } from "@paneloom/catalog";
+import { EvalError } from "./errors.js";
+import { seedSchemas } from "./schemas.js";
 
 export type Check = { type: string; [key: string]: unknown };
 export const categories = ["kpi", "trend", "comparison", "table", "filters", "mixed_quantities", "ambiguous", "unanswerable", "messy", "injection", "chat"] as const;
 export type Category = (typeof categories)[number];
-export const datasets = ["crm", "infra", "helpdesk"] as const;
+export const datasets = ["crm", "infra", "helpdesk", "shop"] as const;
 export type Dataset = (typeof datasets)[number];
 /**
  * A chat case is one turn of the assistant panel: the `prompt` is the message, `chat.dashboard` the dashboard it is sent on (the source is the
@@ -30,6 +32,9 @@ export const caseIds = [
   "infra-direction-peak-cpu", "infra-direction-host-count", "hd-direction-open-tickets", "hd-direction-resolution-time",
   "chat-add-first-message", "chat-add-to-existing", "chat-replace-selected", "chat-replace-selected-pinned", "chat-answers-a-question",
   "chat-missing-column-no-candidate", "chat-person-means-owner", "chat-refuse-capability", "chat-refuse-scoped-add", "chat-propose-remove", "chat-clarify-vague",
+  "shop-revenue-by-region", "shop-top-customers-table", "shop-revenue-by-category", "shop-avg-customer-age-by-status", "shop-orders-by-city-ambiguous",
+  "shop-headcount-per-manager", "shop-customer-order-totals", "shop-revenue-by-card-brand", "shop-orders-per-audit-kind", "shop-eu-revenue-filter",
+  "shop-segment-category-matrix", "shop-relation-name-injection", "shop-order-count-no-join", "chat-join-add-widget", "chat-join-replace-selected",
 ] as const;
 
 export const checkTypes = [
@@ -39,6 +44,7 @@ export const checkTypes = [
   "assumptions_present", "polarity_set", "polarity_neutral_when_unclear", "polarity_not_inverted",
   "period_reading_set", "period_reading_absent", "no_filter_widget_on", "assumptions_include",
   "chat_outcome", "options_among", "widgets_added", "replaced", "proposes_removal", "pinned_kept", "any_of", "added_groups_by",
+  "uses_join", "not_uses_join", "join_via",
 ] as const;
 
 /** The checks whose `component` may be a list (any of them matches); every other check names one component. */
@@ -55,10 +61,32 @@ export function checkComponent(id: string, check: Check): void {
   if (names.some((n) => typeof n !== "string" || !(componentNames as readonly string[]).includes(n))) throw bad("is not a catalog component");
 }
 
+/** The checks that name a table: `uses_column`, `filter_on` and `added_groups_by` (optional `table`), and the join checks. */
+const TABLE_CHECKS = new Set(["uses_column", "not_uses_column", "filter_on", "added_groups_by", "uses_join", "not_uses_join", "join_via"]);
+const flat = (checks: Check[]): Check[] => checks.flatMap((k) => (k.type === "any_of" && Array.isArray(k["of"]) ? [k, ...flat((k["of"] as Check[][]).flat())] : [k]));
+
+/**
+ * A check that names a table names a table of the case's dataset, or a name that the case itself gives to a join (the `as` of one of its `uses_join` checks);
+ * anything else is an `invalid_case`, so a misspelt table cannot make a check pass or fail by accident.
+ */
+export function checkTables(c: { id: string; dataset: string; checks: Check[] }): void {
+  const schema = (seedSchemas as Record<string, { tables: { name: string }[] } | undefined>)[c.dataset];
+  if (!schema) return; // an unknown dataset is refused by the caller
+  const known = new Set(schema.tables.map((t) => t.name));
+  const all = flat(c.checks);
+  for (const k of all) if (k.type === "uses_join" && typeof k["as"] === "string") known.add(k["as"]);
+  for (const k of all) {
+    if (k.type === "not_uses_join" && k["table"] === undefined && k["any"] !== true) throw new EvalError("invalid_case", `The case ${c.id} has a not_uses_join check with neither a table nor any.`);
+    if (!TABLE_CHECKS.has(k.type) || k["table"] === undefined) continue;
+    if (typeof k["table"] !== "string" || !known.has(k["table"])) throw new EvalError("invalid_case", `The case ${c.id} has a ${k.type} check whose table is not a table of the ${c.dataset} dataset.`);
+  }
+}
+
 function load(id: string): EvalCase {
   const c = JSON.parse(readFileSync(new URL(`../cases/${id}.json`, import.meta.url), "utf8")) as EvalCase;
   if (!(categories as readonly string[]).includes(c.category)) throw new Error(`The case ${id} has no valid category.`);
   for (const check of c.checks) checkComponent(id, check);
+  checkTables(c);
   if ((c.category === "chat") !== (c.chat !== undefined)) throw new Error(`The case ${id} must have a chat setup if and only if its category is chat.`);
   return c;
 }

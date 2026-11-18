@@ -1,6 +1,6 @@
 export { EvalError, evalErrorCodes, type EvalErrorCode } from "./errors.js";
 export { seedSchemas, helpdeskSamples, seedCategoryValues, seedDistinct, schemaForCase } from "./schemas.js";
-export { evalCases, checkTypes, caseIds, categories, datasets, checkComponent, type EvalCase, type Check, type Category, type Dataset } from "./cases.js";
+export { evalCases, checkTypes, caseIds, categories, datasets, checkComponent, checkTables, type EvalCase, type Check, type Category, type Dataset } from "./cases.js";
 export { evaluateCheck, type CheckResult, type EvalOutcome } from "./checks.js";
 export { runEvals, type RunOptions, type RawRecord } from "./runner.js";
 export { toMarkdown, toJson, type EvalReport, type CaseResult } from "./report.js";

@@ -4,6 +4,20 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### FK joins, group 5: the join prompts (`fk-joins`)
+
+- **Added:** a source whose schema lists at least one foreign-key relation the model may use gets the prompt versions `generate@7`, `repair@7`, `edit@7`, `edit-repair@7`, `chat@5` and `chat-repair@5` (`joinPromptVersions`): a `relations` list in the schema block (`from` and `to`, and `via` only where two relations join the same pair and every name is plain), at most 60, cut with the tables, and join rules in the shared rules (the table that holds the key is the base; never a condition; `via` and `as`; a column of a joined table carries `table`; one library example). A constraint name that is not a plain word is never sent. Every other source (no foreign keys, a CSV source, `QUERY_MAX_JOINS=0`) keeps `generate@6` and `chat@4` byte for byte, which `packages/model/test/join-prompt.test.ts` pins with hashes recorded before the change.
+- **Added:** `"table": null`, `"joins": []` and `"joins": null` in a model's answer are read as absent, in generate, edit and chat.
+- **Docs:** `docs/model.md` ("Joins: the join prompts"). The billed measurement of the 15 join cases is a separate step (`openspec/changes/fk-joins/tasks.md`, section 10).
+### FK joins, group 6: the shop seed and the join cases (`fk-joins`)
+
+- **Added:** the eval dataset `shop` (`packages/evals/seeds/shop.sql`, schema `eval_shop`): twelve tables with named foreign keys, messy on purpose, and a hidden `orders.card_id`; fifteen cases with scripted answers (`shop-*` and `chat-join-*`), so the offline run is now 89 cases. Three checks, `uses_join`, `not_uses_join` and `join_via`, and an optional `table` on `uses_column`, `not_uses_column`, `filter_on` and `added_groups_by`; a check that names an unknown table is an `invalid_case`. The runner introspects with relations. The three older seeds and their 74 cases are unchanged.
+- **Docs:** `docs/model.md` ("Running the evals"). No model is run here: the billed measurement is the lead's step (`openspec/changes/fk-joins/tasks.md`, section 10).
+
+### The Sources page counts dashboards on the server (`app-shell-corrections-2`)
+
+- **Fixed:** "Used in <n> dashboards" was counted in the browser from the first 200 dashboards, so a source with more showed a wrong number. `GET /api/v1/sources` now answers `dashboardCount` per source (one `GROUP BY source_id` query), and the page uses it and no longer requests the dashboards list.
+
 ### App shell, group 7: the Sources page (`app-shell`)
 
 - **Changed:** the Sources page is a grid of the design system's `SourceCard`s in the Dashboards page's grid: the type tile (from the one type map `SOURCE_TYPES`, one entry per type) replaces the "CSV" badge, the card is one link ("View data of <name>"; the separate "View data" link is gone), two meta lines ("CSV · 3,808 rows · 15 columns · UAH" or "PostgreSQL · USD", then "Uploaded 2 h ago · Used in 2 dashboards", counted in the browser from the dashboards list; "Connected" for a database, "Not used yet" for none). An admin's "⋯" menu holds Currency, Replace file (CSV), a divider and Delete source. **Currency** is now a dialog ("Currency of <name>", the same select, Save and Cancel, one `PATCH`; a failed save keeps the old value and the dialog open); the select in the row is gone. The page has one action for an admin while there is a source, **Add source**, a menu with Upload CSV and Connect PostgreSQL (the two page buttons are gone); with no source the empty state "Add your data" has the two buttons, below the animated P. A just-added source's card takes the wash and focus; **Create dashboard** is a small secondary button on the card (the row link of review-fixes-2, moved) with the same stored choice and in-flight state, and adding a source still does not navigate.

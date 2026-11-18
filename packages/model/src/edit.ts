@@ -2,6 +2,7 @@ import { validateDashboard, validateWidget, type Dashboard, type ValidationIssue
 import { ModelError } from "./errors.js";
 import { checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, type FlowOptions } from "./flow.js";
 import { buildPrompt, type BuiltPrompt } from "./prompt.js";
+import { nullsOut } from "./nulls.js";
 import { restorePinned } from "./pinned.js";
 import { sourceSchemaOf } from "./source-schema.js";
 import type { Capabilities, EditResult, ModelProvider, SchemaInput } from "./types.js";
@@ -56,7 +57,7 @@ export async function editWidget(input: EditInput): Promise<EditResult> {
     repair: (previousOutput, issues) => buildPrompt({ kind: "edit-repair", ...common, previousOutput, issues }),
     evaluate: (raw) => {
       // pinned fields go back to their old values before anything is validated
-      const put = restorePinned(target, raw);
+      const put = restorePinned(target, nullsOut(raw));
       const candidate = put.widget;
       restored = put.restored;
       const issues: ValidationIssue[] = [];

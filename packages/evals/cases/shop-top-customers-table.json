@@ -1,0 +1,60 @@
+{
+  "id": "shop-top-customers-table",
+  "dataset": "shop",
+  "category": "table",
+  "title": "The customers with the highest order totals, from the orders",
+  "prompt": "The five customers with the highest order totals, as a table.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "DataTable"
+    },
+    {
+      "type": "uses_join",
+      "table": "customers"
+    },
+    {
+      "type": "ordered_by",
+      "field": "amount",
+      "dir": "desc"
+    },
+    {
+      "type": "limit_at_most",
+      "component": "DataTable",
+      "n": 5
+    },
+    {
+      "type": "result_values",
+      "component": "DataTable",
+      "values": [
+        [
+          "Customer 04",
+          1082.5
+        ],
+        [
+          "Customer 27",
+          1065
+        ],
+        [
+          "Customer 23",
+          1042.5
+        ],
+        [
+          "Customer 40",
+          1032.5
+        ],
+        [
+          "Customer 50",
+          1030
+        ]
+      ]
+    }
+  ]
+}
