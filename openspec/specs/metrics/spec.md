@@ -44,3 +44,32 @@ The endpoint SHALL expose: `paneloom_http_requests_total{method,route,status_cla
 
 - **WHEN** a generation (2 model calls reporting 100 and 40 tokens in and out), a run that succeeds and a run refused by budget are done
 - **THEN** `paneloom_model_tokens_total{direction="input"}` and `{direction="output"}` have increased by the reported amounts, `paneloom_runs_total{kind="run",status="ok"}` by 1 and `paneloom_budget_rejected_total{budget="source_queries"}` by 1
+
+### Requirement: Cost guard series
+
+The endpoint SHALL expose `paneloom_query_guard_total{result}` with the fixed values `passed`, `refused`, `refused_extra` and `unavailable` (anything else is `other`), counted for every guarded statement of a widget run: `passed` when the estimate was within the limits, `refused` when the run's own query was refused, `refused_extra` when an extra aggregate was, `unavailable` when the estimate could not be read and the query ran. `refused` SHALL be a value of the `status` label of `paneloom_runs_total` (kind `run`) and of `paneloom_source_queries_total`. No number, source, dashboard, widget, table, index, plan, SQL or actor SHALL be a label or appear in the output. With both limits at `0` the series SHALL stay at its initial value.
+
+#### Scenario: Counts are right
+
+- **WHEN** a run that passes, a run that is refused, a run with a refused extra and a run whose estimate cannot be read are done
+- **THEN** `paneloom_query_guard_total{result="passed"}`, `{result="refused"}`, `{result="refused_extra"}` and `{result="unavailable"}` have increased by the right amounts (the passed run also counts its passed extras), `paneloom_runs_total{kind="run",status="refused"}` by 1 and `paneloom_source_queries_total{status="refused"}` by 1
+
+#### Scenario: Nothing sensitive
+
+- **GIVEN** a refused run over a table named `CANARY-TABLE`
+- **WHEN** `/metrics` is read
+- **THEN** its text does not contain `CANARY-TABLE`, a plan node or a number of the estimate
+
+### Requirement: Exports in the series
+
+An audit entry of kind `export` SHALL be counted in `paneloom_runs_total{kind="export",status}` and `paneloom_run_duration_seconds{kind="export"}` (`export` is a value of the fixed `kind` set), and an export SHALL also increment `paneloom_source_queries_total{status}` like a run, because it queries the source. `export` SHALL be a value of the fixed set of the `limit` label of `paneloom_rate_limited_total`. No new series name SHALL be added and no label SHALL carry a title, a file name or a format.
+
+#### Scenario: Counted
+
+- **WHEN** an export succeeds and another is refused by `RATE_LIMIT_EXPORT`
+- **THEN** `/metrics` shows `paneloom_runs_total{kind="export",status="ok"} 1`, a source query with `status="ok"`, and `paneloom_rate_limited_total{limit="export"} 1`
+
+#### Scenario: Bounded series
+
+- **WHEN** 50 exports of widgets with different titles, formats and filters are made
+- **THEN** the set of series names and label sets is the same as before, with larger counts

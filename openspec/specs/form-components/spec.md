@@ -364,3 +364,12 @@ The Upload CSV form SHALL use `FileDrop` with `accept=".csv,text/csv"` under the
 
 - **WHEN** the table of messages is checked against the loader's error codes and the statuses of the route
 - **THEN** every code that the route can return, and every status listed in the design, has a message, and a code that is not known gets the generic message for a rejected file
+
+### Requirement: Autofill keeps the field's tokens
+
+A text field filled by the browser's autofill SHALL keep the field's own tokens (background `surface-default`, text `text-default`) in light and dark; the browser's yellow or blue fill SHALL NOT show.
+
+#### Scenario: Autofill
+
+- **WHEN** the browser autofills the Password field of the Connect form
+- **THEN** the field looks as an unfilled one with the same text colour
