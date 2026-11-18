@@ -84,7 +84,7 @@ async function openDash(opts: { width?: number; dark?: boolean; cookie?: boolean
   return { page, context, exports };
 }
 async function openQuery(page: Any, title: string) {
-  await page.getByRole("button", { name: `Show query of ${title}` }).click();
+  await page.getByRole("button", { name: `Show query for ${title}` }).click();
   const region = page.getByRole("region", { name: "Export data" });
   await region.waitFor();
   return region;
@@ -126,7 +126,7 @@ describe("the Export data section", () => {
 
   it("a Filter widget has no Export data section", async () => {
     const { page, context } = await openDash();
-    expect(await page.getByRole("button", { name: "Show query of Stage" }).count()).toBe(0);
+    expect(await page.getByRole("button", { name: "Show query for Stage" }).count()).toBe(0);
     await page.getByRole("button", { name: "Edit Stage" }).click();
     const qtab = page.getByRole("tab", { name: "Query" });
     if (await qtab.count()) await qtab.click();
@@ -348,7 +348,7 @@ describe("the Export data section", () => {
 
   it("at 390 px: the sheet holds the section, both buttons visible and reachable by keyboard after Parameters, no sideways scroll", async () => {
     const { page, context } = await openDash({ width: 390 });
-    await page.getByRole("button", { name: "Show query of By stage" }).click();
+    await page.getByRole("button", { name: "Show query for By stage" }).click();
     const region = page.getByRole("region", { name: "Export data" });
     await region.waitFor();
     await region.scrollIntoViewIfNeeded();

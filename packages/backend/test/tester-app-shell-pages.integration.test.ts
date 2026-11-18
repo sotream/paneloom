@@ -131,7 +131,7 @@ describe("the app-shell pages in the browser", () => {
       await card.waitFor();
       const link = card.getByRole("link", { name: title, exact: true });
       expect(await link.getAttribute("href")).toBe(`#/dashboards/${id}`);
-      expect(await text(card)).toContain(`CRM · ${D.widgets.length} widgets · Updated now`);
+      expect(await text(card)).toContain(`CRM · ${D.widgets.length} widgets · Updated just now`);
       const thumb = await card.evaluate((li: HTMLElement) => {
         const hidden = Array.from(li.querySelectorAll("[aria-hidden=true]")).find((x) => x.getBoundingClientRect().width > 200) as HTMLElement | undefined;
         const r = hidden?.getBoundingClientRect();
@@ -157,7 +157,7 @@ describe("the app-shell pages in the browser", () => {
       const { page, context } = await open("#/dashboards");
       const card = cardOf(page, title);
       await card.waitFor();
-      expect(await text(card)).toContain("CRM · No widgets yet · Updated now");
+      expect(await text(card)).toContain("CRM · No widgets yet · Updated just now");
       const labels = await card.evaluate((li: HTMLElement) => Array.from(li.querySelectorAll("[aria-hidden=true]")).map((x) => (x.textContent ?? "").trim()).join("|"));
       expect(labels).toContain("No widgets yet");
       await context.close();
@@ -250,13 +250,21 @@ describe("the app-shell pages in the browser", () => {
       expect(await vmain.getByRole("link", { name: "New dashboard" }).count()).toBe(0);
       expect(await vmain.getByRole("heading").count()).toBeGreaterThanOrEqual(2);
       await vw.context.close();
+      // review-fixes-3-corrections: an editor with no source gets No data yet and no button; an admin still gets Add your data
       const ns = await open("#/dashboards", { role: "editor", empty: ["dashboards", "sources"] });
       const nmain = ns.page.getByRole("main");
-      await nmain.getByText("Add your data", { exact: true }).first().waitFor();
-      const go = nmain.getByRole("link", { name: "Add your data" }).or(nmain.getByRole("button", { name: "Add your data" })).first();
-      await go.click();
-      await ns.page.waitForURL(/#\/sources$/);
+      await nmain.getByText("No data yet", { exact: true }).first().waitFor();
+      expect(await text(nmain)).toContain("Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here.");
+      expect(await nmain.getByRole("button").count()).toBe(0);
+      expect(await nmain.getByRole("link", { name: "Add your data" }).count()).toBe(0);
       await ns.context.close();
+      const na = await open("#/dashboards", { empty: ["dashboards", "sources"] });
+      const amain = na.page.getByRole("main");
+      await amain.getByText("Add your data", { exact: true }).first().waitFor();
+      const go = amain.getByRole("link", { name: "Add your data" }).or(amain.getByRole("button", { name: "Add your data" })).first();
+      await go.click();
+      await na.page.waitForURL(/#\/sources$/);
+      await na.context.close();
     });
   });
 
@@ -279,7 +287,7 @@ describe("the app-shell pages in the browser", () => {
         };
       });
       expect(order).toEqual({ back: true, backText: "Dashboards", backIcon: true, actionsRight: true });
-      expect(await text(ed.page.getByRole("main"))).toContain(`CRM · ${D.widgets.length} widgets · Updated now`);
+      expect(await text(ed.page.getByRole("main"))).toContain(`CRM · ${D.widgets.length} widgets · Updated just now`);
       await ed.page.getByRole("button", { name: "Dashboard actions" }).click();
       expect(await menuItems(ed.page)).toEqual(["Rename", "Duplicate", "Copy link", "Copy for AI", "Version history", "---", "Delete dashboard"]);
       await ed.page.keyboard.press("Escape");
@@ -303,13 +311,13 @@ describe("the app-shell pages in the browser", () => {
       const shopText = await text(shop);
       expect(shopText).toContain(SHOP);
       expect(shopText).toContain("CSV · 3,808 rows · 15 columns · UAH");
-      expect(shopText).toContain(`Uploaded now · ${await usedIn(shopId)}`);
+      expect(shopText).toContain(`Uploaded just now · ${await usedIn(shopId)}`);
       expect(await shop.getByRole("link", { name: `View data of ${SHOP}` }).getAttribute("href")).toBe(`#/sources/${shopId}`);
       const crm = cardOf(page, "View data of CRM");
       const crmText = await text(crm);
       expect(crmText).toMatch(/PostgreSQL(?! ·\s*\d)/);
       expect(crmText).not.toMatch(/tables?/);
-      expect(crmText).toContain(`Connected now · ${await usedIn(crmId)}`);
+      expect(crmText).toContain(`Connected just now · ${await usedIn(crmId)}`);
       expect(await page.getByRole("main").getByRole("link", { name: "View data", exact: true }).count()).toBe(0);
       // one link to View data per card (Create dashboard is a link-styled button to #/dashboards/new, not a second View data)
       for (const card of [shop, crm]) {
@@ -432,13 +440,13 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("the empty page: an admin gets Add your data with Upload CSV and Connect PostgreSQL and no Add source; an editor gets No sources yet and no button", async () => {
+    it("the empty page: an admin gets Add your data with Upload CSV file and Connect database and no Add source; an editor gets No sources yet and no button", async () => {
       const ad = await open("#/sources", { empty: ["sources"] });
       const main = ad.page.getByRole("main");
       await main.getByText("Add your data", { exact: true }).waitFor();
       expect(await text(main)).toContain("Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.");
-      expect(await main.getByRole("button", { name: "Upload CSV" }).count()).toBe(1);
-      expect(await main.getByRole("button", { name: "Connect PostgreSQL" }).count()).toBe(1);
+      expect(await main.getByRole("button", { name: "Upload CSV file", exact: true }).count()).toBe(1);
+      expect(await main.getByRole("button", { name: "Connect database", exact: true }).count()).toBe(1);
       expect(await ad.page.getByRole("button", { name: "Add source" }).count()).toBe(0);
       await ad.context.close();
       const ed = await open("#/sources", { role: "editor", empty: ["sources"] });
