@@ -47,4 +47,4 @@ The suggestions of an empty dashboard SHALL be built in code from the column nam
 #### Scenario: A table with no measure
 
 - **GIVEN** a table with a `status` category and a `created_at` timestamp only
-- **THEN** the suggestions are "Number of <table> by status" and "Number of <table> per month"
+- **THEN** the suggestions are "Number of <table> by status", "Number of <table> per month" and "The latest <table>"
