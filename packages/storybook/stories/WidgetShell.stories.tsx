@@ -83,11 +83,19 @@ export const Selected: Story = {
   ),
 };
 
-/** At 4 columns or fewer, Show query is icon-only. */
+/** Show query is icon-only at every width (here 4 and 8 columns). */
 export const NarrowShowQueryIcon: Story = {
   render: () => (
     <Frame cols={4} rows={4}>
       <WidgetShell {...base} columns={4} body={body} />
+    </Frame>
+  ),
+};
+
+export const WideShowQueryIcon: Story = {
+  render: () => (
+    <Frame cols={8} rows={4}>
+      <WidgetShell {...base} columns={8} body={body} showQueryLabel="Show query of Leads" />
     </Frame>
   ),
 };

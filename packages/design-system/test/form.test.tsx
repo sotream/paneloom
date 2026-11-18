@@ -543,6 +543,10 @@ describe("FileDrop", () => {
     const line = container.querySelector("p") as HTMLElement;
     expect(g.contains(line)).toBe(false);
     expect(line.querySelector("svg.lucide-circle-alert")).not.toBeNull();
+    expect(line.getAttribute("role")).toBe("alert"); // the one alert; the status region does not repeat the text
+    expect(screen.getAllByRole("alert")).toEqual([line]);
+    expect(screen.getByRole("status").textContent).toBe("");
+    expect(fileInput().getAttribute("aria-describedby")).toBe(line.id);
     expect(fileInput().getAttribute("aria-invalid")).toBe("true");
     expect(form('.pl-filedrop[data-state="error"]')).toContain("border-color: var(--color-status-error)");
     expect(form('.pl-filedrop[data-state="error"]')).not.toMatch(/border-style|border:/);
@@ -559,7 +563,7 @@ describe("FileDrop", () => {
     expect(form('.pl-filedrop[data-disabled="true"]')).toContain("color: var(--color-text-subtle)");
   });
 
-  it("announces a selected file, the start of the upload, a cancel and the error, in turn, in one persistent region", () => {
+  it("announces a selected file, the start of the upload, and a cancel, in turn, in one persistent region", () => {
     const f = { name: "sales.csv", size: 2048 };
     const { rerender } = render(<Zone />);
     const region = screen.getByRole("status");
@@ -573,7 +577,8 @@ describe("FileDrop", () => {
     rerender(<Zone file={f} />);
     expect(status()).toBe("Upload cancelled."); // back to selected: nothing more to say
     rerender(<Zone file={f} error="That file is larger than 50 MB." />);
-    expect(status()).toBe("That file is larger than 50 MB.");
+    expect(status()).toBe("Upload cancelled."); // the error is the alert line, never the status text
+    expect(screen.getByRole("alert").textContent).toBe("That file is larger than 50 MB.");
     expect(screen.getByRole("status")).toBe(region);
   });
 });

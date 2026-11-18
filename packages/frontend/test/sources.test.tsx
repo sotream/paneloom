@@ -790,7 +790,7 @@ describe("upload a CSV", () => {
       await user.click(screen.getByRole("button", { name: "Upload" }));
       await waitFor(() => expect(zoneLine()).toMatch(w));
       expect(fileInput().getAttribute("aria-invalid")).toBe("true");
-      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.getByRole("alert").textContent).toBe(zoneLine()); // one alert: the zone line
       expect((screen.getByLabelText("Name") as HTMLInputElement).value).toBe("Sales");
     }
     expect(JSON.stringify([...document.querySelectorAll("p")].map((p) => p.textContent))).not.toMatch(/csv_|payload_too_large|unsupported_media_type/);

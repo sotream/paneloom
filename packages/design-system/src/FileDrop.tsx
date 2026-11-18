@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent } from "react";
 import { Button } from "./Button.js";
-import { fieldLabelId, type FieldControlProps } from "./FormField.js";
+import { fieldLabelId, useAlertLine, type FieldControlProps } from "./FormField.js";
 import { FileTextIcon, UploadIcon } from "./icons.js";
 import { ProgressBar } from "./WidgetShell.js";
 
@@ -30,8 +30,8 @@ const carriesFiles = (e: Event | DragEvent) => ((e as DragEvent).dataTransfer?.t
 
 /**
  * A drop zone for one file. The control is a native `input type="file"` kept in the layout but visually hidden, with its label drawn as a Button:
- * Enter and Space on it open the chooser, so the zone is operable without a pointer. The text of an error is the `FormField` line under the zone.
- * One polite live region inside announces a selected file, the start of an upload, a cancel and the error.
+ * Enter and Space on it open the chooser, so the zone is operable without a pointer. The text of an error is the `FormField` line under the zone (role="alert").
+ * One polite live region inside announces a selected file, the start of an upload and a cancel; the error is the role="alert" line of the FormField, never copied here.
  */
 export function FileDrop({ id, accept, file, uploading = false, disabled = false, state = "default", onFiles, onCancel, ...aria }: FileDropProps) {
   const [over, setOver] = useState(false);
@@ -65,13 +65,7 @@ export function FileDrop({ id, accept, file, uploading = false, disabled = false
     if (uploading && !wasUploading.current && file) setStatus(`Uploading ${file.name}.`);
     wasUploading.current = uploading;
   }, [uploading, file]);
-  const announced = useRef("");
-  useEffect(() => {
-    // the error text is the description line; it is read from there after every render, so a new message is announced too
-    const text = state === "error" && described ? (document.getElementById(described)?.textContent ?? "") : "";
-    if (text !== "" && text !== announced.current) setStatus(text);
-    announced.current = text;
-  });
+  useAlertLine(); // the error text lives only in the FormField line, which is the one alert
 
   const enter = (e: DragEvent) => {
     if (inert || !carriesFiles(e)) return;

@@ -69,7 +69,7 @@ export function ChatLog({ scrollKey, children }: { scrollKey: unknown; children:
 export function ChatMessage({ from, enter, children }: { from: "user" | "assistant"; enter?: boolean; children: ReactNode }) {
   return (
     <div className={`pl-msg pl-msg--${from}${enter ? " pl-msg--enter" : ""}`}>
-      <div className="pl-msg__text pl-t-data">{children}</div>
+      <div className="pl-msg__text pl-t-body">{children}</div>
     </div>
   );
 }
@@ -79,7 +79,7 @@ export type ChatStep = { label: string; done: boolean };
 /** What the assistant did: a dot that pulses while a step runs, a check when it is done (the dot only fades under reduced motion). */
 export function ChatSteps({ steps }: { steps: readonly ChatStep[] }) {
   return (
-    <ul className="pl-steps pl-t-caption">
+    <ul className="pl-steps pl-t-label">
       {steps.map((s) => (
         <li key={s.label} className="pl-step" data-done={s.done ? "true" : "false"}>
           {s.done ? <CheckIcon size={14} className="pl-icon pl-step__check" /> : <span className="pl-step__dot" aria-hidden="true" />}

@@ -11,7 +11,7 @@ export const Default: Story = { args: { label: "Copy for AI", getText: () => "se
 export const Sizes: Story = {
   render: () => (
     <Row>
-      <CopyButton label="Copy SQL" size="sm" getText={() => "select 1"} />
+      <CopyButton label="Copy SQL" size="sm" variant="ghost" getText={() => "select 1"} />
       <CopyButton label="Copy for AI" size="md" getText={() => "select 1"} />
     </Row>
   ),
