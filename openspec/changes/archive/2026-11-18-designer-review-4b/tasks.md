@@ -1,6 +1,6 @@
 ## 1. Spec
 
-- [ ] 1.1 This change (proposal, tasks, delta), approved by the owner
+- [x] 1.1 This change (proposal, tasks, delta), approved by the owner
 
 ## 2. Frontend
 
