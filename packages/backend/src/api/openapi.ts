@@ -6,7 +6,7 @@ const err = [401];
 export const operations: Doc = {
   "/api/v1/session": { get: { summary: "Check the token", codes: [200, ...err] } },
   "/api/v1/sources": {
-    get: { summary: "List sources", codes: [200, ...err] },
+    get: { summary: "List sources, each with dashboardCount (the number of dashboards that use it, from one GROUP BY)", codes: [200, ...err] },
     post: {
       summary: "Register a PostgreSQL source (type postgres) or a MySQL or MariaDB source (type mysql: port? default 3306, no schema, a mysql:// url whose only query parameter is sslmode) with url (a URL with a user and a password) or with host, database, user and password (port?, sslmode? verify-full, no-verify or disable, never both); caCertificate? is a PEM bundle of up to 256 certificates and 512 KB; key? is derived from the name when absent; 422 carries reason (host_unreachable, auth_failed, database_missing, schema_missing, ssl_required, ssl_unsupported, certificate_untrusted, ssl_failed, auth_unsupported, other) and, for auth_unsupported when the driver named it, plugin; the source view has hasCaCertificate, flavor (mysql or mariadb, for a mysql source), when the role can create tables warnings, and capabilities { estimate: false } when the cost guard is on and the source cannot be estimated",
       body: ["name", "type", "key?", "url?", "host?", "port?", "database?", "user?", "password?", "schema?", "sslmode?", "caCertificate?", "currency?"], codes: [201, 400, 409, 413, 415, 422, 429, ...err],
