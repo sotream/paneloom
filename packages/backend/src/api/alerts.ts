@@ -7,7 +7,7 @@ import type { Notice } from "../notify/notice.js";
 import type { ApiDeps } from "./context.js";
 import { abortOnClose, baseView, createJob, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, type Change, type JobDb } from "./jobs.js";
 import type { Route } from "./sources.js";
-import { findDashboard } from "./store.js";
+import { findDashboardUnchecked } from "./store.js";
 import { ApiError, bodyObject, invalid, isRecord, type Issue } from "./util.js";
 
 const KEYS = ["name", "dashboardId", "widgetId", "condition", "schedule", "recipients", "webhookIds", "enabled", "forChecks", "cooldownMinutes", "renotifyMinutes", "onNoData", "measure", "point"];
@@ -82,7 +82,7 @@ function readSettings(body: Record<string, unknown>, base: AlertConfig, issues: 
 
 /** The widget must be in the dashboard's current version and alertable; `measure` and `point` are for a line chart only. */
 async function checkWidget(deps: ApiDeps, dashboardId: string, widgetId: string, c: AlertConfig): Promise<void> {
-  const d = await findDashboard(deps.pool, dashboardId);
+  const d = await findDashboardUnchecked(deps.pool, dashboardId);
   const w = d.document.widgets.find((x) => x.id === widgetId);
   if (!w) throw new ApiError(404, "widget_not_found", "No such widget in this dashboard.");
   if (!ALERTABLE.includes(w.component)) throw new ApiError(422, "not_alertable", "Only a KPI card or a line chart can be watched.");

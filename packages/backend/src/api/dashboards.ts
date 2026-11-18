@@ -6,7 +6,7 @@ import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
 import { checkDocument, insertAudit, introspect, wantsRelations } from "./access.js";
 import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
-import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, readDocument, type VersionChange } from "./store.js";
+import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, readDocument, sourceOfAuthorized, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
 import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, pageOf, pageRows } from "./util.js";
@@ -71,7 +71,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
     POST: async (req, reply) => {
       const body = bodyObject(req.body, ["sourceId", "dashboard"], ["sourceId", "dashboard"]);
       if (!isUuid(body["sourceId"])) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
-      const source = await findSource(pool, body["sourceId"]);
+      const source = await findSource(pool, body["sourceId"], { actor: req.actor, need: "use" });
       const doc = await checkDocument(deps, source, body["dashboard"]);
       return reply.code(201).send(dashboardView(await insertDashboard(pool, source.id, doc, "create", undefined, actorOf(req))));
     },
@@ -79,7 +79,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
 
   route("/api/v1/dashboards/:id", {
     GET: async (req) => {
-      const d = await findDashboard(pool, (req.params as Params).id);
+      const d = await findDashboard(pool, (req.params as Params).id, { actor: req.actor, need: "view" });
       // the same rule as the `source_locked` check of PUT
       return { ...dashboardView(d), sourceLocked: await hasHeldWidget(pool, d.id) };
     },
@@ -90,12 +90,12 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (typeof base !== "number" || !Number.isInteger(base) || base < 1) throw invalid([{ path: "/baseVersion", message: "Must be a positive integer." }]);
       const wanted = body["sourceId"];
       if (wanted !== undefined && !isUuid(wanted)) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
-      const current = await findDashboard(pool, id);
+      const current = await findDashboard(pool, id, { actor: req.actor, need: "edit" });
       if (base !== current.current_version)
         throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: current.current_version });
       // a different source: only while no version has ever held a widget (a revert restores an old document without checking it against the source)
       const moves = wanted !== undefined && wanted !== current.source_id;
-      const source = await findSource(pool, moves ? wanted : current.source_id);
+      const source = await findSource(pool, moves ? wanted : current.source_id, { actor: req.actor, need: "use" });
       if (moves) {
         const sent = body["dashboard"];
         const sentWidgets = isRecord(sent) && Array.isArray(sent["widgets"]) ? sent["widgets"].length : 0;
@@ -105,13 +105,13 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const change = readChange(body["change"], doc);
       const move = moves ? (c: pg.PoolClient) => c.query("UPDATE dashboards SET source_id = $2 WHERE id = $1", [id, source.id]).then(() => undefined) : undefined;
       if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req), move))) {
-        const now = await findDashboard(pool, id);
+        const now = await findDashboard(pool, id, { actor: req.actor, need: "view" });
         throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: now.current_version });
       }
-      return dashboardView(await findDashboard(pool, id));
+      return dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" }));
     },
     DELETE: async (req, reply) => {
-      const d = await findDashboard(pool, (req.params as Params).id);
+      const d = await findDashboard(pool, (req.params as Params).id, { actor: req.actor, need: "edit" });
       const started = performance.now();
       // the row and its audit entry go together, as when a source is deleted
       const client = await pool.connect();
@@ -135,7 +135,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
 
   route("/api/v1/dashboards/:id/versions", {
     GET: async (req) => {
-      const d = await findDashboard(pool, (req.params as Params).id);
+      const d = await findDashboard(pool, (req.params as Params).id, { actor: req.actor, need: "view" });
       const wanted = (req.query as Record<string, unknown>)["widgetId"];
       if (wanted !== undefined && (typeof wanted !== "string" || !WIDGET_ID.test(wanted))) throw invalid([{ path: "/widgetId", message: "Must be a widget id." }]);
       // a widget's versions: those that changed it (a manual change or an AI edit) and the generation that created it
@@ -165,7 +165,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
   route("/api/v1/dashboards/:id/versions/:version", {
     GET: async (req) => {
       const p = req.params as Params;
-      const d = await findDashboard(pool, p.id);
+      const d = await findDashboard(pool, p.id, { actor: req.actor, need: "view" });
       const v = /^[0-9]+$/.test(p.version ?? "") ? Number(p.version) : 0;
       const { rows } = await pool.query("SELECT version, reason, created_at, document FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [d.id, v]);
       if (!rows[0]) throw new ApiError(404, "version_not_found", "No such version.");
@@ -180,15 +180,15 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const to = body["toVersion"];
       if (typeof to !== "number" || !Number.isInteger(to) || to < 1) throw invalid([{ path: "/toVersion", message: "Must be a positive integer." }]);
       for (let attempt = 0; attempt < 3; attempt++) {
-        const d = await findDashboard(pool, id);
+        const d = await findDashboard(pool, id, { actor: req.actor, need: "edit" });
         const { rows } = await pool.query<{ document: unknown }>("SELECT document FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, to]);
         if (!rows[0]) throw new ApiError(404, "version_not_found", "No such version.");
         const doc = readDocument(rows[0].document); // an old document is migrated, so the new version is written as version 2
         const change = readChange(body["change"], doc);
         if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change, actorOf(req))) break;
-        if (attempt === 2) throw new ApiError(409, "version_conflict", "The dashboard changed during the revert.", { currentVersion: (await findDashboard(pool, id)).current_version });
+        if (attempt === 2) throw new ApiError(409, "version_conflict", "The dashboard changed during the revert.", { currentVersion: (await findDashboard(pool, id, { actor: req.actor, need: "view" })).current_version });
       }
-      return dashboardView(await findDashboard(pool, id));
+      return dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" }));
     },
   });
 
@@ -198,7 +198,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
   route("/api/v1/dashboards/:id/widgets/:widgetId/choices", {
     GET: async (req) => {
       const p = req.params as Params;
-      const d = await findDashboard(pool, p.id);
+      const d = await findDashboard(pool, p.id, { actor: req.actor, need: "view" });
       const widget = d.document.widgets.find((w) => w.id === p.widgetId);
       if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
       const pins = widget.pinned ?? [];
@@ -227,11 +227,11 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
   route("/api/v1/dashboards/:id/widgets/:widgetId/copy", {
     POST: async (req) => {
       const p = req.params as Params;
-      const d = await findDashboard(pool, p.id);
+      const d = await findDashboard(pool, p.id, { actor: req.actor, need: "view" });
       const widget = d.document.widgets.find((w) => w.id === p.widgetId);
       if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
       const filters = parseFilters(req.body, d.document.widgets);
-      const source = await findSource(pool, d.source_id);
+      const source = await sourceOfAuthorized(pool, d, "run");
       const settings = await getSettings(pool);
       const schema = await introspect(deps, source, { redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
       const effective = applyFilters(widget, filters, schema, settings.redactColumns);
@@ -259,7 +259,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
   route("/api/v1/dashboards/:id/widgets/:widgetId/run", {
     POST: async (req, reply) => {
       const p = req.params as Params;
-      const d = await findDashboard(pool, p.id);
+      const d = await findDashboard(pool, p.id, { actor: req.actor, need: "view" });
       const widget = d.document.widgets.find((w) => w.id === p.widgetId);
       if (!widget) throw new ApiError(404, "widget_not_found", "No such widget.");
       // validated before a budget unit is taken or anything runs
