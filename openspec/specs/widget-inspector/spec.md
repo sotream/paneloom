@@ -446,19 +446,19 @@ This requirement extends "Query tab". For a widget with joins, "Query details" S
 
 ### Requirement: The Query tab suggests SQL for the database, and never runs it
 
-The Query tab of a widget that is not a Filter SHALL show, after Parameters and before "Export data", a section headed "Make this query cheaper" (an `h3` with an id, the section `aria-labelledby` it), only when the widget's latest run answer or its latest `query_too_expensive` refusal carried `hints` (`join-hints`); otherwise the section is absent. Every role that can see the tab sees it: the identifiers in it are in the SQL above it. The section SHALL start with the paragraph "Paneloom only reads your data. It never creates anything. These are suggestions for someone who can change the database: read them, then run them yourself." and then show, for each entry of `hints.indexes`, and for `hints.view`, one block:
+The Query tab of a widget that is not a Filter SHALL show, after Parameters and before "Export data", a section headed "Make this query cheaper" (an `h3` with an id, the section `aria-labelledby` it), only when the widget's latest run answer or its latest `query_too_expensive` refusal carried `hints` (`join-hints`); otherwise the section is absent. Every role that can see the tab sees it: the identifiers in it are in the SQL above it. The section SHALL start with the paragraph "Paneloom only reads your data. Someone who can change the database can run this SQL to make the query faster." and then show, for each entry of `hints.indexes`, and for `hints.view`, one block:
 
 - A line of text, one of: for an index, "Index on <table> (<columns>)" and below it "This query reads about <rows> rows of <table> to join it. An index on these columns may let the database skip most of them." (`<rows>` as the app writes counts: "4 million"); for the view, "A view that joins <tables>" and below it "A view is not faster by itself. It gives you one table to point a widget at, and a place to decide how repeated rows are handled. Ask whoever runs the database about a materialized view if it is still slow." (a view block is shown only after a refusal).
 - The `sql` of the hint, in a read-only `<pre><code>` that is a focusable region (`tabindex="0"`, `role="region"`, `aria-label` "Suggested SQL: <the line of text>"), set as text (never as markup), wrapping within the panel or scrolling inside itself so that the page does not scroll sideways at 320 px.
 - A design-system `CopyButton`, secondary, size sm, labelled "Copy index SQL" or "Copy view SQL", that copies exactly the text shown (no fetch, no change), with its status in the button's own `role="status"` line.
 
-The section SHALL use no Notice, no modal, no toast and no colour as the only carrier of meaning, SHALL read in both themes with the tokens, and SHALL NOT contain a button that runs, applies or sends the SQL anywhere, a link that does, or any `fetch` of it. The hint is ephemeral: it is held with the run answer and is gone when the widget is run again without it. The wording and the place of the section are the designer's to confirm before the frontend pull request starts.
+The section SHALL use no Notice, no modal, no toast and no colour as the only carrier of meaning, SHALL read in both themes with the tokens, and SHALL NOT contain a button that runs, applies or sends the SQL anywhere, a link that does, or any `fetch` of it. The hint is ephemeral: it is held with the run answer and is gone when the widget is run again without it. The wording and the place of the section are confirmed by the designer (this change carries her intro text).
 
 #### Scenario: An index hint
 
 - **GIVEN** a run answer with `hints.indexes` `[{ table: "orders", columns: ["customer_id"], rows: 4000000, sql }]`
 - **WHEN** the Query tab opens
-- **THEN** the section shows the paragraph, "Index on orders (customer_id)", the sentence with "4 million", the SQL in a region named "Suggested SQL: Index on orders (customer_id)", and a "Copy index SQL" button; there is no "Copy view SQL"
+- **THEN** the section shows the intro paragraph, "Index on orders (customer_id)", the sentence with "4 million", the SQL in a region named "Suggested SQL: Index on orders (customer_id)", and a "Copy index SQL" button; there is no "Copy view SQL"
 
 #### Scenario: A refusal with a view
 
