@@ -222,8 +222,8 @@ describe("the first-run screen", () => {
     await screen.findByRole("heading", { level: 1, name: "Dashboards" });
     await waitFor(() => expect(logos()).toHaveLength(0));
     await user.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Sources" }));
-    await screen.findByRole("heading", { level: 2, name: "Add your data" });
-    expect(logos()).toHaveLength(1);
+    // (the empty Dashboards page has the same heading, so wait for the logo, not the heading)
+    await waitFor(() => expect(logos()).toHaveLength(1));
     expect(document.querySelector("#paneloom-p")).not.toBe(first);
   });
 
