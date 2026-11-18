@@ -4,14 +4,14 @@
 
 ## 2. Relative time (frontend)
 
-- [ ] 2.1 `relativeTime` in `packages/frontend/src/messages.ts`: the rules of "Relative time" (local time zone, calendar days, "Yesterday", "N days ago", "Nov 12" and the year when it is not this year, the future reads "now"); every caller keeps its `title` with the full date
-- [ ] 2.2 Update the existing tests that pin it: `history.test.tsx:79,92` (fix the zone and the time of day of `now`), `sources.test.tsx:64-66`, `dashboard-header.test.tsx:30`; new unit tests for each scenario of the requirement (minutes, hours, across midnight, days, dates, the year, the future)
+- [x] 2.1 `relativeTime` in `packages/frontend/src/messages.ts`: the rules of "Relative time" (local time zone, calendar days, "Yesterday", "N days ago", "Nov 12" and the year when it is not this year, the future reads "now"); every caller keeps its `title` with the full date
+- [x] 2.2 Update the existing tests that pin it: `history.test.tsx:79,92` (fix the zone and the time of day of `now`), `sources.test.tsx:64-66`, `dashboard-header.test.tsx:30`; new unit tests for each scenario of the requirement (minutes, hours, across midnight, days, dates, the year, the future)
 
 ## 3. Empty states (frontend)
 
-- [ ] 3.1 Dashboards, viewer: "No dashboards yet" / "Dashboards your team creates will appear here.", no button (`Dashboards.tsx`)
-- [ ] 3.2 Sources, a person who is not an admin: "No sources yet" / "Ask an admin to connect a database or upload a CSV file.", no button (`Sources.tsx`)
-- [ ] 3.3 Update `dashboards.test.tsx:155`, `sources.test.tsx:34-35`, `paneloom-logo.test.tsx:234-236`, `packages/backend/test/tester-app-shell-pages.integration.test.ts:444-447`
+- [x] 3.1 Dashboards, viewer: "No dashboards yet" / "Dashboards your team creates will appear here.", no button (`Dashboards.tsx`)
+- [x] 3.2 Sources, a person who is not an admin: "No sources yet" / "Ask an admin to connect a database or upload a CSV file.", no button (`Sources.tsx`)
+- [ ] 3.3 Update `dashboards.test.tsx:155`, `sources.test.tsx:34-35`, `paneloom-logo.test.tsx:234-236` (done); `packages/backend/test/tester-app-shell-pages.integration.test.ts:444-447` (tester file: left to the tester)
 - [ ] 3.4 First run shows only the animated P: no `database` tile on the empty Sources page. **Design-system request (hers): `EmptyState` with an optional `icon`** (no tile when absent); until it is merged the frontend cannot drop the tile. Update `sources.test.tsx:27` (no `.pl-empty__tile`, one `#paneloom-p`); the Dashboards empty page keeps its tile
 
 ## 4. Add source menu (WAITS)
@@ -33,7 +33,7 @@
 ## 7. Found in the build
 
 - [ ] 7.1 **Design-system request (hers):** `WidgetShell.tsx` always draws Show query icon-only (remove `iconOnlyQuery`); update `widget-shell.test.tsx:131-137`, `kpi-card.test.tsx:394`, `WidgetShell.stories.tsx:86-102`
-- [ ] 7.2 Choices rows in one list with the look of `.history__list` (`surface-sunken`, `radius-control`, divider) in `packages/frontend/src/canvas/canvas.css` and `query-tab.tsx`; a CSS test as `history.test.tsx:233-237`
+- [x] 7.2 Choices rows in one list with the look of `.history__list` (`surface-sunken`, `radius-control`, divider) in `packages/frontend/src/canvas/canvas.css` and `query-tab.tsx`; a CSS test as `history.test.tsx:233-237`
 - [ ] 7.3 **Design-system request (hers):** `CopyButton` gets `variant` `"secondary" | "ghost"`; `query-tab.tsx:140` passes `variant="ghost"` with `size="sm"`; "Copy for AI" stays secondary; tests `inspector.test.tsx` (design-system) and `query-tab.test.tsx`; story `CopyButton.stories.tsx`
 
 ## 8. Waiting for her
