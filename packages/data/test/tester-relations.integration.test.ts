@@ -122,10 +122,15 @@ if (myAdmin) {
         "DROP USER IF EXISTS 'pt_colreader'@'%'", `CREATE USER 'pt_colreader'@'%' IDENTIFIED BY '${PW}'`,
         ...["customers", "addresses", "pairs", "cards", "colpriv"].map((t) => `GRANT SELECT ON \`pt_rel\`.\`${t}\` TO 'pt_colreader'@'%'`),
         "GRANT SELECT (`id`, `customer_id`, `billing_id`, `shipping_id`, `a`, `b`, `card_id`, `secret_id`, `far_id`) ON `pt_rel`.`orders` TO 'pt_colreader'@'%'",
+        // the same column grants plus a table-level REFERENCES on orders, which reads no data
+        "DROP USER IF EXISTS 'pt_refreader'@'%'", `CREATE USER 'pt_refreader'@'%' IDENTIFIED BY '${PW}'`,
+        ...["customers", "addresses", "pairs", "cards", "colpriv"].map((t) => `GRANT SELECT ON \`pt_rel\`.\`${t}\` TO 'pt_refreader'@'%'`),
+        "GRANT SELECT (`id`, `customer_id`, `billing_id`, `shipping_id`, `a`, `b`, `card_id`, `secret_id`, `far_id`) ON `pt_rel`.`orders` TO 'pt_refreader'@'%'",
+        "GRANT REFERENCES ON `pt_rel`.`orders` TO 'pt_refreader'@'%'",
       ]) await exec(sql);
     },
     teardown: async () => {
-      for (const sql of ["DROP DATABASE IF EXISTS `pt_rel`", "DROP DATABASE IF EXISTS `pt_other`", "DROP USER IF EXISTS 'pt_reader'@'%'", "DROP USER IF EXISTS 'pt_colreader'@'%'"]) await exec(sql);
+      for (const sql of ["DROP DATABASE IF EXISTS `pt_rel`", "DROP DATABASE IF EXISTS `pt_other`", "DROP USER IF EXISTS 'pt_reader'@'%'", "DROP USER IF EXISTS 'pt_colreader'@'%'", "DROP USER IF EXISTS 'pt_refreader'@'%'"]) await exec(sql);
     },
   });
 }
@@ -180,6 +185,21 @@ for (const t of targets) {
         const s = await t.adapter.introspect(c, { relations: true });
         expect(s.relations.map((r: Any) => r.name)).toEqual(t.label === "mariadb" ? [] : ["orders_billing_fk", "orders_customer_fk", "orders_pair_fk", "orders_shipping_fk"]);
         expect(JSON.stringify(s)).not.toContain("orders_priv_fk");
+      } finally {
+        await c.close();
+      }
+    });
+
+    // fk-joins-corrections-2: on MariaDB a table-level REFERENCES grant on the child table makes the key listed
+    // (a table-level REFERENCES also makes every column of orders visible, priv_id included, so its key is usable too)
+    (t.label === "postgres" ? it.skip : it)("column grants plus a table-level REFERENCES on the child table: every key whose columns are returned is listed", async () => {
+      const c = await t.adapter.connect({ url: t.url.replace("pt_reader", "pt_refreader") });
+      try {
+        const s = await t.adapter.introspect(c, { relations: true });
+        const cols = new Set(s.tables.find((x: Any) => x.name === "orders").columns.map((x: Any) => x.name));
+        const expected = ["orders_billing_fk", "orders_customer_fk", "orders_pair_fk", ...(cols.has("priv_id") ? ["orders_priv_fk"] : []), "orders_shipping_fk"];
+        expect(s.relations.map((r: Any) => r.name)).toEqual(expected);
+        expect(JSON.stringify(s)).not.toMatch(/orders_(card|secret|far)_fk/);
       } finally {
         await c.close();
       }
