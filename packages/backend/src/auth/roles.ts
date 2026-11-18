@@ -11,6 +11,8 @@ export interface Actor {
   kind: "static" | "token" | "user" | "job";
   role: AccessRole;
   label: string;
+  /** The groups of a person of the identity provider (capped, sorted, deduplicated); unset for tokens and the static token. */
+  groups?: string[];
   /** Set for cookie sessions: the CSRF value the browser must send back. */
   session?: { csrf: string };
   /** Set for bearer API tokens (null: never) and bearer JWTs (their `exp`): a token minted by this actor cannot outlive it. Cookie sessions and the static token leave it unset, uncapped on purpose. */
