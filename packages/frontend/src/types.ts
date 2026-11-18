@@ -91,6 +91,12 @@ export type DashboardFilters = {
   skipped: { filterId: string; reason: "not_a_target" | "column_not_in_table" | "column_hidden" | "type_mismatch"; columnType?: "text" | "number" | "boolean" | "date" | "other" }[];
 };
 
+/** "Make this query cheaper": suggested SQL for someone who can change the database. Validated by `parseHints`. */
+export interface Hints {
+  indexes: { table: string; columns: string[]; rows: number; sql: string }[];
+  view?: { sql: string };
+}
+
 export interface RunResult {
   columns: RunColumn[];
   rows: Record<string, unknown>[];
@@ -117,6 +123,8 @@ export interface RunResult {
   /** Rows of the first avg (else sum) field that are 0 or less (negative only for a sum); only above 0. */
   nonPositive?: { field: string; count: number; negativeOnly: boolean };
   /** A KpiCard under a date range with both ends: the measure over the previous period of the same length, and, for a card with a time bucket, over the range. */
+  /** Suggested SQL of a joined run (see `Hints`); ephemeral, held with the answer. */
+  hints?: Hints;
   comparison?: { previous: { from: string; to: string; value: number | null }; total?: number | null };
 }
 

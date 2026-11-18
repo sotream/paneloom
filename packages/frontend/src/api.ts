@@ -9,6 +9,7 @@ import type {
   ChatResponse,
   ReplacePreview,
   RequestFilter,
+  Hints,
   RunResult,
   SchemaView,
   SettingsView,
@@ -32,6 +33,25 @@ export class ApiError extends Error {
   ) {
     super(code ?? `http_${status}`);
   }
+}
+
+const text = (v: unknown, max: number): v is string => typeof v === "string" && v.length > 0 && v.length <= max;
+/** The `hints` of a run answer or a `query_too_expensive` body: at most 4 indexes, bounded strings, finite numbers; whatever does not fit is ignored. `undefined` when nothing is left. */
+export function parseHints(raw: unknown): Hints | undefined {
+  if (typeof raw !== "object" || raw === null) return undefined;
+  const o = raw as { indexes?: unknown; view?: unknown };
+  const indexes: Hints["indexes"] = [];
+  for (const e of Array.isArray(o.indexes) ? o.indexes : []) {
+    if (indexes.length === 4) break;
+    const i = e as { table?: unknown; columns?: unknown; rows?: unknown; sql?: unknown } | null;
+    if (typeof i !== "object" || i === null) continue;
+    if (!text(i.table, 128) || !text(i.sql, 4000) || typeof i.rows !== "number" || !Number.isFinite(i.rows) || i.rows < 0) continue;
+    if (!Array.isArray(i.columns) || i.columns.length < 1 || i.columns.length > 4 || !i.columns.every((c) => text(c, 128))) continue;
+    indexes.push({ table: i.table, columns: i.columns as string[], rows: i.rows, sql: i.sql });
+  }
+  const v = o.view as { sql?: unknown } | null | undefined;
+  const view = typeof v === "object" && v !== null && text(v.sql, 4000) ? { sql: v.sql } : undefined;
+  return indexes.length === 0 && !view ? undefined : { indexes, ...(view && { view }) };
 }
 
 /** The connection of a PostgreSQL source in fields: the server builds the URL. `sslmode` and `caCertificate` are sent only when set. */
@@ -212,8 +232,12 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     getVersion: (id: string, version: number, signal?: AbortSignal) =>
       request<{ version: number; reason: string; createdAt: string; dashboard: Dashboard }>("GET", `/dashboards/${enc(id)}/versions/${version}`, { signal }),
     /** Runs a widget; `filters` are the dashboard filters with a value (a Filter widget's id and the chosen value): the server applies them. */
-    runWidget: (id: string, widgetId: string, signal?: AbortSignal, filters?: RequestFilter[]) =>
-      request<RunResult>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/run`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) }),
+    runWidget: async (id: string, widgetId: string, signal?: AbortSignal, filters?: RequestFilter[]) => {
+      const r = await request<RunResult>("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/run`, { signal, ...(filters && filters.length > 0 && { body: { filters } }) });
+      const { hints: raw, ...rest } = r as RunResult & { hints?: unknown };
+      const hints = parseHints(raw);
+      return hints ? { ...rest, hints } : rest;
+    },
     /** The rows of a widget as a file (`csv` or `xlsx`), under the dashboard filters with a value. Read as a Blob; a body that stops is `ApiError(0, "network")`. */
     exportWidget: async (id: string, widgetId: string, format: "csv" | "xlsx", filters?: RequestFilter[], signal?: AbortSignal): Promise<ExportedFile> => {
       const res = await call("POST", `/dashboards/${enc(id)}/widgets/${enc(widgetId)}/export`, { query: { format }, signal, ...(filters && filters.length > 0 && { body: { filters } }) });
