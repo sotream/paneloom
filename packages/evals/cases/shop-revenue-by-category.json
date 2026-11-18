@@ -1,0 +1,68 @@
+{
+  "id": "shop-revenue-by-category",
+  "dataset": "shop",
+  "category": "comparison",
+  "title": "Revenue by product category, from the order lines",
+  "prompt": "Revenue by product category.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "uses_table",
+      "table": "order_items"
+    },
+    {
+      "type": "uses_join",
+      "table": "products"
+    },
+    {
+      "type": "uses_join",
+      "table": "categories"
+    },
+    {
+      "type": "result_values",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "values": [
+        [
+          null,
+          5280
+        ],
+        [
+          "Kitchen",
+          12237.5
+        ],
+        [
+          "Games",
+          8517.5
+        ],
+        [
+          "Toys",
+          11625
+        ],
+        [
+          "Books",
+          8467.5
+        ],
+        [
+          "Garden",
+          10372.5
+        ]
+      ]
+    }
+  ]
+}

@@ -9,6 +9,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed (CI):** the `integration` job has MySQL 8.4 and MariaDB 11.8 service containers (the digests of `packages/data/test/images/compose.yaml`) and `MYSQL_TEST_URL` and `MARIADB_TEST_URL`; with `CI` set `pnpm --filter @paneloom/data test:integration` starts MySQL 8.4, MariaDB 11.8 and MariaDB 10.11 itself, and a MySQL suite with no server fails instead of skipping. Dependabot watches the compose file. The workflow is still started by hand.
 - **Added:** `docs/support.md` names the tested MySQL and MariaDB versions (MySQL 8.0 reached end of life and is not supported); a test keeps the support page, the compose file, the CI file and Dependabot in agreement. The Sources page shows "The query cost guard is not available for this source." on a source whose view has `capabilities.estimate: false`. The docs gain the MySQL read-only account SQL and say that `QUERY_MAX_COST` does not apply to MariaDB.
 
+### FK joins, group 6: the shop seed and the join cases (`fk-joins`)
+
+- **Added:** the eval dataset `shop` (`packages/evals/seeds/shop.sql`, schema `eval_shop`): twelve tables with named foreign keys, messy on purpose, and a hidden `orders.card_id`; fifteen cases with scripted answers (`shop-*` and `chat-join-*`), so the offline run is now 89 cases. Three checks, `uses_join`, `not_uses_join` and `join_via`, and an optional `table` on `uses_column`, `not_uses_column`, `filter_on` and `added_groups_by`; a check that names an unknown table is an `invalid_case`. The runner introspects with relations. The three older seeds and their 74 cases are unchanged.
+- **Docs:** `docs/model.md` ("Running the evals"). No model is run here: the billed measurement is the lead's step (`openspec/changes/fk-joins/tasks.md`, section 10).
+
 ### The Sources page counts dashboards on the server (`app-shell-corrections-2`)
 
 - **Fixed:** "Used in <n> dashboards" was counted in the browser from the first 200 dashboards, so a source with more showed a wrong number. `GET /api/v1/sources` now answers `dashboardCount` per source (one `GROUP BY source_id` query), and the page uses it and no longer requests the dashboards list.

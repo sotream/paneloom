@@ -1,0 +1,33 @@
+{
+  "id": "shop-order-count-no-join",
+  "dataset": "shop",
+  "category": "kpi",
+  "title": "A join that is not needed is not made: how many orders",
+  "prompt": "How many orders are there?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "uses_table",
+      "table": "orders"
+    },
+    {
+      "type": "not_uses_join",
+      "any": true
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 300
+    }
+  ]
+}

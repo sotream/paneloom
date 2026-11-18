@@ -1,0 +1,69 @@
+{
+  "id": "shop-headcount-per-manager",
+  "dataset": "shop",
+  "category": "comparison",
+  "title": "A table joined to itself: the headcount per manager",
+  "prompt": "Headcount per manager.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "uses_table",
+      "table": "employees"
+    },
+    {
+      "type": "uses_join",
+      "table": "employees"
+    },
+    {
+      "type": "uses_column",
+      "column": "name",
+      "table": "employees"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "count"
+    },
+    {
+      "type": "result_values",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "values": [
+        [
+          null,
+          1
+        ],
+        [
+          "Employee 02",
+          3
+        ],
+        [
+          "Employee 01",
+          3
+        ],
+        [
+          "Employee 04",
+          2
+        ],
+        [
+          "Employee 03",
+          3
+        ]
+      ]
+    }
+  ]
+}

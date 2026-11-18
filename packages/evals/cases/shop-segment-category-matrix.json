@@ -1,0 +1,157 @@
+{
+  "id": "shop-segment-category-matrix",
+  "dataset": "shop",
+  "category": "mixed_quantities",
+  "title": "Four joins from the order lines: revenue by customer segment and product category",
+  "prompt": "Revenue by customer segment and product category.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "uses_table",
+      "table": "order_items"
+    },
+    {
+      "type": "uses_join",
+      "table": "orders"
+    },
+    {
+      "type": "uses_join",
+      "table": "customers"
+    },
+    {
+      "type": "uses_join",
+      "table": "products"
+    },
+    {
+      "type": "uses_join",
+      "table": "categories"
+    },
+    {
+      "type": "result_values",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "values": [
+        [
+          null,
+          null,
+          1100
+        ],
+        [
+          "business",
+          "Toys",
+          3757.5
+        ],
+        [
+          "consumer",
+          "Toys",
+          3850
+        ],
+        [
+          "consumer",
+          "Books",
+          2585
+        ],
+        [
+          "business",
+          "Games",
+          2662.5
+        ],
+        [
+          null,
+          "Books",
+          510
+        ],
+        [
+          "business",
+          null,
+          1265
+        ],
+        [
+          "enterprise",
+          "Toys",
+          4017.5
+        ],
+        [
+          "enterprise",
+          "Garden",
+          3515
+        ],
+        [
+          "business",
+          "Kitchen",
+          4012.5
+        ],
+        [
+          "consumer",
+          "Kitchen",
+          4100
+        ],
+        [
+          "consumer",
+          "Games",
+          2612.5
+        ],
+        [
+          "enterprise",
+          "Books",
+          2617.5
+        ],
+        [
+          "enterprise",
+          null,
+          1540
+        ],
+        [
+          "business",
+          "Garden",
+          3425
+        ],
+        [
+          "enterprise",
+          "Games",
+          2587.5
+        ],
+        [
+          "consumer",
+          null,
+          1375
+        ],
+        [
+          null,
+          "Games",
+          655
+        ],
+        [
+          "enterprise",
+          "Kitchen",
+          4125
+        ],
+        [
+          "business",
+          "Books",
+          2755
+        ],
+        [
+          "consumer",
+          "Garden",
+          3432.5
+        ]
+      ]
+    }
+  ]
+}

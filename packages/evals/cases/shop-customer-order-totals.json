@@ -1,0 +1,274 @@
+{
+  "id": "shop-customer-order-totals",
+  "dataset": "shop",
+  "category": "table",
+  "title": "The fan-out trap: customers with the total of their orders start from the orders",
+  "prompt": "Each customer with the total of their orders.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "DataTable"
+    },
+    {
+      "type": "uses_table",
+      "table": "orders"
+    },
+    {
+      "type": "uses_join",
+      "table": "customers"
+    },
+    {
+      "type": "result_values",
+      "component": "DataTable",
+      "values": [
+        [
+          "Customer 56",
+          732.5
+        ],
+        [
+          "Customer 36",
+          760
+        ],
+        [
+          "Customer 59",
+          975
+        ],
+        [
+          null,
+          150
+        ],
+        [
+          "Customer 57",
+          617.5
+        ],
+        [
+          "Customer 58",
+          805
+        ],
+        [
+          "Customer 28",
+          660
+        ],
+        [
+          "Customer 25",
+          707.5
+        ],
+        [
+          "Customer 15",
+          692.5
+        ],
+        [
+          "Customer 13",
+          927.5
+        ],
+        [
+          "Customer 40",
+          1032.5
+        ],
+        [
+          "Customer 26",
+          692.5
+        ],
+        [
+          "Customer 24",
+          637.5
+        ],
+        [
+          "Customer 52",
+          812.5
+        ],
+        [
+          "Customer 17",
+          950
+        ],
+        [
+          "Customer 09",
+          905
+        ],
+        [
+          "Customer 04",
+          1082.5
+        ],
+        [
+          "Customer 01",
+          542.5
+        ],
+        [
+          "Customer 53",
+          882.5
+        ],
+        [
+          "Customer 38",
+          675
+        ],
+        [
+          "Customer 49",
+          860
+        ],
+        [
+          "Customer 37",
+          792.5
+        ],
+        [
+          "Customer 29",
+          730
+        ],
+        [
+          "Customer 12",
+          857.5
+        ],
+        [
+          "Customer 05",
+          595
+        ],
+        [
+          "Customer 07",
+          935
+        ],
+        [
+          "Customer 14",
+          810
+        ],
+        [
+          "Customer 18",
+          832.5
+        ],
+        [
+          "Dana Smith",
+          967.5
+        ],
+        [
+          "Customer 11",
+          610
+        ],
+        [
+          "Customer 32",
+          970
+        ],
+        [
+          "Customer 19",
+          732.5
+        ],
+        [
+          "Customer 54",
+          782.5
+        ],
+        [
+          "Customer 31",
+          582.5
+        ],
+        [
+          "Customer 16",
+          602.5
+        ],
+        [
+          "Customer 06",
+          720
+        ],
+        [
+          "Customer 45",
+          837.5
+        ],
+        [
+          "Customer 02",
+          742.5
+        ],
+        [
+          "Customer 48",
+          790
+        ],
+        [
+          "Customer 27",
+          1065
+        ],
+        [
+          "Customer 60",
+          857.5
+        ],
+        [
+          "Customer 43",
+          867.5
+        ],
+        [
+          "Customer 34",
+          652.5
+        ],
+        [
+          "Customer 23",
+          1042.5
+        ],
+        [
+          "Customer 44",
+          767.5
+        ],
+        [
+          "Customer 30",
+          917.5
+        ],
+        [
+          "Customer 39",
+          845
+        ],
+        [
+          "Customer 08",
+          817.5
+        ],
+        [
+          "Customer 47",
+          620
+        ],
+        [
+          "Customer 22",
+          855
+        ],
+        [
+          "Customer 03",
+          912.5
+        ],
+        [
+          "Customer 20",
+          902.5
+        ],
+        [
+          "Customer 50",
+          1030
+        ],
+        [
+          "Customer 10",
+          787.5
+        ],
+        [
+          "Customer 55",
+          952.5
+        ],
+        [
+          "Customer 42",
+          697.5
+        ],
+        [
+          "Customer 33",
+          770
+        ],
+        [
+          "Customer 41",
+          672.5
+        ],
+        [
+          "Customer 35",
+          822.5
+        ],
+        [
+          "Customer 46",
+          850
+        ]
+      ]
+    }
+  ]
+}
