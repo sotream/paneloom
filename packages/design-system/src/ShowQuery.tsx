@@ -8,7 +8,7 @@ export type ShowQueryProps = {
   /** s in a widget header, m next to Retry or Cancel in a widget body. */
   size?: "m" | "s";
   onClick?: () => void;
-  /** Replaces the accessible name in both forms; the visible text stays "Show query". */
+  /** Replaces the accessible name in both forms ("Show query for Leads"); the visible text and the tooltip stay "Show query" (voice control says what it sees). */
   ariaLabel?: string;
   /** Sets aria-expanded. Leave undefined for no attribute. */
   expanded?: boolean;
@@ -24,6 +24,6 @@ export function ShowQuery({ label = true, size = "s", onClick, ariaLabel, expand
       Show query
     </Button>
   ) : (
-    <IconButton icon={icon} aria-label={ariaLabel ?? "Show query"} aria-expanded={expanded} disabled={disabled} onClick={onClick} />
+    <IconButton icon={icon} aria-label={ariaLabel ?? "Show query"} tooltip="Show query" aria-expanded={expanded} disabled={disabled} onClick={onClick} />
   );
 }
