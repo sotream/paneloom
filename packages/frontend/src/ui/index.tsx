@@ -17,6 +17,7 @@ import {
   FileDrop,
   FormField,
   Notice,
+  PageHeader,
   PasswordField,
   TextField,
   type ButtonProps,
@@ -33,23 +34,35 @@ export { Dialog, DialogFooter, Menu, MenuDivider, MenuItem, Notice, TokenValue }
 /** Set by the app once the person has navigated: the heading of a screen takes focus then, not on first load. */
 export const NavigatedContext = createContext<{ current: boolean }>({ current: false });
 
+/**
+ * A page: the page header of the design system, then the content. `title` is the `h1` (it takes focus after a navigation). At the top level `actions` is the one page action at the right
+ * of the title; with `back` ("‹ Dashboards") the header is the nested one: the link, the title with the `menu` ("⋯") at its right, and the `meta` row. `width` is the page frame:
+ * `page` is the 1200 px page of the two list pages (centred, `space-6` at the sides, `space-7` above); `canvas` keeps the 1400 px of the dashboard page and puts `space-6` around it;
+ * without it the screen keeps its old width (Settings, View data).
+ */
 export function Screen({
   title,
   children,
   actions,
   back,
   meta,
+  menu,
   titleEditor,
+  width,
 }: {
   title: string;
   children: ReactNode;
+  /** Top level: the one page action, at the right of the title. */
   actions?: ReactNode;
-  /** A link back, above the title ("‹ Dashboards"). */
-  back?: ReactNode;
-  /** A row of facts under the title. */
+  /** The link to the parent page: makes the header the nested one. */
+  back?: { label: string; href: string };
+  /** The row under the title of a nested header. */
   meta?: ReactNode;
+  /** The "⋯" `Menu` of a nested header; not drawn without it. */
+  menu?: ReactNode;
   /** Takes the place of the heading while the title is being edited. */
   titleEditor?: ReactNode;
+  width?: "page" | "canvas";
 }) {
   const h = useRef<HTMLHeadingElement>(null);
   const navigated = useContext(NavigatedContext);
@@ -57,17 +70,17 @@ export function Screen({
     if (navigated.current) h.current?.focus();
   }, [navigated]);
   return (
-    <main id="main" tabIndex={-1} className="screen">
-      {back && <p className="screen-back">{back}</p>}
-      <div className="screen-head">
-        {titleEditor ?? (
-          <h1 ref={h} tabIndex={-1}>
-            {title}
-          </h1>
-        )}
-        {actions}
-      </div>
-      {meta && <p className="screen-meta">{meta}</p>}
+    <main id="main" tabIndex={-1} className={width ? `screen screen--${width}` : "screen"}>
+      <PageHeader
+        level={back ? "nested" : "top"}
+        title={title}
+        titleRef={h}
+        action={actions}
+        parent={back}
+        menu={menu}
+        meta={meta}
+        titleEditor={titleEditor}
+      />
       {children}
     </main>
   );

@@ -44,7 +44,8 @@ describe("sign-in with an identity provider", () => {
     a.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
     renderApp(a, { signedIn: false, hash: "#/dashboards" });
     expect(await screen.findByRole("heading", { name: "Dashboards" })).toBeTruthy();
-    expect(screen.getByText("Ada Lovelace")).toBeTruthy();
+    // the person is the avatar's initial; the name is in the button's tooltip and the menu's header
+    expect(screen.getByRole("button", { name: "Account menu" }).textContent).toBe("A");
     // a cookie session sends no token
     expect((await a.waitForCalls("GET", "/api/v1/session", 1))[0]?.headers["authorization"]).toBeUndefined();
   });
@@ -74,9 +75,9 @@ describe("sign-in with an identity provider", () => {
 
 const SETTINGS = { body: { includeSamples: false, redactColumns: ["email"], categoryValues: true, model: { provider: "ollama", location: "local", target: "x", categories: { schema: true, request: true, samples: false, categoryValues: true }, allowRemote: false, model: "m" } } };
 
-/** Opens the account menu (its button is named by the person's name) and chooses Settings. */
-async function toSettings(user: ReturnType<typeof renderApp>["user"], name = "Ada Lovelace") {
-  await user.click(await screen.findByRole("button", { name }));
+/** Opens the account menu (the avatar button named "Account menu") and chooses Settings. */
+async function toSettings(user: ReturnType<typeof renderApp>["user"]) {
+  await user.click(await screen.findByRole("button", { name: "Account menu" }));
   await user.click(screen.getByRole("menuitem", { name: "Settings" }));
   await screen.findByRole("heading", { name: "Settings" });
 }
@@ -161,7 +162,7 @@ describe("the role decides what is shown", () => {
     a.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
     a.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
     const { user } = renderApp(a, { hash: "#/dashboards" });
-    await user.click(await screen.findByRole("button", { name: "Admin" }));
+    await user.click(await screen.findByRole("button", { name: "Account menu" }));
     expect(screen.queryByText("static token")).toBeNull();
     expect(screen.getByText("Signed in with an access token")).toBeTruthy();
     // the name of a static token is its role: the header shows it once, not twice
@@ -175,7 +176,7 @@ describe("the role decides what is shown", () => {
     const a = api("editor");
     a.on("GET", "/auth/config", OIDC);
     const { user } = renderApp(a, { signedIn: false, hash: "#/dashboards" });
-    await user.click(await screen.findByRole("button", { name: "Ada Lovelace" }));
+    await user.click(await screen.findByRole("button", { name: "Account menu" }));
     expect(screen.queryByText("Signed in with an access token")).toBeNull();
     expect(screen.getByText("Editor")).toBeTruthy();
     expect(within(document.querySelector<HTMLElement>(".pl-menu__header")!).getByText("Ada Lovelace")).toBeTruthy();

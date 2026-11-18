@@ -31,7 +31,9 @@ describe("data overview", () => {
     const api = setup();
     renderApp(api, { hash: "#/sources/s1" });
     expect(await screen.findByRole("heading", { name: "CRM" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Back to sources" })).toBeTruthy();
+    // the nested header: the link to the parent, the title, and the row of facts (no "⋯": the page has no action)
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Sources" }).getAttribute("href")).toBe("#/sources");
+    expect(screen.queryByRole("button", { name: /actions/i })).toBeNull();
     const sec = await screen.findByRole("region", { name: "leads (table)" });
     const rows = within(sec).getAllByRole("row").map((r) => within(r).queryAllByRole("cell").map((c) => c.textContent).join(" "));
     expect(rows).toContain("id number no");
