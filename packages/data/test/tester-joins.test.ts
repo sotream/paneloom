@@ -129,7 +129,7 @@ describe("join refusals of the compiler", () => {
     for (const v of [5, -1, 1.5]) expect(compileErr(pg, JOINED, SCHEMA, { maxJoins: v }).code, String(v)).not.toBe("compiled");
   });
 
-  it.fails("BUG: the compiler accepts a count of rows with a table; the spec says invalid_query at /measures/0/table", () => {
+  it("a count of rows with a table is invalid_query at /measures/0/table", () => {
     expect(compileErr(pg, Q({ joins: [{ table: "customers" }], measures: [{ agg: "count", alias: "n", table: "customers" }] }))).toEqual({ code: "invalid_query", path: "/measures/0/table" });
   });
 

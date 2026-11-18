@@ -128,7 +128,7 @@ for (const t of targets) {
     });
 
     // MySQL and MariaDB read `id` inside ORDER BY ISNULL(`id`), `id` as a column, and both tables have one (error 1052)
-    (t.label === "postgres" ? it : it.fails)(`${t.label === "postgres" ? "" : "BUG: "}an order by an alias that is also a column of a joined table runs (every query that compiles runs)`, async () => {
+    it(`an order by an alias that is also a column of a joined table runs (every query that compiles runs)`, async () => {
       const rows = await run(withJoin(Q({ dimensions: [{ field: "id", alias: "id" }, { field: "region", table: "customers", alias: "region" }], orderBy: [{ by: "id", dir: "asc" }] })));
       expect(rows.map((r: Any) => r.id)).toEqual([1, 2, 3, 4, 5]);
     });

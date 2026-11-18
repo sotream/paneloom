@@ -41,7 +41,11 @@ export const mysqlDialect: Dialect = Object.freeze<Dialect>({
   bucket: (bucket, column) => (BUCKETS[bucket] ?? (() => { throw new Error("unknown bucket"); }))(column),
   inList: (column, values, not, param) => `${column} ${not ? "NOT IN" : "IN"} (${values.map((v) => param(v)).join(", ")})`,
   textMatch: (column, pattern, param) => `LOWER(${column}) LIKE LOWER(${param(pattern)})`,
-  orderItem: (column, _alias, dir) => (dir === "asc" ? `ISNULL(${column}), ${column} ASC` : `${column} DESC`),
+  // with joins the select expression, qualified, because a bare `id` inside ISNULL() is read as a column and is ambiguous when a joined table has an `id` (error 1052)
+  orderItem: (column, _alias, dir, expression) => {
+    const key = expression ?? column;
+    return dir === "asc" ? `ISNULL(${key}), ${key} ASC` : `${column} DESC`;
+  },
   // the validated integer is written into the text: `LIMIT ?` through a prepared statement is refused by MySQL 8.0.22+ for a JavaScript number
   limit: (n) => `LIMIT ${Math.trunc(n)}`,
   groupDistinct: true,
