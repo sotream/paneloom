@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### FK joins, group 5: the join prompts (`fk-joins`)
+
+- **Added:** a source whose schema lists at least one foreign-key relation the model may use gets the prompt versions `generate@7`, `repair@7`, `edit@7`, `edit-repair@7`, `chat@5` and `chat-repair@5` (`joinPromptVersions`): a `relations` list in the schema block (`from` and `to`, and `via` only where two relations join the same pair and every name is plain), at most 60, cut with the tables, and join rules in the shared rules (the table that holds the key is the base; never a condition; `via` and `as`; a column of a joined table carries `table`; one library example). A constraint name that is not a plain word is never sent. Every other source (no foreign keys, a CSV source, `QUERY_MAX_JOINS=0`) keeps `generate@6` and `chat@4` byte for byte, which `packages/model/test/join-prompt.test.ts` pins with hashes recorded before the change.
+- **Added:** `"table": null`, `"joins": []` and `"joins": null` in a model's answer are read as absent, in generate, edit and chat.
+- **Docs:** `docs/model.md` ("Joins: the join prompts"). The billed measurement of the 15 join cases is a separate step (`openspec/changes/fk-joins/tasks.md`, section 10).
 ### FK joins, group 6: the shop seed and the join cases (`fk-joins`)
 
 - **Added:** the eval dataset `shop` (`packages/evals/seeds/shop.sql`, schema `eval_shop`): twelve tables with named foreign keys, messy on purpose, and a hidden `orders.card_id`; fifteen cases with scripted answers (`shop-*` and `chat-join-*`), so the offline run is now 89 cases. Three checks, `uses_join`, `not_uses_join` and `join_via`, and an optional `table` on `uses_column`, `not_uses_column`, `filter_on` and `added_groups_by`; a check that names an unknown table is an `invalid_case`. The runner introspects with relations. The three older seeds and their 74 cases are unchanged.
