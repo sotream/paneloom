@@ -1,5 +1,5 @@
 import { ApiError } from "./api.js";
-import { tooExpensiveSentence, type TooExpensive } from "./canvas/error-codes.js";
+import { tooExpensiveSentence, words, type TooExpensive } from "./canvas/error-codes.js";
 
 export const GENERIC = "Something went wrong. Try again.";
 export const RATE_LIMITED = "Too many requests. Wait a moment and try again.";
@@ -392,3 +392,12 @@ export function replaceFailure(e: unknown): ReplaceFailure {
 
 /** A name in a dialog title, in curly quotes (U+201C, U+201D), as the person wrote it: `Delete “Q3 sales”?`. */
 export const quoted = (name: string) => `“${name}”`;
+
+/** The "Make this query cheaper" section of the Query tab. */
+export const CHEAPER_HEADING = "Make this query cheaper";
+export const CHEAPER_INTRO = "Paneloom only reads your data. Someone who can change the database can run this SQL to make the query faster.";
+export const indexHintLine = (table: string, columns: string[]) => `Index on ${table} (${columns.join(", ")})`;
+export const indexHintWhy = (table: string, rows: number) => `This query reads about ${words(rows)} rows of ${table} to join it. An index on these columns may let the database skip most of them.`;
+export const viewHintLine = (tables: string[]) => `A view that joins ${tables.join(", ")}`;
+export const VIEW_HINT_WHY = "A view is not faster by itself. It gives you one table to point a widget at, and a place to decide how repeated rows are handled. Ask whoever runs the database about a materialized view if it is still slow.";
+export const suggestedSqlLabel = (line: string) => `Suggested SQL: ${line}`;
