@@ -2,7 +2,7 @@ import type { FastifyReply, FastifyRequest } from "fastify";
 import type { Widget } from "@paneloom/catalog";
 import { DataError, type QueryResult } from "@paneloom/data";
 import { dateBounds, filterCompileOptions, filterRunQuery, trimFilterResult } from "./filter-run.js";
-import { audit, introspect, withSource } from "./access.js";
+import { audit, introspect, wantsRelations, withSource } from "./access.js";
 import { takeSourceQuery } from "./budgets.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import { findSource, getSettings, type DashboardRow } from "./store.js";
@@ -113,14 +113,14 @@ export async function executeWidget(
       const { result, facts } = await withRunDeadline(ac, deps.config.queryTimeoutMs + RUN_GRACE_MS, async () => {
         const settings = await getSettings(pool);
         // the flag on a hidden column: the compiler refuses a query that touches one (column_hidden)
-        const schema = await introspect(deps, source, { redactColumns: settings.redactColumns });
+        const schema = await introspect(deps, source, { redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
         const limits = { timeoutMs: deps.config.queryTimeoutMs, maxRows: deps.config.queryMaxRows, signal: ac.signal, ...guardLimits(deps, source.id) };
         // the widget's own query plus the dashboard filters that apply to it; the stored widget is not changed
         effective = applyFilters(widget, filters, schema, settings.redactColumns);
         const ran = effective.query === widget.query ? widget : { ...widget, query: effective.query };
         return withSource(deps, source, async (conn) => {
           const adapter = adapterFor(deps, source);
-          compiled = adapter.compile(filterRunQuery(ran, ran.query, settings.redactColumns), schema, filterCompileOptions(ran));
+          compiled = adapter.compile(filterRunQuery(ran, ran.query, settings.redactColumns), schema, { ...filterCompileOptions(ran), maxJoins: deps.config.queryJoins.maxJoins });
           const raw = await adapter.execute(conn, compiled as never, limits);
           const main = trimFilterResult(ran, ran.query.limit, raw);
           const bounds = dateBounds(ran, ran.query, raw, settings.redactColumns);

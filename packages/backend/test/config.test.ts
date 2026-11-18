@@ -193,6 +193,18 @@ describe("app variables (serve only)", () => {
     expect(() => loadConfig({ ...base, QUERY_MAX_COST: "x" }, "migrate")).not.toThrow();
   });
 
+  it("QUERY_MAX_JOINS: default 4, 0 is off, 0 to 4, and the message names only its own variable", () => {
+    expect(loadConfig(base, "serve").queryJoins).toEqual({ maxJoins: 4 });
+    expect(loadConfig({ ...base, QUERY_MAX_JOINS: "0" }, "serve").queryJoins).toEqual({ maxJoins: 0 });
+    expect(loadConfig({ ...base, QUERY_MAX_JOINS: "2" }, "serve").queryJoins).toEqual({ maxJoins: 2 });
+    for (const value of ["5", "-1", "two", "1.5", "1e1"]) {
+      const e = problems({ ...base, QUERY_MAX_JOINS: value, QUERY_MAX_COST: "7" }).format();
+      expect(e, value).toMatch(/^ {2}QUERY_MAX_JOINS: must be an integer from 0 to 4 \(0 is off\)/m);
+      expect(e).not.toContain("QUERY_MAX_COST");
+    }
+    expect(() => loadConfig({ ...base, QUERY_MAX_JOINS: "x" }, "migrate")).not.toThrow();
+  });
+
   it("reads secrets from files and ignores the variables for other commands", () => {
     const dir = mkdtempSync(join(tmpdir(), "cfg2-"));
     writeFileSync(join(dir, "t"), `${TOKEN}\n`);

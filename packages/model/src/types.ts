@@ -39,7 +39,8 @@ export type SchemaColumnInput = {
   redacted?: boolean;
 };
 export type SchemaTableInput = { name: string; kind?: string; columns: SchemaColumnInput[] };
-export type SchemaInput = { namespace?: string; tables: SchemaTableInput[]; truncated?: boolean };
+/** `relations`: the foreign keys a join may use, for the validator only (the prompt does not list them yet); a relation names no column. */
+export type SchemaInput = { namespace?: string; tables: SchemaTableInput[]; truncated?: boolean; relations?: { name: string; from: string; to: string }[] };
 
 export type Clarification = { question: string; options: string[] };
 export type Capabilities = { aggregations: string[]; operators: string[]; buckets: string[] };
