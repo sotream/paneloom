@@ -204,7 +204,8 @@ describe("DashboardCard", () => {
     expect(css).toMatch(/\.pl-dcard:hover \.pl-thumb \{ border-color: var\(--color-border-strong\); box-shadow: var\(--effect-shadow-popover\)/);
     expect(css).toMatch(/\.pl-dcard:has\(\.pl-dcard__link:focus-visible\) \.pl-thumb \{ box-shadow: var\(--effect-focus-ring-canvas\)/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{[^@]*\.pl-dcard:hover \{ transform: translateY\(-2px\)/);
-    expect(css).toMatch(/@media \(hover: hover\) \{[^@]*\.pl-dcard__menu[^}]*clip-path: inset\(50%\)/);
+    expect(css).toMatch(/@media \(hover: hover\) \{[^@]*\.pl-dcard__menu \.pl-menu__button[^}]*color: transparent/);
+    expect(css).not.toContain("clip-path");
   });
 });
 

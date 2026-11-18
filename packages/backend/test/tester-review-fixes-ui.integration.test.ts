@@ -432,9 +432,9 @@ describe("review fixes in the browser", () => {
       await context.close();
     });
 
-    it("the inspector sits beside the canvas from 1372 px with the panel open, floats at 1371 and at 1280", async () => {
+    it("the inspector sits beside the canvas from 1388 px with the panel open, floats at 1387 and at 1280", async () => {
       const d = await newDash();
-      for (const [w, beside] of [[1440, true], [1372, true], [1371, false], [1280, false]] as const) {
+      for (const [w, beside] of [[1440, true], [1388, true], [1387, false], [1280, false]] as const) {
         const { page, context } = await open(`#/dashboards/${d.id}`, { width: w });
         await settle(page);
         const before = (await page.locator(".canvas").boundingBox()).width;

@@ -32,10 +32,12 @@
 .pl-scard__meta { margin: 0; color: var(--color-text-subtle); }
 .pl-scard__action { position: relative; z-index: 1; align-self: flex-start; margin-top: auto; }
 
-/* hidden by clipping, not by opacity or visibility, so the button stays in the tab order and focus within the card shows it */
+/* The menu button is drawn in no colour until the pointer is over the card or focus is anywhere in it (the stylesheets use no opacity, and clipping or hiding the button would stop a click that lands on it
+   from hovering the card first: the button must stay where the pointer can reach it and in the tab order). Where there is no hover it is always drawn. */
 @media (hover: hover) {
-  .pl-dcard__menu, .pl-scard__menu { clip-path: inset(50%); }
-  .pl-dcard:hover .pl-dcard__menu, .pl-dcard:focus-within .pl-dcard__menu, .pl-scard:hover .pl-scard__menu, .pl-scard:focus-within .pl-scard__menu { clip-path: none; }
+  .pl-dcard__menu .pl-menu__button, .pl-scard__menu .pl-menu__button { color: transparent; }
+  .pl-dcard:hover .pl-dcard__menu .pl-menu__button, .pl-dcard:focus-within .pl-dcard__menu .pl-menu__button, .pl-scard:hover .pl-scard__menu .pl-menu__button, .pl-scard:focus-within .pl-scard__menu .pl-menu__button { color: var(--color-icon-muted); }
+  .pl-dcard:hover .pl-dcard__menu .pl-menu__button:hover, .pl-scard:hover .pl-scard__menu .pl-menu__button:hover { color: var(--color-icon-default); }
 }
 
 /* A source that was just added: a wash of accent-wash over the card that fades out over slow x 5. Under reduced motion the wash is held and then gone, with no fade. */
