@@ -2,6 +2,9 @@ import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Check, ChevronDown, Ch
 
 export type IconProps = { size?: number; className?: string };
 
+/** The class of an icon's gesture (`styles/icon-motion.css`) is added to the caller's class, so a custom `className` keeps the gesture. */
+const withGesture = (className: string, gesture: string) => `${className} pl-gesture--${gesture}`;
+
 /** An outline pin: a field the AI may change. Decorative: the button around it carries the name. */
 export const PinIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pin size={size} className={className} aria-hidden="true" />;
 
@@ -29,18 +32,24 @@ export const ChevronDownIcon = ({ size = 16, className = "pl-icon" }: IconProps)
 export const MixedIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Minus size={size} className={className} aria-hidden="true" />;
 
 /** The pencil (Lucide `pencil`): edit. */
-export const PencilIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pencil size={size} className={className} aria-hidden="true" />;
+export const PencilIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pencil size={size} className={withGesture(className, "pencil")} aria-hidden="true" />;
 
 /** Lucide `chevron-left` and `chevron-right`: the month navigation of the calendar. */
 export const ChevronLeftIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronLeft size={size} className={className} aria-hidden="true" />;
 export const ChevronRightIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronRight size={size} className={className} aria-hidden="true" />;
 
 /** Lucide `trash-2`: delete. Used in the danger tone of a `MenuItem`. */
-export const TrashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Trash2 size={size} className={className} aria-hidden="true" />;
+export const TrashIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Trash2 size={size} className={withGesture(className, "trash")} aria-hidden="true" />;
 
-/** Lucide `moon` and `sun`: the theme toggle shows the moon in the light theme and the sun in the dark one. */
-export const MoonIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Moon size={size} className={className} aria-hidden="true" />;
-export const SunIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Sun size={size} className={className} aria-hidden="true" />;
+/**
+ * Lucide `moon` and `sun`: the theme toggle shows the moon in the light theme and the sun in the dark one.
+ * `turn`: the icon turns in when it mounts (a quarter turn and a fade over the base duration; a fade only under reduced motion). The toggle sets it only after the first
+ * switch, so the icon of a page load is at rest.
+ */
+export type ThemeIconProps = IconProps & { turn?: boolean };
+const turnIn = (className: string, turn: boolean) => (turn ? `${className} pl-icon--turn-in` : className);
+export const MoonIcon = ({ size = 16, className = "pl-icon", turn = false }: ThemeIconProps) => <Moon size={size} className={turnIn(className, turn)} aria-hidden="true" />;
+export const SunIcon = ({ size = 16, className = "pl-icon", turn = false }: ThemeIconProps) => <Sun size={size} className={turnIn(className, turn)} aria-hidden="true" />;
 
 /** Lucide `link`: copy a link. */
 export const LinkIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Link size={size} className={className} aria-hidden="true" />;
@@ -49,7 +58,7 @@ export const LinkIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Li
 export const ArrowUpIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUp size={size} className={className} aria-hidden="true" />;
 
 /** Lucide `sparkles`: the Ask AI panel. `panel-left-close`: collapse it to the strip. */
-export const SparklesIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Sparkles size={size} className={className} aria-hidden="true" />;
+export const SparklesIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Sparkles size={size} className={withGesture(className, "sparkles")} aria-hidden="true" />;
 export const PanelCloseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <PanelLeftClose size={size} className={className} aria-hidden="true" />;
 
 /** Lucide `x`: clear (the scope chip). */

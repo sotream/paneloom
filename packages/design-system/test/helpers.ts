@@ -43,7 +43,7 @@ export function fixtureCss(): string {
       "border-default", "border-strong", "border-control", "text-on-accent", "surface-scrim", "icon-inverse", "accent-fill", "accent-wash", "status-error", "status-error-hover", "icon-default", "icon-muted", "icon-subtle",
     ]),
     motion: {
-      ...Object.fromEntries(["fast", "base", "slow", "chart"].map((n) => [`motion-duration-${n}`, { $type: "duration", $value: "100ms" }])),
+      ...Object.fromEntries(["fast", "base", "slow", "chart", "gesture"].map((n) => [`motion-duration-${n}`, { $type: "duration", $value: "100ms" }])),
       "motion-stagger": { $type: "duration", $value: "50ms" },
       ...Object.fromEntries(["standard", "enter", "exit"].map((n) => [`motion-ease-${n}`, { $type: "cubicBezier", $value: [0.2, 0, 0, 1] }])),
     },
