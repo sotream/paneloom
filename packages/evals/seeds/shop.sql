@@ -1,10 +1,11 @@
 -- Shop seed: orders, customers and the tables around them, with foreign keys. Deterministic, messy on purpose.
 -- The only seed with foreign keys. orders.card_id is hidden by the default pattern (card), so cards is reachable by no relation.
 -- audit_events has no key at all. Flaws: orders with no customer, customers with the same name, an employee with no manager,
--- a status spelled in two cases, a product with no category.
+-- a status spelled in two cases, a product with no category. regions.market is not called name: a column named name is hidden from the
+-- category values (the personal-data pattern), and the model could not see that 'EU' exists.
 CREATE TABLE regions (
   id integer PRIMARY KEY,
-  name text NOT NULL,
+  market text NOT NULL,
   country text NOT NULL
 );
 CREATE TABLE customers (
@@ -86,7 +87,7 @@ CREATE TABLE audit_events (
   at timestamptz NOT NULL
 );
 
-INSERT INTO regions (id, name, country) VALUES (1, 'EU', 'Germany'), (2, 'US', 'United States'), (3, 'APAC', 'Japan'), (4, 'LATAM', 'Brazil');
+INSERT INTO regions (id, market, country) VALUES (1, 'EU', 'Germany'), (2, 'US', 'United States'), (3, 'APAC', 'Japan'), (4, 'LATAM', 'Brazil');
 
 INSERT INTO customers (id, name, segment, region_id, age, signed_up_at)
 SELECT
