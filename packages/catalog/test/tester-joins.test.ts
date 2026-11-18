@@ -296,7 +296,7 @@ describe("describeQuery and queryDetails with joins", () => {
     expect(lines({ ...base, filters: [{ field: "region", table: "customers", op: "is_not_null" }] })).toContain("customers.region is not empty");
   });
 
-  it.fails("BUG: a between on customers.created_at is read as the period of a query bucketed on the base's created_at (\"the filter is not read as the period\")", () => {
+  it("a between on customers.created_at is not read as the period of a query bucketed on the base's created_at (\"the filter is not read as the period\")", () => {
     const q = Q({
       joins: [{ table: "customers" }], measures: [{ agg: "count", alias: "n" }], dimensions: [{ field: "created_at", bucket: "month", alias: "month" }],
       filters: [{ field: "created_at", table: "customers", op: "between", value: ["2026-01-01", "2026-02-01"] }],

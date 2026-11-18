@@ -133,6 +133,9 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
     return col?.type ?? fail("unknown_column", "The column is not in the table.", path);
   };
 
+  // a count of rows has no column, so no table to name (the validator says the same); a count with a field may name its table
+  q.measures.forEach((m, k) => { if (m.field === undefined && m.table !== undefined) fail("invalid_query", "A count of rows names no table: leave table out, or name a field.", `/measures/${k}/table`); });
+
   const types = {
     measures: q.measures.map((m, k) => (m.field === undefined ? undefined : typeOf(m, m.field, `/measures/${k}/field`))),
     dimensions: q.dimensions.map((d, k) => typeOf(d, d.field, `/dimensions/${k}/field`)),
@@ -187,11 +190,13 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   const params: CompiledParam[] = [];
   const param: AddParam = (v) => dialect.placeholder(params.push(v));
   const select: string[] = [];
+  const selectExpr = new Map<string, string>(); // alias -> the expression it names, for the dialect that must not order by a bare alias inside an expression
   const out: ResultColumn[] = [];
   q.dimensions.forEach((d, k) => {
     const col = qcol(d, d.field);
     const expr = d.bucket !== undefined ? dialect.bucket(d.bucket, col, param) : col;
     select.push(`${expr} AS ${quote(d.alias)}`);
+    selectExpr.set(d.alias, expr);
     const labels = d.bucket === undefined ? info(d, d.field)?.enumValues : undefined;
     out.push({ alias: d.alias, kind: "dimension", type: d.bucket !== undefined ? "timestamp" : types.dimensions[k]!, ...(labels && { enumOrder: [...labels] }) });
   });
@@ -199,9 +204,13 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
     const col = m.field === undefined ? "*" : qcol(m, m.field);
     const expr = m.agg === "count_distinct" ? `count(DISTINCT ${col})` : `${m.agg === "count" ? "count" : m.agg}(${col})`;
     select.push(`${expr} AS ${quote(m.alias)}`);
+    selectExpr.set(m.alias, expr);
     const t = types.measures[k];
     out.push({ alias: m.alias, kind: "measure", type: m.agg === "min" || m.agg === "max" ? (t ?? "number") : "number" });
   });
+
+  // an alias that is also the name of a column of a table in the query: a bare name inside an expression would be read as that column, and be ambiguous
+  const collides = (name: string) => [...instances.values()].some((t) => t.columns.some((c) => c.name.toLowerCase() === name.toLowerCase()));
 
   // ORDER BY names an alias of the select list (checked above: every `by` is an alias of the query, and without a measure the aliases are the dimensions), as SELECT DISTINCT requires
   const distinct = options.distinct === true && q.dimensions.length > 0 && q.measures.length === 0;
@@ -209,7 +218,7 @@ export function compileQuery(spec: unknown, schema: Schema, capabilities: Capabi
   let sql = `SELECT ${distinct && !groupAll ? "DISTINCT " : ""}${select.join(", ")} FROM ${fromClause(dialect, schema.namespace, q.table, steps)}`;
   if (q.filters.length > 0) sql += " WHERE " + q.filters.map((f: Condition, k) => condition(f, qcol(f, f.field), param, types.filters[k]!, dialect)).join(" AND ");
   if ((q.measures.length > 0 && q.dimensions.length > 0) || groupAll) sql += " GROUP BY " + q.dimensions.map((_, i) => String(i + 1)).join(", ");
-  if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => dialect.orderItem(quote(o.by), o.by, o.dir)).join(", ");
+  if (q.orderBy.length > 0) sql += " ORDER BY " + q.orderBy.map((o) => dialect.orderItem(quote(o.by), o.by, o.dir, joined && collides(o.by) ? selectExpr.get(o.by) : undefined)).join(", ");
   sql += " " + dialect.limit(options.extraRow === true ? q.limit + 1 : q.limit, param);
   return freezeCompiled(sql, params, out);
 }
