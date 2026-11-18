@@ -20,7 +20,9 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 | `PUBLIC_URL` | no | `oidc` mode | none | origin people use, without a path; the redirect URI is `<PUBLIC_URL>/auth/callback`. Also the Host check: a request whose `Host` is neither this host (with its port) nor `localhost`, `127.0.0.1` or `[::1]` is answered `421`; unset means loopback only. Set it for any deployment reached by another name (`docs/security.md`) |
 | `OIDC_SCOPES` | no | no | `openid profile` | space separated, must include `openid` |
 | `OIDC_ROLE_CLAIM` | no | no | `groups` | name of the claim with the person's groups (a string or a list of strings) |
+| `OIDC_GROUP_CLAIM` | no | no | the value of `OIDC_ROLE_CLAIM` | name of the claim whose values are the groups kept with the session for per-resource access (at most 32 of 100 characters, sorted, deduplicated, at most 2 400 bytes of JSON); only valid with `AUTH_MODE=oidc` |
 | `OIDC_ROLE_MAP` | no | no | empty | `viewer=eng,editor=analytics,admin=platform`: role and group pairs; the highest match wins |
+| `RESOURCE_ACCESS_DEFAULT` | no | no | `open` | `open`; `restricted` is refused for now (it arrives with per-resource access enforcement) |
 | `OIDC_DEFAULT_ROLE` | no | no | `none` | role when no group matches: `none`, `viewer`, `editor` or `admin`. `none` (the default): the person signs in, the app says "No access" and the API answers `403` `no_access` to everything. Set `viewer` to let every account of the provider read |
 | `OIDC_PROVIDER_NAME` | no | no | `your identity provider` | label of the sign-in button, at most 40 characters |
 | `SESSION_TTL` | no | no | `28800` | integer seconds, 300 to 604800; life of a sign-in session |

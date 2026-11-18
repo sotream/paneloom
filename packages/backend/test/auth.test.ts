@@ -2,7 +2,7 @@ import { createPublicKey } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig, type OidcConfig } from "../src/config.js";
 import { JwksKeys, verifyJwt } from "../src/auth/jwt.js";
-import { OidcRuntime } from "../src/auth/oidc.js";
+import { OidcRuntime, SESSION_COOKIE } from "../src/auth/oidc.js";
 import { cookie, deriveKey, parseCookies, seal, unseal } from "../src/auth/seal.js";
 import { newApiToken, TOKEN_PREFIX } from "../src/auth/tokens.js";
 import { jwkOf, newEc, newRsa, signJwt } from "./fake-issuer.js";
@@ -99,7 +99,7 @@ describe("token validation: the forgery corpus", () => {
 
 describe("OIDC runtime: roles and names", () => {
   const cfg = (over: Partial<OidcConfig> = {}): OidcConfig => ({
-    issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid profile", roleClaim: "groups",
+    issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid profile", roleClaim: "groups", groupClaim: "groups",
     roleMap: [["viewer", "eng"], ["editor", "analytics"], ["admin", "platform"]], defaultRole: "viewer", providerName: "Acme", sessionTtl: 3600, ...over,
   });
   const rt = (over?: Partial<OidcConfig>) => new OidcRuntime(cfg(over), { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j` }, Buffer.alloc(32, 1), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
@@ -124,6 +124,101 @@ describe("OIDC runtime: roles and names", () => {
     expect(r.userId({ sub: "u1" })).toMatch(/^u_[0-9a-f]{32}$/);
     expect(r.userId({ sub: "u1" })).not.toBe(r.userId({ sub: "u2" }));
     expect(r.userId({ sub: "u1" })).not.toContain("u1");
+  });
+});
+
+describe("OIDC runtime: groups and labels", () => {
+  const mk = (over: Partial<OidcConfig> = {}) =>
+    new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://app.example.com", scopes: "openid profile", roleClaim: "groups", groupClaim: "groups", roleMap: [["editor", "eng"]], defaultRole: "viewer", providerName: "Acme", sessionTtl: 3600, ...over }, { authorization: `${ISS}/a`, token: `${ISS}/t`, jwks: `${ISS}/j` }, Buffer.alloc(32, 1), (async () => new Response("{}")) as typeof fetch, () => NOW * 1000);
+  const warns: unknown[][] = [];
+  const log = { warn: (...a: unknown[]) => warns.push(a) } as never;
+
+  it("reads a separate claim and leaves the role alone", () => {
+    const r = mk({ roleClaim: "roles", groupClaim: "teams", roleMap: [["editor", "editor"]] });
+    const c = { roles: ["editor"], teams: ["finance"] };
+    expect([r.roleOf(c), r.groupsOf(c)]).toEqual(["editor", ["finance"]]);
+  });
+
+  it("defaults to the role claim, sorts and deduplicates", () => {
+    expect(mk().groupsOf({ groups: ["finance", "eng", "eng"] })).toEqual(["eng", "finance"]);
+  });
+
+  it("reads strings, arrays, and nothing else", () => {
+    const r = mk();
+    expect(r.groupsOf({ groups: "eng" })).toEqual(["eng"]);
+    expect(r.groupsOf({ groups: "" })).toEqual([]);
+    expect(r.groupsOf({ groups: "  " })).toEqual([]);
+    expect(r.groupsOf({ groups: ["", " ", "\t", "a"] })).toEqual(["a"]);
+    expect(r.groupsOf({})).toEqual([]);
+    expect(r.groupsOf({ groups: 5 })).toEqual([]);
+    expect(r.groupsOf({ groups: { a: 1 } })).toEqual([]);
+    expect(r.groupsOf({ groups: ["a", 1, null, "", ["b"], "c"] })).toEqual(["a", "c"]);
+  });
+
+  it("caps at 32 groups and skips one over 100 characters", () => {
+    const r = mk();
+    const many = Array.from({ length: 40 }, (_, i) => `g${String(i).padStart(2, "0")}`);
+    expect(r.groupsOf({ groups: many })).toEqual(many.slice(0, 32));
+    expect(r.groupsOf({ groups: ["x".repeat(101), "x".repeat(100)] })).toEqual(["x".repeat(100)]);
+  });
+
+  it("keeps a deterministic prefix within 2 400 bytes and warns once with the counts", () => {
+    const r = mk();
+    warns.length = 0;
+    const groups = Array.from({ length: 200 }, (_, i) => String(i % 100).padStart(3, "0") + "y".repeat(97)).concat(Array.from({ length: 100 }, (_, i) => `z${i}` + "y".repeat(98)));
+    const kept = r.groupsOf({ groups }, log);
+    expect(kept.length).toBeGreaterThan(0);
+    expect(Buffer.byteLength(JSON.stringify(kept))).toBeLessThanOrEqual(2400);
+    expect(Buffer.byteLength(JSON.stringify([...kept, [...new Set(groups)].sort()[kept.length]]))).toBeGreaterThan(2400);
+    expect(kept).toEqual([...new Set(groups)].sort().slice(0, kept.length));
+    // a true prefix: a group that does not fit ends the list even when a later, shorter one would fit
+    const fat = Array.from({ length: 24 }, (_, i) => String.fromCharCode(97 + i).repeat(100));
+    expect(r.groupsOf({ groups: [...fat, "zz"] })).toEqual(fat.slice(0, 23));
+    expect(r.groupsOf({ groups: [...groups].reverse() })).toEqual(kept);
+    expect(warns).toHaveLength(1);
+    expect(warns[0]?.[0]).toMatchObject({ kept: kept.length });
+  });
+
+  it("seals the groups: a 200-group sign-in gives a cookie under 4 096 bytes that reads back", () => {
+    const r = mk();
+    const groups = Array.from({ length: 200 }, (_, i) => String(i).padStart(3, "0") + "y".repeat(97));
+    const c = r.sessionCookie({ sub: "u1", name: "x".repeat(80) }, "editor", log);
+    expect(c.length).toBeLessThan(4096);
+    const a = r.actorOfSession(c.split(";")[0]!.split("=")[1]!);
+    expect(a?.groups).toEqual([]);
+    const big = r.sessionCookie({ sub: "u1", name: "x".repeat(80), groups }, "editor", log);
+    expect(big.length).toBeLessThan(4096);
+    const b = r.actorOfSession(big.split(";")[0]!.split("=")[1]!);
+    expect(b?.groups).toEqual(r.groupsOf({ groups }));
+    expect(b?.groups?.length).toBeGreaterThan(0);
+  });
+
+  it("reads old cookies without groups as none, and a bearer JWT sets them", async () => {
+    const r = new OidcRuntime({ issuer: ISS, clientId: AUD, publicUrl: "https://a.example.com", scopes: "openid", roleClaim: "groups", groupClaim: "teams", roleMap: [], defaultRole: "viewer", providerName: "A", sessionTtl: 3600 }, { authorization: "", token: "", jwks: "" }, Buffer.alloc(32, 1), (async () => new Response(JSON.stringify({ keys: [jwkOf(rsa)] }))) as typeof fetch, () => NOW * 1000);
+    const a = await r.actorOfJwt(signJwt({ ...base, teams: ["b", "a"], name: "ada@x.example" }, { key: rsa }));
+    expect(a?.groups).toEqual(["a", "b"]);
+    expect(a?.label).toBe("ada");
+  });
+
+  it("cuts the label of a session sealed before the rule, and reads a session with no groups key as none", () => {
+    const r = mk();
+    const key = deriveKey(Buffer.alloc(32, 1), "session");
+    const old = seal(key, "session", { uid: "u_1", label: "ann@example.com", role: "viewer", exp: NOW + 600, sid: "s" });
+    const a = r.actorOfSession(old);
+    expect(a?.label).toBe("ann");
+    expect(a?.groups).toEqual([]);
+    expect(SESSION_COOKIE).toBeTruthy();
+  });
+
+  it("cuts at the fullwidth at sign too", () => {
+    expect(mk().labelOf({ email: "ann\uFF20example.com" })).toBe("ann");
+  });
+
+  it.each([["name"], ["preferred_username"], ["email"]])("cuts the label at the first @ whichever claim it came from: %s", (claim) => {
+    const r = mk();
+    expect(r.labelOf({ [claim]: "ada.l@example.com" })).toBe("ada.l");
+    expect(r.labelOf({ [claim]: "@example.com" })).toBe("user");
+    expect(r.labelOf({ [claim]: "a@b@c" })).toBe("a");
   });
 });
 
@@ -172,6 +267,22 @@ describe("configuration of the sign-in", () => {
     ["OIDC_DEFAULT_ROLE", "owner"], ["SESSION_TTL", "299"], ["SESSION_TTL", "604801"], ["OIDC_PROVIDER_NAME", "x".repeat(41)],
   ])("rejects %s=%s", (name, value) => {
     expect(problems({ ...oidcEnv, [name]: value })).toMatch(new RegExp(`^  ${name}: `, "m"));
+  });
+
+  it("reads OIDC_GROUP_CLAIM, defaulting to the role claim, and checks it", () => {
+    expect(loadConfig(oidcEnv, "serve").oidc?.groupClaim).toBe("groups");
+    expect(loadConfig({ ...oidcEnv, OIDC_ROLE_CLAIM: "roles" }, "serve").oidc?.groupClaim).toBe("roles");
+    expect(loadConfig({ ...oidcEnv, OIDC_ROLE_CLAIM: "roles", OIDC_GROUP_CLAIM: "teams" }, "serve").oidc?.groupClaim).toBe("teams");
+    for (const v of ["x".repeat(101), "a b"]) expect(problems({ ...oidcEnv, OIDC_GROUP_CLAIM: v })).toMatch(/^ {2}OIDC_GROUP_CLAIM: /m);
+    expect(problems({ ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", OIDC_GROUP_CLAIM: "g" })).toMatch(/^ {2}OIDC_GROUP_CLAIM: only valid/m);
+  });
+
+  it("RESOURCE_ACCESS_DEFAULT: open or unset work, restricted is refused for now, anything else is named", () => {
+    const tok = { ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB" };
+    expect(loadConfig(tok, "serve").resourceAccessDefault).toBe("open");
+    expect(loadConfig({ ...tok, RESOURCE_ACCESS_DEFAULT: "open" }, "serve").resourceAccessDefault).toBe("open");
+    expect(problems({ ...tok, RESOURCE_ACCESS_DEFAULT: "restricted" })).toMatch(/RESOURCE_ACCESS_DEFAULT=restricted is not supported yet/);
+    expect(problems({ ...tok, RESOURCE_ACCESS_DEFAULT: "closed" })).toMatch(/^ {2}RESOURCE_ACCESS_DEFAULT: must be open or restricted/m);
   });
 
   it("requires the issuer, the client id and the public url in oidc mode", () => {
