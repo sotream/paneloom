@@ -1,0 +1,47 @@
+/* DashboardCard and SourceCard. Only token variables. Each card is one link: the name's `a` is stretched over the card with ::after, and the "⋯" menu and the action sit above it
+   (z-index 1) as siblings, never inside the link. The menu shows on hover and on focus within the card; where there is no hover (touch) it is always shown. */
+
+/* DashboardCard: the card is its thumbnail, with no frame, padding or fill */
+.pl-dcard { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.pl-dcard:hover, .pl-dcard:focus-within { z-index: 1; }
+.pl-dcard .pl-thumb { transition: border-color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard); }
+.pl-dcard:hover .pl-thumb { border-color: var(--color-border-strong); box-shadow: var(--effect-shadow-popover); }
+.pl-dcard:has(.pl-dcard__link:focus-visible) .pl-thumb { box-shadow: var(--effect-focus-ring-canvas); }
+/* the lift moves something, so it is only there without a reduced-motion preference */
+@media (prefers-reduced-motion: no-preference) {
+  .pl-dcard { transition-property: transform; transition-duration: var(--motion-duration-fast); transition-timing-function: var(--motion-ease-standard); }
+  .pl-dcard:hover { transform: translateY(-2px); }
+}
+.pl-dcard__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pl-dcard__row { display: flex; align-items: center; gap: var(--space-2); height: var(--size-control-s); min-width: 0; }
+.pl-dcard__link { display: block; flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); text-decoration: none; outline: none; }
+.pl-dcard__link::after { content: ""; position: absolute; inset: 0; }
+.pl-dcard__menu { position: relative; z-index: 1; flex: none; }
+.pl-dcard__meta { margin: 0; color: var(--color-text-subtle); }
+
+/* SourceCard */
+.pl-scard { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); box-sizing: border-box; min-width: 0; min-height: var(--pl-source-card-min); padding: var(--space-5); background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); transition: border-color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard); }
+.pl-scard:hover { border-color: var(--color-border-strong); }
+.pl-scard:has(.pl-scard__link:focus-visible) { box-shadow: var(--effect-focus-ring-canvas); }
+.pl-scard__top { display: flex; align-items: center; gap: var(--space-2); }
+.pl-scard__tile { display: flex; align-items: center; justify-content: center; flex: none; width: var(--pl-type-tile); height: var(--pl-type-tile); background: var(--color-surface-sunken); border-radius: var(--radius-control); color: var(--color-icon-muted); }
+.pl-scard__menu { position: relative; z-index: 1; flex: none; margin-left: auto; }
+.pl-scard__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pl-scard__link { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); text-decoration: none; outline: none; }
+.pl-scard__link::after { content: ""; position: absolute; inset: 0; }
+.pl-scard__meta { margin: 0; color: var(--color-text-subtle); }
+.pl-scard__action { position: relative; z-index: 1; align-self: flex-start; margin-top: auto; }
+
+/* hidden by clipping, not by opacity or visibility, so the button stays in the tab order and focus within the card shows it */
+@media (hover: hover) {
+  .pl-dcard__menu, .pl-scard__menu { clip-path: inset(50%); }
+  .pl-dcard:hover .pl-dcard__menu, .pl-dcard:focus-within .pl-dcard__menu, .pl-scard:hover .pl-scard__menu, .pl-scard:focus-within .pl-scard__menu { clip-path: none; }
+}
+
+/* A source that was just added: a wash of accent-wash over the card that fades out over slow x 5. Under reduced motion the wash is held and then gone, with no fade. */
+.pl-scard--new::before { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; animation: pl-scard-new calc(var(--motion-duration-slow) * 5) var(--motion-ease-exit) both; }
+@keyframes pl-scard-new { from { background-color: var(--color-accent-wash); } to { background-color: transparent; } }
+@media (prefers-reduced-motion: reduce) {
+  .pl-scard--new::before { animation-name: pl-scard-new-still; }
+  @keyframes pl-scard-new-still { 0%, 99% { background-color: var(--color-accent-wash); } 100% { background-color: transparent; } }
+}

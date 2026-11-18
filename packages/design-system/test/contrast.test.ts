@@ -100,12 +100,11 @@ describe("the form components (form-components)", () => {
   });
 });
 
-describe("the layout thumbnail (designer answers 2026-11-16)", () => {
+describe("the layout thumbnail (app-shell)", () => {
   for (const theme of ["light", "dark"] as const) {
-    it(`the type icon (icon-muted) on the border-strong rectangle is at least 3:1 in the ${theme} theme`, () => {
-      expect(hex(theme, "icon-muted")).toBe("{color.text-muted}");
-      // layout-thumbnail.css: .pl-thumb__icon is icon-muted, an alias of text-muted; .pl-thumb__rect is filled border-strong (4.24 light, 4.29 dark)
-      expect(ratio(hex(theme, "text-muted"), hex(theme, "border-strong"))).toBeGreaterThanOrEqual(3);
+    it(`the empty label (text-subtle on surface-default) is at least 4.5:1 in the ${theme} theme`, () => {
+      // layout-thumbnail.css: .pl-thumb__label is label / text-subtle on surface-default, the one text of the thumbnail
+      expect(ratio(hex(theme, "text-subtle"), hex(theme, "surface-default"))).toBeGreaterThanOrEqual(4.5);
     });
   }
 });

@@ -80,6 +80,7 @@ const SHOWN_IN: Record<string, string> = {
   TokenValue: "Dialog",
   TriangleAlertIcon: "Notice",
   PlusIcon: "Button",
+  AccountButton: "AppNav",
   DatabaseIcon: "LayoutThumbnail",
   LayoutGridIcon: "LayoutThumbnail",
 };

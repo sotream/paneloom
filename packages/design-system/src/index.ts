@@ -45,4 +45,12 @@ export { Dialog, DialogFooter, TokenValue, type DialogProps, type DialogType, ty
 export { Notice, type NoticeProps, type NoticeTone } from "./Notice.js";
 export { Menu, MenuItem, MenuDivider, type MenuProps, type MenuItemProps } from "./Menu.js";
 export { LayoutThumbnail, type LayoutThumbnailProps, type ThumbnailWidget } from "./LayoutThumbnail.js";
+export { thumbnailCells, placeholderCells, type Glyph, type Rect, type ThumbnailCell } from "./layout-thumbnail.js";
+export { NavItem, type NavItemProps } from "./NavItem.js";
+export { AppNav, type AppNavProps } from "./AppNav.js";
+export { AccountButton, initialOf, type AccountButtonProps } from "./AccountButton.js";
+export { PageHeader, type PageHeaderProps } from "./PageHeader.js";
+export { EmptyState, type EmptyStateProps } from "./EmptyState.js";
+export { DashboardCard, dashboardMeta, type DashboardCardProps } from "./DashboardCard.js";
+export { SourceCard, SOURCE_TYPES, sourceTypeLabel, type SourceCardProps, type SourceTypeEntry } from "./SourceCard.js";
 export { ChatPanel, ChatLog, ChatMessage, ChatSteps, ChatSummary, ChatOptions, ScopeChip, MessageBox, MAX_LINES, type ChatPanelProps, type ChatStep, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
