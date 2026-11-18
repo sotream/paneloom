@@ -49,7 +49,7 @@ Nothing here starts until the owner approves this change and the lead has confir
 - [x] 6.4 `api/dashboards.ts`: the delete text with the number of jobs; the source-delete cascade test.
 - [x] 6.5 OpenAPI entries for every route, the route-to-document test, the permission-table test (`specs/roles`).
 - [x] 6.6 Tests: the scenarios of `specs/jobs-api` (create, validation, roles per route, CSRF, paging, filters, no secrets in any field).
-- [ ] 6.7 `pnpm check` through `heavy.sh`, `pnpm build`, `pnpm test:integration`.
+- [x] 6.7 `pnpm check` through `heavy.sh`, `pnpm build`, `pnpm test:integration`.
 
 ## 7. Documents, operations, deploy (pull request 7, about 500 lines)
 

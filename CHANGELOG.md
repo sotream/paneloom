@@ -4,6 +4,15 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The jobs API: webhooks, alerts, reports, run and test (`alerts-and-reports`, PR 6)
+
+- **New routes under `/api/v1`:** `alerts`, `reports` (list, create, get, patch, delete, `run`, `test`, `runs`) and `webhooks` (list, create, get, patch, delete, `rotate`, `test`), in the OpenAPI document and the permission table (editors read destinations and manage jobs; admins manage and test destinations; a viewer has no row). No UI yet.
+- **Destinations:** the URL is checked against `WEBHOOK_ALLOWED_HOSTS` at save (`422 webhook_blocked` with `reason`) and again at every send, sealed with `SECRET_KEY` and the row id; the secret `whsec_...` is shown once at create and at `rotate`, the previous one signs for 24 hours (then is removed from the store). A destination a job uses is `409 webhook_in_use`. No response, audit entry or log holds a URL or a secret.
+- **Alerts and reports:** the bodies and `issues` paths of `specs/jobs-api`, `not_alertable`, `not_reportable`, `channel_unavailable`, `recipient_not_allowed`, `409 jobs_limit`; `nextRunAt` from the store's clock; a changed widget, condition, measure or point resets an alert to `ok` without a notice. Lists use `limit`, `offset` and `next` like the other lists (the spec's `before` is not used). The run history keeps the last 100 runs per job; the writer of a run prunes the older ones.
+- **A PATCH is fenced against a running fire:** it empties the lease under the row lock, so the fire's commit (fenced on `lease_owner`) is refused and cannot write its old `next_run_at` or state over the change; the slot, still due, is worked again from the start.
+- **Run now and test send:** a dry run through the same code and `executeWidget` changes no state and records a `manual` run; a test sends a `[Test]` notice once to every channel and answers a result per channel (a recipient with no address). A `429` of the run slots or the source budget passes through. `RATE_LIMIT_JOB_ACTIONS` is one window per actor, taken in the `onRequest` hook before the body is read.
+- **Deleting:** the audit entry of a dashboard delete says how many alerts and reports went with it.
+
 ### The designer's build review, decided items (`review-fixes-2`)
 
 - **Fixed:** a double click on New dashboard made two "Untitled dashboard"s. From the click until the dashboard is on screen the button (the top bar's, the empty Dashboards page's, a source row's) is a disabled button with a spinner. Creating only after the first chat message is not done.
