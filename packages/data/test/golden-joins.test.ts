@@ -112,6 +112,16 @@ function specs(): [string, string, unknown][] {
     ["hostile-via", "hostile", { table: 'a"; JOIN', joins: [{ table: "b`; --", via: "x" }], ...n }],
   ];
   for (const [id, schema, spec] of err) out.push([`error/${id}`, schema, jq(spec)]);
+  // an order by an alias that is also a column name of a table in the query: MySQL writes the qualified select expression (error 1052 otherwise)
+  const j = [{ table: "customers" }];
+  const ordering: [string, object][] = [
+    ["dimension-id", { dimensions: [{ field: "id", alias: "id" }, { field: "region", table: "customers", alias: "region" }], orderBy: [{ by: "id", dir: "asc" }] }],
+    ["dimension-id-desc", { dimensions: [{ field: "id", alias: "id" }, { field: "region", table: "customers", alias: "region" }], orderBy: [{ by: "id", dir: "desc" }] }],
+    ["joined-dimension-id", { dimensions: [{ field: "id", table: "customers", alias: "id" }], measures: [{ agg: "count", alias: "n" }], orderBy: [{ by: "id", dir: "asc" }] }],
+    ["bucket-born", { dimensions: [{ field: "born", table: "customers", alias: "born", bucket: "month" }], measures: [{ agg: "count", alias: "n" }], orderBy: [{ by: "born", dir: "asc" }] }],
+    ["measure-id", { measures: [{ agg: "max", field: "id", alias: "id" }], dimensions: [{ field: "region", table: "customers", alias: "r" }], orderBy: [{ by: "id", dir: "asc" }] }],
+  ];
+  for (const [id, over] of ordering) out.push([`ordering/${id}`, "shop", jq({ table: "orders", joins: j, ...over })]);
   return out;
 }
 

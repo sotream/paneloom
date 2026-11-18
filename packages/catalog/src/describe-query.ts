@@ -18,6 +18,16 @@ const qualified = (query: Pick<QuerySpec, "table">, r: Ref): string => (tableKey
 /** The key a field is matched by: (table, field). */
 const fieldKey = (query: Pick<QuerySpec, "table">, r: Ref): string => `${tableKey(query, r)}\0${r.field}`;
 
+/**
+ * Whether a condition is the period of the query: a two-bound filter on the same (table, field) as a time bucket, or one whose bounds read as dates on the
+ * base table. A `between` on a joined table's field is not the period unless that very field is bucketed.
+ */
+function isPeriodFilter(query: QuerySpec, f: Condition, bucketed: ReadonlySet<string>): boolean {
+  if (f.op !== "between") return false;
+  const [a, b] = f.value;
+  return bucketed.has(fieldKey(query, f)) || (tableKey(query, f) === "" && typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b));
+}
+
 function measureLine(query: QuerySpec, m: QuerySpec["measures"][number]): string {
   if (m.agg === "count") return m.field === undefined ? `count of rows as ${m.alias}` : `count of ${qualified(query, { field: m.field, table: m.table })} as ${m.alias}`;
   return `${AGG_WORD[m.agg]} of ${qualified(query, { field: m.field, table: m.table })} as ${m.alias}`;
@@ -62,14 +72,14 @@ function parts(query: QuerySpec) {
   // in the order listed: the relations that would give the resolved order are not known here
   const joined = (query.joins ?? []).map((j) => (j.as !== undefined && j.as !== j.table ? `${j.table} (as ${j.as})` : j.table));
 
-  // a two-bound filter on a bucketed field, or on bounds that read as dates, is the period
+  // the period: see isPeriodFilter
   const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => fieldKey(query, d)));
   const periods: string[] = [];
   const isPeriod = new Set<Condition>();
   for (const f of query.filters) {
     if (f.op !== "between") continue;
     const [a, b] = f.value;
-    if (bucketed.has(fieldKey(query, f)) || (typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b))) {
+    if (isPeriodFilter(query, f, bucketed)) {
       periods.push(`period: ${qualified(query, f)} from ${show(a!)} to ${show(b!)}`);
       isPeriod.add(f);
     }
@@ -118,7 +128,7 @@ export function queryDetails(query: QuerySpec): QueryDetails {
 
 // ---- the empty state's wording
 
-/** The period of a query: its first two-bound filter on a bucketed field or on date-like bounds, or null. */
+/** The period of a query: its first filter that `isPeriodFilter` accepts, or null. */
 export function periodOf(query: QuerySpec): { field: string; table?: string; from: string; to: string } | null {
   const i = periodFilterIndex(query);
   const f = i < 0 ? undefined : query.filters[i];
@@ -130,11 +140,7 @@ export function periodOf(query: QuerySpec): { field: string; table?: string; fro
 /** The position in `query.filters` of the filter that is the query's period (see `periodOf`), or -1. */
 export function periodFilterIndex(query: QuerySpec): number {
   const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => fieldKey(query, d)));
-  return query.filters.findIndex((f) => {
-    if (f.op !== "between") return false;
-    const [a, b] = f.value;
-    return bucketed.has(fieldKey(query, f)) || (typeof a === "string" && DATE_ONLY.test(a) && typeof b === "string" && DATE_ONLY.test(b));
-  });
+  return query.filters.findIndex((f) => isPeriodFilter(query, f, bucketed));
 }
 
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
