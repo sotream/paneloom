@@ -11,7 +11,7 @@ export function withAppliedPeriod(widget: Widget, result: RunResult | undefined)
   const period = result?.dashboardFilters?.applied.find((a) => a.period)?.period;
   if (!period) return widget;
   const replaced = { field: period.field, op: "between" as const, value: [period.from, period.to] as [string, string] };
-  const i = periodFilterIndex(widget.query);
+  const i = periodFilterIndex(widget.query, true);
   const filters = i >= 0 ? widget.query.filters.map((f, k) => (k === i ? replaced : f)) : [...widget.query.filters, replaced];
   return { ...widget, query: { ...widget.query, filters } } as Widget;
 }

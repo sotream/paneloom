@@ -3,7 +3,7 @@ import type { FastifyInstance } from "fastify";
 import type pg from "pg";
 import { DataError, displaySql, mysqlDialect, postgresDialect } from "@paneloom/data";
 import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
-import { checkDocument, insertAudit, introspect } from "./access.js";
+import { checkDocument, insertAudit, introspect, wantsRelations } from "./access.js";
 import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, readDocument, type VersionChange } from "./store.js";
@@ -231,11 +231,11 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const filters = parseFilters(req.body, d.document.widgets);
       const source = await findSource(pool, d.source_id);
       const settings = await getSettings(pool);
-      const schema = await introspect(deps, source, { redactColumns: settings.redactColumns });
+      const schema = await introspect(deps, source, { redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
       const effective = applyFilters(widget, filters, schema, settings.redactColumns);
       let compiled;
       try {
-        compiled = adapterFor(deps, source).compile(filterRunQuery(widget, effective.query, settings.redactColumns), schema, filterCompileOptions(widget));
+        compiled = adapterFor(deps, source).compile(filterRunQuery(widget, effective.query, settings.redactColumns), schema, { ...filterCompileOptions(widget), maxJoins: deps.config.queryJoins.maxJoins });
       } catch (err) {
         if (err instanceof DataError) throw new ApiError(422, "query_rejected", `The query was rejected (${err.code}).`);
         throw err;

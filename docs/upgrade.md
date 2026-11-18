@@ -16,6 +16,8 @@ Migrations only go forward. Do not edit one that has been released; a fix is a n
 
 The way back that is tested is the restore of the backup taken before the upgrade (step 2): the restore test (`scripts/restore-test.sh`, CI job `restore`, see [operations.md](operations.md)) proves that a dump comes back into a new database and is served. Restore into a new database and point `DATABASE_URL` at it; do not restore over the live one.
 
+Do not roll back without the backup after a joined dashboard was saved. A dashboard with `joins` or a `table` on a field is still version 2, but an older release does not know those keys and its strict structure check refuses them, so that dashboard can no longer be validated or saved there until it is restored from the backup or the joins are removed by hand. Dashboards without joins are untouched by a rollback.
+
 Rolling the image back to the previous digest is not tested: no test runs an older image against a newer schema. It is safe only when the changelog says the migration was additive. When it was not, restore the backup. Never edit migration history by hand.
 
 ## What the upgrade test proves

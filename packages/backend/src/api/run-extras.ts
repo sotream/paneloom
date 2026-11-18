@@ -44,6 +44,19 @@ export function partialOf(bucket: string, firstBucket: string, lastBucket: strin
 }
 
 type Adapter = DataSourceAdapter<{ url: string; schema?: string }>;
+type Query = Widget["query"];
+/** A reference to a column of a joined table is `{ field, table }` with `table` the join's name; no `table` is the base table. */
+type Ref = { field: string; table?: string | undefined };
+
+/** The joins of a query as a part of a statement the extras build: each statement copies them, so a reference to a joined column reads that column (never the base table's of the same name). */
+const joinsOf = (q: Query): { joins?: Query["joins"] } => (q.joins !== undefined && q.joins.length > 0 ? { joins: q.joins } : {});
+/** `table` of a reference, only when it names a joined table (the base table is the default). */
+const tableOf = (q: Query, r: { table?: string | undefined }): { table?: string } => (r.table === undefined || r.table === q.table ? {} : { table: r.table });
+/** The real table a reference reads: the base table, or the table a join's name stands for (never the alias, so a hidden column is judged by its own table). */
+const realTable = (q: Query, r: { table?: string | undefined }): string => (r.table === undefined || r.table === q.table ? q.table : (q.joins ?? []).find((j) => (j.as ?? j.table) === r.table)?.table ?? r.table);
+/** The name a fact shows for a reference: `table.field` for a joined one. */
+const nameOf = (q: Query, r: Ref): string => (tableOf(q, r).table === undefined ? r.field : `${r.table}.${r.field}`);
+const sameRef = (q: Query, a: Ref, b: Ref): boolean => a.field === b.field && (tableOf(q, a).table ?? "") === (tableOf(q, b).table ?? "");
 
 /**
  * Up to two extra single-row aggregate queries for a run, after the main query has returned and inside the same source call:
@@ -93,16 +106,16 @@ async function comparisonFact(adapter: Adapter, conn: Connection, schema: Schema
   if (widget.component !== "KpiCard" || !range) return undefined;
   const q = widget.query;
   const m = q.measures[0];
-  if (!m || (m.field !== undefined && isHiddenColumn(q.table, m.field, options.hidden ?? []))) return undefined;
+  if (!m || (m.field !== undefined && isHiddenColumn(realTable(q, m), m.field, options.hidden ?? []))) return undefined;
   const length = daysIn(range.from, range.to);
   if (!Number.isFinite(length) || length < 1) return undefined;
   const previous = { from: addDays(range.from, -length), to: addDays(range.from, -1) };
-  const swap = (from: string, to: string) => q.filters.map((f) => (f.op === "between" && f.field === range.field && f.value[0] === range.from && f.value[1] === range.to ? { ...f, value: [from, to] as [string, string] } : f));
+  const swap = (from: string, to: string) => q.filters.map((f) => (f.op === "between" && f.field === range.field && tableOf(q, f).table === undefined && f.value[0] === range.from && f.value[1] === range.to ? { ...f, value: [from, to] as [string, string] } : f));
   const value = async (filters: typeof q.filters): Promise<number | null> => {
     try {
       const left = options.deadline === undefined ? limits.timeoutMs : Math.min(limits.timeoutMs, options.deadline - performance.now());
       if (left < 1) return null;
-      const spec = { source: q.source, table: q.table, measures: [m], dimensions: [], filters, orderBy: [], limit: 1 };
+      const spec = { source: q.source, table: q.table, ...joinsOf(q), measures: [m], dimensions: [], filters, orderBy: [], limit: 1 };
       const row = (await adapter.execute(conn, adapter.compile(spec, schema), { ...limits, timeoutMs: Math.floor(left) })).rows[0] as Record<string, unknown> | undefined;
       const n = row?.[m.alias] === null || row?.[m.alias] === undefined ? Number.NaN : Number(row[m.alias]);
       return Number.isFinite(n) ? n : null;
@@ -118,7 +131,7 @@ async function comparisonFact(adapter: Adapter, conn: Connection, schema: Schema
 async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widget: Widget, result: QueryResult, limits: Limits, options: ExtrasOptions): Promise<RunFacts> {
   try {
     const q = widget.query;
-    const base = { source: q.source, table: q.table, dimensions: [], orderBy: [], limit: 1 };
+    const base = { source: q.source, table: q.table, ...joinsOf(q), dimensions: [], orderBy: [], limit: 1 };
     const one = async (spec: object): Promise<Record<string, unknown> | undefined> => {
       const left = options.deadline === undefined ? limits.timeoutMs : Math.min(limits.timeoutMs, options.deadline - performance.now());
       if (left < 1) throw new Error("no time left");
@@ -131,7 +144,8 @@ async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widg
     if (result.rowCount === 0) {
       const period = periodOf(q);
       if (!period) return {};
-      const row = await one({ ...base, measures: [{ agg: "min", field: period.field, alias: "lo" }, { agg: "max", field: period.field, alias: "hi" }], filters: [] });
+      const at = tableOf(q, period);
+      const row = await one({ ...base, measures: [{ agg: "min", field: period.field, ...at, alias: "lo" }, { agg: "max", field: period.field, ...at, alias: "hi" }], filters: [] });
       return row ? { dataBounds: { column: period.field, min: day(row["lo"]), max: day(row["hi"]) } } : {};
     }
 
@@ -140,16 +154,17 @@ async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widg
     const series = bucketed !== undefined && COARSE.has(bucketed.bucket!) ? bucketed : undefined;
     const timeSeries = series !== undefined;
     const facts: RunFacts = bucketed !== undefined && !timeSeries ? { partialBuckets: { first: false, last: false } } : {};
-    const fields = [...new Set(q.measures.filter((m) => (m.agg === "sum" || m.agg === "avg") && m.field !== undefined).map((m) => m.field!))];
+    const fields: Ref[] = [];
+    for (const m of q.measures) if ((m.agg === "sum" || m.agg === "avg") && m.field !== undefined && !fields.some((f) => sameRef(q, f, { field: m.field!, table: m.table }))) fields.push({ field: m.field, ...tableOf(q, m) });
     // a widget that counts rows can tell when an id-like column of its table repeats; a dimension of the widget is left out
     const countsRows = q.measures.some((m) => m.agg === "count" && m.field === undefined);
     const table = schema.tables.find((t) => t.name === q.table);
-    const ids = countsRows && table ? idLikeColumns(table, options.hidden ?? [], q.dimensions.map((d) => d.field)) : [];
+    const ids = countsRows && table ? idLikeColumns(table, options.hidden ?? [], q.dimensions.filter((d) => tableOf(q, d).table === undefined).map((d) => d.field)) : [];
 
     if (timeSeries || fields.length > 0 || ids.length > 0) {
       const measures: object[] = [{ agg: "count", alias: "n_total" }];
-      if (timeSeries) measures.push({ agg: "min", field: series.field, alias: "n_min" }, { agg: "max", field: series.field, alias: "n_max" });
-      fields.forEach((f, i) => measures.push({ agg: "count", field: f, alias: `n_f${i}` }));
+      if (timeSeries) measures.push({ agg: "min", field: series.field, ...tableOf(q, series), alias: "n_min" }, { agg: "max", field: series.field, ...tableOf(q, series), alias: "n_max" });
+      fields.forEach((f, i) => measures.push({ agg: "count", field: f.field, ...tableOf(q, f), alias: `n_f${i}` }));
       ids.forEach((c, i) => measures.push({ agg: "count_distinct", field: c, alias: `n_d${i}` }));
       const row = await one({ ...base, measures, filters: q.filters });
       if (row) {
@@ -162,7 +177,7 @@ async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widg
           }
         }
         const total = Number(row["n_total"]);
-        const missing = fields.map((field, i) => ({ field, missing: total - Number(row[`n_f${i}`]), total })).filter((m) => Number.isFinite(m.missing) && m.missing > 0);
+        const missing = fields.map((f, i) => ({ field: nameOf(q, f), missing: total - Number(row[`n_f${i}`]), total })).filter((m) => Number.isFinite(m.missing) && m.missing > 0);
         if (missing.length > 0) facts.missing = missing;
         const repeats = ids.map((column, i) => ({ column, rows: total, distinct: Number(row[`n_d${i}`]) })).filter((r) => Number.isFinite(r.distinct) && r.distinct < r.rows);
         if (repeats.length > 0) facts.repeats = repeats;
@@ -177,9 +192,9 @@ async function ownFacts(adapter: Adapter, conn: Connection, schema: Schema, widg
     if ((avg !== undefined || known < 2) && target?.field !== undefined) {
       const negativeOnly = target.agg === "sum";
       try {
-        const row = await one({ ...base, measures: [{ agg: "count", alias: "n_bad" }], filters: [...q.filters, { field: target.field, op: negativeOnly ? "lt" : "lte", value: 0 }] });
+        const row = await one({ ...base, measures: [{ agg: "count", alias: "n_bad" }], filters: [...q.filters, { field: target.field, ...tableOf(q, target), op: negativeOnly ? "lt" : "lte", value: 0 }] });
         const count = Number(row?.["n_bad"]);
-        if (Number.isFinite(count) && count > 0) facts.nonPositive = { field: target.field, count, negativeOnly };
+        if (Number.isFinite(count) && count > 0) facts.nonPositive = { field: nameOf(q, { field: target.field, table: target.table }), count, negativeOnly };
       } catch {
         // this fact is left out; the ones already known stay
       }

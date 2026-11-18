@@ -272,3 +272,13 @@ describe("the copied choices are grouped by who made them, and never carry a nam
     expect(buildForAi(kpi({ pinned: ["/props/title"] }))).not.toMatch(/Ana|Ada|Set by [A-Z]/);
   });
 });
+
+describe("whatItShows with joins", () => {
+  it("has a Joins line first, without a key column or a relation name, and none without a join", () => {
+    const joined = { ...QUERY, joins: [{ table: "customers" }, { table: "addresses", as: "billing", via: "orders_billing_fk" }] };
+    const lines = whatItShows(joined);
+    expect(lines[0]).toBe("- Joins: customers, addresses (as billing)");
+    expect(lines.join("\n")).not.toMatch(/orders_billing_fk|_id/);
+    expect(whatItShows(QUERY).some((l) => l.startsWith("- Joins"))).toBe(false);
+  });
+});
