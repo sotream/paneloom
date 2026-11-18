@@ -207,7 +207,8 @@ type Work<T> = (c: Session, ctl: { killed(): void; aborted(): boolean }) => Prom
 /**
  * Runs `fn` on a pooled session in `START TRANSACTION READ ONLY` after the setup; always rolls back; always releases. Gives up after `hardMs`: the socket
  * is destroyed and the call rejects with `timeout`, whatever the server does. An abort sends `KILL QUERY` from a second connection; a session that was
- * the target of a kill is destroyed, never returned to the pool, because the kill can land after the statement ended.
+ * the target of a kill is destroyed, never returned to the pool, because the kill can land after the statement ended. An abort before the query is
+ * sent (the session setup, `START TRANSACTION`) has nothing to kill: the session is destroyed at once and the call rejects with `cancelled`.
  */
 async function readSession<T>(
   conn: unknown,
@@ -242,8 +243,18 @@ async function readSession<T>(
     killed = true;
     void killQuery(st, c.threadId);
   };
+  // until the query is sent, the server has nothing to kill: the pending setup statement or START TRANSACTION is not answered by a KILL QUERY
+  let preQuery = true;
+  let rejectEarly: (e: Error) => void = () => undefined;
+  const early = new Promise<never>((_, reject) => (rejectEarly = reject));
   const onAbort = () => {
     aborted = true;
+    if (preQuery) {
+      broken = true; // never returned to the pool; destroying it frees the pool's slot
+      c.destroy();
+      rejectEarly(new DataError("cancelled", "The query was cancelled.", { sqlState: "70100" }));
+      return;
+    }
     kill();
     // a server that does not confirm the kill is cut off: the query then ends as cancelled
     timers.push(setTimeout(() => c.destroy(), ABORT_GRACE_MS));
@@ -265,6 +276,7 @@ async function readSession<T>(
         if (aborted) throw new DataError("cancelled", "The query was cancelled.", { sqlState: "70100" });
         throw mapMysqlError(err);
       });
+      preQuery = false;
       try {
         const result = await fn(c, { killed: () => void (killed = true), aborted: () => aborted });
         if (opts.commit === true) await c.query("COMMIT");
@@ -275,7 +287,7 @@ async function readSession<T>(
       }
     })();
     work.catch(() => undefined); // when the deadline wins, the late failure of the destroyed session is not reported
-    return await Promise.race([work, stalled]);
+    return await Promise.race([work, stalled, early]);
   } finally {
     for (const t of timers) clearTimeout(t);
     opts.signal?.removeEventListener("abort", onAbort);

@@ -132,8 +132,7 @@ describe.skipIf(!ROOT)("mysql-adapter-corrections-2 and an abort before the quer
   }
 
   for (const [what, hold] of [["the session setup", /SET\s+SESSION/i], ["START TRANSACTION", /START\s+TRANSACTION/i]] as const) {
-    // the run ignores the abort and ends only at timeoutMs, as `timeout` (MySQL 8.4, MariaDB 11.8 and 10.11)
-    it.fails(`BUG: an abort while ${what} is in flight is not cancelled; the run ends at timeoutMs as timeout`, async () => {
+    it(`an abort while ${what} is in flight is cancelled within 3 s, the connection is not reused`, async () => {
       const p = await holdingProxy(hold, 3000);
       const c = await adapter.connect({ url: url(p.port) });
       try {
