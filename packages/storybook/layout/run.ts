@@ -315,6 +315,51 @@ try {
     await dialog.waitFor({ state: "detached" });
     await context.close();
   }
+  // the confirm dialog of "Replace file" with 130 dashboards and 130 affected widgets: inside the viewport, the lists scroll in the box, the buttons stay reachable
+  const bigPreview = {
+    rows: 1200, previousRows: 10, affected: 130,
+    columns: { kept: ["a"], retyped: [], added: [], removed: ["b"] },
+    dashboards: Array.from({ length: 130 }, (_, i) => ({ id: `d${i}`, title: `Dashboard number ${i + 1} with a rather long title to wrap`, widgets: [{ id: `w${i}`, title: `Widget ${i + 1}`, columns: [{ name: "b", problem: "missing" }] }] })),
+  };
+  for (const theme of THEMES) {
+    for (const width of [360, 1280]) {
+      const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 700 }, colorScheme: theme });
+      await context.addInitScript(() => window.sessionStorage.setItem("paneloom.token", "layout"));
+      await context.route("**/*", (route) => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin) return route.abort();
+        if (url.pathname === "/api/v1/session") return route.fulfill(json({ version: "layout", actor: { kind: "static", role: "admin", label: "layout" } }));
+        if (url.pathname === "/auth/config") return route.fulfill(json({ mode: "token" }));
+        if (url.pathname === "/api/v1/sources") return route.fulfill(json({ sources: [{ id: "csv", key: "shop", name: "Shop orders", type: "csv", currency: null, createdAt: "2026-10-01T10:00:00.000Z", dataset: { table: "shop", rowCount: 10, columns: [] } }] }));
+        if (url.pathname === "/api/v1/sources/csv/csv/preview") return route.fulfill(json(bigPreview));
+        if (url.pathname.startsWith("/api/")) return route.fulfill(json({ error: "not_found" }, 404));
+        return route.continue();
+      });
+      const page = await context.newPage();
+      const where = `[replace file, ${theme}, ${width} px]`;
+      await page.addInitScript((t) => { document.documentElement.setAttribute("data-theme", t); }, theme);
+      await page.goto(`${origin}/#/sources`, { waitUntil: "load" });
+      await page.getByRole("button", { name: "Actions for Shop orders" }).click();
+      await page.getByRole("menuitem", { name: "Replace file" }).click();
+      await page.locator("input[type=file]").setInputFiles({ name: "orders.csv", mimeType: "text/csv", buffer: Buffer.from("a\n1\n") });
+      const alert = page.getByRole("alertdialog", { name: /^Replace the file of/ });
+      await alert.waitFor();
+      await page.waitForTimeout(300);
+      const m = await page.evaluate(() => {
+        const box = document.querySelector(".pl-dialog")!.getBoundingClientRect();
+        const lists = [...document.querySelectorAll<HTMLElement>(".pl-dialog .dialog-list")].map((l) => ({ scrolls: l.scrollHeight > l.clientHeight, h: l.getBoundingClientRect().height }));
+        const btn = (n: string) => [...document.querySelectorAll<HTMLElement>(".pl-dialog button")].find((b) => b.textContent === n)!.getBoundingClientRect();
+        const cancel = btn("Cancel"), replace = btn("Replace file");
+        return { x: box.x, w: box.width, top: box.top, bottom: box.bottom, vw: window.innerWidth, vh: window.innerHeight, sideways: document.documentElement.scrollWidth - window.innerWidth, lists, buttons: [cancel, replace].map((b) => b.top >= 0 && b.bottom <= window.innerHeight && b.left >= 0 && b.right <= window.innerWidth) };
+      });
+      if (m.lists.length !== 2 || m.lists.some((l) => !l.scrolls)) problems.push(`${where} the two lists should both scroll inside the dialog (found ${m.lists.length}, scrolling ${m.lists.filter((l) => l.scrolls).length})`);
+      if (m.top < -1 || m.bottom > m.vh + 1) problems.push(`${where} the dialog runs outside the viewport (${Math.round(m.top)} to ${Math.round(m.bottom)} of ${m.vh} px)`);
+      if (m.sideways > 0) problems.push(`${where} the page scrolls sideways by ${m.sideways} px`);
+      if (m.buttons.some((ok) => !ok)) problems.push(`${where} Cancel or Replace file is not visible without scrolling`);
+      if (width === 360 && (Math.abs(m.x - 16) > 1 || Math.abs(m.w - 328) > 1)) problems.push(`${where} the dialog is ${Math.round(m.w)} px wide at x ${Math.round(m.x)}, it should be 328 at 16`);
+      await context.close();
+    }
+  }
 } finally {
   await browser.close();
   server.close();
@@ -326,4 +371,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout: ${WIDTHS.length} widths x ${STATES.length} panel states x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell; the Ask AI panel, its box and the inspector follow the rules; a dialog's scrim covers the top bar and a tooltip is above it; ${tooltipsChecked} header tooltips (light and dark, 1440 and 390 px) show all four corners; no CSP violation on any page`);
+console.log(`layout: ${WIDTHS.length} widths x ${STATES.length} panel states x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell; the Ask AI panel, its box and the inspector follow the rules; a dialog's scrim covers the top bar and a tooltip is above it; the Replace file confirm with 130 dashboards and 130 widgets fits at 360 and 1280 px in both themes; ${tooltipsChecked} header tooltips (light and dark, 1440 and 390 px) show all four corners; no CSP violation on any page`);
