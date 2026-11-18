@@ -32,7 +32,7 @@ const shopTables = (): SchemaInput["tables"] =>
         ],
       ],
       ["products", [id, ["name", "text", "text", false], ["category_id", "number", INT, true], ["unit_price", "number", MONEY, false]]],
-      ["regions", [id, ["name", "text", "text", false], ["country", "text", "text", false]]],
+      ["regions", [id, ["market", "text", "text", false], ["country", "text", "text", false]]],
       ["shipments", [id, ["order_id", "number", INT, false], ["origin_id", "number", INT, false], ["destination_id", "number", INT, false]]],
       ["warehouses", [id, ["name", "text", "text", false], ["city", "text", "text", false]]],
     ] as [string, ShopCol[]][]
@@ -172,6 +172,7 @@ export const seedCategoryValues: Record<DatasetName, Record<string, string[]>> =
   ,
   // the shop has many tables, so its keys are `table.column`
   "shop": {
+    "regions.market": ["APAC", "EU", "LATAM", "US"],
     "regions.country": ["Brazil", "Germany", "Japan", "United States"],
     "customers.segment": ["business", "consumer", "enterprise"],
     "addresses.country": ["Germany", "Japan", "Peru", "Spain", "United States"],

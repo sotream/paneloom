@@ -178,8 +178,8 @@ const relationsOf = (b: ReturnType<typeof buildPrompt>): unknown => (JSON.parse(
 describe("ids", () => {
   it("the six kinds on a schema with one relation", () => {
     const ids = Object.keys(KINDS).map((k) => withKind(k, ONE).id);
-    expect(ids).toEqual(["generate@7", "repair@7", "edit@7", "edit-repair@7", "chat@5", "chat@5", "chat-repair@5"]);
-    expect(joinPromptVersions).toEqual({ generate: 7, repair: 7, edit: 7, "edit-repair": 7, chat: 5, "chat-repair": 5 });
+    expect(ids).toEqual(["generate@8", "repair@8", "edit@8", "edit-repair@8", "chat@6", "chat@6", "chat-repair@6"]);
+    expect(joinPromptVersions).toEqual({ generate: 8, repair: 8, edit: 8, "edit-repair": 8, chat: 6, "chat-repair": 6 });
     expect(Object.keys(KINDS).map((k) => withKind(k, ONE).messages.map((m) => m.role).join(","))).toEqual([
       "system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user", "system,user", "system,user", "system,user,assistant,user",
     ]);
@@ -332,6 +332,22 @@ describe("the join rules", () => {
     for (const part of ["relations", "never contains a join condition", "the \"many\" side", "many-to-many", "copied from it", "\"as\" is needed", "carries \"table\"", "A Filter has no joins", "at most 4"]) expect(text, part).toContain(part);
     for (const db of ["postgres", "mysql", "mariadb", "sql", "sqlite", "oracle", "dialect"]) expect(text.toLowerCase(), db).not.toContain(db);
   });
+  it("the chain rule and its example are in every join prompt, once, between the base rule and the via rule", () => {
+    for (const k of Object.keys(KINDS)) {
+      const text = sys(k);
+      for (const part of ["may reach a table through a table that is already joined (a chain)", "in any order", "still one query", "loans by book genre", '"joins": [ { "table": "copies" }, { "table": "books" } ]']) expect(count(text, part), `${k}: ${part}`).toBe(1);
+      expect(text.indexOf("(a chain)"), k).toBeGreaterThan(text.indexOf("the \"many\" side"));
+      expect(text.indexOf("(a chain)"), k).toBeLessThan(text.indexOf('- "via" is written only'));
+    }
+  });
+  it("the ids of the join prompts are the 8 and 6 ones, and the earlier join ids are gone", () => {
+    for (const k of Object.keys(KINDS)) {
+      const b = withKind(k, ONE);
+      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@6$/ : /@8$/);
+      expect(everything(b), k).not.toMatch(/(generate|repair|edit|edit-repair)@7|chat(-repair)?@5/);
+    }
+    expect(Object.values(joinPromptVersions)).toEqual([8, 8, 8, 8, 6, 6]);
+  });
   it("the chat prompts add the nulls line, the others do not", () => {
     for (const k of ["chat", "chat-scoped", "chat-repair"]) expect(sys(k)).toContain('Never write "table": null or "joins": []');
     for (const k of ["generate", "repair", "edit", "edit-repair"]) expect(sys(k)).not.toContain('"joins": []:');
@@ -343,7 +359,7 @@ describe("the join rules", () => {
       const added = joined.filter((l) => !old.includes(l));
       expect(joined.filter((l) => old.includes(l)), k).toEqual(old);
       expect(added.every((l) => /joins|"table"|"via"|"as"|Example from another domain: in a library, loans by member city/.test(l)), k).toBe(true);
-      expect(added.length, k).toBe(k.startsWith("chat") ? 6 : 5);
+      expect(added.length, k).toBe(k.startsWith("chat") ? 7 : 6);
     }
   });
 });
@@ -361,7 +377,7 @@ describe("the repair issues of the validator", () => {
     const b = withKind("repair", SHOP, { previousOutput: JSON.stringify(w), issues: [issue] });
     expect(b.messages[3]!.content).toContain("orders_billing_fk");
     expect(b.messages[3]!.content).toContain("orders_shipping_fk");
-    expect(b.id).toBe("repair@7");
+    expect(b.id).toBe("repair@8");
   });
   it("join_fan_out names the table to start from", async () => {
     const { validateDashboard } = await import("@paneloom/catalog");
