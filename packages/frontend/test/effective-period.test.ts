@@ -30,6 +30,22 @@ describe("the widget as the run saw it", () => {
   });
 });
 
+describe("a joined widget", () => {
+  it("the applied period replaces the base table's between, never a condition on a joined table", () => {
+    const joined = { ...(kpi([], [{ field: "created_at", table: "customers", op: "between", value: ["2025-10-01", "2025-12-31"] }, { field: "created_at", op: "between", value: ["2025-01-01", "2025-03-31"] }]) as object) } as unknown as Widget;
+    const r = result([{ n: 1 }], { dashboardFilters: { applied: [applied({ field: "created_at", from: "2026-03-01", to: "2026-03-31" })], skipped: [] } });
+    expect(withAppliedPeriod(joined, r).query.filters).toEqual([
+      { field: "created_at", table: "customers", op: "between", value: ["2025-10-01", "2025-12-31"] },
+      { field: "created_at", op: "between", value: ["2026-03-01", "2026-03-31"] },
+    ]);
+    const onlyJoined = kpi([], [{ field: "created_at", table: "customers", op: "between", value: ["2025-10-01", "2025-12-31"] }]) as unknown as Widget;
+    expect(withAppliedPeriod(onlyJoined, r).query.filters).toEqual([
+      { field: "created_at", table: "customers", op: "between", value: ["2025-10-01", "2025-12-31"] },
+      { field: "created_at", op: "between", value: ["2026-03-01", "2026-03-31"] },
+    ]);
+  });
+});
+
 describe("what a KPI card compares", () => {
   const monthly = kpi([{ field: "created_at", alias: "m", bucket: "month" }]);
   const buckets = [{ m: "2026-01-01", n: 5 }, { m: "2026-02-01", n: 8 }, { m: "2026-03-01", n: 6 }];

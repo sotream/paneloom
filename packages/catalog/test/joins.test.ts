@@ -205,6 +205,14 @@ describe("validator: joins", () => {
   };
 
   it("a valid join", () => expect(check(widget({ joins: [{ table: "customers" }] }))).toEqual([]));
+  it("maxJoins 0 is join_disabled at /joins, whatever the relations; above 0 it is the same as no option", () => {
+    const w = widget({ joins: [{ table: "customers" }] });
+    const off = validateWidget(w, { schema: schema(rels), maxJoins: 0 });
+    expect(off.ok ? [] : off.errors.map((e) => [e.code, e.path])).toEqual([["join_disabled", "/query/joins"]]);
+    expect(validateWidget(w, { schema: schema([]), maxJoins: 0 }).ok).toBe(false);
+    expect(validateWidget(w, { schema: schema(rels), maxJoins: 4 }).ok).toBe(true);
+    expect(validateWidget(widget({}, {}), { schema: schema(rels), maxJoins: 0 }).ok).toBe(false); // a reference to a table that is not joined is still wrong
+  });
   it("the same widget without a schema is structurally fine", () => expect(validateWidget(widget({ joins: [{ table: "customers" }] })).ok).toBe(true));
   it("one to many", () => {
     const e = check(widget({ joins: [{ table: "order_items" }], dimensions: [{ field: "sku", table: "order_items", alias: "sku" }] }));

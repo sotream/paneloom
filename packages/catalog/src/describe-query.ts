@@ -137,10 +137,13 @@ export function periodOf(query: QuerySpec): { field: string; table?: string; fro
   return { field: f.field, ...(table === "" ? {} : { table }), from: show(f.value[0]!), to: show(f.value[1]!) };
 }
 
-/** The position in `query.filters` of the filter that is the query's period (see `periodOf`), or -1. */
-export function periodFilterIndex(query: QuerySpec): number {
+/**
+ * The position in `query.filters` of the filter that is the query's period (see `periodOf`), or -1. With `baseOnly` a condition that names a joined table is never
+ * the period: a dashboard filter replaces the period of the base table's column and must not touch a joined one.
+ */
+export function periodFilterIndex(query: QuerySpec, baseOnly = false): number {
   const bucketed = new Set(query.dimensions.filter((d) => d.bucket !== undefined).map((d) => fieldKey(query, d)));
-  return query.filters.findIndex((f) => isPeriodFilter(query, f, bucketed));
+  return query.filters.findIndex((f) => (!baseOnly || tableKey(query, f) === "") && isPeriodFilter(query, f, bucketed));
 }
 
 const MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
