@@ -17,8 +17,11 @@ export interface Dialect {
   inList(column: string, values: readonly (string | number | boolean)[], not: boolean, param: AddParam): string;
   /** A case-insensitive match; `pattern` is the value with its `LIKE` characters escaped and its `%` added. */
   textMatch(column: string, pattern: string, param: AddParam): string;
-  /** One `ORDER BY` key with `NULL` last; `column` is the quoted alias, `alias` the raw one. */
-  orderItem(column: string, alias: string, dir: "asc" | "desc"): string;
+  /**
+   * One `ORDER BY` key with `NULL` last; `column` is the quoted alias, `alias` the raw one. `expression` is the select expression the alias names, given
+   * only when the query has joins: a dialect that reads a bare name inside an expression as a column (MySQL, error 1052 when two tables have it) writes it.
+   */
+  orderItem(column: string, alias: string, dir: "asc" | "desc", expression?: string): string;
   limit(n: number, param: AddParam): string;
   /** `true`: a query of dimensions and no measure is written `GROUP BY` the dimensions; `false`: `SELECT DISTINCT`. */
   readonly groupDistinct: boolean;

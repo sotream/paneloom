@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { D, EMPTY_ID, emptyDashboardApi, fakeApi, renderApp, SRC, type Answer } from "./helpers.js";
 import { answerAll, viewport } from "./canvas-helpers.js";
@@ -77,16 +77,62 @@ describe("a new dashboard", () => {
     await waitFor(() => expect(select.value).toBe("s2"));
   });
 
-  it("changing the source before the first message replaces the empty dashboard", async () => {
+  it("changing the source of the empty dashboard moves the same dashboard: one PUT, no delete, no second create (decision E)", async () => {
     const api = setup({ sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] });
-    api.on("DELETE", `/api/v1/dashboards/${EMPTY_ID}`, { status: 204 });
+    api.on("PUT", `/api/v1/dashboards/${EMPTY_ID}`, { body: { id: EMPTY_ID, sourceId: "s2", title: "Untitled dashboard", version: 2, updatedAt: at, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } } });
+    api.on("GET", "/api/v1/sources/s2/suggestions", { body: { suggestions: ["Sales per month"] } });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
     await box();
     await user.selectOptions(await within(panel()).findByLabelText("Data source"), "s2");
-    await waitFor(() => expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(2));
-    await waitFor(() => expect(api.callsTo("DELETE", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(1));
-    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 2))[1]?.body).toMatchObject({ sourceId: "s2" });
+    expect((await api.waitForCalls("PUT", `/api/v1/dashboards/${EMPTY_ID}`, 1))[0]?.body).toEqual({ baseVersion: 1, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] }, sourceId: "s2" });
+    expect(await within(panel()).findByRole("button", { name: "Sales per month" })).toBeTruthy();
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(1);
+    expect(api.callsTo("DELETE", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
     expect(window.localStorage.getItem("paneloom.chat.source")).toBe("s2");
+    expect(window.location.hash).toBe(`#/dashboards/${EMPTY_ID}`);
+  });
+
+  it("an empty dashboard opened later still offers the source select; one with a widget shows the source as text (review item 3)", async () => {
+    const two = [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }];
+    const empty = fakeApi();
+    empty.on("GET", "/api/v1/sources", { body: { sources: two } });
+    empty.on("GET", "/api/v1/dashboards/d9", { body: { id: "d9", sourceId: "s1", title: "Later", version: 3, updatedAt: at, dashboard: { version: 2, title: "Later", widgets: [] } } });
+    empty.on("GET", "/api/v1/dashboards/d9/chat", { body: { version: 3, messages: [] } });
+    empty.on("GET", "/api/v1/sources/s1/suggestions", { body: { suggestions: [] } });
+    const first = renderApp(empty, { hash: "#/dashboards/d9" });
+    expect((await within(await screen.findByRole("complementary", { name: "Ask AI" })).findByLabelText("Data source")) as HTMLSelectElement).toBeTruthy();
+    first.unmount();
+
+    const full = setup({ sources: two });
+    full.on("GET", "/api/v1/dashboards/d1", { body: { id: "d1", sourceId: "s1", title: "CRM overview", version: 2, updatedAt: at, dashboard: D } });
+    full.on("GET", "/api/v1/dashboards/d1/chat", { body: { version: 2, messages: [] } });
+    answerAll(full, "d1");
+    renderApp(full, { hash: "#/dashboards/d1" });
+    await screen.findByRole("log", { name: "Conversation" });
+    expect(within(panel()).queryByLabelText("Data source")).toBeNull();
+  });
+
+  it("an empty dashboard that has had a widget (sourceLocked) shows the source as text: the UI does not offer what the server refuses", async () => {
+    const api = fakeApi();
+    api.on("GET", "/api/v1/sources", { body: { sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] } });
+    api.on("GET", "/api/v1/dashboards/d9", { body: { id: "d9", sourceId: "s1", title: "Emptied", version: 5, updatedAt: at, sourceLocked: true, dashboard: { version: 2, title: "Emptied", widgets: [] } } });
+    api.on("GET", "/api/v1/dashboards/d9/chat", { body: { version: 5, messages: [] } });
+    api.on("GET", "/api/v1/sources/s1/suggestions", { body: { suggestions: [] } });
+    renderApp(api, { hash: "#/dashboards/d9" });
+    const aside = await screen.findByRole("complementary", { name: "Ask AI" });
+    await within(aside).findByLabelText("Message to Ask AI");
+    expect(within(aside).queryByLabelText("Data source")).toBeNull();
+  });
+
+  it("when the server says the source is locked the panel says so and keeps the old source", async () => {
+    const api = setup({ sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] });
+    api.on("PUT", `/api/v1/dashboards/${EMPTY_ID}`, { status: 409, body: { error: "source_locked", message: "x" } });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await box();
+    const select = (await within(panel()).findByLabelText("Data source")) as HTMLSelectElement;
+    await user.selectOptions(select, "s2");
+    expect((await screen.findByRole("alert")).textContent).toBe("This dashboard has had a widget, so its source can no longer change.");
+    expect(select.value).toBe("s1");
   });
 
   it("with no source it says to connect one and creates nothing", async () => {
@@ -475,22 +521,38 @@ describe("layout rules", () => {
     return r;
   }
 
-  it("at 1280 px with the panel open the inspector floats over the canvas", async () => {
-    await open(1280);
+  it("at 1371 px with the panel open the inspector floats over the canvas, and the canvas keeps its width", async () => {
+    await open(1371);
     expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--overlay");
     expect(document.querySelector(".canvas-layout--push")).toBeNull();
   });
 
-  it("at 1440 px with the panel open it still floats", async () => {
-    await open(1440);
-    expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--overlay");
-    expect(document.querySelector(".canvas-layout--push")).toBeNull();
-  });
-
-  it("collapsed at 1440 px the inspector sits beside the canvas", async () => {
-    await open(1440, true);
+  it("from 1372 px with the panel open the inspector sits beside the canvas (review item 6: the canvas keeps 600 px)", async () => {
+    await open(1372);
     expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--push");
     expect(document.querySelector(".canvas-layout--push")).not.toBeNull();
+  });
+
+  it("collapsed the inspector sits beside the canvas from 1080 px and floats below", async () => {
+    await open(1080, true);
+    expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--push");
+    cleanup();
+    await open(1079, true);
+    expect(screen.getByRole("complementary", { name: "Leads" }).className).toContain("pl-inspector--overlay");
+  });
+
+  it("beside the canvas the selected widget is scrolled into view once the layout has settled, with block nearest; the panel stays open", async () => {
+    const spy = vi.fn();
+    const had = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = spy;
+    try {
+      await open(1440);
+      await waitFor(() => expect(spy).toHaveBeenCalledWith({ block: "nearest" }));
+      expect(spy.mock.contexts[0]).toBe(document.querySelector('[data-widget-id="leads-total"]'));
+      expect(screen.getByRole("complementary", { name: "Ask AI" })).toBeTruthy();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = had;
+    }
   });
 
   it("at 1800 px with the panel open it sits beside the canvas", async () => {

@@ -4,6 +4,28 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The designer's build review, decided items (`review-fixes-2`)
+
+- **Fixed:** a double click on New dashboard made two "Untitled dashboard"s. From the click until the dashboard is on screen the button (the top bar's, the empty Dashboards page's, a source row's) is a disabled button with a spinner. Creating only after the first chat message is not done.
+- **New:** `PUT /api/v1/dashboards/{id}` takes an optional `sourceId`: a dashboard that has never had a widget (no version of it holds one) moves to another source, in the transaction of the new version; after that, `409 source_locked`. The Ask AI source select is now on every empty dashboard (it was only on the visit that created it) and moves the same dashboard instead of deleting it and creating another.
+- **Changed:** the suggestions of an empty dashboard come from the numeric columns ("Mrr per month", "Churned accounts by plan"); a request that counts rows is offered only for a table with no numeric column. Built in code, no prompt change.
+- **New:** a "Create dashboard" button on each source row (editors and admins); the app does not navigate after a source is added.
+- **Changed:** the Edit tab of the inspector shows Settings first, then History collapsed to its latest 5 rows with "Show all (N)".
+- **New:** `GET /api/v1/dashboards/{id}` answers `sourceLocked` (true once any version has held a widget, the same helper as the `409 source_locked` check); the Ask AI source select shows only while it is false.
+- **Changed:** the inspector sits beside the canvas from a canvas of 600 px (was 960): a window of 1372 px with the Ask AI panel open, 1080 px with it collapsed; narrower it floats as before. The selected widget is scrolled into view once the grid has settled.
+- **Fixed:** a KPI value is never cut with an ellipsis: under a card width of 260 px it takes the `kpi-m` size (a container query on the card, the sparkline stays) and, if it still does not fit, its short text ("$184.3K") shows with the full value as the tooltip. New `KpiCard` prop `shortValue`.
+- **Changed:** the inspector's section titles use the `heading` text style; the dialog widths and the notice edge read the export's `size-dialog`, `size-dialog-form` and `border-width-emphasis`.
+### Alerts and reports, the scheduler lease, runner and metrics (`alerts-and-reports`, PR 4b)
+
+- **Not usable yet:** the scheduler runs in every replica of `serve` (unless `SCHEDULER_ENABLED=false`) but claims nothing until the alert and report handlers are registered by the next change; no route, no mail, no webhook.
+- **Lease (`jobs/lease.ts`):** one `UPDATE ... WHERE id IN (SELECT ... FOR UPDATE SKIP LOCKED)` claims at most `SCHEDULER_CONCURRENCY` minus the running fires of the enabled jobs that are due and unleased by the store's `now()` (returned by the claim; no local clock is read), with a lease of `QUERY_TIMEOUT` plus 60 seconds, extended every third of it. A result (job state, run record, outbox rows, next slot) is written in one transaction fenced by `lease_owner`; a lost lease writes nothing. A job whose creator token is revoked, expired or gone is paused at the claim (`creator_token_revoked`, with a `job` audit entry).
+- **Runner (`jobs/runner.ts`):** tick every 5 seconds plus up to 1 second of jitter, the misfire rules (an alert runs one check, a report runs within `JOBS_MISFIRE_GRACE` or is recorded `skipped`), three attempts inside a slot at 30 seconds and 2 minutes for transient classes, and a handler registry by job kind (`serve(config, handlers)`). On SIGTERM it stops claiming, lets fires finish for 80 percent of `SHUTDOWN_TIMEOUT`, aborts the rest and sets `lease_until` to now; running fires count in the in-flight count that decides when the process exits.
+- **Metrics:** `paneloom_scheduler_claims_total{result}` (`claimed`, `takeover`, `lost`), `paneloom_scheduler_lag_seconds`, `paneloom_job_runs_total` and `paneloom_alert_transitions_total` are written by the runner.
+- **Tests:** a unit test of the runner with a fake store and a fake handler; integration tests with two pools (one claim for two ticks, a takeover after expiry, a lost lease that writes nothing, a skewed clock), the runner on the real store, and the service with a fake handler (graceful and forced stop, `SCHEDULER_ENABLED=false`, order after `started`).
+### The `auth_unsupported` sentences (`mysql-adapter`, task 3.5, sentences part)
+
+- A connect failure with reason `auth_unsupported` shows the designer's sentence (with the server's plugin name when it is a plain identifier of at most 64 characters, shown as text only; without it otherwise), puts focus on the User field and empties the password. The test that every reason has a sentence now covers all ten. The MySQL type choice in the Connect dialog is not built yet.
+
 ### Security audit L6 and L12 (`security-l6-l12`)
 
 - **L6:** a repair prompt no longer rebuilds its messages for every table count and issue count; the sizes are computed once (a wide schema took seconds, now milliseconds). The prompt is byte for byte the same.

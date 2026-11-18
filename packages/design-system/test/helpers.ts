@@ -48,7 +48,7 @@ export function fixtureCss(): string {
       ...Object.fromEntries(["standard", "enter", "exit"].map((n) => [`motion-ease-${n}`, { $type: "cubicBezier", $value: [0.2, 0, 0, 1] }])),
     },
     dimension: Object.fromEntries(
-      ["space-1", "space-2", "space-3", "space-4", "space-5", "space-7", "size-control-m", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding"].map(
+      ["space-1", "space-2", "space-3", "space-4", "space-5", "space-7", "size-control-m", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding", "size-dialog", "size-dialog-form", "border-width-emphasis"].map(
         (n) => [n, dim("4px")],
       ),
     ),

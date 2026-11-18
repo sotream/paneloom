@@ -26,6 +26,8 @@ export const modelFailureDefault = "The model could not build a valid dashboard.
 export const sourceErrors: Record<string, string> = {
   source_not_found: "That data source no longer exists.",
   source_unreachable: "The data source could not be reached.",
+  source_locked: "This dashboard has had a widget, so its source can no longer change.",
+  version_conflict: "The dashboard changed meanwhile. Reload the page and try again.",
 };
 
 /** The messages of the forms (form-components): what is wrong and how to fix it, one sentence, no code. */
@@ -68,8 +70,9 @@ export const testCanRead = (user: string, n: number, truncated: boolean) =>
   `${user} can read ${truncated ? "at least " : ""}${tables(n)}. Nothing was changed in the database.`;
 export const testNothing = (user: string) => `${user} can connect, but the schema has no tables or views it can read. Check the user's rights.`;
 
+const PLUGIN = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
 const LOCAL_HOST = "From inside Docker, localhost is the container, not your computer.";
-/** The sentence of each reason of a `422 source_unreachable` (the nine of the server) and `other` for an unknown one. */
+/** The sentence of each reason of a `422 source_unreachable` (the ten of the server) and `other` for an unknown one. */
 export const connectReason: Record<string, string> = {
   host_unreachable: "The server could not be reached. Check the host and the port, and that the database accepts connections from where Paneloom runs.",
   auth_failed: "The user or password was refused. Check them and try again.",
@@ -80,6 +83,8 @@ export const connectReason: Record<string, string> = {
   certificate_untrusted:
     "The server's certificate could not be verified. If it uses a private or self-signed certificate, paste its CA certificate under Advanced. If you trust the network, choose SSL mode: Encrypt without verifying; that does not stop a man-in-the-middle.",
   ssl_failed: "The encrypted connection could not be set up. Check the SSL mode under Advanced and the server's certificate.",
+  auth_unsupported:
+    "The server asks this user to sign in in a way Paneloom does not support. Use a user that signs in with a password (caching_sha2_password or mysql_native_password), or ask the database admin to switch this user to one.",
   other: "The database did not accept the connection. Check the details and try again.",
 };
 const CERTIFICATE_WITH_CA =
@@ -89,6 +94,7 @@ const CERTIFICATE_WITH_CA =
 export const connectFocus: Record<string, { field: string; advanced: boolean }> = {
   host_unreachable: { field: "host", advanced: false },
   auth_failed: { field: "password", advanced: false },
+  auth_unsupported: { field: "user", advanced: false },
   database_missing: { field: "database", advanced: false },
   schema_missing: { field: "schema", advanced: true },
   ssl_required: { field: "sslmode", advanced: true },
@@ -98,8 +104,11 @@ export const connectFocus: Record<string, { field: string; advanced: boolean }> 
 };
 
 /** The text of a failed Test or Connect, from the `reason` of the `422` (and nothing else of the answer). */
-export function connectFailure(reason: unknown, o: { host: string; caSent: boolean }): { reason: string; text: string } {
+export function connectFailure(reason: unknown, o: { host: string; caSent: boolean; plugin?: unknown }): { reason: string; text: string } {
   const r = typeof reason === "string" && Object.hasOwn(connectReason, reason) ? reason : "other";
+  // The plugin is the server's value: shown as text only, and only when it has the shape the server validates (else treated as absent).
+  if (r === "auth_unsupported" && typeof o.plugin === "string" && PLUGIN.test(o.plugin))
+    return { reason: r, text: connectReason[r]!.replace("in a way Paneloom does not support", `with ${o.plugin}, which Paneloom does not support`) };
   if (r === "certificate_untrusted" && o.caSent) return { reason: r, text: CERTIFICATE_WITH_CA };
   const local = ["localhost", "127.0.0.1", "::1"].includes(o.host.trim().toLowerCase().replace(/^\[|\]$/g, ""));
   return { reason: r, text: connectReason[r]! + (r === "host_unreachable" && local ? ` ${LOCAL_HOST}` : "") };

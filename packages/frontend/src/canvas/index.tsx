@@ -54,7 +54,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   // The parent passing another dashboard, or a newer version of this one, replaces what is shown.
   if (record.id !== cur.id || record.version > cur.version) setCur(record);
   const [filters, setFilters] = useState<Record<string, FilterValue>>({});
-  // The inspector goes by the width of the window and of the chat panel: beside the canvas while it keeps CANVAS_MIN px, else over it (floating, not modal); a sheet on a phone.
+  // The inspector goes by the width of the window and of the chat panel: beside the canvas while it keeps CANVAS_MIN px (600: the six-column grid), else over it (floating, not modal); a sheet on a phone.
   // The grid goes by the width of the canvas itself.
   const roomy = useMedia(`(min-width: ${pushFrom(panelWidth)}px)`);
   const tablet = useMedia("(min-width: 640px)");
@@ -70,6 +70,15 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
 
   // the inspector starts under the (sticky) app header
   const topbar = useTopbarHeight();
+
+  // Beside the canvas the grid reflows (the canvas narrows, 12 columns become 6): once that has settled, the selected widget is brought into view, scrolling no more than it takes.
+  useEffect(() => {
+    if (!selection || mode !== "push") return;
+    const slow = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--motion-duration-slow")) || 0;
+    const id = selection.widgetId;
+    const t = setTimeout(() => layoutRef.current?.querySelector<HTMLElement>(`[data-widget-id="${CSS.escape(id)}"]`)?.scrollIntoView?.({ block: "nearest" }), slow + 50);
+    return () => clearTimeout(t);
+  }, [selection?.widgetId, mode]);
 
   const widgets = [...cur.dashboard.widgets].sort(byPosition);
   const filterWidgets = widgets.filter((w): w is Extract<Widget, { component: "Filter" }> => w.component === "Filter");
