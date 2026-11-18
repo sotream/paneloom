@@ -1,0 +1,186 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "mode": "static",
+  "deterministic": false,
+  "summary": {
+    "total": 2,
+    "passed": 0,
+    "failed": 2,
+    "errored": 0,
+    "skippedChecks": 1,
+    "runs": 10,
+    "passedRuns": 1,
+    "passRate": 0.1,
+    "byDataset": {
+      "crm": {
+        "total": 0,
+        "passed": 0
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 2,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "filters": {
+        "total": 1,
+        "passed": 0,
+        "runs": 5,
+        "passedRuns": 0
+      },
+      "mixed_quantities": {
+        "total": 1,
+        "passed": 0,
+        "runs": 5,
+        "passedRuns": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "shop-eu-revenue-filter",
+      "dataset": "shop",
+      "category": "filters",
+      "outcome": "failed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "failed",
+          "detail": "the status is clarification, expected ok"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "failed",
+          "detail": "the result has no widgets"
+        },
+        {
+          "type": "has_component",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "uses_join",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "uses_join",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "filter_on",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "result_scalar",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 0,
+      "issueCodes": {
+        "check:status": 3,
+        "check:no_error_widgets": 3,
+        "check:has_component": 3,
+        "check:uses_join": 6,
+        "check:filter_on": 5,
+        "check:uses_aggregation": 3,
+        "check:result_scalar": 3
+      },
+      "tokens": {
+        "input": 8460,
+        "output": 4035,
+        "cacheRead": 17350
+      },
+      "durationMs": 22320.758459
+    },
+    {
+      "id": "shop-segment-category-matrix",
+      "dataset": "shop",
+      "category": "mixed_quantities",
+      "outcome": "failed",
+      "result": "ok",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "failed",
+          "detail": "not every widget uses the table order_items"
+        },
+        {
+          "type": "uses_join",
+          "status": "failed",
+          "detail": "no query joins orders"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "failed",
+          "detail": "no query joins products"
+        },
+        {
+          "type": "uses_join",
+          "status": "failed",
+          "detail": "no query joins categories"
+        },
+        {
+          "type": "result_values",
+          "status": "skipped"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 1,
+      "issueCodes": {
+        "check:uses_table": 4,
+        "check:uses_join": 9
+      },
+      "tokens": {
+        "input": 10357,
+        "output": 7909,
+        "cacheRead": 20820
+      },
+      "durationMs": 38196.777875
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "generate@7",
+    "repair@7"
+  ],
+  "categoryValues": true
+}
