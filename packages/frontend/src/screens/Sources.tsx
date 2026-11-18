@@ -235,11 +235,14 @@ export function Sources() {
                 linkLabel={`View data of ${s.name}`}
                 isNew={s.id === newId}
                 meta={[sourceMeta(s), status(s)]}
-                notice={s.warnings
-                  ?.filter((w) => w.code === "role_can_create")
-                  .map((w) => (
-                    <Notice key={w.code} tone="warning" role="none">{`This role can create tables in ${w.schema}. Use a role that can only read.`}</Notice>
-                  ))}
+                notice={[
+                  ...(s.warnings ?? [])
+                    .filter((w) => w.code === "role_can_create")
+                    .map((w) => (
+                      <Notice key={w.code} tone="warning" role="none">{`This role can create tables in ${w.schema}. Use a role that can only read.`}</Notice>
+                    )),
+                  ...(s.capabilities?.estimate === false ? [<Notice key="estimate" tone="info">The query cost guard is not available for this source.</Notice>] : []),
+                ]}
                 action={
                   editor && (
                     <NewDashboardButton variant="secondary" size="s" icon={<PlusIcon />} sourceId={s.id} label={`Create dashboard on ${s.name}`}>

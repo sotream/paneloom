@@ -13,6 +13,8 @@ export interface SourceView {
   /** Only in the answer that connected the source: `role_can_create`, the role can create tables in `schema`. */
   warnings?: { code: string; schema: string }[];
   dataset?: { table: string; rowCount: number; columns: unknown[] };
+  /** `{ estimate: false }` when the query cost guard is on and this source cannot be estimated; absent otherwise. */
+  capabilities?: { estimate: false };
 }
 
 /** What replacing the file of a CSV source would do, from `POST /sources/{id}/csv/preview` (and the `preview` of `409 widgets_affected`). */
