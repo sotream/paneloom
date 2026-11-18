@@ -12,3 +12,8 @@ Finding `sources.ts:248` of the read-path review: `DELETE /api/v1/sources/{id}` 
 ### Modified Capabilities
 
 - `sources-api` (from `per-resource-access`, not yet archived): the requirement named above, whole.
+
+## Accepted, stated here
+
+- A bare `409 source_in_use` tells the caller that a hidden dashboard exists. Accepted as specified; `DELETE /sources/{id}` is admin-only today and an admin sees every dashboard.
+- Copy for AI still includes the version request and edit-instruction texts. A `view` holder already reads them through `GET /dashboards/{id}/versions`, and they are the person's own words.
