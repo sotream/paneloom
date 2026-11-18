@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### The designer's build review, decided items (`review-fixes-2`)
+
+- **Fixed:** a double click on New dashboard made two "Untitled dashboard"s. From the click until the dashboard is on screen the button (the top bar's, the empty Dashboards page's, a source row's) is a disabled button with a spinner. Creating only after the first chat message is not done.
+- **New:** `PUT /api/v1/dashboards/{id}` takes an optional `sourceId`: a dashboard that has never had a widget (no version of it holds one) moves to another source, in the transaction of the new version; after that, `409 source_locked`. The Ask AI source select is now on every empty dashboard (it was only on the visit that created it) and moves the same dashboard instead of deleting it and creating another.
+- **Changed:** the suggestions of an empty dashboard come from the numeric columns ("Mrr per month", "Churned accounts by plan"); a request that counts rows is offered only for a table with no numeric column. Built in code, no prompt change.
+- **New:** a "Create dashboard" button on each source row (editors and admins); the app does not navigate after a source is added.
+- **Changed:** the Edit tab of the inspector shows Settings first, then History collapsed to its latest 5 rows with "Show all (N)".
+
 ### Alerts and reports, the foundation (`alerts-and-reports`, PR 2)
 
 - **Not usable yet:** no route, no scheduler. Migration `0016_alerts_reports.sql` (additive: `jobs`, `job_webhooks`, `webhook_destinations`, `job_runs`, `deliveries`, and the `audit.kind` check allows `alert`, `report`, `notify`, `job`; it briefly locks `audit`) with the upgrade fixture `store-0014-v2.sql`. `jobs` keeps `last_trigger_at` and `last_notice_at`, the two timestamps of the alert reducer.
