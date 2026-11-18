@@ -10,6 +10,8 @@
 @keyframes pl-gesture-breathe { 0%, 100% { transform: none; } 45% { transform: scale(0.88); } }
 @keyframes pl-icon-turn-in { from { opacity: 0; transform: rotate(-90deg) scale(0.6); } to { opacity: 1; transform: none; } }
 
+/* a moving part may leave the 24-unit box (the lifted lid, the tilted pencil): the SVG must not clip it; the control around it has room */
+.pl-gesture--trash, .pl-gesture--pencil, .pl-gesture--sparkles { overflow: visible; }
 .pl-gesture--trash path, .pl-gesture--pencil path, .pl-gesture--sparkles path, .pl-gesture--sparkles circle { transform-box: view-box; }
 /* the lid (its line and handle) hinges at its left end; the pencil turns about its tip; each star about its own centre */
 .pl-gesture--trash path:nth-child(n+4) { transform-origin: 3px 6px; }
@@ -19,12 +21,12 @@
 .pl-gesture--sparkles circle { transform-origin: 4px 20px; }
 
 @media (hover: hover) {
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--trash path:nth-child(n+4) { animation: pl-gesture-lid var(--motion-duration-slow) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--pencil path { animation: pl-gesture-write var(--motion-duration-slow) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles path:nth-child(1) { animation: pl-gesture-breathe var(--motion-duration-slow) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--trash path:nth-child(n+4) { animation: pl-gesture-lid var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--pencil path { animation: pl-gesture-write var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles path:nth-child(1) { animation: pl-gesture-breathe var(--motion-duration-gesture) var(--motion-ease-standard); }
   /* the plus first, the dot one stagger later */
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles path:nth-child(n+2) { animation: pl-gesture-twinkle var(--motion-duration-slow) var(--motion-ease-standard); }
-  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles circle { animation: pl-gesture-twinkle var(--motion-duration-slow) var(--motion-ease-standard) var(--motion-stagger) backwards; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles path:nth-child(n+2) { animation: pl-gesture-twinkle var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--sparkles circle { animation: pl-gesture-twinkle var(--motion-duration-gesture) var(--motion-ease-standard) var(--motion-stagger) backwards; }
 }
 
 /* The incoming icon of the theme toggle turns in. Only after a real switch: the toggle sets `turn` from its first click, so a page load shows the icon at rest. */
