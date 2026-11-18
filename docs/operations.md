@@ -84,6 +84,26 @@ A download of a widget's data (CSV or Excel, `POST .../widgets/{widgetId}/export
 
 `SOURCE_QUERY_BUDGET` bounds widget runs against one source per rolling hour, and `MODEL_TOKEN_BUDGET` bounds model tokens (input plus output, as the provider reports them) per rolling 24 hours. Both are off by default because a sensible number depends on your data and model. They are counted in the internal store, so all replicas share them, in one-minute steps. An exhausted budget answers `429` `{"error":"budget_exceeded","budget":"source_queries"|"model_tokens"}` with `retry-after` and writes an audit entry with status `rejected`. A model call reserves tokens before it starts (8000, or the whole budget when that is smaller) and the reservation is replaced by the usage the provider reports when it ends, so calls that arrive together cannot all pass: the budget can be passed only by the part of one call that is larger than its reservation. A failed call, and a provider that reports no usage, count 0 (the log says so once). The model token budget fails closed: when the count cannot be read or written the call is refused with `503` `{"error":"budget_unavailable"}` and `retry-after` before the model is called (the log has `budget count unavailable`); when the budget is off the store is not asked. A process that dies during a call leaves its reservation counted for up to 24 hours. The source query budget fails open: if its count cannot be written the run goes ahead and the log says so.
 
+## Jobs: alerts and reports
+
+Alerts and scheduled reports run inside the service; there is no separate worker. Every replica of `serve` with `SCHEDULER_ENABLED` not `false` runs the scheduler loop after the store answers and migrations have run (a replica that is only an API can set `SCHEDULER_ENABLED=false`; a dedicated worker is the same image with it on). Nothing needs a leader.
+
+**Replicas, the lease and the takeover.** Every 5 seconds (with up to 1 second of jitter) a replica claims at most `SCHEDULER_CONCURRENCY` (default 2) minus its running fires of the jobs that are due, with one statement that locks the rows `FOR UPDATE SKIP LOCKED`, so two replicas never hold one job and none waits for the other. The claim sets a lease of `QUERY_TIMEOUT` plus 60 seconds and the replica extends it every third of its length while the fire runs. The result of a fire (the state, the run record, the notifications to send and the next slot) is written in one transaction that first checks the replica still holds the lease; a replica that stalled past its lease finds its commit refused, writes nothing and sends nothing (`paneloom_scheduler_claims_total{result="lost"}`). A job whose replica died or hung is claimed by another one at most one lease plus one tick after its lease ends (about `QUERY_TIMEOUT` plus 65 seconds, 80 seconds with the default `QUERY_TIMEOUT`), and its slot is worked from the start (`result="takeover"`). Whether a job is due and whether a lease is alive is decided by the store's clock, so skew between replicas cannot make a job run twice or never. The local clock is used only for the webhook timestamp header, the email `Date` header and metrics; keep NTP on, because a receiver rejects a webhook that is more than five minutes off.
+
+**Missed runs.** A job that was due while nothing ran is not replayed. An alert runs one check at once, counted as one check, and goes on from the first slot after now. A report runs only its latest missed slot, and only when it is at most `JOBS_MISFIRE_GRACE` minutes (default 360) late; otherwise a run with status `skipped` is recorded, nothing is sent and the next slot is taken. Pausing a job and resuming it, or changing its schedule, sets the next slot from now.
+
+**Cost: set `SOURCE_QUERY_BUDGET` before enabling jobs.** A job's query goes through the run path, so it takes a run slot and one unit of the source's hourly budget like a person's run. With the defaults 100 alerts every 5 minutes is 28,800 one-row queries a day across all replicas. `SOURCE_QUERY_BUDGET` is off by default; set it to a number you accept before you create alerts, and watch `paneloom_budget_rejected_total{budget="source_queries"}`. A fire that finds the source's slots full or its budget spent is retried (see below) and takes no unit while it is refused. The other bounds are `JOBS_MAX` (default 100), `JOBS_MIN_PERIOD` (default 5 minutes), one query per alert fire and at most 12 per report.
+
+**Retries and the history.** A fire that fails for a transient reason (`source_unreachable`, `query_timeout`, `budget_exceeded`, a busy run slot) is tried up to 3 times, 30 seconds and 2 minutes apart, inside the same slot; a failure that cannot change (a hidden column, a rejected or too heavy query, a removed widget, a value that is not a number, a cut result) is not retried. A slot that ends in a failure is one run with status `error` and a class and counts one failed fire; three failed fires in a row put an alert in `error` (one notice). `GET /api/v1/alerts/{id}/runs` shows the last 100 runs of a job.
+
+**Sending.** Notifications are rows in `deliveries`, written in the same transaction as the state change and sent by any replica's worker (`FOR UPDATE SKIP LOCKED`, a lease of its own). A delivery is tried up to 5 times, 1 minute, 5 minutes, 30 minutes and 2 hours apart; a permanent failure (a webhook `4xx` other than 408 and 429, any redirect, a certificate failure, a blocked address, an SMTP `5xx`) ends it at once; a delivery older than 24 hours is dropped (`stale`). It is **at least once**: after a crash between the send and the update, another replica sends it again with the same delivery id and body. Each final outcome writes an audit entry of kind `notify` and counts in `paneloom_notifications_total`; the audit entry and the log hold a class, never an address, a URL or a body. The send limits `NOTIFY_EMAIL_PER_HOUR` (100), `NOTIFY_EMAIL_PER_RECIPIENT_DAY` (20) and `NOTIFY_WEBHOOK_PER_HOUR` (120, per destination) are shared by all replicas, are rolling windows and fail closed: a send over a limit, or one whose count cannot be read, is `blocked` (class `limit`) and retried by the same schedule; `paneloom_budget_rejected_total{budget="notify_email"|"notify_email_recipient"|"notify_webhook"}` counts it. A test send takes the same units.
+
+**Shutdown.** On SIGTERM or SIGINT the scheduler and the delivery worker stop claiming at once and let running fires and sends finish for 80 percent of `SHUTDOWN_TIMEOUT`; what is still running is then aborted (the source query is cancelled), its lease is set to now and another replica runs the slot. Running fires count in the in-flight count that decides when the process exits, so keep `SHUTDOWN_TIMEOUT` above `QUERY_TIMEOUT` plus a few seconds. `/readyz` does not depend on the scheduler.
+
+**Secrets.** A webhook URL and secret are sealed with `SECRET_KEY` and the row id, so changing `SECRET_KEY` makes every destination unreadable: its deliveries fail with `secret_unreadable` (the list still shows it, and the log names the destination id only). The fix is the same as for sources: create the destination again, or rotate its secret after entering the URL again. To rotate a webhook secret without losing a message, call `POST /api/v1/webhooks/{id}/rotate`, give the new secret to the receiver within 24 hours (requests carry two signatures meanwhile), and the old one is removed from the store after that. The SMTP password lives only in the environment (`SMTP_PASSWORD` or `SMTP_PASSWORD_FILE`); change it there and restart.
+
+**Series and rules.** The job series are in the table below; `PaneloomSchedulerLate` and `PaneloomNotificationsFailing` are in the rules file. A migration for jobs (`0016`) is additive, so replicas of the previous version keep running during a rolling update; they ignore the new tables.
+
 ## Metrics and tracing
 
 Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second port. It must differ from `PORT`; unset means off. The main port never serves it. The port has no authentication: keep it inside your network (the Kubernetes manifests and Compose do not publish it). A test keeps this table equal to `packages/backend/src/metrics.ts`.
@@ -100,10 +120,10 @@ Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second 
 | `paneloom_join_hints_total` | counter | `kind` (`index`, `view`): runs and refusals of joined widgets that carried an index hint or a view suggestion, once each |
 | `paneloom_rate_limited_total` | counter | `limit` (`requests`, `model`, `source_test`, `source_test_global`, `auth_failures`, `run_actor`, `run_source`, `export`, `job_action`) |
 | `paneloom_budget_rejected_total` | counter | `budget` (`source_queries`, `model_tokens`, `notify_email`, `notify_email_recipient`, `notify_webhook`) |
-| `paneloom_job_runs_total` | counter | `kind` (`alert`, `report`), `status` (`ok`, `no_data`, `partial`, `error`, `skipped`); at zero until the scheduler arrives |
+| `paneloom_job_runs_total` | counter | `kind` (`alert`, `report`), `status` (`ok`, `no_data`, `partial`, `error`, `skipped`): one count per finished scheduled run, not per attempt and not for a manual run |
 | `paneloom_alert_transitions_total` | counter | `to` (`triggered`, `ok`, `error`) |
 | `paneloom_notifications_total` | counter | `channel` (`email`, `webhook`), `status` (`sent`, `retry`, `failed`, `blocked`, `dropped`, `suppressed`) |
-| `paneloom_scheduler_claims_total` | counter | `result` (`claimed`, `takeover`, `lost`) |
+| `paneloom_scheduler_claims_total` | counter | `result` (`claimed`, `takeover`: a job whose previous lease had expired, `lost`: a lease lost before the commit) |
 | `paneloom_scheduler_lag_seconds` | gauge | none: how late the most overdue due job was at the last tick |
 | `paneloom_store_pool` | gauge | `state` (`total`, `idle`, `waiting`) |
 | `paneloom_build_info` | gauge | `version` |
@@ -137,6 +157,8 @@ docker run --rm --entrypoint promtool -v "$PWD/deploy/monitoring:/r:ro" prom/pro
 | `PaneloomCostGuardUnavailable` | the cost guard could not read an estimate | 15m | ticket |
 | `PaneloomEventLoopLag` | event loop lag above 0.1 s on any replica | 10m | ticket |
 | `PaneloomVersionSkew` | more than one `version` of `paneloom_build_info` | 30m | ticket |
+| `PaneloomSchedulerLate` | `paneloom_scheduler_lag_seconds` above 300 on any replica | 10m | ticket |
+| `PaneloomNotificationsFailing` | a notification ended `failed` in the last hour | 0m | ticket |
 
 ### Runbook
 
@@ -194,10 +216,20 @@ The process is busy and answers late. First: `curl -s "http://$METRICS/metrics" 
 
 Replicas report different `version` labels of `paneloom_build_info` for over 30 minutes. First: `curl -s "http://$METRICS/metrics" | grep paneloom_build_info` for each replica, or `kubectl get pods -o wide`. A stuck rollout is the usual cause (a pod that never becomes ready, a paused rollout). First fix: finish the rollout, or roll back ([upgrade.md](upgrade.md)); never leave two versions running over a migration that was not additive.
 
+### PaneloomSchedulerLate
+
+A job has been due for more than 5 minutes and no replica claimed it (`paneloom_scheduler_lag_seconds`, the lateness of the most overdue due job at the last tick). The usual causes: every replica is at `SCHEDULER_CONCURRENCY` with long fires, a source that answers slowly keeps fires near `QUERY_TIMEOUT`, `SCHEDULER_ENABLED=false` on all replicas, or the store is slow. First: `curl -s "http://$METRICS/metrics" | grep -E 'paneloom_scheduler|paneloom_job_runs_total'`, then the log: `jq -c 'select(.msg == "scheduler tick failed" or .msg == "scheduler stop: deadline reached, aborting running fires")'`, and `curl -s -H "Authorization: Bearer $TOKEN" "$URL/api/v1/runs?kind=alert&limit=50" | jq -c '.runs[] | {at,status,text}'`. First fix: raise `SCHEDULER_CONCURRENCY` or add a replica that runs the scheduler, lengthen the period of the heavy jobs, or fix the slow source. The lease makes a stuck replica's jobs claimable by another one after about `QUERY_TIMEOUT` plus 65 seconds.
+
+### PaneloomNotificationsFailing
+
+A notification ended `failed` (retries used up or a permanent refusal). The audit log has one entry of kind `notify` for it, with the channel, the event and a class: `curl -s -H "Authorization: Bearer $TOKEN" "$URL/api/v1/runs?kind=notify&limit=50" | jq -c '.runs[] | select(.status == "failed") | {at,text}'` (for example `webhook alert.triggered: 5xx, attempt 5`). `4xx` or `redirect`: the receiver refuses the request or its address moved, so change the destination (`PATCH /api/v1/webhooks/{id}`). `tls`: the receiver's certificate is not valid for its name. `secret_unreadable`: `SECRET_KEY` changed, rotate the secret. `5xx`, `timeout`, `network`: the receiver or the mail relay is down. `limit`: a send budget is spent (`NOTIFY_*`). `unsafe_text`: a name or title holds a control character. A failed notification does not change the alert's state; the next transition or reminder is another try.
+
 ## Rotating secrets
 
 - `AUTH_TOKEN`: change it and restart (rolling is fine). People sign in again with the new token.
-- `SECRET_KEY`: do not change it while sources exist. A new key cannot read credentials stored with the old one; you would delete the sources and connect them again. There is no re-encryption tool yet.
+- `SECRET_KEY`: do not change it while sources or webhook destinations exist. A new key cannot read credentials stored with the old one; you would delete the sources and connect them again, and the destinations fail with `secret_unreadable` until you create them again or rotate their secrets after entering the URL again. There is no re-encryption tool yet.
+- A webhook secret: `POST /api/v1/webhooks/{id}/rotate` shows the new one once and keeps the old one valid for 24 hours.
+- `SMTP_PASSWORD`: change it in the variable or the file and restart.
 - Database or sandbox passwords: change them in PostgreSQL and in the variables, then restart.
 
 ## Troubleshooting

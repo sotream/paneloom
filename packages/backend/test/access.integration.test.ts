@@ -271,6 +271,21 @@ describe("cookie sessions and CSRF", () => {
     expect((await asUser(s, "DELETE", `/api/v1/dashboards/${id}`, undefined, { origin: origin() })).status).toBe(204);
   });
 
+  it("a cookie session needs the CSRF value on the job write routes too: POST /alerts and POST /webhooks without it are 403 csrf and store nothing", async () => {
+    const editor = (await signIn({ groups: ["analytics"] })).session!;
+    const adminSession = (await signIn({ groups: ["platform"] })).session!;
+    const alert = { name: "Leads", dashboardId: dashId, widgetId: "leads-total", condition: { operator: "lt", threshold: 1 }, schedule: { everyMinutes: 15 }, recipients: ["ops@example.test"] };
+    const bare = (s: Session, path: string, body: unknown) => fetch(url(path), { method: "POST", headers: { cookie: s.cookie, "content-type": "application/json" }, body: JSON.stringify(body) });
+    const a = await bare(editor, "/api/v1/alerts", alert);
+    expect([a.status, await a.json()]).toEqual([403, { error: "csrf" }]);
+    const w = await bare(adminSession, "/api/v1/webhooks", { name: "x", url: "https://hooks.example.test/in/x" });
+    expect([w.status, await w.json()]).toEqual([403, { error: "csrf" }]);
+    expect(await withClient(async (c) => [Number((await c.query("SELECT count(*) AS n FROM jobs")).rows[0].n), Number((await c.query("SELECT count(*) AS n FROM webhook_destinations")).rows[0].n)])).toEqual([0, 0]);
+    // with the value the guard passes and the body decides (email is not configured in this service)
+    const ok = await asUser(editor, "POST", "/api/v1/alerts", alert, { origin: origin() });
+    expect([ok.status, ((await ok.json()) as { error: string }).error]).toEqual([422, "channel_unavailable"]);
+  });
+
   it("refuses a tampered cookie, and a bad cookie is not retried as a bearer", async () => {
     const { session } = await signIn({ groups: ["eng"] });
     const c = session!.cookie;

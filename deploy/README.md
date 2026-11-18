@@ -83,3 +83,22 @@ Keep the orchestrator's stop timeout above it: `terminationGracePeriodSeconds` i
 
 Kubernetes uses `/startupz`, `/livez` and `/readyz`. Where there is no HTTP probe (ECS, Docker) use
 `paneloom healthcheck`, which checks `/livez` and needs no curl in the image.
+
+## Alerts and reports (optional variables)
+
+The Compose file, the Kubernetes manifests and the ECS definitions run the scheduler (it is on by default
+and claims nothing until a job exists) and set no variable for mail or webhooks, so they are unchanged.
+Add what you use; the full list with defaults is in [../docs/configuration.md](../docs/configuration.md):
+
+- Email: `SMTP_HOST` and `SMTP_FROM`, with `SMTP_USER` and the password as a file (`SMTP_PASSWORD_FILE`) or a
+  Secret, never in the manifest; `SMTP_ALLOWED_DOMAINS` to bound who can receive mail.
+- Webhooks: `WEBHOOK_ALLOWED_HOSTS` (webhooks are off while it is unset), and `WEBHOOK_ALLOWED_NETWORKS` only
+  for a receiver on a private network.
+- Jobs: `SCHEDULER_ENABLED=false` for a replica that should only serve the API, `SCHEDULER_CONCURRENCY`,
+  `JOBS_MAX`, and `SOURCE_QUERY_BUDGET` (set it before alerts exist: every job query takes a unit).
+
+Allow the egress to the mail relay and the webhook receivers in your network policy (the commented block in
+`k8s/networkpolicy.yaml` is an example). Migration `0016` is additive, so a rolling update keeps the previous
+replicas running. Keep the stop timeout above `SHUTDOWN_TIMEOUT`: a running fire is aborted and its lease
+released at 80 percent of it. The alert rules `PaneloomSchedulerLate` and `PaneloomNotificationsFailing` are in
+`monitoring/paneloom.rules.yaml`.
