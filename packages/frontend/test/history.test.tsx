@@ -20,7 +20,9 @@ const versions = "/api/v1/dashboards/d1/versions";
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 type W = { id: string; props: Record<string, unknown>; pinned?: string[] };
 const record = (dashboard: Dashboard, version: number) => ({ id: "d1", sourceId: "s1", title: "t", version, updatedAt: "x", dashboard });
-const at = (minutesAgo: number) => new Date(Date.now() - minutesAgo * 60_000).toISOString();
+// a fixed clock, 14:30 local on 18 Nov 2026 (the zone is pinned in setup.ts): "2 h ago" is the same day
+const NOW = new Date(2026, 10, 18, 14, 30).getTime();
+const at = (minutesAgo: number) => new Date(NOW - minutesAgo * 60_000).toISOString();
 const W0 = "leads-total";
 const entry = (version: number, over: Record<string, unknown>) => ({ version, reason: "save", createdAt: at(1), widgetId: W0, change: null, ...over });
 
@@ -30,7 +32,7 @@ function setup(list: unknown[], o: { dashboard?: Dashboard; answer?: (api: Retur
   api.on("GET", "/api/v1/sources", { body: { sources: [{ id: "s1", key: "crm", name: "CRM", type: "postgres", createdAt: "x" }] } });
   api.on("GET", versions, { body: { versions: list } });
   o.answer?.(api);
-  const r = renderCanvas(api, { dashboard: o.dashboard ?? D });
+  const r = renderCanvas(api, { dashboard: o.dashboard ?? D, now: () => NOW });
   return { api, ...r };
 }
 async function openEdit(user: ReturnType<typeof setup>["user"]) {
@@ -74,9 +76,24 @@ describe("history entries", () => {
       expect(texts([undo])).toEqual(['Undid "Title"']);
     });
   });
-  it("relative time", () => {
-    const now = 10_000_000;
-    expect([0, 59_000, 6 * 60_000, 2 * 3600_000, 3 * 86400_000].map((d) => relativeTime(now - d, now))).toEqual(["now", "now", "6 min ago", "2 h ago", "3 d ago"]);
+  describe("relative time (14:30 on 18 Nov 2026, local time)", () => {
+    const now = new Date(2026, 10, 18, 14, 30).getTime();
+    const ago = (...t: [number, number, number, number?]) => relativeTime(new Date(t[0], t[1], t[2], t[3] ?? 0, 0).getTime(), now);
+    const at = (y: number, mo: number, d: number, h: number, mi: number, base = now) => relativeTime(new Date(y, mo, d, h, mi).getTime(), base);
+    it("under a minute is now, minutes, then hours of the same day", () => {
+      expect([0, 59_000].map((d) => relativeTime(now - d, now))).toEqual(["now", "now"]);
+      expect([at(2026, 10, 18, 14, 10), at(2026, 10, 18, 11, 45), at(2026, 10, 18, 9, 0), at(2026, 10, 18, 14, 29)]).toEqual(["20 min ago", "2 h ago", "5 h ago", "1 min ago"]);
+    });
+    it("across midnight: minutes while under an hour, then Yesterday", () => {
+      const n = new Date(2026, 10, 18, 0, 30).getTime();
+      expect([at(2026, 10, 18, 0, 5, n), at(2026, 10, 17, 23, 50, n), at(2026, 10, 17, 22, 0, n)]).toEqual(["25 min ago", "40 min ago", "Yesterday"]);
+    });
+    it("days, then a date, and the year when it is not this year", () => {
+      expect([ago(2026, 10, 16), ago(2026, 10, 11), ago(2026, 10, 10), ago(2025, 10, 10), ago(2026, 0, 5)]).toEqual(["2 days ago", "7 days ago", "Nov 10", "Nov 10, 2025", "Jan 5"]);
+    });
+    it("the future reads now", () => {
+      expect(relativeTime(now + 3 * 60_000, now)).toBe("now");
+    });
   });
 });
 
@@ -235,5 +252,12 @@ describe("the History section's look", () => {
     expect(rule(".history__list li + li")).toContain("border-top: 1px solid var(--color-border-default)");
     expect(rule(".edit-tab > section + section")).toContain("border-top: 1px solid var(--color-border-default)");
     expect(rule(".history__list") + rule(".edit-tab > section + section")).not.toMatch(/#[0-9a-f]{3,8}\b|rgb/i);
+  });
+  it("the Choices are one sunken list with dividers, like History", () => {
+    const css = readFileSync(resolve(import.meta.dirname, "../src/canvas/canvas.css"), "utf8");
+    const rule = (sel: string) => css.slice(css.indexOf(`${sel} {`), css.indexOf("}", css.indexOf(`${sel} {`)));
+    expect(rule(".query-tab .choices__list")).toContain("background: var(--color-surface-sunken)");
+    expect(rule(".query-tab .choices__list")).toContain("border-radius: var(--radius-control)");
+    expect(rule(".choices__list li + li")).toContain("border-top: 1px solid var(--color-border-default)");
   });
 });
