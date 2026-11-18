@@ -48,7 +48,7 @@ Nothing here starts until the owner approves this change and the lead has confir
 - [x] 6.3 `run` and `test` routes: the dry run that changes nothing and records a manual run, the test send with results per channel, the `RATE_LIMIT_JOB_ACTIONS` window in the `onRequest` hook before the body is read (`api/index.ts:88-89` is the pattern), the `429` pass-through.
 - [x] 6.4 `api/dashboards.ts`: the delete text with the number of jobs; the source-delete cascade test.
 - [x] 6.5 OpenAPI entries for every route, the route-to-document test, the permission-table test (`specs/roles`).
-- [ ] 6.6 Tests: the scenarios of `specs/jobs-api` (create, validation, roles per route, CSRF, paging, filters, no secrets in any field).
+- [x] 6.6 Tests: the scenarios of `specs/jobs-api` (create, validation, roles per route, CSRF, paging, filters, no secrets in any field).
 - [ ] 6.7 `pnpm check` through `heavy.sh`, `pnpm build`, `pnpm test:integration`.
 
 ## 7. Documents, operations, deploy (pull request 7, about 500 lines)
