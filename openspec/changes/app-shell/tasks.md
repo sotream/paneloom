@@ -6,26 +6,26 @@ The implementation starts only after the owner approves this change **and** the 
 
 ## 2. Tokens, icons and measures (about 250 lines)
 
-- [ ] 2.1 `packages/design-system/src/styles/pending-tokens.css`: `--typography-page-title-*` (24/32, weight 500, `-0.01em`) and `--typography-heading-*` (16/24, weight 500) with the interim comment; `typography.css` gets `.pl-t-page-title` and `.pl-t-heading`; the styles are copied by `scripts/copy-styles.mjs` like the others. **Pending the token export:** the test `pending-tokens.test.ts` fails when `typography.json` defines either name and names the file to delete
-- [ ] 2.2 `packages/design-system/src/styles/app-shell.css`: the named measures (the 1200 page, the 320 card minimum, the 16:10 thumbnail, the 200 source card minimum) with the comment; one use of `1200px` (a test searches for a second)
-- [ ] 2.3 `icons.tsx`: `PlusIcon`, `DatabaseIcon`, `LayoutGridIcon` (Lucide, the existing wrapper pattern, `aria-hidden`); the ellipsis, chevron-left, panel-left-close and sparkles exist
+- [x] 2.1 **Not needed: the tokens landed in #296** (`page-title`, `heading`, `layout-max-page`, `layout-max-readable`, `size-dialog`, `size-dialog-form`, `border-width-emphasis` are in the export; no `pending-tokens.css`, no pinning test; `typography.css` gets the two classes). Original text: `packages/design-system/src/styles/pending-tokens.css`: `--typography-page-title-*` (24/32, weight 500, `-0.01em`) and `--typography-heading-*` (16/24, weight 500) with the interim comment; `typography.css` gets `.pl-t-page-title` and `.pl-t-heading`; the styles are copied by `scripts/copy-styles.mjs` like the others. **Pending the token export:** the test `pending-tokens.test.ts` fails when `typography.json` defines either name and names the file to delete
+- [x] 2.2 `packages/design-system/src/styles/app-shell.css`: the named measures (the 1200 page, the 320 card minimum, the 16:10 thumbnail, the 200 source card minimum) with the comment; one use of `1200px` (a test searches for a second)
+- [x] 2.3 `icons.tsx`: `PlusIcon`, `DatabaseIcon`, `LayoutGridIcon` (Lucide, the existing wrapper pattern, `aria-hidden`); the ellipsis, chevron-left, panel-left-close and sparkles exist
 - [ ] 2.4 `pnpm check` through `heavy.sh`
 
 ## 3. Design system: NavItem, AppNav, PageHeader, EmptyState (about 1 000 lines)
 
-- [ ] 3.1 `NavItem` (a link, 56 high, `body-strong`, `selected`, `aria-current`, an own line only with `indicator`), `AppNav` (a `banner` with `logo`, `links`, `actions` slots; one moving line over the items as `SectionNav` does, the reduced-motion fade; the measures of decisions 5 and 6), the account control's avatar (`AccountButton`: initial, chevron, `aria-label`, tooltip)
-- [ ] 3.2 `PageHeader` (`level` `top` or `nested`; `title`, `action`, `parent` (label and `href`), `menu` slot, `meta`; the `h1` is the title; `page-title`), `EmptyState` (`icon`, `heading`, `children`, `actions`; `heading` style)
-- [ ] 3.3 Stories in both themes for each state of each (`design-system-docs` fails without them), unit tests (width does not change between states; the line; the avatar's initial; the ⋯ only with a menu), `docs/design-system.md` entries
-- [ ] 3.4 `pnpm check`, `pnpm --filter @paneloom/storybook test` (axe) through `heavy.sh`
+- [x] 3.1 `NavItem` (a link, 56 high, `body-strong`, `selected`, `aria-current`, an own line only with `indicator`), `AppNav` (a `banner` with `logo`, `links`, `actions` slots; one moving line over the items as `SectionNav` does, the reduced-motion fade; the measures of decisions 5 and 6), the account control's avatar (`AccountButton`: initial, chevron, `aria-label`, tooltip)
+- [x] 3.2 `PageHeader` (`level` `top` or `nested`; `title`, `action`, `parent` (label and `href`), `menu` slot, `meta`; the `h1` is the title; `page-title`), `EmptyState` (`icon`, `heading`, `children`, `actions`; `heading` style)
+- [x] 3.3 Stories in both themes for each state of each (`design-system-docs` fails without them), unit tests (width does not change between states; the line; the avatar's initial; the ⋯ only with a menu), `docs/design-system.md` entries
+- [x] 3.4 `pnpm check`, `pnpm --filter @paneloom/storybook test` (axe) through `heavy.sh`
 
 ## 4. Design system: LayoutThumbnail, DashboardCard, SourceCard (about 1 300 lines)
 
-- [ ] 4.1 `layout-thumbnail.ts` (pure): the layout to cells, the scaling (the 12 columns, the rows scaled to 216 with a floor of three rows' worth, the 4 gap, the 11 inset, `Filter` skipped); unit tests of the five Figma examples (mixed, product, single, table, empty) as expected rectangles
-- [ ] 4.2 `LayoutThumbnail` redrawn: the four glyphs, the `empty` variant with its label; the old rectangle-and-icon drawing and its CSS deleted; the existing tests of the thumbnail updated
-- [ ] 4.3 `DashboardCard` (default, hover, focus, empty; slots for the menu; one stretched link; the lift; `focus-ring-canvas` on the thumbnail), `SourceCard` (the type tile map `csv`, `postgres`; default, hover, new; the meta lines as props; slots for the menu and the Create dashboard button)
-- [ ] 4.3a The wash of a new source moves from `.list-item--new` to `SourceCard` `new` (same keyframes, held then removed under reduced motion)
-- [ ] 4.4 Stories in both themes (the Figma's nine states of the two cards and the empty card), tests, `docs/design-system.md`
-- [ ] 4.5 `pnpm check`, Storybook axe through `heavy.sh`
+- [x] 4.1 `layout-thumbnail.ts` (pure): the layout to cells, the scaling (the 12 columns, the rows scaled to 216 with a floor of three rows' worth, the 4 gap, the 11 inset, `Filter` skipped); unit tests of the five Figma examples (mixed, product, single, table, empty) as expected rectangles
+- [x] 4.2 `LayoutThumbnail` redrawn: the four glyphs, the `empty` variant with its label; the old rectangle-and-icon drawing and its CSS deleted; the existing tests of the thumbnail updated
+- [x] 4.3 `DashboardCard` (default, hover, focus, empty; slots for the menu; one stretched link; the lift; `focus-ring-canvas` on the thumbnail), `SourceCard` (the type tile map `csv`, `postgres`; default, hover, new; the meta lines as props; slots for the menu and the Create dashboard button)
+- [x] 4.3a The wash of a new source moves from `.list-item--new` to `SourceCard` `new` (same keyframes, held then removed under reduced motion)
+- [x] 4.4 Stories in both themes (the Figma's nine states of the two cards and the empty card), tests, `docs/design-system.md`
+- [x] 4.5 `pnpm check`, Storybook axe through `heavy.sh`
 
 ## 5. Frontend: the shell, the page frame and the page header (about 900 lines; after 3)
 

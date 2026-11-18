@@ -6,14 +6,13 @@ import { errorText, quoted, TOKEN_NAME_EMPTY } from "../messages.js";
 import type { Role, TokenView } from "../types.js";
 import { Button, ConfirmDelete, Dialog, DialogFooter, Name, Notice, SelectInput, Skeleton, TextInput, TokenValue } from "../ui/index.js";
 
-const when = (iso: string | null, none: string) => (iso === null ? none : new Date(iso).toLocaleString("en-US"));
-
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "17 Nov 2027": day without a leading zero, English short month (fixed names: ICU spells September "Sept" in some locales), 4-digit year. */
 const day = (iso: string) => {
   const d = new Date(iso);
   return `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 };
+const when = (iso: string | null, none: string) => (iso === null ? none : day(iso));
 
 /** The Access tokens tab of Settings (Settings shows it to an admin only): asks for nothing until the role is known. */
 export function AccessTokens() {

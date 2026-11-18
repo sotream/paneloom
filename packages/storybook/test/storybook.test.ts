@@ -79,6 +79,10 @@ const SHOWN_IN: Record<string, string> = {
   DialogFooter: "Dialog",
   TokenValue: "Dialog",
   TriangleAlertIcon: "Notice",
+  PlusIcon: "Button",
+  AccountButton: "AppNav",
+  DatabaseIcon: "LayoutThumbnail",
+  LayoutGridIcon: "LayoutThumbnail",
 };
 
 describe("stories", () => {

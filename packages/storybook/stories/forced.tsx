@@ -1,0 +1,16 @@
+/**
+ * Hover and focus cannot be pointed at in a static story, so the states the designer drew are forced with a class on the wrapper, with the same declarations as the component's own
+ * `:hover` and `:focus-visible` rules (tokens only). The real states are in the components' stylesheets and are tested there.
+ */
+export function ForcedStates() {
+  return (
+    <style>{`
+      .force-hover .pl-dcard { transform: translateY(-2px); }
+      .force-hover .pl-dcard .pl-thumb { border-color: var(--color-border-strong); box-shadow: var(--effect-shadow-popover); }
+      .force-focus .pl-dcard .pl-thumb { box-shadow: var(--effect-focus-ring-canvas); }
+      .force-hover .pl-scard { border-color: var(--color-border-strong); }
+      .force-hover .pl-dcard__menu, .force-focus .pl-dcard__menu, .force-hover .pl-scard__menu { clip-path: none; }
+      .force-hover .pl-nav-item { color: var(--color-text-default); }
+    `}</style>
+  );
+}

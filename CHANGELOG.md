@@ -7,7 +7,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### A disabled Undo says why
 
 - **Fixed:** in the widget inspector's History, after a press turned Undo disabled, "Nothing to undo." did not show on hover or keyboard focus (the tooltip kept its "pointer pressed" state). The tooltip now starts fresh and a focused Undo keeps its focus.
+- **Fixed:** the Access tokens list showed Created, Last used and Revoked as "11/18/2026, 12:30:54 PM"; they now read "18 Nov 2026" like Expires.
 
+### App shell, the design-system components (`app-shell`, groups 2 to 4)
+
+- **Not wired into the screens yet** (groups 5 to 8): `@paneloom/design-system` gets `NavItem`, `AppNav` (with `AccountButton`, a `Menu` with `trigger="avatar"`), `PageHeader`, `EmptyState`, `DashboardCard` and `SourceCard` (with the one map of source types, `SOURCE_TYPES`), the `.pl-card-grid` class, the icons `PlusIcon`, `DatabaseIcon` and `LayoutGridIcon`, and the text classes `.pl-t-page-title` and `.pl-t-heading`. The measures no token carries are named in `app-shell.css`; the 1200 page is the exported `--layout-max-page`.
+- **`LayoutThumbnail` is redrawn** as the designer's schematic (16:10, a glyph per widget type, the dashed `empty` variant); its geometry is the pure `thumbnailCells`, pinned by a test of her five examples. The Dashboards page still uses it through the old card and now shows the new drawing.
+- Stories in both themes for every state, axe and layout checks of the stories, `docs/design-system.md`.
 ### The designer's build review, decided items (`review-fixes-2`)
 
 - **Fixed:** a double click on New dashboard made two "Untitled dashboard"s. From the click until the dashboard is on screen the button (the top bar's, the empty Dashboards page's, a source row's) is a disabled button with a spinner. Creating only after the first chat message is not done.
@@ -19,6 +25,16 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** the inspector sits beside the canvas from a canvas of 600 px (was 960): a window of 1372 px with the Ask AI panel open, 1080 px with it collapsed; narrower it floats as before. The selected widget is scrolled into view once the grid has settled.
 - **Fixed:** a KPI value is never cut with an ellipsis: under a card width of 260 px it takes the `kpi-m` size (a container query on the card, the sparkline stays) and, if it still does not fit, its short text ("$184.3K") shows with the full value as the tooltip. New `KpiCard` prop `shortValue`.
 - **Changed:** the inspector's section titles use the `heading` text style; the dialog widths and the notice edge read the export's `size-dialog`, `size-dialog-form` and `border-width-emphasis`.
+
+### Alerts, reports and the outbox delivery worker (`alerts-and-reports`, PR 5)
+
+- **Not usable yet:** no route creates a job (the API is the next change), but the handlers are registered and the worker runs: a job row that exists is evaluated and delivered.
+- **Alerts (`jobs/alert.ts`):** the widget runs through `executeWidget` as the service actor `job:<id>` (audit kind `alert`, no extras, no filter), the number is read by `readingNumber`, and the state machine of the spec decides the notice (`forChecks`, cooldown, reminder, `error` after three failed fires, the no-data rules). `not_numeric`, `truncated`, `column_hidden`, `widget_gone`, `measure_gone` and the other classes are fixed words; no value, date, column or SQL reaches a notice.
+- **Reports (`jobs/report.ts`):** the `KpiCard`s of the dashboard (or the listed ones) run one after the other under a 300 second deadline as audit kind `report`; a line is a number formatted as the card shows it, `no data` or `unavailable (<class>)`; `partial` when some line is unavailable, `error` (state `error`, nothing sent) when all are. A transient failure re-runs the whole report, up to three attempts.
+- **Outbox (`jobs/deliver.ts`):** every replica claims due `deliveries` (`FOR UPDATE SKIP LOCKED`, the claim counts the attempt) and sends them through the SMTP and webhook senders after the send budgets (fail closed: `blocked`, class `limit`, retried). Five attempts at 1 min, 5 min, 30 min and 2 hours; a permanent failure ends at once; older than 24 hours is `dropped` (`stale`). The delivery id and the body do not change between attempts, so a crash after the send re-sends the same message. One `notify` audit entry and one `paneloom_notifications_total` count per final outcome; logs hold ids and classes only. The notice of a run is kept in `job_runs.outcome.notice` (the dashboard and card titles and the job name are text from the dashboard, not data).
+- **Startup:** `SMTP_TLS=none` logs one warning that mail and the SMTP password can cross the network in clear text; an empty `SMTP_ALLOWED_DOMAINS` with `SMTP_HOST` logs one that any address may receive mail (`docs/operations.md`).
+- **Tests:** the scenarios of `specs/alerts` and `specs/scheduled-reports` one by one (`alerts.test.ts`, `reports.test.ts`), the run path with a real source (`alerts-run.integration.test.ts`: hidden column, date measure, audit entries), and the outbox against the store (`deliver.integration.test.ts`: backoff, a permanent refusal, budgets, the crash after the send with a real `SIGKILL`, canaries).
+
 ### Alerts and reports, the scheduler lease, runner and metrics (`alerts-and-reports`, PR 4b)
 
 - **Not usable yet:** the scheduler runs in every replica of `serve` (unless `SCHEDULER_ENABLED=false`) but claims nothing until the alert and report handlers are registered by the next change; no route, no mail, no webhook.
