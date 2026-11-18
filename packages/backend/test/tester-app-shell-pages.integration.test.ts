@@ -1,0 +1,476 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+
+/*
+ * Black-box browser tests of the Dashboards and Sources pages of the app shell (groups 6 and 7), written by the tester from
+ * openspec/changes/app-shell (app-navigation: Dashboards page, Dashboard page header, Page header, Empty pages; app-shell:
+ * Page frame and grid; source-screens and sources-screen) only. The real backend serves the built app; skipped without a
+ * build or a browser. A role other than admin is drawn by rewriting the session answer in the browser (the UI's decisions only).
+ */
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Any = any;
+const dist = resolve(import.meta.dirname, "../../frontend/dist");
+let pw: Any;
+let browser: Any;
+let s: Service;
+let ready = false;
+let crmId = "";
+let shopId = "";
+const SHOP = "Shop orders";
+const csv = (() => {
+  const cols = Array.from({ length: 15 }, (_, i) => (i === 0 ? "id" : `c${i}`));
+  const rows = Array.from({ length: 3808 }, (_, r) => cols.map((_, i) => (i === 0 ? r + 1 : r % 7)).join(","));
+  return [cols.join(","), ...rows].join("\n") + "\n";
+})();
+
+beforeAll(async () => {
+  if (!existsSync(resolve(dist, "index.html"))) return console.warn("tester-app-shell-pages: skipped, packages/frontend/dist is not built");
+  try {
+    pw = await import(pathToFileURL(resolve(import.meta.dirname, "../../storybook/node_modules/playwright-core/index.mjs")).href);
+    browser = await pw.chromium.launch(process.env.A11Y_BROWSER ? { executablePath: process.env.A11Y_BROWSER } : {});
+  } catch (e) {
+    return console.warn(`tester-app-shell-pages: skipped, no browser (${String(e).split("\n")[0]})`);
+  }
+  await createFixtures();
+  s = await startService({ STATIC_DIR: dist });
+  crmId = (await s.api("POST", "/api/v1/sources", { name: "CRM", key: "crm", type: "postgres", url: SRC_URL, schema: "crm" })).body.id;
+  const up = await s.api("POST", `/api/v1/sources/csv?name=${encodeURIComponent(SHOP)}&currency=UAH`, undefined, { raw: csv, headers: { "content-type": "text/csv", "x-paneloom-filename": "shop_orders.csv" } });
+  expect(up.status, JSON.stringify(up.body).slice(0, 200)).toBe(201);
+  shopId = up.body.id;
+  ready = true;
+}, 180_000);
+afterAll(async () => {
+  await browser?.close();
+  await s?.stop();
+});
+
+type Req = { method: string; url: string; body: Any };
+async function open(hash: string, o: { role?: string; width?: number; empty?: ("sources" | "dashboards")[]; failSources?: boolean } = {}) {
+  const context = await browser.newContext({ viewport: { width: o.width ?? 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  if (o.role)
+    await page.route("**/api/v1/session", async (route: Any) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      body.actor = { ...body.actor, role: o.role };
+      await route.fulfill({ response: res, json: body });
+    });
+  for (const what of o.empty ?? [])
+    await page.route(new RegExp(`/api/v1/${what}(\\?.*)?$`), async (route: Any) => {
+      if (route.request().method() !== "GET") return route.continue();
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(what === "sources" ? { sources: [] } : { dashboards: [], next: null }) });
+    });
+  let sourceCalls = 0;
+  if (o.failSources)
+    await page.route(/\/api\/v1\/sources(\?.*)?$/, async (route: Any) => {
+      if (route.request().method() !== "GET") return route.continue();
+      sourceCalls++;
+      await route.fulfill({ status: 500, contentType: "application/json", body: '{"error":"internal"}' });
+    });
+  const requests: Req[] = [];
+  page.on("request", (r: Any) => {
+    if (r.url().includes("/api/v1/") && r.method() !== "GET") {
+      let body: Any;
+      try {
+        body = JSON.parse(r.postData() ?? "null");
+      } catch {
+        body = r.postData();
+      }
+      requests.push({ method: r.method(), url: r.url(), body });
+    }
+  });
+  await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
+  await page.locator("main h1").first().waitFor();
+  await page.waitForTimeout(500);
+  return { page, context, requests, sourceCalls: () => sourceCalls };
+}
+let n = 0;
+const dash = async (title: string, widgets: Any[] = D.widgets, sourceId = crmId) => {
+  const r = await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: { ...D, title, widgets } });
+  expect(r.status).toBe(201);
+  return r.body.id as string;
+};
+const text = (loc: Any) => loc.textContent().then((t: string | null) => (t ?? "").replace(/\s+/g, " ").trim());
+const menuItems = (page: Any) =>
+  page.getByRole("menu").locator(":scope > *").evaluateAll((els: Element[]) => els.map((e) => (e.getAttribute("role") === "separator" || e.tagName === "HR" ? "---" : (e.textContent ?? "").trim())).filter(Boolean));
+const cardOf = (page: Any, name: string) => page.getByRole("main").getByRole("listitem").filter({ has: page.getByRole("link", { name, exact: true }) }).first();
+const usedIn = async (sourceId: string) => {
+  const list = (await s.api("GET", `/api/v1/dashboards?sourceId=${sourceId}&limit=200`)).body.dashboards as Any[];
+  return list.length === 0 ? "Not used yet" : `Used in ${list.length} dashboard${list.length === 1 ? "" : "s"}`;
+};
+const pageTitleStyle = (page: Any) => page.locator("main h1").first().evaluate((el: HTMLElement) => { const c = getComputedStyle(el); return [c.fontSize, `${Math.round(parseFloat(c.lineHeight))}px`, c.fontWeight]; });
+
+describe("the app-shell pages in the browser", () => {
+  beforeEach((ctx) => {
+    if (!ready) ctx.skip();
+  });
+
+  describe("Dashboards", () => {
+    it("the page header: the h1 Dashboards in page-title (24/32, 500) and no page action", async () => {
+      const { page, context } = await open("#/dashboards");
+      expect(await text(page.locator("main h1").first())).toBe("Dashboards");
+      expect(await pageTitleStyle(page)).toEqual(["24px", "32px", "500"]);
+      const headerButtons = await page.locator("main h1").first().evaluate((h: HTMLElement) => {
+        const header = h.closest("header") ?? h.parentElement!.parentElement!;
+        return Array.from(header.querySelectorAll("button, a")).map((b) => (b.textContent ?? "").trim());
+      });
+      expect(headerButtons).toEqual([]);
+      await context.close();
+    });
+
+    it("a card: the title links to the dashboard, the meta line, a hidden thumbnail with no text, the ⋯ outside the link", async () => {
+      const title = `Sales pipeline ${++n}`;
+      const id = await dash(title);
+      const { page, context } = await open("#/dashboards");
+      const card = cardOf(page, title);
+      await card.waitFor();
+      const link = card.getByRole("link", { name: title, exact: true });
+      expect(await link.getAttribute("href")).toBe(`#/dashboards/${id}`);
+      expect(await text(card)).toContain(`CRM · ${D.widgets.length} widgets · Updated now`);
+      const thumb = await card.evaluate((li: HTMLElement) => {
+        const hidden = Array.from(li.querySelectorAll("[aria-hidden=true]")).find((x) => x.getBoundingClientRect().width > 200) as HTMLElement | undefined;
+        const r = hidden?.getBoundingClientRect();
+        return { found: !!hidden, text: (hidden?.textContent ?? "").trim(), ratio: r ? r.width / r.height : 0, width: r?.width ?? 0 };
+      });
+      expect(thumb.found).toBe(true);
+      expect(thumb.text).toBe("");
+      expect(thumb.ratio).toBeCloseTo(1.6, 1);
+      const menu = card.getByRole("button", { name: `Actions for ${title}` });
+      expect(await menu.evaluate((b: HTMLElement) => !!b.closest("a"))).toBe(false);
+      await menu.focus();
+      expect(await menu.isVisible()).toBe(true);
+      // a click on the thumbnail follows the card's link
+      const box = await card.boundingBox();
+      await page.mouse.click(box.x + box.width / 2, box.y + 40);
+      await page.waitForURL(new RegExp(`#/dashboards/${id}$`));
+      await context.close();
+    });
+
+    it("an empty dashboard: the meta line says No widgets yet and so does the thumbnail's label", async () => {
+      const title = `Empty board ${++n}`;
+      await dash(title, []);
+      const { page, context } = await open("#/dashboards");
+      const card = cardOf(page, title);
+      await card.waitFor();
+      expect(await text(card)).toContain("CRM · No widgets yet · Updated now");
+      const labels = await card.evaluate((li: HTMLElement) => Array.from(li.querySelectorAll("[aria-hidden=true]")).map((x) => (x.textContent ?? "").trim()).join("|"));
+      expect(labels).toContain("No widgets yet");
+      await context.close();
+    });
+
+    it("hover lifts the card 2 px with border-strong and a shadow on the thumbnail; keyboard focus draws a ring", async () => {
+      const title = `Hover ${++n}`;
+      await dash(title);
+      const { page, context } = await open("#/dashboards");
+      const card = cardOf(page, title);
+      await card.waitFor();
+      const thumbStyle = () =>
+        card.evaluate((li: HTMLElement) => {
+          const t = Array.from(li.querySelectorAll("[aria-hidden=true]")).find((x) => x.getBoundingClientRect().width > 200) as HTMLElement;
+          const c = getComputedStyle(t);
+          return { border: c.borderTopColor, shadow: c.boxShadow, outline: c.outlineStyle, top: t.getBoundingClientRect().top };
+        });
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(300);
+      const rest = await thumbStyle();
+      await card.hover({ position: { x: 60, y: 60 } });
+      await page.waitForTimeout(400);
+      const hover = await thumbStyle();
+      expect(hover.border).not.toBe(rest.border);
+      expect(hover.shadow).not.toBe("none");
+      expect(Math.round(rest.top - hover.top)).toBe(2);
+      expect(await card.getByRole("button", { name: `Actions for ${title}` }).isVisible()).toBe(true);
+      await page.mouse.move(5, 5);
+      await page.waitForTimeout(300);
+      await card.getByRole("link", { name: title, exact: true }).focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await page.waitForTimeout(300);
+      const focus = await card.evaluate((li: HTMLElement) => {
+        const t = Array.from(li.querySelectorAll("[aria-hidden=true]")).find((x) => x.getBoundingClientRect().width > 200) as HTMLElement;
+        const c = getComputedStyle(t);
+        return { outline: c.outlineStyle, shadow: c.boxShadow };
+      });
+      expect(focus.outline !== "none" || focus.shadow !== rest.shadow).toBe(true);
+      await context.close();
+    });
+
+    it("the grid: three columns of 384 px with a 24 px gap at 1440; two at 800; one at 600; the page is 1200 wide and centred at 1920", async () => {
+      for (let i = 0; i < 6; i++) await dash(`Grid ${++n}`);
+      const measure = async (width: number) => {
+        const { page, context } = await open("#/dashboards", { width });
+        const m = await page.getByRole("main").getByRole("listitem").first().evaluate((li: HTMLElement) => {
+          const ul = li.parentElement!;
+          const items = Array.from(ul.children).map((x) => x.getBoundingClientRect());
+          const lefts = [...new Set(items.map((r) => Math.round(r.left)))].sort((a, b) => a - b);
+          const h1 = document.querySelector("main h1")!.getBoundingClientRect();
+          return { cols: lefts.length, width: Math.round(items[0]!.width), gap: lefts.length > 1 ? lefts[1]! - lefts[0]! - Math.round(items[0]!.width) : 0, gridLeft: Math.round(ul.getBoundingClientRect().left), gridWidth: Math.round(ul.getBoundingClientRect().width), h1Left: Math.round(h1.left), vw: window.innerWidth, scroll: document.documentElement.scrollWidth > window.innerWidth };
+        });
+        await context.close();
+        return m;
+      };
+      const w1440 = await measure(1440);
+      expect([w1440.cols, w1440.width, w1440.gap]).toEqual([3, 384, 24]);
+      const w800 = await measure(800);
+      expect(w800.cols).toBe(2);
+      const w600 = await measure(600);
+      expect(w600.cols).toBe(1);
+      const w1920 = await measure(1920);
+      // three columns of 384 with two gaps of 24 are the 1200 of the cap; the space-6 sides are outside it
+      expect(w1920.gridWidth).toBe(1200);
+      expect(Math.abs(w1920.gridLeft - (1920 - 1200) / 2)).toBeLessThanOrEqual(1);
+      expect(w1920.h1Left).toBe(w1920.gridLeft);
+      for (const m of [w1440, w800, w600, w1920]) expect(m.scroll).toBe(false);
+    }, 120_000);
+
+    it("empty pages: Build your first dashboard with New dashboard; a viewer gets no button; no source shows Add your data to Sources; left-aligned, at most 440 px", async () => {
+      const ed = await open("#/dashboards", { role: "editor", empty: ["dashboards"] });
+      const main = ed.page.getByRole("main");
+      await main.getByText("Build your first dashboard", { exact: true }).waitFor();
+      expect(await text(main)).toContain("Describe what you want to see. Paneloom picks the widgets and shows the query behind every number.");
+      expect(await main.getByRole("button", { name: "New dashboard" }).or(main.getByRole("link", { name: "New dashboard" })).count()).toBe(1);
+      const box = await main.getByText("Build your first dashboard", { exact: true }).evaluate((h: HTMLElement) => {
+        let el: HTMLElement = h;
+        while (el.parentElement && el.parentElement.getBoundingClientRect().width <= 440 + 1) el = el.parentElement;
+        const h1 = document.querySelector("main h1")!.getBoundingClientRect();
+        return { width: el.getBoundingClientRect().width, left: Math.round(el.getBoundingClientRect().left), h1Left: Math.round(h1.left) };
+      });
+      expect(box.width).toBeLessThanOrEqual(440);
+      expect(box.left).toBe(box.h1Left);
+      await ed.context.close();
+      const vw = await open("#/dashboards", { role: "viewer", empty: ["dashboards"] });
+      const vmain = vw.page.getByRole("main");
+      await vw.page.waitForTimeout(300);
+      expect(await vmain.getByRole("button").count()).toBe(0);
+      expect(await vmain.getByRole("link", { name: "New dashboard" }).count()).toBe(0);
+      expect(await vmain.getByRole("heading").count()).toBeGreaterThanOrEqual(2);
+      await vw.context.close();
+      const ns = await open("#/dashboards", { role: "editor", empty: ["dashboards", "sources"] });
+      const nmain = ns.page.getByRole("main");
+      await nmain.getByText("Add your data", { exact: true }).first().waitFor();
+      const go = nmain.getByRole("link", { name: "Add your data" }).or(nmain.getByRole("button", { name: "Add your data" })).first();
+      await go.click();
+      await ns.page.waitForURL(/#\/sources$/);
+      await ns.context.close();
+    });
+  });
+
+  describe("the dashboard page header", () => {
+    it("the link back, the title with Dashboard actions at its right, the meta row; the menu per role; the link back focuses the Dashboards h1", async () => {
+      const title = `Sales overview ${++n}`;
+      const id = await dash(title);
+      const ed = await open(`#/dashboards/${id}`);
+      const h1 = ed.page.locator("main h1").first();
+      expect(await text(h1)).toBe(title);
+      const order = await h1.evaluate((el: HTMLElement) => {
+        const back = document.querySelector("main a[href='#/dashboards']") as HTMLElement | null;
+        const actions = Array.from(document.querySelectorAll("main button")).find((b) => b.getAttribute("aria-label") === "Dashboard actions") as HTMLElement | undefined;
+        const r = el.getBoundingClientRect();
+        return {
+          back: !!back && back.getBoundingClientRect().bottom <= r.top + 1,
+          backText: (back?.textContent ?? "").trim(),
+          backIcon: !!back?.querySelector("svg"),
+          actionsRight: !!actions && actions.getBoundingClientRect().left >= r.right - 1 && Math.abs(actions.getBoundingClientRect().top + actions.getBoundingClientRect().height / 2 - (r.top + r.height / 2)) < 12,
+        };
+      });
+      expect(order).toEqual({ back: true, backText: "Dashboards", backIcon: true, actionsRight: true });
+      expect(await text(ed.page.getByRole("main"))).toContain(`CRM · ${D.widgets.length} widgets · Updated now`);
+      await ed.page.getByRole("button", { name: "Dashboard actions" }).click();
+      expect(await menuItems(ed.page)).toEqual(["Rename", "Duplicate", "Copy link", "Copy for AI", "Version history", "---", "Delete dashboard"]);
+      await ed.page.keyboard.press("Escape");
+      await ed.page.locator("main a[href='#/dashboards']").first().click();
+      await ed.page.waitForURL(/#\/dashboards$/);
+      await ed.page.waitForTimeout(800);
+      expect(await ed.page.evaluate(() => document.activeElement === document.querySelector("main h1"))).toBe(true);
+      await ed.context.close();
+      const vw = await open(`#/dashboards/${id}`, { role: "viewer" });
+      await vw.page.getByRole("button", { name: "Dashboard actions" }).click();
+      expect(await menuItems(vw.page)).toEqual(["Copy link", "Copy for AI", "Version history"]);
+      await vw.context.close();
+    });
+  });
+
+  describe("Sources", () => {
+    it("the cards: the CSV and database lines, the link View data of <name> to the source, no separate View data link", async () => {
+      const { page, context } = await open("#/sources");
+      const shop = cardOf(page, `View data of ${SHOP}`);
+      await shop.waitFor();
+      const shopText = await text(shop);
+      expect(shopText).toContain(SHOP);
+      expect(shopText).toContain("CSV · 3,808 rows · 15 columns · UAH");
+      expect(shopText).toContain(`Uploaded now · ${await usedIn(shopId)}`);
+      expect(await shop.getByRole("link", { name: `View data of ${SHOP}` }).getAttribute("href")).toBe(`#/sources/${shopId}`);
+      const crm = cardOf(page, "View data of CRM");
+      const crmText = await text(crm);
+      expect(crmText).toMatch(/PostgreSQL(?! ·\s*\d)/);
+      expect(crmText).not.toMatch(/tables?/);
+      expect(crmText).toContain(`Connected now · ${await usedIn(crmId)}`);
+      expect(await page.getByRole("main").getByRole("link", { name: "View data", exact: true }).count()).toBe(0);
+      // one link to View data per card (Create dashboard is a link-styled button to #/dashboards/new, not a second View data)
+      for (const card of [shop, crm]) {
+        const hrefs = await card.getByRole("link").evaluateAll((els: HTMLElement[]) => els.map((e) => e.getAttribute("href")));
+        expect(hrefs.filter((h: string | null) => h?.startsWith("#/sources/"))).toHaveLength(1);
+        expect(hrefs.filter((h: string | null) => !h?.startsWith("#/sources/") && h !== "#/dashboards/new")).toEqual([]);
+      }
+      await context.close();
+    });
+
+    it("a click on the card outside its buttons opens View data; the ⋯ and Create dashboard do not", async () => {
+      const { page, context } = await open("#/sources");
+      const shop = cardOf(page, `View data of ${SHOP}`);
+      await shop.getByRole("button", { name: `Actions for ${SHOP}` }).click();
+      await page.keyboard.press("Escape");
+      expect(new URL(page.url()).hash).toBe("#/sources");
+      const box = await shop.boundingBox();
+      await page.mouse.click(box.x + box.width - 30, box.y + box.height / 2);
+      await page.waitForURL(new RegExp(`#/sources/${shopId}$`));
+      await context.close();
+    });
+
+    it("the menu: an admin's CSV card has Currency, Replace file, a divider, Delete source; a database card has Currency, a divider, Delete source; others have no ⋯", async () => {
+      const ad = await open("#/sources");
+      await ad.page.getByRole("button", { name: `Actions for ${SHOP}` }).click();
+      expect(await menuItems(ad.page)).toEqual(["Currency", "Replace file", "---", "Delete source"]);
+      await ad.page.keyboard.press("Escape");
+      await ad.page.getByRole("menu").waitFor({ state: "detached" });
+      await ad.page.getByRole("button", { name: "Actions for CRM" }).click();
+      expect(await menuItems(ad.page)).toEqual(["Currency", "---", "Delete source"]);
+      await ad.context.close();
+      for (const role of ["editor", "viewer"]) {
+        const o = await open("#/sources", { role });
+        await cardOf(o.page, "View data of CRM").waitFor();
+        expect(await o.page.getByRole("button", { name: /^Actions for / }).count(), role).toBe(0);
+        expect(await text(cardOf(o.page, `View data of ${SHOP}`)), role).toContain("UAH");
+        await o.context.close();
+      }
+    });
+
+    it("Currency: the dialog Currency of <name> with the select and its help; Save sends one PATCH and the card shows it; Cancel sends nothing", async () => {
+      const name = `Cur ${++n}`;
+      await s.api("POST", "/api/v1/sources", { name, key: `cur_${n}`, type: "postgres", url: SRC_URL, schema: "crm" });
+      const { page, context, requests } = await open("#/sources");
+      const card = cardOf(page, `View data of ${name}`);
+      await card.getByRole("button", { name: `Actions for ${name}` }).click();
+      await page.getByRole("menuitem", { name: "Currency" }).click();
+      const d = page.getByRole("dialog", { name: `Currency of ${name}` });
+      await d.waitFor();
+      expect(await text(d)).toContain("Formatting only, nothing is converted. You can change it later.");
+      await d.getByRole("button", { name: "Cancel" }).click();
+      await d.waitFor({ state: "detached" });
+      expect(requests.filter((r) => r.method === "PATCH")).toEqual([]);
+      await card.getByRole("button", { name: `Actions for ${name}` }).click();
+      await page.getByRole("menuitem", { name: "Currency" }).click();
+      await d.getByRole("combobox", { name: "Show money values in" }).selectOption({ label: "EUR · Euro" });
+      await d.getByRole("button", { name: "Save" }).click();
+      await d.waitFor({ state: "detached" });
+      const patches = requests.filter((r) => r.method === "PATCH");
+      expect(patches).toHaveLength(1);
+      expect(patches[0]!.body).toEqual({ currency: "EUR" });
+      await card.getByText("PostgreSQL · EUR").waitFor();
+      await context.close();
+    });
+
+    it("Add source: an admin's page action with Upload CSV and Connect PostgreSQL in its menu; an editor has none", async () => {
+      const ad = await open("#/sources");
+      const add = ad.page.getByRole("button", { name: "Add source" });
+      await add.click();
+      expect(await ad.page.getByRole("menu").getByRole("menuitem").allTextContents()).toEqual(["Upload CSV", "Connect PostgreSQL"]);
+      await ad.page.getByRole("menuitem", { name: "Upload CSV" }).click();
+      await ad.page.getByRole("dialog", { name: "Upload CSV" }).waitFor();
+      await ad.context.close();
+      const ed = await open("#/sources", { role: "editor" });
+      await cardOf(ed.page, "View data of CRM").waitFor();
+      expect(await ed.page.getByRole("button", { name: "Add source" }).count()).toBe(0);
+      await ed.context.close();
+    });
+
+    it("Create dashboard on <name>: for an editor, remembers the source and creates the empty dashboard on it; a viewer has none", async () => {
+      const vw = await open("#/sources", { role: "viewer" });
+      await cardOf(vw.page, "View data of CRM").waitFor();
+      expect(await vw.page.getByRole("button", { name: /^Create dashboard on / }).or(vw.page.getByRole("link", { name: /^Create dashboard on / })).count()).toBe(0);
+      await vw.context.close();
+      const ed = await open("#/sources", { role: "editor" });
+      const btn = ed.page.getByRole("button", { name: "Create dashboard on CRM" }).or(ed.page.getByRole("link", { name: "Create dashboard on CRM" })).first();
+      await btn.click();
+      await ed.page.waitForURL(/#\/dashboards\/[0-9a-f-]{36}$/, { timeout: 15_000 });
+      const post = ed.requests.find((r) => r.method === "POST" && r.url.endsWith("/api/v1/dashboards"));
+      expect(post?.body.sourceId).toBe(crmId);
+      await ed.context.close();
+    });
+
+    it("right after an upload: the dialog closes, the person stays on Sources, and the new card is washed and shows Create dashboard", async () => {
+      const { page, context } = await open("#/sources");
+      await page.getByRole("button", { name: "Add source" }).click();
+      await page.getByRole("menuitem", { name: "Upload CSV" }).click();
+      const d = page.getByRole("dialog", { name: "Upload CSV" });
+      await d.locator("input[type=file]").setInputFiles({ name: `fresh_${++n}.csv`, mimeType: "text/csv", buffer: Buffer.from("id,a\n1,2\n") });
+      await d.getByRole("button", { name: "Upload" }).click();
+      await d.waitFor({ state: "detached" });
+      const card = cardOf(page, `View data of Fresh ${n}`);
+      await card.waitFor();
+      expect(new URL(page.url()).hash).toBe("#/sources");
+      expect(await card.getByRole("button", { name: `Create dashboard on Fresh ${n}` }).or(card.getByRole("link", { name: `Create dashboard on Fresh ${n}` })).count()).toBe(1);
+      const animated = await card.evaluate((li: HTMLElement) => [li, ...Array.from(li.querySelectorAll("*"))].some((el) => getComputedStyle(el).animationName !== "none" || getComputedStyle(el, "::before").animationName !== "none"));
+      expect(animated).toBe(true);
+      await context.close();
+    });
+
+    it("the header: Sources in page-title with Add source at its right for an admin", async () => {
+      const { page, context } = await open("#/sources");
+      expect(await pageTitleStyle(page)).toEqual(["24px", "32px", "500"]);
+      const pos = await page.locator("main h1").first().evaluate((h: HTMLElement) => {
+        const b = Array.from(document.querySelectorAll("main button")).find((x) => (x.textContent ?? "").trim() === "Add source")!.getBoundingClientRect();
+        const r = h.getBoundingClientRect();
+        return { right: b.left > r.right, sameLine: Math.abs(b.top + b.height / 2 - (r.top + r.height / 2)) < 12 };
+      });
+      expect(pos).toEqual({ right: true, sameLine: true });
+      await context.close();
+    });
+
+    it("the empty page: an admin gets Add your data with Upload CSV and Connect PostgreSQL and no Add source; an editor gets No data source yet and no button", async () => {
+      const ad = await open("#/sources", { empty: ["sources"] });
+      const main = ad.page.getByRole("main");
+      await main.getByText("Add your data", { exact: true }).waitFor();
+      expect(await text(main)).toContain("Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.");
+      expect(await main.getByRole("button", { name: "Upload CSV" }).count()).toBe(1);
+      expect(await main.getByRole("button", { name: "Connect PostgreSQL" }).count()).toBe(1);
+      expect(await ad.page.getByRole("button", { name: "Add source" }).count()).toBe(0);
+      await ad.context.close();
+      const ed = await open("#/sources", { role: "editor", empty: ["sources"] });
+      const emain = ed.page.getByRole("main");
+      await emain.getByText("No data source yet", { exact: true }).waitFor();
+      expect(await text(emain)).toContain("Ask an admin to connect one.");
+      expect(await emain.getByRole("button").count()).toBe(0);
+      await ed.context.close();
+    });
+
+    it("a failed load shows the alert and Try again, which asks again", async () => {
+      const o = await open("#/sources", { failSources: true });
+      const alert = o.page.getByRole("alert").filter({ hasText: "The sources could not be loaded." });
+      await alert.waitFor();
+      const before = o.sourceCalls();
+      await o.page.getByRole("button", { name: "Try again" }).click();
+      await o.page.waitForTimeout(500);
+      expect(o.sourceCalls()).toBeGreaterThan(before);
+      await o.context.close();
+    });
+
+    it("View data is a nested page: the link Sources with a chevron above the title, a meta row, and no ⋯", async () => {
+      const { page, context } = await open(`#/sources/${shopId}`);
+      const h1 = page.locator("main h1").first();
+      expect(await text(h1)).toBe(SHOP);
+      const st = await h1.evaluate((el: HTMLElement) => {
+        const back = document.querySelector("main a[href='#/sources']") as HTMLElement | null;
+        return { back: !!back && back.getBoundingClientRect().bottom <= el.getBoundingClientRect().top + 1, text: (back?.textContent ?? "").trim(), icon: !!back?.querySelector("svg") };
+      });
+      expect(st).toEqual({ back: true, text: "Sources", icon: true });
+      expect(await page.getByRole("main").getByRole("button", { name: /actions/i }).count()).toBe(0);
+      await context.close();
+    });
+  });
+});
