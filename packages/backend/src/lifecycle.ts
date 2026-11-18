@@ -1,6 +1,6 @@
 import net from "node:net";
 import { buildApp, createState } from "./app.js";
-import type { Config } from "./config.js";
+import type { Config, JobsConfig } from "./config.js";
 import { createProviderFromConfig } from "@paneloom/model";
 import { createAdapterRegistry } from "@paneloom/data";
 import { packageVersion } from "./api/index.js";
@@ -9,6 +9,8 @@ import { OidcRuntime } from "./auth/oidc.js";
 import { SourcePools } from "./api/pools.js";
 import { insertAudit } from "./api/access.js";
 import { createLeaseStore, newReplicaId } from "./jobs/lease.js";
+import { DeliveryWorker } from "./jobs/deliver.js";
+import { createJobHandlers } from "./jobs/handlers.js";
 import { Runner, type JobHandlers } from "./jobs/runner.js";
 import { createLimits } from "./limits/index.js";
 import { createLogger, redact, type Log } from "./logger.js";
@@ -37,11 +39,18 @@ export function warnTokenMode(config: Pick<Config, "authMode" | "publicUrl">, lo
   log.warn("Token mode has no roles: anyone with the token is an admin. Use AUTH_MODE=oidc for people.");
 }
 
+/** One startup warning each when mail can go in clear (`SMTP_TLS=none`) or to any address (`SMTP_ALLOWED_DOMAINS` empty). */
+export function warnMail(jobs: Pick<JobsConfig, "smtp">, log: Pick<Log, "warn">): void {
+  if (!jobs.smtp) return;
+  if (jobs.smtp.tls === "none") log.warn("SMTP_TLS=none: mail, and the SMTP password when one is set, can cross the network in clear text. Use starttls or tls unless the relay is on a trusted network.");
+  if (jobs.smtp.allowedDomains.length === 0) log.warn("SMTP_ALLOWED_DOMAINS is empty: any address may receive mail from an alert or a report.");
+}
+
 /**
  * Runs the service until a signal arrives. Resolves never; exits the process.
- * `handlers` fill the scheduler by job kind; a kind with none is never claimed (the alert and report handlers register here in the next change).
+ * `handlers` fill the scheduler by job kind (a kind with none is never claimed); the default is the alert and report handlers (a test passes fakes).
  */
-export async function serve(config: Config, handlers: JobHandlers = {}): Promise<void> {
+export async function serve(config: Config, handlers?: JobHandlers): Promise<void> {
   const log = createLogger(config.logLevel);
   installFatalHandlers(log);
   const secret = (s: string) => redact(s, config.databaseUrl);
@@ -68,6 +77,7 @@ export async function serve(config: Config, handlers: JobHandlers = {}): Promise
     if (config.authToken !== "") log.warn("the static AUTH_TOKEN stays enabled as an admin credential");
   }
   warnTokenMode(config, log);
+  warnMail(config.jobs, log);
   const auth = { mode: config.authMode, staticToken: config.authToken, oidc, pool };
   const pools = new SourcePools();
   const api = { pool, config, log, provider, adapter: createAdapterRegistry(), pools, version, limits: createLimits(config, pool, log), metrics, auth };
@@ -76,16 +86,20 @@ export async function serve(config: Config, handlers: JobHandlers = {}): Promise
   const app = buildApp({ log, readiness, state, api, metrics, hsts, ...(config.publicUrl ? { publicHost: new URL(config.publicUrl).host } : {}), ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
   // the lease outlives a source query (QUERY_TIMEOUT) and its grace by 40 s; a fire's heartbeat extends it every third of its length
   const leaseMs = config.queryTimeoutMs + 60_000;
+  const replicaId = newReplicaId();
+  // running fires and sends count with the requests that decide when the process may exit
+  const inflight = { begin: () => void state.inflight++, end: () => { state.inflight--; state.onIdle?.(); } };
+  const jobHandlers = handlers ?? createJobHandlers(api);
   const runner = new Runner({
-    store: createLeaseStore(pool, leaseMs), handlers, replicaId: newReplicaId(), concurrency: config.jobs.scheduler.concurrency, graceMinutes: config.jobs.misfireGraceMinutes,
+    store: createLeaseStore(pool, leaseMs), handlers: jobHandlers, replicaId, concurrency: config.jobs.scheduler.concurrency, graceMinutes: config.jobs.misfireGraceMinutes,
     heartbeatMs: leaseMs / 3, metrics, log,
-    // running fires count with the requests that decide when the process may exit
-    inflight: { begin: () => void state.inflight++, end: () => { state.inflight--; state.onIdle?.(); } },
+    inflight,
     onPaused: (job, reason) => insertAudit(pool, {
       kind: "job", status: "ok", durationMs: 0, sourceId: null, dashboardId: job.row.dashboardId,
       text: `Paused ${job.kind} ${job.id}: enabled (${reason})`, actor: { id: `job:${job.id}`, kind: "job", role: "viewer", label: "scheduler" },
     }),
   });
+  const worker = new DeliveryWorker({ api, owner: replicaId, jobs: config.jobs, ...(config.publicUrl ? { publicUrl: config.publicUrl } : {}) }, { inflight });
   const metricsListener = config.metricsPort ? metricsServer(metrics, pool) : undefined;
 
   try {
@@ -127,7 +141,8 @@ export async function serve(config: Config, handlers: JobHandlers = {}): Promise
         log.info("started");
         if (config.jobs.scheduler.enabled) {
           runner.start();
-          log.info({ concurrency: config.jobs.scheduler.concurrency, kinds: Object.keys(handlers) }, "scheduler started");
+          worker.start();
+          log.info({ concurrency: config.jobs.scheduler.concurrency, kinds: Object.keys(jobHandlers) }, "scheduler started");
         }
         return;
       } catch (err) {
@@ -146,6 +161,7 @@ export async function serve(config: Config, handlers: JobHandlers = {}): Promise
     log.info({ signal }, "shutdown started");
     // stops claiming now; fires get most of the timeout, the rest is aborted and released before the process gives up
     void runner.stop(config.shutdownTimeout * 800);
+    void worker.stop(config.shutdownTimeout * 800);
     // Stop listening only; keep already open connections so they can still be answered.
     net.Server.prototype.close.call(server);
     metricsListener?.close();

@@ -20,14 +20,14 @@ export type FireContext = {
   signal: AbortSignal;
 };
 
-type Settled = Pick<FireResult, "alert" | "deliveries"> & Pick<FireResult["run"], "dashboardVersion" | "outcome" | "traceId">;
+type Settled = Pick<FireResult, "alert" | "deliveries"> & Pick<FireResult["run"], "dashboardVersion" | "outcome" | "traceId" | "errorClass">;
 /** One attempt: `done` ends the slot, `failed` is retried when its class is transient (`retryInSlot`). */
 export type FireOutcome = ({ type: "done"; status: "ok" | "partial" | "no_data" } & Settled) | { type: "failed"; errorClass: string };
 
 export interface JobHandler {
   fire(job: JobRow, ctx: FireContext): Promise<FireOutcome>;
   /** The slot ended in `error` after its attempts: the alert state with the failed fire counted (and a notice, if it became `error`). */
-  failed?(job: JobRow, errorClass: string, now: number): Pick<FireResult, "alert" | "deliveries"> | undefined;
+  failed?(job: JobRow, errorClass: string, now: number): Promise<(Pick<FireResult, "alert" | "deliveries"> & Pick<FireResult["run"], "outcome">) | undefined> | (Pick<FireResult, "alert" | "deliveries"> & Pick<FireResult["run"], "outcome">) | undefined;
 }
 export type JobHandlers = Partial<Record<JobKind, JobHandler>>;
 
@@ -187,7 +187,7 @@ export class Runner {
       }
       if (!(await this.o.store.commit(job, result))) return this.lose(ac);
       this.o.metrics.jobRun(job.kind, result.run.status);
-      if (result.alert && result.alert.state.state !== job.row.alertState.state) this.o.metrics.alertTransition(result.alert.state.state);
+      if (job.kind === "alert" && result.alert && result.alert.state.state !== job.row.alertState.state) this.o.metrics.alertTransition(result.alert.state.state);
     } catch (err) {
       this.o.log.error({ job: job.id, err: { name: (err as Error).name } }, "scheduler fire failed");
       if (!this.lost.has(ac)) await this.o.store.release(job).catch(() => undefined);
@@ -232,8 +232,8 @@ export class Runner {
       }
       if (signal.aborted) return undefined;
       if (out.type === "done") {
-        const { alert, deliveries, status, dashboardVersion, outcome, traceId } = out;
-        const run = { status, attempts: attempt, scheduledFor: m.slot, ...(folded ? { misfire: folded } : {}), ...(dashboardVersion !== undefined ? { dashboardVersion } : {}), ...(outcome ? { outcome } : {}), ...(traceId ? { traceId } : {}) };
+        const { alert, deliveries, status, dashboardVersion, outcome, traceId, errorClass } = out;
+        const run = { status, attempts: attempt, scheduledFor: m.slot, ...(folded ? { misfire: folded } : {}), ...(dashboardVersion !== undefined ? { dashboardVersion } : {}), ...(outcome ? { outcome } : {}), ...(traceId ? { traceId } : {}), ...(errorClass ? { errorClass } : {}) };
         return { run, ...(alert ? { alert } : {}), ...(deliveries ? { deliveries } : {}), nextRunAt: m.next };
       }
       const again = retryInSlot(attempt, out.errorClass);
@@ -241,8 +241,9 @@ export class Runner {
         if (!(await wait(again.delayMs, signal, this.drain.signal))) return undefined;
         continue;
       }
-      const failed = handler.failed?.(r, out.errorClass, job.now);
-      return { run: { status: "error", attempts: attempt, errorClass: out.errorClass, scheduledFor: m.slot, ...(folded ? { misfire: folded } : {}) }, ...failed, nextRunAt: m.next };
+      const failed = await handler.failed?.(r, out.errorClass, job.now);
+      const { outcome, ...rest } = failed ?? {};
+      return { run: { status: "error", attempts: attempt, errorClass: out.errorClass, scheduledFor: m.slot, ...(folded ? { misfire: folded } : {}), ...(outcome ? { outcome } : {}) }, ...rest, nextRunAt: m.next };
     }
   }
 }

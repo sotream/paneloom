@@ -6,7 +6,9 @@ export type NoticeEvent = "alert.triggered" | "alert.recovered" | "alert.still_t
 export type AlertState = "ok" | "triggered" | "error";
 export type Operator = "gt" | "gte" | "lt" | "lte" | "eq" | "neq";
 /** The fixed classes an `unavailable` item may carry. */
-export const UNAVAILABLE_CLASSES = ["column_hidden", "not_numeric", "truncated", "source_unreachable", "widget_gone", "timeout", "error"] as const;
+export const UNAVAILABLE_CLASSES = [
+  "column_hidden", "not_numeric", "truncated", "source_unreachable", "query_timeout", "budget_exceeded", "query_rejected", "query_too_expensive", "widget_gone", "timeout", "error",
+] as const;
 export type UnavailableClass = (typeof UNAVAILABLE_CLASSES)[number];
 
 export type NoticeItem = {
