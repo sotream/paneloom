@@ -41,6 +41,11 @@ async function issuerRequest(fetchFn: typeof fetch, url: string, init: RequestIn
   return JSON.parse(text);
 }
 
+/** The public label rule: cut at the first `@` (or the fullwidth one), no control characters, 80 characters at most. Also applied to a label read back from a session sealed before the rule. */
+export const cutLabel = (v: string): string =>
+  // eslint-disable-next-line no-control-regex
+  ((v.split(/[@\uFF20]/)[0] as string).replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 80)) || "user";
+
 export class OidcRuntime {
   readonly keys: Keys;
   private readonly sessionKey: Buffer;
@@ -82,19 +87,17 @@ export class OidcRuntime {
   /** The display name: never a full email address. */
   labelOf(claims: Claims): string {
     const pick = (k: string): string | undefined => (typeof claims[k] === "string" && claims[k] !== "" ? (claims[k] as string) : undefined);
-    const name = (pick("name") ?? pick("preferred_username") ?? pick("email") ?? "user").split("@")[0] as string;
-    // eslint-disable-next-line no-control-regex
-    return name.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 80) || "user";
+    return cutLabel(pick("name") ?? pick("preferred_username") ?? pick("email") ?? "user");
   }
 
-  /** The groups of the claim: strings of at most 100 characters, sorted, deduplicated, at most 32, a prefix within 2 400 bytes of JSON. `log` gets one warning with the counts when some are dropped. */
+  /** The groups of the claim: strings that are not blank, sorted, deduplicated. Groups over 100 characters are skipped BEFORE the prefix is taken (they do not end it); then a true prefix of the rest is kept: at most 32 and at most 2 400 bytes of JSON, the first group that does not fit ends the list. `log` gets one warning with the counts when some are dropped. */
   groupsOf(claims: Claims, log?: Log): string[] {
     const raw = claims[this.config.groupClaim];
-    const all = typeof raw === "string" ? [raw] : Array.isArray(raw) ? raw.filter((g): g is string => typeof g === "string" && g !== "") : [];
+    const all = (typeof raw === "string" ? [raw] : Array.isArray(raw) ? raw : []).filter((g): g is string => typeof g === "string" && g.trim() !== "");
     const sorted = [...new Set(all)].sort();
     const kept: string[] = [];
-    for (const g of sorted) {
-      if (g.length > 100 || kept.length >= 32 || Buffer.byteLength(JSON.stringify([...kept, g])) > 2400) continue;
+    for (const g of sorted.filter((g) => g.length <= 100)) {
+      if (kept.length >= 32 || Buffer.byteLength(JSON.stringify([...kept, g])) > 2400) break;
       kept.push(g);
     }
     if (kept.length < sorted.length) log?.warn({ kept: kept.length, dropped: sorted.length - kept.length }, "groups of the sign-in were capped");
@@ -117,7 +120,7 @@ export class OidcRuntime {
   actorOfSession(value: string): Actor | undefined {
     const s = unseal<Session>(this.sessionKey, "session", value);
     if (!s || typeof s.exp !== "number" || s.exp <= this.nowS() || !(isRole(s.role) || s.role === "none") || typeof s.sid !== "string") return undefined;
-    return { id: s.uid, kind: "user", role: s.role, label: s.label, groups: Array.isArray(s.groups) ? s.groups.filter((g) => typeof g === "string") : [], session: { csrf: hmac(this.csrfKey, s.sid) } };
+    return { id: s.uid, kind: "user", role: s.role, label: cutLabel(typeof s.label === "string" ? s.label : ""), groups: Array.isArray(s.groups) ? s.groups.filter((g) => typeof g === "string") : [], session: { csrf: hmac(this.csrfKey, s.sid) } };
   }
 
   sessionCookie(claims: Claims, role: AccessRole, log?: Log): string {

@@ -2,7 +2,7 @@ import { createPublicKey } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig, type OidcConfig } from "../src/config.js";
 import { JwksKeys, verifyJwt } from "../src/auth/jwt.js";
-import { OidcRuntime } from "../src/auth/oidc.js";
+import { OidcRuntime, SESSION_COOKIE } from "../src/auth/oidc.js";
 import { cookie, deriveKey, parseCookies, seal, unseal } from "../src/auth/seal.js";
 import { newApiToken, TOKEN_PREFIX } from "../src/auth/tokens.js";
 import { jwkOf, newEc, newRsa, signJwt } from "./fake-issuer.js";
@@ -146,6 +146,9 @@ describe("OIDC runtime: groups and labels", () => {
   it("reads strings, arrays, and nothing else", () => {
     const r = mk();
     expect(r.groupsOf({ groups: "eng" })).toEqual(["eng"]);
+    expect(r.groupsOf({ groups: "" })).toEqual([]);
+    expect(r.groupsOf({ groups: "  " })).toEqual([]);
+    expect(r.groupsOf({ groups: ["", " ", "\t", "a"] })).toEqual(["a"]);
     expect(r.groupsOf({})).toEqual([]);
     expect(r.groupsOf({ groups: 5 })).toEqual([]);
     expect(r.groupsOf({ groups: { a: 1 } })).toEqual([]);
@@ -168,6 +171,9 @@ describe("OIDC runtime: groups and labels", () => {
     expect(Buffer.byteLength(JSON.stringify(kept))).toBeLessThanOrEqual(2400);
     expect(Buffer.byteLength(JSON.stringify([...kept, [...new Set(groups)].sort()[kept.length]]))).toBeGreaterThan(2400);
     expect(kept).toEqual([...new Set(groups)].sort().slice(0, kept.length));
+    // a true prefix: a group that does not fit ends the list even when a later, shorter one would fit
+    const fat = Array.from({ length: 24 }, (_, i) => String.fromCharCode(97 + i).repeat(100));
+    expect(r.groupsOf({ groups: [...fat, "zz"] })).toEqual(fat.slice(0, 23));
     expect(r.groupsOf({ groups: [...groups].reverse() })).toEqual(kept);
     expect(warns).toHaveLength(1);
     expect(warns[0]?.[0]).toMatchObject({ kept: kept.length });
@@ -192,6 +198,20 @@ describe("OIDC runtime: groups and labels", () => {
     const a = await r.actorOfJwt(signJwt({ ...base, teams: ["b", "a"], name: "ada@x.example" }, { key: rsa }));
     expect(a?.groups).toEqual(["a", "b"]);
     expect(a?.label).toBe("ada");
+  });
+
+  it("cuts the label of a session sealed before the rule, and reads a session with no groups key as none", () => {
+    const r = mk();
+    const key = deriveKey(Buffer.alloc(32, 1), "session");
+    const old = seal(key, "session", { uid: "u_1", label: "ann@example.com", role: "viewer", exp: NOW + 600, sid: "s" });
+    const a = r.actorOfSession(old);
+    expect(a?.label).toBe("ann");
+    expect(a?.groups).toEqual([]);
+    expect(SESSION_COOKIE).toBeTruthy();
+  });
+
+  it("cuts at the fullwidth at sign too", () => {
+    expect(mk().labelOf({ email: "ann\uFF20example.com" })).toBe("ann");
   });
 
   it.each([["name"], ["preferred_username"], ["email"]])("cuts the label at the first @ whichever claim it came from: %s", (claim) => {
