@@ -66,10 +66,10 @@ Dependency order: `1 -> 2 -> 3 -> 4 -> 7 -> 8 -> 11`; `1 -> 5`; `2, 3, 5 -> 6`; 
 
 ## 8. Frontend: the Query tab (8 of 10, about 800 lines; starts after the designer has answered open question 8)
 
-- [ ] 8.1 `api.ts`, `types.ts`: `hints` on the run result and on the `query_too_expensive` error (validated shape: at most 4 indexes, strings of bounded length, numbers; anything else is ignored), kept with the widget's last answer; the widget's error sentence is unchanged (`canvas/error-codes.ts` is not touched)
-- [ ] 8.2 `canvas/query-tab.tsx`: the "Joins" row and the section "Make this query cheaper" (the design-system `CopyButton`, `<pre><code>` region, the texts of the `widget-inspector` delta, no Notice, no request), `messages.ts` for the texts, `canvas/canvas.css` for the region; the layout at 320 px and 480 px, light and dark
-- [ ] 8.3 Tests (`packages/frontend/test/query-tab-hints.test.tsx`): an index hint, a refusal with a view, Copy (exact text, no request), nothing to say, text not markup, the keyboard and the `a11y` job, no call but run, copy and export. **Security: the reproducing test** that a hint whose `sql` holds markup renders characters only and that the section sends no request
-- [ ] 8.4 `docs/ui.md` (the section, the Joins row), `pnpm check`, `pnpm build`, the `a11y` job and the layout check through `heavy.sh`
+- [x] 8.1 `api.ts`, `types.ts`: `hints` on the run result and on the `query_too_expensive` error (validated shape: at most 4 indexes, strings of bounded length, numbers; anything else is ignored), kept with the widget's last answer; the widget's error sentence is unchanged (`canvas/error-codes.ts` is not touched)
+- [x] 8.2 `canvas/query-tab.tsx`: the "Joins" row and the section "Make this query cheaper" (the design-system `CopyButton`, `<pre><code>` region, the texts of the `widget-inspector` delta, no Notice, no request), `messages.ts` for the texts, `canvas/canvas.css` for the region; the layout at 320 px and 480 px, light and dark
+- [x] 8.3 Tests (`packages/frontend/test/query-tab-hints.test.tsx`): an index hint, a refusal with a view, Copy (exact text, no request), nothing to say, text not markup, the keyboard and the `a11y` job, no call but run, copy and export. **Security: the reproducing test** that a hint whose `sql` holds markup renders characters only and that the section sends no request
+- [x] 8.4 `docs/ui.md` (the section, the Joins row), `pnpm check`, `pnpm build`, the `a11y` job and the layout check through `heavy.sh`
 
 ## 9. MySQL and MariaDB hook (9 of 10, about 1 200 lines; after `mysql-adapter` group 5 and after 3 and 7)
 

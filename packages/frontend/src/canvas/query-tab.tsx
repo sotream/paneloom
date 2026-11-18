@@ -8,6 +8,8 @@ import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import {
   CHANGE_BUTTON,
+  CHEAPER_HEADING,
+  CHEAPER_INTRO,
   CHOICES_EMPTY,
   CHOICES_HEADING,
   CHOICES_SUBTITLE,
@@ -17,14 +19,19 @@ import {
   EXPORT_HEADING,
   EXPORT_PREPARING,
   NOT_RUN,
+  VIEW_HINT_WHY,
   SET_MANUALLY,
   exportCut,
   exportDone,
   exportFailure,
   exportHelp,
+  indexHintLine,
+  indexHintWhy,
+  suggestedSqlLabel,
+  viewHintLine,
   setBy,
 } from "../messages.js";
-import type { RequestFilter, RunResult } from "../types.js";
+import type { Hints, RequestFilter, RunResult } from "../types.js";
 import { kpiValue } from "./money.js";
 import { periodText } from "./period.js";
 import { withAppliedPeriod } from "./effective.js";
@@ -36,6 +43,7 @@ export function QueryTab({
   version,
   widget,
   result,
+  hints,
   filters,
   onChangeNote,
   onChangeField,
@@ -46,6 +54,8 @@ export function QueryTab({
   version: number;
   widget: Widget;
   result: RunResult | undefined;
+  /** The suggested SQL held with the widget's last answer; the section is absent without it. */
+  hints?: Hints;
   /** The dashboard filters with a value: Copy for AI and Copy SQL carry them, so the text is that of what is on screen. */
   filters?: RequestFilter[];
   /** "Change" on an assumption: the sentence goes to the Ask AI box, scoped to this widget. */
@@ -125,6 +135,7 @@ export function QueryTab({
           <Row k="Source" v={sourceText} />
           <Row k="Period" v={periodText(shown)} />
           <Row k="Filters" v={details.filters.join("; ") || "None"} />
+          {details.joins !== null && <Row k="Joins" v={details.joins.replace(/^joined: /, "")} />}
           {result?.dashboardFilters && result.dashboardFilters.applied.length > 0 && <Row k="Dashboard filter" v={result.dashboardFilters.applied.map((a) => a.text).join("; ")} />}
           <Row k="Aggregation" v={details.aggregation} />
           {details.grouping !== null && <Row k="Grouping" v={details.grouping} />}
@@ -157,10 +168,32 @@ export function QueryTab({
         )}
       </section>
 
+      {widget.component !== "Filter" && hints && <CheaperSection hints={hints} tables={[widget.query.table, ...(widget.query.joins ?? []).map((j) => j.table)]} />}
+
       {widget.component !== "Filter" && <ExportSection key={widget.id} dashboardId={dashboardId} widgetId={widget.id} limit={widget.query.limit} filters={filters} />}
 
       <p className="help">This query is read-only: it runs on a read-only connection.</p>
     </div>
+  );
+}
+
+/** Suggested SQL for someone who can change the database: text only, copied by the button, never sent anywhere. */
+function CheaperSection({ hints, tables }: { hints: Hints; tables: string[] }) {
+  const block = (key: string, line: string, why: string, sql: string, label: string) => (
+    <div className="query-tab__hint" key={key}>
+      <p>{line}</p>
+      <p className="help">{why}</p>
+      <pre className="query-tab__sql" role="region" tabIndex={0} aria-label={suggestedSqlLabel(line)}><code>{sql}</code></pre>
+      <CopyButton label={label} size="sm" getText={() => sql} />
+    </div>
+  );
+  return (
+    <section aria-labelledby="qt-cheaper">
+      <h3 id="qt-cheaper">{CHEAPER_HEADING}</h3>
+      <p className="help">{CHEAPER_INTRO}</p>
+      {hints.indexes.map((h, i) => block(`i${i}`, indexHintLine(h.table, h.columns), indexHintWhy(h.table, h.rows), h.sql, "Copy index SQL"))}
+      {hints.view && block("view", viewHintLine(tables), VIEW_HINT_WHY, hints.view.sql, "Copy view SQL")}
+    </section>
   );
 }
 

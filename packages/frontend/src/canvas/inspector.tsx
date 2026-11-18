@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { InspectorPanel, Tabs, type PanelMode } from "@paneloom/design-system";
 import { useCan } from "../env.js";
-import type { Dashboard, RequestFilter, RunResult } from "../types.js";
+import type { Dashboard, Hints, RequestFilter, RunResult } from "../types.js";
 import { periodText } from "./period.js";
 import { withAppliedPeriod } from "./effective.js";
 import { QueryTab } from "./query-tab.js";
@@ -23,6 +23,7 @@ export function WidgetInspector({
   title,
   widget,
   result,
+  hints,
   filters,
   tab,
   mode,
@@ -40,6 +41,8 @@ export function WidgetInspector({
   widget: Widget;
   /** The last successful run of the widget, if there is one. */
   result?: RunResult | undefined;
+  /** Suggested SQL held with the widget's last answer (a run's, or a refusal's). */
+  hints?: Hints | undefined;
   /** The dashboard filters with a value, sent with Copy for AI and Copy SQL. */
   filters?: RequestFilter[] | undefined;
   tab: InspectorTab;
@@ -80,6 +83,7 @@ export function WidgetInspector({
             version={version}
             widget={widget}
             result={result}
+            {...(hints && { hints })}
             {...(filters && { filters })}
             {...(periodFocus?.widgetId === widget.id && { focusPeriod: periodFocus.n })}
             onChangeNote={onAsk}
