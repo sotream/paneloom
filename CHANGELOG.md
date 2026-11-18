@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Security audit L6 and L12 (`security-l6-l12`)
+
+- **L6:** a repair prompt no longer rebuilds its messages for every table count and issue count; the sizes are computed once (a wide schema took seconds, now milliseconds). The prompt is byte for byte the same.
+- **L12:** `GET /api/v1/dashboards`, `GET /api/v1/dashboards/{id}/versions` and `GET /api/v1/tokens` take `limit` (1 to 200, default 200) and `offset` and answer `next`. A dashboard keeps its newest 500 versions; older ones are deleted when a new one is saved. The app shows the first 200 rows of each list; paging in the UI is not built yet.
+
 ### Alerts and reports, the SMTP sender (`alerts-and-reports`, task 3.5)
 
 - **Not usable yet:** `notify/smtp.ts` sends one plain-text message per recipient through `nodemailer` (no file or URL access, verified TLS 1.2 or newer with the host name, one total deadline, `Auto-Submitted`, `Message-ID` from the delivery id) and returns a fixed class (`sent`, `4xx`, `5xx`, `timeout`, `network`, `tls`, `auth`, `unsafe_text`, `blocked`) and whether it is final, never the server's text. Tested against an in-process SMTP responder (STARTTLS, implicit TLS, AUTH PLAIN and LOGIN, refused recipients, a wrong certificate, a silent server).

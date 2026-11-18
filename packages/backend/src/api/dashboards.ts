@@ -8,7 +8,7 @@ import type { Route } from "./sources.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, insertDashboard, layoutSummary, readDocument, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
-import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid } from "./util.js";
+import { ApiError, actorOf, bodyObject, invalid, isRecord, isUuid, pageOf, pageRows } from "./util.js";
 
 type Params = { id: string; widgetId?: string; version?: string };
 
@@ -45,13 +45,16 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
     GET: async (req) => {
       const sourceId = (req.query as Record<string, unknown>)["sourceId"];
       if (sourceId !== undefined && !isUuid(sourceId)) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
-      const { rows } = await pool.query(
+      const page = pageOf(req.query);
+      const { rows: all } = await pool.query(
         `SELECT d.id, d.source_id, d.title, d.current_version, d.updated_at, v.document
            FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
-          ${sourceId === undefined ? "" : "WHERE d.source_id = $1"} ORDER BY d.updated_at DESC, d.id`,
-        sourceId === undefined ? [] : [sourceId],
+          ${sourceId === undefined ? "" : "WHERE d.source_id = $3"} ORDER BY d.updated_at DESC, d.id LIMIT $1 OFFSET $2`,
+        [page.limit + 1, page.offset, ...(sourceId === undefined ? [] : [sourceId])],
       );
+      const { rows, next } = pageRows(all, page);
       return {
+        next,
         dashboards: rows.map((r) => {
           // a stored document that no longer reads must not take the whole list down: it is listed with no thumbnail
           let summary: ReturnType<typeof layoutSummary> = { layout: [], widgetCount: 0 };
@@ -118,14 +121,17 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const wanted = (req.query as Record<string, unknown>)["widgetId"];
       if (wanted !== undefined && (typeof wanted !== "string" || !WIDGET_ID.test(wanted))) throw invalid([{ path: "/widgetId", message: "Must be a widget id." }]);
       // a widget's versions: those that changed it (a manual change or an AI edit) and the generation that created it
-      const { rows } = await pool.query(
+      const page = pageOf(req.query);
+      const { rows: all } = await pool.query(
         `SELECT version, reason, created_at, request, widget_id, change FROM dashboard_versions
           WHERE dashboard_id = $1
             AND ($2::text IS NULL OR change->>'widgetId' = $2 OR widget_id = $2 OR (reason = 'generate' AND document->'widgets' @> jsonb_build_array(jsonb_build_object('id', $2::text))))
-          ORDER BY version DESC`,
-        [d.id, wanted ?? null],
+          ORDER BY version DESC LIMIT $3 OFFSET $4`,
+        [d.id, wanted ?? null, page.limit + 1, page.offset],
       );
+      const { rows, next } = pageRows(all, page);
       return {
+        next,
         versions: rows.map((r) => ({
           version: r.version,
           reason: r.reason,
