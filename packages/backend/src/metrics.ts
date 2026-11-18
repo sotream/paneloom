@@ -5,12 +5,18 @@ import type pg from "pg";
 /** Prometheus text format, written by hand. Every label value comes from a fixed set. */
 
 const METHODS = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"];
-const KINDS = ["generate", "edit", "chat", "run", "export"];
+const KINDS = ["generate", "edit", "chat", "run", "export", "alert", "report"];
 const STATUSES = ["ok", "partial", "clarification", "failed", "rejected", "timeout", "unreachable", "conflict", "refused"];
 const QUERY_STATUSES = ["ok", "rejected", "timeout", "unreachable", "refused"];
 const GUARD_RESULTS = ["passed", "refused", "refused_extra", "unavailable"];
-const LIMITS = ["requests", "model", "source_test", "source_test_global", "auth_failures", "run_actor", "run_source", "export"];
-const BUDGETS = ["source_queries", "model_tokens"];
+const LIMITS = ["requests", "model", "source_test", "source_test_global", "auth_failures", "run_actor", "run_source", "export", "job_action"];
+const BUDGETS = ["source_queries", "model_tokens", "notify_email", "notify_email_recipient", "notify_webhook"];
+const JOB_KINDS = ["alert", "report"];
+const JOB_RUN_STATUSES = ["ok", "no_data", "partial", "error", "skipped"];
+const ALERT_STATES = ["triggered", "ok", "error"];
+const CHANNELS = ["email", "webhook"];
+const NOTIFY_STATUSES = ["sent", "retry", "failed", "blocked", "dropped", "suppressed"];
+const CLAIMS = ["claimed", "takeover", "lost"];
 const BUCKETS = [0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30];
 
 const pick = (value: string, allowed: readonly string[]): string => (allowed.includes(value) ? value : "other");
@@ -70,11 +76,20 @@ export class Metrics {
   private limited = new Counter("paneloom_rate_limited_total", "Requests refused by a rate limit.");
   private refused = new Counter("paneloom_budget_rejected_total", "Calls refused because a budget is spent.");
   private guarded = new Counter("paneloom_query_guard_total", "Widget statements checked by the query cost guard, by result.");
+  private jobRuns = new Counter("paneloom_job_runs_total", "Finished scheduled runs of alerts and reports by kind and status.");
+  private transitions = new Counter("paneloom_alert_transitions_total", "Alert state changes by the state entered.");
+  private notifications = new Counter("paneloom_notifications_total", "Notification attempts by channel and outcome.");
+  private claims = new Counter("paneloom_scheduler_claims_total", "Job claims by the scheduler by result.");
+  private lagSeconds = 0;
   private loop = monitorEventLoopDelay({ resolution: 20 });
 
   constructor(private readonly version: string) {
     this.loop.enable();
     for (const r of GUARD_RESULTS) this.guarded.inc({ result: r }, 0);
+    for (const k of JOB_KINDS) for (const st of JOB_RUN_STATUSES) this.jobRuns.inc({ kind: k, status: st }, 0);
+    for (const t of ALERT_STATES) this.transitions.inc({ to: t }, 0);
+    for (const c of CHANNELS) for (const st of NOTIFY_STATUSES) this.notifications.inc({ channel: c, status: st }, 0);
+    for (const r of CLAIMS) this.claims.inc({ result: r }, 0);
   }
 
   http(method: string, route: string, status: number, seconds: number): void {
@@ -85,7 +100,7 @@ export class Metrics {
   run(kind: string, status: string, seconds: number): void {
     this.runs.inc({ kind: pick(kind, KINDS), status: pick(status, STATUSES) });
     this.runDuration.observe({ kind: pick(kind, KINDS) }, seconds);
-    if (kind === "run" || kind === "export") this.queries.inc({ status: pick(status, QUERY_STATUSES) });
+    if (kind === "run" || kind === "export" || kind === "alert" || kind === "report") this.queries.inc({ status: pick(status, QUERY_STATUSES) });
   }
   modelTokens(input: number, output: number): void {
     if (input > 0) this.tokens.inc({ direction: "input" }, input);
@@ -97,6 +112,22 @@ export class Metrics {
   queryGuard(result: string): void {
     this.guarded.inc({ result: pick(result, GUARD_RESULTS) });
   }
+  jobRun(kind: string, status: string): void {
+    this.jobRuns.inc({ kind: pick(kind, JOB_KINDS), status: pick(status, JOB_RUN_STATUSES) });
+  }
+  alertTransition(to: string): void {
+    this.transitions.inc({ to: pick(to, ALERT_STATES) });
+  }
+  notification(channel: string, status: string): void {
+    this.notifications.inc({ channel: pick(channel, CHANNELS), status: pick(status, NOTIFY_STATUSES) });
+  }
+  schedulerClaim(result: string): void {
+    this.claims.inc({ result: pick(result, CLAIMS) });
+  }
+  /** How late the most overdue due job was at the last tick; 0 when none is due. */
+  schedulerLag(seconds: number): void {
+    this.lagSeconds = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+  }
   budgetRejected(budget: string): void {
     this.refused.inc({ budget: pick(budget, BUDGETS) });
   }
@@ -105,6 +136,8 @@ export class Metrics {
     const out = [
       ...this.requests.render(), ...this.duration.render(), ...this.runs.render(), ...this.runDuration.render(),
       ...this.tokens.render(), ...this.queries.render(), ...this.limited.render(), ...this.refused.render(), ...this.guarded.render(),
+      ...this.jobRuns.render(), ...this.transitions.render(), ...this.notifications.render(), ...this.claims.render(),
+      "# HELP paneloom_scheduler_lag_seconds How late the most overdue due job was at the last tick.", "# TYPE paneloom_scheduler_lag_seconds gauge", `paneloom_scheduler_lag_seconds ${this.lagSeconds}`,
       "# HELP paneloom_store_pool Connections of the internal store pool.", "# TYPE paneloom_store_pool gauge",
     ];
     if (pool) {
