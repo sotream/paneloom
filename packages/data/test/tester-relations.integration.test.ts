@@ -171,9 +171,10 @@ for (const t of targets) {
       for (const w of ["orders_card_fk", "orders_secret_fk", "orders_far_fk"]) expect(text, w).not.toContain(w);
     });
 
-    // MariaDB shows a foreign key in information_schema only to an account with a table-level privilege on the child table (SELECT, SHOW VIEW or REFERENCES):
-    // with column grants alone it lists none, so there is no relation (the check fails closed; MySQL and PostgreSQL list the ones whose key columns the account may read)
-    it(`an account with column grants sees the relations whose key columns it may read, and not the one whose key it may not${t.label === "mariadb" ? " (MariaDB: none, the server hides foreign keys from column grants)" : ""}`, async () => {
+    // The amended schema-introspection requirement (fk-joins-corrections-2): on MariaDB a foreign key is listed only when the account has a table-level privilege
+    // (SELECT, SHOW VIEW or REFERENCES) on the child table, so with column-level grants alone it is not listed and nothing is said about it; MySQL and PostgreSQL
+    // list the keys whose key columns the account may read.
+    it(`an account with column grants only: ${t.label === "mariadb" ? "MariaDB lists no relation of the child table (a table-level privilege is needed)" : "the relations whose key columns it may read are listed, and not the one whose key it may not"}`, async () => {
       const c = await t.adapter.connect({ url: t.url.replace("pt_reader", "pt_colreader"), ...(t.label === "postgres" ? { schema: "s" } : {}) });
       try {
         const s = await t.adapter.introspect(c, { relations: true });
