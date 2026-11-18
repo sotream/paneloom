@@ -364,9 +364,14 @@ describe("navigation", () => {
     await dk.context.close();
   });
 
-  it("the account menu: name, role, the token line, Settings and Sign out as items, keyboard and Escape", async () => {
+  // app-shell (app-navigation, "Account menu"): a menu button named "Account menu" showing the initial, with the name as its tooltip
+  it("the account menu: the initial and the name as tooltip; name, role, the token line, Settings and Sign out as items, keyboard and Escape", async () => {
     const { page, context } = await open("#/dashboards");
-    const btn = page.getByRole("button", { name: "Admin" });
+    const btn = page.getByRole("button", { name: "Account menu", exact: true });
+    expect(await btn.getAttribute("aria-haspopup")).toBe("menu");
+    expect(((await btn.textContent()) ?? "").trim()).toBe("A");
+    await btn.hover();
+    await page.getByRole("tooltip").filter({ hasText: "Admin" }).first().waitFor();
     await btn.focus();
     await page.keyboard.press("Enter");
     const menu = page.getByRole("menu");
