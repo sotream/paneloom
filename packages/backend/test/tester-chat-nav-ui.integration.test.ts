@@ -205,7 +205,7 @@ describe("the Ask AI panel", () => {
     await s.api("PUT", `/api/v1/dashboards/${d.id}`, { baseVersion: cur.version, dashboard: { ...cur.dashboard, widgets: [{ ...target, pinned: ["/props/title"] }, ...cur.dashboard.widgets.slice(1)] } });
     s.script([json({ outcome: "changes", text: "Done.", widget: { ...target, props: { ...target.props, title: "Other title" } } })]);
     const { page, context, requests } = await open(`#/dashboards/${d.id}`);
-    await page.getByRole("button", { name: `Show query of ${target.props.title}`, exact: true }).click();
+    await page.getByRole("button", { name: `Show query for ${target.props.title}`, exact: true }).click();
     const clear = panel(page).getByRole("button", { name: `Clear selected widget ${target.props.title}` });
     await clear.waitFor();
     await send(page, "Use the average");
@@ -276,7 +276,7 @@ describe("the Ask AI panel", () => {
     const { page, context } = await open(`#/dashboards/${d.id}`, { width: 1280 });
     await settle(page);
     const before = await page.locator(".canvas").boundingBox();
-    await page.getByRole("button", { name: `Show query of ${(D.widgets[0] as Any).props.title}`, exact: true }).click();
+    await page.getByRole("button", { name: `Show query for ${(D.widgets[0] as Any).props.title}`, exact: true }).click();
     const insp = page.getByRole("complementary", { name: (D.widgets[0] as Any).props.title });
     await insp.waitFor();
     await settle(page);
@@ -469,9 +469,9 @@ describe("navigation", () => {
     const kpi = D.widgets.find((w: Any) => w.component === "KpiCard") as Any;
     const order = (title: string) =>
       page.getByRole("group", { name: title }).first().locator('button, [role="separator"], hr').evaluateAll((els: HTMLElement[]) => els.map((e) => (e.getAttribute("role") === "separator" || e.tagName === "HR" ? "---" : (e.getAttribute("aria-label") ?? e.textContent ?? "").trim())));
-    expect((await order(line.props.title)).slice(0, 4)).toEqual(["Show as table", "---", `Show query of ${line.props.title}`, `Edit ${line.props.title}`]);
+    expect((await order(line.props.title)).slice(0, 4)).toEqual(["Show as table", "---", `Show query for ${line.props.title}`, `Edit ${line.props.title}`]);
     const k = await order(kpi.props.title);
-    expect(k.slice(0, 2)).toEqual([`Show query of ${kpi.props.title}`, `Edit ${kpi.props.title}`]);
+    expect(k.slice(0, 2)).toEqual([`Show query for ${kpi.props.title}`, `Edit ${kpi.props.title}`]);
     expect(k).not.toContain("---");
     await context.close();
   });

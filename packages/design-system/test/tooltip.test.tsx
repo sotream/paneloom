@@ -78,6 +78,12 @@ describe("Tooltip", () => {
     fireEvent.focus(screen.getByRole("button", { name: "Show query" }));
     expect(screen.getAllByRole("tooltip").map((t) => t.textContent)).toContain("Show query");
   });
+
+  it("a label-less ShowQuery with a longer accessible name keeps the tooltip \"Show query\"", () => {
+    render(<ShowQuery label={false} ariaLabel="Show query for Leads" />);
+    fireEvent.focus(screen.getByRole("button", { name: "Show query for Leads" }));
+    expect(screen.getByRole("tooltip").textContent).toBe("Show query");
+  });
 });
 
 describe("tooltip styles", () => {

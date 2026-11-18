@@ -26,7 +26,7 @@ function setup(o: { dashboard?: Dashboard; role?: "viewer" | "editor"; onAsk?: (
 }
 async function open(user: ReturnType<typeof setup>["user"], name = "Leads", label = name) {
   await waitFor(() => expect(screen.getByRole("region", { name }).querySelector('[data-state="ready"]')).toBeTruthy());
-  await user.click(screen.getByRole("button", { name: `Show query of ${label}` }));
+  await user.click(screen.getByRole("button", { name: `Show query for ${label}` }));
   return screen.getByRole("complementary", { name });
 }
 /** The rows of the Choices list: text, badge text. */

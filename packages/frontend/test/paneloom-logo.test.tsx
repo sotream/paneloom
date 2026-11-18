@@ -170,8 +170,8 @@ describe("the first-run screen", () => {
     const logo = document.querySelector("#paneloom-p")!;
     expect(h1.compareDocumentPosition(logo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(logo.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Connect PostgreSQL" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Upload CSV" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Connect database" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Upload CSV file" })).toBeTruthy();
   });
 
   it("is not on a screen with sources, nor on any other route, nor in the top bar", async () => {
@@ -205,7 +205,7 @@ describe("the first-run screen", () => {
     await screen.findByRole("heading", { level: 2, name: "Add your data" });
     const first = document.querySelector("#paneloom-p")!;
 
-    await user.click(screen.getByRole("button", { name: "Upload CSV" }));
+    await user.click(screen.getByRole("button", { name: "Upload CSV file" }));
     await screen.findByRole("dialog", { name: "Upload CSV" });
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());

@@ -34,7 +34,7 @@ function setup(o: { dashboard?: Dashboard; role?: "viewer" | "editor"; onAsk?: (
 }
 async function open(user: ReturnType<typeof setup>["user"]) {
   await within(screen.getByRole("region", { name: "Leads" })).findByText("30");
-  await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+  await user.click(screen.getByRole("button", { name: "Show query for Leads" }));
   return screen.getByRole("complementary", { name: "Leads" });
 }
 
@@ -63,6 +63,26 @@ describe("the Query tab", () => {
     await waitFor(() => expect(spy).toHaveBeenCalledWith("SQL TEXT"));
     await waitFor(() => expect(api.callsTo("POST", copy)).toHaveLength(2));
     expect(await within(panel).findAllByText("Copied")).toHaveLength(2);
+  });
+
+  it("Copy SQL is a ghost s button with the copy icon; Copy for AI keeps its border", async () => {
+    const { user } = setup();
+    const panel = await open(user);
+    const sql = within(panel).getByRole("button", { name: /Copy SQL/ });
+    expect(sql.className).toContain("pl-button--ghost");
+    expect(sql.className).toContain("pl-button--s");
+    expect(sql.querySelector("svg")).toBeTruthy();
+    expect(within(panel).getByRole("button", { name: /Copy for AI/ }).className).toContain("pl-button--secondary");
+  });
+
+  it("the SQL is a focusable, named scroll region", async () => {
+    const { user } = setup();
+    const panel = await open(user);
+    const region = within(panel).getByRole("region", { name: "Query text" });
+    expect(region.tagName).toBe("PRE");
+    expect(region.getAttribute("tabindex")).toBe("0");
+    region.focus();
+    expect(document.activeElement).toBe(region);
   });
 
   it("a dashboard filter: its own row, and Copy carries the chosen filters", async () => {
@@ -129,7 +149,7 @@ describe("the Query tab", () => {
   it("a widget without assumptions and without a direction shows the empty sentence", async () => {
     const { user } = setup();
     await within(screen.getByRole("region", { name: "Leads" })).findByText("30");
-    await user.click(screen.getByRole("button", { name: "Show query of Leads per month" }));
+    await user.click(screen.getByRole("button", { name: "Show query for Leads per month" }));
     const panel = screen.getByRole("complementary", { name: "Leads per month" });
     expect(within(panel).getByText("What AI decided and what you set. Check these first.")).toBeTruthy();
     expect(within(panel).getByText("Nothing to check here.")).toBeTruthy();
@@ -148,7 +168,7 @@ describe("the Query tab", () => {
   it("without a run result the SQL and parameters say so, while details and Copy for AI work", async () => {
     const { user, api } = setup({ answer: (a) => a.on("POST", run("leads-total"), { status: 500, body: { error: "x" } }) });
     await screen.findByRole("alert");
-    await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+    await user.click(screen.getByRole("button", { name: "Show query for Leads" }));
     const panel = screen.getByRole("complementary", { name: "Leads" });
     expect(within(panel).getAllByText("Run the widget to see its SQL.")).toHaveLength(2);
     expect(within(panel).getByText("Aggregation")).toBeTruthy();
@@ -182,7 +202,7 @@ describe("the Query tab, more", () => {
   it("only a KPI card has a direction", async () => {
     const { user } = setup();
     await within(screen.getByRole("region", { name: "Leads" })).findByText("30");
-    await user.click(screen.getByRole("button", { name: "Show query of Leads per month" }));
+    await user.click(screen.getByRole("button", { name: "Show query for Leads per month" }));
     const panel = screen.getByRole("complementary", { name: "Leads per month" });
     expect(lines(panel)).toEqual([]);
     expect(within(panel).getByText("Nothing to check here.")).toBeTruthy();

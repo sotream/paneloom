@@ -23,6 +23,12 @@ it("the new-source wash is accent-wash, in SourceCard (the design system), and h
   expect(ui).not.toContain("list-item--new");
 });
 
-it("a long SQL line wraps", () => {
-  expect(canvas).toMatch(/\.query-tab__sql \{[^}]*white-space: pre-wrap/);
+it("a long SQL line scrolls sideways and never breaks mid-word, with an edge shadow", () => {
+  const rule = canvas.match(/\.query-tab__sql \{[^}]*\}/)![0];
+  expect(rule).toMatch(/white-space: pre;/);
+  expect(rule).toMatch(/overflow-x: auto/);
+  expect(rule).toMatch(/overflow-wrap: normal/);
+  expect(rule).not.toMatch(/anywhere|break-all|break-word|pre-wrap/);
+  expect(rule).toMatch(/no-repeat local/);
+  expect(rule).toMatch(/no-repeat scroll/);
 });

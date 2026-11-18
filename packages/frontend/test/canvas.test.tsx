@@ -326,7 +326,7 @@ describe("components", () => {
     const toggle = within(s).getByRole("button", { name: "Show as table" });
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     // the header buttons: the one that changes the view in place first, then (after a divider) Show query and Edit
-    expect(within(s).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent).slice(0, 2)).toEqual(["Show as table", "Show query of Leads per month"]);
+    expect(within(s).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent).slice(0, 2)).toEqual(["Show as table", "Show query for Leads per month"]);
     await user.click(toggle);
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
     const table = within(s).getByRole("table");
