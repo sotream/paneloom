@@ -1,0 +1,8 @@
+/* The measures of the app shell's components (the designer's component descriptions, Figma 18 November) that no token carries; written once here, as chat.css does for the panel.
+   The 1200 px page is the token `--layout-max-page` (in the export since 2026-11-18); the 56 px bar is `--pl-topbar` (chat.css) and the 28 and 32 px controls are `--size-control-*`. */
+:root {
+  --pl-card-min: 320px; /* a card column is at least this wide: three of 384 in the 1200 page, two at 800, one at 600 */
+  --pl-source-card-min: 200px; /* a source card is at least this high */
+  --pl-thumb-ratio: 16 / 10; /* the layout thumbnail's frame (384 x 240 at three columns) */
+  --pl-empty-max: 440px; /* the widest an empty state grows */
+}
