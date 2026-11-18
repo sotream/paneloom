@@ -51,12 +51,12 @@ describe("the conversation helpers", () => {
 
 describe("the inspector rule", () => {
   it("the inspector sits beside the canvas only while the canvas keeps 600 px (review item 6)", () => {
-    // window - panel - 32 page padding - 400 inspector >= 600
-    expect(pushFrom(0)).toBe(1032);
-    expect(pushFrom(48)).toBe(1080);
-    expect(pushFrom(340)).toBe(1372);
+    // window - panel - 48 page padding (space-6 on each side) - 400 inspector >= 600
+    expect(pushFrom(0)).toBe(1048);
+    expect(pushFrom(48)).toBe(1096);
+    expect(pushFrom(340)).toBe(1388);
     expect(1280 >= pushFrom(340)).toBe(false);
-    expect(1372 >= pushFrom(340) && 1371 < pushFrom(340)).toBe(true);
+    expect(1388 >= pushFrom(340) && 1387 < pushFrom(340)).toBe(true);
   });
 });
 

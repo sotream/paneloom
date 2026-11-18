@@ -81,7 +81,7 @@ describe("sign-in and session", () => {
   it("sign out clears the token", async () => {
     const api = signedInApi();
     const { store, user } = renderApp(api, { hash: "#/settings/general" });
-    await user.click(screen.getByRole("button", { name: "Account" }));
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
     expect(store.length).toBe(0);
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
@@ -103,7 +103,7 @@ describe("layout and routing", () => {
       expect(link.getAttribute("aria-current")).toBe("page");
       expect(nav.querySelectorAll("[aria-current]")).toHaveLength(1);
     }
-    await user.click(screen.getByRole("button", { name: "Account" }));
+    await user.click(screen.getByRole("button", { name: "Account menu" }));
     await user.click(screen.getByRole("menuitem", { name: "Settings" }));
     const h1 = await screen.findByRole("heading", { level: 1, name: "Settings" });
     await waitFor(() => expect(document.activeElement).toBe(h1));
@@ -116,7 +116,7 @@ describe("layout and routing", () => {
     const { user } = renderApp(api, { hash: "#/sources" });
     const b = screen.getByRole("link", { name: "New dashboard" });
     expect(b.className).toContain("pl-button--primary");
-    expect(b.closest(".topbar-end")).not.toBeNull();
+    expect(b.closest(".pl-appnav__actions")).not.toBeNull();
     await user.click(b);
     expect(await screen.findByRole("heading", { name: "New dashboard" })).toBeTruthy();
     expect(window.location.hash).toBe("#/dashboards/new");
@@ -181,11 +181,11 @@ describe("the top bar stays mounted when the page changes", () => {
     const api = signedInApi();
     api.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
     const { user } = renderApp(api, { hash: "#/dashboards" });
-    const header = document.querySelector("header.topbar");
+    const header = document.querySelector(".topbar > header");
     const nav = screen.getByRole("navigation", { name: "Main" });
     await user.click(within(nav).getByRole("link", { name: "Sources" }));
     expect(await screen.findByRole("heading", { level: 1, name: "Sources" })).toBeTruthy();
-    expect(document.querySelector("header.topbar")).toBe(header);
+    expect(document.querySelector(".topbar > header")).toBe(header);
     expect(screen.getByRole("navigation", { name: "Main" })).toBe(nav);
   });
 });
@@ -202,13 +202,13 @@ describe("narrow screens", () => {
     try {
       const { user } = renderApp(signedInApi(), { hash: "#/settings/general" });
       expect(screen.queryByRole("link", { name: "Dashboards" })).toBeNull();
-      expect(screen.queryByRole("button", { name: "Account" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Account menu" })).toBeNull();
       const menu = screen.getByRole("button", { name: "Menu" });
       expect(menu.getAttribute("aria-expanded")).toBe("false");
       await user.click(menu);
       expect(menu.getAttribute("aria-expanded")).toBe("true");
       expect(screen.getByRole("link", { name: "Dashboards" })).toBeTruthy();
-      expect(screen.getByRole("button", { name: "Account" })).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Account menu" })).toBeTruthy();
     } finally {
       window.matchMedia = real;
     }

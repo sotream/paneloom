@@ -12,7 +12,8 @@ import { SignIn, type SignInMode } from "./screens/SignIn.js";
 import { SourceOverview } from "./screens/SourceOverview.js";
 import { Sources } from "./screens/Sources.js";
 import { setCreating } from "./new-dashboard.js";
-import { AccountMenu, NewDashboardTop, SectionNav, ThemeToggle, sectionOf } from "./topbar.js";
+import { AppNav } from "@paneloom/design-system";
+import { AccountMenu, NewDashboardTop, SectionLinks, ThemeToggle, sectionOf } from "./topbar.js";
 import { RouteView } from "./route-view.js";
 import { BrandP, Button, NavigatedContext, Screen, Skeleton } from "./ui/index.js";
 import type { Me } from "./types.js";
@@ -190,7 +191,6 @@ function Shell({ hash, me, withToken, onSignOut, onNavigate }: { hash: string; m
   const [open, setOpen] = useState(false);
   const [clicks, setClicks] = useState(0);
   useEffect(() => setOpen(false), [hash]);
-  const showLinks = !narrow || open;
   // a click on a link to the page that is already open reloads it and gives its heading focus; another page mounts by itself
   const navigate = (href: string) => {
     onNavigate();
@@ -209,19 +209,34 @@ function Shell({ hash, me, withToken, onSignOut, onNavigate }: { hash: string; m
       >
         Skip to content
       </a>
-      <header className="topbar">
-        <span className="brand">
-          <BrandP />
-          Paneloom
-        </span>
-        {narrow && (
-          <Button aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>
-            Menu
-          </Button>
-        )}
-        {showLinks && (
-          <div className={narrow ? "topbar-panel narrow" : "topbar-panel"}>
-            <SectionNav active={sectionOf(route)} narrow={narrow} onNavigate={navigate} />
+      <div className="topbar">
+        <AppNav
+          logo={
+            <span className="brand">
+              <BrandP />
+              Paneloom
+            </span>
+          }
+          links={narrow ? undefined : <SectionLinks active={sectionOf(route)} onNavigate={navigate} />}
+          actions={
+            narrow ? (
+              <Button aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>
+                Menu
+              </Button>
+            ) : (
+              <>
+                <NewDashboardTop onNavigate={navigate} />
+                <ThemeToggle />
+                <AccountMenu me={me} withToken={withToken} onNavigate={navigate} onSignOut={onSignOut} />
+              </>
+            )
+          }
+        />
+        {narrow && open && (
+          <div className="topbar-panel">
+            <nav id="main-nav" aria-label="Main">
+              <SectionLinks active={sectionOf(route)} onNavigate={navigate} />
+            </nav>
             <div className="topbar-end">
               <NewDashboardTop onNavigate={navigate} />
               <ThemeToggle />
@@ -229,7 +244,7 @@ function Shell({ hash, me, withToken, onSignOut, onNavigate }: { hash: string; m
             </div>
           </div>
         )}
-      </header>
+      </div>
       <RouteView routeKey={routeKey(route)}>
         <Screens route={route} key={clicks} />
       </RouteView>

@@ -13,6 +13,8 @@ function api() {
   return a;
 }
 
+const nav = readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/app-nav.css"), "utf8");
+
 describe("page transition", () => {
   afterEach(() => {
     document.documentElement.style.removeProperty("--motion-duration-fast");
@@ -26,7 +28,7 @@ describe("page transition", () => {
     const view = document.querySelector(".route-view")!;
     await screen.findByRole("heading", { level: 1, name: "Dashboards" });
     expect(view.getAttribute("data-phase")).toBe("idle");
-    const header = document.querySelector("header.topbar");
+    const header = document.querySelector(".topbar > header");
     await user.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Sources" }));
     await waitFor(() => expect(view.getAttribute("data-phase")).toBe("exit"));
     // while it fades out, the old page is still the one shown
@@ -34,7 +36,7 @@ describe("page transition", () => {
     await waitFor(() => expect(view.getAttribute("data-phase")).toBe("enter"));
     expect(screen.getByRole("heading", { level: 1, name: "Sources" })).toBeTruthy();
     await waitFor(() => expect(view.getAttribute("data-phase")).toBe("idle"));
-    expect(document.querySelector("header.topbar")).toBe(header);
+    expect(document.querySelector(".topbar > header")).toBe(header);
   });
 
   it("a dashboard that was just built becomes its own page without a fade", async () => {
@@ -52,14 +54,15 @@ describe("page transition", () => {
     try {
       const { user } = renderApp(api(), { hash: "#/dashboards" });
       await screen.findByRole("heading", { name: "Dashboards" });
-      const line = () => document.querySelector<HTMLElement>(".nav-line")!;
+      const line = () => document.querySelector<HTMLElement>(".pl-appnav__line")!;
       expect(line().getAttribute("data-fading")).toBe("false");
       const a = document.querySelector<HTMLElement>('a[aria-current="page"]')!;
       Object.defineProperty(HTMLElement.prototype, "offsetLeft", { configurable: true, get() { return this === a ? 0 : 120; } });
       await user.click(screen.getByRole("link", { name: "Sources" }));
       await waitFor(() => expect(line().getAttribute("data-fading")).toBe("true"));
       expect(line().style.transform).toBe("translateX(0px)"); // still at the old place
-      fireEvent.transitionEnd(line());
+      // React listens to the prefixed name in jsdom, to `animationend` in a browser: send both
+      for (const type of ["animationend", "webkitAnimationEnd"]) fireEvent(line(), new Event(type, { bubbles: true }));
       await waitFor(() => expect(line().getAttribute("data-fading")).toBe("false"));
       expect(line().style.transform).toBe("translateX(120px)");
     } finally {
@@ -73,7 +76,7 @@ describe("page transition", () => {
     expect(css).toMatch(/\[data-phase="enter"\] \{ animation: pl-in-rise var\(--motion-duration-base\)/);
     const motion = readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/motion.css"), "utf8");
     expect(motion).toMatch(/@keyframes pl-in-rise \{ from \{ opacity: 0; transform: translateY\(var\(--pl-enter-y, 4px\)\); \}/);
-    expect(css).toMatch(/\.nav-line\[data-ready="true"\] \{[^}]*transition: transform var\(--motion-duration-fast\)[^}]*width var\(--motion-duration-fast\)/);
+    expect(nav).toMatch(/\.pl-appnav__line\[data-ready="true"\] \{[^}]*transition: transform var\(--motion-duration-fast\)[^}]*width var\(--motion-duration-fast\)/);
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce) {\n  .route-view"));
     expect(reduced).toMatch(/animation: pl-in-fade var\(--motion-duration-fast\)/);
     expect(reduced.split("}")[0]).not.toContain("rise");
@@ -82,9 +85,10 @@ describe("page transition", () => {
   });
 
   it("the CSS under reduced motion: the line does not slide (opacity only), and these hover and focus selectors carry a token transition", () => {
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.nav-line\[data-ready="true"\] \{ transition: opacity var\(--motion-duration-fast\)/);
-    expect(css).toMatch(/\.nav-line\[data-fading="true"\] \{ opacity: 0; \}/);
-    expect(css).toMatch(/\.topbar nav a \{[^}]*transition: color var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
+    // the line of AppNav (design system): no transition of transform or width under reduced motion, a fade out and in over fast (keyframes of motion.css)
+    expect(nav).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.pl-appnav__line\[data-ready="true"\] \{ transition: none; \}/);
+    expect(nav).toMatch(/\.pl-appnav__line\[data-fading="true"\] \{ animation: pl-out-fade var\(--motion-duration-fast\)/);
+    expect(nav).toMatch(/\.pl-nav-item \{[^}]*transition: color var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
     expect(css).toMatch(/\.dcard__menu \{[^}]*transition: opacity var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
     expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.dcard \{ transition: box-shadow/);
     const canvas = readFileSync(resolve(import.meta.dirname, "../src/canvas/canvas.css"), "utf8");

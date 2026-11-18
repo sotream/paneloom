@@ -182,8 +182,9 @@ export function Dashboard({ id }: { id?: string }) {
       )}
       <Screen
         title={id ? (shown?.title ?? "Dashboard") : "New dashboard"}
-        {...(id && { back: <a href="#/dashboards">‹ Dashboards</a> })}
-        {...(id && shown && { meta: header.meta, actions: header.actions, titleEditor: header.titleEditor })}
+        width="canvas"
+        {...(id && { back: { label: "Dashboards", href: "#/dashboards" } })}
+        {...(id && shown && { meta: header.meta, menu: header.actions, titleEditor: header.titleEditor })}
       >
         {id && header.overlays}
         {sources.state === "loading" && <Skeleton label="Loading sources..." />}

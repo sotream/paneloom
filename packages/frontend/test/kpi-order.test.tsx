@@ -73,12 +73,16 @@ describe("KPI polarity", () => {
 
 describe("navigation links", () => {
   const css = readFileSync(resolve(import.meta.dirname, "../src/ui/ui.css"), "utf8");
-  const rule = (selector: string) => css.split("\n").find((l) => l.startsWith(`${selector} {`)) ?? "";
+  // the links and their line are AppNav and NavItem of the design system
+  const nav = readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/app-nav.css"), "utf8");
+  const dsRule = (selector: string) => nav.split("\n").find((l) => l.startsWith(`${selector} {`)) ?? "";
   it("the current section has a 2 px accent line under it, not a filled pill", () => {
-    expect(rule('.topbar nav a[aria-current="page"]')).not.toContain("background");
-    expect(rule(".topbar nav a")).not.toContain("accent");
-    expect(rule(".nav-line")).toContain("height: 2px");
-    expect(rule(".nav-line")).toContain("background: var(--color-accent-fill)");
-    expect(rule('.nav-line[data-ready="true"]')).toContain("var(--motion-duration-fast)");
+    expect(nav).toContain(".pl-nav-item:hover, .pl-nav-item[aria-current=\"page\"] { color: var(--color-text-default); }");
+    expect(dsRule(".pl-nav-item")).not.toContain("accent");
+    expect(dsRule(".pl-nav-item")).not.toContain("background");
+    expect(dsRule(".pl-appnav__line")).toContain("height: var(--border-width-emphasis)");
+    expect(dsRule(".pl-appnav__line")).toContain("background: var(--color-accent-fill)");
+    expect(dsRule('.pl-appnav__line[data-ready="true"]')).toContain("var(--motion-duration-fast)");
+    expect(css).not.toContain(".nav-line");
   });
 });

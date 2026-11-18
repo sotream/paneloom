@@ -47,6 +47,13 @@ describe("NavItem and AppNav", () => {
     expect(container.querySelector(".pl-appnav__line")!.getAttribute("data-on")).toBe("false");
   });
 
+  it("without `links` the bar draws no navigation and no line (the app shows its links elsewhere)", () => {
+    const { container } = render(<AppNav logo={<span>Paneloom</span>} actions={<Button>Menu</Button>} />);
+    expect(screen.queryByRole("navigation")).toBeNull();
+    expect(container.querySelector(".pl-appnav__line")).toBeNull();
+    expect(screen.getByRole("button", { name: "Menu" })).toBeTruthy();
+  });
+
   it("the bar is 56 high with a 1 px border-default bottom line and space-6 at its sides", () => {
     const css = readStyle("app-nav.css");
     expect(css).toMatch(/\.pl-appnav \{[^}]*height: var\(--pl-topbar\)[^}]*padding: 0 var\(--space-6\)[^}]*border-bottom: 1px solid var\(--color-border-default\)/);
@@ -103,6 +110,12 @@ describe("PageHeader", () => {
     expect(order[2]).toContain("pl-menu__button");
     expect(order[3]).toContain("pl-page-header__meta");
     expect(container.querySelector(".pl-page-header__meta")!.textContent).toBe("Sales CRM · 7 widgets · Updated now");
+  });
+
+  it("`titleEditor` takes the place of the h1", () => {
+    render(<PageHeader level="nested" title="Sales" titleEditor={<input aria-label="Dashboard title" />} parent={{ label: "Dashboards", href: "#/d" }} />);
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.getByRole("textbox", { name: "Dashboard title" })).toBeTruthy();
   });
 
   it("the ⋯ is drawn only with a menu", () => {

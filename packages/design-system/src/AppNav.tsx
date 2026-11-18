@@ -4,8 +4,8 @@ import { useReducedMotion } from "./presence.js";
 export type AppNavProps = {
   /** The brand: the static P and "Paneloom" in `title`. */
   logo: ReactNode;
-  /** The `NavItem`s. The one with `selected` gets the moving line. */
-  links: ReactNode;
+  /** The `NavItem`s. The one with `selected` gets the moving line. Leave it out and no navigation is drawn (the app shows the links elsewhere, for example in a menu on a narrow window). */
+  links?: ReactNode;
   /** At the right: the primary New dashboard button, the theme toggle, the account control. */
   actions?: ReactNode;
   /** The accessible name of the links' navigation. Default "Main". */
@@ -59,18 +59,20 @@ export function AppNav({ logo, links, actions, linksLabel = "Main" }: AppNavProp
   return (
     <header className="pl-appnav">
       <div className="pl-appnav__logo pl-t-title">{logo}</div>
-      <nav ref={nav} className="pl-appnav__links" aria-label={linksLabel}>
-        {links}
-        <span
-          className="pl-appnav__line"
-          aria-hidden="true"
-          data-on={line ? "true" : "false"}
-          data-ready={ready}
-          data-fading={moving}
-          onAnimationEnd={() => moving && setShown(target)}
-          style={line ? { transform: `translateX(${line.left}px)`, width: line.width } : undefined}
-        />
-      </nav>
+      {links !== undefined && links !== null && (
+        <nav ref={nav} className="pl-appnav__links" aria-label={linksLabel}>
+          {links}
+          <span
+            className="pl-appnav__line"
+            aria-hidden="true"
+            data-on={line ? "true" : "false"}
+            data-ready={ready}
+            data-fading={moving}
+            onAnimationEnd={() => moving && setShown(target)}
+            style={line ? { transform: `translateX(${line.left}px)`, width: line.width } : undefined}
+          />
+        </nav>
+      )}
       <div className="pl-appnav__actions">{actions}</div>
     </header>
   );
