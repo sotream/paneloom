@@ -6,6 +6,7 @@ import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
 import { checkDocument, insertAudit, introspect, wantsRelations } from "./access.js";
 import { adapterFor, type ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
+import { visibleDashboards } from "./grants.js";
 import { addVersion, dashboardView, findDashboard, findSource, getSettings, hasHeldWidget, insertDashboard, layoutSummary, readDocument, sourceOfAuthorized, type VersionChange } from "./store.js";
 import { applyFilters, parseFilters } from "./dashboard-filters.js";
 import { callerOf, executeWidget } from "./execute-widget.js";
@@ -47,11 +48,13 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       const sourceId = (req.query as Record<string, unknown>)["sourceId"];
       if (sourceId !== undefined && !isUuid(sourceId)) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
       const page = pageOf(req.query);
+      // the visibility predicate is in the WHERE, before ORDER BY ... LIMIT/OFFSET: a page is filled with visible rows and `next` is over them
+      const vis = req.actor === null ? { sql: "FALSE", params: [] as unknown[] } : visibleDashboards(req.actor, "view", "d", sourceId === undefined ? 3 : 4);
       const { rows: all } = await pool.query(
-        `SELECT d.id, d.source_id, d.title, d.current_version, d.updated_at, v.document
+        `SELECT d.id, d.source_id, d.title, d.current_version, d.updated_at, d.access, v.document
            FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
-          ${sourceId === undefined ? "" : "WHERE d.source_id = $3"} ORDER BY d.updated_at DESC, d.id LIMIT $1 OFFSET $2`,
-        [page.limit + 1, page.offset, ...(sourceId === undefined ? [] : [sourceId])],
+          WHERE ${sourceId === undefined ? "" : "d.source_id = $3 AND "}${vis.sql} ORDER BY d.updated_at DESC, d.id LIMIT $1 OFFSET $2`,
+        [page.limit + 1, page.offset, ...(sourceId === undefined ? [] : [sourceId]), ...vis.params],
       );
       const { rows, next } = pageRows(all, page);
       return {
@@ -64,7 +67,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
           } catch {
             // see above
           }
-          return { id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, updatedAt: (r.updated_at as Date).toISOString(), ...summary };
+          return { id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, updatedAt: (r.updated_at as Date).toISOString(), restricted: r.access === "restricted", ...summary };
         }),
       };
     },
