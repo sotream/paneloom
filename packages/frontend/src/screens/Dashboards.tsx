@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DashboardCard, EmptyState, LayoutGridIcon, LinkIcon, TrashIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
@@ -22,6 +22,17 @@ export function Dashboards() {
   const [error, setError] = useState<string>();
   // the card whose title is being edited, and the one whose action failed
   const [renaming, setRenaming] = useState<string>();
+  // the title's link takes focus back once the input is gone: in a layout effect after the commit that shows the link (a frame later is a race with whoever checks focus)
+  const refocus = useRef<string | undefined>(undefined);
+  const endRename = (id: string) => {
+    refocus.current = id;
+    setRenaming(undefined);
+  };
+  useLayoutEffect(() => {
+    if (renaming !== undefined || refocus.current === undefined) return;
+    document.querySelector<HTMLElement>(`.pl-dcard__link[href="#/dashboards/${encodeURIComponent(refocus.current)}"]`)?.focus();
+    refocus.current = undefined;
+  }, [renaming]);
   const [actionError, setActionError] = useState<string>();
 
   /** Rename saves a new version with `PUT`, Duplicate stores a copy with `POST` and opens it: the same two calls as the dashboard page's menu. */
@@ -35,7 +46,7 @@ export function Dashboards() {
     } catch (e) {
       setActionError(e instanceof ApiError && e.status === 409 ? SETTINGS_CONFLICT : errorText(e));
     }
-    setRenaming(undefined);
+    endRename(id);
   }
   async function duplicate(id: string) {
     setActionError(undefined);
@@ -94,7 +105,7 @@ export function Dashboards() {
                     </time>
                   }
                   menu={<CardMenu summary={d} editor={editor} onRename={() => setRenaming(d.id)} onDuplicate={() => void duplicate(d.id)} onDelete={() => setTarget({ id: d.id, title: d.title })} />}
-                  renaming={renaming === d.id ? <CardRename id={d.id} title={d.title} onSave={(t) => void rename(d.id, t)} onCancel={() => setRenaming(undefined)} /> : undefined}
+                  renaming={renaming === d.id ? <CardRename title={d.title} onSave={(t) => void rename(d.id, t)} onCancel={() => endRename(d.id)} /> : undefined}
                 />
               </li>
             ))}
@@ -161,7 +172,7 @@ function CardMenu({ summary, editor, onRename, onDuplicate, onDelete }: { summar
 }
 
 /** The card's title as an input: Enter saves, Escape or leaving the field cancels; focus goes back to the title's link. */
-function CardRename({ id, title, onSave, onCancel }: { id: string; title: string; onSave: (title: string) => void; onCancel: () => void }) {
+function CardRename({ title, onSave, onCancel }: { title: string; onSave: (title: string) => void; onCancel: () => void }) {
   const [draft, setDraft] = useState(title);
   const input = useRef<HTMLInputElement>(null);
   const done = useRef(false);
@@ -169,8 +180,6 @@ function CardRename({ id, title, onSave, onCancel }: { id: string; title: string
     input.current?.focus();
     input.current?.select();
   }, []);
-  // the field is gone: focus goes back to the title's link
-  useEffect(() => () => void requestAnimationFrame(() => document.querySelector<HTMLElement>(`.pl-dcard__link[href="#/dashboards/${encodeURIComponent(id)}"]`)?.focus()), [id]);
   const t = draft.trim();
   return (
     <input
