@@ -269,6 +269,26 @@
           "WEB": "var(--color-status-error-hover)"
         }
       }
+    },
+    "status-success": {
+      "$type": "color",
+      "$value": "#4cb883",
+      "$description": "UI success state (Notice tone=success: test connection passed). Same value as data/semantic-favourable, kept separate: data colours never enter UI chrome.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--color-status-success)"
+        }
+      }
+    },
+    "status-warning": {
+      "$type": "color",
+      "$value": "#f0a040",
+      "$description": "UI warning state (Notice tone=warning: partial build). Same value as data/semantic-threshold, kept separate: data colours never enter UI chrome.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--color-status-warning)"
+        }
+      }
     }
   }
 }
