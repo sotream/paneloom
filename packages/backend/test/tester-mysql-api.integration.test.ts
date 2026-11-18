@@ -87,9 +87,9 @@ beforeAll(async () => {
   await q("CREATE VIEW `pt_shop`.`won` AS SELECT `id` FROM `pt_shop`.`leads` WHERE `stage` = 'won'");
   await createFixtures();
   // the same rows as the PostgreSQL fixture crm.leads
-  const u = new URL(SRC_URL);
+  // read as the fixture's reader through SRC_URL (built by the harness from TEST_DATABASE_URL), so no admin user is named here
   const pg = (await import("pg")).default;
-  const pc = new pg.Client({ host: u.hostname, port: Number(u.port), user: "postgres", password: new URL(process.env.TEST_DATABASE_URL!).password, database: "pa_src" });
+  const pc = new pg.Client({ connectionString: SRC_URL });
   await pc.connect();
   const rows = (await pc.query("SELECT id, name, stage, amount, created_at, closed FROM crm.leads ORDER BY id")).rows;
   await pc.end();
