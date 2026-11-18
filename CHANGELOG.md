@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### An abort before the query is on the wire (`mysql-adapter`, Cancel)
+
+- **Fixed:** on MySQL and MariaDB an abort that arrives while the session setup statements or `START TRANSACTION READ ONLY` are still pending was not honoured: a `KILL QUERY` cannot stop a statement the server has not received, so the run ended at `timeoutMs` as `timeout`. The adapter now destroys that connection itself, never returns it to the pool (its slot is freed and the next query gets a fresh session with the session statements and the read-only transaction as always) and rejects `cancelled` at once. A running query is still stopped with `KILL QUERY`. The tester's tests for both cases, on the three servers, are plain tests now (they were `it.fails`).
+
 ### Two findings of the fk-joins eval: the shop seed's `regions.market` and the chain rule (`fk-joins-corrections-5`)
 
 The billed run of the 15 join cases passed 65 of 75 runs (86.7%); two cases were below 3 of 5, and a diagnostic with the raw answers found one cause each.
