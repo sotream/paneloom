@@ -19,7 +19,7 @@ Dependency order: `1 -> 2 -> 3`; `4` with each of `1` to `3`; `5` after `2`.
 
 ## 2. API (2 of 3, about 700 lines)
 
-- [ ] 2.1 `packages/backend/src/api/openapi.ts` and the contract tests (`api-contract`): the grants, access and people routes, the `access` object and `restricted`, the `403`/`404` answers, `authorizedBy` on jobs
+- [ ] 2.1 `packages/backend/src/api/openapi.ts` and the contract tests (`api-contract`): the grants, access and people routes, the `access` object and `restricted`, the `403`/`404` answers, the job view carries no groups or role
 - [ ] 2.2 `GET /session` unchanged (test); the dashboard and source views carry `access: { mode, level }`
 - [ ] 2.3 `AuditEntry.kind` gains `access`; the audit reading route filters by it; the `text` shapes of the `audit-log` delta
 - [ ] 2.4 Error and message strings of the new routes: fixed sentences, no id, no name of a hidden resource in any error
