@@ -2,7 +2,7 @@
  * Access core of per-resource-access (design 3, 5, 6, 8, 12): the level arithmetic, the table of needs per route, the
  * `Authorized` brand and the SQL predicate builders. Everything here is pure: no query is run, nothing imports the
  * store. The predicates name the tables of migration 0017 (`dashboard_grants`, `source_grants`, `dashboards.access`,
- * `dashboards.owner_id`, `sources.access`); the routes use them in a later slice.
+ * `dashboards.owner_id`, `dashboards.owner_kind`, `sources.access`); the routes use them in a later slice.
  */
 import { ROLES, type AccessRole } from "../auth/roles.js";
 
@@ -30,6 +30,8 @@ export interface Grant {
 export interface ResourceFacts {
   access: "open" | "restricted";
   ownerId?: string | null;
+  /** `user | token | static`; an owner is matched by kind and id (ids of the kinds are not disjoint). NULL: no owner. */
+  ownerKind?: string | null;
   grants: readonly Grant[];
 }
 
@@ -55,11 +57,11 @@ export function levelOf(p: Principal, d: ResourceFacts): DashboardLevel | null {
   if (sees(p)) return "manage";
   if (role === null) return null;
   const editorUp = role === "editor";
-  if (editorUp && d.ownerId != null && d.ownerId === p.id) return "manage";
+  if (editorUp && d.ownerId != null && d.ownerKind === p.kind && d.ownerId === p.id) return "manage";
   const cap: DashboardLevel = editorUp ? "manage" : "view";
   let best: DashboardLevel | null = d.access === "open" ? (editorUp ? "edit" : "view") : null;
   for (const g of d.grants) {
-    if (g.level === "use" || !grantMatches(p, g)) continue;
+    if (g.level === "use" || dashRank(g.level) < 0 || !grantMatches(p, g)) continue;
     const l: DashboardLevel = dashRank(g.level) > dashRank(cap) ? cap : g.level;
     if (best === null || dashRank(l) > dashRank(best)) best = l;
   }
@@ -170,6 +172,10 @@ export interface Fragment {
   sql: string;
   params: unknown[];
 }
+/** The alias is the one thing interpolated into the text: the type narrows it, this is the runtime guard. */
+function checkAlias(alias: string): void {
+  if (!/^[a-z]{1,4}$/.test(alias)) throw new Error("bad SQL alias");
+}
 const FALSE: Fragment = { sql: "FALSE", params: [] };
 const TRUE: Fragment = { sql: "TRUE", params: [] };
 
@@ -191,7 +197,8 @@ function principalSql(p: Principal, from: number): Fragment | null {
 }
 
 /** Dashboards of `alias` that `p` holds at least `need` on (`view` for lists and lookups, `edit` for job lists). */
-export function visibleDashboards(p: Principal, need: DashboardLevel = "view", alias = "d", from = 1): Fragment {
+export function visibleDashboards(p: Principal, need: DashboardLevel = "view", alias: "d" | "jd" = "d", from = 1): Fragment {
+  checkAlias(alias);
   if (!known(p)) return FALSE;
   if (sees(p)) return TRUE;
   const role = roleOf(p);
@@ -203,8 +210,8 @@ export function visibleDashboards(p: Principal, need: DashboardLevel = "view", a
   // open: the role gives view (viewer) or edit (editor)
   if (dashRank(editorUp ? "edit" : "view") >= dashRank(need)) branches.push(`${alias}.access = 'open'`);
   if (editorUp) {
-    branches.push(`${alias}.owner_id = $${at()}`);
-    params.push(p.id);
+    branches.push(`(${alias}.owner_kind = $${at()} AND ${alias}.owner_id = $${at() + 1})`);
+    params.push(p.kind, p.id);
   }
   // restricted: a grant at the need or above, and the role's cap must reach the need too
   if (dashRank(editorUp ? "manage" : "view") >= dashRank(need)) {
@@ -219,7 +226,8 @@ export function visibleDashboards(p: Principal, need: DashboardLevel = "view", a
 }
 
 /** Sources of `alias` that `p` may use: open, or a `use` grant. */
-export function visibleSources(p: Principal, alias = "s", from = 1): Fragment {
+export function visibleSources(p: Principal, alias: "s" = "s", from = 1): Fragment {
+  checkAlias(alias);
   if (!known(p)) return FALSE;
   if (sees(p)) return TRUE;
   if (roleOf(p) === null) return FALSE;
@@ -229,7 +237,8 @@ export function visibleSources(p: Principal, alias = "s", from = 1): Fragment {
 }
 
 /** Jobs of `alias` whose dashboard `p` holds `edit` on (design 8, 12; a `view` holder sees none). */
-export function visibleJobs(p: Principal, alias = "j", from = 1): Fragment {
+export function visibleJobs(p: Principal, alias: "j" = "j", from = 1): Fragment {
+  checkAlias(alias);
   const d = visibleDashboards(p, "edit", "jd", from);
   if (d === FALSE) return FALSE;
   if (d === TRUE) return TRUE;

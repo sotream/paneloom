@@ -7,7 +7,7 @@ import {
 
 const user = (role: string, groups?: string[], id = "u_1"): Principal => ({ id, kind: "user", role, groups });
 const tok = (role: string, id = "t_1"): Principal => ({ id, kind: "token", role });
-const dash = (access: "open" | "restricted", grants: Grant[] = [], ownerId: string | null = null): ResourceFacts => ({ access, grants, ownerId });
+const dash = (access: "open" | "restricted", grants: Grant[] = [], ownerId: string | null = null, ownerKind: string | null = ownerId === null ? null : ownerId.startsWith("t_") ? "token" : ownerId === "static" ? "static" : "user"): ResourceFacts => ({ access, grants, ownerId, ownerKind });
 const g = (kind: Grant["kind"], id: string, level: Grant["level"]): Grant => ({ kind, id, level });
 
 describe("levelOf on a dashboard", () => {
@@ -91,8 +91,8 @@ describe("creatorLevel (claim and Test)", () => {
     expect(creatorLevel({ id: "static", kind: "static", role: null }, dash("restricted"))).toBe("manage");
   });
   it("a token uses the role it is given, a person the stored role; NULL is below editor", () => {
-    expect(creatorLevel({ id: "c1", kind: "token", role: "editor" }, owned)).toBe("manage");
-    expect(creatorLevel({ id: "c1", kind: "token", role: "viewer" }, owned)).toBeNull();
+    expect(creatorLevel({ id: "c1", kind: "token", role: "editor" }, dash("restricted", [], "c1", "token"))).toBe("manage");
+    expect(creatorLevel({ id: "c1", kind: "token", role: "viewer" }, dash("restricted", [], "c1", "token"))).toBeNull();
     expect(creatorLevel({ id: "c1", kind: "user", role: null }, owned)).toBeNull();
     expect(creatorLevel({ id: "c1", kind: "user", role: "viewer" }, owned)).toBeNull();
     expect(creatorLevel({ id: "c1", kind: "user", role: "editor" }, owned)).toBe("manage");
@@ -154,18 +154,18 @@ describe("predicate builders (text and parameters only)", () => {
   it("an editor: open, owner, grant; parameters line up with the numbers", () => {
     const f = visibleDashboards(user("editor", ["fin", "ops"]), "view", "d", 3);
     expect(f.sql).toBe(
-      "(d.access = 'open' OR d.owner_id = $3 OR EXISTS (SELECT 1 FROM dashboard_grants g WHERE g.dashboard_id = d.id AND g.level = ANY($4::text[]) AND ((g.principal_kind = $5 AND g.principal_id = $6) OR (g.principal_kind = 'group' AND g.principal_id = ANY($7::text[])))))",
+      "(d.access = 'open' OR (d.owner_kind = $3 AND d.owner_id = $4) OR EXISTS (SELECT 1 FROM dashboard_grants g WHERE g.dashboard_id = d.id AND g.level = ANY($5::text[]) AND ((g.principal_kind = $6 AND g.principal_id = $7) OR (g.principal_kind = 'group' AND g.principal_id = ANY($8::text[])))))",
     );
-    expect(f.params).toEqual(["u_1", ["view", "edit", "manage"], "user", "u_1", ["fin", "ops"]]);
+    expect(f.params).toEqual(["user", "u_1", ["view", "edit", "manage"], "user", "u_1", ["fin", "ops"]]);
   });
   it("the need raises the levels of the grant", () => {
-    expect(visibleDashboards(user("editor"), "manage").params[1]).toEqual(["manage"]);
+    expect(visibleDashboards(user("editor"), "manage").params[2]).toEqual(["manage"]);
     expect(visibleDashboards(user("editor"), "manage").sql).not.toContain("access = 'open'");
     expect(visibleDashboards(user("editor"), "edit").sql).toContain("access = 'open'");
   });
   it("a token matches by kind and id, with no group parameter", () => {
     const f = visibleDashboards(tok("editor"));
-    expect(f.params).toEqual(["t_1", ["view", "edit", "manage"], "token", "t_1"]);
+    expect(f.params).toEqual(["token", "t_1", ["view", "edit", "manage"], "token", "t_1"]);
     expect(f.sql).not.toContain("'group'");
   });
   it("every value is a parameter: an id with quotes never reaches the text", () => {
@@ -186,6 +186,35 @@ describe("predicate builders (text and parameters only)", () => {
     const f = visibleJobs(user("editor"), "j", 1);
     expect(f.sql).toBe(`EXISTS (SELECT 1 FROM dashboards jd WHERE jd.id = j.dashboard_id AND ${d.sql})`);
     expect(f.params).toEqual(d.params);
-    expect(f.params[1]).toEqual(["edit", "manage"]);
+    expect(f.params[2]).toEqual(["edit", "manage"]);
+  });
+});
+
+describe("review fixes", () => {
+  it("an unknown grant level never admits", () => {
+    const bogus = { kind: "user", id: "u_1", level: "root" } as unknown as Grant;
+    expect(levelOf(user("editor"), dash("restricted", [bogus]))).toBeNull();
+    expect(sourceLevelOf(user("editor"), { access: "restricted", grants: [{ kind: "user", id: "u_1", level: "view" } as Grant] })).toBeNull();
+    expect(sourceLevelOf(user("editor"), { access: "restricted", grants: [bogus] })).toBeNull();
+  });
+  it("the alias is checked at runtime", () => {
+    for (const bad of ["d; DROP", "D", "", "dashboards"]) {
+      expect(() => visibleDashboards(user("editor"), "view", bad as "d")).toThrow();
+      expect(() => visibleSources(user("editor"), bad as "s")).toThrow();
+      expect(() => visibleJobs(user("editor"), bad as "j")).toThrow();
+    }
+  });
+  it("the owner is matched by kind and id", () => {
+    expect(levelOf(user("editor", [], "static"), dash("restricted", [], "static", "static"))).toBeNull();
+    expect(levelOf(user("editor", [], "t_9"), dash("restricted", [], "t_9", "token"))).toBeNull();
+    expect(levelOf(tok("editor", "t_9"), dash("restricted", [], "t_9", "token"))).toBe("manage");
+    expect(levelOf(user("editor"), dash("restricted", [], "u_1", null))).toBeNull();
+    expect(visibleDashboards(user("editor", [], "static")).params.slice(0, 2)).toEqual(["user", "static"]);
+  });
+  it("a NULL token role, an unknown creator kind, a source granted by group only", () => {
+    expect(creatorLevel({ id: "c1", kind: "token", role: null }, dash("restricted", [], "c1", "token"))).toBeNull();
+    expect(creatorLevel({ id: "c1", kind: "robot", role: "admin" }, dash("open"))).toBeNull();
+    expect(sourceLevelOf(user("editor", ["fin"]), { access: "restricted", grants: [g("group", "fin", "use")] })).toBe("use");
+    expect(sourceLevelOf(user("editor", ["ops"]), { access: "restricted", grants: [g("group", "fin", "use")] })).toBeNull();
   });
 });
