@@ -1,3 +1,4 @@
+import { lookup } from "node:dns/promises";
 import { createTransport } from "nodemailer";
 import type { JobsConfig } from "../config.js";
 import { mailFields } from "./email.js";
@@ -41,8 +42,17 @@ export async function sendEmail(smtp: SmtpConfig, o: SendMailOptions): Promise<E
   const fields = mailFields({ from: smtp.from, to: o.to, subject: o.subject, text: o.text, deliveryId: o.deliveryId });
   if ("class" in fields) return done("failed", "unsafe_text", true);
 
+  // The name is resolved here with the system resolver, as the webhook sender does (/etc/hosts, the OS order). The library asks the DNS servers first and skips
+  // /etc/hosts, so a name such as `localhost` can be answered with a LAN address by the network's resolver. The name stays the TLS server name below.
+  let address: string;
+  try {
+    const all = await Promise.race([lookup(smtp.host, { all: true }), new Promise<never>((_, no) => setTimeout(() => no(Object.assign(new Error("lookup"), { code: "ETIMEDOUT" })), smtp.timeoutMs).unref())]);
+    address = (all.find((a) => a.family === 4) ?? all[0])?.address ?? smtp.host;
+  } catch (e) {
+    return classify(e);
+  }
   const transport = createTransport({
-    host: smtp.host,
+    host: address,
     port: smtp.port,
     secure: smtp.tls === "tls",
     requireTLS: smtp.tls === "starttls",
