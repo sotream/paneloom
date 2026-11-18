@@ -84,7 +84,7 @@ describe("roles of jobs (repro: a viewer is refused everywhere)", () => {
   it("gives no job route to a viewer, editors the reads and the jobs, admins the destinations", () => {
     for (const [key, role] of Object.entries(JOB_PERMISSIONS)) {
       expect(rank(role)).toBeGreaterThanOrEqual(rank("editor"));
-      expect(PERMISSIONS[key]).toBeUndefined();
+      expect(PERMISSIONS[key]).toBe(role);
     }
     const [m, u] = ["POST", "/api/v1/webhooks/:id/rotate"];
     expect(requiredRole(m!, u!)).toBe("admin");
@@ -100,7 +100,7 @@ describe("roles of jobs (repro: a viewer is refused everywhere)", () => {
     const src = resolve(import.meta.dirname, "../src");
     for (const dir of ["auth", "api"]) {
       for (const f of readdirSync(join(src, dir)).filter((n) => n.endsWith(".ts"))) {
-        expect(readFileSync(join(src, dir, f), "utf8"), `${dir}/${f}`).not.toMatch(/kind:\s*"job"/);
+        expect(readFileSync(join(src, dir, f), "utf8"), `${dir}/${f}`).not.toMatch(/kind:\s*"job"\s*,\s*role/); // an Actor of kind job; the audit kind "job" is another thing
       }
     }
   });
