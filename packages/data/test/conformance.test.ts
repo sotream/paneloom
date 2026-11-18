@@ -34,14 +34,14 @@ describe("runConformance without a database", () => {
     const { s, calls } = subject(stub());
     const report = await runConformance(s);
     expect(report.ok).toBe(false);
-    expect(report.results).toHaveLength(26);
+    expect(report.results).toHaveLength(27);
     expect(calls).toEqual({ setup: 1, teardown: 1 });
     for (const r of report.results.filter((x) => x.status === "failed")) expect(r.error).toMatch(/^[^\n]{1,300}$/);
   });
   it("a connect that throws a plain Error still gives a report and a teardown", async () => {
     const { s, calls } = subject(stub({ connect: async () => { throw new Error("boom"); } }));
     const report = await runConformance(s);
-    expect(report.failed).toBe(26);
+    expect(report.failed).toBe(27);
     expect(calls.teardown).toBe(1);
   });
   it("a check that hangs fails after 30 seconds and the others still report", async () => {
@@ -54,7 +54,17 @@ describe("runConformance without a database", () => {
     const shape = report.results.find((r) => r.id === "introspect.shape")!;
     expect(shape.status).toBe("failed");
     expect(shape.error).toContain("30 seconds");
-    expect(report.results).toHaveLength(26);
+    expect(report.results).toHaveLength(27);
+  });
+  it("docs/data-sources.md lists exactly the checks of the suite and the count it states", async () => {
+    const { readFileSync } = await import("node:fs");
+    const doc = readFileSync(new URL("../../../docs/data-sources.md", import.meta.url), "utf8");
+    const { s } = subject(stub());
+    const ids = (await runConformance(s)).results.map((r) => r.id);
+    const line = /The (\d+) checks, in order: (.*?)\. A check that/.exec(doc.replace(/\n/g, " "));
+    expect(line, "the checks sentence").not.toBeNull();
+    expect(Number(line![1])).toBe(ids.length);
+    expect(line![2]!.split(", ").map((x) => x.replace(/`/g, ""))).toEqual(ids);
   });
   it("exports the fixture and the corpus", () => {
     expect(conformanceFixture.tables[0]!.rows).toHaveLength(12);
@@ -87,7 +97,7 @@ describe("runConformance without a database", () => {
     const { s } = subject(stub({ introspect: async () => { throw 42; } }));
     const report = await runConformance(s);
     expect(report.results.find((r) => r.id === "introspect.shape")?.status).toBe("failed");
-    expect(report.results).toHaveLength(26);
+    expect(report.results).toHaveLength(27);
   });
   it("the report survives JSON, its counts add up and it holds no secret", async () => {
     const { s } = subject(stub());

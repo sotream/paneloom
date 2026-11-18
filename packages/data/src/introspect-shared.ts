@@ -34,14 +34,14 @@ export const CATEGORY_ROWS = 10000;
 export const CATEGORY_COLUMN_MS = 5000;
 export const CATEGORY_TOTAL_MS = 20000;
 
-export type Resolved = { samples: number; values: boolean; distinct: boolean; redactColumns: string[]; redactDefaults: boolean };
+export type Resolved = { samples: number; values: boolean; distinct: boolean; redactColumns: string[]; redactDefaults: boolean; relations: boolean };
 
 export function resolveOptions(options: unknown): Resolved {
   const bad = () => new DataError("invalid_config", "The introspection options are not valid.");
-  if (options === undefined) return { samples: 0, values: false, distinct: false, redactColumns: [], redactDefaults: true };
+  if (options === undefined) return { samples: 0, values: false, distinct: false, redactColumns: [], redactDefaults: true, relations: false };
   if (typeof options !== "object" || options === null || Array.isArray(options)) throw bad();
   const o = options as Record<string, unknown>;
-  for (const k of Object.keys(o)) if (!["samples", "values", "distinct", "redactColumns", "redactDefaults"].includes(k)) throw bad();
+  for (const k of Object.keys(o)) if (!["samples", "values", "distinct", "redactColumns", "redactDefaults", "relations"].includes(k)) throw bad();
   const samples = o["samples"] ?? 0;
   if (typeof samples !== "number" || !Number.isInteger(samples) || samples < 0 || samples > 10) throw bad();
   const values = o["values"] ?? false;
@@ -52,7 +52,9 @@ export function resolveOptions(options: unknown): Resolved {
   if (!Array.isArray(rc) || !rc.every((x) => typeof x === "string")) throw bad();
   const rd = o["redactDefaults"] ?? true;
   if (typeof rd !== "boolean") throw bad();
-  return { samples, values, distinct, redactColumns: rc as string[], redactDefaults: rd };
+  const relations = o["relations"] ?? false;
+  if (typeof relations !== "boolean") throw bad();
+  return { samples, values, distinct, redactColumns: rc as string[], redactDefaults: rd, relations };
 }
 
 export const isHidden = (opts: Resolved, table: string, c: SchemaColumn) =>

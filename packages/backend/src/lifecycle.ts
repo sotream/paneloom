@@ -7,6 +7,9 @@ import { packageVersion } from "./api/index.js";
 import { createReadinessCheck, withTransitionLog } from "./health.js";
 import { OidcRuntime } from "./auth/oidc.js";
 import { SourcePools } from "./api/pools.js";
+import { insertAudit } from "./api/access.js";
+import { createLeaseStore, newReplicaId } from "./jobs/lease.js";
+import { Runner, type JobHandlers } from "./jobs/runner.js";
 import { createLimits } from "./limits/index.js";
 import { createLogger, redact, type Log } from "./logger.js";
 import { Metrics, metricsServer } from "./metrics.js";
@@ -34,8 +37,11 @@ export function warnTokenMode(config: Pick<Config, "authMode" | "publicUrl">, lo
   log.warn("Token mode has no roles: anyone with the token is an admin. Use AUTH_MODE=oidc for people.");
 }
 
-/** Runs the service until a signal arrives. Resolves never; exits the process. */
-export async function serve(config: Config): Promise<void> {
+/**
+ * Runs the service until a signal arrives. Resolves never; exits the process.
+ * `handlers` fill the scheduler by job kind; a kind with none is never claimed (the alert and report handlers register here in the next change).
+ */
+export async function serve(config: Config, handlers: JobHandlers = {}): Promise<void> {
   const log = createLogger(config.logLevel);
   installFatalHandlers(log);
   const secret = (s: string) => redact(s, config.databaseUrl);
@@ -68,6 +74,18 @@ export async function serve(config: Config): Promise<void> {
   // HSTS only when the public address (`PUBLIC_URL`) is https
   const hsts = config.publicUrl?.startsWith("https://") === true;
   const app = buildApp({ log, readiness, state, api, metrics, hsts, ...(config.publicUrl ? { publicHost: new URL(config.publicUrl).host } : {}), ...(config.staticDir ? { staticDir: config.staticDir } : {}) });
+  // the lease outlives a source query (QUERY_TIMEOUT) and its grace by 40 s; a fire's heartbeat extends it every third of its length
+  const leaseMs = config.queryTimeoutMs + 60_000;
+  const runner = new Runner({
+    store: createLeaseStore(pool, leaseMs), handlers, replicaId: newReplicaId(), concurrency: config.jobs.scheduler.concurrency, graceMinutes: config.jobs.misfireGraceMinutes,
+    heartbeatMs: leaseMs / 3, metrics, log,
+    // running fires count with the requests that decide when the process may exit
+    inflight: { begin: () => void state.inflight++, end: () => { state.inflight--; state.onIdle?.(); } },
+    onPaused: (job, reason) => insertAudit(pool, {
+      kind: "job", status: "ok", durationMs: 0, sourceId: null, dashboardId: job.row.dashboardId,
+      text: `Paused ${job.kind} ${job.id}: enabled (${reason})`, actor: { id: `job:${job.id}`, kind: "job", role: "viewer", label: "scheduler" },
+    }),
+  });
   const metricsListener = config.metricsPort ? metricsServer(metrics, pool) : undefined;
 
   try {
@@ -107,6 +125,10 @@ export async function serve(config: Config): Promise<void> {
         }
         state.started = true;
         log.info("started");
+        if (config.jobs.scheduler.enabled) {
+          runner.start();
+          log.info({ concurrency: config.jobs.scheduler.concurrency, kinds: Object.keys(handlers) }, "scheduler started");
+        }
         return;
       } catch (err) {
         log.error({ reason: secret((err as Error).message) },"start-up step failed, retrying");
@@ -122,6 +144,8 @@ export async function serve(config: Config): Promise<void> {
     stopping = true;
     state.shuttingDown = true;
     log.info({ signal }, "shutdown started");
+    // stops claiming now; fires get most of the timeout, the rest is aborted and released before the process gives up
+    void runner.stop(config.shutdownTimeout * 800);
     // Stop listening only; keep already open connections so they can still be answered.
     net.Server.prototype.close.call(server);
     metricsListener?.close();
