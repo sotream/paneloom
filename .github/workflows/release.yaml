@@ -16,8 +16,7 @@
 #   publish    contents: read, packages: write (push to GHCR), id-token: write (keyless signing). Nothing else.
 #   release    contents: write, only to create the GitHub release for the existing tag. No package and no OIDC right.
 #
-# Placeholders: image digests of all zeros and the sha of download-artifact are filled by the lead (see the list in the pull
-# request). scripts/release-preflight.sh fails the run while any remains.
+# Placeholders: none now. If one (a digest or sha of all zeros) comes back, scripts/release-preflight.sh fails the run.
 #
 # Owner steps (settings, never done by a workflow): a tag ruleset for v* (only the owner creates, nobody moves or deletes),
 # optionally an Environment `release` with a required reviewer (then add `environment: release` to publish), package visibility.
@@ -49,10 +48,10 @@ concurrency:
 env:
   IMAGE: ghcr.io/sotream/paneloom
   LOCAL_IMAGE: localhost:5000/paneloom
-  # Resolved by the lead (name, tag and digest); all zeros means not resolved yet.
-  REGISTRY_IMAGE: registry:3@sha256:0000000000000000000000000000000000000000000000000000000000000000
-  BUILDKIT_IMAGE: moby/buildkit:v0.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
-  COSIGN_IMAGE: ghcr.io/sigstore/cosign/cosign:v0.0.0@sha256:0000000000000000000000000000000000000000000000000000000000000000
+  # Tags and digests resolved by the lead from the registries' manifests; bump by hand (Dependabot does not read them).
+  REGISTRY_IMAGE: registry:3.1.2@sha256:82f6ff4a7f982960c8aa51617fea3aabc485df6e55cce80d22deb1de36f1bc3c
+  BUILDKIT_IMAGE: moby/buildkit:v0.35.0@sha256:aa632b921ef07411d2cb77292cd34213d4f7b384001d6fceef1e1f25bf9752bb
+  COSIGN_IMAGE: ghcr.io/sigstore/cosign/cosign:v3.1.4@sha256:0f06154836d2de34f887a5c273506d52ca43edaa1d9e53e6510fa78a48f69c2d
   # The same digests as ci.yaml.
   BINFMT_IMAGE: tonistiigi/binfmt@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0
   HADOLINT_IMAGE: hadolint/hadolint@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
@@ -284,7 +283,7 @@ jobs:
           git -c "http.https://github.com/.extraheader=$auth" fetch --no-tags origin "${{ needs.preflight.outputs.sha }}"
           git checkout --detach "${{ needs.preflight.outputs.sha }}"
       - name: Fetch the SPDX files and the release notes
-        uses: actions/download-artifact@0000000000000000000000000000000000000000 # v0.0.0 placeholder, the lead supplies the sha
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
       - name: Create the release (fails if it exists; creates no tag and uploads no image)

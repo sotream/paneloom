@@ -55,7 +55,7 @@ A release carries the tags `vX.Y.Z`, `X.Y` (the newest patch of that line) and `
 
 ## Verify the image
 
-Releases are signed without a key: the workflow `.github/workflows/release.yaml` signs with its GitHub identity (keyless, through Sigstore), and the signature is recorded in the public Rekor log. That is why the first release comes after the repository is public. Verify with [cosign](https://docs.sigstore.dev/cosign/overview/), by digest:
+Releases are signed without a key: the workflow `.github/workflows/release.yaml` signs with its GitHub identity (keyless, through Sigstore), and the signature is recorded in the public Rekor log. That is why the first release comes after the repository is public. Verify with [cosign](https://docs.sigstore.dev/cosign/overview/) 3.x (the pipeline signs with v3.1.4; the flags below are the ones of its `verify` and `verify-attestation`), by digest:
 
 ```sh
 cosign verify \

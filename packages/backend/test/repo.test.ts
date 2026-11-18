@@ -145,6 +145,12 @@ describe("release workflow", () => {
     for (const bad of ["docker/login-action", "docker/build-push-action", "actions/checkout", "actions/cache", "continue-on-error", "|| true", "pull_request", "workflow_run", "issue_comment"])
       expect(text, bad).not.toContain(bad);
   });
+  it("has no placeholder left and pins exact tags beside the digests", () => {
+    expect(text).not.toMatch(/sha256:0{64}|@0{40}/);
+    expect(text).toMatch(/REGISTRY_IMAGE: registry:\d+\.\d+\.\d+@sha256:/);
+    expect(text).toMatch(/BUILDKIT_IMAGE: moby\/buildkit:v\d+\.\d+\.\d+@sha256:/);
+    expect(text).toMatch(/COSIGN_IMAGE: ghcr\.io\/sigstore\/cosign\/cosign:v3\.\d+\.\d+@sha256:/);
+  });
   it("logs in to GHCR only after the checks, and only when it publishes", () => {
     const names: string[] = wf.jobs.publish.steps.map((st: Any) => String(st.name));
     const at = (re: RegExp) => names.findIndex((n) => re.test(n));
