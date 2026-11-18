@@ -19,9 +19,11 @@ let s: Service;
 /** The two forms open from the empty page's buttons, or from the Add source menu once there is a source (app-shell, group 7). */
 const openAdd = async (page: Any, item: "Upload CSV" | "Connect PostgreSQL") => {
   const direct = page.getByRole("button", { name: item });
+  const add = page.getByRole("button", { name: "Add source" });
+  await direct.or(add).first().waitFor();
   if (await direct.count()) await direct.first().click();
   else {
-    await page.getByRole("button", { name: "Add source" }).click();
+    await add.click();
     await page.getByRole("menuitem", { name: item }).click();
   }
 };

@@ -162,7 +162,7 @@ describe("Replace file in the browser", () => {
     expect(puts()[0]!.headers["content-type"]).toMatch(/^text\/csv/);
     expect(puts()[0]!.headers["x-paneloom-filename"]).toBe("orders.tsv");
     expect(await page.getByRole("alertdialog").count()).toBe(0);
-    await page.getByRole("listitem").filter({ hasText: name }).getByText("3 rows, 4 columns").waitFor();
+    await page.getByRole("listitem").filter({ hasText: name }).getByText("CSV · 3 rows · 4 columns").waitFor();
     expect(await focused(page)).toBe(`Actions for ${name}`);
     expect((await s.api("GET", `/api/v1/sources/${src.id}`)).body.dataset.rowCount).toBe(3);
     await context.close();

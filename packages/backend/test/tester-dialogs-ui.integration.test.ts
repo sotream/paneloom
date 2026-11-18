@@ -79,9 +79,11 @@ async function openPage(hash = "#/sources", opts: { dark?: boolean; width?: numb
 /** The two forms open from the empty page's buttons, or from the Add source menu once there is a source (app-shell, group 7). */
 const openAdd = async (page: Any, item: "Upload CSV" | "Connect PostgreSQL") => {
   const direct = page.getByRole("button", { name: item });
+  const add = page.getByRole("button", { name: "Add source" });
+  await direct.or(add).first().waitFor();
   if (await direct.count()) await direct.first().click();
   else {
-    await page.getByRole("button", { name: "Add source" }).click();
+    await add.click();
     await page.getByRole("menuitem", { name: item }).click();
   }
 };
@@ -186,7 +188,7 @@ describe("dialogs and notices in the app", () => {
     expect(described).toMatch(/Key: shop_orders$/);
     await d.getByRole("button", { name: "Upload" }).click();
     await settle(page);
-    await page.getByText("2 rows, 3 columns").first().waitFor();
+    await page.getByText("CSV · 2 rows · 3 columns").first().waitFor();
     const up = requests.find((r) => r.url.includes("/sources/csv"));
     expect(up).toBeDefined();
     const q = new URL(up!.url).searchParams;
