@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import pg from "pg";
 import { buildApp, createState } from "../src/app.js";
-import { PERMISSIONS, rank, requiredRole } from "../src/auth/roles.js";
+import { JOB_PERMISSIONS, PERMISSIONS, rank, requiredRole } from "../src/auth/roles.js";
 import { createLimits } from "../src/limits/index.js";
 import { createLogger } from "../src/logger.js";
 import { Metrics } from "../src/metrics.js";
@@ -44,14 +44,19 @@ describe("permission table", () => {
 
   it("matches the roles of the specification", () => {
     const by = (role: string) => Object.entries(PERMISSIONS).filter(([, r]) => r === role).map(([k]) => k).sort();
+    const jobs = (role: string) => Object.entries(JOB_PERMISSIONS).filter(([, r]) => r === role).map(([k]) => k);
     expect(by("admin")).toEqual([
+      ...jobs("admin"),
       "DELETE /api/v1/sources/:id", "DELETE /api/v1/tokens/:id", "GET /api/v1/runs", "GET /api/v1/tokens", "PATCH /api/v1/sources/:id", "POST /api/v1/sources", "POST /api/v1/sources/:id/csv/preview",
       "POST /api/v1/sources/csv", "POST /api/v1/sources/test", "POST /api/v1/tokens", "PUT /api/v1/settings", "PUT /api/v1/sources/:id/csv",
-    ]);
+    ].sort());
     expect(by("editor")).toEqual([
+      ...jobs("editor"),
       "DELETE /api/v1/dashboards/:id", "POST /api/v1/dashboards", "POST /api/v1/dashboards/:id/chat", "POST /api/v1/dashboards/:id/revert", "POST /api/v1/dashboards/:id/widgets/:widgetId/edit",
       "POST /api/v1/generate", "PUT /api/v1/dashboards/:id",
-    ]);
+    ].sort());
+    // the table of jobs is merged: five admin rows (the destinations) and eighteen editor rows, none for a viewer
+    expect([jobs("admin").length, jobs("editor").length, jobs("viewer").length]).toEqual([5, 18, 0]);
     expect(by("viewer")).toContain("POST /api/v1/dashboards/:id/widgets/:widgetId/run");
     expect(by("viewer")).toContain("POST /api/v1/dashboards/:id/widgets/:widgetId/copy");
     expect(by("viewer")).toContain("GET /api/v1/dashboards/:id/widgets/:widgetId/choices");
