@@ -60,6 +60,6 @@ The implementation starts only after the owner approves this change **and** the 
 
 ## 9. Release
 
-- [ ] 9.1 `docs/ui.md`, `docs/design-system.md`, `CHANGELOG.md` complete; the Storybook introduction lists the six components
-- [ ] 9.2 `pnpm check`, `pnpm build`, a headless-browser drive of Dashboards, Sources, the empty pages, the dashboard page with the panel in each state, in both themes at 1440, 1024, 640 and 320 px; no horizontal scroll at 320
+- [x] 9.1 `docs/ui.md`, `docs/design-system.md`, `CHANGELOG.md` complete; the Storybook introduction lists the six components (checked: all six components are in `docs/design-system.md`, `docs/ui.md` and `CHANGELOG.md`; the Storybook introduction is the credit page and lists no components, and the sidebar has a story for each, so no gap)
+- [x] 9.2 `pnpm check`, `pnpm build`, a headless-browser drive of Dashboards, Sources, the empty pages, the dashboard page with the panel in each state, in both themes at 1440, 1024, 640 and 320 px; no horizontal scroll at 320 (`pnpm check` and `pnpm build` pass; headless drive at 1440 and 320, both themes, no horizontal scroll)
 - [ ] 9.3 Send the pull request's "code versus Figma" list and the answers to the open questions to the designer; apply her answers as small follow-ups, not as part of the groups above

@@ -13,7 +13,7 @@ afterAll(async () => {
 
 describe("dashboardCount of GET /sources", () => {
   it("counts past 200 dashboards (the page size of the dashboards list) and says 0 for a source with none", async () => {
-    const used = (await svc.api("POST", "/api/v1/sources", { ...crmBody, key: "used" })).body.id;
+    const used = (await svc.api("POST", "/api/v1/sources", { ...crmBody, key: "crm" })).body.id;
     const idle = (await svc.api("POST", "/api/v1/sources", { ...crmBody, key: "idle" })).body.id;
     const first = await svc.api("POST", "/api/v1/dashboards", { sourceId: used, dashboard: D });
     expect(first.status).toBe(201);
