@@ -69,7 +69,7 @@ async function open(role: "viewer" | "editor", on: (a: ReturnType<typeof fakeApi
   on(a);
   const { user } = renderCanvas(a, { role });
   await within(screen.getByRole("region", { name: "Leads" })).findByText("30");
-  await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+  await user.click(screen.getByRole("button", { name: "Show query for Leads" }));
   const panel = screen.getByRole("complementary", { name: "Leads" });
   return { a, user, panel };
 }

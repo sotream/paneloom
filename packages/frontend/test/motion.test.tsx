@@ -243,7 +243,7 @@ describe("the canvas animates", () => {
     const { user, container } = renderCanvas(api);
     await within(screen.getByRole("region", { name: "Leads" })).findByText("30");
     withAnimations();
-    const opener = screen.getByRole("button", { name: "Show query of Leads" });
+    const opener = screen.getByRole("button", { name: "Show query for Leads" });
     await user.click(opener);
     const slotEl = container.querySelector<HTMLElement>(".inspector-slot")!;
     expect(slotEl.getAttribute("data-state")).toBe("open");

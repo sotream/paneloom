@@ -20,11 +20,25 @@ describe("sources list", () => {
     expect(screen.getByRole("status").textContent).toBe("Loading sources...");
     expect(await screen.findByRole("heading", { level: 2, name: "Add your data" })).toBeTruthy();
     expect(screen.getByText("Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Upload CSV" }).className).toContain("pl-button--primary");
-    expect(screen.getByRole("button", { name: "Connect PostgreSQL" }).className).toContain("pl-button--secondary");
+    // two buttons, not a menu: Connect database (primary, opens the PostgreSQL form) next to Upload CSV file
+    expect(screen.getByRole("button", { name: "Connect database" }).className).toContain("pl-button--primary");
+    expect(screen.getByRole("button", { name: "Upload CSV file" }).className).toContain("pl-button--secondary");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Connect PostgreSQL" })).toBeNull();
     // the page action is not drawn while the page is empty
     expect(screen.queryByRole("button", { name: "Add source" })).toBeNull();
-    expect(document.querySelector(".pl-empty__tile svg")).toBeTruthy();
+    // the animated P stands alone: no tile
+    expect(document.querySelector(".pl-empty__tile")).toBeNull();
+    expect(document.querySelectorAll("#paneloom-p")).toHaveLength(1);
+  });
+
+  it("first run: Connect database opens the Connect dialog with PostgreSQL, Upload CSV file opens the upload", async () => {
+    const { user } = renderApp(setup(), { hash: "#/sources" });
+    await user.click(await screen.findByRole("button", { name: "Connect database" }));
+    expect(await screen.findByRole("dialog", { name: "Connect PostgreSQL" })).toBeTruthy();
+    await user.keyboard("{Escape}");
+    await user.click(await screen.findByRole("button", { name: "Upload CSV file" }));
+    expect(await screen.findByRole("dialog", { name: "Upload CSV" })).toBeTruthy();
   });
 
   it("not an admin: the empty page says to ask an admin, with no button", async () => {
@@ -626,7 +640,8 @@ const fileInput = (root: HTMLElement | Document = document) => within(root as HT
 
 /** Opens a form: from the empty page's button, or from the Add source menu when there is a source. */
 async function openForm(user: ReturnType<typeof renderApp>["user"], name: "Upload CSV" | "Connect PostgreSQL") {
-  const first = await screen.findByRole("button", { name: new RegExp(`^(${name}|Add source)$`) });
+  const empty = name === "Upload CSV" ? "Upload CSV file" : "Connect database";
+  const first = await screen.findByRole("button", { name: new RegExp(`^(${empty}|Add source)$`) });
   await user.click(first);
   if (first.textContent === "Add source") await user.click(screen.getByRole("menuitem", { name }));
 }

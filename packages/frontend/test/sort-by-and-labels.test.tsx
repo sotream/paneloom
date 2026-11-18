@@ -21,7 +21,7 @@ describe("the focus ring after Change", () => {
     api.on("GET", "/api/v1/sources", { body: { sources: [] } });
     const { user } = renderCanvas(api);
     await waitFor(() => expect(screen.getByRole("region", { name: "Leads" }).querySelector('[data-state="ready"]')).toBeTruthy());
-    await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+    await user.click(screen.getByRole("button", { name: "Show query for Leads" }));
     await user.click(within(screen.getByRole("complementary", { name: "Leads" })).getByRole("button", { name: `Change: ${NEUTRAL}` }));
     const radio = within(screen.getByRole("complementary", { name: "Leads" })).getByRole("radio", { name: "Neutral" });
     expect(document.activeElement).toBe(radio);
@@ -37,7 +37,7 @@ describe("the focus ring after Change", () => {
     api.on("PUT", "/api/v1/dashboards/d1", { status: 500, body: {} });
     const { user } = renderCanvas(api);
     await waitFor(() => expect(screen.getByRole("region", { name: "Leads" }).querySelector('[data-state="ready"]')).toBeTruthy());
-    await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+    await user.click(screen.getByRole("button", { name: "Show query for Leads" }));
     await user.click(screen.getByRole("tab", { name: "Edit" }));
     await user.click(within(screen.getByRole("complementary", { name: "Leads" })).getByRole("radio", { name: "Lower is better" }));
     expect(document.querySelector("[data-focus-ring]")).toBeNull();

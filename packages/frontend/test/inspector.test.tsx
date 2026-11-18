@@ -11,7 +11,7 @@ beforeEach(() => viewport(1280));
 afterEach(() => {
   window.matchMedia = real;
 });
-const showQuery = (name: string) => screen.getByRole("button", { name: `Show query of ${name}` });
+const showQuery = (name: string) => screen.getByRole("button", { name: `Show query for ${name}` });
 
 async function ready() {
   const api = fakeApi();

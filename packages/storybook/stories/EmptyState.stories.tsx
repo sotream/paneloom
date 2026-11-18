@@ -42,3 +42,10 @@ export const NoSourceAndNoRole: Story = {
     </Stack>
   ),
 };
+
+/** No `icon`: no tile. The first-run Sources page shows the animated P above it instead. */
+export const WithoutIcon: Story = {
+  render: () => (
+    <EmptyState heading="No sources yet">Ask an admin to connect a database or upload a CSV file.</EmptyState>
+  ),
+};

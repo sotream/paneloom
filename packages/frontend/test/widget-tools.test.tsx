@@ -17,7 +17,7 @@ describe("query view", () => {
     api.on("POST", run("leads-total"), { status: 500, body: { error: "x" } });
     const { user } = renderCanvas(api);
     await screen.findByRole("alert");
-    const btn = screen.getByRole("button", { name: "Show query of Leads" }) as HTMLButtonElement;
+    const btn = screen.getByRole("button", { name: "Show query for Leads" }) as HTMLButtonElement;
     expect(btn.disabled).toBe(false);
     await user.click(btn);
     expect(screen.getByRole("tab", { name: "Query", selected: true })).toBeTruthy();

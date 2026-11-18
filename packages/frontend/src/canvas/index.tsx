@@ -396,7 +396,7 @@ function WidgetFrame({
         columns={widget.layout.w}
         hasQuery
         queryOpen={selected && tab === "query"}
-        showQueryLabel={`Show query of ${title}`}
+        showQueryLabel={`Show query for ${title}`}
         canEdit={editor}
         editLabel={`Edit ${title}`}
         selected={marked}

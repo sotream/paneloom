@@ -37,7 +37,7 @@ function setup(list: unknown[], o: { dashboard?: Dashboard; answer?: (api: Retur
 }
 async function openEdit(user: ReturnType<typeof setup>["user"]) {
   await waitFor(() => expect(screen.getByRole("region", { name: "Leads" }).querySelector('[data-state="ready"]')).toBeTruthy());
-  await user.click(screen.getByRole("button", { name: "Show query of Leads" }));
+  await user.click(screen.getByRole("button", { name: "Show query for Leads" }));
   await user.click(screen.getByRole("tab", { name: "Edit" }));
   return screen.getByRole("complementary", { name: "Leads" });
 }
@@ -81,7 +81,7 @@ describe("history entries", () => {
     const ago = (...t: [number, number, number, number?]) => relativeTime(new Date(t[0], t[1], t[2], t[3] ?? 0, 0).getTime(), now);
     const at = (y: number, mo: number, d: number, h: number, mi: number, base = now) => relativeTime(new Date(y, mo, d, h, mi).getTime(), base);
     it("under a minute is now, minutes, then hours of the same day", () => {
-      expect([0, 59_000].map((d) => relativeTime(now - d, now))).toEqual(["now", "now"]);
+      expect([0, 59_000].map((d) => relativeTime(now - d, now))).toEqual(["just now", "just now"]);
       expect([at(2026, 10, 18, 14, 10), at(2026, 10, 18, 11, 45), at(2026, 10, 18, 9, 0), at(2026, 10, 18, 14, 29)]).toEqual(["20 min ago", "2 h ago", "5 h ago", "1 min ago"]);
     });
     it("across midnight: minutes while under an hour, then Yesterday", () => {
@@ -91,8 +91,8 @@ describe("history entries", () => {
     it("days, then a date, and the year when it is not this year", () => {
       expect([ago(2026, 10, 16), ago(2026, 10, 11), ago(2026, 10, 10), ago(2025, 10, 10), ago(2026, 0, 5)]).toEqual(["2 days ago", "7 days ago", "Nov 10", "Nov 10, 2025", "Jan 5"]);
     });
-    it("the future reads now", () => {
-      expect(relativeTime(now + 3 * 60_000, now)).toBe("now");
+    it("the future reads just now", () => {
+      expect(relativeTime(now + 3 * 60_000, now)).toBe("just now");
     });
   });
 });
@@ -106,7 +106,7 @@ describe("the History section", () => {
     ]);
     const panel = await openEdit(user);
     await waitFor(() => expect(items(panel)).toHaveLength(3));
-    expect(items(panel)).toEqual(['Refined: "show it as a total"AI · 6 min ago', 'Set "Won leads"You · now', 'Created from "leads"AI · 2 h ago']);
+    expect(items(panel)).toEqual(['Refined: "show it as a total"AI · 6 min ago', 'Set "Won leads"You · just now', 'Created from "leads"AI · 2 h ago']);
   });
 
   it("shows the latest 5 rows and 'Show all (N)' for the rest (decision D)", async () => {
