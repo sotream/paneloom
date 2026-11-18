@@ -21,9 +21,9 @@ Dependency order: `1`, `2`, `3` are inside the backend pull request(s) of `per-r
 
 ## 3. Run now, Test and lists (amends `per-resource-access` 1.9, 1.5)
 
-- [ ] 3.1 The `/run` and `/test` routes of alerts and reports call `findDashboard(deps.pool, dashboardId, { actor: req.actor, need: "edit" })` after `findJob` and hand the `Authorized` row to `readAlert` and `readReport`; they stop using the `loadDashboard` of `createJobDeps` (`jobs/handlers.ts`), which stays the scheduler's claim-checked loader. Run now keeps `jobActor(jobId)`; its result goes to the caller; `recordManualRun` is the only write
-- [ ] 3.2 `POST .../test`: `409 access_lost`, fixed sentence "The creator of this job no longer has access to its dashboard.", decided before any query, nothing sent, no `notify` entry
-- [ ] 3.3 `GET /alerts` and `GET /reports` (and a job's `runs`): the visibility predicate (`edit`) in the `SELECT` before `ORDER BY ... LIMIT/OFFSET`; `next` and counts do not leak; a `view` holder sees `{ alerts: [], next: null }` for a visible dashboard
+- [x] 3.1 The `/run` and `/test` routes of alerts and reports call `findDashboard(deps.pool, dashboardId, { actor: req.actor, need: "edit" })` after `findJob` and hand the `Authorized` row to `readAlert` and `readReport`; they stop using the `loadDashboard` of `createJobDeps` (`jobs/handlers.ts`), which stays the scheduler's claim-checked loader. Run now keeps `jobActor(jobId)`; its result goes to the caller; `recordManualRun` is the only write
+- [x] 3.2 `POST .../test`: `409 access_lost`, fixed sentence "The creator of this job no longer has access to its dashboard.", decided before any query, nothing sent, no `notify` entry
+- [x] 3.3 `GET /alerts` and `GET /reports` (and a job's `runs`): the visibility predicate (`edit`) in the `SELECT` before `ORDER BY ... LIMIT/OFFSET`; `next` and counts do not leak; a `view` holder sees `{ alerts: [], next: null }` for a visible dashboard
 - [ ] 3.4 The job view: `access_lost` in `disabledReason`, `createdBy` `{ kind, label }` only, no groups, no role
 
 ## 4. Audit and docs (amends `per-resource-access` 4.1)
