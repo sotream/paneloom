@@ -274,40 +274,52 @@ describe("in the browser", () => {
   });
 
   describe("the static P and the favicon", () => {
-    it("the top bar: one inline svg, the paths of paneloom-p.svg, in an aria-hidden span.brand-p before the text Paneloom; no img and no #paneloom-p", async () => {
+    // app-shell (app-navigation): the banner shows the brand, the static P and the text "Paneloom", before the links;
+    // the P is inline, hidden from assistive technology, and the only svg of the bar outside its buttons
+    it("the top bar: one inline P with the paths of paneloom-p.svg, hidden from assistive technology, before the text Paneloom; no img and no #paneloom-p", async () => {
       const o = await open("#/settings/general");
-      const brand = o.page.locator("header.topbar .brand").first();
-      const info = await brand.evaluate((el: HTMLElement) => {
-        const bar = el.closest("header.topbar")!;
-        // the theme toggle and the account menu carry icons; the P is the only svg that is not in a button
+      const info = await o.page.getByRole("banner").first().evaluate((bar: HTMLElement) => {
         const svgs = Array.from(bar.querySelectorAll("svg")).filter((x) => !x.closest("button"));
-        const p = el.querySelector("span.brand-p");
+        const svg = svgs[0] as SVGElement | undefined;
+        const hiddenBy = svg ? (svg.closest("[aria-hidden=true]") as HTMLElement | null) : null;
+        // text outside any svg (the designer's file carries metadata text of its own)
+        const textNodes = (root: Element) => {
+          const out: Node[] = [];
+          const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+          while (w.nextNode()) if (!w.currentNode.parentElement?.closest("svg")) out.push(w.currentNode);
+          return out;
+        };
+        const plain = (root: Element) => textNodes(root).map((t) => t.textContent ?? "").join("").trim();
+        // the brand: the nearest ancestor of the P whose own text holds "Paneloom"
+        let brand: HTMLElement | null = svg?.parentElement ?? null;
+        while (brand && !plain(brand).includes("Paneloom")) brand = brand.parentElement;
+        const textNode = brand ? textNodes(brand).find((t) => (t.textContent ?? "").includes("Paneloom")) ?? null : null;
+        const firstLink = bar.querySelector("nav a, a[href^='#/dashboards'], a[href^='#/sources']");
         return {
           barSvgs: svgs.length,
-          inBrandP: !!svgs[0] && (p?.contains(svgs[0]) ?? false),
-          hidden: p?.getAttribute("aria-hidden"),
+          hidden: !!hiddenBy,
           imgs: bar.querySelectorAll("img").length,
           logoId: bar.querySelectorAll("#paneloom-p").length,
-          paths: Array.from(el.querySelectorAll("svg path")).map((x) => x.getAttribute("d")),
-          ids: el.querySelector("svg")?.querySelectorAll("[id]").length ?? 0,
-          styles: el.querySelectorAll("svg style, svg [style]").length + (el.querySelector("svg")?.hasAttribute("id") ? 1 : 0),
-          text: (el.textContent ?? "").trim(),
-          before: p ? p.compareDocumentPosition(Array.from(el.childNodes).find((x) => (x.textContent ?? "").includes("Paneloom") && !x.contains(p))!) & Node.DOCUMENT_POSITION_FOLLOWING : 0,
-          ink: getComputedStyle(p ?? el).color,
+          paths: svg ? Array.from(svg.querySelectorAll("path")).map((x) => x.getAttribute("d")) : [],
+          ids: svg ? svg.querySelectorAll("[id]").length + (svg.hasAttribute("id") ? 1 : 0) : -1,
+          styles: svg ? svg.querySelectorAll("style, [style]").length + (svg.hasAttribute("style") ? 1 : 0) : -1,
+          text: brand ? plain(brand) : "",
+          before: !!svg && !!textNode && !!(svg.compareDocumentPosition(textNode) & Node.DOCUMENT_POSITION_FOLLOWING),
+          beforeLinks: !!svg && !!firstLink && !!(svg.compareDocumentPosition(firstLink) & Node.DOCUMENT_POSITION_FOLLOWING),
         };
       });
       const file = readFileSync(resolve(root, "packages/frontend/src/assets/logo/paneloom-p.svg"), "utf8");
       const filePaths = [...file.matchAll(/<path[^>]*\sd="([^"]+)"/g)].map((m) => m[1]);
       expect(info.barSvgs).toBe(1);
-      expect(info.inBrandP).toBe(true);
-      expect(info.hidden).toBe("true");
+      expect(info.hidden).toBe(true);
       expect(info.imgs).toBe(0);
       expect(info.logoId).toBe(0);
       expect(info.paths).toEqual(filePaths);
       expect(info.ids).toBe(0);
       expect(info.styles).toBe(0);
       expect(info.text).toMatch(/Paneloom$/);
-      expect(info.before).toBeTruthy();
+      expect(info.before).toBe(true);
+      expect(info.beforeLinks).toBe(true);
       // no request for the P: it is inlined
       expect(o.paths.filter((p) => /paneloom-p/.test(p))).toEqual([]);
       for (const p of o.paths) expect(p, p).toMatch(/^(\/|\/index\.html|\/assets\/.+|\/favicon\.svg|\/api\/v1\/.+)$/);
