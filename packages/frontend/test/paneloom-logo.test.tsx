@@ -231,7 +231,7 @@ describe("the first-run screen", () => {
     const a = setup();
     a.on("GET", "/api/v1/session", ME("viewer"));
     renderApp(a, { hash: "#/sources" });
-    const text = await screen.findByText("Ask an admin to connect one.");
+    const text = await screen.findByText("Ask an admin to connect a database or upload a CSV file.");
     expect(logos()).toHaveLength(1);
     expect(document.querySelector("#paneloom-p")!.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });

@@ -31,8 +31,8 @@ describe("sources list", () => {
     const api = setup();
     api.on("GET", "/api/v1/session", { body: { actor: { kind: "token", role: "editor", label: "Ed" } } });
     renderApp(api, { hash: "#/sources" });
-    expect(await screen.findByRole("heading", { level: 2, name: "No data source yet" })).toBeTruthy();
-    expect(screen.getByText("Ask an admin to connect one.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "No sources yet" })).toBeTruthy();
+    expect(screen.getByText("Ask an admin to connect a database or upload a CSV file.")).toBeTruthy();
     expect(document.querySelector(".pl-empty__actions")).toBeNull();
   });
 
@@ -61,9 +61,9 @@ describe("sources list", () => {
     await screen.findByRole("link", { name: "View data of CRM" });
     const lines = [...document.querySelectorAll(".pl-scard")].map((c) => [...c.querySelectorAll(".pl-scard__meta")].map((p) => p.textContent));
     expect(lines).toEqual([
-      ["PostgreSQL · USD", "Connected 2 d ago · Used in 1 dashboard"],
-      ["CSV · 3,808 rows · 15 columns · UAH", "Uploaded 1 d ago · Used in 201 dashboards"],
-      ["PostgreSQL", "Connected 1 d ago · Not used yet"],
+      ["PostgreSQL · USD", "Connected 2 days ago · Used in 1 dashboard"],
+      ["CSV · 3,808 rows · 15 columns · UAH", "Uploaded Yesterday · Used in 201 dashboards"],
+      ["PostgreSQL", "Connected Yesterday · Not used yet"],
     ]);
   });
 

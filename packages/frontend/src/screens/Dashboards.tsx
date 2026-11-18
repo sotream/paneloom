@@ -128,12 +128,12 @@ export function Dashboards() {
   );
 }
 
-/** No dashboard: with a source an editor is asked to build the first one; with none, to add data; anyone else is told whom to ask (the viewer's version, open question 5 of the change). */
+/** No dashboard: with a source an editor is asked to build the first one; with none, to add data; anyone else is told where dashboards will appear. */
 function EmptyDashboards({ editor, hasSources }: { editor: boolean; hasSources: boolean }) {
   if (!editor)
     return (
       <EmptyState icon={<LayoutGridIcon />} heading="No dashboards yet">
-        Ask an editor to create one.
+        Dashboards your team creates will appear here.
       </EmptyState>
     );
   if (!hasSources)
