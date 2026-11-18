@@ -9,7 +9,7 @@
 # MySQL 8.0 reached end of life and is not supported. The images are pulled by the lead, never by the tests.
 services:
   mysql84:
-    image: mysql:8.4@sha256:a81d043930e51745522bd5c430961cf8286f0a23f0a9a2a6e0108f7ea71b0902
+    image: mysql:26.10@sha256:3819b2b23835c4a73c8b022fafc33c8095c0f81c929a8b7a84613d2fba6c52f5
     environment: { MYSQL_ROOT_PASSWORD: "${PA_DATA_TEST_DB_PASSWORD:-test-only-root}" }
     ports: ["127.0.0.1:33084:3306"]
     tmpfs: ["/var/lib/mysql"]
