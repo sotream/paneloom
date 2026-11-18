@@ -152,7 +152,7 @@ describe("dashboards page", () => {
     api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: "viewer", label: "Ada" } } });
     renderApp(api, { hash: "#/dashboards" });
     expect(await screen.findByRole("heading", { level: 2, name: "No dashboards yet" })).toBeTruthy();
-    expect(screen.getByText("Ask an editor to create one.")).toBeTruthy();
+    expect(screen.getByText("Dashboards your team creates will appear here.")).toBeTruthy();
     expect(document.querySelector(".pl-empty__actions")).toBeNull();
     expect(screen.queryByRole("link", { name: "New dashboard" })).toBeNull();
   });
