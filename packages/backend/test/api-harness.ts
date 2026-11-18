@@ -100,7 +100,7 @@ type Any = any;
 
 export const json = (x: unknown): FakeReply => ({ content: JSON.stringify(x) });
 
-export async function startService(env: Record<string, string | undefined> = {}, opts: { reset?: boolean } = {}): Promise<Service> {
+export async function startService(env: Record<string, string | undefined> = {}, opts: { reset?: boolean; readyMs?: number } = {}): Promise<Service> {
   if (opts.reset !== false) await resetDatabase();
   let queue: FakeReply[] = [json(D)];
   let calls = 0;
@@ -117,7 +117,15 @@ export async function startService(env: Record<string, string | undefined> = {},
     else full[k] = v.replaceAll("{port}", String(port));
   }
   const proc = spawnCli(["serve"], full);
-  await waitFor(async () => (await get(port, "/readyz")).status === 200);
+  try {
+    await waitFor(async () => (await get(port, "/readyz")).status === 200, opts.readyMs);
+  } catch (err) {
+    // a service that never became ready is not left running
+    proc.child.kill("SIGKILL");
+    await proc.exit;
+    await fake.close();
+    throw err;
+  }
   const api: Service["api"] = async (method, path, body, init = {}) => {
     const headers: Record<string, string> = { ...(init.headers ?? {}) };
     if (init.token !== null) headers["authorization"] = `Bearer ${init.token ?? TOKEN}`;
