@@ -441,3 +441,21 @@ describe("the Filter rule (at most 50 distinct values)", () => {
     expect(buildPrompt(gen({ priorClarifications: 2 })).messages[0]!.content).not.toContain("reply with one clarification that says the column has more than 50 values");
   });
 });
+
+describe("repair prompt cost (audit L6)", () => {
+  it("a wide schema, samples and 50 issues are fitted without rebuilding the messages for every count", () => {
+    const sample = (k: number) => `sample value ${k} `.padEnd(55, "x");
+    const wide: SchemaInput = {
+      namespace: "w",
+      tables: Array.from({ length: 500 }, (_, i) => ({
+        name: `t${i}`, kind: "table",
+        columns: Array.from({ length: 200 }, (_, j) => ({ name: `column_${j}`, type: "text", samples: [1, 2, 3, 4, 5].map(sample) })),
+      })),
+    };
+    const issues = Array.from({ length: 50 }, (_, i) => ({ path: `widgets/${i}`, message: "x".repeat(200) }));
+    const started = performance.now();
+    const b = buildPrompt({ kind: "repair", request: "r", schema: wide, source: "w", includeSamples: true, previousOutput: "p".repeat(6000), issues });
+    expect(performance.now() - started).toBeLessThan(300); // seconds before the fix
+    expect(b.stats.chars).toBeLessThanOrEqual(promptLimits.budgetChars);
+  });
+});
