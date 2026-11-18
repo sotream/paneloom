@@ -1,4 +1,5 @@
-import { DataError, type DataSourceAdapter, type GuardEvent, type Limits } from "@paneloom/data";
+import { DataError, type DataSourceAdapter, type GuardEvent, type Limits, type PlanNode } from "@paneloom/data";
+import type { JoinHints } from "./join-hints.js";
 import type { ApiDeps } from "./context.js";
 import { ApiError } from "./util.js";
 
@@ -20,7 +21,7 @@ export function refusalSentence(reason: "rows" | "cost", estimated: number, limi
 }
 
 /** The refusal as the route answers it (`422`) and as the audit entry records it (counts only). */
-export function refusal(deps: ApiDeps, err: DataError): { error: ApiError; text: string } {
+export function refusal(deps: ApiDeps, err: DataError, hints?: JoinHints): { error: ApiError; text: string } {
   const d = err.details ?? {};
   const reason = d["reason"] === "rows" ? "rows" : "cost";
   const estimated = Number(d["estimated"]);
@@ -28,19 +29,23 @@ export function refusal(deps: ApiDeps, err: DataError): { error: ApiError; text:
   const off = (n: number) => (n > 0 ? String(n) : "off");
   const g = deps.config.queryGuard;
   return {
-    error: new ApiError(422, "query_too_expensive", refusalSentence(reason, estimated, limit), { reason, estimated, limit }),
+    error: new ApiError(422, "query_too_expensive", refusalSentence(reason, estimated, limit), { reason, estimated, limit, ...(hints && { hints }) }),
     text: `Estimated cost ${Number(d["estimatedCost"])} (limit ${off(g.maxCost)}), ${Number(d["estimatedRows"])} rows held (limit ${off(g.maxEstimatedRows)})`,
   };
 }
 
 const lastWarned = new WeakMap<ApiDeps, Map<string, number>>();
 
-/** The `guard` and `onGuard` of a widget run on `sourceId`, from the configuration; none when both limits are off (no EXPLAIN is sent). */
-export function guardLimits(deps: ApiDeps, sourceId: string): Pick<Limits, "guard" | "onGuard"> {
+/**
+ * The `guard` and `onGuard` of a widget run on `sourceId`, from the configuration; none when both limits are off (no EXPLAIN is sent). With `onNodes` the guard also reads
+ * the nodes of its one estimate (no second EXPLAIN) and hands them to `onNodes` when the query is not refused; a refusal carries them in `details.nodes`.
+ */
+export function guardLimits(deps: ApiDeps, sourceId: string, onNodes?: (nodes: PlanNode[]) => void): Pick<Limits, "guard" | "onGuard"> {
   const g = deps.config.queryGuard;
   if (g.maxCost === 0 && g.maxEstimatedRows === 0) return {};
   const onGuard = (e: GuardEvent): void => {
     deps.metrics.queryGuard(e.result);
+    if (e.result === "passed" && e.nodes !== undefined) onNodes?.(e.nodes);
     if (e.result !== "unavailable") return;
     // at most one line a minute per source; the reason is a SQLSTATE or a fixed word, never SQL
     const seen = lastWarned.get(deps) ?? new Map<string, number>();
@@ -50,7 +55,7 @@ export function guardLimits(deps: ApiDeps, sourceId: string): Pick<Limits, "guar
     seen.set(sourceId, now);
     deps.log.warn({ sourceId, reason: e.reason }, "cost guard unavailable");
   };
-  return { guard: { maxCost: g.maxCost, maxRows: g.maxEstimatedRows, explainTimeoutMs: g.explainTimeoutMs }, onGuard };
+  return { guard: { maxCost: g.maxCost, maxRows: g.maxEstimatedRows, explainTimeoutMs: g.explainTimeoutMs, ...(onNodes && { nodes: true }) }, onGuard };
 }
 
 /** The adapter the extras use: a refused extra is counted, then fails like any extra (`runExtras` leaves its fact out). */

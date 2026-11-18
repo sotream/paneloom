@@ -45,9 +45,15 @@ export type Compiled = {
 };
 
 /** The cost guard: `execute` estimates the query first and refuses it (`too_expensive`) over a limit; `0` turns a limit off, both off sends nothing. */
-export type Guard = { maxCost: number; maxRows: number; explainTimeoutMs: number };
+export type Guard = {
+  maxCost: number;
+  maxRows: number;
+  explainTimeoutMs: number;
+  /** Also read the nodes of the plan this one estimate gives: the `passed` event and the details of a `too_expensive` error carry them. No second `EXPLAIN` is sent. */
+  nodes?: boolean;
+};
 /** What `execute` tells `limits.onGuard` about a guarded query that was not refused: `reason` is a SQLSTATE, `bad_json`, `missing_number` or `too_large`. */
-export type GuardEvent = { result: "passed" } | { result: "unavailable"; reason: string };
+export type GuardEvent = { result: "passed"; nodes?: PlanNode[] } | { result: "unavailable"; reason: string };
 export type Limits = { timeoutMs: number; maxRows: number; signal?: AbortSignal; guard?: Guard; onGuard?: (event: GuardEvent) => void };
 export const defaultLimits: Readonly<{ timeoutMs: number; maxRows: number }> = Object.freeze({ timeoutMs: 15000, maxRows: 10000 });
 
@@ -60,7 +66,18 @@ export type QueryResult = {
 };
 
 /** `type` is the planner's step name; `relation` and `index` only when the step has them. These names stay in the process. */
-export type PlanNode = { type: string; relation?: string; index?: string; rows: number; cost: number; depth: number };
+export type PlanNode = {
+  type: string;
+  relation?: string;
+  index?: string;
+  rows: number;
+  cost: number;
+  depth: number;
+  /** The step reads its table in full (Postgres: `Seq Scan`); never set otherwise. */
+  fullScan?: true;
+};
+/** A table whose foreign key has no index and that the plan reads in full: `rows` is the planner's count, rounded down. The names are the schema's, never the plan's. */
+export type IndexAdvice = { table: string; columns: string[]; rows: number };
 /** `heldRows`: the most rows one step (sort, hash, window, materialise) must hold before it returns a row, `0` when there is none. */
 /** `totalCost` is absent for an adapter that cannot give a cost (MariaDB); the guard then compares only the numbers that are present. */
 export type Estimate = { totalCost?: number; planRows: number; heldRows: number; nodes?: PlanNode[] };

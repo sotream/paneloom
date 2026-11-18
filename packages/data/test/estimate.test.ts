@@ -25,9 +25,15 @@ describe("parsePlan", () => {
     expect(parsePlan(limitOverSort, true).nodes).toEqual([
       { type: "Limit", rows: 10, cost: 11232.2, depth: 0 },
       { type: "Sort", rows: 200000, cost: 11232.1, depth: 1 },
-      { type: "Seq Scan", relation: "events", rows: 200000, cost: 3088.5, depth: 2 },
+      { type: "Seq Scan", relation: "events", rows: 200000, cost: 3088.5, depth: 2, fullScan: true },
     ]);
     expect(parsePlan(pg14, true).nodes).toEqual([{ type: "Index Scan", relation: "events", index: "events_pkey", rows: 1, cost: 8.3, depth: 0 }]);
+  });
+  it("a step that reads a table in full is marked, and no other is", () => {
+    const nodes = parsePlan(limitOverSort, true).nodes!;
+    expect(nodes.filter((n) => n.fullScan).map((n) => n.type)).toEqual(["Seq Scan"]);
+    expect(parsePlan(pg14, true).nodes![0]).not.toHaveProperty("fullScan");
+    expect(parsePlan(limitOverSort).nodes).toBeUndefined();
   });
   it("an answer that cannot be read is estimate_unavailable with a reason", () => {
     const why = (v: unknown) => {

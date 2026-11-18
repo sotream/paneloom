@@ -14,8 +14,10 @@ export type { DataErrorCode } from "./errors.js";
 export { defaultLimits } from "./types.js";
 export type {
   DataSourceAdapter, CompileOptions, Connection, Capabilities, Schema, SchemaTable, SchemaColumn, Compiled, Limits, QueryResult,
-  ResultColumn, JsonValue, IntrospectOptions, SessionInfo, SchemaRelation, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode,
+  ResultColumn, JsonValue, IntrospectOptions, SessionInfo, SchemaRelation, Guard, GuardEvent, Estimate, EstimateOptions, PlanNode, IndexAdvice,
 } from "./types.js";
+export { indexAdvice } from "./advice.js";
+export { suggestIndexSql, suggestViewSql } from "./suggest.js";
 export { postgresDialect } from "./dialect.js";
 export { mysqlDialect } from "./mysql/dialect.js";
 export type { Dialect, AddParam } from "./dialect.js";
