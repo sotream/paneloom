@@ -77,16 +77,50 @@ describe("a new dashboard", () => {
     await waitFor(() => expect(select.value).toBe("s2"));
   });
 
-  it("changing the source before the first message replaces the empty dashboard", async () => {
+  it("changing the source of the empty dashboard moves the same dashboard: one PUT, no delete, no second create (decision E)", async () => {
     const api = setup({ sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] });
-    api.on("DELETE", `/api/v1/dashboards/${EMPTY_ID}`, { status: 204 });
+    api.on("PUT", `/api/v1/dashboards/${EMPTY_ID}`, { body: { id: EMPTY_ID, sourceId: "s2", title: "Untitled dashboard", version: 2, updatedAt: at, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } } });
+    api.on("GET", "/api/v1/sources/s2/suggestions", { body: { suggestions: ["Sales per month"] } });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
     await box();
     await user.selectOptions(await within(panel()).findByLabelText("Data source"), "s2");
-    await waitFor(() => expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(2));
-    await waitFor(() => expect(api.callsTo("DELETE", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(1));
-    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 2))[1]?.body).toMatchObject({ sourceId: "s2" });
+    expect((await api.waitForCalls("PUT", `/api/v1/dashboards/${EMPTY_ID}`, 1))[0]?.body).toEqual({ baseVersion: 1, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] }, sourceId: "s2" });
+    expect(await within(panel()).findByRole("button", { name: "Sales per month" })).toBeTruthy();
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(1);
+    expect(api.callsTo("DELETE", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
     expect(window.localStorage.getItem("paneloom.chat.source")).toBe("s2");
+    expect(window.location.hash).toBe(`#/dashboards/${EMPTY_ID}`);
+  });
+
+  it("an empty dashboard opened later still offers the source select; one with a widget shows the source as text (review item 3)", async () => {
+    const two = [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }];
+    const empty = fakeApi();
+    empty.on("GET", "/api/v1/sources", { body: { sources: two } });
+    empty.on("GET", "/api/v1/dashboards/d9", { body: { id: "d9", sourceId: "s1", title: "Later", version: 3, updatedAt: at, dashboard: { version: 2, title: "Later", widgets: [] } } });
+    empty.on("GET", "/api/v1/dashboards/d9/chat", { body: { version: 3, messages: [] } });
+    empty.on("GET", "/api/v1/sources/s1/suggestions", { body: { suggestions: [] } });
+    const first = renderApp(empty, { hash: "#/dashboards/d9" });
+    expect((await within(await screen.findByRole("complementary", { name: "Ask AI" })).findByLabelText("Data source")) as HTMLSelectElement).toBeTruthy();
+    first.unmount();
+
+    const full = setup({ sources: two });
+    full.on("GET", "/api/v1/dashboards/d1", { body: { id: "d1", sourceId: "s1", title: "CRM overview", version: 2, updatedAt: at, dashboard: D } });
+    full.on("GET", "/api/v1/dashboards/d1/chat", { body: { version: 2, messages: [] } });
+    answerAll(full, "d1");
+    renderApp(full, { hash: "#/dashboards/d1" });
+    await screen.findByRole("log", { name: "Conversation" });
+    expect(within(panel()).queryByLabelText("Data source")).toBeNull();
+  });
+
+  it("when the server says the source is locked the panel says so and keeps the old source", async () => {
+    const api = setup({ sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] });
+    api.on("PUT", `/api/v1/dashboards/${EMPTY_ID}`, { status: 409, body: { error: "source_locked", message: "x" } });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await box();
+    const select = (await within(panel()).findByLabelText("Data source")) as HTMLSelectElement;
+    await user.selectOptions(select, "s2");
+    expect((await screen.findByRole("alert")).textContent).toBe("This dashboard has had a widget, so its source can no longer change.");
+    expect(select.value).toBe("s1");
   });
 
   it("with no source it says to connect one and creates nothing", async () => {

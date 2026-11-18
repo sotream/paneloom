@@ -17,8 +17,8 @@ const UNTITLED = "Untitled dashboard";
 
 /**
  * A dashboard page: the Ask AI panel on the left, the canvas, the inspector on the right. `#/dashboards/new` (no `id`) creates the empty dashboard on the source
- * last used (the first one the first time), puts the address of the new one in place and leaves the panel to say what to do next; until the first message the source
- * may still be changed, which replaces the empty dashboard with another on the chosen source.
+ * last used (the first one the first time), puts the address of the new one in place and leaves the panel to say what to do next; while the dashboard has no widget its
+ * source may be changed (the same dashboard moves; the server fixes the source once a widget has been).
  */
 export function Dashboard({ id }: { id?: string }) {
   const { api, replace, now } = useEnv();
@@ -26,8 +26,6 @@ export function Dashboard({ id }: { id?: string }) {
   const [sources, reloadSources] = useLoad((s) => api.listSources(s), []);
   const [shown, setShown] = useState<Shown | null>(null);
   const [sourceId, setSourceId] = useState("");
-  // this visit created the empty dashboard: its source may still change
-  const [fresh, setFresh] = useState(false);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [createError, setCreateError] = useState<string>();
@@ -81,7 +79,6 @@ export function Dashboard({ id }: { id?: string }) {
       const r = await api.createDashboard(sid, emptyDashboard(UNTITLED));
       writeStored(LAST_SOURCE_KEY, sid);
       setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: sid, updatedAt: new Date(now()).toISOString() });
-      setFresh(true);
       replace(`#/dashboards/${encodeURIComponent(r.id)}`);
     } catch (e) {
       setCreateError(errorText(e, sourceErrors));
@@ -105,22 +102,20 @@ export function Dashboard({ id }: { id?: string }) {
     if (id || !editor || shown || createError || sources.state === "error" || (sources.state === "ok" && list.length === 0)) setCreating(false);
   }, [id, editor, shown, createError, sources.state, list.length]);
 
+  // the source of a dashboard with no widget: a save of its empty document with the new source (the server keeps it fixed once a widget has been)
   async function changeSource(sid: string) {
     if (!shown || creating.current || sid === sourceId) return;
     creating.current = true;
-    const old = shown.id;
-    setShown(null);
+    setCreateError(undefined);
     try {
-      await api.deleteDashboard(old);
+      const r = await api.moveDashboard(shown.id, shown.version, shown.dashboard, sid);
+      writeStored(LAST_SOURCE_KEY, sid);
+      setSourceId(sid);
+      setShown((s) => (s ? { ...s, id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: new Date(now()).toISOString() } : s));
     } catch (e) {
-      if (!(e instanceof ApiError && e.status === 404)) {
-        // the old one stays: put it back
-        creating.current = false;
-        setCreateError(errorText(e));
-        return;
-      }
+      setCreateError(errorText(e, sourceErrors));
     }
-    await create(sid);
+    creating.current = false;
   }
 
   // a new version (a chat turn, an undo, an applied removal, a manual save, a rename) is dated now: the list answers with the server's time when the page is next opened
@@ -171,7 +166,7 @@ export function Dashboard({ id }: { id?: string }) {
           record={shown ? { id: shown.id, version: shown.version, dashboard: shown.dashboard } : null}
           sources={list}
           sourceId={sourceId}
-          {...(fresh && list.length > 0 && { onSource: (sid: string) => void changeSource(sid) })}
+          {...(editor && shown && shown.dashboard.widgets.length === 0 && list.length > 0 && { onSource: (sid: string) => void changeSource(sid) })}
           editor={editor}
           scope={scopeWidget && { id: scopeWidget.id, title: titleOf(scopeWidget) }}
           onClearScope={() => setScopeId(undefined)}

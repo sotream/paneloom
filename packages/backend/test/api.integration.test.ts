@@ -474,6 +474,37 @@ describe("dashboards", () => {
     expect((await api("POST", `/api/v1/dashboards/${id}/widgets/nope/run`)).body.error).toBe("widget_not_found");
   });
 
+  it("moves a dashboard to another source only while no version has held a widget (review-fixes-2)", async () => {
+    const other = await api("POST", "/api/v1/sources", { ...crmBody, key: "crm9", name: "CRM move" });
+    expect(other.status).toBe(201);
+    const empty = { version: 2, title: "Empty", widgets: [] };
+    const c = await api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: empty });
+    const url = `/api/v1/dashboards/${c.body.id}`;
+    // a bad id, an unknown source
+    expect((await api("PUT", url, { baseVersion: 1, dashboard: empty, sourceId: "x" })).body.error).toBe("invalid_request");
+    expect((await api("PUT", url, { baseVersion: 1, dashboard: empty, sourceId: "00000000-0000-4000-8000-000000000000" })).body.error).toBe("source_not_found");
+    // the baseVersion is checked first
+    expect((await api("PUT", url, { baseVersion: 9, dashboard: empty, sourceId: other.body.id })).body.error).toBe("version_conflict");
+    // a document with a widget cannot come with a new source
+    expect((await api("PUT", url, { baseVersion: 1, dashboard: D, sourceId: other.body.id })).body.error).toBe("source_locked");
+    const moved = await api("PUT", url, { baseVersion: 1, dashboard: empty, sourceId: other.body.id });
+    expect([moved.status, moved.body.version, moved.body.sourceId]).toEqual([200, 2, other.body.id]);
+    expect((await api("GET", `/api/v1/dashboards?sourceId=${other.body.id}`)).body.dashboards.map((x: { id: string }) => x.id)).toEqual([c.body.id]);
+    // back again: nothing has held a widget yet
+    expect((await api("PUT", url, { baseVersion: 2, dashboard: empty, sourceId: srcId })).body).toMatchObject({ version: 3, sourceId: srcId });
+    // the same source with a widget is an ordinary save, and the source is then fixed
+    const own = await api("PUT", url, { baseVersion: 3, dashboard: D, sourceId: srcId });
+    expect([own.status, own.body.sourceId]).toEqual([200, srcId]);
+    expect((await api("PUT", url, { baseVersion: 4, dashboard: empty, sourceId: other.body.id })).body.error).toBe("source_locked");
+    // and it stays fixed when the widgets are gone again (a revert could bring them back)
+    expect((await api("PUT", url, { baseVersion: 4, dashboard: empty })).status).toBe(200);
+    const locked = await api("PUT", url, { baseVersion: 5, dashboard: empty, sourceId: other.body.id });
+    expect([locked.status, locked.body.error]).toEqual([409, "source_locked"]);
+    expect((await api("GET", url)).body).toMatchObject({ sourceId: srcId, version: 5 });
+    expect((await api("DELETE", url)).status).toBe(204);
+    expect((await api("DELETE", `/api/v1/sources/${other.body.id}`)).status).toBe(204);
+  });
+
   it("deletes dashboards and refuses to delete a used source", async () => {
     expect((await api("DELETE", `/api/v1/sources/${srcId}`)).body.error).toBe("source_in_use");
     expect((await api("DELETE", `/api/v1/dashboards/${id}`)).status).toBe(204);

@@ -1,5 +1,6 @@
 import { filterCompileOptions, filterRunQuery } from "./filter-run.js";
 import type { FastifyInstance } from "fastify";
+import type pg from "pg";
 import { DataError, displaySql, mysqlDialect, postgresDialect } from "@paneloom/data";
 import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
 import { checkDocument, insertAudit, introspect } from "./access.js";
@@ -77,15 +78,30 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
     GET: async (req) => dashboardView(await findDashboard(pool, (req.params as Params).id)),
     PUT: async (req) => {
       const id = (req.params as Params).id;
-      const body = bodyObject(req.body, ["baseVersion", "dashboard", "change"], ["baseVersion", "dashboard"]);
+      const body = bodyObject(req.body, ["baseVersion", "dashboard", "change", "sourceId"], ["baseVersion", "dashboard"]);
       const base = body["baseVersion"];
       if (typeof base !== "number" || !Number.isInteger(base) || base < 1) throw invalid([{ path: "/baseVersion", message: "Must be a positive integer." }]);
+      const wanted = body["sourceId"];
+      if (wanted !== undefined && !isUuid(wanted)) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
       const current = await findDashboard(pool, id);
       if (base !== current.current_version)
         throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: current.current_version });
-      const doc = await checkDocument(deps, await findSource(pool, current.source_id), body["dashboard"]);
+      // a different source: only while no version has ever held a widget (a revert restores an old document without checking it against the source)
+      const moves = wanted !== undefined && wanted !== current.source_id;
+      const source = await findSource(pool, moves ? wanted : current.source_id);
+      if (moves) {
+        const sent = body["dashboard"];
+        const sentWidgets = isRecord(sent) && Array.isArray(sent["widgets"]) ? sent["widgets"].length : 0;
+        const { rowCount } = await pool.query(
+          "SELECT 1 FROM dashboard_versions WHERE dashboard_id = $1 AND jsonb_typeof(document->'widgets') = 'array' AND jsonb_array_length(document->'widgets') > 0 LIMIT 1",
+          [id],
+        );
+        if (sentWidgets > 0 || rowCount) throw new ApiError(409, "source_locked", "The source of a dashboard that has had a widget cannot change.");
+      }
+      const doc = await checkDocument(deps, source, body["dashboard"]);
       const change = readChange(body["change"], doc);
-      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req)))) {
+      const move = moves ? (c: pg.PoolClient) => c.query("UPDATE dashboards SET source_id = $2 WHERE id = $1", [id, source.id]).then(() => undefined) : undefined;
+      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req), move))) {
         const now = await findDashboard(pool, id);
         throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: now.current_version });
       }
