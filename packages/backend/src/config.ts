@@ -26,6 +26,8 @@ export const ENV_VARS = [
   "OIDC_CLIENT_SECRET_FILE",
   "OIDC_SCOPES",
   "OIDC_ROLE_CLAIM",
+  "OIDC_GROUP_CLAIM",
+  "RESOURCE_ACCESS_DEFAULT",
   "OIDC_ROLE_MAP",
   "OIDC_DEFAULT_ROLE",
   "OIDC_PROVIDER_NAME",
@@ -89,6 +91,8 @@ export interface OidcConfig {
   publicUrl: string;
   scopes: string;
   roleClaim: string;
+  /** The claim that holds the groups of a person (`OIDC_GROUP_CLAIM`, default `roleClaim`). */
+  groupClaim: string;
   /** Pairs of role and group, in the order written. */
   roleMap: [Role, string][];
   defaultRole: Role | "none";
@@ -100,6 +104,8 @@ export interface OidcConfig {
 export interface Config {
   authMode: "token" | "oidc";
   oidc?: OidcConfig;
+  /** The mode of resources created from now on (`RESOURCE_ACCESS_DEFAULT`). */
+  resourceAccessDefault: "open" | "restricted";
   /** The origin people use (`PUBLIC_URL`); its host is the only non-loopback `Host` the service answers. Unset: loopback only. */
   publicUrl?: string;
   databaseUrl: string;
@@ -303,6 +309,8 @@ function oidcConfig(env: Env, problems: string[]): OidcConfig | undefined {
   if (!scopes.split(/\s+/).includes("openid") || !/^[\x21-\x7e ]+$/.test(scopes)) problems.push("OIDC_SCOPES: must be space separated scopes and include openid");
   const roleClaim = get(env, "OIDC_ROLE_CLAIM") ?? "groups";
   if (!/^[A-Za-z0-9_:./-]{1,100}$/.test(roleClaim)) problems.push("OIDC_ROLE_CLAIM: must be a claim name of 1 to 100 characters");
+  const groupClaim = get(env, "OIDC_GROUP_CLAIM") ?? roleClaim;
+  if (!/^[A-Za-z0-9_:./-]{1,100}$/.test(groupClaim)) problems.push("OIDC_GROUP_CLAIM: must be a claim name of 1 to 100 characters");
   const roleMap: [Role, string][] = [];
   const rawMap = get(env, "OIDC_ROLE_MAP");
   if (rawMap !== undefined) {
@@ -332,7 +340,7 @@ function oidcConfig(env: Env, problems: string[]): OidcConfig | undefined {
     else sessionTtl = n;
   }
   if (problems.length > before) return undefined;
-  return { issuer, clientId: clientId as string, ...(clientSecret !== undefined ? { clientSecret } : {}), publicUrl, scopes, roleClaim, roleMap, defaultRole, providerName, sessionTtl };
+  return { issuer, clientId: clientId as string, ...(clientSecret !== undefined ? { clientSecret } : {}), publicUrl, scopes, roleClaim, groupClaim, roleMap, defaultRole, providerName, sessionTtl };
 }
 
 const HOST_NAME = /^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
@@ -485,6 +493,10 @@ export function loadConfig(env: Env, command: Command): Config {
     }
   }
 
+  const resourceAccessDefault: Config["resourceAccessDefault"] = "open"; // slice 1d reads the value when it removes the refusal below
+  const rawAccess = get(env, "RESOURCE_ACCESS_DEFAULT");
+  if (rawAccess === "restricted") problems.push("RESOURCE_ACCESS_DEFAULT=restricted is not supported yet"); // slice 1d removes this refusal together with the enforcement
+  else if (rawAccess !== undefined && rawAccess !== "open") problems.push("RESOURCE_ACCESS_DEFAULT: must be open or restricted");
   let authToken = "";
   let authMode: Config["authMode"] = "token";
   let oidc: OidcConfig | undefined;
@@ -509,7 +521,7 @@ export function loadConfig(env: Env, command: Command): Config {
       else if (weak) problems.push(`AUTH_TOKEN: refused, ${weak}; ${GENERATE} (value not shown)`);
       else authToken = token;
     }
-    const OIDC_ONLY = ["OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_CLIENT_SECRET_FILE", "OIDC_SCOPES", "OIDC_ROLE_CLAIM", "OIDC_ROLE_MAP", "OIDC_DEFAULT_ROLE", "OIDC_PROVIDER_NAME", "SESSION_TTL"];
+    const OIDC_ONLY = ["OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET", "OIDC_CLIENT_SECRET_FILE", "OIDC_SCOPES", "OIDC_ROLE_CLAIM", "OIDC_GROUP_CLAIM", "OIDC_ROLE_MAP", "OIDC_DEFAULT_ROLE", "OIDC_PROVIDER_NAME", "SESSION_TTL"];
     if (authMode === "token") {
       for (const name of OIDC_ONLY) if (get(env, name) !== undefined) problems.push(`${name}: only valid with AUTH_MODE=oidc`);
     } else {
@@ -639,5 +651,5 @@ export function loadConfig(env: Env, command: Command): Config {
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
-  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, queryJoins, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}), jobs };
+  return { databaseUrl, port, shutdownTimeout, logLevel, autoMigrate, authMode, resourceAccessDefault, ...(oidc ? { oidc } : {}), ...(publicUrl ? { publicUrl } : {}), authToken, secretKey, ...(sandbox ? { sandbox } : {}), queryTimeoutMs, queryMaxRows, queryGuard, queryJoins, model, ...(staticDir ? { staticDir } : {}), limits, sourcePoolSize, budgets, ...(metricsPort ? { metricsPort } : {}), jobs };
 }

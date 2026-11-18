@@ -525,9 +525,9 @@ describe("who pinned a field (the choices route)", () => {
   it("never shows an email: a preferred_username that is an address is cut before the @ on the version and in the choices", async () => {
     const w = D.widgets[0]!.id;
     const ann = (await signIn({ sub: "user-ann", groups: ["analytics"], name: undefined, preferred_username: "ann@example.com", email: undefined })).session!;
-    // the session label is the audit's and is left alone; only what is written on a version is cut
+    // the label is cut at the first @ whichever claim it came from (per-resource-access), the session label too
     const me = (await (await asUser(ann, "GET", "/api/v1/session")).json()) as { actor: { label: string } };
-    expect(me.actor.label).toBe("ann@example.com");
+    expect(me.actor.label).toBe("ann");
     const d = clone(D);
     (d.widgets[0] as { pinned?: string[] }).pinned = ["/props/title"];
     const created = await asUser(ann, "POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: d });

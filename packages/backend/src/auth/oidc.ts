@@ -18,7 +18,7 @@ export interface Endpoints {
   jwks: string;
 }
 
-type Session = { uid: string; label: string; role: AccessRole; exp: number; sid: string };
+type Session = { uid: string; label: string; role: AccessRole; groups?: string[]; exp: number; sid: string };
 type Login = { state: string; nonce: string; verifier: string; exp: number };
 
 const loopback = (h: string): boolean => h === "localhost" || h === "127.0.0.1" || h === "[::1]";
@@ -82,9 +82,23 @@ export class OidcRuntime {
   /** The display name: never a full email address. */
   labelOf(claims: Claims): string {
     const pick = (k: string): string | undefined => (typeof claims[k] === "string" && claims[k] !== "" ? (claims[k] as string) : undefined);
-    const name = pick("name") ?? pick("preferred_username") ?? pick("email")?.split("@")[0] ?? "user";
+    const name = (pick("name") ?? pick("preferred_username") ?? pick("email") ?? "user").split("@")[0] as string;
     // eslint-disable-next-line no-control-regex
     return name.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 80) || "user";
+  }
+
+  /** The groups of the claim: strings of at most 100 characters, sorted, deduplicated, at most 32, a prefix within 2 400 bytes of JSON. `log` gets one warning with the counts when some are dropped. */
+  groupsOf(claims: Claims, log?: Log): string[] {
+    const raw = claims[this.config.groupClaim];
+    const all = typeof raw === "string" ? [raw] : Array.isArray(raw) ? raw.filter((g): g is string => typeof g === "string" && g !== "") : [];
+    const sorted = [...new Set(all)].sort();
+    const kept: string[] = [];
+    for (const g of sorted) {
+      if (g.length > 100 || kept.length >= 32 || Buffer.byteLength(JSON.stringify([...kept, g])) > 2400) continue;
+      kept.push(g);
+    }
+    if (kept.length < sorted.length) log?.warn({ kept: kept.length, dropped: sorted.length - kept.length }, "groups of the sign-in were capped");
+    return kept;
   }
 
   userId(claims: Claims): string {
@@ -96,18 +110,18 @@ export class OidcRuntime {
     const claims = await verifyJwt(token, this.keys, { issuer: this.config.issuer, audience: this.config.clientId, now: this.nowS() });
     if (!claims) return undefined;
     // the verifier requires a numeric `exp`; a token minted with this JWT cannot outlive it (a cookie session is deliberately uncapped)
-    return { id: this.userId(claims), kind: "user", role: this.roleOf(claims), label: this.labelOf(claims), expiresAt: new Date((claims["exp"] as number) * 1000) };
+    return { id: this.userId(claims), kind: "user", role: this.roleOf(claims), label: this.labelOf(claims), groups: this.groupsOf(claims), expiresAt: new Date((claims["exp"] as number) * 1000) };
   }
 
   /** The actor of the session cookie, or undefined when it is missing, altered or expired. */
   actorOfSession(value: string): Actor | undefined {
     const s = unseal<Session>(this.sessionKey, "session", value);
     if (!s || typeof s.exp !== "number" || s.exp <= this.nowS() || !(isRole(s.role) || s.role === "none") || typeof s.sid !== "string") return undefined;
-    return { id: s.uid, kind: "user", role: s.role, label: s.label, session: { csrf: hmac(this.csrfKey, s.sid) } };
+    return { id: s.uid, kind: "user", role: s.role, label: s.label, groups: Array.isArray(s.groups) ? s.groups.filter((g) => typeof g === "string") : [], session: { csrf: hmac(this.csrfKey, s.sid) } };
   }
 
-  private sessionCookie(claims: Claims, role: AccessRole): string {
-    const s: Session = { uid: this.userId(claims), label: this.labelOf(claims), role, exp: this.nowS() + this.config.sessionTtl, sid: randomBytes(16).toString("base64url") };
+  sessionCookie(claims: Claims, role: AccessRole, log?: Log): string {
+    const s: Session = { uid: this.userId(claims), label: this.labelOf(claims), role, groups: this.groupsOf(claims, log), exp: this.nowS() + this.config.sessionTtl, sid: randomBytes(16).toString("base64url") };
     return cookie(SESSION_COOKIE, seal(this.sessionKey, "session", s), { maxAge: this.config.sessionTtl, path: "/", secure: this.secure() });
   }
 
@@ -157,7 +171,7 @@ export class OidcRuntime {
       const role = this.roleOf(claims);
       // a session with no role is kept on purpose: the app shows "No access" instead of a sign-in loop; the API answers 403 to everything
       if (role === "none") log.warn({ actor: this.userId(claims) }, "signed in with no role: no access");
-      return reply.header("set-cookie", this.sessionCookie(claims, role)).redirect("/", 302);
+      return reply.header("set-cookie", this.sessionCookie(claims, role, log)).redirect("/", 302);
     });
 
     const logout = async (_req: FastifyRequest, reply: FastifyReply) =>
