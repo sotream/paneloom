@@ -1,0 +1,111 @@
+# jobs-api Specification
+
+## Purpose
+TBD - created by archiving change alerts-and-reports. Update Purpose after archive.
+
+## Requirements
+
+### Requirement: The routes
+
+The API SHALL serve, under `/api/v1`: `GET` and `POST /alerts`; `GET`, `PATCH` and `DELETE /alerts/{id}`; `POST /alerts/{id}/run`; `POST /alerts/{id}/test`; `GET /alerts/{id}/runs`; the same seven for `/reports`; `GET` and `POST /webhooks`; `GET`, `PATCH` and `DELETE /webhooks/{id}`; `POST /webhooks/{id}/rotate`; `POST /webhooks/{id}/test`. Every other method on these paths SHALL answer `405` with `allow`. Bodies are JSON (at most 1 MiB, as every route; `415` and `413` as elsewhere), with only the documented keys (an unknown key is `400` at its path). An id that is not a UUID or is unknown SHALL be `404` `alert_not_found`, `report_not_found` or `webhook_not_found`. Every route SHALL be in the OpenAPI document (`api/openapi.ts`), and the test that compares the document with the registered routes SHALL pass.
+
+#### Scenario: The document
+
+- **WHEN** `GET /api/v1/openapi.json` is read
+- **THEN** every route above is in it with its methods, body keys and status codes, and the route-to-document test passes
+
+#### Scenario: Unknown ids and methods
+
+- **WHEN** `GET /alerts/not-a-uuid`, `GET /alerts/<unknown uuid>` and `PUT /alerts/<id>` are called
+- **THEN** the answers are `404` `alert_not_found`, `404` `alert_not_found` and `405` with `allow`
+
+### Requirement: Create and change an alert
+
+`POST /api/v1/alerts` SHALL take `{ name, dashboardId, widgetId, condition, schedule, recipients?, webhookIds?, enabled?, forChecks?, cooldownMinutes?, renotifyMinutes?, onNoData?, measure?, point? }` (`measure` and `point` are for a line chart only, as `alerts` says: for a `KpiCard` each is `400` at its path; `measure` is the alias of a measure of the widget) and answer `201` with the alert. `name` is 1 to 80 characters that pass the catalog's `SAFE_TEXT` rule. `recipients` and `webhookIds` (at most 3 distinct ids of existing destinations; an unknown id is `400` at `/webhookIds/<i>`) SHALL together hold at least one channel (`400` at `/recipients` otherwise); a channel that is not available is `422` `channel_unavailable`. `dashboardId` and `widgetId` are checked as in `alerts` (`404` `dashboard_not_found`, `404` `widget_not_found`, `422` `not_alertable`). A `condition` or `schedule` that is invalid is `400` at its field's path. When the number of jobs is at `JOBS_MAX` the answer is `409` `jobs_limit`. `PATCH /alerts/{id}` SHALL take any of the keys above except `dashboardId` (which cannot change: `400` at `/dashboardId`, "Cannot be changed."), replace each key given as a whole, apply the same checks, and answer `200` with the alert; changing `widgetId` or `condition` resets the state (see `alerts`). `DELETE` SHALL answer `204` and delete the alert, its runs and its pending deliveries. A call that changes anything SHALL write one `job` audit entry. The alert's JSON SHALL hold: `id`, `name`, `enabled`, `disabledReason` (`null`, `manual` or `creator_token_revoked`), `dashboardId`, `widgetId`, `condition`, `measure` and `point` (when set), `schedule`, `forChecks`, `cooldownMinutes`, `renotifyMinutes`, `onNoData`, `recipients`, `webhookIds`, `state`, `stateSince`, `lastCheckedAt`, `lastValue` (a number or `null`), `lastErrorClass`, `nextRunAt`, `createdBy` (`{ kind, label }`, the label cut before an `@` as `publicLabel` does, never an id or an address), `createdAt`, `updatedAt`, and `warnings` (`[{ code: "channel_unavailable", channel }]` when a stored channel is not available now).
+
+#### Scenario: Create
+
+- **GIVEN** a dashboard with a `KpiCard` `kpi1` and SMTP configured
+- **WHEN** an editor posts `{ "name": "Orders low", "dashboardId": "<id>", "widgetId": "kpi1", "condition": { "operator": "lt", "threshold": 100 }, "schedule": { "everyMinutes": 15 }, "recipients": ["ops@example.test"] }`
+- **THEN** the answer is `201`, `state` is `ok`, `enabled` is true, `forChecks` 1, `cooldownMinutes` 60, `renotifyMinutes` 0, `onNoData` `error`, `nextRunAt` is set, one `job` audit entry exists, and its text names no address
+
+#### Scenario: Validation
+
+- **WHEN** the body has no channel, a `widgetId` that is a bar chart, `everyMinutes` 2, an unknown key `x`, a `name` with a line break, and 11 recipients (each in its own call)
+- **THEN** the answers are `400` at `/recipients`, `422` `not_alertable`, `400` at `/schedule/everyMinutes`, `400` at `/x`, `400` at `/name`, `400` at `/recipients`
+
+#### Scenario: A viewer
+
+- **WHEN** a `viewer` posts, reads or deletes an alert
+- **THEN** each is `403` `forbidden` and nothing is stored
+
+#### Scenario: Delete
+
+- **WHEN** an alert with runs and a pending delivery is deleted
+- **THEN** the answer is `204`, and its runs and deliveries are gone
+
+### Requirement: Create and change a report
+
+`POST /api/v1/reports` SHALL take `{ name, dashboardId, widgetIds?, schedule, timezone, recipients?, webhookIds?, enabled? }` and answer `201` with the report; `PATCH`, `DELETE`, the channel rule, the limits, the audit entry and the errors are those of the alert, with `422` `not_reportable` for a widget that is not a `KpiCard`. The report's JSON SHALL hold `id`, `name`, `enabled`, `disabledReason`, `dashboardId`, `widgetIds` (`null` when absent), `schedule`, `timezone`, `recipients`, `webhookIds`, `state` (`ok` or `error`), `stateSince`, `lastRunAt`, `lastStatus` (`ok`, `partial`, `error`, `skipped` or `null`), `lastErrorClass`, `nextRunAt` (an ISO instant, UTC), `createdBy`, `createdAt`, `updatedAt` and `warnings`.
+
+#### Scenario: Create and read back
+
+- **WHEN** an editor posts a weekly report with `timezone: "Europe/Kyiv"` and then gets it
+- **THEN** `nextRunAt` is the next Monday 08:30 Kyiv time as a UTC instant, and `state` is `ok`
+
+### Requirement: Webhook destinations
+
+`POST /api/v1/webhooks` (`admin`) SHALL take `{ name, url }` and answer `201` with the destination and, once, `secret`. `PATCH /webhooks/{id}` (`admin`) SHALL take `name` and/or `url` (a new URL is checked and sealed again; the secret does not change) and answer `200`. `POST /webhooks/{id}/rotate` (`admin`) SHALL answer `200` with the destination and the new `secret`, once. `GET /webhooks` and `GET /webhooks/{id}` (`editor`) SHALL answer the destination as `webhook-channel` describes (never the URL or the secret). `DELETE` (`admin`) and `POST .../test` (`admin`) are as `webhook-channel` says. Every create, change, rotate, delete and test SHALL write one `job` or `notify` audit entry with the destination id and the names of the changed fields, never the URL, the host or the secret. A destination refused by the URL rules is `422` `webhook_blocked` with `reason`.
+
+#### Scenario: An editor lists destinations
+
+- **WHEN** an `editor` lists destinations and tries to create one
+- **THEN** the list has ids, names, hosts and ports and no URL or secret, and the creation is `403`
+
+#### Scenario: Rotate
+
+- **WHEN** an admin rotates a secret
+- **THEN** the answer holds a new `secret` that differs from the first, `previousSecretUntil` is 24 hours ahead, and a later `GET` shows no secret
+
+### Requirement: Run now and test send
+
+`POST /alerts/{id}/run` and `POST /reports/{id}/run` (`editor`) SHALL evaluate once, as the scheduler does, through the same code and `executeWidget`, and answer `200`: for an alert `{ status, value, formatted, conditionMet, errorClass? }`, for a report `{ status, items, subject, text }`, with `status` `ok`, `no_data`, `partial` or `error`. They SHALL NOT change the state or the counters, SHALL NOT queue or send a notice, and SHALL write a run record with `trigger` `manual` and the audit entry of the query (`alert` or `report`, text "Run now"). A failure of the query SHALL be `200` with `status` `error` and the error class, except a `429` of the run slots or the source budget, which SHALL pass through as `429` with `retry-after`. `POST /alerts/{id}/test` and `POST /reports/{id}/test` (`editor`) SHALL build a notice from the job's last data (the alert's present condition with the value read now through one run; the report's lines) marked `test: true` and carrying the event a real notice would carry (for an alert `alert.triggered` when the condition is met by the value read now, `alert.recovered` when it is not and `alert.error` when the read fails; for a report `report`), so a receiver sees the real shape: the webhook body's `type` is that event with `test: true`, and the subject of the email begins `[Test] ` (only `POST /webhooks/{id}/test` sends `type` `test`), send it once to every channel of the job without retries, synchronously, and answer `200 { results: [{ channel, target, status, class }] }` (one entry per destination and one per recipient, the recipient entry with `target` `null` and no address; `status` `sent`, `failed` or `blocked`), `200` even when a channel failed; they SHALL change no state and SHALL take the send units and the actor's job-action window. Both routes SHALL share `RATE_LIMIT_JOB_ACTIONS` per actor, checked before the body is read, and a call over it SHALL be `429` `rate_limited` with `retry-after`.
+
+#### Scenario: A dry run changes nothing
+
+- **GIVEN** an `ok` alert, `forChecks` 2, a met condition
+- **WHEN** `POST /alerts/{id}/run` is called three times
+- **THEN** each answer says `conditionMet: true`, the state stays `ok`, the counter stays 0, nothing is queued, and three `manual` runs are listed
+
+#### Scenario: A test send
+
+- **GIVEN** an alert with one email recipient and one destination
+- **WHEN** `POST /alerts/{id}/test` is called
+- **THEN** one `[Test]` message and one webhook of `type` `alert.triggered` with `test: true` go (the condition is met by the value read now), the answer lists both as `sent`, the state is unchanged, and two `notify` entries exist
+
+#### Scenario: Limits
+
+- **GIVEN** `RATE_LIMIT_JOB_ACTIONS=2`
+- **WHEN** an actor calls run or test three times in a minute with a body that is not JSON on the third
+- **THEN** the third is `429` with `retry-after` (not `400`), and another actor is not limited
+
+### Requirement: Lists, state and history
+
+`GET /alerts` and `GET /reports` (`editor`) SHALL answer `{ alerts: [...], next }` or `{ reports: [...], next }`, newest first by creation, paged like the other lists of the API (`GET /dashboards`, `GET /tokens`) by `limit` (1 to 200, default 50) and `offset` (an integer from 0; a bad value is `400` at its name), with `next` the `offset` of the next page or `null` on the last page (there is no `before`), and SHALL accept the filters `dashboardId`, `state` and `enabled` (`true` or `false`); a bad value is `400` at its name. `GET /alerts/{id}/runs` and `GET /reports/{id}/runs` SHALL answer `{ runs: [...], next }`, newest first, paged the same way, the last 100 runs of the job at most (older runs and their deliveries SHALL be deleted by the writer of a new run). A run SHALL hold `id`, `scheduledFor`, `startedAt`, `finishedAt`, `trigger` (`scheduled` or `manual`), `status`, `attempts`, `errorClass`, `dashboardVersion`, `traceId`, for an alert `value`, `conditionMet`, `stateBefore`, `stateAfter`, `suppressed`, for a report `items` (title, status, formatted value, bucket), and `deliveries`: `{ id, channel, target (a destination id for a webhook, `null` for email, where each recipient has a row of its own and none shows an address or a hash), event, status (`pending`, `sent`, `failed`, `blocked`, `dropped`), attempts, errorClass, sentAt }`. A run SHALL NOT hold an address, a URL, a row, SQL, a column name or an error message.
+
+#### Scenario: Paging
+
+- **GIVEN** 120 runs of one alert
+- **WHEN** `GET /alerts/{id}/runs?limit=50` and then `offset=<next>` are called
+- **THEN** the pages hold 50 and 50, newest first, with no overlap, and the store holds at most 100 runs of that alert after the next run is written
+
+#### Scenario: A filter
+
+- **WHEN** `GET /alerts?state=triggered&enabled=true` and `GET /alerts?state=bad` are called
+- **THEN** the first lists the matching alerts and the second is `400` at `/state`
+
+#### Scenario: History holds no secrets
+
+- **GIVEN** the canaries of `notification-delivery`
+- **WHEN** the runs of an alert are read
+- **THEN** no canary is in any field
