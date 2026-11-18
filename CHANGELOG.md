@@ -13,6 +13,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Run now and test send:** a dry run through the same code and `executeWidget` changes no state and records a `manual` run; a test sends a `[Test]` notice once to every channel and answers a result per channel (a recipient with no address). A `429` of the run slots or the source budget passes through. `RATE_LIMIT_JOB_ACTIONS` is one window per actor, taken in the `onRequest` hook before the body is read.
 - **Deleting:** the audit entry of a dashboard delete says how many alerts and reports went with it.
 
+
+### App shell, the design-system components (`app-shell`, groups 2 to 4)
+
+- **Not wired into the screens yet** (groups 5 to 8): `@paneloom/design-system` gets `NavItem`, `AppNav` (with `AccountButton`, a `Menu` with `trigger="avatar"`), `PageHeader`, `EmptyState`, `DashboardCard` and `SourceCard` (with the one map of source types, `SOURCE_TYPES`), the `.pl-card-grid` class, the icons `PlusIcon`, `DatabaseIcon` and `LayoutGridIcon`, and the text classes `.pl-t-page-title` and `.pl-t-heading`. The measures no token carries are named in `app-shell.css`; the 1200 page is the exported `--layout-max-page`.
+- **`LayoutThumbnail` is redrawn** as the designer's schematic (16:10, a glyph per widget type, the dashed `empty` variant); its geometry is the pure `thumbnailCells`, pinned by a test of her five examples. The Dashboards page still uses it through the old card and now shows the new drawing.
+- Stories in both themes for every state, axe and layout checks of the stories, `docs/design-system.md`.
 ### The designer's build review, decided items (`review-fixes-2`)
 
 - **Fixed:** a double click on New dashboard made two "Untitled dashboard"s. From the click until the dashboard is on screen the button (the top bar's, the empty Dashboards page's, a source row's) is a disabled button with a spinner. Creating only after the first chat message is not done.
