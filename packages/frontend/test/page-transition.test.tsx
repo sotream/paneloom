@@ -90,14 +90,14 @@ describe("page transition", () => {
     expect(nav).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.pl-appnav__line\[data-ready="true"\] \{ transition: none; \}/);
     expect(nav).toMatch(/\.pl-appnav__line\[data-fading="true"\] \{ animation: pl-out-fade var\(--motion-duration-fast\)/);
     expect(nav).toMatch(/\.pl-nav-item \{[^}]*transition: color var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
-    expect(css).toMatch(/\.dcard__menu \{[^}]*transition: opacity var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.dcard \{ transition: box-shadow/);
     const canvas = readFileSync(resolve(import.meta.dirname, "../src/canvas/canvas.css"), "utf8");
     expect(canvas).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.canvas-layout, \.canvas-layout--push \{ transition: none; \} \}/);
   });
 
-  it("with reduced motion a card does not lift", () => {
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\) \{ \.dcard:hover \{ transform: none; \} \}/);
-    expect(css).toMatch(/\.dcard:hover \{ border-color: var\(--color-border-strong\); box-shadow: var\(--effect-shadow-popover\); transform: translateY\(-2px\); \}/);
+  it("a card lifts only without a reduced-motion preference, and its colour and shadow changes stay (the design system's cards)", () => {
+    const cards = readFileSync(resolve(import.meta.dirname, "../../design-system/src/styles/cards.css"), "utf8");
+    expect(cards).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{[^@]*\.pl-dcard:hover \{ transform: translateY\(-2px\)/);
+    expect(cards).toMatch(/\.pl-dcard \.pl-thumb \{ transition: border-color var\(--motion-duration-fast\) var\(--motion-ease-standard\), box-shadow/);
+    expect(css).not.toContain(".dcard");
   });
 });

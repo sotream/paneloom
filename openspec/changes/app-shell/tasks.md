@@ -37,10 +37,10 @@ The implementation starts only after the owner approves this change **and** the 
 
 ## 6. Frontend: the Dashboards page (about 800 lines; after 4 and 5; **after rf2**)
 
-- [ ] 6.1 `Dashboards.tsx`: the grid of `DashboardCard`s (the meta line, the empty card, the ⋯ menu of #291 in its slot, Rename in place in the name row), `.dcard` rules deleted from `ui.css`
-- [ ] 6.2 The empty page as `EmptyState` ("Build your first dashboard"; "Add your data" with no source; the viewer's version); the New dashboard button uses `review-fixes-2`'s in-flight flag, which is why this group waits for it
-- [ ] 6.3 Tests (the six states of the page, the meta line, the empty card, roles, the ⋯ is not inside the link, hover and focus classes); `docs/ui.md`, `CHANGELOG.md`
-- [ ] 6.4 `pnpm check` through `heavy.sh`
+- [x] 6.1 `Dashboards.tsx`: the grid of `DashboardCard`s (the meta line, the empty card, the ⋯ menu of #291 in its slot, Rename in place in the name row), `.dcard` rules deleted from `ui.css`
+- [x] 6.2 The empty page as `EmptyState` ("Build your first dashboard"; "Add your data" with no source; the viewer's version); the New dashboard button uses `review-fixes-2`'s in-flight flag, which is why this group waits for it
+- [x] 6.3 Tests (the six states of the page, the meta line, the empty card, roles, the ⋯ is not inside the link, hover and focus classes); `docs/ui.md`, `CHANGELOG.md`
+- [x] 6.4 `pnpm check` through `heavy.sh`
 
 ## 7. Frontend: the Sources page (about 1 300 lines; after 4 and 5; **after rf2**, with its group 5 and its `source-screens` delta removed)
 

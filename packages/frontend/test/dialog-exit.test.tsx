@@ -20,8 +20,8 @@ describe("stacking: the modal is above the top bar", () => {
     for (const other of [".topbar", ".skip", ".chat-open", ".inspector-slot", ".inspector-slot--sheet"]) expect(modal, other).toBeGreaterThan(zOf(other));
     expect(zOf(".topbar")).toBeGreaterThan(zOf(".inspector-slot"));
   });
-  it("there is no other literal z-index in the app's stylesheets than the layers and the card's menu button", () => {
+  it("there is no other literal z-index in the app's stylesheets than the layers (the cards' menus are in the design system's)", () => {
     const literals = [...css.matchAll(/z-index:\s*(\d+)/g)].map((m) => m[1]);
-    expect(literals).toEqual(["1"]); // .dcard__menu, inside its own card
+    expect(literals).toEqual([]);
   });
 });

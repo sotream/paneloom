@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### App shell, group 6: the Dashboards page (`app-shell`)
+
+- **Changed:** the Dashboards page is a grid of the design system's `DashboardCard`s: the thumbnail with no frame around it, the title and the "⋯" in one row, one meta line ("Shop orders · 4 widgets · Updated 1 h ago", "No widgets yet" for an empty dashboard, which has the dashed thumbnail). Hover lifts the thumbnail, keyboard focus rings it. The "⋯" menu, Rename in place (now in the name row), Duplicate, Copy link and Delete are the same. The empty page is an `EmptyState`: "Build your first dashboard" with New dashboard, "Add your data" with a button to Sources when there is no source, and for a viewer "No dashboards yet" / "Ask an editor to create one." with no button. The `.dcard` rules are gone from the app's stylesheet. New dashboard keeps the in-flight behaviour.
+
 ### App shell, group 5: the bar and the page header on the screens (`app-shell`)
 
 - **Changed:** the top bar is the design system's `AppNav` (the static P and "Paneloom" in `title`, the two links as `NavItem`s with the one moving line, New dashboard, the theme toggle, and the account control as an avatar button named "Account menu" whose tooltip is the name); under 640 px the links and actions are still in a panel behind a "Menu" button. Every page starts with `PageHeader` (`page-title`); the dashboard page and View data use the nested header (the link back with a chevron, the title, the "⋯" only when the page has actions, the row of facts: View data shows "CSV · 3,808 rows · 15 columns · UAH" or "PostgreSQL · USD"). The Dashboards and Sources pages are the 1200 px page (centred, `space-6` at the sides, `space-7` above); the canvas has `space-6` around it, so the inspector sits beside it from a window of 1388 px with the Ask AI panel open and 1096 px with it collapsed (was 1372 and 1080: the page padding grew from 16 to 24 px a side; the rule, a canvas of at least 600 px, is the same). The cards and rows of the two list pages are unchanged until groups 6 and 7.

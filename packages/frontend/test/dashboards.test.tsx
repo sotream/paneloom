@@ -23,8 +23,9 @@ describe("dashboards page", () => {
     const a = await screen.findByRole("link", { name: "CRM overview" });
     expect(a.getAttribute("href")).toBe("#/dashboards/d1");
     expect(screen.getByRole("link", { name: "Pipeline" }).getAttribute("href")).toBe("#/dashboards/d2");
-    expect(screen.getAllByText("CRM")).toHaveLength(2);
     const card = a.closest("li")!;
+    // one meta line: the source, the widget count and the update time
+    expect(card.querySelector(".pl-dcard__meta")!.textContent).toBe("CRM · 2 widgets · Updated 2 d ago".replace("2 d ago", card.querySelector("time")!.textContent!));
     expect(card.textContent).toContain("2 widgets");
     expect(screen.getByRole("link", { name: "Pipeline" }).closest("li")!.textContent).toContain("1 widget · ");
     expect(card.querySelector("time")?.getAttribute("datetime")).toBe("2026-10-02T10:00:00.000Z");
@@ -132,24 +133,57 @@ describe("dashboards page", () => {
     await waitFor(() => expect(api.callsTo("DELETE", "/api/v1/dashboards/d1")).toHaveLength(1));
   });
 
-  it("empty, with a source: says so and offers New dashboard to an editor", async () => {
+  it("empty, with a source: the empty state asks an editor to build the first dashboard, with New dashboard", async () => {
     renderApp(setup([]), { hash: "#/dashboards" });
-    expect(await screen.findByText("No dashboards yet.")).toBeTruthy();
-    expect(screen.getAllByRole("link", { name: "New dashboard" }).map((l) => l.getAttribute("href"))).toEqual(["#/dashboards/new", "#/dashboards/new"]);
+    expect(await screen.findByRole("heading", { level: 2, name: "Build your first dashboard" })).toBeTruthy();
+    expect(screen.getByText("Describe what you want to see. Paneloom picks the widgets and shows the query behind every number.")).toBeTruthy();
+    const state = document.querySelector<HTMLElement>(".pl-empty")!;
+    expect(state.querySelector(".pl-empty__tile svg")).toBeTruthy();
+    const b = within(state).getByRole("link", { name: "New dashboard" });
+    expect(b.getAttribute("href")).toBe("#/dashboards/new");
+    expect(b.className).toContain("pl-button--primary");
+    // the bar's button and the state's: the same button
+    expect(screen.getAllByRole("link", { name: "New dashboard" })).toHaveLength(2);
+    expect(screen.queryByRole("list")).toBeNull();
   });
 
-  it("empty for a viewer: no button", async () => {
+  it("empty for a viewer: the heading and a line, no button", async () => {
     const api = setup([]);
     api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: "viewer", label: "Ada" } } });
     renderApp(api, { hash: "#/dashboards" });
-    expect(await screen.findByText("No dashboards yet.")).toBeTruthy();
+    expect(await screen.findByRole("heading", { level: 2, name: "No dashboards yet" })).toBeTruthy();
+    expect(screen.getByText("Ask an editor to create one.")).toBeTruthy();
+    expect(document.querySelector(".pl-empty__actions")).toBeNull();
     expect(screen.queryByRole("link", { name: "New dashboard" })).toBeNull();
   });
 
-  it("empty with no sources: Connect data first, linking to Sources", async () => {
+  it("empty with no sources: Add your data, a button to Sources, and no card", async () => {
     renderApp(setup([], []), { hash: "#/dashboards" });
-    expect(await screen.findByText("Connect data first")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Go to Sources" }).getAttribute("href")).toBe("#/sources");
+    expect(await screen.findByRole("heading", { level: 2, name: "Add your data" })).toBeTruthy();
+    expect(screen.getByText("Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.")).toBeTruthy();
+    const state = document.querySelector<HTMLElement>(".pl-empty")!;
+    const b = within(state).getByRole("link", { name: "Add your data" });
+    expect(b.getAttribute("href")).toBe("#/sources");
+    expect(b.className).toContain("pl-button--primary");
+    expect(document.querySelector(".pl-dcard")).toBeNull();
+  });
+
+  it("a dashboard with no widget is the dashed card: the thumbnail and the meta line say so", async () => {
+    renderApp(setup([{ id: "d3", sourceId: "s1", title: "Untitled dashboard", version: 1, updatedAt: "2026-10-03T10:00:00.000Z", widgetCount: 0, layout: [] }]), { hash: "#/dashboards" });
+    const link = await screen.findByRole("link", { name: "Untitled dashboard" });
+    const card = link.closest(".pl-dcard")!;
+    expect(card.querySelector(".pl-thumb--empty")).toBeTruthy();
+    expect(card.querySelector(".pl-dcard__meta")!.textContent).toMatch(/^CRM · No widgets yet · Updated /);
+  });
+
+  it("the cards are one list in the page's grid, and the whole card is one link", async () => {
+    renderApp(setup(), { hash: "#/dashboards" });
+    await screen.findByRole("link", { name: "CRM overview" });
+    const list = screen.getByRole("list");
+    expect(list.className).toBe("pl-card-grid");
+    expect(within(list).getAllByRole("listitem")).toHaveLength(2);
+    expect(within(list).getAllByRole("link").map((l) => l.textContent)).toEqual(["CRM overview", "Pipeline"]);
+    expect(screen.getByRole("main").className).toContain("screen--page");
   });
 
   it("load fails", async () => {

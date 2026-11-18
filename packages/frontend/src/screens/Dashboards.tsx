@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LayoutThumbnail, LinkIcon, TrashIcon } from "@paneloom/design-system";
+import { DashboardCard, EmptyState, LayoutGridIcon, LinkIcon, TrashIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useCopyLink } from "../copy.js";
@@ -8,7 +8,7 @@ import { SETTINGS_CONFLICT, errorText, quoted, relativeTime } from "../messages.
 import type { DashboardSummary } from "../types.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { copyTitle } from "./dashboard-header.js";
-import { Button, ConfirmDelete, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
+import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
 
 export function Dashboards() {
   const { api, now, navigate } = useEnv();
@@ -77,49 +77,25 @@ export function Dashboards() {
       )}
       {load.state === "ok" &&
         (load.data.dashboards.length === 0 ? (
-          load.data.sources === 0 ? (
-            <>
-              <p>
-                <strong>Connect data first</strong>
-              </p>
-              <p>
-                A dashboard is built on a data source. <a href="#/sources">Go to Sources</a>
-              </p>
-            </>
-          ) : (
-            <>
-              <p>No dashboards yet.</p>
-              {editor && (
-                <NewDashboardButton>New dashboard</NewDashboardButton>
-              )}
-            </>
-          )
+          <EmptyDashboards editor={editor} hasSources={load.data.sources > 0} />
         ) : (
-          <ul className="dcards">
+          <ul className="pl-card-grid">
             {load.data.dashboards.map((d) => (
-              <li key={d.id} className="dcard">
-                <div className="dcard__thumb">
-                  <LayoutThumbnail widgets={d.layout} />
-                </div>
-                <div className="dcard__body">
-                  <h2 className="dcard__title">
-                    {renaming === d.id ? (
-                      <CardRename id={d.id} title={d.title} onSave={(t) => void rename(d.id, t)} onCancel={() => setRenaming(undefined)} />
-                    ) : (
-                      <a className="dcard__link" data-dcard={d.id} href={`#/dashboards/${encodeURIComponent(d.id)}`}>
-                        {d.title}
-                      </a>
-                    )}
-                  </h2>
-                  <p className="help">{load.data.names.get(d.sourceId) ?? ""}</p>
-                  <p className="help">
-                    {`${d.widgetCount} ${d.widgetCount === 1 ? "widget" : "widgets"} · Updated `}
+              <li key={d.id}>
+                <DashboardCard
+                  name={d.title}
+                  href={`#/dashboards/${encodeURIComponent(d.id)}`}
+                  widgets={d.layout}
+                  widgetCount={d.widgetCount}
+                  source={load.data.names.get(d.sourceId) ?? ""}
+                  updated={
                     <time dateTime={d.updatedAt} title={new Date(d.updatedAt).toLocaleString("en-US")}>
                       {relativeTime(new Date(d.updatedAt).getTime(), now())}
                     </time>
-                  </p>
-                </div>
-                <CardMenu summary={d} editor={editor} onRename={() => setRenaming(d.id)} onDuplicate={() => void duplicate(d.id)} onDelete={() => setTarget({ id: d.id, title: d.title })} />
+                  }
+                  menu={<CardMenu summary={d} editor={editor} onRename={() => setRenaming(d.id)} onDuplicate={() => void duplicate(d.id)} onDelete={() => setTarget({ id: d.id, title: d.title })} />}
+                  renaming={renaming === d.id ? <CardRename id={d.id} title={d.title} onSave={(t) => void rename(d.id, t)} onCancel={() => setRenaming(undefined)} /> : undefined}
+                />
               </li>
             ))}
           </ul>
@@ -141,27 +117,46 @@ export function Dashboards() {
   );
 }
 
+/** No dashboard: with a source an editor is asked to build the first one; with none, to add data; anyone else is told whom to ask (the viewer's version, open question 5 of the change). */
+function EmptyDashboards({ editor, hasSources }: { editor: boolean; hasSources: boolean }) {
+  if (!editor)
+    return (
+      <EmptyState icon={<LayoutGridIcon />} heading="No dashboards yet">
+        Ask an editor to create one.
+      </EmptyState>
+    );
+  if (!hasSources)
+    return (
+      <EmptyState icon={<LayoutGridIcon />} heading="Add your data" actions={<LinkButton href="#/sources">Add your data</LinkButton>}>
+        Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.
+      </EmptyState>
+    );
+  return (
+    <EmptyState icon={<LayoutGridIcon />} heading="Build your first dashboard" actions={<NewDashboardButton>New dashboard</NewDashboardButton>}>
+      Describe what you want to see. Paneloom picks the widgets and shows the query behind every number.
+    </EmptyState>
+  );
+}
+
 /** The card's "⋯": a sibling of the card's link (a button inside a link is invalid), shown on hover and on focus within the card. */
 function CardMenu({ summary, editor, onRename, onDuplicate, onDelete }: { summary: DashboardSummary; editor: boolean; onRename: () => void; onDuplicate: () => void; onDelete: () => void }) {
   const { text, copy } = useCopyLink(summary.id);
   return (
-    <div className="dcard__menu">
-      <Menu label={`Actions for ${summary.title}`}>
-        {editor && <MenuItem onSelect={onRename}>Rename</MenuItem>}
-        {editor && <MenuItem onSelect={onDuplicate}>Duplicate</MenuItem>}
-        <MenuItem icon={<LinkIcon />} keepOpen onSelect={copy}>
-          {text}
-        </MenuItem>
-        {editor && (
-          <>
-            <MenuDivider />
-            <MenuItem icon={<TrashIcon />} tone="danger" onSelect={onDelete}>
-              Delete dashboard
-            </MenuItem>
-          </>
-        )}
-      </Menu>
-    </div>
+    <Menu label={`Actions for ${summary.title}`}>
+      {editor && <MenuItem onSelect={onRename}>Rename</MenuItem>}
+      {editor && <MenuItem onSelect={onDuplicate}>Duplicate</MenuItem>}
+      <MenuItem icon={<LinkIcon />} keepOpen onSelect={copy}>
+        {text}
+      </MenuItem>
+      {editor && (
+        <>
+          <MenuDivider />
+          <MenuItem icon={<TrashIcon />} tone="danger" onSelect={onDelete}>
+            Delete dashboard
+          </MenuItem>
+        </>
+      )}
+    </Menu>
   );
 }
 
@@ -175,12 +170,12 @@ function CardRename({ id, title, onSave, onCancel }: { id: string; title: string
     input.current?.select();
   }, []);
   // the field is gone: focus goes back to the title's link
-  useEffect(() => () => void requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-dcard="${CSS.escape(id)}"]`)?.focus()), [id]);
+  useEffect(() => () => void requestAnimationFrame(() => document.querySelector<HTMLElement>(`.pl-dcard__link[href="#/dashboards/${encodeURIComponent(id)}"]`)?.focus()), [id]);
   const t = draft.trim();
   return (
     <input
       ref={input}
-      className="title-input title-input--card"
+      className="title-input--card"
       aria-label="Dashboard title"
       value={draft}
       maxLength={120}

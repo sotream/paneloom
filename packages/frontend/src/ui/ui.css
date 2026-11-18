@@ -36,6 +36,8 @@ a { color: var(--color-accent-text); }
 .screen:focus { outline: none; }
 /* the page header is the design system's; the content starts space-6 under it (the grid of the list pages, the canvas) */
 .screen > .pl-page-header { margin-bottom: var(--space-6); }
+/* an empty page: the state starts space-8 under the header (the header's space-6 and this one) */
+.screen > .pl-empty { margin-top: var(--space-6); }
 /* the list pages: the 1200 px page (--layout-max-page, the designer's), centred, space-6 at the sides and space-7 above; space-4 at the sides under 640 px */
 .screen--page { max-width: calc(var(--layout-max-page) + 2 * var(--space-6)); padding: var(--space-7) var(--space-6) var(--space-6); }
 /* the dashboard page: the canvas has space-6 around it */
@@ -111,26 +113,9 @@ code { font-family: var(--typography-code-font-family); }
 
 
 .title-input { font-family: var(--typography-page-title-font-family); font-size: var(--typography-page-title-font-size); font-weight: var(--typography-page-title-font-weight); line-height: var(--typography-page-title-line-height); letter-spacing: var(--typography-page-title-letter-spacing); flex: 1; min-width: 0; padding: 0 var(--space-2); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); background: var(--color-surface-default); color: var(--color-text-default); }
-.title-input--card { width: 100%; font-size: 1rem; }
+.title-input--card { flex: 1; min-width: 0; height: var(--size-control-s); box-sizing: border-box; padding: 0 var(--space-2); font-family: var(--typography-title-font-family); font-size: var(--typography-title-font-size); font-weight: var(--typography-title-font-weight); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); background: var(--color-surface-default); color: var(--color-text-default); }
 /* the control is as wide as its container: a width of its own keeps the three labels whole */
 .theme-choice { display: flex; flex-direction: column; gap: var(--space-2); max-width: 24rem; margin-bottom: var(--space-4); }
-
-/* the Dashboards page: cards with a layout thumbnail */
-.dcards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-4); }
-.dcard { position: relative; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-3); background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); transition: transform var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard); }
-.dcard:hover { border-color: var(--color-border-strong); box-shadow: var(--effect-shadow-popover); transform: translateY(-2px); }
-@media (prefers-reduced-motion: reduce) { .dcard:hover { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .dcard { transition: box-shadow var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard); } }
-.dcard__title { margin: 0; font-size: 1rem; }
-.dcard__link { color: var(--color-text-default); text-decoration: none; }
-.dcard__link::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-widget); }
-.dcard__link:focus-visible { outline: none; }
-.dcard__link:focus-visible::after { outline: 3px solid var(--color-text-default); outline-offset: 2px; }
-.dcard__body .help { margin-top: var(--space-1); }
-.dcard__menu { position: absolute; top: var(--space-2); right: var(--space-2); z-index: 1; opacity: 0; transition: opacity var(--motion-duration-fast) var(--motion-ease-standard); }
-.dcard:hover .dcard__menu, .dcard:focus-within .dcard__menu { opacity: 1; }
-@media (hover: none) { .dcard__menu { opacity: 1; } }
-.dcard__menu .pl-icon-button { background: var(--color-surface-default); border-color: var(--color-border-default); }
 
 /* A dashboard page: the Ask AI panel (340 px, or the 48 px strip) on the left under the app header, the page beside it. Under 1024 px the panel is a sheet (fixed). */
 .dash-page { display: flex; align-items: flex-start; width: 100%; }

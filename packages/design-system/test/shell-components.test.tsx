@@ -156,6 +156,7 @@ describe("DashboardCard", () => {
     expect(dashboardMeta({ source: "Sales CRM", widgetCount: 4, updated: "1 h ago" })).toBe("Sales CRM · 4 widgets · Updated 1 h ago");
     expect(dashboardMeta({ source: "Sales CRM", widgetCount: 1, updated: "now" })).toBe("Sales CRM · 1 widget · Updated now");
     expect(dashboardMeta({ source: "Sales CRM", widgetCount: 0, updated: "now" })).toBe("Sales CRM · No widgets yet · Updated now");
+    expect(dashboardMeta({ source: "", widgetCount: 2, updated: "now" })).toBe("2 widgets · Updated now");
   });
 
   it("is one link named by its title, with the thumbnail and the meta line; the ⋯ is a sibling of the link, not inside it", () => {
