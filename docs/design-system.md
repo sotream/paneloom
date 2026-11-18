@@ -54,7 +54,8 @@ The focus ring is one shape: a 2 px gap in the colour of the surface behind the 
 
 | Prop | Meaning |
 | --- | --- |
-| `value` | The number as text, formatted by the caller (`format`, `unit`, `decimals`). Never coloured, one line, truncates. |
+| `value` | The number as text, formatted by the caller (`format`, `unit`, `decimals`). Never coloured, one line, never cut with an ellipsis. The card is a size container: under a card width of 260 px a `kpi-xl` value takes the `kpi-m` size. |
+| `shortValue` | The value abbreviated by the caller ("$184.3K"), shown only when `value` does not fit the card even at `kpi-m`; the full text (`valueTitle`, else `value`) is then the tooltip of the value, which takes the keyboard focus. |
 | `variant` | `default`: big value (`kpi-xl`) and a sparkline. `compact`: smaller value (`kpi-m`), no sparkline. |
 | `current`, `previous`, `polarity` | For the change. `polarity` is `higher_is_better`, `lower_is_better` or `neutral` (default): churn going down is favourable. |
 | `comparison` | Text for the previous period, for example "vs Sep". |

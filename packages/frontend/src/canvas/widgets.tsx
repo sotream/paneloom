@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from "react";
 import type { Widget } from "@paneloom/catalog";
-import { kpiCompare, kpiRows, kpiValue } from "./money.js";
+import { kpiCompare, kpiRows, kpiShort, kpiValue } from "./money.js";
 import { BarChart as DsBarChart, DataTable as DsDataTable, KpiCard as DsKpiCard, type Sort } from "@paneloom/design-system";
 import { allRowsModel, barChartModel, dataTableModel } from "./data-widgets.js";
 import type { RunResult } from "../types.js";
@@ -25,10 +25,12 @@ export function KpiCard({ widget, result, note }: { widget: Of<"KpiCard">; resul
   const values = col ? rows.map((r) => num(r[col.alias])) : [];
   const { current, previous } = kpiCompare(widget, result, values);
   const { value, exact } = kpiValue(widget, result);
+  const short = kpiShort(widget, result);
   return (
     <DsKpiCard
       value={value}
       {...(exact !== undefined && { valueTitle: exact })}
+      {...(short !== undefined && { shortValue: short })}
       variant={p.variant === "compact" || widget.layout.h <= 2 ? "compact" : "default"}
       {...(p.polarity !== undefined && { polarity: p.polarity })}
       {...(current !== undefined && { current })}

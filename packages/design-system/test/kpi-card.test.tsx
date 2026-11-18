@@ -331,12 +331,46 @@ describe("KpiCard", () => {
     expect(screen.getByText("No comparison")).toBeTruthy();
   });
 
-  it("the value is one line that truncates and is never coloured", () => {
+  it("the value is one line that is never cut with an ellipsis and never coloured", () => {
     const v = rule(".pl-kpi__value");
-    expect(v).toContain("text-overflow: ellipsis");
+    expect(v).not.toContain("ellipsis");
+    expect(v).not.toContain("overflow");
     expect(v).toContain("white-space: nowrap");
     expect(v).toContain("var(--color-text-default)");
     expect(css).not.toMatch(/\.pl-kpi__value[^{]*\{[^}]*semantic/);
+  });
+
+  it("under a card width of 260 px the kpi-xl value takes the kpi-m type, by a container query on the card", () => {
+    expect(rule(".pl-kpi")).toMatch(/container: kpi \/ inline-size/);
+    const q = css.slice(css.indexOf("@container kpi (max-width: 259px)"));
+    expect(q).toContain(".pl-kpi__value.pl-t-kpi-xl");
+    for (const p of ["font-size", "line-height", "letter-spacing"]) expect(q).toContain(`${p}: var(--typography-kpi-m-${p})`);
+  });
+
+  it("shortValue replaces the value only when the full text does not fit the card, and the full text is the tooltip", () => {
+    const widths = { twin: 300, box: 200 };
+    const dimension = (name: "offsetWidth" | "clientWidth", get: (el: HTMLElement) => number) => Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get() { return get(this as HTMLElement); } });
+    dimension("offsetWidth", (el) => (el.classList.contains("pl-kpi__twin") ? widths.twin : 0));
+    dimension("clientWidth", (el) => (el.classList.contains("pl-kpi") ? widths.box : 0));
+    try {
+      const { container, rerender } = render(<KpiCard value="$184,260" shortValue="$184.3K" />);
+      expect(container.querySelector(".pl-kpi__value")?.textContent).toBe("$184.3K");
+      expect(container.querySelector(".pl-kpi__value")?.getAttribute("tabindex")).toBe("0");
+      expect(container.querySelector(".pl-kpi__twin")?.getAttribute("aria-hidden")).toBe("true");
+      widths.twin = 100;
+      rerender(<KpiCard value="$184,260" shortValue="$184.3K" variant="compact" />);
+      expect(container.querySelector(".pl-kpi__value")?.textContent).toBe("$184,260");
+      expect(container.querySelector(".pl-kpi__value")?.getAttribute("tabindex")).toBeNull();
+    } finally {
+      delete (HTMLElement.prototype as { offsetWidth?: number }).offsetWidth;
+      delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+    }
+  });
+
+  it("without shortValue there is no twin and the value is whole", () => {
+    const { container } = render(<KpiCard value="$184,260" />);
+    expect(container.querySelector(".pl-kpi__twin")).toBeNull();
+    expect(container.querySelector(".pl-kpi__value")?.textContent).toBe("$184,260");
   });
 
   it("fills its container and puts space-2 between the parts", () => {

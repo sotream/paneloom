@@ -1,6 +1,11 @@
 /* KpiCard, Delta, Sparkline, ThresholdMeter. Token variables only. */
-.pl-kpi { display: flex; flex-direction: column; gap: var(--space-2); box-sizing: border-box; width: 100%; height: 100%; min-width: 0; }
-.pl-kpi__value { margin: 0; flex: none; color: var(--color-text-default); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-kpi { position: relative; container: kpi / inline-size; display: flex; flex-direction: column; gap: var(--space-2); box-sizing: border-box; width: 100%; height: 100%; min-width: 0; }
+/* The value is never cut with an ellipsis. Under a card width of 260 px it takes the kpi-m size (a container query on the card); if it still does not fit, the caller's short text takes its place (KpiCard). */
+.pl-kpi__value { margin: 0; flex: none; color: var(--color-text-default); white-space: nowrap; }
+.pl-kpi__twin { position: absolute; visibility: hidden; pointer-events: none; white-space: nowrap; }
+@container kpi (max-width: 259px) {
+  .pl-kpi__value.pl-t-kpi-xl, .pl-kpi__twin.pl-t-kpi-xl { font-family: var(--typography-kpi-m-font-family); font-size: var(--typography-kpi-m-font-size); font-weight: var(--typography-kpi-m-font-weight); line-height: var(--typography-kpi-m-line-height); letter-spacing: var(--typography-kpi-m-letter-spacing); font-variant-numeric: var(--typography-kpi-m-font-variant-numeric); }
+}
 .pl-kpi__row { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); overflow: clip; }
 /* The note is one line that gives way to the change beside it: cut with an ellipsis (its tooltip is the whole text), never past the card. */
 .pl-kpi__row > .pl-delta { flex: none; }
