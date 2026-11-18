@@ -137,6 +137,7 @@ export function Sources() {
   return (
     <Screen
       title="Sources"
+      width="page"
       actions={
         load.state === "ok" && admin && (
           <div className="actions">

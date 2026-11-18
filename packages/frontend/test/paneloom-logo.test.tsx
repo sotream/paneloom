@@ -180,7 +180,7 @@ describe("the first-run screen", () => {
     for (const hash of ["#/sources", "#/dashboards", "#/dashboards/new", "#/sources/s1", "#/settings/general", "#/nope"]) {
       const { unmount } = renderApp(withSources, { hash });
       await screen.findByRole("heading", { level: 1 });
-      await waitFor(() => expect(document.querySelector("header.topbar")).not.toBeNull());
+      await waitFor(() => expect(document.querySelector(".topbar > header")).not.toBeNull());
       expect(logos(), hash).toHaveLength(0);
       unmount();
     }
@@ -194,7 +194,7 @@ describe("the first-run screen", () => {
     // the top bar of the empty state: never the animated logo (the static P is in static-logo.test.tsx)
     renderApp(setup(), { hash: "#/sources" });
     await screen.findByText(/No data source yet/);
-    const bar = document.querySelector("header.topbar")!;
+    const bar = document.querySelector(".topbar > header")!;
     expect(bar.querySelector("#paneloom-p, img")).toBeNull();
     expect(within(bar as HTMLElement).queryByRole("img", { name: "Paneloom" })).toBeNull(); // the static P is aria-hidden
   });
