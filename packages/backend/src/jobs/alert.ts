@@ -1,6 +1,7 @@
 import type { Widget } from "@paneloom/catalog";
 import { formatReading, readingNumber } from "@paneloom/catalog";
 import type { findDashboard } from "../api/store.js";
+import type { ApiError } from "../api/util.js";
 import type { Log } from "../logger.js";
 import type { Metrics } from "../metrics.js";
 import type { Notice } from "../notify/notice.js";
@@ -42,7 +43,7 @@ export type AlertDeps = {
 export type AlertReading =
   | { type: "checked"; value: number; met: boolean; bucket?: string; title: string; formatted: string; version: number; dashboardTitle: string }
   | { type: "no_data"; title: string; version: number; dashboardTitle: string }
-  | { type: "failed"; errorClass: RunClass };
+  | { type: "failed"; errorClass: RunClass; rejection?: ApiError };
 
 const ALERTABLE = ["KpiCard", "LineChart"];
 
@@ -58,7 +59,7 @@ export async function readAlert(deps: AlertDeps, row: JobRow, cfg: AlertConfig, 
   if (!widget) return { type: "failed", errorClass: "widget_gone" };
   if (!ALERTABLE.includes(widget.component)) return { type: "failed", errorClass: "not_alertable" };
   const ran = await deps.run(row.id, "alert", widget, dash, signal);
-  if (!ran.ok) return { type: "failed", errorClass: ran.errorClass };
+  if (!ran.ok) return { type: "failed", errorClass: ran.errorClass, ...(ran.rejection ? { rejection: ran.rejection } : {}) };
   // a KpiCard shows exactly the last row's one measure: measure and point are for a LineChart only
   const reading = readingNumber(widget, ran.result, widget.component === "LineChart" ? { ...(cfg.measure !== undefined && { measure: cfg.measure }), ...(cfg.point !== undefined && { point: cfg.point }) } : {});
   const props = widget.props as { title?: string; format?: "number" | "percent" | "currency"; yFormat?: "number" | "percent" | "currency"; decimals?: number; unit?: string };
@@ -72,10 +73,10 @@ export async function readAlert(deps: AlertDeps, row: JobRow, cfg: AlertConfig, 
   return { type: "checked", value: reading.value, met, ...(day !== undefined && { bucket: day }), formatted, ...meta };
 }
 
-const noticeOf = (event: Notice["event"], row: JobRow, cfg: AlertConfig, dash: { id: string; title: string }, items: Notice["items"], from: string, to: string): Notice =>
+export const noticeOf = (event: Notice["event"], row: JobRow, cfg: AlertConfig, dash: { id: string; title: string }, items: Notice["items"], from: string, to: string, test = false): Notice =>
   buildNotice({
     event, job: { id: row.id, kind: "alert", name: row.name }, dashboard: dash, items,
-    alert: { operator: cfg.condition.operator, threshold: cfg.condition.threshold, previousState: from as never, state: to as never }, test: false,
+    alert: { operator: cfg.condition.operator, threshold: cfg.condition.threshold, previousState: from as never, state: to as never }, test,
   });
 
 export function createAlertHandler(deps: AlertDeps): JobHandler {
@@ -111,6 +112,7 @@ export function createAlertHandler(deps: AlertDeps): JobHandler {
         dashboardVersion: r.version,
         outcome: {
           ...(r.type === "checked" ? { value: r.value, met: r.met } : {}),
+          stateBefore: from, stateAfter: step.state.state,
           ...(step.suppressed ? { suppressed: step.suppressed } : {}),
           ...(notice ? { notice } : {}),
         },
@@ -122,7 +124,8 @@ export function createAlertHandler(deps: AlertDeps): JobHandler {
       const cfg = parseAlertConfig(row.config);
       if (!cfg) return { alert: { state: { ...row.alertState, failures: row.alertState.failures + 1 }, notice: null } };
       const step = stepAlert(row.alertState, cfg, { type: "failed" }, now);
-      if (step.notice === null) return { alert: { state: step.state, notice: null } };
+      const states = { stateBefore: row.alertState.state, stateAfter: step.state.state };
+      if (step.notice === null) return { alert: { state: step.state, notice: null }, outcome: states };
       let dashboardTitle = "Dashboard";
       let title = row.name;
       try {
@@ -134,7 +137,7 @@ export function createAlertHandler(deps: AlertDeps): JobHandler {
         deps.log.warn({ job: row.id }, "dashboard unreadable for an error notice");
       }
       const notice = noticeOf(step.notice, row, cfg, { id: row.dashboardId, title: dashboardTitle }, [unavailableItem(title, errorClass as RunClass)], row.alertState.state, step.state.state);
-      return { alert: { state: step.state, notice: step.notice }, deliveries: deliveriesFor(row, await deps.destinations(row.id), notice.event), outcome: { notice } };
+      return { alert: { state: step.state, notice: step.notice }, deliveries: deliveriesFor(row, await deps.destinations(row.id), notice.event), outcome: { ...states, notice } };
     },
   };
 }
