@@ -333,7 +333,7 @@ describe("dashboards", () => {
     expect(c.status).toBe(201);
     expect(c.body).toMatchObject({ version: 1, dashboard: D, sourceId: srcId });
     id = c.body.id;
-    expect((await api("GET", `/api/v1/dashboards/${id}`)).body).toEqual({ ...c.body, sourceLocked: false });
+    expect((await api("GET", `/api/v1/dashboards/${id}`)).body).toEqual({ ...c.body, sourceLocked: true });
     const bad = await api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: withBadColumn(D) });
     expect([bad.status, bad.body.error]).toEqual([422, "invalid_dashboard"]);
     expect(bad.body.issues).toContainEqual(expect.objectContaining({ code: "unknown_column", path: "/widgets/1/query/dimensions/0/field" }));
