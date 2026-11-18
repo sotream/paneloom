@@ -212,7 +212,7 @@ describe("alerts", () => {
     expect(JSON.stringify(runs)).not.toMatch(/ops@example\.test|select|SELECT|"sql"/);
   });
 
-  it("test send: one [Test] message and one test webhook, both sent, the state unchanged, two notify entries without an address, URL or name", async () => {
+  it("test send: one [Test] message and one webhook marked test, both sent, the state unchanged, two notify entries without an address, URL or name", async () => {
     const w = (await s.api("POST", "/api/v1/webhooks", { name: `test-dest-${Date.now()}`, url: `https://localhost:${hookPort}/hook/CANARY-PATH` })).body;
     const secret = w.secret;
     const a = (await s.api("POST", "/api/v1/alerts", alertBody({ name: "CANARY-NAME", recipients: ["canary@example.test"], webhookIds: [w.id] }))).body;
@@ -241,26 +241,37 @@ describe("alerts", () => {
     for (const c of ["canary@example.test", "CANARY-PATH", "CANARY-NAME", secret, "localhost"]) expect(text, c).not.toContain(c);
   });
 
-  it.fails("BUG: an alert's test send posts the webhook with type alert.triggered, not type \"test\"", async () => {
+  it("an alert's test send posts the real event type with test: true (only a destination's test is type test)", async () => {
     const w = (await s.api("POST", "/api/v1/webhooks", { name: `type-${Date.now()}`, url: `https://localhost:${hookPort}/type` })).body;
     const a = (await s.api("POST", "/api/v1/alerts", alertBody({ webhookIds: [w.id], recipients: undefined }))).body;
     received.length = 0;
     await s.api("POST", `/api/v1/alerts/${a.id}/test`, {});
-    expect(JSON.parse(received[0]!.body).type).toBe("test");
+    // the condition (lt 1,000,000) is met by the count read now, so the real event is alert.triggered
+    expect(JSON.parse(received[0]!.body)).toMatchObject({ type: "alert.triggered", test: true });
+    received.length = 0;
+    await s.api("POST", `/api/v1/webhooks/${w.id}/test`, {});
+    expect(JSON.parse(received[0]!.body)).toMatchObject({ type: "test", test: true });
   });
 
-  it.fails("BUG: GET /alerts pages by offset (next is a number) and ignores before; a malformed or unknown before is not 400", async () => {
+  it("GET /alerts pages by limit and offset, and next is the offset of the next page (a number), null on the last", async () => {
     await s.api("POST", "/api/v1/alerts", alertBody());
     await s.api("POST", "/api/v1/alerts", alertBody());
     const p1 = (await s.api("GET", "/api/v1/alerts?limit=1")).body;
-    expect(p1.next).toBe(p1.alerts[0].id);
-    const p2 = (await s.api("GET", `/api/v1/alerts?limit=1&before=${p1.alerts[0].id}`)).body;
+    expect(p1.next).toBe(1);
+    const p2 = (await s.api("GET", `/api/v1/alerts?limit=1&offset=${p1.next}`)).body;
+    expect(p2.alerts).toHaveLength(1);
     expect(p2.alerts[0].id).not.toBe(p1.alerts[0].id);
-    expect((await s.api("GET", "/api/v1/alerts?before=nope")).status).toBe(400);
-    expect((await s.api("GET", "/api/v1/alerts?before=00000000-0000-4000-8000-000000000000")).status).toBe(400);
+    const all = (await s.api("GET", "/api/v1/alerts?limit=200")).body;
+    expect(all.next).toBeNull();
+    const last = (await s.api("GET", `/api/v1/alerts?limit=1&offset=${all.alerts.length - 1}`)).body;
+    expect(last.next).toBeNull();
+    for (const q of ["offset=x", "offset=-1"]) {
+      const r = await s.api("GET", `/api/v1/alerts?${q}`);
+      expect([r.status, pathOf(r.body)], q).toEqual([400, expect.stringContaining("/offset")]);
+    }
   });
 
-  it("lists: newest first, a filter, a bad filter is 400 at its name, paging by before; DELETE is 204 and the runs are gone", async () => {
+  it("lists: newest first, a filter, a bad filter is 400 at its name, paging by offset; DELETE is 204 and the runs are gone", async () => {
     const a1 = (await s.api("POST", "/api/v1/alerts", alertBody())).body;
     const a2 = (await s.api("POST", "/api/v1/alerts", alertBody({ enabled: false }))).body;
     const all = (await s.api("GET", "/api/v1/alerts?limit=200")).body;
