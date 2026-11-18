@@ -132,7 +132,7 @@ export function applyFilters(widget: Widget, filters: readonly ParsedFilter[], s
     const targets = f.widget.props.targets;
     const field = f.widget.query.dimensions[0]?.field ?? "";
     // a date range replaces the widget's own period: it is applied on the widget's period column, and the period leaves the query
-    const pi = f.value.control === "date_range" ? periodFilterIndex({ ...widget.query, filters: kept }) : -1;
+    const pi = f.value.control === "date_range" ? periodFilterIndex({ ...widget.query, filters: kept }, true) : -1;
     const periodFilter = pi >= 0 ? kept[pi] : undefined;
     const column = table?.columns.find((c) => c.name === (periodFilter ? periodFilter.field : field));
     if (targets && !targets.includes(widget.id)) { skip("not_a_target"); continue; }

@@ -132,6 +132,7 @@ export const FOR_AI_OPENING = "Help me understand and check this dashboard widge
 export function whatItShows(query: Widget["query"]): string[] {
   const d = queryDetails(query);
   const parts: [string, string | null][] = [
+    ["Joins", d.joins === null ? null : d.joins.replace(/^joined: /, "")],
     ["Period", d.period === null ? null : d.period.split("; ").map((x) => x.replace(/^period: /, "")).join("; ")],
     ["Filters", d.filters.length > 0 ? d.filters.join("; ") : null],
     ["Aggregation", d.aggregation === "" ? null : d.aggregation],
