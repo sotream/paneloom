@@ -152,12 +152,14 @@ describe("hidden columns, a dropped key, joins off", () => {
     }
   });
 
-  it.fails("BUG: the run of a widget whose foreign key was dropped says join_no_relation (\"nothing about a relation\")", async () => {
+  // fk-joins-corrections-3: the message is the fixed sentence with the code as a fixed word; no key, constraint or table name ever appears
+  it("the run of a widget whose foreign key was dropped answers with the fixed message and the fixed code, and names no key, constraint or table", async () => {
     await admin("ALTER TABLE pt_j.orders DROP CONSTRAINT orders_customer_fk", "pa_src");
     try {
       const r = await run("rev");
       expect(r.status).toBe(422);
-      expect(JSON.stringify(r.body)).not.toMatch(/relation/i);
+      expect(r.body).toEqual({ error: "query_rejected", message: "The query was rejected (join_no_relation)." });
+      expect(JSON.stringify(r.body)).not.toMatch(/orders_customer_fk|customer_id|customers|pt_j/i);
     } finally {
       await admin("ALTER TABLE pt_j.orders ADD CONSTRAINT orders_customer_fk FOREIGN KEY (customer_id) REFERENCES pt_j.customers(id)", "pa_src");
     }
@@ -179,7 +181,7 @@ describe("hidden columns, a dropped key, joins off", () => {
     }
   }, 60_000);
 
-  it.fails("BUG: QUERY_INDEX_HINT_ROWS is not validated: -1, x and 1000000000001 start", async () => {
+  it("QUERY_INDEX_HINT_ROWS out of range (-1, x, 1000000000001) is a configuration error naming the variable", async () => {
     for (const v of ["-1", "x", "1000000000001"]) {
       const p = spawnCli(["serve"], { DATABASE_URL, PORT: String(await freePort()), AUTH_TOKEN: TOKEN, SECRET_KEY: KEY, QUERY_INDEX_HINT_ROWS: v });
       const timer = setTimeout(() => p.child.kill("SIGKILL"), 15_000);
