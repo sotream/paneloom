@@ -23,7 +23,7 @@ export const Pages: Story = {
           </>
         }
       >
-        Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.
+        Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database.
       </EmptyState>
     </Stack>
   ),

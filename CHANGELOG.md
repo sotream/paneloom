@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Designer texts of 19 November (`designer-texts-2026-11-19`)
+
+- **Changed:** a person who cannot send in Ask AI (a viewer) reads "You can view this conversation but can’t send messages." instead of "Your role can read this conversation but not write to it."
+- **Changed:** the admin’s empty Sources page and empty Dashboards page with no source read "Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database." instead of naming PostgreSQL.
+
 ### Designer review 5 (`designer-review-5`)
 
 - **Added:** `WidgetShell` `peek`: while the pointer or keyboard focus is in a chat summary row about a widget, that widget shows a 2 px `border-strong` border (the class `pl-shell--peek`, an inset shadow over the 1 px border, so its size does not change). `selected` wins over it and it wins over hover. Stories `WidgetShell / Peek` and `WidgetShell / Ladder`.

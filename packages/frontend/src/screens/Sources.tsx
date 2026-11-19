@@ -200,7 +200,7 @@ export function Sources() {
                 </>
               }
             >
-              Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.
+              Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database.
             </EmptyState>
           ) : (
             <EmptyState icon={<DatabaseIcon />} heading="No sources yet">

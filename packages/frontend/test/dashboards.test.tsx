@@ -189,7 +189,7 @@ describe("dashboards page", () => {
   it("empty with no sources: Add your data, a button to Sources, and no card", async () => {
     renderApp(setup([], []), { hash: "#/dashboards" });
     expect(await screen.findByRole("heading", { level: 2, name: "Add your data" })).toBeTruthy();
-    expect(screen.getByText("Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.")).toBeTruthy();
+    expect(screen.getByText("Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database.")).toBeTruthy();
     const state = document.querySelector<HTMLElement>(".pl-empty")!;
     const b = within(state).getByRole("link", { name: "Add your data" });
     expect(b.getAttribute("href")).toBe("#/sources");
