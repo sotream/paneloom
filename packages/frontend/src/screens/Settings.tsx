@@ -111,7 +111,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
   const [shown, setShown] = useState(initial);
   const [pending, setPending] = useState<{ key: SwitchKey; value: boolean }>();
   const [asking, setAsking] = useState<SwitchKey>();
-  const [hide, setHide] = useState(initial.redactColumns.join("\n"));
+  const [hide, setHide] = useState((initial.redactColumns ?? []).join("\n"));
   const [problem, setProblem] = useState<string>();
   const [switchStatus, setSwitchStatus] = useState<"saved" | string>();
   const [hideStatus, setHideStatus] = useState<"saved" | string>();
@@ -135,7 +135,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
     setHideStatus(undefined);
     setPending({ key, value });
     try {
-      setShown(await api.putSettings({ includeSamples: shown.includeSamples, redactColumns: shown.redactColumns, categoryValues: shown.categoryValues, [key]: value }));
+      setShown(await api.putSettings({ includeSamples: shown.includeSamples, redactColumns: shown.redactColumns ?? [], categoryValues: shown.categoryValues, [key]: value }));
       setSwitchStatus("saved");
     } catch (err) {
       setSwitchStatus(err instanceof ApiError && err.status === 400 ? SETTINGS_INVALID : SETTING_NOT_SAVED);
@@ -192,17 +192,6 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
             </Notice>
           ))}
       </section>
-      {!admin && (
-        <section aria-labelledby="yours">
-          <h2 id="yours">Your settings</h2>
-          <p>Only an admin can change these.</p>
-          <ul>
-            <li>{`Sample values to the model: ${shown.includeSamples ? "on" : "off"}`}</li>
-            <li>{`Category values to the model: ${shown.categoryValues ? "on" : "off"}`}</li>
-            <li>{`Hidden columns: ${shown.redactColumns.length === 0 ? "none" : shown.redactColumns.join(", ")}`}</li>
-          </ul>
-        </section>
-      )}
       {admin && (
         <>
           <div>
