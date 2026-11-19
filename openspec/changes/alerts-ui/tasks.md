@@ -50,7 +50,7 @@ Group 3 is one pull request that the designer reviews (owner decision a). Each o
 
 - [x] 6.1 **WAITING**: the texts of `disabledReason` (`manual`, `creator_token_revoked`, `access_lost`, `invalid_schedule`); until then, the interim table of design decision 6, not shipped
 - [x] 6.2 **WAITING**: the texts of the 17 error classes (`lastErrorClass`)
-- [x] 6.3 **WAITING**: run history: in scope or not, and where; with it, `skipReason` and `folded` on every run of `GET /alerts/{id}/runs` and `GET /reports/{id}/runs` (moved out of this change's API delta). Closed as out of scope (out of the MVP, `alerts-ui-corrections` 3.3); nothing to build
+- [x] 6.3 **WAITING**: run history: in scope or not, and where; with it, `skipReason` and `folded` on every run of `GET /alerts/{id}/runs` and `GET /reports/{id}/runs` (moved out of this change's API delta)
 - [x] 6.4 **WAITING**: the Run now texts for not met, no data and error; how Send test shows its per-channel results; where a row's Run now or Send test shows its result
 - [x] 6.5 **WAITING**: the delete confirmations (alert, report, destination), the Rename dialog, the title of the secret dialog after Rotate secret, the `webhook_blocked` reason texts and "webhooks off on this server"
 - [x] 6.6 **WAITING**: the body line of the empty Reports tab; the Alerts tab when there are reports but no alerts
