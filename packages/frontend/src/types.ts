@@ -6,7 +6,9 @@ export interface SourceView {
   id: string;
   key: string;
   name: string;
-  type: "postgres" | "csv";
+  type: "postgres" | "mysql" | "csv";
+  /** A `mysql` source: the server the account check found. */
+  flavor?: "mysql" | "mariadb";
   /** An ISO 4217 code that formats the money values of the source's widgets, or null. */
   currency: string | null;
   createdAt: string;

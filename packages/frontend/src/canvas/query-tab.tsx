@@ -36,6 +36,7 @@ import { kpiValue } from "./money.js";
 import { periodText } from "./period.js";
 import { withAppliedPeriod } from "./effective.js";
 import { fieldsOf } from "./settings-model.js";
+import { engineLabel } from "../source-meta.js";
 
 const COLLAPSED = 5;
 export function QueryTab({
@@ -71,7 +72,7 @@ export function QueryTab({
   const shown = withAppliedPeriod(widget, result);
   const details = queryDetails(shown.query);
   const source = sources.state === "ok" ? sources.data.sources.find((s) => s.key === widget.query.source) : undefined;
-  const sourceText = source ? `${source.name} · ${source.type === "csv" ? "CSV" : "PostgreSQL"}` : widget.query.source;
+  const sourceText = source ? `${source.name} · ${engineLabel(source)}` : widget.query.source;
   // fetched on click, never kept: what is copied is always the text of the current version
   const copy = (pick: "forAi" | "sql") => async () => (await api.copyTexts(dashboardId, widget.id, undefined, filters))[pick];
   const rows = choiceRows(widget, { period: true });

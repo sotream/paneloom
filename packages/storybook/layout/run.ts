@@ -14,6 +14,8 @@ import { createServer } from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { AxeBuilder } from "@axe-core/playwright";
+import { WCAG_TAGS } from "../a11y/report.ts";
 import { RUNS, WIDGETS } from "./fixture.ts";
 
 const root = resolve(import.meta.dirname, "../../frontend/dist");
@@ -361,6 +363,58 @@ try {
       await context.close();
     }
   }
+  // the Connect dialog on "MySQL or MariaDB" (mysql-adapter 3.5) at 480 and 320 px in both themes, Advanced open and a long failure Notice: no sideways scroll,
+  // every control reachable by Tab in document order, and axe finds nothing in the dialog
+  for (const theme of THEMES) {
+    for (const width of [480, 320]) {
+      const context = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 800 }, colorScheme: theme });
+      await context.addInitScript(() => window.sessionStorage.setItem("paneloom.token", "layout"));
+      await context.route("**/*", (route) => {
+        const url = new URL(route.request().url());
+        if (url.origin !== origin) return route.abort();
+        if (url.pathname === "/api/v1/session") return route.fulfill(json({ version: "layout", actor: { kind: "static", role: "admin", label: "layout" } }));
+        if (url.pathname === "/auth/config") return route.fulfill(json({ mode: "token" }));
+        if (url.pathname === "/api/v1/sources") return route.fulfill(json({ sources: [] }));
+        if (url.pathname === "/api/v1/sources/test") return route.fulfill(json({ error: "source_unreachable", message: "x", reason: "host_unreachable" }, 422));
+        if (url.pathname.startsWith("/api/")) return route.fulfill(json({ error: "not_found" }, 404));
+        return route.continue();
+      });
+      const page = await context.newPage();
+      const where = `[connect mysql, ${theme}, ${width} px]`;
+      await page.addInitScript((t) => { document.documentElement.setAttribute("data-theme", t); }, theme);
+      await page.goto(`${origin}/#/sources`, { waitUntil: "load" });
+      await page.getByRole("button", { name: "Connect database" }).click();
+      await page.getByRole("radio", { name: "MySQL or MariaDB" }).click();
+      const dialog = page.getByRole("dialog", { name: "Connect MySQL or MariaDB" });
+      await dialog.waitFor();
+      for (const [label, value] of [["Host", "localhost"], ["Database", "a_database_with_a_rather_long_name_to_wrap"], ["User", "paneloom_reader"], ["Password", "layout-only"]] as const) await dialog.getByLabel(label, { exact: true }).fill(value);
+      await dialog.getByText("Advanced").click();
+      await dialog.getByRole("button", { name: "Test connection" }).click();
+      await dialog.getByRole("alert").waitFor();
+      await page.waitForTimeout(300);
+      const m = await page.evaluate(() => {
+        const box = document.querySelector<HTMLElement>(".pl-dialog")!;
+        const r = box.getBoundingClientRect();
+        const inside = [...box.querySelectorAll<HTMLElement>("input, select, textarea, button, summary")].filter((el) => !(el as HTMLButtonElement).disabled && el.tabIndex >= 0 && el.getClientRects().length > 0);
+        return { sideways: document.documentElement.scrollWidth - window.innerWidth, boxSideways: box.scrollWidth - box.clientWidth, left: r.left, right: r.right, vw: window.innerWidth, order: inside.map((el) => el.getAttribute("name") ?? el.textContent ?? el.tagName) };
+      });
+      if (m.sideways > 0) problems.push(`${where} the page scrolls sideways by ${m.sideways} px`);
+      if (m.boxSideways > 0) problems.push(`${where} the dialog scrolls sideways by ${m.boxSideways} px`);
+      if (m.left < -1 || m.right > m.vw + 1) problems.push(`${where} the dialog runs outside the viewport (${Math.round(m.left)} to ${Math.round(m.right)} of ${m.vw} px)`);
+      // Tab from the Close button walks the controls in document order
+      await dialog.getByRole("button", { name: "Close" }).focus();
+      const walked: string[] = [];
+      for (let i = 0; i < m.order.length; i++) {
+        await page.keyboard.press("Tab");
+        walked.push(await page.evaluate(() => { const el = document.activeElement as HTMLElement | null; return el?.getAttribute("name") ?? el?.textContent ?? el?.tagName ?? ""; }));
+      }
+      const want = m.order.filter((n) => n !== "Close");
+      if (walked.slice(0, want.length).join("|") !== want.join("|")) problems.push(`${where} Tab order ${walked.join(", ")} is not the document order ${want.join(", ")}`);
+      const axe = await new AxeBuilder({ page }).include(".pl-dialog").withTags([...WCAG_TAGS]).analyze();
+      for (const v of axe.violations) problems.push(`${where} axe ${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join("; ")})`);
+      await context.close();
+    }
+  }
 } finally {
   await browser.close();
   server.close();
@@ -372,4 +426,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout: ${WIDTHS.length} widths x ${STATES.length} panel states x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell; the Ask AI panel, its box and the inspector follow the rules; a dialog's scrim covers the top bar and a tooltip is above it; the Replace file confirm with 130 dashboards and 130 widgets fits at 360 and 1280 px in both themes; ${tooltipsChecked} header tooltips (light and dark, 1440 and 390 px) show all four corners; no CSP violation on any page`);
+console.log(`layout: ${WIDTHS.length} widths x ${STATES.length} panel states x ${THEMES.length} themes, ${WIDGETS.length} widgets, no widget taller or wider than its grid cell; the Ask AI panel, its box and the inspector follow the rules; a dialog's scrim covers the top bar and a tooltip is above it; the Replace file confirm with 130 dashboards and 130 widgets fits at 360 and 1280 px in both themes; the Connect dialog on MySQL or MariaDB fits at 480 and 320 px in both themes with Advanced open and a failure, in Tab order, with no axe violation; ${tooltipsChecked} header tooltips (light and dark, 1440 and 390 px) show all four corners; no CSP violation on any page`);
