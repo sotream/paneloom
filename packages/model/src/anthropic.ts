@@ -1,4 +1,5 @@
 import type Anthropic from "@anthropic-ai/sdk";
+import { createSpacer } from "./spacing.js";
 import { ModelError } from "./errors.js";
 import type { CallOptions, ChatRequest, ChatResponse, FinishReason, ModelProvider, Usage } from "./types.js";
 import { API_KEY, MODEL_NAME, intInRange, invalidConfig } from "./validate.js";
@@ -41,7 +42,7 @@ export function createAnthropicProvider(config: AnthropicProviderConfig): ModelP
   if (!intInRange(minIntervalMs, 0, 600_000)) throw invalidConfig("minIntervalMs must be an integer from 0 to 600000.");
   const { model, apiKey } = config;
   const fetchImpl = config.fetch;
-  let nextSlot = 0;
+  const spacer = createSpacer(minIntervalMs);
   let client: Promise<Anthropic> | undefined;
 
   // the SDK is loaded on the first call, so another provider pays nothing for it
@@ -72,12 +73,8 @@ export function createAnthropicProvider(config: AnthropicProviderConfig): ModelP
       const messages = request.messages.filter((m) => m.role !== "system").map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
       if (messages.length === 0) throw new ModelError("invalid_input", "The request needs at least one user message.");
       const limit = call.timeoutMs ?? timeoutMs;
-      const startedAt = Date.now();
       // take a turn: calls start at least minIntervalMs apart; the wait counts against the timeout
-      const now = Date.now();
-      const slot = Math.max(now, nextSlot);
-      if (slot - now >= limit) throw new ModelError("provider_timeout", "The model server did not answer in time.");
-      nextSlot = slot + minIntervalMs;
+      const slot = spacer.reserve(limit);
 
       const controller = new AbortController();
       let timedOut = false;
@@ -102,25 +99,13 @@ export function createAnthropicProvider(config: AnthropicProviderConfig): ModelP
         return new ModelError("provider_http_error", "The model server answered with an error status.", { status });
       };
       try {
-        const wait = slot - startedAt;
-        if (wait > 0) {
-          await new Promise<void>((resolve, reject) => {
-            const t = setTimeout(resolve, wait);
-            controller.signal.addEventListener(
-              "abort",
-              () => {
-                clearTimeout(t);
-                reject(new Error("aborted"));
-              },
-              { once: true },
-            );
-          }).catch((err: unknown) => {
-            throw fail(err);
-          });
-        }
+        await spacer.wait(slot, controller.signal).catch((err: unknown) => {
+          throw fail(err);
+        });
         let res;
         try {
           const sdk = await getClient();
+          spacer.started();
           res = await sdk.messages.create(
             {
               model,
