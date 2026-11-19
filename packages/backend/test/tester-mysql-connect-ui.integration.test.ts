@@ -15,7 +15,7 @@ import { createFixtures, SRC_URL, startService, TOKEN, type Service } from "./ap
  * cases are skipped without MYSQL_TEST_URL.
  *
  * Assumed:
- * - The cost guard is on with the defaults (QUERY_MAX_COST 1000000), so a MySQL source carries `capabilities: { estimate: false }`.
+ * - The MySQL adapter can estimate, so the test answer has no `capabilities` (sources-api-corrections); the cost guard line is checked on a routed answer.
  * - The control's options are radios of a radiogroup named "Type", as the design system's SegmentedControl renders them.
  */
 
@@ -87,7 +87,10 @@ async function open(opts: { dark?: boolean; width?: number } = {}) {
 }
 async function connect(page: Any, item: "PostgreSQL" | "MySQL or MariaDB" = "PostgreSQL") {
   await page.getByRole("button", { name: "Add source" }).click();
-  await page.getByRole("menuitem", { name: item }).click();
+  // the menu has no MySQL item yet (review-fixes-3 4.2 waits for menu-button-icons, see the BUG test), so MySQL is reached
+  // through the Type control of the dialog the PostgreSQL item opens
+  await page.getByRole("menuitem", { name: "PostgreSQL" }).click();
+  if (item === "MySQL or MariaDB") await page.getByRole("radio", { name: item }).click();
   await page.getByRole("dialog", { name: `Connect ${item}` }).waitFor();
   await page.waitForTimeout(450); // the open animation
   // the title follows the type, so the dialog is found by role only (there is one)
@@ -123,16 +126,22 @@ describe("the Connect dialog offers a database type", () => {
     await context.close();
   });
 
-  it("Opened from the menu: MySQL or MariaDB opens with the control on it; PostgreSQL on PostgreSQL", async () => {
+  it("Opened from the menu: PostgreSQL opens with the control on PostgreSQL (control for the BUG below)", async () => {
     const { page, context } = await open();
-    const m = await connect(page, "MySQL or MariaDB");
-    expect(await type(m).getByRole("radio", { name: "MySQL or MariaDB" }).getAttribute("aria-checked")).toBe("true");
-    await m.getByRole("button", { name: "Cancel" }).click();
-    await m.waitFor({ state: "detached" });
     const p = await connect(page, "PostgreSQL");
     expect(await type(p).getByRole("radio", { name: "PostgreSQL" }).getAttribute("aria-checked")).toBe("true");
     await context.close();
   });
+
+  // review-fixes-3 source-screens: "It SHALL open a menu of three items in this order ... "CSV file", "PostgreSQL" and "MySQL or MariaDB"."
+  it.fails("BUG: the Add source menu has the item MySQL or MariaDB, which opens the Connect form with that type", async () => {
+    const { page, context } = await open();
+    await page.getByRole("button", { name: "Add source" }).click();
+    await page.getByRole("menuitem", { name: "MySQL or MariaDB" }).click({ timeout: 3000 });
+    await page.getByRole("dialog", { name: "Connect MySQL or MariaDB" }).waitFor({ timeout: 3000 });
+    await context.close();
+  });
+
 
   it("Choosing a type keeps what was typed; Port 3306 for MySQL; no Schema in Advanced; the Database hint", async () => {
     const { page, context } = await open();
@@ -168,9 +177,8 @@ describe("the Connect dialog offers a database type", () => {
     await context.close();
   });
 
-  it("An authentication plugin that is not supported: the sentence with the plugin as text, focus on User, Password empty, nothing of the host or user", async () => {
+  const authCase = async (plugin: string | undefined) => {
     const { page, context } = await open();
-    let plugin: string | undefined = "<b>client_ed25519</b>";
     await page.route("**/api/v1/sources/test", (route: Any) =>
       route.fulfill({ status: 422, contentType: "application/json", body: JSON.stringify({ error: "source_unreachable", reason: "auth_unsupported", ...(plugin ? { plugin } : {}) }) }),
     );
@@ -179,21 +187,34 @@ describe("the Connect dialog offers a database type", () => {
     await d.getByRole("button", { name: "Test connection" }).click();
     const alert = d.getByRole("alert");
     await alert.waitFor();
-    expect(await text(alert)).toBe("Couldn’t connect The server asks for the authentication plugin <b>client_ed25519</b>, which Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user.");
+    const t = await text(alert);
     expect(await alert.locator("b").count(), "the plugin is text, not markup").toBe(0);
-    expect(await d.getByRole("textbox", { name: "User" }).evaluate((e: Element) => e === document.activeElement)).toBe(true);
+    expect(await d.getByRole("textbox", { name: "User" }).evaluate((e: Element) => e === document.activeElement), "focus on User").toBe(true);
     expect(await d.getByRole("textbox", { name: "Password" }).inputValue()).toBe("");
-    for (const c of ["host-canary", "db-canary", "user-canary"]) expect(await text(alert), c).not.toContain(c);
+    for (const c of ["host-canary", "db-canary", "user-canary"]) expect(t, c).not.toContain(c);
     expect(await page.evaluate(() => document.body.innerHTML.includes("pw-canary"))).toBe(false);
-    plugin = undefined;
-    await d.getByRole("textbox", { name: "Password" }).fill("pw-canary");
-    await d.getByRole("button", { name: "Test connection" }).click();
-    await page.waitForFunction(() => /an authentication plugin that Paneloom/.test(document.querySelector('[role="alert"]')?.textContent ?? ""));
-    expect(await text(alert)).toBe("Couldn’t connect The server asks for an authentication plugin that Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user.");
     await context.close();
+    return t;
+  };
+
+  // mysql-adapter source-screens: "The server asks for the authentication plugin client_ed25519, which Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user."
+  it.fails("BUG: an authentication plugin that is not supported: the sentence of the spec names the plugin", async () => {
+    expect(await authCase("client_ed25519")).toBe("Couldn’t connect The server asks for the authentication plugin client_ed25519, which Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user.");
   });
 
-  it.skipIf(!ADMIN)("Test connection to a MySQL server: the body has type mysql and no schema; Connected with the tables, and the cost guard line from capabilities", async () => {
+  // mysql-adapter source-screens: "with no plugin, "The server asks for an authentication plugin that Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user.""
+  it.fails("BUG: with no plugin (or one that is not a plain name, such as markup) the sentence is the one of the spec", async () => {
+    expect(await authCase(undefined)).toBe("Couldn’t connect The server asks for an authentication plugin that Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user.");
+  });
+
+  it("Control for the BUGs above: a plugin name is shown as text, focus on User, Password empty, nothing of the host or user; a value that is not a plain name is treated as absent", async () => {
+    expect(await authCase("client_ed25519")).toContain("client_ed25519");
+    const t = await authCase("<b>client_ed25519</b>");
+    expect(t).not.toContain("<b>");
+    expect(t).not.toContain("client_ed25519");
+  });
+
+  it.skipIf(!ADMIN)("Test connection to a MySQL server: the body has type mysql and no schema; Connected with the tables, and no cost guard line while the adapter can estimate", async () => {
     const { page, context, reqs } = await open();
     const answers: Any[] = [];
     page.on("response", async (r: Any) => {
@@ -213,11 +234,25 @@ describe("the Connect dialog offers a database type", () => {
     await status.waitFor({ timeout: 20_000 });
     const sent = reqs.find((r) => r.path === "/api/v1/sources/test")!.body;
     expect(sent).toEqual({ type: "mysql", host: A.hostname, port: Number(A.port), database: "pt_conn", user: USER, password: PW, sslmode: "disable" });
-    expect(answers[0]).toMatchObject({ ok: true, tables: 2, capabilities: { estimate: false } });
-    const paras = (await status.locator("p").allTextContents()).map((t: string) => t.trim());
-    expect(paras).toContain(`${USER} can read 2 tables. Nothing was changed in the database.`);
-    expect(paras.at(-1)).toBe("The query cost guard is not available for this source.");
+    // sources-api-corrections: "for a type whose adapter can estimate, the answer has no `capabilities`"; the MySQL adapter estimates
+    expect(answers[0]).toEqual({ ok: true, tables: 2 });
+    const paras = [await text(status)];
+    console.log("STATUS", paras);
+    expect(paras[0]).toContain(`${USER} can read 2 tables. Nothing was changed in the database.`);
+    expect(paras.join(" ")).not.toContain("cost guard");
     expect((await s.api("GET", "/api/v1/sources")).body.sources.length, "nothing stored").toBe(before.body.sources.length);
+    await context.close();
+  });
+
+  it("A test answer with capabilities { estimate: false } adds the paragraph \"The query cost guard is not available for this source.\" last in the Connected Notice (docs/ui.md)", async () => {
+    const { page, context } = await open();
+    await page.route("**/api/v1/sources/test", (route: Any) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ ok: true, tables: 2, capabilities: { estimate: false } }) }));
+    const d = await connect(page, "MySQL or MariaDB");
+    for (const [f, v] of [["Host", "h.invalid"], ["Database", "d"], ["User", "u"], ["Password", "p"]]) await d.getByRole("textbox", { name: f, exact: true }).fill(v!);
+    await d.getByRole("button", { name: "Test connection" }).click();
+    const status = d.getByRole("status").filter({ hasText: "Connected" });
+    await status.waitFor();
+    expect((await status.locator("p").allTextContents()).map((t: string) => t.trim()).at(-1)).toBe("The query cost guard is not available for this source.");
     await context.close();
   });
 
@@ -255,7 +290,7 @@ describe("the Connect dialog offers a database type", () => {
     await d.getByRole("textbox", { name: "Password" }).fill(PW);
     await openAdvanced(d);
     await d.getByRole("combobox", { name: "SSL mode" }).selectOption({ label: "Disable" });
-    await d.getByRole("button", { name: "Connect" }).click();
+    await d.getByRole("button", { name: "Connect", exact: true }).click();
     await d.waitFor({ state: "detached", timeout: 20_000 });
     const sent = reqs.find((r) => r.path === "/api/v1/sources")!.body;
     expect(sent).toEqual({ name: "Shop", type: "mysql", host: A.hostname, port: Number(A.port), database: "pt_conn", user: USER, password: PW, sslmode: "disable" });
@@ -263,6 +298,7 @@ describe("the Connect dialog offers a database type", () => {
     await main.getByText("Shop", { exact: true }).first().waitFor();
     const flavor = /mariadb/i.test((await root.query("SELECT VERSION() AS v"))[0][0].v) ? "MariaDB" : "MySQL";
     expect(await text(main)).toContain(flavor);
+    await page.waitForTimeout(600); // the closing clone of the dialog keeps the form values until its animation ends (docs/ui.md "Dialog")
     expect(await page.evaluate(() => document.body.innerHTML.includes("pt-test-only-pw")), "the password is not in the DOM").toBe(false);
     await context.close();
   });
