@@ -18,5 +18,5 @@
 
 ## 4. Closing
 
-- [ ] 4.1 `pnpm check`, `pnpm build`, a11y and layout checks, the tester's browser suites with `A11Y_BROWSER`; the tester lines that change are listed in the pull request
-- [ ] 4.2 `docs/ui.md` and `CHANGELOG.md` where they name the changed texts
+- [x] 4.1 `pnpm check`, `pnpm build`, a11y and layout checks, the tester's browser suites with `A11Y_BROWSER`; the tester lines that change are listed in the pull request
+- [x] 4.2 `docs/ui.md` and `CHANGELOG.md` where they name the changed texts
