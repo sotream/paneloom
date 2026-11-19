@@ -87,6 +87,8 @@ export async function createFixtures(): Promise<void> {
 
 export type Service = {
   port: number;
+  /** The metrics port chosen for `{metricsPort}` in the env; 0 when the env does not use the placeholder. */
+  metricsPort: number;
   proc: Proc;
   fake: FakeOllama;
   /** Answers of the fake model, in order; the last one repeats. */
@@ -106,10 +108,14 @@ export async function startService(env: Record<string, string | undefined> = {},
   let calls = 0;
   const fake = await startFakeOllama({ reply: () => queue[Math.min(calls++, queue.length - 1)]! });
   let port = 0;
+  let metricsPort = 0;
+  const wantsMetrics = Object.values(env).some((v) => v?.includes("{metricsPort}"));
   let proc!: Proc;
   // a port freed by freePort() can be taken by another process before the service listens (several test runs share the machine): then the service says so and exits, and is started again on another port
   for (let attempt = 1; ; attempt++) {
     port = await freePort();
+    // allocated per attempt next to the main port, so a retry takes a new pair
+    if (wantsMetrics) do metricsPort = await freePort(); while (metricsPort === port);
     const full: Record<string, string> = {
       DATABASE_URL, PORT: String(port), AUTO_MIGRATE: "true", AUTH_TOKEN: TOKEN, SECRET_KEY: KEY,
       SANDBOX_WRITER_URL: SANDBOX_WRITER, SANDBOX_READER_URL: SANDBOX_READER, OLLAMA_HOST: fake.url, OLLAMA_MODEL: "m", LOG_LEVEL: "info",
@@ -118,7 +124,7 @@ export async function startService(env: Record<string, string | undefined> = {},
     };
     for (const [k, v] of Object.entries(env)) {
       if (v === undefined) delete full[k];
-      else full[k] = v.replaceAll("{port}", String(port));
+      else full[k] = v.replaceAll("{port}", String(port)).replaceAll("{metricsPort}", String(metricsPort));
     }
     proc = spawnCli(["serve"], full);
     try {
@@ -127,7 +133,7 @@ export async function startService(env: Record<string, string | undefined> = {},
     } catch (err) {
       proc.child.kill("SIGKILL");
       await proc.exit;
-      if (attempt < 3 && proc.stdout().includes('"cannot listen"')) continue;
+      if (attempt < 3 && (proc.stdout().includes('"cannot listen"') || (wantsMetrics && proc.stdout().includes("cannot listen on the metrics port")))) continue;
       // a service that never became ready is not left running
       await fake.close();
       throw err;
@@ -154,7 +160,7 @@ export async function startService(env: Record<string, string | undefined> = {},
     return { status: res.status, body: parse(), headers: res.headers };
   };
   return {
-    port, proc, fake, api,
+    port, metricsPort, proc, fake, api,
     script: (replies) => {
       queue = replies;
       calls = 0;
@@ -166,8 +172,6 @@ export async function startService(env: Record<string, string | undefined> = {},
     },
   };
 }
-
-export const freePortFor = freePort;
 
 export const crmBody = { key: "crm", name: "CRM", type: "postgres", url: SRC_URL, schema: "crm" };
 

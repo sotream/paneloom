@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- response bodies are loose JSON */
 import net from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DATABASE_URL, freePort } from "./helpers.js";
+import { DATABASE_URL } from "./helpers.js";
 import { admin, createFixtures, crmBody, SRC_URL, startService, type Service } from "./api-harness.js";
 
 // fk-joins, section 7 (join-hints): a joined run goes through the cost guard as any run does; the one EXPLAIN serves the guard and the hint; a missing index advises and
@@ -43,8 +43,8 @@ let proxy: Awaited<ReturnType<typeof recordingProxy>>;
 const started: { svc: Service; metricsPort: number }[] = [];
 let dash = "";
 async function boot(env: Record<string, string>, first = false) {
-  const metricsPort = await freePort();
-  const svc = await startService({ METRICS_PORT: String(metricsPort), ...env }, { reset: first });
+  const svc = await startService({ METRICS_PORT: "{metricsPort}", ...env }, { reset: first });
+  const metricsPort = svc.metricsPort;
   started.push({ svc, metricsPort });
   if (first) {
     const src = await svc.api("POST", "/api/v1/sources", { ...crmBody, url: proxy.url });

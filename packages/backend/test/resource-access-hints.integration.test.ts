@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- response bodies are loose JSON */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { freePort, withClient } from "./helpers.js";
+import { withClient } from "./helpers.js";
 import { admin, createFixtures, crmBody, startService, type Service } from "./api-harness.js";
 
 // per-resource-access 1d-ii: `hints` are left out of a run answer and of the cost refusal for a caller without `use` on the source.
@@ -35,8 +35,8 @@ beforeAll(async () => {
      GRANT SELECT ON ALL TABLES IN SCHEMA crm TO pa_reader;`,
     "pa_src",
   );
-  cheap = await startService({ QUERY_INDEX_HINT_ROWS: "1000", METRICS_PORT: String(await freePort()) });
-  strict = await startService({ QUERY_MAX_COST: "1000", QUERY_MAX_ESTIMATED_ROWS: "0", QUERY_INDEX_HINT_ROWS: "1000", METRICS_PORT: String(await freePort()) }, { reset: false });
+  cheap = await startService({ QUERY_INDEX_HINT_ROWS: "1000", METRICS_PORT: "{metricsPort}" });
+  strict = await startService({ QUERY_MAX_COST: "1000", QUERY_MAX_ESTIMATED_ROWS: "0", QUERY_INDEX_HINT_ROWS: "1000", METRICS_PORT: "{metricsPort}" }, { reset: false });
   src = (await cheap.api("POST", "/api/v1/sources", crmBody)).body.id as string;
   const d = await cheap.api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: { version: 2, title: "Hints", widgets: [revenue] } });
   expect(d.status, JSON.stringify(d.body).slice(0, 300)).toBe(201);
