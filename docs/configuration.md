@@ -74,6 +74,28 @@ and prints `paneloom: invalid configuration` followed by one line per problem on
 
 No value of `SMTP_PASSWORD` or of a webhook secret is ever put in the repository, in an image or in an example; the examples name a file or a Secret. These variables are read by `serve` only (`migrate` and `healthcheck` ignore them). Alerts and reports are not usable yet: the routes arrive in a later change.
 
+## Docker Compose variables
+
+`deploy/compose.yaml` reads its own variables, all prefixed `PANELOOM_`, from the shell or from `deploy/.env` (ignored by git;
+write it once, never commit it), and passes each to the service under the name in the second column. The rules of the service
+variable apply unchanged (the table above); Compose adds only the prefix and, for two of them, a refusal to start when unset.
+
+| Compose variable | Service variable | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `PANELOOM_AUTH_TOKEN` | `AUTH_TOKEN` | yes, Compose refuses to start without it | none | 16 to 256 printable ASCII characters, no whitespace; placeholders and values with fewer than 8 distinct characters are refused at startup. Generate with `openssl rand -hex 32`; secret |
+| `PANELOOM_SECRET_KEY` | `SECRET_KEY` | yes, Compose refuses to start without it | none | 64 hex characters or base64 of exactly 32 bytes (`openssl rand -hex 32`); weak values refused at startup. It decrypts the stored source credentials: keep it; secret |
+| `PANELOOM_PUBLIC_URL` | `PUBLIC_URL` | no | empty (loopback only) | the origin people open, `https://` or `http://`, no path, for example `https://<your host>`. Set it when the app is reached by a name other than `127.0.0.1` or `localhost`, otherwise the Host check answers `421` |
+| `PANELOOM_DB_PASSWORD` | password in `DATABASE_URL`, and of the `paneloom` Postgres role | no | a dev-only value | override for anything shared; secret |
+| `PANELOOM_SANDBOX_WRITER_PASSWORD` | password in `SANDBOX_WRITER_URL` | no | a dev-only value | override for anything shared; secret |
+| `PANELOOM_SANDBOX_READER_PASSWORD` | password in `SANDBOX_READER_URL` | no | a dev-only value | override for anything shared; secret |
+| `PANELOOM_OLLAMA_HOST`, `PANELOOM_OLLAMA_MODEL`, `PANELOOM_MODEL_ALLOW_REMOTE`, `PANELOOM_MODEL_PROVIDER` | `OLLAMA_HOST`, `OLLAMA_MODEL`, `MODEL_ALLOW_REMOTE`, `MODEL_PROVIDER` | no | `http://ollama:11434`, `llama3.1:8b`, `false`, `ollama` | see `docs/model.md` |
+| `PANELOOM_OPENAI_COMPAT_BASE_URL`, `_MODEL`, `_API_KEY`, `_TIMEOUT`, `_MIN_INTERVAL_MS` | the same names without `PANELOOM_` | no | empty | a hosted model; the key is secret; see `docs/model.md` |
+| `PANELOOM_ANTHROPIC_MODEL`, `_API_KEY`, `_EFFORT`, `_MAX_TOKENS`, `_TIMEOUT`, `_MIN_INTERVAL_MS` | the same names without `PANELOOM_` | no | empty | Claude; the key is secret; see `docs/model.md` |
+| `PANELOOM_GENERATE_ATTEMPTS` | `GENERATE_ATTEMPTS` | no | empty (the service default) | 1 to 5; see `docs/model.md` |
+
+Put placeholders such as `<your token>` in notes and tickets, never a real value. Every other service variable is set by editing
+`environment:` in the Compose file, or in your own manifest (`deploy/k8s`, `deploy/ecs`).
+
 ## Secrets from files
 
 Every secret variable `NAME` is also accepted as `NAME_FILE`, the path of a file with the value (for
