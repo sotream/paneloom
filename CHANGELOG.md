@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Copy for AI leaves out every hidden column (security fix)
+
+- **Fixed:** the schema lines of Copy for AI (`forAi` and `parts.schema`) listed a column hidden by the default pattern (for example `password_hash`) on PostgreSQL and MySQL; only columns named in `redactColumns` were left out. They now use the one hidden-column rule of `@paneloom/data` (the `redacted` flag of introspection, the Settings list, the default pattern). No hidden column name is in any part.
+- **Added:** `copy-hidden.test.ts` and `copy-hidden.integration.test.ts` in `packages/backend/test`.
+
 ### Corrections to per-resource-access (`per-resource-access-corrections-5`)
 
 - **Changed:** moving a dashboard to another source deletes its chat in the same transaction and writes an `access` audit entry ("Cleared the chat of dashboard <title> (source changed)"). A save on the same source keeps the chat; versions are unchanged.
