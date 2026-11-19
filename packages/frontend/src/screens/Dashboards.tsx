@@ -5,7 +5,7 @@ import { useCan, useEnv } from "../env.js";
 import { useCopyLink } from "../copy.js";
 import { useLoad } from "../hooks.js";
 import { NEUTRAL_SOURCE, SETTINGS_CONFLICT, errorText, quoted, relativeTime } from "../messages.js";
-import type { DashboardSummary } from "../types.js";
+import { atLeast, type DashboardSummary } from "../types.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { copyTitle } from "./dashboard-header.js";
 import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
@@ -160,14 +160,16 @@ function EmptyDashboards({ editor, admin, hasSources }: { editor: boolean; admin
 /** The card's "⋯": a sibling of the card's link (a button inside a link is invalid), shown on hover and on focus within the card. */
 function CardMenu({ summary, editor, onRename, onDuplicate, onDelete }: { summary: DashboardSummary; editor: boolean; onRename: () => void; onDuplicate: () => void; onDelete: () => void }) {
   const { text, copy } = useCopyLink(summary.id);
+  // the role is the ceiling, the row's level the filter (no level: an older server, the role alone); Duplicate makes the caller's own copy of what they can see
+  const changes = editor && atLeast(summary.level === undefined ? undefined : { level: summary.level }, "edit");
   return (
     <Menu label={`Actions for ${summary.title}`}>
-      {editor && <MenuItem onSelect={onRename}>Rename</MenuItem>}
+      {changes && <MenuItem onSelect={onRename}>Rename</MenuItem>}
       {editor && <MenuItem onSelect={onDuplicate}>Duplicate</MenuItem>}
       <MenuItem icon={<LinkIcon />} keepOpen onSelect={copy}>
         {text}
       </MenuItem>
-      {editor && (
+      {changes && (
         <>
           <MenuDivider />
           <MenuItem icon={<TrashIcon />} tone="danger" onSelect={onDelete}>

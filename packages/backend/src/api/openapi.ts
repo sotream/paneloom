@@ -82,7 +82,7 @@ export const operations: Doc = {
   "/api/v1/webhooks/{id}/rotate": { post: { summary: "Admin: new secret, shown once; the previous one signs too for 24 hours", codes: [200, 403, 404, ...err] } },
   "/api/v1/webhooks/{id}/test": { post: { summary: "Admin: send one signed request of type test, once, through the same checks and limits; { status sent, failed or blocked, class, reason? }; limited per actor with the run calls", codes: [200, 403, 404, 429, ...err] } },
   "/api/v1/dashboards": {
-    get: { summary: "List dashboards, each with restricted (true when the dashboard is restricted), its layout (x, y, w, h, type per widget) and widgetCount, no titles, queries or data; only the dashboards the caller may see are listed; sourceId limits the list to one source", query: ["sourceId?", "limit?", "offset?"], codes: [200, 400, ...err] },
+    get: { summary: "List dashboards, each with restricted (true when the dashboard is restricted), level (view, edit or manage: the caller's own level, as access.level of the dashboard, never the grants), its layout (x, y, w, h, type per widget) and widgetCount, no titles, queries or data; only the dashboards the caller may see are listed; sourceId limits the list to one source", query: ["sourceId?", "limit?", "offset?"], codes: [200, 400, ...err] },
     post: { summary: "Store a dashboard", body: ["sourceId", "dashboard"], codes: [201, 400, 404, 413, 415, 422, 502, ...err] },
   },
   "/api/v1/dashboards/{id}": {
