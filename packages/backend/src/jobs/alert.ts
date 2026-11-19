@@ -1,6 +1,6 @@
 import type { Widget } from "@paneloom/catalog";
 import { formatReading, readingNumber } from "@paneloom/catalog";
-import type { Authorized } from "../api/grants.js";
+import type { Runnable } from "../api/grants.js";
 import type { DashboardRow } from "../api/store.js";
 import type { ApiError } from "../api/util.js";
 import type { Log } from "../logger.js";
@@ -31,7 +31,7 @@ export function parseAlertConfig(raw: unknown): AlertConfig | undefined {
   };
 }
 
-type Dashboard = Authorized<DashboardRow>;
+type Dashboard = Runnable<DashboardRow>;
 export type AlertDeps = {
   run: WidgetRunner;
   loadDashboard: (id: string) => Promise<Dashboard>;

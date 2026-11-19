@@ -46,6 +46,8 @@ export type SourceRow = {
   dataset: { table: string; rowCount: number; columns: { name: string; type: string }[] } | null;
   currency: string | null;
   created_at: Date;
+  /** Set by every `SELECT *`; optional so a row built in code before it is stored (as a connect does) need not name it. */
+  access?: "open" | "restricted";
 };
 
 export type SettingsRow = { includeSamples: boolean; redactColumns: string[]; categoryValues: boolean };
