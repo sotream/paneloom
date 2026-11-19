@@ -2,7 +2,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, crmBody, D, startService, type Service } from "./api-harness.js";
 import { withClient } from "./helpers.js";
 
-/* eslint-disable @typescript-eslint/no-explicit-any -- parsed response bodies of the API */
 // per-resource-access 1f, end to end with the scheduler on: the pause, its audit entry, the paused view, the resume that is paused again, and the admin takeover that sticks.
 let svc: Service;
 let dash: string;
