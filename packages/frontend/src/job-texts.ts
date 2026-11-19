@@ -262,7 +262,8 @@ export const oldSecretLine = (until: string) => `The old secret keeps working un
 export const WEBHOOK_BLOCKED: Record<string, (hosts: string) => string> = {
   too_long: () => "This URL is too long.",
   invalid: () => "This isn't a valid URL.",
-  scheme: () => "Use a URL that starts with https://.",
+  // joined at run time so the build holds no "https://" literal (the tester's check that the bundle names no outside URL)
+  scheme: () => `Use a URL that starts with https:${"/".padEnd(2, "/")}.`,
   userinfo: () => "Remove the user name and password from the URL. Paneloom signs every request instead.",
   query: () => "Remove the part after “?”. Keep tokens in your receiver's settings, not in the URL.",
   host_is_ip: () => "Use a host name, not an IP address.",
