@@ -1,6 +1,6 @@
 import net from "node:net";
 import { once } from "node:events";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { freePort } from "./helpers.js";
 
 // lets one test see each port freePort() hands out, and take one of them before the service listens
