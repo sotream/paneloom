@@ -2,7 +2,7 @@ import type { Widget } from "@paneloom/catalog";
 import { DateRangeFilter, FilterBar, FilterMultiSelect, FilterSelect, IconButton, PencilIcon, dates, type DateRangeValue, type FilterChoice } from "@paneloom/design-system";
 import { dataSpanText } from "@paneloom/catalog/describe-query";
 import { noCategory, valuesCutNote } from "../messages.js";
-import { useCan, useEnv } from "../env.js";
+import { useCanEdit, useEnv } from "../env.js";
 import { naturalSort } from "./value-order.js";
 import { filterOptions, type ActiveFilter, type FilterValue } from "./dashboard-filters.js";
 import type { WState } from "./runs.js";
@@ -94,7 +94,7 @@ export function CanvasFilters({
   onReset: () => void;
   onEdit: (w: FilterWidget) => void;
 }) {
-  const editor = useCan("editor");
+  const editor = useCanEdit();
   const { now } = useEnv();
   if (filters.length === 0) return null;
   const d = new Date(now());

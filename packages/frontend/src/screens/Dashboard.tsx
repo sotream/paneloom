@@ -3,15 +3,16 @@ import { ApiError, isAbort } from "../api.js";
 import { DashboardCanvas, titleOf } from "../canvas/index.js";
 import { AskAi } from "../chat/panel.js";
 import { COLLAPSED_KEY, emptyDashboard, LAST_SOURCE_KEY, PANEL_WIDTH, SHEET_BELOW, STRIP_WIDTH, readStored, writeStored } from "../chat/model.js";
-import { useCan, useEnv } from "../env.js";
+import { AccessContext, useCan, useEnv } from "../env.js";
 import { useLoad, useMedia, useTopbarHeight } from "../hooks.js";
-import { errorText, sourceErrors } from "../messages.js";
+import { NEUTRAL_SOURCE, errorText, sourceErrors } from "../messages.js";
 import { setCreating } from "../new-dashboard.js";
-import type { DashboardRecord, RequestFilter } from "../types.js";
+import { atLeast, type DashboardRecord, type RequestFilter } from "../types.js";
 import { Button, Notice, Screen, Skeleton } from "../ui/index.js";
 import { useDashboardHeader } from "./dashboard-header.js";
+import { NotFound } from "./NotFound.js";
 
-type Shown = Pick<DashboardRecord, "id" | "version" | "dashboard"> & { title: string; sourceId?: string; updatedAt?: string; sourceLocked?: boolean };
+type Shown = Pick<DashboardRecord, "id" | "version" | "dashboard"> & { title: string; sourceId?: string; updatedAt?: string; sourceLocked?: boolean; access?: DashboardRecord["access"] };
 
 const UNTITLED = "Untitled dashboard";
 
@@ -27,6 +28,8 @@ export function Dashboard({ id }: { id?: string }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const [sourceId, setSourceId] = useState("");
   const [notFound, setNotFound] = useState(false);
+  // the dashboard on screen answered the unknown-id 404 (deleted, or access taken away): back to the list through the not-found screen
+  const [gone, setGone] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [createError, setCreateError] = useState<string>();
   const [reloadKey, setReloadKey] = useState(0);
@@ -44,6 +47,11 @@ export function Dashboard({ id }: { id?: string }) {
   const creating = useRef(false);
 
   const list = sources.state === "ok" ? sources.data.sources : [];
+  // the list holds the sources the caller may use: a dashboard whose source is not in it cannot be generated or edited with AI by this caller (unknown until the list is loaded)
+  const sourceKnown = !shown?.sourceId || list.some((s) => s.id === shown.sourceId);
+  const hasUse = sources.state !== "ok" || sourceKnown;
+  // the dashboard's own source name is not available when the source is not visible: a neutral label stands in
+  const sourceName = sources.state === "ok" && shown?.sourceId && !sourceKnown ? NEUTRAL_SOURCE : (list.find((s) => s.id === shown?.sourceId)?.name ?? "");
 
   // Open by id (not for a dashboard this screen just created).
   useEffect(() => {
@@ -57,7 +65,7 @@ export function Dashboard({ id }: { id?: string }) {
     setLoadError(false);
     api.getDashboard(id, c.signal).then(
       (r) => {
-        setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: r.updatedAt, ...(r.sourceLocked !== undefined && { sourceLocked: r.sourceLocked }) });
+        setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: r.sourceId, updatedAt: r.updatedAt, ...(r.sourceLocked !== undefined && { sourceLocked: r.sourceLocked }), ...(r.access && { access: r.access }) });
         setSourceId(r.sourceId);
       },
       (e: unknown) => {
@@ -69,6 +77,12 @@ export function Dashboard({ id }: { id?: string }) {
     return () => c.abort();
     // `shown` is read to skip a reload; only the route id and a retry should restart it.
   }, [id, api, reloadKey]);
+
+  useEffect(() => {
+    setGone(false);
+    if (!id) return;
+    return api.onDashboardGone((gid) => gid === id && setGone(true));
+  }, [id, api]);
 
   async function create(sid: string) {
     creating.current = true;
@@ -127,7 +141,7 @@ export function Dashboard({ id }: { id?: string }) {
     if (!shown) return undefined;
     try {
       const r = await api.getDashboard(shown.id);
-      setShown((s) => (s ? { ...s, id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, updatedAt: r.updatedAt, sourceLocked: (r.sourceLocked ?? s.sourceLocked ?? false) || r.dashboard.widgets.length > 0 } : s));
+      setShown((s) => (s ? { ...s, id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, updatedAt: r.updatedAt, sourceLocked: (r.sourceLocked ?? s.sourceLocked ?? false) || r.dashboard.widgets.length > 0, ...(r.access && { access: r.access }) } : s));
       return r.version;
     } catch {
       return undefined;
@@ -137,12 +151,14 @@ export function Dashboard({ id }: { id?: string }) {
   const chosenFilters = useRef<RequestFilter[]>([]);
   const header = useDashboardHeader({
     record: id ? shown : null,
-    sourceName: list.find((s) => s.id === shown?.sourceId)?.name ?? "",
+    sourceName,
+    hasUse,
     updatedAt: shown?.updatedAt,
     onRecord,
     filters: chosenFilters,
   });
 
+  if (gone) return <NotFound />;
   if (notFound) {
     return (
       <Screen title="Dashboard not found">
@@ -159,6 +175,7 @@ export function Dashboard({ id }: { id?: string }) {
   const ready = !!shown || (editor && !id && sources.state === "ok" && list.length > 0 && !createError);
 
   return (
+    <AccessContext.Provider value={shown?.access}>
     <div className="dash-page" style={{ "--pl-topbar": `${topbar}px` } as React.CSSProperties}>
       {(shown || (ready && !id)) && (
         <Side sheet={sheet} top={topbar}>
@@ -167,7 +184,7 @@ export function Dashboard({ id }: { id?: string }) {
           sources={list}
           sourceId={sourceId}
           {...(editor && shown && shown.dashboard.widgets.length === 0 && !shown.sourceLocked && list.length > 0 && { onSource: (sid: string) => void changeSource(sid) })}
-          editor={editor}
+          editor={editor && (!id || (atLeast(shown?.access, "edit") && hasUse))}
           scope={scopeWidget && { id: scopeWidget.id, title: titleOf(scopeWidget) }}
           onClearScope={() => setScopeId(undefined)}
           draft={draft}
@@ -240,6 +257,7 @@ export function Dashboard({ id }: { id?: string }) {
         )}
       </Screen>
     </div>
+    </AccessContext.Provider>
   );
 }
 

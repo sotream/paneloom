@@ -16,6 +16,13 @@ import type {
   SourceView,
   Me,
   TokenView,
+  AccessMode,
+  DashboardAccess,
+  DashboardLevel,
+  Grant,
+  GrantList,
+  Person,
+  PrincipalKind,
 } from "./types.js";
 
 export const TOKEN_KEY = "paneloom.token";
@@ -104,6 +111,8 @@ interface Options {
 }
 
 export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauthorized: () => void }) {
+  /** Who wants to know that a dashboard answered the unknown-id 404 (hidden or deleted): the page that shows it. */
+  const goneListeners = new Set<(dashboardId: string) => void>();
   /** The CSRF value of a cookie session; unset for a token. Kept in memory only. */
   let csrf: string | undefined;
   /** One call with the app's headers (bearer or CSRF); a failed answer is thrown as an `ApiError`, a good one is returned unread. */
@@ -140,6 +149,10 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       } catch {
         // no JSON body: the status alone is the error
       }
+      if (res.status === 404 && code === "dashboard_not_found") {
+        const id = /^\/dashboards\/([^/?]+)/.exec(path)?.[1];
+        if (id !== undefined) for (const f of goneListeners) f(decodeURIComponent(id));
+      }
       throw new ApiError(res.status, code, body);
     }
     return res;
@@ -158,6 +171,11 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
   const enc = encodeURIComponent;
   return {
     request,
+    /** Calls `f` with the id of a dashboard that answers `404 dashboard_not_found`; returns the way to stop. */
+    onDashboardGone: (f: (dashboardId: string) => void) => {
+      goneListeners.add(f);
+      return () => void goneListeners.delete(f);
+    },
     /** Checks the credential (a token, or the cookie when none is given) and returns who it is. */
     session: async (token?: string): Promise<{ version?: string; me?: Me }> => {
       const r = await request<{ version?: string; actor?: Me; csrf?: string }>("GET", "/session", token === undefined ? {} : { token });
@@ -270,6 +288,23 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     /** One turn: `baseVersion` is the version the panel showed (`409 version_changed` when it is not current); `widgetId` is the selected widget. */
     sendChat: (id: string, body: { message: string; baseVersion: number; widgetId?: string }, signal?: AbortSignal) =>
       request<ChatResponse>("POST", `/dashboards/${enc(id)}/chat`, { body, signal }),
+    /** Who has access to a dashboard (`manage`; `403` otherwise, `404` when hidden). */
+    getDashboardGrants: (id: string, signal?: AbortSignal) => request<GrantList>("GET", `/dashboards/${enc(id)}/grants`, { signal }),
+    /** Grants `level` to a principal (`201`, or `200` when it changed the principal's grant). */
+    grantDashboard: (id: string, principal: { kind: PrincipalKind; id: string }, level: DashboardLevel) =>
+      request<Grant>("POST", `/dashboards/${enc(id)}/grants`, { body: { principal, level } }),
+    revokeDashboardGrant: (id: string, grantId: string) => request<void>("DELETE", `/dashboards/${enc(id)}/grants/${enc(grantId)}`),
+    /** Sets the dashboard open or restricted; answers the dashboard view. */
+    setDashboardAccess: (id: string, mode: AccessMode) => request<DashboardRecord & { access: DashboardAccess }>("PATCH", `/dashboards/${enc(id)}/access`, { body: { mode } }),
+    /** Admin: who may use a source. */
+    getSourceGrants: (id: string, signal?: AbortSignal) => request<GrantList>("GET", `/sources/${enc(id)}/grants`, { signal }),
+    grantSource: (id: string, principal: { kind: PrincipalKind; id: string }) => request<Grant>("POST", `/sources/${enc(id)}/grants`, { body: { principal, level: "use" } }),
+    revokeSourceGrant: (id: string, grantId: string) => request<void>("DELETE", `/sources/${enc(id)}/grants/${enc(grantId)}`),
+    /** Admin: `restrictDashboards` restricts the source's open dashboards in the same call (else `409 dashboards_open` lists them). */
+    setSourceAccess: (id: string, mode: AccessMode, restrictDashboards?: boolean) =>
+      request<SourceView>("PATCH", `/sources/${enc(id)}/access`, { body: restrictDashboards === undefined ? { mode } : { mode, restrictDashboards } }),
+    /** People who signed in, for a grant picker (at most 20; `q` is part of the label). */
+    listPeople: (q?: string, signal?: AbortSignal) => request<{ people: Person[] }>("GET", "/people", { query: { q }, signal }),
     /** What to try on an empty dashboard, built from the source's column names (no model call). */
     suggestions: (sourceId: string, signal?: AbortSignal) => request<{ suggestions: string[] }>("GET", `/sources/${enc(sourceId)}/suggestions`, { signal }),
   };

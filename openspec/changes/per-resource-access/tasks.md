@@ -30,13 +30,13 @@ Dependency order: `1 -> 2 -> 3`; `4` with each of `1` to `3`; `5` after `2`.
 
 ## 3. Frontend (3 of 3, about 900 lines; every item marked "waiting for the designer" starts after her screens and components)
 
-- [ ] 3.1 `packages/frontend/src/api.ts`, `types.ts`: the new routes and types; a `404` of a resource that the app was showing returns to the list with the existing not-found screen (`screens/NotFound.tsx`); `403` keeps the fixed sentence of `roles`. No design change
-- [ ] 3.2 The lists: nothing to draw; `Dashboards` and `Sources` show what the API returns. A dashboard whose source is not visible shows its title and a neutral source label (the source name is not available from `GET /sources/{id}`; use the name from Copy for AI only where it is already shown) and hides the source link. No design change
+- [x] 3.1 `packages/frontend/src/api.ts`, `types.ts`: the new routes and types; a `404` of a resource that the app was showing returns to the list with the existing not-found screen (`screens/NotFound.tsx`); `403` keeps the fixed sentence of `roles`. No design change
+- [x] 3.2 The lists: nothing to draw; `Dashboards` and `Sources` show what the API returns. A dashboard whose source is not visible shows its title and a neutral source label (the source name is not available from `GET /sources/{id}`; use the name from Copy for AI only where it is already shown) and hides the source link. No design change
 - [ ] 3.3 Waiting for the designer: the "Share" control on a dashboard (a dialog with the mode, the list of grants, a picker for a person from `GET /people` and for a group name, level select, revoke), shown only to a person's session with `manage`
 - [ ] 3.4 Waiting for the designer: the source access section on the source screen (admin only: mode and the `use` list)
 - [ ] 3.5 Waiting for the designer: a "restricted" mark on dashboard cards and rows, and the empty-state and error texts (a dashboard you lost access to; "you can view this dashboard but not edit it"). Texts written as proposals in the pull request for her to change
-- [ ] 3.6 Controls follow the level: no edit, chat-send, save or delete control for a `view` caller; no generate or edit-with-AI control without `use` (the API answers it, the app does not show it). The app never writes a grant list or a group name to the URL or `localStorage`
-- [ ] 3.7 Tests: component tests for the controls by level; the tester's browser suites run with `A11Y_BROWSER` set (they skip silently without it)
+- [x] 3.6 Controls follow the level: no edit, chat-send, save or delete control for a `view` caller; no generate or edit-with-AI control without `use` (the API answers it, the app does not show it). The app never writes a grant list or a group name to the URL or `localStorage`
+- [x] 3.7 Tests: component tests for the controls by level; the tester's browser suites run with `A11Y_BROWSER` set (they skip silently without it)
 
 ## 4. Docs (with each group)
 

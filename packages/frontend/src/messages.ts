@@ -403,3 +403,6 @@ export const indexHintWhy = (table: string, rows: number) => `This query reads a
 export const viewHintLine = (tables: string[]) => `A view that joins ${tables.join(", ")}`;
 export const VIEW_HINT_WHY = "A view is not faster by itself. It gives you one table to point a widget at, and a place to decide how repeated rows are handled. Ask whoever runs the database about a materialized view if it is still slow.";
 export const suggestedSqlLabel = (line: string) => `Suggested SQL: ${line}`;
+
+/** The source label of a dashboard whose source the caller may not see: it names nothing. */
+export const NEUTRAL_SOURCE = "Another source";

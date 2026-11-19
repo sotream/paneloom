@@ -6,7 +6,7 @@ import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { SETTINGS_CONFLICT, errorText, history, quoted, relativeTime } from "../messages.js";
 import { titleOf } from "../canvas/index.js";
-import type { Dashboard, RequestFilter, VersionEntry } from "../types.js";
+import { atLeast, type Dashboard, type DashboardAccess, type RequestFilter, type VersionEntry } from "../types.js";
 import { chosenFilterTexts, dashboardText, type WidgetCopy } from "./dashboard-copy.js";
 import { ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Notice, Skeleton } from "../ui/index.js";
 
@@ -21,6 +21,7 @@ export interface HeaderRecord {
   title: string;
   sourceId?: string;
   dashboard: Dashboard;
+  access?: DashboardAccess;
 }
 
 const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
@@ -32,14 +33,18 @@ const plural = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 export function useDashboardHeader(p: {
   record: HeaderRecord | null;
   sourceName: string;
+  /** The caller may use the dashboard's source (unknown counts as yes): a copy is a new dashboard on it. */
+  hasUse?: boolean;
   updatedAt: string | undefined;
   onRecord: (r: { id: string; version: number; dashboard: Dashboard }) => void;
   /** The dashboard filters the person has chosen, as the canvas keeps them (what the inspector's Copy for AI sends too). */
   filters?: { current: RequestFilter[] };
 }) {
   const { api, now, navigate, replace } = useEnv();
-  const editor = useCan("editor");
+  const role = useCan("editor");
   const { record } = p;
+  // the role is the ceiling, the level on this dashboard the filter
+  const editor = role && atLeast(record?.access, "edit");
   const [renaming, setRenaming] = useState(false);
   const [dialog, setDialog] = useState<"history" | "delete">();
   const [busy, setBusy] = useState(false);
@@ -128,7 +133,7 @@ export function useDashboardHeader(p: {
   const actions = record && (
     <Menu label="Dashboard actions">
       {editor && <MenuItem onSelect={() => setRenaming(true)}>Rename</MenuItem>}
-      {editor && <MenuItem onSelect={() => void duplicate()}>Duplicate</MenuItem>}
+      {role && p.hasUse !== false && <MenuItem onSelect={() => void duplicate()}>Duplicate</MenuItem>}
       <MenuItem keepOpen onSelect={link.copy}>
         {link.text}
       </MenuItem>

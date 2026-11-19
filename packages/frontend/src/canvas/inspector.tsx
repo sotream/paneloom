@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { InspectorPanel, Tabs, type PanelMode } from "@paneloom/design-system";
-import { useCan } from "../env.js";
+import { useCanEdit } from "../env.js";
 import type { Dashboard, Hints, RequestFilter, RunResult } from "../types.js";
 import { periodText } from "./period.js";
 import { withAppliedPeriod } from "./effective.js";
@@ -57,7 +57,7 @@ export function WidgetInspector({
   /** "Change period" of the empty state: the Query tab focuses its Period row. */
   periodFocus?: { widgetId: string; n: number } | undefined;
 }) {
-  const editor = useCan("editor");
+  const editor = useCanEdit();
   // a Settings field to focus when the Edit tab opens ("Change" on the direction line of the Query tab)
   const [focus, setFocus] = useState<FocusRequest>();
   const items = editor
