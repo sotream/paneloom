@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { withClient } from "./helpers.js";
-import { crmBody, createFixtures, D, freePortFor, json, startService, TOKEN, type Service } from "./api-harness.js";
+import { crmBody, createFixtures, D, json, startService, TOKEN, type Service } from "./api-harness.js";
 
 const USAGE = { ...json(D), promptEvalCount: 400, evalCount: 200 } as ReturnType<typeof json>;
 const CANARY = "CANARY-REQUEST";
@@ -193,8 +193,8 @@ describe("metrics", () => {
     const main = await off.svc.api("GET", "/metrics", undefined, { token: null });
     expect([main.status, main.body]).toEqual([404, { error: "not_found" }]);
 
-    const port = await freePortFor();
-    const { svc, generate, run } = await setup({ METRICS_PORT: String(port), SOURCE_QUERY_BUDGET: "1" });
+    const { svc, generate, run } = await setup({ METRICS_PORT: "{metricsPort}", SOURCE_QUERY_BUDGET: "1" });
+    const port = svc.metricsPort;
     await generate(CANARY);
     await run();
     await run();
