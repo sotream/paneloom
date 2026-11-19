@@ -42,7 +42,7 @@ Group 3 is one pull request that the designer reviews (owner decision a). Each o
 
 ## 5. Tests (tester agent, from the specs)
 
-- [ ] 5.1 API: the new fields of `jobs-api` and `sources-api`, the `usedBy` visibility rule against hidden dashboards, and that the unknown-id `404` and `403 forbidden` are unchanged
+- [x] 5.1 API: the new fields of `jobs-api` and `sources-api`, the `usedBy` visibility rule against hidden dashboards, and that the unknown-id `404` and `403 forbidden` are unchanged
 - [ ] 5.2 Components: the scenarios of `alert-components`, in both themes, with axe
 - [ ] 5.3 Screens: the scenarios of `alerts-screens`, `app-navigation`, `widget-inspector` and `settings-screen`, with a viewer, an editor without a grant on a restricted dashboard, and an admin
 
