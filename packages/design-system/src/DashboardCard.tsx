@@ -20,7 +20,7 @@ export type DashboardCardProps = {
   widgetCount: number;
   /** The source's name. */
   source: string;
-  /** When it was updated, as the app writes it everywhere ("1 h ago", "now"); a `time` element is fine. */
+  /** When it was updated, as the app writes it everywhere ("1 h ago", "just now"); a `time` element is fine. */
   updated: ReactNode;
   /** The "⋯" `Menu`, in the name row; a sibling of the link, never inside it. */
   menu?: ReactNode;
