@@ -87,18 +87,19 @@ describe("who may grant", () => {
     for (const level of ["view", "edit", "manage"]) expect((await post(d, user(uids["pt-colleague"]!, level), P("pt-m"))).status, level).toBeLessThan(300);
   });
 
-  it("A viewer cannot manage: a viewer with a manage grant gets 403 from the permission table", async () => {
+  it("A viewer cannot manage: a viewer holding a manage grant gets 403 from the permission table on the grants and the access routes", async () => {
     const d = await newDash("pt viewer manage");
     const viewer = P("pt-viewer", ["eng"]);
-    const vid = await q("SELECT 1").then(async () => {
-      await s.api("GET", "/api/v1/dashboards", undefined, viewer);
-      return (await q("SELECT id FROM people WHERE label = 'Pt pt-viewer'"))[0]?.id as string | undefined;
-    });
-    if (vid) await q("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, 'user', $2, 'manage')", [d, vid]);
-    for (const [m, p, b] of [["GET", "", undefined], ["POST", "", user(uids["pt-colleague"]!, "view")]] as const) {
-      const r = await s.api(m, `/api/v1/dashboards/${d}/grants${p}`, b, viewer);
-      expect([r.status, r.body], m).toEqual([403, { error: "forbidden" }]);
+    await s.api("GET", "/api/v1/dashboards", undefined, viewer);
+    const vid = (await q("SELECT id FROM people WHERE label = 'Pt pt-viewer'"))[0]?.id as string | undefined;
+    expect(vid, "the viewer is in people (written on the first bearer request)").toBeDefined();
+    await q("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, 'user', $2, 'manage')", [d, vid]);
+    expect((await rows(d)).find((r: Any) => r.principal_id === vid)?.level, "the grant is there").toBe("manage");
+    for (const [m, p, b] of [["GET", "/grants", undefined], ["POST", "/grants", user(uids["pt-colleague"]!, "view")], ["PATCH", "/access", { mode: "restricted" }]] as const) {
+      const r = await s.api(m, `/api/v1/dashboards/${d}${p}`, b, viewer);
+      expect([r.status, r.body], `${m} ${p}`).toEqual([403, { error: "forbidden" }]);
     }
+    expect((await q("SELECT access FROM dashboards WHERE id = $1", [d]))[0].access).toBe("open");
   });
 
   it("no self-change: a manage grantee cannot change or delete their own grant, nor grant a group they are in; the owner is not revocable", async () => {
@@ -265,5 +266,53 @@ describe("GET /people", () => {
     await s.api("GET", "/api/v1/dashboards", undefined, P("pt-rename", ["analytics"], "Second Name"));
     const labels = (await q("SELECT label FROM people WHERE label IN ('First Name', 'Second Name')")).map((r: Any) => r.label);
     expect(labels).toEqual(["First Name"]);
+  });
+});
+
+describe("roles: CSRF and no credential on the grant and access routes", () => {
+  /** A cookie session by the code flow against the fake issuer (it answers /authorize with a redirect at once). */
+  async function cookieOf(sub: string) {
+    issuer.user = { sub, name: `Pt ${sub}`, groups: ["analytics"] } as Any;
+    const base = `http://127.0.0.1:${s.port}`;
+    const jar = new Map<string, string>();
+    const keep = (res: Response) => {
+      for (const c of res.headers.getSetCookie()) {
+        const pair = c.split(";")[0]!;
+        const eq = pair.indexOf("=");
+        if (pair.slice(eq + 1)) jar.set(pair.slice(0, eq), pair.slice(eq + 1));
+      }
+    };
+    const login = await fetch(`${base}/auth/login`, { redirect: "manual" });
+    keep(login);
+    const auth = await fetch(login.headers.get("location")!, { redirect: "manual" });
+    const cb = await fetch(auth.headers.get("location")!, { redirect: "manual", headers: { cookie: [...jar].map(([k, v]) => `${k}=${v}`).join("; ") } });
+    keep(cb);
+    const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    // oidc-login: the header must equal the value GET /session returns for that session
+    const csrf = (await (await fetch(`${base}/api/v1/session`, { headers: { cookie } })).json()).csrf as string;
+    expect(typeof csrf, "the session gives a csrf value").toBe("string");
+    const call = (method: string, path: string, body: unknown, headers: Record<string, string> = {}) =>
+      fetch(`${base}${path}`, { method, headers: { cookie, "content-type": "application/json", ...headers }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json().catch(() => null) }));
+    return { call, base, csrf };
+  }
+
+  it("a cookie session without x-paneloom-csrf (or with a wrong value) gets 403 csrf, a call without a credential 401, and nothing is stored; with the session's value the grant is made", async () => {
+    const c = await cookieOf("pt-csrf-owner");
+    const own = await c.call("POST", "/api/v1/dashboards", { sourceId, dashboard: { ...D, title: "pt csrf" } }, { "x-paneloom-csrf": c.csrf });
+    expect(own.status, JSON.stringify(own.body).slice(0, 200)).toBe(201);
+    const d = own.body.id as string;
+    const grant = { principal: { kind: "group", id: "pt-csrf-group" }, level: "view" };
+    for (const [m, p, b] of [["POST", "/grants", grant], ["PATCH", "/access", { mode: "restricted" }]] as const) {
+      const r = await c.call(m, `/api/v1/dashboards/${d}${p}`, b);
+      expect([r.status, r.body?.error], `${m} ${p} without the header`).toEqual([403, "csrf"]);
+      const none = await s.api(m, `/api/v1/dashboards/${d}${p}`, b, { token: null });
+      expect(none.status, `${m} ${p} without a credential`).toBe(401);
+    }
+    expect(await rows(d), "nothing stored").toEqual([]);
+    expect((await q("SELECT access FROM dashboards WHERE id = $1", [d]))[0].access).toBe("open");
+    const wrong = await c.call("POST", `/api/v1/dashboards/${d}/grants`, grant, { "x-paneloom-csrf": "nope" });
+    expect([wrong.status, wrong.body?.error], "a wrong value").toEqual([403, "csrf"]);
+    const ok = await c.call("POST", `/api/v1/dashboards/${d}/grants`, grant, { "x-paneloom-csrf": c.csrf });
+    expect(ok.status, "the control: with the header").toBe(201);
   });
 });
