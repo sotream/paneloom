@@ -9,6 +9,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Fixed:** the schema lines of Copy for AI (`forAi` and `parts.schema`) listed a column hidden by the default pattern (for example `password_hash`) on PostgreSQL and MySQL; only columns named in `redactColumns` were left out. They now use the one hidden-column rule of `@paneloom/data` (the `redacted` flag of introspection, the Settings list, the default pattern). No hidden column name is in any part.
 - **Added:** `copy-hidden.test.ts` and `copy-hidden.integration.test.ts` in `packages/backend/test`.
 
+### Corrections to per-resource-access (`per-resource-access-corrections-5`)
+
+- **Changed:** moving a dashboard to another source deletes its chat in the same transaction and writes an `access` audit entry ("Cleared the chat of dashboard <title> (source changed)"). A save on the same source keeps the chat; versions are unchanged.
+
 ### Per-resource access, tests and docs (`per-resource-access` 1g)
 
 - **Added:** `packages/backend/test/resource-access.integration.test.ts`: the IDOR table over the Fastify route table (a new route with an `:id` fails it until it has a row), the order-of-checks oracle, escalation, a stale grant, the token principal, and the static token and admin seeing everything. No code changed.
