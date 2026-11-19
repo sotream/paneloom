@@ -8,8 +8,10 @@ export type AlertItemProps = {
   name: string;
   /** Line 2, the rule in words: "Above 3% · every 15 min · 1 address, 1 webhook". */
   rule: string;
-  /** Line 3: the value read and when ("4.2% now · triggered at 09:12"); for `error` the reason ("Source unreachable", shown as "Couldn't check: <reason>"); for `paused` the reason it is paused. */
-  detail: string;
+  /** Line 3: the value read and when ("4.2% now · triggered at 09:12"); for `error` the short text of the class ("Source unreachable", shown as "Couldn't check: <text>"); for `paused` the row text of the pause reason. No line 3 when absent (a `manual` pause). */
+  detail?: string;
+  /** `error`: the checks failed in a row; " (<n>×)" follows the text when it is above 1. */
+  failedChecks?: number;
   /** Opens the alert's form. */
   onOpen?: () => void;
   /** The ⋯ (a `Menu` with Run now, Send test, Pause or Resume, Delete alert); a sibling of the item's button, not inside it. */
@@ -17,7 +19,8 @@ export type AlertItemProps = {
 };
 
 /** One alert of the selected widget: a button over the item that opens its form, and the ⋯ at its right. */
-export function AlertItem({ state, name, rule, detail, onOpen, menu }: AlertItemProps) {
+export function AlertItem({ state, name, rule, detail, failedChecks = 0, onOpen, menu }: AlertItemProps) {
+  const line3 = state === "error" ? `Couldn't check: ${detail}${failedChecks > 1 ? ` (${failedChecks}×)` : ""}` : detail;
   return (
     <li className="pl-alert-item" data-state={state}>
       <button type="button" className="pl-alert-item__open" onClick={onOpen}>
@@ -25,8 +28,8 @@ export function AlertItem({ state, name, rule, detail, onOpen, menu }: AlertItem
           <JobState state={state} />{" "}
           <span className="pl-alert-item__name pl-t-body-strong">{name}</span>
         </span>{" "}
-        <span className="pl-alert-item__rule pl-t-label">{rule}</span>{" "}
-        <span className="pl-alert-item__detail pl-t-label">{state === "error" ? `Couldn't check: ${detail}` : detail}</span>
+        <span className="pl-alert-item__rule pl-t-label">{rule}</span>
+        {line3 && <>{" "}<span className="pl-alert-item__detail pl-t-label">{line3}</span></>}
       </button>
       {menu && <span className="pl-alert-item__menu">{menu}</span>}
     </li>

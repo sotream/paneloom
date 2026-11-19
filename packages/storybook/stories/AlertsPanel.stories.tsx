@@ -21,15 +21,16 @@ const menu = (paused = false) => (
   </Menu>
 );
 
-/** One `AlertItem` per state: `JobState` and the name, the rule in words, and the value read (an error: "Couldn't check: <reason>"; paused: the reason). The item opens the form; its ⋯ is a sibling. */
+/** One `AlertItem` per state: `JobState` and the name, the rule in words, and the value read (an error: "Couldn't check: <short text>", with " (<n>×)" when more than one check in a row failed; paused: the row text of the reason, and no line 3 for a `manual` pause). The item opens the form; its ⋯ is a sibling. */
 export const Items: Story = {
   render: () => (
     <Inspector>
       <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
         <AlertItem state="triggered" name="Refund rate high" rule="Above 3% · every 15 min · 1 address, 1 webhook" detail="4.2% now · triggered at 09:12" menu={menu()} />
         <AlertItem state="ok" name="Orders below 100" rule="Below 100 · every 15 min · 2 addresses" detail="1,240 now · checked 4 min ago" menu={menu()} />
-        <AlertItem state="error" name="Revenue dropped" rule="Below 5,000 · every hour · 3 addresses" detail="Source unreachable" menu={menu()} />
-        <AlertItem state="paused" name="Signups slow" rule="Below 20 · every day · 1 address" detail="Its creator's token was revoked" menu={menu(true)} />
+        <AlertItem state="error" name="Revenue dropped" rule="Below 5,000 · every hour · 3 addresses" detail="Source unreachable" failedChecks={3} menu={menu()} />
+        <AlertItem state="paused" name="Signups slow" rule="Below 20 · every day · 1 address" detail="Creator's token revoked" menu={menu(true)} />
+        <AlertItem state="paused" name="Checkout errors" rule="Above 2% · every hour · 1 webhook" menu={menu(true)} />
       </ul>
     </Inspector>
   ),

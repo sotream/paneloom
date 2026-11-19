@@ -11,6 +11,11 @@ type Col = "state" | "fill" | "condition" | "last-value" | "checks" | "sends" | 
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
+/** Sends to in words: "1 address", "2 webhooks", "2 addresses and 1 webhook" (a channel with none is left out). Also the words of a Send test result. */
+export function sendsToWords({ emails, webhooks }: SendsTo): string {
+  return [emails > 0 && plural(emails, "address", "addresses"), webhooks > 0 && plural(webhooks, "webhook", "webhooks")].filter(Boolean).join(" and ");
+}
+
 function Lines({ lines }: { lines: JobCellLines }) {
   return (
     <>
@@ -48,16 +53,15 @@ function SendsToCell({ sendsTo }: { sendsTo: SendsTo }) {
           <span className="pl-jobs__channel">
             <MailIcon />
             <span aria-hidden="true">{sendsTo.emails}</span>
-            <span className="pl-jobs__sr">{plural(sendsTo.emails, "address", "addresses")}</span>
           </span>
         )}
         {sendsTo.webhooks > 0 && (
           <span className="pl-jobs__channel">
             <WebhookIcon />
             <span aria-hidden="true">{sendsTo.webhooks}</span>
-            <span className="pl-jobs__sr">{plural(sendsTo.webhooks, "webhook", "webhooks")}</span>
           </span>
         )}
+        <span className="pl-jobs__sr">{sendsToWords(sendsTo)}</span>
       </span>
     </Td>
   );

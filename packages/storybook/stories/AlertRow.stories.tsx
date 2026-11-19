@@ -24,7 +24,7 @@ export const Alerts: Story = {
         <AlertRow state="triggered" name="Refund rate high" context="Shop sales · Refund rate" href="#alert-1" condition="Refund rate > 3%" lastValue={{ primary: "4.2%", secondary: "since 09:12" }} checks="Every 15 min" sendsTo={{ emails: 1, webhooks: 1 }} menu={alertMenu()} />
         <AlertRow state="error" name="Revenue dropped" context="Shop sales · Revenue by day" href="#alert-2" condition="Revenue (previous point) < 5,000" lastValue={{ primary: "Couldn't check", secondary: "Source unreachable (3×)" }} checks="Every 1 h" sendsTo={{ emails: 3, webhooks: 0 }} menu={alertMenu()} />
         <AlertRow state="ok" name="Orders below 100" context="Shop sales · Orders today" href="#alert-3" condition="Orders today < 100" lastValue={{ primary: "1,240", secondary: "checked 4 min ago" }} checks="Every 15 min" sendsTo={{ emails: 2, webhooks: 0 }} menu={alertMenu()} />
-        <AlertRow state="paused" name="Signups slow" context="Growth · New signups" href="#alert-4" condition="New signups < 20" lastValue={{ primary: "—", secondary: "Its creator's token was revoked" }} checks="Every 1 day" sendsTo={{ emails: 1, webhooks: 0 }} menu={alertMenu(true)} />
+        <AlertRow state="paused" name="Signups slow" context="Growth · New signups" href="#alert-4" condition="New signups < 20" lastValue={{ primary: "—", secondary: "Creator's token revoked" }} checks="Every 1 day" sendsTo={{ emails: 1, webhooks: 0 }} menu={alertMenu(true)} />
       </JobTable>
     </div>
   ),
