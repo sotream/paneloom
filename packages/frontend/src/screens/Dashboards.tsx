@@ -4,7 +4,7 @@ import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useCopyLink } from "../copy.js";
 import { useLoad } from "../hooks.js";
-import { SETTINGS_CONFLICT, errorText, quoted, relativeTime } from "../messages.js";
+import { NEUTRAL_SOURCE, SETTINGS_CONFLICT, errorText, quoted, relativeTime } from "../messages.js";
 import type { DashboardSummary } from "../types.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { copyTitle } from "./dashboard-header.js";
@@ -99,7 +99,7 @@ export function Dashboards() {
                   href={`#/dashboards/${encodeURIComponent(d.id)}`}
                   widgets={d.layout}
                   widgetCount={d.widgetCount}
-                  source={load.data.names.get(d.sourceId) ?? ""}
+                  source={load.data.names.get(d.sourceId) ?? NEUTRAL_SOURCE}
                   updated={
                     <time dateTime={d.updatedAt} title={new Date(d.updatedAt).toLocaleString("en-US")}>
                       {relativeTime(new Date(d.updatedAt).getTime(), now())}
