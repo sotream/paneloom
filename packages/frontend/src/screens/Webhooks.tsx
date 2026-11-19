@@ -131,16 +131,18 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
       {secret && <SecretDialog s={secret} onDone={() => setSecret(undefined)} />}
       {inUse && (
         <Dialog type="danger" title={IN_USE_TITLE(inUse.hook.name)} describedBy="webhook-in-use" onClose={() => setInUse(undefined)}>
-          <p id="webhook-in-use" className="dialog-text">
-            {IN_USE_LEAD}
-            {inUse.names.map((n, i) => (
-              <span key={i}>
-                {i > 0 && ", "}
-                <strong>{n}</strong>
-              </span>
-            ))}
-            .
-          </p>
+          <div id="webhook-in-use" className="dialog-text">
+            <p>
+              {IN_USE_LEAD}
+              {inUse.names.map((n, i) => (
+                <span key={i}>
+                  {i > 0 && ", "}
+                  <strong>{n}</strong>
+                </span>
+              ))}
+              .
+            </p>
+          </div>
           <DialogFooter>
             <Button onClick={() => setInUse(undefined)}>Close</Button>
           </DialogFooter>

@@ -404,6 +404,7 @@ describe("Settings · Webhooks", () => {
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     const d = await screen.findByRole("alertdialog", { name: "“Ops channel” is in use" });
     expect(d.textContent).toContain("Remove it from these alerts and reports first: Orders today below 100, Monday KPIs.");
+    expect(d.querySelectorAll(".dialog-text > p")).toHaveLength(1);
     expect([...d.querySelectorAll("strong")].map((e) => e.textContent)).toEqual(["Orders today below 100", "Monday KPIs"]);
     expect(within(d).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).not.toContain("Delete webhook");
     expect(document.activeElement?.textContent).toBe("Close");
