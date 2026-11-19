@@ -144,7 +144,7 @@ export const NEEDS: Record<string, Need> = {
   [`POST ${P}/dashboards/:id/revert`]: D("edit"),
   [`POST ${P}/dashboards/:id/widgets/:widgetId/edit`]: D("edit", true),
   [`POST ${P}/dashboards/:id/chat`]: D("edit", true),
-  // the routes this change adds (design 9, 17); not in PERMISSIONS until the routes slice
+  // the routes this change adds (design 9, 17); the two `PATCH .../access` rows are not in PERMISSIONS until slice 1e-b
   [`GET ${P}/dashboards/:id/grants`]: D("manage"),
   [`POST ${P}/dashboards/:id/grants`]: D("manage"),
   [`DELETE ${P}/dashboards/:id/grants/:grantId`]: D("manage"),
@@ -165,6 +165,7 @@ export const NEEDS: Record<string, Need> = {
   [`POST ${P}/reports/:id/run`]: J,
   [`POST ${P}/reports/:id/test`]: J,
   [`GET ${P}/reports/:id/runs`]: J,
+  [`GET ${P}/people`]: N,
   [`DELETE ${P}/tokens/:id`]: N,
   [`GET ${P}/webhooks/:id`]: N,
   [`PATCH ${P}/webhooks/:id`]: N,

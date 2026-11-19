@@ -15,6 +15,7 @@ import { openapi } from "./openapi.js";
 import { runRoutes } from "./runs.js";
 import { alertRoutes } from "./alerts.js";
 import { reportRoutes } from "./reports.js";
+import { grantRoutes } from "./grants-routes.js";
 import { webhookRoutes } from "./webhooks.js";
 
 export const packageVersion = (): string =>
@@ -127,6 +128,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
     tokenRoutes(api, deps, route);
     sourceRoutes(api, deps, route);
     dashboardRoutes(api, deps, route);
+    grantRoutes(api, deps, route);
     exportRoutes(api, deps, route);
     generateRoutes(api, deps, route);
     chatRoutes(api, deps, route);

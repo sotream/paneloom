@@ -220,7 +220,11 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   });
 
   route("/api/v1/sources/:id", {
-    GET: async (req) => viewOf(deps, await findSource(deps.pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" })),
+    GET: async (req) => {
+      const row = await findSource(deps.pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" });
+      // the caller's own level: `admin` for an admin and the static token, else `use`; never the list of grants
+      return { ...viewOf(deps, row), access: { mode: row.access, level: req.actor!.role === "admin" ? "admin" : "use" } };
+    },
     // the one field of a source that can change: the currency its widgets format money values with
     PATCH: async (req) => {
       const source = await findSource(deps.pool, (req.params as { id: string }).id, { actor: req.actor, need: "use" });
