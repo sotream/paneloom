@@ -268,8 +268,7 @@ describe("a dashboard grant runs what is saved; the schema needs the source gran
 });
 
 describe("later slices (it.todo until they land)", () => {
-  // 1d-ii (f43d384f): chat GET, Copy for AI, hints/repeats and the source move are tested in tester-access-source-use
-  it.todo("1d-iii (#400): alerts and reports by id, run and test, and checkWidget follow the dashboard's access; alert_not_found for a hidden dashboard");
+  // 1d-ii (f43d384f): chat GET, Copy for AI, hints/repeats and the source move are tested in tester-access-source-use;
+  // 1d-iii (01eba961): the lists and the jobs' run, test and creation order in tester-access-jobs-lists
   it.todo("1d-ii: DELETE /sources/{id} gives a bare 409 source_in_use when a dashboard is hidden from the actor; the route is admin-only, so not reachable through the API yet");
-  it.todo("1d-iii (#400): lists leave hidden rows out before paging (30 dashboards, 20 hidden, limit 5), ?sourceId of a hidden source is empty, dashboardCount counts visible only, alerts and reports pages");
 });
