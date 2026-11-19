@@ -148,9 +148,12 @@ describe("labels never hold an address", () => {
     expect(people.filter((l) => /[@＠]/.test(l)), "no label in people holds an at sign").toEqual([]);
   });
 
-  // design 10: people is written at /auth/callback and, for a bearer JWT, at most once in 10 minutes. After the sign-ins
-  // above the table is empty on 1c: the writer comes with slice 1e (task 1.8, with GET /people). Turn this on then.
-  it.todo("the people table holds the signed-in people by their cut labels (ann, bob, carol, dave)");
+  // design 10: people is written at /auth/callback and, for a bearer JWT, at most once in 10 minutes (slice 1e-a)
+  it("the people table holds the signed-in people by their cut labels (ann, bob, carol, dave)", async () => {
+    const people = await withClient(async (c) => (await c.query("SELECT label FROM people")).rows.map((r) => r.label as string));
+    expect(people).toEqual(expect.arrayContaining(["ann", "bob", "carol", "dave"]));
+    expect(people.filter((l) => /[@＠]/.test(l))).toEqual([]);
+  });
 });
 
 describe("the group claim and the role claim", () => {
