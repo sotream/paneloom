@@ -7,14 +7,16 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, type Service } from "./api-harness.js";
 import { makeCert } from "./certs.js";
-import { DATABASE_URL, waitFor, withClient } from "./helpers.js";
+import { startFakeIssuer, type FakeIssuer } from "./fake-issuer.js";
+import { DATABASE_URL, dbProxy, freePort, waitFor, withClient } from "./helpers.js";
 import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
 
 /*
  * Black-box tests of alerts-ui group 5.1, written by the tester from openspec/changes/alerts-ui only: jobs-api "Read-only
  * fields for the job screens" (and the modified "Create and change an alert": disabledReason values) and sources-api
  * "Settings tell the job screens what the server can send". Hidden dashboards, grants and token roles are set with SQL
- * (no route for them). The source's own statistics stand for its statement log.
+ * (no route for them). The source's own statistics stand for its statement log. People are OIDC users of the fake
+ * issuer, their role mapped from groups (eng viewer, analytics editor, platform admin); tokens and the static token too.
  *
  * Assumed:
  * - `WEBHOOK_ALLOWED_HOSTS` entry `edge.example.test:443` is listed as `edge.example.test` ("host:port when the port is
@@ -22,6 +24,9 @@ import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
  * - `display.decimals` and `display.unit` are null for a card that sets neither; `currency` is the source's.
  * - A report's `lastRun.cards` for an `ok` run of 2 cards is `{ ok: 2, noData: 0, unavailable: 0 }`.
  * - The missed slot is made by setting `next_run_at` more than `JOBS_MISFIRE_GRACE` (default 360 min) in the past.
+ * - A failed fire is any slot that ends in `error`: real failed fires are made with a hidden column (not retried), and
+ *   the report's error run with a source behind a stopped proxy (retried in the slot, then `error`).
+ * - The source query budget is counted in the store table `usage` (or one named for a budget); its rows stand for the counter.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -29,6 +34,8 @@ type Any = any;
 let s: Service;
 let smtp: FakeSmtp;
 let hooks: Server;
+let issuer: FakeIssuer;
+const person = (sub: string, groups: string[]) => ({ token: issuer.token({ sub, name: `Person ${sub}`, groups }) });
 let hookPort = 0;
 let sourceId = "";
 let shop = ""; // "Shop sales", open
@@ -79,8 +86,10 @@ beforeAll(async () => {
   await new Promise<void>((r) => hooks.listen(0, "127.0.0.1", r));
   hookPort = (hooks.address() as AddressInfo).port;
   smtp = await fakeSmtp({ mode: "none" });
+  issuer = await startFakeIssuer();
   s = await startService({
-    METRICS_PORT: "{metricsPort}",
+    METRICS_PORT: "{metricsPort}", SOURCE_QUERY_BUDGET: "100000",
+    AUTH_MODE: "oidc", OIDC_ISSUER: issuer.url, OIDC_CLIENT_ID: issuer.clientId, PUBLIC_URL: "http://127.0.0.1:{port}", OIDC_ROLE_MAP: "viewer=eng,editor=analytics,admin=platform",
     SMTP_HOST: "localhost", SMTP_PORT: String(smtp.port), SMTP_TLS: "none", SMTP_FROM: "pt-sender@example.test", SMTP_ALLOWED_DOMAINS: "example.test",
     WEBHOOK_ALLOWED_HOSTS: `localhost:${hookPort},hooks.example.test,alerts.example.test:8443,edge.example.test:443`, WEBHOOK_ALLOWED_NETWORKS: "127.0.0.0/8,::1", NODE_EXTRA_CA_CERTS: caFile,
     JOBS_MIN_PERIOD: "5", JOBS_MAX: "500", RATE_LIMIT_JOB_ACTIONS: "0", SCHEDULER_ENABLED: "true",
@@ -102,6 +111,7 @@ afterAll(async () => {
   await s?.stop();
   smtp?.close();
   hooks?.close();
+  await issuer?.close();
 });
 
 describe("sources-api: GET and PUT /settings carry jobs for editors and admins", () => {
@@ -111,7 +121,7 @@ describe("sources-api: GET and PUT /settings carry jobs for editors and admins",
     minPeriodMinutes: 5,
   });
 
-  it.fails("BUG: An editor reads what can be sent: jobs { email, webhooks, minPeriodMinutes }, in the configured order, and no SMTP host, port or sender", async () => {
+  it("An editor reads what can be sent: jobs { email, webhooks, minPeriodMinutes }, in the configured order, and no SMTP host, port or sender", async () => {
     for (const who of ["E", "admin"]) {
       const r = await s.api("GET", "/api/v1/settings", undefined, as(who));
       expect(r.status).toBe(200);
@@ -129,6 +139,14 @@ describe("sources-api: GET and PUT /settings carry jobs for editors and admins",
     for (const k of ["includeSamples", "redactColumns", "categoryValues", "model"]) expect(v.body, k).toHaveProperty(k);
   });
 
+  it("a group-mapped viewer gets no jobs; a group-mapped editor gets them", async () => {
+    const v = await s.api("GET", "/api/v1/settings", undefined, person("pt-eng", ["eng"]));
+    expect(v.status).toBe(200);
+    expect(v.body).not.toHaveProperty("jobs");
+    const e = await s.api("GET", "/api/v1/settings", undefined, person("pt-analyst", ["analytics"]));
+    expect(e.body.jobs).toEqual(JOBS());
+  });
+
   it("jobs cannot be written: 400 invalid_request at /jobs, and minPeriodMinutes is unchanged", async () => {
     const before = (await s.api("GET", "/api/v1/settings")).body;
     const r = await s.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], jobs: { minPeriodMinutes: 1 } });
@@ -139,7 +157,7 @@ describe("sources-api: GET and PUT /settings carry jobs for editors and admins",
     expect(after).toEqual(before);
   });
 
-  it.fails("BUG: The PUT answer: an admin's 200 carries jobs; an editor's PUT is 403 forbidden", async () => {
+  it("The PUT answer: an admin's 200 carries jobs; an editor's PUT is 403 forbidden", async () => {
     const cur = (await s.api("GET", "/api/v1/settings")).body;
     const body = { includeSamples: cur.includeSamples, redactColumns: cur.redactColumns };
     const e = await s.api("PUT", "/api/v1/settings", body, as("E"));
@@ -151,7 +169,7 @@ describe("sources-api: GET and PUT /settings carry jobs for editors and admins",
 });
 
 describe("jobs-api: the new fields of an alert", () => {
-  it.fails("BUG: Titles and display: dashboardTitle, widget { title, component, display } on POST, GET by id and the list; a line chart's yFormat; failedChecks 0", async () => {
+  it("Titles and display: dashboardTitle, widget { title, component, display } on POST, GET by id and the list; a line chart's yFormat; failedChecks 0", async () => {
     const a = await post("alerts", alertBody(shop));
     const l = await post("alerts", alertBody(shop, { widgetId: LINE, point: "previous", measure: "lead_count" }));
     const kpiWidget = { title: "Refund rate", component: "KpiCard", display: { format: "percent", decimals: null, unit: null, currency: "USD" } };
@@ -164,7 +182,16 @@ describe("jobs-api: the new fields of an alert", () => {
     expect(p.body).toMatchObject({ dashboardTitle: "Shop sales", widget: kpiWidget });
   });
 
-  it.fails("BUG: the card deleted from the dashboard: widget is null", async () => {
+  it("widget.display for a currency card and for a card with a unit and decimals", async () => {
+    const ws = shopDoc().widgets.map((w: Any) => (w.id === KPI ? { ...w, props: { title: "Revenue", format: "currency" } } : w.id === ORDERS ? { ...w, props: { title: "Latency", format: "number", unit: "ms", decimals: 2 } } : w));
+    const d = await newDash({ ...shopDoc(), title: "pt display", widgets: ws });
+    const cur = await post("alerts", alertBody(d));
+    const unit = await post("alerts", alertBody(d, { widgetId: ORDERS }));
+    expect(cur.widget).toEqual({ title: "Revenue", component: "KpiCard", display: { format: "currency", decimals: null, unit: null, currency: "USD" } });
+    expect(unit.widget).toEqual({ title: "Latency", component: "KpiCard", display: { format: "number", decimals: 2, unit: "ms", currency: "USD" } });
+  });
+
+  it("the card deleted from the dashboard: widget is null", async () => {
     const d = await newDash({ ...shopDoc(), title: "pt widget gone" });
     const a = await post("alerts", alertBody(d, { widgetId: ORDERS }));
     const cur = (await s.api("GET", `/api/v1/dashboards/${d}`)).body;
@@ -176,7 +203,7 @@ describe("jobs-api: the new fields of an alert", () => {
     expect(v.dashboardTitle).toBe("pt widget gone");
   });
 
-  it.fails("BUG: Failed checks: the stored failures are failedChecks (3), and a successful scheduled check sets it to 0", async () => {
+  it("Failed checks: the stored failures are failedChecks (3), and a successful scheduled check sets it to 0", async () => {
     const a = await post("alerts", alertBody(shop));
     await q("UPDATE jobs SET failures = 3 WHERE id = $1", [a.id]);
     expect((await s.api("GET", `/api/v1/alerts/${a.id}`)).body.failedChecks).toBe(3);
@@ -186,11 +213,35 @@ describe("jobs-api: the new fields of an alert", () => {
     expect([v.state, v.failedChecks]).toEqual(["ok", 0]);
   }, 90_000);
 
-  it.todo("Failed checks through three real fires with the source down (each failed slot retries 30 s and 2 min: about 7 minutes)");
+  it("Failed checks through real scheduler fires: three failed fires in a row are failedChecks 3 and state error; the next good fire is 0", async () => {
+    const a = await post("alerts", alertBody(shop, { widgetId: LINE, point: "previous", measure: "lead_count" }));
+    const set = async (redactColumns: string[]) => {
+      const cur = (await s.api("GET", "/api/v1/settings")).body;
+      expect((await s.api("PUT", "/api/v1/settings", { includeSamples: cur.includeSamples, redactColumns })).status).toBe(200);
+    };
+    const fire = async (n: number) => {
+      await due(a.id);
+      await waitFor(async () => (await scheduled("alerts", a.id)).length >= n, 60_000);
+      return (await s.api("GET", `/api/v1/alerts/${a.id}`)).body;
+    };
+    // a hidden column fails the line chart's query at once (not retried): one failed fire per slot
+    await set(["created_at"]);
+    try {
+      expect((await fire(1)).failedChecks).toBe(1);
+      expect((await fire(2)).failedChecks).toBe(2);
+      const v3 = await fire(3);
+      expect([v3.failedChecks, v3.state]).toEqual([3, "error"]);
+      expect(v3.lastErrorClass).toEqual(expect.any(String));
+    } finally {
+      await set([]);
+    }
+    const ok = await fire(4);
+    expect([ok.failedChecks, ok.state]).toEqual([0, "ok"]);
+  }, 200_000);
 });
 
 describe("jobs-api: the new fields of a report", () => {
-  it.fails("BUG: cards counts the KPI cards it would send: all of the current version with widgetIds null, the ids still KpiCards with widgetIds", async () => {
+  it("cards counts the KPI cards it would send: all of the current version with widgetIds null, the ids still KpiCards with widgetIds", async () => {
     const d = await newDash({ ...shopDoc(), title: "pt cards" });
     const all = await post("reports", reportBody(d, { widgetIds: null }));
     const two = await post("reports", reportBody(d, { widgetIds: [KPI, ORDERS] }));
@@ -204,7 +255,7 @@ describe("jobs-api: the new fields of a report", () => {
     expect(list.find((r) => r.id === all.id)?.cards).toBe(1);
   });
 
-  it.fails("BUG: The last run of a report is the newest scheduled run, not a manual run after it", async () => {
+  it("The last run of a report is the newest scheduled run, not a manual run after it", async () => {
     const r = await post("reports", reportBody(shop, { widgetIds: [KPI, ORDERS] }));
     await due(r.id);
     await waitFor(async () => (await scheduled("reports", r.id)).length > 0, 60_000);
@@ -215,7 +266,7 @@ describe("jobs-api: the new fields of a report", () => {
     expect((await s.api("GET", `/api/v1/reports/${r.id}`)).body.lastRun, "the manual run is not lastRun").toEqual(v1.lastRun);
   }, 90_000);
 
-  it.fails("BUG: A missed slot: lastRun is skipped with skipReason missed and cards null; the runs list gains no field", async () => {
+  it("A missed slot: lastRun is skipped with skipReason missed and cards null; the runs list gains no field", async () => {
     const r = await post("reports", reportBody(shop));
     const keysBefore = await (async () => {
       expect((await s.api("POST", `/api/v1/reports/${r.id}/run`, {})).status).toBe(200);
@@ -229,6 +280,33 @@ describe("jobs-api: the new fields of a report", () => {
     expect(Object.keys(skipped).sort(), "the runs list has the same fields as before").toEqual(keysBefore);
     expect(skipped).not.toHaveProperty("skipReason");
   }, 90_000);
+});
+
+describe("jobs-api: lastRun of an error run", () => {
+  it("a report whose source is down: lastRun is error with cards null and skipReason null", async () => {
+    const proxy = dbProxy(await freePort());
+    await proxy.start();
+    try {
+      const u = new URL(SRC_URL);
+      const p = new URL(proxy.url());
+      u.hostname = p.hostname;
+      u.port = p.port;
+      const src = await s.api("POST", "/api/v1/sources", { name: "Down", key: "crm_down", type: "postgres", url: u.toString(), schema: "crm" });
+      expect(src.status, JSON.stringify(src.body)).toBe(201);
+      const doc = { ...shopDoc(), title: "pt down", widgets: shopDoc().widgets.map((w: Any) => ({ ...w, query: { ...w.query, source: "crm_down" } })) };
+      const d = await s.api("POST", "/api/v1/dashboards", { sourceId: src.body.id, dashboard: doc });
+      expect(d.status, JSON.stringify(d.body).slice(0, 300)).toBe(201);
+      const r = await post("reports", reportBody(d.body.id));
+      await proxy.stop();
+      await due(r.id);
+      // a transient failure is retried in the slot (30 s, then 2 min) before the run ends in error
+      await waitFor(async () => (await scheduled("reports", r.id)).some((x) => x.status === "error"), 240_000);
+      const v = (await s.api("GET", `/api/v1/reports/${r.id}`)).body;
+      expect(v.lastRun).toMatchObject({ status: "error", cards: null, skipReason: null });
+    } finally {
+      await proxy.stop().catch(() => undefined);
+    }
+  }, 300_000);
 });
 
 describe("jobs-api: usedBy follows visibility, and the 409 names its jobs", () => {
@@ -253,12 +331,12 @@ describe("jobs-api: usedBy follows visibility, and the 409 names its jobs", () =
     return { list: items.find((x) => x.id === id)?.usedBy, one: one.body.usedBy };
   };
 
-  it.fails("BUG: usedBy follows visibility: editor E without a grant reads { alerts: 2, reports: 0 }, the admin { alerts: 2, reports: 1 }, in the list and by id", async () => {
+  it("usedBy follows visibility: editor E without a grant reads { alerts: 2, reports: 0 }, the admin { alerts: 2, reports: 1 }, in the list and by id", async () => {
     expect(await usedBy("E", w1)).toEqual({ list: { alerts: 2, reports: 0 }, one: { alerts: 2, reports: 0 } });
     expect(await usedBy("admin", w1)).toEqual({ list: { alerts: 2, reports: 1 }, one: { alerts: 2, reports: 1 } });
   });
 
-  it.fails("BUG: A view grant counts nothing: V (view on the hidden dashboard) reads { alerts: 0, reports: 0 }, and GET of that alert is 403 for V", async () => {
+  it("A view grant counts nothing: V (view on the hidden dashboard) reads { alerts: 0, reports: 0 }, and GET of that alert is 403 for V", async () => {
     expect(await usedBy("V", w2)).toEqual({ list: { alerts: 0, reports: 0 }, one: { alerts: 0, reports: 0 } });
     expect(await usedBy("E", w2)).toEqual({ list: { alerts: 0, reports: 0 }, one: { alerts: 0, reports: 0 } });
     expect(await usedBy("admin", w2)).toEqual({ list: { alerts: 1, reports: 0 }, one: { alerts: 1, reports: 0 } });
@@ -275,7 +353,43 @@ describe("jobs-api: usedBy follows visibility, and the 409 names its jobs", () =
     }
   });
 
-  it.fails("BUG: The refusal names its jobs: an admin's DELETE is 409 webhook_in_use with jobIds and jobs { id, kind, name } in the same order", async () => {
+  it("usedBy follows a grant as it is lowered and removed, for a group-mapped person and a token; an expired token reads nothing", async () => {
+    const d = await newDash({ ...shopDoc(), title: "pt grants" });
+    await q("UPDATE dashboards SET access = 'restricted' WHERE id = $1", [d]);
+    const w = await hook("pt-grants");
+    await post("reports", reportBody(d, { webhookIds: [w] }));
+    const P = person("pt-fin-analyst", ["analytics", "finance"]);
+    const t = await s.api("POST", "/api/v1/tokens", { name: "pt-T", role: "editor", expiresInDays: 1 });
+    const T = { token: t.body.token };
+    const read = async (auth: Any) => {
+      const one = await s.api("GET", `/api/v1/webhooks/${w}`, undefined, auth);
+      const list = await s.api("GET", "/api/v1/webhooks", undefined, auth);
+      const items = (list.body.webhooks ?? list.body.destinations ?? list.body.items ?? list.body) as Any[];
+      expect(items.find((x) => x.id === w)?.usedBy, "the list agrees").toEqual(one.body.usedBy);
+      return one.body.usedBy;
+    };
+    const grant = (kind: string, id: string, level: string) => q("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, $2, $3, $4) ON CONFLICT (dashboard_id, principal_kind, principal_id) DO UPDATE SET level = EXCLUDED.level", [d, kind, id, level]);
+    const ungrant = (kind: string, id: string) => q("DELETE FROM dashboard_grants WHERE dashboard_id = $1 AND principal_kind = $2 AND principal_id = $3", [d, kind, id]);
+    expect([await read(P), await read(T)], "no grant").toEqual([{ alerts: 0, reports: 0 }, { alerts: 0, reports: 0 }]);
+    await grant("group", "finance", "edit");
+    await grant("token", t.body.id, "edit");
+    expect([await read(P), await read(T)], "edit").toEqual([{ alerts: 0, reports: 1 }, { alerts: 0, reports: 1 }]);
+    await grant("group", "finance", "view");
+    await grant("token", t.body.id, "view");
+    expect([await read(P), await read(T)], "lowered to view").toEqual([{ alerts: 0, reports: 0 }, { alerts: 0, reports: 0 }]);
+    await grant("group", "finance", "manage");
+    expect(await read(P), "manage counts").toEqual({ alerts: 0, reports: 1 });
+    await ungrant("group", "finance");
+    await ungrant("token", t.body.id);
+    expect([await read(P), await read(T)], "removed").toEqual([{ alerts: 0, reports: 0 }, { alerts: 0, reports: 0 }]);
+    expect(await read(person("pt-platform", ["platform"])), "a group-mapped admin sees all").toEqual({ alerts: 0, reports: 1 });
+    await q("UPDATE api_tokens SET expires_at = now() - interval '1 minute' WHERE id = $1", [t.body.id]);
+    const expired = await s.api("GET", `/api/v1/webhooks/${w}`, undefined, T);
+    expect(expired.status, "an expired token is not authenticated").toBe(401);
+    expect(JSON.stringify(expired.body)).not.toContain("usedBy");
+  });
+
+  it("The refusal names its jobs: an admin's DELETE is 409 webhook_in_use with jobIds and jobs { id, kind, name } in the same order", async () => {
     const e = await s.api("DELETE", `/api/v1/webhooks/${w1}`, undefined, as("E"));
     expect(e.status).toBe(403);
     const r = await s.api("DELETE", `/api/v1/webhooks/${w1}`, undefined, as("admin"));
@@ -312,7 +426,10 @@ describe("jobs-api: Nothing is run by the views", () => {
   const counters = async () => {
     const text = await (await fetch(`http://127.0.0.1:${s.metricsPort}/metrics`)).text();
     const sum = (name: string) => text.split("\n").filter((l) => l.startsWith(name)).reduce((n, l) => n + Number(l.split(" ").at(-1)), 0);
-    return { jobRuns: sum("paneloom_job_runs_total"), sourceQueries: sum("paneloom_source_queries_total"), runs: sum("paneloom_runs_total"), stored: Number((await q("SELECT count(*)::int AS n FROM job_runs"))[0].n) };
+    const tables = (await q("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND (table_name ILIKE '%budget%' OR table_name = 'usage') ORDER BY 1")).map((r) => r.table_name as string);
+    const budget: Record<string, string> = {};
+    for (const t of tables) budget[t] = JSON.stringify(await q(`SELECT * FROM "${t}" ORDER BY 1`));
+    return { jobRuns: sum("paneloom_job_runs_total"), sourceQueries: sum("paneloom_source_queries_total"), runs: sum("paneloom_runs_total"), stored: Number((await q("SELECT count(*)::int AS n FROM job_runs"))[0].n), budget };
   };
 
   it("100 jobs on one source: the five views run no statement, move no counter and store no run; a Run now control moves them", async () => {
@@ -324,6 +441,7 @@ describe("jobs-api: Nothing is run by the views", () => {
     const r = ((await s.api("GET", "/api/v1/reports?limit=1")).body.reports as Any[])[0];
     const scans0 = await scans();
     const c0 = await counters();
+    expect(Object.keys(c0.budget).length, "a budget table of the store").toBeGreaterThan(0);
     for (const p of ["/api/v1/alerts?limit=200", "/api/v1/reports?limit=200", `/api/v1/alerts/${a.id}`, `/api/v1/reports/${r.id}`, "/api/v1/webhooks"]) {
       expect((await s.api("GET", p)).status, p).toBe(200);
     }
@@ -334,11 +452,12 @@ describe("jobs-api: Nothing is run by the views", () => {
     expect(await scans(), "the probe sees a query").toBeGreaterThan(scans0);
     const c1 = await counters();
     expect(c1.stored).toBe(c0.stored + 1);
+    expect(c1.budget, "the budget counter sees a run").not.toEqual(c0.budget);
   }, 120_000);
 });
 
 describe("sources-api: Nothing configured", () => {
-  it.fails("BUG: no SMTP and no allowed hosts: both available false and both lists empty", async () => {
+  it("no SMTP and no allowed hosts: both available false and both lists empty", async () => {
     await s.stop();
     s = await startService({ SMTP_HOST: undefined, WEBHOOK_ALLOWED_HOSTS: undefined, SCHEDULER_ENABLED: "false" }, { reset: false });
     const r = await s.api("GET", "/api/v1/settings");
