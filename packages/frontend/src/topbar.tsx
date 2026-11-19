@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { AccountButton, IconButton, MoonIcon, NavItem, SunIcon } from "@paneloom/design-system";
-import { useCan } from "./env.js";
+import { useCan, useJobs } from "./env.js";
 import { useTheme } from "./theme.js";
 import type { Route } from "./router.js";
 import { NewDashboardButton } from "./new-dashboard.js";
@@ -11,20 +11,23 @@ import type { Me, Role } from "./types.js";
 const SECTIONS = [
   ["Dashboards", "#/dashboards", "dashboards"],
   ["Sources", "#/sources", "sources"],
+  ["Alerts", "#/alerts", "alerts"],
 ] as const;
 
 /** Which section a route belongs to; Settings and the not-found screen belong to none. */
-export function sectionOf(route: Route): "dashboards" | "sources" | undefined {
+export function sectionOf(route: Route): "dashboards" | "sources" | "alerts" | undefined {
   if (route.name === "dashboards" || route.name === "new" || route.name === "dashboard") return "dashboards";
   if (route.name === "sources" || route.name === "source") return "sources";
+  if (route.name === "alerts") return "alerts";
   return undefined;
 }
 
-/** The two section links, as `NavItem`s. `AppNav` draws the one line that moves between them; the narrow menu marks the current one itself. */
+/** The section links, as `NavItem`s. `AppNav` draws the one line that moves between them; the narrow menu marks the current one itself. Alerts is for an editor or an admin (`showAlerts`). */
 export function SectionLinks({ active, onNavigate }: { active: string | undefined; onNavigate: (href: string) => void }) {
+  const showAlerts = useJobs();
   return (
     <>
-      {SECTIONS.map(([label, href, name]) => (
+      {SECTIONS.filter(([, , name]) => name !== "alerts" || showAlerts).map(([label, href, name]) => (
         <NavItem key={name} href={href} onClick={() => onNavigate(href)} selected={active === name}>
           {label}
         </NavItem>

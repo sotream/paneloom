@@ -1,4 +1,4 @@
-export const SETTINGS_TABS = ["general", "data-privacy", "access-tokens"] as const;
+export const SETTINGS_TABS = ["general", "data-privacy", "access-tokens", "webhooks"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
 export type Route =
@@ -8,7 +8,10 @@ export type Route =
   | { name: "dashboards" }
   /** What Build was: a new dashboard (the chat change replaces its body). */
   | { name: "new" }
-  | { name: "dashboard"; id: string }
+  /** `alerts`: `#/dashboards/<id>/alerts/<widgetId>[/<alertId>]`, the widget selected with its Alerts tab open (and that alert's form). */
+  | { name: "dashboard"; id: string; alerts?: { widgetId: string; alertId?: string } }
+  /** `#/alerts` and `#/alerts/reports`: the Alerts page on its tab. */
+  | { name: "alerts"; tab: "alerts" | "reports" }
   | { name: "settings"; tab: SettingsTab }
   | { name: "notfound" };
 
@@ -30,7 +33,10 @@ export function legacyTarget(hash: string): string | undefined {
 export function parseHash(hash: string): Route {
   const [a, b, ...more] = segments(hash);
   if (a === undefined) return { name: "root" };
+  if (a === "dashboards" && b !== undefined && b !== "new" && more[0] === "alerts" && more[1] !== undefined && more.length <= 3)
+    return { name: "dashboard", id: b, alerts: { widgetId: more[1], ...(more[2] !== undefined && { alertId: more[2] }) } };
   if (more.length) return { name: "notfound" };
+  if (a === "alerts") return b === undefined ? { name: "alerts", tab: "alerts" } : b === "reports" ? { name: "alerts", tab: "reports" } : { name: "notfound" };
   if (a === "sources") return b === undefined ? { name: "sources" } : { name: "source", id: b };
   if (a === "dashboards") return b === undefined ? { name: "dashboards" } : b === "new" ? { name: "new" } : { name: "dashboard", id: b };
   if (a === "settings") {

@@ -39,3 +39,12 @@ export function useCanEdit(): boolean {
   const editor = useCan("editor");
   return editor && atLeast(useContext(AccessContext), "edit");
 }
+
+/**
+ * Whether the job screens (alerts, reports, webhooks) are for the signed-in person: the role is known and is `editor` or `admin`. Unlike `useCan`, an unknown role
+ * is false: a viewer makes no call to `/alerts`, `/reports` or `/webhooks` (alerts-screens "Who sees alerts and reports").
+ */
+export function useJobs(): boolean {
+  const { me } = useEnv();
+  return me !== undefined && ROLE_ORDER.indexOf(me.role) >= ROLE_ORDER.indexOf("editor");
+}
