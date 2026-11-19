@@ -122,7 +122,7 @@ export async function startService(env: Record<string, string | undefined> = {},
     }
     proc = spawnCli(["serve"], full);
     try {
-      await waitReady(proc, async () => (await fetch(`http://127.0.0.1:${port}/readyz`, { signal: AbortSignal.timeout(2000) })).status === 200, opts.readyMs === undefined ? {} : { idleMs: opts.readyMs });
+      await waitReady(proc, async () => (await fetch(`http://127.0.0.1:${port}/readyz`, { signal: AbortSignal.timeout(2000) })).status === 200, opts.readyMs === undefined ? {} : { idleMs: opts.readyMs, capMs: opts.readyMs });
       break;
     } catch (err) {
       proc.child.kill("SIGKILL");
