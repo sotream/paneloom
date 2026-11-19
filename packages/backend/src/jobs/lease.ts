@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import type { FireResult, JobKind, JobLeaseStore, JobRow } from "./lease-types.js";
+import { creatorLevel, meets, type Grant } from "../api/grants.js";
 import { pruneRuns } from "./runs.js";
 
 /** A random id of this process, written to `jobs.lease_owner`. */
@@ -25,6 +26,31 @@ const rowOf = (r: Row): JobRow => ({
   },
   createdBy: { id: r.created_by_id, kind: r.created_by_kind },
 });
+
+type Facts = {
+  id: string; created_by_id: string | null; created_by_kind: string | null; created_by_groups: string[]; created_by_role: string | null; token_role: string | null;
+  access: "open" | "restricted"; owner_id: string | null; owner_kind: string | null; grants: Grant[];
+};
+
+/**
+ * The ids of the claimed jobs whose creator no longer holds `edit` on a RESTRICTED dashboard (design 8, corrections 2.1, 2.2): the live level is the lower of the role
+ * ceiling (static: admin; token: its current `api_tokens.role`; person: the `created_by_role` stamped at creation or at the last admin PATCH; NULL: below editor)
+ * and the access level. An open dashboard is not checked. Decided once, here: a grant changed between this claim and the fire is not rechecked.
+ */
+async function creatorsLost(pool: pg.Pool, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const { rows } = await pool.query<Facts>(
+    `SELECT j.id, j.created_by_id, j.created_by_kind, j.created_by_groups, j.created_by_role, d.access, d.owner_id, d.owner_kind,
+            (SELECT t.role FROM api_tokens t WHERE j.created_by_kind = 'token' AND t.id::text = j.created_by_id AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())) AS token_role,
+            COALESCE((SELECT json_agg(json_build_object('kind', g.principal_kind, 'id', g.principal_id, 'level', g.level)) FROM dashboard_grants g WHERE g.dashboard_id = d.id), '[]'::json) AS grants
+       FROM jobs j JOIN dashboards d ON d.id = j.dashboard_id WHERE j.id = ANY($1::uuid[]) AND d.access = 'restricted'`,
+    [ids],
+  );
+  return new Set(rows.filter((f) => {
+    const role = f.created_by_kind === "token" ? f.token_role : f.created_by_role;
+    return !meets(creatorLevel({ id: f.created_by_id, kind: f.created_by_kind, role, groups: f.created_by_groups }, { access: f.access, ownerId: f.owner_id, ownerKind: f.owner_kind, grants: f.grants }), "edit");
+  }).map((f) => f.id));
+}
 
 /**
  * The lease of spec job-scheduler on the `jobs` table. Every comparison with `next_run_at` and `lease_until` runs in SQL against the store's
@@ -52,7 +78,19 @@ export function createLeaseStore(pool: pg.Pool, leaseMs: number): JobLeaseStore 
                    ${ms("now()")} AS now_ms`,
         [replicaId, limit, kinds, leaseMs],
       );
-      return rows.map((r) => ({ id: r.id, kind: r.kind, slot: Math.round(r.next_ms), now: Math.round(r.now_ms), leaseOwner: replicaId, row: rowOf(r), takeover: r.takeover, creatorRevoked: r.revoked }));
+      const lost = await creatorsLost(pool, rows.map((r) => r.id));
+      return rows.map((r) => ({ id: r.id, kind: r.kind, slot: Math.round(r.next_ms), now: Math.round(r.now_ms), leaseOwner: replicaId, row: rowOf(r), takeover: r.takeover, creatorRevoked: r.revoked, creatorLost: lost.has(r.id) }));
+    },
+
+    async recheck(job) {
+      const { rows } = await pool.query<{ revoked: boolean }>(
+        `SELECT COALESCE(created_by_kind = 'token' AND NOT EXISTS (
+            SELECT 1 FROM api_tokens t WHERE t.id::text = created_by_id AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())
+         ), false) AS revoked FROM jobs WHERE id = $1`,
+        [job.id],
+      );
+      if (rows[0]?.revoked) return "creator_token_revoked";
+      return (await creatorsLost(pool, [job.id])).has(job.id) ? "access_lost" : null;
     },
 
     async lag(kinds) {

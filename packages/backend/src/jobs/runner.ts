@@ -47,7 +47,7 @@ export type RunnerOptions = {
   log: Pick<Log, "info" | "warn" | "error">;
   /** Counted in the service's in-flight count that decides when the process may exit. */
   inflight: { begin: () => void; end: () => void };
-  /** Called after the creator's revoked token paused a job (the audit entry). */
+  /** Called after the creator's revoked token or lost access paused a job (the audit entry). */
   onPaused?: (job: ClaimedJob, reason: string) => Promise<void>;
 };
 
@@ -172,12 +172,9 @@ export class Runner {
 
   private async work(job: ClaimedJob, ac: AbortController): Promise<void> {
     try {
-      if (job.creatorRevoked) {
-        const reason = "creator_token_revoked";
-        if (await this.o.store.pause(job, reason)) {
-          this.o.log.warn({ job: job.id, reason }, "job paused");
-          await this.o.onPaused?.(job, reason).catch(() => undefined);
-        }
+      const gone = job.creatorRevoked ? "creator_token_revoked" : job.creatorLost ? "access_lost" : null;
+      if (gone) {
+        await this.pauseFor(job, gone);
         return;
       }
       const result = await this.slot(job, ac.signal);
@@ -191,6 +188,13 @@ export class Runner {
     } catch (err) {
       this.o.log.error({ job: job.id, err: { name: (err as Error).name } }, "scheduler fire failed");
       if (!this.lost.has(ac)) await this.o.store.release(job).catch(() => undefined);
+    }
+  }
+
+  private async pauseFor(job: ClaimedJob, reason: string): Promise<void> {
+    if (await this.o.store.pause(job, reason)) {
+      this.o.log.warn({ job: job.id, reason }, "job paused");
+      await this.o.onPaused?.(job, reason).catch(() => undefined);
     }
   }
 
@@ -239,6 +243,12 @@ export class Runner {
       const again = retryInSlot(attempt, out.errorClass);
       if (again.retry) {
         if (!(await wait(again.delayMs, signal, this.drain.signal))) return undefined;
+        // the creator may have been demoted or revoked during the wait: the claim's checks again, nothing is sent
+        const reason = await this.o.store.recheck(job);
+        if (reason) {
+          await this.pauseFor(job, reason);
+          return undefined;
+        }
         continue;
       }
       const failed = await handler.failed?.(r, out.errorClass, job.now);

@@ -5,7 +5,7 @@ import { unavailableItem } from "../jobs/outbox.js";
 import { nextIntervalSlot, parseAlertSchedule } from "../jobs/schedule.js";
 import type { Notice } from "../notify/notice.js";
 import type { ApiDeps } from "./context.js";
-import { abortOnClose, baseView, createJob, dashboardOfJob, refuseLostCreator, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, type Change, type JobDb } from "./jobs.js";
+import { abortOnClose, baseView, createJob, dashboardOfJob, findJobFor, refuseLostCreator, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, type Change, type JobDb } from "./jobs.js";
 import type { Route } from "./sources.js";
 import { findDashboard } from "./store.js";
 import { ApiError, bodyObject, invalid, isRecord, type Issue } from "./util.js";
@@ -127,9 +127,9 @@ export function alertRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
   });
 
   route("/api/v1/alerts/:id", {
-    GET: async (req) => view(deps, await findJob(deps, "alert", (req.params as { id: string }).id)),
+    GET: async (req) => view(deps, await findJobFor(deps, req, "alert", (req.params as { id: string }).id)),
     PATCH: async (req) => {
-      const r = await findJob(deps, "alert", (req.params as { id: string }).id);
+      const r = await findJobFor(deps, req, "alert", (req.params as { id: string }).id);
       const body = bodyObject(req.body, KEYS, []);
       const issues: Issue[] = [];
       if (body["dashboardId"] !== undefined) issues.push({ path: "/dashboardId", message: "Cannot be changed." });
@@ -171,7 +171,11 @@ export function alertRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
       if (ch.recipientsGiven && !same(ch.recipients, r.recipients)) note("recipients", "recipients", ch.recipients);
       const webhooksChanged = ch.webhooksGiven && !same([...ch.webhookIds].sort(), r.webhook_ids ?? []);
       if (webhooksChanged) fields.push("webhookIds");
-      if (fields.length === 0) return view(deps, r);
+      if (fields.length === 0) {
+        // an admin PATCH is a takeover even when nothing else changes (the creator, groups and role are restamped)
+        if (req.actor?.role === "admin") await updateJob(deps, req, r, { fields, set: {}, reset: false });
+        return view(deps, req.actor?.role === "admin" ? await findJob(deps, "alert", r.id) : r);
+      }
       const interval = (sch?.ok ? sch.value : (r.schedule as { everyMinutes: number })).everyMinutes;
       const change: Change = {
         fields, set, reset, ...(webhooksChanged ? { webhookIds: ch.webhookIds } : {}),
@@ -182,14 +186,14 @@ export function alertRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
       return view(deps, await findJob(deps, "alert", r.id));
     },
     DELETE: async (req, reply) => {
-      await deleteJob(deps, req, await findJob(deps, "alert", (req.params as { id: string }).id));
+      await deleteJob(deps, req, await findJobFor(deps, req, "alert", (req.params as { id: string }).id));
       return reply.code(204).send();
     },
   });
 
   route("/api/v1/alerts/:id/runs", {
     GET: async (req) =>
-      listRuns(deps, req.actor, "alert", (req.params as { id: string }).id, req.query, (o) => ({
+      listRuns(deps, req, "alert", (req.params as { id: string }).id, req.query, (o) => ({
         value: typeof o["value"] === "number" ? o["value"] : null, conditionMet: typeof o["met"] === "boolean" ? o["met"] : null,
         stateBefore: o["stateBefore"] ?? null, stateAfter: o["stateAfter"] ?? null, suppressed: o["suppressed"] ?? null,
       })),

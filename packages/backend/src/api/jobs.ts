@@ -54,6 +54,16 @@ export async function dashboardOfJob(deps: Pick<ApiDeps, "pool">, req: FastifyRe
 }
 
 /**
+ * The job for a route with an `:id` (row J): `findJob`, then `edit` on its dashboard by the caller's own row (design 12, 19). A hidden dashboard is the job's own `404`
+ * (the body of an unknown id), a `view` holder is `403`. The check comes before anything that depends on the body.
+ */
+export async function findJobFor(deps: Pick<ApiDeps, "pool">, req: FastifyRequest, kind: JobKind, id: string): Promise<JobDb> {
+  const r = await findJob(deps, kind, id);
+  await dashboardOfJob(deps, req, r);
+  return r;
+}
+
+/**
  * Test refuses when the creator's live level fails the claim rule (corrections 2.1, 3.2): `edit` or above through the role ceiling, on a restricted dashboard only.
  * Decided before the source is touched; the two reads here are of the store (the token's current role, the grants).
  */
@@ -209,6 +219,16 @@ export async function updateJob(deps: ApiDeps, req: FastifyRequest, r: JobDb, c:
       args.push(c.nextRun(now));
       sets.push(`next_run_at = ${at(`$${args.length}`)}`);
     }
+    // admin takeover (design 8): the creator, its groups and role are replaced by the admin's; no other PATCH writes them
+    const a = req.actor;
+    const takeover = a?.role === "admin";
+    if (a && takeover) {
+      push("created_by_id", a.id);
+      push("created_by_kind", a.kind);
+      push("created_by_label", publicLabel(a.label));
+      push("created_by_groups", a.kind === "user" ? (a.groups ?? []) : []);
+      push("created_by_role", a.kind === "user" ? a.role : null);
+    }
     if (c.reset) sets.push("state = 'ok'", "state_since = now()", "streak = 0", "failures = 0", "notified_trigger = false");
     await client.query(`UPDATE jobs SET ${sets.join(", ")} WHERE id = $1`, args);
     if (c.webhookIds) {
@@ -217,7 +237,7 @@ export async function updateJob(deps: ApiDeps, req: FastifyRequest, r: JobDb, c:
     }
     await insertAudit(client, {
       kind: "job", status: "ok", durationMs: 0, sourceId: null, dashboardId: r.dashboard_id, ...(r.widget_id ? { widgetId: r.widget_id } : {}),
-      text: `Updated ${r.kind} ${r.id}: ${c.fields.join(", ")}${c.reset ? "; state reset" : ""}`, traceId: req.traceId, actor: req.actor,
+      text: `Updated ${r.kind} ${r.id}: ${(takeover ? [...c.fields, "creator"] : c.fields).join(", ")}${c.reset ? "; state reset" : ""}`, traceId: req.traceId, actor: req.actor,
     });
     await client.query("COMMIT");
   } catch (err) {
@@ -278,8 +298,8 @@ export async function listJobs(deps: ApiDeps, actor: Principal | null, kind: Job
 type RunDb = { id: string; scheduled_for: Date; started_at: Date; finished_at: Date | null; trigger: string; status: string; attempts: number; error_class: string | null; dashboard_version: number | null; outcome: Record<string, unknown> | null; trace_id: string | null };
 
 /** The runs of a job, newest first, each with its deliveries; `extra` adds what is of its kind (the value of an alert, the lines of a report). */
-export async function listRuns(deps: ApiDeps, actor: Principal | null, kind: JobKind, id: string, query: unknown, extra: (outcome: Record<string, unknown>) => Record<string, unknown>) {
-  await findJob(deps, kind, id, actor);
+export async function listRuns(deps: ApiDeps, req: FastifyRequest, kind: JobKind, id: string, query: unknown, extra: (outcome: Record<string, unknown>) => Record<string, unknown>) {
+  await findJobFor(deps, req, kind, id);
   const page = pageOf(query, 50);
   const { rows: all } = await deps.pool.query<RunDb>("SELECT * FROM job_runs WHERE job_id = $1 ORDER BY scheduled_for DESC, started_at DESC, id LIMIT $2 OFFSET $3", [id, page.limit + 1, page.offset]);
   const { rows, next } = pageRows(all, page);
