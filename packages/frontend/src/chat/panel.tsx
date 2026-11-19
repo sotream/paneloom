@@ -286,7 +286,7 @@ export function AskAi(p: AskAiProps) {
               <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={setText} onSend={submit} busy={busy} {...(!pickSource && source ? { source: source.name } : {})} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
             </>
           ) : (
-            <p className="help">Your role can read this conversation but not write to it.</p>
+            <p className="help">You can view this conversation but can’t send messages.</p>
           )
         }
       >

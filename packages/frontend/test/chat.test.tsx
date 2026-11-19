@@ -641,7 +641,7 @@ describe("roles and accessibility", () => {
     renderApp(api, { hash: "#/dashboards/d1" });
     expect(await within(await screen.findByRole("log")).findByText("hello")).toBeTruthy();
     expect(screen.queryByLabelText("Message to Ask AI")).toBeNull();
-    expect(within(panel()).getByText(/can read this conversation but not write/)).toBeTruthy();
+    expect(within(panel()).getByText("You can view this conversation but can’t send messages.")).toBeTruthy();
   });
 
   it("the log is a polite live region, the box is labelled, and the source and the visibility are said under it", async () => {

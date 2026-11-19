@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Designer texts of 19 November (`designer-texts-2026-11-19`)
+
+- **Changed:** a person who cannot send in Ask AI (a viewer) reads "You can view this conversation but can’t send messages." instead of "Your role can read this conversation but not write to it."
+- **Changed:** the admin’s empty Sources page and empty Dashboards page with no source read "Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database." instead of naming PostgreSQL.
+
 ### Share effective level (`share-effective-level`)
 
 - **Added:** every grant of `GET` and `POST /api/v1/dashboards/{id}/grants` and `/api/v1/sources/{id}/grants` carries `effectiveLevel` beside `level`: the level after the role ceiling, the same rule as a request (a `viewer` holding `edit` shows `view`); `null` when the grant gives nothing; a group's equals its `level`.

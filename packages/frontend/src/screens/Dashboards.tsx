@@ -147,7 +147,7 @@ function EmptyDashboards({ editor, admin, hasSources }: { editor: boolean; admin
   if (!hasSources)
     return (
       <EmptyState icon={<LayoutGridIcon />} heading="Add your data" actions={<LinkButton href="#/sources">Add your data</LinkButton>}>
-        Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.
+        Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database.
       </EmptyState>
     );
   return (
