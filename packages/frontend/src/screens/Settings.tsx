@@ -1,6 +1,6 @@
 import { SegmentedControl, Tabs } from "@paneloom/design-system";
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { useCan, useEnv } from "../env.js";
+import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { ApiError } from "../api.js";
 import { CATEGORY_VALUES_HELP, errorText, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
@@ -9,6 +9,7 @@ import type { SettingsTab } from "../router.js";
 import { modelLabel } from "../model-name.js";
 import { useTheme, type ThemeChoice } from "../theme.js";
 import { AccessTokens } from "./Access.js";
+import { Webhooks } from "./Webhooks.js";
 import { NotFound } from "./NotFound.js";
 import { Button, Dialog, DialogFooter, Notice, Screen, Skeleton, Switch, TextArea } from "../ui/index.js";
 
@@ -18,6 +19,7 @@ const TABS: { id: SettingsTab; label: string }[] = [
   { id: "general", label: "General" },
   { id: "data-privacy", label: "Data & privacy" },
   { id: "access-tokens", label: "Access tokens" },
+  { id: "webhooks", label: "Webhooks" },
 ];
 
 export function Settings({ tab }: { tab: SettingsTab }) {
@@ -25,13 +27,18 @@ export function Settings({ tab }: { tab: SettingsTab }) {
   const [load, reload] = useLoad((s) => api.getSettings(s), []);
   // the Access tokens tab is for an admin; for anyone else the tab is absent and its address is not found
   const admin = me === undefined || me.role === "admin";
+  // Webhooks is for an editor and an admin (the role must be known: a viewer makes no call to /webhooks)
+  const jobs = useJobs();
   if (tab === "access-tokens" && !admin) return <NotFound />;
-  const items = TABS.filter((t) => t.id !== "access-tokens" || admin);
+  if (tab === "webhooks" && me !== undefined && !jobs) return <NotFound />;
+  const items = TABS.filter((t) => (t.id !== "access-tokens" || admin) && (t.id !== "webhooks" || jobs));
   return (
     <Screen title="Settings">
       <Tabs label="Settings" items={items} value={tab} onChange={(id) => replace(`#/settings/${id}`)}>
         {tab === "access-tokens" ? (
           <AccessTokens />
+        ) : tab === "webhooks" ? (
+          me === undefined || load.state === "loading" ? <Skeleton /> : <Webhooks jobs={load.state === "ok" ? load.data.jobs : undefined} />
         ) : (
           <>
             {tab === "general" && <General model={load.state === "ok" ? load.data.model : undefined} />}
