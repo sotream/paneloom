@@ -69,6 +69,7 @@ describe("the claim re-checks the creator's live level on a restricted dashboard
   const expectPaused: Record<string, string> = {};
   const expectRuns: Record<string, string> = {};
   let audit0 = 0;
+  const before: Record<string, Any> = {};
   let mails0 = 0;
   let owned = "";
 
@@ -134,6 +135,11 @@ describe("the claim re-checks the creator's live level on a restricted dashboard
     await restrict(d9);
     await q("UPDATE jobs SET created_by_kind = NULL WHERE id = $1", [j9]);
     expectPaused["created_by_kind NULL"] = j9;
+    const d9b = await newDash("pt kind job");
+    const j9b = await alert(d9b);
+    await restrict(d9b);
+    await q("UPDATE jobs SET created_by_kind = 'job' WHERE id = $1", [j9b]);
+    expectPaused["created_by_kind job"] = j9b;
     // persons: groups stored with the job; a person whose stored role is NULL
     const pFin = person("pt-fin", ["analytics", "finance"]);
     const pNo = person("pt-nofin", ["analytics"]);
@@ -150,20 +156,28 @@ describe("the claim re-checks the creator's live level on a restricted dashboard
     await restrict(d12);
     await q("UPDATE jobs SET created_by_role = NULL WHERE id = $1", [j12]);
     expectPaused["a person owner whose stored role is NULL, restricted"] = j12;
+    const d12b = await newDash("pt person owner viewer", { token: pOwner });
+    const j12b = await alert(d12b, { token: pOwner });
+    await restrict(d12b);
+    await q("UPDATE jobs SET created_by_role = 'viewer' WHERE id = $1", [j12b]);
+    expectPaused["a person owner whose stored role is viewer (a restored row), restricted"] = j12b;
     const d13 = await newDash("pt person owner open", { token: pOwner });
     const j13 = await alert(d13, { token: pOwner });
     await q("UPDATE jobs SET created_by_role = NULL WHERE id = $1", [j13]);
     expectRuns["a person whose stored role is NULL, open dashboard"] = j13;
 
+    for (const id of Object.values(expectPaused)) before[id] = await view(id);
     audit0 = (await jobAudit()).length;
     mails0 = smtp.messages.length;
     await due([...Object.values(expectPaused), ...Object.values(expectRuns)]);
+    // the due time the claim sees: the paused view keeps it
+    for (const id of Object.values(expectPaused)) before[id].nextRunAt = (await q("SELECT next_run_at FROM jobs WHERE id = $1", [id]))[0].next_run_at.toISOString();
     await waitFor(async () => {
       for (const id of Object.values(expectPaused)) if ((await view(id)).disabledReason !== "access_lost") return false;
       for (const id of Object.values(expectRuns)) if ((await scheduledRuns(id)) < 1) return false;
       return true;
-    }, 40_000).catch(() => undefined);
-  }, 120_000);
+    }, 90_000).catch(() => undefined);
+  }, 180_000);
 
   it("each case pauses with access_lost or runs, as the spec says", async () => {
     const got: Record<string, string> = {};
@@ -191,6 +205,23 @@ describe("the claim re-checks the creator's live level on a restricted dashboard
       expect(JSON.stringify(e.text)).not.toMatch(/finance|analytics|@|u_[0-9a-f]{8}|[0-9a-f]{8}-[0-9a-f]{4}/);
     }
   });
+
+  it("The paused view keeps what it had: nextRunAt, state, stateSince, lastCheckedAt, lastValue and lastErrorClass are those of before the claim", async () => {
+    for (const [k, id] of Object.entries(expectPaused)) {
+      const b = before[id];
+      const a = await view(id);
+      for (const f of ["nextRunAt", "state", "stateSince", "lastCheckedAt", "lastValue", "lastErrorClass"]) expect(a[f], `${k}: ${f}`).toEqual(b[f]);
+    }
+  });
+
+  it("Only restricted dashboards are checked, second half: the open dashboard with a demoted creator is then restricted, and the next claim pauses the job", async () => {
+    const j8 = expectRuns["an open dashboard, the creator token demoted"]!;
+    const d8 = (await q("SELECT dashboard_id FROM jobs WHERE id = $1", [j8]))[0].dashboard_id;
+    await restrict(d8);
+    await due([j8]);
+    await waitFor(async () => (await view(j8)).disabledReason === "access_lost", 30_000).catch(() => undefined);
+    expect((await view(j8)).disabledReason).toBe("access_lost");
+  }, 60_000);
 
   it("The paused view: enabled false, disabledReason access_lost, the nextRunAt it had (past), createdBy kind and label only", async () => {
     const v = await view(expectPaused["the grant revoked (none left)"]!);

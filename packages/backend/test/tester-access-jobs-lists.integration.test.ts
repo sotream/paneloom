@@ -57,8 +57,8 @@ beforeAll(async () => {
   smtp = await fakeSmtp({ mode: "none" });
   s = await startService({ SMTP_HOST: "localhost", SMTP_PORT: String(smtp.port), SMTP_TLS: "none", SMTP_FROM: "alerts@example.test", SMTP_ALLOWED_DOMAINS: "example.test", RATE_LIMIT_JOB_ACTIONS: "0", SCHEDULER_ENABLED: "false", JOBS_MAX: "500" });
   sourceId = (await s.api("POST", "/api/v1/sources", { name: "CRM", key: "crm", type: "postgres", url: SRC_URL, schema: "crm" })).body.id;
-  for (const name of ["editor", "editor2", "creator", "viewer"]) {
-    const t = await s.api("POST", "/api/v1/tokens", { name: `pt-${name}`, role: name === "viewer" ? "viewer" : "editor", expiresInDays: 1 });
+  for (const name of ["editor", "editor2", "creator", "viewer", "admin"]) {
+    const t = await s.api("POST", "/api/v1/tokens", { name: `pt-${name}`, role: name === "viewer" ? "viewer" : name === "admin" ? "admin" : "editor", expiresInDays: 1 });
     expect(t.status, JSON.stringify(t.body)).toBe(201);
     tok[name] = { token: t.body.token, id: t.body.id };
   }
@@ -84,7 +84,9 @@ describe("lists leave hidden rows out before paging", () => {
 
   it("GET /dashboards with limit 5: exactly the 10 visible, in full pages, next null after the last", async () => {
     const { seen, sizes } = await pages("/api/v1/dashboards", "dashboards", "editor");
-    expect(seen.sort()).toEqual([...visible].sort());
+    // the order of the visible rows is the order of the full list (newest first), with the hidden ones left out
+    const full = (await pages("/api/v1/dashboards", "dashboards", "admin")).seen;
+    expect(seen).toEqual(full.filter((id) => visible.includes(id)));
     expect(sizes, "no page is short because of a hidden row").toEqual([5, 5]);
   });
 
@@ -217,8 +219,16 @@ describe("Test refuses with access_lost when the creator lost access; Run now do
     const t = await s.api("POST", `/api/v1/reports/${rep.body.id}/test`, {}, as("editor"));
     expect([t.status, t.body]).toEqual([409, ACCESS_LOST]);
     expect(await sentAndAudited()).toEqual(before);
+    const runsOf = async () => ((await s.api("GET", `/api/v1/reports/${rep.body.id}/runs`)).body.runs as Any[]).filter((r) => r.trigger === "manual").length;
+    const view0 = (await s.api("GET", `/api/v1/reports/${rep.body.id}`)).body;
+    const manual0 = await runsOf();
+    const mails0 = smtp.messages.length;
     const run = await s.api("POST", `/api/v1/reports/${rep.body.id}/run`, {}, as("editor"));
     expect(run.status).toBe(200);
+    expect(await runsOf(), "one manual run").toBe(manual0 + 1);
+    expect(smtp.messages.length, "nothing queued or sent").toBe(mails0);
+    const view1 = (await s.api("GET", `/api/v1/reports/${rep.body.id}`)).body;
+    for (const f of ["state", "stateSince", "enabled", "nextRunAt"]) expect(view1[f], `no state change: ${f}`).toEqual(view0[f]);
     for (const p of ["/run", "/test"]) {
       const r = await s.api("POST", `/api/v1/reports/${rep.body.id}${p}`, {}, as("editor2"));
       expect([r.status, r.body.error], p).toEqual([404, "report_not_found"]);
