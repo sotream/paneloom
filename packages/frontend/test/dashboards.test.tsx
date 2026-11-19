@@ -109,6 +109,23 @@ describe("dashboards page", () => {
     expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Copy link"]);
   });
 
+  it("an editor on a row below edit keeps Duplicate and Copy link but not Rename or Delete", async () => {
+    const { user } = renderApp(setup([{ ...DS[0], level: "view" }, { ...DS[1], level: "edit" }]), { hash: "#/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Duplicate", "Copy link"]);
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Actions for Pipeline" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Rename", "Duplicate", "Copy link", "Delete dashboard"]);
+  });
+
+  it("a viewer's row with level manage still has no Rename or Delete: the role is the ceiling", async () => {
+    const api = setup([{ ...DS[0], level: "manage" }]);
+    api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: "viewer", label: "Ada" } } });
+    const { user } = renderApp(api, { hash: "#/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Actions for CRM overview" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Copy link"]);
+  });
+
   it("copies the link of a dashboard and says Copied in the item", async () => {
     let written = "";
     const { user } = renderApp(setup(), { hash: "#/dashboards" });
