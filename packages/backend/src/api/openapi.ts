@@ -6,7 +6,7 @@ const err = [401];
 export const operations: Doc = {
   "/api/v1/session": { get: { summary: "Check the token", codes: [200, ...err] } },
   "/api/v1/sources": {
-    get: { summary: "List sources, each with dashboardCount (the number of dashboards that use it, from one GROUP BY)", codes: [200, ...err] },
+    get: { summary: "List sources, each with dashboardCount (the number of dashboards that use it, from one GROUP BY) and restricted (true when the source is restricted); only the sources the caller may use are listed", codes: [200, ...err] },
     post: {
       summary: "Register a PostgreSQL source (type postgres) or a MySQL or MariaDB source (type mysql: port? default 3306, no schema, a mysql:// url whose only query parameter is sslmode) with url (a URL with a user and a password) or with host, database, user and password (port?, sslmode? verify-full, no-verify or disable, never both); caCertificate? is a PEM bundle of up to 256 certificates and 512 KB; key? is derived from the name when absent; 422 carries reason (host_unreachable, auth_failed, database_missing, schema_missing, ssl_required, ssl_unsupported, certificate_untrusted, ssl_failed, auth_unsupported, other) and, for auth_unsupported when the driver named it, plugin; the source view has hasCaCertificate, flavor (mysql or mariadb, for a mysql source), when the role can create tables warnings, and capabilities { estimate: false } when the cost guard is on and the source cannot be estimated",
       body: ["name", "type", "key?", "url?", "host?", "port?", "database?", "user?", "password?", "schema?", "sslmode?", "caCertificate?", "currency?"], codes: [201, 400, 409, 413, 415, 422, 429, ...err],
@@ -22,7 +22,7 @@ export const operations: Doc = {
     post: { summary: "Upload a CSV file as a source (raw text/csv body)", query: ["name", "key?", "currency?"], csv: true, codes: [201, 400, 409, 413, 415, 422, 429, 503, ...err] },
   },
   "/api/v1/sources/{id}": {
-    get: { summary: "Get a source", codes: [200, 404, ...err] },
+    get: { summary: "Get a source, with access { mode open or restricted, level admin or use }, the caller's own level; a source the caller may not see is the 404 of an unknown id", codes: [200, 404, ...err] },
     patch: { summary: "Set the currency of a source (the one field that can change)", body: ["currency"], codes: [200, 400, 404, 413, 415, ...err] },
     delete: { summary: "Delete a source; with dashboards=N, also its N dashboards (409 dashboards_changed when the number differs, 409 source_in_use without it)", query: ["dashboards?"], codes: [204, 400, 404, 409, ...err] },
   },
@@ -41,7 +41,7 @@ export const operations: Doc = {
     put: { summary: "Change settings", body: ["includeSamples", "redactColumns", "categoryValues"], codes: [200, 400, 413, 415, ...err] },
   },
   "/api/v1/alerts": {
-    get: { summary: "Editor: list alerts, newest first, as { alerts, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok, triggered or error, enabled? true or false)", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
+    get: { summary: "Editor: list alerts, newest first, as { alerts, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok, triggered or error, enabled? true or false); the alert view carries no groups and no role of its creator", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
     post: {
       summary: "Editor: create an alert on a KPI card or a line chart: condition { operator gt gte lt lte eq neq, threshold }, schedule { everyMinutes }, at least one of recipients (at most 10 addresses) and webhookIds (at most 3 destinations); 422 not_alertable, channel_unavailable, recipient_not_allowed; 409 jobs_limit; the answer holds state, nextRunAt and no secret",
       body: ["name", "dashboardId", "widgetId", "condition", "schedule", "recipients?", "webhookIds?", "enabled?", "forChecks?", "cooldownMinutes?", "renotifyMinutes?", "onNoData?", "measure?", "point?"], codes: [201, 400, 403, 404, 409, 413, 415, 422, ...err],
@@ -56,7 +56,7 @@ export const operations: Doc = {
   "/api/v1/alerts/{id}/test": { post: { summary: "Editor: send a notice marked [Test] to every channel once; { results: [{ channel, target, status, class }] }; changes no state; limited per actor with the run calls", codes: [200, 403, 404, 429, ...err] } },
   "/api/v1/alerts/{id}/runs": { get: { summary: "Editor: the last 100 runs of an alert, newest first, each with its deliveries (no address, URL or value but the number read)", query: ["limit?", "offset?"], codes: [200, 400, 403, 404, ...err] } },
   "/api/v1/reports": {
-    get: { summary: "Editor: list reports, newest first, as { reports, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok or error, enabled? true or false)", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
+    get: { summary: "Editor: list reports, newest first, as { reports, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok or error, enabled? true or false); the report view carries no groups and no role of its creator", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
     post: {
       summary: "Editor: create a report of KPI cards (widgetIds? up to 12, default all in layout order): schedule { frequency daily, weekly or monthly, time HH:MM, weekdays?, dayOfMonth? } in an IANA timezone, at least one of recipients and webhookIds; 422 not_reportable, channel_unavailable, recipient_not_allowed; 409 jobs_limit",
       body: ["name", "dashboardId", "widgetIds?", "schedule", "timezone", "recipients?", "webhookIds?", "enabled?"], codes: [201, 400, 403, 404, 409, 413, 415, 422, ...err],
@@ -82,11 +82,11 @@ export const operations: Doc = {
   "/api/v1/webhooks/{id}/rotate": { post: { summary: "Admin: new secret, shown once; the previous one signs too for 24 hours", codes: [200, 403, 404, ...err] } },
   "/api/v1/webhooks/{id}/test": { post: { summary: "Admin: send one signed request of type test, once, through the same checks and limits; { status sent, failed or blocked, class, reason? }; limited per actor with the run calls", codes: [200, 403, 404, 429, ...err] } },
   "/api/v1/dashboards": {
-    get: { summary: "List dashboards, each with its layout (x, y, w, h, type per widget) and widgetCount, no titles, queries or data; sourceId limits the list to one source", query: ["sourceId?", "limit?", "offset?"], codes: [200, 400, ...err] },
+    get: { summary: "List dashboards, each with restricted (true when the dashboard is restricted), its layout (x, y, w, h, type per widget) and widgetCount, no titles, queries or data; only the dashboards the caller may see are listed; sourceId limits the list to one source", query: ["sourceId?", "limit?", "offset?"], codes: [200, 400, ...err] },
     post: { summary: "Store a dashboard", body: ["sourceId", "dashboard"], codes: [201, 400, 404, 413, 415, 422, 502, ...err] },
   },
   "/api/v1/dashboards/{id}": {
-    get: { summary: "Get a dashboard; sourceLocked is true once any version has held a widget (its source can no longer change)", codes: [200, 404, ...err] },
+    get: { summary: "Get a dashboard, with access { mode open or restricted, level view, edit or manage }, the caller's own level and never the list of grants; a hidden dashboard is the 404 of an unknown id, a visible one below the need is 403 forbidden; sourceLocked is true once any version has held a widget (its source can no longer change)", codes: [200, 404, ...err] },
     put: { summary: "Save a new version; sourceId (optional) moves a dashboard that has never had a widget to another source, 409 source_locked otherwise", body: ["baseVersion", "dashboard", "change?", "sourceId?"], codes: [200, 400, 404, 409, 413, 415, 422, 502, ...err] },
     delete: { summary: "Delete a dashboard", codes: [204, 404, ...err] },
   },

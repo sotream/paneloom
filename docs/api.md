@@ -77,6 +77,34 @@ Errors: `404` `alert_not_found`, `report_not_found`, `webhook_not_found`, `dashb
 
 A grant gives a principal a level on one dashboard (`view`, `edit`, `manage`) or one source (`use`). The principal is a `user` (the actor id, `u_...`; a person who has not signed in yet is allowed, with an empty label until they do), a `group` (the exact value of the group claim, not blank) or a `token` (an API token id; on a dashboard only an admin grants to a token, `403` for anyone else before any lookup). An id or group name with a space at either end, or a control, format or line-separator character, is `400`. Nobody grants to themselves or to a group they are in. Grants have an effect once a resource is `restricted`, which the two `PATCH .../access` routes set (a dashboard on a restricted source is always restricted, and a dashboard or a source is created restricted when `RESOURCE_ACCESS_DEFAULT=restricted`; the creator owns a dashboard). A caller grants up to their own level, never to themselves, never above `manage`; an `edit` or `view` holder cannot grant (`403` `forbidden`); the owner of a dashboard has no grant row and its revoke is `403`; a repeated `POST` for the same principal changes the level of its row. Each change writes one `access` audit entry in the same transaction: `Granted <level> on dashboard <title> to <kind> <name>`, `Changed <title> for <kind> <name> to <level>`, `Revoked <level> on dashboard <title> from <kind> <name>`, and the same for a source (a user by label, a group by name, a token by name; never an email address). A request refused for access (`404` or `403` by level) writes no audit entry; it counts in `paneloom_access_denied_total{resource,verb}` and logs one `info` line with the actor id and the route template, never the id asked for. `GET /dashboards/{id}` and `GET /sources/{id}` carry `access: { mode, level }`, the caller's own level; `GET /session` is unchanged.
 
+**What a caller is told.** A resource the caller may not see answers exactly the `404` of an unknown id (`dashboard_not_found` or `source_not_found`), so its existence is not revealed. A visible resource where the caller's level is below what the route needs answers `403` `{"error":"forbidden"}`. Lists show only the rows the caller may see: a hidden dashboard or source is not in the list, and not in a count.
+
+**Example: a restricted dashboard with a group grant.** The owner (or an admin) restricts the dashboard; the answer is the dashboard view, whose `access` holds the mode and the caller's own level, never the grants. The ids and the group name below are test values.
+
+```
+PATCH /api/v1/dashboards/6f1c2a3e-0000-4000-8000-000000000001/access
+{ "mode": "restricted" }
+
+200
+{ "id": "6f1c2a3e-0000-4000-8000-000000000001", "sourceId": "...", "title": "Sales", "version": 1,
+  "updatedAt": "2026-01-01T00:00:00.000Z", "dashboard": { ... },
+  "access": { "mode": "restricted", "level": "manage" } }
+```
+
+Then a grant to a group, by the exact value of the group claim:
+
+```
+POST /api/v1/dashboards/6f1c2a3e-0000-4000-8000-000000000001/grants
+{ "principal": { "kind": "group", "id": "analysts" }, "level": "view" }
+
+201
+{ "id": "...", "principal": { "kind": "group", "id": "analysts", "label": "analysts" },
+  "level": "view", "createdAt": "2026-01-01T00:00:00.000Z", "createdBy": { "label": "Owner" } }
+```
+
+A member of `analysts` now sees the dashboard in `GET /api/v1/dashboards` (with `restricted: true`) and gets `access: { "mode": "restricted", "level": "view" }` from `GET /api/v1/dashboards/{id}`; a `PUT` is `403` `forbidden`. Someone with no grant gets `404` on the same id and does not see it in the list.
+
+
 ### MySQL and MariaDB sources
 
 `POST /api/v1/sources` and `POST /api/v1/sources/test` take `type: "mysql"` for MySQL and for MariaDB (one type; the server detects which it is and the source has `flavor`: `mysql` or `mariadb`). The body is as for PostgreSQL, with these differences: `port?` defaults to 3306; there is **no `schema`** (`400` at `/schema`: the database is the schema and a source reads one database); `database` is 1 to 64 characters and `user` 1 to 80; the URL form is a `mysql://` URL (`mariadb://` is `400`), with a database path and **no query parameter but `sslmode`** (`flags`, `ssl`, `socketPath`, `multipleStatements`, `host`, `database`, `charset` and the rest are `400` at `/url`). `sslmode`, `caCertificate` and the default mode are as for PostgreSQL, and the resolved mode is written into the sealed URL. `422 source_unreachable` has the ten reasons: the nine above and `auth_unsupported` (the server asks for an authentication plugin the driver does not implement, such as `ed25519` on MariaDB), which carries `plugin` when the driver named it. `422 source_role_writable` when the account can change data or the server (`INSERT`, `UPDATE`, `DELETE`, `DROP`, `ALTER`, `FILE`, `SUPER`, `GRANT OPTION`, any privilege the check does not know; see `docs/data-sources.md`), with "Paneloom could not confirm that this database user can only read. Use an account with direct grants and no roles." when its grants could not be read; an account that can only create (`CREATE`, `CREATE TEMPORARY TABLES`, `LOCK TABLES` ...) is accepted with `warnings: [{ code: "role_can_create", schema: "<database>" }]`.
