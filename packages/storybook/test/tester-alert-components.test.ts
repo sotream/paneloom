@@ -220,10 +220,42 @@ describe.skipIf(!built)("alert-components in the stories", () => {
     const item = p.getByRole("button", { name: /^Error Revenue dropped/ });
     expect(await item.count()).toBe(1);
     const t = (await item.textContent())!;
-    for (const part of ["Error", "Revenue dropped", "Below 5,000 · every hour · 3 addresses", "Couldn't check: Source unreachable"]) expect(t, part).toContain(part);
-    expect(await p.getByRole("button", { name: "Alert actions" }).count(), "one ⋯ per item").toBe(4);
+    for (const part of ["Error", "Revenue dropped", "Below 5,000 · every hour · 3 addresses", "Couldn't check: Source unreachable (3×)"]) expect(t, part).toContain(part);
+    expect(await p.getByRole("button", { name: "Alert actions" }).count(), "one ⋯ per item").toBe(5);
     await close(p);
   });
+
+  it("AlertItem: a manual pause has no third line; a pause with a reason has the reason", async () => {
+    const p = await open("alertspanel--items");
+    const lines = async (name: RegExp) => (await p.getByRole("button", { name }).first().evaluate((b) => (b as HTMLElement).innerText.split("\n").map((x) => x.trim()).filter(Boolean)));
+    expect(await lines(/^Paused Checkout errors/), "no detail: state, name, rule only").toEqual(["Paused", "Checkout errors", "Above 2% · every hour · 1 webhook"]);
+    const withReason = await lines(/^Paused Signups slow/);
+    expect(withReason.length, "state, name, rule, reason").toBe(4);
+    expect(withReason[3]).toBe("Creator's token revoked");
+    await close(p);
+  });
+
+  it("AlertItem: the rule line says where it goes in words (1 address, 1 webhook / 1 webhook)", async () => {
+    const p = await open("alertspanel--items");
+    const t = (await story(p).textContent())!;
+    expect(t).toContain("Above 3% · every 15 min · 1 address, 1 webhook");
+    expect(t).toContain("Above 2% · every hour · 1 webhook");
+    await close(p);
+  });
+
+  const SENDS: Record<string, string[]> = {
+    "alertrow--alerts": ["1 address and 1 webhook", "3 addresses", "2 addresses", "1 address"],
+    "alertrow--reports": ["2 addresses and 1 webhook", "4 addresses", "1 address", "1 address"],
+  };
+  for (const [id, words] of Object.entries(SENDS))
+    it(`Sends to in words (${id}): the cell's words are singular or plural, addresses first, joined by " and "`, async () => {
+      const p = await open(id);
+      const sends = await p.getByRole("table").first().getByRole("row").evaluateAll((rows) =>
+        rows.slice(1).map((r) => { const c = r.querySelectorAll("td"); return (c[c.length - 2]?.textContent ?? "").trim(); }));
+      expect(sends.length).toBe(words.length);
+      for (let i = 0; i < words.length; i++) expect(sends[i], `row ${i + 1}`).toContain(words[i]);
+      await close(p);
+    });
 
   const HEADERS: Record<string, string[]> = {
     "alertrow--alerts": ["State", "Alert", "Condition", "Last value", "Checks", "Sends to"],
