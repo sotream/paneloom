@@ -156,20 +156,12 @@ describe("deploy-guide: references resolve (the variables)", () => {
   const named = [...new Set([...guide.matchAll(/\b([A-Z][A-Z0-9]*_[A-Z0-9_]+)\b/g)].map((m) => m[1]!))];
   // shell variables the reader sets for one command (`$GHCR_TOKEN | docker login`, `${DB_PASSWORD}` in a URL); not read by the service
   const SHELL = ["GHCR_TOKEN", "DB_PASSWORD"];
-  // the Compose file's own interpolation variables (deploy/compose.yaml), which it maps to AUTH_TOKEN, SECRET_KEY and PUBLIC_URL
-  const COMPOSE = ["PANELOOM_AUTH_TOKEN", "PANELOOM_SECRET_KEY", "PANELOOM_PUBLIC_URL"];
 
-  it("every variable of the service the guide names is documented in docs/configuration.md", () => {
-    const service = named.filter((v) => !SHELL.includes(v) && !COMPOSE.includes(v));
-    expect(service.length).toBeGreaterThan(5);
-    for (const v of service) expect(configuration, v).toContain(`\`${v}\``);
-  });
-
-  // deploy-guide "References resolve": "each variable is documented in docs/configuration.md". The Compose variables are
-  // explained in the guide and in deploy/compose.yaml, not in docs/configuration.md. Reported; the two shell variables are
-  // the reader's own and not counted.
-  it.fails("BUG (docs): the Compose variables PANELOOM_AUTH_TOKEN, PANELOOM_SECRET_KEY and PANELOOM_PUBLIC_URL that the guide names are not in docs/configuration.md", () => {
-    for (const v of COMPOSE.filter((x) => named.includes(x))) expect(configuration, v).toContain(`\`${v}\``);
+  it("every variable the guide names (the service's and the Compose file's) is documented in docs/configuration.md", () => {
+    const vars = named.filter((v) => !SHELL.includes(v));
+    expect(vars.length).toBeGreaterThan(5);
+    expect(vars, "the Compose variables are among them").toEqual(expect.arrayContaining(["PANELOOM_AUTH_TOKEN", "PANELOOM_SECRET_KEY", "PANELOOM_PUBLIC_URL"]));
+    for (const v of vars) expect(configuration, v).toContain(`\`${v}\``);
   });
 });
 
