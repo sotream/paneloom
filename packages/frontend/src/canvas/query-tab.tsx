@@ -4,7 +4,7 @@ import { queryDetails } from "@paneloom/catalog/describe-query";
 import { choiceRows } from "@paneloom/catalog/reading";
 import { Button, ChoiceSource, CopyButton, Notice } from "@paneloom/design-system";
 import { isAbort, type ExportedFile } from "../api.js";
-import { useCan, useEnv } from "../env.js";
+import { useCanEdit, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import {
   CHANGE_BUTTON,
@@ -66,7 +66,7 @@ export function QueryTab({
   focusPeriod?: number;
 }) {
   const { api } = useEnv();
-  const editor = useCan("editor");
+  const editor = useCanEdit();
   const [sources] = useLoad((signal) => api.listSources(signal), []);
   const shown = withAppliedPeriod(widget, result);
   const details = queryDetails(shown.query);

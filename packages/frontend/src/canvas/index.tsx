@@ -4,7 +4,7 @@ import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, dataSpanText, emptyTitle, periodOf, periodOutsideData } from "@paneloom/catalog/describe-query";
 import { LineChart } from "./line-chart.js";
 import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, QUERY_CANCELLED, cancelledDetail, dataCovers, dataCoversSpan, periodReadAs } from "../messages.js";
-import { useCan, useEnv } from "../env.js";
+import { useCanEdit, useEnv } from "../env.js";
 import { useMedia, useTopbarHeight, useWidth } from "../hooks.js";
 import { pushFrom } from "../chat/model.js";
 import type { DashboardRecord, RequestFilter, RunResult } from "../types.js";
@@ -354,7 +354,7 @@ function WidgetFrame({
   onCancel: () => void;
 }) {
   const title = titleOf(widget);
-  const editor = useCan("editor");
+  const editor = useCanEdit();
   const [table, setTable] = useState(false);
   // view state, not stored: has the first draw of this widget's chart played
   const drawn = useRef(false);

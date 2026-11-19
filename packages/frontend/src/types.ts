@@ -17,6 +17,43 @@ export interface SourceView {
   dataset?: { table: string; rowCount: number; columns: unknown[] };
   /** `{ estimate: false }` when the query cost guard is on and this source cannot be estimated; absent otherwise. */
   capabilities?: { estimate: false };
+  /** `GET /sources` rows: the source is restricted. */
+  restricted?: boolean;
+  /** `GET /sources/{id}`: the mode and the caller's own level (`admin` for an admin, else `use`); never the grant list. */
+  access?: { mode: AccessMode; level: "use" | "admin" };
+}
+
+export type AccessMode = "open" | "restricted";
+/** What a person may do with a dashboard: read it, change it, change who has access. */
+export type DashboardLevel = "view" | "edit" | "manage";
+const LEVELS: DashboardLevel[] = ["view", "edit", "manage"];
+/** The caller's own access to a dashboard, from `GET /dashboards/{id}`. */
+export interface DashboardAccess {
+  mode: AccessMode;
+  level: DashboardLevel;
+}
+/**
+ * Whether `access` reaches `min`. An answer without `access` (an older server) counts as reaching it: the server enforces the level, the app only hides what would be refused.
+ */
+export const atLeast = (access: Pick<DashboardAccess, "level"> | undefined, min: DashboardLevel): boolean => access === undefined || LEVELS.indexOf(access.level) >= LEVELS.indexOf(min);
+
+export type PrincipalKind = "user" | "group" | "token";
+export interface Grant {
+  id: string;
+  principal: { kind: PrincipalKind; id: string; label: string };
+  level: DashboardLevel | "use";
+  createdAt: string;
+  createdBy: { label: string };
+}
+/** `GET /dashboards/{id}/grants` and `GET /sources/{id}/grants`. */
+export interface GrantList {
+  mode: AccessMode;
+  grants: Grant[];
+}
+/** A person from `GET /people`: an id and a label, never an email address. */
+export interface Person {
+  id: string;
+  label: string;
 }
 
 /** What replacing the file of a CSV source would do, from `POST /sources/{id}/csv/preview` (and the `preview` of `409 widgets_affected`). */
@@ -66,10 +103,14 @@ export interface DashboardRecord {
   dashboard: Dashboard;
   /** Only in the answer of `GET /dashboards/{id}`: any version has held a widget, so the source can no longer change. */
   sourceLocked?: boolean;
+  /** The caller's own mode and level on the dashboard. */
+  access?: DashboardAccess;
 }
 
 /** One line of `GET /dashboards`: no widgets' titles, queries or data, only where each widget sits. */
-export interface DashboardSummary extends Omit<DashboardRecord, "dashboard" | "sourceLocked"> {
+export interface DashboardSummary extends Omit<DashboardRecord, "dashboard" | "sourceLocked" | "access"> {
+  /** The dashboard is restricted (a list row carries no level). */
+  restricted?: boolean;
   layout: { x: number; y: number; w: number; h: number; type: string }[];
   widgetCount: number;
 }

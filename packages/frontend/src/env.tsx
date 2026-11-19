@@ -1,6 +1,6 @@
 import { createContext, useContext } from "react";
 import type { Api } from "./api.js";
-import { ROLE_ORDER, type Me, type Role } from "./types.js";
+import { ROLE_ORDER, atLeast, type DashboardAccess, type Me, type Role } from "./types.js";
 
 export interface Env {
   api: Api;
@@ -29,4 +29,13 @@ export function useEnv(): Env {
 export function useCan(min: Role): boolean {
   const { me } = useEnv();
   return me === undefined || ROLE_ORDER.indexOf(me.role) >= ROLE_ORDER.indexOf(min);
+}
+
+/** The caller's access to the dashboard that the page shows; unset where no dashboard is shown or the server did not say. */
+export const AccessContext = createContext<DashboardAccess | undefined>(undefined);
+
+/** Whether the person may change the dashboard on screen: the role is `editor` or above and the level on it is at least `edit`. Layered on `useCan`: the role stays the ceiling. */
+export function useCanEdit(): boolean {
+  const editor = useCan("editor");
+  return editor && atLeast(useContext(AccessContext), "edit");
 }
