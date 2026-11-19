@@ -14,7 +14,7 @@ export const operations: Doc = {
   },
   "/api/v1/sources/test": {
     post: {
-      summary: "Admin: try a connection and store nothing. The fields only (type? postgres, the default, or mysql; host, database, user, password, port?, sslmode?, schema? for postgres, caCertificate?); 200 { ok, tables, truncated? } or 422 with reason (and plugin for auth_unsupported); limited per actor and over all actors",
+      summary: "Admin: try a connection and store nothing. The fields only (type? postgres, the default, or mysql; host, database, user, password, port?, sslmode?, schema? for postgres, caCertificate?); 200 { ok, tables, truncated?, capabilities? } (capabilities { estimate: false } when the cost guard is on and the source cannot be estimated) or 422 with reason (and plugin for auth_unsupported); limited per actor and over all actors",
       body: ["host", "database", "user", "password", "type?", "port?", "schema?", "sslmode?", "caCertificate?"], codes: [200, 400, 403, 413, 415, 422, 429, ...err],
     },
   },
@@ -37,8 +37,8 @@ export const operations: Doc = {
   },
   "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source; samples above 0 need editor or admin and the setting Send sample values", query: ["samples?"], codes: [200, 400, 403, 404, 502, ...err] } },
   "/api/v1/settings": {
-    get: { summary: "Read settings and where data goes; for an editor or an admin also jobs { email { available, allowedDomains }, webhooks { available, allowedHosts }, minPeriodMinutes } (what the server can send; no SMTP host, credential or sender), absent for a viewer", codes: [200, ...err] },
-    put: { summary: "Admin: change settings; the answer is the GET body with jobs; jobs in the body is 400 (unknown key)", body: ["includeSamples", "redactColumns", "categoryValues"], codes: [200, 400, 413, 415, ...err] },
+    get: { summary: "Read settings and where data goes; redactColumns for an admin only, absent for an editor or a viewer; for an editor or an admin also jobs { email { available, allowedDomains }, webhooks { available, allowedHosts }, minPeriodMinutes } (what the server can send; no SMTP host, credential or sender), absent for a viewer", codes: [200, ...err] },
+    put: { summary: "Admin: change settings; the answer is the GET body with redactColumns and jobs; jobs in the body is 400 (unknown key)", body: ["includeSamples", "redactColumns", "categoryValues"], codes: [200, 400, 413, 415, ...err] },
   },
   "/api/v1/alerts": {
     get: { summary: "Editor: list alerts, newest first, as { alerts, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok, triggered or error, enabled? true or false); the alert view carries no groups and no role of its creator; disabledReason null, manual, creator_token_revoked, access_lost or invalid_schedule; read-only failedChecks (the failed checks in a row), dashboardTitle and widget { title, component, display { format, decimals, unit, currency } } or null when the widget is gone, read from the store with no source statement", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
@@ -125,7 +125,7 @@ export const operations: Doc = {
     post: { summary: "Generate a dashboard from a request", body: ["sourceId", "request", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
   },
   "/api/v1/dashboards/{id}/grants": {
-    get: { summary: "Editor with manage on the dashboard: { mode, grants: [{ id, principal: { kind, id, label }, level, createdAt, createdBy: { label } }] }", codes: [200, 403, 404, ...err] },
+    get: { summary: "Editor with manage on the dashboard: { mode, grants: [{ id, principal: { kind, id, label }, level, effectiveLevel, createdAt, createdBy: { label } }] }; effectiveLevel is the level after the role ceiling, null when the grant gives nothing", codes: [200, 403, 404, ...err] },
     post: { summary: "Editor with manage: grant principal { kind user, group or token, id } the level view, edit or manage; 201, or 200 when it changed the principal's existing grant; 403 for one's own grant or a level above one's own", body: ["principal", "level"], codes: [200, 201, 400, 403, 404, 413, 415, ...err] },
   },
   "/api/v1/dashboards/{id}/grants/{grantId}": { delete: { summary: "Editor with manage: revoke a grant; 404 grant_not_found for a grant of another dashboard, 403 for one's own grant or the owner's", codes: [204, 403, 404, ...err] } },
@@ -140,7 +140,7 @@ export const operations: Doc = {
   "/api/v1/sources/{id}/access": {
     patch: { summary: "Admin: set the source open or restricted; restricted is 409 dashboards_open with { dashboards: [{ id, title, jobs }], jobs } while a dashboard of it is open, unless restrictDashboards is true, which restricts them in the same transaction (one audit entry each)", body: ["mode", "restrictDashboards?"], codes: [200, 400, 403, 404, 409, 413, 415, ...err] },
   },
-  "/api/v1/people": { get: { summary: "Editor: people who signed in, as { people: [{ id, label }] } (at most 20, label contains q; never an email address)", query: ["q?"], codes: [200, 400, 403, ...err] } },
+  "/api/v1/people": { get: { summary: "Editor: people who signed in, as { people: [{ id, label, role }] } (at most 20, label contains q; role is viewer, editor, admin or null; never an email address)", query: ["q?"], codes: [200, 400, 403, ...err] } },
   "/api/v1/runs": { get: { summary: "Read the audit log", query: ["limit?", "before?", "dashboardId?", "kind?"], codes: [200, 400, ...err] } },
   "/api/v1/openapi.json": { get: { summary: "This document", codes: [200] } },
 };

@@ -21,7 +21,7 @@ const UNTITLED = "Untitled dashboard";
  * last used (the first one the first time), puts the address of the new one in place and leaves the panel to say what to do next; while the dashboard has no widget its
  * source may be changed (the same dashboard moves; the server fixes the source once a widget has been).
  */
-export function Dashboard({ id }: { id?: string }) {
+export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a widget's alerts. */ alerts?: { widgetId: string; alertId?: string } | undefined }) {
   const { api, replace, now } = useEnv();
   const editor = useCan("editor");
   const [sources, reloadSources] = useLoad((s) => api.listSources(s), []);
@@ -246,6 +246,7 @@ export function Dashboard({ id }: { id?: string }) {
               hoverId={hoverId}
               washed={washed}
               filtersRef={chosenFilters}
+              alertsLink={alerts}
               onAsk={(widgetId, text) => {
                 setScopeId(widgetId);
                 setDraft((d) => ({ text, n: (d?.n ?? 0) + 1 }));

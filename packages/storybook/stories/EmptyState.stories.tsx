@@ -58,3 +58,6 @@ export const SourcesNoAccess: Story = {
     </EmptyState>
   ),
 };
+
+/** `page="alerts"`: the Alerts page with no alert and no report: the bell in the 48 px tile, the heading, the body and "Open dashboards" (secondary). */
+export const Alerts: Story = { render: () => <EmptyState page="alerts" onAction={() => undefined} /> };

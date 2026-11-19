@@ -129,7 +129,7 @@ export class OidcRuntime {
   }
 
   /** Routes of the sign-in flow. They exist only in `oidc` mode. */
-  register(app: FastifyInstance, log: Log, onSignIn?: (id: string, label: string) => Promise<void>): void {
+  register(app: FastifyInstance, log: Log, onSignIn?: (id: string, label: string, role: AccessRole) => Promise<void>): void {
     const cfg = this.config;
     const page = (reply: FastifyReply, status: number, text: string) =>
       reply
@@ -175,7 +175,7 @@ export class OidcRuntime {
       // a session with no role is kept on purpose: the app shows "No access" instead of a sign-in loop; the API answers 403 to everything
       if (role === "none") log.warn({ actor: this.userId(claims) }, "signed in with no role: no access");
       // the directory of the grant picker; a failure never fails the sign-in
-      await onSignIn?.(this.userId(claims), this.labelOf(claims)).catch(() => log.warn("the person could not be recorded"));
+      await onSignIn?.(this.userId(claims), this.labelOf(claims), role).catch(() => log.warn("the person could not be recorded"));
       return reply.header("set-cookie", this.sessionCookie(claims, role, log)).redirect("/", 302);
     });
 

@@ -289,7 +289,7 @@ describe("the app-shell pages in the browser", () => {
       expect(order).toEqual({ back: true, backText: "Dashboards", backIcon: true, actionsRight: true });
       expect(await text(ed.page.getByRole("main"))).toContain(`CRM · ${D.widgets.length} widgets · Updated just now`);
       await ed.page.getByRole("button", { name: "Dashboard actions" }).click();
-      expect(await menuItems(ed.page)).toEqual(["Rename", "Duplicate", "Copy link", "Copy for AI", "Version history", "---", "Delete dashboard"]);
+      expect(await menuItems(ed.page)).toEqual(["Copy link", "Copy for AI", "Email report…", "---", "Rename", "Duplicate", "Version history", "---", "Delete dashboard"]);
       await ed.page.keyboard.press("Escape");
       await ed.page.locator("main a[href='#/dashboards']").first().click();
       await ed.page.waitForURL(/#\/dashboards$/);
@@ -298,7 +298,7 @@ describe("the app-shell pages in the browser", () => {
       await ed.context.close();
       const vw = await open(`#/dashboards/${id}`, { role: "viewer" });
       await vw.page.getByRole("button", { name: "Dashboard actions" }).click();
-      expect(await menuItems(vw.page)).toEqual(["Copy link", "Copy for AI", "Version history"]);
+      expect(await menuItems(vw.page)).toEqual(["Copy link", "Copy for AI", "---", "Version history"]);
       await vw.context.close();
     });
   });

@@ -26,6 +26,7 @@ import {
   CURRENCY_OTHERS,
   CURRENCY_SAVE_FAILED,
   DATABASE_EMPTY,
+  DATABASE_HINT_MYSQL,
   DATABASE_INVALID,
   errorText,
   GENERIC,
@@ -54,7 +55,7 @@ import type { SourceView } from "../types.js";
 import { nameFromFile } from "../source-name.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { ReplaceFile } from "./ReplaceFile.js";
-import { DatabaseIcon, EmptyState, PlusIcon, SourceCard, TrashIcon } from "@paneloom/design-system";
+import { DatabaseIcon, EmptyState, PlusIcon, SegmentedControl, SourceCard, TrashIcon } from "@paneloom/design-system";
 import { sourceMeta } from "../source-meta.js";
 import { Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
 
@@ -331,12 +332,19 @@ const FIELD_OF_PATH: Record<string, { key: "name" | "host" | "port" | "database"
   "/schema": { key: "schema", text: SCHEMA_INVALID, advanced: true },
   "/caCertificate": { key: "ca", text: CA_INVALID, advanced: true },
 };
-const PORT_DEFAULT = "5432";
+/** The engines of the Connect dialog: the Type option, the title and the port the Port field holds until a port is typed. */
+const ENGINES = {
+  postgres: { label: "PostgreSQL", title: "Connect PostgreSQL", port: "5432" },
+  mysql: { label: "MySQL or MariaDB", title: "Connect MySQL or MariaDB", port: "3306" },
+} as const;
+type Engine = keyof typeof ENGINES;
+const ENGINE_OPTIONS = (Object.keys(ENGINES) as Engine[]).map((value) => ({ value, label: ENGINES[value].label }));
 
 type Result = { tone: "success" | "warning" | "error"; title: string; text: string; extra?: string };
 
 function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
+  const [type, setType] = useState<Engine>("postgres");
   const [ssl, setSsl] = useState("");
   const [currency, setCurrency] = useState("");
   const [advanced, setAdvanced] = useState(false);
@@ -345,10 +353,18 @@ function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDo
   // where focus goes after the render that follows a request: a field's `name`, or the pressed button (`test`, `connect`)
   const [focus, setFocus] = useState<{ to: string; n: number }>();
   const caShown = ssl === "" || ssl === "verify-full";
-  const f = useFormPolicy({ name: NAME_RULE, ...BASE_RULES, ...(caShown && { ca: CA_RULE }) }, { name: "", host: "", port: PORT_DEFAULT, database: "", user: "", password: "", schema: "", ca: "" });
+  const f = useFormPolicy({ name: NAME_RULE, ...BASE_RULES, ...(caShown && { ca: CA_RULE }) }, { name: "", host: "", port: ENGINES.postgres.port, database: "", user: "", password: "", schema: "", ca: "" });
   const running = useRef<AbortController | undefined>(undefined);
   // a typed value or a chosen option: a click on the scrim then does not close the dialog (and lose it)
-  const dirty = ssl !== "" || currency !== "" || Object.entries(f.values).some(([k, v]) => v !== (k === "port" ? PORT_DEFAULT : ""));
+  const dirty = ssl !== "" || currency !== "" || Object.entries(f.values).some(([k, v]) => v !== (k === "port" ? ENGINES[type].port : ""));
+  const pg = type === "postgres";
+
+  /** Another type: the title and the fields follow, nothing typed changes; the Port field follows only while it holds the default of the old type. */
+  const chooseType = (next: Engine) => {
+    setResult(undefined);
+    if (f.values.port === ENGINES[type].port) f.set("port", ENGINES[next].port);
+    setType(next);
+  };
 
   // Cancel, Escape and Close end a test that is still running
   useEffect(() => () => running.current?.abort(), []);
@@ -363,16 +379,16 @@ function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDo
     return { ...p, name: k === "ca" ? "caCertificate" : k, onChange: (e: Parameters<typeof p.onChange>[0]) => (setResult(undefined), p.onChange(e)) };
   };
 
-  const fields = (): ConnectionFields & { type: "postgres" } => {
+  const fields = (): ConnectionFields & { type: Engine } => {
     const v = f.values;
     return {
-      type: "postgres",
+      type,
       host: v.host,
       port: Number(v.port),
       database: v.database,
       user: v.user,
       password: v.password,
-      ...(v.schema ? { schema: v.schema } : {}),
+      ...(pg && v.schema ? { schema: v.schema } : {}),
       ...(ssl ? { sslmode: ssl as NonNullable<ConnectionFields["sslmode"]> } : {}),
       ...(caShown && v.ca.trim() !== "" ? { caCertificate: v.ca } : {}),
     };
@@ -438,20 +454,21 @@ function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDo
 
   const sslHint = SSL_MODES.find((m) => m.value === ssl)?.hint;
   return (
-    <Dialog type="connect" title="Connect PostgreSQL" dirty={dirty} onClose={onCancel}>
+    <Dialog type="connect" title={ENGINES[type].title} dirty={dirty} onClose={onCancel}>
       <form ref={f.form} noValidate onSubmit={(e) => void connect(e)}>
+        <SegmentedControl label="Type" options={ENGINE_OPTIONS} value={type} disabled={!!busy} onChange={(v) => chooseType(v as Engine)} />
         <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...field("name")} />
         <div className="field-row">
           <TextInput label="Host" required {...field("host")} />
           <TextInput label="Port" required inputMode="numeric" {...field("port")} />
         </div>
-        <TextInput label="Database" required {...field("database")} />
+        <TextInput label="Database" required {...(!pg && { help: DATABASE_HINT_MYSQL })} {...field("database")} />
         <TextInput label="User" required help={USER_HINT} {...field("user")} />
         <PasswordInput label="Password" required autoComplete="off" noun="password" {...field("password")} />
         <details className="advanced" open={advanced} onToggle={(e) => setAdvanced(e.currentTarget.open)}>
           <summary className="pl-t-control">Advanced</summary>
           <div className="advanced__fields">
-            <TextInput label="Schema" optional help={SCHEMA_HINT} {...field("schema")} />
+            {pg && <TextInput label="Schema" optional help={SCHEMA_HINT} {...field("schema")} />}
             <SelectInput label="SSL mode" help={sslHint} name="sslmode" value={ssl} onChange={(e) => (setResult(undefined), setSsl(e.target.value))}>
               {SSL_MODES.map((m) => (
                 <option key={m.value} value={m.value}>

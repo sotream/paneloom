@@ -6,7 +6,9 @@ export interface SourceView {
   id: string;
   key: string;
   name: string;
-  type: "postgres" | "csv";
+  type: "postgres" | "mysql" | "csv";
+  /** A `mysql` source: the server the account check found. */
+  flavor?: "mysql" | "mariadb";
   /** An ISO 4217 code that formats the money values of the source's widgets, or null. */
   currency: string | null;
   createdAt: string;
@@ -82,7 +84,8 @@ export interface SchemaView {
 
 export interface SettingsView {
   includeSamples: boolean;
-  redactColumns: string[];
+  /** An admin only: absent for an editor or a viewer (settings-redact-role). */
+  redactColumns?: string[];
   categoryValues: boolean;
   model: {
     provider: string;
@@ -92,6 +95,15 @@ export interface SettingsView {
     allowRemote: boolean;
     model: string;
   };
+  /** What the server can send (alerts-ui): editors and admins only. */
+  jobs?: JobsSettings;
+}
+
+/** The `jobs` block of `GET /settings` (alerts-ui). */
+export interface JobsSettings {
+  email: { available: boolean; allowedDomains: string[] };
+  webhooks: { available: boolean; allowedHosts: string[] };
+  minPeriodMinutes: number;
 }
 
 export interface DashboardRecord {
