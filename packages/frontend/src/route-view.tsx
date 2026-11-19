@@ -51,7 +51,8 @@ export function RouteView({ routeKey, children }: { routeKey: string; children: 
   }, [phase]);
   return (
     <div className="route-view" data-phase={phase}>
-      <Fragment key={epoch}>{leaving ? last.current : children}</Fragment>
+      {/* a new `shown` is a new mount even when a return to the page on screen arrives in the batch in which its exit ended (the page was then never replaced, and would not take focus) */}
+      <Fragment key={`${epoch}:${shown}`}>{leaving ? last.current : children}</Fragment>
     </div>
   );
 }

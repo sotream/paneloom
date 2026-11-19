@@ -1,6 +1,6 @@
 /**
  * Layout check of the dashboard canvas: the built frontend (`packages/frontend/dist`) is served from 127.0.0.1 with a fake API, a dashboard of every widget kind is
- * opened in Chromium at four widths in the light and the dark theme, and every widget is measured. Offline: any other origin fails the run.
+ * opened in Chromium at seven widths (1800 to 320 px) in the light and the dark theme, and every widget is measured. Offline: any other origin fails the run.
  *
  * What must hold (it did not, three times): in the 12-column grid a widget is exactly `h` row units high (`h * row-unit + (h - 1) * gutter`) whatever it holds, so a long table, a note
  * under a chart or a wide note on a card never makes its row, and the widgets beside it, taller; and at every width nothing inside a widget sticks out past its edges.
@@ -46,7 +46,7 @@ const CHAT = {
 };
 const record = { id: ID, sourceId: "src", title: "Layout", version: 1, updatedAt: "2026-03-26T00:00:00.000Z", dashboard: { version: 2, title: "Layout", widgets: WIDGETS } };
 
-const WIDTHS = [1800, 1440, 1280, 1024, 800];
+const WIDTHS = [1800, 1440, 1280, 1024, 800, 640, 320];
 const STATES = ["open", "collapsed"] as const;
 const THEMES = ["light", "dark"] as const;
 /** Widths at which the grid has 12 columns: the canvas is at least this wide. The runner reads it from the grid itself, not from this list. */
@@ -93,7 +93,8 @@ async function panelProblems(page: import("playwright-core").Page, where: string
   // the inspector: beside the canvas while it keeps 600 px (the six-column grid), else over it
   const before = (await page.locator(".canvas").boundingBox())?.width ?? 0;
   await page.getByRole("button", { name: "Show query for Leads per week", exact: true }).click();
-  const inspector = page.getByRole("complementary", { name: "Leads per week", exact: true });
+  // below 640 px the inspector is a modal dialog (sheet), from 640 px a complementary region (widget-inspector spec)
+  const inspector = page.getByRole(width < 640 ? "dialog" : "complementary", { name: "Leads per week", exact: true });
   await inspector.waitFor();
   await page.waitForTimeout(100);
   const canvasAfter = (await page.locator(".canvas").boundingBox())?.width ?? 0;
