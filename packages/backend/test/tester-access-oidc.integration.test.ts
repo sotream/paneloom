@@ -62,7 +62,9 @@ afterAll(async () => {
 });
 
 describe("a very large group claim", () => {
-  beforeAll(() => start(), 120_000);
+  // one start for the block: the role group sorts last so the role must come from the full claim; a second cold start
+  // inside the test raced the 15 s readiness wait under load
+  beforeAll(() => start({ OIDC_ROLE_MAP: "viewer=eng,editor=zzzz-analytics,admin=platform" }), 120_000);
 
   it("200 groups of 100 characters (plus blanks and an over-long one): sign-in works, the cookie is under 4 096 bytes, one warning with the counts, and the role still comes from the whole claim", async () => {
     const pad = (i: number) => `g${String(i).padStart(3, "0")}-`.padEnd(100, "x");
@@ -75,7 +77,6 @@ describe("a very large group claim", () => {
       if (kept.length === 32 || JSON.stringify([...kept, g]).length > 2400) break;
       kept.push(g);
     }
-    await start({ OIDC_ROLE_MAP: "viewer=eng,editor=zzzz-analytics,admin=platform" });
     const mark = s!.proc.stdout().length + s!.proc.stderr().length;
     const r = await signIn({ sub: "pt-big", name: "Big Claim", groups });
     expect(r.callback.status).toBe(302);
