@@ -403,11 +403,13 @@ describe("replace", () => {
 
 describe("races (the test holds the source row lock)", () => {
   /** Locks the source row in a transaction of its own until `release` is called. */
-  const holdRow = async (id: string) => {
+  /** Holds the source row in a transaction of the test. `SHARE` still makes a replacement (FOR UPDATE) wait, and lets a
+   *  dashboard create through: since per-resource-access 1e-b a create takes FOR SHARE on the source row (design 18). */
+  const holdRow = async (id: string, mode: "NO KEY UPDATE" | "SHARE" = "NO KEY UPDATE") => {
     const c = new pg.Client({ connectionString: DATABASE_URL });
     await c.connect();
     await c.query("BEGIN");
-    await c.query("SELECT 1 FROM sources WHERE id = $1 FOR NO KEY UPDATE", [id]);
+    await c.query(`SELECT 1 FROM sources WHERE id = $1 FOR ${mode}`, [id]);
     return {
       release: async () => {
         await c.query("COMMIT");
@@ -441,7 +443,8 @@ describe("races (the test holds the source row lock)", () => {
     await dash(src, "First", [kpi(src, "f1", "F1", [SUM_AMOUNT])]);
     const file = "id,region\n1,n\n";
     expect((await preview(src.id, file)).body.affected).toBe(1);
-    const lock = await holdRow(src.id);
+    // the replacement waits before it takes its lock; the new dashboard is saved in that window
+    const lock = await holdRow(src.id, "SHARE");
     const pending = put(src.id, file, "?affected=1");
     await waitFor(async () => (await waiters()) >= 1, 20_000);
     await dash(src, "Second", [kpi(src, "f2", "F2", [SUM_AMOUNT])]);

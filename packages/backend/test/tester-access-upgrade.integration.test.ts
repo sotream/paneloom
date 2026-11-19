@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createFixtures, KEY, startService, TOKEN, type Service } from "./api-harness.js";
+import { createFixtures, KEY, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 import { DATABASE_URL, freePort, resetDatabase, spawnCli, withClient } from "./helpers.js";
 
 /*
@@ -143,15 +143,40 @@ describe("migration 0017 on a store at 0016", () => {
 });
 
 describe("RESOURCE_ACCESS_DEFAULT at start-up", () => {
-  it("private is a configuration error naming the variable; restricted is refused until it is supported", async () => {
-    for (const [value, re] of [["private", /RESOURCE_ACCESS_DEFAULT/], ["restricted", /RESOURCE_ACCESS_DEFAULT=restricted is not supported yet/]] as const) {
-      const p = spawnCli(["serve"], { DATABASE_URL, PORT: String(await freePort()), AUTH_TOKEN: TOKEN, SECRET_KEY: KEY, OLLAMA_HOST: "http://127.0.0.1:9", OLLAMA_MODEL: "m", RESOURCE_ACCESS_DEFAULT: value });
-      // a service that does not refuse would keep running: stop it after 15 s, so the test fails without an orphan
-      const guard = setTimeout(() => p.child.kill("SIGKILL"), 15_000);
-      const code = await p.exit;
-      clearTimeout(guard);
-      expect(code, value).not.toBe(0);
-      expect(p.stderr() + p.stdout(), value).toMatch(re);
-    }
+  it("private is a configuration error that names the variable", async () => {
+    const p = spawnCli(["serve"], { DATABASE_URL, PORT: String(await freePort()), AUTH_TOKEN: TOKEN, SECRET_KEY: KEY, OLLAMA_HOST: "http://127.0.0.1:9", OLLAMA_MODEL: "m", RESOURCE_ACCESS_DEFAULT: "private" });
+    // a service that does not refuse would keep running: stop it after 15 s, so the test fails without an orphan
+    const guard = setTimeout(() => p.child.kill("SIGKILL"), 15_000);
+    const code = await p.exit;
+    clearTimeout(guard);
+    expect(code).not.toBe(0);
+    expect(p.stderr() + p.stdout()).toMatch(/RESOURCE_ACCESS_DEFAULT/);
   }, 60_000);
+
+  it("Restricted by default (1e-b): the service starts; an editor's new dashboard is restricted with the editor as owner and other editors do not see it; an admin's new source is restricted with no grant", async () => {
+    const r = await startService({ RESOURCE_ACCESS_DEFAULT: "restricted" }, { reset: false });
+    try {
+      const tk: Record<string, { token: string; id: string }> = {};
+      for (const name of ["ed1", "ed2"]) {
+        const t = await r.api("POST", "/api/v1/tokens", { name: `pt-def-${name}`, role: "editor", expiresInDays: 1 });
+        tk[name] = { token: t.body.token, id: t.body.id };
+      }
+      const src = await r.api("POST", "/api/v1/sources", { name: "pt default src", key: "pt_default_src", type: "postgres", url: SRC_URL, schema: "crm" });
+      expect(src.status, JSON.stringify(src.body)).toBe(201);
+      expect((await q("SELECT access FROM sources WHERE id = $1", [src.body.id]))[0].access).toBe("restricted");
+      expect((await r.api("GET", `/api/v1/sources/${src.body.id}`, undefined, { token: tk.ed1!.token })).status, "no grant on the new source").toBe(404);
+      // an open source for the dashboard: made restricted by the default, then opened by the admin
+      const src2 = await r.api("POST", "/api/v1/sources", { name: "pt default open", key: "pt_default_open", type: "postgres", url: SRC_URL, schema: "crm" });
+      expect((await r.api("PATCH", `/api/v1/sources/${src2.body.id}/access`, { mode: "open" })).status).toBe(200);
+      const open = { id: src2.body.id as string };
+      const key = src2.body.key;
+      const d = await r.api("POST", "/api/v1/dashboards", { sourceId: open.id, dashboard: { version: 2, title: "pt default dash", widgets: [] } }, { token: tk.ed1!.token });
+      expect(d.status, `${key} ${JSON.stringify(d.body).slice(0, 200)}`).toBe(201);
+      expect((await q("SELECT access, owner_id, owner_kind FROM dashboards WHERE id = $1", [d.body.id]))[0]).toEqual({ access: "restricted", owner_id: tk.ed1!.id, owner_kind: "token" });
+      expect((await r.api("GET", `/api/v1/dashboards/${d.body.id}`, undefined, { token: tk.ed1!.token })).status).toBe(200);
+      expect((await r.api("GET", `/api/v1/dashboards/${d.body.id}`, undefined, { token: tk.ed2!.token })).status).toBe(404);
+    } finally {
+      await r.stop();
+    }
+  }, 120_000);
 });
