@@ -157,7 +157,9 @@ describe("scripts/check-image.sh labels", () => {
     expect(r.status).toBe(1);
     expect(r.stderr).toContain("label version is not 0.0.0-dev");
   });
-  it("with all three EXPECT_* it passes only for those labels", () => {
+  // Five runs of the script, each about 30 processes (a stub docker, a bash and two jq per inspect), so 1.2 s idle and
+  // 4 s on a loaded machine: the 5 s default is too tight for the count, hence the longer limit for this test only.
+  it("with all three EXPECT_* it passes only for those labels", { timeout: 30_000 }, () => {
     expect(run(relLabels, release).stdout).toContain("ok  labels");
     for (const [v, name] of [["EXPECT_VERSION", "version"], ["EXPECT_REVISION", "revision"], ["EXPECT_CREATED", "created"]] as const) {
       const r = run(relLabels, { ...release, [v]: "other" });
