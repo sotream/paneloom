@@ -44,7 +44,7 @@ Dependency order: `1 -> 2 -> 3`; `4` with each of `1` to `3`; `5` after `2`.
 - [x] 4.2 `docs/security.md`: "Sign-in and roles" (roles are the ceiling; open and restricted; who may grant; the stale-session statements; the job rule); "What is not here yet" keeps only what remains
 - [x] 4.3 `docs/threat-model.md`: the rows of the design and the "Not covered" statements; each row names its test
 - [x] 4.4 `docs/configuration.md` (`RESOURCE_ACCESS_DEFAULT`, `OIDC_GROUP_CLAIM`), `docs/operations.md` (the metric, the log line, the migration and how to check it), `docs/upgrade.md` (everything stays `open`; the steps to restrict), `docs/ui.md`, `CHANGELOG.md` (done in slice 1g; the `docs/configuration.md` rows are in the slice 1e-b pull request)
-- [ ] 4.5 `docs/spec.md`: the roadmap line and section 6 (one sentence: roles are the ceiling, access per resource); only when the owner approves the wording, and in the pull request that lands the backend
+- [x] 4.5 `docs/spec.md`: the roadmap line and section 6 (one sentence: roles are the ceiling, access per resource); only when the owner approves the wording, and in the pull request that lands the backend
 - [x] 4.6 `docs/spec.md` and the docs check that every `docs/` link and `openspec` reference still resolves (the existing docs test)
 
 ## 5. Tester note
