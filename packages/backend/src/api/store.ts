@@ -80,6 +80,8 @@ export type DashboardRow = {
   access: "open" | "restricted";
   owner_id: string | null;
   owner_kind: string | null;
+  /** The caller's own level, set by `findDashboard` only (the view's `access.level`). */
+  level?: DashboardLevel;
 };
 
 /**
@@ -115,7 +117,7 @@ export async function findDashboard(db: Db, id: string, by: { actor: Principal |
   const level = levelOf(by.actor, { access: r.access, ownerId: r.owner_id, ownerKind: r.owner_kind, grants: r.grants });
   if (level === null) throw NO_DASHBOARD();
   if (!meets(level, by.need)) throw new ApiError(403, "forbidden");
-  return authorize({ id: r.id, source_id: r.source_id, title: r.title, current_version: r.current_version, updated_at: r.updated_at, access: r.access, owner_id: r.owner_id, owner_kind: r.owner_kind, document: readDocument(r.document) });
+  return authorize({ id: r.id, source_id: r.source_id, title: r.title, current_version: r.current_version, updated_at: r.updated_at, access: r.access, owner_id: r.owner_id, owner_kind: r.owner_kind, level, document: readDocument(r.document) });
 }
 
 /**
@@ -145,6 +147,8 @@ export const dashboardView = (r: DashboardRow) => ({
   version: r.current_version,
   updatedAt: r.updated_at.toISOString(),
   dashboard: r.document,
+  // the caller's own level and the mode; never the list of grants
+  ...(r.level ? { access: { mode: r.access, level: r.level } } : {}),
 });
 
 /** The widgets of a dashboard as the Dashboards page draws them: position, size and component, no title, query or data. */

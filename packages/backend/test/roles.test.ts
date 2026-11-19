@@ -49,11 +49,13 @@ describe("permission table", () => {
       ...jobs("admin"),
       "DELETE /api/v1/sources/:id", "DELETE /api/v1/tokens/:id", "GET /api/v1/runs", "GET /api/v1/tokens", "PATCH /api/v1/sources/:id", "POST /api/v1/sources", "POST /api/v1/sources/:id/csv/preview",
       "POST /api/v1/sources/csv", "POST /api/v1/sources/test", "POST /api/v1/tokens", "PUT /api/v1/settings", "PUT /api/v1/sources/:id/csv",
+      "DELETE /api/v1/sources/:id/grants/:grantId", "GET /api/v1/sources/:id/grants", "POST /api/v1/sources/:id/grants",
     ].sort());
     expect(by("editor")).toEqual([
       ...jobs("editor"),
       "DELETE /api/v1/dashboards/:id", "POST /api/v1/dashboards", "POST /api/v1/dashboards/:id/chat", "POST /api/v1/dashboards/:id/revert", "POST /api/v1/dashboards/:id/widgets/:widgetId/edit",
       "POST /api/v1/generate", "PUT /api/v1/dashboards/:id",
+      "DELETE /api/v1/dashboards/:id/grants/:grantId", "GET /api/v1/dashboards/:id/grants", "POST /api/v1/dashboards/:id/grants", "GET /api/v1/people",
     ].sort());
     // the table of jobs is merged: five admin rows (the destinations) and eighteen editor rows, none for a viewer
     expect([jobs("admin").length, jobs("editor").length, jobs("viewer").length]).toEqual([5, 18, 0]);

@@ -1,3 +1,4 @@
+import { mayGrant } from "../src/api/grants-routes.js";
 import { describe, expect, it } from "vitest";
 import { PERMISSIONS } from "../src/auth/roles.js";
 import {
@@ -115,6 +116,29 @@ it("meets orders view < edit < manage", () => {
 it("authorize keeps the row and does not copy it", () => {
   const row = { id: "x" };
   expect(authorize(row)).toBe(row);
+});
+
+describe("the routes of the grants (1e-a)", () => {
+  const rows: [string, string, string][] = [
+    ["GET", "/api/v1/dashboards/:id/grants", "editor"], ["POST", "/api/v1/dashboards/:id/grants", "editor"], ["DELETE", "/api/v1/dashboards/:id/grants/:grantId", "editor"],
+    ["GET", "/api/v1/sources/:id/grants", "admin"], ["POST", "/api/v1/sources/:id/grants", "admin"], ["DELETE", "/api/v1/sources/:id/grants/:grantId", "admin"],
+    ["GET", "/api/v1/people", "editor"],
+  ];
+  it("each has a row in the permission table and in the table of needs", () => {
+    for (const [m, url, role] of rows) {
+      expect(PERMISSIONS[`${m} ${url}`], `${m} ${url}`).toBe(role);
+      expect(NEEDS[`${m} ${url}`], `${m} ${url}`).toBeDefined();
+    }
+    expect(NEEDS["POST /api/v1/dashboards/:id/grants"]).toEqual({ on: "dashboard", level: "manage" });
+  });
+  it("a grant is capped by the caller's own level, and needs manage", () => {
+    expect([mayGrant("manage", "manage"), mayGrant("manage", "view")]).toEqual([true, true]);
+    expect([mayGrant("edit", "view"), mayGrant("view", "view"), mayGrant(null, "view")]).toEqual([false, false, false]);
+    expect(mayGrant("manage", "owner")).toBe(false);
+  });
+  it("no route sets the access mode yet (slice 1e-b)", () => {
+    expect(Object.keys(PERMISSIONS).filter((k) => k.includes("/access"))).toEqual([]);
+  });
 });
 
 describe("the table of needs", () => {

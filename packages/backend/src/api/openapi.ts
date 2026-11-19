@@ -124,6 +124,17 @@ export const operations: Doc = {
   "/api/v1/generate": {
     post: { summary: "Generate a dashboard from a request", body: ["sourceId", "request", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
   },
+  "/api/v1/dashboards/{id}/grants": {
+    get: { summary: "Editor with manage on the dashboard: { mode, grants: [{ id, principal: { kind, id, label }, level, createdAt, createdBy: { label } }] }", codes: [200, 403, 404, ...err] },
+    post: { summary: "Editor with manage: grant principal { kind user, group or token, id } the level view, edit or manage; 201, or 200 when it changed the principal's existing grant; 403 for one's own grant or a level above one's own", body: ["principal", "level"], codes: [200, 201, 400, 403, 404, 413, 415, ...err] },
+  },
+  "/api/v1/dashboards/{id}/grants/{grantId}": { delete: { summary: "Editor with manage: revoke a grant; 404 grant_not_found for a grant of another dashboard, 403 for one's own grant or the owner's", codes: [204, 403, 404, ...err] } },
+  "/api/v1/sources/{id}/grants": {
+    get: { summary: "Admin: { mode, grants } of a source", codes: [200, 403, 404, ...err] },
+    post: { summary: "Admin: grant principal { kind user, group or token, id } the level use; 201, or 200 when it changed an existing grant", body: ["principal", "level"], codes: [200, 201, 400, 403, 404, 413, 415, ...err] },
+  },
+  "/api/v1/sources/{id}/grants/{grantId}": { delete: { summary: "Admin: revoke a source grant; 404 grant_not_found for a grant of another source", codes: [204, 403, 404, ...err] } },
+  "/api/v1/people": { get: { summary: "Editor: people who signed in, as { people: [{ id, label }] } (at most 20, label contains q; never an email address)", query: ["q?"], codes: [200, 400, 403, ...err] } },
   "/api/v1/runs": { get: { summary: "Read the audit log", query: ["limit?", "before?", "dashboardId?", "kind?"], codes: [200, 400, ...err] } },
   "/api/v1/openapi.json": { get: { summary: "This document", codes: [200] } },
 };

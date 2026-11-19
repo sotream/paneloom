@@ -83,7 +83,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (!isUuid(body["sourceId"])) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
       const source = await findSource(pool, body["sourceId"], { actor: req.actor, need: "use" });
       const doc = await checkDocument(deps, source, body["dashboard"]);
-      return reply.code(201).send(dashboardView(await insertDashboard(pool, source.id, doc, "create", undefined, actorOf(req))));
+      return reply.code(201).send(dashboardView({ ...(await insertDashboard(pool, source.id, doc, "create", undefined, actorOf(req))), level: "manage" }));
     },
   });
 

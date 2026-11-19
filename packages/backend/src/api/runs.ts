@@ -4,7 +4,7 @@ import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { invalid, isUuid } from "./util.js";
 
-const KINDS = ["generate", "edit", "run", "delete", "chat", "replace", "export", "alert", "report", "notify", "job"];
+const KINDS = ["generate", "edit", "run", "delete", "chat", "replace", "export", "alert", "report", "notify", "job", "access"];
 
 export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): void {
   route("/api/v1/runs", {

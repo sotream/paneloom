@@ -3,6 +3,7 @@ import type pg from "pg";
 import { sameSecret } from "../crypto.js";
 import { OidcRuntime, SESSION_COOKIE } from "./oidc.js";
 import { STATIC_ACTOR, type Actor } from "./roles.js";
+import { touchPerson } from "./people.js";
 import { parseCookies, sameText } from "./seal.js";
 import { findTokenActor, TOKEN_PREFIX } from "./tokens.js";
 
@@ -32,7 +33,11 @@ export async function authenticate(req: FastifyRequest, auth: Auth): Promise<Act
   const value = m[1]!;
   if (auth.staticToken !== "" && sameSecret(value, auth.staticToken)) return STATIC_ACTOR;
   if (value.startsWith(TOKEN_PREFIX)) return findTokenActor(auth.pool, value);
-  if (auth.oidc && value.split(".").length === 3) return auth.oidc.actorOfJwt(value);
+  if (auth.oidc && value.split(".").length === 3) {
+    const who = await auth.oidc.actorOfJwt(value);
+    if (who) await touchPerson(auth.pool, who.id, who.label);
+    return who;
+  }
   return undefined;
 }
 
