@@ -181,6 +181,30 @@ describe("usedBy follows visibility", () => {
   });
 });
 
+describe("webhook_in_use from the race", () => {
+  it("a job attached between the pre-check and the DELETE is named in the 409, as the pre-check names it", async () => {
+    const id = (await adm("POST", "/api/v1/webhooks", { name: "Race", url: "https://hooks.example.test/race" })).body.id as string;
+    // a second connection attaches a job and holds it uncommitted: the pre-check does not see it, the DELETE waits on the row lock, then fails 23503
+    await withClient(async (c) => {
+      await c.query("BEGIN");
+      await c.query("INSERT INTO job_webhooks (job_id, destination_id) VALUES ($1, $2)", [kpiAlert, id]);
+      const del = adm("DELETE", `/api/v1/webhooks/${id}`);
+      let waiting = 0;
+      for (let i = 0; i < 100 && waiting === 0; i++) {
+        waiting = (await sql("SELECT count(*)::int AS n FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND query LIKE 'DELETE FROM webhook_destinations%'")).rows[0].n;
+        if (waiting === 0) await new Promise((r) => setTimeout(r, 20));
+      }
+      expect(waiting).toBe(1);
+      await c.query("COMMIT");
+      const r = await del;
+      expect(r.status).toBe(409);
+      expect(r.body).toMatchObject({ error: "webhook_in_use", jobIds: [kpiAlert], jobs: [{ id: kpiAlert, kind: "alert", name: "Refunds high" }] });
+    });
+    await sql("DELETE FROM job_webhooks WHERE destination_id = $1", [id]);
+    expect((await adm("DELETE", `/api/v1/webhooks/${id}`)).status).toBe(204);
+  });
+});
+
 describe("GET and PUT /settings", () => {
   const JOBS = { email: { available: true, allowedDomains: ["example.test"] }, webhooks: { available: true, allowedHosts: ["hooks.example.test", "alerts.example.test:8443"] }, minPeriodMinutes: 5 };
 

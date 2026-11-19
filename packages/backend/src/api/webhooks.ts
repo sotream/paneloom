@@ -123,15 +123,19 @@ export function webhookRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
     DELETE: async (req, reply) => {
       const row = await find((req.params as { id: string }).id);
       // admin only (the role table): an admin sees every job, so the names leak nothing (alerts-ui design 2)
-      const used = await pool.query<{ id: string; kind: string; name: string }>(
-        "SELECT w.job_id AS id, j.kind, j.name FROM job_webhooks w JOIN jobs j ON j.id = w.job_id WHERE w.destination_id = $1 ORDER BY w.job_id", [row.id],
-      );
+      const jobsUsing = async () =>
+        (await pool.query<{ id: string; kind: string; name: string }>(
+          "SELECT w.job_id AS id, j.kind, j.name FROM job_webhooks w JOIN jobs j ON j.id = w.job_id WHERE w.destination_id = $1 ORDER BY w.job_id", [row.id],
+        )).rows.map((r) => ({ id: r.id, kind: r.kind, name: r.name }));
       const inUse = (jobs: { id: string; kind: string; name: string }[]) => new ApiError(409, "webhook_in_use", "Jobs use this destination.", { jobIds: jobs.map((j) => j.id), jobs });
-      if (used.rowCount) throw inUse(used.rows.map((r) => ({ id: r.id, kind: r.kind, name: r.name })));
+      const used = await jobsUsing();
+      if (used.length) throw inUse(used);
       try {
         await pool.query("DELETE FROM webhook_destinations WHERE id = $1", [row.id]);
       } catch (err) {
-        if ((err as { code?: string }).code === "23503") throw inUse([]); // a job attached it meanwhile (ON DELETE RESTRICT)
+        // a job attached it meanwhile: ON DELETE RESTRICT raises 23001 (restrict_violation; 23503 is NO ACTION's). Read the jobs again, so the refusal names them as the pre-check does
+        const code = (err as { code?: string }).code;
+        if (code === "23001" || code === "23503") throw inUse(await jobsUsing());
         throw err;
       }
       await record(req, `Deleted webhook ${row.id}`);
