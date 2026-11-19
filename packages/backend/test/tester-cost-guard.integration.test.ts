@@ -85,8 +85,8 @@ let dashId = "";
 let mport = 0;
 async function setup(env: Record<string, string | undefined>) {
   await s?.stop();
-  mport = await freePort();
-  s = await startService({ METRICS_PORT: String(mport), ...env });
+  s = await startService({ METRICS_PORT: "{metricsPort}", ...env });
+  mport = s.metricsPort;
   const src = await svc().api("POST", "/api/v1/sources", { name: "CRM", key: "crm", type: "postgres", url: srcUrl(), schema: "crm" });
   expect(src.status, JSON.stringify(src.body)).toBe(201);
   const d = await svc().api("POST", "/api/v1/dashboards", { sourceId: src.body.id, dashboard: { version: 2, title: "Guard", widgets: WIDGETS } });
@@ -410,8 +410,8 @@ describe("budget and run slots", () => {
 describe("a CSV source of 1 000 000 rows", () => {
   it("its heaviest widgets pass the default limits", async () => {
     await s?.stop();
-    mport = await freePort();
-    s = await startService({ METRICS_PORT: String(mport) });
+    s = await startService({ METRICS_PORT: "{metricsPort}" });
+    mport = s.metricsPort;
     const lines = ["id,city,amount,day"];
     for (let i = 1; i <= 1_000_000; i++) lines.push(`${i},c${(i * 7919) % 50000},${i % 997},2026-0${1 + (i % 9)}-1${i % 10}`);
     const up = await svc().api("POST", "/api/v1/sources/csv?name=Big%20csv", undefined, { raw: lines.join("\n") + "\n", headers: { "content-type": "text/csv" } });

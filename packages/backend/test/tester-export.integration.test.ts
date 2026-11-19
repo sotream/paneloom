@@ -64,8 +64,8 @@ const WIDGETS = [
 
 async function setup(env: Record<string, string | undefined> = {}) {
   await s?.stop();
-  mport = await freePort();
-  s = await startService({ METRICS_PORT: String(mport), RATE_LIMIT_EXPORT: "0", ...env });
+  s = await startService({ METRICS_PORT: "{metricsPort}", RATE_LIMIT_EXPORT: "0", ...env });
+  mport = s.metricsPort;
   const src = await svc().api("POST", "/api/v1/sources", { name: "CRM source name", key: "crm", type: "postgres", url: SRC_URL, schema: "crm", currency: "USD" });
   expect(src.status, JSON.stringify(src.body)).toBe(201);
   sourceId = src.body.id;

@@ -398,8 +398,8 @@ describe("widget runs and the source pool", () => {
   };
 
   it("an actor gets 4 runs in flight by default; the others are 429 with retry-after 1 and are counted", async () => {
-    const mp = await freePort();
-    await setup({ METRICS_PORT: String(mp) });
+    await setup({ METRICS_PORT: "{metricsPort}" });
+    const mp = svc().metricsPort;
     const rs = await runs(12);
     const statuses = rs.map((r) => r.status);
     expect(statuses.filter((x) => x === 200)).toHaveLength(4);
