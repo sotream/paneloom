@@ -17,6 +17,14 @@ describe("parseHash", () => {
     ["#/settings/nope", { name: "notfound" }],
     ["#/settings", { name: "notfound" }],
     ["#/dashboards/a/b", { name: "notfound" }],
+    ["#/settings/webhooks", { name: "settings", tab: "webhooks" }],
+    ["#/alerts", { name: "alerts", tab: "alerts" }],
+    ["#/alerts/reports", { name: "alerts", tab: "reports" }],
+    ["#/alerts/nope", { name: "notfound" }],
+    ["#/dashboards/d1/alerts/w1", { name: "dashboard", id: "d1", alerts: { widgetId: "w1" } }],
+    ["#/dashboards/d1/alerts/w1/a1", { name: "dashboard", id: "d1", alerts: { widgetId: "w1", alertId: "a1" } }],
+    ["#/dashboards/d1/alerts", { name: "notfound" }],
+    ["#/dashboards/d1/alerts/w1/a1/x", { name: "notfound" }],
     ["#/nope", { name: "notfound" }],
   ])("%s", (hash, route) => expect(parseHash(hash)).toEqual(route));
 

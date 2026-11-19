@@ -27,6 +27,78 @@ import type {
 
 export const TOKEN_KEY = "paneloom.token";
 
+// ---- Jobs: alerts, reports and webhook destinations (jobs-api, alerts-ui). Every field marked "alerts-ui" may be absent on an older server.
+
+export type Operator = "gt" | "gte" | "lt" | "lte" | "eq" | "neq";
+export type DisabledReason = "manual" | "creator_token_revoked" | "access_lost" | "invalid_schedule";
+export type ChannelWarning = { code: "channel_unavailable"; channel: "email" | "webhook" };
+/** How the widget formats its numbers (alerts-ui): the list pages format a value like the widget does. */
+export type JobDisplay = { format: "number" | "percent" | "currency"; decimals: number | null; unit: string | null; currency: string | null };
+interface JobBase {
+  id: string;
+  name: string;
+  enabled: boolean;
+  disabledReason: DisabledReason | null;
+  dashboardId: string;
+  recipients: string[];
+  webhookIds: string[];
+  stateSince: string;
+  lastErrorClass: string | null;
+  nextRunAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  warnings: ChannelWarning[];
+  /** alerts-ui */
+  dashboardTitle?: string;
+}
+export interface AlertView extends JobBase {
+  widgetId: string;
+  condition: { operator: Operator; threshold: number };
+  measure?: string;
+  point?: "last" | "previous";
+  schedule: { everyMinutes: number };
+  forChecks: number;
+  cooldownMinutes: number;
+  renotifyMinutes: number;
+  onNoData: "error" | "ignore";
+  state: "ok" | "triggered" | "error";
+  lastCheckedAt: string | null;
+  lastValue: number | null;
+  /** alerts-ui: the failed checks in a row. */
+  failedChecks?: number;
+  /** alerts-ui: `null` when the widget is gone. */
+  widget?: { title: string | null; component: string; display: JobDisplay } | null;
+}
+export type ReportSchedule = { frequency: "daily" | "weekly" | "monthly"; time: string; weekdays?: number[]; dayOfMonth?: number | "last" };
+export interface ReportView extends JobBase {
+  widgetIds: string[] | null;
+  schedule: ReportSchedule;
+  timezone: string;
+  state: "ok" | "error";
+  lastRunAt: string | null;
+  lastStatus: string | null;
+  /** alerts-ui: the KPI cards it would send now. */
+  cards?: number;
+  /** alerts-ui: the newest scheduled run. */
+  lastRun?: { status: "ok" | "partial" | "error" | "skipped"; scheduledFor: string; finishedAt: string | null; cards: { ok: number; noData: number; unavailable: number } | null; skipReason: "missed" | null } | null;
+}
+export interface WebhookView {
+  id: string;
+  name: string;
+  host: string;
+  port: number;
+  secretRotatedAt: string | null;
+  previousSecretUntil: string | null;
+  createdAt: string;
+  /** alerts-ui: the jobs the caller can see that use it. */
+  usedBy?: { alerts: number; reports: number };
+}
+export type AlertBody = Partial<Pick<AlertView, "name" | "widgetId" | "condition" | "measure" | "point" | "schedule" | "forChecks" | "cooldownMinutes" | "renotifyMinutes" | "onNoData" | "recipients" | "webhookIds" | "enabled">> & { dashboardId?: string };
+export type ReportBody = Partial<Pick<ReportView, "name" | "widgetIds" | "schedule" | "timezone" | "recipients" | "webhookIds" | "enabled">> & { dashboardId?: string };
+export type TestResult = { channel: "email" | "webhook"; target: string | null; status: "sent" | "failed" | "blocked"; class: string };
+export type AlertRun = { status: "ok" | "no_data" | "error"; value: number | null; formatted: string | null; conditionMet: boolean; errorClass?: string };
+export type ReportRun = { status: string; items: unknown[]; subject: string | null; text: string | null; errorClass?: string };
+
 /** A failed call: `status` 0 means the network, `code` is the API's `error` field when there was one. */
 /** `forAi` in pieces: the opening and the generation requests once for a dashboard, the filters applied to the widget, and the rest of the widget's text. */
 export type CopyTexts = { forAi: string; sql: string; parts: { opening: string; requests: string[]; filters: string[]; widget: string; source: string; schema: string } };
@@ -37,6 +109,8 @@ export class ApiError extends Error {
     readonly code?: string,
     /** The parsed JSON body of the answer, when there was one (`dashboards_changed` carries the current list). */
     readonly body?: Record<string, unknown>,
+    /** The seconds of a `retry-after` header (a `429`), when there was one. */
+    readonly retryAfter?: number,
   ) {
     super(code ?? `http_${status}`);
   }
@@ -153,7 +227,8 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
         const id = /^\/dashboards\/([^/?]+)/.exec(path)?.[1];
         if (id !== undefined) for (const f of goneListeners) f(decodeURIComponent(id));
       }
-      throw new ApiError(res.status, code, body);
+      const wait = Number(res.headers.get("retry-after") ?? NaN);
+      throw new ApiError(res.status, code, body, Number.isFinite(wait) && wait >= 0 ? wait : undefined);
     }
     return res;
   }
@@ -169,6 +244,18 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
   }
 
   const enc = encodeURIComponent;
+  /** Every page of a job list: `next` is the offset of the next page, `null` on the last. */
+  async function all<T>(path: string, key: string, signal?: AbortSignal, dashboardId?: string): Promise<T[]> {
+    const out: T[] = [];
+    let offset: number | null = 0;
+    // ponytail: at most 50 pages (10 000 jobs; JOBS_MAX defaults to 100), a guard against a server that never says null
+    for (let i = 0; offset !== null && i < 50; i++) {
+      const r: Record<string, unknown> = await request("GET", path, { query: { dashboardId, limit: 200, ...(offset > 0 && { offset }) }, signal });
+      out.push(...((r[key] as T[] | undefined) ?? []));
+      offset = typeof r["next"] === "number" ? r["next"] : null;
+    }
+    return out;
+  }
   return {
     request,
     /** Calls `f` with the id of a dashboard that answers `404 dashboard_not_found`; returns the way to stop. */
@@ -305,6 +392,30 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
       request<SourceView>("PATCH", `/sources/${enc(id)}/access`, { body: restrictDashboards === undefined ? { mode } : { mode, restrictDashboards } }),
     /** People who signed in, for a grant picker (at most 20; `q` is part of the label). */
     listPeople: (q?: string, signal?: AbortSignal) => request<{ people: Person[] }>("GET", "/people", { query: { q }, signal }),
+    /** Every alert the caller can see (all pages, `limit` 200), of one dashboard when `dashboardId` is given. */
+    listAlerts: (signal?: AbortSignal, dashboardId?: string) => all<AlertView>("/alerts", "alerts", signal, dashboardId),
+    getAlert: (id: string, signal?: AbortSignal) => request<AlertView>("GET", `/alerts/${enc(id)}`, { signal }),
+    createAlert: (body: AlertBody) => request<AlertView>("POST", "/alerts", { body }),
+    /** Only the changed keys. */
+    updateAlert: (id: string, body: AlertBody) => request<AlertView>("PATCH", `/alerts/${enc(id)}`, { body }),
+    deleteAlert: (id: string) => request<void>("DELETE", `/alerts/${enc(id)}`),
+    /** A dry run of a saved alert: it reads the widget and sends nothing. */
+    runAlert: (id: string) => request<AlertRun>("POST", `/alerts/${enc(id)}/run`),
+    testAlert: (id: string) => request<{ results: TestResult[] }>("POST", `/alerts/${enc(id)}/test`),
+    listReports: (signal?: AbortSignal) => all<ReportView>("/reports", "reports", signal),
+    createReport: (body: ReportBody) => request<ReportView>("POST", "/reports", { body }),
+    updateReport: (id: string, body: ReportBody) => request<ReportView>("PATCH", `/reports/${enc(id)}`, { body }),
+    deleteReport: (id: string) => request<void>("DELETE", `/reports/${enc(id)}`),
+    /** The preview: it records a manual run and takes a run slot, so it is called on "Preview email" only. */
+    runReport: (id: string) => request<ReportRun>("POST", `/reports/${enc(id)}/run`),
+    testReport: (id: string) => request<{ results: TestResult[] }>("POST", `/reports/${enc(id)}/test`),
+    listWebhooks: (signal?: AbortSignal) => request<{ webhooks: WebhookView[] }>("GET", "/webhooks", { signal }),
+    /** The answer holds the signing secret, once. */
+    createWebhook: (body: { name: string; url: string }) => request<WebhookView & { secret: string }>("POST", "/webhooks", { body }),
+    updateWebhook: (id: string, body: { name?: string; url?: string }) => request<WebhookView>("PATCH", `/webhooks/${enc(id)}`, { body }),
+    rotateWebhook: (id: string) => request<WebhookView & { secret: string }>("POST", `/webhooks/${enc(id)}/rotate`),
+    testWebhook: (id: string) => request<{ status: "sent" | "failed" | "blocked"; class: string; reason?: string }>("POST", `/webhooks/${enc(id)}/test`),
+    deleteWebhook: (id: string) => request<void>("DELETE", `/webhooks/${enc(id)}`),
     /** What to try on an empty dashboard, built from the source's column names (no model call). */
     suggestions: (sourceId: string, signal?: AbortSignal) => request<{ suggestions: string[] }>("GET", `/sources/${enc(sourceId)}/suggestions`, { signal }),
   };

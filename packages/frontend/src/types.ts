@@ -95,6 +95,15 @@ export interface SettingsView {
     allowRemote: boolean;
     model: string;
   };
+  /** What the server can send (alerts-ui): editors and admins only. */
+  jobs?: JobsSettings;
+}
+
+/** The `jobs` block of `GET /settings` (alerts-ui). */
+export interface JobsSettings {
+  email: { available: boolean; allowedDomains: string[] };
+  webhooks: { available: boolean; allowedHosts: string[] };
+  minPeriodMinutes: number;
 }
 
 export interface DashboardRecord {

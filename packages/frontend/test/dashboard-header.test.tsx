@@ -34,23 +34,37 @@ describe("the dashboard page header", () => {
     expect(h1.closest(".pl-page-header")!.classList.contains("pl-page-header--nested")).toBe(true);
   });
 
-  it("the menu, in order: Rename, Duplicate, Copy link, Copy for AI, Version history, a divider, Delete dashboard", async () => {
+  it("the menu, in order: Copy link, Copy for AI, Email report…, a divider, Rename, Duplicate, Version history, a divider, Delete dashboard", async () => {
     const { user } = renderApp(setup());
     window.location.hash = "#/dashboards/d1";
     await open(user);
     const items = screen.getAllByRole("menuitem");
-    expect(items.map((i) => i.textContent)).toEqual(["Rename", "Duplicate", "Copy link", "Copy for AI", "Version history", "Delete dashboard"]);
-    expect(items[5]!.className).toContain("pl-menu-item--danger");
-    const kids = [...screen.getByRole("menu").children];
-    expect(kids[kids.length - 2]!.getAttribute("role")).toBe("separator");
-    expect(kids[kids.length - 1]).toBe(items[5]);
+    expect(items.map((i) => i.textContent)).toEqual(["Copy link", "Copy for AI", "Email report…", "Rename", "Duplicate", "Version history", "Delete dashboard"]);
+    expect(items[6]!.className).toContain("pl-menu-item--danger");
+    const kids = [...screen.getByRole("menu").children].map((k) => (k.getAttribute("role") === "separator" ? "|" : k.textContent));
+    expect(kids).toEqual(["Copy link", "Copy for AI", "Email report…", "|", "Rename", "Duplicate", "Version history", "|", "Delete dashboard"]);
   });
 
-  it("a viewer's menu has Copy link, Copy for AI and Version history only: no Rename, Duplicate, divider or Delete", async () => {
+  it("a viewer's menu has Copy link and Copy for AI, a divider, and Version history: no Email report…, Rename, Duplicate or Delete", async () => {
     const { user } = renderApp(setup("viewer"), { hash: "#/dashboards/d1" });
     await open(user);
-    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Copy link", "Copy for AI", "Version history"]);
-    expect(screen.getByRole("menu").querySelector('[role="separator"]')).toBeNull();
+    const kids = [...screen.getByRole("menu").children].map((k) => (k.getAttribute("role") === "separator" ? "|" : k.textContent));
+    expect(kids).toEqual(["Copy link", "Copy for AI", "|", "Version history"]);
+  });
+
+  it("Email report… opens the report dialog with this dashboard chosen; the select stays editable and nothing is sent", async () => {
+    const api = setup();
+    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ ...REC, id: "d0", title: "Another", level: "edit", layout: [], widgetCount: 1 }, { ...REC, level: "edit", layout: [], widgetCount: 4 }] } });
+    api.on("GET", "/api/v1/webhooks", { body: { webhooks: [] } });
+    api.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: [], categoryValues: false, model: { provider: "ollama", location: "local", target: "x", categories: {}, allowRemote: false, model: "m" }, jobs: { email: { available: true, allowedDomains: [] }, webhooks: { available: false, allowedHosts: [] }, minPeriodMinutes: 5 } } });
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    await open(user);
+    await user.click(screen.getByRole("menuitem", { name: "Email report…" }));
+    const dialog = await screen.findByRole("dialog", { name: "Email report" });
+    const select = within(dialog).getByLabelText("Dashboard") as HTMLSelectElement;
+    expect(select.value).toBe("d1");
+    expect(select.disabled).toBe(false);
+    expect(api.calls.some((c) => c.method === "POST" && /\/reports/.test(c.path))).toBe(false);
   });
 
   it("Rename: Enter saves a new version with PUT, Escape cancels", async () => {

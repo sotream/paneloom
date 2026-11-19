@@ -8,6 +8,7 @@ import { Dashboards } from "./screens/Dashboards.js";
 import { NoAccess } from "./screens/NoAccess.js";
 import { NotFound } from "./screens/NotFound.js";
 import { Settings } from "./screens/Settings.js";
+import { Alerts } from "./screens/Alerts.js";
 import { SignIn, type SignInMode } from "./screens/SignIn.js";
 import { SourceOverview } from "./screens/SourceOverview.js";
 import { Sources } from "./screens/Sources.js";
@@ -274,11 +275,13 @@ function Screens({ route }: { route: Route }) {
     case "new":
       return <Dashboard />;
     case "dashboard":
-      return <Dashboard id={route.id} />;
+      return <Dashboard id={route.id} alerts={route.alerts} />;
     case "dashboards":
       return <Dashboards />;
     case "settings":
       return <Settings tab={route.tab} />;
+    case "alerts":
+      return <Alerts tab={route.tab} />;
     default:
       return <NotFound />;
   }

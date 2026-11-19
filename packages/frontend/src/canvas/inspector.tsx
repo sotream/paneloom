@@ -8,10 +8,21 @@ import { withAppliedPeriod } from "./effective.js";
 import { QueryTab } from "./query-tab.js";
 import { EditTab } from "./edit-tab.js";
 import type { FocusRequest } from "./settings.js";
+import { AlertsTab, isAlertable, type ThresholdPreview } from "./alerts-tab.js";
+import type { AlertView } from "../api.js";
 
-export type InspectorTab = "query" | "edit";
+export type InspectorTab = "query" | "edit" | "alerts";
+/** The alerts of the dashboard, for the Alerts tab; absent where the caller has no Alerts tab (a viewer, a level below `edit`). */
+export type InspectorAlerts = {
+  list: AlertView[] | undefined;
+  failed: boolean;
+  reload: () => Promise<void>;
+  /** The alert whose form a deep link opens. */
+  openId?: string | undefined;
+  onPreview: (p: ThresholdPreview | undefined) => void;
+};
 /** `opener` is the button the panel was opened from, to give focus back to it (a rename changes its name, so it is found by kind). */
-export type Selection = { widgetId: string; tab: InspectorTab; opener: InspectorTab } | undefined;
+export type Selection = { widgetId: string; tab: InspectorTab; opener: InspectorTab; alertId?: string } | undefined;
 
 const LABEL = { KpiCard: "KPI card", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Table", Filter: "Filter" } as const;
 export const componentLabel = (c: Widget["component"]): string => LABEL[c];
@@ -33,6 +44,7 @@ export function WidgetInspector({
   onSaved,
   onGone,
   periodFocus,
+  alerts,
 }: {
   dashboardId: string;
   version: number;
@@ -56,18 +68,33 @@ export function WidgetInspector({
   onGone: () => void;
   /** "Change period" of the empty state: the Query tab focuses its Period row. */
   periodFocus?: { widgetId: string; n: number } | undefined;
+  alerts?: InspectorAlerts | undefined;
 }) {
   const editor = useCanEdit();
   // a Settings field to focus when the Edit tab opens ("Change" on the direction line of the Query tab)
   const [focus, setFocus] = useState<FocusRequest>();
-  const items = editor
-    ? [{ id: "query", label: "Query" }, { id: "edit", label: "Edit" }]
-    : [{ id: "query", label: "Query" }];
-  const value = editor ? tab : "query";
+  // the Alerts tab: a KPI card or a line chart, for an editor or an admin with `edit` on the dashboard
+  const showAlertsTab = editor && !!alerts && isAlertable(widget);
+  const items = [{ id: "query", label: "Query" }, ...(editor ? [{ id: "edit", label: "Edit" }] : []), ...(showAlertsTab ? [{ id: "alerts", label: "Alerts" }] : [])];
+  const value = !editor || (tab === "alerts" && !showAlertsTab) ? "query" : tab;
   return (
     <InspectorPanel title={title} meta={`${componentLabel(widget.component)} · ${periodText(withAppliedPeriod(widget, result))}`} mode={mode} onClose={onClose}>
       <Tabs label={`${title} inspector`} items={items} value={value} onChange={(id) => onTab(id as InspectorTab)}>
-        {value === "edit" ? (
+        {value === "alerts" && alerts && isAlertable(widget) ? (
+          <AlertsTab
+            key={widget.id}
+            dashboardId={dashboardId}
+            widget={widget}
+            title={title}
+            result={result}
+            alerts={alerts.list?.filter((a) => a.widgetId === widget.id)}
+            failed={alerts.failed}
+            openId={alerts.openId}
+            onChanged={alerts.reload}
+            onRetry={() => void alerts.reload()}
+            onPreview={alerts.onPreview}
+          />
+        ) : value === "edit" ? (
           <EditTab
             dashboardId={dashboardId}
             version={version}
