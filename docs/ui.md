@@ -89,6 +89,8 @@ On a dashboard page, and on a new empty dashboard, the left side is the **Ask AI
 
 The app reads the role from `GET /api/v1/session` and hides what the role would be refused (the server decides in any case; a `403` shows a fixed sentence). The Ask AI box says under it "Visible to everyone with access to this dashboard." (the request is part of "Copy for AI" for every role). A `viewer` may download a widget's rows (Export data in the Query tab: the server allows it to every role) but has no New dashboard button and no way to build, ask AI, rename, duplicate, delete, connect or change anything; an `editor` also builds, edits, renames, duplicates and deletes dashboards; an `admin` also manages sources, settings and tokens, and sees the Access tokens tab. Until the session has answered, the role is unknown and nothing is hidden, except the Access tokens tab, which asks for nothing before the role is known (it is absent for a role that is not admin, and its address is "Page not found"). With a cookie session (`oidc` mode) the app sends `x-paneloom-csrf` on changes, keeps that value in memory only, and Sign out goes to `/auth/logout`.
 
+**Access per resource.** The app has no sharing control yet: grants and modes are managed through the API ([api.md](api.md)). The server returns only what a person may see: a dashboard or source that is restricted from them is a `404` like an id that does not exist, and the lists of dashboards, sources, alerts and reports hold only visible rows.
+
 ## States of the canvas
 
 Each widget shows its own state: loading (skeleton), ready, empty, truncated ("Showing the first N rows"),
