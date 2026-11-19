@@ -4,7 +4,7 @@ import { admin, createFixtures, SRC_URL, startService, type Service } from "./ap
 /*
  * Black-box test of copy-for-ai on a PostgreSQL source, written by the tester: parts.schema has "no hidden column", and a
  * column the default pattern hides (password_hash, `redacted: true` in the schema route) is a hidden column. The same
- * defect on MySQL is in tester-mysql-copy. Schema pt_ch, dropped at the end.
+ * case on MySQL is in tester-mysql-copy. Schema pt_ch, dropped at the end.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -35,11 +35,15 @@ describe("Copy for AI and a column hidden by the default pattern (PostgreSQL)", 
     expect(cols.find((c) => c.name === "password_hash")).toMatchObject({ redacted: true });
   });
 
-  it.fails("BUG: Copy for AI lists password_hash, a column hidden by the default pattern, in its schema lines and parts.schema", async () => {
+  // fixed by #427: the default pattern's hidden columns are left out like the settings' ones
+  it("Copy for AI leaves out password_hash, a column hidden by the default pattern: no name or value anywhere in the answer", async () => {
     const r = await s.api("POST", `/api/v1/dashboards/${dashId}/widgets/w/copy`, {});
     expect(r.status).toBe(200);
-    expect(String(r.body.forAi)).not.toContain("password_hash");
-    expect(String(r.body.parts?.schema ?? "")).not.toContain("password_hash");
+    expect(String(r.body.forAi)).toContain("table users");
+    expect(String(r.body.forAi)).toContain("stage");
+    const all = JSON.stringify(r.body);
+    expect(all).not.toContain("password_hash");
+    expect(all).not.toContain("CANARY-HASH");
   });
 
   it("no value of the hidden column is in the copy", async () => {

@@ -85,11 +85,14 @@ describe.skipIf(!ADMIN)("Copy for AI on a MySQL source", () => {
 
   // sources-api (mysql-adapter) "Copy for AI": "the schema lines list the database's tables without the hidden columns";
   // copy-for-ai: parts.schema has "no hidden column"; mysql-introspection "Hidden": password_hash is hidden by the default
-  // pattern (redacted: true). The copy lists it.
-  it.fails("BUG: Copy for AI on MySQL lists a column hidden by the default pattern (password_hash) in its schema lines", async () => {
+  // pattern (redacted: true). Fixed by #427.
+  it("Copy for AI on MySQL leaves out a column hidden by the default pattern (password_hash): no name or value anywhere in the answer", async () => {
     const r = await s!.api("POST", `/api/v1/dashboards/${dashId}/widgets/leads/copy`, {});
+    expect(r.status).toBe(200);
     const schema = String(r.body.forAi).slice(String(r.body.forAi).indexOf("\nSchema:"));
-    expect(schema).not.toContain("password_hash");
-    expect(String(r.body.parts?.schema ?? "")).not.toContain("password_hash");
+    expect(schema).toContain("stage");
+    const all = JSON.stringify(r.body);
+    expect(all).not.toContain("password_hash");
+    expect(all).not.toContain("CANARY-HASH");
   });
 });
