@@ -134,7 +134,7 @@ export const operations: Doc = {
     post: { summary: "Admin: grant principal { kind user, group or token, id } the level use; 201, or 200 when it changed an existing grant", body: ["principal", "level"], codes: [200, 201, 400, 403, 404, 413, 415, ...err] },
   },
   "/api/v1/sources/{id}/grants/{grantId}": { delete: { summary: "Admin: revoke a source grant; 404 grant_not_found for a grant of another source", codes: [204, 403, 404, ...err] } },
-  "/api/v1/people": { get: { summary: "Editor: people who signed in, as { people: [{ id, label, lastSeenAt }] } (at most 20, label contains q; never an email address)", query: ["q?"], codes: [200, 400, 403, ...err] } },
+  "/api/v1/people": { get: { summary: "Editor: people who signed in, as { people: [{ id, label }] } (at most 20, label contains q; never an email address)", query: ["q?"], codes: [200, 400, 403, ...err] } },
   "/api/v1/runs": { get: { summary: "Read the audit log", query: ["limit?", "before?", "dashboardId?", "kind?"], codes: [200, 400, ...err] } },
   "/api/v1/openapi.json": { get: { summary: "This document", codes: [200] } },
 };

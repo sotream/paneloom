@@ -69,6 +69,31 @@ describe("closed bodies store nothing", () => {
   });
 });
 
+describe("principal ids", () => {
+  it("a space at either end and every control, format or separator character is 400", async () => {
+    const before = await count("dashboard_grants");
+    for (const id of [" dev", "dev ", " dev ", "d\u0000ev", "d\u0085ev", "d\u202Eev", "d\u200Bev", "d\u2028ev", "d\u2029ev", "d\nev", "\u00A0"])
+      for (const kind of ["group", "user"]) expect((await as(null, "POST", `/api/v1/dashboards/${dash}/grants`, { principal: { kind, id }, level: "view" })).status, JSON.stringify(id)).toBe(400);
+    expect(await count("dashboard_grants")).toBe(before);
+    // an inner space is a group name like any other
+    expect((await as(null, "POST", `/api/v1/dashboards/${dash}/grants`, { principal: { kind: "group", id: "data team" }, level: "view" })).status).toBe(201);
+  });
+});
+
+describe("token grants on a dashboard are admin only", () => {
+  it("a non-admin manager gets the same 403 for an existing and a missing token, before any lookup; an admin can", async () => {
+    const name = (await sql("SELECT name FROM api_tokens WHERE id = $1", [viewer.id])).rows[0].name as string;
+    const a = await as(editorA, "POST", `/api/v1/dashboards/${dash}/grants`, { principal: { kind: "token", id: viewer.id }, level: "view" });
+    const b = await as(editorA, "POST", `/api/v1/dashboards/${dash}/grants`, { principal: { kind: "token", id: UNKNOWN }, level: "view" });
+    const c = await as(editorA, "POST", `/api/v1/dashboards/${UNKNOWN}/grants`, { principal: { kind: "token", id: viewer.id }, level: "view" });
+    expect(a).toEqual(b);
+    expect(a).toEqual(c);
+    expect(a.status).toBe(403);
+    expect(JSON.stringify([a, b, c])).not.toContain(name);
+    expect((await as(null, "POST", `/api/v1/dashboards/${dash}/grants`, { principal: { kind: "token", id: viewer.id }, level: "view" })).status).toBeLessThan(300);
+  });
+});
+
 describe("granting", () => {
   it("a grant is 201, a repeat is a change (200), one row, two audit texts; the list has the shape of the spec", async () => {
     const title = D.title;
@@ -245,7 +270,7 @@ describe("GET /people", () => {
     const all = await as(editorC, "GET", "/api/v1/people");
     expect(all.status).toBe(200);
     expect(all.body.people).toHaveLength(20);
-    for (const p of all.body.people) expect(Object.keys(p).sort()).toEqual(["id", "label", "lastSeenAt"]);
+    for (const p of all.body.people) expect(Object.keys(p).sort()).toEqual(["id", "label"]);
     expect(JSON.stringify(all.body)).not.toMatch(/@/);
     expect((await as(editorC, "GET", "/api/v1/people?q=zed")).body.people.map((p: { id: string }) => p.id)).toEqual(["u_other"]);
     // a wildcard of LIKE is a plain character

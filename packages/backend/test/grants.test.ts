@@ -1,3 +1,4 @@
+import { mayGrant } from "../src/api/grants-routes.js";
 import { describe, expect, it } from "vitest";
 import { PERMISSIONS } from "../src/auth/roles.js";
 import {
@@ -129,6 +130,11 @@ describe("the routes of the grants (1e-a)", () => {
       expect(NEEDS[`${m} ${url}`], `${m} ${url}`).toBeDefined();
     }
     expect(NEEDS["POST /api/v1/dashboards/:id/grants"]).toEqual({ on: "dashboard", level: "manage" });
+  });
+  it("a grant is capped by the caller's own level, and needs manage", () => {
+    expect([mayGrant("manage", "manage"), mayGrant("manage", "view")]).toEqual([true, true]);
+    expect([mayGrant("edit", "view"), mayGrant("view", "view"), mayGrant(null, "view")]).toEqual([false, false, false]);
+    expect(mayGrant("manage", "owner")).toBe(false);
   });
   it("no route sets the access mode yet (slice 1e-b)", () => {
     expect(Object.keys(PERMISSIONS).filter((k) => k.includes("/access"))).toEqual([]);

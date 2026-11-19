@@ -16,9 +16,14 @@ import { ApiError, bodyObject, invalid, isRecord, isUuid, publicLabel, type Issu
 const KINDS = ["user", "group", "token"] as const;
 type Kind = (typeof KINDS)[number];
 const LEVELS: Record<"dashboard" | "source", readonly string[]> = { dashboard: DASHBOARD_LEVELS, source: ["use"] };
-// eslint-disable-next-line no-control-regex -- rejecting control characters is the point
-const CONTROL = new RegExp("[\\u0000-\\u001F\\u007F]");
+// control (C0 and C1), format (bidi overrides, zero-width) and the line and paragraph separators
+const CONTROL = /[\p{Cc}\p{Cf}\u2028\u2029]/u;
 const rank = (l: string): number => (DASHBOARD_LEVELS as readonly string[]).indexOf(l);
+/** No grant above the caller's own level, and none at all below `manage` (design 9): explicit, not a side effect of the lookup. */
+export const mayGrant = (have: string | null, want: string): boolean => have !== null && rank(have) >= rank("manage") && rank(want) <= rank(have);
+/** A principal that is the caller: their own user or token id, or a group they are in. */
+const own = (me: { id: string; kind: string; groups?: readonly string[] }, kind: string, id: string): boolean =>
+  kind === "group" ? (me.groups ?? []).includes(id) : kind === me.kind && id === me.id;
 const NO_GRANT = () => new ApiError(404, "grant_not_found", "No such grant.");
 
 type Row = { id: string; principal_kind: Kind; principal_id: string; label: string | null; level: string; created_at: Date; created_by_label: string | null };
@@ -43,8 +48,8 @@ function readGrant(body: unknown, levels: readonly string[]): { kind: Kind; id: 
     if (typeof p["kind"] !== "string" || !(KINDS as readonly string[]).includes(p["kind"])) issues.push({ path: "/principal/kind", message: "Must be user, group or token." });
     else kind = p["kind"] as Kind;
     const max = kind === "group" ? 100 : 200;
-    if (typeof p["id"] !== "string" || p["id"].trim() === "" || p["id"].length > max || CONTROL.test(p["id"]) || (kind === "token" && !isUuid(p["id"])))
-      issues.push({ path: "/principal/id", message: `Must be a non-blank string of at most ${max} characters without control characters${kind === "token" ? ", the id of a token" : ""}.` });
+    if (typeof p["id"] !== "string" || p["id"].trim() !== p["id"] || p["id"] === "" || p["id"].length > max || CONTROL.test(p["id"]) || (kind === "token" && !isUuid(p["id"])))
+      issues.push({ path: "/principal/id", message: `Must be a string of at most ${max} characters, with no control characters and no space at either end${kind === "token" ? ", the id of a token" : ""}.` });
     else id = p["id"];
   }
   if (typeof b["level"] !== "string" || !levels.includes(b["level"])) issues.push({ path: "/level", message: `Must be ${levels.join(", ")}.` });
@@ -101,11 +106,13 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
       POST: async (req, reply) => {
         // the body is read first: it depends on the body alone, so it is no oracle for a hidden id
         const want = readGrant(req.body, LEVELS[kind]);
-        const res = await lookup(kind, (req.params as { id: string }).id, req.actor);
         const me = req.actor!;
-        // no grant above one's own level, none to oneself (the self row is the caller's own grant)
-        if (kind === "dashboard" && rank(want.level) > rank(res.level)) throw new ApiError(403, "forbidden");
-        if (want.kind === me.kind && want.id === me.id) throw new ApiError(403, "forbidden");
+        // a token grant on a dashboard is admin only, decided before any lookup: no answer tells whether a token exists, and no token name reaches a dashboard owner
+        if (kind === "dashboard" && want.kind === "token" && me.role !== "admin") throw new ApiError(403, "forbidden");
+        const res = await lookup(kind, (req.params as { id: string }).id, req.actor);
+        // no grant above one's own level, none to oneself or to a group one is in (nobody changes their own grant)
+        if (kind === "dashboard" && !mayGrant(res.level, want.level)) throw new ApiError(403, "forbidden");
+        if (own(me, want.kind, want.id)) throw new ApiError(403, "forbidden");
         let label: string | null = want.kind === "group" ? want.id : null;
         if (want.kind === "user") label = (await pool.query<{ label: string }>("SELECT label FROM people WHERE id = $1", [want.id])).rows[0]?.label ?? null;
         if (want.kind === "token") {
@@ -153,7 +160,7 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
         if (!g) throw NO_GRANT();
         const me = req.actor!;
         // nobody changes their own grant, and the owner is not revocable
-        if (g.principal_kind === me.kind && g.principal_id === me.id) throw new ApiError(403, "forbidden");
+        if (own(me, g.principal_kind, g.principal_id)) throw new ApiError(403, "forbidden");
         if (res.ownerId !== null && g.principal_kind === res.ownerKind && g.principal_id === res.ownerId) throw new ApiError(403, "forbidden");
         const label = g.principal_kind === "group" ? g.principal_id : ((g.principal_kind === "user" ? (await pool.query<{ label: string }>("SELECT label FROM people WHERE id = $1", [g.principal_id])).rows[0]?.label : undefined) ?? g.label);
         const started = performance.now();
@@ -171,12 +178,12 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
     GET: async (req) => {
       const q = (req.query as Record<string, unknown>)["q"];
       if (q !== undefined && (typeof q !== "string" || q.length > 80 || CONTROL.test(q))) throw invalid([{ path: "/q", message: "Must be a string of at most 80 characters without control characters." }]);
-      // id, label and last sign-in only; never an email address (none is stored); at most 20 rows
-      const { rows } = await pool.query<{ id: string; label: string; last_seen_at: Date }>(
-        "SELECT id, label, last_seen_at FROM people WHERE ($1::text IS NULL OR label ILIKE '%' || replace(replace(replace($1, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') ORDER BY label, id LIMIT 20",
+      // id and label only; never an email address (none is stored); at most 20 rows
+      const { rows } = await pool.query<{ id: string; label: string }>(
+        "SELECT id, label FROM people WHERE ($1::text IS NULL OR label ILIKE '%' || replace(replace(replace($1, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') ORDER BY label, id LIMIT 20",
         [q === undefined || q === "" ? null : q],
       );
-      return { people: rows.map((r) => ({ id: r.id, label: r.label, lastSeenAt: r.last_seen_at.toISOString() })) };
+      return { people: rows.map((r) => ({ id: r.id, label: r.label })) };
     },
   });
 }
