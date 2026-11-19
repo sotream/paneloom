@@ -117,6 +117,24 @@ it("authorize keeps the row and does not copy it", () => {
   expect(authorize(row)).toBe(row);
 });
 
+describe("the routes of the grants (1e-a)", () => {
+  const rows: [string, string, string][] = [
+    ["GET", "/api/v1/dashboards/:id/grants", "editor"], ["POST", "/api/v1/dashboards/:id/grants", "editor"], ["DELETE", "/api/v1/dashboards/:id/grants/:grantId", "editor"],
+    ["GET", "/api/v1/sources/:id/grants", "admin"], ["POST", "/api/v1/sources/:id/grants", "admin"], ["DELETE", "/api/v1/sources/:id/grants/:grantId", "admin"],
+    ["GET", "/api/v1/people", "editor"],
+  ];
+  it("each has a row in the permission table and in the table of needs", () => {
+    for (const [m, url, role] of rows) {
+      expect(PERMISSIONS[`${m} ${url}`], `${m} ${url}`).toBe(role);
+      expect(NEEDS[`${m} ${url}`], `${m} ${url}`).toBeDefined();
+    }
+    expect(NEEDS["POST /api/v1/dashboards/:id/grants"]).toEqual({ on: "dashboard", level: "manage" });
+  });
+  it("no route sets the access mode yet (slice 1e-b)", () => {
+    expect(Object.keys(PERMISSIONS).filter((k) => k.includes("/access"))).toEqual([]);
+  });
+});
+
 describe("the table of needs", () => {
   it("has a row for every route with an :id in the permission table", () => {
     expect(Object.keys(PERMISSIONS).filter((k) => k.includes(":id") && !NEEDS[k])).toEqual([]);

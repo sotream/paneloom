@@ -124,6 +124,7 @@ Set `METRICS_PORT` to serve `GET /metrics` (Prometheus text format) on a second 
 | `paneloom_alert_transitions_total` | counter | `to` (`triggered`, `ok`, `error`) |
 | `paneloom_notifications_total` | counter | `channel` (`email`, `webhook`), `status` (`sent`, `retry`, `failed`, `blocked`, `dropped`, `suppressed`) |
 | `paneloom_scheduler_claims_total` | counter | `result` (`claimed`, `takeover`: a job whose previous lease had expired, `lost`: a lease lost before the commit) |
+| `paneloom_access_denied_total` | counter | `resource` (`dashboard`, `source`), `verb` (`read`, `write`): requests refused for access (a `404` of a lookup or a `403` by level); one `info` line `access refused` names the actor id, the route template and the status, never the id asked for; no audit row |
 | `paneloom_scheduler_lag_seconds` | gauge | none: how late the most overdue due job was at the last tick |
 | `paneloom_store_pool` | gauge | `state` (`total`, `idle`, `waiting`) |
 | `paneloom_build_info` | gauge | `version` |

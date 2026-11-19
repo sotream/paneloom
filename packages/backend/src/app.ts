@@ -171,6 +171,12 @@ export function buildApp(opts: { log: Log; readiness: ReadinessCheck; state: App
 
   app.setErrorHandler((err: Error, req, reply) => {
     if (err instanceof ApiError) {
+      // a refusal for access (a 404 of a lookup, a 403 by level): counted and logged with the actor and the route template, never the id asked for, and it writes no audit row
+      const resource = err.code === "dashboard_not_found" ? "dashboard" : err.code === "source_not_found" ? "source" : err.code === "grant_not_found" || err.code === "forbidden" ? (req.routeOptions.url ?? "").startsWith("/api/v1/sources") ? "source" : (req.routeOptions.url ?? "").startsWith("/api/v1/dashboards") ? "dashboard" : undefined : undefined;
+      if (resource && opts.api && (err.status === 404 || err.status === 403)) {
+        opts.api.metrics.accessDenied(resource, req.method === "GET" || req.method === "HEAD" ? "read" : "write");
+        req.log.info({ actor: req.actor?.id, route: req.routeOptions.url, status: err.status }, "access refused");
+      }
       const { message } = err;
       for (const [k, v] of Object.entries(err.headers)) reply.header(k, v);
       return reply.code(err.status).send({ error: err.code, ...(message !== err.code ? { message } : {}), ...err.extra });

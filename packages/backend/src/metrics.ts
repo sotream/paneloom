@@ -81,6 +81,7 @@ export class Metrics {
   private jobRuns = new Counter("paneloom_job_runs_total", "Finished scheduled runs of alerts and reports by kind and status.");
   private transitions = new Counter("paneloom_alert_transitions_total", "Alert state changes by the state entered.");
   private notifications = new Counter("paneloom_notifications_total", "Notification attempts by channel and outcome.");
+  private denied = new Counter("paneloom_access_denied_total", "Requests refused because the caller has no access to a dashboard or a source (a 404 or 403 by grant).");
   private claims = new Counter("paneloom_scheduler_claims_total", "Job claims by the scheduler by result.");
   private lagSeconds = 0;
   private loop = monitorEventLoopDelay({ resolution: 20 });
@@ -93,6 +94,7 @@ export class Metrics {
     for (const t of ALERT_STATES) this.transitions.inc({ to: t }, 0);
     for (const c of CHANNELS) for (const st of NOTIFY_STATUSES) this.notifications.inc({ channel: c, status: st }, 0);
     for (const r of CLAIMS) this.claims.inc({ result: r }, 0);
+    for (const r of ["dashboard", "source"]) for (const v of ["read", "write"]) this.denied.inc({ resource: r, verb: v }, 0);
   }
 
   http(method: string, route: string, status: number, seconds: number): void {
@@ -134,6 +136,9 @@ export class Metrics {
   schedulerLag(seconds: number): void {
     this.lagSeconds = Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
   }
+  accessDenied(resource: string, verb: string): void {
+    this.denied.inc({ resource: pick(resource, ["dashboard", "source"]), verb: pick(verb, ["read", "write"]) });
+  }
   budgetRejected(budget: string): void {
     this.refused.inc({ budget: pick(budget, BUDGETS) });
   }
@@ -142,7 +147,7 @@ export class Metrics {
     const out = [
       ...this.requests.render(), ...this.duration.render(), ...this.runs.render(), ...this.runDuration.render(),
       ...this.tokens.render(), ...this.queries.render(), ...this.limited.render(), ...this.refused.render(), ...this.guarded.render(), ...this.hints.render(),
-      ...this.jobRuns.render(), ...this.transitions.render(), ...this.notifications.render(), ...this.claims.render(),
+      ...this.jobRuns.render(), ...this.transitions.render(), ...this.notifications.render(), ...this.claims.render(), ...this.denied.render(),
       "# HELP paneloom_scheduler_lag_seconds How late the most overdue due job was at the last tick.", "# TYPE paneloom_scheduler_lag_seconds gauge", `paneloom_scheduler_lag_seconds ${this.lagSeconds}`,
       "# HELP paneloom_store_pool Connections of the internal store pool.", "# TYPE paneloom_store_pool gauge",
     ];
