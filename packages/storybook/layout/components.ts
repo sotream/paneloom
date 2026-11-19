@@ -25,7 +25,7 @@ const address = server.address();
 const origin = `http://127.0.0.1:${typeof address === "object" && address ? address.port : 0}`;
 
 const THEMES = ["light", "dark"] as const;
-const NOTICE_WIDTHS = [375, 800, 1024, 1280];
+const NOTICE_WIDTHS = [320, 375, 640, 800, 1024, 1280];
 /** The viewport widths of the card grid and the columns each must give (the page's story is 1200 wide at most, minus the story's own 20 px padding): 1280 gives three of 384, 800 two, 600 one, 320 one that fits. */
 const GRID_WIDTHS: [number, number][] = [[1280, 3], [800, 2], [600, 1], [320, 1]];
 const problems: string[] = [];
