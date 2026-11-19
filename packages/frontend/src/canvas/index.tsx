@@ -4,7 +4,10 @@ import { LOW_CONFIDENCE } from "@paneloom/catalog/reading";
 import { dataCoversText, dataSpanText, emptyTitle, periodOf, periodOutsideData } from "@paneloom/catalog/describe-query";
 import { LineChart } from "./line-chart.js";
 import { CHANGE_PERIOD, PERIOD_OUTSIDE_DATA, QUERY_CANCELLED, cancelledDetail, dataCovers, dataCoversSpan, periodReadAs } from "../messages.js";
-import { useCanEdit, useEnv } from "../env.js";
+import { useCanEdit, useEnv, useJobs } from "../env.js";
+import type { AlertView } from "../api.js";
+import { bellOf } from "../job-texts.js";
+import { isAlertable, type ThresholdPreview } from "./alerts-tab.js";
 import { useMedia, useTopbarHeight, useWidth } from "../hooks.js";
 import { pushFrom } from "../chat/model.js";
 import type { DashboardRecord, RequestFilter, RunResult } from "../types.js";
@@ -42,14 +45,22 @@ export interface DashboardCanvasProps {
   onAsk?: (widgetId: string, text: string) => void;
   /** Kept up to date with the dashboard filters that have a value, for the page's menu ("Copy for AI" on the whole dashboard); emptied when the canvas goes. */
   filtersRef?: { current: RequestFilter[] };
+  /** `#/dashboards/<id>/alerts/<widgetId>[/<alertId>]`: that widget selected with its Alerts tab open (and that alert's form). */
+  alertsLink?: { widgetId: string; alertId?: string } | undefined;
 }
 
 export const titleOf = (w: Widget) => ("label" in w.props ? w.props.label : w.props.title) ?? { KpiCard: "KPI", LineChart: "Line chart", BarChart: "Bar chart", DataTable: "Data table", Filter: "Filter" }[w.component];
 
 const byPosition = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
 
-export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, washed, onAsk, filtersRef }: DashboardCanvasProps) {
+export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onScope, hoverId, washed, onAsk, filtersRef, alertsLink }: DashboardCanvasProps) {
   const { api } = useEnv();
+  // the alerts of the dashboard (editor or admin with edit on it): the bells and the Alerts tab read one list, read again after any alert change
+  const jobsRole = useJobs();
+  const canEdit = useCanEdit();
+  const jobs = jobsRole && canEdit;
+  const [alerts, setAlerts] = useState<{ list?: AlertView[]; failed: boolean }>({ failed: false });
+  const [preview, setPreview] = useState<ThresholdPreview>();
   const [cur, setCur] = useState<Rec>(record);
   // The parent passing another dashboard, or a newer version of this one, replaces what is shown.
   if (record.id !== cur.id || record.version > cur.version) setCur(record);
@@ -88,6 +99,31 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   useEffect(() => () => void (filtersRef && (filtersRef.current = [])), [filtersRef]);
 
   const selected = selection && widgets.find((w) => w.id === selection.widgetId);
+  const loadAlerts = async (signal?: AbortSignal) => {
+    try {
+      const list = await api.listAlerts(signal, cur.id);
+      if (!signal?.aborted) setAlerts({ list, failed: false });
+    } catch {
+      if (!signal?.aborted) setAlerts((a) => ({ ...a, failed: true }));
+    }
+  };
+  useEffect(() => {
+    if (!jobs) return setAlerts({ failed: false });
+    const c = new AbortController();
+    void loadAlerts(c.signal);
+    return () => c.abort();
+  }, [jobs, cur.id]);
+  // a deep link: the widget selected with its Alerts tab (an unknown widget, or one with no Alerts tab, selects nothing)
+  const link = alertsLink && `${alertsLink.widgetId}/${alertsLink.alertId ?? ""}`;
+  useEffect(() => {
+    if (!alertsLink || !jobs) return;
+    const w = widgets.find((x) => x.id === alertsLink.widgetId);
+    if (!w || !isAlertable(w)) return;
+    onScope?.(w.id);
+    setSelection({ widgetId: w.id, tab: "alerts", opener: "alerts", ...(alertsLink.alertId && { alertId: alertsLink.alertId }) });
+  }, [link, jobs]);
+  /** The tab a widget opens on when the selection moves to it: the Alerts tab only where the widget has one. */
+  const tabFor = (w: Widget, t: InspectorTab): InspectorTab => (t === "alerts" && !(jobs && isAlertable(w)) ? "query" : t);
 
   // Motion. Widgets that became ready in the same render stagger in layout order; a widget keeps its step, a later one starts at 0.
   const steps = useRef(new Map<string, number>());
@@ -109,7 +145,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   const shownPanel = selected && selection ? { selected, selection } : lastPanel.current;
   const openerOf = (s: NonNullable<Selection>) =>
     [...(layoutRef.current?.querySelectorAll<HTMLElement>(`[data-widget-id="${CSS.escape(s.widgetId)}"] .pl-shell__actions button, [data-widget-id="${CSS.escape(s.widgetId)}"] [data-edit-filter]`) ?? [])].find((b) =>
-      (b.getAttribute("aria-label") ?? "").startsWith(s.opener === "query" ? "Show query" : "Edit"),
+      (b.getAttribute("aria-label") ?? "").startsWith(s.opener === "query" ? "Show query" : s.opener === "alerts" ? "Alerts:" : "Edit"),
     ) ?? layoutRef.current?.querySelector<HTMLElement>(`[data-widget-id="${CSS.escape(s.widgetId)}"] [data-edit-filter]`) ?? undefined;
   function close() {
     if (selection) restore.current = () => openerOf(selection);
@@ -118,7 +154,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   function open(w: Widget, kind: InspectorTab) {
     onScope?.(w.id);
     if (!selection) setSelection({ widgetId: w.id, tab: kind, opener: kind });
-    else if (selection.widgetId !== w.id) setSelection({ widgetId: w.id, tab: selection.tab, opener: kind });
+    else if (selection.widgetId !== w.id) setSelection({ widgetId: w.id, tab: kind === "alerts" ? kind : tabFor(w, selection.tab), opener: kind });
     else if (selection.tab === kind) close();
     else setSelection({ ...selection, tab: kind, opener: kind });
   }
@@ -162,7 +198,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   }, [marked, onScope, selection]);
   function select(w: Widget) {
     onScope?.(w.id);
-    if (selection && selection.widgetId !== w.id) setSelection({ widgetId: w.id, tab: selection.tab, opener: selection.opener });
+    if (selection && selection.widgetId !== w.id) setSelection({ widgetId: w.id, tab: tabFor(w, selection.tab), opener: selection.opener });
   }
   useEffect(() => {
     if (selection && !selected) {
@@ -240,6 +276,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
               marked={marked === w.id}
               held={hoverId === w.id}
               tab={selection?.tab}
+              {...(jobs && isAlertable(w) && { bell: bellOf((alerts.list ?? []).filter((a) => a.widgetId === w.id)) })}
               onOpen={(kind) => open(w, kind)}
               onChangePeriod={() => openPeriod(w)}
               onSelect={() => select(w)}
@@ -268,7 +305,11 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
                   case "KpiCard":
                     return <KpiCard widget={w} result={result} note={notes[0]} />;
                   case "LineChart":
-                    return <ViewSwap table={table}>{(t) => noted(<LineChart widget={w} result={result} table={t} onTable={setTable} drawn={drawn} />, true)}</ViewSwap>;
+                    return (
+                      <ViewSwap table={table}>
+                        {(t) => noted(<LineChart widget={w} result={result} table={t} onTable={setTable} drawn={drawn} {...(preview?.widgetId === w.id && selection?.widgetId === w.id && selection.tab === "alerts" && { threshold: preview })} />, true)}
+                      </ViewSwap>
+                    );
                   case "BarChart":
                     return <ViewSwap table={table}>{(t) => noted(<BarChart widget={w} result={result} table={t} onTable={setTable} drawn={drawn} />)}</ViewSwap>;
                   default:
@@ -293,7 +334,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
         filters={requestFilters(active)}
         tab={shownPanel.selection.tab}
         mode={mode}
-        onTab={(t) => selection && setSelection({ ...selection, tab: t, opener: t })}
+        onTab={(t) => selection && setSelection({ widgetId: selection.widgetId, tab: t, opener: t })}
         onClose={close}
         onAsk={(text) => {
           // a sheet over the page would hide the chat box
@@ -303,6 +344,15 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
         onSaved={(version, dashboard) => replace({ id: cur.id, version, dashboard })}
         onGone={() => void reload()}
         periodFocus={periodFocus}
+        {...(jobs && {
+          alerts: {
+            list: alerts.list,
+            failed: alerts.failed,
+            reload: () => loadAlerts(),
+            openId: shownPanel.selection.alertId,
+            onPreview: setPreview,
+          },
+        })}
       />
       </div>
     )}
@@ -321,6 +371,7 @@ function WidgetFrame({
   marked,
   held,
   tab,
+  bell,
   renderBody,
   onOpen,
   onChangePeriod,
@@ -344,6 +395,8 @@ function WidgetFrame({
   /** A summary row of the chat that stands for this widget is hovered. */
   held: boolean;
   tab: InspectorTab | undefined;
+  /** The AlertBell (the widget has an alert): its state and label. */
+  bell?: { state: "ok" | "triggered" | "error"; label: string } | undefined;
   renderBody: (result: RunResult, table: boolean, setTable: (table: boolean) => void, drawn: MutableRefObject<boolean>) => React.ReactNode;
   onOpen: (kind: InspectorTab) => void;
   /** "Change period" of the empty state: opens the Query tab at the Period row. */
@@ -402,6 +455,7 @@ function WidgetFrame({
         editLabel={`Edit ${title}`}
         selected={marked}
         editPressed={selected && tab === "edit"}
+        {...(bell && { showAlert: true, alertBell: { ...bell, pressed: selected && tab === "alerts", onClick: () => onOpen("alerts") } })}
         onShowQuery={() => onOpen("query")}
         onEdit={() => onOpen("edit")}
         onRetry={onRetry}
