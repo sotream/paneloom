@@ -31,7 +31,7 @@ export function runRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): v
         where.push(`dashboard_id = $${params.length}`);
       }
       if (q["kind"] !== undefined) {
-        if (typeof q["kind"] !== "string" || !KINDS.includes(q["kind"])) throw invalid([{ path: "/kind", message: "Must be generate, edit, run, delete, chat, replace, export, alert, report, notify, job or access." }]);
+        if (typeof q["kind"] !== "string" || !KINDS.includes(q["kind"])) throw invalid([{ path: "/kind", message: "Must be generate, edit, run, delete, chat, replace, export, alert, report, notify or job." }]);
         params.push(q["kind"]);
         where.push(`kind = $${params.length}`);
       }
