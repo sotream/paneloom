@@ -37,33 +37,33 @@ export const operations: Doc = {
   },
   "/api/v1/sources/{id}/schema": { get: { summary: "Introspect a source; samples above 0 need editor or admin and the setting Send sample values", query: ["samples?"], codes: [200, 400, 403, 404, 502, ...err] } },
   "/api/v1/settings": {
-    get: { summary: "Read settings and where data goes", codes: [200, ...err] },
-    put: { summary: "Change settings", body: ["includeSamples", "redactColumns", "categoryValues"], codes: [200, 400, 413, 415, ...err] },
+    get: { summary: "Read settings and where data goes; for an editor or an admin also jobs { email { available, allowedDomains }, webhooks { available, allowedHosts }, minPeriodMinutes } (what the server can send; no SMTP host, credential or sender), absent for a viewer", codes: [200, ...err] },
+    put: { summary: "Admin: change settings; the answer is the GET body with jobs; jobs in the body is 400 (unknown key)", body: ["includeSamples", "redactColumns", "categoryValues"], codes: [200, 400, 413, 415, ...err] },
   },
   "/api/v1/alerts": {
-    get: { summary: "Editor: list alerts, newest first, as { alerts, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok, triggered or error, enabled? true or false); the alert view carries no groups and no role of its creator", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
+    get: { summary: "Editor: list alerts, newest first, as { alerts, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok, triggered or error, enabled? true or false); the alert view carries no groups and no role of its creator; disabledReason null, manual, creator_token_revoked, access_lost or invalid_schedule; read-only failedChecks (the failed checks in a row), dashboardTitle and widget { title, component, display { format, decimals, unit, currency } } or null when the widget is gone, read from the store with no source statement", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
     post: {
       summary: "Editor: create an alert on a KPI card or a line chart: condition { operator gt gte lt lte eq neq, threshold }, schedule { everyMinutes }, at least one of recipients (at most 10 addresses) and webhookIds (at most 3 destinations); 422 not_alertable, channel_unavailable, recipient_not_allowed; 409 jobs_limit; the answer holds state, nextRunAt and no secret",
       body: ["name", "dashboardId", "widgetId", "condition", "schedule", "recipients?", "webhookIds?", "enabled?", "forChecks?", "cooldownMinutes?", "renotifyMinutes?", "onNoData?", "measure?", "point?"], codes: [201, 400, 403, 404, 409, 413, 415, 422, ...err],
     },
   },
   "/api/v1/alerts/{id}": {
-    get: { summary: "Editor: get an alert", codes: [200, 403, 404, ...err] },
-    patch: { summary: "Editor: change any key of the create body but dashboardId; a changed widgetId, condition, measure or point resets the state to ok without a notice", body: ["name?", "dashboardId?", "widgetId?", "condition?", "schedule?", "recipients?", "webhookIds?", "enabled?", "forChecks?", "cooldownMinutes?", "renotifyMinutes?", "onNoData?", "measure?", "point?"], codes: [200, 400, 403, 404, 413, 415, 422, ...err] },
+    get: { summary: "Editor: get an alert (the view of the list, with failedChecks, dashboardTitle and widget)", codes: [200, 403, 404, ...err] },
+    patch: { summary: "Editor: change any key of the create body but dashboardId; a changed widgetId, condition, measure or point resets the state to ok without a notice; enabled false sets disabledReason manual", body: ["name?", "dashboardId?", "widgetId?", "condition?", "schedule?", "recipients?", "webhookIds?", "enabled?", "forChecks?", "cooldownMinutes?", "renotifyMinutes?", "onNoData?", "measure?", "point?"], codes: [200, 400, 403, 404, 413, 415, 422, ...err] },
     delete: { summary: "Editor: delete an alert with its runs and pending deliveries", codes: [204, 403, 404, ...err] },
   },
   "/api/v1/alerts/{id}/run": { post: { summary: "Editor: check once, as a scheduled check does, and change nothing; { status, value, formatted, conditionMet, errorClass? }; records a manual run; limited per actor with the test sends", codes: [200, 403, 404, 429, ...err] } },
   "/api/v1/alerts/{id}/test": { post: { summary: "Editor: send a notice marked [Test] to every channel once; { results: [{ channel, target, status, class }] }; changes no state; limited per actor with the run calls", codes: [200, 403, 404, 429, ...err] } },
   "/api/v1/alerts/{id}/runs": { get: { summary: "Editor: the last 100 runs of an alert, newest first, each with its deliveries (no address, URL or value but the number read)", query: ["limit?", "offset?"], codes: [200, 400, 403, 404, ...err] } },
   "/api/v1/reports": {
-    get: { summary: "Editor: list reports, newest first, as { reports, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok or error, enabled? true or false); the report view carries no groups and no role of its creator", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
+    get: { summary: "Editor: list reports, newest first, as { reports, next } (limit? 1 to 200, default 50, offset?; dashboardId?, state? ok or error, enabled? true or false); the report view carries no groups and no role of its creator; read-only dashboardTitle, cards (the KPI cards it would send now) and lastRun { status, scheduledFor, finishedAt, cards { ok, noData, unavailable } or null, skipReason missed or null } of the newest scheduled run, or null, read from the store with no source statement", query: ["dashboardId?", "state?", "enabled?", "limit?", "offset?"], codes: [200, 400, 403, ...err] },
     post: {
       summary: "Editor: create a report of KPI cards (widgetIds? up to 12, default all in layout order): schedule { frequency daily, weekly or monthly, time HH:MM, weekdays?, dayOfMonth? } in an IANA timezone, at least one of recipients and webhookIds; 422 not_reportable, channel_unavailable, recipient_not_allowed; 409 jobs_limit",
       body: ["name", "dashboardId", "widgetIds?", "schedule", "timezone", "recipients?", "webhookIds?", "enabled?"], codes: [201, 400, 403, 404, 409, 413, 415, 422, ...err],
     },
   },
   "/api/v1/reports/{id}": {
-    get: { summary: "Editor: get a report", codes: [200, 403, 404, ...err] },
+    get: { summary: "Editor: get a report (the view of the list, with dashboardTitle, cards and lastRun)", codes: [200, 403, 404, ...err] },
     patch: { summary: "Editor: change any key of the create body but dashboardId; a changed schedule or timezone, or a resume, schedules the next send from now", body: ["name?", "dashboardId?", "widgetIds?", "schedule?", "timezone?", "recipients?", "webhookIds?", "enabled?"], codes: [200, 400, 403, 404, 413, 415, 422, ...err] },
     delete: { summary: "Editor: delete a report with its runs and pending deliveries", codes: [204, 403, 404, ...err] },
   },
@@ -71,13 +71,13 @@ export const operations: Doc = {
   "/api/v1/reports/{id}/test": { post: { summary: "Editor: send the report marked [Test] to every channel once; { results: [{ channel, target, status, class }] }; limited per actor with the run calls", codes: [200, 403, 404, 429, ...err] } },
   "/api/v1/reports/{id}/runs": { get: { summary: "Editor: the last 100 runs of a report, newest first, each with its lines and deliveries", query: ["limit?", "offset?"], codes: [200, 400, 403, 404, ...err] } },
   "/api/v1/webhooks": {
-    get: { summary: "Editor: list webhook destinations (id, name, host, port; never the URL or the secret)", codes: [200, 403, ...err] },
+    get: { summary: "Editor: list webhook destinations (id, name, host, port; never the URL or the secret), each with usedBy { alerts, reports }: the attached jobs the caller can see at edit (an admin's counts are complete), never a job id or name", codes: [200, 403, ...err] },
     post: { summary: "Admin: create a destination; the URL is checked against WEBHOOK_ALLOWED_HOSTS (422 webhook_blocked with reason, 422 channel_unavailable) and sealed; the answer holds secret once; 409 webhook_name_taken, webhooks_limit", body: ["name", "url"], codes: [201, 400, 403, 409, 413, 415, 422, ...err] },
   },
   "/api/v1/webhooks/{id}": {
-    get: { summary: "Editor: get a destination (host, port, urlSet, secretSet, secretRotatedAt, previousSecretUntil)", codes: [200, 403, 404, ...err] },
+    get: { summary: "Editor: get a destination (host, port, urlSet, secretSet, secretRotatedAt, previousSecretUntil, usedBy { alerts, reports } counted over the jobs the caller can see at edit)", codes: [200, 403, 404, ...err] },
     patch: { summary: "Admin: change name and/or url (checked and sealed again; the secret does not change)", body: ["name?", "url?"], codes: [200, 400, 403, 404, 409, 413, 415, 422, ...err] },
-    delete: { summary: "Admin: delete a destination that no job uses (409 webhook_in_use with jobIds)", codes: [204, 403, 404, 409, ...err] },
+    delete: { summary: "Admin: delete a destination that no job uses (409 webhook_in_use with jobIds and jobs [{ id, kind, name }] in the same order)", codes: [204, 403, 404, 409, ...err] },
   },
   "/api/v1/webhooks/{id}/rotate": { post: { summary: "Admin: new secret, shown once; the previous one signs too for 24 hours", codes: [200, 403, 404, ...err] } },
   "/api/v1/webhooks/{id}/test": { post: { summary: "Admin: send one signed request of type test, once, through the same checks and limits; { status sent, failed or blocked, class, reason? }; limited per actor with the run calls", codes: [200, 403, 404, 429, ...err] } },

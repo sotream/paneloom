@@ -4,7 +4,7 @@ import { readReport, reportNotice, selectCards } from "../jobs/report.js";
 import { nextReportSlot, parseReportSchedule, type ReportSchedule } from "../jobs/schedule.js";
 import { renderText } from "../notify/render-text.js";
 import type { ApiDeps } from "./context.js";
-import { abortOnClose, baseView, createJob, dashboardOfJob, findJobFor, refuseLostCreator, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, type Change, type JobDb } from "./jobs.js";
+import { abortOnClose, baseView, createJob, dashboardOfJob, findJobFor, refuseLostCreator, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, widgetsOf, type Change, type JobDb } from "./jobs.js";
 import type { Route } from "./sources.js";
 import { findDashboard } from "./store.js";
 import { ApiError, bodyObject, invalid, type Issue } from "./util.js";
@@ -23,8 +23,22 @@ const view = (deps: ApiDeps, r: JobDb) => {
     id: b.id, name: b.name, enabled: b.enabled, disabledReason: b.disabledReason, dashboardId: b.dashboardId, widgetIds: widgetIdsOf(r), schedule: r.schedule, timezone: r.timezone,
     recipients: b.recipients, webhookIds: b.webhookIds, state: b.state, stateSince: b.stateSince, lastRunAt: iso(r.last_checked_at), lastStatus: r.last_status,
     lastErrorClass: b.lastErrorClass, nextRunAt: b.nextRunAt, createdBy: b.createdBy, createdAt: b.createdAt, updatedAt: b.updatedAt, warnings: b.warnings,
+    dashboardTitle: r.dashboard_title, cards: selectCards(widgetsOf(r), widgetIdsOf(r) ?? undefined).filter((c) => c.card).length, lastRun: lastRunOf(r),
   };
 };
+
+const count = (v: unknown): number => (typeof v === "number" ? v : 0);
+/** The newest scheduled run (alerts-ui): its counts of cards when it read any, `missed` when the misfire rule skipped its slot. */
+function lastRunOf(r: JobDb) {
+  const l = r.last_run;
+  if (!l) return null;
+  const o = l.outcome ?? {};
+  return {
+    status: l.status, scheduledFor: new Date(l.scheduledFor).toISOString(), finishedAt: l.finishedAt === null ? null : new Date(l.finishedAt).toISOString(),
+    cards: typeof o["ok"] === "number" ? { ok: count(o["ok"]), noData: count(o["no_data"]), unavailable: count(o["unavailable"]) } : null,
+    skipReason: o["reason"] === "missed" ? ("missed" as const) : null,
+  };
+}
 
 /** `widgetIds`: distinct ids, at most 12, each a KPI card of the dashboard's current version (`422 not_reportable` otherwise). */
 function checkCards(ids: unknown, issues: Issue[]): string[] | null | undefined {
