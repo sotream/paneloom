@@ -9,16 +9,16 @@ Group 3 is one pull request that the designer reviews (owner decision a). Each o
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design with the API check and the open questions, tasks, deltas
+- [x] 1.1 This change: proposal, design with the API check and the open questions, tasks, deltas
 
 ## 2. Read-only API delta (backend, about 400 lines)
 
-- [ ] 2.1 `api/jobs.ts` and `api/alerts.ts`: the alert view gains `failedChecks` (the stored `failures`), `dashboardTitle` and `widget { title, component, display }`. These are read in the list statement (a join to the dashboard's current version and its source's `currency`), not per row, and run nothing against a source
-- [ ] 2.2 `api/reports.ts`: the report view gains `dashboardTitle`, `cards` and `lastRun` (the newest `scheduled` run; `cards` from `outcome.ok`, `no_data` and `unavailable`; `skipReason` from `outcome.reason`).
-- [ ] 2.3 `api/webhooks.ts`: `usedBy { alerts, reports }` counted through `visibleJobs(actor)` (design decision 2), and `jobs [{ id, kind, name }]` in `409 webhook_in_use`
-- [ ] 2.4 `api/sources.ts`: thread the request's actor into `settingsBody` from both `GET` and `PUT /settings` (neither passes one today), and add `jobs { email { available, allowedDomains }, webhooks { available, allowedHosts }, minPeriodMinutes }` for `editor` and `admin` only; nothing secret; `jobs` in a `PUT` body stays `400` (unknown key)
-- [ ] 2.5 The `disabledReason` values and the reset fields of the MODIFIED requirement: no code change (the code already does it), only `openapi.ts` and `docs/api.md` text; `openapi.ts` summaries, `docs/api.md` (the new fields and the `usedBy` rule), `CHANGELOG.md`
-- [ ] 2.6 The implementer's small tests: `usedBy` (list and `/{id}`) for an editor without a grant, an editor with a `view` grant, and an admin; `jobs` absent for a viewer token, `400` for `jobs` in a `PUT`; no source statement on a list. Then `pnpm check` through `heavy.sh`
+- [x] 2.1 `api/jobs.ts` and `api/alerts.ts`: the alert view gains `failedChecks` (the stored `failures`), `dashboardTitle` and `widget { title, component, display }`. These are read in the list statement (a join to the dashboard's current version and its source's `currency`), not per row, and run nothing against a source
+- [x] 2.2 `api/reports.ts`: the report view gains `dashboardTitle`, `cards` and `lastRun` (the newest `scheduled` run; `cards` from `outcome.ok`, `no_data` and `unavailable`; `skipReason` from `outcome.reason`).
+- [x] 2.3 `api/webhooks.ts`: `usedBy { alerts, reports }` counted through `visibleJobs(actor)` (design decision 2), and `jobs [{ id, kind, name }]` in `409 webhook_in_use`
+- [x] 2.4 `api/sources.ts`: thread the request's actor into `settingsBody` from both `GET` and `PUT /settings` (neither passes one today), and add `jobs { email { available, allowedDomains }, webhooks { available, allowedHosts }, minPeriodMinutes }` for `editor` and `admin` only; nothing secret; `jobs` in a `PUT` body stays `400` (unknown key)
+- [x] 2.5 The `disabledReason` values and the reset fields of the MODIFIED requirement: no code change (the code already does it), only `openapi.ts` and `docs/api.md` text; `openapi.ts` summaries, `docs/api.md` (the new fields and the `usedBy` rule), `CHANGELOG.md`
+- [x] 2.6 The implementer's small tests: `usedBy` (list and `/{id}`) for an editor without a grant, an editor with a `view` grant, and an admin; `jobs` absent for a viewer token, `400` for `jobs` in a `PUT`; no source statement on a list. Then `pnpm check` through `heavy.sh`
 
 ## 3. Design-system components (about 1 500 lines; the designer reviews)
 

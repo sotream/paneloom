@@ -5,7 +5,7 @@ import { unavailableItem } from "../jobs/outbox.js";
 import { nextIntervalSlot, parseAlertSchedule } from "../jobs/schedule.js";
 import type { Notice } from "../notify/notice.js";
 import type { ApiDeps } from "./context.js";
-import { abortOnClose, baseView, createJob, dashboardOfJob, findJobFor, refuseLostCreator, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, type Change, type JobDb } from "./jobs.js";
+import { abortOnClose, baseView, createJob, dashboardOfJob, findJobFor, refuseLostCreator, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, widgetsOf, type Change, type JobDb } from "./jobs.js";
 import type { Route } from "./sources.js";
 import { findDashboard } from "./store.js";
 import { ApiError, bodyObject, invalid, isRecord, type Issue } from "./util.js";
@@ -29,8 +29,21 @@ const view = (deps: ApiDeps, r: JobDb) => {
     schedule: r.schedule, forChecks: c.forChecks, cooldownMinutes: c.cooldownMinutes, renotifyMinutes: c.renotifyMinutes, onNoData: c.onNoData,
     recipients: b.recipients, webhookIds: b.webhookIds, state: b.state, stateSince: b.stateSince, lastCheckedAt: iso(r.last_checked_at),
     lastValue: r.last_value === null ? null : Number(r.last_value), lastErrorClass: b.lastErrorClass, nextRunAt: b.nextRunAt, createdBy: b.createdBy, createdAt: b.createdAt, updatedAt: b.updatedAt, warnings: b.warnings,
+    failedChecks: r.failures, dashboardTitle: r.dashboard_title, widget: widgetView(r),
   };
 };
+
+/** The alert's widget in the dashboard's current version, as the list pages show it (alerts-ui); `null` when it is gone. Read from the list statement. */
+function widgetView(r: JobDb) {
+  const w = widgetsOf(r).find((x) => x.id === r.widget_id);
+  if (!w) return null;
+  const p = w.props as { title?: unknown; format?: unknown; yFormat?: unknown; decimals?: unknown; unit?: unknown };
+  const format = typeof p.format === "string" ? p.format : typeof p.yFormat === "string" ? p.yFormat : "number";
+  return {
+    title: typeof p.title === "string" ? p.title : null, component: w.component,
+    display: { format, decimals: typeof p.decimals === "number" ? p.decimals : null, unit: typeof p.unit === "string" ? p.unit : null, currency: r.source_currency },
+  };
+}
 
 /** The condition and the settings that are given, over `base`; every problem is an issue at its path. */
 function readSettings(body: Record<string, unknown>, base: AlertConfig, issues: Issue[]): AlertConfig {

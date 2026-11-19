@@ -5,6 +5,7 @@ import { sendWebhookTo } from "../jobs/deliver.js";
 import { generateSecret, unseal, webhookAad } from "../notify/sign.js";
 import { checkWebhookUrl, parseAllowedHosts } from "../notify/url.js";
 import { audit } from "./access.js";
+import { visibleJobs } from "./grants.js";
 import type { ApiDeps } from "./context.js";
 import type { Route } from "./sources.js";
 import { ApiError, actorOf, bodyObject, invalid, isUuid, textField, type Issue } from "./util.js";
@@ -19,11 +20,12 @@ type Row = {
 };
 const iso = (d: Date | null): string | null => (d === null ? null : d.toISOString());
 
-/** A destination as it is answered: never the URL, never a secret; only whether they are set. */
-const view = (r: Row) => ({
+type UsedBy = { alerts: number; reports: number };
+/** A destination as it is answered: never the URL, never a secret; only whether they are set. `usedBy` counts the caller's visible jobs only (alerts-ui design 2). */
+const view = (r: Row, usedBy: UsedBy = { alerts: 0, reports: 0 }) => ({
   id: r.id, name: r.name, host: r.host, port: r.port, urlSet: true, secretSet: true, secretRotatedAt: iso(r.secret_rotated_at),
   previousSecretUntil: r.previous_secret_ciphertext !== null && r.previous_secret_until !== null && r.previous_secret_until > new Date() ? iso(r.previous_secret_until) : null,
-  createdAt: r.created_at.toISOString(), createdBy: { kind: r.created_by_kind, label: r.created_by_label },
+  createdAt: r.created_at.toISOString(), createdBy: { kind: r.created_by_kind, label: r.created_by_label }, usedBy,
 });
 const COLUMNS = "id, name, host, port, secret_rotated_at, previous_secret_until, previous_secret_ciphertext, created_by_kind, created_by_label, created_at";
 
@@ -47,13 +49,28 @@ export function webhookRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
     if (!c.ok) throw new ApiError(422, "webhook_blocked", "The URL is not allowed.", { reason: c.reason });
     return { url, host: c.host, port: c.port };
   };
+  /**
+   * The jobs of each kind attached to each destination that the caller sees at `edit`, through `visibleJobs` (the predicate of `GET /alerts` and `GET /reports`):
+   * a job on a dashboard hidden from the caller is not counted, so a count never tells that it exists. Counts only: no job id, no name; never a 404 or 403.
+   */
+  const usedBy = async (req: FastifyRequest, ids: string[]): Promise<Map<string, UsedBy>> => {
+    const vis = req.actor ? visibleJobs(req.actor, "j", 2) : { sql: "FALSE", params: [] as unknown[] };
+    const { rows } = await pool.query<{ id: string; alerts: string; reports: string }>(
+      `SELECT w.destination_id AS id, count(*) FILTER (WHERE j.kind = 'alert') AS alerts, count(*) FILTER (WHERE j.kind = 'report') AS reports
+         FROM job_webhooks w JOIN jobs j ON j.id = w.job_id WHERE w.destination_id = ANY($1::uuid[]) AND ${vis.sql} GROUP BY w.destination_id`,
+      [ids, ...vis.params],
+    );
+    return new Map(rows.map((r) => [r.id, { alerts: Number(r.alerts), reports: Number(r.reports) }]));
+  };
+  const viewFor = async (req: FastifyRequest, r: Row) => view(r, (await usedBy(req, [r.id])).get(r.id));
   const record = (req: FastifyRequest, text: string, kind: "job" | "notify" = "job", status = "ok") =>
     audit(deps, { kind, status, durationMs: 0, sourceId: null, dashboardId: null, text, traceId: req.traceId, actor: req.actor });
 
   route("/api/v1/webhooks", {
-    GET: async () => {
+    GET: async (req) => {
       const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM webhook_destinations ORDER BY name`);
-      return { webhooks: rows.map(view) };
+      const used = await usedBy(req, rows.map((r) => r.id));
+      return { webhooks: rows.map((r) => view(r, used.get(r.id))) };
     },
     POST: async (req, reply) => {
       const body = bodyObject(req.body, ["name", "url"], ["name", "url"]);
@@ -81,7 +98,7 @@ export function webhookRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
   });
 
   route("/api/v1/webhooks/:id", {
-    GET: async (req) => view(await find((req.params as { id: string }).id)),
+    GET: async (req) => viewFor(req, await find((req.params as { id: string }).id)),
     PATCH: async (req) => {
       const row = await find((req.params as { id: string }).id);
       const body = bodyObject(req.body, ["name", "url"], []);
@@ -97,7 +114,7 @@ export function webhookRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
           [row.id, name ?? null, target ? encryptSecret(key, webhookAad(row.id, "webhook-url"), target.url) : null, target?.host ?? null, target?.port ?? null],
         );
         await record(req, `Updated webhook ${row.id}: ${[name !== undefined && "name", target && "url"].filter(Boolean).join(", ")}`);
-        return view(rows[0]!);
+        return await viewFor(req, rows[0]!);
       } catch (err) {
         if ((err as { code?: string }).code === "23505") throw new ApiError(409, "webhook_name_taken", "A destination has this name.");
         throw err;
@@ -105,13 +122,20 @@ export function webhookRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
     },
     DELETE: async (req, reply) => {
       const row = await find((req.params as { id: string }).id);
-      const used = await pool.query<{ job_id: string }>("SELECT job_id FROM job_webhooks WHERE destination_id = $1 ORDER BY job_id", [row.id]);
-      const inUse = (ids: string[]) => new ApiError(409, "webhook_in_use", "Jobs use this destination.", { jobIds: ids });
-      if (used.rowCount) throw inUse(used.rows.map((r) => r.job_id));
+      // admin only (the role table): an admin sees every job, so the names leak nothing (alerts-ui design 2)
+      const jobsUsing = async () =>
+        (await pool.query<{ id: string; kind: string; name: string }>(
+          "SELECT w.job_id AS id, j.kind, j.name FROM job_webhooks w JOIN jobs j ON j.id = w.job_id WHERE w.destination_id = $1 ORDER BY w.job_id", [row.id],
+        )).rows.map((r) => ({ id: r.id, kind: r.kind, name: r.name }));
+      const inUse = (jobs: { id: string; kind: string; name: string }[]) => new ApiError(409, "webhook_in_use", "Jobs use this destination.", { jobIds: jobs.map((j) => j.id), jobs });
+      const used = await jobsUsing();
+      if (used.length) throw inUse(used);
       try {
         await pool.query("DELETE FROM webhook_destinations WHERE id = $1", [row.id]);
       } catch (err) {
-        if ((err as { code?: string }).code === "23503") throw inUse([]); // a job attached it meanwhile (ON DELETE RESTRICT)
+        // a job attached it meanwhile: ON DELETE RESTRICT raises 23001 (restrict_violation; 23503 is NO ACTION's). Read the jobs again, so the refusal names them as the pre-check does
+        const code = (err as { code?: string }).code;
+        if (code === "23001" || code === "23503") throw inUse(await jobsUsing());
         throw err;
       }
       await record(req, `Deleted webhook ${row.id}`);
@@ -132,7 +156,7 @@ export function webhookRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route
         [row.id, encryptSecret(key, webhookAad(row.id, "webhook-secret"), secret), old.ok ? encryptSecret(key, webhookAad(row.id, "webhook-secret-prev"), old.value) : null],
       );
       await record(req, `Rotated webhook ${row.id}`);
-      return { ...view(rows[0]!), secret };
+      return { ...(await viewFor(req, rows[0]!)), secret };
     },
   });
 
