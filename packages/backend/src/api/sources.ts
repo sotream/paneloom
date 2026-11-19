@@ -248,7 +248,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       let datasetId = source.dataset_id;
       try {
         await client.query("BEGIN");
-        // the row lock serializes deletes of this source; a dashboard created meanwhile is not waited for (the FOR SHARE on its insert comes with slice 1e): the DELETE below targets only the dashboards checked here, so one created meanwhile makes the source delete fail on its foreign key and roll back
+        // the row lock serializes deletes of this source; a dashboard create takes FOR SHARE on this row (design 18) and waits for this commit, so none is created meanwhile
         const locked = await client.query("SELECT dataset_id FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
         if (locked.rowCount === 0) throw new ApiError(404, "source_not_found", "No such source.");
         datasetId = locked.rows[0].dataset_id;

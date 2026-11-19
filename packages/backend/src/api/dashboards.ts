@@ -1,6 +1,5 @@
 import { filterCompileOptions, filterRunQuery } from "./filter-run.js";
 import type { FastifyInstance } from "fastify";
-import type pg from "pg";
 import { DataError, displaySql, mysqlDialect, postgresDialect, type Schema } from "@paneloom/data";
 import { buildForAiParts, sqlForReading, type RequestLine } from "../copy.js";
 import { checkDocument, insertAudit, introspect, wantsRelations } from "./access.js";
@@ -116,8 +115,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       }
       const doc = await checkDocument(deps, source, body["dashboard"]);
       const change = readChange(body["change"], doc);
-      const move = moves ? (c: pg.PoolClient) => c.query("UPDATE dashboards SET source_id = $2 WHERE id = $1", [id, source.id]).then(() => undefined) : undefined;
-      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req), move))) {
+      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req), undefined, moves ? source.id : undefined))) {
         const now = await findDashboard(pool, id, { actor: req.actor, need: "view" });
         throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: now.current_version });
       }
