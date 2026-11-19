@@ -83,9 +83,11 @@ async function open(hash: string, opts: { width?: number; dark?: boolean; role?:
       requests.push({ method: r.method(), url: r.url(), body: parse() });
     }
   });
+  const session = page.waitForResponse((r: Any) => r.url().includes("/api/v1/session"));
+  session.catch(() => undefined);
   await page.goto(`http://127.0.0.1:${s.port}/${hash}`);
   await page.locator("main h1").first().waitFor();
-  return { page, context, requests };
+  return { page, context, requests, session };
 }
 const panel = (page: Any) => page.getByRole("complementary", { name: "Ask AI" });
 const box = (page: Any) => page.getByRole("textbox", { name: "Message to Ask AI" });
@@ -291,7 +293,7 @@ describe("the Ask AI panel", () => {
   it("a viewer reads the conversation and has no box", async () => {
     const d = await newDash();
     const { page, context } = await open(`#/dashboards/${d.id}`, { role: "viewer" });
-    await panel(page).getByText("Your role can read this conversation but not write to it.").waitFor();
+    await panel(page).getByText("You can view this conversation but can’t send messages.").waitFor();
     expect(await box(page).count()).toBe(0);
     await context.close();
   });
@@ -341,6 +343,8 @@ describe("navigation", () => {
     expect(await nav.locator('[aria-current="page"]').count()).toBe(0);
     await context.close();
     const v = await open("#/dashboards", { role: "viewer" });
+    await v.session; // docs/ui.md: nothing is hidden until the role is known
+    await settle(v.page, 300);
     expect(await v.page.getByRole("link", { name: "New dashboard" }).count()).toBe(0);
     await v.page.goto(`http://127.0.0.1:${s.port}/#/settings/access-tokens`);
     await v.page.getByText("Page not found").first().waitFor();
