@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Hidden columns are an admin's (`settings-redact-role`)
+
+- **Changed:** `GET /api/v1/settings` and the `PUT` answer carry `redactColumns` for an `admin` only; for an `editor` or a `viewer` (also an API token of that role) the key is absent. The columns stay hidden for everyone as before.
+- **Changed:** Settings -> Data & privacy shows a non-admin only "Where your data goes"; the read-only "Your settings" section with the hidden-column list is gone.
+- **Added:** `settings-redact-role.integration.test.ts` in `packages/backend/test`.
+
 ### Designer review 5 (`designer-review-5`)
 
 - **Added:** `WidgetShell` `peek`: while the pointer or keyboard focus is in a chat summary row about a widget, that widget shows a 2 px `border-strong` border (the class `pl-shell--peek`, an inset shadow over the 1 px border, so its size does not change). `selected` wins over it and it wins over hover. Stories `WidgetShell / Peek` and `WidgetShell / Ladder`.
