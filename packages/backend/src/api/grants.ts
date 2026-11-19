@@ -76,6 +76,22 @@ export function sourceLevelOf(p: Principal, s: ResourceFacts): SourceLevel | nul
   return s.access === "open" || s.grants.some((g) => g.level === "use" && grantMatches(p, g)) ? "use" : null;
 }
 
+/**
+ * What one grant gives its principal after the role ceiling (`effectiveLevel` of the grant lists): the grant's level, capped by what the role may hold on
+ * the resource, by the same arithmetic as a request. A group has no ceiling of its own. `p` is the grant's principal: a user with its stored role, or a
+ * token with its current role (`none` or null when it gives nothing).
+ */
+export function effectiveLevelOf(resource: "dashboard" | "source", p: Principal, g: Grant): Level | null {
+  if (g.kind === "group") return g.level;
+  if (p.kind !== "user" && p.kind !== "token") return null;
+  const kind = p.kind as "user" | "token";
+  if (resource === "source") return sourceLevelOf(p, { access: "restricted", grants: [{ kind, id: p.id, level: "use" }] });
+  // the ceiling is what the role may hold: a grant of `manage` is capped to it by `levelOf`
+  const ceiling = levelOf(p, { access: "restricted", grants: [{ kind, id: p.id, level: "manage" }] });
+  if (ceiling === null) return null;
+  return meets(ceiling, g.level as DashboardLevel) ? (g.level as DashboardLevel) : ceiling;
+}
+
 export const meets = (have: DashboardLevel | null, need: DashboardLevel): boolean => have !== null && dashRank(have) >= dashRank(need);
 
 /**

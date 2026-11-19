@@ -8,7 +8,7 @@ import type { Principal } from "./grants.js";
 import type pg from "pg";
 import { insertAudit } from "./access.js";
 import type { ApiDeps } from "./context.js";
-import { DASHBOARD_LEVELS, type Level } from "./grants.js";
+import { DASHBOARD_LEVELS, effectiveLevelOf, type Level } from "./grants.js";
 import type { Handler, Route } from "./sources.js";
 import { jobsAtRisk } from "../jobs/lease.js";
 import { dashboardView, findDashboard, findSource, sourceView } from "./store.js";
@@ -27,14 +27,22 @@ const own = (me: { id: string; kind: string; groups?: readonly string[] }, kind:
   kind === "group" ? (me.groups ?? []).includes(id) : kind === me.kind && id === me.id;
 const NO_GRANT = () => new ApiError(404, "grant_not_found", "No such grant.");
 
-type Row = { id: string; principal_kind: Kind; principal_id: string; label: string | null; level: string; created_at: Date; created_by_label: string | null };
-const grantView = (r: Row) => ({
+type Row = { id: string; principal_kind: Kind; principal_id: string; label: string | null; level: string; created_at: Date; created_by_label: string | null; role: string | null };
+/** A grant row: `effectiveLevel` is the level after the role ceiling (`role` is the stored role of a person, the current one of a token, null when none). */
+const grantView = (resource: "dashboard" | "source", r: Row) => ({
   id: r.id,
   principal: { kind: r.principal_kind, id: r.principal_id, label: r.principal_kind === "group" ? r.principal_id : (r.label ?? "") },
   level: r.level,
+  effectiveLevel: effectiveLevelOf(resource, { id: r.principal_id, kind: r.principal_kind, role: r.role ?? "none" }, { kind: r.principal_kind, id: r.principal_id, level: r.level as Level }),
   createdAt: r.created_at.toISOString(),
   createdBy: { label: r.created_by_label ?? "" },
 });
+/** The grant rows of one table with the label and the role of the principal: a person's stored role, a token's current role (none once revoked or expired). The caller adds the `WHERE`. */
+const grantRows = (grants: string): string =>
+  `SELECT g.id, g.principal_kind, g.principal_id, CASE WHEN g.principal_kind = 'user' THEN COALESCE(p.label, g.principal_label) ELSE g.principal_label END AS label, g.level, g.created_at, g.created_by_label,
+          CASE g.principal_kind WHEN 'user' THEN p.role WHEN 'token' THEN t.role END AS role
+     FROM ${grants} g LEFT JOIN people p ON g.principal_kind = 'user' AND p.id = g.principal_id
+          LEFT JOIN api_tokens t ON g.principal_kind = 'token' AND t.id::text = g.principal_id AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())`;
 
 /** `{ principal: { kind, id }, level }`, closed: any other key, kind or level is a 400. A blank id is refused (a blank group name would match a blank claim value). */
 function readGrant(body: unknown, levels: readonly string[]): { kind: Kind; id: string; level: string } {
@@ -75,13 +83,8 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
 
   const list = (kind: Kinded): Handler => async (req) => {
     const res = await lookup(kind, (req.params as { id: string }).id, req.actor);
-    const { rows } = await pool.query<Row>(
-      `SELECT g.id, g.principal_kind, g.principal_id, CASE WHEN g.principal_kind = 'user' THEN COALESCE(p.label, g.principal_label) ELSE g.principal_label END AS label, g.level, g.created_at, g.created_by_label
-         FROM ${R[kind].grants} g LEFT JOIN people p ON g.principal_kind = 'user' AND p.id = g.principal_id
-        WHERE g.${R[kind].col} = $1 ORDER BY g.created_at, g.id`,
-      [res.id],
-    );
-    return { mode: res.mode, grants: rows.map(grantView) };
+    const { rows } = await pool.query<Row>(`${grantRows(R[kind].grants)} WHERE g.${R[kind].col} = $1 ORDER BY g.created_at, g.id`, [res.id]);
+    return { mode: res.mode, grants: rows.map((r) => grantView(kind, r)) };
   };
 
   /** The one transaction of a change: the grant change and its audit entry commit together or not at all. */
@@ -142,9 +145,11 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
           const who = `${want.kind} ${label || want.kind}`;
           const text = row.inserted ? `Granted ${want.level} on ${kind} ${res.name} to ${who}` : `Changed ${res.name} for ${who} to ${want.level}`;
           await insertAudit(c, { kind: "access", status: "ok", durationMs: performance.now() - started, sourceId: res.sourceId, dashboardId: kind === "dashboard" ? res.id : null, text, traceId: req.traceId, actor: req.actor });
-          return { row, inserted: row.inserted };
+          // the same row as `GET`, with the role of the principal
+          const full = (await c.query<Row>(`${grantRows(R[kind].grants)} WHERE g.id = $1`, [row.id])).rows[0]!;
+          return { row: full, inserted: row.inserted };
         });
-        return reply.code(out.inserted ? 201 : 200).send(grantView(out.row));
+        return reply.code(out.inserted ? 201 : 200).send(grantView(kind, out.row));
       },
     });
     route(`${base}/:grantId`, {
@@ -255,12 +260,12 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
     GET: async (req) => {
       const q = (req.query as Record<string, unknown>)["q"];
       if (q !== undefined && (typeof q !== "string" || q.length > 80 || CONTROL.test(q))) throw invalid([{ path: "/q", message: "Must be a string of at most 80 characters without control characters." }]);
-      // id and label only; never an email address (none is stored); at most 20 rows
-      const { rows } = await pool.query<{ id: string; label: string }>(
-        "SELECT id, label FROM people WHERE ($1::text IS NULL OR label ILIKE '%' || replace(replace(replace($1, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') ORDER BY label, id LIMIT 20",
+      // id, label and the stored role only; never an email address (none is stored); at most 20 rows
+      const { rows } = await pool.query<{ id: string; label: string; role: string | null }>(
+        "SELECT id, label, role FROM people WHERE ($1::text IS NULL OR label ILIKE '%' || replace(replace(replace($1, '\\', '\\\\'), '%', '\\%'), '_', '\\_') || '%') ORDER BY label, id LIMIT 20",
         [q === undefined || q === "" ? null : q],
       );
-      return { people: rows.map((r) => ({ id: r.id, label: r.label })) };
+      return { people: rows.map((r) => ({ id: r.id, label: r.label, role: r.role ?? null })) };
     },
   });
 }
