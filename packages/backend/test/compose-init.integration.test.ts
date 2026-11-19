@@ -30,7 +30,7 @@ async function as<T>(user: string, pw: string, db: string, fn: (c: pg.Client) =>
 describe.skipIf(!hasDocker)("compose postgres init script", () => {
   beforeAll(async () => {
     const run = docker(
-      "run", "-d", "--name", name, "-p", "127.0.0.1::5432",
+      "run", "-d", "--rm", "--name", name, "-p", "127.0.0.1::5432",
       "-e", "POSTGRES_USER=paneloom", "-e", `POSTGRES_PASSWORD=${APP}`, "-e", "POSTGRES_DB=paneloom",
       "-e", `SANDBOX_WRITER_PASSWORD=${WRITER}`, "-e", `SANDBOX_READER_PASSWORD=${READER}`,
       "-v", `${init}:/docker-entrypoint-initdb.d:ro`, POSTGRES_IMAGE,
@@ -49,7 +49,7 @@ describe.skipIf(!hasDocker)("compose postgres init script", () => {
     throw new Error(`postgres did not become ready: ${docker("logs", name).stderr.slice(-400)}`);
   });
   afterAll(() => {
-    docker("rm", "-f", name);
+    docker("rm", "-f", "-v", name);
   });
 
   it("lets the writer create a schema and a table, and the reader only select", async () => {

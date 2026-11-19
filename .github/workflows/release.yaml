@@ -141,7 +141,7 @@ jobs:
         run: docker run --privileged --rm "$BINFMT_IMAGE" --install arm64
       - name: Local registry and builder (nothing leaves the runner)
         run: |
-          docker run -d --name release-registry -p 127.0.0.1:5000:5000 "$REGISTRY_IMAGE"
+          docker run -d --rm --name release-registry -p 127.0.0.1:5000:5000 "$REGISTRY_IMAGE"
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:5000/v2/ >/dev/null && break; sleep 1; done
           curl -fsS http://127.0.0.1:5000/v2/ >/dev/null
           docker buildx create --name release --driver docker-container --driver-opt network=host --driver-opt "image=$BUILDKIT_IMAGE" --use

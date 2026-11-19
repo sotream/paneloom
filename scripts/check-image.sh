@@ -11,7 +11,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp="$(mktemp -d)"
 cid=""
 cleanup() {
-  [ -z "$cid" ] || docker rm -f "$cid" >/dev/null 2>&1 || true
+  [ -z "$cid" ] || docker rm -f -v "$cid" >/dev/null 2>&1 || true
   rm -rf "$tmp"
 }
 trap cleanup EXIT
