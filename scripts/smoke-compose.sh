@@ -91,6 +91,7 @@ expect "$(req -X POST -H "Authorization: Bearer $token" -H 'Content-Type: text/c
   --data-binary "@$tmp/keep.csv" "$base/api/v1/sources/csv?key=keep&name=keep")" 201 "CSV upload before down"
 keep_id="$(sed -n 's/.*"id":"\([^"]*\)".*/\1/p' "$tmp/b" | head -n1)"
 [ -n "$keep_id" ] || fail "no source id in the upload answer"
+# keep: no -v, the test is that the data survives down and up; the cleanup runs down -v
 "${compose[@]}" down >/dev/null || fail "docker compose down"
 "${compose[@]}" up -d --wait >/dev/null || fail "docker compose up after down"
 addr="$("${compose[@]}" port app 8080)"

@@ -218,12 +218,14 @@ jobs:
           echo "$RUNNER_TEMP/node-v24.21.0-linux-x64/bin" >> "$GITHUB_PATH"
       - name: PostgreSQL
         run: |
+          # keep: docker logs is read when it does not get ready; the runner VM is discarded after the job
           docker run -d --name ci-postgres -p 127.0.0.1:55432:5432 -e POSTGRES_USER=paneloom -e POSTGRES_PASSWORD=ci-test-password -e POSTGRES_DB=paneloom "$POSTGRES_IMAGE"
           for i in $(seq 1 40); do docker exec ci-postgres pg_isready -U paneloom -d paneloom && exit 0; sleep 2; done
           docker logs ci-postgres
           exit 1
       - name: Keycloak with the test realm
         run: |
+          # keep: docker logs is read when it does not get ready; the runner VM is discarded after the job
           docker run -d --name ci-keycloak -p 127.0.0.1:18081:8080 \
             -e KC_BOOTSTRAP_ADMIN_USERNAME=kc-test-admin -e KC_BOOTSTRAP_ADMIN_PASSWORD=kc-test-only \
             -v "$PWD/packages/backend/test/fixtures/keycloak/paneloom-test-realm.json:/opt/keycloak/data/import/realm.json:ro" \

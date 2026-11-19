@@ -119,7 +119,7 @@ async function start(): Promise<() => void> {
   process.once("exit", removeContainer);
   container = name;
   startWatchdog(name);
-  const run = docker(["run", "-d", "--name", name, "-e", `POSTGRES_PASSWORD=${password}`, "-p", "127.0.0.1::5432", IMAGE]);
+  const run = docker(["run", "-d", "--rm", "--name", name, "-e", `POSTGRES_PASSWORD=${password}`, "-p", "127.0.0.1::5432", IMAGE]);
   if (!run.ok) {
     removeContainer();
     throw new Error(`docker run failed: ${run.out.replace(password, "***")}`);
