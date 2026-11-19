@@ -121,6 +121,10 @@ describe("CI credentials", () => {
   });
 });
 
+/** Lines of a workflow that push or name the `latest` tag (or pass `--latest`) without the computed condition `"$LATEST" = true`. */
+const unguardedLatest = (workflow: string) =>
+  workflow.split("\n").filter((l) => /(:|, |--)latest\b(?!=false)/.test(l) && !l.includes('"$LATEST" = true'));
+
 describe("release workflow", () => {
   const text = read(".github/workflows/release.yaml");
   const wf = yaml(".github/workflows/release.yaml");
@@ -159,6 +163,18 @@ describe("release workflow", () => {
     for (const st of wf.jobs.publish.steps.slice(at(/Log in to GHCR/))) expect(String(st.if), st.name).toContain("github.event.inputs.publish == 'true'");
     expect(text.indexOf("docker login")).toBeGreaterThan(text.indexOf("scripts/smoke-image.sh"));
     expect(text).not.toContain("--push --tag ghcr.io");
+  });
+  it("pushes and names `latest` only under the computed condition (stable and highest), never unconditionally", () => {
+    expect(unguardedLatest(text)).toEqual([]);
+    expect(text.match(/"\$LATEST" = true/g)?.length).toBe(3); // the tag, the release notes, the release flag
+    expect(text).toContain("--prerelease --latest=false"); // a prerelease gets only its exact tag
+  });
+  it("the latest matcher flags an unconditional push", () => {
+    expect(unguardedLatest('run: docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$digest"')).toHaveLength(1);
+    expect(unguardedLatest('tags="$tags, latest"')).toHaveLength(1);
+    expect(unguardedLatest('gh release create "$TAG" --latest')).toHaveLength(1);
+    expect(unguardedLatest('if [ "$LATEST" = true ]; then docker buildx imagetools create --tag "$IMAGE:latest" "$IMAGE@$digest"; fi')).toEqual([]);
+    expect(unguardedLatest("latest_of_line: ${{ steps.pf.outputs.latest_of_line }}")).toEqual([]);
   });
   it("lets the preflight script fail the run while a placeholder digest or sha is left", () => {
     expect(statSync(join(root, "scripts/release-preflight.sh")).mode & 0o111).not.toBe(0);
