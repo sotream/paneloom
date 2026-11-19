@@ -1,3 +1,4 @@
+import { createSpacer } from "./spacing.js";
 import { ModelError } from "./errors.js";
 import { classify, isPlainHttpToRemote } from "./ollama.js";
 
@@ -34,7 +35,7 @@ export function createOpenAiCompatProvider(config: OpenAiCompatProviderConfig): 
   const model = config.model;
   const apiKey = config.apiKey;
   const url = `${base}/chat/completions`;
-  let nextSlot = 0;
+  const spacer = createSpacer(minIntervalMs);
 
   const requestBody = (request: ChatRequest): string => {
     const body: Record<string, unknown> = { model, messages: request.messages, stream: false };
@@ -106,12 +107,8 @@ export function createOpenAiCompatProvider(config: OpenAiCompatProviderConfig): 
       if (call.timeoutMs !== undefined && !intInRange(call.timeoutMs, 1, 1_800_000)) throw new ModelError("invalid_input", "timeoutMs must be an integer from 1 to 1800000.");
       if (call.signal?.aborted) throw new ModelError("provider_cancelled", "The call was cancelled.");
       const limit = call.timeoutMs ?? timeoutMs;
-      const startedAt = Date.now();
       // take a turn: calls start at least minIntervalMs apart; the wait counts against the timeout
-      const now = Date.now();
-      const slot = Math.max(now, nextSlot);
-      if (slot - now >= limit) throw new ModelError("provider_timeout", "The model server did not answer in time.");
-      nextSlot = slot + minIntervalMs;
+      const slot = spacer.reserve(limit);
 
       const controller = new AbortController();
       let timedOut = false;
@@ -132,27 +129,15 @@ export function createOpenAiCompatProvider(config: OpenAiCompatProviderConfig): 
         return new ModelError("provider_unreachable", "Could not reach the model server.");
       };
       try {
-        const wait = slot - startedAt;
-        if (wait > 0) {
-          await new Promise<void>((resolve, reject) => {
-            const t = setTimeout(resolve, wait);
-            controller.signal.addEventListener(
-              "abort",
-              () => {
-                clearTimeout(t);
-                reject(new Error("aborted"));
-              },
-              { once: true },
-            );
-          }).catch((err: unknown) => {
-            throw fail(err);
-          });
-        }
+        await spacer.wait(slot, controller.signal).catch((err: unknown) => {
+          throw fail(err);
+        });
         const headers: Record<string, string> = { accept: "application/json", "content-type": "application/json", "user-agent": USER_AGENT };
         if (call.traceparent !== undefined) headers["traceparent"] = call.traceparent;
         if (apiKey !== undefined) headers["authorization"] = `Bearer ${apiKey}`;
         let res: Response;
         try {
+          spacer.started();
           res = await fetch(url, { method: "POST", headers, body: requestBody(request), redirect: "manual", signal: controller.signal });
         } catch (err) {
           throw fail(err);

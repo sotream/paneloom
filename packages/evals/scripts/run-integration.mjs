@@ -50,7 +50,7 @@ async function main() {
   const name = `pa-evals-${randomBytes(4).toString("hex")}`;
   const password = randomBytes(16).toString("hex");
   container = name; // set before the container exists, so every exit path removes it
-  const run = docker(["run", "-d", "--name", name, "-e", `POSTGRES_PASSWORD=${password}`, "-p", "127.0.0.1::5432", image]);
+  const run = docker(["run", "-d", "--rm", "--name", name, "-e", `POSTGRES_PASSWORD=${password}`, "-p", "127.0.0.1::5432", image]);
   if (!run.ok) throw new Error(`docker run failed: ${run.out.replace(password, "***")}`);
   const port = /:(\d+)\s*$/m.exec(docker(["port", name, "5432/tcp"]).out)?.[1];
   if (!port) throw new Error("could not read the published port");

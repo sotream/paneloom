@@ -61,7 +61,7 @@ async function startServer(service) {
   const name = `pa-data-${randomBytes(4).toString("hex")}`;
   const password = randomBytes(16).toString("hex");
   containers.add(name); // before the container exists, so every exit path removes it
-  const run = docker(["run", "-d", "--name", name, "-e", `${service.variable}=${password}`, "-p", "127.0.0.1::3306", service.image]);
+  const run = docker(["run", "-d", "--rm", "--name", name, "-e", `${service.variable}=${password}`, "-p", "127.0.0.1::3306", service.image]);
   if (!run.ok) throw new Error(`docker run failed for ${service.name}: ${run.out.replaceAll(password, "***")}`);
   const port = /:(\d+)\s*$/m.exec(docker(["port", name, "3306/tcp"]).out)?.[1];
   if (!port) throw new Error(`could not read the published port of ${service.name}`);
@@ -86,7 +86,7 @@ async function leg(image, servers, vitestArgs) {
   const name = `pa-data-${randomBytes(4).toString("hex")}`;
   const password = randomBytes(16).toString("hex");
   containers.add(name);
-  const run = docker(["run", "-d", "--name", name, "-e", `POSTGRES_PASSWORD=${password}`, "-p", "127.0.0.1::5432", image]);
+  const run = docker(["run", "-d", "--rm", "--name", name, "-e", `POSTGRES_PASSWORD=${password}`, "-p", "127.0.0.1::5432", image]);
   if (!run.ok) throw new Error(`docker run failed: ${run.out.replace(password, "***")}`);
   const port = /:(\d+)\s*$/m.exec(docker(["port", name, "5432/tcp"]).out)?.[1];
   if (!port) throw new Error("could not read the published port");
