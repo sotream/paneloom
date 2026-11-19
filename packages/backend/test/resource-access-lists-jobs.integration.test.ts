@@ -108,7 +108,7 @@ describe("alerts and reports behind the access check", () => {
     }
     await grant(dash, editor.id, "view");
     expect((await as(editor.token, "GET", "/api/v1/alerts")).body).toEqual({ alerts: [], next: null });
-    expect((await as(editor.token, "GET", `/api/v1/alerts/${a}/runs`)).status).toBe(404);
+    expect((await as(editor.token, "GET", `/api/v1/alerts/${a}/runs`)).status).toBe(403);
     await sql("UPDATE dashboard_grants SET level = 'edit' WHERE dashboard_id = $1 AND principal_id = $2", [dash, editor.id]);
     expect(((await as(editor.token, "GET", "/api/v1/alerts?limit=1")).body.alerts as { id: string }[]).map((x) => x.id)).toEqual([a]);
     expect(((await as(editor.token, "GET", "/api/v1/reports")).body.reports as { id: string }[]).map((x) => x.id)).toEqual([r]);

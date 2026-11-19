@@ -4,7 +4,7 @@ import { readReport, reportNotice, selectCards } from "../jobs/report.js";
 import { nextReportSlot, parseReportSchedule, type ReportSchedule } from "../jobs/schedule.js";
 import { renderText } from "../notify/render-text.js";
 import type { ApiDeps } from "./context.js";
-import { abortOnClose, baseView, createJob, dashboardOfJob, refuseLostCreator, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, type Change, type JobDb } from "./jobs.js";
+import { abortOnClose, baseView, createJob, dashboardOfJob, findJobFor, refuseLostCreator, deleteJob, findJob, iso, listJobs, listRuns, readChannels, readEnabled, readName, recordManualRun, same, sendTest, toJobRow, updateJob, type Change, type JobDb } from "./jobs.js";
 import type { Route } from "./sources.js";
 import { findDashboard } from "./store.js";
 import { ApiError, bodyObject, invalid, type Issue } from "./util.js";
@@ -75,9 +75,9 @@ export function reportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
   });
 
   route("/api/v1/reports/:id", {
-    GET: async (req) => view(deps, await findJob(deps, "report", (req.params as { id: string }).id)),
+    GET: async (req) => view(deps, await findJobFor(deps, req, "report", (req.params as { id: string }).id)),
     PATCH: async (req) => {
-      const r = await findJob(deps, "report", (req.params as { id: string }).id);
+      const r = await findJobFor(deps, req, "report", (req.params as { id: string }).id);
       const body = bodyObject(req.body, KEYS, []);
       const issues: Issue[] = [];
       if (body["dashboardId"] !== undefined) issues.push({ path: "/dashboardId", message: "Cannot be changed." });
@@ -113,7 +113,11 @@ export function reportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
       if (ch.recipientsGiven && !same(ch.recipients, r.recipients)) note("recipients", "recipients", ch.recipients);
       const webhooksChanged = ch.webhooksGiven && !same([...ch.webhookIds].sort(), r.webhook_ids ?? []);
       if (webhooksChanged) fields.push("webhookIds");
-      if (fields.length === 0) return view(deps, r);
+      if (fields.length === 0) {
+        // an admin PATCH is a takeover even when nothing else changes (the creator, groups and role are restamped)
+        if (req.actor?.role === "admin") await updateJob(deps, req, r, { fields, set: {}, reset: false });
+        return view(deps, req.actor?.role === "admin" ? await findJob(deps, "report", r.id) : r);
+      }
       const change: Change = {
         fields, set, reset: false, ...(webhooksChanged ? { webhookIds: ch.webhookIds } : {}),
         ...(schedChanged || (enabled && !r.enabled) ? { nextRun: (now: number) => nextReportSlot(next.schedule, next.timezone, now) ?? now } : {}),
@@ -122,14 +126,14 @@ export function reportRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route)
       return view(deps, await findJob(deps, "report", r.id));
     },
     DELETE: async (req, reply) => {
-      await deleteJob(deps, req, await findJob(deps, "report", (req.params as { id: string }).id));
+      await deleteJob(deps, req, await findJobFor(deps, req, "report", (req.params as { id: string }).id));
       return reply.code(204).send();
     },
   });
 
   route("/api/v1/reports/:id/runs", {
     GET: async (req) =>
-      listRuns(deps, req.actor, "report", (req.params as { id: string }).id, req.query, (o) => {
+      listRuns(deps, req, "report", (req.params as { id: string }).id, req.query, (o) => {
         const items = (o["notice"] as { items?: { title: string; status: string; formatted: string; bucket?: string }[] } | undefined)?.items;
         return { items: items?.map((i) => ({ title: i.title, status: i.status, formatted: i.formatted, ...(i.bucket ? { bucket: i.bucket } : {}) })) ?? null };
       }),
