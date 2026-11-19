@@ -91,6 +91,31 @@ describe("a very large group claim", () => {
     expect(kept.length).toBeLessThan(sorted.length);
   });
 
+  it("the kept prefix by its effect: a grant to the first kept group reaches the cookie session, a grant to the first dropped group does not", async () => {
+    const pad = (i: number) => `g${String(i).padStart(3, "0")}-`.padEnd(100, "x");
+    const groups = [...Array.from({ length: 200 }, (_, i) => pad(i)), "zzzz-analytics"];
+    const sorted = [...new Set(groups)].sort();
+    const kept: string[] = [];
+    for (const g of sorted) {
+      if (kept.length === 32 || JSON.stringify([...kept, g]).length > 2400) break;
+      kept.push(g);
+    }
+    const dropped = sorted[kept.length]!;
+    const r = await signIn({ sub: "pt-prefix", name: "Prefix", groups });
+    expect(r.session.status).toBe(200);
+    const src = await s!.api("POST", "/api/v1/sources", { name: "pt prefix src", type: "postgres", url: SRC_URL, schema: "crm" }, { token: TOKEN });
+    const mk = async (title: string) => (await s!.api("POST", "/api/v1/dashboards", { sourceId: src.body.id, dashboard: { version: 2, title, widgets: [] } }, { token: TOKEN })).body.id as string;
+    const keptDash = await mk("pt kept");
+    const droppedDash = await mk("pt dropped");
+    await withClient(async (c) => {
+      await c.query("UPDATE dashboards SET access = 'restricted' WHERE id = ANY($1::uuid[])", [[keptDash, droppedDash]]);
+      await c.query("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, 'group', $2, 'view'), ($3, 'group', $4, 'view')", [keptDash, kept[0], droppedDash, dropped]);
+    });
+    const get = (id: string) => fetch(`${base()}/api/v1/dashboards/${id}`, { headers: { cookie: header(r.app) } }).then((x) => x.status);
+    expect(await get(keptDash), "the first kept group").toBe(200);
+    expect(await get(droppedDash), "the first dropped group").toBe(404);
+  });
+
   it("a person with no group claim signs in with no error", async () => {
     const r = await signIn({ sub: "pt-nogroups", name: "No Groups" });
     expect(r.callback.status).toBe(302);
