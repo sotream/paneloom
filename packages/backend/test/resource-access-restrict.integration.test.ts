@@ -201,3 +201,23 @@ describe("the two races, source row first and dashboard row second", () => {
     expect(await openOnRestricted()).toBe(0);
   });
 });
+
+describe("RESOURCE_ACCESS_DEFAULT=restricted", () => {
+  it("a new source and a new dashboard are restricted, the creator owns the dashboard, other editors do not see it", async () => {
+    await svc.stop();
+    svc = await startService({ RESOURCE_ACCESS_DEFAULT: "restricted" });
+    const [a, b] = [await mint("editor"), await mint("editor")];
+    const s = await newSource("dflt");
+    expect(await modeOf("sources", s)).toBe("restricted");
+    expect((await as(a, "GET", `/api/v1/sources/${s}`)).status).toBe(404);
+    await sql("INSERT INTO source_grants (source_id, principal_kind, principal_id, level) VALUES ($1, 'token', $2, 'use')", [s, a.id]);
+    const id = await newDash(s, a, "Dflt");
+    expect(await modeOf("dashboards", id)).toBe("restricted");
+    expect((await sql("SELECT owner_id, owner_kind FROM dashboards WHERE id = $1", [id])).rows[0]).toEqual({ owner_id: a.id, owner_kind: "token" });
+    expect((await as(b, "GET", `/api/v1/dashboards/${id}`)).status).toBe(404);
+    expect((await as(a, "GET", `/api/v1/dashboards/${id}`)).status).toBe(200);
+    // an open source still gets a restricted dashboard from the default
+    expect((await as(null, "PATCH", `/api/v1/sources/${s}/access`, { mode: "open" })).status).toBe(200);
+    expect(await modeOf("dashboards", await newDash(s, b, "Dflt2"))).toBe("restricted");
+  });
+});
