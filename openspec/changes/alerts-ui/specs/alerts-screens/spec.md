@@ -44,7 +44,7 @@ The Alerts tab holds the AlertsPanel. It SHALL work as follows.
     - Remind while triggered: "Off", "Every hour", "Every 6 hours", "Every day". Options shorter than the quiet time are disabled. Sent as `renotifyMinutes` 0, 60, 360, 1440.
     - When there is no data: a SegmentedControl "Count as error" | "Ignore", with the hint "Three empty checks in a row put the alert in Error.". Sent as `onNoData` `error` or `ignore`.
   - The footer of a new alert is "Cancel" and "Create alert". The footer of an existing alert is "Run now" (ghost, play), "Send test" (ghost, send), "Cancel" and "Save".
-- **Run now and Send test** are absent on a new alert: the server runs saved alerts only.
+- **Run now and Send test** are absent on a new alert: the server runs saved alerts only. Opening a form, new or existing, SHALL send no `…/run` and no `…/test`; only the buttons do.
 - **The Run now result** SHALL be a `Notice` info titled "Run now" above the footer, with "<measure> is <formatted>. The condition is met. Nothing was sent: this was a dry run." when the condition is met. The texts for not met, no data and error wait for the designer.
 - **Save** sends only the changed keys in `PATCH`. Create sends `POST /alerts` with the widget's `dashboardId` and `widgetId`; `measure` and `point` go only for a line chart.
 - **Errors** SHALL be shown under the field that the issue's `path` names (an Advanced field opens the Disclosure). The other refusals SHALL be shown as a `Notice` above the footer.
@@ -93,11 +93,11 @@ The Alerts tab holds the AlertsPanel. It SHALL work as follows.
 - **Last value**:
   - ok or triggered: the last value formatted like the widget, with "checked <relative time>" below; a triggered alert has "since <time of stateSince>" below instead.
   - error: "Couldn't check" and "<class in words> (<failedChecks>×)".
-  - paused: "—" and the pause text.
+  - paused: "—", and the text of its `disabledReason` below. With the State column's "Paused", that is the whole paused row: no pauser and no date.
 - **Checks**: "Every 15 min", "Every 1 h", "Every 1 day", or "Every <n> min".
 - **Sends to**, and **⋯** with Run now, Send test, Pause or Resume, and Delete alert.
 
-The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>`. There SHALL be no "New alert" on this page. With no alert, the Alerts tab SHALL show `EmptyState` `page=alerts`, whose "Open dashboards" goes to `#/dashboards`.
+The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>/<alertId>`. There SHALL be no "New alert" on this page. With no alert, the Alerts tab SHALL show `EmptyState` `page=alerts`, whose "Open dashboards" goes to `#/dashboards`.
 
 #### Scenario: The rows of the mockup
 
@@ -108,7 +108,7 @@ The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>`.
 #### Scenario: A row opens the widget
 
 - **WHEN** the "Refund rate high" row is activated
-- **THEN** the dashboard "Shop sales" opens with the widget "Refund rate" selected and the inspector on its Alerts tab, the form of that alert open
+- **THEN** the address is `#/dashboards/<Shop sales id>/alerts/<Refund rate id>/<alert id>`, and the dashboard "Shop sales" opens with the widget "Refund rate" selected and the inspector on its Alerts tab, the form of that alert open
 
 ### Requirement: The Reports page
 
@@ -118,7 +118,7 @@ The whole row SHALL be a link to `#/dashboards/<dashboardId>/alerts/<widgetId>`.
 - **Report**: the name, and "<dashboardTitle> · <cards> cards".
 - **Schedule**, in words: "Every day at 07:00", "Mondays at 08:30", "Mon–Fri at 08:30" for the five weekdays, "On the 1st at 09:00", "Last day of the month at 18:00". The time zone is below in `label` / `text-subtle`.
 - **Last sent**, from `lastRun`:
-  - `ok` or `partial`: the date and time, and "<ok + noData> of <total> cards".
+  - `ok` or `partial`: the date and time, and "<ok + noData> of <ok + noData + unavailable> cards", all from `lastRun.cards`, the counts of that run. The report's current `cards` is not used here: the cards of the dashboard may have changed since.
   - `skipped` with `skipReason` `missed`: "Skipped: the service was down".
   - `error`: "Failed <date and time>" and "No card could be read".
   - no run yet: "—".
@@ -132,6 +132,12 @@ A row SHALL open the report dialog for editing. With no report, the tab SHALL sh
 - **GIVEN** a report whose last scheduled run was `partial` with 11 of 12 cards read, and one whose last run was `error`
 - **WHEN** the Reports tab is shown
 - **THEN** the first reads "11 of 12 cards" and the second "Failed …" over "No card could be read", in the Error row first
+
+#### Scenario: The total is the run's own
+
+- **GIVEN** a report whose last run read 3 of 3 cards, after which a fourth KPI card was added to the dashboard (`cards` is now 4)
+- **WHEN** the Reports tab is shown
+- **THEN** Last sent reads "3 of 3 cards" and the Report column reads "<dashboard> · 4 cards"
 
 #### Scenario: A missed slot
 
@@ -163,6 +169,12 @@ The footer of a new report SHALL be "Cancel" and "Create report". The footer of 
 
 - **WHEN** "Preview email" is pressed in Edit report
 - **THEN** `POST /reports/{id}/run` is sent once, and the Preview shows "Subject: [Paneloom] Report: Monday KPIs" followed by the returned text and the hint
+
+#### Scenario: Opening the dialog runs nothing
+
+- **GIVEN** a saved report on a PostgreSQL source with the source's statement log on
+- **WHEN** an editor opens Edit report from its row and closes it without pressing Preview email or Send test, and then opens New report
+- **THEN** no `POST /reports/{id}/run` or `…/test` was sent, the source's statement log has no new statement, the budget counter is unchanged, and the report's runs list has no new `manual` run
 
 #### Scenario: New report has no preview
 

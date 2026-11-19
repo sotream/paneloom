@@ -14,11 +14,11 @@ Group 3 is one pull request that the designer reviews (owner decision a). Each o
 ## 2. Read-only API delta (backend, about 400 lines)
 
 - [ ] 2.1 `api/jobs.ts` and `api/alerts.ts`: the alert view gains `failedChecks` (the stored `failures`), `dashboardTitle` and `widget { title, component, display }`. These are read in the list statement (a join to the dashboard's current version and its source's `currency`), not per row, and run nothing against a source
-- [ ] 2.2 `api/reports.ts`: the report view gains `dashboardTitle`, `cards` and `lastRun` (the newest `scheduled` run; `cards` from `outcome.ok`, `no_data` and `unavailable`; `skipReason` from `outcome.reason`). `listRuns` gains `skipReason` and `folded` for both kinds
+- [ ] 2.2 `api/reports.ts`: the report view gains `dashboardTitle`, `cards` and `lastRun` (the newest `scheduled` run; `cards` from `outcome.ok`, `no_data` and `unavailable`; `skipReason` from `outcome.reason`).
 - [ ] 2.3 `api/webhooks.ts`: `usedBy { alerts, reports }` counted through `visibleJobs(actor)` (design decision 2), and `jobs [{ id, kind, name }]` in `409 webhook_in_use`
-- [ ] 2.4 `api/sources.ts` `settingsBody`: `jobs { email { available, allowedDomains }, webhooks { available, allowedHosts }, minPeriodMinutes }` for `editor` and `admin` only; nothing secret
-- [ ] 2.5 `openapi.ts` summaries, `docs/api.md` (the new fields and the `usedBy` rule), `CHANGELOG.md`
-- [ ] 2.6 The implementer's small tests: `usedBy` for an editor without a grant and for an admin; `jobs` absent for a viewer; no source query on a list. Then `pnpm check` through `heavy.sh`
+- [ ] 2.4 `api/sources.ts`: thread the request's actor into `settingsBody` from both `GET` and `PUT /settings` (neither passes one today), and add `jobs { email { available, allowedDomains }, webhooks { available, allowedHosts }, minPeriodMinutes }` for `editor` and `admin` only; nothing secret; `jobs` in a `PUT` body stays `400` (unknown key)
+- [ ] 2.5 The `disabledReason` values and the reset fields of the MODIFIED requirement: no code change (the code already does it), only `openapi.ts` and `docs/api.md` text; `openapi.ts` summaries, `docs/api.md` (the new fields and the `usedBy` rule), `CHANGELOG.md`
+- [ ] 2.6 The implementer's small tests: `usedBy` (list and `/{id}`) for an editor without a grant, an editor with a `view` grant, and an admin; `jobs` absent for a viewer token, `400` for `jobs` in a `PUT`; no source statement on a list. Then `pnpm check` through `heavy.sh`
 
 ## 3. Design-system components (about 1 500 lines; the designer reviews)
 
@@ -32,7 +32,7 @@ Group 3 is one pull request that the designer reviews (owner decision a). Each o
 
 ## 4. Frontend screens (about 1 500 lines per item group)
 
-- [ ] 4.1 Routes `#/alerts`, `#/alerts/reports`, `#/settings/webhooks` and `#/dashboards/<id>/alerts/<widgetId>`; the Alerts `NavItem` for editors and admins; not-found for a viewer
+- [ ] 4.1 Routes `#/alerts`, `#/alerts/reports`, `#/settings/webhooks`, `#/dashboards/<id>/alerts/<widgetId>` and `#/dashboards/<id>/alerts/<widgetId>/<alertId>` (an unknown, foreign or hidden alert id opens the widget's list); the Alerts `NavItem` for editors and admins; not-found for a viewer
 - [ ] 4.2 `api.ts` types and calls for `/alerts`, `/reports`, `/webhooks` and `jobs` of `/settings`; `job-texts.ts` with the drawn texts, the operator words and signs, the schedule in words, and the field-path mapping
 - [ ] 4.3 The dashboard: the AlertBell state from `GET /alerts?dashboardId=`; the inspector's Alerts tab (`InspectorTab` `alerts`) with the list, the empty view, the new and edit forms, Run now and Send test after save, the threshold on the line chart while the form is open, and errors under their fields
 - [ ] 4.4 The Alerts page and the Reports page with sorting, the rows, `EmptyState` `page=alerts`, and the report dialog (new and edit; Preview email on a click)
@@ -48,9 +48,9 @@ Group 3 is one pull request that the designer reviews (owner decision a). Each o
 
 ## 6. WAITING for the designer
 
-- [ ] 6.1 **WAITING**: the texts of `disabledReason` (`manual`, `creator_token_revoked`, `access_lost`, `invalid_schedule`) and whether "paused by <name> · <date>" stays; until then, the interim table of design decision 6, not shipped
+- [ ] 6.1 **WAITING**: the texts of `disabledReason` (`manual`, `creator_token_revoked`, `access_lost`, `invalid_schedule`); until then, the interim table of design decision 6, not shipped
 - [ ] 6.2 **WAITING**: the texts of the 17 error classes (`lastErrorClass`)
-- [ ] 6.3 **WAITING**: run history: in scope or not, and where
+- [ ] 6.3 **WAITING**: run history: in scope or not, and where; with it, `skipReason` and `folded` on every run of `GET /alerts/{id}/runs` and `GET /reports/{id}/runs` (moved out of this change's API delta)
 - [ ] 6.4 **WAITING**: the Run now texts for not met, no data and error; how Send test shows its per-channel results; where a row's Run now or Send test shows its result
 - [ ] 6.5 **WAITING**: the delete confirmations (alert, report, destination), the Rename dialog, the title of the secret dialog after Rotate secret, the `webhook_blocked` reason texts and "webhooks off on this server"
 - [ ] 6.6 **WAITING**: the body line of the empty Reports tab; the Alerts tab when there are reports but no alerts
