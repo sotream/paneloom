@@ -48,7 +48,7 @@ let seq = 0;
 const alertJob = (slot: number, now: number, over: Partial<ClaimedJob> = {}): ClaimedJob => {
   const id = `job-${++seq}`;
   return {
-    id, kind: "alert", slot, now, leaseOwner: "me", takeover: false, creatorRevoked: false,
+    id, kind: "alert", slot, now, leaseOwner: "me", takeover: false, creatorRevoked: false, creatorLost: false,
     row: { id, kind: "alert", name: "n", dashboardId: "d", widgetId: "w", config: {}, schedule: { everyMinutes: 5 }, timezone: "UTC", anchorAt: T0, nextRunAt: slot, recipients: [], alertState: newAlertState(), createdBy: { id: null, kind: null } },
     ...over,
   };
@@ -330,6 +330,21 @@ describe("the lease", () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(store.paused).toEqual([job.id]);
     expect(paused).toEqual([`${job.id}:creator_token_revoked`]);
+    expect(fire).not.toHaveBeenCalled();
+    expect(store.commits).toEqual([]);
+  });
+});
+
+describe("creator access lost", () => {
+  it("pauses with access_lost, audits it, fires and commits nothing", async () => {
+    const fire = vi.fn(async () => ok);
+    const paused: string[] = [];
+    const job = alertJob(T0, T0 + 1, { creatorLost: true });
+    store.queue.push(job);
+    await make({ alert: handlerOf(fire) }, { onPaused: async (j, reason) => void paused.push(`${j.id}:${reason}`) }).tick();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.paused).toEqual([job.id]);
+    expect(paused).toEqual([`${job.id}:access_lost`]);
     expect(fire).not.toHaveBeenCalled();
     expect(store.commits).toEqual([]);
   });

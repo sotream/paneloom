@@ -96,7 +96,7 @@ export async function serve(config: Config, handlers?: JobHandlers): Promise<voi
     inflight,
     onPaused: (job, reason) => insertAudit(pool, {
       kind: "job", status: "ok", durationMs: 0, sourceId: null, dashboardId: job.row.dashboardId,
-      text: `Paused ${job.kind} ${job.id}: enabled (${reason})`, actor: { id: `job:${job.id}`, kind: "job", role: "viewer", label: "scheduler" },
+      text: reason === "access_lost" ? `Paused job ${job.kind}: access_lost` : `Paused ${job.kind} ${job.id}: enabled (${reason})`, actor: { id: `job:${job.id}`, kind: "job", role: "viewer", label: "scheduler" },
     }),
   });
   const worker = new DeliveryWorker({ api, owner: replicaId, jobs: config.jobs, ...(config.publicUrl ? { publicUrl: config.publicUrl } : {}) }, { inflight });

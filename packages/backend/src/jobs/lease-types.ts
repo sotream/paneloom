@@ -39,6 +39,11 @@ export type ClaimedJob = {
   takeover: boolean;
   /** The job was created by an API token that is now revoked, expired or gone (checked at the claim). */
   creatorRevoked: boolean;
+  /**
+   * On a RESTRICTED dashboard the creator's live level (role ceiling and access level, `creatorLevel`) is below `edit`, checked at the claim (design 8).
+   * Always false on an open dashboard. Not rechecked between the claim and the fire (accepted, docs/security.md).
+   */
+  creatorLost: boolean;
 };
 
 /** Everything one fire writes, in one transaction fenced by the lease. */

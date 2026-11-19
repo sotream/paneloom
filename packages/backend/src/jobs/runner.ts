@@ -47,7 +47,7 @@ export type RunnerOptions = {
   log: Pick<Log, "info" | "warn" | "error">;
   /** Counted in the service's in-flight count that decides when the process may exit. */
   inflight: { begin: () => void; end: () => void };
-  /** Called after the creator's revoked token paused a job (the audit entry). */
+  /** Called after the creator's revoked token or lost access paused a job (the audit entry). */
   onPaused?: (job: ClaimedJob, reason: string) => Promise<void>;
 };
 
@@ -172,8 +172,8 @@ export class Runner {
 
   private async work(job: ClaimedJob, ac: AbortController): Promise<void> {
     try {
-      if (job.creatorRevoked) {
-        const reason = "creator_token_revoked";
+      if (job.creatorRevoked || job.creatorLost) {
+        const reason = job.creatorRevoked ? "creator_token_revoked" : "access_lost";
         if (await this.o.store.pause(job, reason)) {
           this.o.log.warn({ job: job.id, reason }, "job paused");
           await this.o.onPaused?.(job, reason).catch(() => undefined);
