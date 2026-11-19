@@ -90,7 +90,8 @@ describe("token grants on a dashboard are admin only", () => {
     expect(a).toEqual(c);
     expect(a.status).toBe(403);
     expect(JSON.stringify([a, b, c])).not.toContain(name);
-    expect((await as(null, "POST", `/api/v1/dashboards/${dash}/grants`, { principal: { kind: "token", id: viewer.id }, level: "view" })).status).toBeLessThan(300);
+    const fresh = await mint("viewer");
+    expect((await as(null, "POST", `/api/v1/dashboards/${dash}/grants`, { principal: { kind: "token", id: fresh.id }, level: "view" })).status).toBe(201);
   });
 });
 

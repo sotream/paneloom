@@ -20,7 +20,7 @@ const LEVELS: Record<"dashboard" | "source", readonly string[]> = { dashboard: D
 const CONTROL = /[\p{Cc}\p{Cf}\u2028\u2029]/u;
 const rank = (l: string): number => (DASHBOARD_LEVELS as readonly string[]).indexOf(l);
 /** No grant above the caller's own level, and none at all below `manage` (design 9): explicit, not a side effect of the lookup. */
-export const mayGrant = (have: string | null, want: string): boolean => have !== null && rank(have) >= rank("manage") && rank(want) <= rank(have);
+export const mayGrant = (have: string | null, want: string): boolean => have !== null && rank(have) >= rank("manage") && rank(want) >= 0 && rank(want) <= rank(have);
 /** A principal that is the caller: their own user or token id, or a group they are in. */
 const own = (me: { id: string; kind: string; groups?: readonly string[] }, kind: string, id: string): boolean =>
   kind === "group" ? (me.groups ?? []).includes(id) : kind === me.kind && id === me.id;
