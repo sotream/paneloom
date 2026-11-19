@@ -55,12 +55,18 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (sourceId !== undefined && !isUuid(sourceId)) throw invalid([{ path: "/sourceId", message: "Must be a source id." }]);
       const page = pageOf(req.query);
       // the visibility predicate is in the WHERE, before ORDER BY ... LIMIT/OFFSET: a page is filled with visible rows and `next` is over them
-      const vis = req.actor === null ? { sql: "FALSE", params: [] as unknown[] } : visibleDashboards(req.actor, "view", "d", sourceId === undefined ? 3 : 4);
+      const first = sourceId === undefined ? 3 : 4;
+      const none = { sql: "FALSE", params: [] as unknown[] };
+      const vis = req.actor === null ? none : visibleDashboards(req.actor, "view", "d", first);
+      // the caller's own level, in the same select: the same predicates at manage and edit (levelOf is the oracle in the tests)
+      const man = req.actor === null ? none : visibleDashboards(req.actor, "manage", "d", first + vis.params.length);
+      const edt = req.actor === null ? none : visibleDashboards(req.actor, "edit", "d", first + vis.params.length + man.params.length);
       const { rows: all } = await pool.query(
-        `SELECT d.id, d.source_id, d.title, d.current_version, d.updated_at, d.access, v.document
+        `SELECT d.id, d.source_id, d.title, d.current_version, d.updated_at, d.access, v.document,
+                CASE WHEN ${man.sql} THEN 'manage' WHEN ${edt.sql} THEN 'edit' ELSE 'view' END AS level
            FROM dashboards d JOIN dashboard_versions v ON v.dashboard_id = d.id AND v.version = d.current_version
           WHERE ${sourceId === undefined ? "" : "d.source_id = $3 AND "}${vis.sql} ORDER BY d.updated_at DESC, d.id LIMIT $1 OFFSET $2`,
-        [page.limit + 1, page.offset, ...(sourceId === undefined ? [] : [sourceId]), ...vis.params],
+        [page.limit + 1, page.offset, ...(sourceId === undefined ? [] : [sourceId]), ...vis.params, ...man.params, ...edt.params],
       );
       const { rows, next } = pageRows(all, page);
       return {
@@ -73,7 +79,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
           } catch {
             // see above
           }
-          return { id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, updatedAt: (r.updated_at as Date).toISOString(), restricted: r.access === "restricted", ...summary };
+          return { id: r.id, sourceId: r.source_id, title: r.title, version: r.current_version, updatedAt: (r.updated_at as Date).toISOString(), restricted: r.access === "restricted", level: r.level, ...summary };
         }),
       };
     },
