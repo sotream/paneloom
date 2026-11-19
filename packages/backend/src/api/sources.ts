@@ -4,7 +4,8 @@ import { deriveSourceKey } from "@paneloom/catalog";
 import { describeEgress, modelNameOf } from "@paneloom/model";
 import { DataError, dropDataset, loadCsv, type Connection, type SessionInfo } from "@paneloom/data";
 import { encryptSecret } from "../crypto.js";
-import { rank, SAMPLES_ROLE } from "../auth/roles.js";
+import { rank, SAMPLES_ROLE, type Actor } from "../auth/roles.js";
+import { parseAllowedHosts } from "../notify/url.js";
 import { audit, insertAudit, introspect, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
 import { readConnection } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
@@ -303,7 +304,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   });
 
   route("/api/v1/settings", {
-    GET: async () => settingsBody(deps),
+    GET: async (req) => settingsBody(deps, req.actor),
     PUT: async (req) => {
       const body = bodyObject(req.body, ["includeSamples", "redactColumns", "categoryValues"], ["includeSamples", "redactColumns"]);
       const issues: Issue[] = [];
@@ -316,12 +317,26 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
         issues.push({ path: "/redactColumns", message: "Must be at most 100 strings of 1 to 128 characters without control characters." });
       if (issues.length > 0) throw invalid(issues);
       await deps.pool.query("UPDATE settings SET include_samples = $1, redact_columns = $2, category_values = COALESCE($3, category_values) WHERE id = 1", [body["includeSamples"], JSON.stringify(cols), body["categoryValues"] ?? null]);
-      return settingsBody(deps);
+      return settingsBody(deps, req.actor);
     },
   });
 }
 
-async function settingsBody(deps: ApiDeps) {
+/**
+ * What the server can send, for the job forms (alerts-ui design 3): an editor or an admin only, as every job route. No SMTP host, port, user, password or sender,
+ * no webhook URL or secret: the allowed domains and hosts are deploy settings the forms show anyway.
+ */
+function jobsBlock(deps: ApiDeps) {
+  const { smtp, webhook, minPeriodMinutes } = deps.config.jobs;
+  const hosts = parseAllowedHosts(webhook.allowedHosts.join(","));
+  return {
+    email: { available: smtp !== undefined, allowedDomains: smtp?.allowedDomains ?? [] },
+    webhooks: { available: webhook.allowedHosts.length > 0, allowedHosts: hosts.ok ? hosts.hosts.map((h) => (h.port === 443 ? h.host : `${h.host}:${h.port}`)) : [] },
+    minPeriodMinutes,
+  };
+}
+
+async function settingsBody(deps: ApiDeps, actor: Actor | null) {
   const s = await getSettings(deps.pool);
   const egress = describeEgress(deps.provider, { includeSamples: s.includeSamples, categoryValues: s.categoryValues });
   return {
@@ -336,6 +351,7 @@ async function settingsBody(deps: ApiDeps) {
       allowRemote: deps.config.model.allowRemote,
       model: modelNameOf(deps.config.model),
     },
+    ...(actor && rank(actor.role) >= rank("editor") ? { jobs: jobsBlock(deps) } : {}),
   };
 }
 

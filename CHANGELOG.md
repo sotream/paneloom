@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Read-only fields for the alert screens (`alerts-ui` group 2)
+
+- **Added:** the alert view has `failedChecks`, `dashboardTitle` and `widget { title, component, display }`; the report view has `dashboardTitle`, `cards` and `lastRun` (the newest scheduled run with its card counts and `skipReason`); a webhook destination has `usedBy { alerts, reports }`, counted over the jobs the caller can see at `edit`; `409 webhook_in_use` also names its `jobs` (`id`, `kind`, `name`); `GET` and `PUT /settings` carry `jobs` (what the server can send) for editors and admins. All are read from the store: no new route, no write, no migration, no source statement.
+- **Documented:** `disabledReason` `invalid_schedule` and the reset on `measure` and `point` in `docs/api.md` and the OpenAPI summaries (the code already did both).
+
 ### Model calls are spaced from the real start
 
 - **Fixed:** with `OPENAI_COMPAT_MIN_INTERVAL_MS` or `ANTHROPIC_MIN_INTERVAL_MS`, the next call waited from the earlier call's turn, not from the moment it was sent, so a slow start (load) or an early timer could shrink the gap below the interval. Both providers now use one monotonic spacer that re-checks the clock after each timer. `spacing.test.ts` forces a timer 1 ms early and a lagging first start.
