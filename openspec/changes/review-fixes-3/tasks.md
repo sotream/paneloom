@@ -1,6 +1,6 @@
 ## 1. Spec
 
-- [ ] 1.1 This change (proposal, tasks, deltas), approved by the owner
+- [x] 1.1 This change (proposal, tasks, deltas), approved by the owner
 
 ## 2. Relative time (frontend)
 
@@ -11,8 +11,8 @@
 
 - [x] 3.1 Dashboards, viewer: "No dashboards yet" / "Dashboards your team creates will appear here.", no button (`Dashboards.tsx`)
 - [x] 3.2 Sources, a person who is not an admin: "No sources yet" / "Ask an admin to connect a database or upload a CSV file.", no button (`Sources.tsx`)
-- [ ] 3.3 Update `dashboards.test.tsx:155`, `sources.test.tsx:34-35`, `paneloom-logo.test.tsx:234-236` (done); `packages/backend/test/tester-app-shell-pages.integration.test.ts:444-447` (tester file: left to the tester)
-- [ ] 3.4 First run shows only the animated P: no `database` tile on the empty Sources page. **Design-system request (hers): `EmptyState` with an optional `icon`** (no tile when absent); until it is merged the frontend cannot drop the tile. Update `sources.test.tsx:27` (no `.pl-empty__tile`, one `#paneloom-p`); the Dashboards empty page keeps its tile
+- [x] 3.3 Update `dashboards.test.tsx:155`, `sources.test.tsx:34-35`, `paneloom-logo.test.tsx:234-236` (done); `packages/backend/test/tester-app-shell-pages.integration.test.ts:444-447` (tester file: left to the tester)
+- [x] 3.4 First run shows only the animated P: no `database` tile on the empty Sources page. **Design-system request (hers): `EmptyState` with an optional `icon`** (no tile when absent); until it is merged the frontend cannot drop the tile. Update `sources.test.tsx:27` (no `.pl-empty__tile`, one `#paneloom-p`); the Dashboards empty page keeps its tile
 
 ## 4. Add source menu (WAITS)
 
@@ -28,13 +28,13 @@
 ## 6. FileDrop accessibility (design-system request, hers)
 
 - [x] 6.1 **Design-system request to the designer:** the error line of a `FileDrop` field has `role="alert"` (`FormField` for that control, `form-components`); `FileDrop.tsx` stops copying the error into the status region (remove the effect that reads the description line); the status region keeps "ready to upload", "Uploading" and "Upload cancelled"; no `aria-errormessage`
-- [ ] 6.2 Tests: `packages/design-system/test/form.test.tsx:562-578`, `:536-547`; `packages/frontend/test/sources.test.tsx:793` (one alert, the zone line); the other FormField error lines stay without a role (`form.test.tsx:139-140`); story `FileDrop.stories.tsx`
+- [x] 6.2 Tests: `packages/design-system/test/form.test.tsx:562-578`, `:536-547`; `packages/frontend/test/sources.test.tsx:793` (one alert, the zone line); the other FormField error lines stay without a role (`form.test.tsx:139-140`); story `FileDrop.stories.tsx`
 
 ## 7. Found in the build
 
 - [x] 7.1 **Design-system request (hers):** `WidgetShell.tsx` always draws Show query icon-only (remove `iconOnlyQuery`); update `widget-shell.test.tsx:131-137`, `kpi-card.test.tsx:394`, `WidgetShell.stories.tsx:86-102`
 - [x] 7.2 Choices rows in one list with the look of `.history__list` (`surface-sunken`, `radius-control`, divider) in `packages/frontend/src/canvas/canvas.css` and `query-tab.tsx`; a CSS test as `history.test.tsx:233-237`
-- [ ] 7.3 **Design-system request (hers):** `CopyButton` gets `variant` `"secondary" | "ghost"`; `query-tab.tsx:140` passes `variant="ghost"` with `size="sm"`; "Copy for AI" stays secondary; tests `inspector.test.tsx` (design-system) and `query-tab.test.tsx`; story `CopyButton.stories.tsx`
+- [x] 7.3 **Design-system request (hers):** `CopyButton` gets `variant` `"secondary" | "ghost"`; `query-tab.tsx:140` passes `variant="ghost"` with `size="sm"`; "Copy for AI" stays secondary; tests `inspector.test.tsx` (design-system) and `query-tab.test.tsx`; story `CopyButton.stories.tsx`
 
 ## 8. Waiting for her
 
