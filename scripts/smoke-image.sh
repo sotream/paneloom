@@ -15,7 +15,7 @@ hardening=(--read-only --cap-drop=ALL --security-opt no-new-privileges --user 65
 # Remove only what this run created.
 cleanup() {
   # every container of this run has the unique prefix $id
-  docker ps -aq --filter "name=$id" | xargs docker rm -f >/dev/null 2>&1 || true
+  docker ps -aq --filter "name=$id" | xargs docker rm -f -v >/dev/null 2>&1 || true
   docker network rm "$net" "$internal" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -26,7 +26,7 @@ fail() {
 }
 
 docker network create "$net" >/dev/null || fail "create network"
-docker run -d --name "$pg" --network "$net" \
+docker run -d --rm --name "$pg" --network "$net" \
   -e POSTGRES_USER=paneloom -e POSTGRES_PASSWORD=smoke-test-password -e POSTGRES_DB=paneloom \
   "$postgres_image" >/dev/null || fail "start postgres"
 ready=""
@@ -40,6 +40,7 @@ sleep 2
 docker run --rm --name "$app-migrate" --network "$net" "${hardening[@]}" \
   -e DATABASE_URL="$db_url" "$image" migrate >/dev/null || fail "migrate"
 
+# keep: the exit code is read with docker inspect after docker stop; the cleanup removes it with -v
 docker run -d --name "$app" --network "$net" "${hardening[@]}" \
   -e DATABASE_URL="$db_url" -e AUTH_TOKEN=smoke-test-token-0123456789 \
   -e SECRET_KEY=3f8a1c5e9b2d47608a1e3c5f7b9d2046e8a1c3f5b7d9024681a3c5e7f9b1d357 \
@@ -87,6 +88,7 @@ variant() { # name, then docker run flags that replace or add to the hardening
   local name="$app-$1" user=65532
   shift
   if [ "${1:-}" = "--user" ]; then user="$2"; shift 2; fi
+  # keep: the exit code is read with docker inspect after docker stop; the cleanup removes it with -v
   docker run -d --name "$name" --network "$net" --read-only --cap-drop=ALL --security-opt no-new-privileges --user "$user" "$@" \
     -e DATABASE_URL="$db_url" -e AUTH_TOKEN=smoke-test-token-0123456789 \
     -e SECRET_KEY=3f8a1c5e9b2d47608a1e3c5f7b9d2046e8a1c3f5b7d9024681a3c5e7f9b1d357 \
@@ -107,6 +109,7 @@ variant init --init
 # no outbound connection other than the database: the same run on a network without any route out
 docker network create --internal "$internal" >/dev/null || fail "create internal network"
 docker network connect "$internal" "$pg" || fail "connect postgres to the internal network"
+# keep: docker logs is read after the run; the cleanup removes it with -v
 docker run -d --name "$app-internal" --network "$internal" "${hardening[@]}" \
   -e DATABASE_URL="$db_url" -e AUTH_TOKEN=smoke-test-token-0123456789 \
   -e SECRET_KEY=3f8a1c5e9b2d47608a1e3c5f7b9d2046e8a1c3f5b7d9024681a3c5e7f9b1d357 \
