@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { Widget } from "@paneloom/catalog";
 import { executeWidget, type ExecuteCaller } from "../api/execute-widget.js";
 import type { ApiDeps } from "../api/context.js";
-import type { Authorized } from "../api/grants.js";
+import type { Runnable } from "../api/grants.js";
 import type { DashboardRow } from "../api/store.js";
 import type { Actor } from "../auth/roles.js";
 import { ApiError } from "../api/util.js";
@@ -32,7 +32,7 @@ export function classOf(err: unknown): RunClass {
   }
 }
 
-export type WidgetRunner = (jobId: string, kind: JobKind, widget: Widget, dashboard: Authorized<DashboardRow>, signal: AbortSignal) => Promise<WidgetRun>;
+export type WidgetRunner = (jobId: string, kind: JobKind, widget: Widget, dashboard: Runnable<DashboardRow>, signal: AbortSignal) => Promise<WidgetRun>;
 
 /** Runs one stored widget as the job's service actor through `executeWidget`: no dashboard filter, no extras; every check of a person's run applies. */
 export const createWidgetRunner = (deps: ApiDeps): WidgetRunner => async (jobId, kind, widget, dashboard, signal) => {

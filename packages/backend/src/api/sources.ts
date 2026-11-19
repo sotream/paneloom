@@ -8,7 +8,7 @@ import { rank, SAMPLES_ROLE } from "../auth/roles.js";
 import { audit, insertAudit, introspect, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
 import { readConnection } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
-import { visibleDashboards } from "./grants.js";
+import { visibleDashboards, visibleSources } from "./grants.js";
 import { findSource, getSettings, sourceView } from "./store.js";
 import { ApiError, bodyObject, invalid, SOURCE_KEY, textField, type Issue } from "./util.js";
 
@@ -124,12 +124,14 @@ const PROBE_DEADLINE_MS = 20_000;
 
 export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route): void {
   route("/api/v1/sources", {
-    GET: async () => {
-      const { rows } = await deps.pool.query<SourceRow>("SELECT * FROM sources ORDER BY created_at, id");
-      // one GROUP BY for all sources; every dashboard is visible to every actor, so there is no per-actor filter
-      const counts = await deps.pool.query<{ source_id: string; n: number }>("SELECT source_id, count(*)::int AS n FROM dashboards GROUP BY source_id");
+    GET: async (req) => {
+      // visible rows only, predicate in the WHERE; the count is over the dashboards the actor sees, so it cannot tell a hidden one
+      const vs = req.actor === null ? { sql: "FALSE", params: [] as unknown[] } : visibleSources(req.actor, "s", 1);
+      const vd = req.actor === null ? { sql: "FALSE", params: [] as unknown[] } : visibleDashboards(req.actor, "view", "d", 1);
+      const { rows } = await deps.pool.query<SourceRow>(`SELECT * FROM sources s WHERE ${vs.sql} ORDER BY s.created_at, s.id`, vs.params);
+      const counts = await deps.pool.query<{ source_id: string; n: number }>(`SELECT d.source_id, count(*)::int AS n FROM dashboards d WHERE ${vd.sql} GROUP BY d.source_id`, vd.params);
       const byId = new Map(counts.rows.map((c) => [c.source_id, c.n]));
-      return { sources: rows.map((r) => ({ ...viewOf(deps, r), dashboardCount: byId.get(r.id) ?? 0 })) };
+      return { sources: rows.map((r) => ({ ...viewOf(deps, r), restricted: r.access === "restricted", dashboardCount: byId.get(r.id) ?? 0 })) };
     },
     POST: async (req, reply) => {
       const common = commonKeys();
