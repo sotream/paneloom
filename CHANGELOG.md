@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Per-resource access, tests and docs (`per-resource-access` 1g)
+
+- **Added:** `packages/backend/test/resource-access.integration.test.ts`: the IDOR table over the Fastify route table (a new route with an `:id` fails it until it has a row), the order-of-checks oracle, escalation, a stale grant, the token principal, and the static token and admin seeing everything. No code changed.
+- **Documented:** per-resource access in `docs/security.md` (roles are the ceiling; `open` and `restricted`; who may grant; stale sessions; the job rule), `docs/threat-model.md` (a row per threat, each naming its tests, and the gaps), `docs/operations.md` (the migration and how to check it, the denied metric and the log line) and `docs/upgrade.md` (everything stays `open`; the steps to restrict), `docs/ui.md` (no sharing screen yet).
+
 ### Spec text corrections (`spec-text-corrections`)
 
 - **Changed:** the pressed export button reads "Preparing…" (the ellipsis character). The specs of the CSV upload, the Connect type control and the sources list are corrected (no Key field, "Type", engine in the meta line); no other code changed.

@@ -14,6 +14,19 @@ The probes are for the kubelet, the orchestrator and the load balancer's health 
 
 `paneloom migrate` applies pending SQL migrations and is forward-only. Run it before a new version takes traffic: a Kubernetes Job (`deploy/k8s/migrate-job.yaml`), an init container, or an ECS one-off task with the command override `["migrate"]`. `AUTO_MIGRATE=true` is for the Compose quick start only: replicas would race. See [../deploy/README.md](../deploy/README.md).
 
+## Per-resource access
+
+Migration `0017_resource_access.sql` is additive. It adds `access` (default `open`) to `dashboards` and `sources`, `owner_id` and `owner_kind` to `dashboards` (the actor of the first version, NULL when there was none), the tables `dashboard_grants`, `source_grants` and `people`, the columns `created_by_groups` and `created_by_role` to `jobs`, and the audit kind `access`. Replicas of the previous version keep running while it is applied (the new columns have defaults, and they ignore the new tables); nothing becomes hidden and no list or answer changes. To check it after `paneloom migrate`:
+
+```sql
+SELECT version FROM schema_migrations ORDER BY version DESC LIMIT 1;        -- 17 or higher
+SELECT access, count(*) FROM dashboards GROUP BY access;                     -- only open, unless you restricted some
+SELECT access, count(*) FROM sources GROUP BY access;                        -- only open
+SELECT count(*) FROM dashboards WHERE owner_id IS NULL;                      -- dashboards with no known owner; admins manage them
+```
+
+What to watch: `paneloom_access_denied_total{resource,verb}` ([Metrics and tracing](#metrics-and-tracing)) counts requests refused for access, a `404` of a lookup or a `403` by level. Each one writes one `info` line `access refused` with the actor id, the route template (`/api/v1/dashboards/:id`) and the status, never the id asked for; it writes no audit row. A steady count from one actor is a person or script probing ids or a person using a bookmark to something they no longer have access to; it is not an error of the service. Changes of access (grants, revokes, mode) are audit entries of kind `access` (`GET /api/v1/runs?kind=access`, admin), and a job paused because its creator lost access is a `job` entry `Paused job <kind>: access_lost`. `people` holds the id and display label of everyone who has signed in (no email address); it grows by one row per person and is only read by the grant picker.
+
 ## Backup and restore
 
 ### What a backup contains
