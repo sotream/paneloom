@@ -115,7 +115,13 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       }
       const doc = await checkDocument(deps, source, body["dashboard"]);
       const change = readChange(body["change"], doc);
-      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req), undefined, moves ? source.id : undefined))) {
+      if (!(await addVersion(pool, id, base, doc, "save", doc.title, undefined, change, actorOf(req), moves
+          ? async (c) => {
+              // the owner's rule: a move to another source drops the thread (and with it the removal proposals it holds), in the move's own transaction; the versions stay
+              await c.query("DELETE FROM dashboard_messages WHERE dashboard_id = $1", [id]);
+              await insertAudit(c, { kind: "access", status: "ok", durationMs: 0, sourceId: source.id, dashboardId: id, text: `Cleared the chat of dashboard ${doc.title} (source changed)`, traceId: req.traceId, actor: req.actor });
+            }
+          : undefined, moves ? source.id : undefined))) {
         const now = await findDashboard(pool, id, { actor: req.actor, need: "view" });
         throw new ApiError(409, "version_conflict", "The dashboard changed since this version.", { currentVersion: now.current_version });
       }
