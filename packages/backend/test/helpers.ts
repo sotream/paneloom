@@ -84,6 +84,27 @@ export async function waitFor<T>(fn: () => Promise<T | undefined | false>, ms = 
   }
 }
 
+/**
+ * Waits until `probe` is true for a service process. A slow start-up is not a failed one: the wait goes on while the process
+ * writes output, and fails after `idleMs` without any, or at once when the process has exited (with what it wrote), or at `capMs`.
+ */
+export async function waitReady(proc: Proc, probe: () => Promise<boolean>, { idleMs = 15000, capMs = 120000 } = {}): Promise<void> {
+  const start = Date.now();
+  let seen = -1;
+  let last = start;
+  const said = () => `\nstdout: ${proc.stdout().slice(-1500)}\nstderr: ${proc.stderr().slice(-1500)}`;
+  for (;;) {
+    if (proc.child.exitCode !== null || proc.child.signalCode !== null) throw new Error(`the service exited (${proc.child.exitCode ?? proc.child.signalCode}) before it was ready${said()}`);
+    if (await probe().catch(() => false)) return;
+    const now = Date.now();
+    const size = proc.stdout().length + proc.stderr().length;
+    if (size !== seen) [seen, last] = [size, now];
+    if (now - last > idleMs) throw new Error(`the service wrote nothing for ${idleMs} ms and is not ready${said()}`);
+    if (now - start > capMs) throw new Error(`the service was not ready after ${capMs} ms${said()}`);
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
 export const get = async (port: number, path: string) => {
   const res = await fetch(`http://127.0.0.1:${port}${path}`);
   return { status: res.status, body: await res.json().catch(() => null), headers: res.headers };

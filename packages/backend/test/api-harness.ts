@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import pg from "pg";
 import { startFakeOllama, type FakeOllama, type FakeReply } from "@paneloom/model/testing";
-import { DATABASE_URL, freePort, get, resetDatabase, spawnCli, waitFor, withClient, type Proc } from "./helpers.js";
+import { DATABASE_URL, freePort, resetDatabase, spawnCli, waitReady, withClient, type Proc } from "./helpers.js";
 
 export const TOKEN = "integration-token-0123456789abcdef";
 export const KEY = "0123456789abcdef".repeat(4);
@@ -105,26 +105,33 @@ export async function startService(env: Record<string, string | undefined> = {},
   let queue: FakeReply[] = [json(D)];
   let calls = 0;
   const fake = await startFakeOllama({ reply: () => queue[Math.min(calls++, queue.length - 1)]! });
-  const port = await freePort();
-  const full: Record<string, string> = {
-    DATABASE_URL, PORT: String(port), AUTO_MIGRATE: "true", AUTH_TOKEN: TOKEN, SECRET_KEY: KEY,
-    SANDBOX_WRITER_URL: SANDBOX_WRITER, SANDBOX_READER_URL: SANDBOX_READER, OLLAMA_HOST: fake.url, OLLAMA_MODEL: "m", LOG_LEVEL: "info",
-    // the shared suites send many requests and bad tokens from one address: only the limits tests turn these on
-    RATE_LIMIT_REQUESTS: "0", RATE_LIMIT_MODEL: "0", RATE_LIMIT_AUTH_FAILURES: "0", RATE_LIMIT_SOURCE_TEST: "0", RATE_LIMIT_SOURCE_TEST_GLOBAL: "0",
-  };
-  for (const [k, v] of Object.entries(env)) {
-    if (v === undefined) delete full[k];
-    else full[k] = v.replaceAll("{port}", String(port));
-  }
-  const proc = spawnCli(["serve"], full);
-  try {
-    await waitFor(async () => (await get(port, "/readyz")).status === 200, opts.readyMs);
-  } catch (err) {
-    // a service that never became ready is not left running
-    proc.child.kill("SIGKILL");
-    await proc.exit;
-    await fake.close();
-    throw err;
+  let port = 0;
+  let proc!: Proc;
+  // a port freed by freePort() can be taken by another process before the service listens (several test runs share the machine): then the service says so and exits, and is started again on another port
+  for (let attempt = 1; ; attempt++) {
+    port = await freePort();
+    const full: Record<string, string> = {
+      DATABASE_URL, PORT: String(port), AUTO_MIGRATE: "true", AUTH_TOKEN: TOKEN, SECRET_KEY: KEY,
+      SANDBOX_WRITER_URL: SANDBOX_WRITER, SANDBOX_READER_URL: SANDBOX_READER, OLLAMA_HOST: fake.url, OLLAMA_MODEL: "m", LOG_LEVEL: "info",
+      // the shared suites send many requests and bad tokens from one address: only the limits tests turn these on
+      RATE_LIMIT_REQUESTS: "0", RATE_LIMIT_MODEL: "0", RATE_LIMIT_AUTH_FAILURES: "0", RATE_LIMIT_SOURCE_TEST: "0", RATE_LIMIT_SOURCE_TEST_GLOBAL: "0",
+    };
+    for (const [k, v] of Object.entries(env)) {
+      if (v === undefined) delete full[k];
+      else full[k] = v.replaceAll("{port}", String(port));
+    }
+    proc = spawnCli(["serve"], full);
+    try {
+      await waitReady(proc, async () => (await fetch(`http://127.0.0.1:${port}/readyz`, { signal: AbortSignal.timeout(2000) })).status === 200, opts.readyMs === undefined ? {} : { idleMs: opts.readyMs });
+      break;
+    } catch (err) {
+      proc.child.kill("SIGKILL");
+      await proc.exit;
+      if (attempt < 3 && proc.stdout().includes('"cannot listen"')) continue;
+      // a service that never became ready is not left running
+      await fake.close();
+      throw err;
+    }
   }
   const api: Service["api"] = async (method, path, body, init = {}) => {
     const headers: Record<string, string> = { ...(init.headers ?? {}) };
