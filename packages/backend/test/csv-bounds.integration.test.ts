@@ -18,15 +18,16 @@ afterAll(async () => {
 });
 
 const rssMiB = (): number => Number(execFileSync("ps", ["-o", "rss=", "-p", String(svc.proc.child.pid)]).toString().trim()) / 1024;
+// one connection per upload: a body this size must not share a socket with the answer of the one before it
 const upload = (key: string, body: Uint8Array | string) =>
   fetch(`http://127.0.0.1:${svc.port}/api/v1/sources/csv?key=${key}&name=${key}`, {
     method: "POST",
-    headers: { authorization: "Bearer integration-token-0123456789abcdef", "content-type": "text/csv" },
+    headers: { authorization: "Bearer integration-token-0123456789abcdef", "content-type": "text/csv", connection: "close" },
     body: body as BodyInit,
   });
 
 /** Runs `work` while the service's RSS is sampled and /livez is polled: the peak growth and the slowest answer. */
-async function watched(work: () => Promise<Response>): Promise<{ status: number; body: { reason?: string }; growthMiB: number; slowestMs: number }> {
+async function watched(work: () => Promise<Response>): Promise<{ status: number; body: { error?: string; reason?: string }; growthMiB: number; slowestMs: number }> {
   const base = rssMiB();
   let peak = base;
   let slowest = 0;
@@ -41,7 +42,7 @@ async function watched(work: () => Promise<Response>): Promise<{ status: number;
     }
   })();
   const res = await work();
-  const body = (await res.json().catch(() => ({}))) as { reason?: string };
+  const body = (await res.json().catch(() => ({}))) as { error?: string; reason?: string };
   stop = true;
   await poll;
   return { status: res.status, body, growthMiB: peak - base, slowestMs: slowest };
@@ -57,7 +58,8 @@ describe("CSV upload bounds in the service (audit M1)", () => {
     ];
     for (const [key, body, reason] of cases) {
       const w = await watched(() => upload(key, body));
-      expect([w.status, w.body.reason], key).toEqual([422, reason]);
+      // the whole body is compared, so a failure names the error the service answered with, not just `undefined`
+      expect([w.status, w.body], key).toEqual([422, expect.objectContaining({ error: "csv_invalid", reason })]);
       expect(w.growthMiB, key).toBeLessThan(300);
       expect(w.slowestMs, key).toBeLessThan(1000);
     }
