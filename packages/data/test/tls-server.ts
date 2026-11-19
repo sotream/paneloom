@@ -48,7 +48,7 @@ export async function startTlsPostgres(cert: TestCert): Promise<TlsServer> {
   process.once("exit", stop);
   const run = spawnSync(
     "docker",
-    ["run", "-d", "--name", name, "-e", "TLS_CRT", "-e", "TLS_KEY", "-e", "HBA", "-e", "INIT_SQL", "-e", `POSTGRES_PASSWORD=${randomBytes(8).toString("hex")}`, "-p", "127.0.0.1::5432", "--entrypoint", "sh", IMAGE, "-c", SCRIPT],
+    ["run", "-d", "--rm", "--name", name, "-e", "TLS_CRT", "-e", "TLS_KEY", "-e", "HBA", "-e", "INIT_SQL", "-e", `POSTGRES_PASSWORD=${randomBytes(8).toString("hex")}`, "-p", "127.0.0.1::5432", "--entrypoint", "sh", IMAGE, "-c", SCRIPT],
     { encoding: "utf8", env: { ...process.env, TLS_CRT: cert.cert, TLS_KEY: cert.key, HBA, INIT_SQL } },
   );
   if (run.status !== 0) {
