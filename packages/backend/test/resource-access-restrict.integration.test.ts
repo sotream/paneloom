@@ -202,6 +202,35 @@ describe("the two races, source row first and dashboard row second", () => {
   });
 });
 
+describe("a concurrent change under the dashboard open and restrict patches", () => {
+  it("a source deleted during the open patch is 404 dashboard_not_found", async () => {
+    const owner = await mint("editor");
+    const s = await newSource("gone1");
+    const id = await newDash(s, owner, "Gone");
+    await as(owner, "PATCH", `/api/v1/dashboards/${id}/access`, { mode: "restricted" });
+    const h = await hold([`SELECT 1 FROM sources WHERE id = '${s}' FOR UPDATE`]);
+    const open = as(owner, "PATCH", `/api/v1/dashboards/${id}/access`, { mode: "open" });
+    await blocked("FROM sources WHERE id = $1 FOR SHARE");
+    await h.run(`DELETE FROM dashboards WHERE source_id = '${s}'`);
+    await h.run(`DELETE FROM sources WHERE id = '${s}'`);
+    await h.release();
+    expect(await open).toMatchObject({ status: 404, body: { error: "dashboard_not_found" } });
+  });
+
+  it("the audit names the source the dashboard has after a concurrent move", async () => {
+    const owner = await mint("editor");
+    const [a, b] = [await newSource("mv_a"), await newSource("mv_b")];
+    const id = await newDash(a, owner, "Moved");
+    const h = await hold([`SELECT 1 FROM dashboards WHERE id = '${id}' FOR UPDATE`]);
+    const patch = as(owner, "PATCH", `/api/v1/dashboards/${id}/access`, { mode: "restricted" });
+    await blocked("FROM dashboards WHERE id = $1 FOR UPDATE");
+    await h.run(`UPDATE dashboards SET source_id = '${b}' WHERE id = '${id}'`);
+    await h.release();
+    expect((await patch).status).toBe(200);
+    expect((await sql("SELECT source_id FROM audit WHERE kind = 'access' AND dashboard_id = $1", [id])).rows).toEqual([{ source_id: b }]);
+  });
+});
+
 describe("RESOURCE_ACCESS_DEFAULT=restricted", () => {
   it("a new source and a new dashboard are restricted, the creator owns the dashboard, other editors do not see it", async () => {
     await svc.stop();

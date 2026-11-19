@@ -192,20 +192,21 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
           // design 18: the source row first (only to open: restricting never needs it), then the dashboard row; a move meanwhile is re-read once
           if (mode === "open") {
             const src = (await c.query<{ access: string }>("SELECT access FROM sources WHERE id = $1 FOR SHARE", [sourceId])).rows[0];
-            if (!src) return true;
-            const d = (await c.query<{ source_id: string }>("SELECT source_id FROM dashboards WHERE id = $1 FOR UPDATE", [res.id])).rows[0];
+            const d = (await c.query<{ source_id: string }>(`SELECT source_id FROM dashboards WHERE id = $1${src ? " FOR UPDATE" : ""}`, [res.id])).rows[0];
+            // the source is gone and the dashboard with it (or it was moved off a source that was then deleted: re-read once)
             if (!d) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
+            if (!src && d.source_id === sourceId) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
             if (d.source_id !== sourceId) {
               sourceId = d.source_id;
               return true;
             }
-            if (src.access === "restricted") throw new ApiError(409, "source_restricted", "The source of this dashboard is restricted.");
+            if (src?.access === "restricted") throw new ApiError(409, "source_restricted", "The source of this dashboard is restricted.");
           }
-          const cur = (await c.query<{ access: string; title: string }>("SELECT access, title FROM dashboards WHERE id = $1 FOR UPDATE", [res.id])).rows[0];
+          const cur = (await c.query<{ access: string; title: string; source_id: string }>("SELECT access, title, source_id FROM dashboards WHERE id = $1 FOR UPDATE", [res.id])).rows[0];
           if (!cur) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
           if (cur.access !== mode) {
             await c.query("UPDATE dashboards SET access = $2 WHERE id = $1", [res.id, mode]);
-            await insertAudit(c, { kind: "access", status: "ok", durationMs: performance.now() - started, sourceId, dashboardId: res.id, text: `Set dashboard ${cur.title} to ${mode}`, traceId: req.traceId, actor: req.actor });
+            await insertAudit(c, { kind: "access", status: "ok", durationMs: performance.now() - started, sourceId: cur.source_id, dashboardId: res.id, text: `Set dashboard ${cur.title} to ${mode}`, traceId: req.traceId, actor: req.actor });
           }
           return false;
         });
