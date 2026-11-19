@@ -21,7 +21,9 @@ import { OFF_RULES, THEMES, WCAG_TAGS, type Theme } from "../a11y/report.ts";
  */
 
 const root = resolve(import.meta.dirname, "../storybook-static");
-const built = existsSync(join(root, "index.json"));
+// Skipped too when no browser can be launched: A11Y_BROWSER unset and Playwright's own Chromium not installed.
+const hasBrowser = Boolean(process.env["A11Y_BROWSER"]) || existsSync(chromium.executablePath());
+const built = existsSync(join(root, "index.json")) && hasBrowser;
 const STORIES = [
   "jobstate--variants", "alertbell--states", "alertbell--in-widget-header", "alertbell--icons", "recipientsfield--states", "recipientsfield--messages",
   "daypicker--states", "disclosure--states", "alertspanel--items", "alertrow--alerts", "alertrow--reports", "alertrow--webhooks",
