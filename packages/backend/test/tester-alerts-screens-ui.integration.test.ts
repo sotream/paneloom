@@ -12,7 +12,8 @@ import { DATABASE_URL, withClient } from "./helpers.js";
 import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
 
 /*
- * Black-box browser tests of alerts-ui group 5.3, written by the tester from openspec/changes/alerts-ui only:
+ * Black-box browser tests of alerts-ui group 5.3, written by the tester from openspec/changes/alerts-ui and its
+ * corrections (openspec/changes/alerts-ui-corrections: the designer's texts, who may resume, a row's result, deletes):
  * alerts-screens, app-navigation "The Alerts section", widget-inspector "The Alerts tab of the inspector" and
  * settings-screen "The Webhooks tab". The real backend serves the built app; a viewer, an editor without a grant on a
  * restricted dashboard (E), an editor with an edit grant on it (G) and an admin sign in with API tokens. States that a
@@ -21,8 +22,8 @@ import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
  * (WCAG 2.2 AA). Skipped without a build or a browser.
  *
  * Assumed:
- * - Texts the spec marks as waiting for the designer (the paused reason, the error class words other than "Source
- *   unreachable", the retry-after warning) are checked for presence and role, not wording.
+ * - Only the case of "no alert but a report" was an open question; alerts-ui-corrections gives its texts, so every text
+ *   here is the spec's own.
  * - A 400 body is `{ error: "invalid_request", message, issues: [{ path, message }] }`, as the API answers today.
  * - The not-found screen reads "Page not found" (docs/ui.md).
  */
@@ -110,6 +111,11 @@ beforeAll(async () => {
   await q("UPDATE jobs SET state = 'error', state_since = now(), failures = 3, last_error_class = 'source_unreachable', last_checked_at = now() WHERE id = $1", [ids.error]);
   await q("UPDATE jobs SET last_value = 1240, last_checked_at = now() - interval '4 minutes' WHERE id = $1", [ids.ok]);
   await api("PATCH", `/alerts/${ids.paused}`, { enabled: false });
+  // pauses the scheduler would write: the reasons are set with SQL (the API has no route for them)
+  ids.lost = await alert("pt lost access", KPI);
+  ids.badSchedule = await alert("pt bad schedule", KPI);
+  await q("UPDATE jobs SET enabled = false, disabled_reason = 'access_lost' WHERE id = $1", [ids.lost]);
+  await q("UPDATE jobs SET enabled = false, disabled_reason = 'invalid_schedule' WHERE id = $1", [ids.badSchedule]);
   ids.report = (await api("POST", "/reports", { name: "Monday KPIs", dashboardId: ids.shop, schedule: { frequency: "weekly", weekdays: [1], time: "08:30" }, timezone: "UTC", recipients: ["ops@example.test"] })).id;
   ready = true;
 }, 180_000);
@@ -410,14 +416,40 @@ describe("alerts-ui screens", () => {
       const name0 = await form.getByRole("textbox", { name: "Name" }).inputValue();
       await form.getByRole("textbox", { name: "Threshold" }).fill("123");
       await form.getByRole("button", { name: "Run now" }).click();
-      await form.getByText("Run now", { exact: true }).last().waitFor();
+      // the saved alert is "is below 100" and the card reads 30: met, a warning
+      await form.getByText("Orders today is 30. The condition is met. Nothing was sent: this was a dry run.").waitFor();
       await form.getByRole("button", { name: "Run now" }).click();
-      // the warning's wording waits for the designer: it says when, from retry-after (30 s)
-      await form.getByText(/\b30 ?(s|sec|seconds?)\b/).waitFor({ timeout: 5_000 });
+      await form.getByText("Too many actions in a minute. Try again in 30 seconds.").waitFor({ timeout: 5_000 });
       expect(await form.getByRole("textbox", { name: "Name" }).inputValue()).toBe(name0);
       expect(await form.getByRole("textbox", { name: "Threshold" }).inputValue()).toBe("123");
       expect(runOrTest(reqs).length).toBe(2);
       await context.close();
+    });
+
+    it("A short wait: a 429 with retry-after 4 reads Try again in a moment.", async () => {
+      const { page, context } = await openDash("E");
+      await page.route("**/api/v1/alerts/*/run", (route: Any) => route.fulfill({ status: 429, headers: { "retry-after": "4", "content-type": "application/json" }, body: JSON.stringify({ error: "rate_limited" }) }));
+      await page.getByRole("button", { name: "Alerts: 1 can't be checked" }).click();
+      await panel(page).getByRole("button", { name: /^OK Orders below 100/ }).click();
+      await panel(page).getByRole("button", { name: "Run now" }).click();
+      await panel(page).getByText("Too many actions in a minute. Try again in a moment.").waitFor({ timeout: 5_000 });
+      await context.close();
+    });
+
+    it("Why it is paused: the form's Notice warning by role for access_lost; a failing alert's Notice error for its class", async () => {
+      const E = await open(`/dashboards/${ids.shop}/alerts/${KPI}/${ids.lost}`, "E");
+      await panel(E.page).getByText("Paused because the person who created it can no longer edit this dashboard. It can run again once they have edit access, or an admin takes it over.").waitFor();
+      await E.context.close();
+      const A = await open(`/dashboards/${ids.shop}/alerts/${KPI}/${ids.lost}`, "admin");
+      await panel(A.page).getByText("Paused because the person who created it can no longer edit this dashboard. Resume it to run it as you.").waitFor();
+      await A.context.close();
+      const err = await open(`/dashboards/${ids.shop}/alerts/${KPI}/${ids.error}`, "E");
+      await panel(err.page).getByText("Paneloom couldn't reach the data source. It will try again at the next check.").waitFor();
+      await err.context.close();
+      const man = await open(`/dashboards/${ids.shop}/alerts/${LINE}/${ids.paused}`, "E");
+      await panel(man.page).getByRole("button", { name: "Save" }).waitFor();
+      expect(await panel(man.page).getByText(/^Paused because/).count(), "a manual pause shows nothing more").toBe(0);
+      await man.context.close();
     });
   });
 
@@ -446,9 +478,9 @@ describe("alerts-ui screens", () => {
       expect(await text(err.row.getByRole("cell").nth(1))).toContain("Shop sales · Orders today");
       const paused = body.find((b) => b.name === "Signups slow")!;
       expect(paused.state).toBe("Paused");
-      const pausedLast = await text(paused.row.getByRole("cell").nth(3));
-      expect(pausedLast.startsWith("—")).toBe(true);
-      expect(pausedLast.length, "a reason below the dash (its text waits for the designer)").toBeGreaterThan(1);
+      expect(await text(paused.row.getByRole("cell").nth(3)), "a manual pause: nothing below the dash").toBe("—");
+      expect(await text(body.find((b) => b.name === "pt lost access")!.row.getByRole("cell").nth(3))).toBe("— Creator lost access");
+      expect(await text(body.find((b) => b.name === "pt bad schedule")!.row.getByRole("cell").nth(3))).toBe("— Schedule can't be read");
       expect(await text(paused.row.getByRole("cell").nth(2))).toContain("(previous point) <");
       // the colour of the element that holds the Condition text
       const color = (r: Any) => r.getByRole("cell").nth(2).evaluate((c: Element) => getComputedStyle([...c.querySelectorAll("*"), c].find((e) => [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent!.trim()))!).color);
@@ -503,12 +535,66 @@ describe("alerts-ui screens", () => {
       await context.close();
     });
 
-    it("no alert but a report (open question 9, interim): an empty state with a heading and Open dashboards", async () => {
+    it("Reports but no alerts: No alerts yet, its body, and no button", async () => {
       const { page, context } = await open("/alerts", "E");
       await page.route(/\/api\/v1\/alerts(\?|$)/, (route: Any) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ alerts: [], next: null }) }));
       await page.reload();
-      await page.getByRole("button", { name: "Open dashboards" }).waitFor();
-      expect(await page.getByRole("tabpanel", { name: "Alerts" }).getByRole("heading").count()).toBeGreaterThan(0);
+      const tab = page.getByRole("tabpanel", { name: "Alerts" });
+      await tab.getByRole("heading", { name: "No alerts yet" }).waitFor();
+      expect(await text(tab)).toBe("No alerts yet Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.");
+      expect(await tab.getByRole("button").count(), "no button").toBe(0);
+      await context.close();
+    });
+
+    it("Resume: an editor is not offered Resume for access_lost, in the row's ⋯ or the item's ⋯; an admin is; manual and invalid_schedule offer it to both", async () => {
+      const menu = async (page: Any, scope: Any, name: string) => {
+        await scope.getByRole("button", { name: `Actions for ${name}` }).click();
+        const items = (await page.getByRole("menuitem").allTextContents()).map((x: string) => x.trim());
+        await page.keyboard.press("Escape");
+        return items;
+      };
+      const E = await open("/alerts", "E");
+      await E.page.getByRole("table", { name: "Alerts" }).waitFor();
+      expect(await menu(E.page, E.page, "pt lost access")).not.toContain("Resume");
+      expect(await menu(E.page, E.page, "pt bad schedule")).toContain("Resume");
+      expect(await menu(E.page, E.page, "Signups slow")).toContain("Resume");
+      await E.context.close();
+      const Ei = await open(`/dashboards/${ids.shop}/alerts/${KPI}`, "E");
+      await panel(Ei.page).getByRole("button", { name: "New alert" }).waitFor();
+      expect(await menu(Ei.page, panel(Ei.page), "pt lost access"), "the item's ⋯").not.toContain("Resume");
+      await Ei.context.close();
+      const A = await open("/alerts", "admin");
+      await A.page.getByRole("table", { name: "Alerts" }).waitFor();
+      expect(await menu(A.page, A.page, "pt lost access")).toContain("Resume");
+      await A.context.close();
+    });
+
+    it("The result of a row's action: Run now from a row's ⋯ is a Notice above the table with role=status that starts with the name; focus stays on the ⋯", async () => {
+      const { page, context } = await open("/alerts", "E");
+      await page.getByRole("table", { name: "Alerts" }).waitFor();
+      const dots = page.getByRole("button", { name: "Actions for Orders below 100" });
+      await dots.click();
+      await page.getByRole("menuitem", { name: "Run now" }).click();
+      const note = page.getByRole("status").filter({ hasText: /^Orders below 100: / });
+      await note.waitFor();
+      expect(await text(note)).toContain("Orders below 100: the condition is met. Nothing was sent: this was a dry run.");
+      const above = await note.evaluate((n: Element) => !!(n.compareDocumentPosition(document.querySelector('table[aria-label="Alerts"], [role="table"]')!) & Node.DOCUMENT_POSITION_FOLLOWING));
+      expect(above, "above the table").toBe(true);
+      expect(await dots.evaluate((b: Element) => b === document.activeElement), "focus stays on the ⋯").toBe(true);
+      await context.close();
+    });
+
+    it("Delete alert asks first: the danger dialog, Cancel focused, no DELETE until Delete alert", async () => {
+      const { page, context, reqs } = await open("/alerts", "E");
+      await page.getByRole("button", { name: "Actions for Orders below 100" }).click();
+      await page.getByRole("menuitem", { name: "Delete alert" }).click();
+      const d = page.getByRole("alertdialog", { name: "Delete “Orders below 100”?" });
+      await d.waitFor();
+      expect(await text(d)).toContain("It stops checking, and its recipients get no more notices. This can’t be undone.");
+      expect(await d.getByRole("button", { name: "Cancel" }).evaluate((b: Element) => b === document.activeElement)).toBe(true);
+      expect(await d.getByRole("button", { name: "Delete alert" }).count()).toBe(1);
+      await d.getByRole("button", { name: "Cancel" }).click();
+      expect(reqs.filter((x) => x.method === "DELETE")).toEqual([]);
       await context.close();
     });
 
@@ -533,6 +619,33 @@ describe("alerts-ui screens", () => {
       for (const b of ["Preview email", "Send test"]) expect(buttons, b).not.toContain(b);
       expect(await text(dlg)).not.toContain("What the next email will say");
       expect(await text(dlg)).toContain("Up to 12 cards. Charts and tables can't be in a report yet.");
+      await context.close();
+    });
+
+    it("From the dashboard menu: Email report… opens Email report with the dashboard chosen and its KPI cards listed; nothing runs", async () => {
+      const { page, context, reqs } = await openDash("E");
+      await page.getByRole("button", { name: "Dashboard actions" }).click();
+      await page.getByRole("menuitem", { name: "Email report…" }).click();
+      const dlg = page.getByRole("dialog", { name: "Email report" });
+      await dlg.waitFor();
+      expect(await dlg.getByRole("combobox", { name: "Dashboard" }).evaluate((e: HTMLSelectElement) => e.selectedOptions[0]?.textContent)).toBe("Shop sales");
+      await dlg.getByRole("radio", { name: "Choose cards" }).check();
+      for (const c of ["Orders today", "Refund rate"]) expect(await dlg.getByRole("checkbox", { name: c }).count(), c).toBe(1);
+      await settle(page);
+      expect(runOrTest(reqs)).toEqual([]);
+      expect(posted(reqs, /\/api\/v1\/reports$/), "nothing is sent until Create report").toEqual([]);
+      await context.close();
+    });
+
+    it("No report yet: No reports yet, its body, and New report opens the dialog", async () => {
+      const { page, context } = await open("/alerts/reports", "E");
+      await page.route(/\/api\/v1\/reports(\?|$)/, (route: Any) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ reports: [], next: null }) }));
+      await page.reload();
+      const tab = page.getByRole("tabpanel", { name: "Reports" });
+      await tab.getByRole("heading", { name: "No reports yet" }).waitFor();
+      expect(await text(tab)).toContain("A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report.");
+      await tab.getByRole("button", { name: "New report" }).click();
+      await page.getByRole("dialog", { name: "Email report" }).waitFor();
       await context.close();
     });
 
@@ -697,6 +810,7 @@ describe("alerts-ui screens", () => {
       const url = add.getByRole("textbox", { name: "URL" });
       await page.waitForFunction(() => document.querySelector('[role="dialog"] input[aria-invalid="true"]') !== null, undefined, { timeout: 5_000 });
       expect(await url.getAttribute("aria-invalid")).toBe("true");
+      await add.getByText(`Only these hosts are allowed on this server: localhost:${hookPort}.`).waitFor();
       expect(await add.isVisible()).toBe(true);
       await context.close();
     });
@@ -717,18 +831,41 @@ describe("alerts-ui screens", () => {
       await context.close();
     });
 
-    it("webhook_in_use: the admin's delete is refused and names its jobs", async () => {
-      const { page, context } = await open("/settings/webhooks", "admin");
+    it("Delete one in use: the is-in-use dialog opens straight away with the alerts then the report, only Close (focused), and no DELETE", async () => {
+      const { page, context, reqs } = await open("/settings/webhooks", "admin");
       const row = page.getByRole("row", { name: /Ops channel/ });
-      await row.getByRole("button").last().click();
+      await row.getByRole("button", { name: "Actions for Ops channel" }).click();
       await page.getByRole("menuitem", { name: "Delete" }).click();
-      const confirm = page.getByRole("alertdialog");
-      const del = confirm.getByRole("button", { name: /Delete/ }).last();
-      if (await del.count()) await del.click();
-      await page.waitForFunction(() => /Orders below 100/.test(document.body.textContent ?? "") && /Monday KPIs/.test(document.body.textContent ?? ""), undefined, { timeout: 5_000 });
-      const body = await text(page.locator("body"));
-      for (const n of ["Orders below 100", "Revenue dropped", "Monday KPIs"]) expect(body, n).toContain(n);
+      const d = page.getByRole("alertdialog", { name: "“Ops channel” is in use" });
+      await d.waitFor();
+      const body = await text(d.locator("p").filter({ hasText: "Remove it from these alerts and reports first:" }));
+      const m = /^Remove it from these alerts and reports first: (.+)\.$/.exec(body);
+      expect(m, body).not.toBeNull();
+      const names = m![1]!.split(", ");
+      expect([...names.slice(0, 2)].sort()).toEqual(["Orders below 100", "Revenue dropped"]);
+      expect(names[2], "the reports after the alerts").toBe("Monday KPIs");
+      expect(await d.locator("strong").allTextContents()).toEqual(names);
+      expect((await d.getByRole("button").allTextContents()).map((x: string) => x.trim())).toEqual(["Close"]);
+      expect(await d.getByRole("button", { name: "Close" }).evaluate((b: Element) => b === document.activeElement)).toBe(true);
+      expect(await text(d)).not.toContain("This can’t be undone.");
+      expect(reqs.filter((x) => x.method === "DELETE"), "no DELETE").toEqual([]);
       expect((await api("GET", `/webhooks/${ids.hook}`)).id, "not deleted").toBe(ids.hook);
+      await context.close();
+    });
+
+    it("Delete one not in use: Delete “<name>”?, the host, Cancel focused, and only Delete webhook sends DELETE", async () => {
+      await api("POST", "/webhooks", { name: "pt unused", url: `https://localhost:${hookPort}/in/unused` });
+      const { page, context, reqs } = await open("/settings/webhooks", "admin");
+      await page.getByRole("button", { name: "Actions for pt unused" }).click();
+      await page.getByRole("menuitem", { name: "Delete" }).click();
+      const d = page.getByRole("alertdialog", { name: "Delete “pt unused”?" });
+      await d.waitFor();
+      expect(await text(d)).toContain(`Paneloom stops sending to localhost:${hookPort}. This can’t be undone.`);
+      expect(await d.getByRole("button", { name: "Cancel" }).evaluate((b: Element) => b === document.activeElement)).toBe(true);
+      expect(reqs.filter((x) => x.method === "DELETE")).toEqual([]);
+      await d.getByRole("button", { name: "Delete webhook" }).click();
+      await d.waitFor({ state: "detached" });
+      expect(reqs.filter((x) => x.method === "DELETE")).toHaveLength(1);
       await context.close();
     });
   });
