@@ -39,3 +39,8 @@ export function Sized({ children }: { children: (size: { width: number; height: 
 export function Box({ children }: { children: ReactNode }) {
   return <div style={{ width: "calc(var(--layout-row-unit) * 4)", maxWidth: "100%" }}>{children}</div>;
 }
+
+/** Items in a column that take its full width (fields), with the gutter between them. */
+export function Column({ children }: { children: ReactNode }) {
+  return <div style={{ display: "flex", flexDirection: "column", gap: "var(--layout-gutter)" }}>{children}</div>;
+}

@@ -1,7 +1,7 @@
 /**
  * Layout check of the design-system Dialog and Notice (dialog-notice): the static Storybook build is served from 127.0.0.1 and measured in Chromium in both themes.
  * A dialog is 440 px wide (480 for the forms); at 375 px it is full width with 16 px margins (343 px), is never taller than the viewport and nothing scrolls sideways;
- * a notice takes the width of its container at four widths and nothing sticks out of it. Needs a built `storybook-static/` (`pnpm layout` builds it) and a Chromium (`A11Y_BROWSER`).
+ * a notice takes the width of its container at four widths and nothing sticks out of it. The alerts components (alert-components): the three new dialog widths, the report dialog's scrolling body, the panel and fields at the notice widths, the job tables' row heights and column widths. Needs a built `storybook-static/` (`pnpm layout` builds it) and a Chromium (`A11Y_BROWSER`).
  */
 import { createServer } from "node:http";
 import { readFileSync, existsSync, statSync } from "node:fs";
@@ -43,7 +43,7 @@ try {
     // the widths of the five types (a viewport wide enough for the stage)
     const wide = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: theme });
     const page = await wide.newPage();
-    for (const [id, want] of [["dialog--confirm", 440], ["dialog--danger", 440], ["dialog--token", 440], ["dialog--connect", 480], ["dialog--upload", 480]] as const) {
+    for (const [id, want] of [["dialog--confirm", 440], ["dialog--danger", 440], ["dialog--token", 440], ["dialog--connect", 480], ["dialog--upload", 480], ["dialog--report", 480], ["dialog--report-new", 480], ["dialog--webhook", 440], ["dialog--webhook-secret", 440]] as const) {
       await open(page, id, theme);
       const w = await page.locator(".pl-dialog").evaluate((el) => el.getBoundingClientRect().width);
       if (Math.abs(w - want) > 1) problems.push(`[${theme}] ${id} is ${Math.round(w)} px wide, it should be ${want}`);
@@ -87,6 +87,55 @@ try {
       }
       await ctx.close();
     }
+    // the alerts components (alert-components): the report dialog in a short window keeps its header and footer and scrolls its body
+    const short = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 520 }, colorScheme: theme });
+    const sh = await short.newPage();
+    await open(sh, "dialog--report", theme);
+    const rep = await sh.locator(".pl-dialog").evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const stage = (el.parentElement as HTMLElement).getBoundingClientRect();
+      const head = el.querySelector(".pl-dialog__header")!.getBoundingClientRect();
+      const foot = el.querySelector(".pl-dialog__footer")!.getBoundingClientRect();
+      const body = el.querySelector<HTMLElement>(".pl-dialog__body")!;
+      return { fits: box.height <= stage.height + 1, head: head.top >= box.top - 1, foot: foot.bottom <= box.bottom + 1, scrolls: body.scrollHeight > body.clientHeight, boxScrolls: el.scrollHeight > el.clientHeight + 1 };
+    });
+    if (!rep.fits || !rep.head || !rep.foot || !rep.scrolls || rep.boxScrolls) problems.push(`[${theme}] the report dialog in a short window: ${JSON.stringify(rep)}; the header and the footer stay, only the body scrolls`);
+    await short.close();
+    // the panel and the fields fit their container at every notice width; the list tables at the page widths (the narrow layouts wait for the designer)
+    for (const width of NOTICE_WIDTHS) {
+      const ctx = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme: theme });
+      const n = await ctx.newPage();
+      const ids = ["alertspanel--items", "alertspanel--form-edit", "alertspanel--form-new", "recipientsfield--states", "recipientsfield--messages", "daypicker--states", "disclosure--states", "jobstate--variants", "emptystate--alerts", ...(width >= 1024 ? ["alertrow--alerts", "alertrow--reports", "alertrow--webhooks"] : [])];
+      for (const id of ids) {
+        await open(n, id, theme);
+        if ((await sideways(n)) > 0) problems.push(`[${theme}] ${width} px ${id}: the page scrolls sideways`);
+        const out = await n.locator(".pl-alerts-panel, .pl-recipients, .pl-daypicker__row, .pl-jobs, .pl-disclosure").evaluateAll((els) =>
+          els.flatMap((el) => (el.scrollWidth > el.clientWidth + 1 ? [`${el.className} has content past its edge`] : [])),
+        );
+        for (const o of out) problems.push(`[${theme}] ${width} px ${id}: ${o}`);
+      }
+      await ctx.close();
+    }
+    const jobs = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: theme });
+    const j = await jobs.newPage();
+    await open(j, "alertrow--alerts", theme);
+    const rows = await j.locator(".pl-jobs tr").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().height)));
+    if (rows[0] !== 32 || rows.slice(1).some((h) => h !== 56)) problems.push(`[${theme}] the alert table's rows are ${rows.join(", ")} px high; the header should be 32 and a row 56`);
+    const cols = await j.locator(".pl-jobs thead th").evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().width - parseFloat(getComputedStyle(el).paddingLeft))));
+    const want = [104, -1, 200, 168, 112, 80];
+    if (cols.some((w, i) => want[i] !== -1 && Math.abs(w - want[i]!) > 1)) problems.push(`[${theme}] the alert columns are ${cols.join(", ")} px; they should be ${want.join(", ")} (-1 fills)`);
+    await open(j, "jobstate--variants", theme);
+    const chipH = await j.locator(".pl-job-state").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    if (chipH.some((h) => Math.abs(h - 20) > 0.5)) problems.push(`[${theme}] a JobState is ${chipH.join(", ")} px high, it should be 20`);
+    await open(j, "recipientsfield--states", theme);
+    const field = await j.locator(".pl-recipients").first().evaluate((el) => el.getBoundingClientRect().height);
+    const chip = await j.locator(".pl-rchip").first().evaluate((el) => el.getBoundingClientRect().height);
+    if (Math.abs(field - 32) > 0.5 || Math.abs(chip - 24) > 0.5) problems.push(`[${theme}] the empty recipients field is ${field} px high (32) and a chip ${chip} px (24)`);
+    await open(j, "daypicker--states", theme);
+    const day = await j.locator(".pl-day").first().evaluate((el) => el.getBoundingClientRect().height);
+    if (Math.abs(day - 30) > 0.5) problems.push(`[${theme}] a DayToggle is ${day} px high, it should be 30`);
+    await jobs.close();
+
     // the shell's components: the card grid at four widths, the cards' size, the bar, the nav item's width, the empty state
     for (const [width, columns] of GRID_WIDTHS) {
       const ctx = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width, height: 900 }, colorScheme: theme });
@@ -166,4 +215,4 @@ if (problems.length > 0) {
   for (const p of problems) console.error(`  ${p}`);
   process.exit(1);
 }
-console.log(`layout (dialog, notice and the shell's components): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes; the card grid gives three, two and one columns (three of 384 px at 1200), the thumbnail is 384 x 240, a source card 200 px high, the bar 56 px high with one 2 px line, a nav item keeps its width, an empty state is at most 440 px wide (the three role pages with a 48 px tile and no button), the summary action word is text-muted and the account control is 28 px high with a 24 px circle at 1440 and 320 px`);
+console.log(`layout (dialog, notice and the shell's components): the five dialogs are 440 or 480 px wide, a tall one scrolls inside the box, at 375 px the dialog is 343 px wide with 16 px margins and nothing scrolls sideways, and a notice fits at ${NOTICE_WIDTHS.length} widths in ${THEMES.length} themes; the card grid gives three, two and one columns (three of 384 px at 1200), the thumbnail is 384 x 240, a source card 200 px high, the bar 56 px high with one 2 px line, a nav item keeps its width, an empty state is at most 440 px wide (the three role pages with a 48 px tile and no button), the summary action word is text-muted and the account control is 28 px high with a 24 px circle at 1440 and 320 px; the report, webhook and secret dialogs are 480, 440 and 440 px, the report dialog scrolls only its body in a short window, the alerts panel, the recipients field, the day picker and the disclosure fit at every notice width and the job tables at 1024 and 1280 px, the job table rows are 32 and 56 px with the drawn column widths, a JobState is 20 px, a chip 24 in a 32 px field, a day toggle 30`);

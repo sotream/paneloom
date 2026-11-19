@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useState, type ReactNode } from "react";
-import { Button, Dialog, DialogFooter, FileDrop, FormField, Notice, PasswordField, TextField, TokenValue } from "@paneloom/design-system";
+import { Button, DayPicker, Dialog, DialogBody, DialogFooter, FileDrop, FormField, Notice, PasswordField, PlayIcon, RecipientsField, SegmentedControl, SendIcon, TextField, TokenValue } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
 const meta = { title: "Dialog", component: Dialog, parameters: { design: { figma: "Dialog" } } } satisfies Meta<typeof Dialog>;
@@ -221,3 +221,82 @@ function Page() {
     </>
   );
 }
+
+const CARDS = ["Orders today", "Revenue", "Refund rate", "New signups"];
+
+/** Edit report (`type="report"`, 480 px): the fields scroll between the header and the footer in a short window. "Preview email" and "Send test" only once the report exists; the preview is read on the click. */
+function ReportDialog({ close, edit }: { close: () => void; edit: boolean }) {
+  const [cards, setCards] = useState("choose");
+  const [repeat, setRepeat] = useState("weekly");
+  const [days, setDays] = useState([1, 2, 3, 4, 5]);
+  const [list, setList] = useState(["ops@example.test"]);
+  const [dirty, setDirty] = useState(false);
+  return (
+    <Dialog type="report" title={edit ? "Edit report" : "Email report"} dirty={dirty} onClose={close}>
+      <form onSubmit={(e) => { e.preventDefault(); close(); }} onChange={() => setDirty(true)}>
+        <DialogBody>
+          <FormField label="Name">{(c) => <TextField {...c} defaultValue="Monday KPIs" />}</FormField>
+          <FormField label="Dashboard">{(c) => <select id={c.id} className="pl-field-native pl-t-control" disabled={edit}><option>Shop sales</option><option>Operations</option></select>}</FormField>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
+            <SegmentedControl label="Cards" options={[{ value: "all", label: "All KPI cards" }, { value: "choose", label: "Choose cards" }]} value={cards} onChange={setCards} />
+            {cards === "choose" && CARDS.map((c, i) => <label key={c} className="pl-check-row pl-t-label"><input type="checkbox" className="pl-check" defaultChecked={i < 2} /><span>{c}</span></label>)}
+            <p className="pl-field__line pl-t-caption">Up to 12 cards. Charts and tables can't be in a report yet.</p>
+          </div>
+          <SegmentedControl label="Repeat" options={[{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }]} value={repeat} onChange={setRepeat} />
+          {repeat === "weekly" && <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}><span className="pl-field__label pl-t-label">Days</span><DayPicker value={days} onChange={setDays} /></div>}
+          {repeat === "monthly" && <FormField label="Day of month">{(c) => <select id={c.id} className="pl-field-native pl-t-control"><option>1st</option><option>Last day</option></select>}</FormField>}
+          <div style={{ display: "flex", gap: "var(--space-3)" }}>
+            <div style={{ flex: "none", width: "calc(var(--layout-row-unit) * 1.556)" }}><FormField label="Time">{(c) => <TextField {...c} defaultValue="08:30" />}</FormField></div>
+            <div style={{ flex: "1 1 0", minWidth: 0 }}><FormField label="Time zone">{(c) => <select id={c.id} className="pl-field-native pl-t-control"><option>Europe/Kyiv</option><option>Europe/Berlin</option></select>}</FormField></div>
+          </div>
+          <RecipientsField value={list} onChange={setList} />
+          {edit && (
+            <FormField label="Preview" help="What the next email will say, read now. Nothing was sent.">
+              {(c) => <pre id={c.id} aria-describedby={c["aria-describedby"]} className="pl-t-code" style={{ margin: 0, padding: "var(--space-3)", background: "var(--color-surface-sunken)", borderRadius: "var(--radius-control)", whiteSpace: "pre-wrap", color: "var(--color-text-default)" }}>{"Subject: [Paneloom] Report: Monday KPIs\n\nOrders today: 1,240\nRevenue: 48,310"}</pre>}
+            </FormField>
+          )}
+        </DialogBody>
+        <DialogFooter start={edit ? <div style={{ display: "flex", gap: "var(--space-2)" }}><Button variant="ghost" icon={<PlayIcon />}>Preview email</Button><Button variant="ghost" icon={<SendIcon />}>Send test</Button></div> : undefined}>
+          <Button onClick={close}>Cancel</Button>
+          <Button variant="primary" type="submit">{edit ? "Save" : "Create report"}</Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
+  );
+}
+
+/** Add webhook (`type="webhook"`, 440 px). The URL is never shown again after it is saved. */
+function WebhookDialog({ close }: { close: () => void }) {
+  const [dirty, setDirty] = useState(false);
+  return (
+    <Dialog type="webhook" title="Add webhook" dirty={dirty} onClose={close}>
+      <form onSubmit={(e) => { e.preventDefault(); close(); }} onChange={() => setDirty(true)}>
+        <FormField label="Name" help="Editors see this name when they pick where an alert goes.">{(c) => <TextField {...c} />}</FormField>
+        <FormField label="URL" help="HTTPS only, on an allowed host: hooks.example.test, alerts.example.test:8443. The URL is stored encrypted and is never shown again.">{(c) => <TextField {...c} type="url" />}</FormField>
+        <DialogFooter>
+          <Button onClick={close}>Cancel</Button>
+          <Button variant="primary" type="submit">Add webhook</Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
+  );
+}
+
+/** Webhook added (`type="webhook-secret"`): built like `token`; no Close, Esc and the scrim do nothing, only Done closes. The value is example text, not a secret. */
+function WebhookSecretDialog({ close }: { close: () => void }) {
+  const d = useId();
+  return (
+    <Dialog type="webhook-secret" title="Webhook added" describedBy={d}>
+      <p id={d}>Copy the signing secret now. You won’t see it again. Your receiver uses it to check the X-Paneloom-Signature header of every request.</p>
+      <TokenValue value="whsec_example0000_not_a_real_secret" copyable meta="Ops channel · hooks.example.test" />
+      <DialogFooter>
+        <Button variant="primary" onClick={close}>Done</Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
+export const Report: Story = { render: () => <Stage make={(close) => <ReportDialog close={close} edit />} /> };
+export const ReportNew: Story = { render: () => <Stage make={(close) => <ReportDialog close={close} edit={false} />} /> };
+export const Webhook: Story = { render: () => <Stage make={(close) => <WebhookDialog close={close} />} /> };
+export const WebhookSecret: Story = { render: () => <Stage make={(close) => <WebhookSecretDialog close={close} />} /> };

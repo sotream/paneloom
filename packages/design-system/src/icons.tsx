@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Database, Eye, EyeOff, FileText, LayoutGrid, Link, Minus, Moon, PanelLeftClose, Pencil, Pin, Plus, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Bell, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Database, Eye, EyeOff, FileText, LayoutGrid, Link, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, Plus, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -78,3 +78,11 @@ export const TriangleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProp
 export const PlusIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Plus size={size} className={className} aria-hidden="true" />;
 export const DatabaseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Database size={size} className={className} aria-hidden="true" />;
 export const LayoutGridIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <LayoutGrid size={size} className={className} aria-hidden="true" />;
+
+/** The jobs (alerts, reports, webhooks): Lucide `bell` (AlertBell, the Alerts empty state at 24 px), `mail` and `webhook` (Sends to), `play` (Run now, Preview email), `send` (Send test), `pause`. */
+export const BellIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Bell size={size} className={className} aria-hidden="true" />;
+export const MailIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Mail size={size} className={className} aria-hidden="true" />;
+export const WebhookIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Webhook size={size} className={className} aria-hidden="true" />;
+export const PlayIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Play size={size} className={className} aria-hidden="true" />;
+export const SendIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Send size={size} className={className} aria-hidden="true" />;
+export const PauseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pause size={size} className={className} aria-hidden="true" />;
