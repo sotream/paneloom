@@ -6,6 +6,14 @@
   --pl-day-height: 30px; /* a DayToggle */
   --pl-rchip-height: 24px; /* a RecipientChip */
   --pl-rchip-remove: 20px; /* its remove button's hit box; the x is 12 */
+  --pl-jobs-head: 32px; /* the header row of a list page */
+  --pl-jobs-row: 56px; /* a body row */
+  --pl-jobs-state: 104px; /* the column widths of the three tables */
+  --pl-jobs-wide: 200px; /* Condition, Schedule, Last sent, Used by, Secret */
+  --pl-jobs-last-value: 168px;
+  --pl-jobs-next: 152px;
+  --pl-jobs-checks: 112px;
+  --pl-jobs-sends: 80px;
   --pl-recipients-inset: 3px; /* the field's padding: a 24 px chip in a 32 px row */
 }
 
@@ -119,3 +127,32 @@
 .pl-check:disabled { background: transparent; border-color: var(--color-border-default); cursor: not-allowed; }
 .pl-check-row { display: flex; align-items: center; gap: var(--space-2); min-width: 0; color: var(--color-text-default); cursor: pointer; }
 .pl-check-row__meta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-subtle); }
+
+/* AlertRow, ReportRow, WebhookRow and JobTable. The header row is 32 px with labels in label / text-subtle; a body row is 56 px, space-3 at the left, space-2 at the right
+   (the ⋯), a space-4 gap between the cells, a 1 px border-default line below, surface-sunken on hover. The name cell's link is stretched over the row; the ⋯ sits above it. */
+.pl-jobs { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; color: var(--color-text-default); }
+.pl-jobs__th { box-sizing: border-box; height: var(--pl-jobs-head); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; color: var(--color-text-subtle); }
+.pl-jobs__cell { box-sizing: border-box; height: var(--pl-jobs-row); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: middle; }
+.pl-jobs tr > :first-child { padding-left: var(--space-3); }
+.pl-jobs__menu { width: var(--size-control-s); padding: 0 var(--space-2) 0 var(--space-4); }
+.pl-jobs__col--state { width: var(--pl-jobs-state); }
+.pl-jobs__col--condition, .pl-jobs__col--schedule, .pl-jobs__col--last-sent, .pl-jobs__col--used-by, .pl-jobs__col--secret { width: var(--pl-jobs-wide); }
+.pl-jobs__col--last-value { width: var(--pl-jobs-last-value); }
+.pl-jobs__col--next { width: var(--pl-jobs-next); }
+.pl-jobs__col--checks { width: var(--pl-jobs-checks); }
+.pl-jobs__col--sends { width: var(--pl-jobs-sends); }
+.pl-jobs__row { position: relative; }
+.pl-jobs__row:hover { background: var(--color-surface-sunken); }
+.pl-jobs__inner { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+.pl-jobs__primary, .pl-jobs__secondary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-jobs__secondary { color: var(--color-text-subtle); }
+.pl-jobs__row[data-paused] .pl-jobs__primary { color: var(--color-text-muted); }
+.pl-jobs__link { margin: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
+.pl-jobs__link::after { content: ""; position: absolute; inset: 0; }
+.pl-jobs__link:focus-visible { outline: none; }
+.pl-jobs__link:focus-visible::after { box-shadow: inset 0 0 0 2px var(--color-text-default); }
+.pl-jobs__menu > * { position: relative; z-index: 1; }
+.pl-jobs__sends { display: flex; align-items: center; gap: var(--space-3); }
+.pl-jobs__channel { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-text-default); }
+.pl-jobs__channel .pl-icon { color: var(--color-icon-muted); }
+.pl-jobs__sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
