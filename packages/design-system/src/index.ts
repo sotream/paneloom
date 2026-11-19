@@ -41,7 +41,7 @@ export { DateFilterPopover, type DateFilterPopoverProps } from "./DateFilterPopo
 export { DateRangeFilter, type DateRangeFilterProps } from "./DateRangeFilter.js";
 export * as dates from "./date.js";
 export type { DateRangeValue, PresetId } from "./date.js";
-export { Dialog, DialogFooter, TokenValue, type DialogProps, type DialogType, type DialogFooterProps, type TokenValueProps } from "./Dialog.js";
+export { Dialog, DialogBody, DialogFooter, TokenValue, type DialogProps, type DialogType, type DialogBodyProps, type DialogFooterProps, type TokenValueProps } from "./Dialog.js";
 export { Notice, type NoticeProps, type NoticeTone } from "./Notice.js";
 export { Menu, MenuItem, MenuDivider, type MenuProps, type MenuItemProps } from "./Menu.js";
 export { LayoutThumbnail, type LayoutThumbnailProps, type ThumbnailWidget } from "./LayoutThumbnail.js";
