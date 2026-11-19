@@ -41,13 +41,15 @@ describe("sources list", () => {
     expect(await screen.findByRole("dialog", { name: "Upload CSV" })).toBeTruthy();
   });
 
-  it("not an admin: the empty page says to ask an admin, with no button", async () => {
+  it("not an admin: the database tile, the empty page says to ask an admin, no button and no animated P", async () => {
     const api = setup();
     api.on("GET", "/api/v1/session", { body: { actor: { kind: "token", role: "editor", label: "Ed" } } });
     renderApp(api, { hash: "#/sources" });
     expect(await screen.findByRole("heading", { level: 2, name: "No sources yet" })).toBeTruthy();
     expect(screen.getByText("Ask an admin to connect a database or upload a CSV file.")).toBeTruthy();
     expect(document.querySelector(".pl-empty__actions")).toBeNull();
+    expect(document.querySelector(".pl-empty__tile svg.lucide-database")).not.toBeNull();
+    expect(document.querySelector("#paneloom-p")).toBeNull();
   });
 
   it("list", async () => {

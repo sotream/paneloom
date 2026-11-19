@@ -4,6 +4,19 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Designer review 5 (`designer-review-5`)
+
+- **Added:** `WidgetShell` `peek`: while the pointer or keyboard focus is in a chat summary row about a widget, that widget shows a 2 px `border-strong` border (the class `pl-shell--peek`, an inset shadow over the 1 px border, so its size does not change). `selected` wins over it and it wins over hover. Stories `WidgetShell / Peek` and `WidgetShell / Ladder`.
+- **Changed:** a hovered or focused summary row no longer holds the `accent-wash`; the wash is only for a widget changed through the chat (`useHighlight` lost its `held` parameter).
+- **Changed:** the empty Dashboards page of an editor with no source has the `database` tile; the empty Sources page of a person who is not an admin has the `database` tile and no animated P (the admin's first run is unchanged). `EmptyState` stories `Dashboards no data`, `Dashboards viewer` and `Sources no access` replace `NoSourceAndNoRole` and `WithoutIcon`.
+- **Changed:** the design system's relative-time examples read "just now" ("Updated just now").
+- **Added:** layout checks for the 28 px account control with its 24 px circle, the `text-muted` summary action word and the three role-only empty pages.
+
+### Read-only fields for the alert screens (`alerts-ui` group 2)
+
+- **Added:** the alert view has `failedChecks`, `dashboardTitle` and `widget { title, component, display }`; the report view has `dashboardTitle`, `cards` and `lastRun` (the newest scheduled run with its card counts and `skipReason`); a webhook destination has `usedBy { alerts, reports }`, counted over the jobs the caller can see at `edit`; `409 webhook_in_use` also names its `jobs` (`id`, `kind`, `name`); `GET` and `PUT /settings` carry `jobs` (what the server can send) for editors and admins. All are read from the store: no new route, no write, no migration, no source statement.
+- **Documented:** `disabledReason` `invalid_schedule` and the reset on `measure` and `point` in `docs/api.md` and the OpenAPI summaries (the code already did both).
+
 ### Model calls are spaced from the real start
 
 - **Fixed:** with `OPENAI_COMPAT_MIN_INTERVAL_MS` or `ANTHROPIC_MIN_INTERVAL_MS`, the next call waited from the earlier call's turn, not from the moment it was sent, so a slow start (load) or an early timer could shrink the gap below the interval. Both providers now use one monotonic spacer that re-checks the clock after each timer. `spacing.test.ts` forces a timer 1 ms early and a lagging first start.

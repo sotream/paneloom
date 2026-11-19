@@ -38,7 +38,7 @@ export const AllStates: Story = {
   ),
 };
 
-/** The border ladder, left to right: default 1 px `border-default`, hover 1 px `border-strong` (editors only, colour only, fast), selected 2 px `text-default`. The hovered one is forced here with a class, so it shows without a pointer. A viewer's widget (no `canEdit`) has no hover. */
+/** Hover, left to right: default 1 px `border-default`, hover 1 px `border-strong` (editors only, colour only, fast), selected 2 px `text-default` (the whole ladder with peek is `Ladder`). The hovered one is forced here with a class, so it shows without a pointer. A viewer's widget (no `canEdit`) has no hover. */
 export const Hover: Story = {
   render: () => (
     <>
@@ -70,6 +70,43 @@ export const Hover: Story = {
             <WidgetShell title="Leads" period="Last 8 months" body={body} />
           </Frame>
         </Stack>
+      </Row>
+    </>
+  ),
+};
+
+/** `peek`: a chat summary row about this widget has the pointer or keyboard focus. 2 px `border-strong` drawn inside (1 px border plus a 1 px inset shadow), so the size does not change; no ARIA. */
+export const Peek: Story = {
+  render: () => (
+    <Frame cols={4} rows={4}>
+      <WidgetShell {...base} peek body={body} />
+    </Frame>
+  ),
+};
+
+/** The border ladder side by side, the heavier step winning: default 1 px `border-default`, hover 1 px `border-strong` (forced with a class here), peek 2 px `border-strong`, selected 2 px `text-default`. Then peek with selected (selected wins) and peek in `low_confidence` (it stays dashed). */
+export const Ladder: Story = {
+  render: () => (
+    <>
+      <style>{`.force-hover .pl-shell { border-color: var(--color-border-strong); }`}</style>
+      <Row>
+        {(
+          [
+            ["Default", <WidgetShell key="d" {...base} body={body} />],
+            ["Hover (editor)", <div key="h" className="force-hover" style={{ display: "contents" }}><WidgetShell {...base} body={body} /></div>],
+            ["Peek", <WidgetShell key="p" {...base} peek body={body} />],
+            ["Selected", <WidgetShell key="s" {...base} selected body={body} />],
+            ["Peek and selected", <WidgetShell key="ps" {...base} peek selected body={body} />],
+            ["Peek, low_confidence", <WidgetShell key="pl" {...base} peek state="low_confidence" body={body} hint="Assumed 'leads' means signups with a verified email." />],
+          ] as const
+        ).map(([label, node]) => (
+          <Stack key={label}>
+            <p className="pl-t-caption">{label}</p>
+            <Frame cols={4} rows={4}>
+              {node}
+            </Frame>
+          </Stack>
+        ))}
       </Row>
     </>
   ),
