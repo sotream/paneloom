@@ -107,7 +107,7 @@ describe("granting", () => {
     const list = (await as(null, "GET", `/api/v1/dashboards/${dash}/grants`)).body;
     expect(list.mode).toBe("open");
     expect(list.grants.filter((x: { principal: { id: string } }) => x.principal.id === "finance")).toHaveLength(1);
-    expect(Object.keys(list.grants[0]).sort()).toEqual(["createdAt", "createdBy", "id", "level", "principal"]);
+    expect(Object.keys(list.grants[0]).sort()).toEqual(["createdAt", "createdBy", "effectiveLevel", "id", "level", "principal"]);
     const texts = (await accessAudit()).map((a) => a.text);
     expect(texts).toContain(`Granted view on dashboard ${title} to group finance`);
     expect(texts).toContain(`Changed ${title} for group finance to edit`);
@@ -271,7 +271,7 @@ describe("GET /people", () => {
     const all = await as(editorC, "GET", "/api/v1/people");
     expect(all.status).toBe(200);
     expect(all.body.people).toHaveLength(20);
-    for (const p of all.body.people) expect(Object.keys(p).sort()).toEqual(["id", "label"]);
+    for (const p of all.body.people) expect(Object.keys(p).sort()).toEqual(["id", "label", "role"]);
     expect(JSON.stringify(all.body)).not.toMatch(/@/);
     expect((await as(editorC, "GET", "/api/v1/people?q=zed")).body.people.map((p: { id: string }) => p.id)).toEqual(["u_other"]);
     // a wildcard of LIKE is a plain character

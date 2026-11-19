@@ -35,7 +35,7 @@ export async function authenticate(req: FastifyRequest, auth: Auth): Promise<Act
   if (value.startsWith(TOKEN_PREFIX)) return findTokenActor(auth.pool, value);
   if (auth.oidc && value.split(".").length === 3) {
     const who = await auth.oidc.actorOfJwt(value);
-    if (who) await touchPerson(auth.pool, who.id, who.label);
+    if (who) await touchPerson(auth.pool, who.id, who.label, who.role);
     return who;
   }
   return undefined;

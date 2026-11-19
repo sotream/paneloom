@@ -7,5 +7,5 @@ export function registerAuthRoutes(app: FastifyInstance, deps: ApiDeps): void {
   const oidc = deps.auth.oidc;
   app.get("/auth/config", async () => (oidc ? { mode: "oidc", providerName: oidc.config.providerName } : { mode: "token" }));
   app.route({ method: ["DELETE", "PATCH", "POST", "PUT"], url: "/auth/config", handler: async (_req, reply) => reply.code(405).header("allow", "GET").send({ error: "method_not_allowed" }) });
-  oidc?.register(app, deps.log, (id, label) => upsertPerson(deps.pool, id, label));
+  oidc?.register(app, deps.log, (id, label, role) => upsertPerson(deps.pool, id, label, role));
 }
