@@ -24,8 +24,10 @@ export type JobDb = {
   webhook_ids: string[] | null; last_status: string | null;
   anchor_ms: number; next_ms: number | null; trigger_ms: number | null; notice_ms: number | null; created_by_id: string | null;
   created_by_groups: string[]; created_by_role: string | null;
-  /** Read-only fields of the job screens (alerts-ui): the dashboard's title and current document, its source's currency, the newest scheduled run of a report. */
-  dashboard_title: string | null; dashboard_document: unknown; source_currency: string | null;
+  /** Read-only fields of the job screens (alerts-ui): the dashboard's title and current version, its source's currency, the newest scheduled run of a report. */
+  dashboard_title: string | null; dashboard_version: number | null; source_currency: string | null;
+  /** The widgets of the dashboard's current version, read once per distinct dashboard by `withWidgets` (not a column). */
+  widgets?: Dashboard["widgets"];
   last_run: { status: string; scheduledFor: string; finishedAt: string | null; outcome: Record<string, unknown> | null } | null;
 };
 
@@ -35,10 +37,9 @@ const SELECT = `SELECT j.*, extract(epoch from j.anchor_at) * 1000 AS anchor_ms,
   (SELECT r.status FROM job_runs r WHERE r.job_id = j.id AND r.trigger = 'scheduled' ORDER BY r.scheduled_for DESC LIMIT 1) AS last_status,
   CASE WHEN j.kind = 'report' THEN (SELECT json_build_object('status', r.status, 'scheduledFor', r.scheduled_for, 'finishedAt', r.finished_at, 'outcome', r.outcome)
     FROM job_runs r WHERE r.job_id = j.id AND r.trigger = 'scheduled' ORDER BY r.scheduled_for DESC LIMIT 1) END AS last_run,
-  jdash.title AS dashboard_title, jver.document AS dashboard_document, jsrc.currency AS source_currency
+  jdash.title AS dashboard_title, jdash.current_version AS dashboard_version, jsrc.currency AS source_currency
   FROM jobs j
   LEFT JOIN dashboards jdash ON jdash.id = j.dashboard_id
-  LEFT JOIN dashboard_versions jver ON jver.dashboard_id = jdash.id AND jver.version = jdash.current_version
   LEFT JOIN sources jsrc ON jsrc.id = jdash.source_id`;
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
@@ -47,7 +48,7 @@ export async function findJob(deps: Pick<ApiDeps, "pool">, kind: JobKind, id: st
   const v = actor === undefined ? { sql: "TRUE", params: [] as unknown[] } : actor === null ? { sql: "FALSE", params: [] as unknown[] } : visibleJobs(actor, "j", 3);
   const { rows } = isUuid(id) ? await deps.pool.query<JobDb>(`${SELECT} WHERE j.id = $1 AND j.kind = $2 AND ${v.sql}`, [id, kind, ...v.params]) : { rows: [] as JobDb[] };
   if (!rows[0]) throw new ApiError(404, `${kind}_not_found`, `No such ${kind}.`);
-  return rows[0];
+  return (await withWidgets(deps, rows))[0]!;
 }
 
 /**
@@ -117,14 +118,31 @@ export function baseView(deps: Pick<ApiDeps, "config">, r: JobDb) {
 }
 export { iso };
 
-/** The widgets of the job's dashboard in its current version, read from the list statement (nothing runs); `[]` when the stored document does not read. */
-export function widgetsOf(r: JobDb): Dashboard["widgets"] {
-  try {
-    return readDocument(r.dashboard_document).widgets;
-  } catch {
-    return []; // ponytail: an unreadable document shows as no widget here; findDashboard answers its 500 on the job's own routes
+/**
+ * Sets `widgets` on each row: the current document of each distinct dashboard is read once, in one statement of the store (nothing runs against a source).
+ * A document that does not read gives `[]` (widget null, cards 0); findDashboard answers its 500 on the job's own routes.
+ */
+async function withWidgets(deps: Pick<ApiDeps, "pool">, rows: JobDb[]): Promise<JobDb[]> {
+  const ids = [...new Map(rows.filter((r) => r.dashboard_version !== null).map((r) => [r.dashboard_id, r.dashboard_version as number])).entries()];
+  if (ids.length === 0) return rows;
+  const { rows: docs } = await deps.pool.query<{ dashboard_id: string; document: unknown }>(
+    "SELECT v.dashboard_id, v.document FROM dashboard_versions v JOIN unnest($1::uuid[], $2::int[]) AS k(id, version) ON v.dashboard_id = k.id AND v.version = k.version",
+    [ids.map(([id]) => id), ids.map(([, v]) => v)],
+  );
+  const widgets = new Map<string, Dashboard["widgets"]>();
+  for (const d of docs) {
+    try {
+      widgets.set(d.dashboard_id, readDocument(d.document).widgets);
+    } catch {
+      widgets.set(d.dashboard_id, []);
+    }
   }
+  for (const r of rows) r.widgets = widgets.get(r.dashboard_id) ?? [];
+  return rows;
 }
+
+/** The widgets of the job's dashboard in its current version (see `withWidgets`). */
+export const widgetsOf = (r: JobDb): Dashboard["widgets"] => r.widgets ?? [];
 
 /** The recipients and destinations of a body (the keys given), checked as the spec says; the channels of the result must be at least one. */
 export async function readChannels(
@@ -311,7 +329,7 @@ export async function listJobs(deps: ApiDeps, actor: Principal | null, kind: Job
   where.push(vis.sql);
   args.push(page.limit + 1, page.offset);
   const { rows } = await deps.pool.query<JobDb>(`${SELECT} WHERE ${where.join(" AND ")} ORDER BY j.created_at DESC, j.id LIMIT $${args.length - 1} OFFSET $${args.length}`, args);
-  return pageRows(rows, page);
+  return pageRows(await withWidgets(deps, rows), page);
 }
 
 type RunDb = { id: string; scheduled_for: Date; started_at: Date; finished_at: Date | null; trigger: string; status: string; attempts: number; error_class: string | null; dashboard_version: number | null; outcome: Record<string, unknown> | null; trace_id: string | null };
