@@ -33,7 +33,7 @@ describe("people", () => {
     // and an editor sees the person through GET /people, without an email
     const list = await svc.api("GET", "/api/v1/people?q=old", undefined, { token: jwt });
     expect(list.status).toBe(200);
-    expect(list.body.people).toEqual([{ id: row!.id, label: "old" }]);
+    expect(list.body.people).toEqual([{ id: row!.id, label: "old", role: "editor" }]);
   });
 
   it("a sign-in writes the person (upsert, the label refreshed)", async () => {
