@@ -493,9 +493,9 @@ export function loadConfig(env: Env, command: Command): Config {
     }
   }
 
-  const resourceAccessDefault: Config["resourceAccessDefault"] = "open"; // slice 1d reads the value when it removes the refusal below
+  let resourceAccessDefault: Config["resourceAccessDefault"] = "open";
   const rawAccess = get(env, "RESOURCE_ACCESS_DEFAULT");
-  if (rawAccess === "restricted") problems.push("RESOURCE_ACCESS_DEFAULT=restricted is not supported yet"); // slice 1d removes this refusal together with the enforcement
+  if (rawAccess === "restricted") resourceAccessDefault = "restricted";
   else if (rawAccess !== undefined && rawAccess !== "open") problems.push("RESOURCE_ACCESS_DEFAULT: must be open or restricted");
   let authToken = "";
   let authMode: Config["authMode"] = "token";

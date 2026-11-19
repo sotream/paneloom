@@ -1,6 +1,6 @@
 /**
  * The grant routes of per-resource-access (design 9, 10, 16, 17; slice 1e-a): list, add or change, and revoke the grants of a dashboard and of a
- * source, and `GET /people`. Nothing here sets `access` (that is the PATCH of slice 1e-b). Every change writes its `access` audit entry in the same
+ * source, `GET /people` and the two `PATCH .../access` (slice 1e-b: design 18, the lock order is the source row first, then the dashboard row). Every change writes its `access` audit entry in the same
  * transaction. Every error is a fixed sentence: no id, title or name of a resource is in it.
  */
 import type { FastifyInstance } from "fastify";
@@ -10,7 +10,8 @@ import { insertAudit } from "./access.js";
 import type { ApiDeps } from "./context.js";
 import { DASHBOARD_LEVELS, type Level } from "./grants.js";
 import type { Handler, Route } from "./sources.js";
-import { findDashboard, findSource } from "./store.js";
+import { jobsAtRisk } from "../jobs/lease.js";
+import { dashboardView, findDashboard, findSource, sourceView } from "./store.js";
 import { ApiError, bodyObject, invalid, isRecord, isUuid, publicLabel, type Issue } from "./util.js";
 
 const KINDS = ["user", "group", "token"] as const;
@@ -173,6 +174,82 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
       },
     });
   }
+
+  const MODES = ["open", "restricted"];
+  const readMode = (b: Record<string, unknown>): "open" | "restricted" => {
+    if (typeof b["mode"] !== "string" || !MODES.includes(b["mode"])) throw invalid([{ path: "/mode", message: "Must be open or restricted." }]);
+    return b["mode"] as "open" | "restricted";
+  };
+
+  route("/api/v1/dashboards/:id/access", {
+    PATCH: async (req) => {
+      const mode = readMode(bodyObject(req.body, ["mode"], ["mode"]));
+      const res = await lookup("dashboard", (req.params as { id: string }).id, req.actor);
+      const started = performance.now();
+      let sourceId = res.sourceId;
+      for (let attempt = 0; ; attempt++) {
+        const moved = await inTx(async (c) => {
+          // design 18: the source row first (only to open: restricting never needs it), then the dashboard row; a move meanwhile is re-read once
+          if (mode === "open") {
+            const src = (await c.query<{ access: string }>("SELECT access FROM sources WHERE id = $1 FOR SHARE", [sourceId])).rows[0];
+            const d = (await c.query<{ source_id: string }>(`SELECT source_id FROM dashboards WHERE id = $1${src ? " FOR UPDATE" : ""}`, [res.id])).rows[0];
+            // the source is gone and the dashboard with it (or it was moved off a source that was then deleted: re-read once)
+            if (!d) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
+            if (!src && d.source_id === sourceId) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
+            if (d.source_id !== sourceId) {
+              sourceId = d.source_id;
+              return true;
+            }
+            if (src?.access === "restricted") throw new ApiError(409, "source_restricted", "The source of this dashboard is restricted.");
+          }
+          const cur = (await c.query<{ access: string; title: string; source_id: string }>("SELECT access, title, source_id FROM dashboards WHERE id = $1 FOR UPDATE", [res.id])).rows[0];
+          if (!cur) throw new ApiError(404, "dashboard_not_found", "No such dashboard.");
+          if (cur.access !== mode) {
+            await c.query("UPDATE dashboards SET access = $2 WHERE id = $1", [res.id, mode]);
+            await insertAudit(c, { kind: "access", status: "ok", durationMs: performance.now() - started, sourceId: cur.source_id, dashboardId: res.id, text: `Set dashboard ${cur.title} to ${mode}`, traceId: req.traceId, actor: req.actor });
+          }
+          return false;
+        });
+        if (!moved) break;
+        if (attempt >= 1) throw new ApiError(409, "dashboard_moved", "The dashboard changed source meanwhile; try again.");
+      }
+      return dashboardView(await findDashboard(pool, res.id, { actor: req.actor, need: "view" }));
+    },
+  });
+
+  route("/api/v1/sources/:id/access", {
+    PATCH: async (req) => {
+      const b = bodyObject(req.body, ["mode", "restrictDashboards"], ["mode"]);
+      const mode = readMode(b);
+      const all = b["restrictDashboards"];
+      if (all !== undefined && typeof all !== "boolean") throw invalid([{ path: "/restrictDashboards", message: "Must be true or false." }]);
+      const src = await lookup("source", (req.params as { id: string }).id, req.actor);
+      const started = performance.now();
+      const entry = { kind: "access", status: "ok", sourceId: src.id, traceId: req.traceId, actor: req.actor } as const;
+      await inTx(async (c) => {
+        // design 18: this row FOR UPDATE first, then the open dashboards in id order
+        const cur = (await c.query<{ access: string }>("SELECT access FROM sources WHERE id = $1 FOR UPDATE", [src.id])).rows[0];
+        if (!cur) throw new ApiError(404, "source_not_found", "No such source.");
+        if (mode === "restricted") {
+          const open = (await c.query<{ id: string; title: string }>("SELECT id, title FROM dashboards WHERE source_id = $1 AND access = 'open' ORDER BY id FOR UPDATE", [src.id])).rows;
+          if (open.length > 0 && all !== true) {
+            const risk = await jobsAtRisk(c, open.map((d) => d.id));
+            throw new ApiError(409, "dashboards_open", "Dashboards of this source are open.", {
+              dashboards: open.map((d) => ({ id: d.id, title: d.title, jobs: risk.get(d.id) ?? 0 })),
+              jobs: [...risk.values()].reduce((a, n) => a + n, 0),
+            });
+          }
+          if (open.length > 0) await c.query("UPDATE dashboards SET access = 'restricted' WHERE id = ANY($1::uuid[])", [open.map((d) => d.id)]);
+          for (const d of open) await insertAudit(c, { ...entry, durationMs: performance.now() - started, dashboardId: d.id, text: `Set dashboard ${d.title} to restricted` });
+        }
+        if (cur.access !== mode) {
+          await c.query("UPDATE sources SET access = $2 WHERE id = $1", [src.id, mode]);
+          await insertAudit(c, { ...entry, durationMs: performance.now() - started, dashboardId: null, text: `Set source ${src.name} to ${mode}` });
+        }
+      });
+      return { ...sourceView(await findSource(pool, src.id, { actor: req.actor, need: "use" })), access: { mode, level: "admin" } };
+    },
+  });
 
   route("/api/v1/people", {
     GET: async (req) => {

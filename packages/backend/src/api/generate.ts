@@ -68,7 +68,7 @@ export function generateRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rout
       }
       let stored: { dashboardId: string; version: number } | undefined;
       if (result.status === "ok" || result.status === "partial") {
-        const row = await insertDashboard(pool, source.id, result.dashboard, "generate", { request: body["request"] as string }, actorOf(req));
+        const row = await insertDashboard(pool, source.id, result.dashboard, "generate", { request: body["request"] as string }, actorOf(req), deps.config.resourceAccessDefault);
         stored = { dashboardId: row.id, version: row.current_version };
       }
       await audit(deps, {

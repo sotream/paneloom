@@ -37,19 +37,29 @@ type Facts = {
  * ceiling (static: admin; token: its current `api_tokens.role`; person: the `created_by_role` stamped at creation or at the last admin PATCH; NULL: below editor)
  * and the access level. An open dashboard is not checked. Decided once, here: a grant changed between this claim and the fire is not rechecked.
  */
-async function creatorsLost(pool: pg.Pool, ids: string[]): Promise<Set<string>> {
+async function creatorsLost(pool: pg.Pool | pg.PoolClient, ids: string[], asRestricted = false): Promise<Set<string>> {
   if (ids.length === 0) return new Set();
   const { rows } = await pool.query<Facts>(
     `SELECT j.id, j.created_by_id, j.created_by_kind, j.created_by_groups, j.created_by_role, d.access, d.owner_id, d.owner_kind,
             (SELECT t.role FROM api_tokens t WHERE j.created_by_kind = 'token' AND t.id::text = j.created_by_id AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())) AS token_role,
             COALESCE((SELECT json_agg(json_build_object('kind', g.principal_kind, 'id', g.principal_id, 'level', g.level)) FROM dashboard_grants g WHERE g.dashboard_id = d.id), '[]'::json) AS grants
-       FROM jobs j JOIN dashboards d ON d.id = j.dashboard_id WHERE j.id = ANY($1::uuid[]) AND d.access = 'restricted'`,
-    [ids],
+       FROM jobs j JOIN dashboards d ON d.id = j.dashboard_id WHERE j.id = ANY($1::uuid[]) AND ($2 OR d.access = 'restricted')`,
+    [ids, asRestricted],
   );
   return new Set(rows.filter((f) => {
     const role = f.created_by_kind === "token" ? f.token_role : f.created_by_role;
-    return !meets(creatorLevel({ id: f.created_by_id, kind: f.created_by_kind, role, groups: f.created_by_groups }, { access: f.access, ownerId: f.owner_id, ownerKind: f.owner_kind, grants: f.grants }), "edit");
+    return !meets(creatorLevel({ id: f.created_by_id, kind: f.created_by_kind, role, groups: f.created_by_groups }, { access: asRestricted ? "restricted" : f.access, ownerId: f.owner_id, ownerKind: f.owner_kind, grants: f.grants }), "edit");
   }).map((f) => f.id));
+}
+
+/** Per dashboard, how many of its jobs would fail the claim's live-level rule if it were restricted now (design 18: the body of `409 dashboards_open`). */
+export async function jobsAtRisk(db: pg.Pool | pg.PoolClient, dashboardIds: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>();
+  if (dashboardIds.length === 0) return out;
+  const { rows } = await db.query<{ id: string; dashboard_id: string }>("SELECT id, dashboard_id FROM jobs WHERE dashboard_id = ANY($1::uuid[])", [dashboardIds]);
+  const lost = await creatorsLost(db, rows.map((r) => r.id), true);
+  for (const r of rows) if (lost.has(r.id)) out.set(r.dashboard_id, (out.get(r.dashboard_id) ?? 0) + 1);
+  return out;
 }
 
 /**

@@ -134,6 +134,12 @@ export const operations: Doc = {
     post: { summary: "Admin: grant principal { kind user, group or token, id } the level use; 201, or 200 when it changed an existing grant", body: ["principal", "level"], codes: [200, 201, 400, 403, 404, 413, 415, ...err] },
   },
   "/api/v1/sources/{id}/grants/{grantId}": { delete: { summary: "Admin: revoke a source grant; 404 grant_not_found for a grant of another source", codes: [204, 403, 404, ...err] } },
+  "/api/v1/dashboards/{id}/access": {
+    patch: { summary: "Editor with manage: set the dashboard open or restricted, answers the dashboard view; 409 source_restricted for open on a restricted source (an admin too); the body is { mode } and nothing else", body: ["mode"], codes: [200, 400, 403, 404, 409, 413, 415, ...err] },
+  },
+  "/api/v1/sources/{id}/access": {
+    patch: { summary: "Admin: set the source open or restricted; restricted is 409 dashboards_open with { dashboards: [{ id, title, jobs }], jobs } while a dashboard of it is open, unless restrictDashboards is true, which restricts them in the same transaction (one audit entry each)", body: ["mode", "restrictDashboards?"], codes: [200, 400, 403, 404, 409, 413, 415, ...err] },
+  },
   "/api/v1/people": { get: { summary: "Editor: people who signed in, as { people: [{ id, label }] } (at most 20, label contains q; never an email address)", query: ["q?"], codes: [200, 400, 403, ...err] } },
   "/api/v1/runs": { get: { summary: "Read the audit log", query: ["limit?", "before?", "dashboardId?", "kind?"], codes: [200, 400, ...err] } },
   "/api/v1/openapi.json": { get: { summary: "This document", codes: [200] } },

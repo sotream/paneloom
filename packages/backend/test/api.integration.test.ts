@@ -98,8 +98,8 @@ describe("auth and contract", () => {
       "/api/v1/alerts", "/api/v1/alerts/{id}", "/api/v1/alerts/{id}/run", "/api/v1/alerts/{id}/runs", "/api/v1/alerts/{id}/test",
       "/api/v1/reports", "/api/v1/reports/{id}", "/api/v1/reports/{id}/run", "/api/v1/reports/{id}/runs", "/api/v1/reports/{id}/test",
       "/api/v1/webhooks", "/api/v1/webhooks/{id}", "/api/v1/webhooks/{id}/rotate", "/api/v1/webhooks/{id}/test",
-      // access grants and people
-      "/api/v1/dashboards/{id}/grants", "/api/v1/dashboards/{id}/grants/{grantId}", "/api/v1/sources/{id}/grants", "/api/v1/sources/{id}/grants/{grantId}", "/api/v1/people",
+      // access grants, the access mode and people
+      "/api/v1/dashboards/{id}/access", "/api/v1/sources/{id}/access", "/api/v1/dashboards/{id}/grants", "/api/v1/dashboards/{id}/grants/{grantId}", "/api/v1/sources/{id}/grants", "/api/v1/sources/{id}/grants/{grantId}", "/api/v1/people",
     ].sort());
     const id = "00000000-0000-4000-8000-000000000000";
     for (const [path, methods] of Object.entries<Record<string, unknown>>(body.paths)) {
