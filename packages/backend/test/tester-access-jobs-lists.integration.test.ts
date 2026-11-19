@@ -238,7 +238,4 @@ describe("Test refuses with access_lost when the creator lost access; Run now do
   });
 });
 
-describe("1f (it.todo until it lands)", () => {
-  it.todo("1f: GET, PATCH and DELETE /alerts|reports/{id} need edit on the dashboard (hidden 404, view 403)");
-  it.todo("1f: the claim pauses a job with access_lost (revoked, lowered, restricted later, token demotions), nothing runs or is sent, one job audit entry");
-});
+// 1f (d1ae9e5a): the job routes at edit (row J) and the claim pause are tested in tester-access-claim
