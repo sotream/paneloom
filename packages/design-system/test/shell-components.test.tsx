@@ -179,8 +179,8 @@ describe("DashboardCard", () => {
   it("the meta line: source, widget count and update time; no widget says so in place of the count", () => {
     expect(dashboardMeta({ source: "Sales CRM", widgetCount: 4, updated: "1 h ago" })).toBe("Sales CRM · 4 widgets · Updated 1 h ago");
     expect(dashboardMeta({ source: "Sales CRM", widgetCount: 1, updated: "now" })).toBe("Sales CRM · 1 widget · Updated now");
-    expect(dashboardMeta({ source: "Sales CRM", widgetCount: 0, updated: "now" })).toBe("Sales CRM · No widgets yet · Updated now");
-    expect(dashboardMeta({ source: "", widgetCount: 2, updated: "now" })).toBe("2 widgets · Updated now");
+    expect(dashboardMeta({ source: "Sales CRM", widgetCount: 0, updated: "just now" })).toBe("Sales CRM · No widgets yet · Updated just now");
+    expect(dashboardMeta({ source: "", widgetCount: 2, updated: "just now" })).toBe("2 widgets · Updated just now");
   });
 
   it("is one link named by its title, with the thumbnail and the meta line; the ⋯ is a sibling of the link, not inside it", () => {
@@ -199,7 +199,7 @@ describe("DashboardCard", () => {
   });
 
   it("a dashboard with no widget has the dashed thumbnail; Rename in place replaces the link", () => {
-    const { container } = render(<DashboardCard name="Untitled" href="#/d" widgets={[]} widgetCount={0} source="Shop orders" updated="now" renaming={<input aria-label="Dashboard name" defaultValue="Untitled" />} />);
+    const { container } = render(<DashboardCard name="Untitled" href="#/d" widgets={[]} widgetCount={0} source="Shop orders" updated="just now" renaming={<input aria-label="Dashboard name" defaultValue="Untitled" />} />);
     expect(container.querySelector(".pl-thumb--empty")).toBeTruthy();
     expect(screen.queryByRole("link")).toBeNull();
     expect(screen.getByRole("textbox", { name: "Dashboard name" })).toBeTruthy();
