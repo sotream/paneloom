@@ -81,6 +81,8 @@ describe("hidden equals unknown", () => {
         ["GET", `/widgets/${W}/choices`],
         ["POST", `/widgets/${W}/edit`, { instruction: "Rename it" }],
         ["POST", "/chat", { message: "Add a count", baseVersion: 1 }],
+        ["GET", "/chat"],
+        ["POST", `/widgets/${W}/copy`, {}],
       ];
       const runs0 = await runCount();
       const model0 = s.fake.requests.length;
@@ -215,13 +217,40 @@ describe("the owner", () => {
     expect((await s.api("GET", `/api/v1/dashboards/${r.body.id}`, undefined, as("editor2"))).status).toBe(404);
   });
 
-  it("a person whose user id equals the owner token's id gets no owner rights (owner by kind and id)", async () => {
-    const r = await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: doc("pt kind") }, as("editor"));
-    await restrict(r.body.id);
-    // the owner row names the token; a user principal with the same id string is another principal
-    await q("UPDATE dashboards SET owner_id = $1, owner_kind = 'token' WHERE id = $2", ["u_pt_same_id", r.body.id]);
-    const jwt = issuer.token({ sub: "pt-kind", groups: ["analytics"] });
-    expect((await s.api("GET", `/api/v1/dashboards/${r.body.id}`, undefined, { token: jwt })).status).toBe(404);
+  it("owner by kind and id: an owner row of kind token or static whose id is a person's own user id gives that person no owner rights; as kind user it does; a real token owner keeps manage", async () => {
+    // the person's derived user id, read from the owner stamp of a dashboard the person creates
+    const jwt = issuer.token({ sub: "pt-collide", name: "Collide", groups: ["analytics"] });
+    const scratch = await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: doc("pt collide scratch") }, { token: jwt });
+    expect(scratch.status).toBe(201);
+    const uid = (await q("SELECT owner_id, owner_kind FROM dashboards WHERE id = $1", [scratch.body.id]))[0];
+    expect(uid.owner_kind).toBe("user");
+    const ownerOnly = async (d: string) => {
+      const out: number[] = [];
+      out.push((await s.api("GET", `/api/v1/dashboards/${d}/grants`, undefined, { token: jwt })).status);
+      out.push((await s.api("POST", `/api/v1/dashboards/${d}/grants`, { principal: { kind: "group", id: "pt-collide-group" }, level: "view" }, { token: jwt })).status);
+      out.push((await s.api("PATCH", `/api/v1/dashboards/${d}/access`, { mode: "open" }, { token: jwt })).status);
+      return out;
+    };
+    for (const kind of ["token", "static"]) {
+      const r = await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: doc(`pt collide ${kind}`) }, as("editor"));
+      await restrict(r.body.id);
+      await q("UPDATE dashboards SET owner_id = $1, owner_kind = $2 WHERE id = $3", [uid.owner_id, kind, r.body.id]);
+      expect(await ownerOnly(r.body.id), `kind ${kind}: no level at all`).toEqual([404, 404, 404]);
+      expect((await s.api("GET", `/api/v1/dashboards/${r.body.id}`, undefined, { token: jwt })).status, kind).toBe(404);
+      expect((await q("SELECT count(*)::int AS n FROM dashboard_grants WHERE dashboard_id = $1", [r.body.id]))[0].n, "nothing granted").toBe(0);
+      expect((await q("SELECT access FROM dashboards WHERE id = $1", [r.body.id]))[0].access, "still restricted").toBe("restricted");
+      expect((await s.api("GET", `/api/v1/dashboards/${r.body.id}/grants`)).status, "an admin still manages").toBe(200);
+    }
+    // the control: the same row as kind user is the person's own dashboard
+    const own = await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: doc("pt collide user") }, as("editor"));
+    await restrict(own.body.id);
+    await q("UPDATE dashboards SET owner_id = $1, owner_kind = 'user' WHERE id = $2", [uid.owner_id, own.body.id]);
+    expect(await ownerOnly(own.body.id), "kind user: the owner manages").toEqual([200, 201, 200]);
+    // a real token owner keeps manage
+    const tokOwned = await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: doc("pt token owned") }, as("editor"));
+    await restrict(tokOwned.body.id);
+    expect((await s.api("GET", `/api/v1/dashboards/${tokOwned.body.id}/grants`, undefined, as("editor"))).status).toBe(200);
+    expect((await s.api("PATCH", `/api/v1/dashboards/${tokOwned.body.id}/access`, { mode: "open" }, as("editor"))).status).toBe(200);
   });
 });
 
