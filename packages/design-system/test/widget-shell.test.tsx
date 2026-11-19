@@ -368,6 +368,47 @@ describe("selected", () => {
   });
 });
 
+describe("peek", () => {
+  it("sets pl-shell--peek; selected wins over it (both classes, selected later in the sheet); no Edit press, handle or ARIA of its own", () => {
+    const { rerender } = render(shell({ peek: true }));
+    expect(root().className).toContain("pl-shell--peek");
+    expect(screen.getByRole("button", { name: "Edit" }).getAttribute("aria-pressed")).toBe("false");
+    expect(root().querySelector(".pl-shell__handle")).toBeNull();
+    expect([...root().attributes].map((a) => a.name).filter((n) => n.startsWith("aria-"))).toEqual(["aria-label"]);
+    rerender(shell({ peek: true, selected: true }));
+    expect(root().className).toContain("pl-shell--peek");
+    expect(root().className).toContain("pl-shell--selected");
+    expect(css.indexOf(".pl-shell--selected {")).toBeGreaterThan(css.indexOf(".pl-shell--peek {"));
+    rerender(shell());
+    expect(root().className).not.toContain("pl-shell--peek");
+  });
+
+  it("combines with every state and keeps the dashed style in low_confidence", () => {
+    for (const state of STATES) {
+      const { unmount } = render(shell({ state, peek: true }));
+      expect(root().className, state).toContain("pl-shell--peek");
+      unmount();
+    }
+    expect(css).not.toMatch(/\.pl-shell--peek \{[^}]*border-style/);
+  });
+
+  it("the rule is 1 px border-strong plus a 1 px inset border-strong shadow, token variables only, over the fast transition, with no transform", () => {
+    const rule = css.match(/\.pl-shell--peek \{([^}]*)\}/)![1]!;
+    expect(rule).toContain("border-color: var(--color-border-strong)");
+    expect(rule).toContain("box-shadow: inset 0 0 0 1px var(--color-border-strong)");
+    expect(rule.match(/var\(--[a-z-]+\)/g)!.every((v) => v === "var(--color-border-strong)")).toBe(true);
+    expect(rule).not.toMatch(/#|rgb|transform|(?<!-)border(-width)?: /);
+    const motion = readStyle("motion.css");
+    const shellRule = motion.match(/[^{}]*\.pl-shell[,\s][^{}]*\{[^}]*\}/)![0];
+    expect(shellRule).toContain("box-shadow var(--motion-duration-fast) var(--motion-ease-standard)");
+    expect(shellRule).toContain("border-color var(--motion-duration-fast) var(--motion-ease-standard)");
+    // reduced motion keeps it: no reduced rule switches the shell's transition off
+    const reduced = motion.slice(motion.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced).not.toMatch(/\.pl-shell[\s,{][^}]*transition/);
+    expect(css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"))).not.toContain("pl-shell--peek");
+  });
+});
+
 describe("motion", () => {
   it("progress bar: 2 px, 1.2 s ease-in-out infinite; skeleton shimmer: 1.5 s linear infinite", () => {
     expect(css).toMatch(/\.pl-progress \{[^}]*height: 2px/);

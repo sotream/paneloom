@@ -6,6 +6,7 @@ import { usePresence } from "./presence.js";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
 import { ShowQuery } from "./ShowQuery.js";
+import { AlertBell, type AlertBellProps } from "./AlertBell.js";
 import { Tooltip } from "./Tooltip.js";
 
 /** The seven states of the shell; the same list as `widgetStates` in @paneloom/catalog (a test keeps them equal). */
@@ -16,6 +17,8 @@ export type WidgetShellProps = {
   state?: ShellState;
   /** Combines with any state. */
   selected?: boolean;
+  /** A chat summary row about this widget has the pointer or keyboard focus: a 2 px border-strong border. `selected` wins over it; it wins over hover. No ARIA. */
+  peek?: boolean;
   title: string;
   /** The heading level of the title, 2 to 4. Default 2. */
   titleLevel?: 2 | 3 | 4;
@@ -40,6 +43,10 @@ export type WidgetShellProps = {
   editPressed?: boolean;
   /** A chart's "Show as table": an icon button first in the header (it changes the view in place; a divider follows it), `pressed` while the table is shown. The glyph is provisional. */
   tableToggle?: { pressed: boolean; onClick: () => void; label: string };
+  /** The widget has at least one alert (editor and admin only): the AlertBell in the right group, before Show query. */
+  showAlert?: boolean;
+  /** With `showAlert`: the bell's state, label ("Alerts: 1 triggered"), `pressed` and click. */
+  alertBell?: AlertBellProps;
   onShowQuery?: () => void;
   onEdit?: () => void;
   onRetry?: () => void;
@@ -103,6 +110,7 @@ export function WidgetShell(p: WidgetShellProps) {
   const selected = p.selected ?? false;
   const assembling = state === "assembling";
   const hasQuery = p.hasQuery ?? true;
+  const bell = p.showAlert ? p.alertBell : undefined;
   const centred = state === "loading" || state === "slow";
   const noteId = useId();
   const hasFooter = state !== "ready" && state !== "loading" && !(state === "error" && p.errorAction === null);
@@ -113,7 +121,7 @@ export function WidgetShell(p: WidgetShellProps) {
 
   return (
     <section
-      className={cx("pl-shell", state === "low_confidence" && "pl-shell--low-confidence", selected && "pl-shell--selected")}
+      className={cx("pl-shell", state === "low_confidence" && "pl-shell--low-confidence", p.peek && "pl-shell--peek", selected && "pl-shell--selected")}
       role="group"
       aria-label={p.title}
       aria-busy={state === "loading" || assembling || state === "slow" ? true : undefined}
@@ -151,7 +159,8 @@ export function WidgetShell(p: WidgetShellProps) {
           <div className="pl-shell__actions">
             {/* The icons that change the view in place come first (Show as table), then a divider, then the icons that open the inspector. */}
             {p.tableToggle && <IconButton icon={<Table2 className="pl-icon" size={16} aria-hidden="true" />} aria-label={p.tableToggle.label} pressed={p.tableToggle.pressed} onClick={p.tableToggle.onClick} />}
-            {p.tableToggle && (hasQuery || p.canEdit) && <span role="separator" aria-orientation="vertical" className="pl-shell__divider" />}
+            {p.tableToggle && (bell || hasQuery || p.canEdit) && <span role="separator" aria-orientation="vertical" className="pl-shell__divider" />}
+            {bell && <AlertBell {...bell} />}
             {hasQuery && <ShowQuery label={false} size="s" onClick={p.onShowQuery} ariaLabel={p.showQueryLabel} expanded={p.queryOpen} disabled={p.queryDisabled} />}
             {p.canEdit && <IconButton icon={<PencilIcon />} aria-label={p.editLabel ?? "Edit"} pressed={p.editPressed ?? selected} onClick={p.onEdit} />}
           </div>

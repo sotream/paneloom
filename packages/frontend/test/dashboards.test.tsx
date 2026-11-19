@@ -179,6 +179,8 @@ describe("dashboards page", () => {
     api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: "editor", label: "Ed" } } });
     renderApp(api, { hash: "#/dashboards" });
     expect(await screen.findByRole("heading", { level: 2, name: "No data yet" })).toBeTruthy();
+    // the database tile, not layout-grid (lucide marks its icons by name)
+    expect(document.querySelector(".pl-empty__tile svg.lucide-database")).not.toBeNull();
     expect(screen.getByText("Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here.")).toBeTruthy();
     expect(document.querySelector(".pl-empty__actions")).toBeNull();
     expect(screen.queryByRole("link", { name: "Add your data" })).toBeNull();

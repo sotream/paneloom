@@ -83,6 +83,19 @@ const SHOWN_IN: Record<string, string> = {
   AccountButton: "AppNav",
   DatabaseIcon: "LayoutThumbnail",
   LayoutGridIcon: "LayoutThumbnail",
+  BellIcon: "AlertBell",
+  MailIcon: "AlertBell",
+  WebhookIcon: "AlertBell",
+  PlayIcon: "AlertBell",
+  SendIcon: "AlertBell",
+  PauseIcon: "AlertBell",
+  DayToggle: "DayPicker",
+  RecipientChip: "RecipientsField",
+  AlertItem: "AlertsPanel",
+  ReportRow: "AlertRow",
+  WebhookRow: "AlertRow",
+  JobTable: "AlertRow",
+  DialogBody: "Dialog",
 };
 
 describe("stories", () => {

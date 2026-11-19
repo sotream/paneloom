@@ -1,6 +1,9 @@
 import type { ReactNode } from "react";
+import { Button } from "./Button.js";
+import { BellIcon } from "./icons.js";
 
-export type EmptyStateProps = {
+type OwnProps = {
+  page?: never;
   /** A 24 px icon (`LayoutGridIcon` for Dashboards); the 48 px tile is drawn around it. Without it there is no tile (the first-run Sources page shows the animated P instead). */
   icon?: ReactNode;
   /** The heading, an `h2` in `heading`: an invitation, not an apology ("Add your data"). */
@@ -11,8 +14,22 @@ export type EmptyStateProps = {
   actions?: ReactNode;
 };
 
+/** `page="alerts"`: the Alerts page with no alert and no report. The bell tile, the drawn heading and body, and "Open dashboards" (secondary), which calls `onAction`. */
+type AlertsPage = { page: "alerts"; onAction?: () => void; icon?: never; heading?: never; children?: never; actions?: never };
+
+export type EmptyStateProps = OwnProps | AlertsPage;
+
 /** An empty page: an optional 48 px tile, the heading, one line and the actions, at most 440 px wide and left-aligned under the page title. */
-export function EmptyState({ icon, heading, children, actions }: EmptyStateProps) {
+export function EmptyState(props: EmptyStateProps) {
+  const { icon, heading, children, actions } =
+    props.page === "alerts"
+      ? {
+          icon: <BellIcon size={24} />,
+          heading: "No alerts or reports yet",
+          children: "Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab. A report starts from the dashboard menu: ⋯ → Email report.",
+          actions: <Button onClick={props.onAction}>Open dashboards</Button>,
+        }
+      : props;
   return (
     <div className="pl-empty">
       {icon && <div className="pl-empty__tile">{icon}</div>}

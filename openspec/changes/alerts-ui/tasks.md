@@ -22,13 +22,13 @@ Group 3 is one pull request that the designer reviews (owner decision a). Each o
 
 ## 3. Design-system components (about 1 500 lines; the designer reviews)
 
-- [ ] 3.1 Icons `BellIcon`, `MailIcon`, `WebhookIcon`, `PlayIcon`, `SendIcon`, `PauseIcon` (Lucide, the existing wrapper)
-- [ ] 3.2 `JobState`, `AlertBell`, `Disclosure`, `DayToggle` and `DayPicker`
-- [ ] 3.3 `RecipientChip` and `RecipientsField`: the keyboard rules, merging duplicates, the three messages, the `invalid` chip
-- [ ] 3.4 `AlertItem`, `AlertsPanel` (`list`, `empty`, `form-new`, `form-edit` as slots and props: no fetch, no router)
-- [ ] 3.5 `AlertRow`, `ReportRow`, `WebhookRow` with their header variants, as table rows with a stretched link and a ⋯ slot
-- [ ] 3.6 `Dialog` types `report` (480, a scrolling body), `webhook` (440) and `webhook-secret` (no Close, no Esc, Done only); `EmptyState` `page=alerts`
-- [ ] 3.7 A story in both themes for every variant and state; unit tests (the state word in every variant, the last day stays, the chip keys, `aria-expanded`, the secret dialog not closing on Esc); `docs/design-system.md` entries; `pnpm check` and `pnpm --filter @paneloom/storybook a11y` through `heavy.sh` with `A11Y_BROWSER`
+- [x] 3.1 Icons `BellIcon`, `MailIcon`, `WebhookIcon`, `PlayIcon`, `SendIcon`, `PauseIcon` (Lucide, the existing wrapper)
+- [x] 3.2 `JobState`, `AlertBell`, `Disclosure`, `DayToggle` and `DayPicker`
+- [x] 3.3 `RecipientChip` and `RecipientsField`: the keyboard rules, merging duplicates, the three messages, the `invalid` chip
+- [x] 3.4 `AlertItem`, `AlertsPanel` (`list`, `empty`, `form-new`, `form-edit` as slots and props: no fetch, no router)
+- [x] 3.5 `AlertRow`, `ReportRow`, `WebhookRow` with their header variants, as table rows with a stretched link and a ⋯ slot
+- [x] 3.6 `Dialog` types `report` (480, a scrolling body), `webhook` (440) and `webhook-secret` (no Close, no Esc, Done only); `EmptyState` `page=alerts`
+- [x] 3.7 A story in both themes for every variant and state; unit tests (the state word in every variant, the last day stays, the chip keys, `aria-expanded`, the secret dialog not closing on Esc); `docs/design-system.md` entries; `pnpm check` and `pnpm --filter @paneloom/storybook a11y` through `heavy.sh` with `A11Y_BROWSER`
 
 ## 4. Frontend screens (about 1 500 lines per item group)
 

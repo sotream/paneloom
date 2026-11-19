@@ -199,10 +199,10 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     listSources: (signal?: AbortSignal) => request<{ sources: SourceView[] }>("GET", "/sources", { signal }),
     getSource: (id: string, signal?: AbortSignal) => request<SourceView>("GET", `/sources/${enc(id)}`, { signal }),
     /** The connection in fields (the app) or as a URL (scripts); `key` is left out so the server derives it from the name. */
-    createSource: (body: { key?: string; name: string; type: "postgres"; currency?: string } & (ConnectionFields | { url: string; schema?: string })) =>
+    createSource: (body: { key?: string; name: string; type: "postgres" | "mysql"; currency?: string } & (ConnectionFields | { url: string; schema?: string })) =>
       request<SourceView>("POST", "/sources", { body }),
     /** Tries a connection and stores nothing. A failure is a `422` with a `reason` (`ApiError.body`). */
-    testSource: (body: ConnectionFields & { type: "postgres" }, signal?: AbortSignal) =>
+    testSource: (body: ConnectionFields & { type: "postgres" | "mysql" }, signal?: AbortSignal) =>
       request<{ ok: true; tables: number; truncated?: boolean; capabilities?: { estimate: false } }>("POST", "/sources/test", { body, signal }),
     uploadCsv: (file: File, name: string, signal?: AbortSignal, currency?: string, key?: string) =>
       request<SourceView>("POST", "/sources/csv", {
