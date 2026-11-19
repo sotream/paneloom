@@ -7,7 +7,6 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { admin, createFixtures, SRC_URL, startService, type Service } from "./api-harness.js";
 import { makeCert } from "./certs.js";
-import { freePort } from "./helpers.js";
 import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
 
 /*
@@ -67,13 +66,13 @@ beforeAll(async () => {
   await new Promise<void>((r) => hooks.listen(0, "127.0.0.1", r));
   hookPort = (hooks.address() as AddressInfo).port;
   smtp = await fakeSmtp({ mode: "none" });
-  metricsPort = await freePort();
   s = await startService({
-    METRICS_PORT: String(metricsPort),
+    METRICS_PORT: "{metricsPort}",
     SMTP_HOST: "localhost", SMTP_PORT: String(smtp.port), SMTP_TLS: "none", SMTP_FROM: "alerts@example.test", SMTP_ALLOWED_DOMAINS: "example.test",
     WEBHOOK_ALLOWED_HOSTS: `localhost:${hookPort}`, WEBHOOK_ALLOWED_NETWORKS: "127.0.0.0/8,::1", NODE_EXTRA_CA_CERTS: caFile,
     RATE_LIMIT_JOB_ACTIONS: "0", SCHEDULER_ENABLED: "false",
   });
+  metricsPort = s.metricsPort;
   const src = await s.api("POST", "/api/v1/sources", { name: "CANARY-SRCNAME", key: "shop", type: "postgres", url: SRC_URL, schema: "pt_n" });
   expect(src.status, JSON.stringify(src.body)).toBe(201);
   sourceId = src.body.id;
