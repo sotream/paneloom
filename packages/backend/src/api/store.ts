@@ -173,18 +173,22 @@ export async function insertDashboard(
   reason: "create" | "generate",
   made?: VersionRequest,
   actor?: VersionActor,
+  /** `RESOURCE_ACCESS_DEFAULT`: the mode of a dashboard on an open source. */
+  defaultMode: "open" | "restricted" = "open",
 ): Promise<Authorized<DashboardRow>> {
   const id = randomUUID();
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
-    // design 18: a dashboard on a restricted source is restricted. ponytail: no lock on the source row yet (design 18 asks for FOR SHARE);
-    // nothing can set `restricted` until slice 1e, which adds the lock with the route that races it (tester-replace-csv holds this row and creates a dashboard)
-    const mode = (await c.query<{ access: string }>("SELECT access FROM sources WHERE id = $1", [sourceId])).rows[0]?.access;
+    // design 18: the source row first (FOR SHARE: creates do not block each other, a source restriction waits for this commit), the dashboard row second.
+    // A dashboard on a restricted source is restricted, whatever the default says; the mode is read from the locked row.
+    const src = (await c.query<{ access: string }>("SELECT access FROM sources WHERE id = $1 FOR SHARE", [sourceId])).rows[0];
+    if (!src) throw NO_SOURCE();
+    const mode = src.access === "restricted" ? "restricted" : defaultMode;
     // the owner is a person, a token or the static token; a job never owns a dashboard (design 3)
     const owner = actor && (actor.kind === "user" || actor.kind === "token" || actor.kind === "static") ? actor : undefined;
     await c.query("INSERT INTO dashboards (id, source_id, title, current_version, access, owner_id, owner_kind) VALUES ($1, $2, $3, 1, $4, $5, $6)", [
-      id, sourceId, doc.title, mode === "restricted" ? "restricted" : "open", owner?.id ?? null, owner?.kind ?? null,
+      id, sourceId, doc.title, mode, owner?.id ?? null, owner?.kind ?? null,
     ]);
     await c.query(
       "INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id, actor_id, actor_kind, actor_label) VALUES ($1, 1, $2, $3, $4, $5, $6, $7, $8)",
@@ -217,13 +221,21 @@ export async function addVersion(
   actor?: VersionActor,
   /** Runs in the same transaction, after the version is written (the chat turn stores its messages with it). */
   inTx?: (c: pg.PoolClient) => Promise<void>,
+  /** A source move (design 18): the target source row is locked FOR SHARE before the dashboard row, and a restricted target restricts the dashboard in the same statement. */
+  moveTo?: string,
 ): Promise<boolean> {
   const c = await pool.connect();
   try {
     await c.query("BEGIN");
+    let restrict = false;
+    if (moveTo !== undefined) {
+      const src = (await c.query<{ access: string }>("SELECT access FROM sources WHERE id = $1 FOR SHARE", [moveTo])).rows[0];
+      if (!src) throw NO_SOURCE();
+      restrict = src.access === "restricted";
+    }
     const r = await c.query(
-      "UPDATE dashboards SET current_version = current_version + 1, title = $3, updated_at = now() WHERE id = $1 AND current_version = $2",
-      [id, base, title],
+      "UPDATE dashboards SET current_version = current_version + 1, title = $3, updated_at = now(), source_id = COALESCE($4::uuid, source_id), access = CASE WHEN $5::boolean THEN 'restricted' ELSE access END WHERE id = $1 AND current_version = $2",
+      [id, base, title, moveTo ?? null, restrict],
     );
     if (r.rowCount !== 1) {
       await c.query("ROLLBACK");

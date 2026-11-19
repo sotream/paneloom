@@ -277,11 +277,11 @@ describe("configuration of the sign-in", () => {
     expect(problems({ ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB", OIDC_GROUP_CLAIM: "g" })).toMatch(/^ {2}OIDC_GROUP_CLAIM: only valid/m);
   });
 
-  it("RESOURCE_ACCESS_DEFAULT: open or unset work, restricted is refused for now, anything else is named", () => {
+  it("RESOURCE_ACCESS_DEFAULT: open or unset work, restricted is read, anything else is named", () => {
     const tok = { ...baseEnv, AUTH_TOKEN: "test-token-Zk3qR9vLm2XwP7aB" };
     expect(loadConfig(tok, "serve").resourceAccessDefault).toBe("open");
     expect(loadConfig({ ...tok, RESOURCE_ACCESS_DEFAULT: "open" }, "serve").resourceAccessDefault).toBe("open");
-    expect(problems({ ...tok, RESOURCE_ACCESS_DEFAULT: "restricted" })).toMatch(/RESOURCE_ACCESS_DEFAULT=restricted is not supported yet/);
+    expect(loadConfig({ ...tok, RESOURCE_ACCESS_DEFAULT: "restricted" }, "serve").resourceAccessDefault).toBe("restricted");
     expect(problems({ ...tok, RESOURCE_ACCESS_DEFAULT: "closed" })).toMatch(/^ {2}RESOURCE_ACCESS_DEFAULT: must be open or restricted/m);
   });
 
