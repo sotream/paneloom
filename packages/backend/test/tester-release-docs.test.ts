@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -148,4 +149,72 @@ describe("release-readiness: After the first release", () => {
     const verification = rows.find((r) => /verify/i.test(r[0]!))!;
     if (verification[1] !== "done") expect(state).not.toBe("done");
   });
+});
+
+describe("deploy-guide: references resolve (the variables)", () => {
+  const configuration = read("docs/configuration.md");
+  const named = [...new Set([...guide.matchAll(/\b([A-Z][A-Z0-9]*_[A-Z0-9_]+)\b/g)].map((m) => m[1]!))];
+  // shell variables the reader sets for one command (`$GHCR_TOKEN | docker login`, `${DB_PASSWORD}` in a URL); not read by the service
+  const SHELL = ["GHCR_TOKEN", "DB_PASSWORD"];
+  // the Compose file's own interpolation variables (deploy/compose.yaml), which it maps to AUTH_TOKEN, SECRET_KEY and PUBLIC_URL
+  const COMPOSE = ["PANELOOM_AUTH_TOKEN", "PANELOOM_SECRET_KEY", "PANELOOM_PUBLIC_URL"];
+
+  it("every variable of the service the guide names is documented in docs/configuration.md", () => {
+    const service = named.filter((v) => !SHELL.includes(v) && !COMPOSE.includes(v));
+    expect(service.length).toBeGreaterThan(5);
+    for (const v of service) expect(configuration, v).toContain(`\`${v}\``);
+  });
+
+  // deploy-guide "References resolve": "each variable is documented in docs/configuration.md". The Compose variables are
+  // explained in the guide and in deploy/compose.yaml, not in docs/configuration.md. Reported; the two shell variables are
+  // the reader's own and not counted.
+  it.fails("BUG (docs): the Compose variables PANELOOM_AUTH_TOKEN, PANELOOM_SECRET_KEY and PANELOOM_PUBLIC_URL that the guide names are not in docs/configuration.md", () => {
+    for (const v of COMPOSE.filter((x) => named.includes(x))) expect(configuration, v).toContain(`\`${v}\``);
+  });
+});
+
+describe("release-pipeline: one identity regexp everywhere", () => {
+  it("the guide's regexp is the IDENTITY_RE of release.yaml, and it is the spec's anchor followed by tags/v and a SemVer, or heads/main", () => {
+    const wf = read(".github/workflows/release.yaml");
+    const m = /^\s*IDENTITY_RE:\s*'([^']+)'\s*$/m.exec(wf);
+    expect(m, "IDENTITY_RE in release.yaml").not.toBeNull();
+    const guideRe = /--certificate-identity-regexp\s+'([^']+)'/.exec(guide.replace(/\\\n\s*/g, " "))![1]!;
+    expect(guideRe).toBe(m![1]);
+    // the spec's text: anchored to https://github.com/sotream/paneloom/.github/workflows/release.yaml@refs/ followed by
+    // tags/v and a SemVer, or heads/main
+    const prefix = "https://github.com/sotream/paneloom/.github/workflows/release.yaml@refs/".replace(/[.]/g, "\\.");
+    expect(guideRe.startsWith(`^${prefix}(`)).toBe(true);
+    expect(guideRe.endsWith("|heads/main)$")).toBe(true);
+    expect(guideRe).toContain("tags/v[0-9]+\\.[0-9]+\\.[0-9]+");
+  });
+});
+
+describe("deploy-guide: no secret value, and a placeholder the service refuses at start", () => {
+  const cli = resolve(import.meta.dirname, "../dist/cli.js");
+  const secretLines = guide.split("\n").filter((l) => /(AUTH_TOKEN|SECRET_KEY|auth-token|secret-key|DATABASE_URL|database-url)\s*[=:]/.test(l));
+
+  it("every secret value in the guide is generated (openssl rand) or a placeholder: no literal token, key or password", () => {
+    expect(secretLines.length).toBeGreaterThan(0);
+    for (const l of secretLines) {
+      expect(l, l).not.toMatch(/[0-9a-f]{32,}/);
+      expect(l, l).not.toMatch(/postgres:\/\/[^:]+:(?!\$\{)[^@\s]+@/);
+    }
+  });
+
+  it.skipIf(!existsSync(cli))("the guide's DATABASE_URL placeholder, used as it is written, is refused at start (15 s kill guard, 127.0.0.1)", async () => {
+    const urls = [...new Set([...guide.matchAll(/(postgres:\/\/paneloom:\$\{DB_PASSWORD\}@<host>:5432\/paneloom)/g)].map((m) => m[1]!))];
+    expect(urls.length, "the placeholder URL of the guide").toBe(1);
+    for (const value of urls) {
+      const child = spawn(process.execPath, [cli, "serve"], { env: { PATH: process.env.PATH ?? "", HOST: "127.0.0.1", PORT: "0", DATABASE_URL: value, AUTH_TOKEN: "x".repeat(32), SECRET_KEY: "0".repeat(64) }, stdio: ["ignore", "pipe", "pipe"] });
+      let out = "";
+      child.stdout.on("data", (d) => (out += d));
+      child.stderr.on("data", (d) => (out += d));
+      const guard = setTimeout(() => child.kill("SIGKILL"), 15_000);
+      const code = await new Promise<number | null>((r) => child.on("exit", (c) => r(c)));
+      clearTimeout(guard);
+      expect(code, `${value}: ${out.slice(0, 300)}`).not.toBe(0);
+      expect(code, "it exits by itself, not by the guard").not.toBeNull();
+      expect(out).toMatch(/DATABASE_URL/);
+    }
+  }, 30_000);
 });
