@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, crmBody, D, startService, type Service } from "./api-harness.js";
-import { freePort, withClient } from "./helpers.js";
+import { withClient } from "./helpers.js";
 
 // per-resource-access 1e-a: the grant routes, the access audit entry, GET /people and the denied counter. Nothing in the API can set `restricted` yet
 // (slice 1e-b), so the tests that need it set it through SQL.
@@ -33,8 +33,8 @@ const newDash = async (who?: Who) => (await svc.api("POST", "/api/v1/dashboards"
 
 beforeAll(async () => {
   await createFixtures();
-  metricsPort = await freePort();
-  svc = await startService({ METRICS_PORT: String(metricsPort) });
+  svc = await startService({ METRICS_PORT: "{metricsPort}" });
+  metricsPort = svc.metricsPort;
   src = (await svc.api("POST", "/api/v1/sources", crmBody)).body.id as string;
   dash = await newDash();
   [editorA, editorB, editorC, viewer] = [await mint("editor"), await mint("editor"), await mint("editor"), await mint("viewer")];

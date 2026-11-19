@@ -1,7 +1,7 @@
 import net from "node:net";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DATABASE_URL, freePort, get } from "./helpers.js";
+import { DATABASE_URL, get } from "./helpers.js";
 import { admin, createFixtures, crmBody, SRC_URL, startService, type Service } from "./api-harness.js";
 
 /** A TCP forwarder to the test database that keeps every statement the client sends (as text), so a test can see what reached the source. */
@@ -51,14 +51,13 @@ const WIDGETS = [
 let proxy: Awaited<ReturnType<typeof recordingProxy>>;
 const started: Service[] = [];
 async function boot(env: Record<string, string>): Promise<{ svc: Service; dash: string; metricsPort: number }> {
-  const metricsPort = await freePort();
-  const svc = await startService({ METRICS_PORT: String(metricsPort), ...env });
+  const svc = await startService({ METRICS_PORT: "{metricsPort}", ...env });
   started.push(svc);
   const src = await svc.api("POST", "/api/v1/sources", { ...crmBody, url: proxy.url });
   expect(src.status).toBe(201);
   const d = await svc.api("POST", "/api/v1/dashboards", { sourceId: src.body.id, dashboard: { version: 2, title: "Cost guard", widgets: WIDGETS } });
   expect(d.status, JSON.stringify(d.body).slice(0, 300)).toBe(201);
-  return { svc, dash: d.body.id, metricsPort };
+  return { svc, dash: d.body.id, metricsPort: svc.metricsPort };
 }
 const run = (s: { svc: Service; dash: string }, id: string) => s.svc.api("POST", `/api/v1/dashboards/${s.dash}/widgets/${id}/run`);
 const metricsOf = async (port: number) => (await fetch(`http://127.0.0.1:${port}/metrics`)).text();
@@ -155,9 +154,9 @@ describe("the query cost guard on the run route", () => {
 
 describe("the metrics endpoint", () => {
   it("has the series at 0 with a service that has run nothing", async () => {
-    const port = await freePort();
-    const e = await startService({ METRICS_PORT: String(port) });
+    const e = await startService({ METRICS_PORT: "{metricsPort}" });
     started.push(e);
+    const port = e.metricsPort;
     await get(port, "/metrics");
     const text = await metricsOf(port);
     for (const r of ["passed", "refused", "refused_extra", "unavailable"]) expect(count(text, `paneloom_query_guard_total{result="${r}"}`)).toBe(0);

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import net from "node:net";
 import { decryptSecret } from "../src/crypto.js";
-import { CREATOR_SRC_URL, KEY, admin as adminSql, createFixtures, freePortFor, startService, TOKEN, type Service } from "./api-harness.js";
+import { CREATOR_SRC_URL, KEY, admin as adminSql, createFixtures, startService, TOKEN, type Service } from "./api-harness.js";
 import { makeCert, type TestCert } from "./certs.js";
 import { DATABASE_URL, withClient } from "./helpers.js";
 import { startPgProxy, type PgProxy } from "./pg-proxy.js";
@@ -412,8 +412,8 @@ describe("the limits of the test route", () => {
   };
 
   it("a limit per actor, and a ceiling over all actors that counts only the test route", async () => {
-    const port = await freePortFor();
-    const s = await startService({ RATE_LIMIT_SOURCE_TEST: "2", RATE_LIMIT_SOURCE_TEST_GLOBAL: "3", METRICS_PORT: String(port) });
+    const s = await startService({ RATE_LIMIT_SOURCE_TEST: "2", RATE_LIMIT_SOURCE_TEST_GLOBAL: "3", METRICS_PORT: "{metricsPort}" });
+    const port = s.metricsPort;
     try {
       const [a, b, c] = [await mint(s), await mint(s), await mint(s)];
       const results: number[] = [];
