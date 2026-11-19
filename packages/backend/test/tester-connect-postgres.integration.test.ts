@@ -999,8 +999,8 @@ describe("roles and limits (separate services)", () => {
 
   it("RATE_LIMIT_SOURCE_TEST: tests and registrations share one per-actor window; GET is not limited; refused before the body", async () => {
     await s.stop();
-    const mp = await freePort();
-    s = await startService({ RATE_LIMIT_SOURCE_TEST: "2", METRICS_PORT: String(mp) });
+    s = await startService({ RATE_LIMIT_SOURCE_TEST: "2", METRICS_PORT: "{metricsPort}" });
+    const mp = s.metricsPort;
     expect((await s.api("POST", "/api/v1/sources/test", fields())).status).toBe(200);
     expect((await s.api("POST", "/api/v1/sources/test", {})).status).toBe(400);
     const third = await s.api("POST", "/api/v1/sources/test", fields());
@@ -1016,8 +1016,8 @@ describe("roles and limits (separate services)", () => {
 
   it("the ceiling over all actors, a refusal by the actor limit does not spend it, probes cannot block registration", async () => {
     await s.stop();
-    const mp = await freePort();
-    s = await startService(oidc({ RATE_LIMIT_SOURCE_TEST: "2", RATE_LIMIT_SOURCE_TEST_GLOBAL: "3", METRICS_PORT: String(mp) }));
+    s = await startService(oidc({ RATE_LIMIT_SOURCE_TEST: "2", RATE_LIMIT_SOURCE_TEST_GLOBAL: "3", METRICS_PORT: "{metricsPort}" }));
+    const mp = s.metricsPort;
     const [A, B, C, D] = ["a", "b", "c", "d"].map((x) => as(`admin-${x}`, "platform")) as [string, string, string, string];
     const t = (token: string) => s.api("POST", "/api/v1/sources/test", {}, { token });
     // A: 2 pass, 3rd is the actor limit and must not spend the ceiling

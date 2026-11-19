@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createFixtures, D, SRC_URL, startService, type Service } from "./api-harness.js";
 import { startFakeIssuer, type FakeIssuer } from "./fake-issuer.js";
-import { freePort, withClient } from "./helpers.js";
+import { withClient } from "./helpers.js";
 
 /*
  * Black-box tests of per-resource-access 1e-a (#404: the grant routes, people, the access audit), written by the tester
@@ -45,8 +45,8 @@ const uids: Record<string, string> = {};
 beforeAll(async () => {
   await createFixtures();
   issuer = await startFakeIssuer();
-  metricsPort = await freePort();
-  s = await startService({ METRICS_PORT: String(metricsPort), AUTH_MODE: "oidc", OIDC_ISSUER: issuer.url, OIDC_CLIENT_ID: issuer.clientId, PUBLIC_URL: "http://127.0.0.1:{port}", OIDC_ROLE_MAP: "viewer=eng,editor=analytics,admin=platform", LOG_LEVEL: "info" });
+  s = await startService({ METRICS_PORT: "{metricsPort}", AUTH_MODE: "oidc", OIDC_ISSUER: issuer.url, OIDC_CLIENT_ID: issuer.clientId, PUBLIC_URL: "http://127.0.0.1:{port}", OIDC_ROLE_MAP: "viewer=eng,editor=analytics,admin=platform", LOG_LEVEL: "info" });
+  metricsPort = s.metricsPort;
   sourceId = (await s.api("POST", "/api/v1/sources", { name: "CRM", key: "crm", type: "postgres", url: SRC_URL, schema: "crm" })).body.id;
   uids.owner = await uidOf(owner());
   for (const who of ["pt-m", "pt-e", "pt-v-ed", "pt-colleague"]) uids[who] = await uidOf(P(who));
