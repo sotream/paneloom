@@ -53,6 +53,8 @@ export const CA_BEGIN = "-----BEGIN CERTIFICATE-----";
 export const CA_MAX_CHARS = 524_288;
 export const USER_HINT = "Use a read-only role. Paneloom only reads data.";
 export const SCHEMA_HINT = "Defaults to public.";
+/** The Database hint of a MySQL or MariaDB source, which has no schema. */
+export const DATABASE_HINT_MYSQL = "The database Paneloom reads. Its tables are the data source.";
 
 /** The options of SSL mode, in order: `value` is what is sent (none for Default), `hint` follows the selection. */
 export const SSL_MODES = [

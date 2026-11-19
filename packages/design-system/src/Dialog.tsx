@@ -4,7 +4,7 @@ import { CloseIcon } from "./icons.js";
 import { IconButton } from "./IconButton.js";
 import { animates } from "./presence.js";
 
-export type DialogType = "confirm" | "danger" | "connect" | "upload" | "token";
+export type DialogType = "confirm" | "danger" | "connect" | "upload" | "token" | "report" | "webhook" | "webhook-secret";
 
 type Common = {
   /** The name of the dialog: an `h2` in the `title` text style, and the dialog's accessible name. */
@@ -16,7 +16,7 @@ type Common = {
 
 /**
  * `type` decides the role, what closes the dialog and where focus starts, and nothing else about the shell.
- * `onClose` is required for every type but `token`, which only its own button closes (so it does not accept one).
+ * `onClose` is required for every type but `token` and `webhook-secret`, which only their own button closes (so they do not accept one).
  */
 export type DialogProps =
   | (Common & {
@@ -28,13 +28,14 @@ export type DialogProps =
     })
   | (Common & { type: "danger"; onClose: () => void; role?: never; dirty?: never })
   | (Common & {
-      type: "connect" | "upload";
+      /** `report` is 480 wide with a `DialogBody` that scrolls between the header and the footer; `webhook` is 440. */
+      type: "connect" | "upload" | "report" | "webhook";
       onClose: () => void;
       /** The form holds a typed value or a chosen file: a click on the scrim then does nothing (Escape, Close and Cancel still close). */
       dirty?: boolean;
       role?: never;
     })
-  | (Common & { type: "token"; onClose?: never; role?: never; dirty?: never });
+  | (Common & { type: "token" | "webhook-secret"; onClose?: never; role?: never; dirty?: never });
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 const OPEN = ".pl-dialog__scrim:not([data-state='closed'])";
@@ -77,7 +78,7 @@ function initialFocus(box: HTMLElement, type: DialogType): HTMLElement {
   const byType =
     type === "confirm" || type === "danger"
       ? (first(".pl-dialog__footer button") ?? first(".pl-dialog__close"))
-      : type === "token"
+      : type === "token" || type === "webhook-secret"
         ? (first(".pl-token .pl-copy button") ?? first(".pl-dialog__footer .pl-button--primary"))
         : field();
   return first("[data-autofocus]") ?? byType ?? field() ?? first(FOCUSABLE) ?? box;
@@ -95,7 +96,7 @@ export function Dialog({ type, title, describedBy, onClose, dirty = false, role,
   const latest = useRef({ onClose, dirty });
   latest.current = { onClose, dirty };
   const pressed = useRef<EventTarget | null>(null);
-  const closable = type !== "token";
+  const closable = type !== "token" && type !== "webhook-secret";
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
     if (box.current) initialFocus(box.current, type).focus();
@@ -133,8 +134,9 @@ export function Dialog({ type, title, describedBy, onClose, dirty = false, role,
       }
     }
   };
-  // a confirmation and a danger dialog close on the scrim; a form only while nothing was typed or chosen; a token never
-  const closesOnScrim = () => type === "confirm" || type === "danger" || ((type === "connect" || type === "upload") && !latest.current.dirty);
+  // a confirmation and a danger dialog close on the scrim; a form only while nothing was typed or chosen; a token or a secret never
+  const form = type === "connect" || type === "upload" || type === "report" || type === "webhook";
+  const closesOnScrim = () => type === "confirm" || type === "danger" || (form && !latest.current.dirty);
   return (
     <div
       ref={scrim}
@@ -154,7 +156,7 @@ export function Dialog({ type, title, describedBy, onClose, dirty = false, role,
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         tabIndex={-1}
-        className={type === "connect" || type === "upload" ? "pl-dialog pl-dialog--wide" : "pl-dialog"}
+        className={type === "connect" || type === "upload" || type === "report" ? "pl-dialog pl-dialog--wide" : "pl-dialog"}
         data-type={type}
         onKeyDown={onKey}
       >
@@ -207,4 +209,11 @@ export function TokenValue({ value, copyable = false, meta }: TokenValueProps) {
       {meta && <p className="pl-token__meta pl-t-label">{meta}</p>}
     </div>
   );
+}
+
+export type DialogBodyProps = { children: ReactNode };
+
+/** The fields of a `report` dialog: a column at the box's gap that scrolls between the header and the footer when the window is short. */
+export function DialogBody({ children }: DialogBodyProps) {
+  return <div className="pl-dialog__body">{children}</div>;
 }

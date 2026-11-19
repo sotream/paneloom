@@ -213,7 +213,8 @@ describe("connect PostgreSQL", () => {
     const footer = dialog.querySelector(".pl-dialog__footer") as HTMLElement;
     expect([...footer.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Test connection", "Cancel", "Connect"]);
     expect(footer.querySelector(".pl-dialog__start")?.textContent).toBe("Test connection");
-    expect(document.activeElement).toBe(input("Name"));
+    // the Type control is the first field: it takes the initial focus, on its selected segment
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "PostgreSQL" }));
   });
 
   it("connects with the fields, no key and no url, and focuses the new row", async () => {
@@ -336,6 +337,100 @@ describe("connect PostgreSQL", () => {
     await user.click(connect());
     expect(api.callsTo("POST", S)).toHaveLength(0);
     expect(document.activeElement).toBe(ca);
+  });
+});
+
+describe("connect MySQL or MariaDB (mysql-adapter 3.5)", () => {
+  const MY = { ...SRC, id: "s9", key: "shop", name: "Shop", type: "mysql", flavor: "mysql" };
+  const chooseMysql = (user: Who) => user.click(screen.getByRole("radio", { name: "MySQL or MariaDB" }));
+
+  it("the Type control comes first; choosing MySQL or MariaDB keeps what was typed, sets the title and port 3306, and has no Schema", async () => {
+    const { user, dialog } = await openConnect(setup());
+    const group = within(dialog).getByRole("radiogroup", { name: "Type" });
+    expect(within(group).getAllByRole("radio").map((r) => [r.textContent, r.getAttribute("aria-checked")])).toEqual([["PostgreSQL", "true"], ["MySQL or MariaDB", "false"]]);
+    // the control is before Name in document order (reachable by keyboard first)
+    expect(group.compareDocumentPosition(input("Name")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await fill(user, { name: "Shop", host: "db" });
+    await chooseMysql(user);
+    expect(screen.getByRole("dialog", { name: "Connect MySQL or MariaDB" })).toBe(dialog);
+    expect(input("Name").value).toBe("Shop");
+    expect(input("Host").value).toBe("db");
+    expect(input("Port").value).toBe("3306");
+    expect(screen.queryByLabelText("Schema (optional)")).toBeNull();
+    for (const n of ["SSL mode", "CA certificate (optional)"]) expect(advanced().contains(screen.getByLabelText(n))).toBe(true);
+    expect(advanced().contains(screen.getByLabelText(/Show money values in/))).toBe(true);
+    expect(screen.getByText("The database Paneloom reads. Its tables are the data source.")).toBeTruthy();
+    // back to PostgreSQL: the default port and the Schema field return
+    await user.click(screen.getByRole("radio", { name: "PostgreSQL" }));
+    expect(screen.getByRole("dialog", { name: "Connect PostgreSQL" })).toBeTruthy();
+    expect(input("Port").value).toBe("5432");
+    expect(screen.getByLabelText("Schema (optional)")).toBeTruthy();
+    expect(screen.queryByText("The database Paneloom reads. Its tables are the data source.")).toBeNull();
+  });
+
+  it("a typed port is kept when the type changes; arrow keys choose the type", async () => {
+    const { user } = await openConnect(setup());
+    await typeInto(user, "Port", "6000");
+    screen.getByRole("radio", { name: "PostgreSQL" }).focus();
+    await user.keyboard("{ArrowRight}");
+    expect(screen.getByRole("dialog", { name: "Connect MySQL or MariaDB" })).toBeTruthy();
+    expect(input("Port").value).toBe("6000");
+  });
+
+  it("connects with type mysql, port 3306 and no schema, even when a schema was typed for PostgreSQL", async () => {
+    const api = setup();
+    api.on("POST", S, { status: 201, body: MY });
+    const { user } = await openConnect(api);
+    await openAdvanced(user);
+    await fill(user, { schema: "sales" });
+    await chooseMysql(user);
+    await fill(user, { name: "Shop", host: "db.example.com", database: "shop", user: "reader", password: "pw-typed" });
+    await user.click(connect());
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect((await api.waitForCalls("POST", S, 1))[0]?.body).toEqual({ name: "Shop", type: "mysql", host: "db.example.com", port: 3306, database: "shop", user: "reader", password: "pw-typed" });
+    expect(await screen.findByRole("link", { name: "View data of Shop" })).toBeTruthy();
+  });
+
+  it("Test connection sends type mysql and the same fields, and stores nothing", async () => {
+    const api = setup();
+    api.on("POST", T, { body: { ok: true, tables: 4 } });
+    const { user } = await openConnect(api);
+    await chooseMysql(user);
+    await fill(user, { host: "db", database: "shop", user: "reader", password: "pw" });
+    await user.click(testButton());
+    expect((await screen.findByRole("status")).textContent).toBe("Connectedreader can read 4 tables. Nothing was changed in the database.");
+    expect((await api.waitForCalls("POST", T, 1))[0]?.body).toEqual({ type: "mysql", host: "db", port: 3306, database: "shop", user: "reader", password: "pw" });
+    expect(api.callsTo("POST", S)).toHaveLength(0);
+  });
+
+  it("a failure: the same sentence, the password emptied, and neither the host nor the password in the DOM", async () => {
+    const api = setup();
+    api.on("POST", T, { status: 422, body: { error: "source_unreachable", reason: "auth_unsupported", plugin: "client_ed25519" } });
+    api.on("POST", S, { status: 422, body: { error: "source_role_writable", message: "x" } });
+    const { user } = await openConnect(api);
+    await chooseMysql(user);
+    await fill(user, { name: "Shop", host: "host-canary.invalid", database: "shop", user: "reader", password: "pw-canary" });
+    await user.click(testButton());
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("client_ed25519");
+    await waitFor(() => expect(document.activeElement).toBe(input("User")));
+    expect(input("Password").value).toBe("");
+    await user.type(input("Password"), "pw-canary");
+    await user.click(connect());
+    expect((await screen.findByRole("alert")).textContent).toBe("Couldn’t connectThis database user can change data. Use a read-only role.");
+    expect(input("Password").value).toBe("");
+    expect(document.body.innerHTML).not.toContain("pw-canary");
+    expect(document.body.innerHTML.replace(/value="host-canary\.invalid"/, "")).not.toContain("host-canary");
+    expect(screen.queryByRole("link", { name: "View data of Shop" })).toBeNull();
+  });
+
+  it("the list names the engine in the first meta line: PostgreSQL, MySQL, MariaDB and CSV, with no badge; a MariaDB warning names the database", async () => {
+    renderApp(setup([SRC, MY, { ...MY, id: "s10", key: "shop_2", name: "Billing", flavor: "mariadb", warnings: [{ code: "role_can_create", schema: "shop" }] }, SALES]), { hash: "#/sources" });
+    await screen.findByRole("link", { name: "View data of Billing" });
+    const firsts = [...document.querySelectorAll(".pl-scard")].map((c) => c.querySelector(".pl-scard__meta")!.textContent!.split(" · ")[0]);
+    expect(firsts).toEqual(["PostgreSQL", "MySQL", "MariaDB", "CSV"]);
+    expect(document.querySelector(".badge")).toBeNull();
+    expect(screen.getByText("This role can create tables in shop. Use a role that can only read.")).toBeTruthy();
   });
 });
 
@@ -1095,7 +1190,7 @@ describe("the Connect and Upload dialogs", () => {
   it("Connect: the header has Close, the footer is Cancel then the primary Connect (the last button), focus is on the first field", async () => {
     const { dialog } = await openConnect(setup());
     expect(within(dialog).getByRole("button", { name: "Close" })).toBeTruthy();
-    expect(document.activeElement).toBe(input("Name"));
+    expect(document.activeElement).toBe(screen.getByRole("radio", { name: "PostgreSQL" }));
     const footer = dialog.querySelector(".pl-dialog__footer") as HTMLElement;
     expect([...footer.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Test connection", "Cancel", "Connect"]);
     expect(footer.lastElementChild!.className).toContain("pl-button--primary");

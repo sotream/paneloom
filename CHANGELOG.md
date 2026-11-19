@@ -9,6 +9,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** every grant of `GET` and `POST /api/v1/dashboards/{id}/grants` and `/api/v1/sources/{id}/grants` carries `effectiveLevel` beside `level`: the level after the role ceiling, the same rule as a request (a `viewer` holding `edit` shows `view`); `null` when the grant gives nothing; a group's equals its `level`.
 - **Added:** `people` stores the role of the last sign-in (migration `0018_people_role.sql`, `people.role text NULL`); `GET /api/v1/people` answers `role` (`viewer`, `editor`, `admin` or `null`). A person recorded before the migration shows `null` until they sign in again. The role in `people` is the one of the person's last sign-in, so a role changed at the provider (a demotion included) shows after their next sign-in.
 
+### Connect MySQL or MariaDB in the app (`mysql-adapter` 3.5 to 3.7, `designer-review-4` 2.6)
+
+- **Added:** the Connect dialog starts with the "Type" control ("PostgreSQL", "MySQL or MariaDB"). With MySQL or MariaDB the title is "Connect MySQL or MariaDB", the Port field holds 3306 until a port is typed, there is no Schema field and the request carries `type: "mysql"`; the fields, the SSL mode, the CA certificate, the reasons and the Test connection Notice are the same. A source card and the Query tab name the engine ("MySQL", "MariaDB") from the source's `flavor`.
+- **Added:** `POST /api/v1/sources/test` answers `capabilities: { estimate: false }` beside `ok` and `tables` when the cost guard is on and the adapter of the type cannot estimate (the rule of the source view; the MySQL adapter estimates today, so no current type gets it), so the Test connection Notice shows "The query cost guard is not available for this source."
+- **Documented:** the Connect dialog's type in `docs/ui.md`; the MySQL and MariaDB session settings and pool in `docs/data-sources.md`; the test answer's `capabilities` in `docs/api.md`.
+
 ### Hidden columns are an admin's (`settings-redact-role`)
 
 - **Changed:** `GET /api/v1/settings` and the `PUT` answer carry `redactColumns` for an `admin` only; for an `editor` or a `viewer` (also an API token of that role) the key is absent. The columns stay hidden for everyone as before.
