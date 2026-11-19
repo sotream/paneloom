@@ -42,7 +42,7 @@ export const States: Story = {
 /** A dashboard with no widget: the dashed thumbnail with "No widgets yet", and the meta line says "No widgets yet" in place of the count. */
 export const Empty: Story = {
   render: () => (
-    <div style={width}>{card({ name: "Untitled dashboard", widgets: [], widgetCount: 0, updated: "now", menu: menu("Untitled dashboard") })}</div>
+    <div style={width}>{card({ name: "Untitled dashboard", widgets: [], widgetCount: 0, updated: "just now", menu: menu("Untitled dashboard") })}</div>
   ),
 };
 

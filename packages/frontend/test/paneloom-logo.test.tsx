@@ -227,13 +227,16 @@ describe("the first-run screen", () => {
     expect(document.querySelector("#paneloom-p")).not.toBe(first);
   });
 
-  it("is shown to a viewer, above the sentence that asks an admin", async () => {
-    const a = setup();
-    a.on("GET", "/api/v1/session", ME("viewer"));
-    renderApp(a, { hash: "#/sources" });
-    const text = await screen.findByText("Ask an admin to connect a database or upload a CSV file.");
-    expect(logos()).toHaveLength(1);
-    expect(document.querySelector("#paneloom-p")!.compareDocumentPosition(text) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  it("is not shown to a viewer or an editor: they get the database tile instead", async () => {
+    for (const role of ["viewer", "editor"]) {
+      const a = setup();
+      a.on("GET", "/api/v1/session", ME(role));
+      const { unmount } = renderApp(a, { hash: "#/sources" });
+      await screen.findByText("Ask an admin to connect a database or upload a CSV file.");
+      expect(logos(), role).toHaveLength(0);
+      expect(document.querySelector(".pl-empty__tile"), role).not.toBeNull();
+      unmount();
+    }
   });
 
   it("is inserted after the last source is deleted", async () => {
