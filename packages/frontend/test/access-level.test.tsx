@@ -39,14 +39,14 @@ describe("controls follow the level on the dashboard", () => {
   it("view: no Rename, Duplicate-less edit controls, no Delete, no message box", async () => {
     const { user } = renderApp(setup({ level: "view" }), { hash: "#/dashboards/d1" });
     // Duplicate stays: it makes a new dashboard on a source the person may use
-    expect(await menu(user)).toEqual(["Duplicate", "Copy link", "Copy for AI", "Version history"]);
+    expect(await menu(user)).toEqual(["Copy link", "Copy for AI", "Duplicate", "Version history"]);
     expect(screen.queryByLabelText("Message to Ask AI")).toBeNull();
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
   });
 
   it.each(["edit", "manage"])("%s: Rename and Delete, the message box and the edit buttons", async (level) => {
     const { user } = renderApp(setup({ level }), { hash: "#/dashboards/d1" });
-    expect(await menu(user)).toEqual(["Rename", "Duplicate", "Copy link", "Copy for AI", "Version history", "Delete dashboard"]);
+    expect(await menu(user)).toEqual(["Copy link", "Copy for AI", "Email report…", "Rename", "Duplicate", "Version history", "Delete dashboard"]);
     expect(screen.getByLabelText("Message to Ask AI")).toBeTruthy();
   });
 
@@ -63,7 +63,7 @@ describe("controls follow the level on the dashboard", () => {
 
   it("edit without use of the source: no message box (no generate, no edit with AI) and no Duplicate; the rest stays", async () => {
     const { user } = renderApp(setup({ level: "edit", sources: [] }), { hash: "#/dashboards/d1" });
-    expect(await menu(user)).toEqual(["Rename", "Copy link", "Copy for AI", "Version history", "Delete dashboard"]);
+    expect(await menu(user)).toEqual(["Copy link", "Copy for AI", "Email report…", "Rename", "Version history", "Delete dashboard"]);
     expect(screen.queryByLabelText("Message to Ask AI")).toBeNull();
   });
 
