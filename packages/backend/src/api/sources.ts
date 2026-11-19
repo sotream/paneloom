@@ -153,8 +153,8 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
         ({ warnings, flavor } = await assertReadOnlyRole(deps, row, unreachable422));
         await insertWithKey(deps, key, name, async (k) => {
           await deps.pool.query(
-            "INSERT INTO sources (id, key, name, type, flavor, config_ciphertext, ca_ciphertext, role_warnings, pg_schema, currency) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
-            [id, k, name, type, flavor, row.config_ciphertext, row.ca_ciphertext, warnings.length > 0 ? JSON.stringify(warnings) : null, connection.schema, currency],
+            "INSERT INTO sources (id, key, name, type, flavor, config_ciphertext, ca_ciphertext, role_warnings, pg_schema, currency, access) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)",
+            [id, k, name, type, flavor, row.config_ciphertext, row.ca_ciphertext, warnings.length > 0 ? JSON.stringify(warnings) : null, connection.schema, currency, deps.config.resourceAccessDefault],
           );
         });
       } catch (err) {
@@ -248,7 +248,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       let datasetId = source.dataset_id;
       try {
         await client.query("BEGIN");
-        // the row lock serializes deletes of this source; a dashboard created meanwhile is not waited for (the FOR SHARE on its insert comes with slice 1e): the DELETE below targets only the dashboards checked here, so one created meanwhile makes the source delete fail on its foreign key and roll back
+        // the row lock serializes deletes of this source; a dashboard create takes FOR SHARE on this row (design 18) and waits for this commit, so none is created meanwhile
         const locked = await client.query("SELECT dataset_id FROM sources WHERE id = $1 FOR UPDATE", [source.id]);
         if (locked.rowCount === 0) throw new ApiError(404, "source_not_found", "No such source.");
         datasetId = locked.rows[0].dataset_id;
@@ -411,8 +411,8 @@ export function csvRoute(app: FastifyInstance, deps: ApiDeps): void {
           try {
             await insertWithKey(deps, key, name, async (k) => {
               await deps.pool.query(
-                "INSERT INTO sources (id, key, name, type, dataset_id, dataset, currency) VALUES ($1, $2, $3, 'csv', $4, $5, $6)",
-                [id, k, name, datasetId, JSON.stringify(dataset), currency],
+                "INSERT INTO sources (id, key, name, type, dataset_id, dataset, currency, access) VALUES ($1, $2, $3, 'csv', $4, $5, $6, $7)",
+                [id, k, name, datasetId, JSON.stringify(dataset), currency, deps.config.resourceAccessDefault],
               );
             });
           } catch (err) {

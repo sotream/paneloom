@@ -86,6 +86,8 @@ export const PERMISSIONS: Record<string, Role> = {
   "GET /api/v1/dashboards/:id/grants": E,
   "POST /api/v1/dashboards/:id/grants": E,
   "DELETE /api/v1/dashboards/:id/grants/:grantId": E,
+  "PATCH /api/v1/dashboards/:id/access": E,
+  "PATCH /api/v1/sources/:id/access": A,
   "GET /api/v1/sources/:id/grants": A,
   "POST /api/v1/sources/:id/grants": A,
   "DELETE /api/v1/sources/:id/grants/:grantId": A,

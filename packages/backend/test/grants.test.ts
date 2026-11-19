@@ -136,8 +136,8 @@ describe("the routes of the grants (1e-a)", () => {
     expect([mayGrant("edit", "view"), mayGrant("view", "view"), mayGrant(null, "view")]).toEqual([false, false, false]);
     expect(mayGrant("manage", "owner")).toBe(false);
   });
-  it("no route sets the access mode yet (slice 1e-b)", () => {
-    expect(Object.keys(PERMISSIONS).filter((k) => k.includes("/access"))).toEqual([]);
+  it("the two access routes are in the permission table (1e-b): an editor with manage for a dashboard, an admin for a source", () => {
+    expect(Object.entries(PERMISSIONS).filter(([k]) => k.includes("/access"))).toEqual([["PATCH /api/v1/dashboards/:id/access", "editor"], ["PATCH /api/v1/sources/:id/access", "admin"]]);
   });
 });
 
