@@ -60,8 +60,11 @@ Dashboard description (sketch):
 ```
 Dashboard { version, title, widgets: Widget[] }
 Widget    { id, component, props, query: QuerySpec, layout: {col, row, w, h}, confidence }
-QuerySpec { source, measures[], dimensions[], filters[], orderBy[], limit }
+QuerySpec { source, table, joins[]?, measures[], dimensions[], filters[], orderBy[], limit }
+Join      { table, as?, via? }   // at most 4, only along foreign keys found in the schema
 ```
+
+A measure, dimension or filter may name a joined table (`table`, the join's `as` or `table`); without it the field is on the base table. The backend resolves the join path from the schema's foreign keys and never takes one from the model; a query it cannot join along a key is refused.
 
 Open decision D2 (the most important one): should the model emit raw SQL or a structured `QuerySpec` that the backend compiles to SQL?
 Recommendation: `QuerySpec`. It makes read-only enforcement structural (the model cannot express a write), validation exact, and the "explain this number" view reliable. For analysts, show the compiled SQL read-only, and add an advanced raw-SQL mode later behind a single-SELECT parser check. Cost: less expressive queries in the MVP.
@@ -87,6 +90,7 @@ Layout rules (owned by the designer, enforced by the validator): 12 columns, row
 - Model output is untrusted input: validated, never rendered as HTML, never used to build a query string.
 - Docker: non-root, read-only filesystem, dropped capabilities, same hardening as the owner's other projects.
 - Self-host auth: a single-user token or password in the first version (open decision D3).
+- Access per resource: the role is the ceiling. Each dashboard and source is open or restricted, and grants to a user, a group or a token can only narrow what the role allows; a restricted resource the caller cannot see answers exactly like one that does not exist.
 
 ## 7. States to implement (from the brief)
 
@@ -134,7 +138,7 @@ Where to start next session:
 2. Group 5: the designer's next batch (her bug list on the latest `main`, and her navigation, card and chat-panel components) arrives as a new export or Figma frames; a colour or token change comes as a whole export that replaces `packages/catalog/tokens/export/` in one pull request (see its README), never edited by hand.
 3. Per group, the same loop: the agent session writes the OpenSpec change, the owner approves and merges it, the agent implements, CI runs, the owner merges. Commits and pull requests carry no AI attribution.
 4. Then give the frontend's navigation, cards and chat panel the designer's components, as she draws them. The dirty data scope waits for the designer too.
-5. In progress beside it: the app shell (`app-shell`; the Dashboards and Sources pages, groups 6, 7 and 9). The roadmap after 2026-11-17, in this order: finish the MySQL and MariaDB adapter (`mysql-adapter`, spec #254; groups 2 and 3 are merged apart from the frontend and docs, groups 4 and 5 are left); joins along foreign keys, with view hints (`fk-joins`, spec #271; archived; QuerySpec sketch in section 4 pending the owner); alerts and scheduled reports, sent by SMTP email and by a generic outbound webhook with SSRF protection (`alerts-and-reports`, spec #272; the whole backend, scheduler, outbox and API, is merged; the UI waits for the designer); later BigQuery and Snowflake, per-dashboard access and share links. Features are written by the implementers; a separate black-box tester agent writes the tests from the specs (a found bug is an `it.fails("BUG: ...")` test).
+5. In progress beside it: the app shell (`app-shell`; the Dashboards and Sources pages, groups 6, 7 and 9). The roadmap after 2026-11-17, in this order: finish the MySQL and MariaDB adapter (`mysql-adapter`, spec #254; groups 2 and 3 are merged apart from the frontend and docs, groups 4 and 5 are left); joins along foreign keys, with view hints (`fk-joins`, spec #271; archived; QuerySpec sketch in section 4 pending the owner); alerts and scheduled reports, sent by SMTP email and by a generic outbound webhook with SSRF protection (`alerts-and-reports`, spec #272; the whole backend, scheduler, outbox and API, is merged; the UI waits for the designer); per-dashboard and per-source access (`per-resource-access`; the backend is merged, the sharing screens wait for the designer); later BigQuery and Snowflake and share links. Features are written by the implementers; a separate black-box tester agent writes the tests from the specs (a found bug is an `it.fails("BUG: ...")` test).
 
 Decisions taken during the build: image size limit is 250 MB uncompressed (distroless arm64 base is about 211 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (seven workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
 
