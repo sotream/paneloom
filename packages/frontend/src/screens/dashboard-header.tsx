@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TrashIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCopy, useCopyLink } from "../copy.js";
-import { useCan, useEnv } from "../env.js";
+import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { SETTINGS_CONFLICT, errorText, history, quoted, relativeTime } from "../messages.js";
 import { titleOf } from "../canvas/index.js";
 import { atLeast, type Dashboard, type DashboardAccess, type RequestFilter, type VersionEntry } from "../types.js";
 import { chosenFilterTexts, dashboardText, type WidgetCopy } from "./dashboard-copy.js";
 import { ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Notice, Skeleton } from "../ui/index.js";
+import { ReportDialog } from "./report-dialog.js";
 
 /** The title limit of the catalog. */
 const TITLE_MAX = 120;
@@ -45,8 +46,10 @@ export function useDashboardHeader(p: {
   const { record } = p;
   // the role is the ceiling, the level on this dashboard the filter
   const editor = role && atLeast(record?.access, "edit");
+  // Email report… needs the job screens: a known editor or admin role
+  const jobs = useJobs();
   const [renaming, setRenaming] = useState(false);
-  const [dialog, setDialog] = useState<"history" | "delete">();
+  const [dialog, setDialog] = useState<"history" | "delete" | "report">();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const link = useCopyLink(record?.id ?? "");
@@ -130,16 +133,19 @@ export function useDashboardHeader(p: {
     </>
   );
 
+  // three groups (app-navigation "Dashboard page header"): copy and email; rename, duplicate and history; delete
   const actions = record && (
     <Menu label="Dashboard actions">
-      {editor && <MenuItem onSelect={() => setRenaming(true)}>Rename</MenuItem>}
-      {role && p.hasUse !== false && <MenuItem onSelect={() => void duplicate()}>Duplicate</MenuItem>}
       <MenuItem keepOpen onSelect={link.copy}>
         {link.text}
       </MenuItem>
       <MenuItem keepOpen onSelect={forAi.copy}>
         {forAi.text}
       </MenuItem>
+      {editor && jobs && <MenuItem onSelect={() => setDialog("report")}>Email report…</MenuItem>}
+      <MenuDivider />
+      {editor && <MenuItem onSelect={() => setRenaming(true)}>Rename</MenuItem>}
+      {role && p.hasUse !== false && <MenuItem onSelect={() => void duplicate()}>Duplicate</MenuItem>}
       <MenuItem onSelect={() => setDialog("history")}>Version history</MenuItem>
       {editor && (
         <>
@@ -158,6 +164,7 @@ export function useDashboardHeader(p: {
     <>
       {error && dialog !== "delete" && <Notice tone="error">{error}</Notice>}
       {dialog === "history" && record && <VersionHistory id={record.id} onClose={() => setDialog(undefined)} />}
+      {dialog === "report" && record && <ReportDialog dashboardId={record.id} onClose={() => setDialog(undefined)} onSaved={() => setDialog(undefined)} />}
       {dialog === "delete" && record && (
         <ConfirmDelete
           title={`Delete ${quoted(record.title)}?`}
