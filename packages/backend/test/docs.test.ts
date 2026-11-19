@@ -63,6 +63,24 @@ describe("threat model", () => {
   });
 });
 
+/** Plain-text `openspec/changes/...` and `openspec/specs/...` paths in a text (ends at a space, quote, backtick, comma, paren or a trailing dot). */
+const openspecPaths = (text: string) => [...text.matchAll(/openspec\/(?:changes|specs)\/[A-Za-z0-9_./-]*[A-Za-z0-9_/-]/g)].map((m) => m[0]);
+
+describe("openspec paths in text", () => {
+  it("the matcher finds the paths and the check fails for one that does not exist", () => {
+    const found = openspecPaths("see (`openspec/changes/archive/2026-11-18-fk-joins/tasks.md`, x) and openspec/specs/roles. Also openspec/changes/no-such-change-xyz/tasks.md.");
+    expect(found).toEqual(["openspec/changes/archive/2026-11-18-fk-joins/tasks.md", "openspec/specs/roles", "openspec/changes/no-such-change-xyz/tasks.md"]);
+    expect(found.map((p) => existsSync(join(root, p)))).toEqual([true, true, false]);
+  });
+
+  // CHANGELOG.md is not scanned: it names removed or renamed changes as history.
+  it("every plain-text path in README.md and docs/*.md exists", () => {
+    for (const f of ["README.md", ...docs.map((d) => `docs/${d}`)]) {
+      for (const p of openspecPaths(read(f))) expect(existsSync(join(root, p)), `${f} -> ${p}`).toBe(true);
+    }
+  });
+});
+
 describe("documents", () => {
   const files = ["README.md", ...docs.map((d) => `docs/${d}`)];
 
