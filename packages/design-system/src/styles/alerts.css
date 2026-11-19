@@ -4,6 +4,9 @@
   --pl-job-state-height: 20px; /* the JobState chip */
   --pl-job-dot: 6px; /* its dot */
   --pl-day-height: 30px; /* a DayToggle */
+  --pl-rchip-height: 24px; /* a RecipientChip */
+  --pl-rchip-remove: 20px; /* its remove button's hit box; the x is 12 */
+  --pl-recipients-inset: 3px; /* the field's padding: a 24 px chip in a 32 px row */
 }
 
 /* JobState: a 20 px chip on surface-sunken, a 6 px dot and the word. */
@@ -44,3 +47,33 @@
 .pl-day:hover { background: var(--color-surface-sunken); color: var(--color-text-default); }
 .pl-day[aria-pressed="true"] { background: var(--color-accent-wash); color: var(--color-text-default); }
 .pl-day:focus-visible { outline: none; position: relative; box-shadow: var(--effect-focus-ring-surface); }
+
+/* RecipientsField: looks like a TextField and grows; the chips wrap with a space-1 gap and 3 px padding. */
+.pl-recipients {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--size-control-m);
+  padding: var(--pl-recipients-inset); background: var(--color-surface-default); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); cursor: text;
+  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.pl-recipients:hover:not([data-state="error"]) { border-color: var(--color-icon-muted); }
+.pl-recipients:focus-within { border-color: var(--color-accent-fill); box-shadow: var(--effect-open-ring); }
+.pl-recipients[data-state="error"] { border-color: var(--color-status-error); }
+.pl-recipients__input {
+  flex: 1 1 auto; min-width: 0; width: 0; height: var(--pl-rchip-height); margin: 0; padding: 0 var(--space-2); background: none; border: 0; color: var(--color-text-default);
+}
+.pl-recipients__input:focus { outline: none; }
+.pl-recipients__input::placeholder { color: var(--color-text-subtle); }
+
+/* RecipientChip: 24 px on surface-sunken, space-2 at the left and 2 px at the right. */
+.pl-rchip {
+  display: inline-flex; align-items: center; gap: var(--space-1); flex: none; box-sizing: border-box; max-width: 100%; height: var(--pl-rchip-height);
+  padding: 0 2px 0 var(--space-2); background: var(--color-surface-sunken); border-radius: var(--radius-control); color: var(--color-text-default);
+}
+.pl-rchip__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-rchip[data-invalid] { box-shadow: inset 0 0 0 1px var(--color-status-error); }
+.pl-rchip[data-selected] { box-shadow: inset 0 0 0 1px var(--color-text-default); background: var(--color-accent-wash); }
+.pl-rchip__remove {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: var(--pl-rchip-remove); height: var(--pl-rchip-remove);
+  margin: 0; padding: 0; background: none; border: 0; border-radius: var(--radius-control); color: var(--color-icon-muted); cursor: pointer;
+}
+.pl-rchip__remove:hover { color: var(--color-icon-default); }
+.pl-rchip__remove:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-text-default); }
