@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { FastifyRequest } from "fastify";
 import type pg from "pg";
+import type { Dashboard } from "@paneloom/catalog";
 import type { JobKind, JobRow } from "../jobs/lease-types.js";
 import { emailTarget } from "../jobs/outbox.js";
 import { pruneRuns } from "../jobs/runs.js";
@@ -10,7 +11,7 @@ import { renderJson } from "../notify/render-json.js";
 import { checkRecipients } from "../notify/email.js";
 import { audit, insertAudit } from "./access.js";
 import { creatorLevel, meets, visibleJobs, type Authorized, type Principal } from "./grants.js";
-import { findDashboard, type DashboardRow } from "./store.js";
+import { findDashboard, readDocument, type DashboardRow } from "./store.js";
 import type { ApiDeps } from "./context.js";
 import { ApiError, invalid, isRecord, isUuid, pageOf, pageRows, publicLabel, type Issue } from "./util.js";
 
@@ -23,13 +24,22 @@ export type JobDb = {
   webhook_ids: string[] | null; last_status: string | null;
   anchor_ms: number; next_ms: number | null; trigger_ms: number | null; notice_ms: number | null; created_by_id: string | null;
   created_by_groups: string[]; created_by_role: string | null;
+  /** Read-only fields of the job screens (alerts-ui): the dashboard's title and current document, its source's currency, the newest scheduled run of a report. */
+  dashboard_title: string | null; dashboard_document: unknown; source_currency: string | null;
+  last_run: { status: string; scheduledFor: string; finishedAt: string | null; outcome: Record<string, unknown> | null } | null;
 };
 
 const SELECT = `SELECT j.*, extract(epoch from j.anchor_at) * 1000 AS anchor_ms, extract(epoch from j.next_run_at) * 1000 AS next_ms,
   extract(epoch from j.last_trigger_at) * 1000 AS trigger_ms, extract(epoch from j.last_notice_at) * 1000 AS notice_ms,
   (SELECT array_agg(w.destination_id::text ORDER BY w.destination_id) FROM job_webhooks w WHERE w.job_id = j.id) AS webhook_ids,
-  (SELECT r.status FROM job_runs r WHERE r.job_id = j.id AND r.trigger = 'scheduled' ORDER BY r.scheduled_for DESC LIMIT 1) AS last_status
-  FROM jobs j`;
+  (SELECT r.status FROM job_runs r WHERE r.job_id = j.id AND r.trigger = 'scheduled' ORDER BY r.scheduled_for DESC LIMIT 1) AS last_status,
+  CASE WHEN j.kind = 'report' THEN (SELECT json_build_object('status', r.status, 'scheduledFor', r.scheduled_for, 'finishedAt', r.finished_at, 'outcome', r.outcome)
+    FROM job_runs r WHERE r.job_id = j.id AND r.trigger = 'scheduled' ORDER BY r.scheduled_for DESC LIMIT 1) END AS last_run,
+  jdash.title AS dashboard_title, jver.document AS dashboard_document, jsrc.currency AS source_currency
+  FROM jobs j
+  LEFT JOIN dashboards jdash ON jdash.id = j.dashboard_id
+  LEFT JOIN dashboard_versions jver ON jver.dashboard_id = jdash.id AND jver.version = jdash.current_version
+  LEFT JOIN sources jsrc ON jsrc.id = jdash.source_id`;
 const num = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
 
 /** With `actor`, a job whose dashboard the actor does not hold `edit` on is not found (design 12; the lists of runs). */
@@ -106,6 +116,15 @@ export function baseView(deps: Pick<ApiDeps, "config">, r: JobDb) {
   };
 }
 export { iso };
+
+/** The widgets of the job's dashboard in its current version, read from the list statement (nothing runs); `[]` when the stored document does not read. */
+export function widgetsOf(r: JobDb): Dashboard["widgets"] {
+  try {
+    return readDocument(r.dashboard_document).widgets;
+  } catch {
+    return []; // ponytail: an unreadable document shows as no widget here; findDashboard answers its 500 on the job's own routes
+  }
+}
 
 /** The recipients and destinations of a body (the keys given), checked as the spec says; the channels of the result must be at least one. */
 export async function readChannels(
