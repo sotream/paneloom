@@ -70,8 +70,8 @@ describe("who may grant", () => {
     expect(list.body.mode).toBe("open");
     expect(list.body.grants).toHaveLength(1);
     const g = list.body.grants[0];
-    expect(Object.keys(g).sort()).toEqual(["createdAt", "createdBy", "id", "level", "principal"]);
-    expect(g).toMatchObject({ principal: { kind: "user", id: uids["pt-e"], label: "Pt pt-e" }, level: "edit", createdBy: { label: "Olga Owner" } });
+    expect(Object.keys(g).sort()).toEqual(["createdAt", "createdBy", "effectiveLevel", "id", "level", "principal"]);
+    expect(g).toMatchObject({ principal: { kind: "user", id: uids["pt-e"], label: "Pt pt-e" }, level: "edit", effectiveLevel: "edit", createdBy: { label: "Olga Owner" } });
     expect(Object.keys(g.createdBy)).toEqual(["label"]);
   });
 
@@ -256,8 +256,9 @@ describe("GET /people", () => {
     expect(r.status).toBe(200);
     expect(r.body.people.length).toBeGreaterThan(0);
     expect(r.body.people.length).toBeLessThanOrEqual(20);
-    for (const p of r.body.people) expect(Object.keys(p).sort(), "design 10: a label and an id").toEqual(["id", "label"]);
+    for (const p of r.body.people) expect(Object.keys(p).sort(), "share-effective-level: an id, a label and the role").toEqual(["id", "label", "role"]);
     expect(JSON.stringify(r.body)).not.toMatch(/@/);
+    expect(r.body.people.every((p: Any) => p.role === "editor"), "the role of the last sign-in").toBe(true);
     expect(r.body.people.every((p: Any) => /^many\d+$/.test(p.label))).toBe(true);
   });
 
