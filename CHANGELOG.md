@@ -7,7 +7,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Connect MySQL or MariaDB in the app (`mysql-adapter` 3.5 to 3.7, `designer-review-4` 2.6)
 
 - **Added:** the Connect dialog starts with the "Type" control ("PostgreSQL", "MySQL or MariaDB"). With MySQL or MariaDB the title is "Connect MySQL or MariaDB", the Port field holds 3306 until a port is typed, there is no Schema field and the request carries `type: "mysql"`; the fields, the SSL mode, the CA certificate, the reasons and the Test connection Notice are the same. A source card and the Query tab name the engine ("MySQL", "MariaDB") from the source's `flavor`.
-- **Added:** `POST /api/v1/sources/test` answers `capabilities: { estimate: false }` beside `ok` and `tables` when the cost guard is on and the adapter of the type cannot estimate (every `mysql` source today), so the Test connection Notice shows "The query cost guard is not available for this source."
+- **Added:** `POST /api/v1/sources/test` answers `capabilities: { estimate: false }` beside `ok` and `tables` when the cost guard is on and the adapter of the type cannot estimate (the rule of the source view; the MySQL adapter estimates today, so no current type gets it), so the Test connection Notice shows "The query cost guard is not available for this source."
 - **Documented:** the Connect dialog's type in `docs/ui.md`; the MySQL and MariaDB session settings and pool in `docs/data-sources.md`; the test answer's `capabilities` in `docs/api.md`.
 
 ### Read-only fields for the alert screens (`alerts-ui` group 2)

@@ -14,7 +14,7 @@ export const operations: Doc = {
   },
   "/api/v1/sources/test": {
     post: {
-      summary: "Admin: try a connection and store nothing. The fields only (type? postgres, the default, or mysql; host, database, user, password, port?, sslmode?, schema? for postgres, caCertificate?); 200 { ok, tables, truncated? } or 422 with reason (and plugin for auth_unsupported); limited per actor and over all actors",
+      summary: "Admin: try a connection and store nothing. The fields only (type? postgres, the default, or mysql; host, database, user, password, port?, sslmode?, schema? for postgres, caCertificate?); 200 { ok, tables, truncated?, capabilities? } (capabilities { estimate: false } when the cost guard is on and the source cannot be estimated) or 422 with reason (and plugin for auth_unsupported); limited per actor and over all actors",
       body: ["host", "database", "user", "password", "type?", "port?", "schema?", "sslmode?", "caCertificate?"], codes: [200, 400, 403, 413, 415, 422, 429, ...err],
     },
   },
