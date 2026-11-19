@@ -17,6 +17,8 @@ export type WidgetShellProps = {
   state?: ShellState;
   /** Combines with any state. */
   selected?: boolean;
+  /** A chat summary row about this widget has the pointer or keyboard focus: a 2 px border-strong border. `selected` wins over it; it wins over hover. No ARIA. */
+  peek?: boolean;
   title: string;
   /** The heading level of the title, 2 to 4. Default 2. */
   titleLevel?: 2 | 3 | 4;
@@ -119,7 +121,7 @@ export function WidgetShell(p: WidgetShellProps) {
 
   return (
     <section
-      className={cx("pl-shell", state === "low_confidence" && "pl-shell--low-confidence", selected && "pl-shell--selected")}
+      className={cx("pl-shell", state === "low_confidence" && "pl-shell--low-confidence", p.peek && "pl-shell--peek", selected && "pl-shell--selected")}
       role="group"
       aria-label={p.title}
       aria-busy={state === "loading" || assembling || state === "slow" ? true : undefined}

@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { DataError, parseMysqlUrl } from "@paneloom/data";
 import { pluginOf, reasonOf } from "../src/api/access.js";
 import { readConnection } from "../src/api/connection.js";
-import type { SourceRow } from "../src/api/context.js";
+import type { ApiDeps, SourceRow } from "../src/api/context.js";
 import { sourceView } from "../src/api/store.js";
+import { capabilitiesOf } from "../src/api/sources.js";
 import { ApiError } from "../src/api/util.js";
 
 const issues = (fn: () => unknown): { path: string; message: string }[] => {
@@ -93,5 +94,18 @@ describe("the source view", () => {
   it("capabilities appears only when it is given", () => {
     expect(sourceView(row)).not.toHaveProperty("capabilities");
     expect(sourceView(row, { estimate: false })).toMatchObject({ capabilities: { estimate: false } });
+  });
+});
+
+describe("capabilities of a type (the source view and the answer of POST /sources/test, designer-review-4 2.6)", () => {
+  const deps = (guard: { maxCost: number; maxEstimatedRows: number }, estimates: boolean) =>
+    ({ config: { queryGuard: guard }, adapter: new Map([["mysql", estimates ? { estimate: () => undefined } : {}]]) }) as unknown as ApiDeps;
+  it("says estimate false only when the guard is on and the adapter cannot estimate", () => {
+    expect(capabilitiesOf(deps({ maxCost: 1000, maxEstimatedRows: 0 }, false), { type: "mysql" })).toEqual({ estimate: false });
+    expect(capabilitiesOf(deps({ maxCost: 0, maxEstimatedRows: 10 }, false), { type: "mysql" })).toEqual({ estimate: false });
+    expect(capabilitiesOf(deps({ maxCost: 1000, maxEstimatedRows: 10 }, true), { type: "mysql" })).toBeUndefined();
+    expect(capabilitiesOf(deps({ maxCost: 0, maxEstimatedRows: 0 }, false), { type: "mysql" })).toBeUndefined();
+    // no adapter for the type: nothing is said
+    expect(capabilitiesOf(deps({ maxCost: 1000, maxEstimatedRows: 0 }, false), { type: "postgres" })).toBeUndefined();
   });
 });

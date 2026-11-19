@@ -108,7 +108,7 @@ describe("dialogs and notices in the app", () => {
     if (!ready) ctx.skip();
   });
 
-  it("Connect PostgreSQL: a 480 px dialog, Close in the header, the footer, focus on the first field", async () => {
+  it("Connect PostgreSQL: a 480 px dialog, Close in the header, the footer, focus on the first control (Type)", async () => {
     const { page, context } = await openPage();
     // the empty page's button, or the Add source button once there is a source
     const direct = page.getByRole("button", { name: FIRST_RUN["Connect PostgreSQL"], exact: true });
@@ -129,7 +129,8 @@ describe("dialogs and notices in the app", () => {
     const box = await d.boundingBox();
     expect(tb.x - box.x).toBeLessThan(40); // the start slot is at the left end
     expect(cb.x - (tb.x + tb.width)).toBeGreaterThan(40); // free space between it and the others
-    expect(await focusedIs(d.getByRole("textbox").first())).toBe(true);
+    // the first control is the database type (source-screens "The Connect dialog offers a database type")
+    expect(await focusedIs(d.getByRole("radiogroup", { name: "Type" }).getByRole("radio", { name: "PostgreSQL" }))).toBe(true);
     expect(await d.getByRole("textbox", { name: "Key" }).count()).toBe(0);
     // pristine: the scrim closes, focus is back on the opener at once
     await clickScrim(page);

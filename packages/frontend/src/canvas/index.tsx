@@ -37,7 +37,7 @@ export interface DashboardCanvasProps {
   scopeId?: string | undefined;
   /** A click on a card, Show query or Edit reports the widget; a click on the empty canvas or Esc reports `undefined`: one selection, one chip. */
   onScope?: (widgetId: string | undefined) => void;
-  /** The widget a hovered summary row of the chat stands for: highlighted while the pointer is on the row. */
+  /** The widget a summary row of the chat stands for while the pointer or keyboard focus is in the row: it is in `peek` (no wash). */
   hoverId?: string | undefined;
   /** Widgets a chat turn added or replaced: each is washed once it shows its data. A new object is a new turn. */
   washed?: { ids: string[] } | undefined;
@@ -134,10 +134,6 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   useEffect(() => {
     if (washed) bump(washed.ids);
   }, [washed]);
-  // the wash of a hovered summary row is held while the pointer stays and fades when it leaves
-  useEffect(() => {
-    if (hoverId) bump([hoverId]);
-  }, [hoverId]);
   // the inspector stays mounted, inert, while it leaves, and shows what it showed
   const panel = usePresence<HTMLDivElement>(!!(selected && selection));
   const lastPanel = useRef<{ selected: Widget; selection: NonNullable<Selection> }>(undefined);
@@ -274,7 +270,7 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
               style={placement(w)}
               selected={selection?.widgetId === w.id}
               marked={marked === w.id}
-              held={hoverId === w.id}
+              peek={hoverId === w.id}
               tab={selection?.tab}
               {...(jobs && isAlertable(w) && { bell: bellOf((alerts.list ?? []).filter((a) => a.widgetId === w.id)) })}
               onOpen={(kind) => open(w, kind)}
@@ -369,7 +365,7 @@ function WidgetFrame({
   style,
   selected,
   marked,
-  held,
+  peek,
   tab,
   bell,
   renderBody,
@@ -392,8 +388,8 @@ function WidgetFrame({
   selected: boolean;
   /** This widget is the selected one: the chip shows it, the chat is limited to it and the inspector (when open) is on it. */
   marked: boolean;
-  /** A summary row of the chat that stands for this widget is hovered. */
-  held: boolean;
+  /** A summary row of the chat that stands for this widget has the pointer or keyboard focus. */
+  peek: boolean;
   tab: InspectorTab | undefined;
   /** The AlertBell (the widget has an alert): its state and label. */
   bell?: { state: "ok" | "triggered" | "error"; label: string } | undefined;
@@ -439,7 +435,7 @@ function WidgetFrame({
       </>
     ) : undefined;
   const enter = useEnter(!!body && (shell === "ready" || shell === "low_confidence"));
-  const wash = useHighlight(highlight, enter !== undefined, held);
+  const wash = useHighlight(highlight, enter !== undefined);
   return (
     <section aria-label={title} style={style} className="widget" data-widget-id={widget.id} onClick={(e) => !(e.target as Element).closest(INTERACTIVE) && onSelect()}>
       <WidgetShell
@@ -454,6 +450,7 @@ function WidgetFrame({
         canEdit={editor}
         editLabel={`Edit ${title}`}
         selected={marked}
+        peek={peek}
         editPressed={selected && tab === "edit"}
         {...(bell && { showAlert: true, alertBell: { ...bell, pressed: selected && tab === "alerts", onClick: () => onOpen("alerts") } })}
         onShowQuery={() => onOpen("query")}

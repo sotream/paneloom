@@ -29,24 +29,33 @@ export const Pages: Story = {
   ),
 };
 
-/** The Dashboards page with no source: the action becomes "Add your data" and goes to Sources. A person who cannot act sees the heading and a line and no button. */
-export const NoSourceAndNoRole: Story = {
+/** Figma `page=dashboards-no-data`: an editor who is not an admin, with no source. The `database` tile and no button: only an admin can add a source. */
+export const DashboardsNoData: Story = {
+  name: "Dashboards no data",
   render: () => (
-    <Stack>
-      <EmptyState icon={<LayoutGridIcon />} heading="Add your data" actions={<Button variant="primary">Add your data</Button>}>
-        Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database.
-      </EmptyState>
-      <EmptyState icon={<DatabaseIcon />} heading="No data source yet">
-        Ask an admin to connect one.
-      </EmptyState>
-    </Stack>
+    <EmptyState icon={<DatabaseIcon />} heading="No data yet">
+      Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here.
+    </EmptyState>
   ),
 };
 
-/** No `icon`: no tile. The first-run Sources page shows the animated P above it instead. */
-export const WithoutIcon: Story = {
+/** Figma `page=dashboards-viewer`: a viewer. The `layout-grid` tile and no button. */
+export const DashboardsViewer: Story = {
+  name: "Dashboards viewer",
   render: () => (
-    <EmptyState heading="No sources yet">Ask an admin to connect a database or upload a CSV file.</EmptyState>
+    <EmptyState icon={<LayoutGridIcon />} heading="No dashboards yet">
+      Dashboards your team creates will appear here.
+    </EmptyState>
+  ),
+};
+
+/** Figma `page=sources-no-access`: a person who is not an admin. The `database` tile, no button and no animated P (that is the admin's first run only). */
+export const SourcesNoAccess: Story = {
+  name: "Sources no access",
+  render: () => (
+    <EmptyState icon={<DatabaseIcon />} heading="No sources yet">
+      Ask an admin to connect a database or upload a CSV file.
+    </EmptyState>
   ),
 };
 

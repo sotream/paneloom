@@ -335,3 +335,31 @@ describe("tabs and the General tab", () => {
     expect(window.localStorage.getItem("paneloom.theme")).toBeNull();
   });
 });
+
+describe("Data & privacy by role (settings-redact-role)", () => {
+  const as = (role: string, body: unknown) => {
+    const api = setup(body);
+    api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role, label: "Pat" } } });
+    return api;
+  };
+  const BELOW = { ...SET, redactColumns: undefined }; // the answer below admin has no key (dropped in JSON)
+
+  for (const role of ["viewer", "editor"])
+    it(`a ${role} sees only "Where your data goes": no hidden columns, no switches, no textarea`, async () => {
+      renderApp(as(role, BELOW), { hash: "#/settings/data-privacy" });
+      expect(await screen.findByRole("heading", { name: "Where your data goes" })).toBeTruthy();
+      expect(screen.getByText("Sample values: not sent")).toBeTruthy();
+      expect(screen.getByText("Category values: sent")).toBeTruthy();
+      expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Where your data goes"]);
+      expect(screen.queryByText(/Hidden columns/)).toBeNull();
+      expect(screen.queryByRole("switch")).toBeNull();
+      expect(screen.queryByRole("textbox")).toBeNull();
+      expect(screen.queryByRole("button", { name: "Save hidden columns" })).toBeNull();
+    });
+
+  it("an admin still sees the switches and the hidden columns from the answer", async () => {
+    renderApp(as("admin", { ...SET, redactColumns: ["email", "leads.name"] }), { hash: "#/settings/data-privacy" });
+    expect(((await screen.findByRole("textbox", { name: "Columns to hide" })) as HTMLTextAreaElement).value).toBe("email\nleads.name");
+    expect(screen.getAllByRole("switch")).toHaveLength(2);
+  });
+});
