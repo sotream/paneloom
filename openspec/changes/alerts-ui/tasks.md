@@ -38,7 +38,7 @@ Group 3 is one pull request that the designer reviews (owner decision a). Each o
 - [x] 4.4 The Alerts page and the Reports page with sorting, the rows, `EmptyState` `page=alerts`, and the report dialog (new and edit; Preview email on a click)
 - [x] 4.5 Settings · Webhooks: the list for editors and admins; for admins Add webhook, the secret dialog, Rename, Change URL, Rotate secret, Send test and Delete with the `webhook_in_use` refusal
 - [x] 4.6 Focus, keyboard and live regions as design decision 9 says; the narrow layouts of decision 10
-- [ ] 4.7 `pnpm check`, then the tester browser suites with `A11Y_BROWSER` through `heavy.sh` (they skip silently without it)
+- [x] 4.7 `pnpm check`, then the tester browser suites with `A11Y_BROWSER` through `heavy.sh` (they skip silently without it)
 
 ## 5. Tests (tester agent, from the specs)
 
