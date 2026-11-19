@@ -341,7 +341,8 @@ async function settingsBody(deps: ApiDeps, actor: Actor | null) {
   const egress = describeEgress(deps.provider, { includeSamples: s.includeSamples, categoryValues: s.categoryValues });
   return {
     includeSamples: s.includeSamples,
-    redactColumns: s.redactColumns,
+    // the hidden-column list names what an admin chose to hide: an admin only (settings-redact-role); redaction itself is unchanged
+    ...(actor && rank(actor.role) >= rank("admin") ? { redactColumns: s.redactColumns } : {}),
     categoryValues: s.categoryValues,
     model: {
       provider: egress.provider,

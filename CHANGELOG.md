@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Hidden columns are an admin's (`settings-redact-role`)
+
+- **Changed:** `GET /api/v1/settings` and the `PUT` answer carry `redactColumns` for an `admin` only; for an `editor` or a `viewer` (also an API token of that role) the key is absent. The columns stay hidden for everyone as before.
+- **Changed:** Settings -> Data & privacy shows a non-admin only "Where your data goes"; the read-only "Your settings" section with the hidden-column list is gone.
+- **Added:** `settings-redact-role.integration.test.ts` in `packages/backend/test`.
+
 ### Read-only fields for the alert screens (`alerts-ui` group 2)
 
 - **Added:** the alert view has `failedChecks`, `dashboardTitle` and `widget { title, component, display }`; the report view has `dashboardTitle`, `cards` and `lastRun` (the newest scheduled run with its card counts and `skipReason`); a webhook destination has `usedBy { alerts, reports }`, counted over the jobs the caller can see at `edit`; `409 webhook_in_use` also names its `jobs` (`id`, `kind`, `name`); `GET` and `PUT /settings` carry `jobs` (what the server can send) for editors and admins. All are read from the store: no new route, no write, no migration, no source statement.
