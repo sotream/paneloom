@@ -11,7 +11,7 @@ import { withClient } from "./helpers.js";
 /* eslint-disable @typescript-eslint/no-explicit-any -- parsed response bodies of the API */
 // per-resource-access 1g (task 1.10, the reproducing tests of the threat model): the IDOR table over the route table, the order-of-checks oracle,
 // escalation, a stale grant, the token principal, the static token and admin. `restricted` and the grants are set through SQL, so this file does not
-// depend on the access PATCH routes (slice 1e-b); their rows are in the table and apply when the routes are registered.
+// depend on the access PATCH routes (slice 1e-b).
 // Covered by the files of earlier slices, named in docs/threat-model.md: the pages of lists (resource-access-lists-jobs), job creation by a view holder
 // (resource-access-lists-jobs, "creation"), the owner, own-grant and group-of-the-caller rules (resource-access-grants, resource-access-people).
 
@@ -44,7 +44,7 @@ async function registeredRoutes(): Promise<string[]> {
 // What a caller needs. `view`, `edit`, `manage`: a level on the dashboard (or on the job's dashboard); `use`: the source grant; `admin`: the role
 // floor is above every grant, so an editor is `forbidden` whatever the row; `global`: no resource of this change.
 type Need = "view" | "edit" | "manage" | "use" | "admin" | "global";
-type Row = { need: Need; path: (w: World) => string; body?: unknown; /** the route is not on main until its slice lands */ later?: true };
+type Row = { need: Need; path: (w: World) => string; body?: unknown;  };
 type World = { dash: string; src: string; widget: string; grant: string; alert: string; report: string };
 const P = "/api/v1";
 const g = { principal: { kind: "group", id: "ops" }, level: "view" };
@@ -65,7 +65,7 @@ const ROWS: Record<string, Row> = {
   [`GET ${P}/dashboards/:id/grants`]: { need: "manage", path: (w) => `/dashboards/${w.dash}/grants` },
   [`POST ${P}/dashboards/:id/grants`]: { need: "manage", path: (w) => `/dashboards/${w.dash}/grants`, body: g },
   [`DELETE ${P}/dashboards/:id/grants/:grantId`]: { need: "manage", path: (w) => `/dashboards/${w.dash}/grants/${w.grant}` },
-  [`PATCH ${P}/dashboards/:id/access`]: { need: "manage", path: (w) => `/dashboards/${w.dash}/access`, body: { mode: "open" }, later: true },
+  [`PATCH ${P}/dashboards/:id/access`]: { need: "manage", path: (w) => `/dashboards/${w.dash}/access`, body: { mode: "open" } },
   [`GET ${P}/sources/:id`]: { need: "use", path: (w) => `/sources/${w.src}` },
   [`GET ${P}/sources/:id/schema`]: { need: "use", path: (w) => `/sources/${w.src}/schema` },
   [`GET ${P}/sources/:id/suggestions`]: { need: "use", path: (w) => `/sources/${w.src}/suggestions` },
@@ -76,7 +76,7 @@ const ROWS: Record<string, Row> = {
   [`GET ${P}/sources/:id/grants`]: { need: "admin", path: (w) => `/sources/${w.src}/grants` },
   [`POST ${P}/sources/:id/grants`]: { need: "admin", path: (w) => `/sources/${w.src}/grants`, body: { ...g, level: "use" } },
   [`DELETE ${P}/sources/:id/grants/:grantId`]: { need: "admin", path: (w) => `/sources/${w.src}/grants/${w.grant}` },
-  [`PATCH ${P}/sources/:id/access`]: { need: "admin", path: (w) => `/sources/${w.src}/access`, body: { mode: "open" }, later: true },
+  [`PATCH ${P}/sources/:id/access`]: { need: "admin", path: (w) => `/sources/${w.src}/access`, body: { mode: "open" } },
   [`GET ${P}/alerts/:id`]: { need: "edit", path: (w) => `/alerts/${w.alert}` },
   [`PATCH ${P}/alerts/:id`]: { need: "edit", path: (w) => `/alerts/${w.alert}`, body: { name: "x" } },
   [`DELETE ${P}/alerts/:id`]: { need: "edit", path: (w) => `/alerts/${w.alert}` },
@@ -106,7 +106,7 @@ let adminTok: Who;
 let w: World; // the restricted dashboard and source, and a job of each kind
 let unknownW: World; // the same shape with ids that do not exist
 let openSrc: string;
-// the rows of routes that main registers; the "later" rows join when their slice lands (a test of the table, not of the route, names them)
+// the registered routes, from the Fastify table
 let registered: string[] = [];
 const rowsOf = () => Object.entries(ROWS).filter(([k]) => registered.includes(k));
 
@@ -163,11 +163,11 @@ afterAll(async () => {
 });
 
 describe("the IDOR table is complete", () => {
-  it("has a row for every registered route that has an :id, and no row for a route that is neither registered nor marked as later", async () => {
+  it("has a row for every registered route that has an :id, and no row for a route that is not registered", async () => {
     const routes = (await registeredRoutes()).filter((r) => r.includes(":id") && !r.startsWith("HEAD "));
     expect(routes.length).toBeGreaterThan(30);
     expect(routes.filter((r) => !(r in ROWS))).toEqual([]);
-    expect(Object.entries(ROWS).filter(([k, r]) => !r.later && !registered.includes(k)).map(([k]) => k)).toEqual([]);
+    expect(Object.keys(ROWS).filter((k) => !registered.includes(k))).toEqual([]);
   });
 });
 
@@ -265,6 +265,45 @@ describe("a deleted grant is effective on the next request", () => {
     expect((await as(t, "GET", `/dashboards/${w.dash}`)).status).toBe(200);
     expect((await svc.api("DELETE", `${P}/dashboards/${w.dash}/grants/${made.body.id}`)).status).toBe(204);
     expect(isHidden(await as(t, "GET", `/dashboards/${w.dash}`))).toBe(true);
+  });
+});
+
+describe("the access PATCH routes", () => {
+  const mode = async (table: string, id: string) => (await sql(`SELECT access FROM ${table} WHERE id = $1`, [id])).rows[0].access as string;
+  it("a closed body: an unknown key, a wrong mode, no mode, restrictDashboards on a dashboard, a non-object are 400 and store nothing", async () => {
+    const m = await mint("editor");
+    const mine = (await svc.api("POST", `${P}/dashboards`, { sourceId: openSrc, dashboard: D }, { token: m.token })).body.id as string;
+    const before = (await sql("SELECT count(*)::int AS n FROM audit WHERE kind = 'access'")).rows[0].n;
+    const bad: unknown[] = [{ mode: "open", extra: 1 }, { mode: "closed" }, {}, { mode: "restricted", restrictDashboards: true }, { mode: 1 }, [], null];
+    for (const b of bad) {
+      expect((await as(m, "PATCH", `/dashboards/${mine}/access`, b)).status, JSON.stringify(b)).toBe(400);
+    }
+    for (const b of [{ mode: "open", extra: 1 }, { mode: "closed" }, {}, { mode: "restricted", restrictDashboards: "yes" }, { mode: 1 }, [], null])
+      expect((await as(null, "PATCH", `/sources/${openSrc}/access`, b)).status, JSON.stringify(b)).toBe(400);
+    expect(await mode("dashboards", mine)).toBe("open");
+    expect(await mode("sources", openSrc)).toBe("open");
+    expect((await sql("SELECT count(*)::int AS n FROM audit WHERE kind = 'access'")).rows[0].n).toBe(before);
+  });
+  it("the owner and a manage holder change a dashboard's mode; an edit holder, a viewer role and a no-grant caller cannot; a non-admin never changes a source", async () => {
+    const m = await mint("editor");
+    const mine = (await svc.api("POST", `${P}/dashboards`, { sourceId: openSrc, dashboard: D }, { token: m.token })).body.id as string;
+    expect((await as(m, "PATCH", `/dashboards/${mine}/access`, { mode: "restricted" })).status).toBe(200);
+    expect(await mode("dashboards", mine)).toBe("restricted");
+    const mgr = await mint("editor");
+    await level(mine, mgr, "manage");
+    expect((await as(mgr, "PATCH", `/dashboards/${mine}/access`, { mode: "open" })).status).toBe(200);
+    await sql("UPDATE dashboards SET access = 'restricted' WHERE id = $1", [mine]);
+    const ed = await mint("editor");
+    await level(mine, ed, "edit");
+    expect(isLow(await as(ed, "PATCH", `/dashboards/${mine}/access`, { mode: "open" }))).toBe(true);
+    expect(isHidden(await as(nobody, "PATCH", `/dashboards/${mine}/access`, { mode: "open" }))).toBe(true);
+    const v = await mint("viewer");
+    await level(mine, v, "manage");
+    expect(isLow(await as(v, "PATCH", `/dashboards/${mine}/access`, { mode: "open" }))).toBe(true);
+    expect(await mode("dashboards", mine)).toBe("restricted");
+    // a source's mode is admin only, whatever the caller's grants or ownership
+    for (const who of [mgr, m, viewer]) expect(isLow(await as(who, "PATCH", `/sources/${w.src}/access`, { mode: "open" }))).toBe(true);
+    expect(await mode("sources", w.src)).toBe("restricted");
   });
 });
 
