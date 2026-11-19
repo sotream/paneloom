@@ -125,7 +125,7 @@ export const operations: Doc = {
     post: { summary: "Generate a dashboard from a request", body: ["sourceId", "request", "priorClarifications?"], codes: [200, 400, 404, 413, 415, 502, ...err] },
   },
   "/api/v1/dashboards/{id}/grants": {
-    get: { summary: "Editor with manage on the dashboard: { mode, grants: [{ id, principal: { kind, id, label }, level, createdAt, createdBy: { label } }] }", codes: [200, 403, 404, ...err] },
+    get: { summary: "Editor with manage on the dashboard: { mode, grants: [{ id, principal: { kind, id, label }, level, effectiveLevel, createdAt, createdBy: { label } }] }; effectiveLevel is the level after the role ceiling, null when the grant gives nothing", codes: [200, 403, 404, ...err] },
     post: { summary: "Editor with manage: grant principal { kind user, group or token, id } the level view, edit or manage; 201, or 200 when it changed the principal's existing grant; 403 for one's own grant or a level above one's own", body: ["principal", "level"], codes: [200, 201, 400, 403, 404, 413, 415, ...err] },
   },
   "/api/v1/dashboards/{id}/grants/{grantId}": { delete: { summary: "Editor with manage: revoke a grant; 404 grant_not_found for a grant of another dashboard, 403 for one's own grant or the owner's", codes: [204, 403, 404, ...err] } },
@@ -140,7 +140,7 @@ export const operations: Doc = {
   "/api/v1/sources/{id}/access": {
     patch: { summary: "Admin: set the source open or restricted; restricted is 409 dashboards_open with { dashboards: [{ id, title, jobs }], jobs } while a dashboard of it is open, unless restrictDashboards is true, which restricts them in the same transaction (one audit entry each)", body: ["mode", "restrictDashboards?"], codes: [200, 400, 403, 404, 409, 413, 415, ...err] },
   },
-  "/api/v1/people": { get: { summary: "Editor: people who signed in, as { people: [{ id, label }] } (at most 20, label contains q; never an email address)", query: ["q?"], codes: [200, 400, 403, ...err] } },
+  "/api/v1/people": { get: { summary: "Editor: people who signed in, as { people: [{ id, label, role }] } (at most 20, label contains q; role is viewer, editor, admin or null; never an email address)", query: ["q?"], codes: [200, 400, 403, ...err] } },
   "/api/v1/runs": { get: { summary: "Read the audit log", query: ["limit?", "before?", "dashboardId?", "kind?"], codes: [200, 400, ...err] } },
   "/api/v1/openapi.json": { get: { summary: "This document", codes: [200] } },
 };
