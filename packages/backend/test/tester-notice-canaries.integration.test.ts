@@ -7,6 +7,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { admin, createFixtures, SRC_URL, startService, type Service } from "./api-harness.js";
 import { makeCert } from "./certs.js";
+import { freePort } from "./helpers.js";
 import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
 
 /*
@@ -27,6 +28,7 @@ let answer: { status: number; body: string; headers: Record<string, string> } = 
 const received: string[] = [];
 let sourceId = "";
 let dashId = "";
+let metricsPort = 0;
 const SRC = new URL(SRC_URL);
 const SRC_ADDR = `${SRC.hostname}:${SRC.port}`;
 const Q = (o: Record<string, unknown>) => ({ source: "shop", table: "notes", measures: [], dimensions: [], filters: [], orderBy: [], limit: 1, ...o });
@@ -65,7 +67,9 @@ beforeAll(async () => {
   await new Promise<void>((r) => hooks.listen(0, "127.0.0.1", r));
   hookPort = (hooks.address() as AddressInfo).port;
   smtp = await fakeSmtp({ mode: "none" });
+  metricsPort = await freePort();
   s = await startService({
+    METRICS_PORT: String(metricsPort),
     SMTP_HOST: "localhost", SMTP_PORT: String(smtp.port), SMTP_TLS: "none", SMTP_FROM: "alerts@example.test", SMTP_ALLOWED_DOMAINS: "example.test",
     WEBHOOK_ALLOWED_HOSTS: `localhost:${hookPort}`, WEBHOOK_ALLOWED_NETWORKS: "127.0.0.0/8,::1", NODE_EXTRA_CA_CERTS: caFile,
     RATE_LIMIT_JOB_ACTIONS: "0", SCHEDULER_ENABLED: "false",
@@ -166,7 +170,10 @@ describe("webhook-channel: the answer is not echoed", () => {
       clean("destination", JSON.stringify((await s.api("GET", `/api/v1/webhooks/${w.body.id}`)).body), echo);
       clean("audit", await auditText(), echo);
       clean("log", s.proc.stdout().slice(mark), echo);
-      clean("metrics", JSON.stringify((await s.api("GET", "/metrics")).body ?? ""), echo);
+      // GET /metrics is served on METRICS_PORT only (docs/operations.md); the main port never serves it
+      const metrics = await (await fetch(`http://127.0.0.1:${metricsPort}/metrics`)).text();
+      expect(metrics, "the metrics were read").toMatch(/^paneloom_/m);
+      clean("metrics", metrics, echo);
     } finally {
       answer = { status: 204, body: "", headers: {} };
     }
