@@ -132,11 +132,12 @@ describe("sources-api: GET and PUT /settings carry jobs for editors and admins",
     }
   });
 
-  it("A viewer token: the existing body, without jobs", async () => {
+  it("A viewer token: the existing body without jobs, and (settings-redact-role) without redactColumns", async () => {
     const v = await s.api("GET", "/api/v1/settings", undefined, as("viewer"));
     expect(v.status).toBe(200);
     expect(v.body).not.toHaveProperty("jobs");
-    for (const k of ["includeSamples", "redactColumns", "categoryValues", "model"]) expect(v.body, k).toHaveProperty(k);
+    expect(v.body).not.toHaveProperty("redactColumns");
+    for (const k of ["includeSamples", "categoryValues", "model"]) expect(v.body, k).toHaveProperty(k);
   });
 
   it("a group-mapped viewer gets no jobs; a group-mapped editor gets them", async () => {
@@ -165,6 +166,65 @@ describe("sources-api: GET and PUT /settings carry jobs for editors and admins",
     const a = await s.api("PUT", "/api/v1/settings", body, as("admin"));
     expect(a.status).toBe(200);
     expect(a.body.jobs).toEqual(JOBS());
+  });
+});
+
+describe("settings-redact-role: the hidden columns go to an admin only", () => {
+  // a marker no other part of the body can hold, so "without the text" is meaningful
+  const MARK = "pt_hidden_marker";
+  const put = async (redactColumns: string[], auth: Any = {}) => {
+    const cur = (await s.api("GET", "/api/v1/settings")).body;
+    return s.api("PUT", "/api/v1/settings", { includeSamples: cur.includeSamples, redactColumns }, auth);
+  };
+  beforeAll(async () => {
+    expect((await put([MARK, "leads.name"])).status).toBe(200);
+  });
+  afterAll(async () => {
+    await put([]);
+  });
+
+  it("An admin reads the list (static, admin token and a group-mapped admin); an editor and a viewer, by token or by group, get no key and no text of it; the other keys are the admin's", async () => {
+    const admins = [{}, as("admin"), person("pt-plat", ["platform"])];
+    const adminBody = (await s.api("GET", "/api/v1/settings")).body;
+    for (const a of admins) {
+      const r = await s.api("GET", "/api/v1/settings", undefined, a);
+      expect(r.status).toBe(200);
+      expect(r.body.redactColumns).toEqual([MARK, "leads.name"]);
+    }
+    const others: [string, Any, boolean][] = [["editor token", as("E"), true], ["viewer token", as("viewer"), false], ["group-mapped editor", person("pt-an", ["analytics"]), true], ["group-mapped viewer", person("pt-en", ["eng"]), false]];
+    for (const [who, auth, jobs] of others) {
+      const r = await s.api("GET", "/api/v1/settings", undefined, auth);
+      expect(r.status, who).toBe(200);
+      expect(r.body, who).not.toHaveProperty("redactColumns");
+      const text = JSON.stringify(r.body);
+      expect(text, who).not.toContain(MARK);
+      expect(text, who).not.toContain("leads.name");
+      const want = Object.keys(adminBody).filter((k) => k !== "redactColumns" && (jobs || k !== "jobs")).sort();
+      expect(Object.keys(r.body).sort(), `${who}: the admin's other keys`).toEqual(want);
+      for (const k of want) expect(r.body[k], `${who}: ${k}`).toEqual(adminBody[k]);
+    }
+  });
+
+  it("The PUT answer: the admin's 200 has the list it set; an editor's and a viewer's PUT (token or group) are 403 and change nothing", async () => {
+    const a = await put([MARK, "leads.stage"], as("admin"));
+    expect(a.status).toBe(200);
+    expect(a.body.redactColumns).toEqual([MARK, "leads.stage"]);
+    for (const auth of [as("E"), as("viewer"), person("pt-an2", ["analytics"]), person("pt-en2", ["eng"])]) {
+      const r = await put(["x"], auth);
+      expect([r.status, r.body]).toEqual([403, { error: "forbidden" }]);
+    }
+    expect((await s.api("GET", "/api/v1/settings")).body.redactColumns, "unchanged").toEqual([MARK, "leads.stage"]);
+    expect((await put([MARK, "leads.name"])).status).toBe(200);
+  });
+
+  it("Still hidden: a viewer reading the schema does not get leads.name as a plain column", async () => {
+    const r = await s.api("GET", `/api/v1/sources/${sourceId}/schema`, undefined, as("viewer"));
+    expect(r.status).toBe(200);
+    const leads = ((r.body.tables ?? r.body.schema?.tables ?? []) as Any[]).find((t) => t.name === "leads");
+    expect(leads, "the leads table").toBeDefined();
+    const col = (leads.columns as Any[]).find((c) => c.name === "name");
+    // hidden: left out, or marked; never a plain column
+    expect(col === undefined || col.hidden === true || col.redacted === true || col.type === "hidden", JSON.stringify(col)).toBe(true);
   });
 });
 
