@@ -52,7 +52,7 @@ command -v jq >/dev/null || fail "jq is required"
 psql_() { docker exec -i "$pg" psql -U paneloom -v ON_ERROR_STOP=1 -q "$@"; }
 free_port() { node -e 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{console.log(s.address().port);s.close()})'; }
 
-docker run -d --name "$pg" -p 127.0.0.1::5432 \
+docker run -d --rm --name "$pg" -p 127.0.0.1::5432 \
   -e POSTGRES_USER=paneloom -e POSTGRES_PASSWORD=restore-test-password -e POSTGRES_DB=paneloom \
   "$postgres_image" >/dev/null || fail "start postgres"
 ready=""
