@@ -4,7 +4,7 @@ import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import {
   AlertBell, AlertItem, AlertRow, AlertsPanel, BellIcon, Button, DayPicker, Dialog, DialogBody, DialogFooter, Disclosure, EmptyState, JobState, JobTable, MailIcon, Menu, MenuItem,
-  PauseIcon, PlayIcon, RECIPIENT_MESSAGES, RecipientsField, ReportRow, SendIcon, TokenValue, WebhookIcon, WebhookRow, WidgetShell, addRecipients, isPlainAddress, toggleDay,
+  PauseIcon, PlayIcon, RECIPIENT_MESSAGES, RecipientsField, ReportRow, SendIcon, TokenValue, sendsToWords, WebhookIcon, WebhookRow, WidgetShell, addRecipients, isPlainAddress, toggleDay,
 } from "../src/index.js";
 import { readStyle } from "./helpers.js";
 
@@ -188,6 +188,21 @@ describe("AlertItem and AlertsPanel", () => {
     expect(item.textContent).toBe("Error Revenue dropped Below 5,000 · every hour · 3 addresses Couldn't check: Source unreachable");
   });
 
+  it("' (n×)' follows the error text only when more than one check in a row failed", () => {
+    const { rerender } = render(<ul><AlertItem state="error" name="a" rule="r" detail="Source unreachable" failedChecks={1} /></ul>);
+    expect(document.querySelector(".pl-alert-item__detail")!.textContent).toBe("Couldn't check: Source unreachable");
+    rerender(<ul><AlertItem state="error" name="a" rule="r" detail="Source unreachable" failedChecks={3} /></ul>);
+    expect(document.querySelector(".pl-alert-item__detail")!.textContent).toBe("Couldn't check: Source unreachable (3×)");
+  });
+
+  it("a paused item shows its reason on line 3; a manual pause has no line 3", () => {
+    const { rerender } = render(<ul><AlertItem state="paused" name="a" rule="r" detail="Creator's token revoked" /></ul>);
+    expect(screen.getByRole("button").textContent).toBe("Paused a r Creator's token revoked");
+    rerender(<ul><AlertItem state="paused" name="a" rule="r" /></ul>);
+    expect(document.querySelector(".pl-alert-item__detail")).toBeNull();
+    expect(screen.getByRole("button").textContent).toBe("Paused a r");
+  });
+
   it("the item opens the form, and its ⋯ is outside the item's button", async () => {
     const onOpen = vi.fn();
     render(<ul><AlertItem state="ok" name="Orders below 100" rule="r" detail="d" onOpen={onOpen} menu={<Menu label="Alert actions"><MenuItem>Run now</MenuItem></Menu>} /></ul>);
@@ -225,6 +240,18 @@ describe("AlertItem and AlertsPanel", () => {
 });
 
 describe("the list rows", () => {
+  it("Sends to in words", () => {
+    expect([[1, 0], [2, 0], [0, 1], [0, 2], [2, 1]].map(([emails, webhooks]) => sendsToWords({ emails: emails!, webhooks: webhooks! }))).toEqual(["1 address", "2 addresses", "1 webhook", "2 webhooks", "2 addresses and 1 webhook"]);
+  });
+
+  it("a row with two addresses and one destination is named '2 addresses and 1 webhook'", () => {
+    render(<JobTable label="Alerts" header={<AlertRow header />}><AlertRow state="ok" name="n" context="c" href="#" condition="x" lastValue={{ primary: "1" }} checks="Every 1 day" sendsTo={{ emails: 2, webhooks: 1 }} /></JobTable>);
+    const cell = document.querySelector(".pl-jobs__sends")!;
+    expect(cell.querySelectorAll("svg")).toHaveLength(2);
+    expect(cell.querySelector(".pl-jobs__sr")!.textContent).toBe("2 addresses and 1 webhook");
+    expect([...cell.querySelectorAll("[aria-hidden='true']:not(svg)")].map((n) => n.textContent)).toEqual(["2", "1"]);
+  });
+
   it("an AlertRow header and two rows form a table with column headers; the name holds the link; the ⋯ is outside it", () => {
     const row = (name: string) => (
       <AlertRow state="ok" name={name} context="Shop sales · Orders today" href={`#/a/${name}`} condition="Orders today < 100" lastValue={{ primary: "1,240", secondary: "checked 4 min ago" }} checks="Every 15 min" sendsTo={{ emails: 2, webhooks: 0 }} menu={<Menu label={`Actions for ${name}`}><MenuItem>Run now</MenuItem></Menu>} />
