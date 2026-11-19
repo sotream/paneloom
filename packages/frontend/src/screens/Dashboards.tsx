@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DashboardCard, EmptyState, LayoutGridIcon, LinkIcon, TrashIcon } from "@paneloom/design-system";
+import { DashboardCard, DatabaseIcon, EmptyState, LayoutGridIcon, LinkIcon, TrashIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useCopyLink } from "../copy.js";
@@ -140,7 +140,7 @@ function EmptyDashboards({ editor, admin, hasSources }: { editor: boolean; admin
   // only an admin can add a source: an editor is told to ask, with no button
   if (!hasSources && !admin)
     return (
-      <EmptyState icon={<LayoutGridIcon />} heading="No data yet">
+      <EmptyState icon={<DatabaseIcon />} heading="No data yet">
         Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here.
       </EmptyState>
     );

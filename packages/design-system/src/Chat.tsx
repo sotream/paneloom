@@ -93,7 +93,8 @@ export function ChatSteps({ steps }: { steps: readonly ChatStep[] }) {
 
 export type ChatChangeRow = { id: string; title: string; action: string };
 
-/** The summary of a turn: one row per widget changed, by title. Hovering a row (or focusing it) reports its widget so the canvas can highlight it. */
+/** The summary of a turn: one row per widget changed, by title. Hovering a row (or focusing it) reports its widget so the canvas can show it in `peek`. */
+// interim: waiting for the designer (focus peeks as hover does; Figma draws the pointer only)
 export function ChatSummary({ rows, onHover }: { rows: readonly ChatChangeRow[]; onHover?: (id: string | undefined) => void }) {
   return (
     <ul className="pl-summary pl-t-caption" aria-label="Changes">

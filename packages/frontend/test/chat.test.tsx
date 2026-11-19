@@ -466,19 +466,31 @@ describe("the selected widget", () => {
     expect(within(panel()).queryByText("Leads", { selector: ".pl-chip__title" })).toBeNull();
   });
 
-  it("hovering a summary row highlights that widget while the pointer is on it", async () => {
+  it("hovering or focusing a summary row puts that widget in peek, never the wash; leaving removes it", async () => {
     const { user } = await built();
     const row = within(panel()).getByText("Leads by stage", { selector: ".pl-summary__title" }).closest("li")!;
-    const wash = () => screen.getByRole("region", { name: "Leads by stage" }).querySelector<HTMLElement>(".pl-shell__wash");
+    const region = () => screen.getByRole("region", { name: "Leads by stage" });
+    const shell = () => region().querySelector<HTMLElement>(".pl-shell")!;
+    const wash = () => region().querySelector<HTMLElement>(".pl-shell__wash");
     await waitFor(() => expect(wash()?.getAttribute("data-phase")).toBe("in"));
     // the turn's own wash ends first
     for (const type of ["animationend", "webkitAnimationEnd"]) fireEvent(wash()!, new Event(type, { bubbles: true }));
+    // held HIGHLIGHT_HOLD_MS (1200 ms, real timers here), then out
+    await waitFor(() => expect(wash()?.getAttribute("data-phase")).toBe("out"), { timeout: 3000 });
     for (const type of ["animationend", "webkitAnimationEnd"]) fireEvent(wash() ?? document.body, new Event(type, { bubbles: true }));
+    await waitFor(() => expect(wash()).toBeNull());
+    expect(shell().classList.contains("pl-shell--peek")).toBe(false);
     await user.hover(row);
-    await waitFor(() => expect(wash()?.getAttribute("data-phase")).toBe("in"));
-    for (const type of ["animationend", "webkitAnimationEnd"]) fireEvent(wash()!, new Event(type, { bubbles: true }));
+    expect(shell().classList.contains("pl-shell--peek")).toBe(true);
+    expect(wash()).toBeNull();
     await user.unhover(row);
-    await waitFor(() => expect(wash()?.getAttribute("data-phase")).toBe("out"));
+    expect(shell().classList.contains("pl-shell--peek")).toBe(false);
+    act(() => row.focus());
+    expect(shell().classList.contains("pl-shell--peek")).toBe(true);
+    expect(document.activeElement).toBe(row);
+    expect(wash()).toBeNull();
+    act(() => row.blur());
+    expect(shell().classList.contains("pl-shell--peek")).toBe(false);
   });
 
   it("'Change' on an assumption of the Query tab puts its sentence in the box and scopes the widget", async () => {
