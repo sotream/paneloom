@@ -22,10 +22,10 @@ export function AlertItem({ state, name, rule, detail, onOpen, menu }: AlertItem
     <li className="pl-alert-item" data-state={state}>
       <button type="button" className="pl-alert-item__open" onClick={onOpen}>
         <span className="pl-alert-item__head">
-          <JobState state={state} />
+          <JobState state={state} />{" "}
           <span className="pl-alert-item__name pl-t-body-strong">{name}</span>
-        </span>
-        <span className="pl-alert-item__rule pl-t-label">{rule}</span>
+        </span>{" "}
+        <span className="pl-alert-item__rule pl-t-label">{rule}</span>{" "}
         <span className="pl-alert-item__detail pl-t-label">{state === "error" ? `Couldn't check: ${detail}` : detail}</span>
       </button>
       {menu && <span className="pl-alert-item__menu">{menu}</span>}
@@ -98,6 +98,7 @@ export function AlertsPanel(p: AlertsPanelProps) {
         </Button>
         <h3 className="pl-alerts-panel__title pl-t-title">
           {edit && p.state && <JobState state={p.state} />}
+          {edit && p.state && " "}
           <span>{edit ? p.name : "New alert"}</span>
         </h3>
       </div>
@@ -107,17 +108,17 @@ export function AlertsPanel(p: AlertsPanelProps) {
         <div className="pl-alerts-panel__footer">
           {edit && (
             <>
-              <Button variant="ghost" icon={<PlayIcon />} disabled={p.busy} onClick={p.onRunNow}>
+              <Button variant="ghost" size="s" icon={<PlayIcon />} disabled={p.busy} onClick={p.onRunNow}>
                 Run now
               </Button>
-              <Button variant="ghost" icon={<SendIcon />} disabled={p.busy} onClick={p.onSendTest}>
+              <Button variant="ghost" size="s" icon={<SendIcon />} disabled={p.busy} onClick={p.onSendTest}>
                 Send test
               </Button>
             </>
           )}
           <span className="pl-alerts-panel__spacer" />
-          <Button onClick={p.onBack}>Cancel</Button>
-          <Button variant="primary" type="submit" disabled={p.busy}>
+          <Button size="s" onClick={p.onBack}>Cancel</Button>
+          <Button variant="primary" size="s" type="submit" disabled={p.busy}>
             {edit ? "Save" : "Create alert"}
           </Button>
         </div>

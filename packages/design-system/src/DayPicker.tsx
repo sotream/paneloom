@@ -20,11 +20,12 @@ export type DayToggleProps = {
   onPress: () => void;
 };
 
-/** One day: a 30 px button with `aria-pressed`, an equal share of the row. */
+/** One day: a 30 px button with `aria-pressed`, an equal share of the row. Its name is the full day: the short label shows and the rest of the word is visually hidden, so the visible text stays part of the name (no `aria-label` that differs from it). */
 export function DayToggle({ short, name, pressed, onPress }: DayToggleProps) {
   return (
-    <button type="button" className="pl-day pl-t-control" aria-pressed={pressed} aria-label={name} onClick={onPress}>
+    <button type="button" className="pl-day pl-t-control" aria-pressed={pressed} aria-label={name.startsWith(short) ? undefined : name} onClick={onPress}>
       {short}
+      {name.startsWith(short) && <span className="pl-day__rest">{name.slice(short.length)}</span>}
     </button>
   );
 }

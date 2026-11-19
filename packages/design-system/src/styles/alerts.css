@@ -14,7 +14,8 @@
   --pl-jobs-next: 152px;
   --pl-jobs-checks: 112px;
   --pl-jobs-sends: 80px;
-  --pl-recipients-inset: 3px; /* the field's padding: a 24 px chip in a 32 px row */
+  --pl-recipients-inset: 3px;
+  --pl-recipients-input-min: 120px; /* the input wraps to its own row below this, so the placeholder stays readable */ /* the field's padding: a 24 px chip in a 32 px row */
 }
 
 /* JobState: a 20 px chip on surface-sunken, a 6 px dot and the word. */
@@ -45,13 +46,15 @@
 .pl-disclosure__body:not([hidden]) { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-4); }
 
 /* DayPicker: seven DayToggles in one frame, no gap, no divider. */
-.pl-daypicker { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.pl-daypicker { display: flex; flex-direction: column; gap: var(--space-2); box-sizing: border-box; width: 100%; min-width: 0; }
 .pl-daypicker__row { display: flex; box-sizing: border-box; min-width: 0; border: 1px solid var(--color-border-control); border-radius: var(--radius-control); }
 .pl-day {
   flex: 1 1 0; min-width: 0; box-sizing: border-box; height: var(--pl-day-height); margin: 0; padding: 0; overflow: hidden;
   background: transparent; border: 0; border-radius: var(--radius-control); color: var(--color-text-muted); cursor: pointer;
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
 }
+/* the rest of the day's name: in the inline flow (a hidden box out of the flow would add a space to the name: "Mon day"), drawn at no size */
+.pl-day__rest { font-size: 0; }
 .pl-day:hover { background: var(--color-surface-sunken); color: var(--color-text-default); }
 .pl-day[aria-pressed="true"] { background: var(--color-accent-wash); color: var(--color-text-default); }
 .pl-day:focus-visible { outline: none; position: relative; box-shadow: var(--effect-focus-ring-surface); }
@@ -66,7 +69,7 @@
 .pl-recipients:focus-within { border-color: var(--color-accent-fill); box-shadow: var(--effect-open-ring); }
 .pl-recipients[data-state="error"] { border-color: var(--color-status-error); }
 .pl-recipients__input {
-  flex: 1 1 auto; min-width: 0; width: 0; height: var(--pl-rchip-height); margin: 0; padding: 0 var(--space-2); background: none; border: 0; color: var(--color-text-default);
+  flex: 1 1 var(--pl-recipients-input-min); min-width: 0; width: 0; height: var(--pl-rchip-height); margin: 0; padding: 0 var(--space-2); background: none; border: 0; color: var(--color-text-default);
 }
 .pl-recipients__input:focus { outline: none; }
 .pl-recipients__input::placeholder { color: var(--color-text-subtle); }
@@ -134,13 +137,14 @@
 .pl-jobs__th { box-sizing: border-box; height: var(--pl-jobs-head); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); font-weight: inherit; text-align: start; vertical-align: middle; color: var(--color-text-subtle); }
 .pl-jobs__cell { box-sizing: border-box; height: var(--pl-jobs-row); padding: 0 0 0 var(--space-4); border-bottom: 1px solid var(--color-border-default); vertical-align: middle; }
 .pl-jobs tr > :first-child { padding-left: var(--space-3); }
-.pl-jobs__menu { width: var(--size-control-s); padding: 0 var(--space-2) 0 var(--space-4); }
-.pl-jobs__col--state { width: var(--pl-jobs-state); }
-.pl-jobs__col--condition, .pl-jobs__col--schedule, .pl-jobs__col--last-sent, .pl-jobs__col--used-by, .pl-jobs__col--secret { width: var(--pl-jobs-wide); }
-.pl-jobs__col--last-value { width: var(--pl-jobs-last-value); }
-.pl-jobs__col--next { width: var(--pl-jobs-next); }
-.pl-jobs__col--checks { width: var(--pl-jobs-checks); }
-.pl-jobs__col--sends { width: var(--pl-jobs-sends); }
+/* The cells are border-box (the 32 and 56 px heights include the line), so a column's width is the drawn width plus its left padding. */
+.pl-jobs__menu { width: calc(var(--size-control-s) + var(--space-4) + var(--space-2)); padding: 0 var(--space-2) 0 var(--space-4); }
+.pl-jobs__col--state { width: calc(var(--pl-jobs-state) + var(--space-3)); }
+.pl-jobs__col--condition, .pl-jobs__col--schedule, .pl-jobs__col--last-sent, .pl-jobs__col--used-by, .pl-jobs__col--secret { width: calc(var(--pl-jobs-wide) + var(--space-4)); }
+.pl-jobs__col--last-value { width: calc(var(--pl-jobs-last-value) + var(--space-4)); }
+.pl-jobs__col--next { width: calc(var(--pl-jobs-next) + var(--space-4)); }
+.pl-jobs__col--checks { width: calc(var(--pl-jobs-checks) + var(--space-4)); }
+.pl-jobs__col--sends { width: calc(var(--pl-jobs-sends) + var(--space-4)); }
 .pl-jobs__row { position: relative; }
 .pl-jobs__row:hover { background: var(--color-surface-sunken); }
 .pl-jobs__inner { display: flex; flex-direction: column; justify-content: center; min-width: 0; }

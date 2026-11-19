@@ -49,3 +49,6 @@ export const WithoutIcon: Story = {
     <EmptyState heading="No sources yet">Ask an admin to connect a database or upload a CSV file.</EmptyState>
   ),
 };
+
+/** `page="alerts"`: the Alerts page with no alert and no report: the bell in the 48 px tile, the heading, the body and "Open dashboards" (secondary). */
+export const Alerts: Story = { render: () => <EmptyState page="alerts" onAction={() => undefined} /> };
