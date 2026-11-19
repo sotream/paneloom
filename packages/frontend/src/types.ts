@@ -84,7 +84,8 @@ export interface SchemaView {
 
 export interface SettingsView {
   includeSamples: boolean;
-  redactColumns: string[];
+  /** An admin only: absent for an editor or a viewer (settings-redact-role). */
+  redactColumns?: string[];
   categoryValues: boolean;
   model: {
     provider: string;
