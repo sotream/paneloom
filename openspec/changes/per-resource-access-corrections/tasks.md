@@ -37,7 +37,7 @@ Dependency order: `1`, `2`, `3` are inside the backend pull request(s) of `per-r
 - [x] 5.1 Reproducing tests of group 2, one per scenario of the corrected requirement "Jobs are re-authorized at every claim", in the pull request that lands the claim check
 - [x] 5.2 Run now and Test by the caller's row, `409 access_lost`, no audit of a send, no query on refusal
 - [x] 5.3 Lists: the page-size test with hidden rows, and the `view` holder with an empty job list for a visible dashboard (required)
-- [ ] 5.4 Tester note, area 5 of `per-resource-access`: add the restricted-only rule (a demoted-token test restricts the dashboard first), NULL role, unknown creator kind, resume and admin restamp, Run now versus Test with a creator who lost access
+- [x] 5.4 Tester note, area 5 of `per-resource-access`: add the restricted-only rule (a demoted-token test restricts the dashboard first), NULL role, unknown creator kind, resume and admin restamp, Run now versus Test with a creator who lost access
 
 ## 6. Living spec
 
