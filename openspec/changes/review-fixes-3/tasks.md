@@ -42,6 +42,6 @@
 
 ## 9. Closing
 
-- [ ] 9.1 The tester's suites pass: `pnpm check`, `pnpm test:integration`, the browser suites with `A11Y_BROWSER` (they skip silently without it) including the `tester-*` files named in the proposal, the a11y and the layout checks, light and dark, at 1440, 1024, 640 and 320 px; no orphan `cli.js serve` left
-- [ ] 9.2 `docs/ui.md`, `docs/design-system.md` (for the requests), `CHANGELOG.md`
-- [ ] 9.3 Send the open questions of the proposal to the designer in one batch
+- [x] 9.1 The tester's suites pass: `pnpm check`, `pnpm test:integration`, the browser suites with `A11Y_BROWSER` (they skip silently without it) including the `tester-*` files named in the proposal, the a11y and the layout checks, light and dark, at 1440, 1024, 640 and 320 px; no orphan `cli.js serve` left
+- [x] 9.2 `docs/ui.md`, `docs/design-system.md` (for the requests), `CHANGELOG.md`
+- [x] 9.3 Send the open questions of the proposal to the designer in one batch
