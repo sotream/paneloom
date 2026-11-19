@@ -3,9 +3,10 @@ import { FormField, JobTable, PlusIcon, TextField, TrashIcon, WebhookRow } from 
 import { ApiError, type WebhookView } from "../api.js";
 import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { DELETE_WEBHOOK, IN_USE_TEXT, ROTATED_TITLE, WEBHOOKS_OFF, hostText, oldSecretLine, refusalText, secretText, serverErrors, usedByText } from "../job-texts.js";
+import { DELETE_WEBHOOK, IN_USE_LEAD, IN_USE_TITLE, ROTATED_TITLE, hostText, oldSecretLine, refusalText, rowResult, secretText, serverErrors, testResultLines, usedByText, webhooksOff } from "../job-texts.js";
 import type { JobsSettings } from "../types.js";
 import { Button, ConfirmDelete, Dialog, DialogFooter, Menu, MenuDivider, MenuItem, Notice, Skeleton, TokenValue } from "../ui/index.js";
+import { RowResult, named, type RowNote } from "./Alerts.js";
 
 type Secret = { title: string; secret: string; name: string; host: string; until?: string | null };
 
@@ -17,20 +18,37 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
   const [form, setForm] = useState<{ mode: "add" } | { mode: "rename" | "url"; hook: WebhookView }>();
   const [secret, setSecret] = useState<Secret>();
   const [deleting, setDeleting] = useState<WebhookView>();
-  const [deleteError, setDeleteError] = useState<{ text: string; jobs?: { id: string; kind: string; name: string }[] }>();
-  const [note, setNote] = useState<{ tone: "success" | "warning" | "error"; text: string }>();
+  const [deleteError, setDeleteError] = useState<string>();
+  // the "is in use" variant: the names of the alerts, then the reports, that use the destination
+  const [inUse, setInUse] = useState<{ hook: WebhookView; names: string[] }>();
+  const [note, setNote] = useState<RowNote>();
   const hosts = jobs?.webhooks.allowedHosts.join(", ") ?? "";
   const off = jobs !== undefined && !jobs.webhooks.available;
 
+  const fail = (w: WebhookView, e: unknown) => {
+    const t = refusalText(e, "webhook");
+    setNote({ tone: t.tone, lines: [rowResult(w.name, t.text)] });
+  };
   async function test(w: WebhookView) {
     setNote(undefined);
     try {
       const r = await api.testWebhook(w.id);
-      // interim: waiting for the designer (6.4)
-      setNote(r.status === "sent" ? { tone: "success", text: `A test was posted to ${w.name}.` } : { tone: "error", text: r.status === "blocked" ? `The test to ${w.name} was blocked by this server's rules.` : `The test to ${w.name} failed.` });
+      // one channel: the rule of a job's test, its class the blocked rule (`reason`) where there is one
+      const t = testResultLines([{ channel: "webhook", target: w.id, status: r.status, class: r.reason ?? r.class }], [], [w.name], hosts);
+      setNote({ tone: t.tone, lines: named(w.name, t.lines) });
     } catch (e) {
-      const t = refusalText(e, "webhook");
-      setNote({ tone: t.tone, text: t.text });
+      fail(w, e);
+    }
+  }
+  /** Delete: the plain dialog when nothing uses it; the "is in use" variant straight away when `usedBy` counts a job, with no `DELETE`. */
+  async function askDelete(w: WebhookView) {
+    setNote(undefined);
+    if (!w.usedBy || w.usedBy.alerts + w.usedBy.reports === 0) return setDeleting(w);
+    try {
+      const [alerts, reports] = await Promise.all([api.listAlerts(), api.listReports()]);
+      setInUse({ hook: w, names: [...alerts, ...reports].filter((j) => j.webhookIds.includes(w.id)).map((j) => j.name) });
+    } catch (e) {
+      fail(w, e);
     }
   }
   async function rotate(w: WebhookView) {
@@ -40,8 +58,7 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
       setSecret({ title: ROTATED_TITLE, secret: r.secret, name: r.name, host: hostText(r), until: r.previousSecretUntil });
       reload();
     } catch (e) {
-      const t = refusalText(e, "webhook");
-      setNote({ tone: t.tone, text: t.text });
+      fail(w, e);
     }
   }
 
@@ -56,8 +73,13 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
           </Button>
         )}
       </div>
-      <p>{off ? WEBHOOKS_OFF : `Alerts and reports can post to these addresses. Each request is signed with the destination's secret. Only these hosts are allowed on this server: ${hosts}.`}</p>
-      {note && <Notice tone={note.tone}>{note.text}</Notice>}
+      <p>{`Alerts and reports can post to these addresses. Each request is signed with the destination's secret.${off ? "" : ` Only these hosts are allowed on this server: ${hosts}.`}`}</p>
+      {off && (
+        <Notice tone="info" role="none">
+          {webhooksOff(admin)}
+        </Notice>
+      )}
+      {note && <RowResult note={note} onClose={() => setNote(undefined)} />}
       {load.state === "loading" && <Skeleton />}
       {load.state === "error" && (
         <>
@@ -83,7 +105,7 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
                       <MenuItem onSelect={() => setForm({ mode: "url", hook: w })}>Change URL</MenuItem>
                       <MenuItem onSelect={() => void rotate(w)}>Rotate secret</MenuItem>
                       <MenuDivider />
-                      <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDeleting(w)}>
+                      <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => void askDelete(w)}>
                         Delete
                       </MenuItem>
                     </Menu>
@@ -106,11 +128,29 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
           }}
         />
       )}
-      {secret && <SecretDialog s={secret} now={now()} onDone={() => setSecret(undefined)} />}
+      {secret && <SecretDialog s={secret} onDone={() => setSecret(undefined)} />}
+      {inUse && (
+        <Dialog type="danger" title={IN_USE_TITLE(inUse.hook.name)} describedBy="webhook-in-use" onClose={() => setInUse(undefined)}>
+          <p id="webhook-in-use" className="dialog-text">
+            {IN_USE_LEAD}
+            {inUse.names.map((n, i) => (
+              <span key={i}>
+                {i > 0 && ", "}
+                <strong>{n}</strong>
+              </span>
+            ))}
+            .
+          </p>
+          <DialogFooter>
+            <Button onClick={() => setInUse(undefined)}>Close</Button>
+          </DialogFooter>
+        </Dialog>
+      )}
       {deleting && (
         <ConfirmDelete
-          {...DELETE_WEBHOOK(deleting.name)}
-          error={deleteError?.jobs ? undefined : deleteError?.text}
+          {...DELETE_WEBHOOK(deleting.name, hostText(deleting))}
+          confirm="Delete webhook"
+          error={deleteError}
           onCancel={() => {
             setDeleting(undefined);
             setDeleteError(undefined);
@@ -124,23 +164,16 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
                 document.getElementById("webhooks-heading")?.focus();
               },
               (e) => {
-                const jobs = e instanceof ApiError && e.code === "webhook_in_use" && Array.isArray(e.body?.["jobs"]) ? (e.body["jobs"] as { id: string; kind: string; name: string }[]) : undefined;
-                setDeleteError(jobs ? { text: IN_USE_TEXT, jobs } : { text: refusalText(e, "webhook").text });
+                // a job attached since the list was read: the same "is in use" variant, with the refusal's jobs
+                const jobs = e instanceof ApiError && e.code === "webhook_in_use" && Array.isArray(e.body?.["jobs"]) ? (e.body["jobs"] as { kind: string; name: string }[]) : undefined;
+                if (!jobs) return setDeleteError(refusalText(e, "webhook").text);
+                setInUse({ hook: deleting, names: [...jobs].sort((a, b) => Number(a.kind === "report") - Number(b.kind === "report")).map((j) => j.name) });
+                setDeleting(undefined);
+                setDeleteError(undefined);
               },
             );
           }}
-        >
-          {deleteError?.jobs && (
-            <div role="alert">
-              <p>{IN_USE_TEXT}</p>
-              <ul>
-                {deleteError.jobs.map((j) => (
-                  <li key={j.id}>{`${j.name} (${j.kind === "report" ? "report" : "alert"})`}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </ConfirmDelete>
+        />
       )}
     </section>
   );
@@ -157,9 +190,8 @@ function WebhookForm(p: ({ mode: "add" } | { mode: "rename" | "url"; hook: Webho
   const [busy, setBusy] = useState(false);
   const withName = p.mode !== "url";
   const withUrl = p.mode !== "rename";
-  // interim: waiting for the designer (6.5): the Rename dialog
-  const title = p.mode === "add" ? "Add webhook" : p.mode === "url" ? "Change URL" : `Rename ${hook?.name ?? ""}`;
-  const confirm = p.mode === "add" ? "Add webhook" : p.mode === "url" ? "Change URL" : "Rename";
+  const title = p.mode === "add" ? "Add webhook" : p.mode === "url" ? "Change URL" : "Rename webhook";
+  const confirm = p.mode === "add" ? "Add webhook" : p.mode === "url" ? "Change URL" : "Save";
 
   async function submit() {
     if (busy) return;
@@ -176,15 +208,14 @@ function WebhookForm(p: ({ mode: "add" } | { mode: "rename" | "url"; hook: Webho
       p.onSaved(r);
     } catch (e) {
       setBusy(false);
-      const r = serverErrors(e, "webhook");
+      const r = serverErrors(e, "webhook", [], p.hosts);
       setErrors(r.fields);
       if (r.notice) setNotice(r.notice);
       focusInvalid();
     }
   }
   const focusInvalid = () => setTimeout(() => document.querySelector<HTMLElement>('.pl-dialog [aria-invalid="true"]')?.focus());
-  return (
-    <Dialog type="webhook" title={title} dirty={name !== (hook?.name ?? "") || url !== ""} onClose={p.onClose}>
+  const content = (
       <form
         noValidate
         onSubmit={(e) => {
@@ -193,8 +224,8 @@ function WebhookForm(p: ({ mode: "add" } | { mode: "rename" | "url"; hook: Webho
         }}
       >
         {withName && (
-          <FormField label="Name" help="Editors see this name when they pick where an alert goes." error={errors["name"]}>
-            {(c) => <TextField {...c} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}
+          <FormField label="Name" {...(p.mode === "add" && { help: "Editors see this name when they pick where an alert goes." })} error={errors["name"]}>
+            {(c) => <TextField {...c} {...(p.mode === "rename" && { "data-autofocus": true })} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}
           </FormField>
         )}
         {withUrl && (
@@ -210,18 +241,27 @@ function WebhookForm(p: ({ mode: "add" } | { mode: "rename" | "url"; hook: Webho
           </Button>
         </DialogFooter>
       </form>
+  );
+  // Rename is a `confirm` dialog; Add webhook and Change URL are `webhook` dialogs (the mode does not change while the dialog is open)
+  return p.mode === "rename" ? (
+    <Dialog type="confirm" title={title} onClose={p.onClose}>
+      {content}
+    </Dialog>
+  ) : (
+    <Dialog type="webhook" title={title} dirty={name !== (hook?.name ?? "") || url !== ""} onClose={p.onClose}>
+      {content}
     </Dialog>
   );
 }
 
 /** The signing secret, shown once: no Close, no Escape, only Done. Copy has the focus. */
-function SecretDialog({ s, now, onDone }: { s: Secret; now: number; onDone: () => void }) {
+function SecretDialog({ s, onDone }: { s: Secret; onDone: () => void }) {
   const body = useId();
   return (
     <Dialog type="webhook-secret" title={s.title} describedBy={body}>
       <div id={body}>
         <p>Copy the signing secret now. You won’t see it again. Your receiver uses it to check the X-Paneloom-Signature header of every request.</p>
-        {s.until && <p>{oldSecretLine(s.until, now)}</p>}
+        {s.until && <p>{oldSecretLine(s.until)}</p>}
       </div>
       <TokenValue value={s.secret} copyable meta={`${s.name} · ${s.host}`} />
       <DialogFooter>

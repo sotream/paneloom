@@ -3,7 +3,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { D, fakeApi, renderApp, SRC } from "./helpers.js";
 import { RUN, viewport } from "./canvas-helpers.js";
 import { ApiError } from "../src/api.js";
-import { DISABLED_REASON_TEXT, ERROR_CLASS_TEXT, bellOf, checkOptions, conditionText, lastSentCell, retryText, scheduleText, serverErrors, toStored, toTyped, usedByText } from "../src/job-texts.js";
+import {
+  DISABLED_REASONS, ERROR_CLASSES, bellOf, canResume, checkOptions, conditionText, jobNotice, lastSentCell, lastValueCell, retryText, rowResult, runNowText, scheduleText, serverErrors, testResultLines,
+  toStored, toTyped, usedByText,
+} from "../src/job-texts.js";
 
 beforeEach(() => viewport(1440));
 afterEach(() => window.localStorage.clear());
@@ -33,11 +36,71 @@ function setup(o: { role?: string; alerts?: unknown[]; reports?: unknown[]; webh
 }
 
 describe("job-texts", () => {
-  it("has a text for every error class and pause reason; the drawn one is exact", () => {
-    const classes = ["source_unreachable", "query_timeout", "budget_exceeded", "busy", "column_hidden", "query_rejected", "query_too_expensive", "widget_gone", "not_alertable", "not_reportable", "measure_gone", "not_numeric", "truncated", "no_widgets", "no_data", "timeout", "internal"];
-    expect(Object.keys(ERROR_CLASS_TEXT).sort()).toEqual([...classes].sort());
-    expect(ERROR_CLASS_TEXT["source_unreachable"]).toBe("Source unreachable");
-    expect(Object.keys(DISABLED_REASON_TEXT).sort()).toEqual(["access_lost", "creator_token_revoked", "invalid_schedule", "manual"]);
+  it("every RunClass has its short text and sentence, and every disabledReason its row text and two form texts (alerts-ui-corrections)", () => {
+    expect(ERROR_CLASSES).toEqual({
+      source_unreachable: { short: "Source unreachable", sentence: "Paneloom couldn't reach the data source. It will try again at the next check." },
+      query_timeout: { short: "Query timed out", sentence: "The query took too long. If this keeps happening, make the widget's query cheaper." },
+      budget_exceeded: { short: "Source budget used up", sentence: "This source has used up its query budget for now. Checks continue when it resets." },
+      busy: { short: "Server busy", sentence: "Paneloom was busy with other queries. It will try again at the next check." },
+      column_hidden: { short: "Uses a hidden column", sentence: "The widget reads a column an admin has hidden. Change the widget or ask an admin." },
+      query_rejected: { short: "Query refused", sentence: "The data source refused the query. Open the widget to see it." },
+      query_too_expensive: { short: "Query too expensive", sentence: "The query would read too much data. Shorten the widget's period or make the query cheaper." },
+      widget_gone: { short: "Widget removed", sentence: "The widget this alert watched was removed. Delete the alert or add the widget back." },
+      not_alertable: { short: "Widget can't be watched", sentence: "Alerts work on KPI cards and line charts, and this widget is now another type." },
+      not_reportable: { short: "Not a KPI card", sentence: "Reports send KPI cards only, and this card is now another type." },
+      measure_gone: { short: "Value removed", sentence: "The value this alert watched is no longer in the widget. Pick another value and save." },
+      not_numeric: { short: "Not a number", sentence: "The widget returned something that isn't a number, so it can't be compared with the threshold." },
+      truncated: { short: "Result cut off", sentence: "The result was cut off, so the value can't be trusted. Narrow the widget to fewer rows." },
+      no_widgets: { short: "No cards to send", sentence: "This dashboard has no KPI cards left for the report." },
+      no_data: { short: "No data", sentence: "The widget returned no data. With “When there is no data: Count as error”, that is a failed check." },
+      timeout: { short: "Out of time", sentence: "The report ran out of time before this card. The next report will try again." },
+      internal: { short: "Something went wrong", sentence: "Something went wrong in Paneloom. It will try again at the next check. If it keeps happening, tell your admin." },
+    });
+    expect(DISABLED_REASONS).toEqual({
+      manual: {},
+      creator_token_revoked: { row: "Creator's token revoked", editor: "Paused because the API token that created it was revoked. Ask an admin to take it over.", admin: "Paused because the API token that created it was revoked. Resume it to run it as you." },
+      access_lost: {
+        row: "Creator lost access",
+        editor: "Paused because the person who created it can no longer edit this dashboard. It can run again once they have edit access, or an admin takes it over.",
+        admin: "Paused because the person who created it can no longer edit this dashboard. Resume it to run it as you.",
+      },
+      invalid_schedule: { row: "Schedule can't be read", editor: "Paused because its schedule can't be read. Set the schedule again and save.", admin: "Paused because its schedule can't be read. Set the schedule again and save." },
+    });
+    // a class not in the table uses the texts of internal
+    expect(jobNotice({ enabled: true, disabledReason: null, state: "error", lastErrorClass: "new_class" }, false)?.text).toBe(ERROR_CLASSES["internal"]!.sentence);
+    expect(jobNotice({ enabled: false, disabledReason: "manual", state: "ok", lastErrorClass: null }, true)).toBeUndefined();
+    expect(canResume({ disabledReason: "access_lost" }, false)).toBe(false);
+    expect(canResume({ disabledReason: "access_lost" }, true)).toBe(true);
+    expect(canResume({ disabledReason: "invalid_schedule" }, false)).toBe(true);
+  });
+
+  it("Last value: (n×) only for a streak; a paused row's reason, nothing for a manual pause", () => {
+    const d = undefined;
+    expect(lastValueCell(alert({ state: "error", lastErrorClass: "source_unreachable", failedChecks: 3 }) as never, d, 0)).toEqual({ primary: "Couldn't check", secondary: "Source unreachable (3×)" });
+    expect(lastValueCell(alert({ state: "error", lastErrorClass: "source_unreachable", failedChecks: 1 }) as never, d, 0)).toEqual({ primary: "Couldn't check", secondary: "Source unreachable" });
+    expect(lastValueCell(alert({ enabled: false, disabledReason: "access_lost" }) as never, d, 0)).toEqual({ primary: "—", secondary: "Creator lost access" });
+    expect(lastValueCell(alert({ enabled: false, disabledReason: "invalid_schedule" }) as never, d, 0)).toEqual({ primary: "—", secondary: "Schedule can't be read" });
+    expect(lastValueCell(alert({ enabled: false, disabledReason: "manual" }) as never, d, 0)).toEqual({ primary: "—" });
+  });
+
+  it("Run now and Send test words; a row's result", () => {
+    const ok = (conditionMet: boolean) => ({ status: "ok", formatted: "5,120", conditionMet });
+    expect(runNowText("Revenue", ok(false), "error")).toEqual({ tone: "info", text: "Revenue is 5,120. The condition isn't met. Nothing was sent: this was a dry run.", row: "the condition isn't met. Nothing was sent: this was a dry run." });
+    expect(runNowText("Revenue (previous point)", { ...ok(true), formatted: "4,310" }, "error").text).toBe("Revenue (previous point) is 4,310. The condition is met. Nothing was sent: this was a dry run.");
+    expect(runNowText("Revenue", ok(true), "error").tone).toBe("warning");
+    expect(runNowText("Revenue", { status: "no_data", formatted: null, conditionMet: false }, "error")).toMatchObject({ tone: "warning", text: "Revenue has no data right now. This check would count as an error. Nothing was sent: this was a dry run." });
+    expect(runNowText("Revenue", { status: "no_data", formatted: null, conditionMet: false }, "ignore")).toMatchObject({ tone: "info", text: "Revenue has no data right now. This check would be skipped. Nothing was sent: this was a dry run." });
+    expect(runNowText("Revenue", { status: "error", formatted: null, conditionMet: false, errorClass: "query_timeout" }, "error")).toMatchObject({ tone: "error", text: "Couldn't read Revenue: query timed out. Nothing was sent." });
+    expect(rowResult("Orders today below 100", runNowText("Orders today", { ...ok(false), formatted: "1,240" }, "error").row)).toBe("Orders today below 100: the condition isn't met. Nothing was sent: this was a dry run.");
+    const r = (channel: "email" | "webhook", status: "sent" | "failed" | "blocked", cls: string) => ({ channel, target: null, status, class: cls });
+    expect(testResultLines([r("email", "sent", "sent"), r("email", "sent", "sent"), r("webhook", "sent", "2xx")], ["a@x.test", "b@x.test"], ["Ops channel"])).toEqual({ tone: "success", lines: ["Test sent to 2 addresses and 1 webhook."] });
+    expect(testResultLines([r("email", "sent", "sent"), r("email", "blocked", "blocked"), r("webhook", "failed", "5xx")], ["anna@shop.example", "ops@shop.example"], ["Ops channel"])).toEqual({
+      tone: "warning",
+      lines: ["Test sent to 1 of 3 destinations.", "anna@shop.example — Sent", "ops@shop.example — Blocked: this server doesn't send to shop.example", "Ops channel — Failed: the receiver had an error"],
+    });
+    expect(testResultLines([r("email", "blocked", "channel_unavailable")], ["a@x.test"], [])).toEqual({ tone: "error", lines: ["Test not sent.", "a@x.test — Not sent: email is off on this server"] });
+    expect(testResultLines([r("webhook", "blocked", "address_blocked")], [], ["Ops"], "hooks.example.test").lines[1]).toBe("Ops — Blocked: Only these hosts are allowed on this server: hooks.example.test.");
+    expect(testResultLines([r("webhook", "blocked", "limit"), r("webhook", "blocked", "destination_gone")], [], ["A", "B"]).lines.slice(1)).toEqual(["A — Not sent: too many requests right now", "B — Not sent: this webhook was deleted"]);
   });
 
   it("percent is a fraction: 3 is sent as 0.03 and shown as 3", () => {
@@ -68,7 +131,11 @@ describe("job-texts", () => {
   });
 
   it("a 429 says when to try again; issues go under their fields", () => {
-    expect(retryText(new ApiError(429, "rate_limited", {}, 30))).toBe("Too many runs and tests. Try again in 30 seconds.");
+    expect(retryText(new ApiError(429, "rate_limited", {}, 30))).toBe("Too many actions in a minute. Try again in 30 seconds.");
+    expect(retryText(new ApiError(429, "rate_limited", {}, 4))).toBe("Too many actions in a minute. Try again in a moment.");
+    expect(serverErrors(new ApiError(409, "jobs_limit"), "alert").notice?.text).toBe("This server has reached its limit of alerts and reports. Delete ones you no longer need.");
+    expect(serverErrors(new ApiError(422, "webhook_blocked", { reason: "port_not_allowed" }), "webhook", [], "hooks.example.test, ops.example.test:8443").fields["url"]).toBe("This port isn't allowed on this server. Allowed: hooks.example.test, ops.example.test:8443.");
+    expect(serverErrors(new ApiError(409, "webhook_name_taken"), "webhook").fields["name"]).toBe("A webhook with this name already exists.");
     const e = serverErrors(new ApiError(400, "invalid_request", { issues: [{ path: "/renotifyMinutes", message: "x" }] }), "alert");
     expect(Object.keys(e.fields)).toEqual(["renotifyMinutes"]);
     expect(serverErrors(new ApiError(422, "webhook_blocked", { reason: "host_not_allowed" }), "webhook").fields["url"]).toBeTruthy();
@@ -150,6 +217,32 @@ describe("the dashboard and the Alerts tab", () => {
     expect(within(again).queryByRole("button", { name: "Save" })).toBeNull();
   });
 
+  it("the form says why: the pause Notice by role, the error sentence; Run now's Notice sits under the condition; webhooks off by role", async () => {
+    const off = { ...JOBS, webhooks: { available: false, allowedHosts: [] } };
+    const paused = alert({ enabled: false, disabledReason: "creator_token_revoked" });
+    const ed = renderApp(setup({ alerts: [paused], jobs: off }), { hash: "#/dashboards/d1/alerts/leads-total/a1" });
+    let panel = await screen.findByRole("complementary", { name: "Leads" });
+    expect(await within(panel).findByText("Paused because the API token that created it was revoked. Ask an admin to take it over.")).toBeTruthy();
+    expect(within(panel).getByText("Webhooks are off on this server. Ask an admin to turn them on.")).toBeTruthy();
+    ed.unmount();
+    const ad = renderApp(setup({ role: "admin", alerts: [paused], jobs: off }), { hash: "#/dashboards/d1/alerts/leads-total/a1" });
+    panel = await screen.findByRole("complementary", { name: "Leads" });
+    expect(await within(panel).findByText("Paused because the API token that created it was revoked. Resume it to run it as you.")).toBeTruthy();
+    expect(within(panel).getByText("Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS.")).toBeTruthy();
+    ad.unmount();
+    const api = setup({ alerts: [alert({ state: "error", lastErrorClass: "budget_exceeded" })] });
+    api.on("POST", "/api/v1/alerts/a1/run", { body: { status: "error", value: null, formatted: null, conditionMet: false, errorClass: "query_timeout" } });
+    const { user } = renderApp(api, { hash: "#/dashboards/d1/alerts/leads-total/a1" });
+    panel = await screen.findByRole("complementary", { name: "Leads" });
+    expect(await within(panel).findByText("This source has used up its query budget for now. Checks continue when it resets.")).toBeTruthy();
+    await user.click(within(panel).getByRole("button", { name: "Run now" }));
+    const run = await within(panel).findByText("Couldn't read Leads: query timed out. Nothing was sent.");
+    // under the condition: the Notice follows the threshold field and comes before Check every
+    const notice = run.closest(".pl-notice")!;
+    expect(notice.previousElementSibling?.textContent).toContain("When Leads");
+    expect(notice.nextElementSibling?.textContent).toContain("Check every");
+  });
+
   it("percent: a typed 3 is sent as 0.03", async () => {
     const pct = { ...D, widgets: D.widgets.map((w) => (w.id === "leads-total" ? { ...w, props: { ...w.props, format: "percent" } } : w)) } as typeof D;
     const api = setup();
@@ -193,6 +286,60 @@ describe("the Alerts page", () => {
   it("with nothing: EmptyState page=alerts", async () => {
     renderApp(setup(), { hash: "#/alerts" });
     expect(await screen.findByRole("heading", { name: "No alerts or reports yet" })).toBeTruthy();
+  });
+
+  it("reports but no alerts: No alerts yet with its body and no button", async () => {
+    renderApp(setup({ reports: [{ id: "r1", name: "R", enabled: true, disabledReason: null, dashboardId: "d1", widgetIds: null, schedule: { frequency: "daily", time: "08:00" }, timezone: "UTC", recipients: ["a@x.test"], webhookIds: [], state: "ok", stateSince: "", lastErrorClass: null, nextRunAt: null, warnings: [] }] }), { hash: "#/alerts" });
+    const h = await screen.findByRole("heading", { name: "No alerts yet" });
+    const empty = h.closest(".pl-empty")!;
+    expect(empty.textContent).toContain("Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab.");
+    expect(within(empty as HTMLElement).queryByRole("button")).toBeNull();
+  });
+
+  it("Resume is not offered to an editor on a revoked token; an admin's Resume is a takeover", async () => {
+    const alerts = [alert({ id: "p", name: "Paused one", enabled: false, disabledReason: "creator_token_revoked" })];
+    const ed = renderApp(setup({ alerts }), { hash: "#/alerts" });
+    await ed.user.click(await screen.findByRole("button", { name: "Actions for Paused one" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Run now", "Send test", "Delete alert"]);
+    expect(screen.getByText("Creator's token revoked")).toBeTruthy();
+    ed.unmount();
+    const api = setup({ role: "admin", alerts });
+    api.on("PATCH", "/api/v1/alerts/p", { body: alert({ id: "p" }) });
+    const ad = renderApp(api, { hash: "#/alerts" });
+    await ad.user.click(await screen.findByRole("button", { name: "Actions for Paused one" }));
+    await ad.user.click(screen.getByRole("menuitem", { name: "Resume" }));
+    const [patch] = await api.waitForCalls("PATCH", "/api/v1/alerts/p");
+    expect(patch!.body).toEqual({ enabled: true });
+  });
+
+  it("Run now from a row: a Notice above the table starts with the name, role=status, no toast; the next result replaces it", async () => {
+    const api = setup({ alerts: [alert({ id: "a1", name: "Orders today below 100" }), alert({ id: "a2", name: "Other" })] });
+    api.on("POST", "/api/v1/alerts/a1/run", { body: { status: "ok", value: 1240, formatted: "1,240", conditionMet: false } });
+    api.on("POST", "/api/v1/alerts/a2/test", { body: { results: [{ channel: "email", target: null, status: "failed", class: "5xx" }] } });
+    const { user } = renderApp(api, { hash: "#/alerts" });
+    const trigger = await screen.findByRole("button", { name: "Actions for Orders today below 100" });
+    await user.click(trigger);
+    await user.click(screen.getByRole("menuitem", { name: "Run now" }));
+    const status = await screen.findByRole("status");
+    expect(status.textContent).toBe("Orders today below 100: the condition isn't met. Nothing was sent: this was a dry run.");
+    expect(status.closest(".row-result")!.nextElementSibling?.classList.contains("jobs-table")).toBe(true);
+    await waitFor(() => expect(document.activeElement).toBe(trigger));
+    await user.click(screen.getByRole("button", { name: "Actions for Other" }));
+    await user.click(screen.getByRole("menuitem", { name: "Send test" }));
+    const alertNote = await screen.findByRole("alert");
+    expect(alertNote.textContent).toBe("Other: test not sent.ops@example.test — Failed: the mail server had an error");
+    expect(screen.queryByRole("status")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("Delete alert asks first with her text; Cancel has focus and nothing is deleted until the button", async () => {
+    const { user } = renderApp(setup({ alerts: [alert({ name: "Orders today below 100" })] }), { hash: "#/alerts" });
+    await user.click(await screen.findByRole("button", { name: "Actions for Orders today below 100" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete alert" }));
+    const d = await screen.findByRole("alertdialog", { name: "Delete “Orders today below 100”?" });
+    expect(d.textContent).toContain("It stops checking, and its recipients get no more notices. This can’t be undone.");
+    expect(document.activeElement?.textContent).toBe("Cancel");
   });
 });
 
@@ -250,6 +397,45 @@ describe("Settings · Webhooks", () => {
     expect(within(table).queryByRole("button", { name: /Actions for/ })).toBeNull();
   });
 
+  it("Delete of a destination in use opens the 'is in use' variant straight away: the names, only Close (focused), no DELETE", async () => {
+    const api = setup({ role: "admin", webhooks: [{ ...hook, usedBy: { alerts: 1, reports: 1 } }], alerts: [alert({ name: "Orders today below 100", webhookIds: ["w1"] }), alert({ id: "a2", name: "Unrelated" })], reports: [{ id: "r1", name: "Monday KPIs", webhookIds: ["w1"] }] });
+    const { user } = renderApp(api, { hash: "#/settings/webhooks" });
+    await user.click(await screen.findByRole("button", { name: "Actions for Ops channel" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    const d = await screen.findByRole("alertdialog", { name: "“Ops channel” is in use" });
+    expect(d.textContent).toContain("Remove it from these alerts and reports first: Orders today below 100, Monday KPIs.");
+    expect([...d.querySelectorAll("strong")].map((e) => e.textContent)).toEqual(["Orders today below 100", "Monday KPIs"]);
+    expect(within(d).getAllByRole("button").map((b) => b.getAttribute("aria-label") ?? b.textContent)).not.toContain("Delete webhook");
+    expect(document.activeElement?.textContent).toBe("Close");
+    expect(d.textContent).not.toContain("This can’t be undone.");
+    expect(api.calls.some((c) => c.method === "DELETE")).toBe(false);
+  });
+
+  it("an unused destination: Delete with her text; Rename is 'Rename webhook' with Save; webhooks off by role", async () => {
+    const api = setup({ role: "admin", webhooks: [{ ...hook, usedBy: { alerts: 0, reports: 0 } }] });
+    const { user } = renderApp(api, { hash: "#/settings/webhooks" });
+    await user.click(await screen.findByRole("button", { name: "Actions for Ops channel" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    const d = await screen.findByRole("alertdialog", { name: "Delete “Ops channel”?" });
+    expect(d.textContent).toContain("Paneloom stops sending to hooks.example.test. This can’t be undone.");
+    await user.click(within(d).getByRole("button", { name: "Cancel" }));
+    await user.click(screen.getByRole("button", { name: "Actions for Ops channel" }));
+    await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+    const r = await screen.findByRole("alertdialog", { name: "Rename webhook" });
+    expect(within(r).getByRole("button", { name: "Save" })).toBeTruthy();
+    expect(document.activeElement).toBe(within(r).getByLabelText("Name"));
+  });
+
+  it("webhooks off: the Notice by role, and the line names no host", async () => {
+    const off = { ...JOBS, webhooks: { available: false, allowedHosts: [] } };
+    const a = renderApp(setup({ role: "admin", jobs: off }), { hash: "#/settings/webhooks" });
+    expect(await screen.findByText("Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS.")).toBeTruthy();
+    expect(screen.getByText("Alerts and reports can post to these addresses. Each request is signed with the destination's secret.")).toBeTruthy();
+    a.unmount();
+    renderApp(setup({ jobs: off }), { hash: "#/settings/webhooks" });
+    expect(await screen.findByText("Webhooks are off on this server. Ask an admin to turn them on.")).toBeTruthy();
+  });
+
   it("an admin adds a destination: a blocked URL stays under URL; then the secret shows once and Escape does not close it", async () => {
     const api = setup({ role: "admin" });
     let n = 0;
@@ -260,7 +446,7 @@ describe("Settings · Webhooks", () => {
     await user.type(within(dialog).getByLabelText("Name"), "Ops channel");
     await user.type(within(dialog).getByLabelText("URL"), "https://elsewhere.example.test/in");
     await user.click(within(dialog).getByRole("button", { name: "Add webhook" }));
-    expect(await within(dialog).findByText("This host isn't allowed on this server.")).toBeTruthy();
+    expect(await within(dialog).findByText("Only these hosts are allowed on this server: hooks.example.test.")).toBeTruthy();
     await user.click(within(dialog).getByRole("button", { name: "Add webhook" }));
     const secret = await screen.findByRole("dialog", { name: "Webhook added" });
     expect(within(secret).getByText("whsec-test-only")).toBeTruthy();

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { DayPicker, DialogBody, FormField, PlayIcon, RecipientsField, SegmentedControl, SendIcon, TextField } from "@paneloom/design-system";
 import type { ReportBody, ReportSchedule, ReportView, WebhookView } from "../api.js";
-import { useEnv } from "../env.js";
+import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CARDS_HINT, EMAIL_OFF, PREVIEW_HINT, hostText, ordinal, refusalText, serverErrors, testResultLines, warningText } from "../job-texts.js";
+import { CARDS_HINT, EMAIL_OFF, PREVIEW_HINT, hostText, jobNotice, ordinal, refusalText, serverErrors, testResultLines, warningText } from "../job-texts.js";
 import { titleOf } from "../canvas/index.js";
 import { atLeast } from "../types.js";
 import { Button, Dialog, DialogFooter, Notice, SelectInput } from "../ui/index.js";
@@ -23,17 +23,19 @@ const byLayout = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layo
 
 /**
  * The report dialog (alerts-screens "The report dialog"): "Email report" for a new one, "Edit report" for a saved one. Opening it runs nothing: the preview is read
- * when "Preview email" is pressed (`previewOnOpen` is that press, made from a row's ⋯). Preview email and Send test exist once the report is saved.
+ * when "Preview email" is pressed (`previewOnOpen` is that press, made from a row's ⋯). Preview email and Send test exist once the report is saved. `dashboardId`
+ * chooses a dashboard in a new report (the dashboard menu's "Email report…"); the person can still choose another.
  */
-export function ReportDialog({ report, previewOnOpen = false, onClose, onSaved }: { report?: ReportView; previewOnOpen?: boolean; onClose: () => void; onSaved: () => void }) {
+export function ReportDialog({ report, dashboardId: chosen, previewOnOpen = false, onClose, onSaved }: { report?: ReportView; dashboardId?: string; previewOnOpen?: boolean; onClose: () => void; onSaved: () => void }) {
   const { api } = useEnv();
+  const admin = useCan("admin");
   const [setup] = useLoad(async (s) => {
     const [settings, dashboards, hooks] = await Promise.all([api.getSettings(s), api.listDashboards(s), api.listWebhooks(s).catch(() => ({ webhooks: [] as WebhookView[] }))]);
     return { jobs: settings.jobs, dashboards: dashboards.dashboards.filter((d) => atLeast(d.level ? { level: d.level } : undefined, "edit")), webhooks: hooks.webhooks };
   }, []);
   const [dirty, setDirty] = useState(false);
   const [name, setName] = useState(report?.name ?? "");
-  const [dashboardId, setDashboardId] = useState(report?.dashboardId ?? "");
+  const [dashboardId, setDashboardId] = useState(report?.dashboardId ?? chosen ?? "");
   const [choose, setChoose] = useState(!!report?.widgetIds);
   const [cards, setCards] = useState<string[]>(report?.widgetIds ?? []);
   const [frequency, setFrequency] = useState<ReportSchedule["frequency"]>(report?.schedule.frequency ?? "daily");
@@ -127,7 +129,7 @@ export function ReportDialog({ report, previewOnOpen = false, onClose, onSaved }
       } else {
         const r = await api.testReport(report.id);
         const names = new Map((ok?.webhooks ?? []).map((w) => [w.id, w.name]));
-        const t = testResultLines(r.results, report.recipients, report.webhookIds.map((id) => names.get(id) ?? "Webhook"));
+        const t = testResultLines(r.results, report.recipients, report.webhookIds.map((id) => names.get(id) ?? "Webhook"), jobs?.webhooks.allowedHosts.join(", "));
         setNote({ tone: t.tone, title: "Send test", lines: t.lines });
       }
     } catch (e) {
@@ -138,6 +140,7 @@ export function ReportDialog({ report, previewOnOpen = false, onClose, onSaved }
   }
 
   const err = (f: string) => errors.fields[f];
+  const why = report && jobNotice(report, admin);
   // the dialog opens once its lists are there, so its first field takes focus
   if (setup.state === "loading") return null;
   return (
@@ -152,6 +155,11 @@ export function ReportDialog({ report, previewOnOpen = false, onClose, onSaved }
           }}
         >
           <DialogBody>
+            {why && (
+              <Notice tone={why.tone} role="none">
+                {why.text}
+              </Notice>
+            )}
             {report?.warnings.map((w) => (
               <Notice key={w.channel} tone="warning" role="none">
                 {warningText(w)}

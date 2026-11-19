@@ -1,40 +1,66 @@
-// The words of the job screens (alerts-ui): the designer's drawn texts, the interim ones that wait for her, and how a value becomes words.
+// The words of the job screens (alerts-ui, alerts-ui-corrections "The words of the job screens"): the designer's texts, and how a value becomes words.
 import { formatReading } from "@paneloom/catalog/display-order";
-import { RECIPIENT_MESSAGES, type JobStateKind } from "@paneloom/design-system";
+import { RECIPIENT_MESSAGES, sendsToWords, type JobStateKind } from "@paneloom/design-system";
 import { ApiError, type AlertView, type DisabledReason, type JobDisplay, type Operator, type ReportSchedule, type ReportView, type TestResult, type WebhookView } from "./api.js";
 import { errorText, relativeTime } from "./messages.js";
 
-/** The error classes of a run (`lastErrorClass`, `RunClass` of the scheduler). Only `source_unreachable` is drawn. */
-export const ERROR_CLASS_TEXT: Record<string, string> = {
-  source_unreachable: "Source unreachable",
-  // interim: waiting for the designer (6.2)
-  query_timeout: "Query timed out",
-  budget_exceeded: "Query budget used up",
-  busy: "Server busy",
-  column_hidden: "Uses a hidden column",
-  query_rejected: "Query refused",
-  query_too_expensive: "Query too expensive",
-  widget_gone: "Widget removed",
-  not_alertable: "Widget can't be watched",
-  not_reportable: "Not a KPI card",
-  measure_gone: "Measure removed",
-  not_numeric: "Not a number",
-  truncated: "Too many rows",
-  no_widgets: "No cards to send",
-  no_data: "No data",
-  timeout: "Took too long",
-  internal: "Internal error",
+/** The error classes of a run (`lastErrorClass`, every `RunClass` of the scheduler): the short text of a row and an item, and the sentence of the form's `Notice`. */
+export const ERROR_CLASSES: Record<string, { short: string; sentence: string }> = {
+  source_unreachable: { short: "Source unreachable", sentence: "Paneloom couldn't reach the data source. It will try again at the next check." },
+  query_timeout: { short: "Query timed out", sentence: "The query took too long. If this keeps happening, make the widget's query cheaper." },
+  budget_exceeded: { short: "Source budget used up", sentence: "This source has used up its query budget for now. Checks continue when it resets." },
+  busy: { short: "Server busy", sentence: "Paneloom was busy with other queries. It will try again at the next check." },
+  column_hidden: { short: "Uses a hidden column", sentence: "The widget reads a column an admin has hidden. Change the widget or ask an admin." },
+  query_rejected: { short: "Query refused", sentence: "The data source refused the query. Open the widget to see it." },
+  query_too_expensive: { short: "Query too expensive", sentence: "The query would read too much data. Shorten the widget's period or make the query cheaper." },
+  widget_gone: { short: "Widget removed", sentence: "The widget this alert watched was removed. Delete the alert or add the widget back." },
+  not_alertable: { short: "Widget can't be watched", sentence: "Alerts work on KPI cards and line charts, and this widget is now another type." },
+  not_reportable: { short: "Not a KPI card", sentence: "Reports send KPI cards only, and this card is now another type." },
+  measure_gone: { short: "Value removed", sentence: "The value this alert watched is no longer in the widget. Pick another value and save." },
+  not_numeric: { short: "Not a number", sentence: "The widget returned something that isn't a number, so it can't be compared with the threshold." },
+  truncated: { short: "Result cut off", sentence: "The result was cut off, so the value can't be trusted. Narrow the widget to fewer rows." },
+  no_widgets: { short: "No cards to send", sentence: "This dashboard has no KPI cards left for the report." },
+  no_data: { short: "No data", sentence: "The widget returned no data. With “When there is no data: Count as error”, that is a failed check." },
+  timeout: { short: "Out of time", sentence: "The report ran out of time before this card. The next report will try again." },
+  internal: { short: "Something went wrong", sentence: "Something went wrong in Paneloom. It will try again at the next check. If it keeps happening, tell your admin." },
 };
-export const errorClassText = (c: string | null | undefined): string => (c ? (ERROR_CLASS_TEXT[c] ?? ERROR_CLASS_TEXT["internal"]!) : ERROR_CLASS_TEXT["internal"]!);
+/** A class not in the table uses the texts of `internal`. */
+const errorClass = (c: string | null | undefined) => (c && ERROR_CLASSES[c]) || ERROR_CLASSES["internal"]!;
+export const errorClassText = (c: string | null | undefined): string => errorClass(c).short;
+export const errorClassSentence = (c: string | null | undefined): string => errorClass(c).sentence;
 
-// interim: waiting for the designer (6.1)
-export const DISABLED_REASON_TEXT: Record<DisabledReason, string> = {
-  manual: "Paused",
-  creator_token_revoked: "Its creator's token was revoked",
-  access_lost: "Its creator lost access to the dashboard",
-  invalid_schedule: "Its schedule could not be read",
+/** The pause reasons (`disabledReason`): the row text under "—" and on line 3 of an item, and the form's `Notice` by role. A `manual` pause shows nothing more. */
+export const DISABLED_REASONS: Record<DisabledReason, { row?: string; editor?: string; admin?: string }> = {
+  manual: {},
+  creator_token_revoked: {
+    row: "Creator's token revoked",
+    editor: "Paused because the API token that created it was revoked. Ask an admin to take it over.",
+    admin: "Paused because the API token that created it was revoked. Resume it to run it as you.",
+  },
+  access_lost: {
+    row: "Creator lost access",
+    editor: "Paused because the person who created it can no longer edit this dashboard. It can run again once they have edit access, or an admin takes it over.",
+    admin: "Paused because the person who created it can no longer edit this dashboard. Resume it to run it as you.",
+  },
+  invalid_schedule: {
+    row: "Schedule can't be read",
+    editor: "Paused because its schedule can't be read. Set the schedule again and save.",
+    admin: "Paused because its schedule can't be read. Set the schedule again and save.",
+  },
 };
-export const disabledText = (r: DisabledReason | null): string => DISABLED_REASON_TEXT[r ?? "manual"] ?? DISABLED_REASON_TEXT.manual;
+export const disabledText = (r: DisabledReason | null): string | undefined => DISABLED_REASONS[r ?? "manual"]?.row;
+
+/** Why a saved job is paused or failing, as the `Notice` above the alert form or the report dialog says it; nothing for a running job or a `manual` pause. */
+export function jobNotice(j: { enabled: boolean; disabledReason: DisabledReason | null; state: string; lastErrorClass: string | null }, admin: boolean): { tone: "warning" | "error"; text: string } | undefined {
+  if (!j.enabled) {
+    const t = DISABLED_REASONS[j.disabledReason ?? "manual"]?.[admin ? "admin" : "editor"];
+    return t ? { tone: "warning", text: t } : undefined;
+  }
+  return j.state === "error" ? { tone: "error", text: errorClassSentence(j.lastErrorClass) } : undefined;
+}
+
+/** Resume is not offered to an editor when the creator's token was revoked or the creator lost access: an editor's `PATCH` keeps the creator. An admin's is a takeover. */
+export const canResume = (j: { disabledReason: DisabledReason | null }, admin: boolean) => admin || (j.disabledReason !== "creator_token_revoked" && j.disabledReason !== "access_lost");
 
 /** The operators: the Select's words, the sign of a list row, and the word of the line chart's threshold label. */
 export const OPERATORS: { value: Operator; words: string; sign: string; short: string }[] = [
@@ -103,6 +129,7 @@ export const thresholdLabel = (o: Operator, formatted: string) => `Alert: ${op(o
 export const badSide = (o: Operator): "above" | "below" => (o === "lt" || o === "lte" ? "below" : "above");
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 /** "1 address, 1 webhook". */
 export const channelsText = (emails: number, webhooks: number) => [emails > 0 && plural(emails, "address", "addresses"), webhooks > 0 && plural(webhooks, "webhook", "webhooks")].filter(Boolean).join(", ");
 
@@ -123,8 +150,8 @@ export function ruleText(a: AlertView, d: JobDisplay | undefined | null): string
   return [`${upper(op(a.condition.operator).short)} ${formatValue(a.condition.threshold, d)}`, `every ${shortPeriod(a.schedule.everyMinutes)}`, ...(ch ? [ch] : [])].join(" · ");
 }
 
-/** Line 3 of an `AlertItem`: the value and when; for an error the reason; for a paused alert why. */
-export function itemDetail(a: AlertView, d: JobDisplay | undefined | null, nowMs: number): string {
+/** Line 3 of an `AlertItem`: the value and when; for an error the short text of the class (the item adds " (n×)"); for a paused alert why, and nothing for a `manual` pause. */
+export function itemDetail(a: AlertView, d: JobDisplay | undefined | null, nowMs: number): string | undefined {
   const s = jobState(a);
   if (s === "paused") return disabledText(a.disabledReason);
   if (s === "error") return errorClassText(a.lastErrorClass);
@@ -138,8 +165,11 @@ export function itemDetail(a: AlertView, d: JobDisplay | undefined | null, nowMs
 /** The Last value cell of an `AlertRow`. */
 export function lastValueCell(a: AlertView, d: JobDisplay | undefined | null, nowMs: number): { primary: string; secondary?: string } {
   const s = jobState(a);
-  if (s === "paused") return { primary: "—", secondary: disabledText(a.disabledReason) };
-  if (s === "error") return { primary: "Couldn't check", secondary: `${errorClassText(a.lastErrorClass)} (${a.failedChecks ?? 1}×)` };
+  if (s === "paused") {
+    const reason = disabledText(a.disabledReason);
+    return reason ? { primary: "—", secondary: reason } : { primary: "—" };
+  }
+  if (s === "error") return { primary: "Couldn't check", secondary: `${errorClassText(a.lastErrorClass)}${(a.failedChecks ?? 0) > 1 ? ` (${a.failedChecks}×)` : ""}` };
   const primary = a.lastValue === null ? "—" : formatValue(a.lastValue, d);
   if (s === "triggered") return { primary, secondary: `since ${shortTime(a.stateSince, nowMs)}` };
   return a.lastCheckedAt ? { primary, secondary: `checked ${relativeTime(Date.parse(a.lastCheckedAt), nowMs)}` } : { primary };
@@ -225,22 +255,24 @@ export function secretText(w: WebhookView, nowMs: number): string {
   if (w.secretRotatedAt) return `Rotated ${dayText(w.secretRotatedAt, nowMs)}`;
   return `Created ${dayText(w.createdAt, nowMs)}`;
 }
-/** "The old secret keeps working until <time tomorrow>." */
-export const oldSecretLine = (until: string, nowMs: number) => `The old secret keeps working until ${new Date(until).toDateString() === new Date(nowMs).toDateString() ? "" : "tomorrow, "}${time(Date.parse(until))}.`;
+/** After Rotate secret: "The old secret keeps working until 14:20, so you have time to update your receiver.", the time local "HH:MM". */
+export const oldSecretLine = (until: string) => `The old secret keeps working until ${time(Date.parse(until))}, so you have time to update your receiver.`;
 
-// interim: waiting for the designer (6.5)
-export const WEBHOOK_BLOCKED: Record<string, string> = {
-  too_long: "This URL is too long.",
-  invalid: "Enter the full address of the receiver, starting with https.",
-  scheme: "Use an address that starts with https.",
-  userinfo: "Leave the user name and password out of the URL.",
-  query: "Leave the query (after ?) out of the URL.",
-  host_is_ip: "Use a host name, not an IP address.",
-  host_not_allowed: "This host isn't allowed on this server.",
-  port_not_allowed: "This port isn't allowed on this server.",
+/** A `422` `webhook_blocked` under URL, by its `reason`; `hosts` is `jobs.webhooks.allowedHosts` joined by ", ". */
+export const WEBHOOK_BLOCKED: Record<string, (hosts: string) => string> = {
+  too_long: () => "This URL is too long.",
+  invalid: () => "This isn't a valid URL.",
+  scheme: () => "Use a URL that starts with https://.",
+  userinfo: () => "Remove the user name and password from the URL. Paneloom signs every request instead.",
+  query: () => "Remove the part after “?”. Keep tokens in your receiver's settings, not in the URL.",
+  host_is_ip: () => "Use a host name, not an IP address.",
+  host_not_allowed: (hosts) => `Only these hosts are allowed on this server: ${hosts}.`,
+  port_not_allowed: (hosts) => `This port isn't allowed on this server. Allowed: ${hosts}.`,
 };
-// interim: waiting for the designer (6.5)
-export const WEBHOOKS_OFF = "Webhooks are off on this server. An admin can turn them on by setting the allowed hosts.";
+/** A reason with no text of its own (`address_blocked`, `body_too_large`) uses that of `host_not_allowed`. */
+export const webhookBlockedText = (reason: unknown, hosts: string) => (WEBHOOK_BLOCKED[String(reason)] ?? WEBHOOK_BLOCKED["host_not_allowed"]!)(hosts);
+/** Webhooks are off on this server, by role. */
+export const webhooksOff = (admin: boolean) => (admin ? "Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS." : "Webhooks are off on this server. Ask an admin to turn them on.");
 
 // ---- the drawn texts of the forms
 
@@ -254,27 +286,66 @@ export const NO_DATA_HINT = "Three empty checks in a row put the alert in Error.
 export const CARDS_HINT = "Up to 12 cards. Charts and tables can't be in a report yet.";
 export const PREVIEW_HINT = "What the next email will say, read now. Nothing was sent.";
 
-/** The Run now result. Only "met" is drawn. */
-export function runNowText(measure: string, r: { status: string; formatted: string | null; conditionMet: boolean; errorClass?: string }): { tone: "info" | "warning" | "error"; text: string } {
-  if (r.status === "ok" && r.conditionMet) return { tone: "info", text: `${measure} is ${r.formatted ?? ""}. The condition is met. Nothing was sent: this was a dry run.` };
-  // interim: waiting for the designer (6.4)
-  if (r.status === "ok") return { tone: "info", text: `${measure} is ${r.formatted ?? ""}. The condition is not met. Nothing was sent: this was a dry run.` };
-  // interim: waiting for the designer (6.4)
-  if (r.status === "no_data") return { tone: "warning", text: "The widget returned no data. Nothing was sent: this was a dry run." };
-  // interim: waiting for the designer (6.4)
-  return { tone: "error", text: `Couldn't check: ${errorClassText(r.errorClass)}. Nothing was sent: this was a dry run.` };
+/** The Run now result of an alert; `row` is what a row's result says after "<name>: " (the value sentence left out). */
+export function runNowText(measure: string, r: { status: string; formatted: string | null; conditionMet: boolean; errorClass?: string }, onNoData: "error" | "ignore"): { tone: "info" | "warning" | "error"; text: string; row: string } {
+  const dry = "Nothing was sent: this was a dry run.";
+  if (r.status === "ok") {
+    const rest = `${r.conditionMet ? "The condition is met." : "The condition isn't met."} ${dry}`;
+    return { tone: r.conditionMet ? "warning" : "info", text: `${measure} is ${r.formatted ?? ""}. ${rest}`, row: lowerFirst(rest) };
+  }
+  const t =
+    r.status === "no_data"
+      ? { tone: onNoData === "error" ? ("warning" as const) : ("info" as const), text: `${measure} has no data right now. ${onNoData === "error" ? "This check would count as an error." : "This check would be skipped."} ${dry}` }
+      : { tone: "error" as const, text: `Couldn't read ${measure}: ${lowerFirst(errorClassText(r.errorClass))}. Nothing was sent.` };
+  return { ...t, row: lowerFirst(t.text) };
 }
 
-// interim: waiting for the designer (6.4)
-const RESULT_WORD = { sent: "sent", failed: "failed", blocked: "blocked" } as const;
-/** The per-channel results of Send test, matched to the recipients and destinations by order (a result names no address). */
-export function testResultLines(results: readonly TestResult[], recipients: readonly string[], webhookNames: readonly string[]): { tone: "success" | "warning" | "error"; lines: string[] } {
+/** A row's result: the job's (or destination's) name, a colon and the text with its first letter in lower case. */
+export const rowResult = (name: string, text: string) => `${name}: ${lowerFirst(text)}`;
+
+const EMAIL_FAILED: Record<string, string> = {
+  timeout: "Failed: the mail server didn't answer in time",
+  network: "Failed: couldn't reach the mail server",
+  tls: "Failed: the mail server's certificate wasn't accepted",
+  auth: "Failed: the mail server refused Paneloom's sign-in. Tell your admin.",
+  "4xx": "Failed: the mail server refused the message",
+  "5xx": "Failed: the mail server had an error",
+  unsafe_text: "Failed: the message has characters that can't be sent",
+};
+const WEBHOOK_FAILED: Record<string, string> = {
+  timeout: "Failed: the receiver didn't answer in time",
+  network: "Failed: couldn't reach the receiver",
+  tls: "Failed: the receiver's certificate wasn't accepted",
+  "4xx": "Failed: the receiver refused the request",
+  "5xx": "Failed: the receiver had an error",
+  redirect: "Failed: the receiver tried to redirect. Use the final URL.",
+  secret_unreadable: "Failed: the signing secret can't be read. Rotate it.",
+};
+/** The status words of one channel of a test. */
+export function channelStatus(r: Pick<TestResult, "channel" | "status" | "class">, address: string | undefined, hosts: string): string {
+  const email = r.channel === "email";
+  if (r.status === "sent") return "Sent";
+  if (r.class === "channel_unavailable") return email ? "Not sent: email is off on this server" : "Not sent: webhooks are off on this server";
+  if (r.class === "destination_gone") return "Not sent: this webhook was deleted";
+  if (r.class === "limit") return email ? "Not sent: too many messages right now" : "Not sent: too many requests right now";
+  if (r.status === "blocked") return email ? `Blocked: this server doesn't send to ${address?.slice(address.lastIndexOf("@") + 1) ?? "this address"}` : `Blocked: ${webhookBlockedText(r.class, hosts)}`;
+  return (email ? EMAIL_FAILED[r.class] : WEBHOOK_FAILED[r.class]) ?? (email ? EMAIL_FAILED["5xx"]! : WEBHOOK_FAILED["5xx"]!);
+}
+
+/**
+ * The Send test result as one `Notice`: its tone is that of the worst channel. The results come in the order of the form, the addresses first; an email result has
+ * `target: null` and is matched by order. All sent: one sentence; otherwise a sentence and a line per channel, "<target> — <status>".
+ */
+export function testResultLines(results: readonly TestResult[], recipients: readonly string[], webhookNames: readonly string[], hosts = ""): { tone: "success" | "warning" | "error"; lines: string[] } {
   let e = 0;
   let w = 0;
-  // interim: waiting for the designer (6.4)
-  const lines = results.map((r) => `${r.channel === "email" ? (recipients[e++] ?? "Email") : (webhookNames[w++] ?? "Webhook")}: ${RESULT_WORD[r.status] ?? r.status}`);
+  const lines = results.map((r) => {
+    const target = r.channel === "email" ? recipients[e++] : webhookNames[w++];
+    return `${target ?? (r.channel === "email" ? "Email" : "Webhook")} — ${channelStatus(r, target, hosts)}`;
+  });
   const sent = results.filter((r) => r.status === "sent").length;
-  return { tone: sent === results.length ? "success" : sent === 0 ? "error" : "warning", lines };
+  if (sent === results.length) return { tone: "success", lines: [`Test sent to ${sendsToWords({ emails: results.filter((r) => r.channel === "email").length, webhooks: results.filter((r) => r.channel === "webhook").length })}.`] };
+  return sent === 0 ? { tone: "error", lines: ["Test not sent.", ...lines] } : { tone: "warning", lines: [`Test sent to ${sent} of ${results.length} destinations.`, ...lines] };
 }
 
 // ---- server answers
@@ -317,8 +388,8 @@ export function refusalText(e: unknown, kind: "alert" | "report" | "webhook" = "
   return {
     tone: "error",
     text: errorText(e, {
-      jobs_limit: "This server holds as many alerts and reports as it allows. Delete one to add another.",
-      webhooks_limit: "This server holds 20 destinations, the most it allows. Delete one to add another.",
+      jobs_limit: "This server has reached its limit of alerts and reports. Delete ones you no longer need.",
+      webhooks_limit: "This server already has 20 webhooks, the most it allows. Delete one to add another.",
       access_lost: "Its creator can no longer edit this dashboard, so a test can't be sent. Save it to take it over.",
       channel_unavailable: channel === "webhook" ? "Webhooks aren't set up on this server." : "Email isn't set up on this server.",
       not_alertable: "Only a KPI card or a line chart can have an alert.",
@@ -334,11 +405,11 @@ export function refusalText(e: unknown, kind: "alert" | "report" | "webhook" = "
   };
 }
 
-/** A `429`: when to try again, from `retry-after`. */
+/** A `429`: when to try again, from `retry-after` in seconds; at 5 seconds or less, or without it, "in a moment". */
 export function retryText(e: ApiError): string {
   const s = e.retryAfter;
-  const wait = s === undefined ? "in a moment" : s < 60 ? `in ${Math.max(1, Math.ceil(s))} ${Math.ceil(s) <= 1 ? "second" : "seconds"}` : `in ${Math.ceil(s / 60)} ${Math.ceil(s / 60) === 1 ? "minute" : "minutes"}`;
-  return e.code === "budget_exceeded" ? `The query budget of this source is used up. Try again ${wait}.` : `Too many runs and tests. Try again ${wait}.`;
+  const wait = s === undefined || s <= 5 ? "in a moment" : `in ${Math.ceil(s)} seconds`;
+  return e.code === "budget_exceeded" ? `The query budget of this source is used up. Try again ${wait}.` : `Too many actions in a minute. Try again ${wait}.`;
 }
 
 /** The stored channels that are not available now (`warnings`): which one is off. */
@@ -348,7 +419,7 @@ export const warningText = (w: { channel: "email" | "webhook" }) => (w.channel =
 export const recipientText = (code: string | undefined, domains: readonly string[]) => (code === "recipient_not_allowed" && domains.length > 0 ? RECIPIENT_MESSAGES.domains(domains) : RECIPIENT_MESSAGES.plain);
 
 /** Errors of a server answer, by field; what has no field is `notice`. */
-export function serverErrors(e: unknown, kind: "alert" | "report" | "webhook", domains: readonly string[] = []): { fields: Record<string, string>; indexes: Record<string, number[]>; notice?: { tone: "warning" | "error"; text: string } } {
+export function serverErrors(e: unknown, kind: "alert" | "report" | "webhook", domains: readonly string[] = [], hosts = ""): { fields: Record<string, string>; indexes: Record<string, number[]>; notice?: { tone: "warning" | "error"; text: string } } {
   const fields: Record<string, string> = {};
   const indexes: Record<string, number[]> = {};
   const add = (path: string, code?: string) => {
@@ -365,36 +436,19 @@ export function serverErrors(e: unknown, kind: "alert" | "report" | "webhook", d
   }
   if (e instanceof ApiError && e.status === 422 && typeof e.body?.["path"] === "string" && add(e.body["path"], e.code)) return { fields, indexes };
   if (e instanceof ApiError && kind === "webhook") {
-    if (e.code === "webhook_blocked") return { fields: { url: WEBHOOK_BLOCKED[String(e.body?.["reason"])] ?? WEBHOOK_BLOCKED["invalid"]! }, indexes };
-    if (e.code === "channel_unavailable") return { fields: { url: WEBHOOKS_OFF }, indexes };
-    if (e.code === "webhook_name_taken") return { fields: { name: "A destination has this name. Choose another." }, indexes };
+    if (e.code === "webhook_blocked") return { fields: { url: webhookBlockedText(e.body?.["reason"], hosts) }, indexes };
+    if (e.code === "channel_unavailable") return { fields: { url: webhooksOff(true) }, indexes };
+    if (e.code === "webhook_name_taken") return { fields: { name: "A webhook with this name already exists." }, indexes };
   }
   return { fields, indexes, notice: refusalText(e, kind) };
 }
 
-export const DELETE_ALERT = (name: string) => ({
-  // interim: waiting for the designer (6.5)
-  title: `Delete ${name}?`,
-  // interim: waiting for the designer (6.5)
-  text: "It stops checking and its history is deleted. This can’t be undone.",
-});
-export const DELETE_REPORT = (name: string) => ({
-  // interim: waiting for the designer (6.5)
-  title: `Delete ${name}?`,
-  // interim: waiting for the designer (6.5)
-  text: "No more emails are sent and its history is deleted. This can’t be undone.",
-});
-export const DELETE_WEBHOOK = (name: string) => ({
-  // interim: waiting for the designer (6.5)
-  title: `Delete ${name}?`,
-  // interim: waiting for the designer (6.5)
-  text: "Alerts and reports can no longer post to it. This can’t be undone.",
-});
-// interim: waiting for the designer (6.5)
-export const IN_USE_TEXT = "It can't be deleted while these use it. Remove it from them first:";
-// interim: waiting for the designer (6.5)
-export const ROTATED_TITLE = "Secret rotated";
-// interim: waiting for the designer (6.6)
-export const REPORTS_EMPTY_LINE = "A report emails the KPI cards of a dashboard on a schedule.";
-// interim: waiting for the designer (6.6)
+export const DELETE_ALERT = (name: string) => ({ title: `Delete “${name}”?`, text: "It stops checking, and its recipients get no more notices. This can’t be undone." });
+export const DELETE_REPORT = (name: string) => ({ title: `Delete “${name}”?`, text: "No more emails are sent. The dashboard stays as it is. This can’t be undone." });
+export const DELETE_WEBHOOK = (name: string, host: string) => ({ title: `Delete “${name}”?`, text: `Paneloom stops sending to ${host}. This can’t be undone.` });
+/** The "is in use" variant: it deletes nothing, so no "This can’t be undone." and only Close. */
+export const IN_USE_TITLE = (name: string) => `“${name}” is in use`;
+export const IN_USE_LEAD = "Remove it from these alerts and reports first: ";
+export const ROTATED_TITLE = "New signing secret";
+export const REPORTS_EMPTY_LINE = "A report emails a dashboard's KPI cards on a schedule. Start one here or from a dashboard: ⋯ → Email report.";
 export const ALERTS_EMPTY_WITH_REPORTS = { heading: "No alerts yet", body: "Open a dashboard, select a KPI card or a line chart, and add an alert in its Alerts tab." };

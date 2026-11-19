@@ -3,11 +3,12 @@ import type { Widget } from "@paneloom/catalog";
 import { aliasName } from "@paneloom/catalog/reading";
 import { AlertItem, AlertsPanel, Disclosure, FormField, Menu, MenuDivider, MenuItem, RecipientsField, SegmentedControl, TextField, TrashIcon } from "@paneloom/design-system";
 import type { AlertBody, AlertView, JobDisplay, Operator, WebhookView } from "../api.js";
-import { useEnv } from "../env.js";
+import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import {
-  COOLDOWNS, DELETE_ALERT, EMAIL_OFF, FOR_CHECKS, NO_DATA_HINT, OPERATORS, POINT_HINT, QUIET_HINT, RENOTIFY, RESET_HINT, TRIGGER_HINT, advancedSummary, badSide, byAlertOrder, checkOptions,
-  formatValue, hostText, itemDetail, jobState, measureText, nowHint, refusalText, ruleText, runNowText, serverErrors, testResultLines, thresholdLabel, toStored, toTyped, warningText, withStored,
+  COOLDOWNS, DELETE_ALERT, EMAIL_OFF, FOR_CHECKS, NO_DATA_HINT, OPERATORS, POINT_HINT, QUIET_HINT, RENOTIFY, RESET_HINT, TRIGGER_HINT, advancedSummary, badSide, byAlertOrder, canResume, checkOptions,
+  formatValue, hostText, itemDetail, jobNotice, jobState, measureText, nowHint, refusalText, ruleText, runNowText, serverErrors, testResultLines, thresholdLabel, toStored, toTyped, warningText, webhooksOff,
+  withStored,
 } from "../job-texts.js";
 import type { JobsSettings, RunResult } from "../types.js";
 import { ConfirmDelete, Notice, SelectInput, Skeleton, Button } from "../ui/index.js";
@@ -36,15 +37,15 @@ const NoteView = ({ n }: { n: Note }) => (
 );
 
 /** Run now and Send test of a saved alert, as one note. */
-async function action(api: ReturnType<typeof useEnv>["api"], a: AlertView, kind: "run" | "test", label: string, names: Map<string, string>): Promise<Note> {
+async function action(api: ReturnType<typeof useEnv>["api"], a: AlertView, kind: "run" | "test", label: string, names: Map<string, string>, hosts: string): Promise<Note> {
   try {
     if (kind === "run") {
       const r = await api.runAlert(a.id);
-      const t = runNowText(label, r);
+      const t = runNowText(label, r, a.onNoData);
       return { tone: t.tone, title: "Run now", lines: [t.text] };
     }
     const r = await api.testAlert(a.id);
-    const t = testResultLines(r.results, a.recipients, a.webhookIds.map((id) => names.get(id) ?? "Webhook"));
+    const t = testResultLines(r.results, a.recipients, a.webhookIds.map((id) => names.get(id) ?? "Webhook"), hosts);
     return { tone: t.tone, title: "Send test", lines: t.lines };
   } catch (e) {
     const t = refusalText(e);
@@ -70,6 +71,7 @@ export function AlertsTab({ dashboardId, widget, title, result, alerts, failed, 
   onPreview: (p: ThresholdPreview | undefined) => void;
 }) {
   const { api, now } = useEnv();
+  const admin = useCan("admin");
   const [setup] = useLoad(async (s) => {
     const [settings, hooks] = await Promise.all([api.getSettings(s), api.listWebhooks(s).catch(() => ({ webhooks: [] as WebhookView[] }))]);
     return { jobs: settings.jobs, webhooks: hooks.webhooks };
@@ -117,6 +119,7 @@ export function AlertsTab({ dashboardId, widget, title, result, alerts, failed, 
   const jobs: JobsSettings = (setup.state === "ok" && setup.data.jobs) || { email: { available: true, allowedDomains: [] }, webhooks: { available: false, allowedHosts: [] }, minPeriodMinutes: 5 };
   const webhooks = setup.state === "ok" && jobs.webhooks.available ? setup.data.webhooks : [];
   const names = new Map(webhooks.map((w) => [w.id, w.name]));
+  const hosts = jobs.webhooks.allowedHosts.join(", ");
   const display = displayOf(widget, result);
   const sorted = [...alerts].sort(byAlertOrder);
   const editing = view.mode === "edit" ? alerts.find((a) => a.id === view.id) : undefined;
@@ -139,6 +142,7 @@ export function AlertsTab({ dashboardId, widget, title, result, alerts, failed, 
           jobs={jobs}
           webhooks={webhooks}
           names={names}
+          admin={admin}
           onBack={() => back()}
           onSaved={async (a) => {
             await onChanged();
@@ -152,16 +156,18 @@ export function AlertsTab({ dashboardId, widget, title, result, alerts, failed, 
 
   const menu = (a: AlertView) => (
     <Menu label={`Actions for ${a.name}`}>
-      <MenuItem onSelect={() => void action(api, a, "run", measureText(labelOf(widget, title, a.measure), a.point), names).then(setNote)}>Run now</MenuItem>
-      <MenuItem onSelect={() => void action(api, a, "test", "", names).then(setNote)}>Send test</MenuItem>
-      <MenuItem
-        onSelect={() => {
-          setNote(undefined);
-          api.updateAlert(a.id, { enabled: !a.enabled }).then(onChanged, (e) => setNote({ ...refusalText(e), lines: [refusalText(e).text] }));
-        }}
-      >
-        {a.enabled ? "Pause" : "Resume"}
-      </MenuItem>
+      <MenuItem onSelect={() => void action(api, a, "run", measureText(labelOf(widget, title, a.measure), a.point), names, hosts).then(setNote)}>Run now</MenuItem>
+      <MenuItem onSelect={() => void action(api, a, "test", "", names, hosts).then(setNote)}>Send test</MenuItem>
+      {(a.enabled || canResume(a, admin)) && (
+        <MenuItem
+          onSelect={() => {
+            setNote(undefined);
+            api.updateAlert(a.id, { enabled: !a.enabled }).then(onChanged, (e) => setNote({ ...refusalText(e), lines: [refusalText(e).text] }));
+          }}
+        >
+          {a.enabled ? "Pause" : "Resume"}
+        </MenuItem>
+      )}
       <MenuDivider />
       <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDeleting(a)}>
         Delete alert
@@ -170,6 +176,7 @@ export function AlertsTab({ dashboardId, widget, title, result, alerts, failed, 
   );
   return (
     <div ref={root} className="alerts-tab">
+      {note && <NoteView n={note} />}
       <AlertsPanel
         view={sorted.length ? "list" : "empty"}
         onNew={() => {
@@ -184,7 +191,8 @@ export function AlertsTab({ dashboardId, widget, title, result, alerts, failed, 
               state={jobState(a)}
               name={a.name}
               rule={ruleText(a, display)}
-              detail={itemDetail(a, display, now())}
+              detail={itemDetail(a, display, now()) ?? ""}
+              {...(a.failedChecks !== undefined && { failedChecks: a.failedChecks })}
               onOpen={() => {
                 setNote(undefined);
                 setView({ mode: "edit", id: a.id });
@@ -194,8 +202,6 @@ export function AlertsTab({ dashboardId, widget, title, result, alerts, failed, 
             />
         ))}
       </AlertsPanel>
-      {/* interim: waiting for the designer (6.4): where a Run now or Send test of an item's ⋯ shows its result */}
-      {note && <NoteView n={note} />}
       {deleting && (
         <ConfirmDelete
           {...DELETE_ALERT(deleting.name)}
@@ -229,7 +235,7 @@ const parseNumber = (t: string): number | undefined => {
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const DEFAULTS = { forChecks: 1, cooldownMinutes: 60, renotifyMinutes: 0, onNoData: "error" as const };
 
-function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, names, onBack, onSaved, onPreview }: {
+function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, names, admin, onBack, onSaved, onPreview }: {
   dashboardId: string;
   widget: Alertable;
   title: string;
@@ -238,6 +244,7 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
   jobs: JobsSettings;
   webhooks: WebhookView[];
   names: Map<string, string>;
+  admin: boolean;
   onBack: () => void;
   onSaved: (a: AlertView) => Promise<void>;
   onPreview: (p: ThresholdPreview | undefined) => void;
@@ -264,6 +271,8 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
   const [advanced, setAdvanced] = useState(!!alert && (alert.forChecks !== DEFAULTS.forChecks || alert.cooldownMinutes !== DEFAULTS.cooldownMinutes || alert.renotifyMinutes !== DEFAULTS.renotifyMinutes || alert.onNoData !== DEFAULTS.onNoData));
   const [errors, setErrors] = useState<{ fields: Record<string, string>; indexes: Record<string, number[]> }>({ fields: {}, indexes: {} });
   const [note, setNote] = useState<Note>();
+  // the Run now result goes under the condition; Send test and the refusals above the footer
+  const [runNote, setRunNote] = useState<Note>();
   const [busy, setBusy] = useState(false);
   const [ask, setAsk] = useState(0);
   const box = useRef<HTMLDivElement>(null);
@@ -349,7 +358,9 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
     if (!alert || busy) return;
     setBusy(true);
     setNote(undefined);
-    setNote(await action(api, alert, kind, measureText(labelOf(widget, title, alert.measure), alert.point), names));
+    setRunNote(undefined);
+    const n = await action(api, alert, kind, measureText(labelOf(widget, title, alert.measure), alert.point), names, jobs.webhooks.allowedHosts.join(", "));
+    (kind === "run" ? setRunNote : setNote)(n);
     setBusy(false);
   }
 
@@ -364,6 +375,7 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
     </SelectInput>
   );
   const state = alert ? jobState(alert) : undefined;
+  const why = alert && jobNotice(alert, admin);
   return (
     <AlertsPanel
       view={alert ? "form-edit" : "form-new"}
@@ -375,6 +387,11 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
       notice={note && <NoteView n={note} />}
     >
       <div ref={box} style={{ display: "contents" }}>
+        {why && (
+          <Notice tone={why.tone} role="none">
+            {why.text}
+          </Notice>
+        )}
         {alert?.warnings.map((w) => (
           <Notice key={w.channel} tone="warning" role="none">
             {warningText(w)}
@@ -424,12 +441,18 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
             </div>
           )}
         </FormField>
+        {runNote && <NoteView n={runNote} />}
         {select(presets, every, setEvery, "Check every", undefined, "everyMinutes")}
         {jobs.email.available ? (
           <RecipientsField value={recipients} onChange={setRecipients} allowedDomains={jobs.email.allowedDomains} error={err("recipients")} invalidIndexes={errors.indexes["recipients"] ?? []} />
         ) : (
           <Notice tone="info" role="none">
             {EMAIL_OFF}
+          </Notice>
+        )}
+        {!jobs.webhooks.available && (
+          <Notice tone="info" role="none">
+            {webhooksOff(admin)}
           </Notice>
         )}
         {webhooks.length > 0 && (

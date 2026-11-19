@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { aliasName } from "@paneloom/catalog/reading";
-import { AlertRow, EmptyState, JobTable, PlusIcon, ReportRow, Tabs, TrashIcon } from "@paneloom/design-system";
+import { AlertRow, BellIcon, CloseIcon, EmptyState, IconButton, JobTable, PlusIcon, ReportRow, Tabs, TrashIcon } from "@paneloom/design-system";
 import type { AlertView, ReportView } from "../api.js";
-import { useEnv, useJobs } from "../env.js";
+import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
 import {
-  ALERTS_EMPTY_WITH_REPORTS, DELETE_ALERT, DELETE_REPORT, ERROR_CLASS_TEXT, REPORTS_EMPTY_LINE, byAlertOrder, byReportOrder, checksText, conditionText, dateTime, jobState, lastSentCell, lastValueCell,
-  measureText, refusalText, runNowText, scheduleText, testResultLines,
+  ALERTS_EMPTY_WITH_REPORTS, DELETE_ALERT, DELETE_REPORT, REPORTS_EMPTY_LINE, byAlertOrder, byReportOrder, canResume, checksText, conditionText, dateTime, errorClassText, jobState, lastSentCell,
+  lastValueCell, measureText, refusalText, rowResult, runNowText, scheduleText, testResultLines,
 } from "../job-texts.js";
 import { Button, ConfirmDelete, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
 import { NotFound } from "./NotFound.js";
@@ -14,13 +14,25 @@ import { ReportDialog } from "./report-dialog.js";
 
 /** The measure an alert watches, as a row names it: a KPI card by its title, a line chart by the measure. */
 const measureOf = (a: AlertView) => {
-  if (a.widget === null) return ERROR_CLASS_TEXT["widget_gone"]!;
+  if (a.widget === null) return errorClassText("widget_gone");
   if (a.widget?.component === "LineChart" && a.measure) return aliasName({ component: "LineChart", props: {} } as never, a.measure);
   return a.widget?.title ?? "Value";
 };
-const contextOf = (a: AlertView) => `${a.dashboardTitle ?? "Dashboard"} · ${a.widget === null ? ERROR_CLASS_TEXT["widget_gone"] : (a.widget?.title ?? "Untitled widget")}`;
+const contextOf = (a: AlertView) => `${a.dashboardTitle ?? "Dashboard"} · ${a.widget === null ? errorClassText("widget_gone") : (a.widget?.title ?? "Untitled widget")}`;
 
-type Note = { tone: "info" | "success" | "warning" | "error"; title?: string; lines: string[] };
+export type RowNote = { tone: "info" | "success" | "warning" | "error"; lines: string[] };
+
+/** The result of a row's ⋯ action, above the table (alerts-screens "The result of a row's action"): `role=status` for info and success, `role=alert` for warning and error; it closes with its button or is replaced by the next result. */
+export function RowResult({ note, onClose }: { note: RowNote; onClose: () => void }) {
+  return (
+    <div className="row-result">
+      <Notice tone={note.tone}>{note.lines.length === 1 ? note.lines[0] : note.lines.map((l) => <div key={l}>{l}</div>)}</Notice>
+      <IconButton className="row-result__close" aria-label="Close" icon={<CloseIcon />} onClick={onClose} />
+    </div>
+  );
+}
+/** The lines of a result after "<name>: ". */
+export const named = (name: string, lines: string[]): string[] => [rowResult(name, lines[0] ?? ""), ...lines.slice(1)];
 
 /** `#/alerts` and `#/alerts/reports`: an editor's and an admin's; a viewer gets the not-found page and makes no call. */
 export function Alerts({ tab }: { tab: "alerts" | "reports" }) {
@@ -33,20 +45,19 @@ export function Alerts({ tab }: { tab: "alerts" | "reports" }) {
 
 function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
   const { api, replace, navigate, now } = useEnv();
+  const admin = useCan("admin");
   const [load, reload] = useLoad(async (s) => {
     const [alerts, reports, hooks] = await Promise.all([api.listAlerts(s), api.listReports(s), api.listWebhooks(s).catch(() => ({ webhooks: [] }))]);
-    return { alerts: alerts.sort(byAlertOrder), reports: reports.sort(byReportOrder), names: new Map(hooks.webhooks.map((w) => [w.id, w.name])) };
+    const settings = await api.getSettings(s).catch(() => undefined);
+    return { alerts: alerts.sort(byAlertOrder), reports: reports.sort(byReportOrder), names: new Map(hooks.webhooks.map((w) => [w.id, w.name])), hosts: settings?.jobs?.webhooks.allowedHosts.join(", ") ?? "" };
   }, []);
-  const [note, setNote] = useState<Note>();
+  const [note, setNote] = useState<RowNote>();
   const [deleting, setDeleting] = useState<{ kind: "alert" | "report"; id: string; name: string }>();
   const [deleteError, setDeleteError] = useState<string>();
   const [dialog, setDialog] = useState<{ report?: ReportView; preview?: boolean }>();
 
-  const fail = (e: unknown) => {
-    const t = refusalText(e, deleting?.kind ?? "alert");
-    setNote({ tone: t.tone, lines: [t.text] });
-  };
   const names = load.state === "ok" ? load.data.names : new Map<string, string>();
+  const hosts = load.state === "ok" ? load.data.hosts : "";
   async function act(job: AlertView | ReportView, kind: "alert" | "report", what: "run" | "test" | "toggle") {
     setNote(undefined);
     try {
@@ -56,17 +67,20 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
       }
       if (what === "run") {
         const a = job as AlertView;
-        const t = runNowText(measureText(measureOf(a), a.point), await api.runAlert(a.id));
-        return setNote({ tone: t.tone, title: "Run now", lines: [t.text] });
+        const t = runNowText(measureText(measureOf(a), a.point), await api.runAlert(a.id), a.onNoData);
+        return setNote({ tone: t.tone, lines: [rowResult(a.name, t.row)] });
       }
       const r = await (kind === "alert" ? api.testAlert(job.id) : api.testReport(job.id));
-      const t = testResultLines(r.results, job.recipients, job.webhookIds.map((id) => names.get(id) ?? "Webhook"));
-      setNote({ tone: t.tone, title: "Send test", lines: t.lines });
+      const t = testResultLines(r.results, job.recipients, job.webhookIds.map((id) => names.get(id) ?? "Webhook"), hosts);
+      setNote({ tone: t.tone, lines: named(job.name, t.lines) });
     } catch (e) {
-      fail(e);
+      const t = refusalText(e, kind);
+      setNote({ tone: t.tone, lines: [rowResult(job.name, t.text)] });
     }
   }
-  const toggleLabel = (j: { enabled: boolean }) => (j.enabled ? "Pause" : "Resume");
+  // Pause, or Resume where the role may resume (alerts-screens "Who may resume a paused job")
+  const toggle = (j: AlertView | ReportView, kind: "alert" | "report") =>
+    (j.enabled || canResume(j, admin)) && <MenuItem onSelect={() => void act(j, kind, "toggle")}>{j.enabled ? "Pause" : "Resume"}</MenuItem>;
 
   return (
     <Screen
@@ -81,12 +95,7 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
       })}
     >
       <Tabs label="Alerts" items={[{ id: "alerts", label: "Alerts" }, { id: "reports", label: "Reports" }]} value={tab} onChange={(id) => replace(id === "reports" ? "#/alerts/reports" : "#/alerts")}>
-        {/* interim: waiting for the designer (6.4): where a Run now or Send test of a row's ⋯ shows its result */}
-        {note && (
-          <Notice tone={note.tone} {...(note.title && { title: note.title })}>
-            {note.lines.length === 1 ? note.lines[0] : note.lines.map((l) => <div key={l}>{l}</div>)}
-          </Notice>
-        )}
+        {note && <RowResult note={note} onClose={() => setNote(undefined)} />}
         {load.state === "loading" && <Skeleton />}
         {load.state === "error" && (
           <>
@@ -99,7 +108,7 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
             load.data.reports.length === 0 ? (
               <EmptyState page="alerts" onAction={() => navigate("#/dashboards")} />
             ) : (
-              <EmptyState heading={ALERTS_EMPTY_WITH_REPORTS.heading} actions={<Button onClick={() => navigate("#/dashboards")}>Open dashboards</Button>}>
+              <EmptyState icon={<BellIcon size={24} />} heading={ALERTS_EMPTY_WITH_REPORTS.heading}>
                 {ALERTS_EMPTY_WITH_REPORTS.body}
               </EmptyState>
             )
@@ -121,7 +130,7 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
                       <Menu label={`Actions for ${a.name}`}>
                         <MenuItem onSelect={() => void act(a, "alert", "run")}>Run now</MenuItem>
                         <MenuItem onSelect={() => void act(a, "alert", "test")}>Send test</MenuItem>
-                        <MenuItem onSelect={() => void act(a, "alert", "toggle")}>{toggleLabel(a)}</MenuItem>
+                        {toggle(a, "alert")}
                         <MenuDivider />
                         <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDeleting({ kind: "alert", id: a.id, name: a.name })}>
                           Delete alert
@@ -156,7 +165,7 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
                       <Menu label={`Actions for ${r.name}`}>
                         <MenuItem onSelect={() => setDialog({ report: r, preview: true })}>Preview email</MenuItem>
                         <MenuItem onSelect={() => void act(r, "report", "test")}>Send test</MenuItem>
-                        <MenuItem onSelect={() => void act(r, "report", "toggle")}>{toggleLabel(r)}</MenuItem>
+                        {toggle(r, "report")}
                         <MenuDivider />
                         <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDeleting({ kind: "report", id: r.id, name: r.name })}>
                           Delete report
