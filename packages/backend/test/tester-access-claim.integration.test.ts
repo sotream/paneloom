@@ -293,6 +293,90 @@ describe("row J: the job routes need edit by the caller", () => {
   });
 });
 
+// per-resource-access-corrections area 5: the cases the files above leave open
+describe("the stamp of a person: only an admin PATCH rewrites it", () => {
+  const stamp = async (id: string) => (await q("SELECT created_by_kind, created_by_role, created_by_groups FROM jobs WHERE id = $1", [id]))[0];
+
+  it("A non-admin change does not refresh the stamp: the creator signs in again with finance (which has edit) and changes the name, another edit holder too; the groups stay those of creation and the claim pauses", async () => {
+    const d = await newDash("pt person stamp");
+    const j = await alert(d, { token: person("pt-later-fin", ["analytics"]) });
+    const ctl = await alert(d, { token: person("pt-fin-at-start", ["analytics", "finance"]) });
+    const other = await mk("stamp-other", "editor");
+    await restrict(d);
+    await grant(d, "group", "finance", "edit");
+    await grant(d, "token", tok["stamp-other"]!.id, "edit");
+    const s0 = await stamp(j);
+    expect(s0.created_by_kind).toBe("user");
+    expect(s0.created_by_groups, "the groups of the creation sign-in").not.toContain("finance");
+    // the creator, now in finance, has edit through the group and may PATCH; the stamp is not refreshed
+    const own = await s.api("PATCH", `/api/v1/alerts/${j}`, { name: "pt renamed by creator" }, { token: person("pt-later-fin", ["analytics", "finance"]) });
+    expect(own.status, JSON.stringify(own.body).slice(0, 200)).toBe(200);
+    expect(await stamp(j), "the creator's own non-admin PATCH").toEqual(s0);
+    const by = await s.api("PATCH", `/api/v1/alerts/${j}`, { name: "pt renamed by other" }, other);
+    expect(by.status).toBe(200);
+    expect(await stamp(j), "another edit holder's PATCH").toEqual(s0);
+    await due([j, ctl]);
+    await waitFor(async () => (await view(j)).disabledReason === "access_lost" && (await scheduledRuns(ctl)) > 0, 90_000);
+    expect((await view(ctl)).enabled, "the control created with finance runs").toBe(true);
+    expect(await scheduledRuns(j)).toBe(0);
+  }, 150_000);
+
+  it("Resuming by a person admin: the stamp becomes the admin's kind, role and groups, and the next claim runs", async () => {
+    const lost = await mk("lost-p", "editor");
+    const d = await newDash("pt admin restamp");
+    const j = await alert(d, lost);
+    await restrict(d);
+    await due([j]);
+    await waitFor(async () => (await view(j)).disabledReason === "access_lost", 90_000);
+    const r = await s.api("PATCH", `/api/v1/alerts/${j}`, { enabled: true }, { token: person("pt-admin-p", ["platform", "ops"]) });
+    expect(r.status, JSON.stringify(r.body).slice(0, 200)).toBe(200);
+    const st = await stamp(j);
+    expect(st.created_by_kind).toBe("user");
+    expect(st.created_by_role).toBe("admin");
+    expect([...st.created_by_groups].sort()).toEqual(["ops", "platform"]);
+    expect((await view(j)).createdBy, "the view holds kind and label only").toEqual({ kind: "user", label: expect.any(String) });
+    const runs0 = await scheduledRuns(j);
+    await due([j]);
+    await waitFor(async () => (await scheduledRuns(j)) > runs0, 90_000);
+    expect((await view(j)).enabled).toBe(true);
+  }, 200_000);
+});
+
+describe("Test applies the claim rule to the creator (restricted only); Run now does not", () => {
+  const ACCESS_LOST = { error: "access_lost", message: "The creator of this job no longer has access to its dashboard." };
+  const test = (id: string) => s.api("POST", `/api/v1/alerts/${id}/test`, {});
+  const run = (id: string) => s.api("POST", `/api/v1/alerts/${id}/run`, {});
+
+  it("409 access_lost for a NULL kind, the kind job, a person owner with a NULL or viewer role and a demoted owner token; 200 for a token owner with a NULL stored role and for a demoted token on an open dashboard", async () => {
+    const pOwner = person("pt-test-owner", ["analytics"]);
+    await mk("t-demoted", "editor");
+    await mk("t-nullrole", "editor");
+    await mk("t-open", "editor");
+    const cases: [string, number, () => Promise<string>][] = [
+      ["created_by_kind NULL", 409, async () => { const d = await newDash("pt t kind null"); const j = await alert(d); await restrict(d); await q("UPDATE jobs SET created_by_kind = NULL WHERE id = $1", [j]); return j; }],
+      ["created_by_kind job", 409, async () => { const d = await newDash("pt t kind job"); const j = await alert(d); await restrict(d); await q("UPDATE jobs SET created_by_kind = 'job' WHERE id = $1", [j]); return j; }],
+      ["a person owner, role NULL", 409, async () => { const d = await newDash("pt t p null", { token: pOwner }); const j = await alert(d, { token: pOwner }); await restrict(d); await q("UPDATE jobs SET created_by_role = NULL WHERE id = $1", [j]); return j; }],
+      ["a person owner, role viewer", 409, async () => { const d = await newDash("pt t p viewer", { token: pOwner }); const j = await alert(d, { token: pOwner }); await restrict(d); await q("UPDATE jobs SET created_by_role = 'viewer' WHERE id = $1", [j]); return j; }],
+      ["an owner token demoted to viewer", 409, async () => { const a = { token: tok["t-demoted"]!.token }; const d = await newDash("pt t demoted", a); const j = await alert(d, a); await restrict(d); await role("t-demoted", "viewer"); return j; }],
+      ["a token owner, created_by_role NULL", 200, async () => { const a = { token: tok["t-nullrole"]!.token }; const d = await newDash("pt t tok null", a); const j = await alert(d, a); await restrict(d); await q("UPDATE jobs SET created_by_role = NULL WHERE id = $1", [j]); return j; }],
+      ["a token demoted to viewer, open dashboard", 200, async () => { const a = { token: tok["t-open"]!.token }; const d = await newDash("pt t open"); const j = await alert(d, a); await role("t-open", "viewer"); return j; }],
+    ];
+    const got: Record<string, unknown> = {};
+    const want: Record<string, unknown> = {};
+    for (const [name, status, make] of cases) {
+      const j = await make();
+      const mails0 = smtp.messages.length;
+      const t = await test(j);
+      got[name] = status === 409 ? [t.status, t.body, smtp.messages.length - mails0] : t.status;
+      want[name] = status === 409 ? [409, ACCESS_LOST, 0] : 200;
+      const r = await run(j);
+      got[`${name}: Run now`] = r.status;
+      want[`${name}: Run now`] = 200;
+    }
+    expect(got).toEqual(want);
+  }, 120_000);
+});
+
 describe("not tested here", () => {
   it.todo("the re-check before an in-slot retry (needs a transient failure and a grant change inside the 30 s retry window)");
 });
