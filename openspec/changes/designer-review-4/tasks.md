@@ -10,7 +10,7 @@
 - [x] 2.4 "Edit widget" instead of Retry for the refusal, none for a viewer (`canvas/index.tsx`, `WidgetShell` `errorAction`)
 - [x] 2.5 Tests for each
 
-- [ ] 2.6 The Connect-form MySQL note line needs `POST /sources/test` to return `capabilities`; this WAITS for `mysql-adapter` 3.5 (the Connect Type control). Not done here
+- [x] 2.6 The Connect-form MySQL note line needs `POST /sources/test` to return `capabilities`; this WAITS for `mysql-adapter` 3.5 (the Connect Type control). Not done here
 
 ## 3. Closing
 

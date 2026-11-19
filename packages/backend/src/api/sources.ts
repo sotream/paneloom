@@ -106,19 +106,19 @@ function commonKeys() {
 const unreachable422: Unreachable = (reason, plugin) =>
   new ApiError(422, "source_unreachable", "The data source could not be reached.", { reason: reason ?? "other", ...(plugin !== undefined ? { plugin } : {}) });
 
-/** The view of a source, with `capabilities: { estimate: false }` when the cost guard is on and the adapter of its type cannot estimate. */
-function viewOf(deps: ApiDeps, row: SourceRow) {
+/** `{ estimate: false }` when the cost guard is on and the adapter of the type cannot estimate; undefined otherwise. */
+export function capabilitiesOf(deps: ApiDeps, source: Pick<SourceRow, "type">): { estimate: false } | undefined {
   const g = deps.config.queryGuard;
-  const guarded = g.maxCost !== 0 || g.maxEstimatedRows !== 0;
-  const estimates = (): boolean => {
-    try {
-      return adapterFor(deps, row).estimate !== undefined;
-    } catch {
-      return true; // no adapter to ask: say nothing
-    }
-  };
-  return sourceView(row, guarded && !estimates() ? { estimate: false } : undefined);
+  if (g.maxCost === 0 && g.maxEstimatedRows === 0) return undefined;
+  try {
+    return adapterFor(deps, source).estimate === undefined ? { estimate: false } : undefined;
+  } catch {
+    return undefined; // no adapter to ask: say nothing
+  }
 }
+
+/** The view of a source, with `capabilities` as `capabilitiesOf` says. */
+const viewOf = (deps: ApiDeps, row: SourceRow) => sourceView(row, capabilitiesOf(deps, row));
 
 /** The probe of `POST /sources/test` ends, connection closed, within this time. */
 const PROBE_DEADLINE_MS = 20_000;
@@ -189,7 +189,8 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
           const schema = await adapterFor(deps, { type }).introspect(conn);
           // the same refusal as a registration: a role that can change data is not tested as if it could be used
           assertReadOnly(await sessionOf(deps, { type }, conn));
-          return { ok: true, tables: schema.tables.length, ...(schema.truncated ? { truncated: true } : {}) };
+          const capabilities = capabilitiesOf(deps, { type });
+          return { ok: true, tables: schema.tables.length, ...(schema.truncated ? { truncated: true } : {}), ...(capabilities ? { capabilities } : {}) };
         } catch (err) {
           if (err instanceof DataError) throw unreachable(reasonOf(err), pluginOf(err));
           throw err;
