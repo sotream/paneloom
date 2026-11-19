@@ -1,5 +1,5 @@
 import { choiceGroups, queryDetails, type Widget } from "@paneloom/catalog";
-import { displaySql, postgresDialect, type Compiled, type Dialect, type Schema } from "@paneloom/data";
+import { displaySql, isHiddenColumn, postgresDialect, type Compiled, type Dialect, type Schema } from "@paneloom/data";
 
 type CompiledParam = Compiled["params"][number];
 
@@ -93,11 +93,6 @@ export function widgetTitle(w: Pick<Widget, "id" | "props">): string {
   return typeof p.title === "string" ? p.title : typeof p.label === "string" ? p.label : w.id;
 }
 
-/** `redactColumns` as the settings store them: a bare `column` hides it in every table, `table.column` in one. */
-export function isRedacted(redact: readonly string[], table: string, column: string): boolean {
-  return redact.includes(column) || redact.includes(`${table}.${column}`);
-}
-
 export type RequestLine = { kind: "request" | "edit"; text: string };
 
 export type CopyInput = {
@@ -114,11 +109,11 @@ export type CopyInput = {
   dashboardFilters?: readonly string[];
 };
 
-/** Schema lines: tables and columns with logical types, without redacted columns. Never a sample value. */
+/** Schema lines: tables and columns with logical types, without a hidden column (the `redacted` flag of introspection, the Settings list or the default pattern). Never a sample value. */
 export function schemaLines(schema: Schema, redact: readonly string[]): string[] {
   const lines: string[] = [];
   for (const t of schema.tables) {
-    const cols = t.columns.filter((c) => !isRedacted(redact, t.name, c.name));
+    const cols = t.columns.filter((c) => c.redacted !== true && !isHiddenColumn(t.name, c.name, redact));
     lines.push(`table ${t.name}`);
     for (const c of cols) lines.push(`  ${c.name}: ${c.type}`);
   }
