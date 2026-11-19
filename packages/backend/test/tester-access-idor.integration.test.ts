@@ -33,6 +33,7 @@ const restrict = (id: string) => q("UPDATE dashboards SET access = 'restricted' 
 const restrictSource = (id: string) => q("UPDATE sources SET access = 'restricted' WHERE id = $1", [id]);
 const grant = (dashboardId: string, kind: string, principal: string, level: string) =>
   q("INSERT INTO dashboard_grants (dashboard_id, principal_kind, principal_id, level) VALUES ($1, $2, $3, $4) ON CONFLICT (dashboard_id, principal_kind, principal_id) DO UPDATE SET level = EXCLUDED.level", [dashboardId, kind, principal, level]);
+const exportCount = async () => ((await s.api("GET", "/api/v1/runs?kind=export&limit=200")).body.runs ?? []).length as number;
 const runCount = async () => ((await s.api("GET", "/api/v1/runs?kind=run&limit=200")).body.runs ?? []).length as number;
 /** Status, body and headers of an answer, without the per-request headers. */
 const shape = (r: Any) => {
@@ -85,6 +86,7 @@ describe("hidden equals unknown", () => {
         ["POST", `/widgets/${W}/copy`, {}],
       ];
       const runs0 = await runCount();
+      const exports0 = await exportCount();
       const model0 = s.fake.requests.length;
       for (const [method, path, body] of calls) {
         const hidden = shape(await s.api(method, `/api/v1/dashboards/${A}${path}`, body, as(who)));
@@ -93,6 +95,7 @@ describe("hidden equals unknown", () => {
         expect(hidden.status, `${who} ${method} ${path}`).not.toBe(200);
       }
       expect(await runCount(), "no widget ran").toBe(runs0);
+      expect(await exportCount(), "no export reached the source").toBe(exports0);
       expect(s.fake.requests.length, "no model call").toBe(model0);
       expect((await s.api("GET", `/api/v1/dashboards/${A}`)).status, "the dashboard is still there (admin)").toBe(200);
     });
@@ -285,9 +288,12 @@ describe("a dashboard grant runs what is saved; the schema needs the source gran
   });
 
   it("Delete and revert need no source grant: both succeed with edit; with view only both are 403", async () => {
+    // a version 2 by the static admin, so the revert has something to do
+    const v2 = await s.api("PUT", `/api/v1/dashboards/${C}`, { baseVersion: 1, dashboard: doc("pt on hidden source 2 v2", "hr") });
+    expect(v2.status, JSON.stringify(v2.body).slice(0, 200)).toBe(200);
     const rv = await s.api("POST", `/api/v1/dashboards/${C}/revert`, { toVersion: 1 }, as("editor"));
-    expect(rv.status, JSON.stringify(rv.body).slice(0, 200)).not.toBe(404);
-    expect([200, 201, 409]).toContain(rv.status);
+    expect(rv.status, JSON.stringify(rv.body).slice(0, 200)).toBe(200);
+    expect((await s.api("GET", `/api/v1/dashboards/${C}`)).body.dashboard.title, "reverted").toBe("pt on hidden source 2");
     expect((await s.api("DELETE", `/api/v1/dashboards/${C}`, undefined, as("editor"))).status).toBe(204);
     for (const [m, p, b] of [["DELETE", "", undefined], ["POST", "/revert", { toVersion: 1 }]] as const) {
       const r = await s.api(m, `/api/v1/dashboards/${B}${p}`, b, as("viewer"));
