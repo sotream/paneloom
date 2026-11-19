@@ -164,6 +164,15 @@ describe("the answer agrees with the request", () => {
     expect((await api("GET", `/api/v1/dashboards/${dashR}`, undefined, minted.token)).status).not.toBe(200);
   });
 
+  it("an expired token: the grant gives nothing, and its requests are 401", async () => {
+    const minted = await mintToken("editor");
+    await grantOf(`/api/v1/dashboards/${dashR}/grants`, { kind: "token", id: minted.id }, "edit");
+    expect((await api("GET", `/api/v1/dashboards/${dashR}`, undefined, minted.token)).status).toBe(200);
+    await sql("UPDATE api_tokens SET expires_at = now() - interval '1 minute' WHERE id = $1", [minted.id]);
+    expect(effectiveOf(await listed(dashR), minted.id)).toBe(null);
+    expect((await api("GET", `/api/v1/dashboards/${dashR}`, undefined, minted.token)).status).toBe(401);
+  });
+
   it("a group: the level, and a member who is an editor writes with it", async () => {
     const memberTok = jwt("sel-member", ["analytics", "sel-team"]);
     expect((await api("GET", "/api/v1/session", undefined, memberTok)).status).toBe(200);
