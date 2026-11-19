@@ -396,20 +396,21 @@ try {
         const box = document.querySelector<HTMLElement>(".pl-dialog")!;
         const r = box.getBoundingClientRect();
         const inside = [...box.querySelectorAll<HTMLElement>("input, select, textarea, button, summary")].filter((el) => !(el as HTMLButtonElement).disabled && el.tabIndex >= 0 && el.getClientRects().length > 0);
-        return { sideways: document.documentElement.scrollWidth - window.innerWidth, boxSideways: box.scrollWidth - box.clientWidth, left: r.left, right: r.right, vw: window.innerWidth, order: inside.map((el) => el.getAttribute("name") ?? el.textContent ?? el.tagName) };
+        inside.forEach((el, i) => el.setAttribute("data-layout-tab", String(i)));
+        return { sideways: document.documentElement.scrollWidth - window.innerWidth, boxSideways: box.scrollWidth - box.clientWidth, left: r.left, right: r.right, vw: window.innerWidth, count: inside.length, labels: inside.map((el) => el.getAttribute("aria-label") ?? el.getAttribute("name") ?? el.tagName) };
       });
       if (m.sideways > 0) problems.push(`${where} the page scrolls sideways by ${m.sideways} px`);
       if (m.boxSideways > 0) problems.push(`${where} the dialog scrolls sideways by ${m.boxSideways} px`);
       if (m.left < -1 || m.right > m.vw + 1) problems.push(`${where} the dialog runs outside the viewport (${Math.round(m.left)} to ${Math.round(m.right)} of ${m.vw} px)`);
-      // Tab from the Close button walks the controls in document order
-      await dialog.getByRole("button", { name: "Close" }).focus();
+      // Tab from the first control walks every control once, in document order
+      await page.locator('[data-layout-tab="0"]').focus();
       const walked: string[] = [];
-      for (let i = 0; i < m.order.length; i++) {
+      for (let i = 1; i < m.count; i++) {
         await page.keyboard.press("Tab");
-        walked.push(await page.evaluate(() => { const el = document.activeElement as HTMLElement | null; return el?.getAttribute("name") ?? el?.textContent ?? el?.tagName ?? ""; }));
+        walked.push(await page.evaluate(() => document.activeElement?.getAttribute("data-layout-tab") ?? "outside"));
       }
-      const want = m.order.filter((n) => n !== "Close");
-      if (walked.slice(0, want.length).join("|") !== want.join("|")) problems.push(`${where} Tab order ${walked.join(", ")} is not the document order ${want.join(", ")}`);
+      const want = Array.from({ length: m.count - 1 }, (_, i) => String(i + 1));
+      if (walked.join(",") !== want.join(",")) problems.push(`${where} Tab order ${walked.join(",")} is not the document order ${want.join(",")} of ${m.labels.join(", ")}`);
       const axe = await new AxeBuilder({ page }).include(".pl-dialog").withTags([...WCAG_TAGS]).analyze();
       for (const v of axe.violations) problems.push(`${where} axe ${v.id}: ${v.help} (${v.nodes.map((n) => n.target.join(" ")).join("; ")})`);
       await context.close();
