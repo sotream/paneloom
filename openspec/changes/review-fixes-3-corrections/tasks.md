@@ -1,6 +1,6 @@
 ## 1. Spec
 
-- [ ] 1.1 This change (proposal, tasks, deltas), approved by the owner
+- [x] 1.1 This change (proposal, tasks, deltas), approved by the owner
 
 ## 2. Design system (label `design-system` on the pull request)
 
