@@ -440,7 +440,7 @@ describe("navigation", () => {
     await context.close();
   });
 
-  it("Dashboard actions: the editor's items in order with a divider; a viewer's three; Duplicate opens a copy", async () => {
+  it("Dashboard actions: the editor's three groups in order; a viewer's Copy link, Copy for AI, divider, Version history; Duplicate opens a copy", async () => {
     const d = await newDash("Shop sales");
     const items = async (role?: string) => {
       const { page, context } = await open(`#/dashboards/${d.id}`, role ? { role } : {});
@@ -451,8 +451,9 @@ describe("navigation", () => {
       await context.close();
       return out;
     };
-    expect(await items()).toEqual(["Rename", "Duplicate", "Copy link", "Copy for AI", "Version history", "---", "Delete dashboard"]);
-    expect(await items("viewer")).toEqual(["Copy link", "Copy for AI", "Version history"]);
+    // alerts-ui-corrections app-navigation "Dashboard page header": three groups
+    expect(await items()).toEqual(["Copy link", "Copy for AI", "Email report…", "---", "Rename", "Duplicate", "Version history", "---", "Delete dashboard"]);
+    expect(await items("viewer")).toEqual(["Copy link", "Copy for AI", "---", "Version history"]);
     const { page, context } = await open(`#/dashboards/${d.id}`);
     await page.getByRole("button", { name: "Dashboard actions" }).click();
     await page.getByRole("menuitem", { name: "Duplicate" }).click();
