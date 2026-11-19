@@ -32,12 +32,12 @@ Group 3 is one pull request that the designer reviews (owner decision a). Each o
 
 ## 4. Frontend screens (about 1 500 lines per item group)
 
-- [ ] 4.1 Routes `#/alerts`, `#/alerts/reports`, `#/settings/webhooks`, `#/dashboards/<id>/alerts/<widgetId>` and `#/dashboards/<id>/alerts/<widgetId>/<alertId>` (an unknown, foreign or hidden alert id opens the widget's list); the Alerts `NavItem` for editors and admins; not-found for a viewer
-- [ ] 4.2 `api.ts` types and calls for `/alerts`, `/reports`, `/webhooks` and `jobs` of `/settings`; `job-texts.ts` with the drawn texts, the operator words and signs, the schedule in words, and the field-path mapping
-- [ ] 4.3 The dashboard: the AlertBell state from `GET /alerts?dashboardId=`; the inspector's Alerts tab (`InspectorTab` `alerts`) with the list, the empty view, the new and edit forms, Run now and Send test after save, the threshold on the line chart while the form is open, and errors under their fields
-- [ ] 4.4 The Alerts page and the Reports page with sorting, the rows, `EmptyState` `page=alerts`, and the report dialog (new and edit; Preview email on a click)
-- [ ] 4.5 Settings · Webhooks: the list for editors and admins; for admins Add webhook, the secret dialog, Rename, Change URL, Rotate secret, Send test and Delete with the `webhook_in_use` refusal
-- [ ] 4.6 Focus, keyboard and live regions as design decision 9 says; the narrow layouts of decision 10
+- [x] 4.1 Routes `#/alerts`, `#/alerts/reports`, `#/settings/webhooks`, `#/dashboards/<id>/alerts/<widgetId>` and `#/dashboards/<id>/alerts/<widgetId>/<alertId>` (an unknown, foreign or hidden alert id opens the widget's list); the Alerts `NavItem` for editors and admins; not-found for a viewer
+- [x] 4.2 `api.ts` types and calls for `/alerts`, `/reports`, `/webhooks` and `jobs` of `/settings`; `job-texts.ts` with the drawn texts, the operator words and signs, the schedule in words, and the field-path mapping
+- [x] 4.3 The dashboard: the AlertBell state from `GET /alerts?dashboardId=`; the inspector's Alerts tab (`InspectorTab` `alerts`) with the list, the empty view, the new and edit forms, Run now and Send test after save, the threshold on the line chart while the form is open, and errors under their fields
+- [x] 4.4 The Alerts page and the Reports page with sorting, the rows, `EmptyState` `page=alerts`, and the report dialog (new and edit; Preview email on a click)
+- [x] 4.5 Settings · Webhooks: the list for editors and admins; for admins Add webhook, the secret dialog, Rename, Change URL, Rotate secret, Send test and Delete with the `webhook_in_use` refusal
+- [x] 4.6 Focus, keyboard and live regions as design decision 9 says; the narrow layouts of decision 10
 - [ ] 4.7 `pnpm check`, then the tester browser suites with `A11Y_BROWSER` through `heavy.sh` (they skip silently without it)
 
 ## 5. Tests (tester agent, from the specs)

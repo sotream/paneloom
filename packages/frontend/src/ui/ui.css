@@ -135,3 +135,28 @@ code { font-family: var(--typography-code-font-family); }
 .spinner { display: inline-block; width: var(--space-4); height: var(--space-4); box-sizing: border-box; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin calc(var(--motion-duration-slow) * 3) linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+
+/* The job screens (alerts-ui). The condition row: the operator fills, the threshold is 112 px. */
+.alert-condition { display: flex; gap: var(--space-2); min-width: 0; }
+.alert-condition > select { flex: 1 1 0; min-width: 0; }
+.alert-condition__value { flex: none; width: calc(var(--layout-row-unit) * 1.556); }
+.alert-hooks { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.alert-hooks > legend { padding: 0; margin-bottom: var(--space-2); }
+.alerts-tab { display: flex; flex-direction: column; gap: var(--space-4); }
+.report-cards, .report-days { display: flex; flex-direction: column; gap: var(--space-2); }
+.report-when { display: flex; gap: var(--space-3); }
+.report-when__time { flex: none; width: calc(var(--layout-row-unit) * 1.556); }
+.report-when__zone { flex: 1 1 0; min-width: 0; }
+.report-preview { margin: 0; padding: var(--space-3); background: var(--color-surface-sunken); border-radius: var(--radius-control); white-space: pre-wrap; overflow-wrap: anywhere; color: var(--color-text-default); }
+.report-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.webhooks-tab__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.webhooks-tab__head h2:focus { outline: none; }
+.jobs-table { margin-top: var(--space-4); }
+/* interim: waiting for the designer (6.7). The narrow layouts are a proposal (design decision 10): below 900 px Checks and Sends to go; below 640 px a row keeps the state, the name, the Last value and the ⋯. */
+@media (max-width: 899px) {
+  .jobs-table .pl-jobs__col--checks, .jobs-table .pl-jobs__col--sends { display: none; }
+}
+@media (max-width: 639px) {
+  .jobs-table .pl-jobs__col--condition, .jobs-table .pl-jobs__col--schedule, .jobs-table .pl-jobs__col--next, .jobs-table .pl-jobs__col--used-by { display: none; }
+  .jobs-table .pl-jobs__col--last-value, .jobs-table .pl-jobs__col--last-sent, .jobs-table .pl-jobs__col--secret { width: 40%; }
+}
