@@ -853,7 +853,7 @@ describe("alerts-ui screens", () => {
       await context.close();
     });
 
-    it.fails("BUG: the is-in-use names read as one sentence (innerText), not one block per name: “Remove it from these alerts and reports first: <names>.” joined by \", \"", async () => {
+    it("The is-in-use names read as one sentence (innerText), joined by \", \"", async () => {
       const { page, context } = await open("/settings/webhooks", "admin");
       await page.getByRole("button", { name: "Actions for Ops channel" }).click();
       await page.getByRole("menuitem", { name: "Delete" }).click();
