@@ -1,0 +1,282 @@
+import { useEffect, useRef, useState } from "react";
+import type { Widget } from "@paneloom/catalog";
+import { DayPicker, DialogBody, FormField, PlayIcon, RecipientsField, SegmentedControl, SendIcon, TextField } from "@paneloom/design-system";
+import type { ReportBody, ReportSchedule, ReportView, WebhookView } from "../api.js";
+import { useEnv } from "../env.js";
+import { useLoad } from "../hooks.js";
+import { CARDS_HINT, EMAIL_OFF, PREVIEW_HINT, hostText, ordinal, refusalText, serverErrors, testResultLines, warningText } from "../job-texts.js";
+import { titleOf } from "../canvas/index.js";
+import { atLeast } from "../types.js";
+import { Button, Dialog, DialogFooter, Notice, SelectInput } from "../ui/index.js";
+
+type Note = { tone: "info" | "success" | "warning" | "error"; title?: string; lines: string[] };
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/** The IANA zones of the browser, the viewer's own first (and a stored one that the browser does not list). */
+function zones(stored?: string): string[] {
+  const own = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const all = typeof Intl.supportedValuesOf === "function" ? Intl.supportedValuesOf("timeZone") : [];
+  return [...new Set([...(stored ? [stored] : []), own, ...all])];
+}
+const byLayout = (a: Widget, b: Widget) => a.layout.row - b.layout.row || a.layout.col - b.layout.col;
+
+/**
+ * The report dialog (alerts-screens "The report dialog"): "Email report" for a new one, "Edit report" for a saved one. Opening it runs nothing: the preview is read
+ * when "Preview email" is pressed (`previewOnOpen` is that press, made from a row's ⋯). Preview email and Send test exist once the report is saved.
+ */
+export function ReportDialog({ report, previewOnOpen = false, onClose, onSaved }: { report?: ReportView; previewOnOpen?: boolean; onClose: () => void; onSaved: () => void }) {
+  const { api } = useEnv();
+  const [setup] = useLoad(async (s) => {
+    const [settings, dashboards, hooks] = await Promise.all([api.getSettings(s), api.listDashboards(s), api.listWebhooks(s).catch(() => ({ webhooks: [] as WebhookView[] }))]);
+    return { jobs: settings.jobs, dashboards: dashboards.dashboards.filter((d) => atLeast(d.level ? { level: d.level } : undefined, "edit")), webhooks: hooks.webhooks };
+  }, []);
+  const [dirty, setDirty] = useState(false);
+  const [name, setName] = useState(report?.name ?? "");
+  const [dashboardId, setDashboardId] = useState(report?.dashboardId ?? "");
+  const [choose, setChoose] = useState(!!report?.widgetIds);
+  const [cards, setCards] = useState<string[]>(report?.widgetIds ?? []);
+  const [frequency, setFrequency] = useState<ReportSchedule["frequency"]>(report?.schedule.frequency ?? "daily");
+  const [weekdays, setWeekdays] = useState<number[]>(report?.schedule.weekdays ?? [1]);
+  const [dayOfMonth, setDayOfMonth] = useState<number | "last">(report?.schedule.dayOfMonth ?? 1);
+  const [time, setTime] = useState(report?.schedule.time ?? "08:00");
+  const [timezone, setTimezone] = useState(report?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone);
+  const [recipients, setRecipients] = useState<string[]>(report?.recipients ?? []);
+  const [hooks, setHooks] = useState<string[]>(report?.webhookIds ?? []);
+  const [errors, setErrors] = useState<{ fields: Record<string, string>; indexes: Record<string, number[]> }>({ fields: {}, indexes: {} });
+  const [note, setNote] = useState<Note>();
+  const [preview, setPreview] = useState<{ subject: string | null; text: string | null }>();
+  const [busy, setBusy] = useState(false);
+  const [ask, setAsk] = useState(0);
+  const form = useRef<HTMLFormElement>(null);
+  const touch = <T,>(set: (v: T) => void) => (v: T) => {
+    setDirty(true);
+    set(v);
+  };
+
+  const ok = setup.state === "ok" ? setup.data : undefined;
+  const firstDashboard = ok?.dashboards[0]?.id;
+  useEffect(() => {
+    if (!dashboardId && firstDashboard) setDashboardId(firstDashboard);
+  }, [firstDashboard]);
+  // the KPI cards of the chosen dashboard, in layout order
+  const [doc] = useLoad(async (s) => (dashboardId ? api.getDashboard(dashboardId, s) : undefined), [dashboardId]);
+  const kpis = doc.state === "ok" && doc.data ? doc.data.dashboard.widgets.filter((w) => w.component === "KpiCard").sort(byLayout) : [];
+  useEffect(() => {
+    if (ask) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [ask]);
+  const ran = useRef(false);
+  useEffect(() => {
+    if (previewOnOpen && report && !ran.current) {
+      ran.current = true;
+      void action("run");
+    }
+  }, []);
+
+  const jobs = ok?.jobs;
+  const webhooks = jobs?.webhooks.available ? (ok?.webhooks ?? []) : [];
+  const schedule: ReportSchedule = { frequency, time, ...(frequency === "weekly" && { weekdays }), ...(frequency === "monthly" && { dayOfMonth }) };
+
+  function body(): ReportBody {
+    const all: ReportBody = { name: name.trim(), widgetIds: choose ? cards : null, schedule, timezone, recipients, webhookIds: hooks };
+    if (!report) return { ...all, dashboardId };
+    const was: ReportBody = { name: report.name, widgetIds: report.widgetIds, schedule: report.schedule, timezone: report.timezone, recipients: report.recipients, webhookIds: report.webhookIds };
+    return Object.fromEntries(Object.entries(all).filter(([k, v]) => !same(v, was[k as keyof ReportBody]))) as ReportBody;
+  }
+
+  async function submit() {
+    if (busy) return;
+    setNote(undefined);
+    const local: Record<string, string> = {};
+    if (name.trim() === "") local["name"] = "Enter a name for this report.";
+    if (!TIME.test(time)) local["time"] = "Enter a time as HH:MM, like 08:30.";
+    if (choose && cards.length === 0) local["widgetIds"] = "Pick at least one card.";
+    if (Object.keys(local).length) {
+      setErrors({ fields: local, indexes: {} });
+      setAsk((n) => n + 1);
+      return;
+    }
+    const b = body();
+    if (report && Object.keys(b).length === 0) return onClose();
+    setBusy(true);
+    try {
+      await (report ? api.updateReport(report.id, b) : api.createReport(b));
+      setBusy(false);
+      onSaved();
+    } catch (e) {
+      setBusy(false);
+      const r = serverErrors(e, "report", jobs?.email.allowedDomains ?? []);
+      if (!jobs?.email.available && r.fields["recipients"]) {
+        r.notice = { tone: "error", text: r.fields["recipients"] };
+        delete r.fields["recipients"];
+      }
+      setErrors(r);
+      if (r.notice) setNote({ tone: r.notice.tone, lines: [r.notice.text] });
+      setAsk((n) => n + 1);
+    }
+  }
+
+  async function action(kind: "run" | "test") {
+    if (!report) return;
+    setBusy(true);
+    setNote(undefined);
+    try {
+      if (kind === "run") {
+        const r = await api.runReport(report.id);
+        setPreview({ subject: r.subject, text: r.text });
+      } else {
+        const r = await api.testReport(report.id);
+        const names = new Map((ok?.webhooks ?? []).map((w) => [w.id, w.name]));
+        const t = testResultLines(r.results, report.recipients, report.webhookIds.map((id) => names.get(id) ?? "Webhook"));
+        setNote({ tone: t.tone, title: "Send test", lines: t.lines });
+      }
+    } catch (e) {
+      const t = refusalText(e, "report");
+      setNote({ tone: t.tone, lines: [t.text] });
+    }
+    setBusy(false);
+  }
+
+  const err = (f: string) => errors.fields[f];
+  // the dialog opens once its lists are there, so its first field takes focus
+  if (setup.state === "loading") return null;
+  return (
+    <Dialog type="report" title={report ? "Edit report" : "Email report"} dirty={dirty} onClose={onClose}>
+      {setup.state === "error" && <Notice tone="error">The dashboards could not be loaded.</Notice>}
+        <form
+          ref={form}
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            void submit();
+          }}
+        >
+          <DialogBody>
+            {report?.warnings.map((w) => (
+              <Notice key={w.channel} tone="warning" role="none">
+                {warningText(w)}
+              </Notice>
+            ))}
+            <FormField label="Name" error={err("name")}>
+              {(c) => <TextField {...c} maxLength={80} value={name} onChange={(e) => touch(setName)(e.target.value)} />}
+            </FormField>
+            <SelectInput label="Dashboard" error={err("dashboardId")} value={dashboardId} disabled={!!report} onChange={(e) => {
+              touch(setDashboardId)(e.target.value);
+              setCards([]);
+            }}>
+              {report && !ok?.dashboards.some((d) => d.id === report.dashboardId) && <option value={report.dashboardId}>{report.dashboardTitle ?? "Dashboard"}</option>}
+              {ok?.dashboards.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.title}
+                </option>
+              ))}
+            </SelectInput>
+            <div className="report-cards">
+              <SegmentedControl label="Cards" options={[{ value: "all", label: "All KPI cards" }, { value: "choose", label: "Choose cards" }]} value={choose ? "choose" : "all"} onChange={(v) => touch(setChoose)(v === "choose")} />
+              {choose &&
+                kpis.map((w) => (
+                  <label key={w.id} className="pl-check-row pl-t-label">
+                    <input
+                      type="checkbox"
+                      className="pl-check"
+                      checked={cards.includes(w.id)}
+                      disabled={!cards.includes(w.id) && cards.length >= 12}
+                      onChange={(e) => touch(setCards)(e.target.checked ? [...cards, w.id] : cards.filter((c) => c !== w.id))}
+                    />
+                    <span>{titleOf(w)}</span>
+                  </label>
+                ))}
+              <p className={err("widgetIds") ? "pl-field__line pl-field__line--error pl-t-caption" : "pl-field__line pl-t-caption"}>{err("widgetIds") ?? CARDS_HINT}</p>
+            </div>
+            <SegmentedControl label="Repeat" options={[{ value: "daily", label: "Daily" }, { value: "weekly", label: "Weekly" }, { value: "monthly", label: "Monthly" }]} value={frequency} onChange={(v) => touch(setFrequency)(v as ReportSchedule["frequency"])} />
+            {frequency === "weekly" && (
+              <div className="report-days">
+                <span className="pl-field__label pl-t-label">Days</span>
+                <DayPicker value={weekdays} onChange={touch(setWeekdays)} />
+                {err("weekdays") && <p className="pl-field__line pl-field__line--error pl-t-caption">{err("weekdays")}</p>}
+              </div>
+            )}
+            {frequency === "monthly" && (
+              <SelectInput label="Day of month" error={err("dayOfMonth")} value={String(dayOfMonth)} onChange={(e) => touch(setDayOfMonth)(e.target.value === "last" ? "last" : Number(e.target.value))}>
+                {Array.from({ length: 28 }, (_, i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {ordinal(i + 1)}
+                  </option>
+                ))}
+                <option value="last">Last day</option>
+              </SelectInput>
+            )}
+            <div className="report-when">
+              <div className="report-when__time">
+                <FormField label="Time" error={err("time")}>
+                  {(c) => <TextField {...c} inputMode="numeric" placeholder="08:30" value={time} onChange={(e) => touch(setTime)(e.target.value)} />}
+                </FormField>
+              </div>
+              <div className="report-when__zone">
+                <SelectInput label="Time zone" error={err("timezone")} value={timezone} onChange={(e) => touch(setTimezone)(e.target.value)}>
+                  {zones(report?.timezone).map((z) => (
+                    <option key={z} value={z}>
+                      {z}
+                    </option>
+                  ))}
+                </SelectInput>
+              </div>
+            </div>
+            {jobs?.email.available === false ? (
+              <Notice tone="info" role="none">
+                {EMAIL_OFF}
+              </Notice>
+            ) : (
+              <RecipientsField value={recipients} onChange={touch(setRecipients)} allowedDomains={jobs?.email.allowedDomains ?? []} error={err("recipients")} invalidIndexes={errors.indexes["recipients"] ?? []} />
+            )}
+            {webhooks.length > 0 && (
+              <fieldset className="alert-hooks">
+                <legend className="pl-field__label pl-t-label">Webhooks</legend>
+                {webhooks.map((w) => (
+                  <label key={w.id} className="pl-check-row pl-t-label">
+                    <input type="checkbox" className="pl-check" checked={hooks.includes(w.id)} disabled={!hooks.includes(w.id) && hooks.length >= 3} onChange={(e) => touch(setHooks)(e.target.checked ? [...hooks, w.id] : hooks.filter((h) => h !== w.id))} />
+                    <span>{w.name}</span>
+                    <span className="pl-check-row__meta">{hostText(w)}</span>
+                  </label>
+                ))}
+                {err("webhookIds") && <p className="pl-field__line pl-field__line--error pl-t-caption">{err("webhookIds")}</p>}
+              </fieldset>
+            )}
+            {report && preview && (
+              <FormField label="Preview" help={PREVIEW_HINT}>
+                {(c) => (
+                  <pre id={c.id} aria-describedby={c["aria-describedby"]} tabIndex={0} className="report-preview pl-t-code">
+                    {`Subject: ${preview.subject ?? ""}\n\n${preview.text ?? ""}`}
+                  </pre>
+                )}
+              </FormField>
+            )}
+            {note && (
+              <Notice tone={note.tone} {...(note.title && { title: note.title })}>
+                {note.lines.length === 1 ? note.lines[0] : note.lines.map((l) => <div key={l}>{l}</div>)}
+              </Notice>
+            )}
+          </DialogBody>
+          <DialogFooter
+            start={
+              report ? (
+                <div className="report-actions">
+                  <Button variant="link" icon={<PlayIcon />} disabled={busy} onClick={() => void action("run")}>
+                    Preview email
+                  </Button>
+                  <Button variant="link" icon={<SendIcon />} disabled={busy} onClick={() => void action("test")}>
+                    Send test
+                  </Button>
+                </div>
+              ) : undefined
+            }
+          >
+            <Button onClick={onClose}>Cancel</Button>
+            <Button variant="primary" type="submit" disabled={busy}>
+              {report ? "Save" : "Create report"}
+            </Button>
+          </DialogFooter>
+        </form>
+    </Dialog>
+  );
+}

@@ -1,0 +1,209 @@
+import { useState } from "react";
+import { aliasName } from "@paneloom/catalog/reading";
+import { AlertRow, EmptyState, JobTable, PlusIcon, ReportRow, Tabs, TrashIcon } from "@paneloom/design-system";
+import type { AlertView, ReportView } from "../api.js";
+import { useEnv, useJobs } from "../env.js";
+import { useLoad } from "../hooks.js";
+import {
+  ALERTS_EMPTY_WITH_REPORTS, DELETE_ALERT, DELETE_REPORT, ERROR_CLASS_TEXT, REPORTS_EMPTY_LINE, byAlertOrder, byReportOrder, checksText, conditionText, dateTime, jobState, lastSentCell, lastValueCell,
+  measureText, refusalText, runNowText, scheduleText, testResultLines,
+} from "../job-texts.js";
+import { Button, ConfirmDelete, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
+import { NotFound } from "./NotFound.js";
+import { ReportDialog } from "./report-dialog.js";
+
+/** The measure an alert watches, as a row names it: a KPI card by its title, a line chart by the measure. */
+const measureOf = (a: AlertView) => {
+  if (a.widget === null) return ERROR_CLASS_TEXT["widget_gone"]!;
+  if (a.widget?.component === "LineChart" && a.measure) return aliasName({ component: "LineChart", props: {} } as never, a.measure);
+  return a.widget?.title ?? "Value";
+};
+const contextOf = (a: AlertView) => `${a.dashboardTitle ?? "Dashboard"} · ${a.widget === null ? ERROR_CLASS_TEXT["widget_gone"] : (a.widget?.title ?? "Untitled widget")}`;
+
+type Note = { tone: "info" | "success" | "warning" | "error"; title?: string; lines: string[] };
+
+/** `#/alerts` and `#/alerts/reports`: an editor's and an admin's; a viewer gets the not-found page and makes no call. */
+export function Alerts({ tab }: { tab: "alerts" | "reports" }) {
+  const { me } = useEnv();
+  const jobs = useJobs();
+  if (me === undefined) return <Screen title="Alerts"><Skeleton /></Screen>;
+  if (!jobs) return <NotFound />;
+  return <AlertsPage tab={tab} />;
+}
+
+function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
+  const { api, replace, navigate, now } = useEnv();
+  const [load, reload] = useLoad(async (s) => {
+    const [alerts, reports, hooks] = await Promise.all([api.listAlerts(s), api.listReports(s), api.listWebhooks(s).catch(() => ({ webhooks: [] }))]);
+    return { alerts: alerts.sort(byAlertOrder), reports: reports.sort(byReportOrder), names: new Map(hooks.webhooks.map((w) => [w.id, w.name])) };
+  }, []);
+  const [note, setNote] = useState<Note>();
+  const [deleting, setDeleting] = useState<{ kind: "alert" | "report"; id: string; name: string }>();
+  const [deleteError, setDeleteError] = useState<string>();
+  const [dialog, setDialog] = useState<{ report?: ReportView; preview?: boolean }>();
+
+  const fail = (e: unknown) => {
+    const t = refusalText(e, deleting?.kind ?? "alert");
+    setNote({ tone: t.tone, lines: [t.text] });
+  };
+  const names = load.state === "ok" ? load.data.names : new Map<string, string>();
+  async function act(job: AlertView | ReportView, kind: "alert" | "report", what: "run" | "test" | "toggle") {
+    setNote(undefined);
+    try {
+      if (what === "toggle") {
+        await (kind === "alert" ? api.updateAlert(job.id, { enabled: !job.enabled }) : api.updateReport(job.id, { enabled: !job.enabled }));
+        return reload();
+      }
+      if (what === "run") {
+        const a = job as AlertView;
+        const t = runNowText(measureText(measureOf(a), a.point), await api.runAlert(a.id));
+        return setNote({ tone: t.tone, title: "Run now", lines: [t.text] });
+      }
+      const r = await (kind === "alert" ? api.testAlert(job.id) : api.testReport(job.id));
+      const t = testResultLines(r.results, job.recipients, job.webhookIds.map((id) => names.get(id) ?? "Webhook"));
+      setNote({ tone: t.tone, title: "Send test", lines: t.lines });
+    } catch (e) {
+      fail(e);
+    }
+  }
+  const toggleLabel = (j: { enabled: boolean }) => (j.enabled ? "Pause" : "Resume");
+
+  return (
+    <Screen
+      title="Alerts"
+      width="page"
+      {...(tab === "reports" && {
+        actions: (
+          <Button icon={<PlusIcon />} onClick={() => setDialog({})}>
+            New report
+          </Button>
+        ),
+      })}
+    >
+      <Tabs label="Alerts" items={[{ id: "alerts", label: "Alerts" }, { id: "reports", label: "Reports" }]} value={tab} onChange={(id) => replace(id === "reports" ? "#/alerts/reports" : "#/alerts")}>
+        {/* interim: waiting for the designer (6.4): where a Run now or Send test of a row's ⋯ shows its result */}
+        {note && (
+          <Notice tone={note.tone} {...(note.title && { title: note.title })}>
+            {note.lines.length === 1 ? note.lines[0] : note.lines.map((l) => <div key={l}>{l}</div>)}
+          </Notice>
+        )}
+        {load.state === "loading" && <Skeleton />}
+        {load.state === "error" && (
+          <>
+            <Notice tone="error">{tab === "alerts" ? "The alerts could not be loaded." : "The reports could not be loaded."}</Notice>
+            <Button onClick={reload}>Try again</Button>
+          </>
+        )}
+        {load.state === "ok" && tab === "alerts" &&
+          (load.data.alerts.length === 0 ? (
+            load.data.reports.length === 0 ? (
+              <EmptyState page="alerts" onAction={() => navigate("#/dashboards")} />
+            ) : (
+              <EmptyState heading={ALERTS_EMPTY_WITH_REPORTS.heading} actions={<Button onClick={() => navigate("#/dashboards")}>Open dashboards</Button>}>
+                {ALERTS_EMPTY_WITH_REPORTS.body}
+              </EmptyState>
+            )
+          ) : (
+            <div className="jobs-table">
+              <JobTable label="Alerts" header={<AlertRow header />}>
+                {load.data.alerts.map((a) => (
+                  <AlertRow
+                    key={a.id}
+                    state={jobState(a)}
+                    name={a.name}
+                    context={contextOf(a)}
+                    href={`#/dashboards/${encodeURIComponent(a.dashboardId)}/alerts/${encodeURIComponent(a.widgetId)}/${encodeURIComponent(a.id)}`}
+                    condition={conditionText(measureOf(a), a, a.widget?.display)}
+                    lastValue={lastValueCell(a, a.widget?.display, now())}
+                    checks={checksText(a.schedule.everyMinutes)}
+                    sendsTo={{ emails: a.recipients.length, webhooks: a.webhookIds.length }}
+                    menu={
+                      <Menu label={`Actions for ${a.name}`}>
+                        <MenuItem onSelect={() => void act(a, "alert", "run")}>Run now</MenuItem>
+                        <MenuItem onSelect={() => void act(a, "alert", "test")}>Send test</MenuItem>
+                        <MenuItem onSelect={() => void act(a, "alert", "toggle")}>{toggleLabel(a)}</MenuItem>
+                        <MenuDivider />
+                        <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDeleting({ kind: "alert", id: a.id, name: a.name })}>
+                          Delete alert
+                        </MenuItem>
+                      </Menu>
+                    }
+                  />
+                ))}
+              </JobTable>
+            </div>
+          ))}
+        {load.state === "ok" && tab === "reports" &&
+          (load.data.reports.length === 0 ? (
+            <EmptyState heading="No reports yet" actions={<Button icon={<PlusIcon />} onClick={() => setDialog({})}>New report</Button>}>
+              {REPORTS_EMPTY_LINE}
+            </EmptyState>
+          ) : (
+            <div className="jobs-table">
+              <JobTable label="Reports" header={<ReportRow header />}>
+                {load.data.reports.map((r) => (
+                  <ReportRow
+                    key={r.id}
+                    state={jobState(r) === "triggered" ? "ok" : (jobState(r) as "ok" | "error" | "paused")}
+                    name={r.name}
+                    context={`${r.dashboardTitle ?? "Dashboard"}${r.cards === undefined ? "" : ` · ${r.cards} ${r.cards === 1 ? "card" : "cards"}`}`}
+                    onOpen={() => setDialog({ report: r })}
+                    schedule={{ primary: scheduleText(r.schedule), secondary: r.timezone }}
+                    lastSent={lastSentCell(r, now())}
+                    next={!r.enabled || !r.nextRunAt ? "—" : dateTime(r.nextRunAt, now(), r.timezone)}
+                    sendsTo={{ emails: r.recipients.length, webhooks: r.webhookIds.length }}
+                    menu={
+                      <Menu label={`Actions for ${r.name}`}>
+                        <MenuItem onSelect={() => setDialog({ report: r, preview: true })}>Preview email</MenuItem>
+                        <MenuItem onSelect={() => void act(r, "report", "test")}>Send test</MenuItem>
+                        <MenuItem onSelect={() => void act(r, "report", "toggle")}>{toggleLabel(r)}</MenuItem>
+                        <MenuDivider />
+                        <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDeleting({ kind: "report", id: r.id, name: r.name })}>
+                          Delete report
+                        </MenuItem>
+                      </Menu>
+                    }
+                  />
+                ))}
+              </JobTable>
+            </div>
+          ))}
+      </Tabs>
+      {dialog && (
+        <ReportDialog
+          {...(dialog.report && { report: dialog.report })}
+          previewOnOpen={!!dialog.preview}
+          onClose={() => setDialog(undefined)}
+          onSaved={() => {
+            setDialog(undefined);
+            reload();
+          }}
+        />
+      )}
+      {deleting && (
+        <ConfirmDelete
+          {...(deleting.kind === "alert" ? DELETE_ALERT(deleting.name) : DELETE_REPORT(deleting.name))}
+          confirm={deleting.kind === "alert" ? "Delete alert" : "Delete report"}
+          error={deleteError}
+          onCancel={() => {
+            setDeleting(undefined);
+            setDeleteError(undefined);
+          }}
+          onConfirm={() => {
+            const d = deleting;
+            (d.kind === "alert" ? api.deleteAlert(d.id) : api.deleteReport(d.id)).then(
+              () => {
+                setDeleting(undefined);
+                setDeleteError(undefined);
+                reload();
+                // after a delete, focus goes to the page heading
+                document.querySelector<HTMLElement>("h1")?.focus();
+              },
+              (e) => setDeleteError(refusalText(e, d.kind).text),
+            );
+          }}
+        />
+      )}
+    </Screen>
+  );
+}
