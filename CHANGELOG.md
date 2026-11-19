@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Model calls are spaced from the real start
+
+- **Fixed:** with `OPENAI_COMPAT_MIN_INTERVAL_MS` or `ANTHROPIC_MIN_INTERVAL_MS`, the next call waited from the earlier call's turn, not from the moment it was sent, so a slow start (load) or an early timer could shrink the gap below the interval. Both providers now use one monotonic spacer that re-checks the clock after each timer. `spacing.test.ts` forces a timer 1 ms early and a lagging first start.
+
 ### Copy for AI leaves out every hidden column (security fix)
 
 - **Fixed:** the schema lines of Copy for AI (`forAi` and `parts.schema`) listed a column hidden by the default pattern (for example `password_hash`) on PostgreSQL and MySQL; only columns named in `redactColumns` were left out. They now use the one hidden-column rule of `@paneloom/data` (the `redacted` flag of introspection, the Settings list, the default pattern). No hidden column name is in any part.
