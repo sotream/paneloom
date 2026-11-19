@@ -1,0 +1,46 @@
+/* The components of alerts, reports and webhooks (Figma "Alerts — components", 466:9517, 19 November). Only token variables; the measures no token carries
+   are the named properties below, written once. */
+:root {
+  --pl-job-state-height: 20px; /* the JobState chip */
+  --pl-job-dot: 6px; /* its dot */
+  --pl-day-height: 30px; /* a DayToggle */
+}
+
+/* JobState: a 20 px chip on surface-sunken, a 6 px dot and the word. */
+.pl-job-state {
+  display: inline-flex; align-items: center; gap: var(--space-1); flex: none; box-sizing: border-box; height: var(--pl-job-state-height);
+  padding: 0 var(--space-2); background: var(--color-surface-sunken); border-radius: var(--radius-control); color: var(--color-text-default); white-space: nowrap;
+}
+.pl-job-state__dot { flex: none; box-sizing: border-box; width: var(--pl-job-dot); height: var(--pl-job-dot); border-radius: 50%; background: var(--color-icon-subtle); }
+.pl-job-state--triggered .pl-job-state__dot { background: var(--data-semantic-threshold); }
+.pl-job-state--error .pl-job-state__dot { background: var(--color-status-error); }
+.pl-job-state--paused { color: var(--color-text-muted); }
+.pl-job-state--paused .pl-job-state__dot { background: transparent; border: 1px solid var(--color-text-muted); }
+
+/* AlertBell: the IconButton's own states, with the icon in the colour of the state. */
+.pl-alert-bell--ok[aria-pressed="true"] .pl-icon { color: var(--color-icon-default); }
+.pl-alert-bell--triggered .pl-icon { color: var(--data-semantic-threshold); }
+.pl-alert-bell--error .pl-icon { color: var(--color-status-error); }
+
+/* Disclosure: a 28 px row that is one button; the fields follow space-4 below, with no frame or indent. */
+.pl-disclosure { display: flex; flex-direction: column; min-width: 0; }
+.pl-disclosure__row {
+  display: flex; align-items: center; gap: var(--space-1); box-sizing: border-box; min-height: var(--size-control-s); width: 100%; min-width: 0;
+  margin: 0; padding: 0; background: none; border: 0; border-radius: var(--radius-control); color: var(--color-text-default); text-align: start; cursor: pointer;
+}
+.pl-disclosure__row:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-surface); }
+.pl-disclosure__chevron { color: var(--color-icon-muted); }
+.pl-disclosure__summary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-subtle); }
+.pl-disclosure__body:not([hidden]) { display: flex; flex-direction: column; gap: var(--space-4); margin-top: var(--space-4); }
+
+/* DayPicker: seven DayToggles in one frame, no gap, no divider. */
+.pl-daypicker { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.pl-daypicker__row { display: flex; box-sizing: border-box; min-width: 0; border: 1px solid var(--color-border-control); border-radius: var(--radius-control); }
+.pl-day {
+  flex: 1 1 0; min-width: 0; box-sizing: border-box; height: var(--pl-day-height); margin: 0; padding: 0; overflow: hidden;
+  background: transparent; border: 0; border-radius: var(--radius-control); color: var(--color-text-muted); cursor: pointer;
+  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
+}
+.pl-day:hover { background: var(--color-surface-sunken); color: var(--color-text-default); }
+.pl-day[aria-pressed="true"] { background: var(--color-accent-wash); color: var(--color-text-default); }
+.pl-day:focus-visible { outline: none; position: relative; box-shadow: var(--effect-focus-ring-surface); }
