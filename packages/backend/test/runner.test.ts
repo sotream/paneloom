@@ -38,6 +38,10 @@ class FakeStore implements JobLeaseStore {
   async release(job: ClaimedJob) {
     this.released.push(job.id);
   }
+  recheckReason: "creator_token_revoked" | "access_lost" | null = null;
+  async recheck() {
+    return this.recheckReason;
+  }
   async pause(job: ClaimedJob) {
     this.paused.push(job.id);
     return true;
@@ -211,6 +215,21 @@ describe("missed runs", () => {
 
 describe("retries inside the slot", () => {
   const transient: FireOutcome = { type: "failed", errorClass: "source_unreachable" };
+
+  it("a creator demoted during the retry wait: no second send, paused with access_lost", async () => {
+    const fire = vi.fn(async () => transient);
+    const paused: string[] = [];
+    const job = alertJob(T0, T0 + 1);
+    store.queue.push(job);
+    await make({ alert: handlerOf(fire) }, { onPaused: async (j, reason) => void paused.push(`${j.id}:${reason}`) }).tick();
+    expect(fire).toHaveBeenCalledTimes(1);
+    store.recheckReason = "access_lost";
+    await vi.advanceTimersByTimeAsync(30_001);
+    expect(fire).toHaveBeenCalledTimes(1);
+    expect(store.paused).toEqual([job.id]);
+    expect(paused).toEqual([`${job.id}:access_lost`]);
+    expect(store.commits).toEqual([]);
+  });
 
   it("a blip: the second attempt, 30 seconds later, ends the slot ok with attempts 2", async () => {
     const outcomes = [transient, ok];

@@ -221,7 +221,8 @@ export async function updateJob(deps: ApiDeps, req: FastifyRequest, r: JobDb, c:
     }
     // admin takeover (design 8): the creator, its groups and role are replaced by the admin's; no other PATCH writes them
     const a = req.actor;
-    if (a?.role === "admin") {
+    const takeover = a?.role === "admin";
+    if (a && takeover) {
       push("created_by_id", a.id);
       push("created_by_kind", a.kind);
       push("created_by_label", publicLabel(a.label));
@@ -236,7 +237,7 @@ export async function updateJob(deps: ApiDeps, req: FastifyRequest, r: JobDb, c:
     }
     await insertAudit(client, {
       kind: "job", status: "ok", durationMs: 0, sourceId: null, dashboardId: r.dashboard_id, ...(r.widget_id ? { widgetId: r.widget_id } : {}),
-      text: `Updated ${r.kind} ${r.id}: ${c.fields.join(", ")}${c.reset ? "; state reset" : ""}`, traceId: req.traceId, actor: req.actor,
+      text: `Updated ${r.kind} ${r.id}: ${(takeover ? [...c.fields, "creator"] : c.fields).join(", ")}${c.reset ? "; state reset" : ""}`, traceId: req.traceId, actor: req.actor,
     });
     await client.query("COMMIT");
   } catch (err) {

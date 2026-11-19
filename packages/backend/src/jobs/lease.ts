@@ -82,6 +82,17 @@ export function createLeaseStore(pool: pg.Pool, leaseMs: number): JobLeaseStore 
       return rows.map((r) => ({ id: r.id, kind: r.kind, slot: Math.round(r.next_ms), now: Math.round(r.now_ms), leaseOwner: replicaId, row: rowOf(r), takeover: r.takeover, creatorRevoked: r.revoked, creatorLost: lost.has(r.id) }));
     },
 
+    async recheck(job) {
+      const { rows } = await pool.query<{ revoked: boolean }>(
+        `SELECT COALESCE(created_by_kind = 'token' AND NOT EXISTS (
+            SELECT 1 FROM api_tokens t WHERE t.id::text = created_by_id AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())
+         ), false) AS revoked FROM jobs WHERE id = $1`,
+        [job.id],
+      );
+      if (rows[0]?.revoked) return "creator_token_revoked";
+      return (await creatorsLost(pool, [job.id])).has(job.id) ? "access_lost" : null;
+    },
+
     async lag(kinds) {
       if (kinds.length === 0) return 0;
       const { rows } = await pool.query<{ lag: number }>(

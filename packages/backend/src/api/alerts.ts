@@ -171,7 +171,11 @@ export function alertRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
       if (ch.recipientsGiven && !same(ch.recipients, r.recipients)) note("recipients", "recipients", ch.recipients);
       const webhooksChanged = ch.webhooksGiven && !same([...ch.webhookIds].sort(), r.webhook_ids ?? []);
       if (webhooksChanged) fields.push("webhookIds");
-      if (fields.length === 0) return view(deps, r);
+      if (fields.length === 0) {
+        // an admin PATCH is a takeover even when nothing else changes (the creator, groups and role are restamped)
+        if (req.actor?.role === "admin") await updateJob(deps, req, r, { fields, set: {}, reset: false });
+        return view(deps, req.actor?.role === "admin" ? await findJob(deps, "alert", r.id) : r);
+      }
       const interval = (sch?.ok ? sch.value : (r.schedule as { everyMinutes: number })).everyMinutes;
       const change: Change = {
         fields, set, reset, ...(webhooksChanged ? { webhookIds: ch.webhookIds } : {}),

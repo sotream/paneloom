@@ -78,6 +78,8 @@ export interface JobLeaseStore {
   commit(job: ClaimedJob, result: FireResult): Promise<boolean>;
   /** `lease_until = now()`: on shutdown, or when a fire is aborted and its slot stays due. Only if the lease is still the replica's. */
   release(job: ClaimedJob): Promise<void>;
+  /** The claim's creator checks again, before a retry inside the slot: the pause reason when the creator is now revoked or lost, else null. */
+  recheck(job: ClaimedJob): Promise<"creator_token_revoked" | "access_lost" | null>;
   /** Pauses the job (`enabled = false`, `disabled_reason`) and frees its lease, if the lease is still the replica's. */
   pause(job: ClaimedJob, reason: string): Promise<boolean>;
 }

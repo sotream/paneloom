@@ -91,6 +91,23 @@ describe("the stamp", () => {
     expect(await stamp(id)).toEqual({ created_by_id: "static", created_by_kind: "static", created_by_groups: [], created_by_role: null });
   });
 
+  it("a PATCH that changes nothing: an admin's still restamps (and logs `creator`), an editor's does not; an empty body is 400 for both", async () => {
+    const id = await job("alert");
+    await setLevel("edit");
+    const before = await stamp(id);
+    expect((await as(editor.token, "PATCH", `/api/v1/alerts/${id}`, { name: "j" })).status).toBe(200);
+    expect(await stamp(id)).toEqual(before);
+    expect((await as(editor.token, "PATCH", `/api/v1/alerts/${id}`, {})).status).toBe(400);
+    expect((await svc.api("PATCH", `/api/v1/alerts/${id}`, {})).status).toBe(400);
+    expect(await stamp(id)).toEqual(before);
+    const r = await svc.api("PATCH", `/api/v1/alerts/${id}`, { name: "j" });
+    expect(r.status).toBe(200);
+    expect(r.body.name).toBe("j");
+    expect(await stamp(id)).toEqual({ created_by_id: "static", created_by_kind: "static", created_by_groups: [], created_by_role: null });
+    const text = (await sql("SELECT text FROM audit WHERE kind = 'job' AND text LIKE $1 ORDER BY at DESC LIMIT 1", [`Updated alert ${id}%`])).rows[0].text as string;
+    expect(text).toBe(`Updated alert ${id}: creator`);
+  });
+
   it("creation by a token stores no groups and no role", async () => {
     const r = await as(editor.token, "POST", "/api/v1/reports", { name: "n", dashboardId: dash, schedule: { frequency: "daily", time: "08:00" }, timezone: "UTC", recipients: ["ops@example.test"] });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
