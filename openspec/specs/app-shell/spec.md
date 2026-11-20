@@ -28,7 +28,7 @@ This requirement amends `monorepo-skeleton` and `app-config` of earlier changes 
 
 ### Requirement: Sign-in and session
 
-Without a token in `storage` under the key `paneloom.token` the app SHALL show a `main` landmark with the heading "Sign in", a field labelled "Access token" (`type="password"`, `autocomplete="off"`) and a button "Sign in". Submitting SHALL call `GET /api/v1/session` with `Authorization: Bearer <value>`. On `200` the token SHALL be stored in `sessionStorage` semantics (the injected `storage`) and the app SHALL go to the first screen (`#/sources` when the source list is empty, otherwise `#/build`). On `401` an element with `role="alert"` SHALL say "That token was not accepted." and nothing SHALL be stored. On a network failure the alert says "The server could not be reached." Any `401` answer from any later call SHALL clear the token and show the sign-in screen with the alert "Your session ended. Sign in again." The token SHALL never appear in the DOM, the URL, a log, or `localStorage`. "Sign out" in the navigation SHALL clear the token and show sign-in.
+Without a token in `storage` under the key `paneloom.token` the app SHALL show the sign-in screen of `sign-in-page`: a `main` landmark with the one heading "Sign in", a field labelled "Access token" (`type="password"`, `autocomplete="off"`) and a button "Sign in". Submitting SHALL cut the spaces at the start and the end of the value and call `GET /api/v1/session` with `Authorization: Bearer <value>`. On `200` the token SHALL be stored in `sessionStorage` semantics (the injected `storage`) and the app SHALL go to the first screen (`#/sources` when the source list is empty, otherwise `#/build`). On `401` the field SHALL be in `error` and an element with `role="alert"` SHALL say "That token was not accepted." and nothing SHALL be stored. On a network failure an error `Notice` above the form says "The server could not be reached. Try again in a moment.", the field is not in `error` and keeps its value. Any `401` answer from any later call SHALL clear the token and show the sign-in screen with the info `Notice` "Your session ended. Sign in again." The token SHALL never appear in the DOM (except as the input's value), the URL, a log, or `localStorage`. "Sign out" in the navigation SHALL clear the token and show sign-in.
 
 #### Scenario: Good token
 
@@ -40,7 +40,13 @@ Without a token in `storage` under the key `paneloom.token` the app SHALL show a
 
 - **GIVEN** `API` answers `401`
 - **WHEN** the user signs in with `x`
-- **THEN** the alert "That token was not accepted." is shown, `STORE` is empty
+- **THEN** the alert "That token was not accepted." is shown, the field is in `error`, `STORE` is empty
+
+#### Scenario: Server unreachable
+
+- **GIVEN** the call to `GET /api/v1/session` fails with no answer
+- **WHEN** the user signs in with `T`
+- **THEN** the Notice "The server could not be reached. Try again in a moment." is shown, the field is not in `error` and still holds `T`, `STORE` is empty
 
 #### Scenario: Session ends
 
@@ -105,4 +111,9 @@ The built app SHALL make no request to another origin: no `http(s)://` or `//` U
 #### Scenario: Built files
 
 - **WHEN** `vite build` has run and `dist` is searched for `https?://` and `//` URLs
-- **THEN** the only matches are the five namespace strings, the `react.dev/errors/` base and the `c2pa` namespace name listed above, and `index.html` references only relative `/assets/` files and `/favicon.svg`
+- **THEN** the only matches are the four XML namespace constants (SVG, XLink, MathML and XML), the `react.dev/errors/` base and the `c2pa` namespace name listed above, and `index.html` references only relative `/assets/` files and `/favicon.svg`
+
+#### Scenario: Requests
+
+- **WHEN** every scenario of this change ran with the recording `API`
+- **THEN** every recorded path starts with `/api/v1/`

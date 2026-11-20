@@ -133,7 +133,7 @@ Escape SHALL close an open dialog (those types that close on it) from anywhere o
 
 ### Requirement: Footer
 
-`DialogFooter` SHALL be a row, `space-2` apart, `space-1` of extra padding above it (20 px above the buttons), right-aligned, holding the buttons in this order: Cancel (`secondary`) first and the main action last (`primary`, or `danger` for the confirm button of a `danger` dialog). `connect` MAY give a `start` slot: a ghost `Button` at the left end with the free space between it and the other buttons (the place of "Test connection"); the other buttons stay at the right. `token` SHALL have the primary button only (no Cancel). A dialog SHALL show at most one `primary` or `danger` button. The buttons are `Button` of size `m` (32 px). A confirm button SHALL be disabled only while its request is in flight or while the dialog waits for something it needs, never because a field is empty.
+`DialogFooter` SHALL be a row, `space-2` apart, `space-1` of extra padding above it (20 px above the buttons), right-aligned, holding the buttons in this order: Cancel (`secondary`) first and the main action last (`primary`, or `danger` for the confirm button of a `danger` dialog). `connect` MAY give a `start` slot: a ghost `Button` with the `plug-zap` icon (`PlugZapIcon`) at the left end with the free space between it and the other buttons (the place of "Test connection"); the other buttons stay at the right. `token` SHALL have the primary button only (no Cancel). A dialog SHALL show at most one `primary` or `danger` button. The buttons are `Button` of size `m` (32 px). A confirm button SHALL be disabled only while its request is in flight or while the dialog waits for something it needs, never because a field is empty.
 
 #### Scenario: Order and side
 
@@ -149,6 +149,11 @@ Escape SHALL close an open dialog (those types that close on it) from anywhere o
 
 - **WHEN** a `token` dialog is rendered
 - **THEN** its footer has one button, "Done", `primary`, at the right end
+
+#### Scenario: Test connection has a plug-zap icon
+
+- **WHEN** a `connect` footer has `start` "Test connection"
+- **THEN** the button is ghost and its children are `PlugZapIcon` and "Test connection"
 
 ### Requirement: Motion of a dialog
 
