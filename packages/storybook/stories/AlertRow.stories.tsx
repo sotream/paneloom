@@ -25,6 +25,7 @@ export const Alerts: Story = {
         <AlertRow state="error" name="Revenue dropped" context="Shop sales · Revenue by day" href="#alert-2" condition="Revenue (previous point) < 5,000" lastValue={{ primary: "Couldn't check", secondary: "Source unreachable (3×)" }} checks="Every 1 h" sendsTo={{ emails: 3, webhooks: 0 }} menu={alertMenu()} />
         <AlertRow state="ok" name="Orders below 100" context="Shop sales · Orders today" href="#alert-3" condition="Orders today < 100" lastValue={{ primary: "1,240", secondary: "checked 4 min ago" }} checks="Every 15 min" sendsTo={{ emails: 2, webhooks: 0 }} menu={alertMenu()} />
         <AlertRow state="paused" name="Signups slow" context="Growth · New signups" href="#alert-4" condition="New signups < 20" lastValue={{ primary: "—", secondary: "Creator's token revoked" }} checks="Every 1 day" sendsTo={{ emails: 1, webhooks: 0 }} menu={alertMenu(true)} />
+        <AlertRow state="ok" name="Refunds to webhooks" context="Shop sales · Refund rate" href="#alert-5" condition="Refund rate > 3%" lastValue={{ primary: "2.1%", secondary: "checked 9 min ago" }} checks="Every 15 min" sendsTo={{ emails: 0, webhooks: 2 }} menu={alertMenu()} />
       </JobTable>
     </div>
   ),
@@ -53,6 +54,7 @@ export const Reports: Story = {
         <ReportRow state="ok" name="Monday KPIs" context="Shop sales · 3 cards" onOpen={() => undefined} schedule={{ primary: "Mondays at 08:30", secondary: "Europe/Kyiv" }} lastSent={{ primary: "Nov 17, 08:30", secondary: "3 of 3 cards" }} next="Nov 24, 08:30" sendsTo={{ emails: 4, webhooks: 0 }} menu={reportMenu()} />
         <ReportRow state="ok" name="Weekday digest" context="Shop sales · 4 cards" onOpen={() => undefined} schedule={{ primary: "Mon–Fri at 08:30", secondary: "Europe/Kyiv" }} lastSent={{ primary: "Skipped: the service was down" }} next="Nov 20, 08:30" sendsTo={{ emails: 1, webhooks: 0 }} menu={reportMenu()} />
         <ReportRow state="paused" name="Month close" context="Finance · 12 cards" onOpen={() => undefined} schedule={{ primary: "Last day of the month at 18:00", secondary: "Europe/Berlin" }} lastSent={{ primary: "Oct 31, 18:00", secondary: "11 of 12 cards" }} next="—" sendsTo={{ emails: 1, webhooks: 0 }} menu={reportMenu(true)} />
+        <ReportRow state="ok" name="Weekly to webhooks" context="Shop sales · 3 cards" onOpen={() => undefined} schedule={{ primary: "Fridays at 17:00", secondary: "Europe/Kyiv" }} lastSent={{ primary: "Nov 14, 17:00", secondary: "3 of 3 cards" }} next="Nov 21, 17:00" sendsTo={{ emails: 0, webhooks: 2 }} menu={reportMenu()} />
       </JobTable>
     </div>
   ),

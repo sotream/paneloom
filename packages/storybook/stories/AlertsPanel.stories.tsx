@@ -29,6 +29,8 @@ export const Items: Story = {
         <AlertItem state="triggered" name="Refund rate high" rule="Above 3% · every 15 min · 1 address, 1 webhook" detail="4.2% now · triggered at 09:12" menu={menu()} />
         <AlertItem state="ok" name="Orders below 100" rule="Below 100 · every 15 min · 2 addresses" detail="1,240 now · checked 4 min ago" menu={menu()} />
         <AlertItem state="error" name="Revenue dropped" rule="Below 5,000 · every hour · 3 addresses" detail="Source unreachable" failedChecks={3} menu={menu()} />
+        <AlertItem state="error" name="Orders check" rule="Below 100 · every 15 min · 1 address" detail="Source unreachable" failedChecks={1} menu={menu()} />
+        <AlertItem state="error" name="Refunds check" rule="Above 3% · every 15 min · 1 webhook" detail="Source unreachable" failedChecks={2} menu={menu()} />
         <AlertItem state="paused" name="Signups slow" rule="Below 20 · every day · 1 address" detail="Creator's token revoked" menu={menu(true)} />
         <AlertItem state="paused" name="Checkout errors" rule="Above 2% · every hour · 1 webhook" menu={menu(true)} />
       </ul>
