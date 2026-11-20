@@ -6,24 +6,24 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 2. Design system (group 1 of the work)
 
-- [ ] 2.1 `Logo` (`Logo.tsx`, export from `index.ts`): `type="full" | "mark"` from her two SVGs (the light file's geometry); the dark parts `currentColor`, the red part `#D4401A` in both themes; `role="img"` and `aria-label="Paneloom"`; no id, no `<style>`, no `style` attribute; the height comes from the caller. Stories in light and dark for both types; a unit test for the name, the colours (computed in both themes) and the two types. Needs no token: not held back.
+- [x] 2.1 `Logo` (`Logo.tsx`, export from `index.ts`): `type="full" | "mark"` from her two SVGs (the light file's geometry); the dark parts `currentColor`, the red part `#D4401A` in both themes; `role="img"` and `aria-label="Paneloom"`; no id, no `<style>`, no `style` attribute; the height comes from the caller. Stories in light and dark for both types; a unit test for the name, the colours (computed in both themes) and the two types. Needs no token: not held back.
 - [ ] 2.2 `Button` and `PasswordField` `size="l"` (`--size-control-l`, 40 px); `PasswordField` gets an explicit `size="m"` default with an unchanged look; stories for `l`; tests for the heights. **WAITING for the token export** (`size-control-l`); the component may be written against the token name and merged once the export has landed.
 - [ ] 2.3 The `display` style (Geist Medium 44/52, tracking -2 %) as a class in the design-system typography; used by the sign-in headline only. **WAITING for the token export** (`display`).
 - [ ] 2.4 Hover on all controls over `--motion-duration-hover` with `--motion-ease-standard`, in place of `--motion-duration-fast`, for the components listed in `design.md` decision 4 (the rule in `styles/motion.css` and the files with their own hover transition). Press, focus ring, selected and open keep `fast`. Update the comment in `motion.css`, the tests that pin the fast duration for hover, and `docs/design-system.md`. **WAITING for the token export** (`motion-duration-hover`).
-- [ ] 2.5 `:autofill` styled as `surface-default` on `TextField` and `PasswordField` (no yellow or blue fill, both themes); the focus style (`accent-fill` border and `accent-wash` ring, `fast`) checked on `PasswordField`; the eye icon cross-fade (`eye` and `eye-off`, `fast`) and `aria-pressed`; the `loader-circle` icon if not yet in `icons.tsx`.
-- [ ] 2.6 `docs/design-system.md`: `Logo`, `size="l"`, `display`, the hover duration; the rows of the table updated.
+- [x] 2.5 `:autofill` styled as `surface-default` on `TextField` and `PasswordField` (no yellow or blue fill, both themes); the focus style (`accent-fill` border and `accent-wash` ring, `fast`) checked on `PasswordField`; the eye icon cross-fade (`eye` and `eye-off`, `fast`) and `aria-pressed`; the `loader-circle` icon if not yet in `icons.tsx`.
+- [x] 2.6 `docs/design-system.md`: `Logo`, `size="l"`, `display`, the hover duration; the rows of the table updated.
 - [ ] 2.7 Through `heavy.sh`, with `A11Y_BROWSER` set: `pnpm check`, `pnpm --filter @paneloom/storybook a11y`, and the layout suite.
 
 ## 3. Sign-in page (frontend)
 
-- [ ] 3.1 `screens/sign-in/constants.ts`: the radii 20 and 12, the thread opacities (0.28 to 0.6 and 0.22), the durations 700, 800, 850 and 950 ms, the card width `clamp(404px, 39vw, 560px)` and the compact maximum 440, the breakpoint 840, the scale 1.3. One module; no token.
-- [ ] 3.2 `screens/sign-in/threads.ts`: the SVG generator with a fixed seed (40 longitudinal threads in `series-1` to `series-6`, cross threads, the accent thread and its dot), the end computed from the card's edge, the final frame for the compact view and for reduced motion. A unit test: same seed, same string; counts; opacities in range.
-- [ ] 3.3 Layout: the canvas (forced dark), the card, the form with `PasswordField size="l"` and `Button size="l"`, the compact view below 840, the footer lines, the compact logo block. Tokens for every other measure.
-- [ ] 3.4 States: Dark, OIDC, token not accepted (field `error` and its line), session ended (info `Notice`), server unreachable (error `Notice`, field not red, token kept, same button retries), another failure ("Something went wrong. Try again."). `NoAccess` as in "The No access screen" with "Signed in as <label>" from the session (`/api/v1/session` or the cookie session's label; no footer without one).
-- [ ] 3.5 Field behaviour: show and hide with `aria-pressed` and focus kept, the Caps Lock line, busy ("Signing in…", spinner, `aria-busy`, no second submit), `role="alert"`, the token selected on error, error cleared on edit, trimming, autofill.
-- [ ] 3.6 Motion: the table of `design.md` through CSS or the Web Animations API with no inline `style` attribute; start after `document.fonts.ready`; Geist preloaded in `index.html` (self-hosted, `crossorigin`); the success transition ("Opening your dashboards…" in a `status` element); reduced motion with the final frame and a `fast` fade only; compact motion (form only).
-- [ ] 3.7 The notice from the address: read `?notice=` (closed list), show the `Notice`, remove it with `history.replaceState`; ignore anything else. The mapping table is a client constant.
-- [ ] 3.8 The implementer's tests: the texts, both modes, the states, the notices (valid and invalid), the token not in the DOM, the width switch at 839 and 840. `docs/ui.md` describes the screen.
+- [x] 3.1 `screens/sign-in/constants.ts`: the radii 20 and 12, the thread opacities (0.28 to 0.6 and 0.22), the durations 700, 800, 850 and 950 ms, the card width `clamp(404px, 39vw, 560px)` and the compact maximum 440, the breakpoint 840, the scale 1.3. One module; no token.
+- [x] 3.2 `screens/sign-in/threads.ts`: the SVG generator with a fixed seed (40 longitudinal threads in `series-1` to `series-6`, cross threads, the accent thread and its dot), the end computed from the card's edge, the final frame for the compact view and for reduced motion. A unit test: same seed, same string; counts; opacities in range.
+- [x] 3.3 Layout: the canvas (forced dark), the card, the form with `PasswordField size="l"` and `Button size="l"`, the compact view below 840, the footer lines, the compact logo block. Tokens for every other measure.
+- [x] 3.4 States: Dark, OIDC, token not accepted (field `error` and its line), session ended (info `Notice`), server unreachable (error `Notice`, field not red, token kept, same button retries), another failure ("Something went wrong. Try again."). `NoAccess` as in "The No access screen" with "Signed in as <label>" from the session (`/api/v1/session` or the cookie session's label; no footer without one).
+- [x] 3.5 Field behaviour: show and hide with `aria-pressed` and focus kept, the Caps Lock line, busy ("Signing in…", spinner, `aria-busy`, no second submit), `role="alert"`, the token selected on error, error cleared on edit, trimming, autofill.
+- [x] 3.6 Motion: the table of `design.md` through CSS or the Web Animations API with no inline `style` attribute; start after `document.fonts.ready`; Geist preloaded in `index.html` (self-hosted, `crossorigin`); the success transition ("Opening your dashboards…" in a `status` element); reduced motion with the final frame and a `fast` fade only; compact motion (form only).
+- [x] 3.7 The notice from the address: read `?notice=` (closed list), show the `Notice`, remove it with `history.replaceState`; ignore anything else. The mapping table is a client constant.
+- [x] 3.8 The implementer's tests: the texts, both modes, the states, the notices (valid and invalid), the token not in the DOM, the width switch at 839 and 840. `docs/ui.md` describes the screen.
 
 ## 4. OIDC redirect (backend)
 
@@ -32,8 +32,8 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 5. Header logo
 
-- [ ] 5.1 `App.tsx`: `Logo type="full"` in the `AppNav` logo slot (a link with the accessible name "Paneloom" only); remove `BrandP` and the `.brand` text and styles, and the unused import of the static P in `ui/index.tsx`. `paneloom-p.svg` stays in the repository (its hash is pinned by `animated-logo`).
-- [ ] 5.2 Update the tests of the implementer that look for `.brand-p` or the text "Paneloom" in the bar (`paneloom-logo.test.tsx` and the top-bar tests); the header holds one image named "Paneloom".
+- [x] 5.1 `App.tsx`: `Logo type="full"` in the `AppNav` logo slot (a link with the accessible name "Paneloom" only); remove `BrandP` and the `.brand` text and styles, and the unused import of the static P in `ui/index.tsx`. `paneloom-p.svg` stays in the repository (its hash is pinned by `animated-logo`).
+- [x] 5.2 Update the tests of the implementer that look for `.brand-p` or the text "Paneloom" in the bar (`paneloom-logo.test.tsx` and the top-bar tests); the header holds one image named "Paneloom".
 
 ## 6. Tests by the tester (black-box, from these specs)
 

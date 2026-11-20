@@ -1,0 +1,79 @@
+/* The sign-in and No access screens. Tokens for every measure except the named constants of constants.ts, repeated below as custom properties (a test keeps them equal). */
+.signin {
+  --signin-canvas-radius: 20px;
+  --signin-card-radius: 12px;
+  --signin-card-width: clamp(404px, 39vw, 560px);
+  --signin-card-max-compact: 440px;
+  --signin-scale: 1.3;
+  --signin-bundle-mid: 330px;
+  --signin-art-top: 40px;
+  --signin-art-height: 868px;
+  position: relative; min-height: 100vh; box-sizing: border-box; background: var(--color-surface-canvas); color: var(--color-text-default);
+}
+.signin:focus { outline: none; }
+
+/* The canvas takes the dark values of the colour and data collections in either theme (the token CSS writes the same block under .force-dark). */
+.signin-canvas { position: absolute; inset: var(--space-4); overflow: hidden; border-radius: var(--signin-canvas-radius); background: var(--color-surface-sunken); color: var(--color-text-default); }
+.signin-threads { position: absolute; left: 0; top: var(--signin-art-top); overflow: visible; pointer-events: none; }
+.signin-thread { fill: none; stroke-linecap: round; }
+.signin-thread--s1 { stroke: var(--data-series-1); } .signin-thread--s2 { stroke: var(--data-series-2); } .signin-thread--s3 { stroke: var(--data-series-3); }
+.signin-thread--s4 { stroke: var(--data-series-4); } .signin-thread--s5 { stroke: var(--data-series-5); } .signin-thread--s6 { stroke: var(--data-series-6); }
+.signin-thread--cross { stroke: var(--color-text-subtle); }
+.signin-thread--accent { stroke: var(--color-accent-fill); }
+.signin-dot { fill: var(--color-accent-fill); transform-box: fill-box; transform-origin: center; }
+.signin-threads__straight { opacity: 0; }
+[data-warp], [data-accent] { stroke-dasharray: 1; stroke-dashoffset: 0; }
+
+.signin-logo { position: absolute; left: var(--space-8); top: var(--space-8); height: var(--space-8); color: var(--color-text-default); }
+.signin-logo .signin-logo-img { display: block; height: calc(var(--space-6) + var(--space-1)); width: auto; }
+.signin-head { position: absolute; left: var(--space-8); bottom: var(--space-8); max-width: calc(var(--space-8) * 9); margin: 0; }
+/* interim: waiting for the token export (display): page-title until the display style (Geist Medium 44/52, -2 %) lands */
+.signin-headline { margin: 0 0 var(--space-3); font-family: var(--typography-page-title-font-family); font-size: var(--typography-page-title-font-size); font-weight: var(--typography-page-title-font-weight); line-height: var(--typography-page-title-line-height); letter-spacing: var(--typography-page-title-letter-spacing); color: var(--color-text-default); }
+.signin-headline span { display: block; }
+.signin-lead { margin: 0; color: var(--color-text-muted); }
+
+/* Full view: the card at the right, 48 from the top, right and bottom of the window. */
+.signin-card {
+  position: absolute; top: var(--space-8); right: var(--space-8); bottom: var(--space-8); width: var(--signin-card-width);
+  box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: var(--space-8) var(--space-7);
+  background: var(--color-surface-default); color: var(--color-text-default); border-radius: var(--signin-card-radius);
+}
+.signin-form { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: var(--space-6); }
+.signin-title { margin: 0; font-family: var(--typography-page-title-font-family); font-size: var(--typography-page-title-font-size); font-weight: var(--typography-page-title-font-weight); line-height: var(--typography-page-title-line-height); letter-spacing: var(--typography-page-title-letter-spacing); }
+.signin-sub { margin: var(--space-2) 0 0; color: var(--color-text-muted); }
+.signin-field { display: flex; flex-direction: column; gap: var(--space-2); }
+.signin-label { color: var(--color-text-muted); }
+.signin-line { display: flex; align-items: flex-start; gap: var(--space-1); margin: 0; color: var(--color-text-muted); }
+.signin-line--error { color: var(--color-status-error); animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; --pl-enter-y: 4px; }
+.signin-submit { width: 100%; justify-content: center; }
+.signin-foot { margin: 0; color: var(--color-text-muted); }
+.signin-busy { display: inline-flex; align-items: center; gap: var(--space-2); }
+.signin-status { margin: 0; color: var(--color-text-default); text-align: center; }
+/* The one focus look of the field: an accent-fill border and an accent-wash ring over fast. */
+.signin .pl-textfield:focus-visible { border-color: var(--color-accent-fill); box-shadow: 0 0 0 var(--space-1) var(--color-accent-wash); }
+.signin .pl-textfield[aria-invalid="true"]:focus-visible { border-color: var(--color-status-error); box-shadow: inset 0 0 0 1px var(--color-status-error); }
+.signin-submit.btn-link-anchor { text-decoration: none; }
+@keyframes signin-spin { to { transform: rotate(1turn); } }
+.signin .pl-spinner { animation: signin-spin 1s linear infinite; }
+
+/* Before the entrance starts (the font is not ready) every animated part waits in its first frame. */
+.signin[data-phase="pre"] [data-form-item], .signin[data-phase="pre"] [data-head], .signin[data-phase="pre"] [data-cross], .signin[data-phase="pre"] [data-dot] { opacity: 0; }
+.signin[data-phase="pre"] [data-warp], .signin[data-phase="pre"] [data-accent] { stroke-dashoffset: 1; }
+.signin[data-phase="done"][data-reduced="true"] .signin-card, .signin[data-phase="done"][data-reduced="true"] .signin-canvas { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard); }
+.signin[data-left="true"] .signin-form { visibility: hidden; }
+.signin-opening { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-7); }
+
+/* Compact view (839 px and narrower): the dark canvas stays as the background, the card is in the middle of it, the threads are one still picture behind the card. */
+.signin[data-compact="true"] .signin-canvas { display: flex; align-items: center; justify-content: center; padding: var(--space-7) var(--space-4); overflow: hidden; }
+.signin[data-compact="true"] .signin-stage { position: relative; width: 100%; max-width: var(--signin-card-max-compact); }
+.signin[data-compact="true"] .signin-card { position: relative; z-index: 1; inset: auto; width: 100%; padding: var(--space-7); display: block; }
+.signin[data-compact="true"] .signin-form { max-width: none; }
+.signin[data-compact="true"] .signin-title { font-family: var(--typography-title-font-family); font-size: var(--typography-title-font-size); font-weight: var(--typography-title-font-weight); line-height: var(--typography-title-line-height); letter-spacing: var(--typography-title-letter-spacing); }
+.signin[data-compact="true"] .signin-threads { left: 50%; top: 50%; transform: translate(-50%, calc(var(--signin-bundle-mid) * var(--signin-scale) * -1)); }
+.signin-block { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-6); }
+.signin-block .signin-headline { margin: 0; }
+.signin-block .signin-logo-img { display: block; height: var(--space-5); width: auto; align-self: flex-start; }
+
+@media (prefers-reduced-motion: reduce) {
+  .signin-line--error { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
+}

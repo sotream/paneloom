@@ -31,7 +31,7 @@ describe("sign-in with an identity provider", () => {
     a.on("GET", "/api/v1/session", { status: 403, body: { error: "no_access" } });
     renderApp(a, { signedIn: false });
     expect(await screen.findByRole("heading", { name: "No access" })).toBeTruthy();
-    expect(screen.getByText(/Ask an administrator to give you access\./)).toBeTruthy();
+    expect(screen.getByText(/Ask an admin to give you access\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Sign out" }).getAttribute("href")).toBe("/auth/logout");
     // not the sign-in screen, which would loop through the provider
     expect(screen.queryByRole("link", { name: /Sign in with/ })).toBeNull();

@@ -18,7 +18,10 @@ const tokens: Plugin = {
       .filter((name) => name.endsWith(".json"))
       .map((name) => ({ name, tree: JSON.parse(readFileSync(new URL(name, EXPORT_DIR), "utf8")) as unknown }));
     const { base, dark } = groupTokenFiles(files);
-    return tokensToCss(base, dark);
+    const css = tokensToCss(base, dark);
+    // the sign-in canvas is dark in either theme: the dark values again under a class (the colour and data collections)
+    const darkBlock = /:root\[data-theme="dark"\] \{\n([\s\S]*?)\n\}/.exec(css);
+    return darkBlock ? `${css}.force-dark {\n${darkBlock[1]}\n}\n` : css;
   },
 };
 

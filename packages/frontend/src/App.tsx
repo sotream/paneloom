@@ -10,13 +10,14 @@ import { NotFound } from "./screens/NotFound.js";
 import { Settings } from "./screens/Settings.js";
 import { Alerts } from "./screens/Alerts.js";
 import { SignIn, type SignInMode } from "./screens/SignIn.js";
+import { SESSION_ENDED } from "./screens/sign-in/notices.js";
 import { SourceOverview } from "./screens/SourceOverview.js";
 import { Sources } from "./screens/Sources.js";
 import { setCreating } from "./new-dashboard.js";
-import { AppNav } from "@paneloom/design-system";
+import { AppNav, Logo } from "@paneloom/design-system";
 import { AccountMenu, NewDashboardTop, SectionLinks, ThemeToggle, sectionOf } from "./topbar.js";
 import { RouteView } from "./route-view.js";
-import { BrandP, Button, NavigatedContext, Screen, Skeleton } from "./ui/index.js";
+import { Button, NavigatedContext, Screen, Skeleton } from "./ui/index.js";
 import type { Me } from "./types.js";
 
 export interface AppProps {
@@ -33,6 +34,7 @@ export function App(props: AppProps) {
   const [me, setMe] = useState<Me>();
   const [cookieSession, setCookieSession] = useState(false);
   const [ended, setEnded] = useState(false);
+  const [label, setLabel] = useState<string>();
   const [hash, setHash] = useState(() => window.location.hash);
   // a hash change that is undone before React draws it (back right after a click) leaves the hash as it was: the page is reloaded for it
   const [bounce, setBounce] = useState(0);
@@ -111,6 +113,10 @@ export function App(props: AppProps) {
         } catch (e) {
           // signed in, but the account holds no role: say so instead of offering to sign in again
           if (live && e instanceof ApiError && e.status === 403 && e.code === "no_access") {
+            // the label of the account, when the answer carries it (it names the person in the No access footer)
+            const who = e.body?.["actor"];
+            const name = typeof who === "object" && who !== null ? (who as { label?: unknown }).label : e.body?.["label"];
+            if (typeof name === "string" && name !== "") setLabel(name);
             setPhase("none");
             return;
           }
@@ -139,20 +145,22 @@ export function App(props: AppProps) {
     };
   }, [phase, me, cookieSession, env.api]);
 
-  if (phase === "none") return <NoAccess />;
+  if (phase === "none") return <NoAccess {...(label ? { label } : {})} />;
 
   if (phase !== "in") {
     return (
       <SignIn
         key={ended ? "ended" : "fresh"}
         how={how}
-        notice={ended ? "Your session ended. Sign in again." : undefined}
+        notice={ended ? SESSION_ENDED : undefined}
         onSubmit={async (token) => {
           const r = await env.api.session(token);
-          storage.setItem(TOKEN_KEY, token);
-          setMe(r.me);
-          setEnded(false);
-          setPhase("in");
+          return () => {
+            storage.setItem(TOKEN_KEY, token);
+            setMe(r.me);
+            setEnded(false);
+            setPhase("in");
+          };
         }}
       />
     );
@@ -221,9 +229,8 @@ function Shell({ hash, bounce, me, withToken, onSignOut, onNavigate }: { hash: s
       <div className="topbar">
         <AppNav
           logo={
-            <span className="brand">
-              <BrandP />
-              Paneloom
+            <span className="brand-logo">
+              <Logo type="full" />
             </span>
           }
           links={narrow ? undefined : <SectionLinks active={sectionOf(route)} onNavigate={navigate} />}

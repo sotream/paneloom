@@ -27,7 +27,6 @@ import {
   type TextFieldProps,
 } from "@paneloom/design-system";
 import logoSvg from "../assets/paneloom-p-animated.svg?raw";
-import staticLogoSvg from "../assets/logo/paneloom-p.svg?raw";
 
 export { Dialog, DialogFooter, Menu, MenuDivider, MenuItem, Notice, TokenValue } from "@paneloom/design-system";
 
@@ -95,14 +94,6 @@ export function PaneloomLogo() {
   return <div className="logo-p-box" dangerouslySetInnerHTML={{ __html: logoSvg }} />;
 }
 
-/**
- * The designer's static P for the top bar, next to the text "Paneloom" (which names it, so the picture is hidden from assistive technology).
- * Her file is inlined once, as it is (`currentColor` takes the theme's `text-default`); a build-time constant, like `logoSvg`.
- */
-export function BrandP() {
-  return <span className="brand-p" aria-hidden="true" dangerouslySetInnerHTML={{ __html: staticLogoSvg }} />;
-}
-
 /** Frontend variant -> design-system variant. `danger` is the confirm button of a destructive dialog only; an inline control that opens a dialog is a menu item or a plain button. */
 const VARIANT = { primary: "primary", secondary: "secondary", danger: "danger", link: "ghost" } as const;
 
@@ -111,7 +102,7 @@ export function Button({ variant = "secondary", ...p }: Omit<ButtonProps, "varia
 }
 
 /** A link that looks like a button, for navigation that leaves the app (the sign-in). The design-system Button is a native button only, so the anchor carries its class names. */
-export function LinkButton({ variant = "primary", size = "m", icon, className, children, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: "primary" | "secondary"; size?: "m" | "s"; icon?: ReactNode }) {
+export function LinkButton({ variant = "primary", size = "m", icon, className, children, ...p }: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: "primary" | "secondary"; size?: "l" | "m" | "s"; icon?: ReactNode }) {
   return (
     <a {...p} className={["pl-button", `pl-button--${variant}`, `pl-button--${size}`, "pl-t-control", "btn-link-anchor", className].filter(Boolean).join(" ")}>
       {icon}
