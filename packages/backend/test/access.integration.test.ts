@@ -82,25 +82,37 @@ describe("sign-in flow", () => {
     for (const part of ["HttpOnly", "SameSite=Lax", "Path=/", "Max-Age=28800"]) expect(set).toContain(part);
     expect(set).not.toContain("Secure"); // http://127.0.0.1
     expect(set).not.toContain("ada@");
+    expect(cookiesOf(res).find((c) => c.startsWith("paneloom_login="))).toMatch(/^paneloom_login=; Max-Age=0/); // the login cookie is cleared with the session set
     const me = await (await fetch(url("/api/v1/session"), { headers: { cookie: session!.cookie } })).json();
     expect(me).toMatchObject({ ok: true, actor: { kind: "user", role: "admin", label: "Ada Lovelace" } });
     expect(me.csrf).toBeTruthy();
     expect(JSON.stringify(me)).not.toContain("ada@example.com");
   });
 
-  it("refuses forged, replayed and altered callbacks without a session or an echo of the input", async () => {
+  it("refuses forged, replayed and altered callbacks with a redirect to the sign-in notice, no session and no echo of the input", async () => {
     const attempt = async (query: string, cookie?: string) => {
+      const logFrom = svc.proc.stdout().length;
       const r = await fetch(url(`/auth/callback${query}`), { redirect: "manual", ...(cookie ? { headers: { cookie } } : {}) });
-      expect(cookiesOf(r).some((c) => c.startsWith("paneloom_session=") && !c.includes("Max-Age=0"))).toBe(false);
-      expect(await r.text()).not.toContain("CANARY");
+      expect(r.status).toBe(302);
+      expect(r.headers.get("location")).toBe("/?notice=oidc_failed");
+      expect(cookiesOf(r).some((c) => c.startsWith("paneloom_session="))).toBe(false);
+      expect(cookiesOf(r).find((c) => c.startsWith("paneloom_login="))).toMatch(/^paneloom_login=; Max-Age=0/);
+      expect(r.headers.get("content-type") ?? "").not.toMatch(/text\/html/);
+      const body = await r.text();
+      expect(body).toBe("");
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(svc.proc.stdout().slice(logFrom)).not.toContain("CANARY");
       return r.status;
     };
-    expect(await attempt("?code=CANARY&state=CANARY")).toBe(400); // no login cookie
+    await attempt("?code=CANARY&state=CANARY"); // no login cookie
     const login = await fetch(url("/auth/login"), { redirect: "manual" });
     const lc = cookiesOf(login)[0]!.split(";")[0]!;
-    expect(await attempt("?code=CANARY&state=CANARY", lc)).toBe(400); // wrong state
-    expect(await attempt("?error=CANARY", lc)).toBe(400);
-    expect(await attempt("?state=" + new URL(login.headers.get("location")!).searchParams.get("state") + "&code=CANARY", lc)).toBe(401); // the issuer rejects the code
+    const state = new URL(login.headers.get("location")!).searchParams.get("state");
+    await attempt("?code=CANARY&state=CANARY", lc); // wrong state
+    await attempt("?state=" + state + "&error=CANARY", lc); // the provider's error
+    await attempt("?code=CANARY", lc); // no state
+    await attempt("?state=" + state, lc); // no code
+    await attempt("?state=" + state + "&code=CANARY", lc); // the issuer rejects the code
 
     for (const [name, tamper] of [
       ["wrong nonce", (c: Record<string, unknown>) => ({ ...c, nonce: "other" })],
@@ -110,9 +122,28 @@ describe("sign-in flow", () => {
       issuer.tamper = tamper;
       const r = await signIn({ groups: ["platform"] });
       expect(r.session, name).toBeUndefined();
-      expect(r.res.status, name).toBe(401);
+      expect(r.res.status, name).toBe(302);
+      expect(r.res.headers.get("location"), name).toBe("/?notice=oidc_failed");
     }
     issuer.tamper = undefined;
+  });
+
+  it("answers the provider's error with the notice and no echo of the error or its description", async () => {
+    const login = await fetch(url("/auth/login"), { redirect: "manual" });
+    const lc = cookiesOf(login)[0]!.split(";")[0]!;
+    const state = new URL(login.headers.get("location")!).searchParams.get("state");
+    const logFrom = svc.proc.stdout().length;
+    const r = await fetch(url(`/auth/callback?state=${state}&error=access_denied&error_description=CANARY-DESCRIPTION`), { redirect: "manual", headers: { cookie: lc } });
+    expect(r.status).toBe(302);
+    expect(r.headers.get("location")).toBe("/?notice=oidc_failed");
+    expect(cookiesOf(r).some((c) => c.startsWith("paneloom_session="))).toBe(false);
+    expect(await r.text()).toBe("");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const logged = svc.proc.stdout().slice(logFrom);
+    for (const text of [r.headers.get("location")!, logged]) {
+      expect(text).not.toContain("CANARY-DESCRIPTION");
+      expect(text).not.toContain("access_denied");
+    }
   });
 
   it("logs out by clearing the cookie", async () => {

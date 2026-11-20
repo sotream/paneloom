@@ -131,13 +131,9 @@ export class OidcRuntime {
   /** Routes of the sign-in flow. They exist only in `oidc` mode. */
   register(app: FastifyInstance, log: Log, onSignIn?: (id: string, label: string, role: AccessRole) => Promise<void>): void {
     const cfg = this.config;
-    const page = (reply: FastifyReply, status: number, text: string) =>
-      reply
-        .code(status)
-        .header("content-security-policy", "default-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
-        .type("text/html; charset=utf-8")
-        .send(`<!doctype html><meta charset="utf-8"><title>Sign-in</title><p>${text} <a href="/auth/login">Sign in again</a></p>`);
-    const clearLogin = (reply: FastifyReply) => reply.header("set-cookie", cookie(LOGIN_COOKIE, "", { maxAge: 0, path: "/auth", secure: this.secure() }));
+    const loginCleared = () => cookie(LOGIN_COOKIE, "", { maxAge: 0, path: "/auth", secure: this.secure() });
+    // every refusal of the callback: no body, no input echoed, the sign-in screen shows the notice
+    const refuse = (reply: FastifyReply) => reply.header("set-cookie", loginCleared()).code(302).header("location", "/?notice=oidc_failed").send();
 
     app.get("/auth/login", async (_req, reply) => {
       const login: Login = { state: randomBytes(16).toString("base64url"), nonce: randomBytes(16).toString("base64url"), verifier: randomBytes(32).toString("base64url"), exp: this.nowS() + LOGIN_TTL_S };
@@ -155,9 +151,8 @@ export class OidcRuntime {
       const q = req.query as Record<string, unknown>;
       const raw = parseCookies(req.headers.cookie).get(LOGIN_COOKIE);
       const login = raw ? unseal<Login>(this.sessionKey, "login", raw) : undefined;
-      clearLogin(reply);
-      if (!login || login.exp <= this.nowS() || typeof q["error"] === "string" || typeof q["state"] !== "string" || q["state"] !== login.state || typeof q["code"] !== "string" || q["code"] === "")
-        return page(reply, 400, "Sign-in failed.");
+      if (!login || login.exp <= this.nowS() || q["error"] !== undefined || typeof q["state"] !== "string" || q["state"] !== login.state || typeof q["code"] !== "string" || q["code"] === "")
+        return refuse(reply);
       let claims: Claims | undefined;
       try {
         const body = new URLSearchParams({ grant_type: "authorization_code", code: q["code"], redirect_uri: `${cfg.publicUrl}/auth/callback`, client_id: cfg.clientId, code_verifier: login.verifier });
@@ -169,14 +164,15 @@ export class OidcRuntime {
       }
       if (!claims || claims["nonce"] !== login.nonce) {
         log.warn("sign-in refused: the issuer's answer was not accepted");
-        return page(reply, 401, "Sign-in failed.");
+        return refuse(reply);
       }
       const role = this.roleOf(claims);
       // a session with no role is kept on purpose: the app shows "No access" instead of a sign-in loop; the API answers 403 to everything
       if (role === "none") log.warn({ actor: this.userId(claims) }, "signed in with no role: no access");
       // the directory of the grant picker; a failure never fails the sign-in
       await onSignIn?.(this.userId(claims), this.labelOf(claims), role).catch(() => log.warn("the person could not be recorded"));
-      return reply.header("set-cookie", this.sessionCookie(claims, role, log)).redirect("/", 302);
+      // both cookies in one header: a second set-cookie call would replace the first
+      return reply.header("set-cookie", [loginCleared(), this.sessionCookie(claims, role, log)]).redirect("/", 302);
     });
 
     const logout = async (_req: FastifyRequest, reply: FastifyReply) =>
