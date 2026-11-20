@@ -148,7 +148,7 @@ describe("designer-review-4 in the browser", () => {
         const { page, context } = await open("#/sources");
         await page.route("**/api/v1/sources/test", (route: Any) => route.fulfill({ status: 200, json: answer }));
         await page.getByRole("button", { name: "Add source" }).click();
-        await page.getByRole("menuitem", { name: "Connect PostgreSQL" }).click();
+        await page.getByRole("menuitem", { name: "PostgreSQL", exact: true }).click();
         const d = page.getByRole("dialog", { name: "Connect PostgreSQL" });
         await d.waitFor();
         await d.getByRole("textbox", { name: "Host" }).fill("db.internal");
