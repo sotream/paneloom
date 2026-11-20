@@ -39,6 +39,8 @@ const asUser = (s: Session, method: string, path: string, body?: unknown, extra:
     headers: { cookie: s.cookie, ...(method === "GET" ? {} : { "x-paneloom-csrf": s.csrf }), ...(body !== undefined ? { "content-type": "application/json" } : {}), ...extra },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   });
+const signOut = (s: Session, extra: Record<string, string> = {}) =>
+  fetch(url("/auth/logout"), { method: "POST", redirect: "manual", headers: { cookie: s.cookie, "x-paneloom-csrf": s.csrf, ...extra } });
 const bearer = (token: string, method: string, path: string, body?: unknown) =>
   fetch(url(path), { method, headers: { authorization: `Bearer ${token}`, ...(body !== undefined ? { "content-type": "application/json" } : {}) }, ...(body !== undefined ? { body: JSON.stringify(body) } : {}) });
 const admin = (method: string, path: string, body?: unknown) => svc.api(method, path, body);
@@ -149,10 +151,68 @@ describe("sign-in flow", () => {
     expect(svc.proc.stdout().slice(from)).not.toContain("access_denied");
   });
 
-  it("logs out by clearing the cookie", async () => {
-    const r = await fetch(url("/auth/logout"), { method: "POST", redirect: "manual" });
-    expect(r.status).toBe(302);
-    expect(cookiesOf(r)[0]).toMatch(/^paneloom_session=; Max-Age=0/);
+  it("logs out by clearing the cookie, with the session and its CSRF value", async () => {
+    const r = await signIn({ groups: ["platform"] });
+    const out = await signOut(r.session!);
+    expect(out.status).toBe(302);
+    expect(out.headers.get("location")).toBe("/");
+    expect(cookiesOf(out)).toEqual(["paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"]);
+  });
+
+  it("sign-out is POST only: GET and HEAD sign no one out and get the ordinary 404", async () => {
+    const r = await signIn({ groups: ["platform"] });
+    const s = r.session!;
+    for (const [method, csrf] of [["GET", undefined], ["GET", s.csrf], ["HEAD", s.csrf]] as const) {
+      const res = await fetch(url("/auth/logout"), { method, redirect: "manual", headers: { cookie: s.cookie, ...(csrf ? { "x-paneloom-csrf": csrf } : {}) } });
+      expect(res.status, method).toBe(404);
+      expect(cookiesOf(res), method).toEqual([]);
+    }
+    expect(await (await fetch(url("/auth/logout"), { headers: { cookie: s.cookie } })).json()).toEqual({ error: "not_found" });
+    expect((await fetch(url("/api/v1/session"), { headers: { cookie: s.cookie } })).status).toBe(200);
+  });
+
+  it("a POST without the session or its CSRF value is 403 csrf, clears nothing, and the session keeps working", async () => {
+    const r = await signIn({ groups: ["platform"] });
+    const s = r.session!;
+    // a character inside the sealed value (not the last one, whose bits can be padding): always a real change
+    const at = s.cookie.length - 10;
+    const altered = s.cookie.slice(0, at) + (s.cookie[at] === "A" ? "B" : "A") + s.cookie.slice(at + 1);
+    const wrongCsrf = s.csrf.slice(0, -1) + (s.csrf.endsWith("A") ? "B" : "A");
+    const attempts: [string, Record<string, string>][] = [
+      ["no cookie", { "x-paneloom-csrf": s.csrf }],
+      ["an altered cookie", { cookie: altered, "x-paneloom-csrf": s.csrf }],
+      ["no header", { cookie: s.cookie }],
+      ["an empty header", { cookie: s.cookie, "x-paneloom-csrf": "" }],
+      ["a wrong header", { cookie: s.cookie, "x-paneloom-csrf": wrongCsrf }],
+      ["a foreign Origin", { cookie: s.cookie, "x-paneloom-csrf": s.csrf, origin: "https://evil.example" }],
+    ];
+    for (const [name, headers] of attempts) {
+      const res = await fetch(url("/auth/logout"), { method: "POST", redirect: "manual", headers });
+      expect([name, res.status, await res.json()]).toEqual([name, 403, { error: "csrf" }]);
+      expect(cookiesOf(res), name).toEqual([]);
+    }
+    expect((await fetch(url("/api/v1/session"), { headers: { cookie: s.cookie } })).status).toBe(200);
+  });
+
+  it("a POST with Origin equal to PUBLIC_URL signs out", async () => {
+    const r = await signIn({ groups: ["platform"] });
+    const out = await fetch(url("/auth/logout"), { method: "POST", redirect: "manual", headers: { cookie: r.session!.cookie, "x-paneloom-csrf": r.session!.csrf, origin: origin() } });
+    expect(out.status).toBe(302);
+    expect(cookiesOf(out)).toEqual(["paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"]);
+  });
+
+  it("a person with no role signs out with the csrf of the no_access answer; a bearer JWT with no role gets no csrf", async () => {
+    const r = await signIn({ groups: ["other"] });
+    const cookie = cookiesOf(r.res).find((c) => c.startsWith("paneloom_session=") && !c.includes("Max-Age=0"))!.split(";")[0]!;
+    const denied = await fetch(url("/api/v1/session"), { headers: { cookie } });
+    const body = (await denied.json()) as { error: string; csrf?: string };
+    expect([denied.status, body.error, typeof body.csrf]).toEqual([403, "no_access", "string"]);
+    const out = await fetch(url("/auth/logout"), { method: "POST", redirect: "manual", headers: { cookie, "x-paneloom-csrf": body.csrf! } });
+    expect(out.status).toBe(302);
+    expect(cookiesOf(out)[0]).toMatch(/^paneloom_session=; Max-Age=0/);
+
+    const jwt = await fetch(url("/api/v1/session"), { headers: { authorization: `Bearer ${issuer.token({ groups: ["other"] })}` } });
+    expect(await jwt.json()).not.toHaveProperty("csrf");
   });
 
   it("answers 404 for the flow in token mode and says so in the config", async () => {
@@ -160,6 +220,7 @@ describe("sign-in flow", () => {
     try {
       expect((await fetch(`http://127.0.0.1:${tokenSvc.port}/auth/config`).then((r) => r.json()))).toEqual({ mode: "token" });
       for (const p of ["/auth/login", "/auth/callback", "/auth/logout"]) expect((await fetch(`http://127.0.0.1:${tokenSvc.port}${p}`, { redirect: "manual" })).status).toBe(404);
+      expect((await fetch(`http://127.0.0.1:${tokenSvc.port}/auth/logout`, { method: "POST", redirect: "manual" })).status).toBe(404);
     } finally {
       await tokenSvc.stop();
     }
@@ -174,7 +235,7 @@ describe("a person without a role", () => {
     const cookie = cookiesOf(r.res).find((c) => c.startsWith("paneloom_session=") && !c.includes("Max-Age=0"))!.split(";")[0]!;
     for (const [m, p] of [["GET", "/api/v1/session"], ["GET", "/api/v1/dashboards"], ["GET", `/api/v1/sources/${srcId}/schema`], ["POST", `/api/v1/dashboards/${dashId}/widgets/${D.widgets[0]!.id}/run`], ["GET", "/api/v1/runs"], ["DELETE", `/api/v1/dashboards/${dashId}`]] as const) {
       const res = await fetch(url(p), { method: m, headers: { cookie } });
-      expect([m, p, res.status, await res.json()]).toEqual([m, p, 403, { error: "no_access", actor: { label: expect.any(String) } }]);
+      expect([m, p, res.status, await res.json()]).toEqual([m, p, 403, { error: "no_access", actor: { label: expect.any(String) }, csrf: expect.any(String) }]);
     }
     // a bearer JWT of a person with no group gets the same answer, not a 401
     const jwt = await fetch(url("/api/v1/session"), { headers: { authorization: `Bearer ${issuer.token({ groups: ["other"] })}` } });
@@ -182,7 +243,7 @@ describe("a person without a role", () => {
     // the answer names the person for the No access screen: the public label (cut at "@"), nothing else about the actor, no email address
     const none = await fetch(url("/api/v1/session"), { headers: { cookie } });
     const body = await none.json();
-    expect(body).toEqual({ error: "no_access", actor: { label: "Ada Lovelace" } });
+    expect(body).toEqual({ error: "no_access", actor: { label: "Ada Lovelace" }, csrf: expect.any(String) });
     expect(JSON.stringify(body)).not.toContain("@");
     // a mapped person is unaffected
     expect((await signIn({ groups: ["eng"] })).session).toBeDefined();

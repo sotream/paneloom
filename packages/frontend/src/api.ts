@@ -265,9 +265,26 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     },
     /** Checks the credential (a token, or the cookie when none is given) and returns who it is. */
     session: async (token?: string): Promise<{ version?: string; me?: Me }> => {
-      const r = await request<{ version?: string; actor?: Me; csrf?: string }>("GET", "/session", token === undefined ? {} : { token });
+      let r: { version?: string; actor?: Me; csrf?: string };
+      try {
+        r = await request<{ version?: string; actor?: Me; csrf?: string }>("GET", "/session", token === undefined ? {} : { token });
+      } catch (e) {
+        // a cookie session with no role gets its CSRF value with the `no_access` answer, so it can still sign out
+        if (token === undefined && e instanceof ApiError && e.code === "no_access") csrf = typeof e.body?.["csrf"] === "string" ? (e.body["csrf"] as string) : undefined;
+        throw e;
+      }
       csrf = token === undefined ? r.csrf : undefined;
       return { ...(r.version !== undefined ? { version: r.version } : {}), ...(r.actor ? { me: r.actor } : {}) };
+    },
+    /** Signs a cookie session out: `POST /auth/logout` with the CSRF value. A failure is swallowed; the caller then loads `/`, which shows the state the server has. */
+    signOut: async (): Promise<void> => {
+      const value = csrf;
+      csrf = undefined;
+      try {
+        await env.fetch("/auth/logout", { method: "POST", headers: value === undefined ? {} : { "x-paneloom-csrf": value }, redirect: "manual", credentials: "same-origin" });
+      } catch {
+        // the answer is not shown; the page the caller loads decides
+      }
     },
     /** How people sign in here. Any failure counts as the token form. */
     authConfig: async (): Promise<{ mode: "token" | "oidc"; providerName?: string }> => {

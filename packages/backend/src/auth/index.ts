@@ -1,10 +1,10 @@
 import type { FastifyRequest } from "fastify";
 import type pg from "pg";
 import { sameSecret } from "../crypto.js";
-import { OidcRuntime, SESSION_COOKIE } from "./oidc.js";
+import { csrfMatches, OidcRuntime, SESSION_COOKIE } from "./oidc.js";
 import { STATIC_ACTOR, type Actor } from "./roles.js";
 import { touchPerson } from "./people.js";
-import { parseCookies, sameText } from "./seal.js";
+import { parseCookies } from "./seal.js";
 import { findTokenActor, TOKEN_PREFIX } from "./tokens.js";
 
 export interface Auth {
@@ -53,8 +53,5 @@ const UNSAFE = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 /** A cookie session that changes state must send its CSRF value and, if the browser says, come from the app's origin. */
 export function csrfOk(req: FastifyRequest, actor: Actor, auth: Auth): boolean {
   if (!actor.session || !UNSAFE.has(req.method)) return true;
-  const sent = req.headers["x-paneloom-csrf"];
-  if (typeof sent !== "string" || !sameText(sent, actor.session.csrf)) return false;
-  const origin = req.headers.origin;
-  return origin === undefined || origin === auth.oidc?.config.publicUrl;
+  return csrfMatches(req, actor.session.csrf, auth.oidc?.config.publicUrl);
 }
