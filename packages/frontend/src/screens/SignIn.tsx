@@ -68,12 +68,11 @@ export function SignIn({
     try {
       const open = await onSubmit(token.trim());
       const f = frame.current;
-      if (f?.animates) {
-        await f.leave();
-        setOpening(true);
-        // under reduced motion the text shows for a moment, without a movement
-        if (f.reduced) await new Promise((r) => setTimeout(r, FAST_MS));
-      }
+      if (f?.animates) await f.leave();
+      // the text is set in the live region, then painted (a frame) and left for `fast` before the app replaces this screen; `busy` stays on, so no second submit
+      setOpening(true);
+      await new Promise<void>((r) => (typeof requestAnimationFrame === "function" ? requestAnimationFrame(() => r()) : r()));
+      await new Promise((r) => setTimeout(r, FAST_MS));
       open();
     } catch (err) {
       setBusy(false);
@@ -111,9 +110,9 @@ export function SignIn({
           <Foot>You will come back here after signing in.</Foot>
         </div>
       )}
-      {how.mode === "token" && opening && (
+      {how.mode === "token" && (
         <p className="signin-status pl-t-body" role="status">
-          {TRANSITION_TEXT}
+          {opening ? TRANSITION_TEXT : ""}
         </p>
       )}
       {how.mode === "token" && !opening && (

@@ -23,6 +23,11 @@
 .signin-thread--accent { stroke: var(--color-accent-fill); }
 .signin-dot { fill: var(--color-accent-fill); transform-box: fill-box; transform-origin: center; }
 .signin-threads__straight { opacity: 0; }
+/* After a good token under reduced motion the straightened frame shows at once, with no transition (the full view only: the compact threads never move). */
+@media (prefers-reduced-motion: reduce) {
+  .signin[data-compact="false"][data-straight="true"] [data-layer="tangled"], .signin[data-compact="false"][data-straight="true"] [data-accent], .signin[data-compact="false"][data-straight="true"] [data-dot] { opacity: 0; transition: none; }
+  .signin[data-compact="false"][data-straight="true"] [data-layer="straight"] { opacity: 1; transition: none; }
+}
 [data-warp], [data-accent] { stroke-dasharray: 1; stroke-dashoffset: 0; }
 
 .signin-logo { position: absolute; left: var(--space-8); top: calc(var(--space-8) - var(--space-1)); height: var(--space-8); color: var(--color-text-default); }
@@ -36,7 +41,7 @@
 /* Full view: the card at the right, 48 from the top, right and bottom of the window. */
 .signin-card {
   position: absolute; top: var(--space-8); right: var(--space-8); bottom: var(--space-8); width: var(--signin-card-width);
-  box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: var(--space-8) var(--space-7);
+  box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: var(--space-8) var(--space-7);
   background: var(--color-surface-default); color: var(--color-text-default); border-radius: var(--signin-card-radius);
 }
 /* 32 between the blocks (the notice, the heading, the field and button, the footer), as in Figma */
@@ -55,6 +60,9 @@
 /* The one focus look of the field: an accent-fill border and an accent-wash ring over fast. */
 .signin .pl-textfield:focus-visible { border-color: var(--color-accent-fill); box-shadow: 0 0 0 var(--space-1) var(--color-accent-wash); }
 .signin .pl-textfield[aria-invalid="true"]:focus-visible { border-color: var(--color-status-error); box-shadow: inset 0 0 0 1px var(--color-status-error); }
+/* the autofill paint (an inset surface-default fill) stays under the focus ring and the error edge */
+.signin .pl-textfield:-webkit-autofill:focus-visible, .signin .pl-textfield:autofill:focus-visible { box-shadow: 0 0 0 var(--space-1) var(--color-accent-wash), inset 0 0 0 var(--size-control-m) var(--color-surface-default); }
+.signin .pl-textfield[aria-invalid="true"]:-webkit-autofill:focus-visible, .signin .pl-textfield[aria-invalid="true"]:autofill:focus-visible { box-shadow: inset 0 0 0 1px var(--color-status-error), inset 0 0 0 var(--size-control-m) var(--color-surface-default); }
 .signin-submit.btn-link-anchor { text-decoration: none; }
 @keyframes signin-spin { to { transform: rotate(1turn); } }
 .signin .pl-spinner { animation: signin-spin 1s linear infinite; }
@@ -63,7 +71,6 @@
 .signin[data-phase="pre"] [data-form-item], .signin[data-phase="pre"] [data-head], .signin[data-phase="pre"] [data-cross], .signin[data-phase="pre"] [data-dot] { opacity: 0; }
 .signin[data-phase="pre"] [data-warp], .signin[data-phase="pre"] [data-accent] { stroke-dashoffset: 1; }
 .signin[data-phase="done"][data-reduced="true"] .signin-card, .signin[data-phase="done"][data-reduced="true"] .signin-canvas { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard); }
-.signin[data-left="true"] .signin-form { visibility: hidden; }
 .signin-opening { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-7); }
 
 /* Compact view (839 px and narrower): the dark canvas stays as the background, the card is in the middle of it, the threads are one still picture behind the card. */

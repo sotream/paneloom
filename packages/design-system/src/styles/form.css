@@ -20,6 +20,8 @@ textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding:
 /* Browser autofill paints no yellow or blue: the field stays surface-default (an inset fill, because the browser's own background cannot be overridden). The focus ring is kept over it. */
 .pl-textfield:-webkit-autofill, .pl-textfield:autofill { box-shadow: inset 0 0 0 var(--size-control-m) var(--color-surface-default); -webkit-text-fill-color: var(--color-text-default); caret-color: var(--color-text-default); }
 .pl-textfield:-webkit-autofill:focus-visible, .pl-textfield:autofill:focus-visible { box-shadow: var(--pl-ring), inset 0 0 0 var(--size-control-m) var(--color-surface-default); }
+.pl-textfield[aria-invalid="true"]:-webkit-autofill, .pl-textfield[aria-invalid="true"]:autofill { box-shadow: inset 0 0 0 var(--size-control-m) var(--color-surface-default); }
+.pl-textfield[aria-invalid="true"]:-webkit-autofill:focus-visible, .pl-textfield[aria-invalid="true"]:autofill:focus-visible { box-shadow: inset 0 0 0 1px var(--color-status-error), inset 0 0 0 var(--size-control-m) var(--color-surface-default); }
 /* An error: a status-error border and no ring. In focus the border is 2 px, an inset shadow over the 1 px border, so the box does not change size and nothing is drawn outside it. */
 .pl-textfield[aria-invalid="true"], .pl-field-native[aria-invalid="true"] { border-color: var(--color-status-error); }
 .pl-textfield[aria-invalid="true"]:focus-visible, .pl-field-native[aria-invalid="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--color-status-error); }

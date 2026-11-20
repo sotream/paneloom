@@ -24,6 +24,7 @@ export function Frame({ children, handle, role }: { children: ReactNode; handle?
   const reduced = useReducedMotion();
   const root = useRef<HTMLElement>(null);
   const card = useRef<HTMLDivElement>(null);
+  const [straight, setStraight] = useState(false);
   const [phase, setPhase] = useState<"pre" | "play" | "done">("pre");
   const [cardLeft, setCardLeft] = useState(DESIGN_CARD_LEFT);
 
@@ -65,6 +66,8 @@ export function Frame({ children, handle, role }: { children: ReactNode; handle?
     reduced,
     animates: !!root.current && canAnimate(root.current),
     leave: async () => {
+      // the straightened frame: animated in the full view, at once under reduced motion (the CSS), never in the compact view
+      setStraight(true);
       if (root.current && !reduced && canAnimate(root.current)) await playLeave(root.current, compact);
     },
   }), [compact, reduced]);
@@ -77,7 +80,7 @@ export function Frame({ children, handle, role }: { children: ReactNode; handle?
     </div>
   );
   return (
-    <main ref={root} id="main" tabIndex={-1} className="signin" data-compact={compact} data-phase={phase} data-reduced={reduced}>
+    <main ref={root} id="main" tabIndex={-1} className="signin" data-compact={compact} data-phase={phase} data-reduced={reduced} data-straight={straight}>
       <div className="force-dark signin-canvas">
         {compact ? (
           threads

@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { render, screen, waitFor } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import * as C from "../src/screens/sign-in/constants.js";
 import { noticeFromSearch, withoutNotice } from "../src/screens/sign-in/notices.js";
 import { Threads, makeLoom } from "../src/screens/sign-in/threads.js";
@@ -105,6 +105,43 @@ describe("the token screen", () => {
     expect(store.getItem("paneloom.token")).toBe(T);
     expect(document.body.innerHTML).not.toContain(T);
     expect(window.location.href).not.toContain(T);
+  });
+
+  it("the token is in no attribute, text, address or console line after a 401, an unreachable server and an other failure", async () => {
+    for (const answer of [{ status: 401, body: { error: "unauthorized" } }, "down", { status: 500, body: {} }] as const) {
+      const spies = (["log", "info", "warn", "error", "debug"] as const).map((m) => vi.spyOn(console, m).mockImplementation(() => undefined));
+      const a = out();
+      a.on("GET", "/api/v1/session", () => {
+        if (answer === "down") throw new TypeError("x");
+        return answer;
+      });
+      const { user, unmount } = renderApp(a, { signedIn: false });
+      const field = (await screen.findByLabelText("Access token")) as HTMLInputElement;
+      await user.type(field, T);
+      await user.click(screen.getByRole("button", { name: "Sign in" }));
+      await waitFor(() => expect(document.querySelector('[role="alert"]')).not.toBeNull());
+      expect(field.value).toBe(T);
+      expect(document.body.innerHTML).not.toContain(T);
+      expect(window.location.href).not.toContain(T);
+      expect(window.localStorage.length).toBe(0);
+      for (const spy of spies) expect(JSON.stringify(spy.mock.calls)).not.toContain(T);
+      spies.forEach((spy) => spy.mockRestore());
+      unmount();
+    }
+  });
+
+  it("sets the opening text in the live region and leaves it a moment before the app replaces the screen", async () => {
+    const a = out();
+    a.on("GET", "/api/v1/session", SESSION);
+    a.on("GET", "/api/v1/sources", { body: { sources: [] } });
+    a.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
+    const { user } = renderApp(a, { signedIn: false, hash: "#/sources" });
+    await user.type(await screen.findByLabelText("Access token"), T);
+    const live = document.querySelector('.signin-status[role="status"]');
+    expect(live?.textContent).toBe("");
+    await user.click(screen.getByRole("button", { name: "Sign in" }));
+    await waitFor(() => expect(document.querySelector('.signin-status[role="status"]')?.textContent).toBe("Opening your dashboards…"));
+    await screen.findByRole("heading", { level: 1, name: "Sources" });
   });
 
   it("shows the Caps Lock line while the field has focus and Caps Lock is on", async () => {
