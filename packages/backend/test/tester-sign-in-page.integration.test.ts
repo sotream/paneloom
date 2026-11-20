@@ -27,8 +27,7 @@ const NOT_ACCEPTED = "That token was not accepted.";
 const UNREACHABLE = "The server could not be reached. Try again in a moment.";
 const ENDED = "Your session ended. Sign in again.";
 const OIDC_FAILED = "Sign-in did not work. Try again.";
-const NO_ACCESS_LINE =
-  "Your account is signed in, but it has no role in Paneloom. Ask an admin to give you access.";
+const NO_ACCESS_LINE = "Your account is signed in, but it has no role in Paneloom. Ask an admin to give you access.";
 const CANARY = "CANARY-tok-7f3a9c1d";
 
 let pw: Any;
@@ -40,14 +39,11 @@ let issuer: FakeIssuer;
 let ready = false;
 
 beforeAll(async () => {
-  if (!existsSync(resolve(dist, "index.html")))
-    return console.warn("tester-sign-in-page: skipped, packages/frontend/dist is not built");
+  if (!existsSync(resolve(dist, "index.html"))) return console.warn("tester-sign-in-page: skipped, packages/frontend/dist is not built");
   try {
     pw = await import(sb("playwright-core/index.mjs"));
     AxeBuilder = (await import(sb("@axe-core/playwright/dist/index.mjs"))).default;
-    browser = await pw.chromium.launch(
-      process.env.A11Y_BROWSER ? { executablePath: process.env.A11Y_BROWSER } : {},
-    );
+    browser = await pw.chromium.launch(process.env.A11Y_BROWSER ? { executablePath: process.env.A11Y_BROWSER } : {});
   } catch (e) {
     return console.warn(`tester-sign-in-page: skipped, no browser (${String(e).split("\n")[0]})`);
   }
@@ -55,15 +51,7 @@ beforeAll(async () => {
   issuer = await startFakeIssuer();
   s = await startService({ STATIC_DIR: dist });
   so = await startService(
-    {
-      STATIC_DIR: dist,
-      AUTH_MODE: "oidc",
-      OIDC_ISSUER: issuer.url,
-      OIDC_CLIENT_ID: issuer.clientId,
-      OIDC_PROVIDER_NAME: "Acme",
-      PUBLIC_URL: "http://127.0.0.1:{port}",
-      OIDC_ROLE_MAP: "viewer=eng,editor=analytics,admin=platform",
-    },
+    { STATIC_DIR: dist, AUTH_MODE: "oidc", OIDC_ISSUER: issuer.url, OIDC_CLIENT_ID: issuer.clientId, OIDC_PROVIDER_NAME: "Acme", PUBLIC_URL: "http://127.0.0.1:{port}", OIDC_ROLE_MAP: "viewer=eng,editor=analytics,admin=platform" },
     { reset: false },
   );
   ready = true;
@@ -85,16 +73,7 @@ const HOOK = (gate: boolean) => {
   Element.prototype.animate = function (this: Element, kf: Any, opts: Any) {
     const t = typeof opts === "number" ? { duration: opts } : opts;
     w.__els = (w.__els ?? []).concat([this]);
-    w.__anims.push({
-      tag: this.tagName.toLowerCase(),
-      cls: this.getAttribute("class") ?? "",
-      txt: (this.textContent ?? "").slice(0, 20),
-      kf: JSON.stringify(kf),
-      delay: t.delay ?? 0,
-      duration: t.duration,
-      easing: t.easing,
-      at: performance.now(),
-    });
+    w.__anims.push({ tag: this.tagName.toLowerCase(), cls: this.getAttribute("class") ?? "", txt: (this.textContent ?? "").slice(0, 20), kf: JSON.stringify(kf), delay: t.delay ?? 0, duration: t.duration, easing: t.easing, at: performance.now() });
     return orig.call(this, kf, opts);
   };
   const si = window.setInterval.bind(window);
@@ -115,12 +94,7 @@ const HOOK = (gate: boolean) => {
   }) as Any;
   w.__seen = false;
   new MutationObserver(() => {
-    if (
-      Array.from(document.querySelectorAll("[role=status]")).some((e) =>
-        (e.textContent ?? "").includes("Opening your dashboards…"),
-      )
-    )
-      w.__seen = true;
+    if (Array.from(document.querySelectorAll("[role=status]")).some((e) => (e.textContent ?? "").includes("Opening your dashboards…"))) w.__seen = true;
   }).observe(document, { subtree: true, childList: true, characterData: true });
   if (gate) {
     let release!: () => void;
@@ -144,31 +118,16 @@ type Open = {
 };
 async function open(o: Open = {}) {
   const svc = o.svc ?? s;
-  const context = await browser.newContext({
-    viewport: { width: o.w ?? 1440, height: o.h ?? 900 },
-    colorScheme: o.scheme ?? "light",
-    reducedMotion: o.reduced ? "reduce" : "no-preference",
-  });
+  const context = await browser.newContext({ viewport: { width: o.w ?? 1440, height: o.h ?? 900 }, colorScheme: o.scheme ?? "light", reducedMotion: o.reduced ? "reduce" : "no-preference" });
   const page = await context.newPage();
   await page.addInitScript(HOOK, !!o.gate);
-  if (o.stored)
-    await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
-  const requests: {
-    url: string;
-    method: string;
-    auth: string | undefined;
-    csrf: string | undefined;
-  }[] = [];
+  if (o.stored) await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
+  const requests: { url: string; method: string; auth: string | undefined; csrf: string | undefined }[] = [];
   const hosts = new Set<string>();
   const logs: string[] = [];
   page.on("request", (r: Any) => {
     hosts.add(new URL(r.url()).host);
-    requests.push({
-      url: r.url(),
-      method: r.method(),
-      auth: r.headers()["authorization"],
-      csrf: r.headers()["x-paneloom-csrf"],
-    });
+    requests.push({ url: r.url(), method: r.method(), auth: r.headers()["authorization"], csrf: r.headers()["x-paneloom-csrf"] });
   });
   page.on("console", (m: Any) => logs.push(m.text()));
   page.on("pageerror", (e: Any) => logs.push(String(e)));
@@ -183,14 +142,9 @@ const settle = (page: Any) => page.waitForTimeout(3700);
 const field = (page: Any) => page.getByLabel("Access token");
 const eye = (page: Any) => page.locator("form button[aria-pressed]");
 const submit = (page: Any) => page.locator("form button:not([aria-pressed])");
-const text = (page: Any) =>
-  page.evaluate(() => (document.querySelector("main") as HTMLElement).innerText);
+const text = (page: Any) => page.evaluate(() => (document.querySelector("main") as HTMLElement).innerText);
 /** The texts of the shown notices of a role; an empty live region (always in the page) is not a notice. */
-const notices = (page: Any, role: "status" | "alert"): Promise<string[]> =>
-  page
-    .getByRole(role)
-    .allTextContents()
-    .then((x: string[]) => x.map((s) => s.trim()).filter(Boolean));
+const notices = (page: Any, role: "status" | "alert"): Promise<string[]> => page.getByRole(role).allTextContents().then((x: string[]) => x.map((s) => s.trim()).filter(Boolean));
 const sessionRoute = (page: Any, h: (route: Any) => unknown) => page.route("**/api/v1/session", h);
 
 /** Geometry of the sign-in screen, read from the rendered page. */
@@ -203,37 +157,22 @@ const measure = (page: Any) =>
     };
     const h1 = document.querySelector("h1") as HTMLElement;
     const up = (e: Element, test: (c: CSSStyleDeclaration) => boolean) => {
-      for (let x: Element | null = e; x; x = x.parentElement)
-        if (test(getComputedStyle(x))) return x;
+      for (let x: Element | null = e; x; x = x.parentElement) if (test(getComputedStyle(x))) return x;
       return null;
     };
     const card = up(h1, (c) => c.borderRadius === "12px");
-    const canvas =
-      Array.from(document.querySelectorAll("main *")).find(
-        (e) => getComputedStyle(e).borderRadius === "20px",
-      ) ?? null;
-    const svgs = Array.from(document.querySelectorAll("main svg[aria-hidden='true']")).filter(
-      (x) => x.querySelectorAll("path").length > 10,
-    );
+    const canvas = Array.from(document.querySelectorAll("main *")).find((e) => getComputedStyle(e).borderRadius === "20px") ?? null;
+    const svgs = Array.from(document.querySelectorAll("main svg[aria-hidden='true']")).filter((x) => x.querySelectorAll("path").length > 10);
     const threads = svgs[0] ?? null;
-    const geo = threads
-      ? Array.from(threads.querySelectorAll("path, line, circle")).map((e) =>
-          e.getBoundingClientRect(),
-        )
-      : [];
+    const geo = threads ? Array.from(threads.querySelectorAll("path, line, circle")).map((e) => e.getBoundingClientRect()) : [];
     const form = h1.closest("form");
     const logo = card?.querySelector("[role='img'][aria-label='Paneloom']") ?? null;
     // the compact headline block: the smallest element of the card whose text holds both lines
     let block: Element | null = null;
     if (card)
       for (const e of Array.from(card.querySelectorAll("*")))
-        if (
-          !e.querySelector("input") &&
-          (e as HTMLElement).innerText?.replace(/\s+/g, " ").trim() === "Every number, traceable."
-        )
-          block = e;
-    const cs = (e: Element | null, p: string) =>
-      e ? getComputedStyle(e).getPropertyValue(p) : null;
+        if (!e.querySelector("input") && (e as HTMLElement).innerText?.replace(/\s+/g, " ").trim() === "Every number, traceable.") block = e;
+    const cs = (e: Element | null, p: string) => (e ? getComputedStyle(e).getPropertyValue(p) : null);
     return {
       vw: window.innerWidth,
       vh: window.innerHeight,
@@ -278,11 +217,7 @@ beforeEach((ctx) => {
 
 describe("layout from 840 px, in both themes", () => {
   for (const scheme of ["light", "dark"] as const)
-    for (const [w, cardW] of [
-      [1440, 560],
-      [1024, 404],
-      [840, 404],
-    ] as const)
+    for (const [w, cardW] of [[1440, 560], [1024, 404], [840, 404]] as const)
       it(`${w} px, ${scheme}: card ${cardW} wide, margins, form width, dark canvas, threads cut 30 px past the card's left edge, no horizontal scroll`, async () => {
         const o = await open({ w, scheme, reduced: true });
         await settle(o.page);
@@ -323,9 +258,7 @@ describe("layout from 840 px, in both themes", () => {
       await settle(o.page);
       const m = await measure(o.page);
       const head = await o.page.evaluate(() => {
-        const e = Array.from(document.querySelectorAll("main span")).find(
-          (x) => x.textContent === "Every number,",
-        )!;
+        const e = Array.from(document.querySelectorAll("main span")).find((x) => x.textContent === "Every number,")!;
         return getComputedStyle(e).color;
       });
       out[scheme] = { canvas: m.canvasBg, card: m.cardBg, head };
@@ -419,14 +352,7 @@ describe("the compact view", () => {
     await o.page.waitForTimeout(600);
     const info = await o.page.evaluate(() => {
       const a = (window as Any).__anims as Any[];
-      return {
-        threadAnims: a.filter((x) => x.tag === "path" || x.tag === "line" || x.tag === "circle")
-          .length,
-        running: document.getAnimations().filter((x) => {
-          const s = (x.effect as Any)?.target?.closest?.("svg");
-          return !!s && s.querySelectorAll("path").length > 10;
-        }).length,
-      };
+      return { threadAnims: a.filter((x) => x.tag === "path" || x.tag === "line" || x.tag === "circle").length, running: document.getAnimations().filter((x) => { const s = (x.effect as Any)?.target?.closest?.("svg"); return !!s && s.querySelectorAll("path").length > 10; }).length };
     });
     expect(info.threadAnims).toBe(0);
     expect(info.running).toBe(0);
@@ -462,12 +388,7 @@ describe("texts, labels, keyboard", () => {
     const o = await open({ reduced: true });
     await settle(o.page);
     expect([...o.hosts]).toEqual([`127.0.0.1:${s.port}`]);
-    const links = await o.page.evaluate(() =>
-      Array.from(document.querySelectorAll("link[rel=preload][as=font]")).map((l) => ({
-        href: (l as HTMLLinkElement).href,
-        co: l.hasAttribute("crossorigin"),
-      })),
-    );
+    const links = await o.page.evaluate(() => Array.from(document.querySelectorAll("link[rel=preload][as=font]")).map((l) => ({ href: (l as HTMLLinkElement).href, co: l.hasAttribute("crossorigin") })));
     expect(links.length).toBeGreaterThan(0);
     for (const l of links) {
       expect(l.co).toBe(true);
@@ -486,36 +407,16 @@ describe("texts, labels, keyboard", () => {
       await p.keyboard.press("Tab");
       const d = await p.evaluate(() => {
         const a = document.activeElement as HTMLElement;
-        return {
-          tag: a.tagName,
-          label: a.getAttribute("aria-label") ?? "",
-          text: (a.innerText ?? "").trim(),
-          pressed: a.getAttribute("aria-pressed"),
-          inSvg: !!a.closest("svg[aria-hidden='true']"),
-          type: a.getAttribute("type"),
-        };
+        return { tag: a.tagName, label: a.getAttribute("aria-label") ?? "", text: (a.innerText ?? "").trim(), pressed: a.getAttribute("aria-pressed"), inSvg: !!a.closest("svg[aria-hidden='true']"), type: a.getAttribute("type") };
       });
       expect(d.inSvg).toBe(false);
-      order.push(
-        d.tag === "INPUT"
-          ? "field"
-          : d.pressed !== null
-            ? "eye"
-            : d.text === "Sign in"
-              ? "sign-in"
-              : `${d.tag}:${d.text || d.label}`,
-      );
+      order.push(d.tag === "INPUT" ? "field" : d.pressed !== null ? "eye" : d.text === "Sign in" ? "sign-in" : `${d.tag}:${d.text || d.label}`);
     }
     const first = order.indexOf("field");
     expect(first).toBeGreaterThanOrEqual(0);
     expect(order.slice(first, first + 3)).toEqual(["field", "eye", "sign-in"]);
     // the focusable set of the page holds nothing from the threads or the logo
-    const focusable = await p.evaluate(
-      () =>
-        Array.from(
-          document.querySelectorAll("main [tabindex], main a[href], main button, main input"),
-        ).filter((e) => !!e.closest("svg")).length,
-    );
+    const focusable = await p.evaluate(() => Array.from(document.querySelectorAll("main [tabindex], main a[href], main button, main input")).filter((e) => !!e.closest("svg")).length);
     expect(focusable).toBe(0);
     await close(o);
   });
@@ -527,9 +428,7 @@ describe("texts, labels, keyboard", () => {
     const read = () =>
       p.evaluate(() => {
         const i = document.querySelector("input") as HTMLElement;
-        const btn = getComputedStyle(
-          document.querySelector("form button:not([aria-pressed])") as HTMLElement,
-        ).backgroundColor;
+        const btn = getComputedStyle(document.querySelector("form button:not([aria-pressed])") as HTMLElement).backgroundColor;
         // the frame of the field: the nearest ancestor (or the input) that draws a border
         let frame: HTMLElement | null = i;
         for (let x: HTMLElement | null = i; x && x.tagName !== "FORM"; x = x.parentElement) {
@@ -546,8 +445,7 @@ describe("texts, labels, keyboard", () => {
     await p.waitForTimeout(400);
     const off = await read();
     await p.keyboard.press("Tab");
-    while (!(await p.evaluate(() => document.activeElement?.tagName === "INPUT")))
-      await p.keyboard.press("Tab");
+    while (!(await p.evaluate(() => document.activeElement?.tagName === "INPUT"))) await p.keyboard.press("Tab");
     await p.waitForTimeout(400);
     const on = await read();
     expect(on.border).toBe("rgb(212, 64, 26)"); // accent-fill
@@ -572,9 +470,7 @@ describe("texts, labels, keyboard", () => {
     expect(await input.getAttribute("type")).toBe("password");
     await input.focus();
     await p.keyboard.press("Tab");
-    expect(
-      await p.evaluate(() => document.activeElement?.getAttribute("aria-pressed")),
-    ).not.toBeNull();
+    expect(await p.evaluate(() => document.activeElement?.getAttribute("aria-pressed"))).not.toBeNull();
     await p.keyboard.press("Space");
     expect(await eye(p).getAttribute("aria-pressed")).toBe("true");
     expect(await input.getAttribute("type")).toBe("text");
@@ -596,13 +492,9 @@ describe("texts, labels, keyboard", () => {
     const o = await open({ reduced: true });
     const p = o.page;
     const input = field(p);
-    const key = (caps: boolean) =>
-      input.evaluate((el: HTMLElement, c: boolean) => {
-        for (const type of ["keydown", "keyup"])
-          el.dispatchEvent(
-            new KeyboardEvent(type, { key: "a", bubbles: true, modifierCapsLock: c }),
-          );
-      }, caps);
+    const key = (caps: boolean) => input.evaluate((el: HTMLElement, c: boolean) => {
+      for (const type of ["keydown", "keyup"]) el.dispatchEvent(new KeyboardEvent(type, { key: "a", bubbles: true, modifierCapsLock: c }));
+    }, caps);
     const line = p.getByText("Caps Lock is on.", { exact: true });
     await input.focus();
     expect(await line.count()).toBe(0);
@@ -638,29 +530,15 @@ describe("states of the token screen", () => {
     await submit(p).click();
     await p.getByRole("button", { name: "Signing in…" }).waitFor();
     expect(await p.locator("form[aria-busy='true']").count()).toBe(1);
-    const spin = await p.evaluate(() =>
-      document
-        .getAnimations()
-        .filter((a) => (a.effect as Any).getTiming().iterations === Infinity)
-        .map((a) => ({
-          d: (a.effect as Any).getTiming().duration,
-          target: ((a.effect as Any).target as Element).tagName,
-        })),
-    );
+    const spin = await p.evaluate(() => document.getAnimations().filter((a) => (a.effect as Any).getTiming().iterations === Infinity).map((a) => ({ d: (a.effect as Any).getTiming().duration, target: ((a.effect as Any).target as Element).tagName })));
     expect(spin.length).toBeGreaterThan(0);
     expect(spin.every((x: Any) => x.d === 1000)).toBe(true);
     await p.keyboard.press("Enter");
-    await submit(p)
-      .click({ force: true })
-      .catch(() => undefined);
+    await submit(p).click({ force: true }).catch(() => undefined);
     await p.waitForTimeout(300);
     expect(calls).toBe(1);
     release();
-    await p
-      .waitForFunction(() => !document.querySelector("form[aria-busy='true']"), undefined, {
-        timeout: 15_000,
-      })
-      .catch(() => undefined);
+    await p.waitForFunction(() => !document.querySelector("form[aria-busy='true']"), undefined, { timeout: 15_000 }).catch(() => undefined);
     expect(o.requests.filter((r) => /\/api\/v1\/session$/.test(r.url)).length).toBe(1);
     await close(o);
   });
@@ -679,12 +557,7 @@ describe("states of the token screen", () => {
     const [ib, ab] = await Promise.all([input.boundingBox(), alert.first().boundingBox()]);
     expect(ab!.y).toBeGreaterThan(ib!.y + ib!.height - 1);
     // the token is selected and the focus is in the field, so typing replaces it
-    const sel = await input.evaluate((el: HTMLInputElement) => ({
-      a: el.selectionStart,
-      b: el.selectionEnd,
-      v: el.value.length,
-      active: document.activeElement === el,
-    }));
+    const sel = await input.evaluate((el: HTMLInputElement) => ({ a: el.selectionStart, b: el.selectionEnd, v: el.value.length, active: document.activeElement === el }));
     expect(sel).toEqual({ a: 0, b: 11, v: 11, active: true });
     expect(await notices(p, "status")).toEqual([]);
     // no shake: the form stays where it is
@@ -704,9 +577,7 @@ describe("states of the token screen", () => {
     const o = await open({
       reduced: true,
       before: (page) =>
-        sessionRoute(page, (route: Any) =>
-          fail ? route.abort("connectionrefused") : route.continue(),
-        ),
+        sessionRoute(page, (route: Any) => (fail ? route.abort("connectionrefused") : route.continue())),
     });
     const p = o.page;
     const input = field(p);
@@ -724,24 +595,13 @@ describe("states of the token screen", () => {
     expect(nb!.y).toBeLessThan(fb!.y);
     fail = false;
     await submit(p).click();
-    await p.waitForFunction(
-      () => !document.querySelector("form input[type=password], form input[type=text]"),
-      undefined,
-      { timeout: 15_000 },
-    );
-    expect(o.requests.filter((r) => /\/api\/v1\/session$/.test(r.url)).map((r) => r.auth)).toEqual([
-      `Bearer ${TOKEN}`,
-      `Bearer ${TOKEN}`,
-    ]);
+    await p.waitForFunction(() => !document.querySelector("form input[type=password], form input[type=text]"), undefined, { timeout: 15_000 });
+    expect(o.requests.filter((r) => /\/api\/v1\/session$/.test(r.url)).map((r) => r.auth)).toEqual([`Bearer ${TOKEN}`, `Bearer ${TOKEN}`]);
     await close(o);
   });
 
   it("any other failure: 'Something went wrong. Try again.' as an error Notice, the field not red", async () => {
-    const o = await open({
-      reduced: true,
-      before: (page) =>
-        sessionRoute(page, (route: Any) => route.fulfill({ status: 500, json: { error: "x" } })),
-    });
+    const o = await open({ reduced: true, before: (page) => sessionRoute(page, (route: Any) => route.fulfill({ status: 500, json: { error: "x" } })) });
     const p = o.page;
     await field(p).fill("abc");
     await submit(p).click();
@@ -753,15 +613,7 @@ describe("states of the token screen", () => {
 
   it("a new submit clears both: the field error and a Notice never show together", async () => {
     let mode: "401" | "abort" = "401";
-    const o = await open({
-      reduced: true,
-      before: (page) =>
-        sessionRoute(page, (route: Any) =>
-          mode === "401"
-            ? route.fulfill({ status: 401, json: { error: "unauthorized" } })
-            : route.abort("connectionrefused"),
-        ),
-    });
+    const o = await open({ reduced: true, before: (page) => sessionRoute(page, (route: Any) => (mode === "401" ? route.fulfill({ status: 401, json: { error: "unauthorized" } }) : route.abort("connectionrefused"))) });
     const p = o.page;
     await field(p).fill("abc");
     await submit(p).click();
@@ -779,16 +631,7 @@ describe("states of the token screen", () => {
   });
 
   it("session ended: the info Notice (role=status) above the form after a 401 from a later call, and the token is cleared", async () => {
-    const o = await open({
-      reduced: true,
-      stored: true,
-      path: "/#/sources",
-      wait: false,
-      before: (page) =>
-        page.route("**/api/v1/sources*", (route: Any) =>
-          route.fulfill({ status: 401, json: { error: "unauthorized" } }),
-        ),
-    });
+    const o = await open({ reduced: true, stored: true, path: "/#/sources", wait: false, before: (page) => page.route("**/api/v1/sources*", (route: Any) => route.fulfill({ status: 401, json: { error: "unauthorized" } })) });
     const p = o.page;
     await p.getByText(ENDED).waitFor();
     expect(await notices(p, "status")).toEqual([ENDED]);
@@ -804,12 +647,8 @@ describe("states of the token screen", () => {
     const p = o.page;
     await field(p).fill(`  ${TOKEN}  `);
     await submit(p).click();
-    await p.waitForFunction(() => !document.querySelector("form input"), undefined, {
-      timeout: 15_000,
-    });
-    expect(o.requests.filter((r) => /\/api\/v1\/session$/.test(r.url)).map((r) => r.auth)).toEqual([
-      `Bearer ${TOKEN}`,
-    ]);
+    await p.waitForFunction(() => !document.querySelector("form input"), undefined, { timeout: 15_000 });
+    expect(o.requests.filter((r) => /\/api\/v1\/session$/.test(r.url)).map((r) => r.auth)).toEqual([`Bearer ${TOKEN}`]);
     await close(o);
   });
 
@@ -818,17 +657,11 @@ describe("states of the token screen", () => {
     await field(o.page).fill("  x  ");
     await submit(o.page).click();
     await o.page.getByText(NOT_ACCEPTED).waitFor();
-    expect(o.requests.filter((r) => /\/api\/v1\/session$/.test(r.url)).map((r) => r.auth)).toEqual([
-      "Bearer x",
-    ]);
+    expect(o.requests.filter((r) => /\/api\/v1\/session$/.test(r.url)).map((r) => r.auth)).toEqual(["Bearer x"]);
     await close(o);
   });
 
-  for (const [name, w, reduced] of [
-    ["full view", 1440, false],
-    ["compact view", 390, false],
-    ["reduced motion", 1440, true],
-  ] as const) {
+  for (const [name, w, reduced] of [["full view", 1440, false], ["compact view", 390, false], ["reduced motion", 1440, true]] as const) {
     it(`success (${name}): the app opens and the token is kept for the session`, async () => {
       const o = await open({ w, reduced });
       await field(o.page).fill(TOKEN);
@@ -854,10 +687,7 @@ describe("the token stays out of sight", () => {
     p.evaluate((canary: string) => {
       const found: string[] = [];
       if (document.documentElement.outerHTML.includes(canary)) found.push("outerHTML");
-      for (const e of Array.from(document.querySelectorAll("*")))
-        for (const a of Array.from(e.attributes))
-          if (a.value.includes(canary) || a.name.includes(canary))
-            found.push(`${e.tagName}@${a.name}`);
+      for (const e of Array.from(document.querySelectorAll("*"))) for (const a of Array.from(e.attributes)) if (a.value.includes(canary) || a.name.includes(canary)) found.push(`${e.tagName}@${a.name}`);
       if (document.title.includes(canary)) found.push("title");
       if (location.href.includes(canary)) found.push("url");
       try {
@@ -907,10 +737,7 @@ describe("notices in the address", () => {
     expect(await notices(p, "alert")).toEqual([OIDC_FAILED]);
     expect(await p.evaluate(() => location.search)).toBe("");
     expect(await p.evaluate(() => location.href.includes("notice"))).toBe(false);
-    const [nb, fb] = await Promise.all([
-      p.getByText(OIDC_FAILED).boundingBox(),
-      field(p).boundingBox(),
-    ]);
+    const [nb, fb] = await Promise.all([p.getByText(OIDC_FAILED).boundingBox(), field(p).boundingBox()]);
     expect(nb!.y).toBeLessThan(fb!.y);
     await close(o);
   });
@@ -924,14 +751,7 @@ describe("notices in the address", () => {
     await close(o);
   });
 
-  for (const q of [
-    "notice=%3Cscript%3Ealert(1)%3C%2Fscript%3E",
-    "notice=x",
-    "notice=oidc_failed&notice=session_ended",
-    "notice=OIDC_FAILED",
-    "notice=oidc_failed%20",
-    "notice[]=oidc_failed",
-  ])
+  for (const q of ["notice=%3Cscript%3Ealert(1)%3C%2Fscript%3E", "notice=x", "notice=oidc_failed&notice=session_ended", "notice=OIDC_FAILED", "notice=oidc_failed%20", "notice[]=oidc_failed"])
     it(`unknown or repeated values show nothing: ?${q}`, async () => {
       const o = await open({ reduced: true, path: `/?${q}` });
       const p = o.page;
@@ -983,11 +803,7 @@ describe("motion", () => {
     expect(accent[0].duration).toBe(1200);
     expect(accent[0].easing).toBe(STANDARD);
     // "Every number,", "traceable.", the lead: 1 900, 1 990, 2 080; rise 14 over 800; opacity 150 later over 950
-    const lines = [
-      ["Every number,", 1900],
-      ["traceable.", 1990],
-      ["Ask for a dashbo", 2080],
-    ] as const;
+    const lines = [["Every number,", 1900], ["traceable.", 1990], ["Ask for a dashbo", 2080]] as const;
     for (const [t, start] of lines) {
       const rise = by(a, (x) => x.txt.startsWith(t) && x.kf.includes("translateY(14px)"));
       const fade = by(a, (x) => x.txt.startsWith(t) && x.kf.includes("opacity"));
@@ -1034,22 +850,10 @@ describe("motion", () => {
     const live = await o.page.evaluate(() => {
       const a = (window as Any).__anims as Any[];
       const els = (window as Any).__els as Element[];
-      const targets = {
-        heading: document.querySelector("h1"),
-        field: document.querySelector("input"),
-        button: document.querySelector("form button:not([aria-pressed])"),
-        footer:
-          Array.from(document.querySelectorAll("form *")).find(
-            (e) => e.children.length === 0 && /AUTH_TOKEN/.test(e.textContent ?? ""),
-          ) ?? null,
-      };
+      const targets = { heading: document.querySelector("h1"), field: document.querySelector("input"), button: document.querySelector("form button:not([aria-pressed])"), footer: Array.from(document.querySelectorAll("form *")).find((e) => e.children.length === 0 && /AUTH_TOKEN/.test(e.textContent ?? "")) ?? null };
       const out: Record<string, Any> = {};
       for (const [k, t] of Object.entries(targets)) {
-        const hit = a
-          .map((x, i) => ({ x, el: els[i]! }))
-          .find(
-            ({ x, el }) => x.kf.includes("translateY(16px)") && el.isConnected && el.contains(t),
-          );
+        const hit = a.map((x, i) => ({ x, el: els[i]! })).find(({ x, el }) => x.kf.includes("translateY(16px)") && el.isConnected && el.contains(t));
         out[k] = hit ? { delay: hit.x.delay, duration: hit.x.duration } : null;
       }
       return out;
@@ -1065,21 +869,14 @@ describe("motion", () => {
   it("control: the form is in its final place and fully opaque once the entrance is over", async () => {
     const o = await open();
     await settle(o.page);
-    const st = await o.page.evaluate(() =>
-      ["h1", "input", "form button:not([aria-pressed])", "form"].map((sel) => {
-        const out: string[] = [];
-        for (
-          let e: HTMLElement | null = document.querySelector(sel);
-          e && e.tagName !== "MAIN";
-          e = e.parentElement
-        ) {
-          const c = getComputedStyle(e);
-          if (c.opacity !== "1" || c.transform !== "none")
-            out.push(`${e.tagName}:${c.opacity}/${c.transform}`);
-        }
-        return out;
-      }),
-    );
+    const st = await o.page.evaluate(() => ["h1", "input", "form button:not([aria-pressed])", "form"].map((sel) => {
+      const out: string[] = [];
+      for (let e: HTMLElement | null = document.querySelector(sel); e && e.tagName !== "MAIN"; e = e.parentElement) {
+        const c = getComputedStyle(e);
+        if (c.opacity !== "1" || c.transform !== "none") out.push(`${e.tagName}:${c.opacity}/${c.transform}`);
+      }
+      return out;
+    }));
     expect(st).toEqual([[], [], [], []]);
     await close(o);
   });
@@ -1089,9 +886,7 @@ describe("motion", () => {
     await o.page.waitForTimeout(900);
     expect(await o.page.evaluate(() => (window as Any).__anims.length)).toBe(0);
     await o.page.evaluate(() => (window as Any).__release());
-    await o.page.waitForFunction(() => (window as Any).__anims.length > 0, undefined, {
-      timeout: 5000,
-    });
+    await o.page.waitForFunction(() => (window as Any).__anims.length > 0, undefined, { timeout: 5000 });
     await close(o);
   });
 
@@ -1125,9 +920,7 @@ describe("motion", () => {
     await submit(p).click();
     await p.waitForTimeout(1500);
     const after = (await anims(p)).slice(mark);
-    expect(
-      after.filter((x: Any) => x.duration >= 1000 && x.duration <= 1200).length,
-    ).toBeGreaterThan(0);
+    expect(after.filter((x: Any) => x.duration >= 1000 && x.duration <= 1200).length).toBeGreaterThan(0);
     await close(o);
   });
 
@@ -1142,16 +935,7 @@ describe("motion", () => {
     const info = await p.evaluate(async () => {
       const raf0 = (window as Any).__raf;
       await new Promise((r) => setTimeout(r, 600));
-      return {
-        orphan: document
-          .getAnimations()
-          .filter((a) => !((a.effect as Any)?.target as Element)?.isConnected).length,
-        ints: (window as Any).__ints.size,
-        raf: (window as Any).__raf - raf0,
-        threads: Array.from(document.querySelectorAll("svg")).filter(
-          (s) => s.querySelectorAll("path").length > 10 && s.getAttribute("aria-hidden") === "true",
-        ).length,
-      };
+      return { orphan: document.getAnimations().filter((a) => !((a.effect as Any)?.target as Element)?.isConnected).length, ints: (window as Any).__ints.size, raf: (window as Any).__raf - raf0, threads: Array.from(document.querySelectorAll("svg")).filter((s) => s.querySelectorAll("path").length > 10 && s.getAttribute("aria-hidden") === "true").length };
     });
     expect(info.orphan).toBe(0);
     expect(info.ints).toBe(0);
@@ -1170,9 +954,7 @@ describe("motion", () => {
     await submit(p).click();
     await p.waitForTimeout(300);
     const after = (await anims(p)).slice(mark);
-    expect(
-      after.filter((x: Any) => x.tag === "path" || x.tag === "line" || x.tag === "circle"),
-    ).toEqual([]);
+    expect(after.filter((x: Any) => x.tag === "path" || x.tag === "line" || x.tag === "circle")).toEqual([]);
     const m = await measure(p).catch(() => null);
     if (m && m.threadsBox) expect(m.threadsBox).toEqual(before.threadsBox);
     await close(o);
@@ -1183,9 +965,7 @@ describe("motion", () => {
     const p = o.page;
     await p.waitForTimeout(700);
     const a = await anims(p);
-    expect(
-      a.filter((x: Any) => x.kf.includes("transform") || x.kf.includes("strokeDashoffset")),
-    ).toEqual([]);
+    expect(a.filter((x: Any) => x.kf.includes("transform") || x.kf.includes("strokeDashoffset"))).toEqual([]);
     for (const x of a) expect(x.duration).toBeLessThanOrEqual(120);
     const state = await p.evaluate(() => {
       const bad: string[] = [];
@@ -1195,14 +975,7 @@ describe("motion", () => {
         if (c.transform !== "none" && !e.closest("svg")) bad.push(`${e.tagName}:${c.transform}`);
       }
       const dot = document.querySelector("main svg circle:last-of-type");
-      return {
-        bad,
-        running: document
-          .getAnimations()
-          .filter((x) => x.playState === "running" && (x.effect as Any)?.target?.closest?.("main"))
-          .length,
-        dotOpacity: dot ? getComputedStyle(dot).opacity : "1",
-      };
+      return { bad, running: document.getAnimations().filter((x) => x.playState === "running" && (x.effect as Any)?.target?.closest?.("main")).length, dotOpacity: dot ? getComputedStyle(dot).opacity : "1" };
     });
     expect(state.bad).toEqual([]);
     expect(state.running).toBe(0);
@@ -1214,9 +987,7 @@ describe("motion", () => {
     await submit(p).click();
     await p.getByRole("banner").waitFor({ timeout: 15_000 });
     const after = (await anims(p)).slice(mark);
-    expect(
-      after.filter((x: Any) => x.kf.includes("transform") || x.kf.includes("strokeDashoffset")),
-    ).toEqual([]);
+    expect(after.filter((x: Any) => x.kf.includes("transform") || x.kf.includes("strokeDashoffset"))).toEqual([]);
     await close(o);
   });
 });
@@ -1229,23 +1000,12 @@ describe("accessibility with axe, after the animations settle", () => {
         const p = o.page;
         await settle(p);
         const run = async (label: string) => {
-          const r = await new AxeBuilder({ page: p })
-            .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-            .analyze();
-          expect(
-            r.violations.map(
-              (v: Any) => `${v.id}: ${v.nodes.map((x: Any) => x.target.join(" ")).join(", ")}`,
-            ),
-            label,
-          ).toEqual([]);
+          const r = await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+          expect(r.violations.map((v: Any) => `${v.id}: ${v.nodes.map((x: Any) => x.target.join(" ")).join(", ")}`), label).toEqual([]);
         };
         await run("idle");
         await field(p).fill("wrong");
-        await field(p).evaluate((el: HTMLElement) =>
-          el.dispatchEvent(
-            new KeyboardEvent("keydown", { key: "a", bubbles: true, modifierCapsLock: true }),
-          ),
-        );
+        await field(p).evaluate((el: HTMLElement) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "a", bubbles: true, modifierCapsLock: true })));
         await p.getByText("Caps Lock is on.").waitFor();
         await p.waitForTimeout(400);
         await run("caps lock");
@@ -1258,23 +1018,12 @@ describe("accessibility with axe, after the animations settle", () => {
 
   for (const scheme of ["light", "dark"] as const)
     it(`the notices and the unreachable state (${scheme})`, async () => {
-      const o = await open({
-        scheme,
-        path: "/?notice=oidc_failed",
-        before: (page) => sessionRoute(page, (route: Any) => route.abort("connectionrefused")),
-      });
+      const o = await open({ scheme, path: "/?notice=oidc_failed", before: (page) => sessionRoute(page, (route: Any) => route.abort("connectionrefused")) });
       const p = o.page;
       await settle(p);
       const run = async (label: string) => {
-        const r = await new AxeBuilder({ page: p })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-          .analyze();
-        expect(
-          r.violations.map(
-            (v: Any) => `${v.id}: ${v.nodes.map((x: Any) => x.target.join(" ")).join(", ")}`,
-          ),
-          label,
-        ).toEqual([]);
+        const r = await new AxeBuilder({ page: p }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+        expect(r.violations.map((v: Any) => `${v.id}: ${v.nodes.map((x: Any) => x.target.join(" ")).join(", ")}`), label).toEqual([]);
       };
       await run("oidc_failed");
       await field(p).fill("abc");
@@ -1303,13 +1052,9 @@ describe("oidc mode", () => {
     const seen: string[] = [];
     for (let i = 0; i < 4; i++) {
       await p.keyboard.press("Tab");
-      seen.push(
-        await p.evaluate(() => (document.activeElement as HTMLElement).innerText?.trim() ?? ""),
-      );
+      seen.push(await p.evaluate(() => (document.activeElement as HTMLElement).innerText?.trim() ?? ""));
     }
-    expect([...new Set(seen.filter((x) => x && x.length < 40 && !/skip/i.test(x)))]).toEqual([
-      "Sign in with Acme",
-    ]);
+    expect([...new Set(seen.filter((x) => x && x.length < 40 && !/skip/i.test(x)))]).toEqual(["Sign in with Acme"]);
     await close(o);
   });
 
@@ -1339,63 +1084,45 @@ describe("oidc mode", () => {
     for (const scheme of ["light", "dark"] as const) {
       const o = await open({ svc: so, scheme });
       await settle(o.page);
-      const r = await new AxeBuilder({ page: o.page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-        .analyze();
-      expect(
-        r.violations.map((v: Any) => v.id),
-        scheme,
-      ).toEqual([]);
+      const r = await new AxeBuilder({ page: o.page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+      expect(r.violations.map((v: Any) => v.id), scheme).toEqual([]);
       await close(o);
     }
   });
 
   describe("a signed-in account with no role", () => {
     const noAccess = async (opts: Open = {}) => {
-      issuer.user = {
-        sub: "u-none",
-        name: "Maria Ivanova",
-        email: "maria@example.com",
-        groups: ["nobody"],
-      } as Any;
+      issuer.user = { sub: "u-none", name: "Maria Ivanova", email: "maria@example.com", groups: ["nobody"] } as Any;
       const o = await open({ svc: so, reduced: true, ...opts });
       await o.page.getByText("Sign in with Acme").click();
-      await o.page
-        .getByRole("heading", { level: 1, name: "No access" })
-        .waitFor({ timeout: 15_000 });
+      await o.page.getByRole("heading", { level: 1, name: "No access" }).waitFor({ timeout: 15_000 });
       return o;
     };
 
     // logout-post 5.4: the sign-out is a POST with the CSRF header; on main it is a GET link, so this is a BUG test until feat/logout-post lands
-    it.fails(
-      "BUG: the screen: 'No access', the line, a secondary 'Sign out' that sends POST /auth/logout with x-paneloom-csrf, no sign-in button, no footer with a missing label",
-      async () => {
-        const o = await noAccess();
-        const p = o.page;
-        expect(await p.getByRole("heading", { level: 1 }).allTextContents()).toEqual(["No access"]);
-        expect(await p.getByRole("main").count()).toBe(1);
-        const t = await text(p);
-        expect(t).toContain(NO_ACCESS_LINE);
-        expect(t).not.toMatch(/undefined|null|Ask an administrator/);
-        expect(await p.getByText(/Sign in/).count()).toBe(0);
-        const out = p.getByText("Sign out", { exact: true });
-        expect(await out.count()).toBe(1);
-        // the card layout of the sign-in screen
-        const m = await measure(p);
-        expect(m.card!.w).toBeCloseTo(560, 0);
-        expect(m.canvasRadius).toBe("20px");
-        const hit = o.requests.length;
-        const [req] = await Promise.all([
-          p.waitForRequest((r: Any) => new URL(r.url()).pathname === "/auth/logout"),
-          out.click(),
-        ]);
-        expect(o.requests.length).toBeGreaterThan(hit);
-        expect(req.method()).toBe("POST");
-        expect(req.headers()["x-paneloom-csrf"], "the CSRF header").toBeTruthy();
-        await p.getByText("Sign in with Acme").waitFor({ timeout: 15_000 });
-        await close(o);
-      },
-    );
+    it.fails("BUG: the screen: 'No access', the line, a secondary 'Sign out' that sends POST /auth/logout with x-paneloom-csrf, no sign-in button, no footer with a missing label", async () => {
+      const o = await noAccess();
+      const p = o.page;
+      expect(await p.getByRole("heading", { level: 1 }).allTextContents()).toEqual(["No access"]);
+      expect(await p.getByRole("main").count()).toBe(1);
+      const t = await text(p);
+      expect(t).toContain(NO_ACCESS_LINE);
+      expect(t).not.toMatch(/undefined|null|Ask an administrator/);
+      expect(await p.getByText(/Sign in/).count()).toBe(0);
+      const out = p.getByText("Sign out", { exact: true });
+      expect(await out.count()).toBe(1);
+      // the card layout of the sign-in screen
+      const m = await measure(p);
+      expect(m.card!.w).toBeCloseTo(560, 0);
+      expect(m.canvasRadius).toBe("20px");
+      const hit = o.requests.length;
+      const [req] = await Promise.all([p.waitForRequest((r: Any) => new URL(r.url()).pathname === "/auth/logout"), out.click()]);
+      expect(o.requests.length).toBeGreaterThan(hit);
+      expect(req.method()).toBe("POST");
+      expect(req.headers()["x-paneloom-csrf"], "the CSRF header").toBeTruthy();
+      await p.getByText("Sign in with Acme").waitFor({ timeout: 15_000 });
+      await close(o);
+    });
 
     it("the focus order is 'Sign out' alone", async () => {
       const o = await noAccess();
@@ -1403,13 +1130,9 @@ describe("oidc mode", () => {
       const seen: string[] = [];
       for (let i = 0; i < 4; i++) {
         await p.keyboard.press("Tab");
-        seen.push(
-          await p.evaluate(() => (document.activeElement as HTMLElement).innerText?.trim() ?? ""),
-        );
+        seen.push(await p.evaluate(() => (document.activeElement as HTMLElement).innerText?.trim() ?? ""));
       }
-      expect([...new Set(seen.filter((x) => x && x.length < 40 && !/skip/i.test(x)))]).toEqual([
-        "Sign out",
-      ]);
+      expect([...new Set(seen.filter((x) => x && x.length < 40 && !/skip/i.test(x)))]).toEqual(["Sign out"]);
       await close(o);
     });
 
@@ -1423,9 +1146,7 @@ describe("oidc mode", () => {
       issuer.user = { sub: "u-none2", email: "olena.k@example.com", groups: ["nobody"] } as Any;
       const o = await open({ svc: so, reduced: true });
       await o.page.getByText("Sign in with Acme").click();
-      await o.page
-        .getByRole("heading", { level: 1, name: "No access" })
-        .waitFor({ timeout: 15_000 });
+      await o.page.getByRole("heading", { level: 1, name: "No access" }).waitFor({ timeout: 15_000 });
       const t = await text(o.page);
       expect(t).toContain("Signed in as olena.k");
       expect(t).not.toContain("@");
@@ -1436,14 +1157,8 @@ describe("oidc mode", () => {
       it(`axe (${scheme})`, async () => {
         const o = await noAccess({ scheme });
         await settle(o.page);
-        const r = await new AxeBuilder({ page: o.page })
-          .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-          .analyze();
-        expect(
-          r.violations.map(
-            (v: Any) => `${v.id}: ${v.nodes.map((x: Any) => x.target.join(" ")).join(", ")}`,
-          ),
-        ).toEqual([]);
+        const r = await new AxeBuilder({ page: o.page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
+        expect(r.violations.map((v: Any) => `${v.id}: ${v.nodes.map((x: Any) => x.target.join(" ")).join(", ")}`)).toEqual([]);
         await close(o);
       });
   });
@@ -1459,26 +1174,11 @@ describe("the header Logo", () => {
         const bar = document.querySelector("header") as HTMLElement;
         const imgs = Array.from(bar.querySelectorAll("[role='img']"));
         const logo = imgs[0] as SVGElement | undefined;
-        const fills = logo
-          ? Array.from(
-              new Set(
-                Array.from(logo.querySelectorAll("path, rect")).map(
-                  (p) => getComputedStyle(p).fill,
-                ),
-              ),
-            )
-          : [];
-        const ink = getComputedStyle(
-          document.querySelector("main h1, main [role=heading]") ?? document.body,
-        ).color;
+        const fills = logo ? Array.from(new Set(Array.from(logo.querySelectorAll("path, rect")).map((p) => getComputedStyle(p).fill))) : [];
+        const ink = getComputedStyle(document.querySelector("main h1, main [role=heading]") ?? document.body).color;
         const outside: string[] = [];
         const w = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT);
-        while (w.nextNode())
-          if (
-            !w.currentNode.parentElement?.closest("svg") &&
-            (w.currentNode.textContent ?? "").includes("Paneloom")
-          )
-            outside.push(w.currentNode.textContent!);
+        while (w.nextNode()) if (!w.currentNode.parentElement?.closest("svg") && (w.currentNode.textContent ?? "").includes("Paneloom")) outside.push(w.currentNode.textContent!);
         return {
           n: imgs.length,
           tag: logo?.tagName,
@@ -1488,14 +1188,10 @@ describe("the header Logo", () => {
           fills,
           ink,
           ids: logo ? logo.querySelectorAll("[id]").length + (logo.hasAttribute("id") ? 1 : 0) : -1,
-          styles: logo
-            ? logo.querySelectorAll("style, [style]").length + (logo.hasAttribute("style") ? 1 : 0)
-            : -1,
+          styles: logo ? logo.querySelectorAll("style, [style]").length + (logo.hasAttribute("style") ? 1 : 0) : -1,
           brandP: document.querySelectorAll(".brand-p, #paneloom-p").length,
           imgTags: bar.querySelectorAll("img").length,
-          svgsOutsideButtons: Array.from(bar.querySelectorAll("svg")).filter(
-            (x) => !x.closest("button") && x !== logo,
-          ).length,
+          svgsOutsideButtons: Array.from(bar.querySelectorAll("svg")).filter((x) => !x.closest("button") && x !== logo).length,
           outside,
           h: logo?.getBoundingClientRect().height ?? 0,
         };
@@ -1513,9 +1209,7 @@ describe("the header Logo", () => {
       expect(info.svgsOutsideButtons).toBe(0);
       expect(info.outside).toEqual([]);
       expect(info.h).toBeGreaterThan(0);
-      expect(await o.page.getByRole("banner").getByRole("img", { name: "Paneloom" }).count()).toBe(
-        1,
-      );
+      expect(await o.page.getByRole("banner").getByRole("img", { name: "Paneloom" }).count()).toBe(1);
       expect([...o.hosts]).toEqual([`127.0.0.1:${s.port}`]);
       await close(o);
     });
@@ -1525,21 +1219,11 @@ describe("the header Logo", () => {
     for (const scheme of ["light", "dark"] as const) {
       const o = await open({ scheme, stored: true, path: "/#/settings/general", reduced: true });
       await o.page.getByRole("banner").first().waitFor();
-      fills[scheme] = await o.page.evaluate(() =>
-        Array.from(
-          new Set(
-            Array.from(
-              document.querySelectorAll("header [role='img'] path, header [role='img'] rect"),
-            ).map((p) => getComputedStyle(p).fill),
-          ),
-        ),
-      );
+      fills[scheme] = await o.page.evaluate(() => Array.from(new Set(Array.from(document.querySelectorAll("header [role='img'] path, header [role='img'] rect")).map((p) => getComputedStyle(p).fill))));
       await close(o);
     }
     expect(fills.light).toContain("rgb(212, 64, 26)");
     expect(fills.dark).toContain("rgb(212, 64, 26)");
-    expect(fills.light.filter((x: string) => x !== "rgb(212, 64, 26)")).not.toEqual(
-      fills.dark.filter((x: string) => x !== "rgb(212, 64, 26)"),
-    );
+    expect(fills.light.filter((x: string) => x !== "rgb(212, 64, 26)")).not.toEqual(fills.dark.filter((x: string) => x !== "rgb(212, 64, 26)"));
   });
 });
