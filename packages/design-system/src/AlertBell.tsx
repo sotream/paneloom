@@ -1,4 +1,4 @@
-import { BellIcon } from "./icons.js";
+import { BellIcon, BellRingIcon } from "./icons.js";
 import { IconButton } from "./IconButton.js";
 
 export type AlertBellProps = {
@@ -13,5 +13,5 @@ export type AlertBellProps = {
 
 /** The 28 px bell of a widget header. Its colour follows `state`; the label says the state in words. */
 export function AlertBell({ state, label, pressed = false, onClick }: AlertBellProps) {
-  return <IconButton className={`pl-alert-bell pl-alert-bell--${state}`} icon={<BellIcon />} aria-label={label} pressed={pressed} onClick={onClick} />;
+  return <IconButton className={`pl-alert-bell pl-alert-bell--${state}`} icon={state === "triggered" ? <BellRingIcon /> : <BellIcon />} aria-label={label} pressed={pressed} onClick={onClick} />;
 }

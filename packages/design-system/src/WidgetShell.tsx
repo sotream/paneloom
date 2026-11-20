@@ -213,7 +213,7 @@ export function WidgetShell(p: WidgetShellProps) {
               {p.errorAction.label}
             </Button>
           ) : (
-            <Button variant="secondary" size="m" icon={<RotateCw className="pl-icon" size={16} aria-hidden="true" />} onClick={p.onRetry}>
+            <Button variant="secondary" size="m" icon={<RotateCw className="pl-icon pl-gesture--rotate" size={16} aria-hidden="true" />} onClick={p.onRetry}>
               Retry
             </Button>
           )}
