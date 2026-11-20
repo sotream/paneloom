@@ -7,7 +7,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Token export 2026-11-20 (`display`, `size-control-l`, `motion-duration-hover`)
 
 - **Added:** the designer's export of 20 November, for the sign-in page and the hover decision: typography `display` (Geist Medium 44/52, -2 %), dimension `size-control-l` (40 px) and motion `motion-duration-hover` (260 ms; hover on every control, focus and press stay `fast`). Nothing else changed since the export of 18 November.
-- **Changed:** hover in and out moves from `motion-duration-fast` to `motion-duration-hover` (curve `motion-ease-standard`) on every control and on the cards (`motion.css`, `alerts.css`, `app-nav.css`, `cards.css`, `form.css`); the focus ring and the pressed transform stay on `fast`. The sign-in headline uses the new `pl-t-display` class in place of `page-title`.
+- **Changed:** hover in and out moves from `motion-duration-fast` to `motion-duration-hover` (curve `motion-ease-standard`) on every control and on the cards (`motion.css`, `alerts.css`, `app-nav.css`, `cards.css`, `form.css`); focus, press and selection stay on `fast` (the focus ring, the pressed transform, a selected tab, day or option, a field's border on focus, a card thumbnail's ring): a transition runs with the values of the state it goes to, so the rules for those states set `fast` in `motion.css`. The sign-in headline uses the new `pl-t-display` class in place of `page-title`.
 - **Removed:** the interim fallbacks: `size="l"` on `Button` and `PasswordField` reads `var(--size-control-l)` with no `size-control-m` fallback, and the name is gone from `NAMED_FALLBACKS` in the design-system tests.
 
 ### Sign in page (`sign-in-page`, frontend and design system)

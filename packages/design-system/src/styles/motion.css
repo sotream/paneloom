@@ -27,6 +27,17 @@
   .pl-button, .pl-icon-button { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: var(--motion-duration-hover), var(--motion-duration-hover), var(--motion-duration-hover), var(--motion-duration-fast), var(--motion-duration-fast); }
 }
 
+/* Focus and selection are not hover: the rules for them start their transition over --motion-duration-fast (a transition runs with the values of the state it
+   goes to, so a focused or selected control takes fast when it gets there; the way out is the plain rule's). A test keeps --motion-duration-hover out of them. */
+.pl-button:focus-visible, .pl-icon-button:focus-visible, .pl-button[data-focus-ring]:focus, .pl-icon-button[data-focus-ring]:focus,
+.pl-summary__row:focus-visible, .pl-chip__clear:focus-visible, .pl-msgbox__field:focus-within, .pl-tabs__tab:focus-visible,
+.pl-segmented__option:focus-visible, .pl-segmented__option[data-focus-ring]:focus, .pl-filter-trigger:focus-visible, .pl-filter-option:focus-visible,
+.pl-menu-item:focus-visible, .pl-date-preset:focus-visible, .pl-cal-day:focus-visible, .pl-th:focus-within, .pl-th__button:focus-visible,
+.pl-nav-item:focus-visible, .pl-account:focus-visible, .pl-day:focus-visible, .pl-textfield:focus-visible, .pl-field-native:focus-visible,
+.pl-recipients:focus-within, .pl-scard:has(.pl-scard__link:focus-visible), .pl-dcard:has(.pl-dcard__link:focus-visible) .pl-thumb,
+.pl-tabs__tab[aria-selected="true"], .pl-segmented__option[aria-checked="true"], .pl-day[aria-pressed="true"], .pl-account[aria-expanded="true"],
+.pl-nav-item[aria-current="page"] { transition-duration: var(--motion-duration-fast); }
+
 /* A widget's content appears when it is ready; --stagger-index (0 to 4) is set by the canvas for widgets ready in the same frame. */
 .pl-appear { --stagger-index: 0; animation: pl-in-rise var(--motion-duration-base) var(--motion-ease-enter) backwards; animation-delay: calc(var(--stagger-index) * var(--motion-stagger)); }
 /* New data after a filter or a refine, and the incoming view of a chart/table switch: a fade only. */
