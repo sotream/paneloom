@@ -9,7 +9,7 @@ const Close = createContext<() => void>(() => {});
 export type MenuProps = {
   /** The accessible name of the button, for example "Dashboard actions". */
   label: string;
-  /** `icon` is a 28 px icon button with "⋯" (a tooltip says `label`); `text` is a ghost button that shows `text` and a chevron; `avatar` is the account control: `text` (one letter) in a 24 px circle and a chevron; `button` is a secondary `m` button with `icon` before `text` and no chevron (a page action that opens a list: "Add source"). */
+  /** `icon` is a 28 px icon button with "⋯" (a tooltip says `label`); `text` is a ghost button that shows `text` and a chevron; `avatar` is the account control: `text` (one letter) in a 24 px circle and a chevron; `button` is a secondary `m` button with `icon` before `text` and a chevron after it, as a `Button` with `trailingIcon` (a page action that opens a list: "Add source"). */
   trigger?: "icon" | "text" | "avatar" | "button";
   /** With `trigger="text"`: what the button shows (a name). With `avatar`: the initial. With `button`: its label. */
   text?: ReactNode;
@@ -70,7 +70,8 @@ export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "en
       return;
     }
     const place = () => {
-      const t = root.current?.getBoundingClientRect();
+      // the trigger's own box: the root may be stretched by its parent (a flex row), which would put the menu far from the button
+      const t = button.current?.getBoundingClientRect();
       if (!t) return;
       const gap = 4; // space-1
       el.style.maxHeight = ""; // measure it whole
@@ -172,6 +173,7 @@ export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "en
         <button {...common} className="pl-button pl-button--secondary pl-button--m pl-t-control pl-menu__button">
           {icon}
           {text}
+          <ChevronDownIcon />
         </button>
       ) : trigger === "avatar" ? (
         <Tooltip text={tooltip ?? ""}>
@@ -205,6 +207,8 @@ export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "en
 type ItemBase = {
   /** A 16 px icon before the label, or after it (at the right end of the row) in the `danger` tone. */
   icon?: ReactNode;
+  /** A 16 px icon before the label in every tone, in `icon-muted` (`status-error` in the `danger` tone): for a menu where each item is a type (Add source). Off by default; `icon` is unchanged. */
+  leadingIcon?: ReactNode;
   /** `danger`: the label and the icon take the error colour (Delete). */
   tone?: "default" | "danger";
   /** Keep the menu open after the choice (an item that says "Copied" for a moment). */
@@ -215,7 +219,7 @@ export type MenuItemProps = ItemBase &
   (({ href?: undefined; onSelect?: () => void } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "onClick" | "role">) | ({ href: string; onSelect?: () => void } & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "children" | "onClick" | "role">));
 
 /** One action of a `Menu`: a button, or a link when `href` is given. Focus is moved by the menu with the arrow keys, so it is out of the tab order. */
-export function MenuItem({ icon, tone = "default", keepOpen, onSelect, children, className, ...rest }: MenuItemProps) {
+export function MenuItem({ icon, leadingIcon, tone = "default", keepOpen, onSelect, children, className, ...rest }: MenuItemProps) {
   const close = useContext(Close);
   const cls = ["pl-menu-item", "pl-t-control", tone === "danger" && "pl-menu-item--danger", className].filter(Boolean).join(" ");
   const pick = () => {
@@ -224,6 +228,11 @@ export function MenuItem({ icon, tone = "default", keepOpen, onSelect, children,
   };
   const inner = (
     <>
+      {leadingIcon && (
+        <span className="pl-menu-item__lead" aria-hidden="true">
+          {leadingIcon}
+        </span>
+      )}
       {tone !== "danger" && icon}
       <span className="pl-menu-item__label">{children}</span>
       {tone === "danger" && icon}

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
-import { LinkIcon, Menu, MenuDivider, MenuItem, PencilIcon, PlusIcon, TrashIcon } from "@paneloom/design-system";
+import { DatabaseIcon, FileTextIcon, LinkIcon, Menu, MenuDivider, MenuItem, PencilIcon, PlusIcon, TrashIcon } from "@paneloom/design-system";
 import { Row } from "./frame.js";
 
 const meta = { title: "Menu", component: Menu, parameters: { design: { figma: "Menu" } } } satisfies Meta<typeof Menu>;
@@ -48,13 +48,26 @@ export const AccountMenu: Story = {
   ),
 };
 
-/** A page action that opens a list: `trigger="button"` is a secondary `m` button with the icon before its label and no chevron (Sources: "Add source"). */
+/** A page action that opens a list: `trigger="button"` is a secondary `m` button with the icon before its label and a chevron after it (Sources: "Add source"). */
 export const AddSource: Story = {
   render: () => (
     <div style={{ height: "calc(var(--layout-row-unit) * 3)", display: "flex", justifyContent: "flex-end" }}>
       <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />}>
         <MenuItem>Upload CSV</MenuItem>
         <MenuItem>Connect PostgreSQL</MenuItem>
+      </Menu>
+    </div>
+  ),
+};
+
+/** A type menu: each item is a type, so it has a `leadingIcon` in `icon-muted` (`file-text` for a CSV file, `database` for a database). Open by default. */
+export const TypeMenu: Story = {
+  render: () => (
+    <div style={{ height: "calc(var(--layout-row-unit) * 3)", display: "flex", justifyContent: "flex-end" }}>
+      <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />} defaultOpen>
+        <MenuItem leadingIcon={<FileTextIcon />}>CSV file</MenuItem>
+        <MenuItem leadingIcon={<DatabaseIcon />}>PostgreSQL</MenuItem>
+        <MenuItem leadingIcon={<DatabaseIcon />}>MySQL or MariaDB</MenuItem>
       </Menu>
     </div>
   ),

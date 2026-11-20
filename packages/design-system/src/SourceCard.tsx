@@ -4,12 +4,13 @@ import { DatabaseIcon, FileTextIcon, type IconProps } from "./icons.js";
 export type SourceTypeEntry = { icon: ComponentType<IconProps>; label: string };
 
 /**
- * The one place a source type gets its tile icon and its label. A new type is one entry (`mysql: { icon: DatabaseIcon, label: "MySQL" }`); the card takes the type, not an icon.
+ * The one place a source type gets its tile icon and its label. A new type is one entry (as `mysql`); the card takes the type, not an icon.
  * A type that is not here shows the database icon and its own name.
  */
 export const SOURCE_TYPES: Record<string, SourceTypeEntry> = {
   csv: { icon: FileTextIcon, label: "CSV" },
   postgres: { icon: DatabaseIcon, label: "PostgreSQL" },
+  mysql: { icon: DatabaseIcon, label: "MySQL" },
 };
 
 export const sourceTypeLabel = (type: string): string => SOURCE_TYPES[type]?.label ?? type;

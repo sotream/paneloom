@@ -35,9 +35,10 @@
 
 /* Second set (20 Nov). The bell swings from its top, its clapper a stagger later; bell-ring moves the bell and the clapper, its waves stay. Refresh turns once,
    undo tilts back, plus turns a quarter, download drops its arrow, copy peels the front sheet off, the code brackets spread, the pin presses down, send flies
-   up-right and returns, the panel-close arrow and divider nudge left, the way the panel goes. */
-.pl-gesture--bell, .pl-gesture--bell-ring, .pl-gesture--rotate, .pl-gesture--undo, .pl-gesture--plus, .pl-gesture--download, .pl-gesture--copy, .pl-gesture--code, .pl-gesture--pin, .pl-gesture--send, .pl-gesture--panel-close { overflow: visible; }
-.pl-gesture--bell :is(path, rect), .pl-gesture--bell-ring :is(path, rect), .pl-gesture--rotate :is(path, rect), .pl-gesture--undo :is(path, rect), .pl-gesture--plus :is(path, rect), .pl-gesture--download :is(path, rect), .pl-gesture--copy :is(path, rect), .pl-gesture--code :is(path, rect), .pl-gesture--pin :is(path, rect), .pl-gesture--send :is(path, rect), .pl-gesture--panel-close :is(path, rect) { transform-box: view-box; }
+   up-right and returns, the panel-close arrow and divider nudge left, the way the panel goes. The chevron of a button that opens a menu dips, the way
+   the menu opens; that button's other icon (Add source's plus) stays still, so the control has one gesture. */
+.pl-gesture--bell, .pl-gesture--bell-ring, .pl-gesture--rotate, .pl-gesture--undo, .pl-gesture--plus, .pl-gesture--download, .pl-gesture--copy, .pl-gesture--code, .pl-gesture--pin, .pl-gesture--send, .pl-gesture--panel-close, .pl-gesture--chevron { overflow: visible; }
+.pl-gesture--bell :is(path, rect), .pl-gesture--bell-ring :is(path, rect), .pl-gesture--rotate :is(path, rect), .pl-gesture--undo :is(path, rect), .pl-gesture--plus :is(path, rect), .pl-gesture--download :is(path, rect), .pl-gesture--copy :is(path, rect), .pl-gesture--code :is(path, rect), .pl-gesture--pin :is(path, rect), .pl-gesture--send :is(path, rect), .pl-gesture--panel-close :is(path, rect), .pl-gesture--chevron :is(path, rect) { transform-box: view-box; }
 .pl-gesture--bell path, .pl-gesture--bell-ring path { transform-origin: 12px 2px; }
 .pl-gesture--rotate path, .pl-gesture--undo path, .pl-gesture--plus path { transform-origin: 12px 12px; }
 .pl-icon--morph-in { transform-origin: center; }
@@ -67,6 +68,9 @@
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--pin path { animation: pl-gesture-press var(--motion-duration-gesture) var(--motion-ease-standard); }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--send path { animation: pl-gesture-fly var(--motion-duration-gesture) var(--motion-ease-standard); }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--panel-close path:nth-child(n+2) { animation: pl-gesture-nudge-l var(--motion-duration-gesture) var(--motion-ease-standard); }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--chevron path { animation: pl-gesture-drop var(--motion-duration-gesture) var(--motion-ease-standard); }
+  /* a button that opens a menu has one gesture, its chevron's */
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):has(> .pl-gesture--chevron) .pl-gesture--plus path { animation: none; }
 }
 
 /* The incoming icon of the theme toggle turns in. Only after a real switch: the toggle sets `turn` from its first click, so a page load shows the icon at rest. */
@@ -97,6 +101,8 @@
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--pin path { animation: none; }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--send path { animation: none; }
   :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--panel-close path:nth-child(n+2) { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]) .pl-gesture--chevron path { animation: none; }
+  :is(.pl-icon-button, .pl-button, .pl-menu-item):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"]):has(> .pl-gesture--chevron) .pl-gesture--plus path { animation: none; }
   .pl-icon--morph-in { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
   .pl-icon--turn-in { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-enter) backwards; }
 }

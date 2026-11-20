@@ -86,7 +86,7 @@ describe("AccountButton", () => {
 });
 
 describe("Menu trigger button", () => {
-  it("is a secondary m button with the icon before the label, named by its label, that opens the list", async () => {
+  it("is a secondary m button with the icon before the label and a chevron after it, named by its label, that opens the list", async () => {
     const user = userEvent.setup();
     render(
       <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />}>
@@ -97,6 +97,8 @@ describe("Menu trigger button", () => {
     expect(b.className).toContain("pl-button--secondary");
     expect(b.className).toContain("pl-button--m");
     expect(b.firstElementChild!.tagName.toLowerCase()).toBe("svg");
+    expect(b.lastElementChild!.getAttribute("class")).toContain("lucide-chevron-down");
+    expect(b.lastElementChild!.getAttribute("aria-hidden")).toBe("true");
     expect(b.getAttribute("aria-haspopup")).toBe("menu");
     await user.click(b);
     expect(screen.getByRole("menuitem", { name: "Upload CSV" })).toBeTruthy();
@@ -231,18 +233,14 @@ describe("SourceCard", () => {
     expect(container.querySelector(".pl-scard--new")).toBeNull();
   });
 
-  it("the type map gives the label and the icon; one more entry is a new type, and an unknown one shows the database icon and its own name", () => {
+  it("the type map gives the label and the icon (csv, postgres, mysql), and an unknown one shows the database icon and its own name", () => {
     expect([sourceTypeLabel("csv"), sourceTypeLabel("postgres"), sourceTypeLabel("duckdb")]).toEqual(["CSV", "PostgreSQL", "duckdb"]);
     const tile = (type: string) => render(<SourceCard {...props} type={type} />).container.querySelector(".pl-scard__tile svg")!.getAttribute("class");
     expect(tile("csv")).toContain("lucide-file-text");
     expect(tile("postgres")).toContain("lucide-database");
-    SOURCE_TYPES["mysql"] = { icon: IconStandIn, label: "MySQL" };
-    try {
-      expect(tile("mysql")).toContain("stand-in");
-      expect(sourceTypeLabel("mysql")).toBe("MySQL");
-    } finally {
-      delete SOURCE_TYPES["mysql"];
-    }
+    expect(tile("mysql")).toContain("lucide-database");
+    expect(sourceTypeLabel("mysql")).toBe("MySQL");
+    expect(SOURCE_TYPES["mysql"]).toEqual({ icon: DatabaseIcon, label: "MySQL" });
   });
 
   it("a new source carries the wash class, the keyframes are the row's: accent-wash to transparent over slow x 5, held under reduced motion", () => {
@@ -260,7 +258,3 @@ describe("SourceCard", () => {
     expect(css).toMatch(/\.pl-scard:hover \{ border-color: var\(--color-border-strong\)/);
   });
 });
-
-function IconStandIn() {
-  return <svg className="stand-in" />;
-}

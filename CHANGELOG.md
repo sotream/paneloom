@@ -4,6 +4,15 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Menu and button icons (`menu-button-icons`)
+
+- **Added:** `MenuItem` takes an optional `leadingIcon`, a 16 px icon before the label in `icon-muted` (`status-error` in the danger tone), for a menu where each item is a type (Add source). It is off by default, and `icon` is unchanged.
+- **Added:** `Button` takes an optional `trailingIcon` after the label, for a button that opens a menu (usually `ChevronDownIcon`), in the colour of the leading icon.
+- **Changed:** `Menu trigger="button"` draws a chevron after its label (Add source).
+- **Added:** the chevron of a button that opens a menu dips on hover (`chevron` gesture, as the Download arrow); in that button the plus stays still, so the control has one gesture.
+- **Fixed:** an open `Menu` is placed from its trigger button, not from the menu's root, so a root stretched by a flex row no longer puts the menu far below the button.
+- **Added:** `SOURCE_TYPES` has `mysql` (the database icon, "MySQL"); the tests use the real entry instead of adding and deleting one by hand.
+
 ### Alerts review of #448 (`alerts-review-448`)
 
 - **Added:** the alert view carries the read-only boolean `heldByQuietTime` (true while the alert is `triggered` and its trigger was not sent because of the quiet time, and no reminder has gone out since). It is computed from columns that exist: no migration, no write path. The Alerts page shows "Not sent: quiet time" under Last value in `text-muted` while it is true.
