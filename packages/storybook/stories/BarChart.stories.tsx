@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BarChart, BarRow, WidgetShell, barRatios, foldOther } from "@paneloom/design-system";
+import { BarChart, BarRow, WidgetShell, barRatios, foldOther, visibleBarCount } from "@paneloom/design-system";
 import { Frame, Row, Stack } from "./frame.js";
 
 const meta = { title: "BarChart", component: BarChart, parameters: { design: { figma: "BarChart" } } } satisfies Meta<typeof BarChart>;
@@ -18,7 +18,14 @@ const toRows = (items: { category: string; value: number; kind?: "default" | "ot
   return items.map((i, n) => ({ category: i.category, value: money(i.value), amount: ratios[n] ?? 0, ...(i.kind && { kind: i.kind }) }));
 };
 
-const folded = foldOther(countries.map(([category, value]) => ({ category, value })), { top: 7, summable: true });
+/** The body of a 6x4 widget: 336 px less the header (56), the padding (8 and 20) and the 1 px border of the shell. */
+const BODY_6X4 = 250;
+const all = countries.map(([category, value]) => ({ category, value }));
+// 12 summable categories: the rows that fit above the note, the Other row among them
+const twelve = all.slice(0, 12);
+const kept = visibleBarCount(BODY_6X4, twelve.length) - 1;
+const folded = foldOther(twelve, { top: kept, summable: true });
+const eight = all.slice(0, 8);
 const top5 = countries.slice(0, 5).map(([category, value]) => ({ category, value }));
 
 const shell = (title: string, body: ReactNode, cols: number, rows: number) => (
@@ -33,10 +40,15 @@ const noop = () => undefined;
 export const Folded: Story = {
   render: () => (
     <Row>
-      {shell("MRR by country", <BarChart rows={toRows(folded)} note={{ summary: "Top 7 of 16 countries; the rest summed as Other", action: { label: "Show all", onClick: noop } }} />, 6, 4)}
+      {shell("MRR by country", <BarChart rows={toRows(folded)} note={{ summary: `Top ${kept} of ${twelve.length} countries; the rest summed as Other`, action: { label: "Show all", onClick: noop } }} />, 6, 4)}
       {shell("MRR by country (top 5)", <BarChart rows={toRows(top5)} />, 6, 3)}
     </Row>
   ),
+};
+
+/** Eight categories on a 6x4 widget: all fit, so there is no note and the free height stays empty. */
+export const EightFit: Story = {
+  render: () => <Row>{shell("MRR by country (8)", <BarChart rows={toRows(foldOther(eight, { top: eight.length, summable: true }))} />, 6, 4)}</Row>,
 };
 
 /** Rows alone: a default row, a category too long for its label, and the Other row. */

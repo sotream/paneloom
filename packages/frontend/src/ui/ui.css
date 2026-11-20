@@ -66,8 +66,8 @@ a { color: var(--color-accent-text); }
 .field-error { margin: 0; color: var(--color-status-error); font-size: 0.9rem; }
 
 
-/* A Notice has no margin of its own (the container's gap spaces it: a dialog's box and form do). In the page flow it keeps the 12 px above and below the old notice had. */
-:not(.pl-dialog, .pl-dialog > form) > .pl-notice { margin: var(--space-3) 0; }
+/* A Notice has no margin of its own (the container's gap spaces it: a dialog's box, form and body do). In the page flow it keeps the 12 px above and below the old notice had. */
+:not(.pl-dialog, .pl-dialog > form, .pl-dialog__body) > .pl-notice { margin: var(--space-3) 0; }
 
 .badge { display: inline-block; padding: 0 var(--space-2); border: 1px solid var(--color-border-strong); border-radius: 999px; font-size: 0.8rem; color: var(--color-text-muted); background: var(--color-surface-default); }
 .skeleton { min-height: 3rem; border-radius: var(--radius-widget); background: var(--color-surface-skeleton); animation: pulse 1.4s ease-in-out infinite; }
@@ -136,7 +136,7 @@ code { font-family: var(--typography-code-font-family); }
 
 /* The job screens (alerts-ui). The condition row: the operator fills, the threshold is 112 px. */
 .alert-condition { display: flex; gap: var(--space-2); min-width: 0; }
-.alert-condition > select { flex: 1 1 0; min-width: 0; }
+.alert-condition > .pl-select { flex: 1 1 0; min-width: 0; }
 .alert-condition__value { flex: none; width: calc(var(--layout-row-unit) * 1.556); }
 .alert-hooks { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .alert-hooks > legend { padding: 0; margin-bottom: var(--space-2); }

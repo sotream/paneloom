@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
-/** A box the size of a widget on the dashboard grid, from the layout tokens: `cols` columns wide, `rows` rows high. */
+/** A box the size of a widget on the dashboard grid, from the layout tokens: `cols` columns wide, `rows` rows high, the gaps between the rows included (6x4 is 336 px). */
 export function Frame({ cols, rows, children }: { cols: number; rows: number; children: ReactNode }) {
-  return <div style={{ width: `calc(var(--layout-row-unit) * 1.5 * ${cols})`, maxWidth: "100%", height: `calc(var(--layout-row-unit) * ${rows})` }}>{children}</div>;
+  return <div style={{ width: `calc(var(--layout-row-unit) * 1.5 * ${cols})`, maxWidth: "100%", height: `calc(var(--layout-row-unit) * ${rows} + var(--layout-gutter) * ${rows - 1})` }}>{children}</div>;
 }
 
 /** Items in a row that wraps, with the gutter between them. */

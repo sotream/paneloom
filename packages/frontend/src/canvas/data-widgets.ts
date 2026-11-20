@@ -3,7 +3,7 @@
  * and the text of their notes. Pure: no React, no DOM.
  */
 import type { Widget } from "@paneloom/catalog";
-import { foldOther, sortRows, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
+import { foldOther, sortRows, visibleBarCount, visibleRowCount, type BarChartRow, type CellValue, type Priority, type Sort, type TableColumn } from "@paneloom/design-system";
 import { naturalSort } from "./value-order.js";
 import { categoryText, formatCell, formatValue, hasFraction, isBlank, type NumberFormat } from "../charts/format.js";
 import { noCategory } from "../messages.js";
@@ -31,8 +31,10 @@ const chartFraction = (values: readonly number[]): "full" | "none" => (values.so
 /**
  * Rows and note of a bar chart. The note's action ("Show all") switches the widget to a table of every row (`allRowsModel`).
  * The labels share one money format: the largest absolute value among the labels shown (the "Other" row included) decides.
+ * `options.height` is the measured height of the widget's body: only the rows that fit are shown ("Bars that fit"). `null` (not measured yet)
+ * cuts a value-ordered chart at `top` (`DEFAULT_TOP`) and shows every row of a natural-ordered one.
  */
-export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarModel {
+export function barChartModel(widget: Of<"BarChart">, result: RunResult, options: { height: number | null } = { height: null }): BarModel {
   const p = widget.props;
   const dim = result.columns.find((c) => c.kind === "dimension");
   const measure = result.columns.find((c) => c.kind === "measure");
@@ -46,7 +48,8 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarMod
     value: measure ? (num(r[measure.alias]) ?? Number.NaN) : Number.NaN,
   }));
   const n = items.length;
-  const top = p.top ?? DEFAULT_TOP;
+  // a height that is not measured, or has no room for even one row (a body that is 0 px or hidden), is as good as unknown: no "Top 0 of N"
+  const height = options.height !== null && visibleBarCount(options.height, Math.max(n, 1)) >= 1 ? options.height : null;
   const format = (p.yFormat as NumberFormat | undefined) ?? "number";
   const fmt = (v: unknown, fraction: "full" | "none") => formatValue(v, format, { currency: result.currency, fraction });
   if (p.categoryOrder === "natural") {
@@ -55,9 +58,21 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult): BarMod
     const first = widget.query.orderBy[0];
     const byMeasure = first !== undefined && widget.query.measures.some((m) => m.alias === first.by);
     const ordered = !dim || byMeasure ? items : naturalSort(items, (i) => i.key, { type: dim.type, enumOrder: dim.enumOrder }, first?.by === dim.alias ? first.dir : "asc");
-    const fraction = chartFraction(ordered.map((i) => i.value));
-    return { rows: ordered.map((i) => ({ category: i.category, value: fmt(i.raw, fraction), amount: i.value, ...(i.empty && { empty: true }) })) };
+    const fit = height === null ? n : visibleBarCount(height, n);
+    const shown = ordered.slice(0, fit);
+    const fraction = chartFraction(shown.map((i) => i.value));
+    return {
+      rows: shown.map((i) => ({ category: i.category, value: fmt(i.raw, fraction), amount: i.value, ...(i.empty && { empty: true }) })),
+      ...(fit < n && { note: { summary: `${fit} of ${n} categories`, actionLabel: "Show all" } }),
+    };
   }
+  // the categories kept: the rest is folded into Other or cut
+  const limit = p.top ?? Number.POSITIVE_INFINITY;
+  const summable = p.summable === true;
+  let top: number;
+  if (height === null) top = p.top ?? DEFAULT_TOP;
+  else if (n <= limit && visibleBarCount(height, n) === n) top = n;
+  else top = Math.min(limit, Math.max(0, visibleBarCount(height, n <= limit ? n : Number.POSITIVE_INFINITY) - (summable ? 1 : 0)));
   // foldOther knows categories, not rows: keep the item by position in a map keyed on the item itself
   const keyed = items.map((i) => ({ category: `${i.index}`, value: i.value }));
   const byKey = new Map(items.map((i) => [`${i.index}`, i]));

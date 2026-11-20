@@ -66,6 +66,8 @@ export interface AlertView extends JobBase {
   lastValue: number | null;
   /** alerts-ui: the failed checks in a row. */
   failedChecks?: number;
+  /** True while the alert is triggered and its trigger was not sent because of the quiet time (read-only). */
+  heldByQuietTime?: boolean;
   /** alerts-ui: `null` when the widget is gone. */
   widget?: { title: string | null; component: string; display: JobDisplay } | null;
 }
@@ -95,7 +97,14 @@ export interface WebhookView {
 }
 export type AlertBody = Partial<Pick<AlertView, "name" | "widgetId" | "condition" | "measure" | "point" | "schedule" | "forChecks" | "cooldownMinutes" | "renotifyMinutes" | "onNoData" | "recipients" | "webhookIds" | "enabled">> & { dashboardId?: string };
 export type ReportBody = Partial<Pick<ReportView, "name" | "widgetIds" | "schedule" | "timezone" | "recipients" | "webhookIds" | "enabled">> & { dashboardId?: string };
-export type TestResult = { channel: "email" | "webhook"; target: string | null; status: "sent" | "failed" | "blocked"; class: string };
+export type TestResult = {
+  channel: "email" | "webhook";
+  target: string | null;
+  status: "sent" | "failed" | "blocked";
+  class: string;
+  /** Why a webhook was blocked. Only `POST /webhooks/{id}/test` sends it (with `class` "blocked"); the job tests (`POST /alerts/{id}/test`) put the reason in `class`. */
+  reason?: string;
+};
 export type AlertRun = { status: "ok" | "no_data" | "error"; value: number | null; formatted: string | null; conditionMet: boolean; errorClass?: string };
 export type ReportRun = { status: string; items: unknown[]; subject: string | null; text: string | null; errorClass?: string };
 

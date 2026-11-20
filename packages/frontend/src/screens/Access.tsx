@@ -4,7 +4,7 @@ import { useLoad } from "../hooks.js";
 import { useFormPolicy } from "../forms.js";
 import { errorText, quoted, TOKEN_NAME_EMPTY } from "../messages.js";
 import type { Role, TokenView } from "../types.js";
-import { Button, ConfirmDelete, Dialog, DialogFooter, Name, Notice, SelectInput, Skeleton, TextInput, TokenValue } from "../ui/index.js";
+import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, Name, Notice, SelectInput, Skeleton, TextInput, TokenValue } from "../ui/index.js";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** "17 Nov 2027": day without a leading zero, English short month (fixed names: ICU spells September "Sept" in some locales), 4-digit year. */
@@ -103,8 +103,10 @@ function TokenCreated({ token, role, expiresAt, onDone }: { token: string; role:
   const body = useId();
   return (
     <Dialog type="token" title="Access token created" describedBy={body}>
-      <p id={body}>Copy it now and keep it somewhere safe. You won’t see it again: if you lose it, revoke it and create a new one.</p>
-      <TokenValue value={token} copyable meta={`Role: ${role} · ${expiresAt === null ? "never expires" : `expires ${day(expiresAt)}`}`} />
+      <DialogBody>
+        <p id={body}>Copy it now and keep it somewhere safe. You won’t see it again: if you lose it, revoke it and create a new one.</p>
+        <TokenValue value={token} copyable meta={`Role: ${role} · ${expiresAt === null ? "never expires" : `expires ${day(expiresAt)}`}`} />
+      </DialogBody>
       <DialogFooter>
         <Button variant="primary" onClick={onDone}>
           Done

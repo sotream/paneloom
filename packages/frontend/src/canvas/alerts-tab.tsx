@@ -11,7 +11,7 @@ import {
   withStored,
 } from "../job-texts.js";
 import type { JobsSettings, RunResult } from "../types.js";
-import { ConfirmDelete, Notice, SelectInput, Skeleton, Button } from "../ui/index.js";
+import { ConfirmDelete, NativeSelect, Notice, SelectInput, Skeleton, Button } from "../ui/index.js";
 import { kpiValue } from "./money.js";
 
 type Alertable = Extract<Widget, { component: "KpiCard" | "LineChart" }>;
@@ -428,13 +428,13 @@ function AlertForm({ dashboardId, widget, title, result, alert, jobs, webhooks, 
         <FormField label={`When ${measureText(label, line ? point : undefined)}`} help={alert ? RESET_HINT : nowHint(now)} error={err("threshold")}>
           {(c) => (
             <div className="alert-condition">
-              <select aria-label="Operator" className="pl-field-native pl-t-control" value={operator} onChange={(e) => setOperator(e.target.value as Operator)}>
+              <NativeSelect aria-label="Operator" value={operator} onChange={(e) => setOperator(e.target.value as Operator)}>
                 {OPERATORS.map((o) => (
                   <option key={o.value} value={o.value}>
                     {o.words}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
               <div className="alert-condition__value">
                 <TextField {...c} aria-label="Threshold" inputMode="decimal" value={threshold} onChange={(e) => setThreshold(e.target.value)} />
               </div>

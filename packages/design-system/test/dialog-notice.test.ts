@@ -27,7 +27,7 @@ describe("Dialog and Notice stylesheets: no literals", () => {
       if (/\bopacity\s*:/.test(line)) out.push(`opacity ${at}`);
       if (/\d(?:ms|s)\b/.test(line.replace(/\b0s\b/g, "")) || /cubic-bezier\(/.test(line)) out.push(`duration or curve literal ${at}`);
       // a hairline border (1 px, `border: 1px solid <token>`) is not a design size; every other size is a token or a named property
-      if (/\b\d*\.?\d+(?:px|rem|em|vh|vw)\b/.test(line.replace(/\bborder(?:-left)?:\s*1px solid\b/, ""))) out.push(`size literal ${at}`);
+      if (/\b\d*\.?\d+(?:px|rem|em|vh|vw)\b/.test(line.replace(/\bborder(?:-left|-top)?:\s*1px solid\b/, ""))) out.push(`size literal ${at}`);
     });
     return out;
   };
@@ -106,11 +106,11 @@ describe("Dialog stylesheet", () => {
     expect(fallback).toBe(app);
   });
 
-  it("the box is surface-popover with a border-strong hairline, radius-widget, shadow-popover, space-5 padding and a space-4 column that scrolls as a whole", () => {
+  it("the box is surface-popover with a border-strong hairline, radius-widget, shadow-popover, space-5 padding and a space-4 column that never scrolls as a whole", () => {
     const box = declarations("dialog.css", ".pl-dialog");
     for (const re of [
       /background: var\(--color-surface-popover\)/, /color: var\(--color-text-default\)/, /border: 1px solid var\(--color-border-strong\)/, /border-radius: var\(--radius-widget\)/,
-      /box-shadow: var\(--effect-shadow-popover\)/, /padding: var\(--space-5\)/, /gap: var\(--space-4\)/, /flex-direction: column/, /max-height: 100%/, /overflow: auto/,
+      /box-shadow: var\(--effect-shadow-popover\)/, /padding: var\(--space-5\)/, /gap: var\(--space-4\)/, /flex-direction: column/, /max-height: 100%/, /overflow: hidden/,
       /--ring-offset: var\(--color-surface-popover\)/, /max-width: 100%/, /width: var\(--pl-dialog-width\)/,
     ]) expect(box).toMatch(re);
     expect(declarations("dialog.css", ".pl-dialog--wide")).toMatch(/width: var\(--pl-dialog-width-form\)/);

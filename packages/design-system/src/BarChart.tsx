@@ -15,7 +15,7 @@ export type BarRowProps = {
   empty?: boolean;
 };
 
-/** One category: label, axis, bar, value. 24 px high; the bar is decorative. */
+/** One category: label, axis, bar, value. 28 px high; the bar is decorative. */
 export function BarRow({ category, value, ratio, kind = "default", empty = false }: BarRowProps) {
   const style = { "--pl-bar-ratio": String(Math.min(1, Math.max(0, ratio))) } as CSSProperties;
   return (

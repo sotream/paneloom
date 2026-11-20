@@ -12,7 +12,9 @@ import {
 } from "react";
 import {
   Button as DsButton,
+  ChevronDownIcon,
   Dialog,
+  DialogBody,
   DialogFooter,
   FileDrop,
   FormField,
@@ -28,7 +30,7 @@ import {
 } from "@paneloom/design-system";
 import logoSvg from "../assets/paneloom-p-animated.svg?raw";
 
-export { Dialog, DialogFooter, Menu, MenuDivider, MenuItem, Notice, TokenValue } from "@paneloom/design-system";
+export { Dialog, DialogBody, DialogFooter, Menu, MenuDivider, MenuItem, Notice, TokenValue } from "@paneloom/design-system";
 
 /** Set by the app once the person has navigated: the heading of a screen takes focus then, not on first load. */
 export const NavigatedContext = createContext<{ current: boolean }>({ current: false });
@@ -156,11 +158,21 @@ export function TextArea({ label, help, error, required, optional, id, className
   );
 }
 
-/** A native select that looks like `TextInput` (`pl-field-native`); the design system has none yet. */
+/** A native select that looks like `TextInput` (`pl-field-native`) with the design system's chevron after it (`.pl-select`, form.css); the browser's arrow is off. */
+export function NativeSelect({ className, ...rest }: ComponentPropsWithRef<"select">) {
+  return (
+    <span className="pl-select">
+      <select {...rest} className={["pl-field-native", "pl-t-control", className].filter(Boolean).join(" ")} />
+      <ChevronDownIcon />
+    </span>
+  );
+}
+
+/** A native select that looks like `TextInput` (`NativeSelect`); the design system has none yet. */
 export function SelectInput({ label, help, error, required, optional, id, className, ...rest }: FieldProps & Omit<ComponentPropsWithRef<"select">, Own>) {
   return (
     <FormField label={label} help={help} error={error} required={required} optional={optional} id={id}>
-      {(c) => <select {...rest} {...aria(c)} className={["pl-field-native", "pl-t-control", className].filter(Boolean).join(" ")} />}
+      {(c) => <NativeSelect {...rest} {...aria(c)} {...(className && { className })} />}
     </FormField>
   );
 }
@@ -307,12 +319,14 @@ export function ConfirmDelete({
   const described = useId();
   return (
     <Dialog type="danger" title={title} describedBy={described} onClose={onCancel}>
-      <div id={described} className="dialog-text">
-        {text && <p>{text}</p>}
-        {children}
-      </div>
-      {warning && <Notice tone="warning">{warning}</Notice>}
-      {error && <Notice tone="error">{error}</Notice>}
+      <DialogBody>
+        <div id={described} className="dialog-text">
+          {text && <p>{text}</p>}
+          {children}
+        </div>
+        {warning && <Notice tone="warning">{warning}</Notice>}
+        {error && <Notice tone="error">{error}</Notice>}
+      </DialogBody>
       <DialogFooter>
         <Button onClick={onCancel}>Cancel</Button>
         <Button variant="danger" onClick={onConfirm} disabled={busy || disabled}>

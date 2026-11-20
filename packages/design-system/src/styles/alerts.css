@@ -24,8 +24,8 @@
   padding: 0 var(--space-2); background: var(--color-surface-sunken); border-radius: var(--radius-control); color: var(--color-text-default); white-space: nowrap;
 }
 .pl-job-state__dot { flex: none; box-sizing: border-box; width: var(--pl-job-dot); height: var(--pl-job-dot); border-radius: 50%; background: var(--color-icon-subtle); }
-.pl-job-state--triggered .pl-job-state__dot { background: var(--data-semantic-threshold); }
-.pl-job-state--error .pl-job-state__dot { background: var(--color-status-error); }
+.pl-job-state--triggered .pl-icon { color: var(--data-semantic-threshold); }
+.pl-job-state--error .pl-icon { color: var(--color-status-error); }
 .pl-job-state--paused { color: var(--color-text-muted); }
 .pl-job-state--paused .pl-job-state__dot { background: transparent; border: 1px solid var(--color-text-muted); }
 
@@ -150,6 +150,7 @@
 .pl-jobs__inner { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
 .pl-jobs__primary, .pl-jobs__secondary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-jobs__secondary { color: var(--color-text-subtle); }
+.pl-jobs__secondary--muted { color: var(--color-text-muted); }
 .pl-jobs__row[data-paused] .pl-jobs__primary { color: var(--color-text-muted); }
 .pl-jobs__link { margin: 0; padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
 .pl-jobs__link::after { content: ""; position: absolute; inset: 0; }
