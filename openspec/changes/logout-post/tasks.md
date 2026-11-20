@@ -9,7 +9,7 @@ Implementation starts only after the owner approves this change and the lead say
 - [ ] 2.1 The CSRF rule as one function: the `x-paneloom-csrf` value compared with `sameText` to the session's value, and `Origin` absent or `PUBLIC_URL`. `csrfOk` in `auth/index.ts` and the logout route both call it, and the rule has no second copy. Place it where `oidc.ts` can import it without an import cycle (`auth/index.ts` imports `oidc.ts`).
 - [ ] 2.2 `auth/oidc.ts`: delete the shared `logout` handler and `app.get("/auth/logout", logout)`.
   - `POST /auth/logout` reads `paneloom_session` and calls `actorOfSession` (any role, `none` included), then applies 2.1. On a pass it answers as today: the cleared cookie and `302` to `/`. Otherwise it answers `403` `{"error":"csrf"}`, and no `Set-Cookie` header is set on that path.
-  - `GET /auth/logout` answers `405`, `Allow: POST`, `{"error":"method_not_allowed"}`, with no `Set-Cookie`. `HEAD` follows from Fastify's HEAD route.
+  - No `GET` route: `GET` and `HEAD /auth/logout` get the app's ordinary `404` `{"error":"not_found"}` with no `Set-Cookie`. No special handler.
   - The routes stay registered only in `oidc` mode. Nothing is sent to the provider.
 - [ ] 2.3 `api/index.ts`: for a cookie session, the `403` `no_access` answer also carries `csrf: who.session.csrf`. A bearer JWT gets none.
 - [ ] 2.4 The implementer's tests. Update:
@@ -18,7 +18,7 @@ Implementation starts only after the owner approves this change and the lead say
   - `oidc-provider.integration.test.ts`, "logs out by clearing the session cookie": send the CSRF value from `GET /api/v1/session`.
 
   Add, in `access.integration.test.ts`:
-  - `GET` and `HEAD` with a session: `405`, `Allow: POST`, no `Set-Cookie`, and the session still `200`;
+  - `GET` and `HEAD` with a session: `404`, no `Set-Cookie`, and the session still `200`;
   - `POST` refused with no cookie, an altered cookie, no header, a wrong header, and a foreign `Origin`: each `403` `csrf` with no `Set-Cookie`, and the session still `200`;
   - `POST` with `Origin: <PUBLIC_URL>`: signs out;
   - a role `none` session: its `no_access` answer has `csrf` and that value signs out;
@@ -41,18 +41,18 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/api.md`, the "Outside `/api/v1`" paragraph: `POST /auth/logout`, its rule (session cookie, `x-paneloom-csrf`, `Origin`), the `302` and the `403` `{"error":"csrf"}` with nothing cleared, and `GET` → `405` with `Allow: POST`. Also the `no_access` answer in the opening paragraph: `csrf` for a cookie session.
+- [ ] 4.1 `docs/api.md`, the "Outside `/api/v1`" paragraph: `POST /auth/logout`, its rule (session cookie, `x-paneloom-csrf`, `Origin`), the `302` and the `403` `{"error":"csrf"}` with nothing cleared, and that `GET /auth/logout` is gone (`404`). The list of `oidc` mode routes names `POST /auth/logout` only, not "`GET` or `POST`". Also the `no_access` answer in the opening paragraph: `csrf` for a cookie session.
 - [ ] 4.2 `docs/security.md`, the OIDC paragraph. Sign-out is `POST /auth/logout` only, with the session's CSRF value and the `Origin` rule. A GET or a request from another site signs no one out. Sign-out does not end the session at the provider (no RP-initiated logout). The cookie flags are unchanged.
 - [ ] 4.3 `docs/ui.md`: in the sign-in row, the "Account button" item and the CSRF sentence, "Sign out goes to `/auth/logout`" becomes "Sign out sends `POST /auth/logout` with the CSRF value, then loads `/`". The No access "Sign out" is a button.
 - [ ] 4.4 `CHANGELOG.md` under Unreleased, a section "Sign-out is POST only (`logout-post`)":
-  - **Security:** logout CSRF fixed. `POST /auth/logout` needs the session and its `x-paneloom-csrf` value, a refused request clears nothing, and `GET /auth/logout` answers `405`.
+  - **Security:** logout CSRF fixed. `POST /auth/logout` needs the session and its `x-paneloom-csrf` value, a refused request clears nothing, and `GET /auth/logout` is removed (`404`).
   - **Changed:** the `no_access` answer carries `csrf` for a cookie session.
 
 ## 5. Tests by the tester (black-box, from these specs)
 
 - [ ] 5.1 HTTP, in a new file `tester-logout-post.integration.test.ts` against the fake issuer: every scenario of `oidc-login` "Sign-out is POST only" except the browser one.
   - The proper POST, with no `Origin` and with `Origin: <PUBLIC_URL>`: `302`, `Location: /`, and the exact cleared cookie, then `401`.
-  - `GET` and `HEAD`, with and without the header: `405`, `Allow: POST`, no `Set-Cookie`, and the session still `200`.
+  - `GET` and `HEAD`, with and without the header: `404` (for `GET` the body `{"error":"not_found"}`), no `Set-Cookie`, and the session still `200`.
   - A POST with no header, an empty one, another session's value, a value changed by one character, and a foreign `Origin`: `403` `csrf`, no `Set-Cookie`, and the session still `200` after all of them.
   - A POST with no cookie and with an altered cookie: `403`, no `Set-Cookie`.
   - The role `none` session signing out with the `csrf` of its `no_access` answer; a bearer JWT with no role, with no `csrf`.

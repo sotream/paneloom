@@ -4,7 +4,7 @@ Written on `main` (0f49cf81) from the code as it is.
 
 | Item | Code today | This change |
 | --- | --- | --- |
-| Logout routes | `auth/oidc.ts`, end of `register`: one `logout` handler on `app.get("/auth/logout")` and `app.post("/auth/logout")`. It reads nothing from the request, sets `paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax` (plus `Secure` under https) and answers `302` to `/` | `POST` only, behind the CSRF rule; `GET` answers `405` |
+| Logout routes | `auth/oidc.ts`, end of `register`: one `logout` handler on `app.get("/auth/logout")` and `app.post("/auth/logout")`. It reads nothing from the request, sets `paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax` (plus `Secure` under https) and answers `302` to `/` | `POST` only, behind the CSRF rule; the `GET` route is removed (ordinary `404`) |
 | Provider logout | none: the discovery reads `authorization_endpoint`, `token_endpoint` and `jwks_uri` only; `end_session_endpoint` is not read and nothing is sent to the provider at sign-out | unchanged (decision 5) |
 | CSRF rule | `csrfOk` in `auth/index.ts`: for a cookie session and `POST`, `PUT`, `PATCH`, `DELETE`, the `x-paneloom-csrf` header must equal `actor.session.csrf` (constant-time `sameText`), and `Origin` must be absent or `PUBLIC_URL`. The value is `hmac(csrfKey, sid)` (`actorOfSession`), so it is tied to one session and is never stored. `api/index.ts` answers `403` `{"error":"csrf"}` | the same rule guards `POST /auth/logout` |
 | Where the app gets the value | `GET /api/v1/session` returns `csrf` for a cookie session; `api.ts` keeps it in memory (`let csrf`) and sends it on every non-GET call under `/api/v1` | also read from the `403` `no_access` answer |
@@ -27,16 +27,15 @@ Written on `main` (0f49cf81) from the code as it is.
    - The custom header cannot be sent cross-site. An `<img>`, a link, a `<form>` and a navigation cannot set it. A cross-origin `fetch` that sets it needs a CORS preflight, and the service answers none (it has no CORS support). So the header alone already stops a cross-site request. The `Origin` comparison is the second layer the API already has.
    - A valid session is required, not only a matching header. The old route failed because the clearing `Set-Cookie` works without any request cookie. Requiring the session means a request with no cookie, or with a forged or expired one, clears nothing. A session that has already expired is gone from the browser anyway (its `Max-Age` is `SESSION_TTL`).
 
-   Not added: `Sec-Fetch-Site`. It would be a second rule that differs from the API's. It adds nothing against a request that already has to carry an unforgeable header. And it would treat a browser that does not send the header differently from the API. Owner's call if a stricter rule is wanted everywhere; that belongs in its own change for the API and the logout together.
+   No `Sec-Fetch-Site` rule: see "Not in this change".
 
    Not added: a rate limit, an audit row or a log line for sign-out. None exist today, and the change does not need them.
 
-2. **`GET /auth/logout` answers `405`.** The answer is `{"error":"method_not_allowed"}` with `Allow: POST` and no `Set-Cookie`. Fastify answers `HEAD` from the `GET` route, so `HEAD` gives the same `405`. Why `405` and not a redirect to `/` without signing out:
-   - A redirect looks like a sign-out that silently did not happen, and it hides any caller that still uses GET.
-   - A `405` is honest and easy to test.
-   - The only caller that still sends GET is a tab running the app from before the update. `index.html` is served `no-cache`, so a reload loads the new app.
-
-   The body and the `Allow` header match the API's own `405`. Other methods (`PUT`, `DELETE`, ...) stay unregistered, as today (Fastify's `404`).
+2. **The `GET /auth/logout` route is removed.** The owner decided this on approval of #491: there are no real users yet, so no old caller needs a softer answer. Only `app.post("/auth/logout")` stays registered. `GET` and `HEAD` then reach the app's ordinary not-found handler (`app.ts`, `setNotFoundHandler`): `404` `{"error":"not_found"}`, with no `Set-Cookie` and no special handler.
+   - Fastify does not answer `405` on its own for a path that has another method, and `HEAD` exists only for a registered `GET`.
+   - Other methods (`PUT`, `DELETE`, ...) give the same `404`, as today.
+   - Why not a redirect to `/`: it would look like a sign-out that silently did not happen.
+   - Why not a `405`: it would be a handler kept only for callers that do not exist.
 
 3. **The app signs out with `fetch`, not a form.** `api.ts` gets `signOut()`. It calls `fetch("/auth/logout", { method: "POST", headers: { "x-paneloom-csrf": csrf }, redirect: "manual", credentials: "same-origin" })` with the in-memory value and no body, then forgets the value. Then the caller runs `window.location.assign("/")`. `redirect: "manual"` stops `fetch` from loading `/` in the background; the browser still applies the `Set-Cookie` of the `302`. Whatever the answer, including a network failure, the app then loads `/`. That load shows the sign-in screen when the session was cleared, or the app again when it was not. The answer to a refused sign-out is never shown as a page.
 
@@ -56,12 +55,19 @@ Written on `main` (0f49cf81) from the code as it is.
 
    `api.session()` keeps the value from that answer, as it does from a `200`. `App.tsx` passes the same sign-out to `NoAccess` as the account menu uses.
 
-5. **No RP-initiated logout, as today.** The service never reads `end_session_endpoint` and sends nothing to the provider. Sign-out ends the Paneloom session only. The provider's session stays, so the next "Sign in with <provider>" may go through without a password prompt. That is today's behaviour, and `docs/security.md` already says a session cannot be ended on the server before it expires. Adding provider logout is a feature with its own decisions: `id_token_hint` (the service does not keep the ID token), `post_logout_redirect_uri` and provider support. It is out of scope.
+5. **No RP-initiated logout, as today.** The service never reads `end_session_endpoint` and sends nothing to the provider. Sign-out ends the Paneloom session only. The provider's session stays, so the next "Sign in with <provider>" may go through without a password prompt. That is today's behaviour, and `docs/security.md` already says a session cannot be ended on the server before it expires. See "Not in this change".
 
 6. **No change to the cookie flags.** The session cookie stays `HttpOnly; SameSite=Lax; Path=/; Max-Age=SESSION_TTL`, plus `Secure` under an `https` `PUBLIC_URL`. The login cookie stays as it is.
    - The fix does not rely on `SameSite`. The old attack needed no cookie, and the new check needs a header no other site can send.
    - `SameSite=Strict` would not have stopped the old attack, and it is not needed against the new one.
    - The cleared cookie keeps the same `Path=/`, `HttpOnly`, `SameSite=Lax` and `Secure`, so the browser replaces the same cookie.
+
+## Not in this change
+
+The owner decided these on approval of #491.
+
+- **No `Sec-Fetch-Site` rule for now.** The CSRF header is enough while the service has no CORS: no other site can send it. A second rule would also differ from the API's. Revisit if CORS support or embedding the app on other sites appears, and then for the API and sign-out together.
+- **Sign-out at the provider (RP-initiated logout) comes later as its own change.** It will be an opt-in setting, off by default. That change decides `id_token_hint` (the service does not keep the ID token today), `post_logout_redirect_uri` and what happens with providers that have no `end_session_endpoint`.
 
 ## Tests that expect the old behaviour
 
@@ -83,6 +89,6 @@ The tester's (left to the tester, group 5):
 
 | Risk | Answer |
 | --- | --- |
-| A tab with the old app sends GET and shows the `405` JSON | Once per open tab, after the update; a reload fixes it. Accepted for a security fix |
+| A tab with the old app sends GET and shows the `404` JSON | There are no real users yet; a reload loads the new app |
 | Two tabs: the person signs in again in tab B, then signs out in tab A with the old CSRF value | Tab A's value belongs to the old `sid`: `403`, nothing cleared. Tab A then loads `/`, gets the new value, and its next sign-out works. Accepted |
 | `fetch` with `redirect: "manual"` and the `Set-Cookie` of the `302` | Browsers store cookies from a redirect answer in this mode. The tester's browser test proves the end state: the next load shows the sign-in screen |

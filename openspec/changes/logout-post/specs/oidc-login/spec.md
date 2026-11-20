@@ -41,7 +41,7 @@ In `oidc` mode, `POST /auth/logout` SHALL sign out only when all of these hold:
 
 This is the same rule the API applies to a change from a cookie session, and the service SHALL use one implementation of it for both. A sign-out SHALL answer `302` with `Location: /` and clear the session cookie with `Set-Cookie: paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax`, plus `; Secure` under an `https` `PUBLIC_URL`. Any other `POST` SHALL answer `403` `{"error":"csrf"}`. That includes a request with no cookie, a cookie the service does not accept, no header, a wrong value, or another `Origin`. A refused `POST` SHALL send no `Set-Cookie` header, and the session SHALL keep working.
 
-`GET /auth/logout` and `HEAD /auth/logout` SHALL NOT sign out. They SHALL answer `405` with `Allow: POST`, no `Set-Cookie`, and for `GET` the body `{"error":"method_not_allowed"}`, whatever cookie or header they carry. Sign-out SHALL NOT call the provider: there is no RP-initiated logout, and the provider's own session is not ended. In `token` mode `/auth/logout` SHALL answer `404` to `GET` and to `POST`.
+`GET /auth/logout` and `HEAD /auth/logout` SHALL NOT sign out. There SHALL be no `GET` route for `/auth/logout`. They SHALL get the server's ordinary `404` (for `GET` the body `{"error":"not_found"}`) with no `Set-Cookie`, whatever cookie or header they carry. Sign-out SHALL NOT call the provider: there is no RP-initiated logout, and the provider's own session is not ended. In `token` mode `/auth/logout` SHALL answer `404` to `GET` and to `POST`.
 
 #### Scenario: A proper POST signs out
 
@@ -53,7 +53,7 @@ This is the same rule the API applies to a change from a cookie session, and the
 
 - **GIVEN** a signed-in session cookie
 - **WHEN** `GET /auth/logout` (and `HEAD /auth/logout`) is sent with the cookie, with and without `x-paneloom-csrf: <csrf>`
-- **THEN** each answer is `405` with `Allow: POST` and no `Set-Cookie` header, and `GET /api/v1/session` with the same cookie still answers `200`
+- **THEN** each answer is `404` (for `GET` the body `{"error":"not_found"}`) with no `Set-Cookie` header, and `GET /api/v1/session` with the same cookie still answers `200`
 
 #### Scenario: POST without the CSRF value does not sign out
 
