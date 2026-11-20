@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AlertBell, AlertItem, AlertRow, AlertsPanel, BellIcon, Button, DayPicker, Dialog, DialogBody, DialogFooter, Disclosure, EmptyState, JobState, JobTable, MailIcon, Menu, MenuItem,
   PauseIcon, PlayIcon, RECIPIENT_MESSAGES, RecipientsField, ReportRow, SendIcon, TokenValue, sendsToWords, WebhookIcon, WebhookRow, WidgetShell, addRecipients, isPlainAddress, toggleDay,
@@ -24,10 +24,32 @@ describe("job icons", () => {
 });
 
 describe("JobState", () => {
-  it.each([["ok", "OK"], ["triggered", "Triggered"], ["error", "Error"], ["paused", "Paused"]] as const)("%s shows the word %s and hides the dot", (state, word) => {
+  it.each([["ok", "OK"], ["triggered", "Triggered"], ["error", "Error"], ["paused", "Paused"]] as const)("%s shows the word %s and hides its mark", (state, word) => {
     const { container } = render(<JobState state={state} />);
     expect(container.textContent).toBe(word);
-    expect(container.querySelector(".pl-job-state__dot")!.getAttribute("aria-hidden")).toBe("true");
+    const mark = container.querySelector(".pl-job-state__dot, svg")!;
+    expect(mark.getAttribute("aria-hidden")).toBe("true");
+  });
+  it("triggered is a 12 px triangle-alert and error a 12 px circle-alert, with no dot", () => {
+    for (const [state, name] of [["triggered", "triangle-alert"], ["error", "circle-alert"]] as const) {
+      const { container, unmount } = render(<JobState state={state} />);
+      const icon = container.querySelector("svg")!;
+      expect(icon.getAttribute("class")).toContain(`lucide-${name}`);
+      expect(icon.getAttribute("width")).toBe("12");
+      expect(container.querySelector(".pl-job-state__dot")).toBeNull();
+      unmount();
+    }
+    const css = readStyle("alerts.css");
+    expect(css).toMatch(/\.pl-job-state--triggered \.pl-icon \{ color: var\(--data-semantic-threshold\); \}/);
+    expect(css).toMatch(/\.pl-job-state--error \.pl-icon \{ color: var\(--color-status-error\); \}/);
+  });
+  it("ok and paused keep their dots and hold no icon", () => {
+    for (const state of ["ok", "paused"] as const) {
+      const { container, unmount } = render(<JobState state={state} />);
+      expect(container.querySelector(".pl-job-state__dot")).not.toBeNull();
+      expect(container.querySelector("svg")).toBeNull();
+      unmount();
+    }
   });
 });
 
@@ -140,6 +162,27 @@ describe("RecipientsField", () => {
     expect(chips()).toEqual([]);
   });
 
+  it("a screen reader hears the selection, the removal, and nothing when the selection ends", async () => {
+    render(<Recipients start={["anna@shop.example", "ops@shop.example"]} />);
+    const status = screen.getByRole("status");
+    expect(status.getAttribute("aria-live")).toBe("polite");
+    expect(status.className).toBe("pl-recipients__status");
+    expect(status.textContent).toBe("");
+    await userEvent.click(screen.getByRole("textbox", { name: "Email" }));
+    await userEvent.keyboard("{Backspace}");
+    expect(status.textContent).toBe("Press Backspace again to remove ops@shop.example.");
+    expect(chips()).toEqual(["anna@shop.example", "ops@shop.example"]);
+    await userEvent.keyboard("{Backspace}");
+    expect(chips()).toEqual(["anna@shop.example"]);
+    expect(status.textContent).toBe("ops@shop.example removed.");
+    await userEvent.keyboard("{Backspace}");
+    expect(status.textContent).toBe("Press Backspace again to remove anna@shop.example.");
+    await userEvent.keyboard("x");
+    expect(status.textContent).toBe("");
+    expect(document.querySelector(".pl-rchip")!.hasAttribute("data-selected")).toBe(false);
+    expect(status.closest(".pl-field")?.querySelector(".pl-field__line")).not.toBe(status);
+  });
+
   it("space adds a chip, and a remove button is named after its address", async () => {
     render(<Recipients />);
     await userEvent.type(screen.getByRole("textbox", { name: "Email" }), "a@example.test b@example.test ");
@@ -244,6 +287,23 @@ describe("the list rows", () => {
     expect([[1, 0], [2, 0], [0, 1], [0, 2], [2, 1]].map(([emails, webhooks]) => sendsToWords({ emails: emails!, webhooks: webhooks! }))).toEqual(["1 address", "2 addresses", "1 webhook", "2 webhooks", "2 addresses and 1 webhook"]);
   });
 
+  it("a muted second line is drawn in text-muted; ReportRow's Next takes two lines", () => {
+    render(
+      <JobTable label="Alerts" header={<AlertRow header />}>
+        <AlertRow state="triggered" name="n" context="c" href="#" condition="x" lastValue={{ primary: "4.2%", secondary: "Not sent: quiet time", muted: true }} checks="Every hour" sendsTo={{ emails: 1, webhooks: 0 }} />
+      </JobTable>,
+    );
+    expect(screen.getByText("Not sent: quiet time").className).toContain("pl-jobs__secondary--muted");
+    expect(readStyle("alerts.css")).toMatch(/\.pl-jobs__secondary--muted \{ color: var\(--color-text-muted\); \}/);
+    cleanup();
+    render(
+      <JobTable label="Reports" header={<ReportRow header />}>
+        <ReportRow state="paused" name="r" context="c" schedule={{ primary: "Every day at 07:00" }} lastSent={{ primary: "—" }} next={{ primary: "—", secondary: "Creator's token revoked", muted: true }} sendsTo={{ emails: 1, webhooks: 0 }} />
+      </JobTable>,
+    );
+    expect(screen.getByText("Creator's token revoked").className).toContain("pl-jobs__secondary--muted");
+  });
+
   it("a row with two addresses and one destination is named '2 addresses and 1 webhook'", () => {
     render(<JobTable label="Alerts" header={<AlertRow header />}><AlertRow state="ok" name="n" context="c" href="#" condition="x" lastValue={{ primary: "1" }} checks="Every 1 day" sendsTo={{ emails: 2, webhooks: 1 }} /></JobTable>);
     const cell = document.querySelector(".pl-jobs__sends")!;
@@ -324,10 +384,64 @@ describe("Dialog types report, webhook and webhook-secret", () => {
     expect(screen.getByRole("dialog", { name: "Add webhook" }).className).toBe("pl-dialog");
   });
 
-  it("the report body scrolls between header and footer (dialog.css)", () => {
+  it("every dialog's body scrolls between header and footer; the box never scrolls (dialog.css)", () => {
     const css = readStyle("dialog.css");
-    expect(css).toMatch(/\.pl-dialog\[data-type="report"\] \{ overflow: hidden; \}/);
+    expect(css).not.toMatch(/data-type="report"\]/);
+    expect(css).toMatch(/\.pl-dialog \{[^}]*overflow: hidden;/);
+    expect(css).not.toMatch(/\.pl-dialog \{[^}]*overflow: auto/);
+    expect(css).toMatch(/\.pl-dialog > form \{[^}]*flex: 1 1 auto; min-height: 0;/);
     expect(css).toMatch(/\.pl-dialog__body \{[^}]*overflow-y: auto/);
+  });
+
+  it("a 1 px border-default line above the footer while the body scrolls (data-overflow)", () => {
+    const css = readStyle("dialog.css");
+    expect(css).toContain('.pl-dialog__body[data-overflow="true"] ~ .pl-dialog__footer { border-top: 1px solid var(--color-border-default); padding-top: var(--space-4); }');
+  });
+
+  describe("DialogBody data-overflow", () => {
+    let callbacks: (() => void)[] = [];
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      callbacks = [];
+    });
+    const stub = () => {
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(cb: () => void) {
+            callbacks.push(cb);
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+    };
+    const heights = (scroll: number, client: number) => {
+      Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => scroll });
+      Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => client });
+    };
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollHeight");
+      Reflect.deleteProperty(HTMLElement.prototype, "clientHeight");
+    });
+
+    it("follows scrollHeight against clientHeight", () => {
+      stub();
+      heights(300, 200);
+      const { container } = render(<DialogBody><p>x</p></DialogBody>);
+      const body = container.querySelector(".pl-dialog__body")!;
+      expect(body.getAttribute("data-overflow")).toBe("true");
+      heights(100, 200);
+      act(() => callbacks.forEach((cb) => cb()));
+      expect(body.hasAttribute("data-overflow")).toBe(false);
+    });
+
+    it("never sets it without ResizeObserver", () => {
+      vi.stubGlobal("ResizeObserver", undefined);
+      heights(300, 200);
+      const { container } = render(<DialogBody><p>x</p></DialogBody>);
+      expect(container.querySelector(".pl-dialog__body")!.hasAttribute("data-overflow")).toBe(false);
+    });
   });
 });
 

@@ -108,6 +108,19 @@ describe("the alert view", () => {
     await sql("UPDATE jobs SET failures = 0, state = 'ok', last_error_class = NULL WHERE id = $1", [kpiAlert]);
   });
 
+  it("has heldByQuietTime as a boolean on every alert, true only for a triggered alert whose trigger was held, and it cannot be written", async () => {
+    const list = (await adm("GET", `/api/v1/alerts?dashboardId=${open}`)).body.alerts as any[];
+    expect(list.every((a) => a.heldByQuietTime === false)).toBe(true);
+    await sql("UPDATE jobs SET state = 'triggered', state_since = now(), notified_trigger = false, last_notice_at = NULL WHERE id = $1", [kpiAlert]);
+    expect((await as(E)("GET", `/api/v1/alerts/${kpiAlert}`)).body.heldByQuietTime).toBe(true);
+    await sql("UPDATE jobs SET last_notice_at = now() + interval '1 minute' WHERE id = $1", [kpiAlert]); // a reminder went out
+    expect((await as(E)("GET", `/api/v1/alerts/${kpiAlert}`)).body.heldByQuietTime).toBe(false);
+    await sql("UPDATE jobs SET state = 'ok', state_since = now(), notified_trigger = false, last_notice_at = NULL WHERE id = $1", [kpiAlert]);
+    const bad = await adm("PATCH", `/api/v1/alerts/${kpiAlert}`, { heldByQuietTime: false });
+    expect(bad.status).toBe(400);
+    expect(bad.body.issues.map((i: any) => i.path)).toContain("/heldByQuietTime");
+  });
+
   it("widget is null once the card is deleted from the dashboard's current version", async () => {
     const put = await adm("PUT", `/api/v1/dashboards/${open}`, { baseVersion: 1, dashboard: { ...doc, widgets: D.widgets } });
     expect(put.status, JSON.stringify(put.body)).toBe(200);

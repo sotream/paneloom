@@ -16,7 +16,12 @@
 .pl-th__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-th__sort { width: var(--size-icon); height: var(--size-icon); }
 
-.pl-td { box-sizing: border-box; height: 32px; padding: 0 var(--space-2); border-bottom: 1px solid var(--color-border-default); color: var(--color-text-default); overflow: hidden; }
+.pl-td { box-sizing: border-box; height: 32px; padding: 0 var(--space-2); border-bottom: 1px solid var(--color-border-default); color: var(--color-text-default); overflow: hidden; transition: background-color var(--motion-duration-hover) var(--motion-ease-standard); }
+@media (hover: hover) {
+  .pl-table__table tbody tr:hover > .pl-td { background: var(--color-surface-sunken); }
+  .pl-table__table tbody tr:hover > .pl-td:first-child { border-top-left-radius: var(--radius-control); border-bottom-left-radius: var(--radius-control); }
+  .pl-table__table tbody tr:hover > .pl-td:last-child { border-top-right-radius: var(--radius-control); border-bottom-right-radius: var(--radius-control); }
+}
 .pl-td__inner { display: flex; align-items: center; gap: var(--space-1); min-width: 0; height: 100%; justify-content: flex-start; }
 .pl-td--number .pl-td__inner, .pl-td--threshold .pl-td__inner, .pl-td--missing .pl-td__inner, .pl-td--delta .pl-td__inner { justify-content: flex-end; }
 .pl-td__inner .pl-tooltip-anchor { flex: 0 1 auto; min-width: 0; max-width: 100%; }

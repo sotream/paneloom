@@ -87,6 +87,12 @@ export function RecipientsField({ label = "Email", value, onChange, allowedDomai
   const [draft, setDraft] = useState("");
   const [selected, setSelected] = useState(false);
   const [overflow, setOverflow] = useState(false);
+  // what the polite live region says: the first Backspace selects the last chip, the second removes it
+  const [announce, setAnnounce] = useState("");
+  const endSelection = () => {
+    setSelected(false);
+    setAnnounce("");
+  };
 
   const problems = value.map((a) => recipientProblem(a, allowedDomains));
   const message =
@@ -109,11 +115,17 @@ export function RecipientsField({ label = "Email", value, onChange, allowedDomai
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Backspace" && draft === "" && value.length > 0) {
       e.preventDefault();
-      if (selected) remove(value.length - 1);
-      else setSelected(true);
+      const last = value[value.length - 1] as string;
+      if (selected) {
+        remove(value.length - 1);
+        setAnnounce(`${last} removed.`);
+      } else {
+        setSelected(true);
+        setAnnounce(`Press Backspace again to remove ${last}.`);
+      }
       return;
     }
-    setSelected(false);
+    endSelection();
     if (e.key === "Enter" || e.key === "," || e.key === " ") {
       if (e.key !== "Enter" || draft.trim() !== "") e.preventDefault();
       commit(draft);
@@ -145,16 +157,19 @@ export function RecipientsField({ label = "Email", value, onChange, allowedDomai
             placeholder="Add email address"
             value={draft}
             onChange={(e) => {
-              setSelected(false);
+              endSelection();
               setDraft(e.target.value);
             }}
             onKeyDown={onKeyDown}
             onPaste={onPaste}
             onBlur={() => {
-              setSelected(false);
+              endSelection();
               commit(draft);
             }}
           />
+          <span className="pl-recipients__status" role="status" aria-live="polite">
+            {announce}
+          </span>
         </div>
       )}
     </FormField>

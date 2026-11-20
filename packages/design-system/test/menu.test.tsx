@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Menu, MenuDivider, MenuItem, PencilIcon, TrashIcon } from "../src/index.js";
 import { declarations, readStyle } from "./helpers.js";
 
@@ -172,5 +172,36 @@ describe("danger item and divider styles", () => {
     expect(motion).toMatch(/\.pl-menu__popover\[data-state="closed"\][^{]*\{ pointer-events: none; animation: pl-out-fade var\(--motion-duration-fast\)/);
     const reduced = motion.slice(motion.indexOf("@media (prefers-reduced-motion: reduce)"));
     expect(reduced).toMatch(/\.pl-menu__popover\[data-state="open"\][^{]*\{ animation: pl-in-fade var\(--motion-duration-fast\)/);
+  });
+});
+
+describe("Menu in the top layer (alerts-review-448)", () => {
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "showPopover");
+  });
+
+  it("the popover is popover=manual and, with showPopover available, it is shown once and placed fixed below the trigger", async () => {
+    const show = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, "showPopover", { configurable: true, value: show });
+    const { user, button } = setup();
+    button.getBoundingClientRect = () => ({ left: 100, top: 20, right: 128, bottom: 48, width: 28, height: 28, x: 100, y: 20, toJSON: () => ({}) });
+    await user.click(button);
+    const pop = document.querySelector<HTMLElement>(".pl-menu__popover")!;
+    expect(pop.getAttribute("popover")).toBe("manual");
+    expect(show).toHaveBeenCalledTimes(1);
+  });
+
+  it("without the Popover API the menu shows as before, in the page, and keyboard and Escape work", async () => {
+    const { user, button } = setup();
+    await user.click(button);
+    expect(document.querySelector(".pl-menu__popover")!.hasAttribute("popover")).toBe(false);
+    expect(screen.getByRole("menuitem", { name: "Rename" })).toBe(document.activeElement);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("menu.css resets the [popover] styles", () => {
+    expect(readStyle("menu.css")).toMatch(/\.pl-menu__popover\[popover\] \{ margin: 0; padding: 0; overflow: visible;/);
   });
 });

@@ -4,7 +4,7 @@ import { D, fakeApi, renderApp, SRC } from "./helpers.js";
 import { RUN, viewport } from "./canvas-helpers.js";
 import { ApiError } from "../src/api.js";
 import {
-  DISABLED_REASONS, ERROR_CLASSES, bellOf, canResume, checkOptions, conditionText, jobNotice, lastSentCell, lastValueCell, retryText, rowResult, runNowText, scheduleText, serverErrors, testResultLines,
+  DISABLED_REASONS, ERROR_CLASSES, bellOf, canResume, checkOptions, checksText, nextCell, conditionText, jobNotice, lastSentCell, lastValueCell, retryText, rowResult, runNowText, scheduleText, serverErrors, testResultLines,
   toStored, toTyped, usedByText,
 } from "../src/job-texts.js";
 
@@ -83,6 +83,28 @@ describe("job-texts", () => {
     expect(lastValueCell(alert({ enabled: false, disabledReason: "manual" }) as never, d, 0)).toEqual({ primary: "—" });
   });
 
+  it("Last value: a triggered alert held by the quiet time says so in muted; a sent one says since", () => {
+    const d = undefined;
+    const t = { state: "triggered", lastValue: 0.042, stateSince: "2026-11-20T09:12:00Z" };
+    expect(lastValueCell(alert({ ...t, heldByQuietTime: true }) as never, d, Date.parse("2026-11-20T09:30:00Z"))).toEqual({ primary: "0.04", secondary: "Not sent: quiet time", muted: true });
+    const sent = lastValueCell(alert({ ...t, heldByQuietTime: false }) as never, d, Date.parse("2026-11-20T09:30:00Z"));
+    expect(sent.secondary).toMatch(/^since /);
+    expect(sent.muted).toBeUndefined();
+    expect(lastValueCell(alert({ state: "ok", lastValue: 1, heldByQuietTime: false }) as never, d, 0).muted).toBeUndefined();
+  });
+
+  it("Checks in words", () => {
+    expect([5, 15, 60, 90, 120, 360, 1440].map(checksText)).toEqual(["Every 5 min", "Every 15 min", "Every hour", "Every 90 min", "Every 2 hours", "Every 6 hours", "Every day"]);
+  });
+
+  it("a report's Next: the date, or a paused report's reason below in muted, nothing below for a manual pause", () => {
+    const base = { enabled: true, nextRunAt: "2026-11-21T07:00:00Z", timezone: "UTC", disabledReason: null } as const;
+    expect(typeof nextCell(base, Date.parse("2026-11-20T10:00:00Z"))).toBe("string");
+    expect(nextCell({ ...base, nextRunAt: null }, 0)).toBe("—");
+    expect(nextCell({ ...base, enabled: false, disabledReason: "creator_token_revoked" }, 0)).toEqual({ primary: "—", secondary: "Creator's token revoked", muted: true });
+    expect(nextCell({ ...base, enabled: false, disabledReason: "manual" }, 0)).toBe("—");
+  });
+
   it("Run now and Send test words; a row's result", () => {
     const ok = (conditionMet: boolean) => ({ status: "ok", formatted: "5,120", conditionMet });
     expect(runNowText("Revenue", ok(false), "error")).toEqual({ tone: "info", text: "Revenue is 5,120. The condition isn't met. Nothing was sent: this was a dry run.", row: "the condition isn't met. Nothing was sent: this was a dry run." });
@@ -99,7 +121,12 @@ describe("job-texts", () => {
       lines: ["Test sent to 1 of 3 destinations.", "anna@shop.example — Sent", "ops@shop.example — Blocked: this server doesn't send to shop.example", "Ops channel — Failed: the receiver had an error"],
     });
     expect(testResultLines([r("email", "blocked", "channel_unavailable")], ["a@x.test"], [])).toEqual({ tone: "error", lines: ["Test not sent.", "a@x.test — Not sent: email is off on this server"] });
-    expect(testResultLines([r("webhook", "blocked", "address_blocked")], [], ["Ops"], "hooks.example.test").lines[1]).toBe("Ops — Blocked: Only these hosts are allowed on this server: hooks.example.test.");
+    // the rule is in `reason` (the class of a blocked webhook is "blocked"); without a reason, or with one not in the table, the host text is the fallback
+    const why = (reason: string) => ({ ...r("webhook", "blocked", "blocked"), reason });
+    expect(testResultLines([why("address_blocked")], [], ["Ops channel"], "hooks.example.test").lines).toEqual(["Test not sent.", "Ops channel — Blocked: This address points to a private or blocked network."]);
+    expect(testResultLines([why("body_too_large")], [], ["Ops channel"]).lines[1]).toBe("Ops channel — Blocked: The message is too large to send to this webhook.");
+    expect(testResultLines([r("webhook", "blocked", "blocked")], [], ["Ops"], "hooks.example.test").lines[1]).toBe("Ops — Blocked: Only these hosts are allowed on this server: hooks.example.test.");
+    expect(testResultLines([why("something_new")], [], ["Ops"], "hooks.example.test").lines[1]).toBe("Ops — Blocked: Only these hosts are allowed on this server: hooks.example.test.");
     expect(testResultLines([r("webhook", "blocked", "limit"), r("webhook", "blocked", "destination_gone")], [], ["A", "B"]).lines.slice(1)).toEqual(["A — Not sent: too many requests right now", "B — Not sent: this webhook was deleted"]);
   });
 

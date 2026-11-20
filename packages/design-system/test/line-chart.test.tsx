@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChartTooltip, LegendItem, LineChart, type LineChartProps, type LineSeriesData } from "../src/index.js";
 import { readStyle } from "./helpers.js";
 
@@ -137,9 +137,13 @@ describe("tooltip and crosshair", () => {
     el.getBoundingClientRect = () => ({ left: 0, top: 0, right: 568, bottom: 216, width: 568, height: 216, x: 0, y: 0, toJSON: () => ({}) });
     fireEvent.pointerMove(el, { clientX: 40 + 52.8 * 2 + 3, clientY: 50 });
     expect(screen.getByTestId("chart-tooltip").textContent).toContain("Week of 26 Jan");
-    expect(container.querySelector("circle")).toBeNull(); // no hover dot
+    expect(container.querySelectorAll("circle.pl-lc__point")).toHaveLength(1); // the point on the line
+    vi.useFakeTimers();
     fireEvent.pointerLeave(el);
+    expect(screen.getByTestId("chart-tooltip")).toBeTruthy(); // 100 ms wait (nothing animates here, so it then goes at once)
+    act(() => void vi.advanceTimersByTime(100));
     expect(screen.queryByTestId("chart-tooltip")).toBeNull();
+    vi.useRealTimers();
   });
   it("blur hides it", () => {
     render(<LineChart {...props()} />);
@@ -306,5 +310,119 @@ describe("note and parts", () => {
     expect(css).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     expect(css).not.toMatch(/\brgba?\(/);
     expect(css).not.toMatch(/\bopacity\s*:/);
+  });
+});
+
+describe("tooltip motion", () => {
+  const rect = { left: 0, top: 0, right: 568, bottom: 216, width: 568, height: 216, x: 0, y: 0, toJSON: () => ({}) };
+  const moveTo = (el: HTMLElement, i: number) => {
+    el.getBoundingClientRect = () => rect;
+    fireEvent.pointerMove(el, { clientX: 40 + 52.8 * i, clientY: 50 });
+  };
+  /** jsdom has no stylesheet: say that the card has an animation attached, as it has in the browser. */
+  const withAnimations = () => {
+    const real = window.getComputedStyle.bind(window);
+    vi.spyOn(window, "getComputedStyle").mockImplementation((el, pseudo) => {
+      const style = real(el, pseudo);
+      return new Proxy(style, { get: (t, k) => (k === "animationName" ? "pl-out-fade" : typeof Reflect.get(t, k, t) === "function" ? (Reflect.get(t, k, t) as () => unknown).bind(t) : Reflect.get(t, k, t)) });
+    });
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("draws a point on each line at the active index, above the series: r 5, a 2 px surface-default ring", () => {
+    const { container } = render(<LineChart {...props({ series: [make("LinkedIn", 10), make("Website", 5)], labels: "legend" })} />);
+    moveTo(plot(), 8);
+    const dots = [...container.querySelectorAll<SVGCircleElement>("circle.pl-lc__point")];
+    expect(dots).toHaveLength(2);
+    expect(new Set(dots.map((d) => d.getAttribute("cx"))).size).toBe(1);
+    expect(dots.every((d) => d.getAttribute("r") === "5")).toBe(true);
+    expect(dots.map((d) => d.style.getPropertyValue("--pl-series"))).toEqual(["var(--data-series-1)", "var(--data-series-2)"]);
+    expect(container.querySelector(".pl-lc__point")!.compareDocumentPosition(container.querySelector(".pl-lc__series")!) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(css).toMatch(/\.pl-lc__point \{ fill: var\(--pl-series\); stroke: var\(--color-surface-default\); stroke-width: 2; \}/);
+  });
+
+  it("the card is placed by transform and the crosshair drawn at x 0 and moved by translateX", () => {
+    const { container } = render(<LineChart {...props()} />);
+    moveTo(plot(), 3);
+    expect(container.querySelector<HTMLElement>(".pl-lc__card")!.style.transform).toMatch(/^translate\(/);
+    const line = screen.getByTestId("chart-crosshair");
+    expect(line.getAttribute("x1")).toBe("0");
+    expect((line as unknown as SVGElement).style.transform).toMatch(/^translateX\(/);
+  });
+
+  it("the CSS: transform transitions over fast/standard, the first fade base/enter, the leaving fade fast/exit, no travel under reduced motion", () => {
+    expect(css).toMatch(/\.pl-lc__card \{[^}]*transition: transform var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
+    expect(css).toMatch(/\.pl-lc__crosshair \{[^}]*transition: transform var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
+    expect(css).toMatch(/\.pl-lc__card \{[^}]*animation: pl-in-fade var\(--motion-duration-base\) var\(--motion-ease-enter\)/);
+    expect(css).toMatch(/\.pl-lc__card\[data-flip\] \{ transition: none; \}/);
+    expect(css).toMatch(/data-leaving\] \.pl-lc__hover \{ animation: pl-out-fade var\(--motion-duration-fast\) var\(--motion-ease-exit\) forwards; \}/);
+    const reduced = /@media \(prefers-reduced-motion: reduce\) \{([^@]*)\}/.exec(css)?.[1] ?? "";
+    expect(reduced).toMatch(/animation-duration: var\(--motion-duration-fast\)/);
+    expect(reduced).toMatch(/\.pl-lc__card, \.pl-lc__crosshair \{ transition: none; \}/);
+  });
+
+  it("a change of side turns the card's transition off for that render", () => {
+    const { container } = render(<LineChart {...props()} />);
+    moveTo(plot(), 1);
+    const card = () => container.querySelector<HTMLElement>(".pl-lc__card")!;
+    expect(card().dataset["flip"]).toBeUndefined();
+    moveTo(plot(), 2);
+    expect(card().dataset["flip"]).toBeUndefined();
+    moveTo(plot(), 10);
+    expect(card().dataset["flip"]).toBe("true");
+  });
+
+  it("leaving: still shown at 50 ms, fading from 100 ms, cleared at the end of the fade", () => {
+    vi.useFakeTimers();
+    withAnimations();
+    render(<LineChart {...props()} />);
+    moveTo(plot(), 3);
+    fireEvent.pointerLeave(plot());
+    act(() => void vi.advanceTimersByTime(50));
+    expect(plot().dataset["leaving"]).toBeUndefined();
+    expect(screen.getByTestId("chart-tooltip")).toBeTruthy();
+    act(() => void vi.advanceTimersByTime(50));
+    expect(plot().dataset["leaving"]).toBe("true");
+    expect(screen.getByTestId("chart-tooltip")).toBeTruthy();
+    // React listens to the prefixed name in jsdom and to `animationend` in a browser: send both
+    for (const type of ["animationend", "webkitAnimationEnd"]) {
+      const end = new Event(type, { bubbles: true });
+      Object.defineProperty(end, "animationName", { value: "pl-out-fade" });
+      fireEvent(plot(), end);
+    }
+    expect(screen.queryByTestId("chart-tooltip")).toBeNull();
+    expect(plot().dataset["leaving"]).toBeUndefined();
+  });
+
+  it("a move at 50 ms cancels the leaving", () => {
+    vi.useFakeTimers();
+    withAnimations();
+    render(<LineChart {...props()} />);
+    moveTo(plot(), 3);
+    fireEvent.pointerLeave(plot());
+    act(() => void vi.advanceTimersByTime(50));
+    moveTo(plot(), 4);
+    act(() => void vi.advanceTimersByTime(200));
+    expect(plot().dataset["leaving"]).toBeUndefined();
+    expect(screen.getByTestId("chart-tooltip")).toBeTruthy();
+  });
+
+  it("Escape starts the fade at once; where nothing animates the tooltip goes at once", () => {
+    vi.useFakeTimers();
+    withAnimations();
+    const { unmount } = render(<LineChart {...props()} />);
+    fireEvent.focus(plot());
+    fireEvent.keyDown(plot(), { key: "Escape" });
+    expect(plot().dataset["leaving"]).toBe("true");
+    unmount();
+    vi.restoreAllMocks();
+    render(<LineChart {...props()} />);
+    moveTo(plot(), 3);
+    fireEvent.pointerLeave(plot());
+    act(() => void vi.advanceTimersByTime(100));
+    expect(screen.queryByTestId("chart-tooltip")).toBeNull();
   });
 });

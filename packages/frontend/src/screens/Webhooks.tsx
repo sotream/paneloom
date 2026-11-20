@@ -5,7 +5,7 @@ import { useCan, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { DELETE_WEBHOOK, IN_USE_LEAD, IN_USE_TITLE, ROTATED_TITLE, hostText, oldSecretLine, refusalText, rowResult, secretText, serverErrors, testResultLines, usedByText, webhooksOff } from "../job-texts.js";
 import type { JobsSettings } from "../types.js";
-import { Button, ConfirmDelete, Dialog, DialogFooter, Menu, MenuDivider, MenuItem, Notice, Skeleton, TokenValue } from "../ui/index.js";
+import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, Menu, MenuDivider, MenuItem, Notice, Skeleton, TokenValue } from "../ui/index.js";
 import { RowResult, named, type RowNote } from "./Alerts.js";
 
 type Secret = { title: string; secret: string; name: string; host: string; until?: string | null };
@@ -34,7 +34,7 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
     try {
       const r = await api.testWebhook(w.id);
       // one channel: the rule of a job's test, its class the blocked rule (`reason`) where there is one
-      const t = testResultLines([{ channel: "webhook", target: w.id, status: r.status, class: r.reason ?? r.class }], [], [w.name], hosts);
+      const t = testResultLines([{ channel: "webhook", target: w.id, status: r.status, class: r.class, ...(r.reason !== undefined && { reason: r.reason }) }], [], [w.name], hosts);
       setNote({ tone: t.tone, lines: named(w.name, t.lines) });
     } catch (e) {
       fail(w, e);
@@ -131,18 +131,20 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
       {secret && <SecretDialog s={secret} onDone={() => setSecret(undefined)} />}
       {inUse && (
         <Dialog type="danger" title={IN_USE_TITLE(inUse.hook.name)} describedBy="webhook-in-use" onClose={() => setInUse(undefined)}>
-          <div id="webhook-in-use" className="dialog-text">
-            <p>
-              {IN_USE_LEAD}
-              {inUse.names.map((n, i) => (
-                <span key={i}>
-                  {i > 0 && ", "}
-                  <strong>{n}</strong>
-                </span>
-              ))}
-              .
-            </p>
-          </div>
+          <DialogBody>
+            <div id="webhook-in-use" className="dialog-text">
+              <p>
+                {IN_USE_LEAD}
+                {inUse.names.map((n, i) => (
+                  <span key={i}>
+                    {i > 0 && ", "}
+                    <strong>{n}</strong>
+                  </span>
+                ))}
+                .
+              </p>
+            </div>
+          </DialogBody>
           <DialogFooter>
             <Button onClick={() => setInUse(undefined)}>Close</Button>
           </DialogFooter>
@@ -225,17 +227,19 @@ function WebhookForm(p: ({ mode: "add" } | { mode: "rename" | "url"; hook: Webho
           void submit();
         }}
       >
-        {withName && (
-          <FormField label="Name" {...(p.mode === "add" && { help: "Editors see this name when they pick where an alert goes." })} error={errors["name"]}>
-            {(c) => <TextField {...c} {...(p.mode === "rename" && { "data-autofocus": true })} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}
-          </FormField>
-        )}
-        {withUrl && (
-          <FormField label="URL" help={`HTTPS only, on an allowed host: ${p.hosts}. The URL is stored encrypted and is never shown again.`} error={errors["url"]}>
-            {(c) => <TextField {...c} type="url" autoComplete="off" spellCheck={false} value={url} onChange={(e) => setUrl(e.target.value)} />}
-          </FormField>
-        )}
-        {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+        <DialogBody>
+          {withName && (
+            <FormField label="Name" {...(p.mode === "add" && { help: "Editors see this name when they pick where an alert goes." })} error={errors["name"]}>
+              {(c) => <TextField {...c} {...(p.mode === "rename" && { "data-autofocus": true })} maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />}
+            </FormField>
+          )}
+          {withUrl && (
+            <FormField label="URL" help={`HTTPS only, on an allowed host: ${p.hosts}. The URL is stored encrypted and is never shown again.`} error={errors["url"]}>
+              {(c) => <TextField {...c} type="url" autoComplete="off" spellCheck={false} value={url} onChange={(e) => setUrl(e.target.value)} />}
+            </FormField>
+          )}
+          {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
+        </DialogBody>
         <DialogFooter>
           <Button onClick={p.onClose}>Cancel</Button>
           <Button variant="primary" type="submit" disabled={busy}>
@@ -261,11 +265,13 @@ function SecretDialog({ s, onDone }: { s: Secret; onDone: () => void }) {
   const body = useId();
   return (
     <Dialog type="webhook-secret" title={s.title} describedBy={body}>
-      <div id={body}>
-        <p>Copy the signing secret now. You won’t see it again. Your receiver uses it to check the X-Paneloom-Signature header of every request.</p>
-        {s.until && <p>{oldSecretLine(s.until)}</p>}
-      </div>
-      <TokenValue value={s.secret} copyable meta={`${s.name} · ${s.host}`} />
+      <DialogBody>
+        <div id={body}>
+          <p>Copy the signing secret now. You won’t see it again. Your receiver uses it to check the X-Paneloom-Signature header of every request.</p>
+          {s.until && <p>{oldSecretLine(s.until)}</p>}
+        </div>
+        <TokenValue value={s.secret} copyable meta={`${s.name} · ${s.host}`} />
+      </DialogBody>
       <DialogFooter>
         <Button variant="primary" onClick={onDone}>
           Done

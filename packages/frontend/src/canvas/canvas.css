@@ -11,6 +11,7 @@
 /* The table of a chart takes the widget's height and scrolls inside it: it is out of the flow, so its rows never make the grid row taller. */
 .chart-table, .table-fill { position: relative; flex: 1; width: 100%; height: 100%; min-height: 0; }
 .chart-table > .data-table, .table-fill > .data-table { position: absolute; inset: 0; height: auto; }
+.table-fill > .bar-fill { position: absolute; inset: 0; }
 .edit-tab { display: flex; flex-direction: column; gap: var(--space-4); }
 /* The section titles of the inspector are in the `heading` style (16/24 Geist Medium) of the designer's token export. */
 .edit-tab h3, .query-tab h3 { font-family: var(--typography-heading-font-family); font-size: var(--typography-heading-font-size); font-weight: var(--typography-heading-font-weight); line-height: var(--typography-heading-line-height); letter-spacing: var(--typography-heading-letter-spacing); }

@@ -3,7 +3,12 @@ import { MailIcon, WebhookIcon } from "./icons.js";
 import { JobState, type JobStateKind } from "./JobState.js";
 
 /** A cell of one or two lines: the first in `label` / `text-default`, the second in `label` / `text-subtle`. */
-export type JobCellLines = { primary: ReactNode; secondary?: ReactNode };
+export type JobCellLines = {
+  primary: ReactNode;
+  secondary?: ReactNode;
+  /** Draw the second line in `text-muted` instead of `text-subtle` (a reason, or "Not sent: quiet time"). */
+  muted?: boolean;
+};
 /** The number of email addresses and webhook destinations; a channel with none is left out. */
 export type SendsTo = { emails: number; webhooks: number };
 
@@ -20,7 +25,7 @@ function Lines({ lines }: { lines: JobCellLines }) {
   return (
     <>
       <span className="pl-jobs__primary">{lines.primary}</span>
-      {lines.secondary !== undefined && <span className="pl-jobs__secondary">{lines.secondary}</span>}
+      {lines.secondary !== undefined && <span className={lines.muted ? "pl-jobs__secondary pl-jobs__secondary--muted" : "pl-jobs__secondary"}>{lines.secondary}</span>}
     </>
   );
 }
@@ -157,8 +162,8 @@ export type ReportRowProps =
       schedule: JobCellLines;
       /** "Nov 17, 08:30" over "3 of 3 cards"; "Failed today, 07:00" over "No card could be read"; "—". */
       lastSent: JobCellLines;
-      /** `nextRunAt` in the report's time zone; "—" when paused. */
-      next: string;
+      /** `nextRunAt` in the report's time zone; when paused "—" with the reason below, as the Last value of an alert row. */
+      next: string | JobCellLines;
       sendsTo: SendsTo;
       menu?: ReactNode;
     };
@@ -172,7 +177,7 @@ export function ReportRow(p: ReportRowProps) {
       <NameCell name={p.name} context={p.context} {...(p.onOpen && { onOpen: p.onOpen })} />
       <Td col="schedule"><Lines lines={p.schedule} /></Td>
       <Td col="last-sent"><Lines lines={p.lastSent} /></Td>
-      <Td col="next"><Lines lines={{ primary: p.next }} /></Td>
+      <Td col="next"><Lines lines={typeof p.next === "string" ? { primary: p.next } : p.next} /></Td>
       <SendsToCell sendsTo={p.sendsTo} />
       <MenuCell menu={p.menu} />
     </Row>

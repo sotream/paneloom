@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useId, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type KeyboardEvent, type ReactNode } from "react";
 import { Ellipsis } from "lucide-react";
 import { ChevronDownIcon } from "./icons.js";
 import { usePresence } from "./presence.js";
@@ -28,6 +28,9 @@ export type MenuProps = {
   defaultOpen?: boolean;
 };
 
+/** The browser has the Popover API (a test DOM has not: there the menu stays in the page). */
+const hasPopover = () => typeof HTMLElement !== "undefined" && typeof HTMLElement.prototype.showPopover === "function";
+
 const items = (menu: HTMLElement | null) => [...(menu?.querySelectorAll<HTMLElement>('[role="menuitem"]:not([aria-disabled="true"])') ?? [])];
 
 /**
@@ -52,6 +55,39 @@ export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "en
     setOpen(false);
     if (refocus) button.current?.focus();
   };
+
+  // The open menu is in the browser's top layer (Popover API), so nothing of the page can cover or cut it. The top layer ignores the page's
+  // positioning: it is placed `position: fixed` from the trigger's box (below by space-1, above when it does not fit) and follows scroll and resize.
+  // Where the API is missing (a test DOM) the menu stays in the page, placed by menu.css.
+  useLayoutEffect(() => {
+    const el = presence.ref.current;
+    if (!presence.mounted || !el || typeof el.showPopover !== "function") return;
+    try {
+      if (!el.matches(":popover-open")) el.showPopover();
+    } catch {
+      return;
+    }
+    const place = () => {
+      const t = root.current?.getBoundingClientRect();
+      if (!t) return;
+      const gap = 4; // space-1
+      const { offsetWidth: w, offsetHeight: h } = el;
+      const above = t.bottom + gap + h > window.innerHeight && t.top - gap - h >= 0;
+      el.style.position = "fixed";
+      el.style.margin = "0";
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      el.style.top = `${above ? t.top - gap - h : t.bottom + gap}px`;
+      el.style.left = `${align === "end" ? t.right - w : t.left}px`;
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [presence.mounted, presence.ref, align]);
 
   useEffect(() => {
     if (!open) return;
@@ -144,7 +180,7 @@ export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "en
         </Tooltip>
       )}
       {presence.mounted && (
-        <div ref={presence.ref} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} className={`pl-menu__popover pl-menu__popover--${align}`}>
+        <div ref={presence.ref} {...(hasPopover() && { popover: "manual" })} data-state={presence.state} onAnimationEnd={presence.onAnimationEnd} className={`pl-menu__popover pl-menu__popover--${align}`}>
           {header && <div className="pl-menu__header pl-t-label">{header}</div>}
           <div ref={menu} id={`${uid}-menu`} role="menu" aria-label={label} className="pl-menu__list" onKeyDown={onMenuKey}>
             <Close.Provider value={() => close(true)}>{children}</Close.Provider>
