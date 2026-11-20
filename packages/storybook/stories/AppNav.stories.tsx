@@ -64,6 +64,38 @@ function Moving() {
 /** One 2 px line on the bar's bottom edge moves between the links over the fast duration; with reduced motion it fades out and in again at its new place. Press a link. */
 export const MovingLine: Story = { render: () => <Moving /> };
 
+/** The Alerts item with a count: the badge `space-2` after the label, the name "Alerts, 3 need attention"; at 140 the badge shows "99+". Both themes follow the app's. */
+export const Counts: Story = {
+  render: () => (
+    <Stack>
+      <div style={{ width: "100%" }}>
+        <AppNav
+          logo={<span>Paneloom</span>}
+          links={
+            <>
+              <NavItem href="#/dashboards" selected>Dashboards</NavItem>
+              <NavItem href="#/sources">Sources</NavItem>
+              <NavItem href="#/alerts" count={3} countLabel="3 need attention">Alerts</NavItem>
+            </>
+          }
+        />
+      </div>
+      <div style={{ width: "100%" }}>
+        <AppNav
+          logo={<span>Paneloom</span>}
+          links={
+            <>
+              <NavItem href="#/dashboards">Dashboards</NavItem>
+              <NavItem href="#/sources" selected>Sources</NavItem>
+              <NavItem href="#/alerts" count={140} countLabel="140 need attention">Alerts</NavItem>
+            </>
+          }
+        />
+      </div>
+    </Stack>
+  ),
+};
+
 /** The account control: a 24 px circle on `surface-sunken` with the initial in `control` and `text-muted`, and a chevron-down; named "Account menu", with a tooltip that says the name (Tab to it); the menu keeps the name, the role, "Signed in with an access token", Settings and Sign out. `AccountButton` is a `Menu` underneath: Enter, Space and the arrow keys open it, Escape closes it. */
 export const Account: Story = {
   render: () => (

@@ -1,6 +1,8 @@
 import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { CountBadge } from "./CountBadge.js";
 
-export type TabItem = { id: string; label: string };
+/** `count` and `countLabel` as on `NavItem`: a badge after the label when above 0, and ", <countLabel>" in the tab's name. */
+export type TabItem = { id: string; label: string; count?: number; countLabel?: string };
 export type TabsProps = { label: string; items: TabItem[]; value: string; onChange(id: string): void; children: ReactNode };
 
 /** WAI-ARIA tabs: roving tabindex, ArrowLeft/Right wrap, Home/End, activation on focus. The children are the panel of the selected tab. */
@@ -39,6 +41,8 @@ export function Tabs({ label, items, value: chosen, onChange, children }: TabsPr
             onClick={() => onChange(t.id)}
           >
             {t.label}
+            {(t.count ?? 0) > 0 && <CountBadge count={t.count ?? 0} className="pl-tabs__count" />}
+            {(t.count ?? 0) > 0 && t.countLabel !== undefined && <span className="pl-sr">{`, ${t.countLabel}`}</span>}
           </button>
         ))}
       </div>

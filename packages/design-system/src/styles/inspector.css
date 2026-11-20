@@ -13,6 +13,7 @@
 .pl-tabs__tab[aria-selected="true"] { color: var(--color-text-default); }
 .pl-tabs__tab[aria-selected="true"]::after { background-color: var(--color-accent-fill); }
 .pl-tabs__tab:focus-visible { outline: none; z-index: 1; border-radius: var(--radius-control); box-shadow: var(--pl-ring); }
+.pl-tabs__count { margin-left: var(--space-2); }
 .pl-tabs__panel { flex: 1; min-height: 0; overflow: auto; padding-top: var(--space-4); }
 
 .pl-inspector {

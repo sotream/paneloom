@@ -48,6 +48,7 @@ export { Menu, MenuItem, MenuDivider, type MenuProps, type MenuItemProps } from 
 export { LayoutThumbnail, type LayoutThumbnailProps, type ThumbnailWidget } from "./LayoutThumbnail.js";
 export { thumbnailCells, placeholderCells, type Glyph, type Rect, type ThumbnailCell } from "./layout-thumbnail.js";
 export { NavItem, type NavItemProps } from "./NavItem.js";
+export { CountBadge, type CountBadgeProps } from "./CountBadge.js";
 export { AppNav, type AppNavProps } from "./AppNav.js";
 export { AccountButton, initialOf, type AccountButtonProps } from "./AccountButton.js";
 export { PageHeader, type PageHeaderProps } from "./PageHeader.js";
