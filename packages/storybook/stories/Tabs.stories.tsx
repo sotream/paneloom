@@ -6,14 +6,14 @@ const meta = { title: "Tabs", component: Tabs, parameters: { design: { figma: "T
 export default meta;
 type Story = StoryObj;
 
-const items = [{ id: "query", label: "Query" }, { id: "edit", label: "Edit" }];
+const items = [{ id: "query", label: "Query" }, { id: "edit", label: "Edit" }, { id: "alerts", label: "Alerts" }];
 
 function Demo() {
   const [value, setValue] = useState("query");
   return (
     <div style={{ width: "calc(var(--layout-row-unit) * 4)" }}>
       <Tabs label="Widget inspector" items={items} value={value} onChange={setValue}>
-        <p className="pl-t-body-strong">{value === "query" ? "Query details" : "Edit with AI"}</p>
+        <p className="pl-t-body-strong">{value === "query" ? "Query details" : value === "edit" ? "Edit with AI" : "Alerts of this widget"}</p>
       </Tabs>
     </div>
   );
