@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import pg from "pg";
 import { startFakeOllama, type FakeOllama, type FakeReply } from "@paneloom/model/testing";
-import { DATABASE_URL, freePort, resetDatabase, spawnCli, waitReady, withClient, type Proc } from "./helpers.js";
+import { DATABASE_URL, freePort, probeReady, resetDatabase, spawnCli, waitReady, withClient, type Proc } from "./helpers.js";
 
 export const TOKEN = "integration-token-0123456789abcdef";
 export const KEY = "0123456789abcdef".repeat(4);
@@ -128,7 +128,7 @@ export async function startService(env: Record<string, string | undefined> = {},
     }
     proc = spawnCli(["serve"], full);
     try {
-      await waitReady(proc, async () => (await fetch(`http://127.0.0.1:${port}/readyz`, { signal: AbortSignal.timeout(2000) })).status === 200, opts.readyMs === undefined ? {} : { idleMs: opts.readyMs, capMs: opts.readyMs });
+      await waitReady(proc, () => probeReady(port, "/readyz"), opts.readyMs === undefined ? {} : { idleMs: opts.readyMs, capMs: opts.readyMs });
       break;
     } catch (err) {
       proc.child.kill("SIGKILL");
