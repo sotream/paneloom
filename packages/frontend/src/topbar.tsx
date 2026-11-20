@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { AccountButton, IconButton, MoonIcon, NavItem, SunIcon } from "@paneloom/design-system";
 import { useCan, useJobs } from "./env.js";
+import { needLabel, useAttention } from "./attention.js";
 import { useTheme } from "./theme.js";
 import type { Route } from "./router.js";
 import { NewDashboardButton } from "./new-dashboard.js";
@@ -25,10 +26,13 @@ export function sectionOf(route: Route): "dashboards" | "sources" | "alerts" | u
 /** The section links, as `NavItem`s. `AppNav` draws the one line that moves between them; the narrow menu marks the current one itself. Alerts is for an editor or an admin (`showAlerts`). */
 export function SectionLinks({ active, onNavigate }: { active: string | undefined; onNavigate: (href: string) => void }) {
   const showAlerts = useJobs();
+  const { counts } = useAttention();
+  // the Alerts item counts the alerts and the reports that need attention
+  const attention = (counts?.alerts ?? 0) + (counts?.reports ?? 0);
   return (
     <>
       {SECTIONS.filter(([, , name]) => name !== "alerts" || showAlerts).map(([label, href, name]) => (
-        <NavItem key={name} href={href} onClick={() => onNavigate(href)} selected={active === name}>
+        <NavItem key={name} href={href} onClick={() => onNavigate(href)} selected={active === name} {...(name === "alerts" && { count: attention, countLabel: needLabel(attention) })}>
           {label}
         </NavItem>
       ))}

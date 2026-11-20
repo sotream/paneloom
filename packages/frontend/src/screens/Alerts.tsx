@@ -4,6 +4,7 @@ import { AlertRow, BellIcon, CloseIcon, EmptyState, IconButton, JobTable, PlusIc
 import type { AlertView, ReportView } from "../api.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
+import { needLabel, useAttention } from "../attention.js";
 import {
   ALERTS_EMPTY_WITH_REPORTS, DELETE_ALERT, DELETE_REPORT, REPORTS_EMPTY_LINE, byAlertOrder, byReportOrder, canResume, checksText, conditionText, errorClassText, jobState, lastSentCell,
   lastValueCell, measureText, nextCell, refusalText, rowResult, runNowText, scheduleText, testResultLines,
@@ -46,6 +47,10 @@ export function Alerts({ tab }: { tab: "alerts" | "reports" }) {
 function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
   const { api, replace, navigate, now } = useEnv();
   const admin = useCan("admin");
+  // the tabs carry the same counts as the nav item: the Alerts tab the two alert counts, the Reports tab the report count
+  const { counts, refresh } = useAttention();
+  const alertCount = counts?.alerts ?? 0;
+  const reportCount = counts?.reports ?? 0;
   const [load, reload] = useLoad(async (s) => {
     const [alerts, reports, hooks] = await Promise.all([api.listAlerts(s), api.listReports(s), api.listWebhooks(s).catch(() => ({ webhooks: [] }))]);
     const settings = await api.getSettings(s).catch(() => undefined);
@@ -63,11 +68,14 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
     try {
       if (what === "toggle") {
         await (kind === "alert" ? api.updateAlert(job.id, { enabled: !job.enabled }) : api.updateReport(job.id, { enabled: !job.enabled }));
+        refresh();
         return reload();
       }
       if (what === "run") {
         const a = job as AlertView;
-        const t = runNowText(measureText(measureOf(a), a.point), await api.runAlert(a.id), a.onNoData);
+        const run = await api.runAlert(a.id);
+        refresh();
+        const t = runNowText(measureText(measureOf(a), a.point), run, a.onNoData);
         return setNote({ tone: t.tone, lines: [rowResult(a.name, t.row)] });
       }
       const r = await (kind === "alert" ? api.testAlert(job.id) : api.testReport(job.id));
@@ -94,7 +102,12 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
         ),
       })}
     >
-      <Tabs label="Alerts" items={[{ id: "alerts", label: "Alerts" }, { id: "reports", label: "Reports" }]} value={tab} onChange={(id) => replace(id === "reports" ? "#/alerts/reports" : "#/alerts")}>
+      <Tabs
+        label="Alerts"
+        items={[
+          { id: "alerts", label: "Alerts", count: alertCount, countLabel: needLabel(alertCount) },
+          { id: "reports", label: "Reports", count: reportCount, countLabel: needLabel(reportCount) },
+        ]} value={tab} onChange={(id) => replace(id === "reports" ? "#/alerts/reports" : "#/alerts")}>
         {note && <RowResult note={note} onClose={() => setNote(undefined)} />}
         {load.state === "loading" && <Skeleton />}
         {load.state === "error" && (
@@ -204,6 +217,7 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
               () => {
                 setDeleting(undefined);
                 setDeleteError(undefined);
+                refresh();
                 reload();
                 // after a delete, focus goes to the page heading
                 document.querySelector<HTMLElement>("h1")?.focus();

@@ -16,6 +16,7 @@ import { Sources } from "./screens/Sources.js";
 import { setCreating } from "./new-dashboard.js";
 import { AppNav, Logo } from "@paneloom/design-system";
 import { AccountMenu, NewDashboardTop, SectionLinks, ThemeToggle, sectionOf } from "./topbar.js";
+import { AttentionProvider } from "./attention.js";
 import { RouteView } from "./route-view.js";
 import { Button, NavigatedContext, Screen, Skeleton } from "./ui/index.js";
 import type { Me } from "./types.js";
@@ -179,6 +180,7 @@ export function App(props: AppProps) {
   return (
     <EnvContext.Provider value={env}>
       <NavigatedContext.Provider value={navigated}>
+      <AttentionProvider>
       <Shell
         hash={hash}
         bounce={bounce}
@@ -196,6 +198,7 @@ export function App(props: AppProps) {
           setEnded(false);
         }}
       />
+      </AttentionProvider>
       </NavigatedContext.Provider>
     </EnvContext.Provider>
   );
