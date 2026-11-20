@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, CheckIcon, ChevronDownIcon, FilterBar, FilterMultiSelect, FilterOption, FilterSelect, FilterTrigger, MixedIcon, PencilIcon } from "@paneloom/design-system";
+import { Button, CheckIcon, ChevronDownIcon, CloseIcon, FilterBar, FilterMultiSelect, FilterOption, FilterSelect, FilterTrigger, MixedIcon, PencilIcon } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
 const meta = { title: "Filter", parameters: { design: { figma: "FilterTrigger" } } } satisfies Meta;
@@ -79,7 +79,7 @@ export const PopoverFocus: Story = {
     <div className="pl-filter-popover" style={{ position: "static" }}>
       <div className="pl-filter-popover__footer">
         <span className="pl-filter-popover__summary pl-t-label">2 of 4 selected</span>
-        <Button variant="ghost" size="s">Clear</Button>
+        <Button variant="ghost" size="s" icon={<CloseIcon />}>Clear</Button>
         <Button variant="primary" size="s" data-focus-ring autoFocus>Apply</Button>
       </div>
     </div>

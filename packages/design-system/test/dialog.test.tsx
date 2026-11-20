@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { userEvent } from "@testing-library/user-event";
 import { StrictMode, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Button, Dialog, DialogFooter, FileDrop, FormField, Menu, MenuItem, Notice, TextField, TokenValue, type DialogType } from "../src/index.js";
+import { Button, Dialog, DialogFooter, FileDrop, FormField, Menu, MenuItem, Notice, PlugZapIcon, TextField, TokenValue, type DialogType } from "../src/index.js";
 
 const animationEnd = (el: Element) => fireEvent(el, new Event("animationend", { bubbles: true }));
 /** jsdom has no stylesheet: say that the leaving dialog has an animation attached, as it has in the browser. */
@@ -55,7 +55,7 @@ function Typed({ type, onClose = () => undefined, dirty }: { type: DialogType; o
         <Dialog type="connect" title="Connect PostgreSQL" onClose={onClose} dirty={dirty}>
           <form>
             <FormField label="Name">{(c) => <TextField {...c} />}</FormField>
-            <DialogFooter start={<Button variant="ghost">Test connection</Button>}>
+            <DialogFooter start={<Button variant="ghost" icon={<PlugZapIcon />}>Test connection</Button>}>
               <Button>Cancel</Button>
               <Button variant="primary" type="submit">Connect</Button>
             </DialogFooter>
@@ -167,6 +167,13 @@ describe("Dialog: initial focus", () => {
     render(<Typed type="confirm" />);
     expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel" }));
   });
+  it("connect: Test connection is a ghost button with the plug-zap icon before its label", () => {
+    render(<Typed type="connect" />);
+    const b = screen.getByRole("button", { name: "Test connection" });
+    expect(b.className).toContain("pl-button--ghost");
+    expect(b.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+  });
+
   it("connect: the first field, not Close", () => {
     render(<Typed type="connect" />);
     expect(document.activeElement).toBe(screen.getByLabelText("Name"));

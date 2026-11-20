@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, useState, type ReactNode } from "react";
-import { Button, DayPicker, Dialog, DialogBody, DialogFooter, FileDrop, FormField, Notice, PasswordField, PlayIcon, RecipientsField, SegmentedControl, SendIcon, TextField, TokenValue } from "@paneloom/design-system";
+import { Button, DayPicker, Dialog, DialogBody, DialogFooter, FileDrop, FormField, Notice, PasswordField, PlayIcon, PlugZapIcon, RecipientsField, SegmentedControl, SendIcon, TextField, TokenValue } from "@paneloom/design-system";
 import { Stack } from "./frame.js";
 
 const meta = { title: "Dialog", component: Dialog, parameters: { design: { figma: "Dialog" } } } satisfies Meta<typeof Dialog>;
@@ -90,7 +90,7 @@ function ConnectDialog({ close, result }: { close: () => void; result?: boolean 
             Password authentication failed for user “analyst”. Check the password, then test again.
           </Notice>
         )}
-        <DialogFooter start={<Button variant="ghost">Test connection</Button>}>
+        <DialogFooter start={<Button variant="ghost" icon={<PlugZapIcon />}>Test connection</Button>}>
           <Button onClick={close}>Cancel</Button>
           <Button variant="primary" type="submit">Connect</Button>
         </DialogFooter>
