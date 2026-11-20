@@ -237,7 +237,8 @@ export function DashboardCanvas({ record, onRecord, panelWidth = 0, scopeId, onS
   };
   const placement = (w: Widget): CSSProperties => {
     const { col, row, w: cw, h } = w.layout;
-    const min = `calc(var(--layout-row-unit) * ${h})`;
+    // the height of h rows with their gutters, at every column count (the spec of canvas "Grid placement")
+    const min = `calc(var(--layout-row-unit) * ${h} + var(--layout-gutter) * ${h - 1})`;
     return columns === 12
       ? { gridColumn: `${col + 1} / span ${cw}`, gridRow: `${row - shift(row) + 1} / span ${h}` }
       : { gridColumn: columns === 6 ? `span ${Math.min(6, Math.ceil(cw / 2))}` : "span 1", minHeight: min };
