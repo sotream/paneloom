@@ -26,6 +26,10 @@
 .pl-menu-item .pl-icon { color: var(--color-icon-default); }
 .pl-menu-item__label { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl-menu-item--danger, .pl-menu-item--danger .pl-icon { color: var(--color-status-error); }
+/* The leading icon of a type menu (Add source): icon-muted, status-error in the danger tone. A wrapper, so `icon` keeps icon-default. */
+.pl-menu-item__lead { display: flex; flex: none; }
+.pl-menu-item .pl-menu-item__lead .pl-icon { color: var(--color-icon-muted); }
+.pl-menu-item--danger .pl-menu-item__lead .pl-icon { color: var(--color-status-error); }
 
 .pl-menu-divider { height: 1px; margin: var(--space-1) 0; background: var(--color-border-default); }
 /* Enter and exit (a 4 px shift from the trigger, a fade) and the reduced-motion variant are in motion.css. */

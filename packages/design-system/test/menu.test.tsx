@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Menu, MenuDivider, MenuItem, PencilIcon, TrashIcon } from "../src/index.js";
+import { DatabaseIcon, FileTextIcon, Menu, MenuDivider, MenuItem, PencilIcon, TrashIcon } from "../src/index.js";
 import { declarations, readStyle } from "./helpers.js";
 
 function setup(onDelete = vi.fn()) {
@@ -215,11 +215,22 @@ describe("Menu in the top layer (alerts-review-448)", () => {
     Object.defineProperty(HTMLElement.prototype, "showPopover", { configurable: true, value: vi.fn() });
     size(200, 100);
     const { user, button } = setup();
-    button.closest(".pl-menu")!.getBoundingClientRect = () => rect(10, 20); // align end: right 38 - 200 < 0
+    button.getBoundingClientRect = () => rect(10, 20); // align end: right 38 - 200 < 0
     await user.click(button);
     const pop = document.querySelector<HTMLElement>(".pl-menu__popover")!;
     expect(pop.style.left).toBe("0px");
     expect(pop.style.top).toBe("52px");
+  });
+
+  it("is placed from the trigger button, not from a root stretched by its parent (a flex row)", async () => {
+    Object.defineProperty(HTMLElement.prototype, "showPopover", { configurable: true, value: vi.fn() });
+    window.innerHeight = 600;
+    size(200, 100);
+    const { user, button } = setup();
+    button.closest(".pl-menu")!.getBoundingClientRect = () => rect(300, 20, 28, 216); // the root, stretched to the row's height
+    button.getBoundingClientRect = () => rect(300, 20);
+    await user.click(button);
+    expect(document.querySelector<HTMLElement>(".pl-menu__popover")!.style.top).toBe("52px"); // the button's bottom 48 + 4
   });
 
   it("opens above when it does not fit below, and caps its height and scrolls when it fits neither side", async () => {
@@ -227,7 +238,7 @@ describe("Menu in the top layer (alerts-review-448)", () => {
     window.innerHeight = 600;
     size(200, 100);
     let r = setup();
-    r.button.closest(".pl-menu")!.getBoundingClientRect = () => rect(300, 560);
+    r.button.getBoundingClientRect = () => rect(300, 560);
     await r.user.click(r.button);
     let pop = document.querySelector<HTMLElement>(".pl-menu__popover")!;
     expect(pop.style.top).toBe("456px"); // 560 - 4 - 100
@@ -235,7 +246,7 @@ describe("Menu in the top layer (alerts-review-448)", () => {
     cleanup();
     size(200, 900);
     r = setup();
-    r.button.closest(".pl-menu")!.getBoundingClientRect = () => rect(300, 200);
+    r.button.getBoundingClientRect = () => rect(300, 200);
     await r.user.click(r.button);
     pop = document.querySelector<HTMLElement>(".pl-menu__popover")!;
     expect(pop.style.maxHeight).toBe("368px"); // below: 600 - 228 - 4 is larger than above: 200 - 4
@@ -253,5 +264,56 @@ describe("Menu in the top layer (alerts-review-448)", () => {
 
   it("menu.css resets the [popover] styles", () => {
     expect(readStyle("menu.css")).toMatch(/\.pl-menu__popover\[popover\] \{ margin: 0; padding: 0; overflow: visible;/);
+  });
+});
+
+describe("MenuItem leadingIcon (a type menu)", () => {
+  it("draws the icon before the label, aria-hidden, and keeps the role and the name", () => {
+    render(
+      <Menu label="Add source" trigger="button" text="Add source" defaultOpen>
+        <MenuItem leadingIcon={<FileTextIcon />}>CSV file</MenuItem>
+        <MenuItem leadingIcon={<DatabaseIcon />}>PostgreSQL</MenuItem>
+        <MenuItem leadingIcon={<DatabaseIcon />}>MySQL or MariaDB</MenuItem>
+      </Menu>,
+    );
+    const rows = screen.getAllByRole("menuitem");
+    expect(rows.map((r) => r.textContent)).toEqual(["CSV file", "PostgreSQL", "MySQL or MariaDB"]);
+    for (const r of rows) {
+      const lead = r.firstElementChild!;
+      expect(lead.className).toBe("pl-menu-item__lead");
+      expect(lead.getAttribute("aria-hidden")).toBe("true");
+      expect(lead.querySelector("svg")).toBeTruthy();
+      expect(r.children[1]!.className).toBe("pl-menu-item__label");
+    }
+    expect(screen.getByRole("menuitem", { name: "PostgreSQL" })).toBeTruthy();
+  });
+
+  it("in the danger tone: the leading icon first, the label, then the trash", () => {
+    render(
+      <Menu label="Actions" defaultOpen>
+        <MenuItem tone="danger" leadingIcon={<DatabaseIcon />} icon={<TrashIcon />}>Delete source</MenuItem>
+      </Menu>,
+    );
+    const kids = [...screen.getByRole("menuitem").children];
+    expect(kids.map((k) => k.getAttribute("class"))).toEqual(["pl-menu-item__lead", "pl-menu-item__label", expect.stringContaining("lucide-trash")]);
+  });
+
+  it("colours: icon-muted, status-error in the danger tone; `icon` keeps icon-default", () => {
+    expect(declarations("menu.css", ".pl-menu-item .pl-menu-item__lead .pl-icon")).toContain("color: var(--color-icon-muted)");
+    expect(declarations("menu.css", ".pl-menu-item--danger .pl-menu-item__lead .pl-icon")).toContain("color: var(--color-status-error)");
+    expect(declarations("menu.css", ".pl-menu-item .pl-icon")).toContain("color: var(--color-icon-default)");
+  });
+
+  it("off by default: an item with `icon` and no leadingIcon renders as before", () => {
+    render(
+      <Menu label="Actions" defaultOpen>
+        <MenuItem icon={<PencilIcon />}>Rename</MenuItem>
+        <MenuItem tone="danger" icon={<TrashIcon />}>Delete</MenuItem>
+      </Menu>,
+    );
+    const [rename, del] = screen.getAllByRole("menuitem");
+    expect(rename!.querySelector(".pl-menu-item__lead")).toBeNull();
+    expect(rename!.firstElementChild!.getAttribute("class")).toContain("lucide-pencil");
+    expect(del!.lastElementChild!.getAttribute("class")).toContain("lucide-trash");
   });
 });

@@ -25,8 +25,8 @@ export const SortAscIcon = ({ size = 16, className = "pl-icon" }: IconProps) => 
 /** A check mark (Lucide `check`): the current item of a menu, a checked box. */
 export const CheckIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Check size={size} className={className} aria-hidden="true" />;
 
-/** The chevron of a field that opens a list (Lucide `chevron-down`). */
-export const ChevronDownIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronDown size={size} className={className} aria-hidden="true" />;
+/** The chevron of a field or a button that opens a list (Lucide `chevron-down`). In a button it dips on hover, the way the menu opens (`chevron` gesture). */
+export const ChevronDownIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ChevronDown size={size} className={withGesture(className, "chevron")} aria-hidden="true" />;
 
 /** A dash (Lucide `minus`): a box that is partly checked. */
 export const MixedIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Minus size={size} className={className} aria-hidden="true" />;

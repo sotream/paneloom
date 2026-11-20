@@ -7,17 +7,20 @@ export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "childre
   size?: "l" | "m" | "s";
   /** Leading icon, 16 px. */
   icon?: ReactNode;
+  /** A 16 px icon after the label, only for a button that opens a menu (usually `ChevronDownIcon`). It takes the leading icon's colour; decorative, so it is `aria-hidden`. */
+  trailingIcon?: ReactNode;
   /** The label: sentence case, verb first, at most three words. */
   children: ReactNode;
 };
 
 /** Hover and focus are CSS (:hover, :focus-visible); disabled is the native attribute and changes colour only. */
-export function Button({ variant = "secondary", size = "m", icon, children, className, type = "button", ...rest }: ButtonProps) {
+export function Button({ variant = "secondary", size = "m", icon, trailingIcon, children, className, type = "button", ...rest }: ButtonProps) {
   const cls = ["pl-button", `pl-button--${variant}`, `pl-button--${size}`, "pl-t-control", className].filter(Boolean).join(" ");
   return (
     <button {...rest} type={type} className={cls}>
       {icon}
       {children}
+      {trailingIcon}
     </button>
   );
 }

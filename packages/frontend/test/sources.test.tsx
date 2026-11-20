@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { DatabaseIcon, SOURCE_TYPES } from "@paneloom/design-system";
+import { SOURCE_TYPES } from "@paneloom/design-system";
 import { fakeApi, never, renderApp, SRC } from "./helpers.js";
 import { connectReason } from "../src/messages.js";
 
@@ -91,17 +91,14 @@ describe("sources list", () => {
     expect(api.callsTo("GET", "/api/v1/dashboards")).toHaveLength(0);
   });
 
-  it("the type map is the design system's: one more entry gives a source of that type its tile and label", async () => {
-    SOURCE_TYPES["mysql"] = { icon: DatabaseIcon, label: "MySQL" };
-    try {
-      renderApp(setup([{ ...SRC, type: "mysql", name: "Shop" }]), { hash: "#/sources" });
-      await screen.findByRole("link", { name: "View data of Shop" });
-      expect(document.querySelector(".pl-scard__meta")!.textContent).toBe("MySQL");
-      expect(document.querySelector(".pl-scard__tile svg")).toBeTruthy();
-    } finally {
-      delete SOURCE_TYPES["mysql"];
-    }
+  it("the type map is the design system's: a MySQL source has its tile and label", async () => {
+    renderApp(setup([{ ...SRC, type: "mysql", name: "Shop" }]), { hash: "#/sources" });
+    await screen.findByRole("link", { name: "View data of Shop" });
+    expect(document.querySelector(".pl-scard__meta")!.textContent).toBe("MySQL");
+    expect(document.querySelector(".pl-scard__tile svg")?.getAttribute("class")).toContain("lucide-database");
+    expect(SOURCE_TYPES["mysql"]?.label).toBe("MySQL");
   });
+
 
   it("an admin with a source has Add source: a menu with Upload CSV and Connect PostgreSQL, which open the forms", async () => {
     const { user } = renderApp(setup([SRC]), { hash: "#/sources" });

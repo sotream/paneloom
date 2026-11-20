@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Button, IconButton, ShowQuery } from "../src/index.js";
+import { Button, ChevronDownIcon, IconButton, PlusIcon, ShowQuery } from "../src/index.js";
 import { readStyle, styleFiles } from "./helpers.js";
 
 const controls = readStyle("controls.css");
@@ -44,6 +44,32 @@ describe("Button", () => {
     render(<Button icon={<svg data-testid="i" />}>Retry</Button>);
     const b = screen.getByRole("button");
     expect(b.firstElementChild?.getAttribute("data-testid")).toBe("i");
+  });
+
+  it("a trailing icon comes after the label, is aria-hidden and is not part of the name", () => {
+    render(<Button icon={<PlusIcon />} trailingIcon={<ChevronDownIcon />}>Add source</Button>);
+    const b = screen.getByRole("button", { name: "Add source" });
+    const nodes = [...b.childNodes];
+    expect(nodes).toHaveLength(3);
+    expect((nodes[0] as Element).getAttribute("class")).toContain("lucide-plus");
+    expect(nodes[1]!.textContent).toBe("Add source");
+    expect((nodes[2] as Element).getAttribute("class")).toContain("lucide-chevron-down");
+    expect((nodes[2] as Element).getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("the trailing icon takes the colour of the label and the leading icon (currentColor), so no rule colours it", () => {
+    expect(controls).not.toMatch(/pl-button[^{]*:last-child/);
+    for (const variant of ["primary", "secondary", "ghost", "danger"] as const) {
+      const { unmount } = render(<Button variant={variant} icon={<PlusIcon />} trailingIcon={<ChevronDownIcon />}>Go</Button>);
+      const icons = [...screen.getByRole("button").querySelectorAll("svg")];
+      expect(icons.map((i) => i.getAttribute("stroke"))).toEqual(["currentColor", "currentColor"]);
+      unmount();
+    }
+  });
+
+  it("without a trailing icon the markup is as before", () => {
+    const { container } = render(<Button icon={<PlusIcon />}>Add</Button>);
+    expect(container.querySelector("button")!.childNodes).toHaveLength(2);
   });
 
   it("disabled is the native attribute and does not fire", async () => {
