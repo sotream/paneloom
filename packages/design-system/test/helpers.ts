@@ -12,6 +12,7 @@ export const allStyles = () => styleFiles.map(readStyle).join("\n");
  * The names a stylesheet reads with a fallback and the export does not define: `notice.css` reads the two status colours until the designer's export has them
  * (`TODO(token-export)`; a test in dialog-notice.test.ts fails when it has), and `dialog.css` reads the app's layer `--z-modal` (the frontend's, a test keeps the fallback equal).
  */
+// interim: waiting for the token export (size-control-l)
 export const NAMED_FALLBACKS = ["--color-status-success", "--color-status-warning", "--z-modal", "--size-control-l"] as const;
 
 /** Variable names a stylesheet uses but neither defines itself nor finds in `available`. */

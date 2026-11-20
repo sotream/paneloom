@@ -3,7 +3,7 @@ import { CompactBlock } from "./Frame.js";
 
 /**
  * The top of a card: in the compact view the logo block first, then the heading (the one `h1`) with its subtitle as one animated item.
- * The subtitle is not shown in the compact view.
+ * The subtitle shows in the compact view too (Figma 537:15131).
  */
 export function Heading({ compact, title, sub }: { compact: boolean; title: string; sub?: string }) {
   return (
@@ -11,7 +11,7 @@ export function Heading({ compact, title, sub }: { compact: boolean; title: stri
       {compact && <CompactBlock />}
       <div data-form-item="">
         <h1 className="signin-title">{title}</h1>
-        {sub && !compact && <p className="signin-sub pl-t-body">{sub}</p>}
+        {sub && <p className="signin-sub pl-t-body">{sub}</p>}
       </div>
     </>
   );

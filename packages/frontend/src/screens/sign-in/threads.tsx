@@ -50,13 +50,13 @@ export function makeLoom(end: number, seed = THREADS_SEED): Loom {
     if (slot === ACCENT_SLOT) slot += 1;
     const ye = rowY(slot);
     const y0 = between(95, 520);
-    const xm = between(120, 300);
-    const ym = between(100, 520);
+    const xm = between(130, 300);
+    const ym = (y0 + ye) / 2 + between(-70, 70);
     const xe = flatFrom + between(-20, 20);
     const d = [
       `M-20 ${r(y0)}`,
-      `C${r(between(10, 80))} ${r(between(90, 520))} ${r(xm - 90)} ${r(ym + between(-80, 80))} ${r(xm)} ${r(ym)}`,
-      `C${r(xm + 90)} ${r(ym + between(-90, 90))} ${r(xe - 130)} ${r(ye)} ${r(xe)} ${ye}`,
+      `C${r(between(30, 90))} ${r(y0 + between(-60, 60))} ${r(xm - 90)} ${r(ym + between(-40, 40))} ${r(xm)} ${r(ym)}`,
+      `C${r(xm + 90)} ${r(ym + between(-40, 40))} ${r(xe - 130)} ${r(ye)} ${r(xe)} ${ye}`,
       `H${end}`,
     ].join(" ");
     warp.push({

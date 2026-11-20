@@ -1,7 +1,7 @@
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { Logo, useReducedMotion } from "@paneloom/design-system";
 import { useMedia } from "../../hooks.js";
-import { COMPACT_QUERY, COMPACT_WIDTH, COMPACT_SCALE, CUT_PAST_CARD, DESIGN_CARD_LEFT } from "./constants.js";
+import { COMPACT_QUERY, COMPACT_SCALE, CUT_PAST_CARD, DESIGN_CARD_LEFT } from "./constants.js";
 import { canAnimate, playEntrance, playLeave } from "./motion.js";
 import { Threads, makeLoom } from "./threads.js";
 
@@ -69,7 +69,7 @@ export function Frame({ children, handle, role }: { children: ReactNode; handle?
     },
   }), [compact, reduced]);
 
-  const loom = makeLoom(compact ? COMPACT_WIDTH : cardLeft + CUT_PAST_CARD);
+  const loom = makeLoom((compact ? DESIGN_CARD_LEFT : cardLeft) + CUT_PAST_CARD);
   const threads = <Threads loom={loom} scale={compact ? COMPACT_SCALE : 1} />;
   const cardBox = (
     <div ref={card} className="signin-card" role={role}>
@@ -80,10 +80,7 @@ export function Frame({ children, handle, role }: { children: ReactNode; handle?
     <main ref={root} id="main" tabIndex={-1} className="signin" data-compact={compact} data-phase={phase} data-reduced={reduced}>
       <div className="force-dark signin-canvas">
         {compact ? (
-          <div className="signin-stage">
-            {threads}
-            {cardBox}
-          </div>
+          threads
         ) : (
           <>
             {threads}
@@ -101,7 +98,7 @@ export function Frame({ children, handle, role }: { children: ReactNode; handle?
           </>
         )}
       </div>
-      {!compact && cardBox}
+      {compact ? <div className="signin-stage">{cardBox}</div> : cardBox}
     </main>
   );
 }

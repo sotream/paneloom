@@ -101,10 +101,12 @@ export function SignIn({
         <div className="signin-form" data-form="">
           <Heading compact={compact} title="Sign in" sub="Use your company account." />
           {notices}
-          <div data-form-item="">
-            <LinkButton href="/auth/login" size="l" className="signin-submit">
-              {`Sign in with ${how.providerName ?? "your identity provider"}`}
-            </LinkButton>
+          <div className="signin-group">
+            <div data-form-item="">
+              <LinkButton href="/auth/login" size="l" className="signin-submit">
+                {`Sign in with ${how.providerName ?? "your identity provider"}`}
+              </LinkButton>
+            </div>
           </div>
           <Foot>You will come back here after signing in.</Foot>
         </div>
@@ -118,6 +120,7 @@ export function SignIn({
         <form className="signin-form" data-form="" aria-busy={busy} onSubmit={(e) => void submit(e)} noValidate>
           <Heading compact={compact} title="Sign in" sub="Use the access token your admin gave you." />
           {notices}
+          <div className="signin-group">
           <div className="signin-field" data-form-item="">
             <label htmlFor="signin-token" className="signin-label pl-t-label">
               Access token
@@ -162,6 +165,7 @@ export function SignIn({
                 "Sign in"
               )}
             </Button>
+          </div>
           </div>
           <Foot>Self-hosted? The token is AUTH_TOKEN in your server settings.</Foot>
         </form>

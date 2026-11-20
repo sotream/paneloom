@@ -14,10 +14,12 @@ export function NoAccess({ label }: { label?: string }) {
         <p className="signin-sub pl-t-body" data-form-item="">
           Your account is signed in, but it has no role in Paneloom. Ask an admin to give you access.
         </p>
+        <div className="signin-group">
         <div data-form-item="">
           <LinkButton href="/auth/logout" variant="secondary" size="l" className="signin-submit">
             Sign out
           </LinkButton>
+        </div>
         </div>
         {label && <Foot>{`Signed in as ${label}`}</Foot>}
       </div>

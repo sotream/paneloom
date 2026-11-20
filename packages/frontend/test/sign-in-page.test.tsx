@@ -197,13 +197,14 @@ describe("the notice from the address", () => {
 });
 
 describe("the width switch", () => {
-  it("839 is compact (the logo block, no subtitle) and 840 is the full layout", async () => {
+  it("839 is compact (the logo block and the subtitle) and 840 is the full layout", async () => {
     width(839);
     const r = renderApp(out(), { signedIn: false });
     await screen.findByLabelText("Access token");
     expect(document.querySelector("main")!.getAttribute("data-compact")).toBe("true");
     expect(document.querySelector(".signin-block")).not.toBeNull();
-    expect(screen.queryByText("Use the access token your admin gave you.")).toBeNull();
+    // the compact card of Figma 537:15131 shows the subtitle
+    expect(screen.getByText("Use the access token your admin gave you.")).toBeTruthy();
     r.unmount();
     width(840);
     renderApp(out(), { signedIn: false });
@@ -261,6 +262,7 @@ describe("the constants and the stylesheet", () => {
     expect(css).toContain(`--signin-scale: ${C.COMPACT_SCALE}`);
     expect(css).toContain(`--signin-bundle-mid: ${C.BUNDLE_MID_Y}px`);
     expect(css).toContain(`--signin-art-top: ${C.ART_TOP}px`);
+    expect(css).toContain(`--signin-center-x: ${C.COMPACT_CENTER_X}px`);
     expect(C.COMPACT_QUERY).toBe("(max-width: 839px)");
   });
 

@@ -6,6 +6,7 @@
   --signin-card-max-compact: 440px;
   --signin-scale: 1.3;
   --signin-bundle-mid: 330px;
+  --signin-center-x: 404px;
   --signin-art-top: 40px;
   --signin-art-height: 868px;
   position: relative; min-height: 100vh; box-sizing: border-box; background: var(--color-surface-canvas); color: var(--color-text-default);
@@ -24,7 +25,7 @@
 .signin-threads__straight { opacity: 0; }
 [data-warp], [data-accent] { stroke-dasharray: 1; stroke-dashoffset: 0; }
 
-.signin-logo { position: absolute; left: var(--space-8); top: var(--space-8); height: var(--space-8); color: var(--color-text-default); }
+.signin-logo { position: absolute; left: var(--space-8); top: calc(var(--space-8) - var(--space-1)); height: var(--space-8); color: var(--color-text-default); }
 .signin-logo .signin-logo-img { display: block; height: calc(var(--space-6) + var(--space-1)); width: auto; }
 .signin-head { position: absolute; left: var(--space-8); bottom: var(--space-8); max-width: calc(var(--space-8) * 9); margin: 0; }
 /* interim: waiting for the token export (display): page-title until the display style (Geist Medium 44/52, -2 %) lands */
@@ -38,7 +39,9 @@
   box-sizing: border-box; display: flex; align-items: center; justify-content: center; padding: var(--space-8) var(--space-7);
   background: var(--color-surface-default); color: var(--color-text-default); border-radius: var(--signin-card-radius);
 }
-.signin-form { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: var(--space-6); }
+/* 32 between the blocks (the notice, the heading, the field and button, the footer), as in Figma */
+.signin-form { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: var(--space-7); }
+.signin-group { display: flex; flex-direction: column; gap: var(--space-6); }
 .signin-title { margin: 0; font-family: var(--typography-page-title-font-family); font-size: var(--typography-page-title-font-size); font-weight: var(--typography-page-title-font-weight); line-height: var(--typography-page-title-line-height); letter-spacing: var(--typography-page-title-letter-spacing); }
 .signin-sub { margin: var(--space-2) 0 0; color: var(--color-text-muted); }
 .signin-field { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -64,13 +67,13 @@
 .signin-opening { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: var(--space-7); }
 
 /* Compact view (839 px and narrower): the dark canvas stays as the background, the card is in the middle of it, the threads are one still picture behind the card. */
-.signin[data-compact="true"] .signin-canvas { display: flex; align-items: center; justify-content: center; padding: var(--space-7) var(--space-4); overflow: hidden; }
-.signin[data-compact="true"] .signin-stage { position: relative; width: 100%; max-width: var(--signin-card-max-compact); }
-.signin[data-compact="true"] .signin-card { position: relative; z-index: 1; inset: auto; width: 100%; padding: var(--space-7); display: block; }
+/* the card is not inside the dark canvas (it follows the theme): the stage is a layer over it, centred like the canvas, so the threads' centre is the card's centre */
+.signin[data-compact="true"] .signin-stage { position: absolute; inset: var(--space-7) var(--space-7); display: flex; align-items: center; justify-content: center; pointer-events: none; }
+.signin[data-compact="true"] .signin-card { position: relative; inset: auto; width: 100%; max-width: var(--signin-card-max-compact); pointer-events: auto; padding: var(--space-7); display: block; }
 .signin[data-compact="true"] .signin-form { max-width: none; }
 .signin[data-compact="true"] .signin-title { font-family: var(--typography-title-font-family); font-size: var(--typography-title-font-size); font-weight: var(--typography-title-font-weight); line-height: var(--typography-title-line-height); letter-spacing: var(--typography-title-letter-spacing); }
-.signin[data-compact="true"] .signin-threads { left: 50%; top: 50%; transform: translate(-50%, calc(var(--signin-bundle-mid) * var(--signin-scale) * -1)); }
-.signin-block { display: flex; flex-direction: column; gap: var(--space-3); margin-bottom: var(--space-6); }
+.signin[data-compact="true"] .signin-threads { left: 50%; top: 50%; transform: translate(calc(var(--signin-center-x) * var(--signin-scale) * -1), calc(var(--signin-bundle-mid) * var(--signin-scale) * -1)); }
+.signin-block { display: flex; flex-direction: column; gap: var(--space-3); }
 .signin-block .signin-headline { margin: 0; }
 .signin-block .signin-logo-img { display: block; height: var(--space-5); width: auto; align-self: flex-start; }
 

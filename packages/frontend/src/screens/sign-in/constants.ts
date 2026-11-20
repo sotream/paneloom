@@ -31,8 +31,8 @@ export const ART_TOP = 40;
 export const CUT_PAST_CARD = 30;
 /** The designer's card edge in the picture (816) and the end of the threads (846); used when the card cannot be measured. */
 export const DESIGN_CARD_LEFT = 816;
-/** In the compact view the picture is 808 wide (x 404 on the card's centre) and the middle of the bundle is at this y. */
-export const COMPACT_WIDTH = 808;
+/** The compact view draws the same picture (Figma 537:15131: the art frame is the 1440 frame at scale 1.3): x 404 of it is on the card's centre, and the middle of the bundle is at this y. */
+export const COMPACT_CENTER_X = 404;
 export const BUNDLE_MID_Y = 330;
 
 /** The brand durations (ms) that no motion token has. */
