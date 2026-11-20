@@ -104,82 +104,93 @@ describe("HTTP", () => {
   }
 
   for (const method of ["GET", "HEAD"]) {
-    it.fails(
-      `BUG: ${method} does not sign out: 404, no Set-Cookie, the session still 200 (with and without the header)`,
-      async () => {
-        const a = await signIn(user(`m-${method}`));
-        for (const h of [{}, { "x-paneloom-csrf": a.csrf! }]) {
-          const res = await out(method, { cookie: cookie(a.jar), ...h });
-          expect(res.status).toBe(404);
-          expect(res.headers.getSetCookie()).toEqual([]);
-          if (method === "GET") expect(await res.json()).toEqual({ error: "not_found" });
-          expect((await session(a.jar)).status).toBe(200);
-        }
-      },
-    );
+    it(`${method} does not sign out: 404, no Set-Cookie, the session still 200 (with and without the header)`, async () => {
+      const a = await signIn(user(`m-${method}`));
+      for (const h of [{}, { "x-paneloom-csrf": a.csrf! }]) {
+        const res = await out(method, { cookie: cookie(a.jar), ...h });
+        expect(res.status).toBe(404);
+        expect(res.headers.getSetCookie()).toEqual([]);
+        if (method === "GET") expect(await res.json()).toEqual({ error: "not_found" });
+        expect((await session(a.jar)).status).toBe(200);
+      }
+    });
   }
 
-  it.fails(
-    "BUG: a POST with no header, an empty one, another session's value, one character changed, a foreign Origin: 403 csrf, no Set-Cookie, the session still 200",
-    async () => {
-      const a = await signIn(user("refuse-a"));
-      const b = await signIn(user("refuse-b"));
-      const changed = a.csrf!.slice(0, -1) + (a.csrf!.endsWith("A") ? "B" : "A");
-      const cases: [string, Record<string, string>][] = [
-        ["no header", {}],
-        ["empty header", { "x-paneloom-csrf": "" }],
-        ["another session's value", { "x-paneloom-csrf": b.csrf! }],
-        ["one character changed", { "x-paneloom-csrf": changed }],
-        ["foreign Origin", { "x-paneloom-csrf": a.csrf!, origin: "https://evil.example" }],
-      ];
-      for (const [what, h] of cases) {
-        const res = await out("POST", { cookie: cookie(a.jar), ...h });
-        expect(res.status, what).toBe(403);
-        expect(await res.json(), what).toEqual({ error: "csrf" });
-        expect(res.headers.getSetCookie(), what).toEqual([]);
+  it("a POST with no header, an empty one, another session's value, one character changed, a foreign Origin: 403 csrf, no Set-Cookie, the session still 200", async () => {
+    const a = await signIn(user("refuse-a"));
+    const b = await signIn(user("refuse-b"));
+    const changed = a.csrf!.slice(0, -1) + (a.csrf!.endsWith("A") ? "B" : "A");
+    const cases: [string, Record<string, string>][] = [
+      ["no header", {}],
+      ["empty header", { "x-paneloom-csrf": "" }],
+      ["another session's value", { "x-paneloom-csrf": b.csrf! }],
+      ["one character changed", { "x-paneloom-csrf": changed }],
+      ["foreign Origin", { "x-paneloom-csrf": a.csrf!, origin: "https://evil.example" }],
+    ];
+    for (const [what, h] of cases) {
+      const res = await out("POST", { cookie: cookie(a.jar), ...h });
+      expect(res.status, what).toBe(403);
+      expect(await res.json(), what).toEqual({ error: "csrf" });
+      expect(res.headers.getSetCookie(), what).toEqual([]);
+    }
+    expect((await session(a.jar)).status).toBe(200);
+    expect((await session(b.jar)).status, "the other session is untouched").toBe(200);
+  });
+
+  // a browser form can only send urlencoded, multipart or text/plain bodies and cannot set x-paneloom-csrf. The server answers
+  // 415 bad_request to urlencoded bodies on any POST (before the CSRF rule), so such a form cannot sign anyone out either way.
+  it("a form-shaped POST (urlencoded, multipart, text/plain; no header, foreign Origin) signs no one out and sets no cookie", async () => {
+    const a = await signIn(user("form-shape"));
+    for (const ct of [
+      "application/x-www-form-urlencoded",
+      "multipart/form-data; boundary=x",
+      "text/plain",
+    ]) {
+      for (const origin of [undefined, "https://evil.example"]) {
+        const r = await fetch(`${base()}/auth/logout`, {
+          method: "POST",
+          redirect: "manual",
+          headers: { cookie: cookie(a.jar), "content-type": ct, ...(origin ? { origin } : {}) },
+          body: "x-paneloom-csrf=guess",
+        });
+        expect([403, 415], `${ct} ${origin}`).toContain(r.status);
+        expect(r.headers.getSetCookie()).toEqual([]);
       }
-      expect((await session(a.jar)).status).toBe(200);
-      expect((await session(b.jar)).status, "the other session is untouched").toBe(200);
-    },
-  );
+    }
+    expect((await session(a.jar)).status).toBe(200);
+  });
 
-  it.fails(
-    "BUG: a POST with no cookie and with an altered cookie: 403 csrf, no Set-Cookie",
-    async () => {
-      const a = await signIn(user("nocookie"));
-      const altered = [...a.jar]
-        .map(([k, v]) => `${k}=${v.slice(0, -2)}${v.endsWith("xx") ? "yy" : "xx"}`)
-        .join("; ");
-      for (const c of [undefined, altered]) {
-        const res = await out("POST", { ...(c ? { cookie: c } : {}), "x-paneloom-csrf": a.csrf! });
-        expect(res.status).toBe(403);
-        expect(await res.json()).toEqual({ error: "csrf" });
-        expect(res.headers.getSetCookie()).toEqual([]);
-      }
-      expect((await session(a.jar)).status).toBe(200);
-    },
-  );
+  it("a POST with no cookie and with an altered cookie: 403 csrf, no Set-Cookie", async () => {
+    const a = await signIn(user("nocookie"));
+    const altered = [...a.jar]
+      .map(([k, v]) => `${k}=${v.slice(0, -2)}${v.endsWith("xx") ? "yy" : "xx"}`)
+      .join("; ");
+    for (const c of [undefined, altered]) {
+      const res = await out("POST", { ...(c ? { cookie: c } : {}), "x-paneloom-csrf": a.csrf! });
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: "csrf" });
+      expect(res.headers.getSetCookie()).toEqual([]);
+    }
+    expect((await session(a.jar)).status).toBe(200);
+  });
 
-  it.fails(
-    "BUG: a person with no role: the no_access answer carries csrf, and it signs out",
-    async () => {
-      const a = await signIn({ sub: "lp-none", name: "Lp none", groups: ["nobody"] });
-      expect(a.status).toBe(403);
-      expect(a.body.error).toBe("no_access");
-      expect(typeof a.body.csrf, "csrf on the no_access answer of a cookie session").toBe("string");
-      const res = await out("POST", {
-        cookie: cookie(a.jar),
-        "x-paneloom-csrf": a.body.csrf ?? "",
-      });
-      expect(res.status).toBe(302);
-      expect(res.headers.get("location")).toBe("/");
-      expect(res.headers.getSetCookie()).toEqual([CLEARED]);
-      remember(a.jar, res);
-      expect((await session(a.jar)).status).toBe(401);
-    },
-  );
+  it("a person with no role: the no_access answer carries csrf, and it signs out", async () => {
+    const a = await signIn({ sub: "lp-none", name: "Lp none", groups: ["nobody"] });
+    expect(a.status).toBe(403);
+    expect(a.body.error).toBe("no_access");
+    expect(typeof a.body.csrf, "csrf on the no_access answer of a cookie session").toBe("string");
+    const res = await out("POST", {
+      cookie: cookie(a.jar),
+      "x-paneloom-csrf": a.body.csrf ?? "",
+    });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/");
+    expect(res.headers.getSetCookie()).toEqual([CLEARED]);
+    remember(a.jar, res);
+    expect((await session(a.jar)).status).toBe(401);
+  });
 
-  it.fails("BUG: a person with no role cannot sign out with no header (403 csrf)", async () => {
+  it("a person with no role cannot sign out with no header (403 csrf)", async () => {
     const a = await signIn({ sub: "lp-none2", name: "Lp none2", groups: ["nobody"] });
     const res = await out("POST", { cookie: cookie(a.jar) });
     expect(res.status).toBe(403);
@@ -217,7 +228,6 @@ describe("browser", () => {
   let attacker: Server;
   let attackerPort = 0;
   let ready = false;
-  const bug = it.fails;
 
   beforeAll(async () => {
     if (!existsSync(resolve(dist, "index.html")))
@@ -244,6 +254,7 @@ describe("browser", () => {
         nav: `<script>location.href="${target}/auth/logout"</script>`,
         formEmpty: `<form method="post" action="${target}/auth/logout"></form><script>document.forms[0].submit()</script>`,
         formField: `<form method="post" action="${target}/auth/logout"><input name="x-paneloom-csrf" value="guess"></form><script>document.forms[0].submit()</script>`,
+        formText: `<form method="post" enctype="text/plain" action="${target}/auth/logout"><input name="x-paneloom-csrf" value="guess"></form><script>document.forms[0].submit()</script>`,
         fetchPlain: `<script>fetch("${target}/auth/logout",{method:"POST",credentials:"include"}).catch(()=>{})</script>`,
         fetchHeader: `<script>fetch("${target}/auth/logout",{method:"POST",credentials:"include",headers:{"x-paneloom-csrf":"guess"}}).catch(()=>{})</script>`,
       };
@@ -276,19 +287,13 @@ describe("browser", () => {
   const logoutReqs = (reqs: { url: string }[]) =>
     reqs.filter((r) => new URL(r.url).pathname === "/auth/logout");
 
-  const ATTACKS = ["img", "nav", "formEmpty", "formField", "fetchPlain", "fetchHeader"];
+  const ATTACKS = ["img", "nav", "formEmpty", "formField", "formText", "fetchPlain", "fetchHeader"];
   // the GET-based ones sign the person out on main; the POST ones are refused (or unrouted) there
   for (const host of ["127.0.0.1", "localhost"]) {
     for (const kind of ATTACKS) {
-      // on main: the GET ones sign out wherever the cookie is sent; a POST with no CSRF check signs out from the same site
-      const t =
-        (["img", "nav"].includes(kind) && host === "127.0.0.1") ||
-        (kind === "nav" && host === "localhost") ||
-        (kind === "fetchPlain" && host === "127.0.0.1")
-          ? bug
-          : it;
+      const t = it;
       t(
-        `${t === bug ? "BUG: " : ""}cross-site ${kind} from ${host}:port does not sign the person out`,
+        `cross-site ${kind} from ${host}:port does not sign the person out`,
         async () => {
           if (!ready) return;
           const { context, page } = await signedIn({
@@ -298,9 +303,16 @@ describe("browser", () => {
           });
           await page.getByRole("button", { name: "Account menu" }).waitFor({ timeout: 15_000 });
           const seen: string[] = [];
-          context.on("request", (r: Any) => {
-            if (new URL(r.url()).pathname === "/auth/logout")
-              seen.push(`${r.method()} from ${r.headers()["referer"] ?? "-"}`);
+          const answers: string[] = [];
+          context.on("request", async (r: Any) => {
+            if (new URL(r.url()).pathname !== "/auth/logout") return;
+            const h = await r.allHeaders();
+            seen.push(`${r.method()} cookie=${h["cookie"] ? "sent" : "none"}`);
+          });
+          context.on("response", async (r: Any) => {
+            if (new URL(r.url()).pathname !== "/auth/logout") return;
+            const h = await r.allHeaders();
+            answers.push(`${r.status()}${h["set-cookie"] ? " set-cookie" : ""}`);
           });
           const evil = await context.newPage();
           await evil
@@ -310,6 +322,17 @@ describe("browser", () => {
             .catch(() => {});
           await evil.waitForTimeout(1200);
           expect(seen.length, "the attack request really reached /auth/logout").toBeGreaterThan(0);
+          // the answer to the attack request is never a sign-out
+          if (kind.startsWith("form") || kind.startsWith("fetch")) {
+            expect(
+              answers.filter((x) => x.includes("set-cookie")),
+              "no Set-Cookie",
+            ).toEqual([]);
+            expect(
+              answers.filter((x) => x.startsWith("302")),
+              "never a sign-out redirect",
+            ).toEqual([]);
+          }
           const r = await context.request.get(`http://127.0.0.1:${sb2.port}/api/v1/session`);
           expect(r.status()).toBe(200);
           await page.reload();
@@ -326,55 +349,47 @@ describe("browser", () => {
     await page.getByRole("menuitem", { name: "Sign out" }).click();
   };
 
-  bug(
-    "BUG: the account menu's Sign out sends exactly one POST /auth/logout with x-paneloom-csrf, ends on the sign-in screen, and a reload stays signed out",
-    async () => {
-      if (!ready) throw new Error("skipped");
-      const { context, page, reqs } = await signedIn({
-        sub: "lp-menu",
-        name: "Lp Menu",
-        groups: ["analytics"],
-      });
-      await page.getByRole("button", { name: "Account menu" }).waitFor({ timeout: 15_000 });
-      const n = logoutReqs(reqs).length;
-      await menuSignOut(page);
-      await page.getByText("Sign in with Acme").waitFor({ timeout: 15_000 });
-      const l = logoutReqs(reqs).slice(n);
-      expect(l.map((r) => r.method)).toEqual(["POST"]);
-      expect(l[0]!.csrf, "x-paneloom-csrf set").toBeTruthy();
-      await page.reload();
-      await page.getByText("Sign in with Acme").waitFor({ timeout: 15_000 });
-      expect(await page.getByRole("button", { name: "Account menu" }).count()).toBe(0);
-      await context.close();
-    },
-    60_000,
-  );
+  it("the account menu's Sign out sends exactly one POST /auth/logout with x-paneloom-csrf, ends on the sign-in screen, and a reload stays signed out", async () => {
+    if (!ready) throw new Error("skipped");
+    const { context, page, reqs } = await signedIn({
+      sub: "lp-menu",
+      name: "Lp Menu",
+      groups: ["analytics"],
+    });
+    await page.getByRole("button", { name: "Account menu" }).waitFor({ timeout: 15_000 });
+    const n = logoutReqs(reqs).length;
+    await menuSignOut(page);
+    await page.getByText("Sign in with Acme").waitFor({ timeout: 15_000 });
+    const l = logoutReqs(reqs).slice(n);
+    expect(l.map((r) => r.method)).toEqual(["POST"]);
+    expect(l[0]!.csrf, "x-paneloom-csrf set").toBeTruthy();
+    await page.reload();
+    await page.getByText("Sign in with Acme").waitFor({ timeout: 15_000 });
+    expect(await page.getByRole("button", { name: "Account menu" }).count()).toBe(0);
+    await context.close();
+  }, 60_000);
 
-  bug(
-    "BUG: the No access 'Sign out' is a secondary button that sends exactly one POST /auth/logout with the csrf of the no_access answer, and a reload stays signed out",
-    async () => {
-      if (!ready) throw new Error("skipped");
-      const { context, page, reqs } = await signedIn({
-        sub: "lp-noaccess",
-        name: "Lp None",
-        groups: ["nobody"],
-      });
-      await page.getByRole("heading", { level: 1, name: "No access" }).waitFor({ timeout: 15_000 });
-      const btn = page.getByRole("button", { name: "Sign out" });
-      expect(await btn.count(), "role button").toBe(1);
-      expect(await btn.getAttribute("class")).toMatch(/pl-button--secondary/);
-      const n = logoutReqs(reqs).length;
-      await btn.click();
-      await page.getByText("Sign in with Acme").waitFor({ timeout: 15_000 });
-      const l = logoutReqs(reqs).slice(n);
-      expect(l.map((r) => r.method)).toEqual(["POST"]);
-      expect(l[0]!.csrf).toBeTruthy();
-      await page.reload();
-      await page.getByText("Sign in with Acme").waitFor({ timeout: 15_000 });
-      await context.close();
-    },
-    60_000,
-  );
+  it("the No access 'Sign out' is a secondary button that sends exactly one POST /auth/logout with the csrf of the no_access answer, and a reload stays signed out", async () => {
+    if (!ready) throw new Error("skipped");
+    const { context, page, reqs } = await signedIn({
+      sub: "lp-noaccess",
+      name: "Lp None",
+      groups: ["nobody"],
+    });
+    await page.getByRole("heading", { level: 1, name: "No access" }).waitFor({ timeout: 15_000 });
+    const btn = page.getByRole("button", { name: "Sign out" });
+    expect(await btn.count(), "role button").toBe(1);
+    expect(await btn.getAttribute("class")).toMatch(/pl-button--secondary/);
+    const n = logoutReqs(reqs).length;
+    await btn.click();
+    await page.getByText("Sign in with Acme").waitFor({ timeout: 15_000 });
+    const l = logoutReqs(reqs).slice(n);
+    expect(l.map((r) => r.method)).toEqual(["POST"]);
+    expect(l[0]!.csrf).toBeTruthy();
+    await page.reload();
+    await page.getByText("Sign in with Acme").waitFor({ timeout: 15_000 });
+    await context.close();
+  }, 60_000);
 
   it("token mode: Sign out makes no request to /auth/logout and shows the sign-in screen", async () => {
     if (!ready) return;

@@ -1100,7 +1100,7 @@ describe("oidc mode", () => {
     };
 
     // logout-post 5.4: the sign-out is a POST with the CSRF header; on main it is a GET link, so this is a BUG test until feat/logout-post lands
-    it.fails("BUG: the screen: 'No access', the line, a secondary 'Sign out' that sends POST /auth/logout with x-paneloom-csrf, no sign-in button, no footer with a missing label", async () => {
+    it("the screen: 'No access', the line, a secondary 'Sign out' that sends POST /auth/logout with x-paneloom-csrf, no sign-in button, no footer with a missing label", async () => {
       const o = await noAccess();
       const p = o.page;
       expect(await p.getByRole("heading", { level: 1 }).allTextContents()).toEqual(["No access"]);
