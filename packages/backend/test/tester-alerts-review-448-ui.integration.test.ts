@@ -172,9 +172,16 @@ describe("alerts-review-448 browser", () => {
     await parkJobs();
   });
 
-  describe("7.3 bar chart rows that fit", () => {
-    it.fails("BUG: 6x4, 12 summable categories: 6 rows and Other, the note, the last row above the 20 px padding, rows 28 px apart", async () => {
-      const { page, context } = await openDash();
+  describe("7.3 bar chart rows that fit (at 1800 px, where the canvas is at least 1024 px wide)", () => {
+    it.fails("BUG: at 1280 px a 6x4 widget is 336 px high (it is 288: the canvas is 892 px wide beside the panels, under the 1024 px of the grid)", async () => {
+      const { page, context } = await openDash({ width: 1280, height: 900 });
+      await rowsOf(page, "pt bars 12").first().waitFor();
+      expect(Math.round((await box(widget(page, "pt bars 12"))).height)).toBe(336);
+      await context.close();
+    });
+
+    it("6x4, 12 summable categories: 6 rows and Other, the note, the last row above the 20 px padding, rows 28 px apart", async () => {
+      const { page, context } = await openDash({ width: 1800 });
       const rows = rowsOf(page, "pt bars 12");
       await rows.first().waitFor();
       expect(await rows.count(), "6 rows and Other").toBe(7);
@@ -189,8 +196,8 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: 6x4, 8 categories: 8 rows and no note", async () => {
-      const { page, context } = await openDash();
+    it("6x4, 8 categories: 8 rows and no note", async () => {
+      const { page, context } = await openDash({ width: 1800 });
       const rows = rowsOf(page, "pt bars 8");
       await rows.first().waitFor();
       expect(await rows.count()).toBe(8);
@@ -201,8 +208,8 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: 6x3, 6 summable categories: 3 rows and Other with the note, none cut by the frame", async () => {
-      const { page, context } = await openDash();
+    it("6x3, 6 summable categories: 3 rows and Other with the note, none cut by the frame", async () => {
+      const { page, context } = await openDash({ width: 1800 });
       const rows = rowsOf(page, "pt bars 6");
       await rows.first().waitFor();
       expect(await rows.count(), "3 rows and Other").toBe(4);
