@@ -16,8 +16,8 @@ describe("sign-in and session", () => {
   it("shows sign-in without a token and makes no API request", async () => {
     const api = fakeApi();
     renderApp(api, { signedIn: false });
-    expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
     expect(screen.getByRole("main")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
     const token = (await screen.findByLabelText("Access token")) as HTMLInputElement;
     expect(token.type).toBe("password");
     expect(token.getAttribute("autocomplete")).toBe("off");

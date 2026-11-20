@@ -34,6 +34,8 @@ export function App(props: AppProps) {
   const [me, setMe] = useState<Me>();
   const [cookieSession, setCookieSession] = useState(false);
   const [ended, setEnded] = useState(false);
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
   const [label, setLabel] = useState<string>();
   const [hash, setHash] = useState(() => window.location.hash);
   // a hash change that is undone before React draws it (back right after a click) leaves the hash as it was: the page is reloaded for it
@@ -60,6 +62,8 @@ export function App(props: AppProps) {
         fetch: fetchFn ?? ((...a) => globalThis.fetch(...a)),
         storage,
         onUnauthorized: () => {
+          // the first look for a cookie session (oidc) is not a session that ended
+          if (phaseRef.current === "discover") return;
           signOut();
           setEnded(true);
         },

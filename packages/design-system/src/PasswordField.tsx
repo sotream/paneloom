@@ -47,10 +47,7 @@ export function PasswordField({ state = "default", noun = "password", size = "m"
           disabled={rest.disabled}
           // a press must not move focus away from the field before the click (Safari gives a button no focus on click), and the click puts it on the button
           onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.currentTarget.focus();
-            setShown(!shown);
-          }}
+          onClick={() => setShown(!shown)}
         />
       </span>
     </div>

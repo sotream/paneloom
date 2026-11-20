@@ -19,7 +19,7 @@ export type FrameHandle = {
  * in the compact view the card opens with the logo block (`block`) and the threads are one still picture behind it.
  * The entrance starts when the font is ready (`document.fonts.ready`); under reduced motion everything is in its final place at once with a fade over `fast`.
  */
-export function Frame({ children, handle, role }: { children: ReactNode; handle?: Ref<FrameHandle>; role?: "form" }) {
+export function Frame({ children, handle, role, ready = true }: { children: ReactNode; handle?: Ref<FrameHandle>; role?: "form"; /** The form is in the card: the entrance starts when it is (it animates the live elements). */ ready?: boolean }) {
   const compact = useMedia(COMPACT_QUERY);
   const reduced = useReducedMotion();
   const root = useRef<HTMLElement>(null);
@@ -43,15 +43,15 @@ export function Frame({ children, handle, role }: { children: ReactNode; handle?
 
   useEffect(() => {
     const el = root.current;
-    if (!el) return;
+    if (!el || !ready) return;
     if (reduced || !canAnimate(el)) {
       setPhase("done");
       return;
     }
     let live = true;
-    let ready: Promise<unknown> = Promise.resolve();
-    if (typeof document !== "undefined" && "fonts" in document) ready = document.fonts.ready;
-    void ready.then(() => {
+    let fontsReady: Promise<unknown> = Promise.resolve();
+    if (typeof document !== "undefined" && "fonts" in document) fontsReady = document.fonts.ready;
+    void fontsReady.then(() => {
       if (!live) return;
       setPhase("play");
       playEntrance(el, compact).done.then(() => live && setPhase("done"), () => undefined);
@@ -59,7 +59,7 @@ export function Frame({ children, handle, role }: { children: ReactNode; handle?
     return () => {
       live = false;
     };
-  }, [reduced, compact]);
+  }, [reduced, compact, ready]);
 
   useImperativeHandle(handle, () => ({
     compact,

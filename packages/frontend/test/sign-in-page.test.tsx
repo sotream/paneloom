@@ -96,7 +96,8 @@ describe("the token screen", () => {
     await user.type(field, `  ${T}  `);
     await user.click(screen.getByRole("button", { name: "Show token" }));
     expect(field.type).toBe("text");
-    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Hide token" }));
+    // a pointer press leaves focus in the field
+    expect(document.activeElement).toBe(field);
     expect(document.body.innerHTML).not.toContain(T);
     await user.click(screen.getByRole("button", { name: "Hide token" }));
     await user.click(screen.getByRole("button", { name: "Sign in" }));
@@ -230,6 +231,58 @@ describe("the notice from the address", () => {
     expect(noticeFromSearch("?notice=oidc_failed")?.tone).toBe("error");
     expect(noticeFromSearch("")).toBeUndefined();
     expect(withoutNotice("http://localhost/?a=1&notice=oidc_failed#/sources")).toBe("/?a=1#/sources");
+  });
+});
+
+describe("oidc notices", () => {
+  const oidcApi = () => {
+    const a = fakeApi();
+    a.on("GET", "/auth/config", OIDC);
+    a.on("GET", "/api/v1/session", { status: 401, body: { error: "unauthorized" } });
+    return a;
+  };
+
+  it("a plain first visit shows no notice", async () => {
+    renderApp(oidcApi(), { signedIn: false });
+    await screen.findByRole("link", { name: "Sign in with Acme" });
+    expect(document.querySelector(".pl-notice")).toBeNull();
+  });
+
+  it("/?notice=oidc_failed shows its own sentence, not the session-ended one", async () => {
+    window.history.replaceState(null, "", "/?notice=oidc_failed");
+    renderApp(oidcApi(), { signedIn: false });
+    expect(await screen.findByText("Sign-in did not work. Try again.")).toBeTruthy();
+    expect(screen.queryByText("Your session ended. Sign in again.")).toBeNull();
+  });
+});
+
+describe("the entrance", () => {
+  it("animates the live form elements (heading, field, button, footer) at 100 ms and a stagger apart, and the dot for `base` from 2 800 ms", async () => {
+    const calls: { el: Element; delay: number; duration: number }[] = [];
+    const proto = Element.prototype as unknown as { animate?: unknown };
+    proto.animate = function (this: Element, _f: unknown, o: { delay?: number; duration?: number }) {
+      calls.push({ el: this, delay: o.delay ?? 0, duration: o.duration ?? 0 });
+      return { finished: Promise.resolve() };
+    };
+    document.documentElement.style.setProperty("--motion-duration-base", "0.2s");
+    document.documentElement.style.setProperty("--motion-stagger", "60ms");
+    try {
+      renderApp(out(), { signedIn: false });
+      await screen.findByLabelText("Access token");
+      await waitFor(() => expect(calls.length).toBeGreaterThan(10));
+      const items = [...document.querySelectorAll("[data-form-item]")];
+      expect(items).toHaveLength(4);
+      for (const [i, el] of items.entries()) {
+        const mine = calls.filter((c) => c.el === el);
+        expect(mine.map((c) => [c.delay, c.duration])).toEqual([[100 + i * 60, 700], [220 + i * 60, 850]]);
+      }
+      const dot = calls.find((c) => c.el === document.querySelector("[data-dot]"))!;
+      expect([dot.delay, dot.duration]).toEqual([2800, 200]);
+    } finally {
+      delete proto.animate;
+      document.documentElement.style.removeProperty("--motion-duration-base");
+      document.documentElement.style.removeProperty("--motion-stagger");
+    }
   });
 });
 

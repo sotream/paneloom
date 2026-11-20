@@ -94,8 +94,7 @@ export function SignIn({
   );
 
   return (
-    <Frame handle={frame}>
-      {how.mode === "loading" && <Heading compact={compact} title="Sign in" />}
+    <Frame handle={frame} ready={how.mode !== "loading"}>
       {how.mode === "oidc" && (
         <div className="signin-form" data-form="">
           <Heading compact={compact} title="Sign in" sub="Use your company account." />

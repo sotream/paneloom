@@ -212,8 +212,9 @@ describe("PasswordField", () => {
     render(<PasswordField aria-label="p" />);
   });
 
-  it("reveal and hide: the name and icon swap, the value and focus stay (focus on the button)", async () => {
+  it("reveal and hide: the name and icon swap, the value stays, and a pointer press leaves focus where it was (in the field)", async () => {
     const { user } = setup();
+    await user.click(input());
     await user.click(screen.getByRole("button", { name: "Show password" }));
     expect(input().type).toBe("text");
     expect(input().value).toBe("pw-canary");
@@ -221,10 +222,16 @@ describe("PasswordField", () => {
     expect(hide.querySelector("svg.lucide-eye-off")).not.toBeNull();
     expect(hide.getAttribute("aria-pressed")).toBe("true");
     expect(hide.querySelector(".pl-eye")!.getAttribute("data-shown")).toBe("true");
-    expect(document.activeElement).toBe(hide);
+    expect(document.activeElement).toBe(input());
     await user.click(hide);
     expect(input().type).toBe("password");
-    expect(screen.getByRole("button", { name: "Show password" })).toBe(document.activeElement);
+    expect(document.activeElement).toBe(input());
+    // from the keyboard the button has focus already, and Space presses it
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Show password" }));
+    await user.keyboard(" ");
+    expect(input().type).toBe("text");
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Hide password" }));
   });
 
   it("the button is a tab stop after the input", async () => {
@@ -243,7 +250,9 @@ describe("PasswordField", () => {
 
   it("the reveal ends when focus leaves the field and its button", async () => {
     const { user } = setup();
+    await user.click(input());
     await user.click(screen.getByRole("button", { name: "Show password" }));
+    await user.tab(); // from the input to the button
     await user.tab(); // from the button to the next field
     expect(screen.getByLabelText("next")).toBe(document.activeElement);
     expect(input().type).toBe("password");

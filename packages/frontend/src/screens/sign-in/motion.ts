@@ -9,8 +9,10 @@ function tokens(root: Element) {
   const cs = getComputedStyle(root);
   const text = (name: string, fallback: string) => cs.getPropertyValue(name).trim() || fallback;
   const ms = (name: string, fallback: number) => {
-    const v = parseFloat(text(name, ""));
-    return Number.isFinite(v) ? v : fallback;
+    const raw = text(name, "");
+    const v = parseFloat(raw);
+    // the token CSS may write a duration in seconds ("0.2s") or in milliseconds ("200ms")
+    return Number.isFinite(v) ? (/\d\s*s$/.test(raw) && !/ms$/.test(raw) ? v * 1000 : v) : fallback;
   };
   return {
     fast: ms("--motion-duration-fast", FAST_MS),
