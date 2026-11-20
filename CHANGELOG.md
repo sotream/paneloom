@@ -7,7 +7,6 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### OIDC failures lead to the sign-in screen (`sign-in-page`, group 4)
 
 - **Changed:** every refused `GET /auth/callback` (a missing or wrong `state`, no login cookie, no `code`, the provider's `error`, a code or an ID token the issuer or the checks refuse) answers `302` to `/?notice=oidc_failed` with an empty body, the login cookie cleared and no session cookie, instead of a `400` or `401` HTML page. No part of the request or of the provider's answer is echoed in the address, the body or the log.
-- **Fixed:** a successful sign-in now clears the login cookie as well as setting the session cookie (both are sent in one `Set-Cookie` header list).
 
 ### Share effective level corrections (`share-effective-level-corrections`)
 

@@ -133,7 +133,7 @@ export class OidcRuntime {
     const cfg = this.config;
     const loginCleared = () => cookie(LOGIN_COOKIE, "", { maxAge: 0, path: "/auth", secure: this.secure() });
     // every refusal of the callback: no body, no input echoed, the sign-in screen shows the notice
-    const refuse = (reply: FastifyReply) => reply.header("set-cookie", loginCleared()).code(302).header("location", "/?notice=oidc_failed").send();
+    const refuse = (reply: FastifyReply) => reply.code(302).header("location", "/?notice=oidc_failed").send();
 
     app.get("/auth/login", async (_req, reply) => {
       const login: Login = { state: randomBytes(16).toString("base64url"), nonce: randomBytes(16).toString("base64url"), verifier: randomBytes(32).toString("base64url"), exp: this.nowS() + LOGIN_TTL_S };
@@ -148,6 +148,8 @@ export class OidcRuntime {
     });
 
     app.get("/auth/callback", async (req, reply) => {
+      // cleared first, so the login cookie is cleared on every path, also one that throws later
+      reply.header("set-cookie", loginCleared());
       const q = req.query as Record<string, unknown>;
       const raw = parseCookies(req.headers.cookie).get(LOGIN_COOKIE);
       const login = raw ? unseal<Login>(this.sessionKey, "login", raw) : undefined;
@@ -171,8 +173,7 @@ export class OidcRuntime {
       if (role === "none") log.warn({ actor: this.userId(claims) }, "signed in with no role: no access");
       // the directory of the grant picker; a failure never fails the sign-in
       await onSignIn?.(this.userId(claims), this.labelOf(claims), role).catch(() => log.warn("the person could not be recorded"));
-      // both cookies in one header: a second set-cookie call would replace the first
-      return reply.header("set-cookie", [loginCleared(), this.sessionCookie(claims, role, log)]).redirect("/", 302);
+      return reply.header("set-cookie", this.sessionCookie(claims, role, log)).redirect("/", 302);
     });
 
     const logout = async (_req: FastifyRequest, reply: FastifyReply) =>

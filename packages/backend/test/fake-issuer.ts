@@ -49,6 +49,10 @@ export interface FakeIssuer {
   tamper?: (claims: Record<string, unknown>) => Record<string, unknown>;
   /** Makes the token endpoint refuse every code. */
   refuse: boolean;
+  /** Signs the ID token with this algorithm instead of the key's own (a forged one, for tests). */
+  idAlg?: Alg;
+  /** Changes the compact ID token after signing (a bad signature, for tests). */
+  mangle?: (jwt: string) => string;
   jwksRequests: number;
   claims(extra?: Record<string, unknown>): Record<string, unknown>;
   token(extra?: Record<string, unknown>, opts?: { alg?: Alg; kid?: string | null; key?: KeyPair }): string;
@@ -84,7 +88,8 @@ export async function startFakeIssuer(clientId = "paneloom-test"): Promise<FakeI
       if (self.refuse || !c || createHash("sha256").update(form.get("code_verifier") ?? "").digest("base64url") !== c.challenge || form.get("redirect_uri") !== c.redirect) return json(res, 400, { error: "invalid_grant" });
       codes.delete(form.get("code") ?? "");
       const claims = self.claims({ nonce: c.nonce });
-      return json(res, 200, { access_token: "x", id_token: signJwt(self.tamper ? self.tamper(claims) : claims, { key: self.keys[0]! }) });
+      const jwt = signJwt(self.tamper ? self.tamper(claims) : claims, { key: self.keys[0]!, ...(self.idAlg ? { alg: self.idAlg } : {}) });
+      return json(res, 200, { access_token: "x", id_token: self.mangle ? self.mangle(jwt) : jwt });
     }
     res.writeHead(404).end();
   });
