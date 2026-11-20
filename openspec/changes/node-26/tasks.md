@@ -22,10 +22,10 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 3. Dockerfile
 
-- [ ] 3.1 `Dockerfile` line 2: `FROM node:24-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS deps` becomes `FROM node:26-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS deps`.
-- [ ] 3.2 `Dockerfile` line 31: `FROM gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a753667a74fcc96266e137e8125006b87b0c32d0a AS runtime` becomes `FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1d736cf8b5716c07a245301f92717143215d248fd55771ee1936ef4b3302e531 AS runtime`.
-- [ ] 3.3 `Dockerfile` line 42: the label `org.opencontainers.image.base.name="gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e..."` becomes `org.opencontainers.image.base.name="gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1d736cf8b5716c07a245301f92717143215d248fd55771ee1936ef4b3302e531"` (the full digest, same as line 31).
-- [ ] 3.4 Nothing else in the `Dockerfile` changes (the `/nodejs/bin/node` paths are the same in `nodejs26-debian13`; verify in group 6).
+- [x] 3.1 `Dockerfile` line 2: `FROM node:24-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS deps` becomes `FROM node:26-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS deps`.
+- [x] 3.2 `Dockerfile` line 31: `FROM gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a753667a74fcc96266e137e8125006b87b0c32d0a AS runtime` becomes `FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1d736cf8b5716c07a245301f92717143215d248fd55771ee1936ef4b3302e531 AS runtime`.
+- [x] 3.3 `Dockerfile` line 42: the label `org.opencontainers.image.base.name="gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e..."` becomes `org.opencontainers.image.base.name="gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1d736cf8b5716c07a245301f92717143215d248fd55771ee1936ef4b3302e531"` (the full digest, same as line 31).
+- [x] 3.4 Nothing else in the `Dockerfile` changes (the `/nodejs/bin/node` paths are the same in `nodejs26-debian13`; verify in group 6).
 
 ## 4. CI
 
