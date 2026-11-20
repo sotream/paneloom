@@ -89,14 +89,16 @@ afterAll(async () => {
 });
 
 describe("a grant shows what it gives (dashboard)", () => {
-  it("a viewer's edit grant: POST and list show level edit, effectiveLevel view; the key set is the old one plus effectiveLevel", async () => {
+  it("a viewer's edit grant: POST and list show level edit, effectiveLevel view; the key set is the old one plus effectiveLevel and limit", async () => {
     const d = await newDash("se viewer edit");
     const r = await post(d, { principal: { kind: "user", id: ids.viewer }, level: "edit" });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     expect(r.body).toMatchObject({ level: "edit", effectiveLevel: "view" });
     const g = grantOf(await list(d), ids.viewer!);
     expect(g).toMatchObject({ level: "edit", effectiveLevel: "view" });
-    expect(Object.keys(g).sort()).toEqual(["createdAt", "createdBy", "effectiveLevel", "id", "level", "principal"]);
+    expect(Object.keys(g).sort()).toEqual(["createdAt", "createdBy", "effectiveLevel", "id", "level", "limit", "principal"]);
+    expect(r.body.limit).toBe("role");
+    expect(g.limit).toBe("role");
   });
 
   it("an editor's manage grant is unchanged; view and edit grants too", async () => {
@@ -288,5 +290,284 @@ describe("GET /people carries the role", () => {
     }
     expect((await s.api("GET", "/api/v1/people?q=", undefined, A.viewer)).status).toBe(403);
     expect((await s.api("GET", "/api/v1/people?q=", undefined, A.editor)).status).toBe(200);
+  });
+});
+
+
+// ---- share-effective-level-corrections (#476): grants carry `limit`; the grant list carries `owner` ----
+const ADMIN = {} as Any; // the static token: admin
+const noLimit = (g: Any, why = "") => expect(Object.keys(g), `no limit key ${why}`).not.toContain("limit");
+const ownerOf = async (d: string, auth: Any = ADMIN) => {
+  const r = await s.api("GET", `/api/v1/dashboards/${d}/grants`, undefined, auth);
+  expect(r.status, JSON.stringify(r.body)).toBe(200);
+  return r.body as Any;
+};
+const setMode = (d: string, restricted: boolean) => q("UPDATE dashboards SET access = $2 WHERE id = $1", [d, restricted ? "restricted" : "open"]);
+/** A dashboard created by `auth` (open), the owner being that actor. */
+const dashBy = async (title: string, auth: Any) => {
+  const r = await s.api("POST", "/api/v1/dashboards", { sourceId, dashboard: { ...D, title } }, auth);
+  expect(r.status, JSON.stringify(r.body).slice(0, 200)).toBe(201);
+  return r.body.id as string;
+};
+const uidOfDash = async (d: string) => (await q("SELECT owner_id FROM dashboards WHERE id = $1", [d]))[0].owner_id as string;
+
+describe("corrections: limit on a grant (dashboard)", () => {
+  it("person grants: viewer edit/manage role, viewer view none, editor none, no role unknown_role, not in people inactive; POST and list agree", async () => {
+    const d = await newDash("se limit person");
+    const cases: Array<[string, string, string | undefined, string | null]> = [
+      [ids.viewer!, "edit", "role", "view"],
+      [ids.editor!, "manage", undefined, "manage"],
+      [ids.norole!, "edit", "unknown_role", null],
+      ["u_se_lim_missing", "view", "inactive", null],
+    ];
+    for (const [id, level, limit, eff] of cases) {
+      const r = await post(d, { principal: { kind: "user", id }, level });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      expect(r.body.effectiveLevel).toBe(eff);
+      if (limit) expect(r.body.limit, id).toBe(limit);
+      else noLimit(r.body, id);
+    }
+    const l = await list(d);
+    expect(grantOf(l, ids.viewer!).limit).toBe("role");
+    noLimit(grantOf(l, ids.editor!));
+    expect(grantOf(l, ids.norole!).limit).toBe("unknown_role");
+    expect(grantOf(l, "u_se_lim_missing").limit).toBe("inactive");
+    // a viewer's grant of view: nothing is lowered
+    const d2 = await newDash("se limit viewer view");
+    const v = await post(d2, { principal: { kind: "user", id: ids.viewer }, level: "view" });
+    expect(v.body).toMatchObject({ level: "view", effectiveLevel: "view" });
+    noLimit(v.body);
+    noLimit(grantOf(await list(d2), ids.viewer!));
+  });
+
+  it("a repeat POST re-computes limit (manage then view for a viewer: role, then none)", async () => {
+    const d = await newDash("se limit repeat");
+    expect((await post(d, { principal: { kind: "user", id: ids.viewer }, level: "manage" })).body.limit).toBe("role");
+    const r = await post(d, { principal: { kind: "user", id: ids.viewer }, level: "view" });
+    expect(r.status).toBe(200);
+    noLimit(r.body);
+    noLimit(grantOf(await list(d), ids.viewer!));
+  });
+
+  it("token grants: viewer manage role; editor none; revoked and expired inactive", async () => {
+    const d = await newDash("se limit tokens");
+    const mk = async (name: string, role: string) => {
+      const t = await tokenOf(name, role);
+      const r = await post(d, { principal: { kind: "token", id: t.id }, level: "manage" }, {});
+      expect(r.status, JSON.stringify(r.body)).toBeLessThan(300);
+      return { t, r };
+    };
+    const v = await mk("se-l-viewer", "viewer");
+    const e = await mk("se-l-editor", "editor");
+    const rv = await mk("se-l-revoked", "editor");
+    const ex = await mk("se-l-expired", "editor");
+    expect(v.r.body).toMatchObject({ effectiveLevel: "view", limit: "role" });
+    expect(e.r.body).toMatchObject({ effectiveLevel: "manage" });
+    noLimit(e.r.body);
+    await s.api("DELETE", `/api/v1/tokens/${rv.t.id}`);
+    await q("UPDATE api_tokens SET expires_at = now() - interval '1 minute' WHERE id = $1", [ex.t.id]);
+    const l = await list(d);
+    expect(grantOf(l, v.t.id)).toMatchObject({ effectiveLevel: "view", limit: "role" });
+    noLimit(grantOf(l, e.t.id));
+    expect(grantOf(l, rv.t.id)).toMatchObject({ effectiveLevel: null, limit: "inactive" });
+    expect(grantOf(l, ex.t.id)).toMatchObject({ effectiveLevel: null, limit: "inactive" });
+  });
+
+  it("a group never has limit, at any level", async () => {
+    const d = await newDash("se limit group");
+    for (const level of ["view", "edit", "manage"]) {
+      const r = await post(d, { principal: { kind: "group", id: "se-lim-grp" }, level });
+      expect(r.body).toMatchObject({ level, effectiveLevel: level });
+      noLimit(r.body, level);
+    }
+    noLimit(grantOf(await list(d), "se-lim-grp"));
+  });
+
+  it("limit does not depend on the mode: an open dashboard lists the same", async () => {
+    const d = await newDash("se limit open", false);
+    await post(d, { principal: { kind: "user", id: ids.viewer }, level: "edit" });
+    expect(grantOf(await list(d), ids.viewer!)).toMatchObject({ effectiveLevel: "view", limit: "role" });
+  });
+
+  it("limit in a POST body is 400 and nothing is stored", async () => {
+    const d = await newDash("se limit readonly");
+    for (const body of [
+      { principal: { kind: "user", id: ids.editor }, level: "view", limit: "role" },
+      { principal: { kind: "user", id: ids.editor }, level: "view", limit: null },
+      { principal: { kind: "group", id: "se-grp" }, level: "view", limit: "inactive" },
+      { principal: { kind: "user", id: ids.editor }, level: "view", effectiveLevel: "view", limit: "role" },
+    ]) expect((await post(d, body)).status, JSON.stringify(body)).toBe(400);
+    expect(await list(d)).toEqual([]);
+  });
+});
+
+describe("corrections: limit on a grant (source)", () => {
+  it("source grants: role-reaching use has no limit; no role unknown_role; not in people and revoked token inactive; group none", async () => {
+    const mk = (principal: Any) => s.api("POST", `/api/v1/sources/${sourceId}/grants`, { principal, level: "use" });
+    const t = await tokenOf("se-lim-src-t", "viewer");
+    const rv = await tokenOf("se-lim-src-r", "editor");
+    const a = await mk({ kind: "user", id: ids.viewer });
+    expect(a.status, JSON.stringify(a.body)).toBeLessThan(300);
+    noLimit(a.body, "viewer on a source");
+    noLimit((await mk({ kind: "user", id: ids.editor })).body);
+    noLimit((await mk({ kind: "token", id: t.id })).body);
+    noLimit((await mk({ kind: "group", id: "se-lim-src-grp" })).body);
+    expect((await mk({ kind: "user", id: ids.norole })).body).toMatchObject({ effectiveLevel: null, limit: "unknown_role" });
+    expect((await mk({ kind: "user", id: "u_se_lim_src_missing" })).body).toMatchObject({ effectiveLevel: null, limit: "inactive" });
+    await mk({ kind: "token", id: rv.id });
+    await s.api("DELETE", `/api/v1/tokens/${rv.id}`);
+    const l = (await s.api("GET", `/api/v1/sources/${sourceId}/grants`)).body.grants as Any[];
+    expect(grantOf(l, rv.id)).toMatchObject({ effectiveLevel: null, limit: "inactive" });
+    expect(grantOf(l, ids.norole!).limit).toBe("unknown_role");
+    noLimit(grantOf(l, ids.viewer!));
+    noLimit(grantOf(l, t.id));
+  });
+
+  it("limit in a source POST body is 400", async () => {
+    const r = await s.api("POST", `/api/v1/sources/${sourceId}/grants`, { principal: { kind: "group", id: "se-g2" }, level: "use", limit: "role" });
+    expect(r.status).toBe(400);
+  });
+});
+
+describe("corrections: owner in the grant list", () => {
+  it("an editor owner: person, role editor, manage, no limit; label has no @; the POST answer has no owner", async () => {
+    const d = await newDash("se owner editor");
+    const b = await ownerOf(d);
+    expect(b.owner).toMatchObject({ principal: { kind: "user", id: await uidOfDash(d), label: "Olga Se" }, role: "editor", effectiveLevel: "manage" });
+    noLimit(b.owner);
+    expect(JSON.stringify(b.owner)).not.toContain("@");
+    expect(Object.keys(b).sort()).toEqual(["grants", "mode", "owner"]);
+    const r = await post(d, { principal: { kind: "group", id: "se-own-grp" }, level: "view" });
+    expect(r.status).toBe(201);
+    expect(Object.keys(r.body)).not.toContain("owner");
+    // the owner reading its own list sees the same
+    expect((await ownerOf(d, owner())).owner).toEqual(b.owner);
+  });
+
+  it("an admin owner (by group): role admin, manage, no limit", async () => {
+    const a = P("se-adm-owner", ["platform"], "Ada Se");
+    const d = await dashBy("se owner admin", a);
+    const b = await ownerOf(d);
+    expect(b.owner).toMatchObject({ role: "admin", effectiveLevel: "manage" });
+    noLimit(b.owner);
+  });
+
+  it("the static token as owner: role admin, manage, no limit", async () => {
+    const d = await dashBy("se owner static", ADMIN);
+    const b = await ownerOf(d);
+    expect(b.owner).toMatchObject({ role: "admin", effectiveLevel: "manage" });
+    noLimit(b.owner);
+    expect(JSON.stringify(b.owner)).not.toContain("@");
+  });
+
+  it("a demoted viewer owner: open view, restricted null, limit role; agrees with the owner's own GET and PUT in both modes", async () => {
+    for (const restricted of [false, true]) {
+      const sub = `se-dem-${restricted ? "r" : "o"}`;
+      const d = await dashBy(`se demoted ${restricted}`, P(sub, ["analytics"], `Dem ${sub}`));
+      await q("UPDATE people SET role = 'viewer' WHERE id = $1", [await uidOfDash(d)]);
+      await setMode(d, restricted);
+      const as = P(sub, ["eng"], `Dem ${sub}`);
+      const b = await ownerOf(d);
+      expect(b.mode).toBe(restricted ? "restricted" : "open");
+      expect(b.owner, `restricted=${restricted}`).toMatchObject({ role: "viewer", limit: "role", effectiveLevel: restricted ? null : "view" });
+      const read = await get(d, as);
+      const write = await put(d, as);
+      if (restricted) {
+        expect([403, 404], "reads nothing").toContain(read.status);
+        expect([403, 404], "writes nothing").toContain(write.status);
+      } else {
+        expect(read.status).toBe(200);
+        expect(write.status).toBe(403);
+      }
+    }
+  });
+
+  it("an editor owner agrees with its own GET 200 and PUT 200 in both modes", async () => {
+    for (const restricted of [false, true]) {
+      const d = await dashBy(`se agree editor ${restricted}`, P("se-agree-ed", ["analytics"], "Agree Ed"));
+      await setMode(d, restricted);
+      expect((await ownerOf(d)).owner).toMatchObject({ role: "editor", effectiveLevel: "manage" });
+      expect((await get(d, P("se-agree-ed", ["analytics"], "Agree Ed"))).status).toBe(200);
+      expect((await put(d, P("se-agree-ed", ["analytics"], "Agree Ed"))).status).toBe(200);
+    }
+  });
+
+  it("an owner with an unknown role: role null, effectiveLevel null, limit unknown_role; the owner's own request gets nothing", async () => {
+    for (const restricted of [false, true]) {
+      const d = await dashBy(`se owner norole ${restricted}`, P("se-own-nr", ["analytics"], "Own Nr"));
+      await q("UPDATE people SET role = NULL WHERE id = $1", [await uidOfDash(d)]);
+      await setMode(d, restricted);
+      expect((await ownerOf(d)).owner, `restricted=${restricted}`).toMatchObject({ role: null, effectiveLevel: null, limit: "unknown_role" });
+      const as = P("se-own-nr", ["nobody-group"], "Own Nr");
+      expect([401, 403, 404], "read").toContain((await get(d, as)).status);
+      expect([401, 403, 404], "write").toContain((await put(d, as)).status);
+    }
+  });
+
+  it("a token owner (editor): role editor, manage, no limit; its own GET and PUT are 200", async () => {
+    const t = await tokenOf("se-own-tok", "editor");
+    const d = await dashBy("se owner token", { token: t.token });
+    const b = await ownerOf(d);
+    expect(b.owner).toMatchObject({ principal: { kind: "token", id: t.id }, role: "editor", effectiveLevel: "manage" });
+    noLimit(b.owner);
+    expect((await get(d, { token: t.token })).status).toBe(200);
+    expect((await put(d, { token: t.token })).status).toBe(200);
+  });
+
+  it("a token owner whose role fell to viewer: limit role; open view, restricted null; agrees with its own requests", async () => {
+    const t = await tokenOf("se-own-tok-v", "editor");
+    const d = await dashBy("se owner token viewer", { token: t.token });
+    await q("UPDATE api_tokens SET role = 'viewer' WHERE id = $1", [t.id]);
+    await setMode(d, false);
+    expect((await ownerOf(d)).owner).toMatchObject({ role: "viewer", effectiveLevel: "view", limit: "role" });
+    expect((await get(d, { token: t.token })).status).toBe(200);
+    expect((await put(d, { token: t.token })).status).toBe(403);
+    await setMode(d, true);
+    expect((await ownerOf(d)).owner).toMatchObject({ role: "viewer", effectiveLevel: null, limit: "role" });
+    expect([403, 404]).toContain((await get(d, { token: t.token })).status);
+    expect([403, 404]).toContain((await put(d, { token: t.token })).status);
+  });
+
+  it("a token owner revoked, or expired: effectiveLevel null, limit inactive; the token gets nothing", async () => {
+    const rv = await tokenOf("se-own-rev", "editor");
+    const ex = await tokenOf("se-own-exp", "editor");
+    for (const [t, how] of [[rv, "revoked"], [ex, "expired"]] as const) {
+      const d = await dashBy(`se owner ${how}`, { token: t.token });
+      if (how === "revoked") await s.api("DELETE", `/api/v1/tokens/${t.id}`);
+      else await q("UPDATE api_tokens SET expires_at = now() - interval '1 minute' WHERE id = $1", [t.id]);
+      for (const restricted of [false, true]) {
+        await setMode(d, restricted);
+        const b = await ownerOf(d);
+        expect(b.owner, `${how} restricted=${restricted}`).toMatchObject({ principal: { kind: "token", id: t.id }, effectiveLevel: null, limit: "inactive" });
+        expect(JSON.stringify(b.owner)).not.toContain("@");
+        expect([401, 403, 404], "the dead token").toContain((await get(d, { token: t.token })).status);
+      }
+    }
+  });
+
+  it("a dashboard with no owner: owner is null", async () => {
+    const d = await newDash("se owner none", false);
+    await q("UPDATE dashboards SET owner_id = NULL, owner_kind = NULL WHERE id = $1", [d]);
+    const b = await ownerOf(d);
+    expect(b).toHaveProperty("owner", null);
+    expect(b).toHaveProperty("grants");
+  });
+
+  it("owner never contains an @, for any owner kind", async () => {
+    const t = await tokenOf("se-own-at", "editor");
+    for (const auth of [owner(), ADMIN, { token: t.token }, P("se-at-p", ["analytics"], "At Person")]) {
+      const d = await dashBy("se owner at", auth);
+      expect(JSON.stringify((await ownerOf(d)).owner)).not.toContain("@");
+    }
+  });
+
+  it("a viewer holding a grant is not the owner: owner stays the creator and grants keep their own limit", async () => {
+    const d = await newDash("se owner and grants");
+    await post(d, { principal: { kind: "user", id: ids.viewer }, level: "edit" });
+    const b = await ownerOf(d);
+    expect(b.owner.principal.id).toBe(await uidOfDash(d));
+    expect(b.grants).toHaveLength(1);
+    expect(b.grants[0].limit).toBe("role");
+    noLimit(b.owner);
   });
 });
