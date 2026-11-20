@@ -223,7 +223,18 @@ describe.skipIf(!built)("alert-components in the stories", () => {
     expect(await item.count()).toBe(1);
     const t = (await item.textContent())!;
     for (const part of ["Error", "Revenue dropped", "Below 5,000 · every hour · 3 addresses", "Couldn't check: Source unreachable (3×)"]) expect(t, part).toContain(part);
-    expect(await p.getByRole("button", { name: "Alert actions" }).count(), "one ⋯ per item").toBe(5);
+    expect(await p.getByRole("button", { name: "Alert actions" }).count(), "one ⋯ per item").toBe(7);
+    await close(p);
+  });
+
+  it("AlertItem: line 3 of an error with one failed check has no (n×); with two it ends with (2×)", async () => {
+    const p = await open("alertspanel--items");
+    const lines = async (name: RegExp) => (await p.getByRole("button", { name }).first().evaluate((b) => (b as HTMLElement).innerText.split("\n").map((x) => x.trim()).filter(Boolean)));
+    const one = await lines(/^Error Orders check/);
+    expect(one[3], "line 3").toMatch(/^Couldn't check: .+/);
+    expect(one[3], "one failed check: no count").not.toMatch(/\(\d+×\)/);
+    const two = await lines(/^Error Refunds check/);
+    expect(two[3], "two failed checks").toMatch(/^Couldn't check: .+ \(2×\)$/);
     await close(p);
   });
 
@@ -246,9 +257,21 @@ describe.skipIf(!built)("alert-components in the stories", () => {
   });
 
   const SENDS: Record<string, string[]> = {
-    "alertrow--alerts": ["1 address and 1 webhook", "3 addresses", "2 addresses", "1 address"],
-    "alertrow--reports": ["2 addresses and 1 webhook", "4 addresses", "1 address", "1 address"],
+    "alertrow--alerts": ["1 address and 1 webhook", "3 addresses", "2 addresses", "1 address", "2 webhooks"],
+    "alertrow--reports": ["2 addresses and 1 webhook", "4 addresses", "1 address", "1 address", "2 webhooks"],
   };
+  const NEW_ROW: Record<string, string> = { "alertrow--alerts": "Refunds to webhooks", "alertrow--reports": "Weekly to webhooks" };
+  for (const [id, name] of Object.entries(NEW_ROW))
+    it(`Sends to in words (${id}): ${name} reads "2 webhooks" with no addresses`, async () => {
+      const p = await open(id);
+      const row = p.getByRole("table").first().getByRole("row").filter({ hasText: name });
+      expect(await row.count()).toBe(1);
+      const cells = await row.first().evaluate((r) => { const c = r.querySelectorAll("td"); return (c[c.length - 2]?.textContent ?? "").trim(); });
+      expect(cells).toContain("2 webhooks");
+      expect(cells).not.toContain("address");
+      await close(p);
+    });
+
   for (const [id, words] of Object.entries(SENDS))
     it(`Sends to in words (${id}): the cell's words are singular or plural, addresses first, joined by " and "`, async () => {
       const p = await open(id);
