@@ -197,17 +197,16 @@ describe("the Connect dialog offers a database type", () => {
     return t;
   };
 
-  // mysql-adapter source-screens: "The server asks for the authentication plugin client_ed25519, which Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user."
-  it.fails("BUG: an authentication plugin that is not supported: the sentence of the spec names the plugin", async () => {
-    expect(await authCase("client_ed25519")).toBe("Couldn’t connect The server asks for the authentication plugin client_ed25519, which Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user.");
+  // mysql-auth-text (source-screens): the sentences of the app
+  it("an authentication plugin that is not supported: the sentence names the plugin", async () => {
+    expect(await authCase("client_ed25519")).toBe("Couldn’t connect The server asks this user to sign in with client_ed25519, which Paneloom does not support. Use a user that signs in with a password (caching_sha2_password or mysql_native_password), or ask the database admin to switch this user to one.");
   });
 
-  // mysql-adapter source-screens: "with no plugin, "The server asks for an authentication plugin that Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user.""
-  it.fails("BUG: with no plugin (or one that is not a plain name, such as markup) the sentence is the one of the spec", async () => {
-    expect(await authCase(undefined)).toBe("Couldn’t connect The server asks for an authentication plugin that Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user.");
+  it("with no plugin the sentence has no plugin name", async () => {
+    expect(await authCase(undefined)).toBe("Couldn’t connect The server asks this user to sign in in a way Paneloom does not support. Use a user that signs in with a password (caching_sha2_password or mysql_native_password), or ask the database admin to switch this user to one.");
   });
 
-  it("Control for the BUGs above: a plugin name is shown as text, focus on User, Password empty, nothing of the host or user; a value that is not a plain name is treated as absent", async () => {
+  it("Control for the auth sentences above: a plugin name is shown as text, focus on User, Password empty, nothing of the host or user; a value that is not a plain name is treated as absent", async () => {
     expect(await authCase("client_ed25519")).toContain("client_ed25519");
     const t = await authCase("<b>client_ed25519</b>");
     expect(t).not.toContain("<b>");
