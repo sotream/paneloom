@@ -163,7 +163,7 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
         // the body is read first: it depends on the body alone, so it is no oracle for a hidden id
         const want = readGrant(req.body, LEVELS[kind]);
         const me = req.actor!;
-        // a token grant on a dashboard is admin only, decided before any lookup: no answer tells whether a token exists, and no token name reaches a dashboard owner
+        // a token grant on a dashboard is admin only, decided before any lookup: no answer tells whether a token exists. The POST answer is one grant and has no `owner`; a token's label is in the grant list, which a `manage` holder reads
         if (kind === "dashboard" && want.kind === "token" && me.role !== "admin") throw new ApiError(403, "forbidden");
         const res = await lookup(kind, (req.params as { id: string }).id, req.actor);
         // no grant above one's own level, none to oneself or to a group one is in (nobody changes their own grant)

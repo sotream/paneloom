@@ -96,7 +96,9 @@ describe("a dashboard grant shows what it gives", () => {
     const path = `/api/v1/dashboards/${dashR}/grants`;
     const v = await grantOf(path, { kind: "user", id: viewerId }, "edit");
     expect(v.status).toBe(201);
-    expect(v.body).toMatchObject({ level: "edit", effectiveLevel: "view" });
+    // "a viewer's edit grant": the POST answer and the list both show the ceiling
+    expect(v.body).toMatchObject({ level: "edit", effectiveLevel: "view", limit: "role" });
+    expect((await api("GET", path)).body.grants.find((g: { principal: { id: string } }) => g.principal.id === viewerId)).toMatchObject({ level: "edit", effectiveLevel: "view", limit: "role" });
     expect((await grantOf(path, { kind: "user", id: editorId }, "manage")).body).toMatchObject({ level: "manage", effectiveLevel: "manage" });
     expect((await grantOf(path, { kind: "user", id: adminId }, "view")).body).toMatchObject({ level: "view", effectiveLevel: "view" });
     expect((await grantOf(path, { kind: "user", id: noneId }, "edit")).body).toMatchObject({ level: "edit", effectiveLevel: null });
@@ -284,7 +286,8 @@ describe("the owner's level is the owner's own level", () => {
     expect((await api("PUT", `/api/v1/dashboards/${open}`, { baseVersion: await version(open), dashboard: D }, demoted)).status).toBe(403);
     // restricted: no level, the owner gets no read and no write
     expect((await api("GET", `/api/v1/dashboards/${restricted}`, undefined, demoted)).status).toBe(404);
-    expect((await api("PUT", `/api/v1/dashboards/${restricted}`, { baseVersion: await version(restricted), dashboard: D }, demoted)).status).not.toBe(200);
+    // no level: the read is 404 and the write is 403 (the table of needs answers a write without the level as forbidden)
+    expect((await api("PUT", `/api/v1/dashboards/${restricted}`, { baseVersion: await version(restricted), dashboard: D }, demoted)).status).toBe(403);
   });
 });
 

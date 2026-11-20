@@ -7,7 +7,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Share effective level corrections (`share-effective-level-corrections`)
 
 - **Added:** every grant of dashboards and sources carries `limit` beside `effectiveLevel` when they differ: `role` (the role lowers the level), `unknown_role` (no stored role, `effectiveLevel` null) or `inactive` (a revoked, expired or unknown token, or a person not in `people`). Absent otherwise, and never on a group.
-- **Added:** `GET /api/v1/dashboards/{id}/grants` carries `owner` (principal, stored `role`, `effectiveLevel` and `limit`), `null` when the dashboard has no owner. The owner's `effectiveLevel` is the level the owner has on the dashboard, by the same rule as a request: `manage` for an editor or admin, and for a viewer `view` on an open dashboard and `null` on a restricted one.
+- **Added:** `GET /api/v1/dashboards/{id}/grants` carries `owner` (principal, stored `role`, `effectiveLevel` and `limit`), `null` when the dashboard has no owner. The owner's `effectiveLevel` is the level the owner has on the dashboard, by the same rule as a request: `manage` for an editor or admin, and for a viewer `view` on an open dashboard and `null` on a restricted one. The owner's groups are not stored, so a group grant to a viewer owner is not counted in `owner.effectiveLevel`: it can read lower than the owner's request, never higher. An owner who is a person not in `people` has an empty `label`.
 
 ### Designer texts of 19 November (`designer-texts-2026-11-19`)
 
