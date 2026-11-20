@@ -33,8 +33,7 @@
 .signin-logo { position: absolute; left: var(--space-8); top: calc(var(--space-8) - var(--space-1)); height: var(--space-8); color: var(--color-text-default); }
 .signin-logo .signin-logo-img { display: block; height: calc(var(--space-6) + var(--space-1)); width: auto; }
 .signin-head { position: absolute; left: var(--space-8); bottom: var(--space-8); max-width: calc(var(--space-8) * 9); margin: 0; }
-/* interim: waiting for the token export (display): page-title until the display style (Geist Medium 44/52, -2 %) lands */
-.signin-headline { margin: 0 0 var(--space-3); font-family: var(--typography-page-title-font-family); font-size: var(--typography-page-title-font-size); font-weight: var(--typography-page-title-font-weight); line-height: var(--typography-page-title-line-height); letter-spacing: var(--typography-page-title-letter-spacing); color: var(--color-text-default); }
+.signin-headline { margin: 0 0 var(--space-3); color: var(--color-text-default); }
 .signin-headline span { display: block; }
 .signin-lead { margin: 0; color: var(--color-text-muted); }
 

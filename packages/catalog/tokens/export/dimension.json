@@ -206,6 +206,15 @@
           "WEB": "var(--border-width-emphasis)"
         }
       }
+    },
+    "size-control-l": {
+      "$type": "dimension",
+      "$value": "40px",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--size-control-l)"
+        }
+      }
     }
   }
 }

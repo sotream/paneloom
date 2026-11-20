@@ -50,6 +50,16 @@
         }
       }
     },
+    "motion-duration-hover": {
+      "$type": "duration",
+      "$value": "260ms",
+      "$description": "Hover in and out on every control (button, icon button, menu item, card, row), curve motion-ease-standard. 260 ms: fast (120) read as an abrupt switch on high-contrast fills. Focus and press stay fast. 20 Nov.",
+      "$extensions": {
+        "com.figma.codeSyntax": {
+          "WEB": "var(--motion-duration-hover)"
+        }
+      }
+    },
     "motion-stagger": {
       "$type": "duration",
       "$value": "60ms",

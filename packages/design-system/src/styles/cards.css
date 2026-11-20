@@ -4,12 +4,12 @@
 /* DashboardCard: the card is its thumbnail, with no frame, padding or fill */
 .pl-dcard { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .pl-dcard:hover, .pl-dcard:focus-within { z-index: 1; }
-.pl-dcard .pl-thumb { transition: border-color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard); }
+.pl-dcard .pl-thumb { transition: border-color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-hover) var(--motion-ease-standard); }
 .pl-dcard:hover .pl-thumb { border-color: var(--color-border-strong); box-shadow: var(--effect-shadow-popover); }
 .pl-dcard:has(.pl-dcard__link:focus-visible) .pl-thumb { box-shadow: var(--effect-focus-ring-canvas); }
 /* the lift moves something, so it is only there without a reduced-motion preference */
 @media (prefers-reduced-motion: no-preference) {
-  .pl-dcard { transition-property: transform; transition-duration: var(--motion-duration-fast); transition-timing-function: var(--motion-ease-standard); }
+  .pl-dcard { transition-property: transform; transition-duration: var(--motion-duration-hover); transition-timing-function: var(--motion-ease-standard); }
   .pl-dcard:hover { transform: translateY(-2px); }
 }
 .pl-dcard__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -20,7 +20,7 @@
 .pl-dcard__meta { margin: 0; color: var(--color-text-subtle); }
 
 /* SourceCard */
-.pl-scard { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); box-sizing: border-box; min-width: 0; min-height: var(--pl-source-card-min); padding: var(--space-5); background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); transition: border-color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard); }
+.pl-scard { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-4); box-sizing: border-box; min-width: 0; min-height: var(--pl-source-card-min); padding: var(--space-5); background: var(--color-surface-default); border: 1px solid var(--color-border-default); border-radius: var(--radius-widget); transition: border-color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard); }
 .pl-scard:hover { border-color: var(--color-border-strong); }
 .pl-scard:has(.pl-scard__link:focus-visible) { box-shadow: var(--effect-focus-ring-canvas); }
 .pl-scard__top { display: flex; align-items: center; gap: var(--space-2); }

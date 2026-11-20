@@ -11,9 +11,9 @@ describe("size l and autofill", () => {
     expect(screen.getByText("S").className).toContain("pl-button--s");
   });
 
-  it("the l control is 40 px from size-control-l (reading size-control-m until the export has it)", () => {
-    expect(declarations("controls.css", ".pl-button--l")).toContain("height: var(--size-control-l, var(--size-control-m))");
-    expect(declarations("form.css", ".pl-textfield--l")).toContain("height: var(--size-control-l, var(--size-control-m))");
+  it("the l control is 40 px from size-control-l (no fallback)", () => {
+    expect(declarations("controls.css", ".pl-button--l")).toContain("height: var(--size-control-l);");
+    expect(declarations("form.css", ".pl-textfield--l")).toContain("height: var(--size-control-l);");
   });
 
   it("PasswordField is m by default and l on request", () => {

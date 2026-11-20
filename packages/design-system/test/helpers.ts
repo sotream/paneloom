@@ -12,8 +12,7 @@ export const allStyles = () => styleFiles.map(readStyle).join("\n");
  * The names a stylesheet reads with a fallback and the export does not define: `notice.css` reads the two status colours until the designer's export has them
  * (`TODO(token-export)`; a test in dialog-notice.test.ts fails when it has), and `dialog.css` reads the app's layer `--z-modal` (the frontend's, a test keeps the fallback equal).
  */
-// interim: waiting for the token export (size-control-l)
-export const NAMED_FALLBACKS = ["--color-status-success", "--color-status-warning", "--z-modal", "--size-control-l"] as const;
+export const NAMED_FALLBACKS = ["--color-status-success", "--color-status-warning", "--z-modal"] as const;
 
 /** Variable names a stylesheet uses but neither defines itself nor finds in `available`. */
 export function missingVariables(css: string, available: ReadonlySet<string>): string[] {
@@ -44,12 +43,12 @@ export function fixtureCss(): string {
       "border-default", "border-strong", "border-control", "text-on-accent", "surface-scrim", "icon-inverse", "accent-fill", "accent-wash", "status-error", "status-error-hover", "icon-default", "icon-muted", "icon-subtle",
     ]),
     motion: {
-      ...Object.fromEntries(["fast", "base", "slow", "chart", "gesture"].map((n) => [`motion-duration-${n}`, { $type: "duration", $value: "100ms" }])),
+      ...Object.fromEntries(["fast", "hover", "base", "slow", "chart", "gesture"].map((n) => [`motion-duration-${n}`, { $type: "duration", $value: "100ms" }])),
       "motion-stagger": { $type: "duration", $value: "50ms" },
       ...Object.fromEntries(["standard", "enter", "exit"].map((n) => [`motion-ease-${n}`, { $type: "cubicBezier", $value: [0.2, 0, 0, 1] }])),
     },
     dimension: Object.fromEntries(
-      ["space-1", "space-2", "space-3", "space-4", "space-5", "space-6", "space-7", "size-control-m", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding", "size-dialog", "size-dialog-form", "border-width-emphasis"].map(
+      ["space-1", "space-2", "space-3", "space-4", "space-5", "space-6", "space-7", "size-control-m", "size-control-l", "size-control-s", "size-icon", "radius-control", "radius-widget", "radius-mark", "layout-widget-padding", "size-dialog", "size-dialog-form", "border-width-emphasis"].map(
         (n) => [n, dim("4px")],
       ),
     ),
@@ -72,7 +71,7 @@ export function fixtureCss(): string {
       caption: text(),
       "kpi-xl": text({ fontSize: "44px", fontWeight: 500 }, { [NS]: { fontVariantNumeric: "proportional-nums" } }),
       "kpi-m": text({ fontSize: "28px", fontWeight: 500 }, { [NS]: { fontVariantNumeric: "proportional-nums" } }),
-      title: text(), heading: text(), "page-title": text(), body: text(), "body-strong": text(), label: text(), control: text(), code: text({ fontFamily: "Example Mono" }),
+      title: text(), heading: text(), "page-title": text(), display: text({ fontSize: "44px", fontWeight: 500 }), body: text(), "body-strong": text(), label: text(), control: text(), code: text({ fontFamily: "Example Mono" }),
       data: text({}, { [NS]: { fontVariantNumeric: "tabular-nums" } }),
       axis: text({}, { [NS]: { fontVariantNumeric: "tabular-nums" } }),
     },
