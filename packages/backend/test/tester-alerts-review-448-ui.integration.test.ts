@@ -173,7 +173,7 @@ describe("alerts-review-448 browser", () => {
   });
 
   describe("7.3 bar chart rows that fit (at 1800 px, where the canvas is at least 1024 px wide)", () => {
-    it.fails("BUG: at 1280 px a 6x4 widget is 336 px high (it is 288: the canvas is 892 px wide beside the panels, under the 1024 px of the grid)", async () => {
+    it("at 1280 px a 6x4 widget is 336 px high (the canvas is 892 px wide beside the panels: 6 columns, same height by canvas-row-height)", async () => {
       const { page, context } = await openDash({ width: 1280, height: 900 });
       await rowsOf(page, "pt bars 12").first().waitFor();
       expect(Math.round((await box(widget(page, "pt bars 12"))).height)).toBe(336);
