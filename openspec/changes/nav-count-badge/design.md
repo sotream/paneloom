@@ -1,0 +1,20 @@
+## Context
+
+Read on `main` (29f316e). `NavItem` is a link with a label only. `SectionLinks` (`packages/frontend/src/topbar.tsx`) renders the items for the bar and for the narrow menu; Alerts shows for an editor or an admin (`useJobs`). The Alerts page has `Tabs` with Alerts and Reports (`screens/Alerts.tsx`); `TabItem` is `{ id, label }`. `AlertView.state` is `ok | triggered | error`; `ReportView.state` is `ok | error`; both have `enabled`. `GET /alerts` and `GET /reports` are paged (`limit` 1 to 200, default 50) and filter by `state` and `enabled`. There is no count badge in the system; the closest mark is the chat strip's unread dot (8 px, `accent-fill`).
+
+## Decisions (the designer, 20 Nov 2026)
+
+1. **Count what needs a person: alerts that are triggered or in error, and reports in error.** A triggered alert crossed its threshold; an alert in error can't be checked; a report in error did not send its last scheduled email. Paused jobs (`enabled: false`) and OK ones are not counted; a partial report ("11 of 12 cards") and a skipped slot are not `error` and are not counted. *Rejected:* triggered only (an alert that silently can't be checked would never show outside the page); alerts only (a broken weekly report would be noticed only when nobody gets the email).
+2. **The tabs carry the same badge.** The nav count can come from Reports while the page opens on Alerts; a count on each tab says where to look. *Rejected:* opening the page on the tab with a problem (the page would open on a different tab from visit to visit).
+3. **No badge at 0; "99+" from 100.** *Rejected:* a dot without a number (says "something", not how much).
+4. **The screen reader hears "Alerts, 3 need attention".** The badge is `aria-hidden` and the text is part of the item's name, read once with it. The app writes `countLabel` because it knows what it counts (as with `AlertBell`'s label). *Rejected:* `aria-live` on the badge (a change every minute would interrupt reading anywhere in the app).
+5. **Inverse colours: `surface-inverse` and `text-inverse`.** The count mixes triggered (`semantic-threshold`) and error (`status-error`), so a state colour would have to pick one; inverse has the highest contrast in both themes and carries no state. *Rejected:* the state colour (white digits on the threshold orange may fall under 4.5:1, and one colour would hide the other state); `accent-fill` as the unread dot (accent means "new for you", not "needs attention").
+6. **One `CountBadge`, used by `NavItem` and `TabItem`.** Two places draw the same mark, so it is one component. *Rejected:* a prop on `NavItem` alone (the first draft, before decision 2).
+7. **Counts with the list filters, `limit=100`.** Three requests: alerts `enabled=true&state=triggered`, alerts `enabled=true&state=error`, reports `enabled=true&state=error`; the count of each is the number of items returned, and 100 or more shows "99+", so one page of 100 is enough. *Rejected:* counting the unfiltered list (paged at 50 by default, so it would miss jobs). *If the developer prefers a summary endpoint (`GET /jobs/attention` with three numbers), that is equal for the design.*
+8. **Refresh: on open, every 60 s while the tab is visible, and on becoming visible.** The shortest check of an alert is 5 min, so a minute is fresh enough; nothing runs in a hidden tab. After the person changes a job on the Alerts page (pause, resume, delete, run), the counts are read again. *Proposed by the designer; the developer may share an existing poll.*
+
+## Measures
+
+- Badge: `height: 16px`, `min-width: 16px`, `padding: 0 var(--space-1)`, `border-radius: 8px` (half the height; no `radius-full` token yet, a local measure), `box-sizing: border-box`, digits centred, `pl-t-caption`, `font-variant-numeric: tabular-nums`.
+- `margin-left: var(--space-2)` after the label, in `NavItem` and in a tab; neither the item's nor the tab's height or padding changes; both get wider by the badge (`AppNav`'s line and the tab indicator already follow the width).
+- The badge keeps its colours on hover, selection and focus of the item.
