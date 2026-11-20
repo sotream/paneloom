@@ -313,6 +313,8 @@ describe("note and parts", () => {
   });
 });
 
+const reduced_at = () => css.indexOf("@media (prefers-reduced-motion: reduce)");
+
 describe("tooltip motion", () => {
   const rect = { left: 0, top: 0, right: 568, bottom: 216, width: 568, height: 216, x: 0, y: 0, toJSON: () => ({}) };
   const moveTo = (el: HTMLElement, i: number) => {
@@ -356,12 +358,40 @@ describe("tooltip motion", () => {
   it("the CSS: transform transitions over fast/standard, the first fade base/enter, the leaving fade fast/exit, no travel under reduced motion", () => {
     expect(css).toMatch(/\.pl-lc__card \{[^}]*transition: transform var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
     expect(css).toMatch(/\.pl-lc__crosshair \{[^}]*transition: transform var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
-    expect(css).toMatch(/\.pl-lc__card \{[^}]*animation: pl-in-fade var\(--motion-duration-base\) var\(--motion-ease-enter\)/);
+    expect(css).toMatch(/\.pl-lc__plot:not\(\[data-settled\]\) \.pl-lc__card, [^{]*\{ animation: pl-in-fade var\(--motion-duration-base\) var\(--motion-ease-enter\) backwards; \}/);
     expect(css).toMatch(/\.pl-lc__card\[data-flip\] \{ transition: none; \}/);
     expect(css).toMatch(/data-leaving\] \.pl-lc__hover \{ animation: pl-out-fade var\(--motion-duration-fast\) var\(--motion-ease-exit\) forwards; \}/);
-    const reduced = /@media \(prefers-reduced-motion: reduce\) \{([^@]*)\}/.exec(css)?.[1] ?? "";
-    expect(reduced).toMatch(/animation-duration: var\(--motion-duration-fast\)/);
-    expect(reduced).toMatch(/\.pl-lc__card, \.pl-lc__crosshair \{ transition: none; \}/);
+    const reduced = /@media \(prefers-reduced-motion: reduce\) \{([^@]*)\}/.exec(css);
+    expect(reduced?.[1]).toMatch(/animation-duration: var\(--motion-duration-fast\)/);
+    expect(reduced?.[1]).toMatch(/\.pl-lc__card \{ transition: none; \}/);
+    expect(reduced?.[1]).toMatch(/\.pl-lc__crosshair \{ transition: none; \}/);
+  });
+
+  it("cascade: the reduced-motion block comes after every rule it overrides (same specificity, the later wins)", () => {
+    const at = reduced_at();
+    const before = (re: RegExp) => [...css.matchAll(re)].map((m) => m.index!);
+    // the card's and the crosshair's own transitions, and the first fade
+    for (const i of [...before(/^\.pl-lc__card \{/gm), ...before(/^\.pl-lc__crosshair \{/gm), ...before(/^\.pl-lc__plot:not\(\[data-settled\]\)/gm)]) expect(i).toBeLessThan(at);
+    expect(css.slice(at).match(/^\.pl-lc__card \{/gm)).toBeNull();
+  });
+
+  it("a pointer coming back during the leaving fade does not replay the first fade (data-settled stays)", () => {
+    vi.useFakeTimers();
+    withAnimations();
+    render(<LineChart {...props()} />);
+    moveTo(plot(), 3);
+    for (const type of ["animationend", "webkitAnimationEnd"]) {
+      const end = new Event(type, { bubbles: true });
+      Object.defineProperty(end, "animationName", { value: "pl-in-fade" });
+      fireEvent(plot(), end);
+    }
+    expect(plot().dataset["settled"]).toBe("true");
+    fireEvent.pointerLeave(plot());
+    act(() => void vi.advanceTimersByTime(100));
+    expect(plot().dataset["leaving"]).toBe("true");
+    moveTo(plot(), 4);
+    expect(plot().dataset["leaving"]).toBeUndefined();
+    expect(plot().dataset["settled"]).toBe("true");
   });
 
   it("a change of side turns the card's transition off for that render", () => {

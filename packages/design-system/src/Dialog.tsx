@@ -223,12 +223,19 @@ export function DialogBody({ children }: DialogBodyProps) {
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const read = () => setOverflow(el.scrollHeight > el.clientHeight);
+    const read = () => setOverflow(el.scrollHeight > el.clientHeight + 1);
     const observer = new ResizeObserver(read);
-    observer.observe(el);
-    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    // every child is watched, and a child that comes or goes (an error Notice, a list that loads) is watched from then on and measured again
+    const watch = () => {
+      observer.disconnect();
+      observer.observe(el);
+      for (const child of el.children) observer.observe(child);
+    };
+    watch();
     read();
-    return () => observer.disconnect();
+    const mutations = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(() => (watch(), read()));
+    mutations?.observe(el, { childList: true, subtree: true });
+    return () => (observer.disconnect(), mutations?.disconnect());
   }, []);
   return (
     <div ref={ref} className="pl-dialog__body" {...(overflow && { "data-overflow": "true" })}>

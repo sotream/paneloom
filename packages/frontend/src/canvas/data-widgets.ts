@@ -48,7 +48,8 @@ export function barChartModel(widget: Of<"BarChart">, result: RunResult, options
     value: measure ? (num(r[measure.alias]) ?? Number.NaN) : Number.NaN,
   }));
   const n = items.length;
-  const { height } = options;
+  // a height that is not measured, or has no room for even one row (a body that is 0 px or hidden), is as good as unknown: no "Top 0 of N"
+  const height = options.height !== null && visibleBarCount(options.height, Math.max(n, 1)) >= 1 ? options.height : null;
   const format = (p.yFormat as NumberFormat | undefined) ?? "number";
   const fmt = (v: unknown, fraction: "full" | "none") => formatValue(v, format, { currency: result.currency, fraction });
   if (p.categoryOrder === "natural") {

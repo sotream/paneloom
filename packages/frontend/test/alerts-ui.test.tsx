@@ -125,6 +125,9 @@ describe("job-texts", () => {
     const why = (reason: string) => ({ ...r("webhook", "blocked", "blocked"), reason });
     expect(testResultLines([why("address_blocked")], [], ["Ops channel"], "hooks.example.test").lines).toEqual(["Test not sent.", "Ops channel — Blocked: This address points to a private or blocked network."]);
     expect(testResultLines([why("body_too_large")], [], ["Ops channel"]).lines[1]).toBe("Ops channel — Blocked: The message is too large to send to this webhook.");
+    // the job tests carry the rule in `class` itself (deliver.ts fromWebhook), with no `reason`
+    expect(testResultLines([r("webhook", "blocked", "address_blocked")], [], ["Ops"]).lines[1]).toBe("Ops — Blocked: This address points to a private or blocked network.");
+    expect(testResultLines([r("webhook", "blocked", "body_too_large")], [], ["Ops"]).lines[1]).toBe("Ops — Blocked: The message is too large to send to this webhook.");
     expect(testResultLines([r("webhook", "blocked", "blocked")], [], ["Ops"], "hooks.example.test").lines[1]).toBe("Ops — Blocked: Only these hosts are allowed on this server: hooks.example.test.");
     expect(testResultLines([why("something_new")], [], ["Ops"], "hooks.example.test").lines[1]).toBe("Ops — Blocked: Only these hosts are allowed on this server: hooks.example.test.");
     expect(testResultLines([r("webhook", "blocked", "limit"), r("webhook", "blocked", "destination_gone")], [], ["A", "B"]).lines.slice(1)).toEqual(["A — Not sent: too many requests right now", "B — Not sent: this webhook was deleted"]);

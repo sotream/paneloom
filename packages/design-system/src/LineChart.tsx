@@ -163,9 +163,12 @@ export function LineChart(props: LineChartProps) {
     clearLeaveTimer();
     setLeaving(false);
   };
+  // the first fade-in has played: a pointer coming back during the leaving fade must not replay it from 0
+  const [settled, setSettled] = useState(false);
   const finishLeave = () => {
     setActive(null);
     setLeaving(false);
+    setSettled(false);
   };
   useEffect(() => clearLeaveTimer, []);
   useLayoutEffect(() => {
@@ -234,6 +237,7 @@ export function LineChart(props: LineChartProps) {
         tabIndex={0}
         onPointerMove={onPointerMove}
         data-leaving={leaving ? "true" : undefined}
+        data-settled={settled ? "true" : undefined}
         onPointerLeave={() => {
           clearLeaveTimer();
           leaveTimer.current = setTimeout(() => {
@@ -243,6 +247,7 @@ export function LineChart(props: LineChartProps) {
         }}
         onAnimationEnd={(e: AnimationEvent<HTMLDivElement>) => {
           if (leaving && e.animationName === "pl-out-fade") finishLeave();
+          else if (!leaving && e.animationName === "pl-in-fade") setSettled(true);
         }}
         onPointerDown={() => {
           pointerFocus.current = true;

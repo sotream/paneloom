@@ -17,20 +17,21 @@
 .pl-lc__threshold-label { fill: var(--data-semantic-threshold); }
 .pl-lc__crosshair { stroke: var(--color-text-subtle); stroke-width: 1; shape-rendering: crispEdges; transition: transform var(--motion-duration-fast) var(--motion-ease-standard); }
 .pl-lc__point { fill: var(--pl-series); stroke: var(--color-surface-default); stroke-width: 2; }
-/* Tooltip motion: the card and the crosshair travel by transform; the first appearance is a fade, leaving a fade after 100 ms (LineChart.tsx). */
-.pl-lc__hover { animation: pl-in-fade var(--motion-duration-base) var(--motion-ease-enter) backwards; }
-.pl-lc__plot[data-leaving] .pl-lc__card, .pl-lc__plot[data-leaving] .pl-lc__hover { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
-@media (prefers-reduced-motion: reduce) {
-  .pl-lc__card, .pl-lc__hover { animation-duration: var(--motion-duration-fast); }
-  .pl-lc__card, .pl-lc__crosshair { transition: none; }
-}
-
 .pl-lc__end-tick { position: absolute; width: 6px; height: 2px; background: var(--pl-series); }
 .pl-lc__end-label { position: absolute; box-sizing: border-box; width: 68px; height: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
 
-.pl-lc__card { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; transition: transform var(--motion-duration-fast) var(--motion-ease-standard); animation: pl-in-fade var(--motion-duration-base) var(--motion-ease-enter) backwards; }
+.pl-lc__card { position: absolute; left: 0; top: 0; z-index: 1; pointer-events: none; transition: transform var(--motion-duration-fast) var(--motion-ease-standard); }
 .pl-lc__card[data-flip] { transition: none; }
 .pl-lc__note { flex: none; margin-top: auto; padding-top: var(--space-2); }
+/* Tooltip motion (LineChart.tsx): the card and the crosshair travel by transform; the first appearance is a fade (until the plot is `data-settled`, so
+   a pointer coming back during the leaving fade does not replay it); leaving is a fade after 100 ms. The reduced-motion block is last, so it wins. */
+.pl-lc__plot:not([data-settled]) .pl-lc__card, .pl-lc__plot:not([data-settled]) .pl-lc__hover { animation: pl-in-fade var(--motion-duration-base) var(--motion-ease-enter) backwards; }
+.pl-lc__plot[data-leaving] .pl-lc__card, .pl-lc__plot[data-leaving] .pl-lc__hover { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-exit) forwards; }
+@media (prefers-reduced-motion: reduce) {
+  .pl-lc__plot:not([data-settled]) .pl-lc__card, .pl-lc__plot:not([data-settled]) .pl-lc__hover { animation-duration: var(--motion-duration-fast); }
+  .pl-lc__card { transition: none; }
+  .pl-lc__crosshair { transition: none; }
+}
 
 .pl-lc-legend { display: flex; align-items: center; flex: none; box-sizing: border-box; height: 20px; margin: 0 0 var(--space-2); padding: 0; gap: var(--space-4); list-style: none; overflow: hidden; }
 .pl-lc-legend__item { --pl-series: var(--data-series-1); display: flex; align-items: center; gap: var(--space-1); flex: none; }
