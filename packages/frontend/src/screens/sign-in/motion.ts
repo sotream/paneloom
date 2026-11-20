@@ -62,7 +62,11 @@ export function playEntrance(root: HTMLElement, compact: boolean): { animations:
       run(el, [{ opacity: 0, transform: `scale(${DOT_SCALE_FROM})` }, { opacity: 1, transform: "scale(1)" }], { delay: DOT_START, duration: t.base, easing: t.enter }),
     );
   }
-  return { animations, done: Promise.all(animations.map((a) => a.finished.catch(() => undefined))).then(() => undefined) };
+  // when all are over, drop them: the CSS already holds the final state, and a finished animation would keep a computed transform on the element
+  return {
+    animations,
+    done: Promise.all(animations.map((a) => a.finished.catch(() => undefined))).then(() => animations.forEach((a) => a.cancel?.())),
+  };
 }
 
 /**
