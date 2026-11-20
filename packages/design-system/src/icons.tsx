@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Bell, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Database, Eye, EyeOff, FileText, LayoutGrid, Link, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, Plus, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, Webhook, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Bell, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Database, Eye, EyeOff, FileText, LayoutGrid, Link, LoaderCircle, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, Plus, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -86,3 +86,6 @@ export const WebhookIcon = ({ size = 16, className = "pl-icon" }: IconProps) => 
 export const PlayIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Play size={size} className={className} aria-hidden="true" />;
 export const SendIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Send size={size} className={className} aria-hidden="true" />;
 export const PauseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pause size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `loader-circle`: the busy spinner of the sign-in button (one turn per second). */
+export const LoaderCircleIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <LoaderCircle size={size} className={`${className} pl-spinner`} aria-hidden="true" />;

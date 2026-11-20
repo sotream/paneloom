@@ -3,8 +3,8 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 export type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> & {
   /** primary: the one main action of a group. secondary: everything else with a frame. ghost: quiet, neutral. danger: only the confirm button of a destructive dialog. */
   variant?: "primary" | "secondary" | "ghost" | "danger";
-  /** m is 32 px (widget body, popovers); s is 28 px (widget header, filter bar, chart footers). */
-  size?: "m" | "s";
+  /** l is 40 px (the sign-in screen). m is 32 px (widget body, popovers); s is 28 px (widget header, filter bar, chart footers). */
+  size?: "l" | "m" | "s";
   /** Leading icon, 16 px. */
   icon?: ReactNode;
   /** The label: sentence case, verb first, at most three words. */

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, PlusIcon } from "@paneloom/design-system";
+import { Button, LoaderCircleIcon, PlusIcon } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
 const meta = { title: "Button", component: Button, parameters: { design: { figma: "Button" } } } satisfies Meta<typeof Button>;
@@ -63,6 +63,17 @@ export const Disabled: Story = {
           {v}
         </Button>
       ))}
+    </Row>
+  ),
+};
+
+/** `size="l"` is 40 px (the sign-in screen; interim: it is 32 px until the token export has `size-control-l`). The busy state of the sign-in button: `LoaderCircleIcon` (one turn per second, where the page defines the turn) and "Signing in…". */
+export const Large: Story = {
+  render: () => (
+    <Row>
+      <Button variant="primary" size="l">Sign in</Button>
+      <Button variant="secondary" size="l">Sign out</Button>
+      <Button variant="primary" size="l" disabled icon={<LoaderCircleIcon />}>Signing in…</Button>
     </Row>
   ),
 };

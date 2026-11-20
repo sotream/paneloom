@@ -11,10 +11,15 @@
     color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
 .pl-textfield, select.pl-field-native { height: var(--size-control-m); }
+/* interim: waiting for the token export (size-control-l) */
+.pl-textfield--l { height: var(--size-control-l, var(--size-control-m)); }
 textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding: var(--space-2) var(--space-3); resize: vertical; }
 .pl-textfield::placeholder, .pl-field-native::placeholder { color: var(--color-text-subtle); }
 .pl-textfield:hover:not(:disabled):not([aria-invalid="true"]), .pl-field-native:hover:not(:disabled):not([aria-invalid="true"]) { border-color: var(--color-icon-muted); }
 .pl-textfield:focus-visible, .pl-field-native:focus-visible { outline: none; box-shadow: var(--pl-ring); }
+/* Browser autofill paints no yellow or blue: the field stays surface-default (an inset fill, because the browser's own background cannot be overridden). The focus ring is kept over it. */
+.pl-textfield:-webkit-autofill, .pl-textfield:autofill { box-shadow: inset 0 0 0 var(--size-control-m) var(--color-surface-default); -webkit-text-fill-color: var(--color-text-default); caret-color: var(--color-text-default); }
+.pl-textfield:-webkit-autofill:focus-visible, .pl-textfield:autofill:focus-visible { box-shadow: var(--pl-ring), inset 0 0 0 var(--size-control-m) var(--color-surface-default); }
 /* An error: a status-error border and no ring. In focus the border is 2 px, an inset shadow over the 1 px border, so the box does not change size and nothing is drawn outside it. */
 .pl-textfield[aria-invalid="true"], .pl-field-native[aria-invalid="true"] { border-color: var(--color-status-error); }
 .pl-textfield[aria-invalid="true"]:focus-visible, .pl-field-native[aria-invalid="true"]:focus-visible { box-shadow: inset 0 0 0 1px var(--color-status-error); }
@@ -24,6 +29,10 @@ textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding:
 /* PasswordField: the eye button sits inside the input at its right end; the input's padding makes room, and the field does not clip its ring. */
 .pl-password { position: relative; display: block; width: 100%; }
 .pl-password .pl-textfield { padding-right: calc(var(--size-control-s) + var(--space-2)); }
+/* The eye and the crossed eye are both drawn and cross-fade over fast. */
+.pl-eye { display: inline-grid; }
+.pl-eye > * { grid-area: 1 / 1; animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard); }
+.pl-eye[data-shown="false"] > :last-child, .pl-eye[data-shown="true"] > :first-child { animation: pl-out-fade var(--motion-duration-fast) var(--motion-ease-standard) forwards; }
 .pl-password__eye { --ring-offset: var(--color-surface-default); position: absolute; top: 0; bottom: 0; right: var(--space-1); display: flex; align-items: center; }
 
 /* FormField: a label, the control and one line, `space-2` apart. */

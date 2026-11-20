@@ -203,7 +203,7 @@ describe("PasswordField", () => {
     expect(input().getAttribute("autocapitalize")).toBe("off");
     expect(input().getAttribute("autocorrect")).toBe("off");
     const button = screen.getByRole("button", { name: "Show password" });
-    expect(button.getAttribute("aria-pressed")).toBeNull();
+    expect(button.getAttribute("aria-pressed")).toBe("false");
     expect(button.querySelector("svg.lucide-eye")).not.toBeNull();
   });
 
@@ -219,7 +219,8 @@ describe("PasswordField", () => {
     expect(input().value).toBe("pw-canary");
     const hide = screen.getByRole("button", { name: "Hide password" });
     expect(hide.querySelector("svg.lucide-eye-off")).not.toBeNull();
-    expect(hide.getAttribute("aria-pressed")).toBeNull();
+    expect(hide.getAttribute("aria-pressed")).toBe("true");
+    expect(hide.querySelector(".pl-eye")!.getAttribute("data-shown")).toBe("true");
     expect(document.activeElement).toBe(hide);
     await user.click(hide);
     expect(input().type).toBe("password");

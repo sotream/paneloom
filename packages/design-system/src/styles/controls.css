@@ -13,6 +13,8 @@
 .pl-icon { flex: none; display: block; }
 
 .pl-button--m { height: var(--size-control-m); padding: 0 var(--space-3); }
+/* interim: waiting for the token export (size-control-l): reads size-control-m until it lands (--size-control-l is in NAMED_FALLBACKS of the tests) */
+.pl-button--l { height: var(--size-control-l, var(--size-control-m)); padding: 0 var(--space-4); }
 .pl-button--s { height: var(--size-control-s); padding: 0 var(--space-2); }
 
 .pl-button--secondary { background: var(--color-surface-default); border-color: var(--color-border-control); color: var(--color-text-default); }
