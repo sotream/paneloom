@@ -7,7 +7,7 @@ TBD - created by archiving change add-bar-chart-data-table-note. Update Purpose 
 
 ### Requirement: DataNote
 
-`DataNote` SHALL show one line of summary text in `text-subtle` and at most one action. The summary SHALL truncate to one line. The action SHALL be a `ghost` `Button` of size `s`, right-aligned, and SHALL be absent when there is nothing more to show. The note SHALL have no top border and SHALL be 28 px high.
+`DataNote` SHALL show one line of summary text in `text-subtle` and at most one action. The summary SHALL truncate to one line. The action SHALL be a `ghost` `Button` of size `s` with a leading `chevron-down` icon (`ChevronDownIcon`, also for the label that turns the view back, such as "Show fewer"), right-aligned, and SHALL be absent when there is nothing more to show. The note SHALL have no top border and SHALL be 28 px high.
 
 #### Scenario: A summary with an action
 
@@ -23,3 +23,8 @@ TBD - created by archiving change add-bar-chart-data-table-note. Update Purpose 
 
 - **WHEN** the summary is wider than the space beside the action
 - **THEN** it is cut on one line with an ellipsis and the action stays visible
+
+#### Scenario: The action has a chevron
+
+- **WHEN** a note has the action "Show all"
+- **THEN** the action is a ghost `s` Button whose children are `ChevronDownIcon` and "Show all"
