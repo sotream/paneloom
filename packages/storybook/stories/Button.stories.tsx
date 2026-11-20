@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, LoaderCircleIcon, PlusIcon } from "@paneloom/design-system";
+import { Button, ChevronDownIcon, LoaderCircleIcon, PlusIcon } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
 const meta = { title: "Button", component: Button, parameters: { design: { figma: "Button" } } } satisfies Meta<typeof Button>;
@@ -51,6 +51,23 @@ export const WithIcon: Story = {
           Add widget
         </Button>
       ))}
+    </Row>
+  ),
+};
+
+/** `trailingIcon`: only for a button that opens a menu. The chevron takes the colour of the leading icon in every variant and state. */
+export const OpensAMenu: Story = {
+  render: () => (
+    <Row>
+      <Button icon={<PlusIcon />} trailingIcon={<ChevronDownIcon />}>
+        Add source
+      </Button>
+      <Button variant="ghost" icon={<PlusIcon />} trailingIcon={<ChevronDownIcon />}>
+        Add source
+      </Button>
+      <Button disabled icon={<PlusIcon />} trailingIcon={<ChevronDownIcon />}>
+        Add source
+      </Button>
     </Row>
   ),
 };
