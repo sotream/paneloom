@@ -13,7 +13,7 @@ Spec first, then the code in its own commit, with no AI attribution. The tester 
 
 - [x] 3.1 Browser, the dashboard at 1280, 880 and 500 px wide (canvas widths 1040, 880 and 500 with the panel closed): a 6×4 widget is 336 px high in 12, 6 and 1 columns
 - [x] 3.2 Browser, the inspector open at 1440 px: the canvas is 6 columns, and a 6×4 BarChart with 12 categories shows the same top rows and Other as with the inspector closed
-- [ ] 3.3 Storybook: `Frame` 6×4 is 336 px high
+- [x] 3.3 Storybook: `Frame` 6×4 is 336 px high
 
 ## 4. Checks
 
