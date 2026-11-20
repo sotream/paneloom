@@ -41,8 +41,8 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 5. Run under Node 26 (no push before this is green)
 
-- [ ] 5.1 `nvm use 26` (or the PATH prefix above); `node -v` prints `v26.13.1`; `node -p process.versions.undici` prints `8.`-something.
-- [ ] 5.2 `pnpm install --frozen-lockfile && pnpm check` exits 0 (lint, typecheck, unit tests, build as `pnpm check` defines them).
+- [x] 5.1 `nvm use 26` (or the PATH prefix above); `node -v` prints `v26.13.1`; `node -p process.versions.undici` prints `8.`-something.
+- [x] 5.2 `pnpm install --frozen-lockfile && pnpm check` exits 0 (lint, typecheck, unit tests, build as `pnpm check` defines them).
 - [ ] 5.3 The full integration run: the repository's integration script (`pnpm test:integration`, which runs `scripts/integration.mjs` and starts its own PostgreSQL containers). It exits 0. Run it a second time with `NODE_OPTIONS=--throw-deprecation` and report any deprecation it throws (do not fix; report the dependency and the message). Count `setTypeOfService` / EINVAL occurrences in the output; the expected count is 0.
 - [ ] 5.4 Stop every service you started; `ps aux | grep "cli.js serve"` shows no process of this worktree.
 
@@ -58,8 +58,8 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 7. If #512 is merged: back to fetch
 
-- [ ] 7.1 Check `gh pr view 512 --json state`. If it is not merged, skip this group and say so (if it is open, it can be closed as unnecessary after this change merges; that is the owner's call).
-- [ ] 7.2 If merged: in `packages/backend/test/helpers.ts` delete the `probeReady` helper and its `// ponytail:` comment, and the `import http from "node:http";` line if nothing else uses it. In `packages/backend/test/api-harness.ts` restore the probe to `async () => (await fetch(\`http://127.0.0.1:${port}/readyz\`, { signal: AbortSignal.timeout(2000) })).status === 200` and remove `probeReady` from the import. Do the same for every other caller of `probeReady` (`git grep -n probeReady`). Run `pnpm --filter @paneloom/backend test:integration` twice; exit 0 and no EINVAL.
+- [x] 7.1 Check `gh pr view 512 --json state`. If it is not merged, skip this group and say so (if it is open, it can be closed as unnecessary after this change merges; that is the owner's call).
+- [x] 7.2 If merged: in `packages/backend/test/helpers.ts` delete the `probeReady` helper and its `// ponytail:` comment, and the `import http from "node:http";` line if nothing else uses it. In `packages/backend/test/api-harness.ts` restore the probe to `async () => (await fetch(\`http://127.0.0.1:${port}/readyz\`, { signal: AbortSignal.timeout(2000) })).status === 200` and remove `probeReady` from the import. Do the same for every other caller of `probeReady` (`git grep -n probeReady`). Run `pnpm --filter @paneloom/backend test:integration` twice; exit 0 and no EINVAL.
 
 ## 8. Pull request and after
 
