@@ -77,6 +77,56 @@ const tbl = (props: object, dimensions?: object[]): Tbl =>
 const cols = (...names: string[]) => names.map((n) => ({ alias: n, kind: "measure" as const, type: "number" }));
 const opts = { sort: null, height: null, showAll: false };
 
+describe("barChartModel, bars that fit", () => {
+  const twelve = barRun(Array.from({ length: 12 }, (_, i) => i + 1));
+  const eight = barRun(Array.from({ length: 8 }, (_, i) => i + 1));
+  const six = barRun([6, 5, 4, 3, 2, 1]);
+  const at = (props: object, r: RunResult, height: number | null) => barChartModel(bar(props), r, { height });
+
+  it("a 6x4 summable body (250): 6 rows and Other, with the note", () => {
+    const m = at({ summable: true }, twelve, 250);
+    expect(m.rows).toHaveLength(7);
+    expect(m.rows[6]).toMatchObject({ category: "Other · 6 categories", kind: "other" });
+    expect(m.note).toEqual({ summary: "Top 6 of 12 categories; the rest summed as Other", actionLabel: "Show all" });
+  });
+  it("everything fits: 8 categories, no note", () => {
+    const m = at({ summable: true }, eight, 250);
+    expect(m.rows).toHaveLength(8);
+    expect(m.note).toBeUndefined();
+  });
+  it("not summable: 7 rows, nothing summed", () => {
+    const m = at({}, twelve, 250);
+    expect(m.rows).toHaveLength(7);
+    expect(m.rows.some((r) => r.kind === "other")).toBe(false);
+    expect(m.note).toEqual({ summary: "Top 7 of 12 categories", actionLabel: "Show all" });
+  });
+  it("top is a maximum", () => {
+    const m = at({ summable: true, top: 3 }, twelve, 250);
+    expect(m.rows).toHaveLength(4);
+    expect(m.rows[3]).toMatchObject({ category: "Other · 9 categories" });
+    expect(m.note?.summary).toBe("Top 3 of 12 categories; the rest summed as Other");
+  });
+  it("a 6x3 body (162): 3 rows and Other", () => {
+    const m = at({ summable: true }, six, 162);
+    expect(m.rows).toHaveLength(4);
+    expect(m.rows[3]).toMatchObject({ category: "Other · 3 categories" });
+    expect(m.note?.summary).toBe("Top 3 of 6 categories; the rest summed as Other");
+  });
+  it("natural order: the first rows that fit, in order, with 'n of m categories'", () => {
+    const m = at({ categoryOrder: "natural", top: 3, summable: true }, twelve, 250);
+    expect(m.rows.map((r) => r.category)).toEqual(twelve.rows.slice(0, 7).map((r) => r.stage));
+    expect(m.note).toEqual({ summary: "7 of 12 categories", actionLabel: "Show all" });
+    expect(at({ categoryOrder: "natural" }, eight, 250).note).toBeUndefined();
+  });
+  it("height null: the old cut at top (7) and natural shows every row", () => {
+    const m = at({ summable: true }, sixteen, null);
+    expect(m.rows).toHaveLength(8);
+    expect(m.note?.summary).toBe("Top 7 of 16 categories; the rest summed as Other");
+    expect(at({ categoryOrder: "natural" }, sixteen, null).rows).toHaveLength(16);
+    expect(barChartModel(bar(), sixteen).rows).toHaveLength(7);
+  });
+});
+
 describe("dataTableModel cells", () => {
   it("formats by column type, a missing value is null", () => {
     const w = tbl({ columns: [col("name", "text"), col("n", "number"), col("m", "currency"), col("p", "percent"), col("d", "date")] }, [{ field: "d", alias: "d", bucket: "month" }]);

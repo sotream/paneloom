@@ -31,3 +31,15 @@ export function foldOther(items: readonly { category: string; value: number }[],
   const sum = rest.reduce((s, i) => (Number.isFinite(i.value) ? s + i.value : s), 0);
   return [...kept, { category: `Other · ${rest.length} ${rest.length === 1 ? "category" : "categories"}`, value: sum, kind: "other" }];
 }
+
+/** A bar row is 28 px high (`size-control-s`). */
+export const BAR_ROW_HEIGHT = 28;
+/** The note under the rows: its 8 px gap and its 28 px. */
+export const BAR_NOTE_HEIGHT = 36;
+
+/** How many rows fit a body `bodyHeight` px high: all `total` when they fit, else the rows that fit above a note (the `other` row included). */
+export function visibleBarCount(bodyHeight: number, total: number): number {
+  if (!Number.isFinite(bodyHeight)) return 0;
+  if (total * BAR_ROW_HEIGHT <= bodyHeight) return Math.max(0, total);
+  return Math.min(Math.max(0, Math.floor((bodyHeight - BAR_NOTE_HEIGHT) / BAR_ROW_HEIGHT)), total);
+}
