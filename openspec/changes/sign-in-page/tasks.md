@@ -2,7 +2,7 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design, tasks and deltas, approved by the owner
+- [x] 1.1 This change: proposal, design, tasks and deltas, approved by the owner
 
 ## 2. Design system (group 1 of the work)
 
@@ -12,7 +12,7 @@ Implementation starts only after the owner approves this change and the lead say
 - [ ] 2.4 Hover on all controls over `--motion-duration-hover` with `--motion-ease-standard`, in place of `--motion-duration-fast`, for the components listed in `design.md` decision 4 (the rule in `styles/motion.css` and the files with their own hover transition). Press, focus ring, selected and open keep `fast`. Update the comment in `motion.css`, the tests that pin the fast duration for hover, and `docs/design-system.md`. **WAITING for the token export** (`motion-duration-hover`).
 - [x] 2.5 `:autofill` styled as `surface-default` on `TextField` and `PasswordField` (no yellow or blue fill, both themes); the focus style (`accent-fill` border and `accent-wash` ring, `fast`) checked on `PasswordField`; the eye icon cross-fade (`eye` and `eye-off`, `fast`) and `aria-pressed`; the `loader-circle` icon if not yet in `icons.tsx`.
 - [x] 2.6 `docs/design-system.md`: `Logo`, `size="l"`, `display`, the hover duration; the rows of the table updated.
-- [ ] 2.7 Through `heavy.sh`, with `A11Y_BROWSER` set: `pnpm check`, `pnpm --filter @paneloom/storybook a11y`, and the layout suite.
+- [x] 2.7 Through `heavy.sh`, with `A11Y_BROWSER` set: `pnpm check`, `pnpm --filter @paneloom/storybook a11y`, and the layout suite.
 
 ## 3. Sign-in page (frontend)
 
@@ -37,14 +37,14 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 6. Tests by the tester (black-box, from these specs)
 
-- [ ] 6.1 Layout, in both themes, at 1440, 1024, 839, 390 and 320 px: the card width (560, 404, compact), the margins, the form width (340), the 839/840 switch, no horizontal scroll, the compact block (logo 20 high, no subtitle, 24 gap), the canvas dark in the light theme, threads absent to the right of the card.
-- [ ] 6.2 Texts and states: every sentence of the specs, exactly; OIDC; token not accepted (field `error`, `role="alert"`, the token selected); session ended; server unreachable (field not red, token kept, same button retries); No access with and without a label.
-- [ ] 6.3 Field behaviour: focus ring colours, show and hide (`aria-pressed`, focus kept), Caps Lock line, busy state (spinner, "Signing in…", `aria-busy`, one request), error cleared on edit, trimming, autofill background.
-- [ ] 6.4 Motion: the start times and durations of the table (read from the animations), the start after `document.fonts.ready`, the success transition, the compact view moves only the form; reduced motion shows the final frame at once with no transform animation, before and after sign-in. Run with `A11Y_BROWSER` set, so the browser suites do not skip.
-- [ ] 6.5 OIDC notices against the fake issuer: each refusal is a `302` to `/?notice=oidc_failed` with no echo, the screen shows the sentence and removes the query; unknown and repeated `notice` values are ignored.
-- [ ] 6.6 The header `Logo`: one image named "Paneloom", the dark parts `text-default` and the red `#D4401A` in both themes, no `.brand-p`.
-- [ ] 6.7 Accessibility: one `h1`, `main`, labels, the tab order (field, eye, "Sign in"), contrast at least 4.5:1 for the text on both canvases in both themes, no focus in the threads. Security: the token is not in the DOM (except the input's value), the URL, `localStorage` or the console; the notice list is closed.
-- [ ] 6.8 Tester lines that change (left to the tester): the tests that expect `400` or `401` HTML from the callback, and any that look for `.brand-p` or the old sign-in texts ("The server could not be reached.", "Ask an administrator").
+- [x] 6.1 Layout, in both themes, at 1440, 1024, 839, 390 and 320 px: the card width (560, 404, compact), the margins, the form width (340), the 839/840 switch, no horizontal scroll, the compact block (logo 20 high, no subtitle, 24 gap), the canvas dark in the light theme, threads absent to the right of the card.
+- [x] 6.2 Texts and states: every sentence of the specs, exactly; OIDC; token not accepted (field `error`, `role="alert"`, the token selected); session ended; server unreachable (field not red, token kept, same button retries); No access with and without a label.
+- [x] 6.3 Field behaviour: focus ring colours, show and hide (`aria-pressed`, focus kept), Caps Lock line, busy state (spinner, "Signing in…", `aria-busy`, one request), error cleared on edit, trimming, autofill background.
+- [x] 6.4 Motion: the start times and durations of the table (read from the animations), the start after `document.fonts.ready`, the success transition, the compact view moves only the form; reduced motion shows the final frame at once with no transform animation, before and after sign-in. Run with `A11Y_BROWSER` set, so the browser suites do not skip.
+- [x] 6.5 OIDC notices against the fake issuer: each refusal is a `302` to `/?notice=oidc_failed` with no echo, the screen shows the sentence and removes the query; unknown and repeated `notice` values are ignored.
+- [x] 6.6 The header `Logo`: one image named "Paneloom", the dark parts `text-default` and the red `#D4401A` in both themes, no `.brand-p`.
+- [x] 6.7 Accessibility: one `h1`, `main`, labels, the tab order (field, eye, "Sign in"), contrast at least 4.5:1 for the text on both canvases in both themes, no focus in the threads. Security: the token is not in the DOM (except the input's value), the URL, `localStorage` or the console; the notice list is closed.
+- [x] 6.8 Tester lines that change (left to the tester): the tests that expect `400` or `401` HTML from the callback, and any that look for `.brand-p` or the old sign-in texts ("The server could not be reached.", "Ask an administrator").
 
 ## 7. Docs and checks
 
