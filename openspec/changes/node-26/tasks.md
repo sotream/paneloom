@@ -43,17 +43,17 @@ Implementation starts only after the owner approves this change and the lead say
 
 - [x] 5.1 `nvm use 26` (or the PATH prefix above); `node -v` prints `v26.13.1`; `node -p process.versions.undici` prints `8.`-something.
 - [x] 5.2 `pnpm install --frozen-lockfile && pnpm check` exits 0 (lint, typecheck, unit tests, build as `pnpm check` defines them).
-- [ ] 5.3 The full integration run: the repository's integration script (`pnpm test:integration`, which runs `scripts/integration.mjs` and starts its own PostgreSQL containers). It exits 0. Run it a second time with `NODE_OPTIONS=--throw-deprecation` and report any deprecation it throws (do not fix; report the dependency and the message). Count `setTypeOfService` / EINVAL occurrences in the output; the expected count is 0.
-- [ ] 5.4 Stop every service you started; `ps aux | grep "cli.js serve"` shows no process of this worktree.
+- [x] 5.3 The full integration run: the repository's integration script (`pnpm test:integration`, which runs `scripts/integration.mjs` and starts its own PostgreSQL containers). It exits 0. Run it a second time with `NODE_OPTIONS=--throw-deprecation` and report any deprecation it throws (do not fix; report the dependency and the message). Count `setTypeOfService` / EINVAL occurrences in the output; the expected count is 0.
+- [x] 5.4 Stop every service you started; `ps aux | grep "cli.js serve"` shows no process of this worktree.
 
 ## 6. Image
 
-- [ ] 6.1 `docker build -t paneloom:node26 .` exits 0 (also `--target deps` and `--target build`).
+- [x] 6.1 `docker build -t paneloom:node26 .` exits 0 (also `--target deps` and `--target build`).
 - [ ] 6.2 `bash scripts/check-image.sh paneloom:node26` (size limit 250 MB, configuration) exits 0. Over the limit: stop and report.
 - [ ] 6.3 `bash scripts/smoke-image.sh paneloom:node26` exits 0 (read-only filesystem, `--cap-drop=ALL`, user 65532).
 - [ ] 6.4 `bash scripts/check-sbom.sh` and the trivy gate as `docs/ci-gates.md` describes them (or the commands in the `image` job of `.github/workflows/ci.yaml`). Then `.trivyignore`: for each of its three CVE entries, run the gate without it; if the gate passes, delete the entry and its comment; if it still fails, keep the entry and change its comment so it names `gcr.io/distroless/nodejs26-debian13:nonroot` and the package version from the Debian 13 base. If the gate cannot run locally, leave `.trivyignore` unchanged and say so in the PR.
-- [ ] 6.5 `docker run --rm --entrypoint /nodejs/bin/node paneloom:node26 -v` prints `v26.13.1` or newer 26 (this is what proves `/nodejs/bin/node` exists in the new base).
-- [ ] 6.6 Remove only images and containers you created (`paneloom:node26`, `paneloom-smoke-*`). Never run `docker volume prune`.
+- [x] 6.5 `docker run --rm --entrypoint /nodejs/bin/node paneloom:node26 -v` prints `v26.13.1` or newer 26 (this is what proves `/nodejs/bin/node` exists in the new base).
+- [x] 6.6 Remove only images and containers you created (`paneloom:node26`, `paneloom-smoke-*`). Never run `docker volume prune`.
 - [ ] 6.7 If a script that starts `scripts/smoke-compose.sh` or `scripts/test-smoke-image.sh` / `scripts/test-restore-test.sh` exists and runs offline in under 10 minutes, run them too; report the result.
 
 ## 7. If #512 is merged: back to fetch
