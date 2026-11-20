@@ -67,7 +67,7 @@ export const Disabled: Story = {
   ),
 };
 
-/** `size="l"` is 40 px (the sign-in screen; interim: waiting for the token export (size-control-l), so it is 32 px until then). The busy state of the sign-in button: `LoaderCircleIcon` (one turn per second, where the page defines the turn) and "Signing in…". */
+/** `size="l"` is 40 px (`size-control-l`, the sign-in screen). The busy state of the sign-in button: `LoaderCircleIcon` (one turn per second, where the page defines the turn) and "Signing in…". */
 export const Large: Story = {
   render: () => (
     <Row>

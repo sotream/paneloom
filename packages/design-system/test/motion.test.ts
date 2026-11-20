@@ -94,7 +94,7 @@ describe("reduced motion", () => {
 
   it("colour transitions stay under reduced motion, over the fast token, and the stagger is zeroed by .pl-appear's own variant", () => {
     const motion = readStyle("motion.css");
-    expect(motion).toMatch(/\.pl-button[^{]*\{\s*transition: background-color var\(--motion-duration-fast\)/);
+    expect(motion).toMatch(/\.pl-button[^{]*\{\s*transition: background-color var\(--motion-duration-hover\)/);
     expect(block(motion)).not.toMatch(/transition-property/);
     expect(block(motion)).toMatch(/\.pl-appear \{ animation: pl-in-fade var\(--motion-duration-fast\)/);
   });

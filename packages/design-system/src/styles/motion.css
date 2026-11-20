@@ -12,16 +12,19 @@
 @keyframes pl-bar-grow { from { transform: scaleX(0); } to { transform: none; } }
 @keyframes pl-line-draw { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px -4px -4px -4px); } }
 
-/* Hover, press, focus, checkbox, tab underline: --motion-duration-fast. Under reduced motion they stay (colour, background, border and shadow are state, not movement);
+/* Hover in and out: --motion-duration-hover (background, border and colour). Focus ring (box-shadow), press (transform), checkbox and tab underline: --motion-duration-fast.
+   Under reduced motion they stay (colour, background, border and shadow are state, not movement);
    only a transition that moves something (transform, width, padding, clip-path, top) is switched off, in the reduced block at the end of each file. */
-.pl-button, .pl-icon-button, .pl-summary__row, .pl-chip__clear, .pl-msgbox__field, .pl-tabs__tab, .pl-tabs__tab::after, .pl-segmented__option, .pl-filter-trigger, .pl-filter-option, .pl-filter-box, .pl-filter-menu-item, .pl-menu-item, .pl-date-preset, .pl-cal-day, .pl-th, .pl-th__button, .pl-shell {
-  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard),
-    color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+.pl-button, .pl-icon-button, .pl-summary__row, .pl-chip__clear, .pl-msgbox__field, .pl-tabs__tab, .pl-segmented__option, .pl-filter-trigger, .pl-filter-option, .pl-filter-box, .pl-filter-menu-item, .pl-menu-item, .pl-date-preset, .pl-cal-day, .pl-th, .pl-th__button, .pl-shell {
+  transition: background-color var(--motion-duration-hover) var(--motion-ease-standard), border-color var(--motion-duration-hover) var(--motion-ease-standard),
+    color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
+/* The tab indicator is the selected state, not hover. */
+.pl-tabs__tab::after { transition: background-color var(--motion-duration-fast) var(--motion-ease-standard); }
 
-/* The pressed state of Button and IconButton (controls.css): its transform goes over the same fast token. Only without a reduced-motion preference: under it there is no transform. */
+/* The pressed state of Button and IconButton (controls.css): its transform goes over the fast token. Only without a reduced-motion preference: under it there is no transform. */
 @media (prefers-reduced-motion: no-preference) {
-  .pl-button, .pl-icon-button { transition-property: background-color, border-color, color, box-shadow, transform; }
+  .pl-button, .pl-icon-button { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: var(--motion-duration-hover), var(--motion-duration-hover), var(--motion-duration-hover), var(--motion-duration-fast), var(--motion-duration-fast); }
 }
 
 /* A widget's content appears when it is ready; --stagger-index (0 to 4) is set by the canvas for widgets ready in the same frame. */

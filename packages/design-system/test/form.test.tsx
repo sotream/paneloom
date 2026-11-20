@@ -91,8 +91,8 @@ describe("TextField", () => {
     expect(inFocus).not.toMatch(/\bborder(?:-width)?:/);
   });
 
-  it("colour and border changes fade over the fast token, also under reduced motion (nothing in the reduced block removes them)", () => {
-    expect(form(".pl-textfield")).toMatch(/transition: background-color var\(--motion-duration-fast\) var\(--motion-ease-standard\), border-color var\(--motion-duration-fast\)/);
+  it("colour and border changes fade over the hover token and the focus ring over fast, also under reduced motion (nothing in the reduced block removes them)", () => {
+    expect(form(".pl-textfield")).toMatch(/transition: background-color var\(--motion-duration-hover\) var\(--motion-ease-standard\), border-color var\(--motion-duration-hover\)[^;]*box-shadow var\(--motion-duration-fast\)/);
     expect(readStyle("form.css").slice(readStyle("form.css").indexOf("@media (prefers-reduced-motion: reduce)"))).not.toMatch(/pl-textfield|pl-field-native/);
   });
 });

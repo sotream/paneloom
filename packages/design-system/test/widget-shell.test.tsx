@@ -315,10 +315,10 @@ describe("hover (editors only)", () => {
     expect(css).toMatch(/\.pl-shell--selected \{[^}]*border-color: var\(--color-text-default\)/);
   });
 
-  it("the border colour changes over the fast motion token", () => {
+  it("the border colour changes over the hover motion token", () => {
     const motion = readStyle("motion.css");
     const rule = motion.match(/[^{}]*\.pl-shell[,\s][^{}]*\{[^}]*\}/)![0];
-    expect(rule).toContain("border-color var(--motion-duration-fast)");
+    expect(rule).toContain("border-color var(--motion-duration-hover)");
   });
 });
 
@@ -401,7 +401,7 @@ describe("peek", () => {
     const motion = readStyle("motion.css");
     const shellRule = motion.match(/[^{}]*\.pl-shell[,\s][^{}]*\{[^}]*\}/)![0];
     expect(shellRule).toContain("box-shadow var(--motion-duration-fast) var(--motion-ease-standard)");
-    expect(shellRule).toContain("border-color var(--motion-duration-fast) var(--motion-ease-standard)");
+    expect(shellRule).toContain("border-color var(--motion-duration-hover) var(--motion-ease-standard)");
     // reduced motion keeps it: no reduced rule switches the shell's transition off
     const reduced = motion.slice(motion.indexOf("@media (prefers-reduced-motion: reduce)"));
     expect(reduced).not.toMatch(/\.pl-shell[\s,{][^}]*transition/);
