@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BarChart, BellIcon, BellRingIcon, Button, ChatPanel, ChevronDownIcon, CopyButton, IconButton, PinIcon, PlusIcon, SendIcon, ShowQuery, UndoIcon, KpiCard, LineChart, Menu, MenuDivider, MenuItem, MoonIcon, PencilIcon, SparklesIcon, SunIcon, TrashIcon, WidgetShell, barRatios } from "@paneloom/design-system";
+import { BarChart, BellIcon, BellRingIcon, Button, ChatPanel, ChevronDownIcon, CopyButton, IconButton, PinIcon, PlusIcon, SendIcon, ShowQuery, RotateCcwIcon, UndoIcon, KpiCard, LineChart, Menu, MenuDivider, MenuItem, MoonIcon, PencilIcon, SparklesIcon, SunIcon, TrashIcon, WidgetShell, barRatios } from "@paneloom/design-system";
 import { Frame, Row, Sized, Stack } from "./frame.js";
 
 const meta = { title: "Motion", parameters: { design: { figma: "WidgetShell" } } } satisfies Meta;
@@ -232,6 +232,7 @@ export const IconGestures: Story = {
         <Labelled label="Alerts: triggered (bell-ring)"><IconButton icon={<BellRingIcon />} aria-label="Alerts: 1 triggered" /></Labelled>
         <Labelled label="Pin"><IconButton icon={<PinIcon />} aria-label="Pin" /></Labelled>
         <Labelled label="Undo"><IconButton icon={<UndoIcon />} aria-label="Undo" /></Labelled>
+        <Labelled label="Reset (rotate-ccw)"><IconButton icon={<RotateCcwIcon />} aria-label="Reset" /></Labelled>
         <Labelled label="Add (Button)"><Button variant="secondary" icon={<PlusIcon />}>Add widget</Button></Labelled>
         <Labelled label="Opens a menu: chevron only"><Button variant="secondary" icon={<PlusIcon />} trailingIcon={<ChevronDownIcon />}>Add source</Button></Labelled>
         <Labelled label="Send"><IconButton icon={<SendIcon />} aria-label="Send" /></Labelled>

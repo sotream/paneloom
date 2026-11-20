@@ -21,6 +21,13 @@ describe("DataNote", () => {
     expect(b.className).toContain("pl-button--s");
   });
 
+  it("the action has the chevron-down icon before its label", () => {
+    render(<DataNote summary="x" action={{ label: "Show all", onClick: () => {} }} />);
+    const b = screen.getByRole("button", { name: "Show all" });
+    expect(b.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect(b.firstElementChild?.getAttribute("class")).toContain("pl-gesture--chevron");
+  });
+
   it("shows only the summary without an action", () => {
     render(<DataNote summary="5 of 5" />);
     expect(screen.getByText("5 of 5")).toBeTruthy();

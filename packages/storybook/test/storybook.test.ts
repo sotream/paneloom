@@ -86,6 +86,8 @@ const SHOWN_IN: Record<string, string> = {
   LayoutGridIcon: "LayoutThumbnail",
   BellIcon: "AlertBell",
   BellRingIcon: "Motion",
+  PlugZapIcon: "Dialog",
+  RotateCcwIcon: "Motion",
   MailIcon: "AlertBell",
   WebhookIcon: "AlertBell",
   PlayIcon: "AlertBell",

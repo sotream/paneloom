@@ -99,8 +99,14 @@ export function PaneloomLogo() {
 /** Frontend variant -> design-system variant. `danger` is the confirm button of a destructive dialog only; an inline control that opens a dialog is a menu item or a plain button. */
 const VARIANT = { primary: "primary", secondary: "secondary", danger: "danger", link: "ghost" } as const;
 
-export function Button({ variant = "secondary", ...p }: Omit<ButtonProps, "variant"> & { variant?: keyof typeof VARIANT }) {
-  return <DsButton {...p} variant={VARIANT[variant]} />;
+/** `link` is a ghost button, so it requires `icon` like the design-system ghost. */
+type FrontButtonProps = Omit<ButtonProps, "variant" | "icon"> & ({ variant: "link"; icon: ReactNode } | { variant?: Exclude<keyof typeof VARIANT, "link">; icon?: ReactNode });
+
+export function Button(props: FrontButtonProps) {
+  const { variant, ...p } = props;
+  // A link is a ghost button: the design-system type requires its icon, which the frontend union already requires.
+  if (variant === "link") return <DsButton {...p} variant="ghost" icon={props.icon} />;
+  return <DsButton {...p} variant={VARIANT[variant ?? "secondary"]} />;
 }
 
 /** A link that looks like a button, for navigation that leaves the app (the sign-in). The design-system Button is a native button only, so the anchor carries its class names. */

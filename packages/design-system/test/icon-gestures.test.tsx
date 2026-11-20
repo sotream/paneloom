@@ -4,14 +4,14 @@ import { render } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { useState } from "react";
-import { AlertBell, BellIcon, Button, ChevronDownIcon, BellRingIcon, ChatPanel, PanelCloseIcon, PinIcon, PlusIcon, SendIcon, SparklesIcon, UndoIcon } from "../src/index.js";
+import { AlertBell, BellIcon, Button, ChevronDownIcon, BellRingIcon, ChatPanel, PanelCloseIcon, PinIcon, PlugZapIcon, PlusIcon, RotateCcwIcon, SendIcon, SparklesIcon, UndoIcon } from "../src/index.js";
 
 const css = readFileSync(resolve(__dirname, "../src/styles/icon-motion.css"), "utf8");
 const hover = css.slice(css.indexOf("@media (hover: hover)"), css.indexOf("/* The incoming icon"));
 const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
 
 describe("icon gestures, second set", () => {
-  const names = ["bell", "bell-ring", "rotate", "undo", "plus", "download", "copy", "code", "pin", "send", "panel-close", "chevron"];
+  const names = ["bell", "bell-ring", "rotate", "rotate-ccw", "undo", "plus", "download", "copy", "code", "pin", "send", "panel-close", "chevron"];
 
   it.each(names)("%s plays on hover or focus and is still under reduced motion", (name) => {
     expect(hover).toContain(`.pl-gesture--${name} `);
@@ -25,6 +25,21 @@ describe("icon gestures, second set", () => {
     const { container } = render(<>{[<BellIcon key="1" />, <BellRingIcon key="2" />, <PinIcon key="3" />, <UndoIcon key="4" />, <PlusIcon key="5" />, <SendIcon key="6" />, <PanelCloseIcon key="7" />]}</>);
     const classes = [...container.querySelectorAll("svg")].map((s) => s.getAttribute("class"));
     for (const name of ["bell", "bell-ring", "pin", "undo", "plus", "send", "panel-close"]) expect(classes.some((c) => c?.includes(`pl-gesture--${name}`))).toBe(true);
+  });
+
+  it("RotateCcwIcon keeps its gesture with a custom class; the reset turns once the other way", () => {
+    expect(css).toMatch(/@keyframes pl-gesture-spin-back \{ from \{ transform: none; \} to \{ transform: rotate\(-360deg\); \} \}/);
+    const { container } = render(<RotateCcwIcon className="pl-icon pl-icon--x" />);
+    const svg = container.querySelector("svg");
+    expect(svg!.getAttribute("class")).toContain("pl-gesture--rotate-ccw");
+    expect(svg!.getAttribute("class")).toContain("pl-icon--x");
+    expect(svg!.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("PlugZapIcon has no gesture class", () => {
+    const { container } = render(<PlugZapIcon />);
+    expect(container.querySelector("svg")!.getAttribute("class")).not.toContain("pl-gesture--");
+    expect(hover).not.toMatch(/\.pl-gesture--plug-zap/);
   });
 
   it("a button that opens a menu has one gesture: the chevron dips, the plus stays still", () => {

@@ -129,7 +129,9 @@ describe("the Query tab", () => {
     const panel = await open(user);
     expect(lines(panel)).toEqual([NEUTRAL]);
     expect(within(panel).queryByText("Nothing to check here.")).toBeNull();
-    await user.click(within(panel).getByRole("button", { name: `Change: ${NEUTRAL}` }));
+    const change = within(panel).getByRole("button", { name: `Change: ${NEUTRAL}` });
+    expect(change.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    await user.click(change);
     const edit = screen.getByRole("complementary", { name: "Leads" });
     expect(within(edit).getByRole("tab", { name: "Edit", selected: true })).toBeTruthy();
     const radio = within(edit).getByRole("radio", { name: "Neutral" });

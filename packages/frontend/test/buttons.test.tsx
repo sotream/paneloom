@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { PlusIcon } from "@paneloom/design-system";
 import { Button, LinkButton } from "../src/ui/index.js";
 
 describe("Button and LinkButton come from the design system", () => {
@@ -10,7 +11,7 @@ describe("Button and LinkButton come from the design system", () => {
     ["link", "pl-button--ghost"],
     ["danger", "pl-button--danger"],
   ] as const)("variant %s renders %s", (variant, cls) => {
-    render(<Button variant={variant}>Go</Button>);
+    render(<Button variant={variant} icon={<PlusIcon />}>Go</Button>);
     const b = screen.getByRole("button", { name: "Go" });
     expect(b.classList.contains("pl-button")).toBe(true);
     expect(b.classList.contains(cls)).toBe(true);
@@ -42,6 +43,13 @@ describe("Button and LinkButton come from the design system", () => {
     expect(onClick).toHaveBeenCalledTimes(1);
     expect((screen.getByRole("button", { name: "Off" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByRole("button", { name: "Send" }).getAttribute("type")).toBe("submit");
+  });
+
+  it("a link Button renders the ghost class with its icon before the label", () => {
+    render(<Button variant="link" icon={<PlusIcon />}>Test connection</Button>);
+    const b = screen.getByRole("button", { name: "Test connection" });
+    expect(b.classList.contains("pl-button--ghost")).toBe(true);
+    expect(b.firstElementChild?.tagName.toLowerCase()).toBe("svg");
   });
 
   it("LinkButton is an anchor with the design-system classes", () => {

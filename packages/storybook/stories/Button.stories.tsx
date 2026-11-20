@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Button, ChevronDownIcon, LoaderCircleIcon, PlusIcon } from "@paneloom/design-system";
+import { Button, ChevronDownIcon, LoaderCircleIcon, PlusIcon, RotateCcwIcon } from "@paneloom/design-system";
 import { Row, Stack } from "./frame.js";
 
 const meta = { title: "Button", component: Button, parameters: { design: { figma: "Button" } } } satisfies Meta<typeof Button>;
@@ -15,10 +15,13 @@ export const Variants: Story = {
       {(["m", "s"] as const).map((size) => (
         <Row key={size}>
           {variants.map((v) => (
-            <Button key={v} variant={v} size={size}>
+            <Button key={v} variant={v} size={size} icon={icon}>
               {`${v} ${size}`}
             </Button>
           ))}
+          <Button variant="ghost" size={size} icon={<RotateCcwIcon />}>
+            {`ghost reset ${size}`}
+          </Button>
         </Row>
       ))}
     </Stack>
@@ -76,7 +79,7 @@ export const Disabled: Story = {
   render: () => (
     <Row>
       {variants.map((v) => (
-        <Button key={v} variant={v} disabled>
+        <Button key={v} variant={v} icon={icon} disabled>
           {v}
         </Button>
       ))}

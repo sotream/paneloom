@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Button, ChevronDownIcon, IconButton, PlusIcon, ShowQuery } from "../src/index.js";
+import { Button, ChevronDownIcon, IconButton, PlusIcon, RotateCcwIcon, ShowQuery } from "../src/index.js";
 import { readStyle, styleFiles } from "./helpers.js";
 
 const controls = readStyle("controls.css");
@@ -25,12 +25,25 @@ describe("Button", () => {
 
   it.each(["primary", "secondary", "ghost", "danger"] as const)("has the class of variant %s and of both sizes", (variant) => {
     for (const size of ["m", "s"] as const) {
-      const { unmount } = render(<Button variant={variant} size={size}>Go</Button>);
+      const { unmount } = render(<Button variant={variant} size={size} icon={<PlusIcon />}>Go</Button>);
       const b = screen.getByRole("button");
       expect(b.className).toContain(`pl-button--${variant}`);
       expect(b.className).toContain(`pl-button--${size}`);
       unmount();
     }
+  });
+
+  it("a ghost Button has its leading icon before the label", () => {
+    render(<Button variant="ghost" icon={<RotateCcwIcon />}>Reset</Button>);
+    const b = screen.getByRole("button", { name: "Reset" });
+    expect(b.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect(b.textContent).toBe("Reset");
+  });
+
+  it("a ghost Button without an icon does not compile", () => {
+    // @ts-expect-error the type rule: a ghost Button always has an icon
+    const bad = <Button variant="ghost">Go</Button>;
+    expect(bad).toBeTruthy();
   });
 
   it("sizes come from the control size and space variables", () => {

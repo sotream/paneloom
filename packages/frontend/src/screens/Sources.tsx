@@ -55,7 +55,7 @@ import type { SourceView } from "../types.js";
 import { nameFromFile } from "../source-name.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { ReplaceFile } from "./ReplaceFile.js";
-import { DatabaseIcon, EmptyState, PlusIcon, SegmentedControl, SourceCard, TrashIcon } from "@paneloom/design-system";
+import { DatabaseIcon, EmptyState, PlugZapIcon, PlusIcon, SegmentedControl, SourceCard, TrashIcon } from "@paneloom/design-system";
 import { sourceMeta } from "../source-meta.js";
 import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
 
@@ -492,7 +492,7 @@ function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDo
         </DialogBody>
         <DialogFooter
           start={
-            <Button variant="link" name="test" disabled={!!busy} onClick={() => void test()}>
+            <Button variant="link" name="test" icon={<PlugZapIcon />} disabled={!!busy} onClick={() => void test()}>
               {busy === "test" ? "Testing..." : "Test connection"}
             </Button>
           }

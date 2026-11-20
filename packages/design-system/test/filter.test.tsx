@@ -167,7 +167,9 @@ describe("FilterMultiSelect (several values)", () => {
     expect(all.getAttribute("aria-checked")).toBe("false");
     expect(screen.getByText("None selected")).toBeTruthy();
     await user.click(screen.getByRole("checkbox", { name: "Free" }));
-    await user.click(screen.getByRole("button", { name: "Clear" }));
+    const clear = screen.getByRole("button", { name: "Clear" });
+    expect(clear.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    await user.click(clear);
     expect(screen.getByText("None selected")).toBeTruthy();
     expect(onApply).not.toHaveBeenCalled();
   });
@@ -227,7 +229,9 @@ describe("FilterOption, FilterTrigger and FilterBar", () => {
     const onReset = vi.fn();
     const { rerender } = render(<FilterBar note="Applies to 2 of 3 widgets" onReset={onReset}><span>f</span></FilterBar>);
     expect(screen.getByRole("status").textContent).toContain("Applies to 2 of 3 widgets");
-    await user.click(screen.getByRole("button", { name: "Reset" }));
+    const reset = screen.getByRole("button", { name: "Reset" });
+    expect(reset.firstElementChild?.getAttribute("class")).toContain("pl-gesture--rotate-ccw");
+    await user.click(reset);
     expect(onReset).toHaveBeenCalled();
     rerender(<FilterBar resetDisabled onReset={onReset}><span>f</span></FilterBar>);
     expect((screen.getByRole("button", { name: "Reset" })) as HTMLButtonElement).toHaveProperty("disabled", true);
