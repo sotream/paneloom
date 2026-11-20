@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { once } from "node:events";
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
+import http from "node:http";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -104,6 +105,22 @@ export async function waitReady(proc: Proc, probe: () => Promise<boolean>, { idl
     await new Promise((r) => setTimeout(r, 200));
   }
 }
+
+// ponytail: undici 7.30.1 setTypeOfService EINVAL (nodejs/undici#6075); back to fetch once Node 24 bundles the fix
+/** True when GET `path` on 127.0.0.1:`port` answers 200 within `ms`. Uses node:http, which never reaches undici's setTypeOfService. */
+export const probeReady = (port: number, path: string, ms = 2000): Promise<boolean> =>
+  new Promise((resolve) => {
+    const req = http.get({ host: "127.0.0.1", port, path, agent: false, timeout: ms }, (res) => {
+      resolve(res.statusCode === 200);
+      res.resume();
+      req.destroy();
+    });
+    req.on("timeout", () => {
+      resolve(false);
+      req.destroy();
+    });
+    req.on("error", () => resolve(false));
+  });
 
 export const get = async (port: number, path: string) => {
   const res = await fetch(`http://127.0.0.1:${port}${path}`);
