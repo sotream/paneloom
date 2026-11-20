@@ -143,6 +143,8 @@ const field = (page: Any) => page.getByLabel("Access token");
 const eye = (page: Any) => page.locator("form button[aria-pressed]");
 const submit = (page: Any) => page.locator("form button:not([aria-pressed])");
 const text = (page: Any) => page.evaluate(() => (document.querySelector("main") as HTMLElement).innerText);
+/** The texts of the shown notices of a role; an empty live region (always in the page) is not a notice. */
+const notices = (page: Any, role: "status" | "alert"): Promise<string[]> => page.getByRole(role).allTextContents().then((x: string[]) => x.map((s) => s.trim()).filter(Boolean));
 const sessionRoute = (page: Any, h: (route: Any) => unknown) => page.route("**/api/v1/session", h);
 
 /** Geometry of the sign-in screen, read from the rendered page. */
@@ -317,18 +319,18 @@ describe("the compact view", () => {
         await close(o);
       });
 
-  it.fails("BUG: the compact block is 24 px (`space-6`) above the form (spec: 'the block SHALL be 24 px (`space-6`) above the form'; the heading 'Sign in' starts 32 px under the block)", async () => {
+  it("the compact block is 32 px above the form (sign-in-page-corrections: the logo block is 32 px above the form)", async () => {
     const o = await open({ w: 390, reduced: true });
     await settle(o.page);
     const m = await measure(o.page);
-    expect(m.h1.y - m.block!.b).toBeCloseTo(24, 0);
+    expect(m.h1.y - m.block!.b).toBeCloseTo(32, 0);
     await close(o);
   });
 
-  it.fails("BUG: the compact card shows no subtitle (spec: 'the subtitle SHALL NOT be shown'; the card shows the token subtitle under 'Sign in')", async () => {
+  it("the compact card shows the subtitle under 'Sign in', as in the full view (sign-in-page-corrections)", async () => {
     const o = await open({ w: 390, reduced: true });
     await settle(o.page);
-    expect(await text(o.page)).not.toContain(SUBTITLE);
+    expect(await text(o.page)).toContain(SUBTITLE);
     await close(o);
   });
 
@@ -476,7 +478,7 @@ describe("texts, labels, keyboard", () => {
     await close(o);
   });
 
-  it.fails("BUG: a pointer press on the eye button keeps the focus in the field (spec: 'keyboard focus SHALL stay in the field (the button does not take focus away on a pointer press)'; the button takes the focus)", async () => {
+  it("a pointer press on the eye button keeps the focus in the field", async () => {
     const o = await open({ reduced: true });
     const p = o.page;
     await field(p).fill("abc-secret");
@@ -557,7 +559,7 @@ describe("states of the token screen", () => {
     // the token is selected and the focus is in the field, so typing replaces it
     const sel = await input.evaluate((el: HTMLInputElement) => ({ a: el.selectionStart, b: el.selectionEnd, v: el.value.length, active: document.activeElement === el }));
     expect(sel).toEqual({ a: 0, b: 11, v: 11, active: true });
-    expect(await p.getByRole("status").count()).toBe(0);
+    expect(await notices(p, "status")).toEqual([]);
     // no shake: the form stays where it is
     const before = await p.locator("form").boundingBox();
     await p.waitForTimeout(600);
@@ -604,7 +606,7 @@ describe("states of the token screen", () => {
     await field(p).fill("abc");
     await submit(p).click();
     await p.getByRole("alert").first().waitFor();
-    expect(await p.getByRole("alert").allTextContents()).toEqual(["Something went wrong. Try again."]);
+    expect(await notices(p, "alert")).toEqual(["Something went wrong. Try again."]);
     expect(await field(p).getAttribute("aria-invalid")).not.toBe("true");
     await close(o);
   });
@@ -632,7 +634,7 @@ describe("states of the token screen", () => {
     const o = await open({ reduced: true, stored: true, path: "/#/sources", wait: false, before: (page) => page.route("**/api/v1/sources*", (route: Any) => route.fulfill({ status: 401, json: { error: "unauthorized" } })) });
     const p = o.page;
     await p.getByText(ENDED).waitFor();
-    expect(await p.getByRole("status").allTextContents()).toEqual([ENDED]);
+    expect(await notices(p, "status")).toEqual([ENDED]);
     expect(await p.getByRole("heading", { level: 1 }).allTextContents()).toEqual(["Sign in"]);
     expect(await p.evaluate(() => sessionStorage.getItem("paneloom.token"))).toBeNull();
     const [nb, fb] = await Promise.all([p.getByText(ENDED).boundingBox(), field(p).boundingBox()]);
@@ -669,7 +671,7 @@ describe("states of the token screen", () => {
       await close(o);
     });
 
-    (reduced ? it : it.fails)(`${reduced ? "" : "BUG: "}success (${name}) shows 'Opening your dashboards…' in a role=status element before the app${reduced ? "" : " (spec: 'then the text \"Opening your dashboards…\" SHALL show and the app SHALL open'; the text never appears, the app is shown at once)"}`, async () => {
+    it(`success (${name}) shows 'Opening your dashboards…' in a role=status element before the app`, async () => {
       const o = await open({ w, reduced });
       await field(o.page).fill(TOKEN);
       await submit(o.page).click();
@@ -732,7 +734,7 @@ describe("notices in the address", () => {
     const o = await open({ reduced: true, path: "/?notice=oidc_failed" });
     const p = o.page;
     await p.getByText(OIDC_FAILED).waitFor();
-    expect(await p.getByRole("alert").allTextContents()).toEqual([OIDC_FAILED]);
+    expect(await notices(p, "alert")).toEqual([OIDC_FAILED]);
     expect(await p.evaluate(() => location.search)).toBe("");
     expect(await p.evaluate(() => location.href.includes("notice"))).toBe(false);
     const [nb, fb] = await Promise.all([p.getByText(OIDC_FAILED).boundingBox(), field(p).boundingBox()]);
@@ -744,7 +746,7 @@ describe("notices in the address", () => {
     const o = await open({ reduced: true, path: "/?notice=session_ended" });
     const p = o.page;
     await p.getByText(ENDED).waitFor();
-    expect(await p.getByRole("status").allTextContents()).toEqual([ENDED]);
+    expect(await notices(p, "status")).toEqual([ENDED]);
     expect(await p.evaluate(() => location.search)).toBe("");
     await close(o);
   });
@@ -754,8 +756,8 @@ describe("notices in the address", () => {
       const o = await open({ reduced: true, path: `/?${q}` });
       const p = o.page;
       await settle(p);
-      expect(await p.getByRole("alert").count()).toBe(0);
-      expect(await p.getByRole("status").count()).toBe(0);
+      expect(await notices(p, "alert")).toEqual([]);
+      expect(await notices(p, "status")).toEqual([]);
       const t = await p.evaluate(() => document.body.innerHTML);
       expect(t).not.toMatch(/alert\(1\)|&lt;script|Sign-in did not work|session ended/i);
       expect(await p.evaluate(() => document.querySelectorAll("script:not([src])").length)).toBe(0);
@@ -817,7 +819,7 @@ describe("motion", () => {
     await close(o);
   });
 
-  it.fails("BUG: the dot starts at 2 800 ms and lasts `base` (200 ms) from scale 0.6 to 1 (spec: 'Dot at the accent thread's end | 2 800 | `base`, scale 0.6 to 1 | `enter`'; the animation lasts 0.2 ms)", async () => {
+  it("the dot starts at 2 800 ms and lasts `base` (200 ms) from scale 0.6 to 1", async () => {
     const o = await open();
     await o.page.waitForTimeout(800);
     const dot = by(await anims(o.page), (x) => x.tag === "circle");
@@ -842,7 +844,7 @@ describe("motion", () => {
     await close(o);
   });
 
-  it.fails("BUG: the form elements enter one by one on the screen's own elements at 100, 160, 220 and 280 ms (spec: 'Form, per element (heading with subtitle, field, button, footer) | 100, step `stagger` 60 | rise 16 px over 700; opacity starts 120 later and lasts 850'; the heading block animates a node that is no longer in the page, the field, the button and the footer do not animate)", async () => {
+  it("the form elements enter one by one on the screen's own elements at 100, 160, 220 and 280 ms", async () => {
     const o = await open();
     await o.page.waitForTimeout(1200);
     const live = await o.page.evaluate(() => {
@@ -1056,15 +1058,15 @@ describe("oidc mode", () => {
     await close(o);
   });
 
-  it.fails("BUG: a plain first visit in oidc mode shows no notice (spec: 'Session ended. ... WHEN the app returns to the screen after a 401 from a later call'; the screen shows the info Notice 'Your session ended. Sign in again.' on the first visit)", async () => {
+  it("a plain first visit in oidc mode shows no notice", async () => {
     const o = await open({ svc: so, reduced: true });
     await settle(o.page);
-    expect(await o.page.getByRole("status").count()).toBe(0);
-    expect(await o.page.getByRole("alert").count()).toBe(0);
+    expect(await notices(o.page, "status")).toEqual([]);
+    expect(await notices(o.page, "alert")).toEqual([]);
     await close(o);
   });
 
-  it.fails("BUG: /?notice=oidc_failed in oidc mode shows 'Sign-in did not work. Try again.' (spec: 'oidc_failed | \"Sign-in did not work. Try again.\" | error'; the screen shows 'Your session ended. Sign in again.' instead)", async () => {
+  it("/?notice=oidc_failed in oidc mode shows 'Sign-in did not work. Try again.'", async () => {
     const o = await open({ svc: so, reduced: true, path: "/?notice=oidc_failed" });
     await o.page.getByText(OIDC_FAILED).waitFor({ timeout: 4000 });
     await close(o);
@@ -1131,9 +1133,20 @@ describe("oidc mode", () => {
       await close(o);
     });
 
-    it.fails("BUG: the footer 'Signed in as <label>' shows the person's label (spec: 'a footer \"Signed in as <label>\", where the label is the person's label from the session'; the 403 no_access answer carries no label, so the footer never shows)", async () => {
+    it("the footer 'Signed in as <label>' shows the person's label", async () => {
       const o = await noAccess();
       expect(await text(o.page)).toContain("Signed in as Maria Ivanova");
+      await close(o);
+    });
+
+    it("a person with an email and no name is shown by the part before '@', and no '@' is in the page", async () => {
+      issuer.user = { sub: "u-none2", email: "olena.k@example.com", groups: ["nobody"] } as Any;
+      const o = await open({ svc: so, reduced: true });
+      await o.page.getByText("Sign in with Acme").click();
+      await o.page.getByRole("heading", { level: 1, name: "No access" }).waitFor({ timeout: 15_000 });
+      const t = await text(o.page);
+      expect(t).toContain("Signed in as olena.k");
+      expect(t).not.toContain("@");
       await close(o);
     });
 

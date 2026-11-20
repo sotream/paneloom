@@ -299,7 +299,8 @@ describe("roles", () => {
     for (const [m, p] of [["GET", "/api/v1/session"], ["GET", "/api/v1/dashboards"], ["DELETE", "/api/v1/dashboards/00000000-0000-4000-8000-000000000000"], ["POST", "/api/v1/generate"], ["PATCH", "/api/v1/dashboards/x"]] as const) {
       const r = await call(m, p, t, undefined, "{not json");
       expect(r.status, `${m} ${p}`).toBe(403);
-      expect(r.body, `${m} ${p}`).toEqual({ error: "no_access" });
+      expect(r.body, `${m} ${p}`).toEqual({ error: "no_access", actor: { label: expect.any(String) } });
+      expect(r.body.actor.label, `${m} ${p}`).not.toContain("@");
     }
   });
 
