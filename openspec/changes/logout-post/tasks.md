@@ -28,12 +28,12 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 3. Frontend
 
-- [ ] 3.1 `api.ts`:
+- [x] 3.1 `api.ts`:
   - `session()` also keeps `csrf` from a `403` `no_access` `ApiError` body when no token is used (the body is already on `ApiError.body`);
   - a new `signOut()` calls `env.fetch("/auth/logout", { method: "POST", headers: { "x-paneloom-csrf": csrf } (only when set), redirect: "manual", credentials: "same-origin" })`, swallows any failure, and then clears `csrf`.
-- [ ] 3.2 `App.tsx`: for a cookie session, `onSignOut` awaits `api.signOut()` and then runs `window.location.assign("/")`. Token mode is unchanged. Pass the same cookie sign-out to `NoAccess` as `onSignOut`.
-- [ ] 3.3 `screens/NoAccess.tsx`: replace the `LinkButton href="/auth/logout"` with `Button variant="secondary" size="l" className="signin-submit" onClick={onSignOut}` and the label "Sign out". Same look, the role `button`, focus order unchanged. Drop the unused `LinkButton` import if this was its last use there.
-- [ ] 3.4 The implementer's tests. Update:
+- [x] 3.2 `App.tsx`: for a cookie session, `onSignOut` awaits `api.signOut()` and then runs `window.location.assign("/")`. Token mode is unchanged. Pass the same cookie sign-out to `NoAccess` as `onSignOut`.
+- [x] 3.3 `screens/NoAccess.tsx`: replace the `LinkButton href="/auth/logout"` with `Button variant="secondary" size="l" className="signin-submit" onClick={onSignOut}` and the label "Sign out". Same look, the role `button`, focus order unchanged. Drop the unused `LinkButton` import if this was its last use there.
+- [x] 3.4 The implementer's tests. Update:
   - `access.test.tsx`, "says there is no access, and offers sign-out": `getByRole("button", { name: "Sign out" })`. A click sends one `POST /auth/logout` with `x-paneloom-csrf` set to the `csrf` of the `no_access` body, and no GET.
   - `sign-in-page.test.tsx`, "No access: ...": the role `button`, the classes `pl-button--secondary` and `pl-button--l`, and no `href`.
 

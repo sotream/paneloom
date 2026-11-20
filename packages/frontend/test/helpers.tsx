@@ -40,7 +40,7 @@ export function fakeApi() {
       const a = h === undefined ? { status: 404, body: {} } : typeof h === "function" ? await h(undefined as never) : h;
       return new Response(JSON.stringify(a.body ?? {}), { status: a.status ?? 200, headers: { "content-type": "application/json" } });
     }
-    if (!url.pathname.startsWith("/api/v1/")) throw new Error(`request outside /api/v1/ and /auth/config: ${url.pathname}`);
+    if (!url.pathname.startsWith("/api/v1/") && url.pathname !== "/auth/logout") throw new Error(`request outside /api/v1/, /auth/config and /auth/logout: ${url.pathname}`);
     const headers = Object.fromEntries(Object.entries((init?.headers ?? {}) as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]));
     let body: unknown = init?.body;
     if (typeof body === "string") {

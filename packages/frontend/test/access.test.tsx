@@ -5,6 +5,13 @@ import { emptyDashboardApi, fakeApi, renderApp, SRC } from "./helpers.js";
 const ME = (role: string, label = "Ada Lovelace", kind = "user") => ({ body: { ok: true, version: "1", actor: { kind, role, label }, csrf: "csrf-1" } });
 const OIDC = { body: { mode: "oidc", providerName: "Acme" } };
 
+/** jsdom does not navigate and does not let `location.assign` be replaced; the test records the load of `/` instead (undone after each test). */
+function stubAssign() {
+  const assign = vi.fn();
+  vi.stubGlobal("location", { ...window.location, assign });
+  return assign;
+}
+
 function api(role: string, extra?: (a: ReturnType<typeof fakeApi>) => void) {
   const a = fakeApi();
   a.on("GET", "/api/v1/session", ME(role));
@@ -13,6 +20,8 @@ function api(role: string, extra?: (a: ReturnType<typeof fakeApi>) => void) {
   extra?.(a);
   return a;
 }
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("sign-in with an identity provider", () => {
   it("shows one button with the provider name when there is no session", async () => {
@@ -28,13 +37,37 @@ describe("sign-in with an identity provider", () => {
   it("says there is no access, and offers sign-out, when the account holds no role", async () => {
     const a = fakeApi();
     a.on("GET", "/auth/config", OIDC);
-    a.on("GET", "/api/v1/session", { status: 403, body: { error: "no_access" } });
-    renderApp(a, { signedIn: false });
+    a.on("GET", "/api/v1/session", { status: 403, body: { error: "no_access", csrf: "csrf-none" } });
+    a.on("POST", "/auth/logout", { status: 302, headers: { location: "/" } });
+    const { user } = renderApp(a, { signedIn: false });
     expect(await screen.findByRole("heading", { name: "No access" })).toBeTruthy();
     expect(screen.getByText(/Ask an admin to give you access\./)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Sign out" }).getAttribute("href")).toBe("/auth/logout");
+    const out = screen.getByRole("button", { name: "Sign out" });
+    expect(out.getAttribute("href")).toBeNull();
     // not the sign-in screen, which would loop through the provider
     expect(screen.queryByRole("link", { name: /Sign in with/ })).toBeNull();
+    const assign = stubAssign();
+    await user.click(out);
+    const posts = await a.waitForCalls("POST", "/auth/logout", 1);
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.headers["x-paneloom-csrf"]).toBe("csrf-none");
+    expect(a.callsTo("GET", "/auth/logout")).toHaveLength(0);
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+  });
+
+  it("the account menu's Sign out with a cookie session POSTs the CSRF value once, then loads /", async () => {
+    const a = api("editor");
+    a.on("GET", "/auth/config", OIDC);
+    a.on("POST", "/auth/logout", { status: 302, headers: { location: "/" } });
+    const { user } = renderApp(a, { signedIn: false, hash: "#/dashboards" });
+    await user.click(await screen.findByRole("button", { name: "Account menu" }));
+    const assign = stubAssign();
+    await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+    const posts = await a.waitForCalls("POST", "/auth/logout", 1);
+    expect(posts).toHaveLength(1);
+    expect(posts[0]?.headers["x-paneloom-csrf"]).toBe("csrf-1");
+    expect(a.callsTo("GET", "/auth/logout")).toHaveLength(0);
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
   });
 
   it("goes straight in when the cookie session is valid, and shows who is signed in", async () => {

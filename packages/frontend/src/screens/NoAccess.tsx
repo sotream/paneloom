@@ -1,11 +1,11 @@
-import { LinkButton } from "../ui/index.js";
+import { Button } from "../ui/index.js";
 import { useMedia } from "../hooks.js";
 import { COMPACT_QUERY } from "./sign-in/constants.js";
 import { Frame } from "./sign-in/Frame.js";
 import { Foot, Heading } from "./sign-in/parts.js";
 
-/** A signed-in account that holds no role (`oidc` mode, no group mapped, no default role). The footer names the account when the session gave a label. */
-export function NoAccess({ label }: { label?: string }) {
+/** A signed-in account that holds no role (`oidc` mode, no group mapped, no default role). The footer names the account when the session gave a label. "Sign out" signs out as the account menu does. */
+export function NoAccess({ label, onSignOut }: { label?: string; onSignOut: () => void }) {
   const compact = useMedia(COMPACT_QUERY);
   return (
     <Frame>
@@ -16,9 +16,9 @@ export function NoAccess({ label }: { label?: string }) {
         </p>
         <div className="signin-group">
         <div data-form-item="">
-          <LinkButton href="/auth/logout" variant="secondary" size="l" className="signin-submit">
+          <Button type="button" variant="secondary" size="l" className="signin-submit" onClick={onSignOut}>
             Sign out
-          </LinkButton>
+          </Button>
         </div>
         </div>
         {label && <Foot>{`Signed in as ${label}`}</Foot>}

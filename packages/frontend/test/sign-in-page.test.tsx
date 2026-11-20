@@ -190,16 +190,16 @@ describe("the other states", () => {
   });
 
   it("No access: the line, a secondary Sign out of size l, and the footer only with a label", () => {
-    const { unmount } = render(<NoAccess label="Maria Ivanova" />);
+    const { unmount } = render(<NoAccess label="Maria Ivanova" onSignOut={() => undefined} />);
     expect(screen.getByRole("heading", { level: 1, name: "No access" })).toBeTruthy();
     expect(screen.getByText("Your account is signed in, but it has no role in Paneloom. Ask an admin to give you access.")).toBeTruthy();
-    const out = screen.getByRole("link", { name: "Sign out" });
-    expect(out.getAttribute("href")).toBe("/auth/logout");
+    const out = screen.getByRole("button", { name: "Sign out" });
+    expect(out.getAttribute("href")).toBeNull();
     expect(out.className).toContain("pl-button--secondary");
     expect(out.className).toContain("pl-button--l");
     expect(screen.getByText("Signed in as Maria Ivanova")).toBeTruthy();
     unmount();
-    render(<NoAccess />);
+    render(<NoAccess onSignOut={() => undefined} />);
     expect(screen.queryByText(/Signed in as/)).toBeNull();
   });
 });
