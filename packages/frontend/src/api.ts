@@ -102,7 +102,7 @@ export type TestResult = {
   target: string | null;
   status: "sent" | "failed" | "blocked";
   class: string;
-  /** Why a webhook was blocked (`address_blocked`, `body_too_large`, ...). `POST /webhooks/{id}/test` answers it; the job tests (`POST /alerts/{id}/test`) do not. */
+  /** Why a webhook was blocked. Only `POST /webhooks/{id}/test` sends it (with `class` "blocked"); the job tests (`POST /alerts/{id}/test`) put the reason in `class`. */
   reason?: string;
 };
 export type AlertRun = { status: "ok" | "no_data" | "error"; value: number | null; formatted: string | null; conditionMet: boolean; errorClass?: string };

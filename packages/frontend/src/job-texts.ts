@@ -345,7 +345,7 @@ export function channelStatus(r: Pick<TestResult, "channel" | "status" | "class"
   if (r.class === "channel_unavailable") return email ? "Not sent: email is off on this server" : "Not sent: webhooks are off on this server";
   if (r.class === "destination_gone") return "Not sent: this webhook was deleted";
   if (r.class === "limit") return email ? "Not sent: too many messages right now" : "Not sent: too many requests right now";
-  if (r.status === "blocked") return email ? `Blocked: this server doesn't send to ${address?.slice(address.lastIndexOf("@") + 1) ?? "this address"}` : `Blocked: ${webhookBlockedText(r.reason, hosts)}`;
+  if (r.status === "blocked") return email ? `Blocked: this server doesn't send to ${address?.slice(address.lastIndexOf("@") + 1) ?? "this address"}` : `Blocked: ${webhookBlockedText(r.reason ?? r.class, hosts)}`;
   return (email ? EMAIL_FAILED[r.class] : WEBHOOK_FAILED[r.class]) ?? (email ? EMAIL_FAILED["5xx"]! : WEBHOOK_FAILED["5xx"]!);
 }
 

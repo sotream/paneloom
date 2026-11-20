@@ -16,9 +16,13 @@ describe("every dialog of the app scrolls its body (alerts-review-448 4.4)", () 
   });
 
   for (const f of files) {
-    // two dialogs of Webhooks share one `content`, so the count of bodies can be below the count of dialogs: the file must render one
-    it(`${f.slice(src.length + 1)} renders a <DialogBody>`, () => {
-      expect(readFileSync(f, "utf8")).toMatch(/<DialogBody>/);
+    // Webhooks.tsx renders its Add (`webhook`) and Rename (`confirm`) dialogs from one `content` that holds the one DialogBody: that file may count one body fewer
+    const SHARED: Record<string, number> = { "screens/Webhooks.tsx": 1 };
+    it(`${f.slice(src.length + 1)} has a <DialogBody> for every <Dialog`, () => {
+      const text = readFileSync(f, "utf8");
+      const dialogs = (text.match(/<Dialog[\s>]/g) ?? []).length;
+      const bodies = (text.match(/<DialogBody>/g) ?? []).length;
+      expect(bodies).toBeGreaterThanOrEqual(dialogs - (SHARED[f.slice(src.length + 1)] ?? 0));
     });
   }
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Menu, MenuDivider, MenuItem, PencilIcon, TrashIcon } from "../src/index.js";
@@ -199,6 +199,56 @@ describe("Menu in the top layer (alerts-review-448)", () => {
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("menu")).toBeNull();
     expect(document.activeElement).toBe(button);
+  });
+
+  const size = (w: number, h: number) => {
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => w });
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => h });
+  };
+  afterEach(() => {
+    Reflect.deleteProperty(HTMLElement.prototype, "offsetWidth");
+    Reflect.deleteProperty(HTMLElement.prototype, "offsetHeight");
+  });
+  const rect = (left: number, top: number, w = 28, h = 28) => ({ left, top, right: left + w, bottom: top + h, width: w, height: h, x: left, y: top, toJSON: () => ({}) });
+
+  it("stays inside the viewport: the left edge is clamped for both alignments", async () => {
+    Object.defineProperty(HTMLElement.prototype, "showPopover", { configurable: true, value: vi.fn() });
+    size(200, 100);
+    const { user, button } = setup();
+    button.closest(".pl-menu")!.getBoundingClientRect = () => rect(10, 20); // align end: right 38 - 200 < 0
+    await user.click(button);
+    const pop = document.querySelector<HTMLElement>(".pl-menu__popover")!;
+    expect(pop.style.left).toBe("0px");
+    expect(pop.style.top).toBe("52px");
+  });
+
+  it("opens above when it does not fit below, and caps its height and scrolls when it fits neither side", async () => {
+    Object.defineProperty(HTMLElement.prototype, "showPopover", { configurable: true, value: vi.fn() });
+    window.innerHeight = 600;
+    size(200, 100);
+    let r = setup();
+    r.button.closest(".pl-menu")!.getBoundingClientRect = () => rect(300, 560);
+    await r.user.click(r.button);
+    let pop = document.querySelector<HTMLElement>(".pl-menu__popover")!;
+    expect(pop.style.top).toBe("456px"); // 560 - 4 - 100
+    expect(pop.style.maxHeight).toBe("");
+    cleanup();
+    size(200, 900);
+    r = setup();
+    r.button.closest(".pl-menu")!.getBoundingClientRect = () => rect(300, 200);
+    await r.user.click(r.button);
+    pop = document.querySelector<HTMLElement>(".pl-menu__popover")!;
+    expect(pop.style.maxHeight).toBe("368px"); // below: 600 - 228 - 4 is larger than above: 200 - 4
+    expect(pop.style.overflowY).toBe("auto");
+    expect(pop.style.top).toBe("232px");
+  });
+
+  it("falls back to the in-page menu when showPopover throws", async () => {
+    Object.defineProperty(HTMLElement.prototype, "showPopover", { configurable: true, value: () => { throw new Error("no"); } });
+    const { user, button } = setup();
+    await user.click(button);
+    expect(document.querySelector(".pl-menu__popover")!.hasAttribute("popover")).toBe(false);
+    expect(screen.getByRole("menuitem", { name: "Rename" })).toBeTruthy();
   });
 
   it("menu.css resets the [popover] styles", () => {

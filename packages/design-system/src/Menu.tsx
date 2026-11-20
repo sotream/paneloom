@@ -65,20 +65,31 @@ export function Menu({ label, trigger = "icon", text, icon, tooltip, align = "en
     try {
       if (!el.matches(":popover-open")) el.showPopover();
     } catch {
+      // the top layer refused: the menu stays in the page, placed by menu.css
+      el.removeAttribute("popover");
       return;
     }
     const place = () => {
       const t = root.current?.getBoundingClientRect();
       if (!t) return;
       const gap = 4; // space-1
+      el.style.maxHeight = ""; // measure it whole
       const { offsetWidth: w, offsetHeight: h } = el;
-      const above = t.bottom + gap + h > window.innerHeight && t.top - gap - h >= 0;
+      const room = { below: window.innerHeight - t.bottom - gap, above: t.top - gap };
+      const above = h > room.below && room.above > room.below; // above when it does not fit below and there is more room there
+      const space = Math.max(0, above ? room.above : room.below);
+      // fits neither side: take the larger one and scroll
+      el.style.maxHeight = h > space ? `${space}px` : "";
+      el.style.overflowY = h > space ? "auto" : "";
+      const shown = Math.min(h, space);
       el.style.position = "fixed";
       el.style.margin = "0";
       el.style.right = "auto";
       el.style.bottom = "auto";
-      el.style.top = `${above ? t.top - gap - h : t.bottom + gap}px`;
-      el.style.left = `${align === "end" ? t.right - w : t.left}px`;
+      el.style.top = `${above ? t.top - gap - shown : t.bottom + gap}px`;
+      // inside the viewport, whichever edge it lines up with
+      const left = align === "end" ? t.right - w : t.left;
+      el.style.left = `${Math.max(0, Math.min(left, window.innerWidth - w))}px`;
     };
     place();
     window.addEventListener("scroll", place, true);

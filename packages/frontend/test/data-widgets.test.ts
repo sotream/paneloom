@@ -118,6 +118,15 @@ describe("barChartModel, bars that fit", () => {
     expect(m.note).toEqual({ summary: "7 of 12 categories", actionLabel: "Show all" });
     expect(at({ categoryOrder: "natural" }, eight, 250).note).toBeUndefined();
   });
+  it("a height with no room for one row is as good as unknown: no 'Top 0 of N', no lone Other", () => {
+    for (const h of [0, -5, 20, 40, Number.NaN]) {
+      const m = at({ summable: true }, twelve, h);
+      expect(m.rows).toHaveLength(8); // DEFAULT_TOP (7) and Other, as with null
+      expect(m.note?.summary).toBe("Top 7 of 12 categories; the rest summed as Other");
+      expect(at({ categoryOrder: "natural" }, twelve, h).rows).toHaveLength(12);
+    }
+    expect(at({ summable: true }, eight, 30).rows).toHaveLength(8);
+  });
   it("height null: the old cut at top (7) and natural shows every row", () => {
     const m = at({ summable: true }, sixteen, null);
     expect(m.rows).toHaveLength(8);

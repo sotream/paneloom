@@ -436,6 +436,22 @@ describe("Dialog types report, webhook and webhook-secret", () => {
       expect(body.hasAttribute("data-overflow")).toBe(false);
     });
 
+    it("measures again when a child is added after mount, and allows 1 px of rounding", async () => {
+      stub();
+      heights(200, 200);
+      const { container } = render(<DialogBody><p>x</p></DialogBody>);
+      const body = container.querySelector(".pl-dialog__body")!;
+      expect(body.hasAttribute("data-overflow")).toBe(false);
+      heights(201, 200); // 1 px of rounding is not a scroll
+      act(() => callbacks.forEach((cb) => cb()));
+      expect(body.hasAttribute("data-overflow")).toBe(false);
+      heights(260, 200);
+      await act(async () => {
+        body.appendChild(document.createElement("div")); // an error Notice that arrives later
+      });
+      expect(body.getAttribute("data-overflow")).toBe("true");
+    });
+
     it("never sets it without ResizeObserver", () => {
       vi.stubGlobal("ResizeObserver", undefined);
       heights(300, 200);
