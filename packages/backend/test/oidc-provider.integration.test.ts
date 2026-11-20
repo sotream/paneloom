@@ -126,7 +126,15 @@ describe.skipIf(!ISSUER)("OIDC against Keycloak", () => {
     expect(r.callback.status).toBe(302);
     expect(r.app.has("paneloom_session")).toBe(true);
     const me = await sessionOf(base(strict), r.app);
-    expect([me.status, await me.json()]).toEqual([403, { error: "no_access" }]);
+    const body = (await me.json()) as { error: string; actor: { label: string } };
+    expect(me.status).toBe(403);
+    // the answer names the person for the No access screen: the public label only (no email address), and nothing else about the actor
+    expect(Object.keys(body).sort()).toEqual(["actor", "error"]);
+    expect(body.error).toBe("no_access");
+    expect(Object.keys(body.actor)).toEqual(["label"]);
+    expect(typeof body.actor.label).toBe("string");
+    expect(body.actor.label).not.toBe("");
+    expect(JSON.stringify(body)).not.toContain("@");
     expect((await signIn(base(strict), USERS.editor)).app.has("paneloom_session")).toBe(true);
   });
 

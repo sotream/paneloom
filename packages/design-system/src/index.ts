@@ -1,5 +1,6 @@
 export const name = "@paneloom/design-system";
 export { Button, type ButtonProps } from "./Button.js";
+export { Logo, type LogoProps } from "./Logo.js";
 export { IconButton, type IconButtonProps } from "./IconButton.js";
 export { usePresence, useReducedMotion, animates, type Presence } from "./presence.js";
 export { Tooltip, TOOLTIP_DELAY_MS, type TooltipProps } from "./Tooltip.js";
@@ -20,7 +21,7 @@ export { computeDelta, computeMeter, sparklineGeometry, type Polarity, type Delt
 export { Tabs, type TabItem, type TabsProps } from "./Tabs.js";
 export { InspectorPanel, type InspectorPanelProps, type PanelMode } from "./InspectorPanel.js";
 export { CopyButton, COPIED_MS, COPY_FAILED, type CopyButtonProps } from "./CopyButton.js";
-export { PinIcon, PinFilledIcon, UndoIcon, SortDescIcon, SortAscIcon, type IconProps, type ThemeIconProps } from "./icons.js";
+export { PinIcon, PinFilledIcon, LoaderCircleIcon, UndoIcon, SortDescIcon, SortAscIcon, type IconProps, type ThemeIconProps } from "./icons.js";
 export { SegmentedControl, type SegmentedControlProps, type SegmentedOption } from "./SegmentedControl.js";
 export { ChoiceSource, type ChoiceSourceProps } from "./ChoiceSource.js";
 export { FilterTrigger, type FilterTriggerProps } from "./FilterTrigger.js";

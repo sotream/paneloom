@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { freePort, spawnCli, waitFor, withClient, DATABASE_URL } from "./helpers.js";
-import { crmBody, createFixtures, D, json, startService, TOKEN, type Service } from "./api-harness.js";
+import { crmBody, createFixtures, D, json, KEY, startService, TOKEN, type Service } from "./api-harness.js";
 import { newRsa, startFakeIssuer, type FakeIssuer } from "./fake-issuer.js";
+import { deriveKey, seal } from "../src/auth/seal.js";
 
 let issuer: FakeIssuer;
 let svc: Service;
@@ -82,37 +83,70 @@ describe("sign-in flow", () => {
     for (const part of ["HttpOnly", "SameSite=Lax", "Path=/", "Max-Age=28800"]) expect(set).toContain(part);
     expect(set).not.toContain("Secure"); // http://127.0.0.1
     expect(set).not.toContain("ada@");
+    expect(cookiesOf(res).find((c) => c.startsWith("paneloom_login="))).toMatch(/^paneloom_login=; Max-Age=0/); // the login cookie is cleared with the session set
     const me = await (await fetch(url("/api/v1/session"), { headers: { cookie: session!.cookie } })).json();
     expect(me).toMatchObject({ ok: true, actor: { kind: "user", role: "admin", label: "Ada Lovelace" } });
     expect(me.csrf).toBeTruthy();
     expect(JSON.stringify(me)).not.toContain("ada@example.com");
   });
 
-  it("refuses forged, replayed and altered callbacks without a session or an echo of the input", async () => {
+  /** Every refusal of the callback: 302 to the notice, exactly one login-cookie clear, no session, an empty body that is not HTML, and no canary in the address or the service log. */
+  const expectRefused = async (r: Response, logFrom: number, name: string) => {
+    expect(r.status, name).toBe(302);
+    expect(r.headers.get("location"), name).toBe("/?notice=oidc_failed");
+    expect(cookiesOf(r).filter((c) => c.startsWith("paneloom_login=")), name).toEqual([expect.stringMatching(/^paneloom_login=; Max-Age=0/)]);
+    expect(cookiesOf(r).some((c) => c.startsWith("paneloom_session=")), name).toBe(false);
+    expect(r.headers.get("content-type") ?? "", name).not.toMatch(/text\/html/);
+    expect(await r.text(), name).toBe("");
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(svc.proc.stdout().slice(logFrom), name).not.toContain("CANARY");
+  };
+
+  it("refuses forged, replayed and altered callbacks with a redirect to the sign-in notice, no session and no echo of the input", async () => {
     const attempt = async (query: string, cookie?: string) => {
+      const from = svc.proc.stdout().length;
       const r = await fetch(url(`/auth/callback${query}`), { redirect: "manual", ...(cookie ? { headers: { cookie } } : {}) });
-      expect(cookiesOf(r).some((c) => c.startsWith("paneloom_session=") && !c.includes("Max-Age=0"))).toBe(false);
-      expect(await r.text()).not.toContain("CANARY");
-      return r.status;
+      await expectRefused(r, from, query);
     };
-    expect(await attempt("?code=CANARY&state=CANARY")).toBe(400); // no login cookie
+    await attempt("?code=CANARY&state=CANARY"); // no login cookie
     const login = await fetch(url("/auth/login"), { redirect: "manual" });
     const lc = cookiesOf(login)[0]!.split(";")[0]!;
-    expect(await attempt("?code=CANARY&state=CANARY", lc)).toBe(400); // wrong state
-    expect(await attempt("?error=CANARY", lc)).toBe(400);
-    expect(await attempt("?state=" + new URL(login.headers.get("location")!).searchParams.get("state") + "&code=CANARY", lc)).toBe(401); // the issuer rejects the code
+    const state = new URL(login.headers.get("location")!).searchParams.get("state");
+    await attempt("?code=CANARY&state=CANARY", lc); // wrong state
+    await attempt("?state=" + state + "&error=CANARY", lc); // the provider's error
+    await attempt("?code=CANARY", lc); // no state
+    await attempt("?state=" + state, lc); // no code
+    await attempt("?state=" + state + "&code=CANARY", lc); // the issuer rejects the code
+    await attempt("?state=" + state + "&code=CANARY", undefined); // no login cookie, the state is real
 
-    for (const [name, tamper] of [
-      ["wrong nonce", (c: Record<string, unknown>) => ({ ...c, nonce: "other" })],
-      ["wrong audience", (c: Record<string, unknown>) => ({ ...c, aud: "someone" })],
-      ["expired", (c: Record<string, unknown>) => ({ ...c, exp: 1 })],
+    // a login cookie sealed with the service's key, ten minutes and one second past its expiry
+    const expired = seal(deriveKey(Buffer.from(KEY, "hex"), "session"), "login", { state: "S", nonce: "N", verifier: "V", exp: Math.floor(Date.now() / 1000) - 1 });
+    await attempt("?state=S&code=CANARY", `paneloom_login=${expired}`);
+
+    for (const [name, forge] of [
+      ["wrong nonce", { tamper: (c: Record<string, unknown>) => ({ ...c, nonce: "CANARY-NONCE" }) }],
+      ["wrong audience", { tamper: (c: Record<string, unknown>) => ({ ...c, aud: "CANARY-AUD" }) }],
+      ["expired ID token", { tamper: (c: Record<string, unknown>) => ({ ...c, exp: 1 }) }],
+      ["bad signature", { mangle: (t: string) => t.slice(0, -2) + (t.endsWith("AA") ? "BB" : "AA") }],
+      ["disallowed alg HS256", { idAlg: "HS256" as const }],
     ] as const) {
-      issuer.tamper = tamper;
+      Object.assign(issuer, { tamper: undefined, idAlg: undefined, mangle: undefined, ...forge });
+      const from = svc.proc.stdout().length;
       const r = await signIn({ groups: ["platform"] });
       expect(r.session, name).toBeUndefined();
-      expect(r.res.status, name).toBe(401);
+      await expectRefused(r.res, from, name);
     }
-    issuer.tamper = undefined;
+    Object.assign(issuer, { tamper: undefined, idAlg: undefined, mangle: undefined });
+  });
+
+  it("answers the provider's error with the notice and no echo of the error or its description", async () => {
+    const login = await fetch(url("/auth/login"), { redirect: "manual" });
+    const lc = cookiesOf(login)[0]!.split(";")[0]!;
+    const state = new URL(login.headers.get("location")!).searchParams.get("state");
+    const from = svc.proc.stdout().length;
+    const r = await fetch(url(`/auth/callback?state=${state}&error=access_denied&error_description=CANARY-DESCRIPTION`), { redirect: "manual", headers: { cookie: lc } });
+    await expectRefused(r, from, "error=access_denied");
+    expect(svc.proc.stdout().slice(from)).not.toContain("access_denied");
   });
 
   it("logs out by clearing the cookie", async () => {
@@ -140,11 +174,16 @@ describe("a person without a role", () => {
     const cookie = cookiesOf(r.res).find((c) => c.startsWith("paneloom_session=") && !c.includes("Max-Age=0"))!.split(";")[0]!;
     for (const [m, p] of [["GET", "/api/v1/session"], ["GET", "/api/v1/dashboards"], ["GET", `/api/v1/sources/${srcId}/schema`], ["POST", `/api/v1/dashboards/${dashId}/widgets/${D.widgets[0]!.id}/run`], ["GET", "/api/v1/runs"], ["DELETE", `/api/v1/dashboards/${dashId}`]] as const) {
       const res = await fetch(url(p), { method: m, headers: { cookie } });
-      expect([m, p, res.status, await res.json()]).toEqual([m, p, 403, { error: "no_access" }]);
+      expect([m, p, res.status, await res.json()]).toEqual([m, p, 403, { error: "no_access", actor: { label: expect.any(String) } }]);
     }
     // a bearer JWT of a person with no group gets the same answer, not a 401
     const jwt = await fetch(url("/api/v1/session"), { headers: { authorization: `Bearer ${issuer.token({ groups: ["other"] })}` } });
-    expect([jwt.status, await jwt.json()]).toEqual([403, { error: "no_access" }]);
+    expect([jwt.status, await jwt.json()]).toEqual([403, { error: "no_access", actor: { label: expect.any(String) } }]);
+    // the answer names the person for the No access screen: the public label (cut at "@"), nothing else about the actor, no email address
+    const none = await fetch(url("/api/v1/session"), { headers: { cookie } });
+    const body = await none.json();
+    expect(body).toEqual({ error: "no_access", actor: { label: "Ada Lovelace" } });
+    expect(JSON.stringify(body)).not.toContain("@");
     // a mapped person is unaffected
     expect((await signIn({ groups: ["eng"] })).session).toBeDefined();
     // the dashboard is still there

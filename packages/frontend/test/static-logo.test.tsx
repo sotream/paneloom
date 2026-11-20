@@ -28,22 +28,21 @@ describe("the static logo files", () => {
   });
 });
 
-describe("the static P in the top bar", () => {
-  it("is her file, once, hidden from assistive technology, beside the text Paneloom", async () => {
+describe("the Logo in the top bar", () => {
+  it("is the design-system Logo: one image named Paneloom, no text beside it, no .brand-p", async () => {
     const a = fakeApi();
     a.on("GET", "/api/v1/sources", { body: { sources: [] } });
     a.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
     renderApp(a, { hash: "#/sources" });
     await screen.findByRole("heading", { level: 2, name: "Add your data" });
-    const brand = document.querySelector(".topbar > header .brand")!;
-    const p = brand.querySelector(".brand-p")!;
-    expect(p.getAttribute("aria-hidden")).toBe("true");
-    expect(brand.querySelectorAll("svg")).toHaveLength(1);
-    expect(brand.querySelector("svg path[fill=currentColor]")).not.toBeNull();
-    expect(brand.textContent!.replace(/\s+/g, " ").trim().endsWith("Paneloom")).toBe(true);
-    // her path data, as in the file
-    const d = [...file(join(pkg, "src/assets/logo/paneloom-p.svg")).toString().matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]);
-    expect([...brand.querySelectorAll("path")].map((e) => e.getAttribute("d"))).toEqual(d);
-    expect(document.querySelectorAll("#paneloom-p")).toHaveLength(1); // the animated one of the empty state, not the static P
+    const bar = document.querySelector(".topbar > header")!;
+    const logo = bar.querySelector(".brand-logo")!;
+    expect(bar.querySelector(".brand-p, .brand")).toBeNull();
+    expect(logo.querySelectorAll("svg")).toHaveLength(1);
+    expect(logo.querySelector("svg")!.getAttribute("role")).toBe("img");
+    expect(logo.querySelector("svg")!.getAttribute("aria-label")).toBe("Paneloom");
+    expect(logo.textContent).toBe("");
+    expect([...logo.querySelectorAll("[fill]")].map((e) => e.getAttribute("fill"))).toContain("#D4401A");
+    expect(document.querySelectorAll("#paneloom-p")).toHaveLength(1); // the animated one of the empty state
   });
 });

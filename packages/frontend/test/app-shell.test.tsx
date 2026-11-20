@@ -15,13 +15,13 @@ function setup(role = "editor", label?: string) {
 }
 
 describe("the bar (AppNav)", () => {
-  it("is a banner with the static P and Paneloom, the links in Main (Alerts for an editor or an admin), then New dashboard, the theme toggle and the account button", async () => {
+  it("is a banner with the Logo (one image named Paneloom), the links in Main (Alerts for an editor or an admin), then New dashboard, the theme toggle and the account button", async () => {
     renderApp(setup(), { hash: "#/sources" });
     await screen.findByRole("heading", { level: 1, name: "Sources" });
     const bar = screen.getByRole("banner");
     expect(bar.closest(".topbar")).not.toBeNull();
-    expect(bar.querySelector(".brand .brand-p")!.getAttribute("aria-hidden")).toBe("true");
-    expect(bar.querySelector(".brand")!.textContent).toContain("Paneloom");
+    expect(within(bar).getByRole("img", { name: "Paneloom" })).toBeTruthy();
+    expect(bar.querySelector(".brand-p")).toBeNull();
     expect(within(within(bar).getByRole("navigation", { name: "Main" })).getAllByRole("link").map((l) => l.textContent)).toEqual(["Dashboards", "Sources", "Alerts"]);
     const actions = [...bar.querySelectorAll(".pl-appnav__actions a, .pl-appnav__actions button")].map((e) => e.getAttribute("aria-label") ?? e.textContent);
     expect(actions[0]).toBe("New dashboard");

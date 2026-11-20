@@ -16,8 +16,8 @@ describe("sign-in and session", () => {
   it("shows sign-in without a token and makes no API request", async () => {
     const api = fakeApi();
     renderApp(api, { signedIn: false });
-    expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
     expect(screen.getByRole("main")).toBeTruthy();
+    expect(await screen.findByRole("heading", { name: "Sign in" })).toBeTruthy();
     const token = (await screen.findByLabelText("Access token")) as HTMLInputElement;
     expect(token.type).toBe("password");
     expect(token.getAttribute("autocomplete")).toBe("off");
@@ -66,14 +66,14 @@ describe("sign-in and session", () => {
     render(<App fetch={(() => Promise.reject(new TypeError("x"))) as typeof fetch} storage={store} />);
     await user.type(await screen.findByLabelText("Access token"), "x");
     await user.click(screen.getByRole("button", { name: "Sign in" }));
-    expect((await screen.findByRole("alert")).textContent).toBe("The server could not be reached.");
+    expect((await screen.findByRole("alert")).textContent).toBe("The server could not be reached. Try again in a moment.");
   });
 
   it("a 401 later ends the session", async () => {
     const api = fakeApi();
     api.on("GET", "/api/v1/sources", { status: 401, body: { error: "unauthorized" } });
     const { store } = renderApp(api, { hash: "#/sources" });
-    expect((await screen.findByRole("alert")).textContent).toBe("Your session ended. Sign in again.");
+    expect(await screen.findByText("Your session ended. Sign in again.")).toBeTruthy();
     expect(store.length).toBe(0);
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
   });
