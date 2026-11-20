@@ -63,6 +63,10 @@ const api = async (method: string, path: string, body?: unknown, who = "admin") 
 const alert = async (name: string, widgetId: string, o: Any = {}, dashboardId = ids.shop!) =>
   (await api("POST", "/alerts", { name, dashboardId, widgetId, condition: { operator: "lt", threshold: 100 }, schedule: { everyMinutes: 15 }, recipients: ["ops@example.test"], ...o })).id as string;
 
+// Seeded states are set with SQL, so no check may run behind them: a replica of the scheduler that reaches the store (the
+// flake: "Alerts: 2 triggered") would turn the due "ok" alerts, such as Refund ok (lt 100 is met), into triggered. Every job is
+// parked far out of the due window, here and before each test (a created, resumed or patched job gets a new slot).
+const parkJobs = () => q("UPDATE jobs SET next_run_at = now() + interval '30 days' WHERE enabled");
 beforeAll(async () => {
   if (!existsSync(resolve(dist, "index.html"))) return console.warn("tester-alerts-screens-ui: skipped, packages/frontend/dist is not built");
   try {
@@ -117,6 +121,7 @@ beforeAll(async () => {
   await q("UPDATE jobs SET enabled = false, disabled_reason = 'access_lost' WHERE id = $1", [ids.lost]);
   await q("UPDATE jobs SET enabled = false, disabled_reason = 'invalid_schedule' WHERE id = $1", [ids.badSchedule]);
   ids.report = (await api("POST", "/reports", { name: "Monday KPIs", dashboardId: ids.shop, schedule: { frequency: "weekly", weekdays: [1], time: "08:30" }, timezone: "UTC", recipients: ["ops@example.test"] })).id;
+  await parkJobs();
   ready = true;
 }, 180_000);
 afterAll(async () => {
@@ -160,8 +165,9 @@ async function axe(page: Any, label: string, include?: string) {
 }
 
 describe("alerts-ui screens", () => {
-  beforeEach((ctx) => {
+  beforeEach(async (ctx) => {
     if (!ready) ctx.skip();
+    await parkJobs();
   });
 
   describe("Who sees alerts and reports", () => {
