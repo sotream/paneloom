@@ -5,8 +5,8 @@ import type { AlertView, ReportView } from "../api.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
 import {
-  ALERTS_EMPTY_WITH_REPORTS, DELETE_ALERT, DELETE_REPORT, REPORTS_EMPTY_LINE, byAlertOrder, byReportOrder, canResume, checksText, conditionText, dateTime, errorClassText, jobState, lastSentCell,
-  lastValueCell, measureText, refusalText, rowResult, runNowText, scheduleText, testResultLines,
+  ALERTS_EMPTY_WITH_REPORTS, DELETE_ALERT, DELETE_REPORT, REPORTS_EMPTY_LINE, byAlertOrder, byReportOrder, canResume, checksText, conditionText, errorClassText, jobState, lastSentCell,
+  lastValueCell, measureText, nextCell, refusalText, rowResult, runNowText, scheduleText, testResultLines,
 } from "../job-texts.js";
 import { Button, ConfirmDelete, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
 import { NotFound } from "./NotFound.js";
@@ -159,7 +159,7 @@ function AlertsPage({ tab }: { tab: "alerts" | "reports" }) {
                     onOpen={() => setDialog({ report: r })}
                     schedule={{ primary: scheduleText(r.schedule), secondary: r.timezone }}
                     lastSent={lastSentCell(r, now())}
-                    next={!r.enabled || !r.nextRunAt ? "—" : dateTime(r.nextRunAt, now(), r.timezone)}
+                    next={nextCell(r, now())}
                     sendsTo={{ emails: r.recipients.length, webhooks: r.webhookIds.length }}
                     menu={
                       <Menu label={`Actions for ${r.name}`}>

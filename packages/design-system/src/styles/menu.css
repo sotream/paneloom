@@ -9,6 +9,8 @@
   position: absolute; z-index: 30; top: calc(100% + var(--space-1)); box-sizing: border-box; min-width: 200px; max-width: 320px;
   background: var(--color-surface-popover); border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); box-shadow: var(--effect-shadow-popover);
 }
+/* In the top layer (popover="manual") the browser's [popover] styles are reset; Menu.tsx sets the place with position: fixed. */
+.pl-menu__popover[popover] { margin: 0; padding: 0; overflow: visible; color: var(--color-text-default); }
 .pl-menu__popover--end { right: 0; }
 .pl-menu__popover--start { left: 0; }
 .pl-menu__header { padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--color-border-default); color: var(--color-text-muted); }

@@ -94,8 +94,9 @@ export function shortPeriod(minutes: number): string {
   if (minutes % 60 === 0) return `${minutes / 60} h`;
   return `${minutes} min`;
 }
-/** The Checks column: "Every 15 min", "Every 1 h", "Every 1 day". */
-export const checksText = (everyMinutes: number) => `Every ${shortPeriod(everyMinutes)}`;
+/** The Checks column in words: "Every 15 min", "Every 90 min", "Every hour", "Every 2 hours", "Every 6 hours", "Every day". The schedule is 5 to 1440 minutes. */
+export const checksText = (everyMinutes: number) =>
+  everyMinutes === 60 ? "Every hour" : everyMinutes === 1440 ? "Every day" : everyMinutes % 60 === 0 && everyMinutes < 1440 ? `Every ${everyMinutes / 60} hours` : `Every ${everyMinutes} min`;
 
 /** The summary of the Advanced disclosure: "1 check · quiet for 1 h · no data is an error". */
 export function advancedSummary(a: { forChecks: number; cooldownMinutes: number; renotifyMinutes: number; onNoData: "error" | "ignore" }): string {
@@ -163,7 +164,7 @@ export function itemDetail(a: AlertView, d: JobDisplay | undefined | null, nowMs
 }
 
 /** The Last value cell of an `AlertRow`. */
-export function lastValueCell(a: AlertView, d: JobDisplay | undefined | null, nowMs: number): { primary: string; secondary?: string } {
+export function lastValueCell(a: AlertView, d: JobDisplay | undefined | null, nowMs: number): { primary: string; secondary?: string; muted?: boolean } {
   const s = jobState(a);
   if (s === "paused") {
     const reason = disabledText(a.disabledReason);
@@ -171,7 +172,7 @@ export function lastValueCell(a: AlertView, d: JobDisplay | undefined | null, no
   }
   if (s === "error") return { primary: "Couldn't check", secondary: `${errorClassText(a.lastErrorClass)}${(a.failedChecks ?? 0) > 1 ? ` (${a.failedChecks}×)` : ""}` };
   const primary = a.lastValue === null ? "—" : formatValue(a.lastValue, d);
-  if (s === "triggered") return { primary, secondary: `since ${shortTime(a.stateSince, nowMs)}` };
+  if (s === "triggered") return a.heldByQuietTime ? { primary, secondary: "Not sent: quiet time", muted: true } : { primary, secondary: `since ${shortTime(a.stateSince, nowMs)}` };
   return a.lastCheckedAt ? { primary, secondary: `checked ${relativeTime(Date.parse(a.lastCheckedAt), nowMs)}` } : { primary };
 }
 
@@ -224,6 +225,18 @@ export function dateTime(iso: string, nowMs: number, timeZone?: string): string 
   return `${date}, ${time}`;
 }
 
+/**
+ * The Next cell of a `ReportRow`: `nextRunAt` in the report's time zone; a paused report is "—" with the row text of its pause reason below in `text-muted`
+ * (nothing below for a `manual` pause); an enabled report with no next run is "—" alone.
+ */
+export function nextCell(r: Pick<ReportView, "enabled" | "nextRunAt" | "timezone" | "disabledReason">, nowMs: number): string | { primary: string; secondary?: string; muted: true } {
+  if (!r.enabled) {
+    const reason = disabledText(r.disabledReason);
+    return reason ? { primary: "—", secondary: reason, muted: true } : "—";
+  }
+  return r.nextRunAt ? dateTime(r.nextRunAt, nowMs, r.timezone) : "—";
+}
+
 /** The Last sent cell of a `ReportRow`, from `lastRun` (the counts of that run, not the report's current `cards`). */
 export function lastSentCell(r: ReportView, nowMs: number): { primary: string; secondary?: string } {
   const l = r.lastRun;
@@ -269,8 +282,11 @@ export const WEBHOOK_BLOCKED: Record<string, (hosts: string) => string> = {
   host_is_ip: () => "Use a host name, not an IP address.",
   host_not_allowed: (hosts) => `Only these hosts are allowed on this server: ${hosts}.`,
   port_not_allowed: (hosts) => `This port isn't allowed on this server. Allowed: ${hosts}.`,
+  // a send answers these two; the URL check of Add webhook and Change URL never does
+  address_blocked: () => "This address points to a private or blocked network.",
+  body_too_large: () => "The message is too large to send to this webhook.",
 };
-/** A reason with no text of its own (`address_blocked`, `body_too_large`) uses that of `host_not_allowed`. */
+/** A reason that is not in the table uses the text of `host_not_allowed`. */
 export const webhookBlockedText = (reason: unknown, hosts: string) => (WEBHOOK_BLOCKED[String(reason)] ?? WEBHOOK_BLOCKED["host_not_allowed"]!)(hosts);
 /** Webhooks are off on this server, by role. */
 export const webhooksOff = (admin: boolean) => (admin ? "Webhooks are off on this server. To turn them on, set WEBHOOK_ALLOWED_HOSTS." : "Webhooks are off on this server. Ask an admin to turn them on.");
@@ -323,13 +339,13 @@ const WEBHOOK_FAILED: Record<string, string> = {
   secret_unreadable: "Failed: the signing secret can't be read. Rotate it.",
 };
 /** The status words of one channel of a test. */
-export function channelStatus(r: Pick<TestResult, "channel" | "status" | "class">, address: string | undefined, hosts: string): string {
+export function channelStatus(r: Pick<TestResult, "channel" | "status" | "class"> & { reason?: string }, address: string | undefined, hosts: string): string {
   const email = r.channel === "email";
   if (r.status === "sent") return "Sent";
   if (r.class === "channel_unavailable") return email ? "Not sent: email is off on this server" : "Not sent: webhooks are off on this server";
   if (r.class === "destination_gone") return "Not sent: this webhook was deleted";
   if (r.class === "limit") return email ? "Not sent: too many messages right now" : "Not sent: too many requests right now";
-  if (r.status === "blocked") return email ? `Blocked: this server doesn't send to ${address?.slice(address.lastIndexOf("@") + 1) ?? "this address"}` : `Blocked: ${webhookBlockedText(r.class, hosts)}`;
+  if (r.status === "blocked") return email ? `Blocked: this server doesn't send to ${address?.slice(address.lastIndexOf("@") + 1) ?? "this address"}` : `Blocked: ${webhookBlockedText(r.reason, hosts)}`;
   return (email ? EMAIL_FAILED[r.class] : WEBHOOK_FAILED[r.class]) ?? (email ? EMAIL_FAILED["5xx"]! : WEBHOOK_FAILED["5xx"]!);
 }
 

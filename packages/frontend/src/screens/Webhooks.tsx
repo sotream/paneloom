@@ -34,7 +34,7 @@ export function Webhooks({ jobs }: { jobs: JobsSettings | undefined }) {
     try {
       const r = await api.testWebhook(w.id);
       // one channel: the rule of a job's test, its class the blocked rule (`reason`) where there is one
-      const t = testResultLines([{ channel: "webhook", target: w.id, status: r.status, class: r.reason ?? r.class }], [], [w.name], hosts);
+      const t = testResultLines([{ channel: "webhook", target: w.id, status: r.status, class: r.class, ...(r.reason !== undefined && { reason: r.reason }) }], [], [w.name], hosts);
       setNote({ tone: t.tone, lines: named(w.name, t.lines) });
     } catch (e) {
       fail(w, e);

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -24,10 +24,32 @@ describe("job icons", () => {
 });
 
 describe("JobState", () => {
-  it.each([["ok", "OK"], ["triggered", "Triggered"], ["error", "Error"], ["paused", "Paused"]] as const)("%s shows the word %s and hides the dot", (state, word) => {
+  it.each([["ok", "OK"], ["triggered", "Triggered"], ["error", "Error"], ["paused", "Paused"]] as const)("%s shows the word %s and hides its mark", (state, word) => {
     const { container } = render(<JobState state={state} />);
     expect(container.textContent).toBe(word);
-    expect(container.querySelector(".pl-job-state__dot")!.getAttribute("aria-hidden")).toBe("true");
+    const mark = container.querySelector(".pl-job-state__dot, svg")!;
+    expect(mark.getAttribute("aria-hidden")).toBe("true");
+  });
+  it("triggered is a 12 px triangle-alert and error a 12 px circle-alert, with no dot", () => {
+    for (const [state, name] of [["triggered", "triangle-alert"], ["error", "circle-alert"]] as const) {
+      const { container, unmount } = render(<JobState state={state} />);
+      const icon = container.querySelector("svg")!;
+      expect(icon.getAttribute("class")).toContain(`lucide-${name}`);
+      expect(icon.getAttribute("width")).toBe("12");
+      expect(container.querySelector(".pl-job-state__dot")).toBeNull();
+      unmount();
+    }
+    const css = readStyle("alerts.css");
+    expect(css).toMatch(/\.pl-job-state--triggered \.pl-icon \{ color: var\(--data-semantic-threshold\); \}/);
+    expect(css).toMatch(/\.pl-job-state--error \.pl-icon \{ color: var\(--color-status-error\); \}/);
+  });
+  it("ok and paused keep their dots and hold no icon", () => {
+    for (const state of ["ok", "paused"] as const) {
+      const { container, unmount } = render(<JobState state={state} />);
+      expect(container.querySelector(".pl-job-state__dot")).not.toBeNull();
+      expect(container.querySelector("svg")).toBeNull();
+      unmount();
+    }
   });
 });
 
@@ -140,6 +162,27 @@ describe("RecipientsField", () => {
     expect(chips()).toEqual([]);
   });
 
+  it("a screen reader hears the selection, the removal, and nothing when the selection ends", async () => {
+    render(<Recipients start={["anna@shop.example", "ops@shop.example"]} />);
+    const status = screen.getByRole("status");
+    expect(status.getAttribute("aria-live")).toBe("polite");
+    expect(status.className).toBe("pl-recipients__status");
+    expect(status.textContent).toBe("");
+    await userEvent.click(screen.getByRole("textbox", { name: "Email" }));
+    await userEvent.keyboard("{Backspace}");
+    expect(status.textContent).toBe("Press Backspace again to remove ops@shop.example.");
+    expect(chips()).toEqual(["anna@shop.example", "ops@shop.example"]);
+    await userEvent.keyboard("{Backspace}");
+    expect(chips()).toEqual(["anna@shop.example"]);
+    expect(status.textContent).toBe("ops@shop.example removed.");
+    await userEvent.keyboard("{Backspace}");
+    expect(status.textContent).toBe("Press Backspace again to remove anna@shop.example.");
+    await userEvent.keyboard("x");
+    expect(status.textContent).toBe("");
+    expect(document.querySelector(".pl-rchip")!.hasAttribute("data-selected")).toBe(false);
+    expect(status.closest(".pl-field")?.querySelector(".pl-field__line")).not.toBe(status);
+  });
+
   it("space adds a chip, and a remove button is named after its address", async () => {
     render(<Recipients />);
     await userEvent.type(screen.getByRole("textbox", { name: "Email" }), "a@example.test b@example.test ");
@@ -242,6 +285,23 @@ describe("AlertItem and AlertsPanel", () => {
 describe("the list rows", () => {
   it("Sends to in words", () => {
     expect([[1, 0], [2, 0], [0, 1], [0, 2], [2, 1]].map(([emails, webhooks]) => sendsToWords({ emails: emails!, webhooks: webhooks! }))).toEqual(["1 address", "2 addresses", "1 webhook", "2 webhooks", "2 addresses and 1 webhook"]);
+  });
+
+  it("a muted second line is drawn in text-muted; ReportRow's Next takes two lines", () => {
+    render(
+      <JobTable label="Alerts" header={<AlertRow header />}>
+        <AlertRow state="triggered" name="n" context="c" href="#" condition="x" lastValue={{ primary: "4.2%", secondary: "Not sent: quiet time", muted: true }} checks="Every hour" sendsTo={{ emails: 1, webhooks: 0 }} />
+      </JobTable>,
+    );
+    expect(screen.getByText("Not sent: quiet time").className).toContain("pl-jobs__secondary--muted");
+    expect(readStyle("alerts.css")).toMatch(/\.pl-jobs__secondary--muted \{ color: var\(--color-text-muted\); \}/);
+    cleanup();
+    render(
+      <JobTable label="Reports" header={<ReportRow header />}>
+        <ReportRow state="paused" name="r" context="c" schedule={{ primary: "Every day at 07:00" }} lastSent={{ primary: "—" }} next={{ primary: "—", secondary: "Creator's token revoked", muted: true }} sendsTo={{ emails: 1, webhooks: 0 }} />
+      </JobTable>,
+    );
+    expect(screen.getByText("Creator's token revoked").className).toContain("pl-jobs__secondary--muted");
   });
 
   it("a row with two addresses and one destination is named '2 addresses and 1 webhook'", () => {
