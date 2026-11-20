@@ -122,12 +122,12 @@ async function open(o: Open = {}) {
   const page = await context.newPage();
   await page.addInitScript(HOOK, !!o.gate);
   if (o.stored) await page.addInitScript((t: string) => sessionStorage.setItem("paneloom.token", t), TOKEN);
-  const requests: { url: string; method: string; auth: string | undefined }[] = [];
+  const requests: { url: string; method: string; auth: string | undefined; csrf: string | undefined }[] = [];
   const hosts = new Set<string>();
   const logs: string[] = [];
   page.on("request", (r: Any) => {
     hosts.add(new URL(r.url()).host);
-    requests.push({ url: r.url(), method: r.method(), auth: r.headers()["authorization"] });
+    requests.push({ url: r.url(), method: r.method(), auth: r.headers()["authorization"], csrf: r.headers()["x-paneloom-csrf"] });
   });
   page.on("console", (m: Any) => logs.push(m.text()));
   page.on("pageerror", (e: Any) => logs.push(String(e)));
@@ -1099,7 +1099,8 @@ describe("oidc mode", () => {
       return o;
     };
 
-    it("the screen: 'No access', the line, a secondary 'Sign out' that goes to /auth/logout, no sign-in button, no footer with a missing label", async () => {
+    // logout-post 5.4: the sign-out is a POST with the CSRF header; on main it is a GET link, so this is a BUG test until feat/logout-post lands
+    it("the screen: 'No access', the line, a secondary 'Sign out' that sends POST /auth/logout with x-paneloom-csrf, no sign-in button, no footer with a missing label", async () => {
       const o = await noAccess();
       const p = o.page;
       expect(await p.getByRole("heading", { level: 1 }).allTextContents()).toEqual(["No access"]);
@@ -1115,8 +1116,10 @@ describe("oidc mode", () => {
       expect(m.card!.w).toBeCloseTo(560, 0);
       expect(m.canvasRadius).toBe("20px");
       const hit = o.requests.length;
-      await Promise.all([p.waitForRequest((r: Any) => new URL(r.url()).pathname === "/auth/logout"), out.click()]);
+      const [req] = await Promise.all([p.waitForRequest((r: Any) => new URL(r.url()).pathname === "/auth/logout"), out.click()]);
       expect(o.requests.length).toBeGreaterThan(hit);
+      expect(req.method()).toBe("POST");
+      expect(req.headers()["x-paneloom-csrf"], "the CSRF header").toBeTruthy();
       await p.getByText("Sign in with Acme").waitFor({ timeout: 15_000 });
       await close(o);
     });
