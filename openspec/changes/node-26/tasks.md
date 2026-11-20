@@ -31,7 +31,7 @@ Implementation starts only after the owner approves this change and the lead say
 
 - [ ] 4.1 `.github/workflows/ci.yaml` line 22: `NODE_IMAGE: node:24-bookworm@sha256:6449e19d8184d84062525b6a7524def03146c2cb04a7f08b076680d0e8e4240a` becomes `NODE_IMAGE: node:26-trixie@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac`.
 - [ ] 4.2 Lines 90, 115, 278 and 348: `container: node:24-bookworm@sha256:6449e19d...` becomes `container: node:26-trixie@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac` (the full digest).
-- [ ] 4.3 The five steps at lines 180, 213, 260 and 497 (four "Node 24" steps with their `run` blocks; recount with `grep -n "Node 24"`, replace every one): rename `- name: Node 24` to `- name: Node 26` and replace, inside the `run` block, `v24.21.0` by `v26.13.1` in all four lines, and the checksum by `5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864`:
+- [ ] 4.3 The four steps at lines 180, 213, 260 and 497 (the "Node 24" steps with their `run` blocks; recount with `grep -n "Node 24"`, replace every one): rename `- name: Node 24` to `- name: Node 26` and replace, inside the `run` block, `v24.21.0` by `v26.13.1` in all four lines, and the checksum by `5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864`:
   - `curl -fsSLO https://nodejs.org/dist/v26.13.1/node-v26.13.1-linux-x64.tar.xz`
   - `echo "5c063e46bab0fbc1c17cc445d7ff129cbdcd0471be6ed83b6ab864f8143bc864  node-v26.13.1-linux-x64.tar.xz" | sha256sum --check`
   - `tar -xJf node-v26.13.1-linux-x64.tar.xz -C "$RUNNER_TEMP"`

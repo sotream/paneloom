@@ -6,7 +6,7 @@ The owner decided on 20 Nov 2026 to move the runtime and the toolchain from Node
 
 - `.nvmrc` becomes `26`; the root `package.json` `engines.node` becomes `>=26`; `@types/node` becomes the latest 26 release (`26.6.6`, exact, in the root and the eight package manifests) and `pnpm-lock.yaml` follows.
 - `Dockerfile`: `deps` and `build` stages use `node:26-trixie-slim`, the `runtime` stage uses `gcr.io/distroless/nodejs26-debian13:nonroot`, both by digest. Distroless publishes Node 26 for Debian 13 only (there is no `nodejs26-debian12`), so the build stage moves to Debian 13 as well to keep the same glibc.
-- `.github/workflows/ci.yaml`: the `NODE_IMAGE` env and the four `container:` lines use `node:26-trixie@sha256:...`; the four steps named "Node 24" become "Node 26" and download `node-v26.13.1-linux-x64.tar.xz` with its SHA-256 (five steps in all, see tasks).
+- `.github/workflows/ci.yaml`: the `NODE_IMAGE` env and the four `container:` lines use `node:26-trixie@sha256:...`; the four steps named "Node 24" become "Node 26" and download `node-v26.13.1-linux-x64.tar.xz` with its SHA-256.
 - Docs and tests that state the version: `README.md` badge, `CONTRIBUTING.md`, `docs/support.md`, `docs/operations.md`, `scripts/restore-test.sh` comment, `.trivyignore` comment, `packages/backend/test/repo.test.ts`, `packages/backend/test/scripts.test.ts`.
 - Spec deltas: `container-image` (Dockerfile structure) and `monorepo-skeleton` (Workspace layout) name Node 26.
 - After approval, the orchestrator edits the open-items line of `docs/spec.md` (about line 147). That is not part of this change's implementation.
