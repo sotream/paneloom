@@ -4,7 +4,7 @@ import type { OidcConfig } from "../config.js";
 import type { Log } from "../logger.js";
 import { JwksKeys, verifyJwt, type Claims, type Keys } from "./jwt.js";
 import { isRole, rank, type AccessRole, type Actor, type Role } from "./roles.js";
-import { cookie, deriveKey, hmac, parseCookies, seal, sha256hex, unseal } from "./seal.js";
+import { cookie, deriveKey, hmac, parseCookies, sameText, seal, sha256hex, unseal } from "./seal.js";
 
 export const SESSION_COOKIE = "paneloom_session";
 export const LOGIN_COOKIE = "paneloom_login";
@@ -45,6 +45,14 @@ async function issuerRequest(fetchFn: typeof fetch, url: string, init: RequestIn
 export const cutLabel = (v: string): string =>
   // eslint-disable-next-line no-control-regex
   ((v.split(/[@\uFF20]/)[0] as string).replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 80)) || "user";
+
+/** The CSRF rule for a cookie session that changes state: the `x-paneloom-csrf` header equals the session's value, and `Origin` is absent or the app's own. The one implementation, shared by the API and by sign-out. */
+export function csrfMatches(req: FastifyRequest, csrf: string, publicUrl: string | undefined): boolean {
+  const sent = req.headers["x-paneloom-csrf"];
+  if (typeof sent !== "string" || !sameText(sent, csrf)) return false;
+  const origin = req.headers.origin;
+  return origin === undefined || origin === publicUrl;
+}
 
 export class OidcRuntime {
   readonly keys: Keys;
@@ -176,9 +184,12 @@ export class OidcRuntime {
       return reply.header("set-cookie", this.sessionCookie(claims, role, log)).redirect("/", 302);
     });
 
-    const logout = async (_req: FastifyRequest, reply: FastifyReply) =>
-      reply.header("set-cookie", cookie(SESSION_COOKIE, "", { maxAge: 0, path: "/", secure: this.secure() })).redirect("/", 302);
-    app.get("/auth/logout", logout);
-    app.post("/auth/logout", logout);
+    // sign-out is POST only, behind the CSRF rule and a valid session: the clearing cookie is answered only to a real session
+    app.post("/auth/logout", async (req: FastifyRequest, reply: FastifyReply) => {
+      const session = parseCookies(req.headers.cookie).get(SESSION_COOKIE);
+      const csrf = session === undefined ? undefined : this.actorOfSession(session)?.session?.csrf;
+      if (csrf === undefined || !csrfMatches(req, csrf, cfg.publicUrl)) return reply.code(403).send({ error: "csrf" });
+      return reply.header("set-cookie", cookie(SESSION_COOKIE, "", { maxAge: 0, path: "/", secure: this.secure() })).redirect("/", 302);
+    });
   }
 }

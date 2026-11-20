@@ -14,6 +14,17 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** an open `Menu` is in the browser's top layer, so a row's menu is no longer covered by the buttons of the rows below it.
 - **Changed:** the Checks column reads "Every hour", "Every 6 hours", "Every day", "Every 15 min"; JobState draws a `triangle-alert` for Triggered and a `circle-alert` for Error; RecipientsField announces "Press Backspace again to remove <address>." and "<address> removed."; the Send test lines say "This address points to a private or blocked network." and "The message is too large to send to this webhook." when the API gives the reason; a paused report's Next is "—" over its pause reason in `text-muted`.
 
+### Sign-out is POST only (`logout-post`)
+
+- **Security:** logout CSRF fixed. `POST /auth/logout` needs the session cookie, its `x-paneloom-csrf` value and an `Origin` that is absent or `PUBLIC_URL`; a refused request clears nothing (`403` `csrf`). `GET /auth/logout` is removed (`404`), so no other site can sign a person out.
+- **Changed:** the `no_access` answer carries `csrf` for a cookie session, so a person with no role can sign out. The No access "Sign out" is a button, and the app signs out with `POST /auth/logout` and then loads `/`.
+
+### Icon gestures, second set (design system)
+
+- **Added:** hover and focus gestures on `BellIcon` (swings from its top), the new `BellRingIcon` (bell and clapper swing, the waves stay), `PinIcon` (presses down), `UndoIcon` (tilts back), `PlusIcon` (a quarter turn), `SendIcon` (flies up-right and back), `PanelCloseIcon` (arrow and divider nudge left), and on the icons of `CopyButton` (the front sheet peels off), `ShowQuery` (the brackets spread), the WidgetShell retry (one turn) and the query tab's Download (the arrow drops). Still under reduced motion; none on devices without hover.
+- **Added:** `morph` on `SparklesIcon` and `PanelCloseIcon` (`MorphIconProps`): after the first collapse or expand of `ChatPanel`, the icon that appears grows in (0.6 → 1 with a slight turn, `base`, `enter`); a fade under reduced motion; at rest on load.
+- **Changed:** `AlertBell` shows `bell-ring` when `state="triggered"`, so a fired alert differs by shape as well as colour.
+
 ### Token export 2026-11-20 (`display`, `size-control-l`, `motion-duration-hover`)
 
 - **Added:** the designer's export of 20 November, for the sign-in page and the hover decision: typography `display` (Geist Medium 44/52, -2 %), dimension `size-control-l` (40 px) and motion `motion-duration-hover` (260 ms; hover on every control, focus and press stay `fast`). Nothing else changed since the export of 18 November.

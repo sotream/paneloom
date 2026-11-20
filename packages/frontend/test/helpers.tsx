@@ -21,6 +21,9 @@ export interface Call {
   /** Parsed JSON body, or the raw body (a File) for uploads. */
   body: unknown;
   signal?: AbortSignal | null;
+  /** The fetch options that matter to the browser's handling of an answer (sign-out checks them). */
+  redirect?: string;
+  credentials?: string;
 }
 /** `file` answers with those bytes (text) and no JSON; `headers` are added to the answer. */
 export type Answer = { status?: number; body?: unknown; file?: string; headers?: Record<string, string> };
@@ -40,7 +43,7 @@ export function fakeApi() {
       const a = h === undefined ? { status: 404, body: {} } : typeof h === "function" ? await h(undefined as never) : h;
       return new Response(JSON.stringify(a.body ?? {}), { status: a.status ?? 200, headers: { "content-type": "application/json" } });
     }
-    if (!url.pathname.startsWith("/api/v1/")) throw new Error(`request outside /api/v1/ and /auth/config: ${url.pathname}`);
+    if (!url.pathname.startsWith("/api/v1/") && url.pathname !== "/auth/logout") throw new Error(`request outside /api/v1/, /auth/config and /auth/logout: ${url.pathname}`);
     const headers = Object.fromEntries(Object.entries((init?.headers ?? {}) as Record<string, string>).map(([k, v]) => [k.toLowerCase(), v]));
     let body: unknown = init?.body;
     if (typeof body === "string") {
@@ -50,7 +53,7 @@ export function fakeApi() {
         // keep the text
       }
     }
-    const call: Call = { method: init?.method ?? "GET", path: url.pathname, query: url.searchParams, headers, body, signal: init?.signal };
+    const call: Call = { method: init?.method ?? "GET", path: url.pathname, query: url.searchParams, headers, body, signal: init?.signal, redirect: init?.redirect, credentials: init?.credentials };
     calls.push(call);
     const h = table.get(`${call.method} ${call.path}`);
     const run = async (): Promise<Answer> => (h === undefined ? { status: 404, body: { error: "not_found" } } : typeof h === "function" ? h(call) : h);
