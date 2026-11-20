@@ -6,8 +6,8 @@ Spec first, then the code in its own commit, with no AI attribution. The tester 
 
 ## 2. Frontend (implementer)
 
-- [ ] 2.1 `packages/frontend/src/canvas/index.tsx` `placement`: the 6- and 1-column `minHeight` is `calc(var(--layout-row-unit) * h + var(--layout-gutter) * (h - 1))`; the 12-column placement and `gridAutoRows` are unchanged
-- [ ] 2.2 `packages/frontend/test/canvas.test.tsx` "grid placement": `minHeight` of a widget with `h` 4 at 800 px and at 400 px is the formula above; the 12-column case keeps `gridRow` `1 / span 4`
+- [x] 2.1 `packages/frontend/src/canvas/index.tsx` `placement`: the 6- and 1-column `minHeight` is `calc(var(--layout-row-unit) * h + var(--layout-gutter) * (h - 1))`; the 12-column placement and `gridAutoRows` are unchanged
+- [x] 2.2 `packages/frontend/test/canvas.test.tsx` "grid placement": `minHeight` of a widget with `h` 4 at 800 px and at 400 px is the formula above; the 12-column case keeps `gridRow` `1 / span 4`
 
 ## 3. Tests by the tester (black-box, from the spec only)
 
