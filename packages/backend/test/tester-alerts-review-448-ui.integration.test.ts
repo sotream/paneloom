@@ -308,7 +308,7 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: reduced motion: the card and the crosshair are placed at once, no transform transition", async () => {
+    it("reduced motion: the card and the crosshair are placed at once, no transform transition", async () => {
       const { page, context } = await openDash({ reduced: true });
       await plot(page).waitFor();
       await hoverAt(page, 0.3);
@@ -629,7 +629,7 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: row Send test shows no address_blocked text, reason missing", async () => {
+    it("a row Send test shows the address_blocked text", async () => {
       const { page, context } = await open("/alerts", "E", { height: 900 });
       await page.getByRole("button", { name: "Actions for pt hook alert" }).click();
       await page.getByRole("menuitem", { name: "Send test" }).click();
