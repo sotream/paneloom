@@ -158,7 +158,8 @@ describe.skipIf(!ISSUER)("OIDC against Keycloak", () => {
   it("logs out by clearing the session cookie", async () => {
     const r = await signIn(base(svc), USERS.admin);
     expect((await sessionOf(base(svc), r.app)).status).toBe(200);
-    const out = await fetch(`${base(svc)}/auth/logout`, { method: "POST", redirect: "manual", headers: { cookie: header(r.app) } });
+    const csrf = ((await (await sessionOf(base(svc), r.app)).json()) as { csrf: string }).csrf;
+    const out = await fetch(`${base(svc)}/auth/logout`, { method: "POST", redirect: "manual", headers: { cookie: header(r.app), "x-paneloom-csrf": csrf } });
     expect(out.status).toBe(302);
     remember(r.app, out);
     expect(r.app.has("paneloom_session")).toBe(false);
