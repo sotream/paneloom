@@ -17,5 +17,5 @@ Spec first, then the code in its own commit, with no AI attribution. The tester 
 
 ## 4. Checks
 
-- [ ] 4.1 `pnpm check` is green (through `heavy.sh`)
-- [ ] 4.2 Storybook layout suite passes (`layout/run.ts`)
+- [x] 4.1 `pnpm check` is green (through `heavy.sh`)
+- [x] 4.2 Storybook layout suite passes (`layout/run.ts`)
