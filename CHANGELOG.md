@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Add source menu (`review-fixes-3` group 4)
+
+- **Changed:** "Add source" is a menu of three typed items, each with a leading icon: "CSV file" (`file-text`, opens Upload CSV), "PostgreSQL" (`database`) and "MySQL or MariaDB" (`database`, new in the menu). The menu replaces "Upload CSV" and "Connect PostgreSQL" as the two items.
+- **Changed:** the Connect dialog opens with the type of the item chosen (PostgreSQL from the first-run button); its "Type" control stays and can change the type inside the dialog.
+- **Tests:** the menu order, the icons and the dialog opened on the chosen type are covered by the frontend tests.
+
 ### Ghost buttons and icons (`ghost-button-icons`)
 
 - **Added:** `PlugZapIcon` (Lucide `plug-zap`, no gesture) and `RotateCcwIcon` (Lucide `rotate-ccw`, one turn counter-clockwise, the `rotate-ccw` gesture, the reverse of the retry's turn).

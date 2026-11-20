@@ -55,7 +55,7 @@ import type { SourceView } from "../types.js";
 import { nameFromFile } from "../source-name.js";
 import { NewDashboardButton } from "../new-dashboard.js";
 import { ReplaceFile } from "./ReplaceFile.js";
-import { DatabaseIcon, EmptyState, PlugZapIcon, PlusIcon, SegmentedControl, SourceCard, TrashIcon } from "@paneloom/design-system";
+import { DatabaseIcon, EmptyState, FileTextIcon, PlugZapIcon, PlusIcon, SegmentedControl, SourceCard, TrashIcon } from "@paneloom/design-system";
 import { sourceMeta } from "../source-meta.js";
 import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
 
@@ -128,7 +128,7 @@ export function Sources() {
   const admin = useCan("admin");
   const editor = useCan("editor");
   const [load, reload, set] = useLoad(async (signal) => ({ sources: (await api.listSources(signal)).sources }), []);
-  const [dialog, setDialog] = useState<"pg" | "csv" | SourceView | null>(null);
+  const [dialog, setDialog] = useState<"postgres" | "mysql" | "csv" | SourceView | null>(null);
   const [currencyOf, setCurrencyOf] = useState<SourceView>();
   const [replacing, setReplacing] = useState<SourceView>();
   const [replaced, setReplaced] = useState<string>();
@@ -173,8 +173,15 @@ export function Sources() {
         admin &&
         sources.length > 0 && (
           <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />}>
-            <MenuItem onSelect={() => setDialog("csv")}>Upload CSV</MenuItem>
-            <MenuItem onSelect={() => setDialog("pg")}>Connect PostgreSQL</MenuItem>
+            <MenuItem leadingIcon={<FileTextIcon />} onSelect={() => setDialog("csv")}>
+              CSV file
+            </MenuItem>
+            <MenuItem leadingIcon={<DatabaseIcon />} onSelect={() => setDialog("postgres")}>
+              PostgreSQL
+            </MenuItem>
+            <MenuItem leadingIcon={<DatabaseIcon />} onSelect={() => setDialog("mysql")}>
+              MySQL or MariaDB
+            </MenuItem>
           </Menu>
         )
       }
@@ -196,7 +203,7 @@ export function Sources() {
               heading="Add your data"
               actions={
                 <>
-                  <Button variant="primary" onClick={() => setDialog("pg")}>
+                  <Button variant="primary" onClick={() => setDialog("postgres")}>
                     Connect database
                   </Button>
                   <Button onClick={() => setDialog("csv")}>Upload CSV file</Button>
@@ -297,7 +304,7 @@ export function Sources() {
           }}
         />
       )}
-      {dialog === "pg" && <ConnectForm keys={sources.map((x) => x.key)} onDone={added} onCancel={() => setDialog(null)} />}
+      {(dialog === "postgres" || dialog === "mysql") && <ConnectForm engine={dialog} keys={sources.map((x) => x.key)} onDone={added} onCancel={() => setDialog(null)} />}
       {dialog === "csv" && <UploadForm keys={sources.map((x) => x.key)} onDone={added} onCancel={() => setDialog(null)} />}
       {dialog && typeof dialog === "object" && (
         <DeleteSource
@@ -344,9 +351,10 @@ const ENGINE_OPTIONS = (Object.keys(ENGINES) as Engine[]).map((value) => ({ valu
 
 type Result = { tone: "success" | "warning" | "error"; title: string; text: string; extra?: string };
 
-function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
+function ConnectForm({ engine, keys, onDone, onCancel }: { engine: Engine; keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
-  const [type, setType] = useState<Engine>("postgres");
+  // the type the person chose in the "Add source" menu; the Type control can change it here
+  const [type, setType] = useState<Engine>(engine);
   const [ssl, setSsl] = useState("");
   const [currency, setCurrency] = useState("");
   const [advanced, setAdvanced] = useState(false);
@@ -355,7 +363,7 @@ function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDo
   // where focus goes after the render that follows a request: a field's `name`, or the pressed button (`test`, `connect`)
   const [focus, setFocus] = useState<{ to: string; n: number }>();
   const caShown = ssl === "" || ssl === "verify-full";
-  const f = useFormPolicy({ name: NAME_RULE, ...BASE_RULES, ...(caShown && { ca: CA_RULE }) }, { name: "", host: "", port: ENGINES.postgres.port, database: "", user: "", password: "", schema: "", ca: "" });
+  const f = useFormPolicy({ name: NAME_RULE, ...BASE_RULES, ...(caShown && { ca: CA_RULE }) }, { name: "", host: "", port: ENGINES[engine].port, database: "", user: "", password: "", schema: "", ca: "" });
   const running = useRef<AbortController | undefined>(undefined);
   // a typed value or a chosen option: a click on the scrim then does not close the dialog (and lose it)
   const dirty = ssl !== "" || currency !== "" || Object.entries(f.values).some(([k, v]) => v !== (k === "port" ? ENGINES[type].port : ""));
