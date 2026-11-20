@@ -179,6 +179,11 @@ describe("a person without a role", () => {
     // a bearer JWT of a person with no group gets the same answer, not a 401
     const jwt = await fetch(url("/api/v1/session"), { headers: { authorization: `Bearer ${issuer.token({ groups: ["other"] })}` } });
     expect([jwt.status, await jwt.json()]).toEqual([403, { error: "no_access", actor: { label: expect.any(String) } }]);
+    // the answer names the person for the No access screen: the public label (cut at "@"), nothing else about the actor, no email address
+    const none = await fetch(url("/api/v1/session"), { headers: { cookie } });
+    const body = await none.json();
+    expect(body).toEqual({ error: "no_access", actor: { label: "Ada Lovelace" } });
+    expect(JSON.stringify(body)).not.toContain("@");
     // a mapped person is unaffected
     expect((await signIn({ groups: ["eng"] })).session).toBeDefined();
     // the dashboard is still there
