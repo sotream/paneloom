@@ -38,7 +38,7 @@ describe("workspace", () => {
     for (const s of ["lint", "typecheck", "test", "test:integration", "build", "check"]) {
       expect(pkg.scripts[s], s).toBeTruthy();
     }
-    expect(read(".nvmrc").trim()).toBe("24");
+    expect(read(".nvmrc").trim()).toBe("26");
     expect(read(".npmrc")).toContain("engine-strict=true");
     expect(read(".npmrc")).toContain("save-exact=true");
     expect(read("pnpm-workspace.yaml")).toContain("packages/*");
