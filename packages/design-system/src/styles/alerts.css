@@ -51,7 +51,7 @@
 .pl-day {
   flex: 1 1 0; min-width: 0; box-sizing: border-box; height: var(--pl-day-height); margin: 0; padding: 0; overflow: hidden;
   background: transparent; border: 0; border-radius: var(--radius-control); color: var(--color-text-muted); cursor: pointer;
-  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), color var(--motion-duration-fast) var(--motion-ease-standard);
+  transition: background-color var(--motion-duration-hover) var(--motion-ease-standard), color var(--motion-duration-hover) var(--motion-ease-standard);
 }
 /* the rest of the day's name: in the inline flow (a hidden box out of the flow would add a space to the name: "Mon day"), drawn at no size */
 .pl-day__rest { font-size: 0; }
@@ -63,7 +63,7 @@
 .pl-recipients {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--size-control-m);
   padding: var(--pl-recipients-inset); background: var(--color-surface-default); border: 1px solid var(--color-border-control); border-radius: var(--radius-control); cursor: text;
-  transition: border-color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+  transition: border-color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
 .pl-recipients:hover:not([data-state="error"]) { border-color: var(--color-icon-muted); }
 .pl-recipients:focus-within { border-color: var(--color-accent-fill); box-shadow: var(--effect-open-ring); }

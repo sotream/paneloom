@@ -149,6 +149,16 @@
         "lineHeight": 1.3333,
         "letterSpacing": "-0.01em"
       }
+    },
+    "display": {
+      "$type": "typography",
+      "$value": {
+        "fontFamily": "Geist",
+        "fontWeight": 500,
+        "fontSize": "44px",
+        "lineHeight": 1.1818,
+        "letterSpacing": "-0.02em"
+      }
     }
   }
 }

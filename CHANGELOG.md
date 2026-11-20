@@ -10,12 +10,21 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** `morph` on `SparklesIcon` and `PanelCloseIcon` (`MorphIconProps`): after the first collapse or expand of `ChatPanel`, the icon that appears grows in (0.6 → 1 with a slight turn, `base`, `enter`); a fade under reduced motion; at rest on load.
 - **Changed:** `AlertBell` shows `bell-ring` when `state="triggered"`, so a fired alert differs by shape as well as colour.
 
+### Token export 2026-11-20 (`display`, `size-control-l`, `motion-duration-hover`)
+
+- **Added:** the designer's export of 20 November, for the sign-in page and the hover decision: typography `display` (Geist Medium 44/52, -2 %), dimension `size-control-l` (40 px) and motion `motion-duration-hover` (260 ms; hover on every control, focus and press stay `fast`). Nothing else changed since the export of 18 November.
+- **Changed:** hover in and out moves from `motion-duration-fast` to `motion-duration-hover` (curve `motion-ease-standard`) on every control and on the cards (`motion.css`, `alerts.css`, `app-nav.css`, `cards.css`, `form.css`); focus, press and selection stay on `fast` (the focus ring, the pressed transform, a selected tab, day or option, a field's border on focus, a card thumbnail's ring): a transition runs with the values of the state it goes to, so the rules for those states set `fast` in `motion.css`. The sign-in headline uses the new `pl-t-display` class in place of `page-title`.
+- **Removed:** the interim fallbacks: `size="l"` on `Button` and `PasswordField` reads `var(--size-control-l)` with no `size-control-m` fallback, and the name is gone from `NAMED_FALLBACKS` in the design-system tests.
+
 ### Sign in page (`sign-in-page`, frontend and design system)
 
 - **Added:** the designer's Sign in screen: a dark canvas with generated threads and the headline, a card with the form, the compact view below 840 px, the entrance motion, the success transition and reduced motion; the No access screen on the same card; the notices from `?notice=` (`session_ended`, `oidc_failed`).
-- **Added:** the design-system `Logo` (`type="full" | "mark"`), `size="l"` on `Button` and `PasswordField` (reads `size-control-m` until the token export has `size-control-l`), autofill painted `surface-default`, `LoaderCircleIcon`, `aria-pressed` and a cross-fade on the eye button.
+- **Added:** the design-system `Logo` (`type="full" | "mark"`), `size="l"` on `Button` and `PasswordField` (40 px, `size-control-l`), autofill painted `surface-default`, `LoaderCircleIcon`, `aria-pressed` and a cross-fade on the eye button.
 - **Changed:** the top bar shows the `Logo` in place of the static P and the text "Paneloom"; "The server could not be reached. Try again in a moment."; "Ask an admin to give you access."
-- **Waiting for the token export:** `display`, `size-control-l`, `motion-duration-hover` (hover over 260 ms).
+
+### Tabs row and indicator (`tabs-row-indicator`)
+
+- **Changed:** `Tabs` draws one row: tabs with `space-3` padding, 40 px high and no gap between them, over a single 1 px `border-default` line. The selected tab has a 2 px `accent-fill` indicator over that line, the full width of the tab; hover fills `surface-sunken`; the label is `text-muted`, `text-default` when selected or hovered. Corners are square; only keyboard focus rounds the tab to `radius-control` with the ring. Behaviour, keyboard and ARIA are unchanged.
 
 ### OIDC failures lead to the sign-in screen (`sign-in-page`, group 4)
 

@@ -91,7 +91,7 @@ export function Frame({ children, handle, role, ready = true }: { children: Reac
               <Logo type="full" className="signin-logo-img" aria-hidden="true" />
             </div>
             <div className="signin-head">
-              <p className="signin-headline">
+              <p className="signin-headline pl-t-display">
                 <span data-head>Every number,</span> <span data-head>traceable.</span>
               </p>
               <p className="signin-lead pl-t-body" data-head>
@@ -111,7 +111,7 @@ export function CompactBlock() {
   return (
     <div className="signin-block" data-form-item="">
       <Logo type="full" className="signin-logo-img" aria-hidden="true" />
-      <p className="signin-headline">Every number, traceable.</p>
+      <p className="signin-headline pl-t-display">Every number, traceable.</p>
     </div>
   );
 }

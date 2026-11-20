@@ -7,12 +7,11 @@
   display: block; box-sizing: border-box; width: 100%; min-width: 0; margin: 0; padding: 0 var(--space-3);
   background: var(--color-surface-default); border: 1px solid var(--color-border-control); border-radius: var(--radius-control);
   color: var(--color-text-default);
-  transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard),
-    color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
+  transition: background-color var(--motion-duration-hover) var(--motion-ease-standard), border-color var(--motion-duration-hover) var(--motion-ease-standard),
+    color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
 .pl-textfield, select.pl-field-native { height: var(--size-control-m); }
-/* interim: waiting for the token export (size-control-l) */
-.pl-textfield--l { height: var(--size-control-l, var(--size-control-m)); }
+.pl-textfield--l { height: var(--size-control-l); }
 textarea.pl-field-native { min-height: calc(var(--size-control-m) * 2); padding: var(--space-2) var(--space-3); resize: vertical; }
 .pl-textfield::placeholder, .pl-field-native::placeholder { color: var(--color-text-subtle); }
 .pl-textfield:hover:not(:disabled):not([aria-invalid="true"]), .pl-field-native:hover:not(:disabled):not([aria-invalid="true"]) { border-color: var(--color-icon-muted); }
