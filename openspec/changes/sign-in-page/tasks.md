@@ -27,8 +27,8 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 4. OIDC redirect (backend)
 
-- [ ] 4.1 `auth/oidc.ts`: every refusal of the callback (cookie, state, `code`, provider `error`, token exchange failure, ID token or `nonce` not accepted) clears the login cookie and answers `302` to `/?notice=oidc_failed`; remove the `page` helper and the HTML. The log line stays and holds no input. The login page's CSP header is no longer needed for the callback.
-- [ ] 4.2 The implementer's tests: the existing forged-callback tests expect `302` and the `Location`, no session cookie, the cleared login cookie, no echo (an `error_description` with a marker string does not appear in the `Location`, the body or the log). `docs/api.md` for the `/auth/callback` answers.
+- [x] 4.1 `auth/oidc.ts`: every refusal of the callback (cookie, state, `code`, provider `error`, token exchange failure, ID token or `nonce` not accepted) clears the login cookie and answers `302` to `/?notice=oidc_failed`; remove the `page` helper and the HTML. The log line stays and holds no input. The login page's CSP header is no longer needed for the callback.
+- [x] 4.2 The implementer's tests: the existing forged-callback tests expect `302` and the `Location`, no session cookie, the cleared login cookie, no echo (an `error_description` with a marker string does not appear in the `Location`, the body or the log). `docs/api.md` for the `/auth/callback` answers.
 
 ## 5. Header logo
 

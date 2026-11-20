@@ -121,7 +121,7 @@ appears as `traceId` in the log and in the audit entry. Limits answer `429` with
 `docs/operations.md`). When `MODEL_TOKEN_BUDGET` is on and its count cannot be used, a model call answers `503`
 `{"error":"budget_unavailable"}` with `retry-after` (the budget fails closed). `GET /api/v1/runs` entries have `traceId` and `actor` (`null` for entries written before they existed).
 
-Outside `/api/v1`: `GET /auth/config` (open) returns `{ "mode": "token" }` or `{ "mode": "oidc", "providerName" }`; in `oidc` mode `GET /auth/login`, `GET /auth/callback` and `GET` or `POST /auth/logout` run the sign-in (they answer `404` in `token` mode).
+Outside `/api/v1`: `GET /auth/config` (open) returns `{ "mode": "token" }` or `{ "mode": "oidc", "providerName" }`; in `oidc` mode `GET /auth/login`, `GET /auth/callback` and `GET` or `POST /auth/logout` run the sign-in (they answer `404` in `token` mode). A refused callback (a missing or wrong `state`, no login cookie, a missing `code`, an `error` from the provider, a code or an ID token the issuer or the checks refuse) answers `302` to `/?notice=oidc_failed` with an empty body, no session cookie and the login cookie cleared; nothing of the request or of the provider's answer is in the address, the body or the log, and the sign-in screen shows the notice.
 
 A failed or partial model answer is a `200` with `status` `failed`, `partial` or `clarification`, not an HTTP
 error. The audit log holds the request text and the executed SQL, never sample values, rows or model output.
