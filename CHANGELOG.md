@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Nav count badge (`nav-count-badge`)
+
+- **Added:** `CountBadge` (16 px high, `surface-inverse` with `text-inverse` digits in `caption`; "99+" from 100; nothing at 0; `aria-hidden`).
+- **Added:** `NavItem` takes `count` and `countLabel`; `Tabs` takes `count` and `countLabel` on a `TabItem`. The badge sits `space-2` after the label and the name reads "<label>, <countLabel>".
+- **Added:** the Alerts nav item and the Alerts page tabs show the number of alerts that are triggered or in error and of reports in error (enabled jobs only), read when the app opens, every 60 s while visible, when visible again, and after a pause, resume, delete or run. Editors and admins only.
+
 ### Node 26 SMTP (`node-26`)
 
 - **Fixed:** SMTP sends no TLS server name when the host is an IP address (Node 26 refuses an IP as a TLS server name); the certificate is checked against the address.
