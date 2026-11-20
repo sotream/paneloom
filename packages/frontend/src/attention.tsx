@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useEnv, useJobs } from "./env.js";
 
 /** What needs a person, as counts of enabled jobs: the alerts triggered or in error (`alerts`) and the reports in error (`reports`). */
@@ -21,8 +21,11 @@ export function AttentionProvider({ children }: { children: ReactNode }) {
   const { api } = useEnv();
   const jobs = useJobs();
   const [counts, setCounts] = useState<Attention>();
+  // each read takes a number; only the latest read may write, so overlapping reads cannot resolve out of order
+  const seq = useRef(0);
   const refresh = useCallback(() => {
     if (!jobs) return;
+    const mine = ++seq.current;
     // the first page of each filter (limit 100): a list's length is its count, and 100 or more shows "99+"
     const q = { enabled: "true", limit: 100 };
     Promise.all([
@@ -30,20 +33,30 @@ export function AttentionProvider({ children }: { children: ReactNode }) {
       api.request<{ alerts?: unknown[] }>("GET", "/alerts", { query: { ...q, state: "error" } }),
       api.request<{ reports?: unknown[] }>("GET", "/reports", { query: { ...q, state: "error" } }),
     ]).then(
-      ([t, e, r]) => setCounts({ alerts: (t.alerts?.length ?? 0) + (e.alerts?.length ?? 0), reports: r.reports?.length ?? 0 }),
+      ([t, e, r]) => {
+        if (mine === seq.current) setCounts({ alerts: (t.alerts?.length ?? 0) + (e.alerts?.length ?? 0), reports: r.reports?.length ?? 0 });
+      },
       () => {},
     );
   }, [api, jobs]);
 
   useEffect(() => {
-    if (!jobs) return;
-    refresh();
+    // no counts for a viewer, or after a sign-out or a change of role: a new person never sees the previous counts
+    if (!jobs) {
+      seq.current++;
+      setCounts(undefined);
+      return;
+    }
+    // on open only while the document is visible; a hidden tab reads when it becomes visible
+    if (document.visibilityState === "visible") refresh();
     const tick = () => {
       if (document.visibilityState === "visible") refresh();
     };
     const timer = window.setInterval(tick, EVERY_MS);
     document.addEventListener("visibilitychange", tick);
     return () => {
+      // the cancelled state: a read still in flight when this effect ends (unmount, sign-out, role change) is not applied
+      seq.current++;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", tick);
     };
