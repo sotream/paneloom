@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Button } from "./Button.js";
 import { IconButton } from "./IconButton.js";
 import { ArrowUpIcon, CheckIcon, CloseIcon, PanelCloseIcon, SparklesIcon } from "./icons.js";
@@ -25,12 +25,19 @@ export type ChatPanelProps = {
  */
 export function ChatPanel({ collapsed, onCollapsedChange, unread, sheet, state, children, footer }: ChatPanelProps) {
   const titleId = useId();
+  // `morph` from the first collapse or expand on: the icon that appears grows in. A page load shows both icons at rest. (Derived state, React's documented pattern.)
+  const [seen, setSeen] = useState(collapsed);
+  const [morph, setMorph] = useState(false);
+  if (seen !== collapsed) {
+    setSeen(collapsed);
+    setMorph(true);
+  }
   if (sheet && collapsed) return null;
   return (
     <aside aria-labelledby={titleId} className="pl-chat" data-collapsed={collapsed ? "true" : "false"} data-sheet={sheet ? "true" : undefined} data-state={state}>
       {collapsed && (
         <div className="pl-chat__strip">
-          <IconButton icon={<SparklesIcon />} aria-label="Open Ask AI" aria-expanded={false} onClick={() => onCollapsedChange(false)} />
+          <IconButton icon={<SparklesIcon morph={morph} />} aria-label="Open Ask AI" aria-expanded={false} onClick={() => onCollapsedChange(false)} />
           {unread && <span className="pl-chat__unread" role="img" aria-label="New answer" />}
         </div>
       )}
@@ -38,7 +45,7 @@ export function ChatPanel({ collapsed, onCollapsedChange, unread, sheet, state, 
         <header className="pl-chat__header">
           <h2 id={titleId} className="pl-t-title pl-chat__title">Ask AI</h2>
           <IconButton
-            icon={sheet ? <CloseIcon /> : <PanelCloseIcon />}
+            icon={sheet ? <CloseIcon /> : <PanelCloseIcon key={collapsed ? "collapsed" : "open"} morph={morph} />}
             aria-label={sheet ? "Close Ask AI" : "Collapse Ask AI"}
             aria-expanded={true}
             onClick={() => onCollapsedChange(true)}

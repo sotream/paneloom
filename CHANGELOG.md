@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Icon gestures, second set (design system)
+
+- **Added:** hover and focus gestures on `BellIcon` (swings from its top), the new `BellRingIcon` (bell and clapper swing, the waves stay), `PinIcon` (presses down), `UndoIcon` (tilts back), `PlusIcon` (a quarter turn), `SendIcon` (flies up-right and back), `PanelCloseIcon` (arrow and divider nudge left), and on the icons of `CopyButton` (the front sheet peels off), `ShowQuery` (the brackets spread), the WidgetShell retry (one turn) and the query tab's Download (the arrow drops). Still under reduced motion; none on devices without hover.
+- **Added:** `morph` on `SparklesIcon` and `PanelCloseIcon` (`MorphIconProps`): after the first collapse or expand of `ChatPanel`, the icon that appears grows in (0.6 → 1 with a slight turn, `base`, `enter`); a fade under reduced motion; at rest on load.
+- **Changed:** `AlertBell` shows `bell-ring` when `state="triggered"`, so a fired alert differs by shape as well as colour.
+
 ### Sign in page (`sign-in-page`, frontend and design system)
 
 - **Added:** the designer's Sign in screen: a dark canvas with generated threads and the headline, a card with the form, the compact view below 840 px, the entrance motion, the success transition and reduced motion; the No access screen on the same card; the notices from `?notice=` (`session_ended`, `oidc_failed`).

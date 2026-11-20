@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Bell, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Database, Eye, EyeOff, FileText, LayoutGrid, Link, LoaderCircle, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, Plus, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, Webhook, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Database, Eye, EyeOff, FileText, LayoutGrid, Link, LoaderCircle, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, Plus, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -6,7 +6,7 @@ export type IconProps = { size?: number; className?: string };
 const withGesture = (className: string, gesture: string) => `${className} pl-gesture--${gesture}`;
 
 /** An outline pin: a field the AI may change. Decorative: the button around it carries the name. */
-export const PinIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pin size={size} className={className} aria-hidden="true" />;
+export const PinIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pin size={size} className={withGesture(className, "pin")} aria-hidden="true" />;
 
 /** A filled pin: a field the AI will not change. Differs from `PinIcon` in shape, not only in colour. */
 export const PinFilledIcon = ({ size = 16, className = "pl-icon" }: IconProps) => (
@@ -14,7 +14,7 @@ export const PinFilledIcon = ({ size = 16, className = "pl-icon" }: IconProps) =
 );
 
 /** The undo arrow (Lucide `undo-2`). */
-export const UndoIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Undo2 size={size} className={className} aria-hidden="true" />;
+export const UndoIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Undo2 size={size} className={withGesture(className, "undo")} aria-hidden="true" />;
 
 /** Sorted downwards (Lucide `arrow-down-wide-narrow`): highest first, or descending. */
 export const SortDescIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowDownWideNarrow size={size} className={className} aria-hidden="true" />;
@@ -58,8 +58,14 @@ export const LinkIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Li
 export const ArrowUpIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowUp size={size} className={className} aria-hidden="true" />;
 
 /** Lucide `sparkles`: the Ask AI panel. `panel-left-close`: collapse it to the strip. */
-export const SparklesIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Sparkles size={size} className={withGesture(className, "sparkles")} aria-hidden="true" />;
-export const PanelCloseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <PanelLeftClose size={size} className={className} aria-hidden="true" />;
+/**
+ * `morph`: the icon grows in when it mounts (from 0.6 with a slight turn, over the base duration; a fade only under reduced motion). The Ask AI panel sets it only
+ * after the first collapse or expand, so the close button and the strip's Sparkles read as one control changing shape, and a page load shows both at rest.
+ */
+export type MorphIconProps = IconProps & { morph?: boolean };
+const morphIn = (className: string, morph: boolean) => (morph ? `${className} pl-icon--morph-in` : className);
+export const SparklesIcon = ({ size = 16, className = "pl-icon", morph = false }: MorphIconProps) => <Sparkles size={size} className={morphIn(withGesture(className, "sparkles"), morph)} aria-hidden="true" />;
+export const PanelCloseIcon = ({ size = 16, className = "pl-icon", morph = false }: MorphIconProps) => <PanelLeftClose size={size} className={morphIn(withGesture(className, "panel-close"), morph)} aria-hidden="true" />;
 
 /** Lucide `x`: clear (the scope chip). */
 export const CloseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <X size={size} className={className} aria-hidden="true" />;
@@ -75,16 +81,18 @@ export const CircleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProps)
 export const TriangleAlertIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <TriangleAlert size={size} className={className} aria-hidden="true" />;
 
 /** Lucide `plus` (add, create), `database` (a database source, the Sources empty tile) and `layout-grid` (the Dashboards empty tile, the empty thumbnail's label). */
-export const PlusIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Plus size={size} className={className} aria-hidden="true" />;
+export const PlusIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Plus size={size} className={withGesture(className, "plus")} aria-hidden="true" />;
 export const DatabaseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Database size={size} className={className} aria-hidden="true" />;
 export const LayoutGridIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <LayoutGrid size={size} className={className} aria-hidden="true" />;
 
 /** The jobs (alerts, reports, webhooks): Lucide `bell` (AlertBell, the Alerts empty state at 24 px), `mail` and `webhook` (Sends to), `play` (Run now, Preview email), `send` (Send test), `pause`. */
-export const BellIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Bell size={size} className={className} aria-hidden="true" />;
+export const BellIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Bell size={size} className={withGesture(className, "bell")} aria-hidden="true" />;
+/** Lucide `bell-ring`: AlertBell when an alert has fired. Its gesture rings: the bell and the clapper swing, the waves stay. */
+export const BellRingIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <BellRing size={size} className={withGesture(className, "bell-ring")} aria-hidden="true" />;
 export const MailIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Mail size={size} className={className} aria-hidden="true" />;
 export const WebhookIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Webhook size={size} className={className} aria-hidden="true" />;
 export const PlayIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Play size={size} className={className} aria-hidden="true" />;
-export const SendIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Send size={size} className={className} aria-hidden="true" />;
+export const SendIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Send size={size} className={withGesture(className, "send")} aria-hidden="true" />;
 export const PauseIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Pause size={size} className={className} aria-hidden="true" />;
 
 /** Lucide `loader-circle`: the busy spinner of the sign-in button (one turn per second). */
