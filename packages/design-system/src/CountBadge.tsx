@@ -11,7 +11,7 @@ export type CountBadgeProps = {
 export function CountBadge({ count, className }: CountBadgeProps) {
   if (count <= 0) return null;
   return (
-    <span className={["pl-count-badge", className].filter(Boolean).join(" ")} aria-hidden="true">
+    <span className={["pl-count-badge", "pl-t-caption", className].filter(Boolean).join(" ")} aria-hidden="true">
       {count >= 100 ? "99+" : count}
     </span>
   );

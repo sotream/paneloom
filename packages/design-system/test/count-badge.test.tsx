@@ -9,6 +9,7 @@ describe("CountBadge (nav-count-badge)", () => {
     const badge = container.querySelector(".pl-count-badge");
     expect(badge?.textContent).toBe("3");
     expect(badge?.getAttribute("aria-hidden")).toBe("true");
+    expect(badge?.classList.contains("pl-t-caption")).toBe(true);
     rerender(<CountBadge count={99} />);
     expect(container.querySelector(".pl-count-badge")?.textContent).toBe("99");
     rerender(<CountBadge count={100} />);
