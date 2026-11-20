@@ -21,6 +21,9 @@ export interface Call {
   /** Parsed JSON body, or the raw body (a File) for uploads. */
   body: unknown;
   signal?: AbortSignal | null;
+  /** The fetch options that matter to the browser's handling of an answer (sign-out checks them). */
+  redirect?: string;
+  credentials?: string;
 }
 /** `file` answers with those bytes (text) and no JSON; `headers` are added to the answer. */
 export type Answer = { status?: number; body?: unknown; file?: string; headers?: Record<string, string> };
@@ -50,7 +53,7 @@ export function fakeApi() {
         // keep the text
       }
     }
-    const call: Call = { method: init?.method ?? "GET", path: url.pathname, query: url.searchParams, headers, body, signal: init?.signal };
+    const call: Call = { method: init?.method ?? "GET", path: url.pathname, query: url.searchParams, headers, body, signal: init?.signal, redirect: init?.redirect, credentials: init?.credentials };
     calls.push(call);
     const h = table.get(`${call.method} ${call.path}`);
     const run = async (): Promise<Answer> => (h === undefined ? { status: 404, body: { error: "not_found" } } : typeof h === "function" ? h(call) : h);

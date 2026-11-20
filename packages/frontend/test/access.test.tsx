@@ -51,6 +51,7 @@ describe("sign-in with an identity provider", () => {
     const posts = await a.waitForCalls("POST", "/auth/logout", 1);
     expect(posts).toHaveLength(1);
     expect(posts[0]?.headers["x-paneloom-csrf"]).toBe("csrf-none");
+    expect([posts[0]?.redirect, posts[0]?.credentials]).toEqual(["manual", "same-origin"]);
     expect(a.callsTo("GET", "/auth/logout")).toHaveLength(0);
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
   });
@@ -66,6 +67,7 @@ describe("sign-in with an identity provider", () => {
     const posts = await a.waitForCalls("POST", "/auth/logout", 1);
     expect(posts).toHaveLength(1);
     expect(posts[0]?.headers["x-paneloom-csrf"]).toBe("csrf-1");
+    expect([posts[0]?.redirect, posts[0]?.credentials]).toEqual(["manual", "same-origin"]);
     expect(a.callsTo("GET", "/auth/logout")).toHaveLength(0);
     await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
   });
