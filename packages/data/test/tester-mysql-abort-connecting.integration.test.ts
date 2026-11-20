@@ -56,7 +56,7 @@ async function greetingProxy(ms: number) {
       x.on("error", () => undefined);
       x.on("close", () => sockets.delete(x));
     }
-    const pending: Buffer[] = [];
+    const pending: (Buffer | string)[] = [];
     let holding = c.held;
     if (holding)
       setTimeout(() => {
