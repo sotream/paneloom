@@ -41,7 +41,7 @@ Spec first; the code follows in its own pull requests, one commit per task. Grou
 
 ## 6. Docs
 
-- [ ] 6.1 `CHANGELOG.md`, under Unreleased, a section "Alerts review of #448 (`alerts-review-448`)": Added `heldByQuietTime` and "Not sent: quiet time"; Changed bar rows that fit, the 28 px row step, row hover in bar charts and tables, the line chart tooltip motion and points, the Select chevron and list, long dialogs, menus in the top layer, the Checks words, JobState icons, the Backspace announcement, the two webhook texts, a paused report's reason
+- [x] 6.1 `CHANGELOG.md`, under Unreleased, a section "Alerts review of #448 (`alerts-review-448`)": Added `heldByQuietTime` and "Not sent: quiet time"; Changed bar rows that fit, the 28 px row step, row hover in bar charts and tables, the line chart tooltip motion and points, the Select chevron and list, long dialogs, menus in the top layer, the Checks words, JobState icons, the Backspace announcement, the two webhook texts, a paused report's reason
 
 ## 7. Black-box tests (the tester, from the specs only)
 
