@@ -106,7 +106,7 @@ describe("HTTP", () => {
   for (const method of ["GET", "HEAD"]) {
     it(`${method} does not sign out: 404, no Set-Cookie, the session still 200 (with and without the header)`, async () => {
       const a = await signIn(user(`m-${method}`));
-      for (const h of [{}, { "x-paneloom-csrf": a.csrf! }]) {
+      for (const h of [{}, { "x-paneloom-csrf": a.csrf! }] as Record<string, string>[]) {
         const res = await out(method, { cookie: cookie(a.jar), ...h });
         expect(res.status).toBe(404);
         expect(res.headers.getSetCookie()).toEqual([]);
@@ -284,7 +284,7 @@ describe("browser", () => {
     await page.getByText("Sign in with Acme").click();
     return { context, page, reqs };
   };
-  const logoutReqs = (reqs: { url: string }[]) =>
+  const logoutReqs = <T extends { url: string }>(reqs: T[]) =>
     reqs.filter((r) => new URL(r.url).pathname === "/auth/logout");
 
   const ATTACKS = ["img", "nav", "formEmpty", "formField", "formText", "fetchPlain", "fetchHeader"];
