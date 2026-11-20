@@ -207,10 +207,10 @@ describe("pressed state", () => {
     expect(block).not.toMatch(/:active[^}]*(?:background|color|border|box-shadow)/);
   });
 
-  it("the transform goes over the fast token and the standard curve", () => {
+  it("the transform and the focus ring go over the fast token, hover over the hover token, all with the standard curve", () => {
     expect(controls.slice(0, controls.indexOf("@media"))).not.toContain("transform");
-    expect(motion).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.pl-button, \.pl-icon-button \{ transition-property: [^;]*\btransform\b/);
-    expect(motion).toMatch(/\.pl-button[^{]*\{\s*transition: background-color var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
+    expect(motion).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{\s*\.pl-button, \.pl-icon-button \{ transition-property: [^;]*\btransform\b[^;]*; transition-duration: var\(--motion-duration-hover\), var\(--motion-duration-hover\), var\(--motion-duration-hover\), var\(--motion-duration-fast\), var\(--motion-duration-fast\)/);
+    expect(motion).toMatch(/\.pl-button[^{]*\{\s*transition: background-color var\(--motion-duration-hover\) var\(--motion-ease-standard\)[^;]*box-shadow var\(--motion-duration-fast\) var\(--motion-ease-standard\)/);
   });
 
   it("under reduced motion there is no pressed transform at all, and no stylesheet gives a menu item or a card one", () => {

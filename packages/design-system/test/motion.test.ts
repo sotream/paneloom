@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { styleFiles, readStyle } from "./helpers.js";
+import { styleFiles, readStyle, parseRules } from "./helpers.js";
 
 /** A looping ambient animation (the skeleton shimmer, the progress bar) has no token: the tokens are for transitions and one-off animations. */
 const ambient = (decl: string) => /\binfinite\b/.test(decl);
@@ -94,7 +94,7 @@ describe("reduced motion", () => {
 
   it("colour transitions stay under reduced motion, over the fast token, and the stagger is zeroed by .pl-appear's own variant", () => {
     const motion = readStyle("motion.css");
-    expect(motion).toMatch(/\.pl-button[^{]*\{\s*transition: background-color var\(--motion-duration-fast\)/);
+    expect(motion).toMatch(/\.pl-button[^{]*\{\s*transition: background-color var\(--motion-duration-hover\)/);
     expect(block(motion)).not.toMatch(/transition-property/);
     expect(block(motion)).toMatch(/\.pl-appear \{ animation: pl-in-fade var\(--motion-duration-fast\)/);
   });
@@ -102,5 +102,26 @@ describe("reduced motion", () => {
   it("hover and focus of the summary row, the chip's clear, the message box and the card menu fade over fast", () => {
     const motion = readStyle("motion.css");
     for (const sel of [".pl-summary__row", ".pl-chip__clear", ".pl-msgbox__field"]) expect(motion).toMatch(new RegExp(`\\${sel}[^{]*\\{\\s*transition: [^;]*var\\(--motion-duration-fast\\) var\\(--motion-ease-standard\\)`));
+  });
+});
+
+describe("hover is not focus or selection", () => {
+  const state = /:focus-visible|:focus-within|:focus\b|\[aria-(?:selected|pressed|checked|expanded)="true"\]|\[aria-current="page"\]/;
+
+  it("no rule for a focus or selected state uses motion-duration-hover", () => {
+    const offenders: string[] = [];
+    for (const f of styleFiles)
+      for (const r of parseRules(readStyle(f)))
+        if (state.test(r.selector) && /--motion-duration-hover/.test(r.body)) offenders.push(`${f}: ${r.selector}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it("the dashboard-card thumbnail's focus ring, the day toggle's selected state and the recipients field's focus take fast; their hover takes hover", () => {
+    const rules = parseRules(readStyle("motion.css"));
+    const fast = rules.filter((r) => !r.reduced && /transition-duration: var\(--motion-duration-fast\)/.test(r.body)).map((r) => r.selector).join(",");
+    for (const sel of [".pl-dcard:has(.pl-dcard__link:focus-visible) .pl-thumb", '.pl-day[aria-pressed="true"]', ".pl-recipients:focus-within", ".pl-day:focus-visible"]) expect(fast).toContain(sel);
+    expect(readStyle("cards.css")).toMatch(/\.pl-dcard \.pl-thumb \{ transition: border-color var\(--motion-duration-hover\)[^;]*box-shadow var\(--motion-duration-hover\)/);
+    expect(readStyle("alerts.css")).toMatch(/\.pl-day \{[^}]*transition: background-color var\(--motion-duration-hover\)/);
+    expect(readStyle("alerts.css")).toMatch(/\.pl-recipients \{[^}]*transition: border-color var\(--motion-duration-hover\)/);
   });
 });
