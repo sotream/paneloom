@@ -159,7 +159,8 @@ describe("the first-run screen", () => {
     await user.click(screen.getByRole("button", { name: "Try again" }));
     await screen.findByRole("heading", { level: 2, name: "Add your data" });
     expect(logos()).toHaveLength(1);
-    expect(screen.getAllByRole("img", { name: "Paneloom" })).toHaveLength(1);
+    // the animated P of the empty state and the design-system Logo of the top bar
+    expect(screen.getAllByRole("img", { name: "Paneloom" })).toHaveLength(2);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Sources");
   });
 
@@ -196,7 +197,8 @@ describe("the first-run screen", () => {
     await screen.findByRole("heading", { level: 2, name: "Add your data" });
     const bar = document.querySelector(".topbar > header")!;
     expect(bar.querySelector("#paneloom-p, img")).toBeNull();
-    expect(within(bar as HTMLElement).queryByRole("img", { name: "Paneloom" })).toBeNull(); // the static P is aria-hidden
+    // the bar's only image is the design-system Logo, named Paneloom
+    expect(within(bar as HTMLElement).getAllByRole("img", { name: "Paneloom" })).toHaveLength(1);
   });
 
   it("stays the same node through a dialog, a theme change and a re-render, and is a new node after leaving and coming back", async () => {

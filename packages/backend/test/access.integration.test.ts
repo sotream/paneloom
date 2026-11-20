@@ -174,11 +174,16 @@ describe("a person without a role", () => {
     const cookie = cookiesOf(r.res).find((c) => c.startsWith("paneloom_session=") && !c.includes("Max-Age=0"))!.split(";")[0]!;
     for (const [m, p] of [["GET", "/api/v1/session"], ["GET", "/api/v1/dashboards"], ["GET", `/api/v1/sources/${srcId}/schema`], ["POST", `/api/v1/dashboards/${dashId}/widgets/${D.widgets[0]!.id}/run`], ["GET", "/api/v1/runs"], ["DELETE", `/api/v1/dashboards/${dashId}`]] as const) {
       const res = await fetch(url(p), { method: m, headers: { cookie } });
-      expect([m, p, res.status, await res.json()]).toEqual([m, p, 403, { error: "no_access" }]);
+      expect([m, p, res.status, await res.json()]).toEqual([m, p, 403, { error: "no_access", actor: { label: expect.any(String) } }]);
     }
     // a bearer JWT of a person with no group gets the same answer, not a 401
     const jwt = await fetch(url("/api/v1/session"), { headers: { authorization: `Bearer ${issuer.token({ groups: ["other"] })}` } });
-    expect([jwt.status, await jwt.json()]).toEqual([403, { error: "no_access" }]);
+    expect([jwt.status, await jwt.json()]).toEqual([403, { error: "no_access", actor: { label: expect.any(String) } }]);
+    // the answer names the person for the No access screen: the public label (cut at "@"), nothing else about the actor, no email address
+    const none = await fetch(url("/api/v1/session"), { headers: { cookie } });
+    const body = await none.json();
+    expect(body).toEqual({ error: "no_access", actor: { label: "Ada Lovelace" } });
+    expect(JSON.stringify(body)).not.toContain("@");
     // a mapped person is unaffected
     expect((await signIn({ groups: ["eng"] })).session).toBeDefined();
     // the dashboard is still there
