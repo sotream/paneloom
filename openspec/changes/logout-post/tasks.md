@@ -6,13 +6,13 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 2. Backend
 
-- [ ] 2.1 The CSRF rule as one function: the `x-paneloom-csrf` value compared with `sameText` to the session's value, and `Origin` absent or `PUBLIC_URL`. `csrfOk` in `auth/index.ts` and the logout route both call it, and the rule has no second copy. Place it where `oidc.ts` can import it without an import cycle (`auth/index.ts` imports `oidc.ts`).
-- [ ] 2.2 `auth/oidc.ts`: delete the shared `logout` handler and `app.get("/auth/logout", logout)`.
+- [x] 2.1 The CSRF rule as one function: the `x-paneloom-csrf` value compared with `sameText` to the session's value, and `Origin` absent or `PUBLIC_URL`. `csrfOk` in `auth/index.ts` and the logout route both call it, and the rule has no second copy. Place it where `oidc.ts` can import it without an import cycle (`auth/index.ts` imports `oidc.ts`).
+- [x] 2.2 `auth/oidc.ts`: delete the shared `logout` handler and `app.get("/auth/logout", logout)`.
   - `POST /auth/logout` reads `paneloom_session` and calls `actorOfSession` (any role, `none` included), then applies 2.1. On a pass it answers as today: the cleared cookie and `302` to `/`. Otherwise it answers `403` `{"error":"csrf"}`, and no `Set-Cookie` header is set on that path.
   - No `GET` route: `GET` and `HEAD /auth/logout` get the app's ordinary `404` `{"error":"not_found"}` with no `Set-Cookie`. No special handler.
   - The routes stay registered only in `oidc` mode. Nothing is sent to the provider.
-- [ ] 2.3 `api/index.ts`: for a cookie session, the `403` `no_access` answer also carries `csrf: who.session.csrf`. A bearer JWT gets none.
-- [ ] 2.4 The implementer's tests. Update:
+- [x] 2.3 `api/index.ts`: for a cookie session, the `403` `no_access` answer also carries `csrf: who.session.csrf`. A bearer JWT gets none.
+- [x] 2.4 The implementer's tests. Update:
   - `access.integration.test.ts`, "logs out by clearing the cookie": sign in, read `csrf` from `GET /api/v1/session`, then POST with the cookie and the header and expect `302`, `Location: /`, the cleared cookie, and `401` afterwards.
   - `access.integration.test.ts`, "answers 404 for the flow in token mode": also `POST /auth/logout`.
   - `oidc-provider.integration.test.ts`, "logs out by clearing the session cookie": send the CSRF value from `GET /api/v1/session`.
