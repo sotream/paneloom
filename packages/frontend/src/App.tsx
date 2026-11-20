@@ -71,6 +71,12 @@ export function App(props: AppProps) {
     [fetchFn, storage, signOut],
   );
 
+  // Sign-out of a cookie session: POST /auth/logout with the CSRF value, then load the app; the page shows the sign-in screen when the session is gone.
+  const endCookieSession = useCallback(async () => {
+    await api.signOut();
+    window.location.assign("/");
+  }, [api]);
+
   const env = useMemo<Env>(
     () => ({
       api,
@@ -149,7 +155,7 @@ export function App(props: AppProps) {
     };
   }, [phase, me, cookieSession, env.api]);
 
-  if (phase === "none") return <NoAccess {...(label ? { label } : {})} />;
+  if (phase === "none") return <NoAccess {...(label ? { label } : {})} onSignOut={endCookieSession} />;
 
   if (phase !== "in") {
     return (
@@ -183,8 +189,7 @@ export function App(props: AppProps) {
         }}
         onSignOut={() => {
           if (cookieSession) {
-            // the server clears the cookie and sends the person back to the app
-            window.location.assign("/auth/logout");
+            void endCookieSession();
             return;
           }
           signOut();

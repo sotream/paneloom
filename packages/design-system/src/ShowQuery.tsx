@@ -18,7 +18,7 @@ export type ShowQueryProps = {
 
 /** Opens the widget's query and source. */
 export function ShowQuery({ label = true, size = "s", onClick, ariaLabel, expanded, disabled }: ShowQueryProps) {
-  const icon = <Code className="pl-icon" size={16} aria-hidden="true" />;
+  const icon = <Code className="pl-icon pl-gesture--code" size={16} aria-hidden="true" />;
   return label ? (
     <Button variant="ghost" size={size} icon={icon} onClick={onClick} aria-label={ariaLabel} aria-expanded={expanded} disabled={disabled}>
       Show query

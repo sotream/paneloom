@@ -85,6 +85,8 @@ describe("sign-in and session", () => {
     await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
     expect(store.length).toBe(0);
     expect(screen.getByRole("heading", { name: "Sign in" })).toBeTruthy();
+    expect(api.callsTo("GET", "/auth/logout")).toHaveLength(0);
+    expect(api.callsTo("POST", "/auth/logout")).toHaveLength(0);
   });
 });
 
