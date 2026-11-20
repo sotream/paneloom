@@ -18,9 +18,10 @@ let browser: Any;
 let s: Service;
 /**
  * The two forms open from the empty page's buttons ("Upload CSV file", "Connect database": review-fixes-3-corrections),
- * or from the Add source menu ("Upload CSV", "Connect PostgreSQL") once there is a source (app-shell, group 7).
+ * or from the Add source menu ("CSV file", "PostgreSQL") once there is a source (app-shell, group 7).
  */
 const FIRST_RUN = { "Upload CSV": "Upload CSV file", "Connect PostgreSQL": "Connect database" } as const;
+const MENU = { "Upload CSV": "CSV file", "Connect PostgreSQL": "PostgreSQL" } as const;
 const openAdd = async (page: Any, item: "Upload CSV" | "Connect PostgreSQL") => {
   const direct = page.getByRole("button", { name: FIRST_RUN[item], exact: true });
   const add = page.getByRole("button", { name: "Add source" });
@@ -28,7 +29,7 @@ const openAdd = async (page: Any, item: "Upload CSV" | "Connect PostgreSQL") => 
   if (await direct.count()) await direct.first().click();
   else {
     await add.click();
-    await page.getByRole("menuitem", { name: item }).click();
+    await page.getByRole("menuitem", { name: MENU[item], exact: true }).click();
   }
 };
 let ready = false;

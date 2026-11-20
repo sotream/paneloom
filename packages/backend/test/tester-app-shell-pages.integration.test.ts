@@ -383,12 +383,12 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("Add source: an admin's page action with Upload CSV and Connect PostgreSQL in its menu; an editor has none", async () => {
+    it("Add source: an admin's page action with CSV file, PostgreSQL and MySQL or MariaDB in its menu; an editor has none", async () => {
       const ad = await open("#/sources");
       const add = ad.page.getByRole("button", { name: "Add source" });
       await add.click();
-      expect(await ad.page.getByRole("menu").getByRole("menuitem").allTextContents()).toEqual(["Upload CSV", "Connect PostgreSQL"]);
-      await ad.page.getByRole("menuitem", { name: "Upload CSV" }).click();
+      expect((await ad.page.getByRole("menu").getByRole("menuitem").allTextContents()).map((t: string) => t.trim())).toEqual(["CSV file", "PostgreSQL", "MySQL or MariaDB"]);
+      await ad.page.getByRole("menuitem", { name: "CSV file", exact: true }).click();
       await ad.page.getByRole("dialog", { name: "Upload CSV" }).waitFor();
       await ad.context.close();
       const ed = await open("#/sources", { role: "editor" });
@@ -414,7 +414,7 @@ describe("the app-shell pages in the browser", () => {
     it("right after an upload: the dialog closes, the person stays on Sources, and the new card is washed and shows Create dashboard", async () => {
       const { page, context } = await open("#/sources");
       await page.getByRole("button", { name: "Add source" }).click();
-      await page.getByRole("menuitem", { name: "Upload CSV" }).click();
+      await page.getByRole("menuitem", { name: "CSV file", exact: true }).click();
       const d = page.getByRole("dialog", { name: "Upload CSV" });
       await d.locator("input[type=file]").setInputFiles({ name: `fresh_${++n}.csv`, mimeType: "text/csv", buffer: Buffer.from("id,a\n1,2\n") });
       await d.getByRole("button", { name: "Upload" }).click();

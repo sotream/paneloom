@@ -113,7 +113,7 @@ describe("the Sources page", () => {
     expect(await line("One CRM")).toMatch(/Connected just now · Used in 1 dashboard(?!s)/);
     expect(await line("Idle CRM")).toMatch(/Connected just now · Not used yet/);
     await page.getByRole("button", { name: "Add source" }).click();
-    await page.getByRole("menuitem", { name: "Upload CSV" }).click();
+    await page.getByRole("menuitem", { name: "CSV file", exact: true }).click();
     const d = page.getByRole("dialog", { name: "Upload CSV" });
     await d.locator("input[type=file]").setInputFiles({ name: "counted_now.csv", mimeType: "text/csv", buffer: Buffer.from("id,a\n1,2\n") });
     await d.getByRole("button", { name: "Upload" }).click();
