@@ -4,11 +4,12 @@
  * transaction. Every error is a fixed sentence: no id, title or name of a resource is in it.
  */
 import type { FastifyInstance } from "fastify";
-import type { Principal } from "./grants.js";
+import type { Grant, Principal } from "./grants.js";
 import type pg from "pg";
 import { insertAudit } from "./access.js";
 import type { ApiDeps } from "./context.js";
-import { DASHBOARD_LEVELS, effectiveLevelOf, type Level } from "./grants.js";
+import { DASHBOARD_LEVELS, effectiveLevelOf, levelOf, type Level } from "./grants.js";
+import { STATIC_ACTOR } from "../auth/roles.js";
 import type { Handler, Route } from "./sources.js";
 import { jobsAtRisk } from "../jobs/lease.js";
 import { dashboardView, findDashboard, findSource, sourceView } from "./store.js";
@@ -27,20 +28,36 @@ const own = (me: { id: string; kind: string; groups?: readonly string[] }, kind:
   kind === "group" ? (me.groups ?? []).includes(id) : kind === me.kind && id === me.id;
 const NO_GRANT = () => new ApiError(404, "grant_not_found", "No such grant.");
 
-type Row = { id: string; principal_kind: Kind; principal_id: string; label: string | null; level: string; created_at: Date; created_by_label: string | null; role: string | null };
+type Row = { id: string; principal_kind: Kind; principal_id: string; label: string | null; level: string; created_at: Date; created_by_label: string | null; role: string | null; present: boolean };
+/**
+ * Why `effectiveLevel` differs from `level` (`limit`), from the same facts: absent when it does not, never on a group (no ceiling). `present` is false for a
+ * person not in `people` and for a token that is revoked, expired or unknown; a present principal with no stored role is `unknown_role`.
+ */
+export const limitOf = (kind: string, present: boolean, role: string | null, level: string, effective: string | null): "role" | "unknown_role" | "inactive" | undefined => {
+  if (kind === "group") return undefined;
+  if (!present) return "inactive";
+  if (role === null) return "unknown_role";
+  return effective === level ? undefined : "role";
+};
 /** A grant row: `effectiveLevel` is the level after the role ceiling (`role` is the stored role of a person, the current one of a token, null when none). */
-const grantView = (resource: "dashboard" | "source", r: Row) => ({
-  id: r.id,
-  principal: { kind: r.principal_kind, id: r.principal_id, label: r.principal_kind === "group" ? r.principal_id : (r.label ?? "") },
-  level: r.level,
-  effectiveLevel: effectiveLevelOf(resource, { id: r.principal_id, kind: r.principal_kind, role: r.role ?? "none" }, { kind: r.principal_kind, id: r.principal_id, level: r.level as Level }),
-  createdAt: r.created_at.toISOString(),
-  createdBy: { label: r.created_by_label ?? "" },
-});
+const grantView = (resource: "dashboard" | "source", r: Row) => {
+  const effectiveLevel = effectiveLevelOf(resource, { id: r.principal_id, kind: r.principal_kind, role: r.role ?? "none" }, { kind: r.principal_kind, id: r.principal_id, level: r.level as Level });
+  const limit = limitOf(r.principal_kind, r.present, r.role, r.level, effectiveLevel);
+  return {
+    id: r.id,
+    principal: { kind: r.principal_kind, id: r.principal_id, label: r.principal_kind === "group" ? r.principal_id : (r.label ?? "") },
+    level: r.level,
+    effectiveLevel,
+    ...(limit ? { limit } : {}),
+    createdAt: r.created_at.toISOString(),
+    createdBy: { label: r.created_by_label ?? "" },
+  };
+};
 /** The grant rows of one table with the label and the role of the principal: a person's stored role, a token's current role (none once revoked or expired). The caller adds the `WHERE`. */
 const grantRows = (grants: string): string =>
   `SELECT g.id, g.principal_kind, g.principal_id, CASE WHEN g.principal_kind = 'user' THEN COALESCE(p.label, g.principal_label) ELSE g.principal_label END AS label, g.level, g.created_at, g.created_by_label,
-          CASE g.principal_kind WHEN 'user' THEN p.role WHEN 'token' THEN t.role END AS role
+          CASE g.principal_kind WHEN 'user' THEN p.role WHEN 'token' THEN t.role END AS role,
+          CASE g.principal_kind WHEN 'user' THEN p.id IS NOT NULL WHEN 'token' THEN t.id IS NOT NULL ELSE TRUE END AS present
      FROM ${grants} g LEFT JOIN people p ON g.principal_kind = 'user' AND p.id = g.principal_id
           LEFT JOIN api_tokens t ON g.principal_kind = 'token' AND t.id::text = g.principal_id AND t.revoked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())`;
 
@@ -81,10 +98,45 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
       ? ((d) => ({ id: d.id, name: d.title, mode: d.access, level: d.level!, sourceId: d.source_id, ownerKind: d.owner_kind, ownerId: d.owner_id }))(await findDashboard(pool, id, { actor, need: "manage" }))
       : ((s) => ({ id: s.id, name: s.name, mode: s.access ?? "open", level: "use" as Level, sourceId: s.id, ownerKind: null, ownerId: null }))(await findSource(pool, id, { actor, need: "use" }));
 
+  /**
+   * The owner of a dashboard, by the rule of a request (`levelOf` with the real mode and grants). The owner's groups are not known to this route, so they
+   * are left out. The static token is admin. A person not in `people` or a token that is not live has no role for the rule; `role` is what is stored.
+   */
+  const ownerOf = async (d: { mode: string; ownerKind: string | null; ownerId: string | null }, grants: readonly Grant[]) => {
+    if (d.ownerKind === null || d.ownerId === null) return null;
+    let label: string;
+    let stored: string | null;
+    let present = true;
+    if (d.ownerKind === "static") {
+      label = STATIC_ACTOR.label;
+      stored = STATIC_ACTOR.role;
+    } else if (d.ownerKind === "user") {
+      const row = (await pool.query<{ label: string; role: string | null }>("SELECT label, role FROM people WHERE id = $1", [d.ownerId])).rows[0];
+      present = row !== undefined;
+      label = row?.label ?? "";
+      stored = row?.role ?? null;
+    } else {
+      const row = (await pool.query<{ name: string; role: string | null; live: boolean }>(
+        "SELECT name, role, revoked_at IS NULL AND (expires_at IS NULL OR expires_at > now()) AS live FROM api_tokens WHERE id::text = $1",
+        [d.ownerId],
+      )).rows[0];
+      present = row?.live === true;
+      label = row?.name ?? "";
+      stored = row?.role ?? null;
+    }
+    const role = present ? stored : null;
+    const effectiveLevel = levelOf({ id: d.ownerId, kind: d.ownerKind, role: role ?? "none" }, { access: d.mode as "open" | "restricted", ownerId: d.ownerId, ownerKind: d.ownerKind, grants });
+    const limit = limitOf(d.ownerKind, present, stored, "manage", effectiveLevel);
+    return { principal: { kind: d.ownerKind, id: d.ownerId, label }, role: stored, effectiveLevel, ...(limit ? { limit } : {}) };
+  };
+
   const list = (kind: Kinded): Handler => async (req) => {
     const res = await lookup(kind, (req.params as { id: string }).id, req.actor);
     const { rows } = await pool.query<Row>(`${grantRows(R[kind].grants)} WHERE g.${R[kind].col} = $1 ORDER BY g.created_at, g.id`, [res.id]);
-    return { mode: res.mode, grants: rows.map((r) => grantView(kind, r)) };
+    const grants = rows.map((r) => grantView(kind, r));
+    if (kind === "source") return { mode: res.mode, grants };
+    const real = rows.map((r): Grant => ({ kind: r.principal_kind, id: r.principal_id, level: r.level as Level }));
+    return { mode: res.mode, owner: await ownerOf(res, real), grants };
   };
 
   /** The one transaction of a change: the grant change and its audit entry commit together or not at all. */
@@ -111,7 +163,7 @@ export function grantRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route):
         // the body is read first: it depends on the body alone, so it is no oracle for a hidden id
         const want = readGrant(req.body, LEVELS[kind]);
         const me = req.actor!;
-        // a token grant on a dashboard is admin only, decided before any lookup: no answer tells whether a token exists, and no token name reaches a dashboard owner
+        // a token grant on a dashboard is admin only, decided before any lookup: no answer tells whether a token exists. The POST answer is one grant and has no `owner`; a token's label is in the grant list, which a `manage` holder reads
         if (kind === "dashboard" && want.kind === "token" && me.role !== "admin") throw new ApiError(403, "forbidden");
         const res = await lookup(kind, (req.params as { id: string }).id, req.actor);
         // no grant above one's own level, none to oneself or to a group one is in (nobody changes their own grant)

@@ -96,7 +96,9 @@ describe("a dashboard grant shows what it gives", () => {
     const path = `/api/v1/dashboards/${dashR}/grants`;
     const v = await grantOf(path, { kind: "user", id: viewerId }, "edit");
     expect(v.status).toBe(201);
-    expect(v.body).toMatchObject({ level: "edit", effectiveLevel: "view" });
+    // "a viewer's edit grant": the POST answer and the list both show the ceiling
+    expect(v.body).toMatchObject({ level: "edit", effectiveLevel: "view", limit: "role" });
+    expect((await api("GET", path)).body.grants.find((g: { principal: { id: string } }) => g.principal.id === viewerId)).toMatchObject({ level: "edit", effectiveLevel: "view", limit: "role" });
     expect((await grantOf(path, { kind: "user", id: editorId }, "manage")).body).toMatchObject({ level: "manage", effectiveLevel: "manage" });
     expect((await grantOf(path, { kind: "user", id: adminId }, "view")).body).toMatchObject({ level: "view", effectiveLevel: "view" });
     expect((await grantOf(path, { kind: "user", id: noneId }, "edit")).body).toMatchObject({ level: "edit", effectiveLevel: null });
@@ -107,7 +109,8 @@ describe("a dashboard grant shows what it gives", () => {
     expect(effectiveOf(rows, editorId)).toBe("manage");
     expect(effectiveOf(rows, noneId)).toBe(null);
     expect(effectiveOf(rows, "sel-team")).toBe("edit");
-    expect(Object.keys(rows[0]!).sort()).toEqual(["createdAt", "createdBy", "effectiveLevel", "id", "level", "principal"]);
+    // rows[0] is the viewer's grant: the role lowers its level, so it carries limit
+    expect(Object.keys(rows[0]!).sort()).toEqual(["createdAt", "createdBy", "effectiveLevel", "id", "level", "limit", "principal"]);
   });
 
   it("a token: the current role, null once revoked", async () => {
@@ -182,6 +185,112 @@ describe("the answer agrees with the request", () => {
   });
 });
 
+describe("limit says why effectiveLevel differs", () => {
+  it("a dashboard grant: role, unknown_role and inactive; none on an editor's grant and on a group", async () => {
+    const path = `/api/v1/dashboards/${dashR}/grants`;
+    expect((await grantOf(path, { kind: "user", id: viewerId }, "manage")).body).toMatchObject({ level: "manage", effectiveLevel: "view", limit: "role" });
+    const byId = async (id: string) => (await listed(dashR)).find((g) => g.principal.id === id) as Record<string, unknown>;
+    expect(await byId(editorId)).not.toHaveProperty("limit");
+    expect(await byId("sel-team")).not.toHaveProperty("limit");
+    expect(await byId(noneId)).toMatchObject({ effectiveLevel: null, limit: "unknown_role" });
+    expect(await byId(UNKNOWN_USER)).toMatchObject({ effectiveLevel: null, limit: "inactive" });
+    const minted = await mintToken("viewer");
+    expect((await grantOf(path, { kind: "token", id: minted.id }, "manage")).body).toMatchObject({ effectiveLevel: "view", limit: "role" });
+    const gone = await mintToken("editor");
+    await grantOf(path, { kind: "token", id: gone.id }, "edit");
+    expect((await api("DELETE", `/api/v1/tokens/${gone.id}`)).status).toBeLessThan(300);
+    expect(await byId(gone.id)).toMatchObject({ effectiveLevel: null, limit: "inactive" });
+  });
+
+  it("a source grant: no limit for a viewer, unknown_role for no role, inactive for an unknown person, none for a group", async () => {
+    const path = `/api/v1/sources/${src}/grants`;
+    await grantOf(path, { kind: "user", id: viewerId }, "use");
+    await grantOf(path, { kind: "user", id: noneId }, "use");
+    await grantOf(path, { kind: "user", id: UNKNOWN_USER }, "use");
+    await grantOf(path, { kind: "group", id: "sel-team" }, "use");
+    const rows = (await api("GET", path)).body.grants as (Record<string, unknown> & { principal: { id: string } })[];
+    const byId = (id: string) => rows.find((g) => g.principal.id === id)!;
+    expect(byId(viewerId)).not.toHaveProperty("limit");
+    expect(byId(noneId)).toMatchObject({ effectiveLevel: null, limit: "unknown_role" });
+    expect(byId(UNKNOWN_USER)).toMatchObject({ effectiveLevel: null, limit: "inactive" });
+    expect(byId("sel-team")).not.toHaveProperty("limit");
+  });
+
+  it("the owner is the static token, admin, manage, on a dashboard the static token made", async () => {
+    expect((await api("GET", `/api/v1/dashboards/${dashR}/grants`)).body.owner).toEqual({
+      principal: { kind: "static", id: "static", label: "static token" },
+      role: "admin",
+      effectiveLevel: "manage",
+    });
+  });
+
+  it("an owner with no stored role is unknown_role; a dashboard with no owner has owner null", async () => {
+    const dash = (await api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: D })).body.id as string;
+    await sql("UPDATE dashboards SET owner_id = $2, owner_kind = 'user' WHERE id = $1", [dash, noneId]);
+    expect((await api("GET", `/api/v1/dashboards/${dash}/grants`)).body.owner).toEqual({
+      principal: { kind: "user", id: noneId, label: "sel-none" },
+      role: null,
+      effectiveLevel: null,
+      limit: "unknown_role",
+    });
+    await sql("UPDATE dashboards SET owner_id = NULL, owner_kind = NULL WHERE id = $1", [dash]);
+    expect((await api("GET", `/api/v1/dashboards/${dash}/grants`)).body.owner).toBeNull();
+  });
+
+  it("a revoked token owner is inactive; a live token owner keeps manage", async () => {
+    const minted = await mintToken("editor");
+    const dash = (await api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: D }, minted.token)).body.id as string;
+    expect((await api("GET", `/api/v1/dashboards/${dash}/grants`)).body.owner).toMatchObject({ principal: { kind: "token", id: minted.id }, role: "editor", effectiveLevel: "manage" });
+    expect((await api("GET", `/api/v1/dashboards/${dash}/grants`)).body.owner).not.toHaveProperty("limit");
+    expect((await api("DELETE", `/api/v1/tokens/${minted.id}`)).status).toBeLessThan(300);
+    expect((await api("GET", `/api/v1/dashboards/${dash}/grants`)).body.owner).toMatchObject({ principal: { kind: "token", id: minted.id }, effectiveLevel: null, limit: "inactive" });
+  });
+});
+
+describe("the owner's level is the owner's own level", () => {
+  it("an editor owner: manage on an open and on a restricted dashboard; the owner's read and PUT agree", async () => {
+    const open = (await api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: D }, editorTok)).body.id as string;
+    const restricted = (await api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: D }, editorTok)).body.id as string;
+    expect((await api("PATCH", `/api/v1/dashboards/${restricted}/access`, { mode: "restricted" }, editorTok)).status).toBe(200);
+    for (const dash of [open, restricted]) {
+      const owner = (await api("GET", `/api/v1/dashboards/${dash}/grants`, undefined, editorTok)).body.owner;
+      expect(owner).toEqual({ principal: { kind: "user", id: editorId, label: "sel-editor" }, role: "editor", effectiveLevel: "manage" });
+      expect((await api("GET", `/api/v1/dashboards/${dash}`, undefined, editorTok)).status).toBe(200);
+      expect((await api("PUT", `/api/v1/dashboards/${dash}`, { baseVersion: await version(dash), dashboard: D }, editorTok)).status).toBe(200);
+    }
+  });
+
+  it("a demoted owner: view on an open dashboard, none on a restricted one; the owner's read and PUT agree", async () => {
+    const ownerTok = jwt("sel-owner", ["analytics"]);
+    expect((await api("GET", "/api/v1/session", undefined, ownerTok)).status).toBe(200);
+    const ownerId = await idOf("sel-owner");
+    const open = (await api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: D }, ownerTok)).body.id as string;
+    const restricted = (await api("POST", "/api/v1/dashboards", { sourceId: src, dashboard: D }, ownerTok)).body.id as string;
+    expect((await api("PATCH", `/api/v1/dashboards/${restricted}/access`, { mode: "restricted" }, ownerTok)).status).toBe(200);
+    // demoted at the provider: the next sign-in (the login flow writes the role at once; a bearer JWT writes at most every 10 minutes) records viewer
+    const base = `http://127.0.0.1:${svc.port}`;
+    issuer.user = { sub: "sel-owner", name: "sel-owner", preferred_username: "sel-owner", groups: ["eng"] };
+    const login = await fetch(`${base}/auth/login`, { redirect: "manual" });
+    const loginCookie = login.headers.getSetCookie().find((c) => c.startsWith("paneloom_login="))!.split(";")[0]!;
+    const authorize = await fetch(login.headers.get("location")!, { redirect: "manual" });
+    const cb = await fetch(authorize.headers.get("location")!, { redirect: "manual", headers: { cookie: loginCookie } });
+    expect(cb.status).toBe(302);
+    expect(await roleOfPerson(ownerId)).toBe("viewer");
+    const demoted = jwt("sel-owner", ["eng"]);
+    expect((await api("GET", "/api/v1/session", undefined, demoted)).status).toBe(200);
+    const ownerOf = async (dash: string) => (await api("GET", `/api/v1/dashboards/${dash}/grants`)).body.owner;
+    expect(await ownerOf(open)).toEqual({ principal: { kind: "user", id: ownerId, label: "sel-owner" }, role: "viewer", effectiveLevel: "view", limit: "role" });
+    expect(await ownerOf(restricted)).toEqual({ principal: { kind: "user", id: ownerId, label: "sel-owner" }, role: "viewer", effectiveLevel: null, limit: "role" });
+    // open: the owner reads and cannot write, as effectiveLevel says
+    expect((await api("GET", `/api/v1/dashboards/${open}`, undefined, demoted)).status).toBe(200);
+    expect((await api("PUT", `/api/v1/dashboards/${open}`, { baseVersion: await version(open), dashboard: D }, demoted)).status).toBe(403);
+    // restricted: no level, the owner gets no read and no write
+    expect((await api("GET", `/api/v1/dashboards/${restricted}`, undefined, demoted)).status).toBe(404);
+    // no level: the read is 404 and the write is 403 (the table of needs answers a write without the level as forbidden)
+    expect((await api("PUT", `/api/v1/dashboards/${restricted}`, { baseVersion: await version(restricted), dashboard: D }, demoted)).status).toBe(403);
+  });
+});
+
 describe("a source grant shows what it gives", () => {
   it("every role reaches use; no role, a revoked token and an unknown person give null; a group is its level", async () => {
     const path = `/api/v1/sources/${src}/grants`;
@@ -208,6 +317,11 @@ describe("a source grant shows what it gives", () => {
 describe("the body is closed", () => {
   it("a body that carries effectiveLevel is 400", async () => {
     const r = await api("POST", `/api/v1/dashboards/${dashR}/grants`, { principal: { kind: "group", id: "sel-x" }, level: "view", effectiveLevel: "manage" });
+    expect(r.status).toBe(400);
+  });
+
+  it("a body that carries limit is 400", async () => {
+    const r = await api("POST", `/api/v1/dashboards/${dashR}/grants`, { principal: { kind: "group", id: "sel-x" }, level: "view", limit: "role" });
     expect(r.status).toBe(400);
   });
 });
