@@ -173,7 +173,7 @@ describe("the Sources screen", () => {
     api.on("POST", S, { status: 201, body: { ...SRC, currency: "USD" } });
     const { user } = renderApp(api, { hash: "#/sources" });
     await user.click(await screen.findByRole("button", { name: "Add source" }));
-    await user.click(screen.getByRole("menuitem", { name: "Connect PostgreSQL" }));
+    await user.click(screen.getByRole("menuitem", { name: "PostgreSQL" }));
     const dialog = screen.getByRole("dialog", { name: "Connect PostgreSQL" });
     expect(within(dialog).getByText("Formatting only, nothing is converted. You can change it later.")).toBeTruthy();
     const select = within(dialog).getByLabelText("Show money values in") as HTMLSelectElement;
@@ -190,7 +190,7 @@ describe("the Sources screen", () => {
     api.on("POST", `${S}/csv`, { status: 201, body: { ...SRC, id: "s2", key: "sales", name: "Sales", type: "csv", currency: "PLN", dataset: { table: "t", rowCount: 1, columns: [] } } });
     const { user } = renderApp(api, { hash: "#/sources" });
     await user.click(await screen.findByRole("button", { name: "Add source" }));
-    await user.click(screen.getByRole("menuitem", { name: "Upload CSV" }));
+    await user.click(screen.getByRole("menuitem", { name: "CSV file" }));
     const dialog = screen.getByRole("dialog", { name: "Upload CSV" });
     await user.upload(within(dialog).getByLabelText("CSV file", { selector: "input" }), new File(["id\n1\n"], "sales.csv", { type: "text/csv" }));
     await user.selectOptions(within(dialog).getByLabelText("Show money values in"), "PLN");

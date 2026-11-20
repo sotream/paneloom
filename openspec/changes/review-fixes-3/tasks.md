@@ -16,9 +16,9 @@
 
 ## 4. Add source menu (WAITS)
 
-- [ ] 4.1 **WAITS for her menu-button-icons code pull request** (`MenuItem.leadingIcon`, `Button.trailingIcon`) and, for the chevron on a menu trigger, her answer on a `Menu` pass-through or a `Button` as the trigger
-- [ ] 4.2 **WAITS for `mysql-adapter` task 3.5** (the Type control, the MySQL form). Then: the "Add source" button with the plus before and the chevron after; the items "CSV file" (`file-text`), "PostgreSQL" (`database`), "MySQL or MariaDB" (`database`), each with its leading icon; the Connect dialog opens with the chosen type and keeps the "Type" `SegmentedControl`
-- [ ] 4.3 Update the tests that choose an item: `sources.test.tsx:96-97,102,627-631`, `currency.test.tsx:176,193`, `primary-buttons.test.tsx:21,27`, `tester-app-shell-pages.integration.test.ts:382-383,409`, `tester-dashboard-count.integration.test.ts:116`, `tester-dialogs-ui.integration.test.ts:80-90`; new tests for the icons, the order, and the dialog opening on the chosen type
+- [x] 4.1 **WAITS for her menu-button-icons code pull request** (`MenuItem.leadingIcon`, `Button.trailingIcon`) and, for the chevron on a menu trigger, her answer on a `Menu` pass-through or a `Button` as the trigger
+- [x] 4.2 **WAITS for `mysql-adapter` task 3.5** (the Type control, the MySQL form). Then: the "Add source" button with the plus before and the chevron after; the items "CSV file" (`file-text`), "PostgreSQL" (`database`), "MySQL or MariaDB" (`database`), each with its leading icon; the Connect dialog opens with the chosen type and keeps the "Type" `SegmentedControl`
+- [x] 4.3 Update the tests that choose an item: `sources.test.tsx:96-97,102,627-631`, `currency.test.tsx:176,193`, `primary-buttons.test.tsx:21,27`, `tester-app-shell-pages.integration.test.ts:382-383,409`, `tester-dashboard-count.integration.test.ts:116`, `tester-dialogs-ui.integration.test.ts:80-90`; new tests for the icons, the order, and the dialog opening on the chosen type
 
 ## 5. Ask AI panel (design-system request, hers)
 
