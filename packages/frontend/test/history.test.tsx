@@ -117,6 +117,7 @@ describe("the History section", () => {
     expect(items(panel)[0]).toContain('Set "Title 9"');
     const more = within(panel).getByRole("button", { name: "Show all (8)" });
     expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(more.firstElementChild?.tagName.toLowerCase()).toBe("svg");
     await user.click(more);
     expect(items(panel)).toHaveLength(8);
     const fewer = within(panel).getByRole("button", { name: "Show fewer" });
