@@ -27,7 +27,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 ### Requirement: Connect PostgreSQL
 
-"Connect PostgreSQL" SHALL open a form (`role="dialog"`, name "Connect PostgreSQL") built from the form components of `form-components`, with the fields "Name" (required, hint "Shown in Sources and in the chat." and, once Name is not empty, the same hint followed by " Key: <key>", where <key> is `deriveSourceKey` of `@paneloom/catalog` applied to the name and to the keys of the sources the page has loaded), "Host" and "Port" on one row (Host required, Port 96 px wide, a number field with the value `5432`), "Database" (required), "User" (required, hint "Use a read-only role. Paneloom only reads data.") and "Password" (required, a `PasswordField`: `type="password"` while masked, `autocomplete="off"`, with the button "Show password" / "Hide password"). Below them SHALL be a section "Advanced", a disclosure that is closed when the form opens, holding "Schema" (optional, hint "Defaults to public."), "SSL mode", "CA certificate" and the currency select. "SSL mode" SHALL be a select with the options "Default", "Verify full", "Encrypt without verifying" and "Disable", "Default" selected, and its hint SHALL follow the selected option: "Default" "Verify full, and Disable for localhost. Verify full checks the server's certificate and name."; "Verify full" "Encrypts and checks the server's certificate and name. Stops a man-in-the-middle."; "Encrypt without verifying" "Encrypts, but does not check who the server is. Does not stop a man-in-the-middle."; "Disable" "Sends the password and the data without encryption. Does not stop a man-in-the-middle." "CA certificate" SHALL be an optional multi-line text field (a `TextArea`, in a monospace face, 6 rows, hint "PEM format. Leave it empty to use the usual public authorities. A server with a private or self-signed certificate needs its CA certificate here. It is used for this source only.") that is shown while SSL mode is "Default" or "Verify full" and not shown for "Encrypt without verifying" and "Disable" (what was typed is kept while it is hidden and is not sent). The buttons SHALL be "Test connection" (the ghost button, left of the others), "Cancel" and "Connect". There SHALL be no "Key" field, no "Connection URL" field and no `CREATE ROLE` statement. The Connection URL stays in the API for scripts and is not in the app. "Connect" and "Test connection" SHALL NOT be disabled by missing or invalid values, only while a request is in flight. Validation SHALL follow "Validation timing" of `form-components`; an empty Name, Host, Database, User or Password shows "Enter a name for this source.", "Enter the host name or IP address of the database server.", "Enter the name of the database.", "Enter the database user." or "Enter the password of this user." on submit; a Host that holds `://`, a space, `/`, `@`, `?` or `#`, or a `:` and is not an IPv6 address shows "Enter only the host name or IP address, without postgres://, a port or a path." when it loses focus; a Port that is not an integer from 1 to 65535 shows "Enter a port number from 1 to 65535."; a CA certificate that is not empty and does not start (after white space) with `-----BEGIN CERTIFICATE-----` or is longer than 524288 characters shows "Paste the certificate in PEM format, starting with -----BEGIN CERTIFICATE-----. It must be smaller than 512 KB." when it loses focus; on submit with an invalid field no call is made and focus goes to the first invalid field. Submitting a valid form SHALL call `POST /api/v1/sources` with `{ name, type: "postgres", host, port, database, user, password }` and, only when set, `schema`, `sslmode` (`verify-full`, `no-verify` or `disable`; "Default" sends none), `caCertificate` (the text of the field, only while the field is shown and not empty) and `currency`; it SHALL send no `key` and no `url`, so the server derives the key. On `201` it SHALL close the form, add the source to the list and set focus on the new item. A failure SHALL be shown as "Messages for a failed connection" says. A `400` with an issue path `/host`, `/port`, `/database`, `/user`, `/password`, `/schema`, `/caCertificate` or `/name` SHALL be the error of that field (with the sentences above, or "Enter a schema name of up to 63 characters.", "The database name cannot contain / ? # ; : @ & = + $ or a comma." and, for the CA certificate, the sentence of the server), with focus on it and Advanced open when the field is inside it; a `429` the fixed sentence of the app; other failures the generic message. After a failure the entered values stay, except Password, which is emptied and reports nothing until the next submit. The password SHALL never be shown after submit, in a message or in the DOM outside its input.
+"Connect PostgreSQL" SHALL open a form (`role="dialog"`, name "Connect PostgreSQL") built from the form components of `form-components`, with the fields "Name" (required, hint "Shown in Sources and in the chat." and, once Name is not empty, the same hint followed by " Key: <key>", where <key> is `deriveSourceKey` of `@paneloom/catalog` applied to the name and to the keys of the sources the page has loaded), "Host" and "Port" on one row (Host required, Port 96 px wide, a number field with the value `5432`), "Database" (required), "User" (required, hint "Use a read-only role. Paneloom only reads data.") and "Password" (required, a `PasswordField`: `type="password"` while masked, `autocomplete="off"`, with the button "Show password" / "Hide password"). Below them SHALL be a section "Advanced", a disclosure that is closed when the form opens, holding "Schema" (optional, hint "Defaults to public."), "SSL mode", "CA certificate" and the currency select. "SSL mode" SHALL be a select with the options "Default", "Verify full", "Encrypt without verifying" and "Disable", "Default" selected, and its hint SHALL follow the selected option: "Default" "Verifies the server for remote hosts. No encryption for localhost."; "Verify full" "Encrypts and checks the server's certificate and name. Stops a man-in-the-middle."; "Encrypt without verifying" "Encrypts, but does not check who the server is. Does not stop a man-in-the-middle."; "Disable" "Sends the password and the data without encryption. Does not stop a man-in-the-middle." "CA certificate" SHALL be an optional multi-line text field (a `TextArea`, in a monospace face, 6 rows, hint "PEM format. Leave it empty to use the usual public authorities. A server with a private or self-signed certificate needs its CA certificate here. It is used for this source only.") that is shown while SSL mode is "Default" or "Verify full" and not shown for "Encrypt without verifying" and "Disable" (what was typed is kept while it is hidden and is not sent). The buttons SHALL be "Test connection" (the ghost button, left of the others), "Cancel" and "Connect". There SHALL be no "Key" field, no "Connection URL" field and no `CREATE ROLE` statement. The Connection URL stays in the API for scripts and is not in the app. "Connect" and "Test connection" SHALL NOT be disabled by missing or invalid values, only while a request is in flight. Validation SHALL follow "Validation timing" of `form-components`; an empty Name, Host, Database, User or Password shows "Enter a name for this source.", "Enter the host name or IP address of the database server.", "Enter the name of the database.", "Enter the database user." or "Enter the password of this user." on submit; a Host that holds `://`, a space, `/`, `@`, `?` or `#`, or a `:` and is not an IPv6 address shows "Enter only the host name or IP address, without postgres://, a port or a path." when it loses focus; a Port that is not an integer from 1 to 65535 shows "Enter a port number from 1 to 65535."; a CA certificate that is not empty and does not start (after white space) with `-----BEGIN CERTIFICATE-----` or is longer than 524288 characters shows "Paste the certificate in PEM format, starting with -----BEGIN CERTIFICATE-----. It must be smaller than 512 KB." when it loses focus; on submit with an invalid field no call is made and focus goes to the first invalid field. Submitting a valid form SHALL call `POST /api/v1/sources` with `{ name, type: "postgres", host, port, database, user, password }` and, only when set, `schema`, `sslmode` (`verify-full`, `no-verify` or `disable`; "Default" sends none), `caCertificate` (the text of the field, only while the field is shown and not empty) and `currency`; it SHALL send no `key` and no `url`, so the server derives the key. On `201` it SHALL close the form, add the source to the list and set focus on the new item. A failure SHALL be shown as "Messages for a failed connection" says. A `400` with an issue path `/host`, `/port`, `/database`, `/user`, `/password`, `/schema`, `/caCertificate` or `/name` SHALL be the error of that field (with the sentences above, or "Enter a schema name of up to 63 characters.", "The database name cannot contain / ? # ; : @ & = + $ or a comma." and, for the CA certificate, the sentence of the server), with focus on it and Advanced open when the field is inside it; a `429` the fixed sentence of the app; other failures the generic message. After a failure the entered values stay, except Password, which is emptied and reports nothing until the next submit. The password SHALL never be shown after submit, in a message or in the DOM outside its input.
 
 #### Scenario: Connect
 
@@ -228,36 +228,50 @@ When `POST /api/v1/sources` answers `422` `source_role_writable`, the Connect Po
 
 "Test connection" SHALL check Host, Port, Database, User, Password and the CA certificate with the validation policy (a missing or invalid one shows its error, sends nothing and moves focus to the first invalid field; Name is not needed), and otherwise call `POST /api/v1/sources/test` with `{ type: "postgres", host, port, database, user, password }` and, only when set, `schema`, `sslmode` and `caCertificate` (as "Connect PostgreSQL" sends them). While the call runs both buttons SHALL be disabled, "Test connection" SHALL read "Testing..." and Cancel and Escape SHALL abort the call. The result SHALL be a Notice above the buttons, titled and worded as follows. On `200` with `tables` above 0: a success Notice (`role="status"`) "Connected" with "<user> can read <n> tables. Nothing was changed in the database." (<user> is the text of the User field; "1 table"; "at least <n> tables" when `truncated`); with `tables` 0: a warning Notice "Connected, but nothing to read" with "<user> can connect, but the schema has no tables or views it can read. Check the user's rights." On a failure: an error Notice (`role="alert"`) "Couldn’t connect" with the sentence of the reason ("Messages for a failed connection"). After a failure focus SHALL go to the field the reason points at and Password SHALL be emptied; after a success focus SHALL stay on "Test connection" and Password SHALL keep its value. The Notice SHALL be removed when any field changes (the SSL mode and the CA certificate included). A test SHALL NOT add a source to the list and SHALL NOT close the form.
 
+When the answer carries `capabilities: { estimate: false }` (the query cost guard is on and the source cannot be estimated), the success Notice SHALL have a second line, its own paragraph, "The query cost guard is not available for this source." (the text is the app's). This is the only place that sentence appears: the Sources list does not show it. Without `capabilities` the Notice has no second line.
+
 #### Scenario: Success
 
 - **GIVEN** `API` answers `200 { ok: true, tables: 12 }`
 - **WHEN** Host, Database, User `paneloom_reader` and Password are filled and the user presses "Test connection"
 - **THEN** the call is `POST /api/v1/sources/test` with no `name` and no `currency`, a status Notice "Connected" says "paneloom_reader can read 12 tables. Nothing was changed in the database.", Password keeps its value, the list is unchanged and the form is open
 
+When the answer carries `capabilities: { estimate: false }` (the query cost guard is on and the source cannot be estimated), the success Notice SHALL have a second line, its own paragraph, "The query cost guard is not available for this source." (the text is the app's). This is the only place that sentence appears: the Sources list does not show it. Without `capabilities` the Notice has no second line.
+
 #### Scenario: What a test sends
 
 - **WHEN** SSL mode "Verify full" is chosen, a PEM certificate is pasted and "Test connection" is pressed
 - **THEN** the body has `sslmode: "verify-full"` and `caCertificate` and no `url`, `name`, `key` or `currency`
+
+When the answer carries `capabilities: { estimate: false }` (the query cost guard is on and the source cannot be estimated), the success Notice SHALL have a second line, its own paragraph, "The query cost guard is not available for this source." (the text is the app's). This is the only place that sentence appears: the Sources list does not show it. Without `capabilities` the Notice has no second line.
 
 #### Scenario: No tables
 
 - **GIVEN** `API` answers `200 { ok: true, tables: 0 }`
 - **THEN** the warning Notice "Connected, but nothing to read" is shown
 
+When the answer carries `capabilities: { estimate: false }` (the query cost guard is on and the source cannot be estimated), the success Notice SHALL have a second line, its own paragraph, "The query cost guard is not available for this source." (the text is the app's). This is the only place that sentence appears: the Sources list does not show it. Without `capabilities` the Notice has no second line.
+
 #### Scenario: Failure
 
 - **GIVEN** `API` answers `422` with `reason` `database_missing`
 - **THEN** the alert "Couldn’t connect" says "The server has no database with this name, or the user may not open it. Check the database name.", Password is empty and focus is on Database
+
+When the answer carries `capabilities: { estimate: false }` (the query cost guard is on and the source cannot be estimated), the success Notice SHALL have a second line, its own paragraph, "The query cost guard is not available for this source." (the text is the app's). This is the only place that sentence appears: the Sources list does not show it. Without `capabilities` the Notice has no second line.
 
 #### Scenario: Stale result
 
 - **WHEN** a Notice is shown and the user edits Host
 - **THEN** the Notice is gone
 
+When the answer carries `capabilities: { estimate: false }` (the query cost guard is on and the source cannot be estimated), the success Notice SHALL have a second line, its own paragraph, "The query cost guard is not available for this source." (the text is the app's). This is the only place that sentence appears: the Sources list does not show it. Without `capabilities` the Notice has no second line.
+
 #### Scenario: Empty form
 
 - **WHEN** the user presses "Test connection" with Name filled and the other fields empty
 - **THEN** no request is sent, Host, Database, User and Password show their errors, focus is on Host and the button was not disabled
+
+When the answer carries `capabilities: { estimate: false }` (the query cost guard is on and the source cannot be estimated), the success Notice SHALL have a second line, its own paragraph, "The query cost guard is not available for this source." (the text is the app's). This is the only place that sentence appears: the Sources list does not show it. Without `capabilities` the Notice has no second line.
 
 #### Scenario: Cancel during a test
 
@@ -265,9 +279,15 @@ When `POST /api/v1/sources` answers `422` `source_role_writable`, the Connect Po
 - **WHEN** the user presses Escape
 - **THEN** the request was aborted and the form closed with no error
 
+#### Scenario: The cost guard line
+
+- **GIVEN** the test answers `{ ok: true, tables: 3, capabilities: { estimate: false } }`
+- **WHEN** "Test connection" is pressed
+- **THEN** the status Notice "Connected" has the paragraph "u can read 3 tables. Nothing was changed in the database." and then the paragraph "The query cost guard is not available for this source."; and an answer without `capabilities` shows the first paragraph only
+
 ### Requirement: Messages for a failed connection
 
-A failed "Test connection" or "Connect" SHALL show an error Notice (`role="alert"`) with the title "Couldn’t connect" (Connect too) and a sentence chosen by the `reason` of the `422` `source_unreachable` answer, and nothing else of the answer: `host_unreachable` "The server could not be reached. Check the host and the port, and that the database accepts connections from where Paneloom runs." (followed by " From inside Docker, localhost is the container, not your computer." when Host is `localhost`, `127.0.0.1` or `::1`), `auth_failed` "The user or password was refused. Check them and try again.", `database_missing` "The server has no database with this name, or the user may not open it. Check the database name.", `schema_missing` "The schema was not found, or the user cannot read it. Check the schema under Advanced and the user's rights.", `ssl_required` "The server requires an encrypted connection. Open Advanced and set SSL mode to Verify full.", `ssl_unsupported` "The server does not support an encrypted connection. Choose SSL mode: Disable under Advanced if you trust the network.", `certificate_untrusted` when the CA certificate field is empty or not shown "The server's certificate could not be verified. If it uses a private or self-signed certificate, paste its CA certificate under Advanced. If you trust the network, choose SSL mode: Encrypt without verifying; that does not stop a man-in-the-middle.", `certificate_untrusted` when a CA certificate was sent "The server's certificate could not be verified with this CA certificate. Check that it is the one that signed the server's certificate, and that the host is the name in that certificate.", `ssl_failed` "The encrypted connection could not be set up. Check the SSL mode under Advanced and the server's certificate.", and `other`, an unknown reason or a `422` with none "The database did not accept the connection. Check the details and try again." A `429` SHALL show "Too many requests. Wait a moment and try again." and any other failure the generic message. Focus SHALL go to Host (`host_unreachable`), Password (`auth_failed`), Database (`database_missing`), Schema (`schema_missing`, with Advanced opened), the CA certificate (`certificate_untrusted`, with Advanced opened and the field shown) or SSL mode (`ssl_required`, `ssl_unsupported` and `ssl_failed`, with Advanced opened), and stay on the pressed button for `other`. No message SHALL contain a reason code, a status, the host, the port, any part of a certificate or a word of the driver.
+A failed "Test connection" or "Connect" SHALL show an error Notice (`role="alert"`) with the title "Couldn’t connect" (Connect too) and a sentence chosen by the `reason` of the `422` `source_unreachable` answer, and nothing else of the answer: `host_unreachable` "The server could not be reached. Check the host and the port, and that the database accepts connections from where Paneloom runs." (followed by " From inside Docker, localhost is the container, not your computer." when Host is `localhost`, `127.0.0.1` or `::1`), `auth_failed` "The user or password was refused. Check them and try again.", `database_missing` "The server has no database with this name, or the user may not open it. Check the database name.", `schema_missing` "The schema was not found, or the user cannot read it. Check the schema under Advanced and the user's rights.", `ssl_required` "The server requires an encrypted connection. Open Advanced and set SSL mode to Verify full.", `ssl_unsupported` "The server does not support an encrypted connection. Choose SSL mode: Disable under Advanced if you trust the network.", `certificate_untrusted` when the CA certificate field is empty or not shown "The server's certificate could not be verified. Paste its CA certificate under Advanced, or choose Encrypt without verifying if you trust the network.", `certificate_untrusted` when a CA certificate was sent "The server's certificate could not be verified with this CA certificate. Check that it is the one that signed the server's certificate, and that the host is the name in that certificate.", `ssl_failed` "The encrypted connection could not be set up. Check the SSL mode under Advanced and the server's certificate.", and `other`, an unknown reason or a `422` with none "The database did not accept the connection. Check the details and try again." A `429` SHALL show "Too many requests. Wait a moment and try again." and any other failure the generic message. Focus SHALL go to Host (`host_unreachable`), Password (`auth_failed`), Database (`database_missing`), Schema (`schema_missing`, with Advanced opened), the CA certificate (`certificate_untrusted`, with Advanced opened and the field shown) or SSL mode (`ssl_required`, `ssl_unsupported` and `ssl_failed`, with Advanced opened), and stay on the pressed button for `other`. No message SHALL contain a reason code, a status, the host, the port, any part of a certificate or a word of the driver.
 
 #### Scenario: Every reason has a sentence
 
@@ -290,7 +310,7 @@ A failed "Test connection" or "Connect" SHALL show an error Notice (`role="alert
 
 - **GIVEN** `reason` `certificate_untrusted`, Advanced closed, SSL mode "Default" and an empty CA certificate
 - **WHEN** the user presses "Test connection"
-- **THEN** the alert says "The server's certificate could not be verified. If it uses a private or self-signed certificate, paste its CA certificate under Advanced. If you trust the network, choose SSL mode: Encrypt without verifying; that does not stop a man-in-the-middle.", Advanced is open and focus is on "CA certificate"; and when a certificate was sent the alert is the sentence that names "this CA certificate"
+- **THEN** the alert says "The server's certificate could not be verified. Paste its CA certificate under Advanced, or choose Encrypt without verifying if you trust the network.", Advanced is open and focus is on "CA certificate"; and when a certificate was sent the alert is the sentence that names "this CA certificate"
 
 #### Scenario: Choosing a mode
 
@@ -330,3 +350,86 @@ A source's item on the Sources page SHALL have a secondary "Create dashboard" bu
 
 - **WHEN** a viewer opens Sources
 - **THEN** no item has "Create dashboard"
+
+### Requirement: The Connect dialog offers a database type
+
+The Connect dialog (`role="dialog"`, built from the `Dialog` of the design system and the form components) SHALL offer the type of the database as its first control, a `SegmentedControl` named "Database type" with the options "PostgreSQL" and "MySQL or MariaDB", the first selected. The dialog's title SHALL follow the choice ("Connect PostgreSQL", "Connect MySQL or MariaDB") and the choice SHALL change nothing that the person has typed. With "MySQL or MariaDB" the dialog SHALL have the same fields and buttons as with PostgreSQL (Name with the key hint, Host and Port, Database, User, Password, the collapsed "Advanced" section with SSL mode, CA certificate and Currency, "Test connection", "Cancel", "Connect"), except: the Port field holds `3306` instead of `5432` (as long as the person has not typed a port; a typed port is kept when the type changes); there is no Schema field, and the Database field's hint reads "The database Paneloom reads. Its tables are the data source."; the SSL mode, the CA certificate, the reasons and their sentences, the Notice of a test and the focus rules are the same component with the same text. The request SHALL carry `type: "mysql"` and the fields, with no `schema` key. The dialog SHALL never show the server's text, the host or the URL, and the password field SHALL be cleared after a failed submit.
+
+This requirement builds on the Connect dialog that is merged (`connect-postgres`, 2 of 2). If the designer decides on a second button instead of a control, the same content and requests SHALL hold under the title the button opens.
+
+#### Scenario: Choosing a type
+
+- **WHEN** the dialog is opened and "MySQL or MariaDB" is chosen after Name `Shop` and Host `db` were typed
+- **THEN** the title is "Connect MySQL or MariaDB", Name and Host keep their values, the Port field holds `3306`, there is no Schema field in Advanced, and the control is reachable by keyboard before Name
+
+#### Scenario: Connect
+
+- **WHEN** the person fills Name `Shop`, Host `db.example.com`, Database `shop`, User `reader`, a password and presses "Connect"
+- **THEN** `POST /api/v1/sources` was called with `{ name: "Shop", type: "mysql", host: "db.example.com", port: 3306, database: "shop", user: "reader", password: "<typed>" }`, with no `key` and no `schema`, and the dialog closes and "Shop" is in the list
+
+#### Scenario: Test connection
+
+- **WHEN** "Test connection" is pressed
+- **THEN** `POST /api/v1/sources/test` was called with `type: "mysql"` and the same fields, the Notice says "Connected" with the number of tables the account can read, or "Couldn’t connect" with the sentence of the reason, and no request stored a source
+
+#### Scenario: The same sentences
+
+- **WHEN** each of the nine reasons that PostgreSQL has comes back for a MySQL test
+- **THEN** the Notice shows the sentence of that reason as the PostgreSQL dialog does, with no driver word, no code and no status
+
+#### Scenario: An authentication plugin that is not supported
+
+- **WHEN** the server answers `422` `source_unreachable` with `reason` `auth_unsupported` and `plugin` `client_ed25519`, and again with no `plugin`
+- **THEN** the Notice (title "Couldn’t connect") reads "The server asks for the authentication plugin client_ed25519, which Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user." and, with no plugin, "The server asks for an authentication plugin that Paneloom does not support. Use caching_sha2_password (MySQL) or mysql_native_password (MariaDB) for this user.", the plugin name is set as text and never as markup, focus goes to the User field, the password field is emptied, and no host, user or database appears in the Notice
+
+#### Scenario: Every reason has a sentence
+
+- **WHEN** the list of reasons of the server (ten) is compared with the messages of the app
+- **THEN** each has a sentence and no sentence contains a code, a status or a driver word (a test keeps it so)
+
+#### Scenario: A role that can change data
+
+- **WHEN** the server answers `422` `source_role_writable`
+- **THEN** the dialog shows "This database user can change data. Use a read-only role." and nothing is added to the list
+
+#### Scenario: Secrets stay out of the DOM
+
+- **WHEN** the form was submitted with the password `pw-canary` and the host `host-canary.invalid`
+- **THEN** `document.body.innerHTML` contains neither after the submit, and the password field is empty after a failure
+
+#### Scenario: Layout
+
+- **WHEN** the dialog is shown with the MySQL choice at 480 px and at 320 px, in light and dark, with Advanced open and a long failure Notice
+- **THEN** there is no horizontal scroll, every control is reachable by keyboard in document order, and the accessibility check of the design system finds no violation
+
+### Requirement: The sources list names the type
+
+A row of the sources list SHALL show a badge with "PostgreSQL", "MySQL" or "MariaDB" (the flavor for a `mysql` source), "CSV" for a CSV source. The first-run text SHALL read "No data source yet. Connect a database or upload a CSV file to start." and the page action "Connect database" (it opens the dialog above). A warning of the source (`role_can_create`) SHALL read "This role can create tables in <database>. Use a role that can only read." for a MySQL source, as for PostgreSQL with its schema name.
+
+#### Scenario: The list
+
+- **GIVEN** `GET /api/v1/sources` answers a PostgreSQL source, a MySQL source with `flavor` `mysql`, a MySQL source with `flavor` `mariadb` and a CSV source
+- **WHEN** `#/sources` is opened
+- **THEN** the badges read "PostgreSQL", "MySQL", "MariaDB" and "CSV"
+
+#### Scenario: A warning
+
+- **GIVEN** the MariaDB source carries `warnings: [{ code: "role_can_create", schema: "shop" }]`
+- **WHEN** `#/sources` is opened
+- **THEN** its row shows "This role can create tables in shop. Use a role that can only read."
+
+#### Scenario: First run
+
+- **GIVEN** `GET /api/v1/sources` answers `{ "sources": [] }`
+- **WHEN** `#/sources` is opened
+- **THEN** the first-run text and the actions "Connect database" and "Upload CSV" are shown (an admin) and the first sentence names no database product
+
+### Requirement: The list says when the cost guard is not available for a source
+
+A row of the sources list SHALL NOT show a note about the query cost guard, whatever `capabilities` its source has. The sentence "The query cost guard is not available for this source." SHALL appear only in Connect, as its own line of the Test connection success Notice (see "Test connection"). A row keeps the role warning, if any, as "A source card" says.
+
+#### Scenario: No note on the card
+
+- **GIVEN** `GET /api/v1/sources` answers a source with `capabilities: { estimate: false }`
+- **WHEN** `#/sources` is opened
+- **THEN** its card shows no Notice and the page has no text "The query cost guard is not available for this source."
