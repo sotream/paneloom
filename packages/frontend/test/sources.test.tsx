@@ -100,20 +100,46 @@ describe("sources list", () => {
   });
 
 
-  it("an admin with a source has Add source: a menu with Upload CSV and Connect PostgreSQL, which open the forms", async () => {
+  it("an admin with a source has Add source: a menu of CSV file, PostgreSQL and MySQL or MariaDB, which open the forms", async () => {
     const { user } = renderApp(setup([SRC]), { hash: "#/sources" });
     const add = await screen.findByRole("button", { name: "Add source" });
     expect(add.className).toContain("pl-button--secondary");
     expect(add.closest(".pl-page-header")).not.toBeNull();
     await user.click(add);
-    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Upload CSV", "Connect PostgreSQL"]);
-    await user.click(screen.getByRole("menuitem", { name: "Upload CSV" }));
+    expect(screen.getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["CSV file", "PostgreSQL", "MySQL or MariaDB"]);
+    await user.click(screen.getByRole("menuitem", { name: "CSV file" }));
     expect(await screen.findByRole("dialog", { name: "Upload CSV" })).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await user.click(screen.getByRole("button", { name: "Add source" }));
-    await user.click(screen.getByRole("menuitem", { name: "Connect PostgreSQL" }));
+    await user.click(screen.getByRole("menuitem", { name: "PostgreSQL" }));
     expect(await screen.findByRole("dialog", { name: "Connect PostgreSQL" })).toBeTruthy();
+  });
+
+  it("each menu item has its icon before the label: file-text for CSV, database for both databases", async () => {
+    const { user } = renderApp(setup([SRC]), { hash: "#/sources" });
+    await user.click(await screen.findByRole("button", { name: "Add source" }));
+    const icons = screen.getAllByRole("menuitem").map((i) => i.querySelector(".pl-menu-item__lead svg")?.getAttribute("class") ?? "");
+    expect(icons.map((c) => c.match(/lucide-[a-z-]+/)?.[0])).toEqual(["lucide-file-text", "lucide-database", "lucide-database"]);
+    // the icon is before the label in the row
+    const item = screen.getByRole("menuitem", { name: "MySQL or MariaDB" });
+    expect(item.firstElementChild?.classList.contains("pl-menu-item__lead")).toBe(true);
+    // the trigger keeps the plus before and the chevron after its label
+    const add = screen.getByRole("button", { name: "Add source" });
+    expect(add.firstElementChild?.getAttribute("class")).toContain("lucide-plus");
+    expect(add.lastElementChild?.getAttribute("class")).toContain("lucide-chevron-down");
+  });
+
+  it.each([
+    ["MySQL or MariaDB", "Connect MySQL or MariaDB", "MySQL or MariaDB", "3306"],
+    ["PostgreSQL", "Connect PostgreSQL", "PostgreSQL", "5432"],
+  ])("the menu item %s opens the dialog %s with the Type control on %s and port %s", async (item, title, chosen, port) => {
+    const { user } = renderApp(setup([SRC]), { hash: "#/sources" });
+    await user.click(await screen.findByRole("button", { name: "Add source" }));
+    await user.click(screen.getByRole("menuitem", { name: item }));
+    const dialog = await screen.findByRole("dialog", { name: title });
+    expect(within(dialog).getByRole("radio", { name: chosen }).getAttribute("aria-checked")).toBe("true");
+    expect((within(dialog).getByLabelText("Port") as HTMLInputElement).value).toBe(port);
   });
 
   it("an editor has no Add source", async () => {
@@ -745,9 +771,11 @@ const fileInput = (root: HTMLElement | Document = document) => within(root as HT
 /** Opens a form: from the empty page's button, or from the Add source menu when there is a source. */
 async function openForm(user: ReturnType<typeof renderApp>["user"], name: "Upload CSV" | "Connect PostgreSQL") {
   const empty = name === "Upload CSV" ? "Upload CSV file" : "Connect database";
+  // the menu item of the form: "CSV file" or "PostgreSQL"
+  const item = name === "Upload CSV" ? "CSV file" : "PostgreSQL";
   const first = await screen.findByRole("button", { name: new RegExp(`^(${empty}|Add source)$`) });
   await user.click(first);
-  if (first.textContent === "Add source") await user.click(screen.getByRole("menuitem", { name }));
+  if (first.textContent === "Add source") await user.click(screen.getByRole("menuitem", { name: item }));
 }
 
 async function openUpload(api: ReturnType<typeof fakeApi>, file: File | null = csv()) {
