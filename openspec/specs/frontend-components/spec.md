@@ -478,23 +478,31 @@ The table view of a `LineChart` ("Show as table") SHALL be the same table as a `
 
 ### Requirement: A widget too expensive to run
 
-A widget whose run fails with the backend code `query_too_expensive` (`422`) SHALL show the code `E_QUERY_TOO_EXPENSIVE` and a sentence built from the answer's `reason`, `estimated` and `limit` with the app's own number formatting, with the same words as the server's message: "This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter." for `rows`, "This query is expected to be very heavy for the data source (estimated cost about 1.2 million; the limit is 1 million). Narrow the period or add a filter." for `cost`. When `reason`, `estimated` or `limit` is missing or not a number, the sentence SHALL be "This query is too heavy to run. Narrow the period or add a filter." The widget SHALL be in its existing error state with the Retry button, which sends the same run again; nothing is retried by itself, and the sentence does not name a variable, a table or the plan. Raw server text SHALL NOT be shown. The table `Widget error codes` of `docs/ui.md` has the row.
+A widget whose run fails with the backend code `query_too_expensive` (`422`) SHALL show the code `E_QUERY_TOO_EXPENSIVE` and a sentence built from the answer's `reason`, `estimated` and `limit` with the app's own number formatting, with the same words as the server's message: "This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter." for `rows`, "This query is expected to be very heavy for the data source. Narrow the period or add a filter." for `cost`, with no number (a person cannot act on a cost figure; `rows` keeps its numbers). When `reason`, `estimated` or `limit` is missing or not a number, the sentence SHALL be "This query is too heavy to run. Narrow the period or add a filter." The widget SHALL be in its existing error state, and its footer action SHALL be "Edit widget" (a `secondary` Button) instead of Retry, which opens the inspector on its Edit tab; a person who cannot edit (a viewer) SHALL see the text only, with no button and no footer. Retry is not offered for this refusal (the same run would be refused again); nothing is retried by itself, and the sentence does not name a variable, a table or the plan. Raw server text SHALL NOT be shown. The table `Widget error codes` of `docs/ui.md` has the row.
 
 #### Scenario: Rows
 
 - **WHEN** the run fails with `422` `query_too_expensive`, `reason` `rows`, `estimated` 12000000, `limit` 5000000
-- **THEN** the widget shows `E_QUERY_TOO_EXPENSIVE` and "This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter.", and a Retry button
+- **THEN** the widget shows `E_QUERY_TOO_EXPENSIVE` and "This query is expected to sort or group about 12 million rows. The limit is 5 million. Narrow the period or add a filter.", and an "Edit widget" button and no Retry
 
 #### Scenario: Cost
 
 - **WHEN** the run fails with `reason` `cost`, `estimated` 1200000, `limit` 1000000
-- **THEN** the sentence is "This query is expected to be very heavy for the data source (estimated cost about 1.2 million; the limit is 1 million). Narrow the period or add a filter."
+- **THEN** the sentence is "This query is expected to be very heavy for the data source. Narrow the period or add a filter." and contains no digit
 
-#### Scenario: Retry and a filter
+#### Scenario: Edit widget and a viewer
+
+- **GIVEN** the refused widget
+- **WHEN** an editor presses "Edit widget"
+- **THEN** the inspector opens on the Edit tab and no run is sent
+- **WHEN** the person is a viewer
+- **THEN** the widget shows the text and no button
+
+#### Scenario: A filter
 
 - **GIVEN** the refused widget on a dashboard with a date-range filter
-- **WHEN** Retry is pressed with no change, and then the range is narrowed
-- **THEN** the first sends the same run again and shows the error again if the answer is the same, the second runs the widget with the range and shows its rows when the answer is `200`
+- **WHEN** the range is narrowed
+- **THEN** the widget runs with the range and shows its rows when the answer is `200`
 
 #### Scenario: Incomplete answer
 
