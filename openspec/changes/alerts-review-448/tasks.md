@@ -16,9 +16,9 @@ Spec first; the code follows in its own pull requests, one commit per task. Grou
 
 ## 3. Line chart tooltip (item 19)
 
-- [ ] 3.1 `LineChart.tsx`: the points on the lines at the active index (`circle r="5"`, `stroke` `surface-default`, `stroke-width` 2, `fill` the series colour, drawn after the series groups); class `pl-lc__point`. Test: hover the 9th point of a 2-series story, two `circle.pl-lc__point` at the 9th point's x
-- [ ] 3.2 `LineChart.tsx` and `line-chart.css`: the card placed by `transform: translate(…)` and the crosshair line drawn at x 0 and moved by `transform: translateX(…)`; the transition over `motion-duration-fast` / `motion-ease-standard` while open, none on the first frame and none for the card on a change of `side` (`data-flip`); the first appearance a fade over `motion-duration-base` / `motion-ease-enter`; under `prefers-reduced-motion: reduce` no transform transition and the fade over `motion-duration-fast` (design decision 12)
-- [ ] 3.3 Leaving: a 100 ms timer on `pointerleave`, cancelled by `pointermove`, then the fade out over `motion-duration-fast` / `motion-ease-exit` and `active` cleared at its end (at once where nothing animates). `Escape` and blur start the fade at once. Tests with fake timers: still shown at 50 ms, fading at 100 ms, cancelled by a move at 50 ms
+- [x] 3.1 `LineChart.tsx`: the points on the lines at the active index (`circle r="5"`, `stroke` `surface-default`, `stroke-width` 2, `fill` the series colour, drawn after the series groups); class `pl-lc__point`. Test: hover the 9th point of a 2-series story, two `circle.pl-lc__point` at the 9th point's x
+- [x] 3.2 `LineChart.tsx` and `line-chart.css`: the card placed by `transform: translate(…)` and the crosshair line drawn at x 0 and moved by `transform: translateX(…)`; the transition over `motion-duration-fast` / `motion-ease-standard` while open, none on the first frame and none for the card on a change of `side` (`data-flip`); the first appearance a fade over `motion-duration-base` / `motion-ease-enter`; under `prefers-reduced-motion: reduce` no transform transition and the fade over `motion-duration-fast` (design decision 12)
+- [x] 3.3 Leaving: a 100 ms timer on `pointerleave`, cancelled by `pointermove`, then the fade out over `motion-duration-fast` / `motion-ease-exit` and `active` cleared at its end (at once where nothing animates). `Escape` and blur start the fade at once. Tests with fake timers: still shown at 50 ms, fading at 100 ms, cancelled by a move at 50 ms
 
 ## 4. Forms and dialogs (items 15–16, 17)
 
