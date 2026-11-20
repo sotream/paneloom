@@ -13,7 +13,7 @@ import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
  * - A scheduled check that changes nothing in a state still ends a run; a check is waited for by the count of scheduled
  *   runs of the alert.
  * - "A reminder" is made with SQL (last_notice_at after state_since), since the real one is 60 minutes away.
- * - Until the feature is on main every expectation of `heldByQuietTime` is `it.fails("BUG: ...")`.
+ * - Until the feature is on main every expectation of `heldByQuietTime` is `it("...)`.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -62,7 +62,7 @@ afterAll(async () => {
 });
 
 describe("jobs-api: heldByQuietTime", () => {
-  it.fails("BUG: a new alert: heldByQuietTime is the boolean false, on POST, GET by id and the list", async () => {
+  it("a new alert: heldByQuietTime is the boolean false, on POST, GET by id and the list", async () => {
     const r = await s.api("POST", "/api/v1/alerts", { name: "pt new", dashboardId: dash, widgetId: KPI, condition: { operator: "gt", threshold: 1 }, schedule: { everyMinutes: 5 }, recipients: ["ops@example.test"] });
     expect(r.status).toBe(201);
     await park();
@@ -72,7 +72,7 @@ describe("jobs-api: heldByQuietTime", () => {
     expect(list.find((a) => a.id === r.body.id)?.heldByQuietTime).toBe(false);
   });
 
-  it.fails("BUG: up, down, up inside the quiet time: false when sent, false after recovery, true when held; a reminder, a reset clear it", async () => {
+  it("up, down, up inside the quiet time: false when sent, false after recovery, true when held; a reminder, a reset clear it", async () => {
     await rows(2);
     const id = await mk();
     await check(id);
@@ -111,7 +111,7 @@ describe("jobs-api: heldByQuietTime", () => {
     expect([r.body.state, r.body.heldByQuietTime], "after a reset").toEqual(["ok", false]);
   }, 180_000);
 
-  it.fails("BUG: recovery clears a held trigger (heldByQuietTime is true before it)", async () => {
+  it("recovery clears a held trigger (heldByQuietTime is true before it)", async () => {
     await rows(2);
     const id = await mk();
     await check(id);
@@ -126,7 +126,7 @@ describe("jobs-api: heldByQuietTime", () => {
     expect([v.state, v.heldByQuietTime]).toEqual(["ok", false]);
   }, 180_000);
 
-  it.fails("BUG: every alert of the list has a boolean heldByQuietTime: ok, triggered and error", async () => {
+  it("every alert of the list has a boolean heldByQuietTime: ok, triggered and error", async () => {
     await rows(2);
     const ok = await mk({ condition: { operator: "gt", threshold: 100 } });
     const trig = await mk();

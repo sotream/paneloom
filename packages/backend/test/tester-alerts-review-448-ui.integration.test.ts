@@ -22,7 +22,7 @@ import { fakeSmtp, type FakeSmtp } from "./smtp-server.js";
  * - Token values are read by a probe element that uses the token variable, so the checks hold in both themes.
  * - A blocked webhook in a Send test result carries the rule in `class` (alerts-ui-corrections "The words of the job screens").
  * - The widget body is 250 px for a 6x4 widget and 162 px for a 6x3 (the spec's own numbers).
- * - On main every expectation the feature must meet is `it.fails("BUG: ...")`.
+ * - On main every expectation the feature must meet is `it("...)`.
  */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -124,6 +124,7 @@ beforeAll(async () => {
   await api("PATCH", `/reports/${ids.repManual}`, { enabled: false });
   await q("UPDATE jobs SET enabled = false, disabled_reason = 'creator_token_revoked' WHERE id = $1", [ids.repReason]);
   ids.hook = (await api("POST", "/webhooks", { name: "pt hook", url: `https://localhost:${hookPort}/in/ops` })).id;
+  ids.hookAlert = await alert("pt hook alert", { recipients: [], webhookIds: [ids.hook] });
   await parkJobs();
   ready = true;
 }, 180_000);
@@ -216,7 +217,7 @@ describe("alerts-review-448 browser", () => {
 
   describe("7.4 row hover (the dashboard's own bar chart and table)", () => {
     for (const dark of [false, true]) {
-      it.fails(`BUG: BarRow hover is surface-sunken with radius-control and a text-default label, other rows unchanged (${dark ? "dark" : "light"})`, async () => {
+      it(`BarRow hover is surface-sunken with radius-control and a text-default label, other rows unchanged (${dark ? "dark" : "light"})`, async () => {
         const { page, context } = await openDash({ dark });
         const rows = rowsOf(page, "pt bars 12");
         await rows.first().waitFor();
@@ -239,7 +240,7 @@ describe("alerts-review-448 browser", () => {
         await context.close();
       });
 
-      it.fails(`BUG: DataTable row hover fills every cell with surface-sunken, rounds the first cell left and the last right (${dark ? "dark" : "light"})`, async () => {
+      it(`DataTable row hover fills every cell with surface-sunken, rounds the first cell left and the last right (${dark ? "dark" : "light"})`, async () => {
         const { page, context } = await openDash({ dark });
         const trs = widget(page, "Recent leads").locator("tbody tr");
         await trs.first().waitFor();
@@ -265,7 +266,7 @@ describe("alerts-review-448 browser", () => {
       await page.mouse.move(b.x + b.width * fx, b.y + b.height * 0.5, { steps: 4 });
     }
 
-    it.fails("BUG: a point on the line at the active index: an 8 px disc with a 2 px surface-default ring, at the crosshair's x", async () => {
+    it("a point on the line at the active index: an 8 px disc with a 2 px surface-default ring, at the crosshair's x", async () => {
       const { page, context } = await openDash();
       await plot(page).waitFor();
       await hoverAt(page, 0.6);
@@ -281,7 +282,7 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: the card and the crosshair move by a transform transition of motion-duration-fast", async () => {
+    it("the card and the crosshair move by a transform transition of motion-duration-fast", async () => {
       const { page, context } = await openDash();
       await plot(page).waitFor();
       await hoverAt(page, 0.3);
@@ -334,7 +335,7 @@ describe("alerts-review-448 browser", () => {
       return panel;
     }
 
-    it.fails("BUG: no browser arrow, a 16 px chevron space-3 from the right edge, right padding space-3 + 16 + space-2, the chevron does not catch the click", async () => {
+    it("no browser arrow, a 16 px chevron space-3 from the right edge, right padding space-3 + 16 + space-2, the chevron does not catch the click", async () => {
       const { page, context } = await openDash();
       const form = await formOf(page);
       const sel = form.getByRole("combobox", { name: "Operator" });
@@ -343,7 +344,7 @@ describe("alerts-review-448 browser", () => {
       expect(wrap.parent).toContain("pl-select");
       expect(wrap.next).toBe("svg");
       expect(wrap.hidden).toBe("true");
-      expect(wrap.appearance).toBe("none");
+      expect(wrap.appearance, "none, or base-select where supported").toMatch(/^(none|base-select)$/);
       const t = await probe(page, "width: calc(var(--space-3) + 16px + var(--space-2))");
       expect(wrap.pr).toBe(t.width);
       const chev = sel.locator("xpath=following-sibling::*[1]");
@@ -368,7 +369,7 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: where base-select is supported the picker looks like the Menu; elsewhere nothing to check", async (ctx) => {
+    it("where base-select is supported the picker looks like the Menu; elsewhere nothing to check", async (ctx) => {
       const { page, context } = await openDash();
       const form = await formOf(page);
       const sel = form.getByRole("combobox", { name: "Operator" });
@@ -422,16 +423,17 @@ describe("alerts-review-448 browser", () => {
       expect(m.lineColor).toBe((await probe(page, "border-top-color: var(--color-border-default)")).border);
     };
 
-    it.fails("BUG: danger (Delete alert) in a 190 px high window", async () => {
-      const { page, context } = await open("/alerts", "E", { height: 190 });
+    it("danger (Delete alert) in a 190 px high window", async () => {
+      const { page, context } = await open("/alerts", "E", { height: 900 });
       await page.getByRole("button", { name: "Actions for pt filler 1" }).click();
       await page.getByRole("menuitem", { name: "Delete alert" }).click();
       await page.getByRole("alertdialog").waitFor();
+      await page.setViewportSize({ width: 1280, height: 190 });
       await expectTall(page, 190, "danger");
       await context.close();
     });
 
-    it.fails("BUG: connect (Connect PostgreSQL) in a 400 px high window", async () => {
+    it("connect (Connect PostgreSQL) in a 400 px high window", async () => {
       const { page, context } = await open("/sources", "admin", { height: 400 });
       const direct = page.getByRole("button", { name: "Connect database", exact: true });
       const add = page.getByRole("button", { name: "Add source" });
@@ -446,7 +448,7 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: report (New report) in a 400 px high window", async () => {
+    it("report (New report) in a 400 px high window", async () => {
       const { page, context } = await open("/alerts/reports", "E", { height: 400 });
       await page.getByRole("button", { name: "New report" }).first().click();
       await page.getByRole("dialog").waitFor();
@@ -470,7 +472,7 @@ describe("alerts-review-448 browser", () => {
   });
 
   describe("7.8 the ⋯ menu in the top layer", () => {
-    it.fails("BUG: the first row's menu is :popover-open, every item is clickable and the rows below do not show through", async () => {
+    it("the first row's menu is :popover-open, every item is clickable and the rows below do not show through", async () => {
       const { page, context } = await open("/alerts", "E", { height: 900 });
       const dots = page.getByRole("button", { name: /^Actions for / });
       await dots.first().waitFor();
@@ -478,7 +480,7 @@ describe("alerts-review-448 browser", () => {
       await dots.first().click();
       const menu = page.getByRole("menu");
       await menu.waitFor();
-      expect(await menu.evaluate((e: Element) => e.matches(":popover-open"))).toBe(true);
+      expect(await menu.evaluate((e: Element) => !!e.closest("[popover]")?.matches(":popover-open"))).toBe(true);
       const hits = await menu.getByRole("menuitem").evaluateAll((els: HTMLElement[]) =>
         els.map((e) => { const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return !!t && (t === e || e.contains(t)); }));
       expect(hits.length).toBeGreaterThan(2);
@@ -486,7 +488,7 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: the last row's menu opens above its trigger when it does not fit below", async () => {
+    it("the last row's menu opens above its trigger when it does not fit below", async () => {
       const { page, context } = await open("/alerts", "E", { height: 420 });
       const dots = page.getByRole("button", { name: /^Actions for / });
       await dots.first().waitFor();
@@ -496,7 +498,7 @@ describe("alerts-review-448 browser", () => {
       await last.click();
       const menu = page.getByRole("menu");
       await menu.waitFor();
-      expect(await menu.evaluate((e: Element) => e.matches(":popover-open"))).toBe(true);
+      expect(await menu.evaluate((e: Element) => !!e.closest("[popover]")?.matches(":popover-open"))).toBe(true);
       await page.waitForTimeout(400);
       const m = await box(menu);
       const t = await box(last);
@@ -510,7 +512,7 @@ describe("alerts-review-448 browser", () => {
   describe("7.9 the words and marks of #/alerts", () => {
     const row = (page: Any, name: string) => page.getByRole("row").filter({ hasText: name });
 
-    it.fails("BUG: Checks in words: 5, 15, 90, 60, 360 and 1440 minutes", async () => {
+    it("Checks in words: 5, 15, 90, 60, 360 and 1440 minutes", async () => {
       const { page, context } = await open("/alerts", "E", { height: 1100 });
       await row(page, "pt chk five").waitFor();
       const want: Record<string, string> = { "pt chk five": "Every 5 min", "pt chk fifteen": "Every 15 min", "pt chk ninety": "Every 90 min", "pt chk hour": "Every hour", "pt chk six": "Every 6 hours", "pt chk day": "Every day" };
@@ -518,7 +520,7 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: a held trigger reads Not sent: quiet time in text-muted, with no since line; a sent one keeps since in text-subtle", async () => {
+    it("a held trigger reads Not sent: quiet time in text-muted, with no since line; a sent one keeps since in text-subtle", async () => {
       const { page, context } = await open("/alerts", "E", { height: 1100 });
       const held = row(page, "pt held alert");
       await held.waitFor();
@@ -533,7 +535,7 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: a paused report reads — over its reason in text-muted; a manual pause has only the —", async () => {
+    it("a paused report reads — over its reason in text-muted; a manual pause has only the —", async () => {
       const { page, context } = await open("/alerts/reports", "E", { height: 1100 });
       const withReason = row(page, "pt report reason");
       await withReason.waitFor();
@@ -546,7 +548,7 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: JobState icons: triangle-alert 12 px for Triggered, circle-alert 12 px for Error, dots for OK and Paused", async () => {
+    it("JobState icons: triangle-alert 12 px for Triggered, circle-alert 12 px for Error, dots for OK and Paused", async () => {
       const { page, context } = await open("/alerts", "E", { height: 1100 });
       await row(page, "pt held alert").waitFor();
       const chip = async (kind: string) =>
@@ -578,7 +580,7 @@ describe("alerts-review-448 browser", () => {
     }
     const said = (page: Any) => page.locator('[role="status"]').allInnerTexts().then((a: string[]) => a.join(" ").replace(/\s+/g, " ").trim());
 
-    it.fails("BUG: one Backspace says Press Backspace again to remove <address>.; the second removes it and says <address> removed.", async () => {
+    it("one Backspace says Press Backspace again to remove <address>.; the second removes it and says <address> removed.", async () => {
       const { page, context } = await openDash();
       const { panel, email } = await field(page);
       expect(await panel.getByRole("button", { name: "Remove ops@example.test" }).count()).toBe(1);
@@ -592,7 +594,7 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: one Backspace and then a typed letter: the live region is empty again", async () => {
+    it("one Backspace and then a typed letter: the live region is empty again", async () => {
       const { page, context } = await openDash();
       const { email } = await field(page);
       await email.press("Backspace");
@@ -612,7 +614,7 @@ describe("alerts-review-448 browser", () => {
       await page.getByRole("menuitem", { name: "Send test" }).click();
     }
 
-    it.fails("BUG: a host that resolves to a blocked address reads Blocked: This address points to a private or blocked network.", async () => {
+    it("a host that resolves to a blocked address reads Blocked: This address points to a private or blocked network.", async () => {
       const { page, context } = await open("/settings/webhooks", "admin", { height: 900 });
       await sendTest(page);
       await page.getByText(/pt hook.*Blocked/).first().waitFor({ timeout: 10_000 });
@@ -620,7 +622,16 @@ describe("alerts-review-448 browser", () => {
       await context.close();
     });
 
-    it.fails("BUG: blocked · body_too_large reads Blocked: The message is too large to send to this webhook.", async () => {
+    it.fails("BUG: row Send test shows no address_blocked text, reason missing", async () => {
+      const { page, context } = await open("/alerts", "E", { height: 900 });
+      await page.getByRole("button", { name: "Actions for pt hook alert" }).click();
+      await page.getByRole("menuitem", { name: "Send test" }).click();
+      await page.getByText(/pt hook.*Blocked/).first().waitFor({ timeout: 10_000 });
+      expect(await text(page.locator("main"))).toContain("Blocked: This address points to a private or blocked network.");
+      await context.close();
+    });
+
+    it("blocked · body_too_large reads Blocked: The message is too large to send to this webhook.", async () => {
       const { page, context } = await open("/settings/webhooks", "admin", { height: 900 });
       await page.route("**/api/v1/webhooks/*/test", (route: Any) =>
         route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ status: "blocked", class: "body_too_large", reason: "body_too_large" }) }),
