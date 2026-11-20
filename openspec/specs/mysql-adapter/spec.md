@@ -49,8 +49,13 @@ The connection SHALL be established with a connect timeout of 10 seconds; failur
 
 #### Scenario: Unknown database
 
-- **WHEN** `connect` is called with a URL whose database does not exist
+- **WHEN** `connect` is called with a URL whose database does not exist, by an account that may see any name (the server's administrator)
 - **THEN** it rejects with `connection_failed` and `details.reason` `database_missing`
+
+#### Scenario: Unknown database, an account without rights
+
+- **WHEN** `connect` is called with a URL whose database does not exist, by an account with no privilege on that name
+- **THEN** it rejects with `connection_failed` and `details.reason` `auth_failed` (error 1044), on MySQL 8.4 and MariaDB 10.11 and 11.8
 
 #### Scenario: Nothing listens
 
@@ -77,7 +82,7 @@ A `DataError` that `connect` rejects with because the connection could not be ma
 | --- | --- |
 | Node codes `ENOTFOUND`, `EAI_AGAIN`, `ECONNREFUSED`, `EHOSTUNREACH`, `ENETUNREACH`, `ETIMEDOUT`, `ECONNRESET`, and the driver's own connect timeout | `host_unreachable` |
 | `ER_ACCESS_DENIED_ERROR` (1045), `ER_DBACCESS_DENIED_ERROR` (1044), `ER_HOST_NOT_PRIVILEGED` (1130), `ER_ACCESS_DENIED_NO_PASSWORD_ERROR` (1698) | `auth_failed` |
-| `ER_BAD_DB_ERROR` (1049) | `database_missing` |
+| `ER_BAD_DB_ERROR` (1049), when the account may see the name | `database_missing` |
 | The database not visible after connecting | `schema_missing` |
 | `ER_SECURE_TRANSPORT_REQUIRED` (3159) | `ssl_required` |
 | `HANDSHAKE_NO_SSL_SUPPORT` (the server does not announce TLS) | `ssl_unsupported` |
@@ -86,12 +91,14 @@ A `DataError` that `connect` rejects with because the connection could not be ma
 | `ER_PLUGIN_IS_NOT_LOADED` (1524), `ER_NOT_SUPPORTED_AUTH_MODE` (1251), and the driver's `AUTH_SWITCH_PLUGIN_ERROR` (its text: "Server requests authentication using unknown plugin <name>") | `auth_unsupported` |
 | `ER_CON_COUNT_ERROR` (1040), `ER_USER_LIMIT_REACHED` (1226), `ER_HOST_IS_BLOCKED` (1129), anything not listed | `other` |
 
+A database that does not exist is `database_missing` (1049) only for an account that can see the name. An account without a privilege on that name gets error 1044 (`ER_DBACCESS_DENIED_ERROR`) from MySQL and MariaDB, which maps to `auth_failed`: the server does not say whether such a database exists, and the adapter does not either.
+
 For `auth_unsupported` the error SHALL also carry `details.plugin`, the name of the authentication plugin, when the driver's text names one: read from `unknown plugin <name>` and from `Plugin '<name>' is not loaded` and kept only if it matches `^[A-Za-z][A-Za-z0-9_]{0,63}$` (otherwise there is no `plugin`; error 1251 names none). Nothing else of the driver's text SHALL be kept. `connectionReasons` of `@paneloom/data` SHALL be extended with `auth_unsupported`, and the PostgreSQL adapter SHALL NOT produce it.
 
 #### Scenario: Each reason against real servers
 
 - **GIVEN** each CI server, an account `r`, a database `d`
-- **WHEN** `connect` is called with a wrong password, a database that does not exist, port 1 on `127.0.0.1`, the host `nonexistent.invalid`, TLS requested against a server with TLS off, a self-signed certificate under `verify-full`, and (MySQL only) plaintext against a server with `require_secure_transport=ON`
+- **WHEN** `connect` is called with a wrong password, a database that does not exist (by the administrator's account, which may see the name), port 1 on `127.0.0.1`, the host `nonexistent.invalid`, TLS requested against a server with TLS off, a self-signed certificate under `verify-full`, and (MySQL only) plaintext against a server with `require_secure_transport=ON`
 - **THEN** the reasons are `auth_failed`, `database_missing`, `host_unreachable`, `host_unreachable`, `ssl_unsupported`, `certificate_untrusted` and `ssl_required`
 
 #### Scenario: Synthetic errors

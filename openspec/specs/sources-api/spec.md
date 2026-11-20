@@ -649,7 +649,7 @@ The server SHALL connect through the `mysql` adapter, introspect once to prove t
 
 #### Scenario: Unreachable, with the reason
 
-- **WHEN** the password is wrong, the database does not exist, the port is closed, the host is `nonexistent.invalid`, TLS is requested from a server with TLS off, and the certificate is self-signed under `verify-full`
+- **WHEN** the password is wrong, the database does not exist (for an account that may see the name; one without a privilege on it is `auth_failed`), the port is closed, the host is `nonexistent.invalid`, TLS is requested from a server with TLS off, and the certificate is self-signed under `verify-full`
 - **THEN** each response is `422` `source_unreachable` with `reason` `auth_failed`, `database_missing`, `host_unreachable`, `host_unreachable`, `ssl_unsupported` and `certificate_untrusted`, and no response or log line contains the password, the user, the host or the URL
 
 #### Scenario: An authentication plugin that is not supported
@@ -679,7 +679,7 @@ The server SHALL connect through the `mysql` adapter, introspect once to prove t
 
 #### Scenario: The reasons of a test
 
-- **WHEN** the route is called for a wrong password, a missing database, a closed port, an unknown host, TLS against a server with TLS off, a self-signed certificate, `require_secure_transport` (MySQL) and an account with an unsupported plugin
+- **WHEN** the route is called for a wrong password, a missing database (for an account that may see the name; one without a privilege on it is `auth_failed`), a closed port, an unknown host, TLS against a server with TLS off, a self-signed certificate, `require_secure_transport` (MySQL) and an account with an unsupported plugin
 - **THEN** the `422` bodies carry `auth_failed`, `database_missing`, `host_unreachable`, `host_unreachable`, `ssl_unsupported`, `certificate_untrusted`, `ssl_required` and `auth_unsupported` with its `plugin`, and `OpenAPI` lists the ten values and the optional `plugin`
 
 #### Scenario: A test
