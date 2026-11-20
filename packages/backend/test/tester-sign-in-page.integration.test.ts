@@ -79,7 +79,8 @@ const HOOK = (gate: boolean) => {
   const si = window.setInterval.bind(window);
   window.setInterval = ((...a: Any[]) => {
     const id = (si as Any)(...a);
-    w.__ints.add(id);
+    // the app's 60 s poll of the Alerts counts (nav-count-badge) is not a sign-in leftover
+    if (a[1] !== 60_000) w.__ints.add(id);
     return id;
   }) as Any;
   const ci = window.clearInterval.bind(window);
