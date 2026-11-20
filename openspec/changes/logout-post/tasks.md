@@ -2,7 +2,7 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 1. Spec
 
-- [ ] 1.1 This change: proposal, design, tasks and deltas, approved by the owner
+- [x] 1.1 This change: proposal, design, tasks and deltas, approved by the owner
 
 ## 2. Backend
 
@@ -50,22 +50,22 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 5. Tests by the tester (black-box, from these specs)
 
-- [ ] 5.1 HTTP, in a new file `tester-logout-post.integration.test.ts` against the fake issuer: every scenario of `oidc-login` "Sign-out is POST only" except the browser one.
+- [x] 5.1 HTTP, in a new file `tester-logout-post.integration.test.ts` against the fake issuer: every scenario of `oidc-login` "Sign-out is POST only" except the browser one.
   - The proper POST, with no `Origin` and with `Origin: <PUBLIC_URL>`: `302`, `Location: /`, and the exact cleared cookie, then `401`.
   - `GET` and `HEAD`, with and without the header: `404` (for `GET` the body `{"error":"not_found"}`), no `Set-Cookie`, and the session still `200`.
   - A POST with no header, an empty one, another session's value, a value changed by one character, and a foreign `Origin`: `403` `csrf`, no `Set-Cookie`, and the session still `200` after all of them.
   - A POST with no cookie and with an altered cookie: `403`, no `Set-Cookie`.
   - The role `none` session signing out with the `csrf` of its `no_access` answer; a bearer JWT with no role, with no `csrf`.
   - Token mode: `404` for `GET` and `POST`.
-- [ ] 5.2 Browser, cross-site (`A11Y_BROWSER` set, so the suite does not skip). Sign a browser in to the app, then serve an attacker page from a second origin. Use another port on `127.0.0.1`, where the browser sends the `Lax` cookie, and `localhost` versus `127.0.0.1`, where it does not. From that page:
+- [x] 5.2 Browser, cross-site (`A11Y_BROWSER` set, so the suite does not skip). Sign a browser in to the app, then serve an attacker page from a second origin. Use another port on `127.0.0.1`, where the browser sends the `Lax` cookie, and `localhost` versus `127.0.0.1`, where it does not. From that page:
   - an `<img>` of `/auth/logout`;
   - a top-level navigation to it;
   - an auto-submitted POST form, empty and with a field `x-paneloom-csrf`;
   - a `fetch` POST with `credentials: "include"`, with and without the header.
 
   After each, the app in the same browser is still signed in and `GET /api/v1/session` is `200`.
-- [ ] 5.3 Browser, the app. The account menu's Sign out with a cookie session sends exactly one request to `/auth/logout`. It is a `POST` with `x-paneloom-csrf`, the app ends on the sign-in screen, and a reload stays signed out. The No access "Sign out" (the role `button`, secondary, `l`) does the same. Token mode's Sign out makes no request to `/auth/logout`.
-- [ ] 5.4 Tester lines that change (left to the tester): in `tester-sign-in-page.integration.test.ts`, "the screen: 'No access', ... a secondary 'Sign out' that goes to /auth/logout ...". It waits for any request to `/auth/logout` and should require the `POST` with the header.
+- [x] 5.3 Browser, the app. The account menu's Sign out with a cookie session sends exactly one request to `/auth/logout`. It is a `POST` with `x-paneloom-csrf`, the app ends on the sign-in screen, and a reload stays signed out. The No access "Sign out" (the role `button`, secondary, `l`) does the same. Token mode's Sign out makes no request to `/auth/logout`.
+- [x] 5.4 Tester lines that change (left to the tester): in `tester-sign-in-page.integration.test.ts`, "the screen: 'No access', ... a secondary 'Sign out' that goes to /auth/logout ...". It waits for any request to `/auth/logout` and should require the `POST` with the header.
 
 ## 6. Checks
 
