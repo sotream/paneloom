@@ -454,6 +454,9 @@ describe("the app-shell pages in the browser", () => {
       await emain.getByText("No sources yet", { exact: true }).waitFor();
       expect(await text(emain)).toContain("Ask an admin to connect a database or upload a CSV file.");
       expect(await emain.getByRole("button").count()).toBe(0);
+      // designer-review-5: the database tile and no animated P for a person who is not an admin
+      expect(await emain.locator("#paneloom-p").count()).toBe(0);
+      expect(await emain.locator("svg[class*=lucide-database]").count()).toBe(1);
       await ed.context.close();
     });
 
