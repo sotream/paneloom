@@ -87,10 +87,7 @@ async function open(opts: { dark?: boolean; width?: number } = {}) {
 }
 async function connect(page: Any, item: "PostgreSQL" | "MySQL or MariaDB" = "PostgreSQL") {
   await page.getByRole("button", { name: "Add source" }).click();
-  // the menu has no MySQL item yet (review-fixes-3 4.2 waits for menu-button-icons, see the BUG test), so MySQL is reached
-  // through the Type control of the dialog the PostgreSQL item opens
-  await page.getByRole("menuitem", { name: "PostgreSQL" }).click();
-  if (item === "MySQL or MariaDB") await page.getByRole("radio", { name: item }).click();
+  await page.getByRole("menuitem", { name: item, exact: true }).click();
   await page.getByRole("dialog", { name: `Connect ${item}` }).waitFor();
   await page.waitForTimeout(450); // the open animation
   // the title follows the type, so the dialog is found by role only (there is one)
@@ -133,12 +130,11 @@ describe("the Connect dialog offers a database type", () => {
     await context.close();
   });
 
-  // review-fixes-3 source-screens: "It SHALL open a menu of three items in this order ... "CSV file", "PostgreSQL" and "MySQL or MariaDB"."
-  it.fails("BUG: the Add source menu has the item MySQL or MariaDB, which opens the Connect form with that type", async () => {
+  it("Opened from the menu: MySQL or MariaDB opens the Connect form with the control on that type", async () => {
     const { page, context } = await open();
-    await page.getByRole("button", { name: "Add source" }).click();
-    await page.getByRole("menuitem", { name: "MySQL or MariaDB" }).click({ timeout: 3000 });
-    await page.getByRole("dialog", { name: "Connect MySQL or MariaDB" }).waitFor({ timeout: 3000 });
+    const m = await connect(page, "MySQL or MariaDB");
+    expect(await type(m).getByRole("radio", { name: "MySQL or MariaDB" }).getAttribute("aria-checked")).toBe("true");
+    expect(await m.getByRole("textbox", { name: "Port" }).inputValue()).toBe("3306");
     await context.close();
   });
 

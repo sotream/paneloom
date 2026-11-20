@@ -448,7 +448,7 @@ describe("alerts-review-448 browser", () => {
       if (await direct.count()) await direct.first().click();
       else {
         await add.click();
-        await page.getByRole("menuitem", { name: "Connect PostgreSQL" }).click();
+        await page.getByRole("menuitem", { name: "PostgreSQL", exact: true }).click();
       }
       await page.getByRole("dialog", { name: "Connect PostgreSQL" }).waitFor();
       await expectTall(page, 400, "connect");
