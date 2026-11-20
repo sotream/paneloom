@@ -40,15 +40,15 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 4. Tests by the tester (black-box, from these specs)
 
-- [ ] 4.1 Peek:
+- [x] 4.1 Peek:
   - Hovering, then focusing, a summary row gives that widget a 2 px `border-strong` border and no wash; leaving removes it.
   - A selected widget keeps its `text-default` border.
   - After a chat change the wash plays once (in, held 1200 ms, out).
-- [ ] 4.2 The three empty pages: heading, line, the tile's icon, no button and no animated P for a non-admin on Sources; the admin's pages are unchanged.
-- [ ] 4.3 The account control is 28 px, "Added" is `text-muted`, and an "ago" time reads by "Relative time" on the cards, the header, History and the version dialog.
-- [ ] 4.4 Tester lines that change (left to the tester): `packages/backend/test/tester-app-shell-pages.integration.test.ts:443-457` (the editor's Sources page now has the tile; check that it has no `#paneloom-p` if the file pins it), and any browser test that waits for `.pl-shell__wash` on a row hover.
+- [x] 4.2 The three empty pages: heading, line, the tile's icon, no button and no animated P for a non-admin on Sources; the admin's pages are unchanged.
+- [x] 4.3 The account control is 28 px, "Added" is `text-muted`, and an "ago" time reads by "Relative time" on the cards, the header, History and the version dialog.
+- [x] 4.4 Tester lines that change (left to the tester): `packages/backend/test/tester-app-shell-pages.integration.test.ts:443-457` (the editor's Sources page now has the tile; check that it has no `#paneloom-p` if the file pins it), and any browser test that waits for `.pl-shell__wash` on a row hover.
 
 ## 5. Closing
 
-- [ ] 5.1 `pnpm check`, `pnpm build`, the a11y and layout checks, and the tester's browser suites with `A11Y_BROWSER`, in light and dark at 1440, 1024, 640 and 320 px. No orphan `cli.js serve` is left.
-- [ ] 5.2 `CHANGELOG.md`. Once merged, remove the worktree and the branch.
+- [x] 5.1 `pnpm check`, `pnpm build`, the a11y and layout checks, and the tester's browser suites with `A11Y_BROWSER`, in light and dark at 1440, 1024, 640 and 320 px. No orphan `cli.js serve` is left.
+- [x] 5.2 `CHANGELOG.md`. Once merged, remove the worktree and the branch.
