@@ -197,7 +197,7 @@ describe("narrow screens", () => {
   it("the menu button toggles the links, and the account menu is inside", async () => {
     const real = window.matchMedia;
     window.matchMedia = ((q: string) => ({
-      matches: q.includes("max-width: 639px"),
+      matches: q.includes("max-width: 684px"),
       media: q,
       addEventListener: () => {},
       removeEventListener: () => {},

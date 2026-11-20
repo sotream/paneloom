@@ -216,7 +216,8 @@ function Shell({ hash, bounce, me, withToken, onSignOut, onNavigate }: { hash: s
   useEffect(() => {
     if (route.name !== "new") setCreating(false);
   }, [route.name]);
-  const narrow = useMedia("(max-width: 639px)");
+  // the bar with its links, New dashboard and the account needs 685 px with the Alerts count (the count badge is 16 px and space-2 after the label); narrower, it collapses
+  const narrow = useMedia("(max-width: 684px)");
   const [open, setOpen] = useState(false);
   const [clicks, setClicks] = useState(0);
   useEffect(() => setOpen(false), [hash]);
