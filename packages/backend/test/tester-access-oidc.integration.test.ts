@@ -121,15 +121,18 @@ describe("a very large group claim", () => {
     const r = await signIn({ sub: "pt-nogroups", name: "No Groups" });
     expect(r.callback.status).toBe(302);
     expect(r.session.status).toBe(403);
-    expect(r.session.body).toEqual({ error: "no_access" });
+    // docs/api.md: the answer names the person (the public label, cut at "@") and nothing else about the actor
+    expect(r.session.body).toEqual({ error: "no_access", actor: { label: "No Groups" } });
   });
 
   it("the role none still answers 403 no_access, groups or not", async () => {
     const r = await signIn({ sub: "pt-none", name: "No Role", groups: ["finance", "ops"] });
     expect(r.session.status).toBe(403);
-    expect(r.session.body).toEqual({ error: "no_access" });
+    expect(r.session.body).toEqual({ error: "no_access", actor: { label: "No Role" } });
     const bearer = await s!.api("GET", "/api/v1/dashboards", undefined, { token: issuer.token({ sub: "pt-none-b", groups: ["finance"] }) });
-    expect([bearer.status, bearer.body]).toEqual([403, { error: "no_access" }]);
+    expect(bearer.status).toBe(403);
+    expect(bearer.body).toEqual({ error: "no_access", actor: { label: expect.any(String) } });
+    expect(bearer.body.actor.label).not.toContain("@");
   });
 });
 
