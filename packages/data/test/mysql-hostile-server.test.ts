@@ -40,7 +40,7 @@ beforeAll(async () => {
     let stage: "hello" | "commands" | "afterRequest" = "hello";
     sock.write(handshake());
     sock.on("data", (d) => {
-      buf = Buffer.concat([buf, d]);
+      buf = Buffer.concat([buf, Buffer.from(d)]);
       for (;;) {
         if (buf.length < 4) return;
         const len = buf[0]! | (buf[1]! << 8) | (buf[2]! << 16);
