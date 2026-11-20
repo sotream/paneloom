@@ -39,10 +39,13 @@ describe("grid placement", () => {
     const a = renderCanvas(api);
     expect(section("Leads per month").style.gridColumn).toBe("span 5");
     expect(section("Leads").style.gridColumn).toBe("span 2");
+    // "Leads per month" is 4 rows high: 4 × 72 + 3 × 16 at 6 columns too
+    expect(section("Leads per month").style.minHeight).toBe("calc(var(--layout-row-unit) * 4 + var(--layout-gutter) * 3)");
     a.unmount();
     viewport(400);
     renderCanvas(api);
     for (const r of screen.getAllByRole("region")) expect(r.style.gridColumn).toBe("span 1");
+    expect(section("Leads per month").style.minHeight).toBe("calc(var(--layout-row-unit) * 4 + var(--layout-gutter) * 3)");
     const heads = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(heads).toEqual(["Leads", "Leads per month", "Leads by stage", "Recent leads"]);
   });
