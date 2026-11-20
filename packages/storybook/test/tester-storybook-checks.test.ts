@@ -1,0 +1,462 @@
+import { createServer, type Server } from "node:http";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { extname, join, normalize, resolve } from "node:path";
+import { chromium, type Browser, type BrowserContext, type Page } from "playwright-core";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+/*
+ * Black-box Storybook browser checks, written by the tester from the specs and read off the rendered stories:
+ * - alerts-review-448 7.4: BarRow and DataTable row hover (bar-chart "BarRow", data-table "DataTable"), light and dark.
+ * - alerts-review-448 7.5: line chart points and the tooltip motion scenarios (line-chart "Tooltip and crosshair").
+ * - canvas-row-height 3.3 and alerts-review-448 7.4: the Storybook Frame 6x4 is 336 px high.
+ * - alerts-review-448 8.1: evidence only (screenshots and contrast numbers of the Other row on hover), no assertion.
+ * Tokens are read as computed values in the page, through a probe element inside the story's themed wrapper. Needs
+ * `storybook-static/` and a Chromium (A11Y_BROWSER); skipped without them.
+ *
+ * Assumed: the stories linechart--in-shell, barchart--rows, barchart--folded and datatable--sizes are the fixtures; the
+ * plot is the one `[role=group][tabindex=0]`; the card, crosshair and points are found by data-testid
+ * (chart-tooltip, chart-crosshair) and by the circle of radius 5; opacity/transform motion is read from the Web
+ * Animations API (element.getAnimations()), whatever CSS made it.
+ */
+
+const root = resolve(import.meta.dirname, "../storybook-static");
+const hasBrowser = Boolean(process.env["A11Y_BROWSER"]) || existsSync(chromium.executablePath());
+const built = existsSync(join(root, "index.json")) && hasBrowser;
+const SHOTS = "/private/tmp/claude-501/-Users-andrii-prisniak-projects-paneloom/b4e9988a-4662-4a78-8ed5-10d202a25680/scratchpad/shots";
+const THEMES = ["light", "dark"] as const;
+type Theme = (typeof THEMES)[number];
+
+let server: Server;
+let origin = "";
+let browser: Browser;
+const TYPES: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff" };
+
+beforeAll(async () => {
+  if (!built) return;
+  server = createServer((req, res) => {
+    const path = normalize(decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname)).replace(/^([/\\])+/, "");
+    const file = resolve(root, path === "" ? "index.html" : path);
+    if (!file.startsWith(root) || !existsSync(file) || !statSync(file).isFile()) return void res.writeHead(404).end();
+    res.writeHead(200, { "content-type": TYPES[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+  });
+  await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+  const a = server.address();
+  origin = `http://127.0.0.1:${typeof a === "object" && a ? a.port : 0}`;
+  browser = await chromium.launch({ headless: true, ...(process.env["A11Y_BROWSER"] && { executablePath: process.env["A11Y_BROWSER"] }) });
+}, 60_000);
+afterAll(async () => {
+  await browser?.close();
+  server?.close();
+});
+
+async function open(id: string, theme: Theme = "light", reduced = false): Promise<Page> {
+  const context: BrowserContext = await browser.newContext({ reducedMotion: reduced ? "reduce" : "no-preference", serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: theme });
+  await context.route("**/*", (route) => (route.request().url().startsWith(origin) || /^(data|blob):/.test(route.request().url()) ? route.continue() : route.abort()));
+  const page = await context.newPage();
+  await page.goto(`${origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:${theme}`, { waitUntil: "load" });
+  await page.waitForSelector("#storybook-root > *", { timeout: 15_000 });
+  await page.evaluate(() => document.fonts.ready);
+  await page.addStyleTag({ content: "*{caret-color:transparent!important}" });
+  return page;
+}
+const close = (p: Page) => p.context().close();
+
+/** Resolve tokens to computed values: a probe element inside the story's themed wrapper reads the variables. */
+async function tokens(p: Page, wanted: { color?: string[]; len?: string[]; ms?: string[]; ease?: string[] }) {
+  return p.evaluate((w) => {
+    const host = document.querySelector("[data-theme]") ?? document.documentElement;
+    const probe = document.createElement("div");
+    host.appendChild(probe);
+    const out: Record<string, string> = {};
+    for (const n of w.color ?? []) { probe.style.color = `var(--${n})`; out[n] = getComputedStyle(probe).color; }
+    for (const n of w.len ?? []) { probe.style.width = `var(--${n})`; out[n] = getComputedStyle(probe).width; }
+    for (const n of w.ms ?? []) { probe.style.transitionDuration = `var(--${n})`; out[n] = getComputedStyle(probe).transitionDuration; }
+    for (const n of w.ease ?? []) { probe.style.transitionTimingFunction = `var(--${n})`; out[n] = getComputedStyle(probe).transitionTimingFunction; }
+    probe.remove();
+    return out;
+  }, wanted);
+}
+const toMs = (s: string) => (s.endsWith("ms") ? parseFloat(s) : parseFloat(s) * 1000);
+const T = {
+  color: ["color-surface-sunken", "color-surface-default", "color-text-default", "color-text-muted", "color-text-subtle", "data-series-1", "data-series-context"],
+  len: ["radius-control", "layout-row-unit", "layout-gutter"],
+  ms: ["motion-duration-hover", "motion-duration-fast", "motion-duration-base"],
+  ease: ["motion-ease-standard", "motion-ease-enter", "motion-ease-exit"],
+};
+const TRANSPARENT = /^rgba\(0, 0, 0, 0\)$|^transparent$/;
+
+describe.skipIf(!built)("Storybook checks", () => {
+  it("the tokens resolve to values (sanity)", async () => {
+    const p = await open("barchart--rows");
+    const t = await tokens(p, T);
+    for (const n of [...T.color, ...T.len, ...T.ms, ...T.ease]) expect(t[n], n).toBeTruthy();
+    expect(t["color-surface-sunken"]).not.toBe(t["color-surface-default"]);
+    await close(p);
+  });
+
+  // ---- canvas-row-height 3.3 / alerts-review-448 7.4: Frame 6x4 is 336 px
+  describe("Frame 6x4", () => {
+    for (const id of ["linechart--in-shell", "barchart--folded", "datatable--sizes"])
+      it(`${id}: the 6x4 frame is 336 px high, the tokens' h x row unit + (h - 1) x gutter`, async () => {
+        const p = await open(id);
+        const t = await tokens(p, { len: ["layout-row-unit", "layout-gutter"] });
+        expect(parseFloat(t["layout-row-unit"]!) * 4 + parseFloat(t["layout-gutter"]!) * 3).toBe(336);
+        const heights = await p.evaluate(() => [...document.querySelectorAll("section.pl-shell")].map((s) => ({ title: s.getAttribute("aria-label"), frame: s.parentElement!.getBoundingClientRect().height, cols: s.parentElement!.getBoundingClientRect().width })));
+        expect(heights.length).toBeGreaterThan(0);
+        const unit = parseFloat(t["layout-row-unit"]!);
+        const six = heights.filter((h) => Math.abs(h.cols - unit * 1.5 * 6) < 1 || Math.abs(h.cols - unit * 1.5 * 4) < 1);
+        const fourHigh = heights.filter((h) => h.frame === 336);
+        expect(fourHigh.length, JSON.stringify(heights)).toBeGreaterThan(0);
+        expect(six.length).toBeGreaterThan(0);
+        await close(p);
+      });
+  });
+
+  // ---- 7.4: row hover
+  for (const theme of THEMES) {
+    it(`BarRow hover: the whole row is surface-sunken with radius-control, the label text-default, other rows unchanged (${theme})`, async () => {
+      const p = await open("barchart--rows", theme);
+      const t = await tokens(p, T);
+      const rows = p.locator("li.pl-bar-row, li[data-kind]");
+      expect(await rows.count()).toBe(4);
+      const snap = () => rows.evaluateAll((els) => els.map((e) => { const l = e.querySelector("[class*=label]") as HTMLElement; return { bg: getComputedStyle(e).backgroundColor, radius: getComputedStyle(e).borderTopLeftRadius + "|" + getComputedStyle(e).borderBottomRightRadius, label: getComputedStyle(l).color }; }));
+      const before = await snap();
+      for (const b of before) expect(b.bg).toMatch(TRANSPARENT);
+      expect(before[0]!.label, "default label").toBe(t["color-text-muted"]);
+      expect(before[2]!.label, "other label").toBe(t["color-text-subtle"]);
+      for (const i of [0, 2, 3]) {
+        await rows.nth(i).hover();
+        await p.waitForTimeout(400);
+        const now = await snap();
+        expect(now[i]!.bg, `row ${i} fill`).toBe(t["color-surface-sunken"]);
+        expect(now[i]!.radius, `row ${i} radius`).toBe(`${t["radius-control"]}|${t["radius-control"]}`);
+        expect(now[i]!.label, `row ${i} label`).toBe(t["color-text-default"]);
+        for (const j of [0, 1, 2, 3].filter((k) => k !== i)) expect(now[j], `row ${j} while ${i} hovered`).toEqual(before[j]);
+      }
+      await close(p);
+    });
+
+    it(`BarRow hover changes the fill and label colour over motion-duration-hover with motion-ease-standard (${theme})`, async () => {
+      const p = await open("barchart--rows", theme);
+      const t = await tokens(p, T);
+      const li = p.locator("li[data-kind]").nth(1);
+      const tr = await li.evaluate((e) => { const l = e.querySelector("[class*=label]") as HTMLElement; const list = (v: string) => v.split(/,\s*(?![^(]*\))/) as string[]; const f = (el: Element) => { const s = getComputedStyle(el); return list(s.transitionProperty).map((prop, i) => ({ prop, d: list(s.transitionDuration)[i % list(s.transitionDuration).length]!, e: list(s.transitionTimingFunction)[i % list(s.transitionTimingFunction).length]! })); }; return { row: f(e), label: f(l) }; });
+      const has = (list: { prop: string; d: string; e: string }[], prop: string) => list.find((x) => x.prop === prop || x.prop === "all");
+      for (const [list, prop] of [[tr.row, "background-color"], [tr.label, "color"]] as const) {
+        const x = has(list, prop);
+        expect(x, prop).toBeTruthy();
+        expect(toMs(x!.d), prop).toBe(toMs(t["motion-duration-hover"]!));
+        expect(x!.e, prop).toBe(t["motion-ease-standard"]);
+      }
+      await close(p);
+    });
+
+    it(`DataTable hover: every cell of the row is surface-sunken, first cell left radius-control, last cell right; other rows no fill (${theme})`, async () => {
+      const p = await open("datatable--sizes", theme);
+      const t = await tokens(p, T);
+      const body = p.locator("table:visible").first().locator("tbody tr");
+      const n = await body.count();
+      expect(n).toBeGreaterThanOrEqual(3);
+      const snap = () => body.evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c, i, a) => { const s = getComputedStyle(c); return { bg: s.backgroundColor, tl: s.borderTopLeftRadius, bl: s.borderBottomLeftRadius, tr: s.borderTopRightRadius, br: s.borderBottomRightRadius, first: i === 0, last: i === a.length - 1 }; })));
+      const before = await snap();
+      for (const row of before) for (const c of row) expect(c.bg, "no sunken fill before hover").not.toBe(t["color-surface-sunken"]);
+      await body.nth(1).hover();
+      await p.waitForTimeout(400);
+      const now = await snap();
+      const r = t["radius-control"]!;
+      for (const c of now[1]!) {
+        expect(c.bg).toBe(t["color-surface-sunken"]);
+        if (c.first) { expect(c.tl).toBe(r); expect(c.bl).toBe(r); }
+        if (c.last) { expect(c.tr).toBe(r); expect(c.br).toBe(r); }
+        if (!c.first) { expect(c.tl).toBe("0px"); expect(c.bl).toBe("0px"); }
+        if (!c.last) { expect(c.tr).toBe("0px"); expect(c.br).toBe("0px"); }
+      }
+      for (const i of [0, 2]) for (const [k, c] of now[i]!.entries()) expect(c.bg, `row ${i} cell ${k} keeps its fill`).toBe(before[i]![k]!.bg);
+      // the header row is not touched by a body-row hover
+      const thead = await p.locator("table:visible").first().locator("thead th").evaluateAll((ths) => ths.map((e) => getComputedStyle(e).backgroundColor));
+      for (const bg of thead) expect(bg, "header has no fill").not.toBe(t["color-surface-sunken"]);
+      await close(p);
+    });
+
+    it(`DataTable row fill changes over motion-duration-hover with motion-ease-standard (${theme})`, async () => {
+      const p = await open("datatable--sizes", theme);
+      const t = await tokens(p, T);
+      const x = await p.locator("table:visible").first().locator("tbody tr").nth(1).locator("td").first().evaluate((e) => { const list = (v: string) => v.split(/,\s*(?![^(]*\))/) as string[]; const s = getComputedStyle(e); return list(s.transitionProperty).map((prop, i) => ({ prop, d: list(s.transitionDuration)[i % list(s.transitionDuration).length]!, e: list(s.transitionTimingFunction)[i % list(s.transitionTimingFunction).length]! })).find((y) => y.prop === "background-color" || y.prop === "all"); });
+      expect(x).toBeTruthy();
+      expect(toMs(x!.d)).toBe(toMs(t["motion-duration-hover"]!));
+      expect(x!.e).toBe(t["motion-ease-standard"]);
+      await close(p);
+    });
+  }
+
+  // ---- 7.5: line chart
+  const plotOf = (p: Page) => p.locator('[role="group"][tabindex="0"]');
+  /** x (px from the plot's left) of the points of the first line, read from the drawn polyline plus the partial segment. */
+  const pointXs = (p: Page) => p.evaluate(() => {
+    const poly = document.querySelector("polyline.pl-lc__line, .pl-lc__series polyline")!;
+    const xs = poly.getAttribute("points")!.trim().split(/\s+/).map((s) => parseFloat(s.split(",")[0]!));
+    const partial = document.querySelector(".pl-lc__line--partial");
+    if (partial) xs.push(parseFloat(partial.getAttribute("x2")!));
+    return xs;
+  });
+  const moveTo = async (p: Page, x: number, y = 100) => { const bb = (await plotOf(p).boundingBox())!; await p.mouse.move(bb.x + x, bb.y + y, { steps: 2 }); };
+  /** Opacity/transform animations on the card and the crosshair right now. */
+  const anims = (p: Page) => p.evaluate(() => {
+    const pick = (el: Element | null) => (el?.getAnimations() ?? []).map((a) => { const e = a.effect as KeyframeEffect; const t = e.getTiming(); const props = new Set<string>([...(("transitionProperty" in a ? [(a as CSSTransition).transitionProperty] : []) as string[]), ...e.getKeyframes().flatMap((k) => Object.keys(k).filter((x) => !["offset", "easing", "composite", "computedOffset"].includes(x)))]); const kf = e.getKeyframes()[0]?.easing as string | undefined; return { props: [...props], duration: t.duration, easing: t.easing !== "linear" ? (t.easing as string) : kf ?? "linear" }; });
+    const card = document.querySelector('[data-testid="chart-tooltip"]')?.parentElement ?? null;
+    return { card: pick(card), cross: [...pick(document.querySelector('[data-testid="chart-crosshair"]')), ...pick(document.querySelector('[data-testid="chart-crosshair"]')?.parentElement ?? null)], point: pick(document.querySelector("circle.pl-lc__point, .pl-lc__hover circle")) };
+  });
+  const has = (list: { props: string[]; duration?: string | number | CSSNumericValue | undefined; easing?: string }[], prop: string) => list.filter((a) => a.props.some((x) => x === prop || x === "all"));
+  const state = (p: Page) => p.evaluate(() => {
+    const tip = document.querySelector('[data-testid="chart-tooltip"]') as HTMLElement | null;
+    const card = tip?.parentElement ?? null;
+    const cross = document.querySelector('[data-testid="chart-crosshair"]') as SVGElement | null;
+    const circle = document.querySelector(".pl-lc__hover circle") as SVGCircleElement | null;
+    const plot = document.querySelector('[role="group"][tabindex="0"]')!.getBoundingClientRect();
+    return {
+      tip: tip?.textContent ?? null,
+      cardRect: card ? card.getBoundingClientRect().toJSON() : null,
+      cardOpacity: card ? parseFloat(getComputedStyle(card).opacity) : null,
+      crossX: cross ? cross.getBoundingClientRect().x : null,
+      crossOpacity: cross ? parseFloat(getComputedStyle(cross).opacity) : null,
+      cx: circle ? circle.getBoundingClientRect().x + circle.getBoundingClientRect().width / 2 : null,
+      plot: plot.toJSON(),
+    };
+  });
+
+  for (const theme of THEMES)
+    it(`points: an 8 px disc in the series colour with a 2 px surface-default ring above the lines, a 1 px text-subtle crosshair (${theme})`, async () => {
+      const p = await open("linechart--in-shell", theme);
+      const t = await tokens(p, T);
+      const xs = await pointXs(p);
+      await moveTo(p, xs[8]!);
+      await p.waitForTimeout(500);
+      const r = await p.evaluate(() => {
+        const c = document.querySelector('circle[r="5"]') as SVGCircleElement;
+        const line = document.querySelector("polyline.pl-lc__line, .pl-lc__series polyline")!;
+        const cross = document.querySelector('[data-testid="chart-crosshair"]') as SVGElement;
+        const cs = getComputedStyle(c);
+        const tmp = document.createElement("div");
+        return { r: c.getAttribute("r"), fill: cs.fill, stroke: cs.stroke, sw: cs.strokeWidth, above: Boolean(line.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING), count: document.querySelectorAll('circle[r="5"]').length, cross: { stroke: getComputedStyle(cross).stroke, sw: getComputedStyle(cross).strokeWidth }, tmp: tmp.nodeName };
+      });
+      expect(r.count, "one series, one point").toBe(1);
+      expect(r.r).toBe("5");
+      expect(r.sw).toBe("2px");
+      expect(r.stroke).toBe(t["color-surface-default"]);
+      expect(r.fill).toBe(t["data-series-1"]);
+      expect(r.above, "drawn above the lines").toBe(true);
+      expect(r.cross.sw).toBe("1px");
+      expect(r.cross.stroke).toBe(t["color-text-subtle"]);
+      const s = await state(p);
+      expect(Math.abs(s.cx! - s.crossX!), "point on the crosshair").toBeLessThan(1.5);
+      await close(p);
+    });
+
+  it("the card is 8 px from the crosshair on the right, inside the plot, not over the point", async () => {
+    const p = await open("linechart--in-shell");
+    const xs = await pointXs(p);
+    await moveTo(p, xs[3]!);
+    await p.waitForTimeout(500);
+    const s = await state(p);
+    expect(s.cardRect!.x - (s.crossX! + 0.5)).toBeGreaterThanOrEqual(7);
+    expect(s.cardRect!.x - s.crossX!).toBeLessThan(9.5);
+    expect(s.cardRect!.x + s.cardRect!.width).toBeLessThanOrEqual(s.plot.x + s.plot.width + 1);
+    await close(p);
+  });
+
+  it("first appearance: the card and the crosshair fade in over motion-duration-base with motion-ease-enter, no movement", async () => {
+    const p = await open("linechart--in-shell");
+    const t = await tokens(p, T);
+    const xs = await pointXs(p);
+    expect((await state(p)).tip).toBeNull();
+    await moveTo(p, xs[3]!);
+    const a = await anims(p);
+    for (const [name, list] of [["card", a.card], ["crosshair", a.cross]] as const) {
+      const fades = has(list, "opacity");
+      expect(fades.length, `${name} fades in`).toBeGreaterThan(0);
+      expect(toMs(String(fades[0]!.duration) + "ms"), name).toBe(toMs(t["motion-duration-base"]!));
+      expect(fades[0]!.easing, name).toBe(t["motion-ease-enter"]);
+      expect(has(list, "transform"), `${name} does not move on first appearance`).toEqual([]);
+    }
+    await close(p);
+  });
+
+  it("the card travels: values change at once, card and crosshair get a transform transition of motion-duration-fast and motion-ease-standard, points jump", async () => {
+    const p = await open("linechart--in-shell");
+    const t = await tokens(p, T);
+    const xs = await pointXs(p);
+    await moveTo(p, xs[3]!);
+    await p.waitForTimeout(600);
+    const before = await state(p);
+    await moveTo(p, xs[4]!);
+    const a = await anims(p);
+    const s = await state(p);
+    expect(s.tip).toContain("Week of 9 Feb");
+    expect(s.tip).not.toBe(before.tip);
+    for (const [name, list] of [["card", a.card], ["crosshair", a.cross]] as const) {
+      const tf = has(list, "transform");
+      expect(tf.length, `${name} transitions transform`).toBeGreaterThan(0);
+      expect(toMs(String(tf[0]!.duration) + "ms"), name).toBe(toMs(t["motion-duration-fast"]!));
+      expect(tf[0]!.easing, name).toBe(t["motion-ease-standard"]);
+    }
+    expect(a.point, "the points are drawn at the new point at once").toEqual([]);
+    expect(Math.abs(s.cx! - (s.plot.x + xs[4]!)), "disc at the 5th point").toBeLessThan(1.5);
+    await close(p);
+  });
+
+  it("the card flips: on the left at once with no transform transition, the crosshair still moves", async () => {
+    const p = await open("linechart--in-shell");
+    const xs = await pointXs(p);
+    await moveTo(p, xs[3]!);
+    await p.waitForTimeout(600);
+    await moveTo(p, xs[10]! - 2);
+    const a = await anims(p);
+    const s = await state(p);
+    expect(s.cardRect!.x + s.cardRect!.width, "right edge of the card 8 px left of the crosshair").toBeLessThanOrEqual(s.cx! - 7);
+    expect(s.cardRect!.x).toBeGreaterThanOrEqual(s.plot.x - 1);
+    expect(has(a.card, "transform"), "no transition for the card").toEqual([]);
+    expect(has(a.cross, "transform").length, "crosshair moves").toBeGreaterThan(0);
+    await close(p);
+  });
+
+  /** Records, per animation frame from the moment `event` fires on the plot, the card's opacity and its opacity animations. */
+  const record = (p: Page, event: string) => p.evaluate((ev) => {
+    const w = window as unknown as { __rec: { t: number; op: number | null; cross: number | null; circles: number; fades: { duration: unknown; easing: string }[] }[] };
+    w.__rec = [];
+    const plot = document.querySelector('[role="group"][tabindex="0"]')!;
+    const start = (t0: number) => {
+      const tick = () => {
+        const t = performance.now() - t0;
+        const card = document.querySelector('[data-testid="chart-tooltip"]')?.parentElement ?? null;
+        const cross = document.querySelector('[data-testid="chart-crosshair"]');
+        const fades = (card?.getAnimations() ?? []).filter((a) => { const e = a.effect as KeyframeEffect; return ("transitionProperty" in a && (a as CSSTransition).transitionProperty === "opacity") || e.getKeyframes().some((k) => "opacity" in k); }).map((a) => { const e = a.effect as KeyframeEffect; const te = e.getTiming().easing as string; return { duration: e.getTiming().duration, easing: te !== "linear" ? te : (e.getKeyframes()[0]?.easing as string) ?? "linear" }; });
+        w.__rec.push({ t, op: card ? parseFloat(getComputedStyle(card).opacity) : null, cross: cross ? parseFloat(getComputedStyle(cross).opacity) : null, circles: document.querySelectorAll(".pl-lc__hover circle").length, fades });
+        if (t < 700) requestAnimationFrame(tick);
+      };
+      tick();
+    };
+    plot.addEventListener(ev, () => start(performance.now()), { once: true, capture: true });
+  }, event);
+  const rec = (p: Page) => p.evaluate(() => (window as unknown as { __rec: { t: number; op: number | null; cross: number | null; circles: number; fades: { duration: unknown; easing: string }[] }[] }).__rec);
+
+  for (const reduced of [false, true])
+    it(`leaving the plot: shown at 50 ms, fade out from 100 ms over motion-duration-fast with motion-ease-exit (${reduced ? "reduced motion" : "motion"})`, async () => {
+      const p = await open("linechart--in-shell", "light", reduced);
+      const t = await tokens(p, T);
+      const xs = await pointXs(p);
+      await moveTo(p, xs[3]!);
+      await p.waitForTimeout(700);
+      await record(p, "mouseleave");
+      await p.mouse.move(5, 5);
+      await p.waitForTimeout(900);
+      const r = await rec(p);
+      expect(r.length, "recorded").toBeGreaterThan(10);
+      const at50 = r.filter((x) => x.t >= 40 && x.t <= 70);
+      expect(at50.length).toBeGreaterThan(0);
+      for (const x of at50) { expect(x.op, "card at ~50 ms").toBe(1); expect(x.cross, "crosshair at ~50 ms").toBe(1); expect(x.circles, "points at ~50 ms").toBeGreaterThan(0); expect(x.fades, "no fade yet").toEqual([]); }
+      for (const x of r.filter((y) => y.t < 90)) expect(x.fades, `no fade at ${x.t | 0} ms`).toEqual([]);
+      const first = r.find((x) => x.fades.length > 0);
+      expect(first, "a fade starts").toBeTruthy();
+      expect(first!.t, "fade starts at about 100 ms").toBeGreaterThanOrEqual(90);
+      expect(first!.t).toBeLessThan(180);
+      expect(toMs(String(first!.fades[0]!.duration) + "ms")).toBe(toMs(t["motion-duration-fast"]!));
+      expect(first!.fades[0]!.easing).toBe(t["motion-ease-exit"]);
+      expect(r.at(-1)!.op === null || r.at(-1)!.op === 0, "gone at the end").toBe(true);
+      await close(p);
+    }, 30_000);
+
+  it("the pointer coming back within 100 ms cancels the leave", async () => {
+    const p = await open("linechart--in-shell");
+    const xs = await pointXs(p);
+    await moveTo(p, xs[3]!);
+    await p.waitForTimeout(700);
+    await record(p, "mouseleave");
+    await p.mouse.move(5, 5);
+    await moveTo(p, xs[3]!);
+    await p.waitForTimeout(600);
+    const r = await rec(p);
+    expect(r.length).toBeGreaterThan(10);
+    const back = r.filter((x) => x.t > 0 && x.t < 400);
+    for (const x of back) expect(x.fades.filter((f) => f.easing !== "" && Number(f.duration) > 0 && x.op !== 1), `no fade-out at ${x.t | 0} ms`).toEqual([]);
+    expect(r.at(-1)!.op, "card still shown").toBe(1);
+    await close(p);
+  });
+
+  it("Escape starts the fade out at once", async () => {
+    const p = await open("linechart--in-shell");
+    const xs = await pointXs(p);
+    await plotOf(p).focus();
+    await p.keyboard.press("ArrowRight");
+    await p.waitForTimeout(700);
+    expect((await state(p)).tip).not.toBeNull();
+    await p.evaluate(() => {
+      const w = window as unknown as { __esc: number[] };
+      w.__esc = [];
+      document.addEventListener("keydown", () => { const t0 = performance.now(); const tick = () => { const card = document.querySelector('[data-testid="chart-tooltip"]')?.parentElement; const op = card ? parseFloat(getComputedStyle(card).opacity) : 0; w.__esc.push(performance.now() - t0, op); if (performance.now() - t0 < 300) requestAnimationFrame(tick); }; tick(); }, { once: true, capture: true });
+    });
+    await p.keyboard.press("Escape");
+    await p.waitForTimeout(500);
+    const log = await p.evaluate(() => (window as unknown as { __esc: number[] }).__esc);
+    // by 60 ms the opacity has already started to drop (a 100 ms wait would still read 1)
+    const early = [];
+    for (let i = 0; i < log.length; i += 2) if (log[i]! >= 40 && log[i]! <= 90) early.push(log[i + 1]!);
+    expect(early.length).toBeGreaterThan(0);
+    expect(Math.min(...early), "already fading by ~60 ms").toBeLessThan(1);
+    expect(xs.length).toBeGreaterThan(0);
+    await close(p);
+  });
+
+  it("reduced motion: nothing moves, the card is at the 5th point at once, first appearance is a fade over motion-duration-fast", async () => {
+    const p = await open("linechart--in-shell", "light", true);
+    const t = await tokens(p, T);
+    const xs = await pointXs(p);
+    await moveTo(p, xs[3]!);
+    const first = await anims(p);
+    for (const [name, list] of [["card", first.card], ["crosshair", first.cross]] as const) {
+      const fades = has(list, "opacity");
+      expect(fades.length, `${name} fades in`).toBeGreaterThan(0);
+      expect(toMs(String(fades[0]!.duration) + "ms"), name).toBe(toMs(t["motion-duration-fast"]!));
+      expect(has(list, "transform"), name).toEqual([]);
+    }
+    await p.waitForTimeout(600);
+    await moveTo(p, xs[4]!);
+    const a = await anims(p);
+    const s = await state(p);
+    expect(has(a.card, "transform"), "card").toEqual([]);
+    expect(has(a.cross, "transform"), "crosshair").toEqual([]);
+    expect(s.tip).toContain("Week of 9 Feb");
+    expect(Math.abs(s.cx! - (s.plot.x + xs[4]!))).toBeLessThan(1.5);
+    expect(Math.abs(s.crossX! - (s.plot.x + xs[4]!))).toBeLessThan(1.5);
+    expect(s.cardRect!.x - s.crossX!, "card placed 8 px from the crosshair at once").toBeLessThan(10);
+    await close(p);
+  });
+
+  // ---- 8.1: evidence only, no assertion
+  for (const theme of THEMES)
+    it(`8.1 evidence: the Other row on its surface-sunken hover (${theme}), screenshot and contrast`, async () => {
+      mkdirSync(SHOTS, { recursive: true });
+      const p = await open("barchart--folded", theme);
+      const row = p.locator("li[data-kind='other']").first();
+      await row.hover();
+      await p.waitForTimeout(500);
+      const nums = await row.evaluate((li) => {
+        const px = (css: string) => { const c = document.createElement("canvas").getContext("2d")!; c.clearRect(0, 0, 1, 1); c.fillStyle = css; c.fillRect(0, 0, 1, 1); return [...c.getImageData(0, 0, 1, 1).data] as [number, number, number, number]; };
+        const lum = ([r, g, b]: number[]) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!); };
+        const over = (a: number[], b: number[]) => { const al = a[3]! / 255; return [0, 1, 2].map((i) => a[i]! * al + b[i]! * (1 - al)); };
+        const ratio = (a: number[], b: number[]) => { const [x, y] = [lum(over(a, b)), lum(b)]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+        const bar = li.querySelector("[class*='__bar']") as HTMLElement;
+        const fillCss = getComputedStyle(bar).backgroundColor;
+        const hoverCss = getComputedStyle(li).backgroundColor;
+        let n: Element | null = li.parentElement;
+        let normalCss = "rgba(0, 0, 0, 0)";
+        while (n && /rgba\(0, 0, 0, 0\)/.test((normalCss = getComputedStyle(n).backgroundColor))) n = n.parentElement;
+        const fill = px(fillCss), hover = px(hoverCss), normal = px(normalCss);
+        return { fillCss, hoverCss, normalCss, opacity: getComputedStyle(bar).opacity, vsHover: ratio(fill, hover), vsNormal: ratio(fill, normal) };
+      });
+      const box = (await row.boundingBox())!;
+      await p.screenshot({ path: join(SHOTS, `other-hover-${theme}.png`), clip: { x: Math.max(0, box.x - 24), y: Math.max(0, box.y - 28), width: box.width + 48, height: box.height + 56 } });
+      writeFileSync(join(SHOTS, `other-hover-${theme}.json`), JSON.stringify(nums, null, 2));
+      console.log(`8.1 ${theme}: Other bar ${nums.fillCss} vs hover ${nums.hoverCss} = ${nums.vsHover.toFixed(2)}:1, vs normal ${nums.normalCss} = ${nums.vsNormal.toFixed(2)}:1`);
+      await close(p);
+    });
+});
