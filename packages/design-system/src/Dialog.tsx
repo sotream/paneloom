@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
 import { CopyButton } from "./CopyButton.js";
 import { CloseIcon } from "./icons.js";
 import { IconButton } from "./IconButton.js";
@@ -213,7 +213,33 @@ export function TokenValue({ value, copyable = false, meta }: TokenValueProps) {
 
 export type DialogBodyProps = { children: ReactNode };
 
-/** The fields of a `report` dialog: a column at the box's gap that scrolls between the header and the footer when the window is short. */
+/**
+ * What lies between a dialog's header and its footer: a column at the box's gap that scrolls when the window is short. It sets `data-overflow="true"`
+ * while its content is taller than the room it has, which draws the line above the footer. Without `ResizeObserver` it never sets it.
+ */
 export function DialogBody({ children }: DialogBodyProps) {
-  return <div className="pl-dialog__body">{children}</div>;
+  const ref = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const read = () => setOverflow(el.scrollHeight > el.clientHeight + 1);
+    const observer = new ResizeObserver(read);
+    // every child is watched, and a child that comes or goes (an error Notice, a list that loads) is watched from then on and measured again
+    const watch = () => {
+      observer.disconnect();
+      observer.observe(el);
+      for (const child of el.children) observer.observe(child);
+    };
+    watch();
+    read();
+    const mutations = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(() => (watch(), read()));
+    mutations?.observe(el, { childList: true, subtree: true });
+    return () => (observer.disconnect(), mutations?.disconnect());
+  }, []);
+  return (
+    <div ref={ref} className="pl-dialog__body" {...(overflow && { "data-overflow": "true" })}>
+      {children}
+    </div>
+  );
 }

@@ -185,6 +185,14 @@ describe("TableHeaderCell", () => {
     expect(rule(".pl-th:hover, .pl-th:focus-within")).toMatch(/background: var\(--color-surface-sunken\); color: var\(--color-text-default\)/);
     expect(css).not.toMatch(/aria-sort/);
   });
+  it("hovers a body row as one rounded band, inside a hover media query", () => {
+    const m = /@media \(hover: hover\) \{([^@]*)\}\n/.exec(css);
+    expect(m).not.toBeNull();
+    expect(m?.[1]).toContain(".pl-table__table tbody tr:hover > .pl-td { background: var(--color-surface-sunken); }");
+    expect(m?.[1]).toMatch(/tr:hover > \.pl-td:first-child \{ border-top-left-radius: var\(--radius-control\); border-bottom-left-radius: var\(--radius-control\); \}/);
+    expect(m?.[1]).toMatch(/tr:hover > \.pl-td:last-child \{ border-top-right-radius: var\(--radius-control\); border-bottom-right-radius: var\(--radius-control\); \}/);
+    expect(rule(".pl-td")).toMatch(/transition: background-color var\(--motion-duration-hover\) var\(--motion-ease-standard\)/);
+  });
   it("is activated by click and by the keyboard (a button)", () => {
     const onSort = vi.fn();
     render(<table><thead><tr><TableHeaderCell label="x" onSort={onSort} /></tr></thead></table>);
@@ -344,7 +352,7 @@ describe("DataTable", () => {
   it("has a 1 px strong line under the header, no fill, no hover or zebra on rows", () => {
     expect(rule(".pl-th")).toContain("border-bottom: 1px solid var(--color-border-strong)");
     expect(rule(".pl-th")).not.toMatch(/background/);
-    expect(css).not.toMatch(/tr:hover|nth-child|:nth-of-type/);
+    expect(css).not.toMatch(/nth-child|:nth-of-type/); // no zebra; the row hover is in a hover media query ("Row hover")
     expect(rule(".pl-table__table")).toContain("table-layout: fixed");
   });
 

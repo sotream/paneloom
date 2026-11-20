@@ -4,6 +4,16 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Alerts review of #448 (`alerts-review-448`)
+
+- **Added:** the alert view carries the read-only boolean `heldByQuietTime` (true while the alert is `triggered` and its trigger was not sent because of the quiet time, and no reminder has gone out since). It is computed from columns that exist: no migration, no write path. The Alerts page shows "Not sent: quiet time" under Last value in `text-muted` while it is true.
+- **Changed:** a bar chart shows only the rows that fit its widget's body (`visibleBarCount`), folds the rest into Other or cuts them with a "Top N of M" note, and nothing runs into the widget's padding; the bar row step is 28 px (the bar 16, 12 between bars); a row of a bar chart or a table is one `surface-sunken` band on hover; the Storybook `Frame` includes the gaps between its rows (6x4 is 336 px).
+- **Changed:** the line chart tooltip fades in, travels with the crosshair over `fast`, flips side at once and fades out 100 ms after the pointer leaves; each line gets an 8 px point with a 2 px ring at the active point.
+- **Changed:** a `Select` keeps the native element, with the browser arrow replaced by a drawn chevron and, where `appearance: base-select` is supported, an open list that looks like the Menu.
+- **Changed:** a long dialog of any type keeps its header and footer and scrolls only its body, with a 1 px line above the footer while it scrolls.
+- **Changed:** an open `Menu` is in the browser's top layer, so a row's menu is no longer covered by the buttons of the rows below it.
+- **Changed:** the Checks column reads "Every hour", "Every 6 hours", "Every day", "Every 15 min"; JobState draws a `triangle-alert` for Triggered and a `circle-alert` for Error; RecipientsField announces "Press Backspace again to remove <address>." and "<address> removed."; the Send test lines say "This address points to a private or blocked network." and "The message is too large to send to this webhook." when the API gives the reason; a paused report's Next is "—" over its pause reason in `text-muted`.
+
 ### Sign-out is POST only (`logout-post`)
 
 - **Security:** logout CSRF fixed. `POST /auth/logout` needs the session cookie, its `x-paneloom-csrf` value and an `Origin` that is absent or `PUBLIC_URL`; a refused request clears nothing (`403` `csrf`). `GET /auth/logout` is removed (`404`), so no other site can sign a person out.

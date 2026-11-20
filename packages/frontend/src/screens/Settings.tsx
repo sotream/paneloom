@@ -11,7 +11,7 @@ import { useTheme, type ThemeChoice } from "../theme.js";
 import { AccessTokens } from "./Access.js";
 import { Webhooks } from "./Webhooks.js";
 import { NotFound } from "./NotFound.js";
-import { Button, Dialog, DialogFooter, Notice, Screen, Skeleton, Switch, TextArea } from "../ui/index.js";
+import { Button, Dialog, DialogBody, DialogFooter, Notice, Screen, Skeleton, Switch, TextArea } from "../ui/index.js";
 
 const LINES = "Use up to 100 lines of 1 to 128 characters.";
 
@@ -101,7 +101,9 @@ function ConfirmSend({ which, target, onConfirm, onCancel }: { which: SwitchKey;
   const text = `${SWITCHES[which].what} will be sent to ${target}.`;
   return (
     <Dialog type="confirm" title={`Send ${SWITCHES[which].what.toLowerCase()} to ${target}?`} describedBy="send-confirm-text" onClose={onCancel}>
-      <p id="send-confirm-text">{text}</p>
+      <DialogBody>
+        <p id="send-confirm-text">{text}</p>
+      </DialogBody>
       <DialogFooter>
         <Button onClick={onCancel}>Cancel</Button>
         <Button variant="primary" onClick={onConfirm}>

@@ -19,8 +19,15 @@ const intIn = (v: unknown, lo: number, hi: number): v is number => typeof v === 
 const configOf = (r: JobDb): AlertConfig =>
   parseAlertConfig(r.config) ?? { condition: { operator: "gt", threshold: 0 }, forChecks: 1, cooldownMinutes: 60, renotifyMinutes: 0, onNoData: "error" };
 
+/**
+ * True while the alert is `triggered`, its `alert.triggered` was not queued because of the quiet time (`notified_trigger` is false) and no notice of any kind
+ * was queued since it entered the state (an `alert.still_triggered` reminder clears it). Read-only, computed from the row; nothing is stored.
+ */
+export const heldByQuietTime = (r: Pick<JobDb, "state" | "notified_trigger" | "notice_ms" | "state_since">): boolean =>
+  r.state === "triggered" && !r.notified_trigger && (r.notice_ms === null || Number(r.notice_ms) < r.state_since.getTime());
+
 /** The alert as it is answered: the config keys are named, the secrets of a channel are not there to leave. */
-const view = (deps: ApiDeps, r: JobDb) => {
+export const view = (deps: ApiDeps, r: JobDb) => {
   const c = configOf(r);
   const b = baseView(deps, r);
   return {
@@ -29,7 +36,7 @@ const view = (deps: ApiDeps, r: JobDb) => {
     schedule: r.schedule, forChecks: c.forChecks, cooldownMinutes: c.cooldownMinutes, renotifyMinutes: c.renotifyMinutes, onNoData: c.onNoData,
     recipients: b.recipients, webhookIds: b.webhookIds, state: b.state, stateSince: b.stateSince, lastCheckedAt: iso(r.last_checked_at),
     lastValue: r.last_value === null ? null : Number(r.last_value), lastErrorClass: b.lastErrorClass, nextRunAt: b.nextRunAt, createdBy: b.createdBy, createdAt: b.createdAt, updatedAt: b.updatedAt, warnings: b.warnings,
-    failedChecks: r.failures, dashboardTitle: r.dashboard_title, widget: widgetView(r),
+    failedChecks: r.failures, heldByQuietTime: heldByQuietTime(r), dashboardTitle: r.dashboard_title, widget: widgetView(r),
   };
 };
 

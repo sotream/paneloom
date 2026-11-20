@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BarChart, BarRow, TOOLTIP_DELAY_MS, barRatios, foldOther } from "../src/index.js";
+import { BAR_NOTE_HEIGHT, BAR_ROW_HEIGHT, BarChart, BarRow, TOOLTIP_DELAY_MS, barRatios, foldOther, visibleBarCount } from "../src/index.js";
 import { readStyle } from "./helpers.js";
 
 const css = readStyle("bar-chart.css");
@@ -127,8 +127,18 @@ describe("BarRow", () => {
     expect(container.querySelector(".pl-bar-row__label")?.className).not.toContain("pl-t-data");
   });
 
-  it("is 24 px high, the label 112 px and right-aligned, the axis 1 px border-strong, the bar rounded on the right only", () => {
-    expect(rule(".pl-bar-row")).toMatch(/height: 24px/);
+  it("hovers as one rounded band inside a hover media query, with the label at text-default", () => {
+    const m = /@media \(hover: hover\) \{([^@]*)\}\n/.exec(css);
+    expect(m).not.toBeNull();
+    expect(m?.[1]).toMatch(/\.pl-bar-row:hover \{ background: var\(--color-surface-sunken\); border-radius: var\(--radius-control\); \}/);
+    expect(m?.[1]).toMatch(/\.pl-bar-row:hover \.pl-bar-row__label \{ color: var\(--color-text-default\); \}/);
+    expect(rule(".pl-bar-row")).toMatch(/transition: background-color var\(--motion-duration-hover\) var\(--motion-ease-standard\)/);
+    expect(rule(".pl-bar-row__label")).toMatch(/transition: color var\(--motion-duration-hover\)/);
+  });
+
+  it("is 28 px high, the label 112 px and right-aligned, the axis 1 px border-strong, the bar rounded on the right only", () => {
+    expect(rule(".pl-bar-row")).toMatch(/height: var\(--size-control-s\)/);
+    expect(rule(".pl-bar-row__bar")).toMatch(/height: 16px/);
     expect(rule(".pl-bar-row__label")).toMatch(/width: 112px/);
     expect(rule(".pl-bar-row__label")).toMatch(/justify-content: flex-end/);
     expect(rule(".pl-bar-row__track")).toMatch(/border-left: 1px solid var\(--color-border-strong\)/);
@@ -179,5 +189,26 @@ describe("BarChart", () => {
   it("places the note 8 px below the rows, pinned to the bottom", () => {
     expect(rule(".pl-bar-chart__note")).toMatch(/margin-top: auto/);
     expect(rule(".pl-bar-chart__note")).toMatch(/padding-top: var\(--space-2\)/);
+  });
+});
+
+describe("visibleBarCount", () => {
+  it("exports the row and note heights", () => {
+    expect([BAR_ROW_HEIGHT, BAR_NOTE_HEIGHT]).toEqual([28, 36]);
+  });
+  it("is every category when they fit", () => {
+    expect(visibleBarCount(252, 9)).toBe(9);
+    expect(visibleBarCount(250, 8)).toBe(8);
+  });
+  it("is the rows that fit above a note otherwise", () => {
+    expect(visibleBarCount(252, 12)).toBe(7);
+    expect(visibleBarCount(250, 12)).toBe(7);
+    expect(visibleBarCount(250, 9)).toBe(7);
+    expect(visibleBarCount(162, 6)).toBe(4);
+  });
+  it("is 0 for no usable height", () => {
+    expect(visibleBarCount(30, 5)).toBe(0);
+    expect(visibleBarCount(-10, 5)).toBe(0);
+    expect(visibleBarCount(Number.NaN, 5)).toBe(0);
   });
 });

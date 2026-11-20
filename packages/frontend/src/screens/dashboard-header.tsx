@@ -8,7 +8,7 @@ import { SETTINGS_CONFLICT, errorText, history, quoted, relativeTime } from "../
 import { titleOf } from "../canvas/index.js";
 import { atLeast, type Dashboard, type DashboardAccess, type RequestFilter, type VersionEntry } from "../types.js";
 import { chosenFilterTexts, dashboardText, type WidgetCopy } from "./dashboard-copy.js";
-import { ConfirmDelete, Dialog, Menu, MenuDivider, MenuItem, Notice, Skeleton } from "../ui/index.js";
+import { ConfirmDelete, Dialog, DialogBody, Menu, MenuDivider, MenuItem, Notice, Skeleton } from "../ui/index.js";
 import { ReportDialog } from "./report-dialog.js";
 
 /** The title limit of the catalog. */
@@ -227,20 +227,22 @@ function VersionHistory({ id, onClose }: { id: string; onClose: () => void }) {
   const [load] = useLoad((s) => api.listVersions(id, undefined, s), [id]);
   return (
     <Dialog type="confirm" role="dialog" title="Version history" onClose={onClose}>
-      {load.state === "loading" && <Skeleton />}
-      {load.state === "error" && <Notice tone="error">The history could not be loaded.</Notice>}
-      {load.state === "ok" && (
-        <ul className="history__list">
-          {load.data.versions.map((v) => (
-            <li key={v.version}>
-              <span>{`Version ${v.version}: ${reasonText(v)}`}</span>
-              <span className="help" title={new Date(v.createdAt).toLocaleString("en-US")}>
-                {relativeTime(new Date(v.createdAt).getTime(), now())}
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
+      <DialogBody>
+        {load.state === "loading" && <Skeleton />}
+        {load.state === "error" && <Notice tone="error">The history could not be loaded.</Notice>}
+        {load.state === "ok" && (
+          <ul className="history__list">
+            {load.data.versions.map((v) => (
+              <li key={v.version}>
+                <span>{`Version ${v.version}: ${reasonText(v)}`}</span>
+                <span className="help" title={new Date(v.createdAt).toLocaleString("en-US")}>
+                  {relativeTime(new Date(v.createdAt).getTime(), now())}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </DialogBody>
     </Dialog>
   );
 }

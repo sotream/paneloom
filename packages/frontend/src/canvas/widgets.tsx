@@ -87,14 +87,31 @@ export function DataTable({ widget, result }: { widget: Of<"DataTable">; result:
 export function BarChart({ widget, result, table, onTable, drawn }: { widget: Of<"BarChart">; result: RunResult; table: boolean; onTable: (table: boolean) => void; drawn?: MutableRefObject<boolean> }) {
   const own = useRef(false);
   const draw = useDrawOnce(drawn ?? own, !table);
-  const { rows, note } = barChartModel(widget, result);
+  // the body is measured as the table's is: a box that takes the widget's height, out of the flow ("Bars that fit")
+  const [height, setHeight] = useState<number | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[entries.length - 1];
+      if (entry) setHeight(entry.contentRect.height);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [table]);
+  const { rows, note } = barChartModel(widget, result, { height });
   if (table) return <ChartTableView widget={widget} result={result} onTable={onTable} />;
   return (
-    <DsBarChart
-      rows={rows}
-      draw={draw}
-      {...(note && { note: { summary: note.summary, ...(note.actionLabel && { action: { label: note.actionLabel, onClick: () => onTable(true) } }) } })}
-    />
+    <div className="table-fill" ref={ref}>
+      <div className="bar-fill">
+        <DsBarChart
+          rows={rows}
+          draw={draw}
+          {...(note && { note: { summary: note.summary, ...(note.actionLabel && { action: { label: note.actionLabel, onClick: () => onTable(true) } }) } })}
+        />
+      </div>
+    </div>
   );
 }
 

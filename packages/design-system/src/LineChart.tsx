@@ -1,5 +1,6 @@
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type AnimationEvent, type CSSProperties, type KeyboardEvent, type PointerEvent } from "react";
 import { DataNote, type DataNoteProps } from "./DataNote.js";
+import { animates } from "./presence.js";
 import {
   BASELINE_GAP, END_LABEL_GAP, END_NARROW, LEGEND_BLOCK, MAX_SERIES, NOTE_BLOCK, PLOT_LEFT, PLOT_TOP, TOOLTIP_MIN_WIDTH,
   axisTexts, breachNote, breaches, endLabelYs, nearestIndex, niceScale, placeTooltip, segmentsOf, xAxisPlan, xOf, seriesSlot, type LineSize, type Pt,
@@ -92,6 +93,10 @@ export type LineChartProps = {
 
 const lowerFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const NO_PARTIAL = { first: false, last: false } as const;
+/** How long the tooltip stays after the pointer leaves the plot before it fades out. */
+const LEAVE_DELAY_MS = 100;
+/** A fade that never ends (a hidden tab) clears the tooltip anyway after this long. */
+const LEAVE_FALLBACK_MS = 500;
 
 /** The body of a WidgetShell for a trend: 1 to 4 series over time, a partial first or last period, a hover tooltip, an optional threshold (which skips colour slot 2). */
 export function LineChart(props: LineChartProps) {
@@ -146,7 +151,37 @@ export function LineChart(props: LineChartProps) {
   };
   const summary = (i: number) => `${titles[i] ?? ""}: ${series.map((s) => `${s.name} ${s.texts[i] ?? ""}`).join(", ")}${notesAt(i).length ? `. ${notesAt(i).join(". ")}` : ""}`;
 
+  // Leaving: the pointer leaving the plot starts a 100 ms wait, a move cancels it; then the tooltip fades out and `active` is cleared at the end
+  // of the fade (at once where nothing animates). Escape and blur skip the wait.
+  const [leaving, setLeaving] = useState(false);
+  const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearLeaveTimer = () => {
+    if (leaveTimer.current !== null) clearTimeout(leaveTimer.current);
+    leaveTimer.current = null;
+  };
+  const cancelLeave = () => {
+    clearLeaveTimer();
+    setLeaving(false);
+  };
+  // the first fade-in has played: a pointer coming back during the leaving fade must not replay it from 0
+  const [settled, setSettled] = useState(false);
+  const finishLeave = () => {
+    setActive(null);
+    setLeaving(false);
+    setSettled(false);
+  };
+  useEffect(() => clearLeaveTimer, []);
+  useLayoutEffect(() => {
+    if (!leaving) return;
+    if (!animates(cardRef.current)) return finishLeave();
+    const t = setTimeout(finishLeave, LEAVE_FALLBACK_MS);
+    return () => clearTimeout(t);
+  }, [leaving]);
+  // the side of the card at the last render: a change of side moves the card with no transition
+  const lastSide = useRef<"right" | "left" | null>(null);
+
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    cancelLeave();
     const r = e.currentTarget.getBoundingClientRect();
     setActive(nearestIndex(e.clientX - r.left, n, left, right));
   };
@@ -157,10 +192,12 @@ export function LineChart(props: LineChartProps) {
     const to = e.key === "ArrowRight" ? Math.min(n - 1, at + 1) : e.key === "ArrowLeft" ? Math.max(0, at - 1) : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : null;
     if (to !== null) {
       e.preventDefault();
+      cancelLeave();
       setActive(to);
     } else if (e.key === "Escape" && active !== null) {
       e.stopPropagation();
-      setActive(null);
+      clearLeaveTimer();
+      setLeaving(true);
     }
   };
 
@@ -175,6 +212,10 @@ export function LineChart(props: LineChartProps) {
           points: points.map((p) => p[active]).filter((p): p is Pt => p !== null),
           lines: points.map((pts) => pts.filter((p): p is Pt => p !== null)),
         });
+  const flip = place !== null && lastSide.current !== null && lastSide.current !== place.side;
+  useLayoutEffect(() => {
+    lastSide.current = place?.side ?? null;
+  });
   const endYs = ends ? endLabelYs(points.map((pts) => pts[n - 1]?.y ?? base), PLOT_TOP, base, END_LABEL_GAP) : [];
   const thresholdY = showThreshold ? yOf(threshold.value) : 0;
 
@@ -195,16 +236,32 @@ export function LineChart(props: LineChartProps) {
         aria-label={ariaLabel}
         tabIndex={0}
         onPointerMove={onPointerMove}
-        onPointerLeave={() => setActive(null)}
+        data-leaving={leaving ? "true" : undefined}
+        data-settled={settled ? "true" : undefined}
+        onPointerLeave={() => {
+          clearLeaveTimer();
+          leaveTimer.current = setTimeout(() => {
+            leaveTimer.current = null;
+            setLeaving(true);
+          }, LEAVE_DELAY_MS);
+        }}
+        onAnimationEnd={(e: AnimationEvent<HTMLDivElement>) => {
+          if (leaving && e.animationName === "pl-out-fade") finishLeave();
+          else if (!leaving && e.animationName === "pl-in-fade") setSettled(true);
+        }}
         onPointerDown={() => {
           pointerFocus.current = true;
         }}
         onFocus={() => {
-          if (!pointerFocus.current && n > 0) setActive((a) => a ?? 0);
+          if (!pointerFocus.current && n > 0) {
+            cancelLeave();
+            setActive((a) => a ?? 0);
+          }
         }}
         onBlur={() => {
           pointerFocus.current = false;
-          setActive(null);
+          clearLeaveTimer();
+          if (active !== null) setLeaving(true);
         }}
         onKeyDown={onKeyDown}
       >
@@ -270,7 +327,15 @@ export function LineChart(props: LineChartProps) {
               {text}
             </text>
           ))}
-          {active !== null && <line x1={crossX} x2={crossX} y1={PLOT_TOP} y2={base} className="pl-lc__crosshair" data-testid="chart-crosshair" />}
+          {active !== null && (
+            <g className="pl-lc__hover">
+              <line x1={0} x2={0} y1={PLOT_TOP} y2={base} className="pl-lc__crosshair" data-testid="chart-crosshair" style={{ transform: `translateX(${crossX}px)` }} />
+              {points.map((pts, k) => {
+                const q = pts[active];
+                return q ? <circle key={k} cx={q.x} cy={q.y} r={5} className="pl-lc__point" style={seriesVar(slot(k))} /> : null;
+              })}
+            </g>
+          )}
         </svg>
         {ends &&
           series.map((s, k) => (
@@ -280,7 +345,7 @@ export function LineChart(props: LineChartProps) {
             </div>
           ))}
         {active !== null && place && (
-          <div ref={cardRef} className="pl-lc__card" style={{ left: place.left, top: place.top }}>
+          <div ref={cardRef} className="pl-lc__card" data-flip={flip ? "true" : undefined} style={{ transform: `translate(${place.left}px, ${place.top}px)` }}>
             <ChartTooltip title={titles[active] ?? ""} rows={rowsAt(active)} notes={notesAt(active)} />
           </div>
         )}
