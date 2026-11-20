@@ -526,6 +526,7 @@ describe("Test connection", () => {
     await user.click(testButton());
     const busy = await screen.findByRole("button", { name: "Testing..." });
     expect((busy as HTMLButtonElement).disabled).toBe(true);
+    expect(busy.firstElementChild?.tagName.toLowerCase()).toBe("svg");
     expect(connect().disabled).toBe(true);
   });
 

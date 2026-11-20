@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "./Button.js";
+import { RotateCcwIcon } from "./icons.js";
 
 export type FilterBarProps = {
   /** The triggers (and any other filter controls), 8 px apart. */
@@ -18,7 +19,7 @@ export function FilterBar({ children, note, onReset, resetDisabled = false, labe
       <div className="pl-filter-bar__filters">{children}</div>
       <div className="pl-filter-bar__end">
         {note && <span className="pl-filter-bar__note pl-t-label" role="status">{note}</span>}
-        {onReset && <Button variant="ghost" size="s" disabled={resetDisabled} onClick={onReset}>Reset</Button>}
+        {onReset && <Button variant="ghost" size="s" icon={<RotateCcwIcon />} disabled={resetDisabled} onClick={onReset}>Reset</Button>}
       </div>
     </div>
   );

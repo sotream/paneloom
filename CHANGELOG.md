@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Ghost buttons and icons (`ghost-button-icons`)
+
+- **Added:** `PlugZapIcon` (Lucide `plug-zap`, no gesture) and `RotateCcwIcon` (Lucide `rotate-ccw`, one turn counter-clockwise, the `rotate-ccw` gesture, the reverse of the retry's turn).
+- **Changed:** a ghost `Button` always has a leading `icon`; the type requires it. The frontend `Button` `variant="link"` (a ghost button) requires it too.
+- **Changed:** Test connection (`plug-zap`), Show all and Show fewer in a data note and in History (`chevron-down`), Reset (`rotate-ccw`), Clear in the filter popover (`x`), Change in the Query tab (`pencil`) and the export's Cancel (`x`) have their icons.
+
 ### Menu and button icons (`menu-button-icons`)
 
 - **Added:** `MenuItem` takes an optional `leadingIcon`, a 16 px icon before the label in `icon-muted` (`status-error` in the danger tone), for a menu where each item is a type (Add source). It is off by default, and `icon` is unchanged.

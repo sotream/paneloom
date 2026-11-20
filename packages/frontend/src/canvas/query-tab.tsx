@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
 import { queryDetails } from "@paneloom/catalog/describe-query";
 import { choiceRows } from "@paneloom/catalog/reading";
-import { Button, ChoiceSource, CopyButton, Notice } from "@paneloom/design-system";
+import { Button, ChoiceSource, CloseIcon, CopyButton, Notice, PencilIcon } from "@paneloom/design-system";
 import { isAbort, type ExportedFile } from "../api.js";
 import { useCanEdit, useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -118,6 +118,7 @@ export function QueryTab({
                   <Button
                     variant="ghost"
                     size="s"
+                    icon={<PencilIcon />}
                     aria-label={`${CHANGE_BUTTON}: ${row.text}`}
                     onClick={() => (row.field === undefined || row.kind === "period" ? onChangeNote(`Change this: "${row.text}". Instead: `) : onChangeField(row.field))}
                   >
@@ -273,7 +274,7 @@ function ExportSection({ dashboardId, widgetId, limit, filters }: { dashboardId:
         {button("csv", "Download CSV")}
         {button("xlsx", "Download Excel")}
         {busy && (
-          <Button variant="ghost" size="s" onClick={() => ctl.current?.abort()}>
+          <Button variant="ghost" size="s" icon={<CloseIcon />} onClick={() => ctl.current?.abort()}>
             {EXPORT_CANCEL}
           </Button>
         )}

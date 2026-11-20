@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Database, Eye, EyeOff, FileText, LayoutGrid, Link, LoaderCircle, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, Plus, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, Webhook, X } from "lucide-react";
+import { ArrowDownWideNarrow, ArrowUp, ArrowUpNarrowWide, Bell, BellRing, Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Database, Eye, EyeOff, FileText, LayoutGrid, Link, LoaderCircle, Mail, Minus, Moon, PanelLeftClose, Pause, Pencil, Pin, Play, PlugZap, Plus, RotateCcw, Send, Sparkles, Sun, Trash2, TriangleAlert, Undo2, Upload, Webhook, X } from "lucide-react";
 
 export type IconProps = { size?: number; className?: string };
 
@@ -15,6 +15,12 @@ export const PinFilledIcon = ({ size = 16, className = "pl-icon" }: IconProps) =
 
 /** The undo arrow (Lucide `undo-2`). */
 export const UndoIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <Undo2 size={size} className={withGesture(className, "undo")} aria-hidden="true" />;
+
+/** Lucide `plug-zap`: Test connection. No gesture: the designer named none for it. */
+export const PlugZapIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <PlugZap size={size} className={className} aria-hidden="true" />;
+
+/** Lucide `rotate-ccw`: Reset. One turn counter-clockwise, the reverse of the Retry spin (`pl-gesture-spin-back`). */
+export const RotateCcwIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <RotateCcw size={size} className={withGesture(className, "rotate-ccw")} aria-hidden="true" />;
 
 /** Sorted downwards (Lucide `arrow-down-wide-narrow`): highest first, or descending. */
 export const SortDescIcon = ({ size = 16, className = "pl-icon" }: IconProps) => <ArrowDownWideNarrow size={size} className={className} aria-hidden="true" />;

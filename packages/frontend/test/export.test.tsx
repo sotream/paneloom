@@ -96,7 +96,9 @@ describe("the Export data section", () => {
     expect(pressed.getAttribute("aria-busy")).toBe("true");
     expect((within(panel).getByRole("button", { name: "Download CSV" }) as HTMLButtonElement).disabled).toBe(true);
     expect(within(panel).getByText("Preparing your file. This can take a few seconds.")).toBeTruthy();
-    await user.click(within(panel).getByRole("button", { name: "Cancel" }));
+    const cancel = within(panel).getByRole("button", { name: "Cancel" });
+    expect(cancel.firstElementChild?.tagName.toLowerCase()).toBe("svg");
+    await user.click(cancel);
     await waitFor(() => expect((within(panel).getByRole("button", { name: "Download CSV" }) as HTMLButtonElement).disabled).toBe(false));
     expect(within(panel).queryByRole("alert")).toBeNull();
     expect(within(panel).queryByText(/Preparing your file/)).toBeNull();

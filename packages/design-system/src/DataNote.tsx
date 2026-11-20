@@ -1,4 +1,5 @@
 import { Button } from "./Button.js";
+import { ChevronDownIcon } from "./icons.js";
 
 export type DataNoteProps = {
   /** One line that says what the data component did with the data (folded, cut, sorted). Truncates. */
@@ -13,7 +14,7 @@ export function DataNote({ summary, action }: DataNoteProps) {
     <div className="pl-note">
       <p className="pl-note__summary pl-t-label">{summary}</p>
       {action && (
-        <Button variant="ghost" size="s" onClick={action.onClick}>
+        <Button variant="ghost" size="s" icon={<ChevronDownIcon />} onClick={action.onClick}>
           {action.label}
         </Button>
       )}

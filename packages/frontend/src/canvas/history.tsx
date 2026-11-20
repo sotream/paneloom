@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Widget } from "@paneloom/catalog";
-import { Button, Tooltip, UndoIcon } from "@paneloom/design-system";
+import { Button, ChevronDownIcon, Tooltip, UndoIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
@@ -176,7 +176,7 @@ export function History({ dashboardId, version, dashboard, widget, onSaved, onCo
         </ul>
       )}
       {rows.length > COLLAPSED && (
-        <Button variant="ghost" size="s" className="history__more" aria-expanded={showAll} onClick={() => setShowAll(!showAll)}>
+        <Button variant="ghost" size="s" className="history__more" aria-expanded={showAll} icon={<ChevronDownIcon />} onClick={() => setShowAll(!showAll)}>
           {showAll ? "Show fewer" : `Show all (${rows.length})`}
         </Button>
       )}

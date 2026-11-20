@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Button } from "./Button.js";
+import { CloseIcon } from "./icons.js";
 import { FilterOption } from "./FilterOption.js";
 import { FilterTrigger } from "./FilterTrigger.js";
 import { MENU_ROWS, triggerValue } from "./filter.js";
@@ -111,7 +112,7 @@ export function FilterMultiSelect({ label, options, value, onApply, unavailable,
           {note && <div id={`${uid}-note`} className="pl-filter-note pl-t-caption">{note}</div>}
           <div className="pl-filter-popover__footer">
             <span className="pl-filter-popover__summary pl-t-label" aria-live="polite">{draft.length === 0 ? "None selected" : `${draft.length} of ${options.length} selected`}</span>
-            <Button variant="ghost" size="s" onClick={() => setDraft([])}>Clear</Button>
+            <Button variant="ghost" size="s" icon={<CloseIcon />} onClick={() => setDraft([])}>Clear</Button>
             <Button variant="primary" size="s" onClick={apply}>Apply</Button>
           </div>
         </div>
