@@ -13,7 +13,7 @@
     "build:schemas": "tsc -p tsconfig.build.json && node dist/schema-cli.js"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "26.6.6",
     "ajv": "8.20.0",
     "typescript": "6.0.3",
     "vitest": "5.1.0"

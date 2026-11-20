@@ -2,23 +2,23 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 1. Re-check values and the code
 
-- [ ] 1.1 Re-fetch the values in `design.md` ("Versions and digests") and use the current ones if a tag moved: `curl -s https://nodejs.org/dist/v26.13.1/SHASUMS256.txt | grep linux-x64.tar.xz`; the registry digests of `node:26-trixie-slim` and `node:26-trixie` (Docker Hub token, `HEAD https://registry-1.docker.io/v2/library/node/manifests/<tag>` with the OCI index Accept header, `docker-content-digest`); `https://gcr.io/v2/distroless/nodejs26-debian13/manifests/nonroot`. Check `nodejs.org/dist/index.json` still shows v26.13.1 as the latest 26 LTS; if a newer 26 LTS exists, use it everywhere below and say so in the PR.
-- [ ] 1.2 Re-run `git grep -n -I -E "24" -- Dockerfile .github .nvmrc package.json docs CONTRIBUTING.md README.md scripts .trivyignore packages/*/package.json packages/backend/test` and `git grep -n -E "nodejs24|node:24|Node 24|Node\.js 24|node 24|>=24"` and confirm the lines in groups 2 to 5 are all of them (`ubuntu-24.04`, dates and counts such as "24 hours" are not Node and stay).
-- [ ] 1.3 Re-run the removed-API grep: `git grep -n -E "writeHeader\(|_stream_|createCipheriv|createDecipheriv|setAuthTag|CryptoKey|KeyObject|toWeb\(|module\.register" -- 'packages/*/src' scripts`. Expect no hit. Any hit: stop and report.
+- [x] 1.1 Re-fetch the values in `design.md` ("Versions and digests") and use the current ones if a tag moved: `curl -s https://nodejs.org/dist/v26.13.1/SHASUMS256.txt | grep linux-x64.tar.xz`; the registry digests of `node:26-trixie-slim` and `node:26-trixie` (Docker Hub token, `HEAD https://registry-1.docker.io/v2/library/node/manifests/<tag>` with the OCI index Accept header, `docker-content-digest`); `https://gcr.io/v2/distroless/nodejs26-debian13/manifests/nonroot`. Check `nodejs.org/dist/index.json` still shows v26.13.1 as the latest 26 LTS; if a newer 26 LTS exists, use it everywhere below and say so in the PR.
+- [x] 1.2 Re-run `git grep -n -I -E "24" -- Dockerfile .github .nvmrc package.json docs CONTRIBUTING.md README.md scripts .trivyignore packages/*/package.json packages/backend/test` and `git grep -n -E "nodejs24|node:24|Node 24|Node\.js 24|node 24|>=24"` and confirm the lines in groups 2 to 5 are all of them (`ubuntu-24.04`, dates and counts such as "24 hours" are not Node and stay).
+- [x] 1.3 Re-run the removed-API grep: `git grep -n -E "writeHeader\(|_stream_|createCipheriv|createDecipheriv|setAuthTag|CryptoKey|KeyObject|toWeb\(|module\.register" -- 'packages/*/src' scripts`. Expect no hit. Any hit: stop and report.
 
 ## 2. Toolchain files
 
-- [ ] 2.1 `.nvmrc`: the single line `24` becomes `26`.
-- [ ] 2.2 `package.json` line 6: `"engines": { "node": ">=24" }` becomes `"engines": { "node": ">=26" }`.
-- [ ] 2.3 `@types/node`: in `package.json` (line 19) and in `packages/{backend,data,catalog,design-system,evals,model,storybook,frontend}/package.json`, change `"@types/node": "24.19.2"` to `"@types/node": "26.6.6"` (re-check the latest 26 with `npm view @types/node@26 version | tail -1`). Keep exact versions, no caret. `packageManager` stays `pnpm@12.15.0`.
-- [ ] 2.4 Run `pnpm install` (not frozen) to update `pnpm-lock.yaml`; then `pnpm install --frozen-lockfile` must exit 0. The lockfile diff must only change `@types/node` entries (and what they pull, if anything). Any other changed package: stop and report.
-- [ ] 2.5 `README.md` line 10: `[![Node.js 24](https://img.shields.io/badge/node-24-4a4943?...` becomes `[![Node.js 26](https://img.shields.io/badge/node-26-4a4943?...` (rest of the line unchanged).
-- [ ] 2.6 `CONTRIBUTING.md` line 7: "You need Node.js 24 and pnpm 12." becomes "You need Node.js 26 and pnpm 12."
-- [ ] 2.7 `docs/support.md` line 13: "- Node.js 24 (`.nvmrc`, the build image and the runtime image)." becomes "- Node.js 26 (`.nvmrc`, the build image and the runtime image)."
-- [ ] 2.8 `docs/operations.md` line 64: "(Docker, Node 24, `jq` and `curl` needed)" becomes "(Docker, Node 26, `jq` and `curl` needed)".
-- [ ] 2.9 `scripts/restore-test.sh` line 12: "Needs: docker, node 24, jq, curl" becomes "Needs: docker, node 26, jq, curl".
-- [ ] 2.10 `packages/backend/test/repo.test.ts` line 37: `toBe(">=24")` becomes `toBe(">=26")`. Lines 212 and 213: `toContain("distroless/nodejs24")` becomes `toContain("distroless/nodejs26")` and `toMatch(/^node:24-/)` becomes `toMatch(/^node:26-/)`.
-- [ ] 2.11 `packages/backend/test/scripts.test.ts` line 117: `"gcr.io/distroless/nodejs24-debian12:nonroot"` becomes `"gcr.io/distroless/nodejs26-debian13:nonroot"`.
+- [x] 2.1 `.nvmrc`: the single line `24` becomes `26`.
+- [x] 2.2 `package.json` line 6: `"engines": { "node": ">=24" }` becomes `"engines": { "node": ">=26" }`.
+- [x] 2.3 `@types/node`: in `package.json` (line 19) and in `packages/{backend,data,catalog,design-system,evals,model,storybook,frontend}/package.json`, change `"@types/node": "24.19.2"` to `"@types/node": "26.6.6"` (re-check the latest 26 with `npm view @types/node@26 version | tail -1`). Keep exact versions, no caret. `packageManager` stays `pnpm@12.15.0`.
+- [x] 2.4 Run `pnpm install` (not frozen) to update `pnpm-lock.yaml`; then `pnpm install --frozen-lockfile` must exit 0. The lockfile diff must only change `@types/node` entries (and what they pull, if anything). Any other changed package: stop and report.
+- [x] 2.5 `README.md` line 10: `[![Node.js 24](https://img.shields.io/badge/node-24-4a4943?...` becomes `[![Node.js 26](https://img.shields.io/badge/node-26-4a4943?...` (rest of the line unchanged).
+- [x] 2.6 `CONTRIBUTING.md` line 7: "You need Node.js 24 and pnpm 12." becomes "You need Node.js 26 and pnpm 12."
+- [x] 2.7 `docs/support.md` line 13: "- Node.js 24 (`.nvmrc`, the build image and the runtime image)." becomes "- Node.js 26 (`.nvmrc`, the build image and the runtime image)."
+- [x] 2.8 `docs/operations.md` line 64: "(Docker, Node 24, `jq` and `curl` needed)" becomes "(Docker, Node 26, `jq` and `curl` needed)".
+- [x] 2.9 `scripts/restore-test.sh` line 12: "Needs: docker, node 24, jq, curl" becomes "Needs: docker, node 26, jq, curl".
+- [x] 2.10 `packages/backend/test/repo.test.ts` line 37: `toBe(">=24")` becomes `toBe(">=26")`. Lines 212 and 213: `toContain("distroless/nodejs24")` becomes `toContain("distroless/nodejs26")` and `toMatch(/^node:24-/)` becomes `toMatch(/^node:26-/)`.
+- [x] 2.11 `packages/backend/test/scripts.test.ts` line 117: `"gcr.io/distroless/nodejs24-debian12:nonroot"` becomes `"gcr.io/distroless/nodejs26-debian13:nonroot"`.
 
 ## 3. Dockerfile
 

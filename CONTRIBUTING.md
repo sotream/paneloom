@@ -4,7 +4,7 @@ Thank you for helping. Please read this page and the [code of conduct](CODE_OF_C
 
 ## Set up
 
-You need Node.js 24 and pnpm 12.
+You need Node.js 26 and pnpm 12.
 
 ```
 pnpm install
