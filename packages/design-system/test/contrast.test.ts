@@ -144,3 +144,17 @@ describe("the Notice and the dialog's Close icon (dialog-notice)", () => {
     expect(ratio(colour("light", "text-muted"), colour("light", "surface-sunken"))).toBeCloseTo(7.4, 1);
   });
 });
+
+describe("the count badge (nav-count-badge)", () => {
+  // surface-inverse is an alias of text-default in the export: follow it
+  const resolved = (theme: "light" | "dark", name: string) => {
+    let v = hex(theme, name);
+    for (let i = 0; i < 5 && v.startsWith("{color."); i++) v = hex(theme, v.slice(7, -1));
+    return v;
+  };
+  for (const theme of ["light", "dark"] as const) {
+    it(`the count digits (text-inverse) on the badge fill (surface-inverse) are at least 4.5:1 in the ${theme} theme`, () => {
+      expect(ratio(resolved(theme, "text-inverse"), resolved(theme, "surface-inverse"))).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+});
