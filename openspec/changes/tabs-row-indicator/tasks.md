@@ -9,7 +9,7 @@
 - [x] 2.1 New `test/tabs-css.test.ts`, reading the `.pl-tabs*` rules of `inspector.css` as text: the list has no `gap` and has `border-bottom: 1px solid var(--color-border-default)`; the tab has `padding: var(--space-3)`, `height: 40px`; the selected `::after` is `height: 2px`, `var(--color-accent-fill)`, `left: 0` and `right: 0`; the hover rule uses `var(--color-surface-sunken)` and the tab has no negative margin (the line is not under the fill); the label is `var(--color-text-muted)` and `var(--color-text-default)` when selected or hovered; the tab has no radius except in `:focus-visible` (`var(--radius-control)`); `.pl-tabs__tab::after` is in the motion transition group and the `::after` transitions no moving property; the block has no literal colour and no `opacity`
 - [x] 2.2 `drift.test.ts` and `motion.test.ts` pass unchanged (`motion.test.ts` now also sees the `::after`) (every variable exists in both token sets; no literal colour or opacity outside keyframes; the reduced-motion rules still hold)
 - [x] 2.3 `inspector.test.tsx` passes unchanged: it is the guard that focus, keyboard and ARIA behaviour did not change
-- [ ] 2.4 Accessibility CI (axe, both themes) passes for the Tabs stories
+- [x] 2.4 Accessibility CI (axe, both themes) passes for the Tabs stories
 
 ## 3. Stories, docs, closing
 

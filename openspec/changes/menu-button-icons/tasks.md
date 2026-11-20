@@ -12,4 +12,4 @@
 ## 3. Docs and closing
 
 - [x] 3.1 `docs/design-system.md`, `CHANGELOG.md`
-- [ ] 3.2 `pnpm check`
+- [x] 3.2 `pnpm check`
