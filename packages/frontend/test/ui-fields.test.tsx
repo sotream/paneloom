@@ -41,6 +41,22 @@ describe("the field wrappers of ui", () => {
     expect(input.type).toBe("password");
   });
 
+  it("SelectInput draws the chevron after the select, hidden from assistive technology, inside span.pl-select", () => {
+    render(
+      <SelectInput label="Role">
+        <option>Viewer</option>
+      </SelectInput>,
+    );
+    const sel = screen.getByLabelText("Role");
+    const wrap = sel.parentElement!;
+    expect(wrap.tagName).toBe("SPAN");
+    expect(wrap.className).toBe("pl-select");
+    const chevron = sel.nextElementSibling!;
+    expect(chevron.tagName.toLowerCase()).toBe("svg");
+    expect(chevron.getAttribute("aria-hidden")).toBe("true");
+    expect(chevron.getAttribute("width")).toBe("16");
+  });
+
   it("TextArea and SelectInput are native elements in the field style, with the same wiring and no state attribute", () => {
     render(
       <>

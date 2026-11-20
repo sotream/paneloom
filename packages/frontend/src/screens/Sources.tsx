@@ -57,7 +57,7 @@ import { NewDashboardButton } from "../new-dashboard.js";
 import { ReplaceFile } from "./ReplaceFile.js";
 import { DatabaseIcon, EmptyState, PlusIcon, SegmentedControl, SourceCard, TrashIcon } from "@paneloom/design-system";
 import { sourceMeta } from "../source-meta.js";
-import { Button, ConfirmDelete, Dialog, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
+import { Button, ConfirmDelete, Dialog, DialogBody, DialogFooter, FileInput, Menu, MenuDivider, MenuItem, Name, Notice, PaneloomLogo, PasswordInput, Screen, SelectInput, TextArea, TextInput } from "../ui/index.js";
 
 const NAME_RULE: Rule = { empty: NAME_EMPTY };
 const UPLOAD_RULES = { name: NAME_RULE };
@@ -108,8 +108,10 @@ function CurrencyDialog({ source, onSaved, onCancel }: { source: SourceView; onS
   return (
     <Dialog type="upload" title={`${CURRENCY_LABEL} of ${source.name}`} dirty={value !== (source.currency ?? "")} onClose={onCancel}>
       <form noValidate onSubmit={(e) => void save(e)}>
-        {failed && <Notice tone="error">{CURRENCY_SAVE_FAILED}</Notice>}
-        <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={value} disabled={busy} onChange={setValue} />
+        <DialogBody>
+          {failed && <Notice tone="error">{CURRENCY_SAVE_FAILED}</Notice>}
+          <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={value} disabled={busy} onChange={setValue} />
+        </DialogBody>
         <DialogFooter>
           <Button onClick={onCancel}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={busy}>
@@ -456,36 +458,38 @@ function ConnectForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDo
   return (
     <Dialog type="connect" title={ENGINES[type].title} dirty={dirty} onClose={onCancel}>
       <form ref={f.form} noValidate onSubmit={(e) => void connect(e)}>
-        <SegmentedControl label="Type" options={ENGINE_OPTIONS} value={type} disabled={!!busy} onChange={(v) => chooseType(v as Engine)} />
-        <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...field("name")} />
-        <div className="field-row">
-          <TextInput label="Host" required {...field("host")} />
-          <TextInput label="Port" required inputMode="numeric" {...field("port")} />
-        </div>
-        <TextInput label="Database" required {...(!pg && { help: DATABASE_HINT_MYSQL })} {...field("database")} />
-        <TextInput label="User" required help={USER_HINT} {...field("user")} />
-        <PasswordInput label="Password" required autoComplete="off" noun="password" {...field("password")} />
-        <details className="advanced" open={advanced} onToggle={(e) => setAdvanced(e.currentTarget.open)}>
-          <summary className="pl-t-control">Advanced</summary>
-          <div className="advanced__fields">
-            {pg && <TextInput label="Schema" optional help={SCHEMA_HINT} {...field("schema")} />}
-            <SelectInput label="SSL mode" help={sslHint} name="sslmode" value={ssl} onChange={(e) => (setResult(undefined), setSsl(e.target.value))}>
-              {SSL_MODES.map((m) => (
-                <option key={m.value} value={m.value}>
-                  {m.label}
-                </option>
-              ))}
-            </SelectInput>
-            {caShown && <TextArea label="CA certificate" optional help={CA_HINT} rows={6} spellCheck={false} className="pl-t-code" {...field("ca")} />}
-            <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
+        <DialogBody>
+          <SegmentedControl label="Type" options={ENGINE_OPTIONS} value={type} disabled={!!busy} onChange={(v) => chooseType(v as Engine)} />
+          <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...field("name")} />
+          <div className="field-row">
+            <TextInput label="Host" required {...field("host")} />
+            <TextInput label="Port" required inputMode="numeric" {...field("port")} />
           </div>
-        </details>
-        {result && (
-          <Notice tone={result.tone} title={result.title}>
-            {result.extra ? <p>{result.text}</p> : result.text}
-            {result.extra && <p>{result.extra}</p>}
-          </Notice>
-        )}
+          <TextInput label="Database" required {...(!pg && { help: DATABASE_HINT_MYSQL })} {...field("database")} />
+          <TextInput label="User" required help={USER_HINT} {...field("user")} />
+          <PasswordInput label="Password" required autoComplete="off" noun="password" {...field("password")} />
+          <details className="advanced" open={advanced} onToggle={(e) => setAdvanced(e.currentTarget.open)}>
+            <summary className="pl-t-control">Advanced</summary>
+            <div className="advanced__fields">
+              {pg && <TextInput label="Schema" optional help={SCHEMA_HINT} {...field("schema")} />}
+              <SelectInput label="SSL mode" help={sslHint} name="sslmode" value={ssl} onChange={(e) => (setResult(undefined), setSsl(e.target.value))}>
+                {SSL_MODES.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </SelectInput>
+              {caShown && <TextArea label="CA certificate" optional help={CA_HINT} rows={6} spellCheck={false} className="pl-t-code" {...field("ca")} />}
+              <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
+            </div>
+          </details>
+          {result && (
+            <Notice tone={result.tone} title={result.title}>
+              {result.extra ? <p>{result.text}</p> : result.text}
+              {result.extra && <p>{result.extra}</p>}
+            </Notice>
+          )}
+        </DialogBody>
         <DialogFooter
           start={
             <Button variant="link" name="test" disabled={!!busy} onClick={() => void test()}>
@@ -569,11 +573,13 @@ function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDon
   return (
     <Dialog type="upload" title="Upload CSV" dirty={dirty} onClose={onCancel}>
       <form ref={f.form} noValidate onSubmit={(e) => void submit(e)}>
-        {notice && <Notice tone="error">{notice}</Notice>}
-        <FileInput label="CSV file" required help={CSV_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
-        <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...f.field("name")} />
-        <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
-        <Notice>The file is stored in this server's sandbox database. Formulas are not run.</Notice>
+        <DialogBody>
+          {notice && <Notice tone="error">{notice}</Notice>}
+          <FileInput label="CSV file" required help={CSV_HINT} accept={CSV_ACCEPT} file={file ?? null} uploading={!!busy} onFiles={onFiles} onCancel={() => busy?.abort()} {...(fileError !== undefined && { error: fileError })} />
+          <TextInput label="Name" required help={nameHint(f.values.name, keys)} {...f.field("name")} />
+          <CurrencySelect label={CURRENCY_FIELD} help={CURRENCY_HELP} value={currency} onChange={setCurrency} />
+          <Notice>The file is stored in this server's sandbox database. Formulas are not run.</Notice>
+        </DialogBody>
         <DialogFooter>
           <Button onClick={onCancel}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={!!busy}>

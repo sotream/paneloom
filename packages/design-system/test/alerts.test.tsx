@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AlertBell, AlertItem, AlertRow, AlertsPanel, BellIcon, Button, DayPicker, Dialog, DialogBody, DialogFooter, Disclosure, EmptyState, JobState, JobTable, MailIcon, Menu, MenuItem,
   PauseIcon, PlayIcon, RECIPIENT_MESSAGES, RecipientsField, ReportRow, SendIcon, TokenValue, sendsToWords, WebhookIcon, WebhookRow, WidgetShell, addRecipients, isPlainAddress, toggleDay,
@@ -324,10 +324,64 @@ describe("Dialog types report, webhook and webhook-secret", () => {
     expect(screen.getByRole("dialog", { name: "Add webhook" }).className).toBe("pl-dialog");
   });
 
-  it("the report body scrolls between header and footer (dialog.css)", () => {
+  it("every dialog's body scrolls between header and footer; the box never scrolls (dialog.css)", () => {
     const css = readStyle("dialog.css");
-    expect(css).toMatch(/\.pl-dialog\[data-type="report"\] \{ overflow: hidden; \}/);
+    expect(css).not.toMatch(/data-type="report"\]/);
+    expect(css).toMatch(/\.pl-dialog \{[^}]*overflow: hidden;/);
+    expect(css).not.toMatch(/\.pl-dialog \{[^}]*overflow: auto/);
+    expect(css).toMatch(/\.pl-dialog > form \{[^}]*flex: 1 1 auto; min-height: 0;/);
     expect(css).toMatch(/\.pl-dialog__body \{[^}]*overflow-y: auto/);
+  });
+
+  it("a 1 px border-default line above the footer while the body scrolls (data-overflow)", () => {
+    const css = readStyle("dialog.css");
+    expect(css).toContain('.pl-dialog__body[data-overflow="true"] ~ .pl-dialog__footer { border-top: 1px solid var(--color-border-default); padding-top: var(--space-4); }');
+  });
+
+  describe("DialogBody data-overflow", () => {
+    let callbacks: (() => void)[] = [];
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      callbacks = [];
+    });
+    const stub = () => {
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          constructor(cb: () => void) {
+            callbacks.push(cb);
+          }
+          observe() {}
+          disconnect() {}
+        },
+      );
+    };
+    const heights = (scroll: number, client: number) => {
+      Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => scroll });
+      Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => client });
+    };
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, "scrollHeight");
+      Reflect.deleteProperty(HTMLElement.prototype, "clientHeight");
+    });
+
+    it("follows scrollHeight against clientHeight", () => {
+      stub();
+      heights(300, 200);
+      const { container } = render(<DialogBody><p>x</p></DialogBody>);
+      const body = container.querySelector(".pl-dialog__body")!;
+      expect(body.getAttribute("data-overflow")).toBe("true");
+      heights(100, 200);
+      act(() => callbacks.forEach((cb) => cb()));
+      expect(body.hasAttribute("data-overflow")).toBe(false);
+    });
+
+    it("never sets it without ResizeObserver", () => {
+      vi.stubGlobal("ResizeObserver", undefined);
+      heights(300, 200);
+      const { container } = render(<DialogBody><p>x</p></DialogBody>);
+      expect(container.querySelector(".pl-dialog__body")!.hasAttribute("data-overflow")).toBe(false);
+    });
   });
 });
 

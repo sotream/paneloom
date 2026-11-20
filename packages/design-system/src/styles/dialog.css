@@ -6,7 +6,7 @@
 }
 .pl-dialog {
   --pl-dialog-width: var(--size-dialog); --pl-dialog-width-form: var(--size-dialog-form); --ring-offset: var(--color-surface-popover);
-  display: flex; flex-direction: column; gap: var(--space-4); box-sizing: border-box; width: var(--pl-dialog-width); max-width: 100%; max-height: 100%; overflow: auto;
+  display: flex; flex-direction: column; gap: var(--space-4); box-sizing: border-box; width: var(--pl-dialog-width); max-width: 100%; max-height: 100%; overflow: hidden;
   padding: var(--space-5); background: var(--color-surface-popover); color: var(--color-text-default);
   border: 1px solid var(--color-border-strong); border-radius: var(--radius-widget); box-shadow: var(--effect-shadow-popover);
 }
@@ -17,7 +17,7 @@
 .pl-dialog__title { flex: 1 1 0; min-width: 0; margin: 0; color: var(--color-text-default); overflow-wrap: anywhere; }
 
 /* Body text: a paragraph that is a direct child of the box, of a wrapper or of the form. `:where` keeps it from winning over a component's own rule. */
-:where(.pl-dialog > p, .pl-dialog > div > p, .pl-dialog > form > p) {
+:where(.pl-dialog > p, .pl-dialog > div > p, .pl-dialog > form > p, .pl-dialog__body > p, .pl-dialog__body > div > p) {
   margin: 0; color: var(--color-text-muted);
   font-family: var(--typography-body-font-family); font-size: var(--typography-body-font-size); font-weight: var(--typography-body-font-weight);
   line-height: var(--typography-body-line-height); letter-spacing: var(--typography-body-letter-spacing);
@@ -29,11 +29,9 @@
   line-height: var(--typography-body-strong-line-height); letter-spacing: var(--typography-body-strong-letter-spacing);
 }
 /* A form is a column with the box's own gap, so the fields and the footer inside it keep the box's rhythm. */
-.pl-dialog > form { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; margin: 0; }
+.pl-dialog > form { display: flex; flex-direction: column; gap: var(--space-4); flex: 1 1 auto; min-height: 0; min-width: 0; margin: 0; }
 
-/* The report dialog: the box keeps the header and the footer and its body scrolls between them. The space-1 inset keeps a field's focus ring inside the scroll box. */
-.pl-dialog[data-type="report"] { overflow: hidden; }
-.pl-dialog[data-type="report"] > form { flex: 1 1 auto; min-height: 0; }
+/* Every dialog: the box never scrolls as a whole; it keeps the header and the footer and its body scrolls between them. The space-1 inset keeps a field's focus ring inside the scroll box. */
 .pl-dialog__body {
   display: flex; flex-direction: column; gap: var(--space-4); flex: 0 1 auto; min-height: 0; min-width: 0; overflow-y: auto;
   margin: calc(-1 * var(--space-1)); padding: var(--space-1);
@@ -41,6 +39,8 @@
 
 .pl-dialog__footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); padding-top: var(--space-1); }
 .pl-dialog__start { margin-right: auto; }
+/* While the body scrolls (`data-overflow`, set by DialogBody) a line marks the footer. */
+.pl-dialog__body[data-overflow="true"] ~ .pl-dialog__footer { border-top: 1px solid var(--color-border-default); padding-top: var(--space-4); }
 
 /* The token row: the value on one line, `Copy` at the right. */
 .pl-token { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
