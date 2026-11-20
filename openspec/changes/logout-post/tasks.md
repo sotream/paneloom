@@ -41,10 +41,10 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/api.md`, the "Outside `/api/v1`" paragraph: `POST /auth/logout`, its rule (session cookie, `x-paneloom-csrf`, `Origin`), the `302` and the `403` `{"error":"csrf"}` with nothing cleared, and that `GET /auth/logout` is gone (`404`). The list of `oidc` mode routes names `POST /auth/logout` only, not "`GET` or `POST`". Also the `no_access` answer in the opening paragraph: `csrf` for a cookie session.
-- [ ] 4.2 `docs/security.md`, the OIDC paragraph. Sign-out is `POST /auth/logout` only, with the session's CSRF value and the `Origin` rule. A GET or a request from another site signs no one out. Sign-out does not end the session at the provider (no RP-initiated logout). The cookie flags are unchanged.
-- [ ] 4.3 `docs/ui.md`: in the sign-in row, the "Account button" item and the CSRF sentence, "Sign out goes to `/auth/logout`" becomes "Sign out sends `POST /auth/logout` with the CSRF value, then loads `/`". The No access "Sign out" is a button.
-- [ ] 4.4 `CHANGELOG.md` under Unreleased, a section "Sign-out is POST only (`logout-post`)":
+- [x] 4.1 `docs/api.md`, the "Outside `/api/v1`" paragraph: `POST /auth/logout`, its rule (session cookie, `x-paneloom-csrf`, `Origin`), the `302` and the `403` `{"error":"csrf"}` with nothing cleared, and that `GET /auth/logout` is gone (`404`). The list of `oidc` mode routes names `POST /auth/logout` only, not "`GET` or `POST`". Also the `no_access` answer in the opening paragraph: `csrf` for a cookie session.
+- [x] 4.2 `docs/security.md`, the OIDC paragraph. Sign-out is `POST /auth/logout` only, with the session's CSRF value and the `Origin` rule. A GET or a request from another site signs no one out. Sign-out does not end the session at the provider (no RP-initiated logout). The cookie flags are unchanged.
+- [x] 4.3 `docs/ui.md`: in the sign-in row, the "Account button" item and the CSRF sentence, "Sign out goes to `/auth/logout`" becomes "Sign out sends `POST /auth/logout` with the CSRF value, then loads `/`". The No access "Sign out" is a button.
+- [x] 4.4 `CHANGELOG.md` under Unreleased, a section "Sign-out is POST only (`logout-post`)":
   - **Security:** logout CSRF fixed. `POST /auth/logout` needs the session and its `x-paneloom-csrf` value, a refused request clears nothing, and `GET /auth/logout` is removed (`404`).
   - **Changed:** the `no_access` answer carries `csrf` for a cookie session.
 
@@ -69,4 +69,4 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 6. Checks
 
-- [ ] 6.1 `pnpm check` is green. `grep -rn '"/auth/logout"' packages/frontend/src` shows only the `fetch` in `api.ts`. No `href` to `/auth/logout` remains.
+- [x] 6.1 `pnpm check` is green. `grep -rn '"/auth/logout"' packages/frontend/src` shows only the `fetch` in `api.ts`. No `href` to `/auth/logout` remains.

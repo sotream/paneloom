@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Sign-out is POST only (`logout-post`)
+
+- **Security:** logout CSRF fixed. `POST /auth/logout` needs the session cookie, its `x-paneloom-csrf` value and an `Origin` that is absent or `PUBLIC_URL`; a refused request clears nothing (`403` `csrf`). `GET /auth/logout` is removed (`404`), so no other site can sign a person out.
+- **Changed:** the `no_access` answer carries `csrf` for a cookie session, so a person with no role can sign out. The No access "Sign out" is a button, and the app signs out with `POST /auth/logout` and then loads `/`.
+
 ### Icon gestures, second set (design system)
 
 - **Added:** hover and focus gestures on `BellIcon` (swings from its top), the new `BellRingIcon` (bell and clapper swing, the waves stay), `PinIcon` (presses down), `UndoIcon` (tilts back), `PlusIcon` (a quarter turn), `SendIcon` (flies up-right and back), `PanelCloseIcon` (arrow and divider nudge left), and on the icons of `CopyButton` (the front sheet peels off), `ShowQuery` (the brackets spread), the WidgetShell retry (one turn) and the query tab's Download (the arrow drops). Still under reduced motion; none on devices without hover.
