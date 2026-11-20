@@ -2,7 +2,7 @@ Spec first; the code follows in its own pull requests, one commit per task. Grou
 
 ## 1. Spec
 
-- [x] 1.1 This change: proposal, design with the decisions and open questions, tasks, deltas (spec only)
+- [x] 1.1 This change: proposal, design with the decisions, tasks, deltas (spec only)
 
 ## 2. Bar chart and table (items 10, 11–12, 13)
 
@@ -33,7 +33,7 @@ Spec first; the code follows in its own pull requests, one commit per task. Grou
 - [ ] 5.1 `design-system/src/Menu.tsx` and `menu.css`: the popover in the top layer by `popover="manual"` and `showPopover()` on mount (guarded), placed `position: fixed` from the trigger's box through the CSSOM, below by `space-1` or above when it does not fit, re-placed on `scroll` (capture) and `resize`; the `[popover]` UA styles reset (design decision 11). `alerts.css` `.pl-jobs__menu > *` stays. Tests in `menu.test.tsx`: the popover has `popover="manual"`; with a stubbed `showPopover` it is called once on open; keyboard, Escape and a click outside behave as before
 - [ ] 5.2 `frontend/src/job-texts.ts` `checksText` by design decision 14 ("Every 5 min", "Every 15 min", "Every 90 min", "Every hour", "Every 2 hours", "Every 6 hours", "Every day"); its doc comment; a test for each
 - [ ] 5.3 `design-system/src/JobState.tsx` and `alerts.css`: `triggered` renders `TriangleAlertIcon` `size={12}`, `error` `CircleAlertIcon` `size={12}`, `ok` and `paused` the dot; colours by CSS (design decision 15); the chip stays 20 px. Update `storybook/stories/JobState.stories.tsx` if it names the dot. Test: the mark of each state, `aria-hidden`
-- [ ] 5.4 `design-system/src/RecipientsField.tsx`: the live region of `alert-components` "RecipientsField and RecipientChip" (visually hidden, `role="status"`, `aria-live="polite"`, always rendered), set on the first Backspace to "Press Backspace again to remove <address>.", emptied when `selected` becomes false. Tests: the two scenarios of that requirement
+- [ ] 5.4 `design-system/src/RecipientsField.tsx`: the live region of `alert-components` "RecipientsField and RecipientChip" (visually hidden, `role="status"`, `aria-live="polite"`, always rendered), set on the first Backspace to "Press Backspace again to remove <address>.", on the removal by the second Backspace to "<address> removed.", emptied when the selection ends without a removal. Tests: the three scenarios of that requirement
 - [ ] 5.5 Backend `packages/backend/src/api/alerts.ts` `view`: `heldByQuietTime` by design decision 1, from the row it already reads (no change to the `SELECT`, no migration); `api/openapi.ts`: name `heldByQuietTime` in the summaries of `GET /alerts` and `GET /alerts/{id}`; `docs/api.md`: one sentence beside `failedChecks` ("`heldByQuietTime` (true while the alert is `triggered` and its trigger was not sent because of the quiet time, and no reminder has gone out since; read-only)"). Unit tests of `view` for each case of `jobs-api` "The alert view says when the quiet time held a trigger back"; a `PATCH` with `heldByQuietTime` is `400` at its path (already true for an unknown key; pin it)
 - [ ] 5.6 Frontend: `api.ts` `AlertView` gets `heldByQuietTime?: boolean`; `design-system/src/JobRows.tsx` `JobCellLines` gets `muted?: boolean` and `alerts.css` `.pl-jobs__secondary--muted { color: var(--color-text-muted); }`; `job-texts.ts` `lastValueCell` gives `{ primary, secondary: "Not sent: quiet time", muted: true }` for a triggered alert with `heldByQuietTime`; tests for the held and the sent cases
 - [ ] 5.7 Owner decision 7: `ReportRow` `next` takes `string | JobCellLines`; `screens/Alerts.tsx` passes `{ primary: "—", secondary: disabledText(r.disabledReason), muted: true }` for a paused report, `"—"` alone for `manual`; a test for both
@@ -54,10 +54,9 @@ Spec first; the code follows in its own pull requests, one commit per task. Grou
 - [ ] 7.7 Browser: a dialog of type `danger`, `connect` and `report` in a short window (for example 400 px high) keeps its header and footer visible, scrolls only its body, shows the 1 px line above the footer, and the box itself does not scroll; a short dialog has no line
 - [ ] 7.8 Browser, `#/alerts` with five alerts: the ⋯ menu of the first row is `:popover-open`, all its items can be clicked, and the ⋯ of the rows below do not show through; the last row's menu opens above its trigger when it does not fit below
 - [ ] 7.9 Browser, `#/alerts`: Checks words for 5, 15, 60, 360 and 1440 minutes; a held alert's Last value "Not sent: quiet time" in `text-muted`; a paused report's Next "—" over its reason in `text-muted`, nothing below for `manual`; JobState icons (`triangle-alert` for Triggered, `circle-alert` for Error, dots for OK and Paused)
-- [ ] 7.10 Browser: RecipientsField's live region after one Backspace says "Press Backspace again to remove <address>." and is empty after the removal or after typing
+- [ ] 7.10 Browser: RecipientsField's live region after one Backspace says "Press Backspace again to remove <address>."; after the second Backspace the chip is gone and it says "<address> removed."; after one Backspace and then typing it is empty
 - [ ] 7.11 A Send test line for `blocked` · `address_blocked` and `body_too_large` reads as in `settings-screen` "The Webhooks tab"
 
 ## 8. Waiting
 
 - [ ] 8.1 **WAITING** for 2.2 and 2.5 (item 14): look at the `other` row (`series-context`) on its `surface-sunken` hover in Storybook, light and dark. If it reads pale, write it for the designer in a new file in the planning folder; no change here without her answer
-- [ ] 8.2 **WAITING** for the designer: open questions 1 and 2 of the design

@@ -34,7 +34,7 @@ What the code does today (the parts this change touches):
 
 3. **Bar rows that fit: one pure function, counted on the measured body.** `visibleBarCount(bodyHeight, total)` in `bars.ts`, beside `foldOther`: `total` when `total × 28 ≤ h`, else `floor((h − 36) / 28)`, clamped to `[0, total]`, 0 for a non-finite height. 36 is the note's existing `padding-top: var(--space-2)` (8) plus `DataNote`'s 28. The frontend measures the body as `DataTable` does and passes `height` to `barChartModel(widget, result, { height })` (the third argument optional and `null` by default, so the existing tests and callers keep today's behaviour). While the height is unknown, `DEFAULT_TOP` stays as the cut, so jsdom tests and the first frame do not change. `top` becomes a maximum on top of the height.
 
-4. **Her 6×4 example and the 1 px border.** She counts 9 rows without a note, or top 6 + Other with a note, on 6×4. That is a 252 px body (336 − 56 header − 8 − 20 padding), the size `canvas/line-chart.tsx` also uses as its default. In the app the shell's 1 px border is inside its 336 px, so the body measures 250 px: 8 rows fit without a note (9 × 28 = 252), and top 6 + Other with a note, as she says. The rule (no content in the padding) wins over the example; the scenarios use 250 px. Asked (open question 1).
+4. **Her 6×4 example and the 1 px border.** She counts 9 rows without a note, or top 6 + Other with a note, on 6×4. That is a 252 px body (336 − 56 header − 8 − 20 padding), the size `canvas/line-chart.tsx` also uses as its default. In the app the shell's 1 px border is inside its 336 px, so the body measures 250 px: 8 rows fit without a note (9 × 28 = 252), and top 6 + Other with a note, as she says. The owner decided on 20 November: a 6×4 widget shows 8 rows, since nothing goes into the widget padding, and with the note it stays top 6 + Other. The scenarios use 250 px.
 
 5. **Natural order is cut by height too.** Today `natural` shows every row and no note; with more rows than fit it would run into the padding, which her item 10 forbids. It shows the first rows that fit, in their order, with "<shown> of <n> categories" and "Show all". "Top" would be wrong for an order that is not by size; the words follow the table's "<shown> of <n> rows". `top` stays ignored for `natural`, as now.
 
@@ -52,7 +52,7 @@ What the code does today (the parts this change touches):
 
 12. **Tooltip motion with `transform`.** The card moves by `transform: translate(<left>px, <top>px)` on `.pl-lc__card` (at `left: 0; top: 0`), and the crosshair by `transform: translateX(<x>px)` on an SVG `line` drawn at x 0, each with `transition: transform var(--motion-duration-fast) var(--motion-ease-standard)` while open. The first frame of an opening sets the place with no transition, then fades in (`opacity` over `motion-duration-base`, `motion-ease-enter`). A change of `side` from `placeTooltip` sets `data-flip` for that one render, which turns the card's transition off. Leaving: a 100 ms timer, cleared by a new `pointermove`; then the fade out over `motion-duration-fast`, `motion-ease-exit`, and `active` is cleared at its end (`animationend` or `transitionend`, or at once where nothing animates, as `presence.ts` does). The points are `circle r="5"` with `stroke: var(--color-surface-default)`, `stroke-width: 2` and `fill` of the series colour (an 8 px disc and a 2 px ring), placed at once at the active point; they leave with the card. Under reduced motion the transform transition is off and the fade is `motion-duration-fast`.
 
-13. **The Backspace announcement.** Her first option, a live region, is kept over "remove at once for a screen reader": it keeps one behaviour for everyone and needs no screen-reader detection, which a browser does not give. There is no text after the removal; the chip's disappearance is not announced today either. Asked (open question 2).
+13. **The Backspace announcement.** Her first option, a live region, is kept over "remove at once for a screen reader": it keeps one behaviour for everyone and needs no screen-reader detection, which a browser does not give. After the second Backspace removes the chip, the same live region says "<address> removed." (the owner's decision of 20 November).
 
 14. **Checks words.** `checksText(m)`: 60 → "Every hour"; a multiple of 60 below 1440 → "Every <m/60> hours"; 1440 → "Every day"; anything else → "Every <m> min". The schedule is 5 to 1440 minutes (`everyMinutes`), so weeks do not occur. `shortPeriod` stays as it is for the rule line and the Advanced summary ("every 15 min", "quiet for 1 h"), which she did not mention.
 
@@ -70,7 +70,4 @@ What the code does today (the parts this change touches):
 
 ## Open questions
 
-For the designer, through the owner, batched.
-
-1. Your 6×4 bar chart example counts a 252 px body. The widget's 1 px border leaves 250 px in the app, so it shows 8 rows when everything fits (not 9), and top 6 + Other with the note, as you said. This change keeps your rule (nothing in the padding) over the example (decision 4). Is that right?
-2. After the second Backspace removes a chip, nothing is announced. Do you want a text such as "<address> removed."?
+None. The owner closed both on 20 November (decisions 4 and 13).

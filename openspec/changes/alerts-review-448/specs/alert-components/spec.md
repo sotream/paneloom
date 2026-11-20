@@ -21,7 +21,7 @@
 
 ### Requirement: RecipientsField and RecipientChip
 
-`RecipientsField` SHALL hold up to 10 email addresses as chips. It looks like `TextField` (`surface-default`, 1 px `border-control`, `radius-control`; on focus `accent-fill` and `open-ring`; in error `status-error`) but grows: the chips wrap with a `space-1` gap and 3 px padding, so a 24 px chip sits in a 32 px row. Enter, comma, space, or a pasted list SHALL add chips. Backspace in an empty input SHALL select the last chip, and a second Backspace SHALL remove it. The field SHALL hold one visually hidden polite live region (`role="status"`, `aria-live="polite"`), always in the DOM: when the first Backspace selects a chip it SHALL say "Press Backspace again to remove <address>." with that chip's address, and it SHALL be emptied when the selection ends (the chip is removed, another key is pressed, the input changes, or the field loses focus). The live region SHALL NOT be the `FormField` message line. A duplicate (case-insensitive) SHALL be merged silently. The placeholder SHALL be "Add email address". The field's messages SHALL be shown under it as a `FormField` message: "Enter one plain address, like name@example.com.", "Up to 10 addresses.", and "This server only sends to: <domains>." (the domains joined by ", "). `RecipientChip` SHALL be 24 px high on `surface-sunken`, with `space-2` padding on the left and 2 px on the right, the address in `label`, and a remove button (x 12 in `icon-muted`, a 20 px hit box, `aria-label` "Remove <address>"). The `invalid` variant SHALL have a 1 px `status-error` border inside; its reason is the field's message, not text on the chip.
+`RecipientsField` SHALL hold up to 10 email addresses as chips. It looks like `TextField` (`surface-default`, 1 px `border-control`, `radius-control`; on focus `accent-fill` and `open-ring`; in error `status-error`) but grows: the chips wrap with a `space-1` gap and 3 px padding, so a 24 px chip sits in a 32 px row. Enter, comma, space, or a pasted list SHALL add chips. Backspace in an empty input SHALL select the last chip, and a second Backspace SHALL remove it. The field SHALL hold one visually hidden polite live region (`role="status"`, `aria-live="polite"`), always in the DOM: when the first Backspace selects a chip it SHALL say "Press Backspace again to remove <address>." with that chip's address, when the second Backspace removes that chip it SHALL say "<address> removed."; and it SHALL be emptied when the selection ends without a removal (another key is pressed, the input changes, or the field loses focus). The live region SHALL NOT be the `FormField` message line. A duplicate (case-insensitive) SHALL be merged silently. The placeholder SHALL be "Add email address". The field's messages SHALL be shown under it as a `FormField` message: "Enter one plain address, like name@example.com.", "Up to 10 addresses.", and "This server only sends to: <domains>." (the domains joined by ", "). `RecipientChip` SHALL be 24 px high on `surface-sunken`, with `space-2` padding on the left and 2 px on the right, the address in `label`, and a remove button (x 12 in `icon-muted`, a 20 px hit box, `aria-label` "Remove <address>"). The `invalid` variant SHALL have a 1 px `status-error` border inside; its reason is the field's message, not text on the chip.
 
 #### Scenario: Typing and removing
 
@@ -37,7 +37,13 @@
 
 - **GIVEN** the chips "anna@shop.example" and "ops@shop.example" and an empty input with focus
 - **WHEN** Backspace is pressed once
-- **THEN** the live region of the field says "Press Backspace again to remove ops@shop.example." and no chip is removed; after a second Backspace the chip is removed and the live region is empty
+- **THEN** the live region of the field says "Press Backspace again to remove ops@shop.example." and no chip is removed
+
+#### Scenario: A screen reader hears the removal
+
+- **GIVEN** the chip "ops@shop.example" was selected by a first Backspace
+- **WHEN** Backspace is pressed again
+- **THEN** the chip is removed and the live region says "ops@shop.example removed."
 
 #### Scenario: The selection ends without removing
 
