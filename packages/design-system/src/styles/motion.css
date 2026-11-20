@@ -14,7 +14,7 @@
 
 /* Hover, press, focus, checkbox, tab underline: --motion-duration-fast. Under reduced motion they stay (colour, background, border and shadow are state, not movement);
    only a transition that moves something (transform, width, padding, clip-path, top) is switched off, in the reduced block at the end of each file. */
-.pl-button, .pl-icon-button, .pl-summary__row, .pl-chip__clear, .pl-msgbox__field, .pl-tabs__tab, .pl-segmented__option, .pl-filter-trigger, .pl-filter-option, .pl-filter-box, .pl-filter-menu-item, .pl-menu-item, .pl-date-preset, .pl-cal-day, .pl-th, .pl-th__button, .pl-shell {
+.pl-button, .pl-icon-button, .pl-summary__row, .pl-chip__clear, .pl-msgbox__field, .pl-tabs__tab, .pl-tabs__tab::after, .pl-segmented__option, .pl-filter-trigger, .pl-filter-option, .pl-filter-box, .pl-filter-menu-item, .pl-menu-item, .pl-date-preset, .pl-cal-day, .pl-th, .pl-th__button, .pl-shell {
   transition: background-color var(--motion-duration-fast) var(--motion-ease-standard), border-color var(--motion-duration-fast) var(--motion-ease-standard),
     color var(--motion-duration-fast) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }

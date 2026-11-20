@@ -11,6 +11,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** the top bar shows the `Logo` in place of the static P and the text "Paneloom"; "The server could not be reached. Try again in a moment."; "Ask an admin to give you access."
 - **Waiting for the token export:** `display`, `size-control-l`, `motion-duration-hover` (hover over 260 ms).
 
+### Tabs row and indicator (`tabs-row-indicator`)
+
+- **Changed:** `Tabs` draws one row: tabs with `space-3` padding, 40 px high and no gap between them, over a single 1 px `border-default` line. The selected tab has a 2 px `accent-fill` indicator over that line, the full width of the tab; hover fills `surface-sunken`; the label is `text-muted`, `text-default` when selected or hovered. Corners are square; only keyboard focus rounds the tab to `radius-control` with the ring. Behaviour, keyboard and ARIA are unchanged.
+
 ### OIDC failures lead to the sign-in screen (`sign-in-page`, group 4)
 
 - **Changed:** every refused `GET /auth/callback` (a missing or wrong `state`, no login cookie, no `code`, the provider's `error`, a code or an ID token the issuer or the checks refuse) answers `302` to `/?notice=oidc_failed` with an empty body, the login cookie cleared and no session cookie, instead of a `400` or `401` HTML page. No part of the request or of the provider's answer is echoed in the address, the body or the log.
