@@ -157,8 +157,6 @@ describe("sign-in flow", () => {
     expect(out.status).toBe(302);
     expect(out.headers.get("location")).toBe("/");
     expect(cookiesOf(out)).toEqual(["paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"]);
-    // the browser keeps no cookie after the clearing answer; the server does not end a sealed session early (docs/security.md)
-    expect((await fetch(url("/api/v1/session"))).status).toBe(401);
   });
 
   it("sign-out is POST only: GET and HEAD sign no one out and get the ordinary 404", async () => {
@@ -176,7 +174,9 @@ describe("sign-in flow", () => {
   it("a POST without the session or its CSRF value is 403 csrf, clears nothing, and the session keeps working", async () => {
     const r = await signIn({ groups: ["platform"] });
     const s = r.session!;
-    const altered = s.cookie.slice(0, -1) + (s.cookie.endsWith("A") ? "B" : "A");
+    // a character inside the sealed value (not the last one, whose bits can be padding): always a real change
+    const at = s.cookie.length - 10;
+    const altered = s.cookie.slice(0, at) + (s.cookie[at] === "A" ? "B" : "A") + s.cookie.slice(at + 1);
     const wrongCsrf = s.csrf.slice(0, -1) + (s.csrf.endsWith("A") ? "B" : "A");
     const attempts: [string, Record<string, string>][] = [
       ["no cookie", { "x-paneloom-csrf": s.csrf }],
@@ -198,6 +198,7 @@ describe("sign-in flow", () => {
     const r = await signIn({ groups: ["platform"] });
     const out = await fetch(url("/auth/logout"), { method: "POST", redirect: "manual", headers: { cookie: r.session!.cookie, "x-paneloom-csrf": r.session!.csrf, origin: origin() } });
     expect(out.status).toBe(302);
+    expect(cookiesOf(out)).toEqual(["paneloom_session=; Max-Age=0; Path=/; HttpOnly; SameSite=Lax"]);
   });
 
   it("a person with no role signs out with the csrf of the no_access answer; a bearer JWT with no role gets no csrf", async () => {
