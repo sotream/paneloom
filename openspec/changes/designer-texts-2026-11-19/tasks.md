@@ -13,5 +13,5 @@ The owner's lead approves this change and its pull request. One commit for the c
 
 ## 3. Tester lines that pin the old texts (for the tester; not edited here)
 
-- [ ] 3.1 `packages/backend/test/tester-chat-nav-ui.integration.test.ts:294`: "Your role can read this conversation but not write to it." becomes "You can view this conversation but can’t send messages."
-- [ ] 3.2 `packages/backend/test/tester-app-shell-pages.integration.test.ts:447`: "Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database." becomes "Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database."
+- [x] 3.1 `packages/backend/test/tester-chat-nav-ui.integration.test.ts:294`: "Your role can read this conversation but not write to it." becomes "You can view this conversation but can’t send messages."
+- [x] 3.2 `packages/backend/test/tester-app-shell-pages.integration.test.ts:447`: "Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database." becomes "Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database."
