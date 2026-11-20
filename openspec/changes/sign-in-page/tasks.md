@@ -8,8 +8,8 @@ Implementation starts only after the owner approves this change and the lead say
 
 - [x] 2.1 `Logo` (`Logo.tsx`, export from `index.ts`): `type="full" | "mark"` from her two SVGs (the light file's geometry); the dark parts `currentColor`, the red part `#D4401A` in both themes; `role="img"` and `aria-label="Paneloom"`; no id, no `<style>`, no `style` attribute; the height comes from the caller. Stories in light and dark for both types; a unit test for the name, the colours (computed in both themes) and the two types. Needs no token: not held back.
 - [x] 2.2 `Button` and `PasswordField` `size="l"` (`--size-control-l`, 40 px); `PasswordField` gets an explicit `size="m"` default with an unchanged look; stories for `l`; tests for the heights. **WAITING for the token export** (`size-control-l`); the component may be written against the token name and merged once the export has landed.
-- [ ] 2.3 The `display` style (Geist Medium 44/52, tracking -2 %) as a class in the design-system typography; used by the sign-in headline only. **WAITING for the token export** (`display`).
-- [ ] 2.4 Hover on all controls over `--motion-duration-hover` with `--motion-ease-standard`, in place of `--motion-duration-fast`, for the components listed in `design.md` decision 4 (the rule in `styles/motion.css` and the files with their own hover transition). Press, focus ring, selected and open keep `fast`. Update the comment in `motion.css`, the tests that pin the fast duration for hover, and `docs/design-system.md`. **WAITING for the token export** (`motion-duration-hover`).
+- [x] 2.3 The `display` style (Geist Medium 44/52, tracking -2 %) as a class in the design-system typography; used by the sign-in headline only. **WAITING for the token export** (`display`).
+- [x] 2.4 Hover on all controls over `--motion-duration-hover` with `--motion-ease-standard`, in place of `--motion-duration-fast`, for the components listed in `design.md` decision 4 (the rule in `styles/motion.css` and the files with their own hover transition). Press, focus ring, selected and open keep `fast`. Update the comment in `motion.css`, the tests that pin the fast duration for hover, and `docs/design-system.md`. **WAITING for the token export** (`motion-duration-hover`).
 - [x] 2.5 `:autofill` styled as `surface-default` on `TextField` and `PasswordField` (no yellow or blue fill, both themes); the focus style (`accent-fill` border and `accent-wash` ring, `fast`) checked on `PasswordField`; the eye icon cross-fade (`eye` and `eye-off`, `fast`) and `aria-pressed`; the `loader-circle` icon if not yet in `icons.tsx`.
 - [x] 2.6 `docs/design-system.md`: `Logo`, `size="l"`, `display`, the hover duration; the rows of the table updated.
 - [x] 2.7 Through `heavy.sh`, with `A11Y_BROWSER` set: `pnpm check`, `pnpm --filter @paneloom/storybook a11y`, and the layout suite.
@@ -48,6 +48,6 @@ Implementation starts only after the owner approves this change and the lead say
 
 ## 7. Docs and checks
 
-- [ ] 7.1 `CHANGELOG.md` under Unreleased: the new Sign in screen, the OIDC notices (the callback now redirects), the `Logo` in the header, `size="l"` and the hover duration.
-- [ ] 7.2 `docs/ui.md` and `docs/design-system.md` as in groups 2 and 3; `docs/api.md` as in group 4.
-- [ ] 7.3 `pnpm check` is green, and the WAITING items are ticked only after the token export has landed.
+- [x] 7.1 `CHANGELOG.md` under Unreleased: the new Sign in screen, the OIDC notices (the callback now redirects), the `Logo` in the header, `size="l"` and the hover duration.
+- [x] 7.2 `docs/ui.md` and `docs/design-system.md` as in groups 2 and 3; `docs/api.md` as in group 4.
+- [x] 7.3 `pnpm check` is green, and the WAITING items are ticked only after the token export has landed.
