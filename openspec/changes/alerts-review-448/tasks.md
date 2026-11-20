@@ -45,17 +45,17 @@ Spec first; the code follows in its own pull requests, one commit per task. Grou
 
 ## 7. Black-box tests (the tester, from the specs only)
 
-- [ ] 7.1 API: `heldByQuietTime` is a boolean on every alert of `GET /alerts` and `GET /alerts/{id}`; `false` for a new alert, an `ok` alert and after a reset; `true` after a trigger inside the quiet time (`forChecks` 1, `cooldownMinutes` 60, up, down, up); `false` again after a recovery; `PATCH` with `heldByQuietTime` is `400` at `/heldByQuietTime`. Nothing else in the alert view changes
-- [ ] 7.2 `visibleBarCount`: every value of `bar-chart` "Bars that fit"
-- [ ] 7.3 Browser, dashboard: a 6×4 summable bar chart with 12 categories shows 6 rows, "Other · 6 categories" and "Top 6 of 12 categories; the rest summed as Other"; with 8 categories 8 rows and no note; the last row's bottom is above the widget's bottom padding (20 px from the frame); a 6×3 widget with 6 categories shows 3 rows and Other. The rows are 28 px apart
+- [x] 7.1 API: `heldByQuietTime` is a boolean on every alert of `GET /alerts` and `GET /alerts/{id}`; `false` for a new alert, an `ok` alert and after a reset; `true` after a trigger inside the quiet time (`forChecks` 1, `cooldownMinutes` 60, up, down, up); `false` again after a recovery; `PATCH` with `heldByQuietTime` is `400` at `/heldByQuietTime`. Nothing else in the alert view changes
+- [x] 7.2 `visibleBarCount`: every value of `bar-chart` "Bars that fit"
+- [x] 7.3 Browser, dashboard: a 6×4 summable bar chart with 12 categories shows 6 rows, "Other · 6 categories" and "Top 6 of 12 categories; the rest summed as Other"; with 8 categories 8 rows and no note; the last row's bottom is above the widget's bottom padding (20 px from the frame); a 6×3 widget with 6 categories shows 3 rows and Other. The rows are 28 px apart
 - [ ] 7.4 Browser, Storybook: BarRow and DataTable row hover (`surface-sunken`, `radius-control`, BarRow label `text-default`, other rows unchanged), in light and dark; `Frame` 6×4 is 336 px high
 - [ ] 7.5 Browser, Storybook: the line chart points (8 px disc, 2 px ring) and the tooltip motion scenarios of `line-chart` "Tooltip and crosshair", including leaving after 100 ms and reduced motion
-- [ ] 7.6 Browser: a `SelectInput` has no browser arrow and a 16 px chevron `space-3` from its right edge; where `CSS.supports("appearance", "base-select")` the open list has the Menu look; elsewhere the native list opens and choosing works
-- [ ] 7.7 Browser: a dialog of type `danger`, `connect` and `report` in a short window (for example 400 px high) keeps its header and footer visible, scrolls only its body, shows the 1 px line above the footer, and the box itself does not scroll; a short dialog has no line
-- [ ] 7.8 Browser, `#/alerts` with five alerts: the ⋯ menu of the first row is `:popover-open`, all its items can be clicked, and the ⋯ of the rows below do not show through; the last row's menu opens above its trigger when it does not fit below
-- [ ] 7.9 Browser, `#/alerts`: Checks words for 5, 15, 60, 360 and 1440 minutes; a held alert's Last value "Not sent: quiet time" in `text-muted`; a paused report's Next "—" over its reason in `text-muted`, nothing below for `manual`; JobState icons (`triangle-alert` for Triggered, `circle-alert` for Error, dots for OK and Paused)
-- [ ] 7.10 Browser: RecipientsField's live region after one Backspace says "Press Backspace again to remove <address>."; after the second Backspace the chip is gone and it says "<address> removed."; after one Backspace and then typing it is empty
-- [ ] 7.11 A Send test line for `blocked` · `address_blocked` and `body_too_large` reads as in `settings-screen` "The Webhooks tab"
+- [x] 7.6 Browser: a `SelectInput` has no browser arrow and a 16 px chevron `space-3` from its right edge; where `CSS.supports("appearance", "base-select")` the open list has the Menu look; elsewhere the native list opens and choosing works
+- [x] 7.7 Browser: a dialog of type `danger`, `connect` and `report` in a short window (for example 400 px high) keeps its header and footer visible, scrolls only its body, shows the 1 px line above the footer, and the box itself does not scroll; a short dialog has no line
+- [x] 7.8 Browser, `#/alerts` with five alerts: the ⋯ menu of the first row is `:popover-open`, all its items can be clicked, and the ⋯ of the rows below do not show through; the last row's menu opens above its trigger when it does not fit below
+- [x] 7.9 Browser, `#/alerts`: Checks words for 5, 15, 60, 360 and 1440 minutes; a held alert's Last value "Not sent: quiet time" in `text-muted`; a paused report's Next "—" over its reason in `text-muted`, nothing below for `manual`; JobState icons (`triangle-alert` for Triggered, `circle-alert` for Error, dots for OK and Paused)
+- [x] 7.10 Browser: RecipientsField's live region after one Backspace says "Press Backspace again to remove <address>."; after the second Backspace the chip is gone and it says "<address> removed."; after one Backspace and then typing it is empty
+- [x] 7.11 A Send test line for `blocked` · `address_blocked` and `body_too_large` reads as in `settings-screen` "The Webhooks tab"
 
 ## 8. Waiting
 
