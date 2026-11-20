@@ -31,6 +31,7 @@ const SHOWN_IN: Record<string, string> = {
   DateRangeFilter: "DateFilter",
   ChevronLeftIcon: "DateFilter",
   ChevronRightIcon: "DateFilter",
+  LoaderCircleIcon: "Button",
   FilterTrigger: "Filter",
   FilterSelect: "Filter",
   FilterMultiSelect: "Filter",

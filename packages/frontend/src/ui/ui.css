@@ -12,9 +12,8 @@ a { color: var(--color-accent-text); }
 .shell { display: flex; flex-direction: column; min-height: 100vh; }
 /* The bar is AppNav of the design system (56 high, border-default, space-6 at the sides, the line under the current link); this wrapper only sticks it and holds the narrow menu under it. */
 .topbar { position: sticky; top: 0; z-index: var(--z-bar); }
-.brand { display: inline-flex; align-items: center; gap: var(--space-2); }
-.brand-p { display: inline-flex; color: var(--color-text-default); pointer-events: none; user-select: none; }
-.brand-p svg { height: 20px; width: auto; }
+.brand-logo { display: inline-flex; align-items: center; color: var(--color-text-default); }
+.brand-logo svg { height: var(--space-5); width: auto; }
 /* Under 640 px the links and the actions are in a panel that the Menu button opens, under the bar */
 .topbar-panel { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-4) var(--space-3); background: var(--color-surface-default); border-bottom: 1px solid var(--color-border-default); }
 .topbar-panel nav { display: flex; flex-direction: column; }
@@ -103,7 +102,6 @@ th { background: var(--color-surface-sunken); }
 .source-item:focus { outline: none; }
 .source-item:focus-visible .pl-scard { box-shadow: var(--effect-focus-ring-canvas); }
 .list-item .grow { flex: 1; min-width: 10rem; display: flex; flex-direction: column; }
-.signin { max-width: 26rem; }
 pre { font-family: var(--typography-code-font-family); white-space: pre-wrap; overflow-wrap: anywhere; background: var(--color-surface-sunken); padding: var(--space-3); border-radius: var(--radius-widget); }
 code { font-family: var(--typography-code-font-family); }
 

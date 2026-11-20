@@ -86,7 +86,7 @@ export function registerApi(app: FastifyInstance, deps: ApiDeps): string[] {
       }
       req.actor = who;
       // signed in, but no group maps to a role and there is no default: nothing is allowed
-      if (who.role === "none") return reply.code(403).send({ error: "no_access" });
+      if (who.role === "none") return reply.code(403).send({ error: "no_access", actor: { label: who.label } }); // the label is the public one (cut at "@"), for the No access screen
       const actor = who.id;
       if (limits.requests && !limits.requests.take(actor)) return refuse(reply, "requests", limits.requests, actor, actor);
       if (limits.model && isModelCall(req) && !limits.model.take(actor)) return refuse(reply, "model", limits.model, actor, actor);
