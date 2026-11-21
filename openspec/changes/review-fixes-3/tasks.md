@@ -38,7 +38,7 @@
 
 ## 8. Waiting for her
 
-- [ ] 8.1 **WAITS for her Version history Dialog `list` and `VersionRow` pull request** (her own OpenSpec change): switch the body of the dialog of the "Version history" item (`dashboard-header.tsx:217`) to them; the item itself already exists
+- [x] 8.1 **WAITS for her Version history Dialog `list` and `VersionRow` pull request** (her own OpenSpec change): switch the body of the dialog of the "Version history" item (`dashboard-header.tsx:217`) to them; the item itself already exists
 
 ## 9. Closing
 
