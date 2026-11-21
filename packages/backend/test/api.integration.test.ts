@@ -363,13 +363,37 @@ describe("dashboards", () => {
     expect((await api("GET", `/api/v1/dashboards/${id}`)).body.version).toBe(3);
   });
 
+  it("the versions list names another actor, none for a version before migration 0008, and keeps restoredFrom when the restored version is deleted", async () => {
+    const did = (await api("POST", "/api/v1/dashboards", { sourceId: srcId, dashboard: D })).body.id;
+    await api("PUT", `/api/v1/dashboards/${did}`, { baseVersion: 1, dashboard: { ...D, title: "Two" } });
+    await withClient(async (c) => {
+      await c.query("UPDATE dashboard_versions SET actor_id = 'someone-else', actor_kind = 'user', actor_label = 'Bo' WHERE dashboard_id = $1 AND version = 2", [did]);
+      await c.query("UPDATE dashboard_versions SET actor_id = NULL, actor_kind = NULL, actor_label = NULL WHERE dashboard_id = $1 AND version = 1", [did]);
+    });
+    expect((await api("POST", `/api/v1/dashboards/${did}/revert`, { toVersion: 1 })).status).toBe(200);
+    await withClient((c) => c.query("DELETE FROM dashboard_versions WHERE dashboard_id = $1 AND version = 1", [did]));
+    const list = (await api("GET", `/api/v1/dashboards/${did}/versions`)).body.versions;
+    expect(list.map((x: { version: number; actor: unknown }) => [x.version, x.actor])).toEqual([[3, { you: true, label: expect.any(String) }], [2, { you: false, label: "Bo" }]]);
+    expect(list[0].restoredFrom).toMatchObject({ version: 1 });
+    expect(JSON.stringify(list)).not.toMatch(/someone-else|"kind"|"actor_/);
+    await api("DELETE", `/api/v1/dashboards/${did}`);
+  });
+
   it("lists versions and reverts as a new version", async () => {
     const v = await api("GET", `/api/v1/dashboards/${id}/versions`);
     expect(v.body.versions.map((x: { version: number; reason: string }) => [x.version, x.reason])).toEqual([[3, "save"], [2, "save"], [1, "create"]]);
     const r = await api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 1 });
     expect([r.status, r.body.version]).toEqual([200, 4]);
     expect(r.body.dashboard).toEqual(D);
-    expect((await api("GET", `/api/v1/dashboards/${id}/versions`)).body.versions[0].reason).toBe("revert");
+    const listed = (await api("GET", `/api/v1/dashboards/${id}/versions`)).body.versions;
+    expect(listed[0].reason).toBe("revert");
+    // the revert names the version it restored and that version's time; the other versions name none
+    const v1 = await withClient(async (c) => (await c.query("SELECT created_at FROM dashboard_versions WHERE dashboard_id = $1 AND version = 1", [id])).rows[0].created_at as Date);
+    expect(listed[0].restoredFrom).toEqual({ version: 1, createdAt: v1.toISOString() });
+    expect(listed.slice(1).map((x: { restoredFrom: unknown }) => x.restoredFrom)).toEqual([null, null, null]);
+    // the actor is { you, label } and nothing else: no id, kind or email
+    expect(Object.keys(listed[0].actor).sort()).toEqual(["label", "you"]);
+    expect(listed[0].actor.you).toBe(true);
     expect((await api("GET", `/api/v1/dashboards/${id}/versions/1`)).body.dashboard).toEqual(D);
     expect((await api("GET", `/api/v1/dashboards/${id}/versions/99`)).body.error).toBe("version_not_found");
     expect((await api("POST", `/api/v1/dashboards/${id}/revert`, { toVersion: 99 })).body.error).toBe("version_not_found");
@@ -391,6 +415,8 @@ describe("dashboards", () => {
     expect(all.map((v: { version: number; widgetId: string | null }) => [v.version, v.widgetId])).toEqual([[4, null], [3, w1], [2, w0], [1, null]]);
     expect(all[2].change).toEqual({ widgetId: w0, action: "edit", field: "title", value: "Leads, set" });
     expect(all[0].change).toBeNull();
+    // a widget's Undo is a save: no restoredFrom
+    expect(all.every((v: { restoredFrom: unknown }) => v.restoredFrom === null)).toBe(true);
     const mine = (await api("GET", `/api/v1/dashboards/${did}/versions?widgetId=${w0}`)).body.versions;
     expect(mine.map((v: { version: number }) => v.version)).toEqual([2]);
     expect((await api("GET", `/api/v1/dashboards/${did}/versions?widgetId=${w1}`)).body.versions.map((v: { version: number }) => v.version)).toEqual([3]);

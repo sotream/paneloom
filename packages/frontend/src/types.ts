@@ -255,6 +255,10 @@ export interface VersionEntry {
   createdAt: string;
   widgetId: string | null;
   change: VersionChange | null;
+  /** Who made it; `null` for a version from before migration 0008. No id, kind or email. */
+  actor: { you: boolean; label: string } | null;
+  /** The version a revert restored and that version's time; `null` for any other version. */
+  restoredFrom: { version: number; createdAt: string } | null;
   /** The request or instruction, cut to 80 characters (generation and AI edit only). */
   request?: string;
 }

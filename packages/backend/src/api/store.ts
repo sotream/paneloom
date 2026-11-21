@@ -223,6 +223,8 @@ export async function addVersion(
   inTx?: (c: pg.PoolClient) => Promise<void>,
   /** A source move (design 18): the target source row is locked FOR SHARE before the dashboard row, and a restricted target restricts the dashboard in the same statement. */
   moveTo?: string,
+  /** A revert: the version it restored and that version's creation time, copied so it survives the version's deletion. */
+  restored?: { version: number; at: Date },
 ): Promise<boolean> {
   const c = await pool.connect();
   try {
@@ -242,7 +244,7 @@ export async function addVersion(
       return false;
     }
     await c.query(
-      "INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id, change, actor_id, actor_kind, actor_label) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+      "INSERT INTO dashboard_versions (dashboard_id, version, reason, document, request, widget_id, change, actor_id, actor_kind, actor_label, restored_from, restored_from_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
       [
         id,
         base + 1,
@@ -254,6 +256,8 @@ export async function addVersion(
         actor?.id ?? null,
         actor?.kind ?? null,
         actor?.label ?? null,
+        restored?.version ?? null,
+        restored?.at ?? null,
       ],
     );
     // Audit L12: a dashboard keeps its newest VERSIONS_KEPT versions, so the history cannot grow without limit
