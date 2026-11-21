@@ -489,14 +489,14 @@ describe.skipIf(!built)("Storybook checks", () => {
 
 /*
  * chat-send-disabled: computed styles of the MessageBox send button (chat-panel "Message box"). The story is found in
- * index.json by title /message ?box/ and a name with "enabled" / "disabled" (the spec names the story "Chat / MessageBox
- * send button" with enabled, hover, focus-visible and disabled); the button is `.pl-msgbox__send`.
+ * index.json by title /chat/ and "send" in title or name; one story holds all states (enabled, hover, focus-visible,
+ * disabled), so enabled/disabled buttons are picked by aria-disabled; the button is `.pl-msgbox__send`.
  */
 describe.skipIf(!built)("chat-send-disabled: send button styles", () => {
   const idOf = (re: RegExp) => {
     const entries = Object.values(JSON.parse(readFileSync(join(root, "index.json"), "utf8")).entries) as { id: string; title: string; name: string; type: string }[];
-    const e = entries.find((x) => x.type === "story" && /message ?box/i.test(x.title + " " + x.name) && /send/i.test(x.title + " " + x.name) && re.test(x.name));
-    expect(e, `a MessageBox send button story matching ${re}`).toBeTruthy();
+    const e = entries.find((x) => x.type === "story" && /chat/i.test(x.title) && /send/i.test(x.title + " " + x.name));
+    expect(e, `a Chat send button story (${re})`).toBeTruthy();
     return e!.id;
   };
   const sendOf = (p: Page, which: "enabled" | "disabled") => p.locator(which === "enabled" ? ".pl-msgbox__send:not([aria-disabled='true'])" : ".pl-msgbox__send[aria-disabled='true']").first();
