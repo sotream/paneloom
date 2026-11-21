@@ -7,20 +7,73 @@ import { RUN, viewport } from "./canvas-helpers.js";
  * Black-box tests of nav-count-badge (app-navigation "The Alerts item and tabs count what needs attention"), written by the tester from the specs only.
  * The fake API filters like the real one (`enabled`, `state`, `limit`), so a request without the filters would count wrong.
  */
-const REC = { id: "d1", sourceId: "s1", title: "CRM overview", version: 3, updatedAt: "2026-10-01T10:00:00.000Z", dashboard: D };
-const JOBS = { email: { available: true, allowedDomains: [] }, webhooks: { available: true, allowedHosts: [] }, minPeriodMinutes: 5 };
+const REC = {
+  id: "d1",
+  sourceId: "s1",
+  title: "CRM overview",
+  version: 3,
+  updatedAt: "2026-10-01T10:00:00.000Z",
+  dashboard: D,
+};
+const JOBS = {
+  email: { available: true, allowedDomains: [] },
+  webhooks: { available: true, allowedHosts: [] },
+  minPeriodMinutes: 5,
+};
 const alert = (o: Record<string, unknown> = {}) => ({
-  id: "a1", name: "Leads low", enabled: true, disabledReason: null, dashboardId: "d1", widgetId: "leads-total", condition: { operator: "lt", threshold: 100 }, schedule: { everyMinutes: 15 },
-  forChecks: 1, cooldownMinutes: 60, renotifyMinutes: 0, onNoData: "error", recipients: ["ops@example.test"], webhookIds: [], state: "ok", stateSince: "2026-11-19T08:00:00.000Z",
-  lastCheckedAt: "2026-11-19T08:00:00.000Z", lastValue: 30, lastErrorClass: null, nextRunAt: null, createdAt: "", updatedAt: "", warnings: [], failedChecks: 0, dashboardTitle: "CRM overview",
-  widget: { title: "Leads", component: "KpiCard", display: { format: "number", decimals: null, unit: null, currency: null } }, ...o,
+  id: "a1",
+  name: "Leads low",
+  enabled: true,
+  disabledReason: null,
+  dashboardId: "d1",
+  widgetId: "leads-total",
+  condition: { operator: "lt", threshold: 100 },
+  schedule: { everyMinutes: 15 },
+  forChecks: 1,
+  cooldownMinutes: 60,
+  renotifyMinutes: 0,
+  onNoData: "error",
+  recipients: ["ops@example.test"],
+  webhookIds: [],
+  state: "ok",
+  stateSince: "2026-11-19T08:00:00.000Z",
+  lastCheckedAt: "2026-11-19T08:00:00.000Z",
+  lastValue: 30,
+  lastErrorClass: null,
+  nextRunAt: null,
+  createdAt: "",
+  updatedAt: "",
+  warnings: [],
+  failedChecks: 0,
+  dashboardTitle: "CRM overview",
+  widget: {
+    title: "Leads",
+    component: "KpiCard",
+    display: { format: "number", decimals: null, unit: null, currency: null },
+  },
+  ...o,
 });
 const report = (o: Record<string, unknown> = {}) => ({
-  id: "r1", name: "Weekly", enabled: true, disabledReason: null, dashboardId: "d1", widgetIds: null, schedule: { frequency: "daily", time: "08:00" }, timezone: "UTC", recipients: ["a@x.test"], webhookIds: [],
-  state: "ok", stateSince: "", lastErrorClass: null, nextRunAt: null, warnings: [], ...o,
+  id: "r1",
+  name: "Weekly",
+  enabled: true,
+  disabledReason: null,
+  dashboardId: "d1",
+  widgetIds: null,
+  schedule: { frequency: "daily", time: "08:00" },
+  timezone: "UTC",
+  recipients: ["a@x.test"],
+  webhookIds: [],
+  state: "ok",
+  stateSince: "",
+  lastErrorClass: null,
+  nextRunAt: null,
+  warnings: [],
+  ...o,
 });
 type Rec = Record<string, unknown>;
-const many = (n: number, make: (o: Rec) => Rec, o: Rec) => Array.from({ length: n }, (_, i) => make({ id: `${o["state"]}-${i}`, name: `J${i}`, ...o }));
+const many = (n: number, make: (o: Rec) => Rec, o: Rec) =>
+  Array.from({ length: n }, (_, i) => make({ id: `${o["state"]}-${i}`, name: `J${i}`, ...o }));
 
 function setup(o: { role?: string; alerts?: Rec[]; reports?: Rec[] } = {}) {
   const st = { alerts: o.alerts ?? [], reports: o.reports ?? [], fail: false };
@@ -28,26 +81,59 @@ function setup(o: { role?: string; alerts?: Rec[]; reports?: Rec[] } = {}) {
   const list = (key: "alerts" | "reports") => (c: { query: URLSearchParams }) => {
     if (st.fail && c.query.has("state")) return { status: 500, body: { error: "internal" } };
     const limit = Number(c.query.get("limit") ?? 50);
-    const items = st[key].filter((j) => (!c.query.has("enabled") || String(j["enabled"]) === c.query.get("enabled")) && (!c.query.has("state") || j["state"] === c.query.get("state"))).slice(0, limit);
+    const items = st[key]
+      .filter(
+        (j) =>
+          (!c.query.has("enabled") || String(j["enabled"]) === c.query.get("enabled")) &&
+          (!c.query.has("state") || j["state"] === c.query.get("state")),
+      )
+      .slice(0, limit);
     return { body: { [key]: items, next: null } };
   };
-  api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: o.role ?? "editor", label: "Ada" } } });
+  api.on("GET", "/api/v1/session", {
+    body: { version: "1", actor: { kind: "user", role: o.role ?? "editor", label: "Ada" } },
+  });
   api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
-  api.on("GET", "/api/v1/dashboards", { body: { dashboards: [{ ...REC, level: "edit", layout: [], widgetCount: 4 }] } });
+  api.on("GET", "/api/v1/dashboards", {
+    body: { dashboards: [{ ...REC, level: "edit", layout: [], widgetCount: 4 }] },
+  });
   api.on("GET", "/api/v1/dashboards/d1", { body: REC });
   api.on("GET", "/api/v1/dashboards/d1/chat", { body: { version: 3, messages: [] } });
-  for (const id of Object.keys(RUN)) api.on("POST", `/api/v1/dashboards/d1/widgets/${id}/run`, { body: RUN[id] });
+  for (const id of Object.keys(RUN))
+    api.on("POST", `/api/v1/dashboards/d1/widgets/${id}/run`, { body: RUN[id] });
   api.on("GET", "/api/v1/alerts", list("alerts"));
   api.on("GET", "/api/v1/reports", list("reports"));
   api.on("GET", "/api/v1/webhooks", { body: { webhooks: [] } });
-  api.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: [], categoryValues: false, model: { provider: "ollama", location: "local", target: "x", categories: {}, allowRemote: false, model: "m" }, jobs: JOBS } });
+  api.on("GET", "/api/v1/settings", {
+    body: {
+      includeSamples: false,
+      redactColumns: [],
+      categoryValues: false,
+      model: {
+        provider: "ollama",
+        location: "local",
+        target: "x",
+        categories: {},
+        allowRemote: false,
+        model: "m",
+      },
+      jobs: JOBS,
+    },
+  });
   /** The count reads: GET /alerts or /reports with a `state` filter. */
-  const reads = () => api.calls.filter((c) => c.method === "GET" && (c.path === "/api/v1/alerts" || c.path === "/api/v1/reports") && c.query.has("state"));
+  const reads = () =>
+    api.calls.filter(
+      (c) =>
+        c.method === "GET" &&
+        (c.path === "/api/v1/alerts" || c.path === "/api/v1/reports") &&
+        c.query.has("state"),
+    );
   return { api, st, reads };
 }
 
 const nav = () => within(screen.getByRole("navigation", { name: "Main" }));
-const badge = (root: HTMLElement, text: string) => [...root.querySelectorAll("*")].find((e) => e.children.length === 0 && e.textContent === text);
+const badge = (root: HTMLElement, text: string) =>
+  [...root.querySelectorAll("*")].find((e) => e.children.length === 0 && e.textContent === text);
 const link = (name: string | RegExp) => nav().findByRole("link", { name });
 
 beforeEach(() => viewport(1440));
@@ -76,7 +162,11 @@ const MIX = () => ({
     alert({ id: "p2", state: "error", enabled: false, disabledReason: "manual" }),
     alert({ id: "ok1", state: "ok" }),
   ],
-  reports: [report({ id: "re1", state: "error" }), report({ id: "re2", state: "ok" }), report({ id: "re3", state: "error", enabled: false, disabledReason: "manual" })],
+  reports: [
+    report({ id: "re1", state: "error" }),
+    report({ id: "re2", state: "ok" }),
+    report({ id: "re3", state: "error", enabled: false, disabledReason: "manual" }),
+  ],
 });
 
 describe("the Alerts item and tabs count what needs attention", () => {
@@ -87,8 +177,20 @@ describe("the Alerts item and tabs count what needs attention", () => {
     expect(a.textContent!.startsWith("Alerts4")).toBe(true);
     expect(badge(a as HTMLElement, "4")).toBeTruthy();
     // three requests with the list filters
-    const q = reads().map((c) => `${c.path}?${[...c.query.entries()].sort().map(([k, v]) => `${k}=${v}`).join("&")}`).sort();
-    expect(q).toEqual(["/api/v1/alerts?enabled=true&limit=100&state=error", "/api/v1/alerts?enabled=true&limit=100&state=triggered", "/api/v1/reports?enabled=true&limit=100&state=error"]);
+    const q = reads()
+      .map(
+        (c) =>
+          `${c.path}?${[...c.query.entries()]
+            .sort()
+            .map(([k, v]) => `${k}=${v}`)
+            .join("&")}`,
+      )
+      .sort();
+    expect(q).toEqual([
+      "/api/v1/alerts?enabled=true&limit=100&state=error",
+      "/api/v1/alerts?enabled=true&limit=100&state=triggered",
+      "/api/v1/reports?enabled=true&limit=100&state=error",
+    ]);
     window.location.hash = "#/alerts";
     expect(await screen.findByRole("tab", { name: "Alerts, 3 need attention" })).toBeTruthy();
     expect(screen.getByRole("tab", { name: "Reports, 1 needs attention" })).toBeTruthy();
@@ -112,7 +214,9 @@ describe("the Alerts item and tabs count what needs attention", () => {
   });
 
   it("a paused triggered alert is not counted: no badge", async () => {
-    const { api, reads } = setup({ alerts: [alert({ state: "triggered", enabled: false, disabledReason: "manual" })] });
+    const { api, reads } = setup({
+      alerts: [alert({ state: "triggered", enabled: false, disabledReason: "manual" })],
+    });
     renderApp(api, { hash: "#/dashboards/d1" });
     await link("Alerts");
     await vi.waitFor(() => expect(reads().length).toBeGreaterThanOrEqual(3));
@@ -121,7 +225,14 @@ describe("the Alerts item and tabs count what needs attention", () => {
   });
 
   it("all OK (ok, paused, a partial or skipped report): no badge on the item or on either tab", async () => {
-    const { api, reads } = setup({ alerts: [alert(), alert({ id: "p", enabled: false, state: "error" })], reports: [report(), report({ id: "r2", state: "partial" }), report({ id: "r3", state: "skipped" })] });
+    const { api, reads } = setup({
+      alerts: [alert(), alert({ id: "p", enabled: false, state: "error" })],
+      reports: [
+        report(),
+        report({ id: "r2", state: "partial" }),
+        report({ id: "r3", state: "skipped" }),
+      ],
+    });
     renderApp(api, { hash: "#/alerts" });
     await screen.findByRole("tab", { name: "Alerts" });
     await vi.waitFor(() => expect(reads().length).toBeGreaterThanOrEqual(3));
@@ -155,7 +266,8 @@ describe("the Alerts item and tabs count what needs attention", () => {
     viewport(600);
     const { api } = setup(MIX());
     const { user } = renderApp(api, { hash: "#/dashboards/d1" });
-    await user.click(await screen.findByRole("button", { name: "Menu" }));
+    // nav-count-badge-narrow: with attention the Menu button is named "Menu, <countLabel>"
+    await user.click(await screen.findByRole("button", { name: "Menu, 4 need attention" }));
     expect(await screen.findByRole("link", { name: "Alerts, 4 need attention" })).toBeTruthy();
   });
 });
@@ -204,7 +316,9 @@ describe("the counts refresh", () => {
   });
 
   it("after Run now on the Alerts page the counts are read again", async () => {
-    const { api, reads } = setup({ alerts: [alert({ id: "t1", name: "Hot", state: "triggered" })] });
+    const { api, reads } = setup({
+      alerts: [alert({ id: "t1", name: "Hot", state: "triggered" })],
+    });
     api.on("POST", "/api/v1/alerts/t1/run", { body: { state: "triggered" } });
     const { user } = renderApp(api, { hash: "#/alerts" });
     await user.click(await screen.findByRole("button", { name: "Actions for Hot" }));
