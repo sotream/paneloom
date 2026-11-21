@@ -344,7 +344,7 @@ export function createApi(env: { fetch: typeof fetch; storage: Storage; onUnauth
     getSchema: (id: string, samples: boolean, signal?: AbortSignal) =>
       request<SchemaView>("GET", `/sources/${enc(id)}/schema`, { query: { samples: samples ? 3 : undefined }, signal }),
     getSettings: (signal?: AbortSignal) => request<SettingsView>("GET", "/settings", { signal }),
-    putSettings: (body: { includeSamples: boolean; redactColumns: string[]; categoryValues: boolean }) =>
+    putSettings: (body: { includeSamples: boolean; redactColumns: string[]; categoryValues: boolean; qualitySignals: boolean }) =>
       request<SettingsView>("PUT", "/settings", { body }),
     listDashboards: (signal?: AbortSignal, sourceId?: string) =>
       request<{ dashboards: DashboardSummary[] }>("GET", "/dashboards", { query: { sourceId }, signal }),

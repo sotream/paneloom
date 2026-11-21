@@ -139,7 +139,7 @@ export function chatRoutes(_app: FastifyInstance, deps: ApiDeps, route: Route): 
       try {
         const settings = await getSettings(pool);
         const signal = abortOnClose(reply);
-        const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
+        const schema = await introspect(deps, source, { samples: settings.includeSamples ? 5 : 0, values: settings.categoryValues, signals: settings.qualitySignals, distinct: true, redactColumns: settings.redactColumns, relations: wantsRelations(deps) });
         result = await chatTurn({
           message, history, dashboard: d.document, ...(scope !== undefined && { widgetId: scope as string }), schema, source: source.key, provider: deps.provider,
           options: { includeSamples: settings.includeSamples, allowRemote: deps.config.model.allowRemote, priorClarifications: Math.min(prior, 2), signal, traceparent: modelTraceparent(req) },

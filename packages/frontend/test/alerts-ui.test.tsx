@@ -31,7 +31,7 @@ function setup(o: { role?: string; alerts?: unknown[]; reports?: unknown[]; webh
   api.on("GET", "/api/v1/alerts", { body: { alerts: o.alerts ?? [], next: null } });
   api.on("GET", "/api/v1/reports", { body: { reports: o.reports ?? [], next: null } });
   api.on("GET", "/api/v1/webhooks", { body: { webhooks: o.webhooks ?? [] } });
-  api.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: [], categoryValues: false, model: { provider: "ollama", location: "local", target: "x", categories: {}, allowRemote: false, model: "m" }, ...(o.jobs !== null && { jobs: o.jobs ?? JOBS }) } });
+  api.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: [], categoryValues: false, qualitySignals: true, model: { provider: "ollama", location: "local", target: "x", categories: {}, allowRemote: false, model: "m" }, ...(o.jobs !== null && { jobs: o.jobs ?? JOBS }) } });
   return api;
 }
 

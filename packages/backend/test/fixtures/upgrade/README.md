@@ -95,6 +95,10 @@ docker exec paneloom-fixture-pg pg_dump -U postgres --no-owner --no-privileges -
 docker rm -f paneloom-fixture-pg
 ```
 
+## Generation `0019-v2`
+
+`store-0019-v2.sql` is the store written by the code before migration `0020` (`settings.quality_signals`): migrations up to `0019_version_restored`, the same rows as `0018-v2`, dashboards at version 2. It was made from the code of commit `3673c61e` (migration `0019` unchanged): restoring `store-0018-v2.sql` into a throwaway PostgreSQL 16.16 database, applying `0019_version_restored.sql` in one transaction and recording it in `schema_migrations` with the file's SHA-256, the checksum `migrate` writes, then dumping it with the same `pg_dump` options (`pg_dump` 16.16) and clean-up (the psql-only `\restrict` lines and `SET transaction_timeout` removed; no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0019.integration.test.ts`.
+
 ## Next generation
 
 A new file in `packages/backend/migrations` or a new `DASHBOARD_VERSION` needs a new generation made by the code before that change (named `store-<last migration>-v<dashboard version>.sql`, with its own row above). `packages/backend/test/upgrade-fixture.test.ts` fails until it exists. Keep the older generations: each one is a store that a real installation may still have.

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { signalCache } from "./signals-cache.js";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { DataError, dropDataset, loadCsv, previewCsv } from "@paneloom/data";
 import { audit, insertAudit } from "./access.js";
@@ -137,6 +138,7 @@ export function csvReplaceRoutes(app: FastifyInstance, deps: ApiDeps): void {
           }
           // the pool of the old dataset: runs in flight finish on it, new runs open one for the new dataset
           await deps.pools.retireSource(source.id);
+          signalCache.drop(source.id);
           // after the commit and idempotent: a failure leaves an orphan dataset, never a source without data
           await dropDataset(sandbox!.writerUrl, oldId).catch((err: unknown) => {
             if (!(err instanceof DataError && err.code === "dataset_not_found"))
