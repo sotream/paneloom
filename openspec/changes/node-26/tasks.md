@@ -50,11 +50,11 @@ Implementation starts only after the owner approves this change and the lead say
 
 - [x] 6.1 `docker build -t paneloom:node26 .` exits 0 (also `--target deps` and `--target build`).
 - [ ] 6.2 `bash scripts/check-image.sh paneloom:node26` (size limit 250 MB, configuration) exits 0. Over the limit: stop and report.
-- [ ] 6.3 `bash scripts/smoke-image.sh paneloom:node26` exits 0 (read-only filesystem, `--cap-drop=ALL`, user 65532).
+- [x] 6.3 `bash scripts/smoke-image.sh paneloom:node26` exits 0 (read-only filesystem, `--cap-drop=ALL`, user 65532).
 - [ ] 6.4 `bash scripts/check-sbom.sh` and the trivy gate as `docs/ci-gates.md` describes them (or the commands in the `image` job of `.github/workflows/ci.yaml`). Then `.trivyignore`: for each of its three CVE entries, run the gate without it; if the gate passes, delete the entry and its comment; if it still fails, keep the entry and change its comment so it names `gcr.io/distroless/nodejs26-debian13:nonroot` and the package version from the Debian 13 base. If the gate cannot run locally, leave `.trivyignore` unchanged and say so in the PR.
 - [x] 6.5 `docker run --rm --entrypoint /nodejs/bin/node paneloom:node26 -v` prints `v26.13.1` or newer 26 (this is what proves `/nodejs/bin/node` exists in the new base).
 - [x] 6.6 Remove only images and containers you created (`paneloom:node26`, `paneloom-smoke-*`). Never run `docker volume prune`.
-- [ ] 6.7 If a script that starts `scripts/smoke-compose.sh` or `scripts/test-smoke-image.sh` / `scripts/test-restore-test.sh` exists and runs offline in under 10 minutes, run them too; report the result.
+- [x] 6.7 If a script that starts `scripts/smoke-compose.sh` or `scripts/test-smoke-image.sh` / `scripts/test-restore-test.sh` exists and runs offline in under 10 minutes, run them too; report the result.
 
 ## 7. If #512 is merged: back to fetch
 
