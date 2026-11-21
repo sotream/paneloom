@@ -2,14 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError, isAbort } from "../api.js";
 import { DashboardCanvas, titleOf } from "../canvas/index.js";
 import { AskAi } from "../chat/panel.js";
-import { COLLAPSED_KEY, emptyDashboard, LAST_SOURCE_KEY, PANEL_WIDTH, SHEET_BELOW, STRIP_WIDTH, readStored, writeStored } from "../chat/model.js";
+import { COLLAPSED_KEY, carried, emptyDashboard, LAST_SOURCE_KEY, PANEL_WIDTH, SHEET_BELOW, STRIP_WIDTH, readStored, writeStored } from "../chat/model.js";
 import { AccessContext, useCan, useEnv } from "../env.js";
 import { useLoad, useMedia, useTopbarHeight } from "../hooks.js";
 import { NEUTRAL_SOURCE, errorText, sourceErrors } from "../messages.js";
-import { setCreating } from "../new-dashboard.js";
-import { atLeast, type DashboardRecord, type RequestFilter } from "../types.js";
+import { clearDraftSource, draftSourceFromCard } from "../new-dashboard.js";
+import { atLeast, type DashboardRecord, type RequestFilter, type SourceView } from "../types.js";
 import { Button, Notice, Screen, Skeleton } from "../ui/index.js";
-import { useDashboardHeader } from "./dashboard-header.js";
+import { TITLE_MAX, useDashboardHeader } from "./dashboard-header.js";
 import { NotFound } from "./NotFound.js";
 
 type Shown = Pick<DashboardRecord, "id" | "version" | "dashboard"> & { title: string; sourceId?: string; updatedAt?: string; sourceLocked?: boolean; access?: DashboardRecord["access"] };
@@ -17,14 +17,15 @@ type Shown = Pick<DashboardRecord, "id" | "version" | "dashboard"> & { title: st
 const UNTITLED = "Untitled dashboard";
 
 /**
- * A dashboard page: the Ask AI panel on the left, the canvas, the inspector on the right. `#/dashboards/new` (no `id`) creates the empty dashboard on the source
- * last used (the first one the first time), puts the address of the new one in place and leaves the panel to say what to do next; while the dashboard has no widget its
- * source may be changed (the same dashboard moves; the server fixes the source once a widget has been).
+ * A dashboard page: the Ask AI panel on the left, the canvas, the inspector on the right. `#/dashboards/new` (no `id`) is a draft: nothing is stored until its first
+ * request, which stores it on the chosen source with the typed title, puts the address of the stored one in place and sends the request to it. While a stored dashboard
+ * has no widget its source may be changed (the same dashboard moves; the server fixes the source once a widget has been).
  */
 export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a widget's alerts. */ alerts?: { widgetId: string; alertId?: string } | undefined }) {
   const { api, replace, now } = useEnv();
   const editor = useCan("editor");
-  const [sources, reloadSources] = useLoad((s) => api.listSources(s), []);
+  const admin = useCan("admin");
+  const [sources, reloadSources, setSourceList] = useLoad((s) => api.listSources(s), []);
   const [shown, setShown] = useState<Shown | null>(null);
   const [sourceId, setSourceId] = useState("");
   const [notFound, setNotFound] = useState(false);
@@ -32,6 +33,9 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
   const [gone, setGone] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [createError, setCreateError] = useState<string>();
+  // the draft: the source chosen in it (undefined: not chosen by the draft) and its typed title
+  const [draftSource, setDraftSource] = useState<string>();
+  const [draftTitle, setDraftTitle] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const [scopeId, setScopeId] = useState<string>();
   const [hoverId, setHoverId] = useState<string>();
@@ -44,9 +48,25 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
   };
   const wide = useMedia(`(min-width: ${SHEET_BELOW}px)`);
   const topbar = useTopbarHeight();
-  const creating = useRef(false);
+  const moving = useRef(false);
+  // the page on screen: a draft's store that answers after the person has left must not move the address or the page
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   const list = sources.state === "ok" ? sources.data.sources : [];
+  // a draft's source: the one it was opened on, else the only source; none otherwise (the box is then disabled)
+  // a chosen source counts only while the list has it (a source that was removed or is not visible is not chosen)
+  const chosen = draftSource && list.some((s) => s.id === draftSource) ? draftSource : undefined;
+  const draftPick = chosen ?? (list.length === 1 ? list[0]!.id : "");
+  // the picker lists the source last used first, not chosen
+  const remembered = readStored(LAST_SOURCE_KEY);
+  const ordered = [...list].sort((a, b) => Number(b.id === remembered) - Number(a.id === remembered));
   // the list holds the sources the caller may use: a dashboard whose source is not in it cannot be generated or edited with AI by this caller (unknown until the list is loaded)
   const sourceKnown = !shown?.sourceId || list.some((s) => s.id === shown.sourceId);
   const hasUse = sources.state !== "ok" || sourceKnown;
@@ -56,7 +76,10 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
   // Open by id (not for a dashboard this screen just created).
   useEffect(() => {
     if (!id) {
+      // a draft: nothing is stored; it takes the source a source card named, and the title kept in this tab
       setShown(null);
+      setDraftSource(draftSourceFromCard());
+      setDraftTitle(carried.title);
       return;
     }
     if (shown?.id === id) return;
@@ -84,42 +107,37 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     return api.onDashboardGone((gid) => gid === id && setGone(true));
   }, [id, api]);
 
-  async function create(sid: string) {
-    creating.current = true;
-    setCreating(true);
-    setSourceId(sid);
-    setCreateError(undefined);
-    try {
-      const r = await api.createDashboard(sid, emptyDashboard(UNTITLED));
-      writeStored(LAST_SOURCE_KEY, sid);
+  // a draft's first request: the dashboard is stored with the typed title on the chosen source; the address becomes the stored one's, and the request goes to it
+  async function store(): Promise<DashboardRecord> {
+    const sid = draftPick;
+    if (!sid) throw new Error("no source chosen");
+    const r = await api.createDashboard(sid, emptyDashboard(draftTitle.trim() || UNTITLED));
+    writeStored(LAST_SOURCE_KEY, sid);
+    clearDraftSource();
+    carried.title = "";
+    if (mounted.current) {
+      setSourceId(sid);
       setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: sid, updatedAt: new Date(now()).toISOString() });
       replace(`#/dashboards/${encodeURIComponent(r.id)}`);
-    } catch (e) {
-      setCreateError(errorText(e, sourceErrors));
     }
-    creating.current = false;
-    setCreating(false);
+    return r;
   }
 
-  // `#/dashboards/new`: the empty dashboard, on the last source used
-  useEffect(() => {
-    if (id || !editor || sources.state !== "ok" || shown || creating.current || createError) return;
-    const first = sources.data.sources;
-    const last = readStored(LAST_SOURCE_KEY);
-    const pick = first.find((s) => s.id === last) ?? first[0];
-    if (pick) void create(pick.id);
-    // `create` only reads state it sets itself
-  }, [id, editor, sources, shown, createError]);
+  // an admin's Add source on a draft with no source: the source is listed and chosen here (it stays in Sources)
+  const addedSource = (s: SourceView) => {
+    if (sources.state === "ok") setSourceList({ ...sources.data, sources: [...sources.data.sources, { dashboardCount: 0, ...s }] });
+    setDraftSource(s.id);
+  };
 
-  // nothing is being created (the dashboard is shown, the create failed, or there is no source or no right to create): the New dashboard buttons are free again
-  useEffect(() => {
-    if (id || !editor || shown || createError || sources.state === "error" || (sources.state === "ok" && list.length === 0)) setCreating(false);
-  }, [id, editor, shown, createError, sources.state, list.length]);
+  const typedTitle = (t: string) => {
+    setDraftTitle(t);
+    carried.title = t;
+  };
 
   // the source of a dashboard with no widget: a save of its empty document with the new source (the server keeps it fixed once a widget has been)
   async function changeSource(sid: string) {
-    if (!shown || creating.current || sid === sourceId) return;
-    creating.current = true;
+    if (!shown || moving.current || sid === sourceId) return;
+    moving.current = true;
     setCreateError(undefined);
     try {
       const r = await api.moveDashboard(shown.id, shown.version, shown.dashboard, sid);
@@ -129,7 +147,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     } catch (e) {
       setCreateError(errorText(e, sourceErrors));
     }
-    creating.current = false;
+    moving.current = false;
   }
 
   // a new version (a chat turn, an undo, an applied removal, a manual save, a rename) is dated now: the list answers with the server's time when the page is next opened
@@ -172,18 +190,20 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
   const scopeWidget = scopeId ? shown?.dashboard.widgets.find((w) => w.id === scopeId) : undefined;
   const sheet = !wide;
   const panel = sheet ? 0 : collapsed ? STRIP_WIDTH : PANEL_WIDTH;
-  const ready = !!shown || (editor && !id && sources.state === "ok" && list.length > 0 && !createError);
 
   return (
     <AccessContext.Provider value={shown?.access}>
     <div className="dash-page" style={{ "--pl-topbar": `${topbar}px` } as React.CSSProperties}>
-      {(shown || (ready && !id)) && (
+      {(shown || (!id && editor)) && (
         <Side sheet={sheet} top={topbar}>
         <AskAi
           record={shown ? { id: shown.id, version: shown.version, dashboard: shown.dashboard } : null}
-          sources={list}
-          sourceId={sourceId}
-          {...(editor && shown && shown.dashboard.widgets.length === 0 && !shown.sourceLocked && list.length > 0 && { onSource: (sid: string) => void changeSource(sid) })}
+          sources={ordered}
+          sourceId={id ? sourceId : draftPick}
+          sourcesLoaded={sources.state === "ok"}
+          {...(!id
+            ? { onSource: (sid: string) => setDraftSource(sid), onStore: store, ...(admin && { onAdded: addedSource }) }
+            : editor && shown && shown.dashboard.widgets.length === 0 && !shown.sourceLocked && list.length > 0 && { onSource: (sid: string) => void changeSource(sid) })}
           editor={editor && (!id || (atLeast(shown?.access, "edit") && hasUse))}
           scope={scopeWidget && { id: scopeWidget.id, title: titleOf(scopeWidget) }}
           onClearScope={() => setScopeId(undefined)}
@@ -199,9 +219,22 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
       )}
       <Screen
         title={id ? (shown?.title ?? "Dashboard") : "New dashboard"}
+        {...(!id && editor && { titleRef: heading })}
         width="canvas"
         {...(id && { back: { label: "Dashboards", href: "#/dashboards" } })}
         {...(id && shown && { meta: header.meta, menu: header.actions, titleEditor: header.titleEditor })}
+        {...(!id &&
+          editor && {
+            // the route's heading is the visually hidden "New dashboard" (it takes the navigation focus); the title is the field beside it
+            titleEditor: (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="pl-sr">
+                  New dashboard
+                </h1>
+                <input className="title-input" aria-label="Dashboard title" placeholder={UNTITLED} maxLength={TITLE_MAX} value={draftTitle} onChange={(e) => typedTitle(e.target.value)} />
+              </>
+            ),
+          })}
       >
         {id && header.overlays}
         {sources.state === "loading" && <Skeleton label="Loading sources..." />}
@@ -214,11 +247,6 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
         {!editor && !id && (
           <p>
             Your role can view dashboards but not build them. <a href="#/dashboards">Go to Dashboards</a>
-          </p>
-        )}
-        {editor && !id && sources.state === "ok" && list.length === 0 && (
-          <p>
-            Connect a data source first. <a href="#/sources">Go to Sources</a>
           </p>
         )}
         {createError && (
@@ -254,7 +282,18 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
             />
           </>
         ) : (
-          ready && !loadError && !createError && !id && <Skeleton label="Creating your dashboard..." />
+          // copy pending #523 (a draft's canvas line; the words for "no source" are the panel's, shown while the list is loaded)
+          !id && editor && sources.state === "ok" && (
+            <p className="dash-empty">
+              {draftPick
+                ? "This dashboard is empty. Describe the dashboard you want in the Ask AI panel."
+                : list.length === 0
+                  ? admin
+                    ? "Add a source in the Ask AI panel to start."
+                    : "Ask an admin to connect a database or upload a CSV file."
+                  : "Choose a source in the Ask AI panel to start."}
+            </p>
+          )
         )}
       </Screen>
     </div>

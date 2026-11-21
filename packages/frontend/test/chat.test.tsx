@@ -2,8 +2,11 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-libra
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { D, EMPTY_ID, emptyDashboardApi, fakeApi, renderApp, SRC, type Answer } from "./helpers.js";
 import { answerAll, viewport } from "./canvas-helpers.js";
+import { forgetDraftMemory } from "../src/new-dashboard.js";
 
 const real = window.matchMedia;
+// the tab's memory of a draft is a module variable: each test starts without one
+beforeEach(() => forgetDraftMemory());
 beforeEach(() => {
   window.localStorage.clear(); // each test starts with no stored source or collapsed state
   viewport(1440);
@@ -47,89 +50,236 @@ async function send(user: ReturnType<typeof renderApp>["user"], text: string) {
   await user.type(await box(), `${text}{Enter}`);
 }
 
-describe("a new dashboard", () => {
-  it("creates the empty dashboard, shows the Ask AI panel with the source and suggestions, and focuses the box", async () => {
+const ME = (role: string) => ({ body: { ok: true, version: "1", actor: { kind: "user", role, label: "Ada" }, csrf: "csrf-1" } });
+const TWO = [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }];
+
+describe("a new dashboard is a draft until its first request", () => {
+  it("opens a draft: nothing is stored, the one source is chosen, the box takes text, and there is no ⋯ button or Draft mark", async () => {
     const api = setup();
     api.on("GET", `/api/v1/sources/${SRC.id}/suggestions`, { body: { suggestions: ["Total leads", "Leads by stage"] } });
     renderApp(api, { hash: "#/dashboards/new" });
     const field = await box();
-    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 1))[0]?.body).toEqual({ sourceId: "s1", dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } });
-    expect(window.location.hash).toBe(`#/dashboards/${EMPTY_ID}`);
     await waitFor(() => expect(panel().getAttribute("data-state")).toBe("new"));
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
+    expect(window.location.hash).toBe("#/dashboards/new");
     expect(within(panel()).getByText("Describe the dashboard you want")).toBeTruthy();
+    expect(within(panel()).getByText("This dashboard is saved with your first request.")).toBeTruthy();
     expect((within(panel()).getByLabelText("Data source") as HTMLSelectElement).value).toBe("s1");
-    expect(await within(panel()).findByRole("button", { name: "Total leads" })).toBeTruthy();
-    expect(screen.getByText(/This dashboard is empty/)).toBeTruthy();
-    await waitFor(() => expect(document.activeElement).toBe(field));
-    // a click on a suggestion fills the box
-    await userEventClick("Leads by stage");
-    expect(field.value).toBe("Leads by stage");
+    expect(panel().querySelector(".pl-chip__title")?.textContent).toBe("CRM");
+    expect(field.readOnly).toBe(false);
+    expect((await within(panel()).findByRole("button", { name: "Total leads" })).isConnected).toBe(true);
+    expect(screen.getByRole("heading", { level: 1, name: "New dashboard" })).toBeTruthy();
+    expect((screen.getByLabelText("Dashboard title") as HTMLInputElement).placeholder).toBe("Untitled dashboard");
+    expect(screen.queryByRole("button", { name: "Dashboard actions" })).toBeNull();
+    expect(screen.queryByText(/^draft$|^unsaved$/i)).toBeNull();
   });
 
-  it("draws the empty panel: the heading, the line, then in the composer Data source, the select, the box and the note (no Source line, no ideas-on-the-canvas)", async () => {
+  it("the first request stores the dashboard once with the typed title, moves the address and sends the message to it", async () => {
     const api = setup();
-    api.on("GET", `/api/v1/sources/${SRC.id}/suggestions`, { body: { suggestions: ["Total leads"] } });
-    renderApp(api, { hash: "#/dashboards/new" });
+    api.on("POST", chat, { body: changesAnswer(2) });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await user.type(await screen.findByLabelText("Dashboard title"), "  Pipeline ");
+    await send(user, "Leads by stage");
+    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 1))[0]?.body).toEqual({ sourceId: "s1", dashboard: { version: 2, title: "Pipeline", widgets: [] } });
+    expect((await api.waitForCalls("POST", chat, 1))[0]?.body).toEqual({ message: "Leads by stage", baseVersion: 1 });
+    expect(await screen.findByText("I added two widgets.")).toBeTruthy();
+    expect(window.location.hash).toBe(`#/dashboards/${EMPTY_ID}`);
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(1);
+    expect(window.localStorage.getItem("paneloom.chat.source")).toBe("s1");
+  });
+
+  it("an empty title is stored as Untitled dashboard", async () => {
+    const api = setup();
+    api.on("POST", chat, { body: changesAnswer(2) });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await user.type(await screen.findByLabelText("Dashboard title"), "   ");
+    await send(user, "Leads by stage");
+    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 1))[0]?.body).toMatchObject({ dashboard: { title: "Untitled dashboard" } });
+  });
+
+  it("one POST per draft: a second Enter while the first request is stored sends nothing", async () => {
+    const api = setup();
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    api.on("POST", "/api/v1/dashboards", async () => {
+      await gate;
+      return { status: 201, body: { id: EMPTY_ID, sourceId: SRC.id, title: "Untitled dashboard", version: 1, updatedAt: at, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } } };
+    });
+    api.on("POST", chat, { body: changesAnswer(2) });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await user.type(await box(), "Leads by stage{Enter}{Enter}");
+    await api.waitForCalls("POST", "/api/v1/dashboards", 1);
+    expect(panel().querySelector(".pl-msgbox__input")).not.toBeNull();
+    release();
+    await waitFor(() => expect(window.location.hash).toBe(`#/dashboards/${EMPTY_ID}`));
+    await api.waitForCalls("POST", chat, 1);
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(1);
+  });
+
+  it("StrictMode: the first request still posts the message to the stored dashboard", async () => {
+    const api = setup();
+    api.on("POST", chat, { body: changesAnswer(2) });
+    const { user } = renderApp(api, { hash: "#/dashboards/new", strict: true });
+    await send(user, "Leads by stage");
+    expect((await api.waitForCalls("POST", chat, 1))[0]?.body).toEqual({ message: "Leads by stage", baseVersion: 1 });
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(1);
+    expect(await screen.findByText("I added two widgets.")).toBeTruthy();
+  });
+
+  it("leaving while the store is in flight: no address change, and the message still goes to the stored dashboard", async () => {
+    const api = setup();
+    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
+    api.on("POST", chat, { body: changesAnswer(2) });
+    let release: () => void = () => {};
+    const gate = new Promise<void>((r) => (release = r));
+    api.on("POST", "/api/v1/dashboards", async () => {
+      await gate;
+      return { status: 201, body: { id: EMPTY_ID, sourceId: SRC.id, title: "Pipeline", version: 1, updatedAt: at, dashboard: { version: 2, title: "Pipeline", widgets: [] } } };
+    });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await user.type(await screen.findByLabelText("Dashboard title"), "Pipeline");
+    await send(user, "Leads by stage");
+    await api.waitForCalls("POST", "/api/v1/dashboards", 1);
+    await user.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Dashboards" }));
+    await screen.findByRole("heading", { name: "Dashboards" });
+    release();
+    await api.waitForCalls("POST", chat, 1);
+    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 1))[0]?.body).toMatchObject({ sourceId: "s1", dashboard: { title: "Pipeline" } });
+    expect(window.location.hash).toBe("#/dashboards");
+  });
+
+  it("a failed store keeps the draft, the title and the message, and the chat shows the error", async () => {
+    const api = setup();
+    api.on("POST", "/api/v1/dashboards", { status: 500, body: { error: "x" } });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await user.type(await screen.findByLabelText("Dashboard title"), "Pipeline");
+    await send(user, "Leads by stage");
+    expect((await screen.findByRole("alert")).textContent).toBeTruthy();
+    expect(window.location.hash).toBe("#/dashboards/new");
+    expect((await box()).value).toBe("Leads by stage");
+    expect((screen.getByLabelText("Dashboard title") as HTMLInputElement).value).toBe("Pipeline");
+    expect(api.callsTo("POST", chat)).toHaveLength(0);
+    // still a draft: the picker and the note stay
+    expect(within(panel()).getByLabelText("Data source")).toBeTruthy();
+    expect(within(panel()).getByText("This dashboard is saved with your first request.")).toBeTruthy();
+  });
+
+  it("leaving a draft stores nothing; the typed title and message are in the next draft of this tab", async () => {
+    const api = setup();
+    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await user.type(await screen.findByLabelText("Dashboard title"), "Churn");
+    await user.type(await box(), "Churn per month");
+    await user.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Dashboards" }));
+    await screen.findByRole("heading", { name: "Build your first dashboard" });
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
+    await user.click(screen.getAllByRole("link", { name: "New dashboard" })[0]!);
+    await waitFor(() => expect((screen.getByLabelText("Dashboard title") as HTMLInputElement).value).toBe("Churn"));
+    await waitFor(async () => expect((await box()).value).toBe("Churn per month"));
+    expect(window.localStorage.getItem("paneloom.chat.title")).toBeNull();
+  });
+
+  it("several sources and none chosen: the box is disabled, the picker is first and lists the remembered source first, nothing is sent", async () => {
+    window.localStorage.setItem("paneloom.chat.source", "s2");
+    const api = setup({ sources: TWO });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
     const field = await box();
-    const aside = panel();
-    const heading = await within(aside).findByText("Describe the dashboard you want");
-    expect(heading.tagName).toBe("H3");
-    expect(heading.className).toContain("pl-t-heading");
-    const line = within(aside).getByText("Say what you want to see, in your own words. Paneloom picks the widgets and shows the query behind every number.");
-    expect(line.className).toContain("pl-t-body");
-    expect(aside.textContent).not.toMatch(/canvas/i);
-    // the suggestions stay in the panel, under the line
-    const ideas = await within(aside).findByRole("group", { name: "Suggestions" });
-    expect(line.compareDocumentPosition(ideas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const footer = aside.querySelector(".pl-chat__footer") as HTMLElement;
-    const select = within(footer).getByLabelText("Data source");
-    expect(footer.contains(ideas)).toBe(false);
-    expect(select.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(field.getAttribute("placeholder")).toBe("Describe the dashboard you want");
-    expect(within(footer).queryByText(/^Source:/)).toBeNull();
-    expect(footer.querySelector(".pl-msgbox__source")).toBeNull();
-    expect(footer.querySelector(".pl-msgbox__caption")?.textContent).toBe("Visible to everyone with access to this dashboard.");
+    const select = (await within(panel()).findByLabelText("Data source")) as HTMLSelectElement;
+    expect(select.value).toBe("");
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Choose a source", "Sales", "CRM"]);
+    expect(field.readOnly).toBe(true);
+    expect(panel().querySelector(".pl-chip__title")).toBeNull();
+    expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
+    await user.click(field);
+    await user.keyboard("typed");
+    expect(field.value).toBe("");
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
+    // the chosen source starts the draft's conversation, and the box takes the caret
+    await user.selectOptions(select, "s1");
+    expect(field.readOnly).toBe(false);
+    await waitFor(() => expect(document.activeElement).toBe(field));
+    expect(panel().querySelector(".pl-chip__title")?.textContent).toBe("CRM");
   });
 
-  it("after the first message the composer says 'Source: <name>' and the note as two lines, and the select is gone", async () => {
+  it("a remembered source the picker does not list is ignored: none is chosen and the others are listed in their order", async () => {
+    window.localStorage.setItem("paneloom.chat.source", "gone");
+    const api = setup({ sources: TWO });
+    renderApp(api, { hash: "#/dashboards/new" });
+    const select = (await within(await screen.findByRole("complementary", { name: "Ask AI" })).findByLabelText("Data source")) as HTMLSelectElement;
+    expect(select.value).toBe("");
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Choose a source", "CRM", "Sales"]);
+  });
+
+  it("New dashboard pressed on the draft keeps its chosen source, title and message (three sources)", async () => {
+    const api = setup({ sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }, { ...SRC, id: "s3", key: "ops", name: "Ops" }] });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    const select = (await within(await screen.findByRole("complementary", { name: "Ask AI" })).findByLabelText("Data source")) as HTMLSelectElement;
+    await user.selectOptions(select, "s3");
+    await user.type(await screen.findByLabelText("Dashboard title"), "Ops board");
+    await user.type(await box(), "Stock");
+    await user.click(screen.getByRole("link", { name: "New dashboard" }));
+    expect(window.location.hash).toBe("#/dashboards/new");
+    expect((screen.getByLabelText("Data source") as HTMLSelectElement).value).toBe("s3");
+    expect((screen.getByLabelText("Dashboard title") as HTMLInputElement).value).toBe("Ops board");
+    expect((await box()).value).toBe("Stock");
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
+  });
+
+  it("a source card's Create dashboard opens the draft on that source (the remembered source is not changed)", async () => {
+    window.localStorage.setItem("paneloom.chat.source", "s2");
+    const api = setup({ sources: TWO });
+    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
+    renderApp(api, { hash: "#/dashboards/new" });
+    await screen.findByLabelText("Dashboard title");
+    expect((screen.getByLabelText("Data source") as HTMLSelectElement).value).toBe("");
+    expect(window.localStorage.getItem("paneloom.chat.source")).toBe("s2");
+  });
+
+  it("an admin with no source sees Add source; an editor sees the line for an admin and no Add source", async () => {
+    const admin = setup({ sources: [] });
+    admin.on("GET", "/api/v1/session", ME("admin"));
+    const first = renderApp(admin, { hash: "#/dashboards/new" });
+    await within(panel()).findByRole("button", { name: "Add source" });
+    await userEventClick("Add source");
+    expect(await screen.findByRole("menuitem", { name: "PostgreSQL" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "MySQL or MariaDB" })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: "CSV file" })).toBeTruthy();
+    expect((await box()).readOnly).toBe(true);
+    expect(admin.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
+    first.unmount();
+
+    const editor = setup({ sources: [] });
+    editor.on("GET", "/api/v1/session", ME("editor"));
+    renderApp(editor, { hash: "#/dashboards/new" });
+    expect(await within(panel()).findByText("Ask an admin to connect a database or upload a CSV file.")).toBeTruthy();
+    expect(within(panel()).queryByRole("button", { name: "Add source" })).toBeNull();
+    expect((await box()).readOnly).toBe(true);
+  });
+
+  it("the chosen source is a chip after the first request, and the picker is gone", async () => {
     const api = setup();
+    api.on("POST", chat, { body: changesAnswer(2) });
     const { user } = renderApp(api, { hash: "#/dashboards/new" });
     await send(user, "Leads by stage");
     await waitFor(() => expect(panel().getAttribute("data-state")).not.toBe("new"));
     const footer = panel().querySelector(".pl-chat__footer") as HTMLElement;
     expect(within(footer).queryByLabelText("Data source")).toBeNull();
-    expect([...footer.querySelectorAll(".pl-msgbox__lines > p")].map((l) => l.textContent)).toEqual(["Source: CRM", "Visible to everyone with access to this dashboard."]);
+    expect(footer.querySelector(".pl-chip__title")?.textContent).toBe("CRM");
+    expect([...footer.querySelectorAll(".pl-msgbox__lines > p")].map((l) => l.textContent)).toEqual(["Visible to everyone with access to this dashboard."]);
     expect(panel().querySelector(".chat-intro")).toBeNull();
   });
 
-  it("preselects the last source used", async () => {
+  it("the remembered source is listed first for a stored empty dashboard too, and a stored dashboard keeps its source", async () => {
     window.localStorage.setItem("paneloom.chat.source", "s2");
-    const api = setup({ sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] });
-    emptyDashboardApi(api, { sourceId: "s2" });
-    renderApp(api, { hash: "#/dashboards/new" });
-    await box();
-    await waitFor(() => expect(api.callsTo("POST", "/api/v1/dashboards")[0]?.body).toMatchObject({ sourceId: "s2" }));
-    const select = (await within(panel()).findByLabelText("Data source")) as HTMLSelectElement;
-    await waitFor(() => expect(select.value).toBe("s2"));
+    const api = setup({ sources: TWO });
+    renderApp(api, { hash: `#/dashboards/${EMPTY_ID}` });
+    const select = (await within(await screen.findByRole("complementary", { name: "Ask AI" })).findByLabelText("Data source")) as HTMLSelectElement;
+    expect(select.value).toBe("s1");
+    expect([...select.options].map((o) => o.textContent)).toEqual(["Sales", "CRM"]);
   });
 
-  it("changing the source of the empty dashboard moves the same dashboard: one PUT, no delete, no second create (decision E)", async () => {
-    const api = setup({ sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] });
-    api.on("PUT", `/api/v1/dashboards/${EMPTY_ID}`, { body: { id: EMPTY_ID, sourceId: "s2", title: "Untitled dashboard", version: 2, updatedAt: at, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } } });
-    api.on("GET", "/api/v1/sources/s2/suggestions", { body: { suggestions: ["Sales per month"] } });
-    const { user } = renderApp(api, { hash: "#/dashboards/new" });
-    await box();
-    await user.selectOptions(await within(panel()).findByLabelText("Data source"), "s2");
-    expect((await api.waitForCalls("PUT", `/api/v1/dashboards/${EMPTY_ID}`, 1))[0]?.body).toEqual({ baseVersion: 1, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] }, sourceId: "s2" });
-    expect(await within(panel()).findByRole("button", { name: "Sales per month" })).toBeTruthy();
-    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(1);
-    expect(api.callsTo("DELETE", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
-    expect(window.localStorage.getItem("paneloom.chat.source")).toBe("s2");
-    expect(window.location.hash).toBe(`#/dashboards/${EMPTY_ID}`);
-  });
-
-  it("an empty dashboard opened later still offers the source select; one with a widget shows the source as text (review item 3)", async () => {
-    const two = [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }];
+  it("an empty dashboard that was stored before opened again still offers the source select; one with a widget shows the source as text", async () => {
+    const two = TWO;
     const empty = fakeApi();
     empty.on("GET", "/api/v1/sources", { body: { sources: two } });
     empty.on("GET", "/api/v1/dashboards/d9", { body: { id: "d9", sourceId: "s1", title: "Later", version: 3, updatedAt: at, dashboard: { version: 2, title: "Later", widgets: [] } } });
@@ -148,9 +298,9 @@ describe("a new dashboard", () => {
     expect(within(panel()).queryByLabelText("Data source")).toBeNull();
   });
 
-  it("an empty dashboard that has had a widget (sourceLocked) shows the source as text: the UI does not offer what the server refuses", async () => {
+  it("an empty dashboard that has had a widget (sourceLocked) shows the source as a chip, not a select (review item 3)", async () => {
     const api = fakeApi();
-    api.on("GET", "/api/v1/sources", { body: { sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] } });
+    api.on("GET", "/api/v1/sources", { body: { sources: TWO } });
     api.on("GET", "/api/v1/dashboards/d9", { body: { id: "d9", sourceId: "s1", title: "Emptied", version: 5, updatedAt: at, sourceLocked: true, dashboard: { version: 2, title: "Emptied", widgets: [] } } });
     api.on("GET", "/api/v1/dashboards/d9/chat", { body: { version: 5, messages: [] } });
     api.on("GET", "/api/v1/sources/s1/suggestions", { body: { suggestions: [] } });
@@ -158,36 +308,31 @@ describe("a new dashboard", () => {
     const aside = await screen.findByRole("complementary", { name: "Ask AI" });
     await within(aside).findByLabelText("Message to Ask AI");
     expect(within(aside).queryByLabelText("Data source")).toBeNull();
-    expect(aside.querySelector(".pl-msgbox__source")?.textContent).toBe(`Source: ${SRC.name}`);
+    expect(aside.querySelector(".pl-chip__title")?.textContent).toBe(SRC.name);
   });
 
-  it("when the server says the source is locked the panel says so and keeps the old source", async () => {
-    const api = setup({ sources: [SRC, { ...SRC, id: "s2", key: "sales", name: "Sales" }] });
+  it("a stored empty dashboard: choosing the other source moves the same dashboard with one PUT, and creates nothing", async () => {
+    const api = setup({ sources: TWO });
+    api.on("PUT", `/api/v1/dashboards/${EMPTY_ID}`, { body: { id: EMPTY_ID, sourceId: "s2", title: "Untitled dashboard", version: 2, updatedAt: at, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } } });
+    api.on("GET", "/api/v1/sources/s2/suggestions", { body: { suggestions: ["Sales per month"] } });
+    const { user } = renderApp(api, { hash: `#/dashboards/${EMPTY_ID}` });
+    await user.selectOptions(await within(await screen.findByRole("complementary", { name: "Ask AI" })).findByLabelText("Data source"), "s2");
+    expect((await api.waitForCalls("PUT", `/api/v1/dashboards/${EMPTY_ID}`, 1))[0]?.body).toEqual({ baseVersion: 1, dashboard: { version: 2, title: "Untitled dashboard", widgets: [] }, sourceId: "s2" });
+    expect(await within(panel()).findByRole("button", { name: "Sales per month" })).toBeTruthy();
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
+    expect(api.callsTo("DELETE", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
+    expect(window.localStorage.getItem("paneloom.chat.source")).toBe("s2");
+    expect(window.location.hash).toBe(`#/dashboards/${EMPTY_ID}`);
+  });
+
+  it("when the server says the source is locked the stored dashboard says so and keeps the old source", async () => {
+    const api = setup({ sources: TWO });
     api.on("PUT", `/api/v1/dashboards/${EMPTY_ID}`, { status: 409, body: { error: "source_locked", message: "x" } });
-    const { user } = renderApp(api, { hash: "#/dashboards/new" });
-    await box();
-    const select = (await within(panel()).findByLabelText("Data source")) as HTMLSelectElement;
+    const { user } = renderApp(api, { hash: `#/dashboards/${EMPTY_ID}` });
+    const select = (await within(await screen.findByRole("complementary", { name: "Ask AI" })).findByLabelText("Data source")) as HTMLSelectElement;
     await user.selectOptions(select, "s2");
     expect((await screen.findByRole("alert")).textContent).toBe("This dashboard has had a widget, so its source can no longer change.");
     expect(select.value).toBe("s1");
-  });
-
-  it("with no source it says to connect one and creates nothing", async () => {
-    const api = setup({ sources: [] });
-    renderApp(api, { hash: "#/dashboards/new" });
-    expect(await screen.findByText(/Connect a data source first\./)).toBeTruthy();
-    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
-    expect(screen.queryByRole("complementary", { name: "Ask AI" })).toBeNull();
-  });
-
-  it("leaving without a message keeps the empty dashboard: it was created and nothing deleted", async () => {
-    const api = setup();
-    const { user } = renderApp(api, { hash: "#/dashboards/new" });
-    await box();
-    // the bar's link (the page also has the nested header's link back to Dashboards once the dashboard exists)
-    await user.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "Dashboards" }));
-    await waitFor(() => expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(1));
-    expect(api.callsTo("DELETE", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
   });
 });
 

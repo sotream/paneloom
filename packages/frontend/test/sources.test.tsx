@@ -1,9 +1,13 @@
 import { resolve } from "node:path";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { SOURCE_TYPES } from "@paneloom/design-system";
 import { fakeApi, never, renderApp, SRC } from "./helpers.js";
 import { connectReason } from "../src/messages.js";
+import { forgetDraftMemory } from "../src/new-dashboard.js";
+
+// the tab keeps a card's source for the next draft: each test starts without one
+afterEach(() => forgetDraftMemory());
 
 const SALES = { id: "s2", key: "sales", name: "Sales", type: "csv", createdAt: "x", dataset: { table: "sales", rowCount: 2, columns: [] } };
 const S = "/api/v1/sources";
@@ -161,17 +165,30 @@ describe("sources list", () => {
     }
   });
 
-  it("each source has Create dashboard for an editor: it remembers the source and goes to the new dashboard (decision H)", async () => {
+  it("each source has Create dashboard for an editor: it opens a draft on that source, stores nothing and remembers nothing", async () => {
     window.localStorage.clear();
     const api = setup([SRC, SALES]);
-    api.on("POST", "/api/v1/dashboards", { status: 500, body: { error: "x" } });
+    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
     const { user } = renderApp(api, { hash: "#/sources" });
     await screen.findByText("CRM");
     expect(screen.getAllByRole("link", { name: /^Create dashboard on / }).map((a) => a.textContent)).toEqual(["Create dashboard", "Create dashboard"]);
     await user.click(screen.getByRole("link", { name: "Create dashboard on Sales" }));
     expect(window.location.hash).toBe("#/dashboards/new");
-    expect(window.localStorage.getItem("paneloom.chat.source")).toBe("s2");
-    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 1))[0]?.body).toMatchObject({ sourceId: "s2" });
+    expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
+    expect(((await screen.findByLabelText("Data source")) as HTMLSelectElement).value).toBe("s2");
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
+    expect(window.localStorage.getItem("paneloom.chat.source")).toBeNull();
+    window.localStorage.clear();
+  });
+
+  it("StrictMode: a source card's draft keeps its source through the double effects", async () => {
+    window.localStorage.clear();
+    const api = setup([SRC, SALES]);
+    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
+    const { user } = renderApp(api, { hash: "#/sources", strict: true });
+    await screen.findByText("CRM");
+    await user.click(screen.getByRole("link", { name: "Create dashboard on Sales" }));
+    await waitFor(() => expect(((screen.getByLabelText("Data source")) as HTMLSelectElement).value).toBe("s2"));
     window.localStorage.clear();
   });
 

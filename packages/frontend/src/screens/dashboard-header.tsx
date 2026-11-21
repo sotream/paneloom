@@ -12,7 +12,7 @@ import { ConfirmDelete, Dialog, DialogBody, Menu, MenuDivider, MenuItem, Notice,
 import { ReportDialog } from "./report-dialog.js";
 
 /** The title limit of the catalog. */
-const TITLE_MAX = 120;
+export const TITLE_MAX = 120;
 const COPY = " (copy)";
 export const copyTitle = (title: string) => `${title.slice(0, TITLE_MAX - COPY.length)}${COPY}`;
 

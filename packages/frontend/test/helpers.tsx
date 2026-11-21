@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { expect } from "vitest";
 import { render, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -91,11 +92,13 @@ export function memoryStorage(initial?: Record<string, string>): Storage {
 }
 
 /** Renders `App` signed in (a token in the store) at `hash`; `session` is answered 200 unless set. */
-export function renderApp(api: ReturnType<typeof fakeApi>, o: { hash?: string; signedIn?: boolean; now?: () => number } = {}) {
+export function renderApp(api: ReturnType<typeof fakeApi>, o: { hash?: string; signedIn?: boolean; now?: () => number; strict?: boolean } = {}) {
   const store = memoryStorage(o.signedIn === false ? {} : { "paneloom.token": T });
   window.location.hash = o.hash ?? "#/dashboards/new";
   const user = userEvent.setup();
-  const view = render(<App fetch={api.fetch} storage={store} now={o.now} />);
+  // `strict`: the app as main.tsx mounts it (StrictMode mounts, unmounts and mounts every effect again)
+  const app = <App fetch={api.fetch} storage={store} now={o.now} />;
+  const view = render(o.strict ? <StrictMode>{app}</StrictMode> : app);
   return { store, user, ...view };
 }
 
