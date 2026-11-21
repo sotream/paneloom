@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Version history data (`version-history-data`, #519)
+
+- **Added:** `GET /dashboards/{id}/versions` returns `actor` (`{ you, label }` or `null`, no id, kind or email) and `restoredFrom` (`{ version, createdAt }` for a revert, else `null`) per version.
+- **Added:** migration `0019_version_restored.sql` (`dashboard_versions.restored_from` and `restored_from_at`, nullable); a revert writes both. Older versions have neither.
+
 ### Dashboard card tilt (`dashboard-card-tilt`)
 
 - **Changed:** the thumbnail of a `DashboardCard` leans toward a mouse pointer by up to 7 degrees and grows 2 %, with a 1.5 px metallic rim that follows the pointer; the text under it stays still and the 2 px lift is gone. No tilt or rim on touch, a pen, keyboard focus or with reduced motion. Based on the Designer's prototype (commit `02ab371`).
