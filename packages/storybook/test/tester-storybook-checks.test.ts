@@ -543,3 +543,177 @@ describe.skipIf(!built)("chat-send-disabled: send button styles", () => {
     });
   }
 });
+
+/*
+ * tabs-indicator-slide (widget-inspector "Tabs"). Assumptions: the Tabs stories are the index entries whose title matches
+ * /tabs/i (the one used has at least 3 tabs of different widths, task 1.4); the tab row is role=tablist, tabs role=tab; the
+ * indicator is the tablist descendant that is aria-hidden, outside every tab, 2 px high. Geometry is read from
+ * getBoundingClientRect (so transform + width both count), transitions from computed style, motion from sampling per frame.
+ */
+describe.skipIf(!built)("tabs-indicator-slide: the indicator slides", () => {
+  const tabsStory = async () => {
+    const entries = Object.values(JSON.parse(readFileSync(join(root, "index.json"), "utf8")).entries) as { id: string; title: string; type: string }[];
+    const c = entries.filter((x) => x.type === "story" && /tabs/i.test(x.title) && !/inspector/i.test(x.title));
+    expect(c.length, "a Tabs story in the Storybook index").toBeGreaterThan(0);
+    for (const e of c) {
+      const p = await open(e.id);
+      const w = await p.getByRole("tab").evaluateAll((t) => t.map((x) => Math.round(x.getBoundingClientRect().width)));
+      if (w.length >= 3 && new Set(w).size > 1) return { p, id: e.id };
+      await close(p);
+    }
+    return { p: await open(c[0]!.id), id: c[0]!.id };
+  };
+  const IND = `(() => {
+    const l = document.querySelector('[role=tablist]');
+    return [...l.querySelectorAll('[aria-hidden=true]')].filter((e) => !e.closest('[role=tab]') && Math.abs(e.getBoundingClientRect().height - 2) < 0.6);
+  })()`;
+  const rects = (p: Page) => p.evaluate(`(() => { const i = ${IND}; return { count: i.length, ...(i[0] ? (({ left, width, bottom }) => ({ left, width, bottom }))(i[0].getBoundingClientRect()) : {}) }; })()`) as Promise<{ count: number; left: number; width: number; bottom: number }>;
+  const tabRect = (p: Page, i: number) => p.getByRole("tab").nth(i).evaluate((e) => { const r = e.getBoundingClientRect(); return { left: r.left, width: r.width }; });
+  /** per-frame samples of the indicator left/width for `ms` milliseconds, started now */
+  const sample = (p: Page, ms: number) => p.evaluate(`new Promise((done) => { const out = []; const t0 = performance.now(); const f = () => { const i = ${IND}[0]; const r = i && i.getBoundingClientRect(); out.push({ t: performance.now() - t0, left: r?.left, width: r?.width }); if (performance.now() - t0 < ${ms}) requestAnimationFrame(f); else done(out); }; f(); })`) as Promise<{ t: number; left: number; width: number }[]>;
+  /** duration (ms) of the computed transition for one property, "all" counted */
+  const trans = (p: Page, prop: string) => p.evaluate(`(() => { const i = ${IND}[0]; const c = getComputedStyle(i); const pr = c.transitionProperty.split(",").map((s) => s.trim()); const du = c.transitionDuration.split(",").map((s) => s.trim()); const ea = c.transitionTimingFunction.split(/,(?![^(]*\\))/).map((s) => s.trim());
+    const k = pr.findIndex((x) => x === "${prop}" || x === "all"); if (k < 0) return null; const n = (a) => a[k % a.length]; return { duration: n(du), ease: n(ea) }; })()`) as Promise<{ duration: string; ease: string } | null>;
+  const near = (a: number, b: number, tol = 0.75) => Math.abs(a - b) <= tol;
+
+  it("one 2 px accent-fill indicator for the row, whose bottom edge is the row's bottom edge, under the selected tab at rest", async () => {
+    const { p } = await tabsStory();
+    const t = await tokens(p, { color: ["color-accent-fill"] });
+    const r = await rects(p);
+    expect(r.count).toBe(1);
+    const bg = await p.evaluate(`getComputedStyle(${IND}[0]).backgroundColor`);
+    expect(bg).toBe(t["color-accent-fill"]);
+    const sel = await p.locator('[role=tab][aria-selected=true]').evaluate((e) => { const b = e.getBoundingClientRect(); const l = document.querySelector("[role=tablist]")!.getBoundingClientRect(); return { left: b.left, width: b.width, listBottom: l.bottom }; });
+    expect(near(r.left, sel.left)).toBe(true);
+    expect(near(r.width, sel.width)).toBe(true);
+    expect(near(r.bottom, sel.listBottom)).toBe(true);
+    await close(p);
+  });
+
+  it("transform/position and width transition over motion-duration-base with motion-ease-standard (both, together)", async () => {
+    const { p } = await tabsStory();
+    const t = await tokens(p, { ms: ["motion-duration-base"], ease: ["motion-ease-standard"] });
+    // read while it moves: the spec fixes the transition for a selection change, not at rest
+    await p.getByRole("tab").nth(1).click();
+    const tr = await trans(p, "transform");
+    const wd = await trans(p, "width");
+    expect(tr, "a transform transition").not.toBeNull();
+    expect(wd, "a width transition").not.toBeNull();
+    for (const x of [tr!, wd!]) {
+      expect(toMs(x.duration)).toBe(toMs(t["motion-duration-base"]!));
+      expect(x.ease.replace(/\s/g, "")).toBe(t["motion-ease-standard"]!.replace(/\s/g, ""));
+    }
+    expect(toMs(t["motion-duration-base"]!)).toBe(200);
+    await close(p);
+  });
+
+  it("clicking another tab: the same single element travels (in-between positions), ends under the tab in about 200 ms", async () => {
+    const { p } = await tabsStory();
+    const before = await rects(p);
+    const target = await tabRect(p, 1);
+    const s = p.evaluate(`0`).then(() => sample(p, 500));
+    await p.getByRole("tab").nth(1).click();
+    const frames = await s;
+    const last = frames[frames.length - 1]!;
+    expect(near(last.left, target.left) && near(last.width, target.width), "ends under tab 2").toBe(true);
+    const mid = frames.filter((f) => f.left > Math.min(before.left, target.left) + 0.5 && f.left < Math.max(before.left, target.left) - 0.5);
+    expect(mid.length, "intermediate frames: it slides, not jumps").toBeGreaterThan(2);
+    // the move lasts about 200 ms: from the first frame that left the start to the first frame at the target
+    const start = frames.find((f) => !near(f.left, before.left, 0.5))!;
+    const end = frames.find((f) => near(f.left, target.left, 0.5) && near(f.width, target.width, 0.5))!;
+    expect(end.t - start.t).toBeGreaterThan(120);
+    expect(end.t - start.t).toBeLessThan(320);
+    expect((await rects(p)).count).toBe(1);
+    await close(p);
+  });
+
+  it("different widths: position and width animate together and end exactly under the full width of the target tab", async () => {
+    const { p } = await tabsStory();
+    const n = await p.getByRole("tab").count();
+    const widths = await p.getByRole("tab").evaluateAll((t) => t.map((x) => x.getBoundingClientRect().width));
+    const from = widths.indexOf(Math.min(...widths)), to = widths.indexOf(Math.max(...widths));
+    expect(n).toBeGreaterThanOrEqual(3);
+    expect(widths[to]! - widths[from]!, "tabs of different widths in the story").toBeGreaterThan(8);
+    await p.getByRole("tab").nth(from).click();
+    await p.waitForTimeout(400);
+    const a = await rects(p);
+    const target = await tabRect(p, to);
+    const s = sample(p, 450);
+    await p.getByRole("tab").nth(to).click();
+    const frames = await s;
+    const last = frames[frames.length - 1]!;
+    expect(near(last.left, target.left) && near(last.width, target.width)).toBe(true);
+    const inter = frames.filter((f) => f.width > a.width + 0.5 && f.width < target.width - 0.5);
+    expect(inter.length, "width passes through in-between values").toBeGreaterThan(2);
+    // together: while the width is part-way, the position is part-way too (left and right edge both moved)
+    for (const f of inter) expect(Math.abs(f.left - a.left) > 0.01 || Math.abs(f.left + f.width - (a.left + a.width)) > 0.01).toBe(true);
+    // never wider than the union of both tabs
+    const lo = Math.min(a.left, target.left), hi = Math.max(a.left + a.width, target.left + target.width);
+    for (const f of frames) { expect(f.left).toBeGreaterThanOrEqual(lo - 1); expect(f.left + f.width).toBeLessThanOrEqual(hi + 1); }
+    await close(p);
+  });
+
+  it("rapid ArrowRight presses: each activates at once; the indicator retargets from where it is, without jumping back", async () => {
+    const { p } = await tabsStory();
+    await p.getByRole("tab").first().focus();
+    const t3 = await tabRect(p, 2);
+    const t1 = await tabRect(p, 0);
+    const s = sample(p, 600);
+    await p.keyboard.press("ArrowRight");
+    await p.waitForTimeout(60);
+    await p.keyboard.press("ArrowRight");
+    expect(await p.getByRole("tab").nth(2).getAttribute("aria-selected"), "activated at once").toBe("true");
+    const frames = await s;
+    const lefts = frames.map((f) => f.left);
+    for (let i = 1; i < lefts.length; i++) expect(lefts[i]!, `frame ${i} did not move back`).toBeGreaterThanOrEqual(lefts[i - 1]! - 0.5);
+    for (const l of lefts) expect(l).toBeGreaterThanOrEqual(t1.left - 0.5);
+    const last = frames[frames.length - 1]!;
+    expect(near(last.left, t3.left) && near(last.width, t3.width)).toBe(true);
+    await close(p);
+  });
+
+  it("first render: the indicator is already under the selected tab at its first frame and nothing animates", async () => {
+    const { p, id } = await tabsStory();
+    await close(p);
+    const context = await browser.newContext({ reducedMotion: "no-preference", serviceWorkers: "block", viewport: { width: 1280, height: 900 } });
+    const page = await context.newPage();
+    await page.addInitScript(`window.__s = []; window.__t0 = 0; (function f() { const l = document.querySelector('[role=tablist]'); const i = l && [...l.querySelectorAll('[aria-hidden=true]')].find((e) => !e.closest('[role=tab]') && Math.abs(e.getBoundingClientRect().height - 2) < 0.6); const sel = l && l.querySelector('[role=tab][aria-selected=true]'); if (i && sel) { const r = i.getBoundingClientRect(), b = sel.getBoundingClientRect(); window.__t0 = window.__t0 || performance.now(); window.__s.push({ dl: r.left - b.left, dw: r.width - b.width, anim: i.getAnimations().length, ready: document.fonts.status === 'loaded' && performance.now() - window.__t0 > 500 }); } if (window.__s.length < 120) requestAnimationFrame(f); })();`);
+    await page.goto(`${origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:light`, { waitUntil: "load" });
+    await page.waitForSelector("[role=tablist]");
+    await page.waitForTimeout(800);
+    const s = (await page.evaluate("window.__s")) as { dl: number; dw: number; anim: number; ready: boolean }[];
+    expect(s.length).toBeGreaterThan(0);
+    for (const f of s) expect(f.anim).toBe(0);
+    // geometry is strict only after the web font has loaded (a font swap changes tab widths, it is not an animation)
+    const ready = s.filter((f) => f.ready);
+    expect(ready.length).toBeGreaterThan(0);
+    for (const f of ready) { expect(Math.abs(f.dl)).toBeLessThan(1); expect(Math.abs(f.dw)).toBeLessThan(1); }
+    await context.close();
+  });
+
+  it("reduced motion: no slide (it is under the new tab at once, no position/width duration), colour fades over motion-duration-fast", async () => {
+    const entries = Object.values(JSON.parse(readFileSync(join(root, "index.json"), "utf8")).entries) as { id: string; title: string; type: string }[];
+    const { p: probe, id } = await tabsStory();
+    await close(probe);
+    expect(entries.length).toBeGreaterThan(0);
+    const p = await open(id, "light", true);
+    const t = await tokens(p, { ms: ["motion-duration-fast"] });
+    const target = await tabRect(p, 1);
+    const s = sample(p, 300);
+    await p.getByRole("tab").nth(1).click();
+    // read the transitions right after the selection change (not at rest)
+    for (const prop of ["transform", "width"]) {
+      const x = await trans(p, prop);
+      expect(x === null || toMs(x.duration) === 0, `${prop} not transitioned`).toBe(true);
+    }
+    const bgT = await trans(p, "background-color");
+    expect(bgT, "a background-color transition").not.toBeNull();
+    expect(toMs(bgT!.duration)).toBe(toMs(t["motion-duration-fast"]!));
+    const frames = await s;
+    const moving = frames.filter((f) => !near(f.left, frames[0]!.left, 0.5) && !near(f.left, target.left, 0.5));
+    expect(moving.length, "no in-between frames").toBe(0);
+    const last = frames[frames.length - 1]!;
+    expect(near(last.left, target.left) && near(last.width, target.width)).toBe(true);
+    await close(p);
+  });
+});
