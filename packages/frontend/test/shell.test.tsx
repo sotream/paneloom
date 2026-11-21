@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fakeApi, memoryStorage, renderApp, SRC, T } from "./helpers.js";
 import { render } from "@testing-library/react";
@@ -120,9 +120,9 @@ describe("layout and routing", () => {
     expect(b.className).toContain("pl-button--primary");
     expect(b.closest(".pl-appnav__actions")).not.toBeNull();
     await user.click(b);
-    expect(await screen.findByRole("heading", { name: "New dashboard" })).toBeTruthy();
+    expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
     expect(window.location.hash).toBe("#/dashboards/new");
-    // the button is busy while the dashboard is being created, then a link again (here the creation fails: the fake API has no such route)
+    // a draft sends nothing, so the button is a link still
     expect(await screen.findByRole("link", { name: "New dashboard" })).toBeTruthy();
   });
 
@@ -141,6 +141,12 @@ describe("layout and routing", () => {
       expect(screen.getAllByRole("main")).toHaveLength(1);
       expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
       expect(screen.getAllByRole("navigation", { name: "Main" })).toHaveLength(1);
+      // a draft puts the caret in its box once the sources have answered: the tab order starts from the page after that
+      await api.waitForCalls("GET", "/api/v1/sources", 1);
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 0));
+      });
+      (document.activeElement as HTMLElement | null)?.blur();
       await user.tab();
       expect(document.activeElement?.textContent).toBe("Skip to content");
       await user.keyboard("{Enter}");

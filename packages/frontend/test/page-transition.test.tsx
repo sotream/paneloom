@@ -91,7 +91,7 @@ describe("page transition", () => {
   it("a dashboard that was just built becomes its own page without a fade", async () => {
     document.documentElement.style.setProperty("--motion-duration-fast", "60ms");
     renderApp(api(), { hash: "#/dashboards/new" });
-    await screen.findByRole("heading", { name: "New dashboard" });
+    await screen.findByLabelText("Dashboard title");
     window.history.replaceState(null, "", "#/dashboards/d9");
     window.dispatchEvent(new HashChangeEvent("hashchange"));
     expect(document.querySelector(".route-view")!.getAttribute("data-phase")).toBe("idle");

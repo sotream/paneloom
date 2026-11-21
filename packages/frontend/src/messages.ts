@@ -290,6 +290,8 @@ export const cancelledDetail = (elapsedMs: number | undefined): string =>
 // ---- the Ask AI panel
 export const CHAT_NEW_PROMPT = "Describe the dashboard you want";
 /** The line under the heading of the empty panel; the designer's "Ideas are on the canvas." is left out while the ideas are in the panel (app-shell, open question 6). */
+/** Copy pending #523 (the Designer's words for the draft's empty-state note). */
+export const CHAT_DRAFT_SAVED = "This dashboard is saved with your first request.";
 export const CHAT_NEW_LINE = "Say what you want to see, in your own words. Paneloom picks the widgets and shows the query behind every number.";
 export const CHAT_CHANGED = "The dashboard changed";
 export const CHAT_CHANGED_DETAIL = "Someone changed it after you opened it. Your message was not sent.";

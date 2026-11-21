@@ -10,6 +10,15 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** under `prefers-reduced-motion` the indicator does not slide: it jumps under the new tab and its colour fades over `motion-duration-fast`.
 - **Changed:** the `Tabs` story labels its second tab "Edit with AI", so the three tabs have different widths and the slide shows.
 
+### New dashboard is a draft (`new-dashboard-draft`, #541)
+
+- **Changed:** `#/dashboards/new` is a draft held in the page: nothing is stored on open, and a draft is not listed. The first request stores it once (`POST /api/v1/dashboards` on the chosen source with the typed title, "Untitled dashboard" when empty), sends the message to the stored dashboard and replaces the address with `#/dashboards/<id>`. A failed store keeps the draft, the title and the message. New dashboard on a draft keeps it. The send button is disabled from the first send until the store answers.
+- **Changed:** the New dashboard buttons send nothing, so they have no busy state or spinner. The `paneloom.chat.source` remembered source is written only when a dashboard is stored or moved, and only orders the source picker.
+- **Changed:** a draft has no ⋯ button; its title is an editable field with the placeholder "Untitled dashboard". No source is chosen unless a source card named one or the caller has exactly one source; with none the message box is disabled. An admin with no source gets "Add source" (the Sources page's CSV upload and Connect dialogs). An editor sees "Ask an admin to connect a database or upload a CSV file.".
+- **Changed:** the chosen source is a chip in the composer, in place of the "Source: <name>" line.
+- **Kept in the tab:** a typed but unsent message and title are kept in this tab's memory (not in browser storage, the URL or the server) for the next draft; the first request clears them, and a reload empties them.
+- **Added:** `sendDisabledReason` takes `noSource`: "Choose a source first" comes first; `MessageBox` takes `noSource` and disables its box. Copy pending #523.
+
 ### Chat send button disabled look (`chat-send-disabled`)
 
 - **Changed:** the send button of `MessageBox` is filled like a primary `Button` (`surface-inverse`, `icon-inverse` arrow, `surface-inverse-hover` on hover). While the message is empty or whitespace only, or a turn is running, it is `aria-disabled="true"` (focusable, no longer the `disabled` attribute) with a `surface-inverse-disabled` fill and a `text-muted` arrow, a not-allowed cursor, no hover change, no press scale and no icon gesture. The press scale of `Button` and `IconButton` now also skips `aria-disabled`.

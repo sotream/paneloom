@@ -13,11 +13,11 @@ import { SignIn, type SignInMode } from "./screens/SignIn.js";
 import { SESSION_ENDED } from "./screens/sign-in/notices.js";
 import { SourceOverview } from "./screens/SourceOverview.js";
 import { Sources } from "./screens/Sources.js";
-import { setCreating } from "./new-dashboard.js";
 import { AppNav, Logo } from "@paneloom/design-system";
 import { AccountMenu, MenuButton, NewDashboardTop, SectionLinks, ThemeToggle, sectionOf } from "./topbar.js";
 import { AttentionProvider } from "./attention.js";
 import { RouteView } from "./route-view.js";
+import { clearDraftSource, forgetDraftMemory } from "./new-dashboard.js";
 import { NavigatedContext, Screen, Skeleton } from "./ui/index.js";
 import type { Me } from "./types.js";
 
@@ -49,6 +49,7 @@ export function App(props: AppProps) {
   const fetchFn = props.fetch;
 
   const signOut = useCallback(() => {
+    forgetDraftMemory();
     storage.removeItem(TOKEN_KEY);
     setMe(undefined);
     setCookieSession(false);
@@ -190,6 +191,7 @@ export function App(props: AppProps) {
           navigated.current = true;
         }}
         onSignOut={() => {
+          forgetDraftMemory();
           if (cookieSession) {
             void endCookieSession();
             return;
@@ -212,10 +214,6 @@ function Shell({ hash, bounce, me, withToken, onSignOut, onNavigate }: { hash: s
     if (old) replace(old);
   }, [old, replace]);
   const route = parseHash(old ?? hash);
-  // a dashboard is on screen or the person went elsewhere: the New dashboard buttons are free again
-  useEffect(() => {
-    if (route.name !== "new") setCreating(false);
-  }, [route.name]);
   const narrow = useMedia("(max-width: 639px)");
   const [open, setOpen] = useState(false);
   const [clicks, setClicks] = useState(0);
@@ -223,7 +221,10 @@ function Shell({ hash, bounce, me, withToken, onSignOut, onNavigate }: { hash: s
   // a click on a link to the page that is already open reloads it and gives its heading focus; another page mounts by itself
   const navigate = (href: string) => {
     onNavigate();
-    if (href === hash) setClicks((n) => n + 1);
+    // another page than a draft forgets a card's source (the next draft starts with none unless its own card names one)
+    if (href !== "#/dashboards/new") clearDraftSource();
+    // New dashboard on a draft keeps the draft (its source and text): no reload of the page
+    if (href === hash && href !== "#/dashboards/new") setClicks((n) => n + 1);
   };
 
   return (
