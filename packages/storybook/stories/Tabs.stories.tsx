@@ -6,7 +6,7 @@ const meta = { title: "Tabs", component: Tabs, parameters: { design: { figma: "T
 export default meta;
 type Story = StoryObj;
 
-const items = [{ id: "query", label: "Query" }, { id: "edit", label: "Edit" }, { id: "alerts", label: "Alerts" }];
+const items = [{ id: "query", label: "Query" }, { id: "edit", label: "Edit" }, { id: "alerts", label: "Alerts", count: 2, countLabel: "2 need attention" }];
 
 function Demo() {
   const [value, setValue] = useState("query");
@@ -19,4 +19,5 @@ function Demo() {
   );
 }
 
+/** The Alerts tab carries a count: the badge after its label, the name "Alerts, 2 need attention". */
 export const Default: Story = { render: () => <Demo /> };

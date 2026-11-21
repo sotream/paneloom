@@ -15,9 +15,10 @@ import { SourceOverview } from "./screens/SourceOverview.js";
 import { Sources } from "./screens/Sources.js";
 import { setCreating } from "./new-dashboard.js";
 import { AppNav, Logo } from "@paneloom/design-system";
-import { AccountMenu, NewDashboardTop, SectionLinks, ThemeToggle, sectionOf } from "./topbar.js";
+import { AccountMenu, MenuButton, NewDashboardTop, SectionLinks, ThemeToggle, sectionOf } from "./topbar.js";
+import { AttentionProvider } from "./attention.js";
 import { RouteView } from "./route-view.js";
-import { Button, NavigatedContext, Screen, Skeleton } from "./ui/index.js";
+import { NavigatedContext, Screen, Skeleton } from "./ui/index.js";
 import type { Me } from "./types.js";
 
 export interface AppProps {
@@ -179,6 +180,7 @@ export function App(props: AppProps) {
   return (
     <EnvContext.Provider value={env}>
       <NavigatedContext.Provider value={navigated}>
+      <AttentionProvider>
       <Shell
         hash={hash}
         bounce={bounce}
@@ -196,6 +198,7 @@ export function App(props: AppProps) {
           setEnded(false);
         }}
       />
+      </AttentionProvider>
       </NavigatedContext.Provider>
     </EnvContext.Provider>
   );
@@ -245,9 +248,7 @@ function Shell({ hash, bounce, me, withToken, onSignOut, onNavigate }: { hash: s
           links={narrow ? undefined : <SectionLinks active={sectionOf(route)} onNavigate={navigate} />}
           actions={
             narrow ? (
-              <Button aria-expanded={open} aria-controls="main-nav" onClick={() => setOpen(!open)}>
-                Menu
-              </Button>
+              <MenuButton open={open} onToggle={() => setOpen(!open)} />
             ) : (
               <>
                 <NewDashboardTop onNavigate={navigate} />

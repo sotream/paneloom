@@ -4,6 +4,17 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Narrow top bar with the count (`nav-count-badge-narrow`)
+
+- **Changed:** from 640 to 719 px the New dashboard button is the `plus` icon alone, named "New dashboard" (`aria-label` and a Tooltip); from 720 px it has its text. The 640 px breakpoint is unchanged, so the bar with the Alerts count ("99+") no longer makes the page scroll sideways at 640 px.
+- **Added:** below 640 px the Menu button shows an attention dot (8 px, `accent-fill`, 2 px `surface-default` ring, `aria-hidden`) when the attention count is above 0, and is named "Menu, <countLabel>" ("Menu, 3 need attention"). With 0, or without the Alerts item, it is "Menu" with no dot.
+
+### Nav count badge (`nav-count-badge`)
+
+- **Added:** `CountBadge` (16 px high, `surface-inverse` with `text-inverse` digits in `caption`; "99+" from 100; nothing at 0; `aria-hidden`).
+- **Added:** `NavItem` takes `count` and `countLabel`; `Tabs` takes `count` and `countLabel` on a `TabItem`. The badge sits `space-2` after the label and the name reads "<label>, <countLabel>".
+- **Added:** the Alerts nav item and the Alerts page tabs show the number of alerts that are triggered or in error and of reports in error (enabled jobs only), read when the app opens, every 60 s while visible, when visible again, and after a pause, resume, delete or run. Editors and admins only.
+
 ### Focus ring in scroll containers (#542)
 
 - **Fixed:** the focus ring of a full-width field in the inspector's Alerts tab (Name, Value, condition, Check every) is no longer clipped at the sides; `.pl-tabs__panel` has a 4 px inline inset, given back by a negative margin so the content width does not change.
