@@ -72,6 +72,13 @@ export function ChatLog({ scrollKey, children }: { scrollKey: unknown; children:
   );
 }
 
+/** Why the send button of a message box is disabled: "Type a request" for an empty (or whitespace-only) message, which wins, "Waiting for the answer" while a turn runs. Undefined when it can send. One place for the reasons, so a further one is one more case here. */
+export function sendDisabledReason({ empty, busy }: { empty: boolean; busy?: boolean }): string | undefined {
+  if (empty) return "Type a request";
+  if (busy) return "Waiting for the answer";
+  return undefined;
+}
+
 /** One message. The person's sit on the right on `surface-sunken`; an answer is plain text with what it did under it. `enter` plays the fade and the 4 px rise (a message that was not there at load). */
 export function ChatMessage({ from, enter, children }: { from: "user" | "assistant"; enter?: boolean; children: ReactNode }) {
   return (
@@ -178,8 +185,9 @@ export function MessageBox({ value, onChange, onSend, label, placeholder, busy, 
     // Enter sends; Shift+Enter is a new line; Enter that confirms an IME composition is neither
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     e.preventDefault();
-    if (!empty && !busy) onSend();
+    if (!sendDisabledReason({ empty, busy })) onSend();
   };
+  const reason = sendDisabledReason({ empty, busy });
   return (
     <div className="pl-msgbox">
       <div className="pl-msgbox__field">
@@ -195,7 +203,8 @@ export function MessageBox({ value, onChange, onSend, label, placeholder, busy, 
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={keyDown}
         />
-        <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" disabled={empty || busy} onClick={onSend} />
+        {/* aria-disabled, not disabled: the button stays focusable so its tooltip (the reason) can be read; a click does nothing while it is disabled */}
+        <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" aria-disabled={reason ? "true" : undefined} tooltip={reason ?? "Send"} onClick={() => { if (!reason) onSend(); }} />
       </div>
       {(source || caption) && (
         <div className="pl-msgbox__lines pl-t-label">

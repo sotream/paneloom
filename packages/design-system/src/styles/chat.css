@@ -61,6 +61,12 @@
 .pl-msgbox__input { flex: 1; min-width: 0; box-sizing: border-box; margin: 0; padding: 0; border: 0; outline: none; resize: none; overflow-y: auto; background: transparent; color: var(--color-text-default); line-height: 20px; min-height: 54px; max-height: 160px; }
 .pl-msgbox__input:focus-visible { outline: none; }
 .pl-msgbox__input::placeholder { color: var(--color-text-subtle); }
+/* The send button is drawn like a primary Button. Specificity is set above controls.css's `.pl-icon-button` hover, focus and disabled rules, which
+   would otherwise colour it. Disabled is `aria-disabled="true"` (empty or busy): the disabled colours, no hover, no press, the not-allowed cursor. */
+.pl-msgbox__send.pl-icon-button { background: var(--color-surface-inverse); color: var(--color-icon-inverse); }
+.pl-msgbox__send.pl-icon-button:hover:not([aria-disabled="true"]) { background: var(--color-surface-inverse-hover); }
+.pl-msgbox__send.pl-icon-button:focus-visible { background: var(--color-surface-inverse); color: var(--color-icon-inverse); box-shadow: var(--pl-ring); }
+.pl-msgbox__send.pl-icon-button[aria-disabled="true"], .pl-msgbox__send.pl-icon-button[aria-disabled="true"]:hover, .pl-msgbox__send.pl-icon-button[aria-disabled="true"]:focus-visible { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); cursor: not-allowed; }
 /* the two lines under the box, 8 apart: the source (its name in text-muted) and the note */
 .pl-msgbox__lines { display: flex; flex-direction: column; gap: var(--space-2); color: var(--color-text-subtle); }
 .pl-msgbox__lines p { margin: 0; }

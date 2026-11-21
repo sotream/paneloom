@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { ForcedStates } from "./forced.js";
 import { ArrowUpIcon, Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, CloseIcon, MessageBox, PanelCloseIcon, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 
 const meta = { title: "Chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
@@ -79,4 +80,32 @@ export const Icons: Story = {
       <CloseIcon />
     </div>
   ),
+};
+
+/** The send button: enabled, hovered, focused with the keyboard, and disabled because the box is empty ("Type a request"). Hover and focus are forced with the classes of `forced.tsx`; both themes come from the toolbar. */
+export const SendButton: Story = {
+  name: "MessageBox send button",
+  render: () => {
+    const states = [
+      { name: "Enabled", value: "Monthly revenue", className: undefined },
+      { name: "Hover", value: "Monthly revenue", className: "force-hover" },
+      { name: "Focus visible", value: "Monthly revenue", className: "force-focus" },
+      { name: "Disabled", value: "", className: undefined },
+    ];
+    return (
+      <>
+        <ForcedStates />
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--layout-gutter)", alignItems: "flex-start" }}>
+          {states.map((s) => (
+            <div key={s.name} style={{ width: 340 }}>
+              <p className="pl-t-label" style={{ margin: "0 0 var(--space-2)", color: "var(--color-text-muted)" }}>{s.name}</p>
+              <div className={s.className}>
+                <Box value={s.value} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </>
+    );
+  },
 };

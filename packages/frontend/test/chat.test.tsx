@@ -226,7 +226,7 @@ describe("one conversation builds and edits", () => {
     await send(user, "Leads by stage");
     await waitFor(() => expect(panel().getAttribute("data-state")).toBe("thinking"));
     expect(within(panel()).getByText("Reading your request")).toBeTruthy();
-    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
     await act(async () => release({ body: changesAnswer(2) }));
     await waitFor(() => expect(panel().getAttribute("data-state")).toBe("idle"));
   });

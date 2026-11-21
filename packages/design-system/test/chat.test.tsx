@@ -5,6 +5,7 @@ import { userEvent } from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, MessageBox, ScopeChip } from "../src/index.js";
+import { sendDisabledReason } from "../src/Chat.js";
 
 function Panel({ initial = false, unread = false, sheet = false }: { initial?: boolean; unread?: boolean; sheet?: boolean }) {
   const [collapsed, setCollapsed] = useState(initial);
@@ -71,7 +72,8 @@ describe("MessageBox", () => {
     expect(container.querySelector(".pl-msgbox__lines")?.className).toContain("pl-t-label");
     const send = screen.getByRole("button", { name: "Send" });
     expect(container.querySelector(".pl-msgbox__field")?.contains(send)).toBe(true);
-    expect((send as HTMLButtonElement).disabled).toBe(true);
+    expect(send.hasAttribute("disabled")).toBe(false);
+    expect(send.getAttribute("aria-disabled")).toBe("true");
   });
 
   it("Enter sends, Shift+Enter adds a line, an empty message is not sent", async () => {
@@ -97,10 +99,64 @@ describe("MessageBox", () => {
     fireEvent.change(ta, { target: { value: "hi" } });
     fireEvent.keyDown(ta, { key: "Enter" });
     expect(onSend).not.toHaveBeenCalled();
-    expect((screen.getByRole("button", { name: "Send" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
     rerender(<Box onSend={onSend} />);
     fireEvent.keyDown(screen.getByLabelText("Message to Ask AI"), { key: "Enter", isComposing: true });
     expect(onSend).not.toHaveBeenCalled();
+  });
+
+  it("the reason function: the empty message wins, then a running turn, else none", () => {
+    expect(sendDisabledReason({ empty: true, busy: true })).toBe("Type a request");
+    expect(sendDisabledReason({ empty: true })).toBe("Type a request");
+    expect(sendDisabledReason({ empty: false, busy: true })).toBe("Waiting for the answer");
+    expect(sendDisabledReason({ empty: false })).toBeUndefined();
+  });
+
+  it("an empty or whitespace-only box: the button is aria-disabled, focusable, says why, and sends nothing", async () => {
+    const onSend = vi.fn();
+    const user = userEvent.setup();
+    const { container } = render(<Box onSend={onSend} />);
+    const send = screen.getByRole("button", { name: "Send" });
+    expect(send.hasAttribute("disabled")).toBe(false);
+    expect(send.getAttribute("aria-disabled")).toBe("true");
+    await user.click(send);
+    expect(onSend).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText("Message to Ask AI"), " {Shift>}{Enter}{/Shift}  {Enter}");
+    expect(onSend).not.toHaveBeenCalled();
+    expect(container.querySelector(".pl-msgbox__send")?.getAttribute("aria-disabled")).toBe("true");
+    send.focus();
+    expect(document.activeElement).toBe(send);
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Type a request");
+  });
+
+  it("a typed message: no aria-disabled, the click and Enter send, the tooltip is Send", async () => {
+    const onSend = vi.fn();
+    const user = userEvent.setup();
+    render(<Box onSend={onSend} />);
+    await user.type(screen.getByLabelText("Message to Ask AI"), "a");
+    const send = screen.getByRole("button", { name: "Send" });
+    expect(send.hasAttribute("aria-disabled")).toBe(false);
+    send.focus();
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Send");
+    await user.click(send);
+    expect(onSend).toHaveBeenCalledTimes(1);
+  });
+
+  it("a running turn with a message: aria-disabled, the tooltip says the answer is awaited, click and Enter send nothing, the text stays editable", async () => {
+    const onSend = vi.fn();
+    const user = userEvent.setup();
+    render(<Box onSend={onSend} busy />);
+    const ta = screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement;
+    await user.type(ta, "next");
+    expect(ta.value).toBe("next");
+    expect(ta.readOnly || ta.disabled).toBe(false);
+    const send = screen.getByRole("button", { name: "Send" });
+    expect(send.getAttribute("aria-disabled")).toBe("true");
+    await user.click(send);
+    await user.type(ta, "{Enter}");
+    expect(onSend).not.toHaveBeenCalled();
+    send.focus();
+    expect((await screen.findByRole("tooltip")).textContent).toBe("Waiting for the answer");
   });
 
   it("grows to 8 lines of 20 px (160 px), no more", () => {
@@ -202,5 +258,17 @@ describe("the panel as drawn (app-shell, group 8)", () => {
     const { container } = render(<MessageBox label="m" value="" onChange={() => {}} onSend={() => {}} caption="note" />);
     expect(container.querySelector(".pl-msgbox__source")).toBeNull();
     expect(container.querySelector(".pl-msgbox__caption")?.textContent).toBe("note");
+  });
+
+  it("draws the send button like a primary Button, and disabled without hover, press or the not-allowed-free look", () => {
+    expect(css).toContain(".pl-msgbox__send.pl-icon-button { background: var(--color-surface-inverse); color: var(--color-icon-inverse); }");
+    expect(css).toContain('.pl-msgbox__send.pl-icon-button:hover:not([aria-disabled="true"]) { background: var(--color-surface-inverse-hover); }');
+    expect(css).toMatch(/\.pl-msgbox__send\.pl-icon-button\[aria-disabled="true"\][^{]*\{ background: var\(--color-surface-inverse-disabled\); color: var\(--color-text-muted\); cursor: not-allowed; \}/);
+    expect(css).toContain('.pl-msgbox__send.pl-icon-button[aria-disabled="true"]:hover');
+  });
+
+  it("keeps the focus ring on the send button, enabled and disabled", () => {
+    expect(rule(".pl-msgbox__send.pl-icon-button:focus-visible")).toContain("box-shadow: var(--pl-ring)");
+    expect(css).toMatch(/\.pl-msgbox__send\.pl-icon-button\[aria-disabled="true"\]:focus-visible \{ background: var\(--color-surface-inverse-disabled\)/);
   });
 });

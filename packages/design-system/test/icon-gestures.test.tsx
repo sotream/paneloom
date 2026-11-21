@@ -36,6 +36,12 @@ describe("icon gestures, second set", () => {
     expect(svg!.getAttribute("aria-hidden")).toBe("true");
   });
 
+  it("no gesture plays on an aria-disabled control (the send button of an empty box)", () => {
+    const rules = hover.split("\n").filter((l) => l.includes(".pl-gesture--"));
+    expect(rules.length).toBeGreaterThan(0);
+    for (const r of rules) expect(r, r).toContain('[aria-disabled="true"]');
+  });
+
   it("PlugZapIcon has no gesture class", () => {
     const { container } = render(<PlugZapIcon />);
     expect(container.querySelector("svg")!.getAttribute("class")).not.toContain("pl-gesture--");
