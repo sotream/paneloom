@@ -155,7 +155,7 @@ The design system SHALL provide `VersionRow` `{ text, meta, current?, onRestore?
 
 `restoring` SHALL make the button read "Restoring…" and be disabled; `disabled` SHALL disable the button. Exactly one row of a list is current: the newest. `VersionRow` SHALL use the tokens of "The list dialog" and no literal.
 
-The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewer's time zone): the actor is "AI" for a version an AI request wrote (the reasons `generate` and `edit`), "You" for a version the viewer wrote, and otherwise the actor's label; a version with no actor shows only the time. The `text` SHALL be the version's `change` or `request` text, and for a restore "Restored the version from <date>, HH:mm", the date written as the day label is ("Nov 15", with the year when it is not the current one).
+The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewer's time zone): the actor is "AI" for a version an AI request wrote (the reasons `generate` and `edit`), "You" for a version the viewer wrote, and otherwise the actor's label; a version with no actor shows only the time. The `text` SHALL be the version's `change` or `request` text, worded as the widget's History list words it (`history` in `messages.ts`), except for these two, which say what happened: a version whose `change` has `action` "undo" (a widget's Undo) reads `Undid "<field>"`, the field named as the History list names it ("Title" for `title`, "Sort" for `sort`, "Which change is good" for `polarity`, "Which change is good, <alias>" for `polarity:<alias>`), or `Undid the AI edit` when the `change` has no `field`; and a version made by the Restore button, a `revert`, reads "Restored the version from <date>, HH:mm", the date written as the day label is ("Nov 15", with the year when it is not the current one), or "Restored an earlier version" when the list does not say which version it restored. An Undo never reads "Restored the version from …". The meta of an Undo is the actor's, like any other version's ("You · HH:mm" for the viewer's own): "AI" is only for the reasons `generate` and `edit`.
 
 #### Scenario: The parts
 
@@ -191,6 +191,16 @@ The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewe
 
 - **WHEN** a version restores the one of Nov 15 at 14:02
 - **THEN** its text reads "Restored the version from Nov 15, 14:02"
+
+#### Scenario: An undo
+
+- **WHEN** a version has the `change` `{ widgetId: "w1", action: "undo", field: "title" }`, and another has `{ widgetId: "w1", action: "undo" }`, both saved by the viewer at 14:02
+- **THEN** their texts read `Undid "Title"` and `Undid the AI edit`, their metas read "You · 14:02", and neither reads "Restored the version from …"
+
+#### Scenario: A restore without its version
+
+- **WHEN** a `revert` version has no restored version in the list (it was written before the list said which)
+- **THEN** its text reads "Restored an earlier version"
 
 #### Scenario: A year that is not this one
 
