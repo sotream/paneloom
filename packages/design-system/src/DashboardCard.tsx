@@ -1,4 +1,4 @@
-import { useRef, type AnchorHTMLAttributes, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useRef, type AnchorHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import { LayoutThumbnail, type ThumbnailWidget } from "./LayoutThumbnail.js";
 
 /** The meta line: "<source> · <n> widgets · Updated <time>"; a dashboard with no widget says "No widgets yet" in place of the count. */
@@ -41,6 +41,7 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 export function DashboardCard({ name, href, onClick, widgets, widgetCount, source, updated, menu, renaming }: DashboardCardProps) {
   const thumbRef = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(frame.current), []);
   // The mouse over the card (the name and meta line too) tilts the thumbnail; its position is read against the thumbnail and held at its edge. Touch and pen do nothing.
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType !== "mouse") return;
@@ -50,7 +51,10 @@ export function DashboardCard({ name, href, onClick, widgets, widgetCount, sourc
     frame.current = requestAnimationFrame(() => {
       const thumb = thumbRef.current;
       if (!thumb) return;
-      const r = thumb.getBoundingClientRect();
+      // The untransformed box: the card's box plus the thumbnail's offsets (offsets ignore the tilt; a rect of the leaning thumbnail would feed back into its own measure).
+      // Without layout (offsetWidth 0: jsdom) the thumbnail's own rect is the box.
+      const c = card.getBoundingClientRect();
+      const r = thumb.offsetWidth ? { left: c.left + thumb.offsetLeft, top: c.top + thumb.offsetTop, width: thumb.offsetWidth, height: thumb.offsetHeight } : thumb.getBoundingClientRect();
       const x = clamp01((clientX - r.left) / r.width);
       const y = clamp01((clientY - r.top) / r.height);
       thumb.style.setProperty("--pl-tilt-x", `${((0.5 - y) * 2 * TILT_MAX).toFixed(2)}deg`);

@@ -231,16 +231,19 @@ describe("DashboardCard", () => {
     const { container } = render(<DashboardCard name="A" href="#/d" widgets={[]} widgetCount={0} source="S" updated="now" />);
     const card = container.querySelector(".pl-dcard") as HTMLElement;
     const thumb = container.querySelector(".pl-dcard__thumb") as HTMLElement;
-    thumb.getBoundingClientRect = () => ({ left: 0, top: 0, width: 100, height: 100, right: 100, bottom: 100, x: 0, y: 0, toJSON: () => ({}) });
-    fireEvent.pointerMove(card, { pointerType: "touch", clientX: 100, clientY: 0 });
-    fireEvent.pointerMove(card, { pointerType: "pen", clientX: 100, clientY: 0 });
+    // jsdom has no layout: the card is at (10, 20), the thumbnail 100 x 100 at offset (0, 0) in it; the rect of the leaning thumbnail is larger and must not be used
+    card.getBoundingClientRect = () => ({ left: 10, top: 20, width: 100, height: 160, right: 110, bottom: 180, x: 10, y: 20, toJSON: () => ({}) });
+    for (const [k, v] of Object.entries({ offsetLeft: 0, offsetTop: 0, offsetWidth: 100, offsetHeight: 100 })) Object.defineProperty(thumb, k, { value: v, configurable: true });
+    thumb.getBoundingClientRect = () => ({ left: 2, top: 12, width: 116, height: 116, right: 118, bottom: 128, x: 2, y: 12, toJSON: () => ({}) });
+    fireEvent.pointerMove(card, { pointerType: "touch", clientX: 110, clientY: 20 });
+    fireEvent.pointerMove(card, { pointerType: "pen", clientX: 110, clientY: 20 });
     expect(thumb.style.getPropertyValue("--pl-tilt-x")).toBe("");
     expect(card.className).not.toContain("pl-dcard--tilting");
-    fireEvent.pointerMove(card, { pointerType: "mouse", clientX: 100, clientY: 0 });
+    fireEvent.pointerMove(card, { pointerType: "mouse", clientX: 110, clientY: 20 });
     expect(thumb.style.getPropertyValue("--pl-tilt-x")).toBe("7.00deg");
     expect(thumb.style.getPropertyValue("--pl-tilt-y")).toBe("7.00deg");
     expect(card.className).toContain("pl-dcard--tilting");
-    fireEvent.pointerMove(card, { pointerType: "mouse", clientX: 50, clientY: 50 });
+    fireEvent.pointerMove(card, { pointerType: "mouse", clientX: 60, clientY: 70 });
     expect(thumb.style.getPropertyValue("--pl-tilt-x")).toBe("0.00deg");
     fireEvent.pointerLeave(card);
     expect(card.className).not.toContain("pl-dcard--tilting");
