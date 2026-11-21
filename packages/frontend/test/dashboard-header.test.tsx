@@ -200,6 +200,19 @@ describe("the dashboard page header", () => {
     await waitFor(() => expect(within(d).queryByText("Couldn’t restore this version")).toBeNull());
   });
 
+  it("rows show who and when, and a revert says which version it restored", async () => {
+    const { d } = await openHistory(setup(), [
+      ENTRY(5, "revert", "2026-10-03T09:00:00.000Z", { actor: { you: true, label: "Ada" }, restoredFrom: { version: 2, createdAt: "2025-11-15T10:00:00.000Z" } }),
+      ENTRY(4, "save", "2026-10-03T08:00:00.000Z", { actor: { you: false, label: "Ana" } }),
+      ENTRY(3, "save", "2026-10-03T07:00:00.000Z", { actor: null }),
+      ENTRY(2, "edit", "2026-10-03T06:00:00.000Z", { actor: { you: true, label: "Ada" }, request: "x" }),
+      ENTRY(1, "revert", "2026-10-03T05:00:00.000Z", { actor: null, restoredFrom: null }),
+    ]);
+    const time = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+    expect([...d.querySelectorAll(".pl-version-row__meta")].map((m) => m.textContent)).toEqual([`You · ${time("2026-10-03T09:00:00.000Z")}`, `Ana · ${time("2026-10-03T08:00:00.000Z")}`, time("2026-10-03T07:00:00.000Z"), `AI · ${time("2026-10-03T06:00:00.000Z")}`, time("2026-10-03T05:00:00.000Z")]);
+    expect(rowsOf(d).map((r) => r[0])).toEqual([`Restored the version from Nov 15, 2025, ${time("2025-11-15T10:00:00.000Z")}`, "Saved", "Saved", 'Refined: "x"', "Restored an earlier version"]);
+  });
+
   it("a holder below edit sees no Restore; Current stays and every row keeps its right area", async () => {
     const { d } = await openHistory(setup("viewer"), MANY, { level: "view" });
     expect(within(d).queryByRole("button", { name: "Restore" })).toBeNull();

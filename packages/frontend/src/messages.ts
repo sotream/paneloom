@@ -227,6 +227,12 @@ export function dayLabel(thenMs: number, nowMs: number): string {
   const date = `${MONTHS[then.getMonth()]} ${then.getDate()}`;
   return then.getFullYear() === now.getFullYear() ? date : `${date}, ${then.getFullYear()}`;
 }
+/** "Nov 15", "Nov 15, 2025" (the year when it is not this one): the date of a day, never "Today". */
+export function dateLabel(thenMs: number, nowMs: number): string {
+  const then = new Date(thenMs);
+  const date = `${MONTHS[then.getMonth()]} ${then.getDate()}`;
+  return then.getFullYear() === new Date(nowMs).getFullYear() ? date : `${date}, ${then.getFullYear()}`;
+}
 /** "14:02": 24 hours, the viewer's time zone. */
 export const clock = (ms: number): string => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
 export const RESTORE_FAILED_TITLE = "Couldn’t restore this version";

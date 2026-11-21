@@ -4,7 +4,7 @@ import { ApiError } from "../api.js";
 import { useCopy, useCopyLink } from "../copy.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { RESTORE_FAILED, RESTORE_FAILED_TITLE, SETTINGS_CONFLICT, clock, dayLabel, errorText, quoted, relativeTime } from "../messages.js";
+import { RESTORE_FAILED, RESTORE_FAILED_TITLE, SETTINGS_CONFLICT, clock, dateLabel, dayLabel, errorText, quoted, relativeTime } from "../messages.js";
 import { entryText } from "../canvas/history.js";
 import { titleOf } from "../canvas/index.js";
 import { atLeast, type Dashboard, type DashboardAccess, type RequestFilter, type VersionEntry } from "../types.js";
@@ -257,8 +257,12 @@ function RenameField({ title, busy, onSave, onCancel }: { title: string; busy: b
 }
 
 /** What a version did, as its row says it ("Restored an earlier version" until the list says which version a revert restored). */
-function versionText(e: VersionEntry, dashboard: Dashboard): string {
-  if (e.reason === "revert") return "Restored an earlier version";
+function versionText(e: VersionEntry, dashboard: Dashboard, nowMs: number): string {
+  if (e.reason === "revert") {
+    if (!e.restoredFrom) return "Restored an earlier version";
+    const at = new Date(e.restoredFrom.createdAt).getTime();
+    return `Restored the version from ${dateLabel(at, nowMs)}, ${clock(at)}`;
+  }
   if (e.reason === "create") return "Created";
   if (e.reason === "save" && !e.change) return "Saved";
   return entryText(e, dashboard.widgets.find((w) => w.id === e.widgetId)).text;
@@ -305,11 +309,11 @@ function VersionHistory({ id, dashboard, canRestore, onRecord, onClose }: { id: 
           <VersionGroup key={g.day} day={g.day}>
             {g.rows.map((v) => {
               const current = v.version === newest;
-              const who = v.reason === "generate" || v.reason === "edit" ? "AI · " : "";
+              const who = v.reason === "generate" || v.reason === "edit" ? "AI · " : v.actor ? `${v.actor.you ? "You" : v.actor.label} · ` : "";
               return (
                 <VersionRow
                   key={v.version}
-                  text={versionText(v, dashboard)}
+                  text={versionText(v, dashboard, now())}
                   meta={`${who}${clock(new Date(v.createdAt).getTime())}`}
                   current={current}
                   onRestore={canRestore && !current ? () => void restore(v.version) : undefined}

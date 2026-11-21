@@ -7,7 +7,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Version history list (`version-history-list`, #519)
 
 - **Added:** `Dialog` type `list` (480 px, `role="dialog"`, no footer, focus on Close, Escape and the scrim close it, `DialogBody` at most 372 px high) and `VersionRow` / `VersionGroup` (a row 44 px high with the text, the meta and a fixed 84 px area holding "Current", "Restore" or nothing); stories for both in the light and the dark theme.
-- **Changed:** Version history is a `list` dialog with day groups and `VersionRow`s. "Restore" on an older version sends the revert at once (no confirmation), shows "Restoring…", and on failure shows the error `Notice` "Couldn’t restore this version". A holder below `edit` sees no Restore. Rows show the time only and a revert reads "Restored an earlier version" until `version-history-data` lands.
+- **Changed:** Version history is a `list` dialog with day groups and `VersionRow`s. "Restore" on an older version sends the revert at once (no confirmation), shows "Restoring…", and on failure shows the error `Notice` "Couldn’t restore this version". A holder below `edit` sees no Restore. Rows show "<actor> · HH:mm" ("AI", "You" or the label) and a revert reads "Restored the version from <date>, HH:mm" ("Restored an earlier version" when the list does not say which).
+
+### Version history data (`version-history-data`, #519)
+
+- **Added:** `GET /dashboards/{id}/versions` returns `actor` (`{ you, label }` or `null`, no id, kind or email) and `restoredFrom` (`{ version, createdAt }` for a revert, else `null`) per version.
+- **Added:** migration `0019_version_restored.sql` (`dashboard_versions.restored_from` and `restored_from_at`, nullable); a revert writes both. Older versions have neither.
 
 ### Dashboard card tilt (`dashboard-card-tilt`)
 
