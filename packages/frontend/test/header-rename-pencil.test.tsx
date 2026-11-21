@@ -1,5 +1,5 @@
-import { act, screen, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { D, fakeApi, renderApp, SRC } from "./helpers.js";
 import { viewport } from "./canvas-helpers.js";
 import { forgetDraftMemory } from "../src/new-dashboard.js";
@@ -180,5 +180,156 @@ describe("the dashboard card's Rename", () => {
     await user.tab();
     expect(await screen.findByRole("link", { name: "CRM overview" })).toBeTruthy();
     expect(api.callsTo("PUT", "/api/v1/dashboards/d1")).toHaveLength(0);
+  });
+});
+
+const pause = (ms = 50) => act(async () => {
+  await new Promise((r) => setTimeout(r, ms));
+});
+
+describe("review fixes: focus, IME, window focus, retry, in-flight cards", () => {
+  it("leaving the header field for another button keeps the focus there after the save", async () => {
+    const api = setup();
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    await user.click(await screen.findByRole("button", { name: "Rename dashboard" }));
+    await user.keyboard("Sales");
+    await user.tab();
+    const other = document.activeElement as HTMLElement;
+    expect(other).not.toBe(document.body);
+    await api.waitForCalls("PUT", "/api/v1/dashboards/d1", 1);
+    expect(await screen.findByRole("heading", { level: 1, name: "Sales" })).toBeTruthy();
+    await pause();
+    expect(document.activeElement).toBe(other);
+  });
+
+  it("Enter and Escape move the focus to the heading", async () => {
+    const api = setup();
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    await user.click(await screen.findByRole("button", { name: "Rename dashboard" }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(document.activeElement?.tagName).toBe("H1"));
+  });
+
+  it("an Enter that ends an IME composition neither saves nor closes the field", async () => {
+    const api = setup();
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    await user.click(await screen.findByRole("button", { name: "Rename dashboard" }));
+    fireEvent.keyDown(titleInput(), { key: "Enter", keyCode: 229 });
+    fireEvent.keyDown(titleInput(), { key: "Enter", isComposing: true });
+    expect(titleInput()).toBeTruthy();
+    await pause();
+    expect(api.callsTo("PUT", "/api/v1/dashboards/d1")).toHaveLength(0);
+  });
+
+  it("leaving the field while the window has no focus (alt-tab) keeps it open and saves nothing", async () => {
+    const api = setup();
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    await user.click(await screen.findByRole("button", { name: "Rename dashboard" }));
+    await user.keyboard("Sales");
+    const focus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    act(() => titleInput().blur());
+    focus.mockRestore();
+    expect(titleInput()).toBeTruthy();
+    expect(api.callsTo("PUT", "/api/v1/dashboards/d1")).toHaveLength(0);
+  });
+
+  it("a failed save from Enter puts the focus back in the field so the user can retry", async () => {
+    const api = setup();
+    api.on("PUT", "/api/v1/dashboards/d1", { status: 500, body: { error: "boom" } });
+    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+    await user.click(await screen.findByRole("button", { name: "Rename dashboard" }));
+    await user.keyboard("Sales{Enter}");
+    await api.waitForCalls("PUT", "/api/v1/dashboards/d1", 1);
+    await waitFor(() => expect(document.activeElement).toBe(titleInput()));
+    expect(titleInput().value).toBe("Sales");
+  });
+
+  it("the title is one heading with the full text in its title attribute (for the ellipsis)", async () => {
+    renderApp(setup(), { hash: "#/dashboards/d1" });
+    const h1 = await screen.findByRole("heading", { level: 1, name: "CRM overview" });
+    expect(h1.getAttribute("title")).toBe("CRM overview");
+  });
+});
+
+const TWO = [
+  { id: "d1", sourceId: "s1", title: "CRM overview", version: 3, updatedAt: "2026-10-02T10:00:00.000Z", widgetCount: 0, layout: [] },
+  { id: "d2", sourceId: "s1", title: "Pipeline", version: 1, updatedAt: "2026-10-01T09:30:00.000Z", widgetCount: 0, layout: [] },
+];
+
+function cardSetup() {
+  const api = fakeApi();
+  api.on("GET", "/api/v1/session", { body: { version: "1", actor: { kind: "user", role: "editor", label: "Ada" } } });
+  api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
+  api.on("GET", "/api/v1/dashboards", { body: { dashboards: TWO } });
+  api.on("GET", "/api/v1/dashboards/d1", { body: CARD_REC });
+  api.on("GET", "/api/v1/dashboards/d2", { body: { ...CARD_REC, id: "d2", title: "Pipeline" } });
+  api.on("PUT", "/api/v1/dashboards/d1", (c) => ({ body: { ...CARD_REC, version: 4, dashboard: (c.body as { dashboard: unknown }).dashboard } }));
+  return api;
+}
+
+const renameCard = async (user: ReturnType<typeof renderApp>["user"], name: string) => {
+  await user.click(await screen.findByRole("button", { name: `Actions for ${name}` }));
+  await user.click(screen.getByRole("menuitem", { name: "Rename" }));
+};
+
+describe("review fixes on the dashboard card", () => {
+  it("leaving the card field for another control keeps the focus there after the save", async () => {
+    const api = cardSetup();
+    const { user } = renderApp(api, { hash: "#/dashboards" });
+    await renameCard(user, "CRM overview");
+    await user.clear(await screen.findByLabelText("Dashboard title"));
+    await user.type(screen.getByLabelText("Dashboard title"), "Sales");
+    await user.tab();
+    const other = document.activeElement as HTMLElement;
+    expect(other).not.toBe(document.body);
+    await api.waitForCalls("PUT", "/api/v1/dashboards/d1", 1);
+    expect(await screen.findByRole("link", { name: "Sales" })).toBeTruthy();
+    await pause();
+    expect(document.activeElement).toBe(other);
+  });
+
+  it("an Enter that ends an IME composition neither saves nor closes the card field", async () => {
+    const api = cardSetup();
+    const { user } = renderApp(api, { hash: "#/dashboards" });
+    await renameCard(user, "CRM overview");
+    fireEvent.keyDown(await screen.findByLabelText("Dashboard title"), { key: "Enter", isComposing: true });
+    expect(screen.getByLabelText("Dashboard title")).toBeTruthy();
+    await pause();
+    expect(api.callsTo("PUT", "/api/v1/dashboards/d1")).toHaveLength(0);
+  });
+
+  it("leaving the card field while the window has no focus saves nothing", async () => {
+    const api = cardSetup();
+    const { user } = renderApp(api, { hash: "#/dashboards" });
+    await renameCard(user, "CRM overview");
+    await user.clear(await screen.findByLabelText("Dashboard title"));
+    await user.type(screen.getByLabelText("Dashboard title"), "Sales");
+    const focus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+    act(() => screen.getByLabelText("Dashboard title").blur());
+    focus.mockRestore();
+    expect(screen.getByLabelText("Dashboard title")).toBeTruthy();
+    expect(api.callsTo("PUT", "/api/v1/dashboards/d1")).toHaveLength(0);
+  });
+
+  it("a rename that finishes after another card's field opened leaves that field open with its text", async () => {
+    const api = cardSetup();
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    api.on("PUT", "/api/v1/dashboards/d1", async (c) => {
+      await gate;
+      return { body: { ...CARD_REC, version: 4, dashboard: (c.body as { dashboard: unknown }).dashboard } };
+    });
+    const { user } = renderApp(api, { hash: "#/dashboards" });
+    await renameCard(user, "CRM overview");
+    await user.clear(await screen.findByLabelText("Dashboard title"));
+    await user.type(screen.getByLabelText("Dashboard title"), "Sales{Enter}");
+    await api.waitForCalls("PUT", "/api/v1/dashboards/d1", 1);
+    await renameCard(user, "Pipeline");
+    const field = screen.getByLabelText("Dashboard title") as HTMLInputElement;
+    expect(field.value).toBe("Pipeline");
+    release();
+    await pause();
+    expect(screen.getByLabelText("Dashboard title")).toBe(field);
+    expect(field.value).toBe("Pipeline");
   });
 });

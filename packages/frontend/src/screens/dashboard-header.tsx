@@ -192,19 +192,37 @@ function RenameField({ title, busy, onSave, onCancel }: { title: string; busy: b
   const input = useRef<HTMLInputElement>(null);
   // one save or cancel per opening: Enter, then the blur it causes, must not save twice; a failed save re-arms the field
   const done = useRef(false);
+  // Enter and Escape close the field from the keyboard: then the heading takes focus; a blur keeps the focus where the user put it
+  const byKey = useRef(false);
+  const wasBusy = useRef(false);
   useEffect(() => {
     input.current?.focus();
     input.current?.select();
   }, []);
   useEffect(() => {
-    if (!busy) done.current = false;
+    if (busy) {
+      wasBusy.current = true;
+      return;
+    }
+    done.current = false;
+    // a failed save from Enter leaves nothing focused (the field was disabled): the user can retry; a focus the user moved stays where it is
+    const a = document.activeElement;
+    if (wasBusy.current && (!a || a === document.body)) input.current?.focus();
   }, [busy]);
-  // focus goes back to the heading once the field is gone
-  useEffect(() => () => void requestAnimationFrame(() => document.querySelector<HTMLElement>("main h1")?.focus()), []);
+  useEffect(
+    () => () => {
+      requestAnimationFrame(() => {
+        const a = document.activeElement;
+        if (byKey.current || !a || a === document.body) document.querySelector<HTMLElement>("main h1")?.focus();
+      });
+    },
+    [],
+  );
   const t = draft.trim();
-  const commit = () => {
+  const commit = (key: boolean) => {
     if (done.current) return;
     done.current = true;
+    byKey.current = key;
     if (t === "" || t === title) onCancel();
     else onSave(t);
   };
@@ -217,15 +235,20 @@ function RenameField({ title, busy, onSave, onCancel }: { title: string; busy: b
       maxLength={TITLE_MAX}
       disabled={busy}
       onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => !busy && commit()}
+      onBlur={() => {
+        if (!busy && document.hasFocus()) commit(false);
+      }}
       onKeyDown={(e) => {
+        // an Enter or Escape that ends an IME composition is not a save or a cancel
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
         if (e.key === "Escape") {
           e.preventDefault();
           done.current = true;
+          byKey.current = true;
           onCancel();
         } else if (e.key === "Enter") {
           e.preventDefault();
-          commit();
+          commit(true);
         }
       }}
     />
