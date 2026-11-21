@@ -164,7 +164,7 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       // a widget's versions: those that changed it (a manual change or an AI edit) and the generation that created it
       const page = pageOf(req.query);
       const { rows: all } = await pool.query(
-        `SELECT version, reason, created_at, request, widget_id, change FROM dashboard_versions
+        `SELECT version, reason, created_at, request, widget_id, change, actor_id, actor_label, restored_from, restored_from_at FROM dashboard_versions
           WHERE dashboard_id = $1
             AND ($2::text IS NULL OR change->>'widgetId' = $2 OR widget_id = $2 OR (reason = 'generate' AND document->'widgets' @> jsonb_build_array(jsonb_build_object('id', $2::text))))
           ORDER BY version DESC LIMIT $3 OFFSET $4`,
@@ -179,6 +179,9 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
           createdAt: (r.created_at as Date).toISOString(),
           widgetId: ((r.change as VersionChange | null)?.widgetId ?? r.widget_id ?? null) as string | null,
           change: (r.change as VersionChange | null) ?? null,
+          // the same shape and privacy as `by` in the choices route: no id, kind or email
+          actor: r.actor_id === null ? null : { you: r.actor_id === req.actor?.id, label: r.actor_label ?? "" },
+          restoredFrom: r.restored_from === null ? null : { version: r.restored_from, createdAt: (r.restored_from_at as Date).toISOString() },
           ...(r.request !== null && { request: cut(r.request as string) }),
         })),
       };
