@@ -14,4 +14,4 @@
 ## 3. Docs and closing
 
 - [x] 3.1 `docs/ui.md`, `CHANGELOG.md`
-- [ ] 3.2 `pnpm check`
+- [x] 3.2 `pnpm check`
