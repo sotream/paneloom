@@ -7,7 +7,7 @@ import { useLoad } from "../hooks.js";
 import { NEUTRAL_SOURCE, SETTINGS_CONFLICT, errorText, quoted, relativeTime } from "../messages.js";
 import { atLeast, type DashboardSummary } from "../types.js";
 import { NewDashboardButton } from "../new-dashboard.js";
-import { copyTitle } from "./dashboard-header.js";
+import { copyTitle, TITLE_MAX } from "./dashboard-header.js";
 import { Button, ConfirmDelete, LinkButton, Menu, MenuDivider, MenuItem, Notice, Screen, Skeleton } from "../ui/index.js";
 
 export function Dashboards() {
@@ -25,8 +25,18 @@ export function Dashboards() {
   const [renaming, setRenaming] = useState<string>();
   // the title's link takes focus back once the input is gone: in a layout effect after the commit that shows the link (a frame later is a race with whoever checks focus)
   const refocus = useRef<string | undefined>(undefined);
-  const endRename = (id: string) => {
-    refocus.current = id;
+  const renamingRef = useRef<string | undefined>(undefined);
+  renamingRef.current = renaming;
+  // byKey: Enter or Escape closed the field, so the link takes focus; a blur keeps the focus where the user put it (unless nothing has it)
+  const endRename = (id: string, byKey: boolean) => {
+    // another card's field may be open by now (its save was in flight): leave that one
+    if (renamingRef.current !== id) return;
+    if (byKey) refocus.current = id;
+    else
+      requestAnimationFrame(() => {
+        const a = document.activeElement;
+        if (!a || a === document.body) document.querySelector<HTMLElement>(`.pl-dcard__link[href="#/dashboards/${encodeURIComponent(id)}"]`)?.focus();
+      });
     setRenaming(undefined);
   };
   useLayoutEffect(() => {
@@ -37,7 +47,7 @@ export function Dashboards() {
   const [actionError, setActionError] = useState<string>();
 
   /** Rename saves a new version with `PUT`, Duplicate stores a copy with `POST` and opens it: the same two calls as the dashboard page's menu. */
-  async function rename(id: string, title: string) {
+  async function rename(id: string, title: string, byKey: boolean) {
     if (load.state !== "ok") return;
     setActionError(undefined);
     try {
@@ -47,7 +57,7 @@ export function Dashboards() {
     } catch (e) {
       setActionError(e instanceof ApiError && e.status === 409 ? SETTINGS_CONFLICT : errorText(e));
     }
-    endRename(id);
+    endRename(id, byKey);
   }
   async function duplicate(id: string) {
     setActionError(undefined);
@@ -106,7 +116,7 @@ export function Dashboards() {
                     </time>
                   }
                   menu={<CardMenu summary={d} editor={editor} onRename={() => setRenaming(d.id)} onDuplicate={() => void duplicate(d.id)} onDelete={() => setTarget({ id: d.id, title: d.title })} />}
-                  renaming={renaming === d.id ? <CardRename title={d.title} onSave={(t) => void rename(d.id, t)} onCancel={() => endRename(d.id)} /> : undefined}
+                  renaming={renaming === d.id ? <CardRename title={d.title} onSave={(t, byKey) => void rename(d.id, t, byKey)} onCancel={(byKey) => endRename(d.id, byKey)} /> : undefined}
                 />
               </li>
             ))}
@@ -181,8 +191,8 @@ function CardMenu({ summary, editor, onRename, onDuplicate, onDelete }: { summar
   );
 }
 
-/** The card's title as an input: Enter saves, Escape or leaving the field cancels; focus goes back to the title's link. */
-function CardRename({ title, onSave, onCancel }: { title: string; onSave: (title: string) => void; onCancel: () => void }) {
+/** The card's title as an input: Enter or leaving the field saves (an empty or unchanged value cancels), Escape cancels; focus goes back to the title's link after Enter or Escape. */
+function CardRename({ title, onSave, onCancel }: { title: string; onSave: (title: string, byKey: boolean) => void; onCancel: (byKey: boolean) => void }) {
   const [draft, setDraft] = useState(title);
   const input = useRef<HTMLInputElement>(null);
   const done = useRef(false);
@@ -191,25 +201,34 @@ function CardRename({ title, onSave, onCancel }: { title: string; onSave: (title
     input.current?.select();
   }, []);
   const t = draft.trim();
+  // Enter, then the blur it causes, saves once
+  const commit = (byKey: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    if (t === "" || t === title) onCancel(byKey);
+    else onSave(t, byKey);
+  };
   return (
     <input
       ref={input}
       className="title-input--card"
       aria-label="Dashboard title"
       value={draft}
-      maxLength={120}
+      maxLength={TITLE_MAX}
       onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => !done.current && onCancel()}
+      onBlur={() => {
+        if (document.hasFocus()) commit(false);
+      }}
       onKeyDown={(e) => {
+        // an Enter or Escape that ends an IME composition is not a save or a cancel
+        if (e.nativeEvent.isComposing || e.keyCode === 229) return;
         if (e.key === "Escape") {
           e.preventDefault();
           done.current = true;
-          onCancel();
+          onCancel(true);
         } else if (e.key === "Enter") {
           e.preventDefault();
-          done.current = true;
-          if (t === "" || t === title) onCancel();
-          else onSave(t);
+          commit(true);
         }
       }}
     />
