@@ -6,8 +6,8 @@ Spec first; the code follows in its own pull requests, one commit per task. Arch
 
 ## 2. Data the rows need (BLOCKED: the owner decides; its own OpenSpec change first)
 
-- [ ] 2.1 `GET /dashboards/:id/versions` carries the actor of a version (its label and whether it is the caller, as `choices` does), so "who" in the meta can be shown
-- [ ] 2.2 A revert records which version it restored, and the list returns it, so "Restored the version from <date>, HH:mm" can be shown
+- [x] 2.1 `GET /dashboards/:id/versions` carries the actor of a version (its label and whether it is the caller, as `choices` does), so "who" in the meta can be shown
+- [x] 2.2 A revert records which version it restored, and the list returns it, so "Restored the version from <date>, HH:mm" can be shown
 
 ## 3. Design system
 
