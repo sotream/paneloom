@@ -87,12 +87,12 @@ describe("Data & privacy by role", () => {
         await context.close();
       });
 
-  it("An admin: the two switches show and Columns to hide holds email and leads.name on two lines", async () => {
+  it("An admin: the three switches show and Columns to hide holds email and leads.name on two lines", async () => {
     const { context, panel } = await open("admin");
     const area = panel.getByRole("textbox", { name: "Columns to hide" });
     await area.waitFor();
     expect(await area.inputValue()).toBe("email\nleads.name");
-    expect(await panel.getByRole("switch").count()).toBe(2);
+    expect(await panel.getByRole("switch").count()).toBe(3);
     await context.close();
   });
 });

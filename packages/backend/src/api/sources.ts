@@ -7,6 +7,7 @@ import { encryptSecret } from "../crypto.js";
 import { rank, SAMPLES_ROLE, type Actor } from "../auth/roles.js";
 import { parseAllowedHosts } from "../notify/url.js";
 import { audit, insertAudit, introspect, pluginOf, reasonOf, withSource, type Unreachable } from "./access.js";
+import { signalCache } from "./signals-cache.js";
 import { readConnection } from "./connection.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
 import { visibleDashboards, visibleSources } from "./grants.js";
@@ -235,6 +236,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       const currency = readCurrency(body["currency"], "/currency", issues);
       if (issues.length > 0 || currency === undefined) throw invalid(issues.length > 0 ? issues : [{ path: "/currency", message: "Required." }]);
       await deps.pool.query("UPDATE sources SET currency = $2 WHERE id = $1", [source.id, currency]);
+      signalCache.drop(source.id);
       deps.log.info({ sourceId: source.id, currency, actor: req.actor?.id }, "source currency changed");
       return viewOf(deps, await findSource(deps.pool, source.id, { actor: req.actor, need: "use" }));
     },
@@ -277,6 +279,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
         client.release();
       }
       await deps.pools.drop(source.id);
+      signalCache.drop(source.id);
       // after the commit and idempotent: a failure leaves an orphan dataset, never a dashboard without data
       if (source.type === "csv" && datasetId && deps.config.sandbox) {
         await dropDataset(deps.config.sandbox.writerUrl, datasetId).catch((err: unknown) => {
@@ -299,6 +302,7 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
       }
       // sample values are raw rows: an editor or an admin only, and only when "send samples" is on, as for the model; hidden columns never
       if (samples > 0 && rank(req.actor!.role) < rank(SAMPLES_ROLE)) throw new ApiError(403, "forbidden");
+      signalCache.drop(source.id); // the refresh of the source screen
       const settings = await getSettings(deps.pool);
       return introspect(deps, source, { samples: settings.includeSamples ? samples : 0, redactColumns: settings.redactColumns });
     },
@@ -307,17 +311,22 @@ export function sourceRoutes(app: FastifyInstance, deps: ApiDeps, route: Route):
   route("/api/v1/settings", {
     GET: async (req) => settingsBody(deps, req.actor),
     PUT: async (req) => {
-      const body = bodyObject(req.body, ["includeSamples", "redactColumns", "categoryValues"], ["includeSamples", "redactColumns"]);
+      const body = bodyObject(req.body, ["includeSamples", "redactColumns", "categoryValues", "qualitySignals"], ["includeSamples", "redactColumns"]);
       const issues: Issue[] = [];
       if (typeof body["includeSamples"] !== "boolean") issues.push({ path: "/includeSamples", message: "Must be a boolean." });
       if (body["categoryValues"] !== undefined && typeof body["categoryValues"] !== "boolean") issues.push({ path: "/categoryValues", message: "Must be a boolean." });
+      if (body["qualitySignals"] !== undefined && typeof body["qualitySignals"] !== "boolean") issues.push({ path: "/qualitySignals", message: "Must be a boolean." });
       const cols = body["redactColumns"];
       // eslint-disable-next-line no-control-regex
       const bad = new RegExp("[\\u0000-\\u001F\\u007F]");
       if (!Array.isArray(cols) || cols.length > 100 || cols.some((c) => typeof c !== "string" || c.length < 1 || c.length > 128 || bad.test(c)))
         issues.push({ path: "/redactColumns", message: "Must be at most 100 strings of 1 to 128 characters without control characters." });
       if (issues.length > 0) throw invalid(issues);
-      await deps.pool.query("UPDATE settings SET include_samples = $1, redact_columns = $2, category_values = COALESCE($3, category_values) WHERE id = 1", [body["includeSamples"], JSON.stringify(cols), body["categoryValues"] ?? null]);
+      const before = await getSettings(deps.pool);
+      await deps.pool.query("UPDATE settings SET include_samples = $1, redact_columns = $2, category_values = COALESCE($3, category_values), quality_signals = COALESCE($4, quality_signals) WHERE id = 1", [body["includeSamples"], JSON.stringify(cols), body["categoryValues"] ?? null, body["qualitySignals"] ?? null]);
+      // the cached data checks hold for the settings they were computed with
+      const after = await getSettings(deps.pool);
+      if (after.qualitySignals !== before.qualitySignals || after.categoryValues !== before.categoryValues || JSON.stringify(after.redactColumns) !== JSON.stringify(before.redactColumns)) signalCache.clear();
       return settingsBody(deps, req.actor);
     },
   });
@@ -339,12 +348,13 @@ function jobsBlock(deps: ApiDeps) {
 
 async function settingsBody(deps: ApiDeps, actor: Actor | null) {
   const s = await getSettings(deps.pool);
-  const egress = describeEgress(deps.provider, { includeSamples: s.includeSamples, categoryValues: s.categoryValues });
+  const egress = describeEgress(deps.provider, { includeSamples: s.includeSamples, categoryValues: s.categoryValues, qualitySignals: s.qualitySignals });
   return {
     includeSamples: s.includeSamples,
     // the hidden-column list names what an admin chose to hide: an admin only (settings-redact-role); redaction itself is unchanged
     ...(actor && rank(actor.role) >= rank("admin") ? { redactColumns: s.redactColumns } : {}),
     categoryValues: s.categoryValues,
+    qualitySignals: s.qualitySignals,
     model: {
       provider: egress.provider,
       location: egress.location,

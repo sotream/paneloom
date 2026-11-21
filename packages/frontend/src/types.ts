@@ -87,11 +87,12 @@ export interface SettingsView {
   /** An admin only: absent for an editor or a viewer (settings-redact-role). */
   redactColumns?: string[];
   categoryValues: boolean;
+  qualitySignals: boolean;
   model: {
     provider: string;
     location: "local" | "remote";
     target: string;
-    categories: { schema: boolean; request: boolean; samples: boolean; categoryValues: boolean };
+    categories: { schema: boolean; request: boolean; samples: boolean; categoryValues: boolean; qualitySignals: boolean };
     allowRemote: boolean;
     model: string;
   };

@@ -4,6 +4,7 @@ import { DataError, connectionReasons, toSourceSchema, type Connection, type Sch
 import { decryptSecret } from "../crypto.js";
 import type { Actor } from "../auth/roles.js";
 import { adapterFor, type ApiDeps, type SourceRow } from "./context.js";
+import { SignalCache, signalCache } from "./signals-cache.js";
 import { getSettings } from "./store.js";
 import { ApiError, SecretError } from "./util.js";
 
@@ -76,9 +77,21 @@ export async function withSource<T>(
   });
 }
 
-export type IntrospectOpts = { samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[]; relations?: boolean };
+export type IntrospectOpts = { samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[]; relations?: boolean; signals?: boolean };
 
-export function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts = {}, onUnreachable?: Unreachable): Promise<Schema> {
+export async function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts = {}, onUnreachable?: Unreachable): Promise<Schema> {
+  // the data checks are cached per source (3.2a): a miss reads them with the schema and keeps them, a hit reads the schema without them and merges the kept ones
+  const key = SignalCache.key(opts.redactColumns);
+  const fresh = opts.signals === true && !signalCache.has(source.id, key);
+  const schema = await readSchema(deps, source, { ...opts, signals: fresh }, onUnreachable);
+  if (opts.signals === true) {
+    if (fresh) signalCache.store(source.id, key, schema);
+    else signalCache.apply(source.id, key, schema);
+  }
+  return schema;
+}
+
+function readSchema(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts, onUnreachable?: Unreachable): Promise<Schema> {
   return withSource(
     deps,
     source,
@@ -90,6 +103,7 @@ export function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpt
           ...(opts.values ? { values: true } : {}),
           ...(opts.distinct ? { distinct: true } : {}),
           ...(opts.relations ? { relations: true } : {}),
+          ...(opts.signals ? { signals: true } : {}),
           // a bare name redacts that column in every table; `table.column` redacts one
           ...(opts.redactColumns?.length ? { redactColumns: opts.redactColumns.map((c) => (c.includes(".") ? c : `*.${c}`)) } : {}),
         });

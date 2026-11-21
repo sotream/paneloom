@@ -50,7 +50,7 @@ export type SourceRow = {
   access?: "open" | "restricted";
 };
 
-export type SettingsRow = { includeSamples: boolean; redactColumns: string[]; categoryValues: boolean };
+export type SettingsRow = { includeSamples: boolean; redactColumns: string[]; categoryValues: boolean; qualitySignals: boolean };
 
 export type Introspected = Schema;
 
