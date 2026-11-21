@@ -38,8 +38,8 @@ Implementation starts only after the owner approves this change. The work is fiv
 
 ## 6. Docs (Engineer)
 
-- [ ] 6.1 `docs/security.md` and `docs/threat-model.md`: what leaves the machine now includes row counts and data checks (counts and booleans, never values; off by the switch), with evidence paths that exist; `CHANGELOG.md` (Added: row counts and data checks for the model, on by default, switch in Settings)
-- [ ] 6.2 `docs/spec.md` section 6 (the owner's decision of 2026-11-21: the Engineer does it): reword "Sample values sent to a model are the only data that leaves the database" so that it lists what leaves: sample values (off by default), category values (on by default) and row counts and data checks (counts and yes or no only, on by default), each with its switch in Settings → Data & privacy; and `docs/model.md` line 51 and the Anthropic paragraph, which name only the schema, the request and samples
+- [x] 6.1 `docs/security.md` and `docs/threat-model.md`: what leaves the machine now includes row counts and data checks (counts and booleans, never values; off by the switch), with evidence paths that exist; `CHANGELOG.md` (Added: row counts and data checks for the model, on by default, switch in Settings)
+- [x] 6.2 `docs/spec.md` section 6 (the owner's decision of 2026-11-21: the Engineer does it): reword "Sample values sent to a model are the only data that leaves the database" so that it lists what leaves: sample values (off by default), category values (on by default) and row counts and data checks (counts and yes or no only, on by default), each with its switch in Settings → Data & privacy; and `docs/model.md` line 51 and the Anthropic paragraph, which name only the schema, the request and samples
 
 ## 7. The lead: eval measurement (billed, only with the owner's approval)
 

@@ -85,7 +85,7 @@ Layout rules (owned by the designer, enforced by the validator): 12 columns, row
 
 - Database credentials: the UI asks for a read-only role and explains how to create one; the connection runs with `default_transaction_read_only = on`, a statement timeout and a row cap regardless of what the role allows. Credentials are stored encrypted at rest with a key from the environment.
 - No writes are expressible: `QuerySpec` has no write forms; compiled SQL is checked to be a single SELECT as a second layer.
-- Sample values sent to a model are the only data that leaves the database. Local Ollama is the default; a remote provider needs an explicit switch, and Settings (the Data & privacy tab) shows where each category of data is processed. A "schema only, no sample values" mode is available.
+- What leaves the database for a model is limited to: sample values (off by default), the distinct values of category columns (on by default), and row counts and data checks (counts and yes or no only, never a value; on by default). Each has its own switch in Settings → Data & privacy. Nothing else from the database is sent. Local Ollama is the default; a remote provider needs an explicit switch, and Settings (the Data & privacy tab) shows where each category of data is processed. A "schema only, no sample values" mode is available.
 - CSV upload: size limit, encoding and delimiter detection, no formulas executed, stored locally.
 - Model output is untrusted input: validated, never rendered as HTML, never used to build a query string.
 - Docker: non-root, read-only filesystem, dropped capabilities, same hardening as the owner's other projects.

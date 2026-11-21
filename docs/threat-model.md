@@ -10,7 +10,7 @@ read the cited file before relying on it. Gaps are listed at the end, honestly.
 | Asset | Why it matters |
 | --- | --- |
 | Source credentials (connection URLs) | They open the person's own databases. Stored encrypted, never returned. |
-| Source data (rows, sample values) | The reason the product exists; leaves the machine only by the person's choice. |
+| Source data (rows, sample values, row counts and data checks) | The reason the product exists; sample values leave the machine only by the person's choice (off by default). Row counts and data checks (counts and yes or no, never a value) are on by default and have their own switch. |
 | The access token (`AUTH_TOKEN`) | The only credential for the API in this version. |
 | `SECRET_KEY` | Decrypts the stored source credentials. |
 | Stored dashboards and the audit log | Dashboard descriptions are not secret, and neither is the request that made them: it is kept with each version and is part of "Copy for AI" for every role, a viewer included (the Ask AI panel says so under its message box). The audit log holds request text and executed SQL, never sample values, rows or model output. |
@@ -19,7 +19,7 @@ read the cited file before relying on it. Gaps are listed at the end, honestly.
 ## Trust boundaries
 
 1. Browser to service: everything from the browser is untrusted input; the service answers only to a valid bearer token.
-2. Service to the model host: the model is untrusted. Its output is data until the validator accepts it. What goes to it is limited to the schema, the request text, the distinct values of category columns (on by default, narrow rules, an admin switch) and, only on opt-in, sample values.
+2. Service to the model host: the model is untrusted. Its output is data until the validator accepts it. What goes to it is limited to the schema, the request text, the distinct values of category columns (on by default, narrow rules, an admin switch), row counts and data checks (counts and yes or no only, never a value; on by default, an admin switch in Settings → Data & privacy; cached in memory for 5 minutes, never stored; `packages/data/src/introspect-shared.ts`, `packages/backend/src/api/signals-cache.ts`, `packages/model/src/egress.ts`) and, only on opt-in, sample values.
 3. Service to a data source: a source is read through a read-only role and compiled queries only.
 4. Service to the internal store (PostgreSQL): trusted, holds configuration, encrypted credentials, dashboards and the audit log.
 5. The CSV sandbox: a separate database with a writer role used only by the loader and a reader role used for queries.

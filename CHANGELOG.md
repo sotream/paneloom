@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Schema quality signals (`schema-quality-signals`)
+
+- **Added:** row counts and data checks (counts and yes or no only, never a value) go to the model with the schema, on by default; admin switch "Send row counts and data checks" in Settings → Data & privacy; cached in memory for 5 minutes, never stored. Documented in `docs/security.md`, `docs/threat-model.md`, `docs/spec.md` and `docs/model.md`.
+
 ### Version history list (`version-history-list`, #519)
 
 - **Added:** `Dialog` type `list` (480 px, `role="dialog"`, no footer, focus on Close, Escape and the scrim close it, `DialogBody` at most 372 px high) and `VersionRow` / `VersionGroup` (a row 44 px high with the text, the meta and a fixed 84 px area holding "Current", "Restore" or nothing); stories for both in the light and the dark theme.
