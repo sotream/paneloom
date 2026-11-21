@@ -123,7 +123,7 @@ describe("nav-count-badge-narrow", () => {
         await link.waitFor();
         expect((await link.textContent())!.trim()).toBe("Alerts99+");
         expect(
-          await page.getByRole("button", { name: "Menu" }).count(),
+          await page.getByRole("button", { name: /^Menu(,|$)/ }).count(),
           "the bar, not the Menu",
         ).toBe(0);
         const nd = bar(page)
@@ -200,10 +200,10 @@ describe("nav-count-badge-narrow", () => {
     it("with 99+ the bar is shown (no Menu button) and the page has no horizontal scroll; at 639 px the Menu button replaces it", async () => {
       const { page, context } = await open("editor", 640, 100);
       await page.getByRole("link", { name: /^Alerts, \d+ need attention$/ }).waitFor();
-      expect(await page.getByRole("button", { name: /^Menu/ }).count()).toBe(0);
+      expect(await page.getByRole("button", { name: /^Menu(,|$)/ }).count()).toBe(0);
       expect(await noScroll(page)).toBe(true);
       await page.setViewportSize({ width: 639, height: 800 });
-      await page.getByRole("button", { name: /^Menu/ }).waitFor();
+      await page.getByRole("button", { name: /^Menu(,|$)/ }).waitFor();
       expect(
         await page
           .getByRole("navigation", { name: "Main" })
