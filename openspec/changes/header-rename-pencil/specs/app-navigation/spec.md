@@ -89,3 +89,32 @@ The dashboard page SHALL have the nested page header of "Page header": a link ba
 
 - **WHEN** the first request of a draft has stored the dashboard
 - **THEN** the header shows the ⋯ button "Dashboard actions" with the menu of the editor
+
+### Requirement: The dashboard card's menu
+
+The ⋯ menu of a card on the Dashboards page SHALL hold, in order, Rename and Duplicate (for `editor` and `admin` only), Copy link, and for them a divider and Delete dashboard (danger tone, last). Rename SHALL edit the title in place on the card (Enter saves and so does leaving the field, Escape cancels and restores the previous title, an empty or unchanged value saves nothing and keeps the previous title, focus returns to the title's link) and save a new version with `PUT /api/v1/dashboards/:id` on the version just read; Duplicate SHALL store a copy with `POST /api/v1/dashboards` on the same source, titled "<title> (copy)" (cut to the title limit), and open it. No new route is used; they are the calls of the dashboard page's menu.
+
+#### Scenario: Rename on the card
+
+- **WHEN** an editor chooses Rename on a card, types "Sales" and presses Enter
+- **THEN** one `PUT` carries the dashboard with the title "Sales" and the card shows "Sales"
+
+#### Scenario: Leaving the card's field saves
+
+- **WHEN** an editor chooses Rename on a card, types "Sales" and moves focus elsewhere
+- **THEN** one `PUT` carries the title "Sales"
+
+#### Scenario: Escape or an empty value on the card
+
+- **WHEN** an editor chooses Rename on a card and types "Sales" and presses Escape, or deletes all the text and presses Enter or leaves the field
+- **THEN** no `PUT` is sent and the card shows its previous title
+
+#### Scenario: Duplicate on the card
+
+- **WHEN** an editor chooses Duplicate on the card "CRM overview"
+- **THEN** one `POST` stores "CRM overview (copy)" and the new dashboard opens
+
+#### Scenario: A viewer
+
+- **WHEN** a viewer opens the menu of a card
+- **THEN** it holds Copy link only
