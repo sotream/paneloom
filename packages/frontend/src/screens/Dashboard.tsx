@@ -3,6 +3,7 @@ import { ApiError, isAbort } from "../api.js";
 import { DashboardCanvas, titleOf } from "../canvas/index.js";
 import { AskAi } from "../chat/panel.js";
 import { COLLAPSED_KEY, carried, emptyDashboard, LAST_SOURCE_KEY, PANEL_WIDTH, SHEET_BELOW, STRIP_WIDTH, readStored, writeStored } from "../chat/model.js";
+import { IconButton, PencilIcon } from "@paneloom/design-system";
 import { AccessContext, useCan, useEnv } from "../env.js";
 import { useLoad, useMedia, useTopbarHeight } from "../hooks.js";
 import { NEUTRAL_SOURCE, errorText, sourceErrors } from "../messages.js";
@@ -58,6 +59,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     };
   }, []);
   const heading = useRef<HTMLHeadingElement>(null);
+  const draftInput = useRef<HTMLInputElement>(null);
 
   const list = sources.state === "ok" ? sources.data.sources : [];
   // a draft's source: the one it was opened on, else the only source; none otherwise (the box is then disabled)
@@ -220,6 +222,8 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
       <Screen
         title={id ? (shown?.title ?? "Dashboard") : "New dashboard"}
         {...(!id && editor && { titleRef: heading })}
+        // on a draft the pencil only focuses the title field (nothing is saved or sent)
+        {...(!id && editor && { actions: <IconButton icon={<PencilIcon />} aria-label="Rename dashboard" onClick={() => { draftInput.current?.focus(); draftInput.current?.select(); }} /> })}
         width="canvas"
         {...(id && { back: { label: "Dashboards", href: "#/dashboards" } })}
         {...(id && shown && { meta: header.meta, menu: header.actions, titleEditor: header.titleEditor })}
@@ -231,7 +235,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
                 <h1 ref={heading} tabIndex={-1} className="pl-sr">
                   New dashboard
                 </h1>
-                <input className="title-input" aria-label="Dashboard title" placeholder={UNTITLED} maxLength={TITLE_MAX} value={draftTitle} onChange={(e) => typedTitle(e.target.value)} />
+                <input ref={draftInput} className="title-input" aria-label="Dashboard title" placeholder={UNTITLED} maxLength={TITLE_MAX} value={draftTitle} onChange={(e) => typedTitle(e.target.value)} />
               </>
             ),
           })}

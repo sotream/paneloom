@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { TrashIcon } from "@paneloom/design-system";
+import { IconButton, PencilIcon, TrashIcon } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCopy, useCopyLink } from "../copy.js";
 import { useCan, useEnv, useJobs } from "../env.js";
@@ -135,27 +135,30 @@ export function useDashboardHeader(p: {
 
   // three groups (app-navigation "Dashboard page header"): copy and email; rename, duplicate and history; delete
   const actions = record && (
-    <Menu label="Dashboard actions">
-      <MenuItem keepOpen onSelect={link.copy}>
-        {link.text}
-      </MenuItem>
-      <MenuItem keepOpen onSelect={forAi.copy}>
-        {forAi.text}
-      </MenuItem>
-      {editor && jobs && <MenuItem onSelect={() => setDialog("report")}>Email report…</MenuItem>}
-      <MenuDivider />
-      {editor && <MenuItem onSelect={() => setRenaming(true)}>Rename</MenuItem>}
-      {role && p.hasUse !== false && <MenuItem onSelect={() => void duplicate()}>Duplicate</MenuItem>}
-      <MenuItem onSelect={() => setDialog("history")}>Version history</MenuItem>
-      {editor && (
-        <>
-          <MenuDivider />
-          <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog("delete")}>
-            Delete dashboard
-          </MenuItem>
-        </>
-      )}
-    </Menu>
+    <>
+      {editor && !renaming && <IconButton icon={<PencilIcon />} aria-label="Rename dashboard" onClick={() => setRenaming(true)} />}
+      <Menu label="Dashboard actions">
+        <MenuItem keepOpen onSelect={link.copy}>
+          {link.text}
+        </MenuItem>
+        <MenuItem keepOpen onSelect={forAi.copy}>
+          {forAi.text}
+        </MenuItem>
+        {editor && jobs && <MenuItem onSelect={() => setDialog("report")}>Email report…</MenuItem>}
+        <MenuDivider />
+        {editor && <MenuItem onSelect={() => setRenaming(true)}>Rename</MenuItem>}
+        {role && p.hasUse !== false && <MenuItem onSelect={() => void duplicate()}>Duplicate</MenuItem>}
+        <MenuItem onSelect={() => setDialog("history")}>Version history</MenuItem>
+        {editor && (
+          <>
+            <MenuDivider />
+            <MenuItem icon={<TrashIcon />} tone="danger" onSelect={() => setDialog("delete")}>
+              Delete dashboard
+            </MenuItem>
+          </>
+        )}
+      </Menu>
+    </>
   );
 
   const titleEditor = renaming && record && <RenameField title={record.title} busy={busy} onSave={(t) => void rename(t)} onCancel={() => { setRenaming(false); setError(undefined); }} />;
@@ -183,17 +186,28 @@ export function useDashboardHeader(p: {
   return { meta, actions, titleEditor: titleEditor || undefined, overlays };
 }
 
-/** The title as an input: Enter saves, Escape (or leaving the field) cancels. */
+/** The title as an input: Enter or leaving the field saves (an empty or unchanged value cancels), Escape cancels. */
 function RenameField({ title, busy, onSave, onCancel }: { title: string; busy: boolean; onSave: (t: string) => void; onCancel: () => void }) {
   const [draft, setDraft] = useState(title);
   const input = useRef<HTMLInputElement>(null);
+  // one save or cancel per opening: Enter, then the blur it causes, must not save twice; a failed save re-arms the field
+  const done = useRef(false);
   useEffect(() => {
     input.current?.focus();
     input.current?.select();
   }, []);
+  useEffect(() => {
+    if (!busy) done.current = false;
+  }, [busy]);
   // focus goes back to the heading once the field is gone
   useEffect(() => () => void requestAnimationFrame(() => document.querySelector<HTMLElement>("main h1")?.focus()), []);
   const t = draft.trim();
+  const commit = () => {
+    if (done.current) return;
+    done.current = true;
+    if (t === "" || t === title) onCancel();
+    else onSave(t);
+  };
   return (
     <input
       ref={input}
@@ -203,15 +217,15 @@ function RenameField({ title, busy, onSave, onCancel }: { title: string; busy: b
       maxLength={TITLE_MAX}
       disabled={busy}
       onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => !busy && onCancel()}
+      onBlur={() => !busy && commit()}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
+          done.current = true;
           onCancel();
         } else if (e.key === "Enter") {
           e.preventDefault();
-          if (t === "" || t === title) onCancel();
-          else onSave(t);
+          commit();
         }
       }}
     />

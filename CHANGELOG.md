@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Rename from the header (`header-rename-pencil`, #554)
+
+- **Added:** a pencil button named "Rename dashboard" at the right of the dashboard title, before the ⋯ button. It is always visible and shown where Rename is (an editor or admin, and `edit` or `manage` on the dashboard). It opens the same title field as the menu's Rename, with all the text selected; on a draft it focuses the draft's title field and sends nothing.
+- **Changed:** leaving the title field saves it, as Enter does (an empty or unchanged value saves nothing, Escape cancels). The same applies to Rename on a dashboard card.
+- **Changed:** on a nested header the title is cut with an ellipsis on one line at narrow widths, and the pencil and ⋯ buttons stay visible.
+
 ### Tabs indicator slides (`tabs-indicator-slide`)
 
 - **Changed:** the selected indicator of `Tabs` is one 2 px `accent-fill` bar for the whole row, not a mark on each tab. It slides to the new tab and takes its width; position and width animate together over `motion-duration-base` with `motion-ease-standard`. A new selection while it moves (repeated arrow keys) retargets from where it is. Width changes that are not a selection (a resize, a late font, a count) apply at once, and nothing animates on first render.

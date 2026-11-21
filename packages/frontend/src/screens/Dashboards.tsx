@@ -181,7 +181,7 @@ function CardMenu({ summary, editor, onRename, onDuplicate, onDelete }: { summar
   );
 }
 
-/** The card's title as an input: Enter saves, Escape or leaving the field cancels; focus goes back to the title's link. */
+/** The card's title as an input: Enter or leaving the field saves (an empty or unchanged value cancels), Escape cancels; focus goes back to the title's link. */
 function CardRename({ title, onSave, onCancel }: { title: string; onSave: (title: string) => void; onCancel: () => void }) {
   const [draft, setDraft] = useState(title);
   const input = useRef<HTMLInputElement>(null);
@@ -191,6 +191,13 @@ function CardRename({ title, onSave, onCancel }: { title: string; onSave: (title
     input.current?.select();
   }, []);
   const t = draft.trim();
+  // Enter, then the blur it causes, saves once
+  const commit = () => {
+    if (done.current) return;
+    done.current = true;
+    if (t === "" || t === title) onCancel();
+    else onSave(t);
+  };
   return (
     <input
       ref={input}
@@ -199,7 +206,7 @@ function CardRename({ title, onSave, onCancel }: { title: string; onSave: (title
       value={draft}
       maxLength={120}
       onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => !done.current && onCancel()}
+      onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === "Escape") {
           e.preventDefault();
@@ -207,9 +214,7 @@ function CardRename({ title, onSave, onCancel }: { title: string; onSave: (title
           onCancel();
         } else if (e.key === "Enter") {
           e.preventDefault();
-          done.current = true;
-          if (t === "" || t === title) onCancel();
-          else onSave(t);
+          commit();
         }
       }}
     />
