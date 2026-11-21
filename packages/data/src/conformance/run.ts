@@ -132,6 +132,21 @@ export async function runConformance(subject: ConformanceSubject): Promise<Confo
       }
       if (JSON.stringify(sc).includes('"samples"')) throw new Error("samples appear although none were requested");
     } },
+    { id: "introspect.signals", title: "data checks are counts and flags, and only with signals", fn: async () => {
+      const bare = JSON.stringify(await schema());
+      for (const k of ["rows", "rowsMore", "unique", "duplicates", "hasNegative", "hasZero"]) if (bare.includes(`"${k}"`)) throw new Error(`${k} appears without signals`);
+      const sc = await adapter.introspect(conn!, { signals: true });
+      const col = (t: string, c: string) => sc.tables.find((x) => x.name === t)?.columns.find((x) => x.name === c);
+      expectEqual(sc.tables.find((t) => t.name === "events")?.rows, 12, "events rows");
+      if (sc.tables.some((t) => t.rowsMore !== undefined)) throw new Error("rowsMore on a small table");
+      expectEqual(col("events", "id")?.unique, true, "events.id unique");
+      expectEqual(col("tickets", "ticket_no")?.duplicates, 1, "tickets.ticket_no duplicates");
+      if (col("tickets", "ticket_no")?.unique !== undefined) throw new Error("a column with duplicates is unique");
+      expectEqual(col("events", "amount")?.hasNegative, true, "events.amount hasNegative");
+      expectEqual(col("events", "amount")?.hasZero, true, "events.amount hasZero");
+      if (col("events", "kind")?.hasNegative !== undefined || col("customers", "region")?.unique !== undefined) throw new Error("a data check on a column that gets none");
+      if (col("orders", "customer_id")?.duplicates !== undefined || col("orders", "customer_id")?.unique !== undefined) throw new Error("a reference column is reported");
+    } },
     { id: "introspect.samples", title: "samples are bounded and redactable", fn: async () => {
       const sampled = await adapter.introspect(conn!, { samples: 3 });
       const kind = sampled.tables.find((t) => t.name === "events")?.columns.find((c) => c.name === "kind")?.samples;

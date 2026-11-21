@@ -4,14 +4,14 @@ import { runConformance } from "../src/conformance/index.js";
 import { unsafeExecuteForTests } from "../src/testing/index.js";
 import { adapter, postgresSubject } from "./subject.js";
 
-const IDS = ["introspect.shape", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "compile.distinct", "execute.results", "execute.null-order", "execute.buckets", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "introspect.relations", "compile.joins", "execute.joins", "execute.join-row-count", "estimate.shape", "estimate.guard", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
+const IDS = ["introspect.shape", "introspect.signals", "introspect.samples", "compile.shape", "compile.rejects-unknown", "compile.unsupported-capability", "compile.parameters-only", "compile.injection-corpus", "compile.distinct", "execute.results", "execute.null-order", "execute.buckets", "execute.types", "execute.row-cap", "execute.timeout", "execute.cancel", "execute.reusable", "introspect.relations", "compile.joins", "execute.joins", "execute.join-row-count", "estimate.shape", "estimate.guard", "readonly.forged-compiled", "readonly.write-forms", "readonly.attempt-write", "connect.invalid", "close.idempotent"];
 
 describe("the Postgres adapter", () => {
   it("passes the suite", async () => {
     const subject = postgresSubject();
     const report = await runConformance(subject);
     expect(report.results.filter((r) => r.status === "failed")).toEqual([]);
-    expect(report).toMatchObject({ adapterType: "postgres", ok: true, failed: 0, skipped: 1, passed: 26 });
+    expect(report).toMatchObject({ adapterType: "postgres", ok: true, failed: 0, skipped: 1, passed: 27 });
     expect(report.results.map((r) => r.id)).toEqual(IDS);
     const skipped = report.results.filter((r) => r.status === "skipped");
     expect(skipped.map((r) => r.id)).toEqual(["compile.unsupported-capability"]);

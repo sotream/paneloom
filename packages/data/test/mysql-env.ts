@@ -38,7 +38,7 @@ export async function adminConnection(server: Server): Promise<mysql.Connection>
 
 const lit = (s: string) => `'${s.replace(/\\/g, "\\\\").replace(/'/g, "''")}'`;
 
-const TYPES: Record<string, string> = { id: "int primary key", kind: "varchar(32) not null", amount: "decimal(12,2) not null", happened_at: "datetime not null", ok: "boolean not null", note: "text", email: "varchar(255) not null", name: "varchar(64) not null", region: "varchar(16) not null", city: "varchar(64) not null", customer_id: "int", billing_id: "int not null", shipping_id: "int not null" };
+const TYPES: Record<string, string> = { id: "int primary key", kind: "varchar(32) not null", amount: "decimal(12,2) not null", happened_at: "datetime not null", ok: "boolean not null", note: "text", ticket_no: "varchar(16) not null", email: "varchar(255) not null", name: "varchar(64) not null", region: "varchar(16) not null", city: "varchar(64) not null", customer_id: "int", billing_id: "int not null", shipping_id: "int not null" };
 const toSql = (v: unknown): unknown => (typeof v === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(v) ? v.slice(0, 19).replace("T", " ") : v);
 
 /** Drops and creates the fixture database `fx` from `conformanceFixture` in MySQL types, the owner (all privileges, and LOCK TABLES) and the reader (SELECT only). */
