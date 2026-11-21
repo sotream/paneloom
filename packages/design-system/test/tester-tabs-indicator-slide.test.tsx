@@ -34,6 +34,7 @@ describe("Tabs indicator (tabs-indicator-slide)", () => {
     render(<Box />);
     const first = indicators()[0]!;
     fireEvent.click(screen.getByRole("tab", { name: "A much longer tab" }));
+    screen.getByRole("tab", { name: "A much longer tab" }).focus(); // jsdom's click does not move focus
     expect(indicators()).toEqual([first]);
     await userEvent.keyboard("{ArrowRight}");
     expect(indicators()).toEqual([first]);

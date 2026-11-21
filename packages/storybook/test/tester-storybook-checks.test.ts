@@ -677,13 +677,17 @@ describe.skipIf(!built)("tabs-indicator-slide: the indicator slides", () => {
     await close(p);
     const context = await browser.newContext({ reducedMotion: "no-preference", serviceWorkers: "block", viewport: { width: 1280, height: 900 } });
     const page = await context.newPage();
-    await page.addInitScript(`window.__s = []; (function f() { const l = document.querySelector('[role=tablist]'); const i = l && [...l.querySelectorAll('[aria-hidden=true]')].find((e) => !e.closest('[role=tab]') && Math.abs(e.getBoundingClientRect().height - 2) < 0.6); const sel = l && l.querySelector('[role=tab][aria-selected=true]'); if (i && sel) { const r = i.getBoundingClientRect(), b = sel.getBoundingClientRect(); window.__s.push({ dl: r.left - b.left, dw: r.width - b.width, anim: i.getAnimations().length }); } if (window.__s.length < 40) requestAnimationFrame(f); })();`);
+    await page.addInitScript(`window.__s = []; window.__ready = false; document.fonts.ready.then(() => requestAnimationFrame(() => { window.__ready = true; })); (function f() { const l = document.querySelector('[role=tablist]'); const i = l && [...l.querySelectorAll('[aria-hidden=true]')].find((e) => !e.closest('[role=tab]') && Math.abs(e.getBoundingClientRect().height - 2) < 0.6); const sel = l && l.querySelector('[role=tab][aria-selected=true]'); if (i && sel) { const r = i.getBoundingClientRect(), b = sel.getBoundingClientRect(); window.__s.push({ dl: r.left - b.left, dw: r.width - b.width, anim: i.getAnimations().length, ready: window.__ready }); } if (window.__s.length < 120) requestAnimationFrame(f); })();`);
     await page.goto(`${origin}/iframe.html?id=${encodeURIComponent(id)}&viewMode=story&globals=theme:light`, { waitUntil: "load" });
     await page.waitForSelector("[role=tablist]");
     await page.waitForTimeout(800);
-    const s = (await page.evaluate("window.__s")) as { dl: number; dw: number; anim: number }[];
+    const s = (await page.evaluate("window.__s")) as { dl: number; dw: number; anim: number; ready: boolean }[];
     expect(s.length).toBeGreaterThan(0);
-    for (const f of s) { expect(Math.abs(f.dl)).toBeLessThan(1); expect(Math.abs(f.dw)).toBeLessThan(1); expect(f.anim).toBe(0); }
+    for (const f of s) expect(f.anim).toBe(0);
+    // geometry is strict only after the web font has loaded (a font swap changes tab widths, it is not an animation)
+    const ready = s.filter((f) => f.ready);
+    expect(ready.length).toBeGreaterThan(0);
+    for (const f of ready) { expect(Math.abs(f.dl)).toBeLessThan(1); expect(Math.abs(f.dw)).toBeLessThan(1); }
     await context.close();
   });
 
