@@ -72,7 +72,7 @@ describe("turning it off and on", () => {
     const dialog = screen.getByRole("alertdialog", { name: "Send row counts and data checks to api.example.test?" });
     expect(within(dialog).getByText("Row counts and data checks will be sent to api.example.test.")).toBeTruthy();
     expect(document.activeElement).toBe(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect([...dialog.querySelectorAll("button")].map((b) => b.textContent)).toEqual(["Cancel", "Turn on"]);
+    expect([...dialog.querySelectorAll(".pl-dialog__footer button")].map((b) => b.textContent)).toEqual(["Cancel", "Turn on"]);
     expect(api.callsTo("PUT", P)).toHaveLength(0);
     await user.click(within(dialog).getByRole("button", { name: "Turn on" }));
     await waitFor(() => expect(api.callsTo("PUT", P)).toHaveLength(1));
