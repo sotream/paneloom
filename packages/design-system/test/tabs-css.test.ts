@@ -47,11 +47,28 @@ describe("Tabs row and indicator (tabs-row-indicator)", () => {
     expect(css).not.toContain("::after");
   });
 
-  it("moves the indicator with transform and width over motion-duration-base and motion-ease-standard, only after the first paint", () => {
-    const slide = motion.match(/([^{}]*\.pl-tabs__indicator\[data-ready="true"\][^{}]*)\{([^{}]*)\}/);
+  it("moves the indicator with transform and width over motion-duration-base and motion-ease-standard, only while it moves (a selection change)", () => {
+    const slide = motion.match(/([^{}]*\.pl-tabs__indicator\[data-moving="true"\][^{}]*)\{([^{}]*)\}/);
     expect(slide).not.toBeNull();
     expect(slide![2]).toContain("transform var(--motion-duration-base) var(--motion-ease-standard)");
     expect(slide![2]).toContain("width var(--motion-duration-base) var(--motion-ease-standard)");
+    // at rest the indicator has no transition, so a resize, a font or a count applies at once
+    const rest = [...motion.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /\.pl-tabs__indicator/.test(m[1]!) && !/data-moving="true"/.test(m[1]!));
+    expect(rest.filter((m) => /transition/.test(m[2]!))).toHaveLength(0);
+    expect(rule(".pl-tabs__indicator")).not.toMatch(/transition/);
+  });
+
+  it("under reduced motion the moving indicator does not slide: background-color over motion-duration-fast only, no literal colour or opacity", () => {
+    const reduced = motion.slice(motion.indexOf("@media (prefers-reduced-motion: reduce)"));
+    const moving = reduced.match(/\.pl-tabs__indicator\[data-moving="true"\]\s*\{([^{}]*)\}/);
+    expect(moving).not.toBeNull();
+    expect(moving![1]).toContain("background-color var(--motion-duration-fast)");
+    expect(moving![1]).not.toMatch(/transform|width/);
+    expect(moving![1]).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|\bopacity\s*:/);
+  });
+
+  it("keeps the z-index of the indicator above the focused tab (1), so a hovered selected tab keeps it", () => {
+    expect(rule(".pl-tabs__indicator")).toMatch(/z-index:\s*2\b/);
   });
 
   it("uses text-muted for the label and text-default when selected or hovered; hover fills surface-sunken", () => {

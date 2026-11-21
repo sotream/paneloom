@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CountBadge } from "./CountBadge.js";
 import { useReducedMotion } from "./presence.js";
 
@@ -16,25 +16,32 @@ export function Tabs({ label, items, value: chosen, onChange, children }: TabsPr
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const tabId = (id: string) => `${uid}-tab-${id}`;
 
-  // one indicator for the row, placed under the selected tab; it is measured after every render (selection, items, counts)
+  // one indicator for the row, under the selected tab; measured after every render (selection, items, counts)
   const list = useRef<HTMLDivElement>(null);
   const [line, setLine] = useState<Line>();
   const reduced = useReducedMotion();
-  // the indicator's transition starts after the first paint, so it is not animated on first render
-  const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  // only a change of selection moves the indicator: `moving` is set in the render that changes `value` (so a re-keyed indicator is created already
+  // moving, for the reduced fade) and cleared when its transition ends. Other re-measures (resize, a font, a count) apply at once.
+  const [moved, setMoved] = useState(value);
+  const [moving, setMoving] = useState(false);
+  if (value !== moved) {
+    setMoved(value);
+    setMoving(true);
+  }
   const measure = () => {
     const el = refs.current[value];
-    const next = el ? { left: el.offsetLeft, width: el.offsetWidth } : undefined;
+    // a tab that is not drawn (hidden, zero width) gives no line: the indicator mounts once it can be measured, without a move
+    const next = el && el.offsetWidth > 0 ? { left: el.offsetLeft, width: el.offsetWidth } : undefined;
     setLine((t) => (t?.left === next?.left && t?.width === next?.width ? t : next));
   };
   useLayoutEffect(measure);
   // a tab's width changes with the window, a web font, or a count appearing: observe the tabs themselves
+  const itemsKey = items.map((t) => t.id).join();
   useLayoutEffect(() => {
     const ro = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : undefined;
     Object.values(refs.current).forEach((el) => el && ro?.observe(el));
     return () => ro?.disconnect();
-  }, [items, value]);
+  }, [itemsKey, value]);
 
   function onKeyDown(e: KeyboardEvent) {
     const i = items.findIndex((t) => t.id === value);
@@ -51,12 +58,15 @@ export function Tabs({ label, items, value: chosen, onChange, children }: TabsPr
     <div className="pl-tabs">
       <div ref={list} role="tablist" aria-label={label} className="pl-tabs__list" onKeyDown={onKeyDown}>
         {line && (
-          // under reduced motion the indicator is re-keyed per tab: it does not slide, it mounts under the new tab and fades in (motion.css)
+          // under reduced motion the indicator is re-keyed per tab: it does not slide, it mounts under the new tab and its colour fades in (motion.css)
           <span
             key={reduced ? value : "bar"}
             className="pl-tabs__indicator"
             aria-hidden="true"
-            data-ready={ready}
+            data-moving={moving}
+            onTransitionEnd={(e) => {
+              if (e.target === e.currentTarget && e.propertyName === (reduced ? "background-color" : "transform")) setMoving(false);
+            }}
             style={{ transform: `translateX(${line.left}px)`, width: line.width }}
           />
         )}
