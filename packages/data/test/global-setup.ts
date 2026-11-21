@@ -58,6 +58,7 @@ async function seed(port: string, adminPassword: string): Promise<void> {
   await o.query("CREATE SCHEMA fx");
   await o.query(`CREATE TABLE fx.events (id integer PRIMARY KEY, kind text NOT NULL, amount numeric(12,2) NOT NULL, happened_at timestamptz NOT NULL, ok boolean NOT NULL, note text)`);
   await o.query(`CREATE TABLE fx.accounts (id integer PRIMARY KEY, email text NOT NULL)`);
+  await o.query(`CREATE TABLE fx.tickets (id integer PRIMARY KEY, ticket_no text NOT NULL)`);
   await o.query(`CREATE TABLE fx.customers (id integer PRIMARY KEY, name text NOT NULL, region text NOT NULL)`);
   await o.query(`CREATE TABLE fx.addresses (id integer PRIMARY KEY, city text NOT NULL)`);
   await o.query(`CREATE TABLE fx.orders (id integer PRIMARY KEY, customer_id integer, billing_id integer NOT NULL, shipping_id integer NOT NULL, amount numeric(12,2) NOT NULL)`);
