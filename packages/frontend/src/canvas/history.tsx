@@ -24,8 +24,8 @@ import { fieldName, fieldsOf } from "./settings-model.js";
 const COLLAPSED = 5;
 
 /** The name of a `change.field` for a history entry; a table's direction row names its column. */
-function fieldLabel(widget: Widget, id: string | undefined): string {
-  const f = fieldsOf(widget).find((x) => x.id === id);
+export function fieldLabel(widget: Widget | undefined, id: string | undefined): string {
+  const f = widget && fieldsOf(widget).find((x) => x.id === id);
   if (f) return fieldName(f);
   if (id === "title") return "Title";
   if (id === "sort") return "Sort";
@@ -34,7 +34,7 @@ function fieldLabel(widget: Widget, id: string | undefined): string {
 }
 
 /** The text and who of one entry (decision 16 of `edit-tab-settings-and-pins`). */
-export function entryText(e: VersionEntry, widget: Widget): { text: string; who: "you" | "ai" } {
+export function entryText(e: VersionEntry, widget: Widget | undefined): { text: string; who: "you" | "ai" } {
   const c = e.change;
   if (e.reason === "generate") return { text: history.created(e.request ?? ""), who: "ai" };
   if (e.reason === "edit") return { text: history.aiEdit(e.request ?? ""), who: "ai" };

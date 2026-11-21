@@ -4,7 +4,7 @@ import { CloseIcon } from "./icons.js";
 import { IconButton } from "./IconButton.js";
 import { animates } from "./presence.js";
 
-export type DialogType = "confirm" | "danger" | "connect" | "upload" | "token" | "report" | "webhook" | "webhook-secret";
+export type DialogType = "confirm" | "danger" | "connect" | "upload" | "token" | "list" | "report" | "webhook" | "webhook-secret";
 
 type Common = {
   /** The name of the dialog: an `h2` in the `title` text style, and the dialog's accessible name. */
@@ -27,6 +27,8 @@ export type DialogProps =
       dirty?: never;
     })
   | (Common & { type: "danger"; onClose: () => void; role?: never; dirty?: never })
+  /** `list` (Version history): 480 wide, `role="dialog"`, no footer, focus on Close; Escape and the scrim close it. Its `DialogBody` is at most 372 px high and scrolls. */
+  | (Common & { type: "list"; onClose: () => void; role?: never; dirty?: never })
   | (Common & {
       /** `report` is 480 wide with a `DialogBody` that scrolls between the header and the footer; `webhook` is 440. */
       type: "connect" | "upload" | "report" | "webhook";
@@ -80,7 +82,9 @@ function initialFocus(box: HTMLElement, type: DialogType): HTMLElement {
       ? (first(".pl-dialog__footer button") ?? first(".pl-dialog__close"))
       : type === "token" || type === "webhook-secret"
         ? (first(".pl-token .pl-copy button") ?? first(".pl-dialog__footer .pl-button--primary"))
-        : field();
+        : type === "list"
+          ? first(".pl-dialog__close")
+          : field();
   return first("[data-autofocus]") ?? byType ?? field() ?? first(FOCUSABLE) ?? box;
 }
 
@@ -136,7 +140,7 @@ export function Dialog({ type, title, describedBy, onClose, dirty = false, role,
   };
   // a confirmation and a danger dialog close on the scrim; a form only while nothing was typed or chosen; a token or a secret never
   const form = type === "connect" || type === "upload" || type === "report" || type === "webhook";
-  const closesOnScrim = () => type === "confirm" || type === "danger" || (form && !latest.current.dirty);
+  const closesOnScrim = () => type === "confirm" || type === "danger" || type === "list" || (form && !latest.current.dirty);
   return (
     <div
       ref={scrim}
@@ -156,7 +160,7 @@ export function Dialog({ type, title, describedBy, onClose, dirty = false, role,
         aria-labelledby={titleId}
         aria-describedby={describedBy}
         tabIndex={-1}
-        className={type === "connect" || type === "upload" || type === "report" ? "pl-dialog pl-dialog--wide" : "pl-dialog"}
+        className={type === "connect" || type === "upload" || type === "report" || type === "list" ? "pl-dialog pl-dialog--wide" : "pl-dialog"}
         data-type={type}
         onKeyDown={onKey}
       >
@@ -220,10 +224,16 @@ export type DialogBodyProps = { children: ReactNode };
 export function DialogBody({ children }: DialogBodyProps) {
   const ref = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
+  // a scrolling body with nothing focusable inside (a list whose buttons are all disabled) takes a tab stop, so the keyboard can scroll it
+  const [stop, setStop] = useState(false);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return;
-    const read = () => setOverflow(el.scrollHeight > el.clientHeight + 1);
+    const read = () => {
+      const over = el.scrollHeight > el.clientHeight + 1;
+      setOverflow(over);
+      setStop(over && !el.querySelector(FOCUSABLE));
+    };
     const observer = new ResizeObserver(read);
     // every child is watched, and a child that comes or goes (an error Notice, a list that loads) is watched from then on and measured again
     const watch = () => {
@@ -234,11 +244,11 @@ export function DialogBody({ children }: DialogBodyProps) {
     watch();
     read();
     const mutations = typeof MutationObserver === "undefined" ? undefined : new MutationObserver(() => (watch(), read()));
-    mutations?.observe(el, { childList: true, subtree: true });
+    mutations?.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
     return () => (observer.disconnect(), mutations?.disconnect());
   }, []);
   return (
-    <div ref={ref} className="pl-dialog__body" {...(overflow && { "data-overflow": "true" })}>
+    <div ref={ref} className="pl-dialog__body" {...(overflow && { "data-overflow": "true" })} {...(stop && { tabIndex: 0 })}>
       {children}
     </div>
   );
