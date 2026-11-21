@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState, type ReactNode } from "react";
-import { Button, Dialog, DialogBody, Notice, VersionGroup, VersionRow } from "@paneloom/design-system";
-import { Stack } from "./frame.js";
+import type { ReactNode } from "react";
+import { VersionGroup, VersionRow } from "@paneloom/design-system";
 
 const meta = { title: "VersionRow", component: VersionRow, parameters: { design: { figma: "VersionRow" } } } satisfies Meta<typeof VersionRow>;
 export default meta;
@@ -39,70 +38,5 @@ export const NoRestore: Story = {
         <VersionRow text="Saved" meta="Ana · 13:40" />
       </VersionGroup>
     </Box>
-  ),
-};
-
-type Day = { day: string; rows: [string, string][] };
-const MANY: Day[] = [
-  { day: "Today", rows: [["Restored the version from Nov 15, 14:02", "You · 15:20"], ["Sorted “Revenue by country” largest first", "AI · 14:02"], ["Changed “Title”", "You · 13:58"]] },
-  { day: "Yesterday", rows: [["Saved", "Ana · 17:12"], ["Created from “Monthly revenue by country”", "AI · 09:30"]] },
-  { day: "Nov 15", rows: [["Saved", "Ana · 14:02"], ["Saved", "13:12"]] },
-  { day: "Nov 15, 2025", rows: [["Created", "You · 10:00"], ["Saved", "You · 09:41"], ["Saved", "You · 09:30"]] },
-];
-
-function List({ days, restoring, failed, close }: { days: Day[]; restoring?: number; failed?: boolean; close: () => void }) {
-  let n = 0;
-  return (
-    <Dialog type="list" title="Version history" onClose={close}>
-      <DialogBody>
-        {failed && (
-          <Notice tone="error" title="Couldn’t restore this version">
-            The dashboard wasn’t changed. Check your connection and try again.
-          </Notice>
-        )}
-        {days.map((d) => (
-          <VersionGroup key={d.day} day={d.day}>
-            {d.rows.map(([text, meta]) => {
-              const i = n++;
-              return <VersionRow key={i} text={text} meta={meta} current={i === 0} onRestore={i === 0 ? undefined : noop} restoring={restoring === i} disabled={restoring !== undefined} />;
-            })}
-          </VersionGroup>
-        ))}
-      </DialogBody>
-    </Dialog>
-  );
-}
-
-/** The stage of the Dialog stories: the transform makes it the containing block of the fixed scrim. */
-function Stage({ children }: { children: (close: () => void) => ReactNode }) {
-  const [open, setOpen] = useState(true);
-  return (
-    <div style={{ position: "relative", transform: "translateZ(0)", overflow: "hidden", boxSizing: "border-box", height: "calc(var(--layout-row-unit) * 9)", background: "var(--color-surface-canvas)", border: "1px solid var(--color-border-default)" }}>
-      {!open && (
-        <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <Button onClick={() => setOpen(true)}>Open the dialog</Button>
-        </div>
-      )}
-      {open && children(() => setOpen(false))}
-    </div>
-  );
-}
-
-/** State A: one version, the current row, no Restore. Focus is on Close; Escape and the scrim close it. */
-export const ListSingleVersion: Story = { render: () => <Stage>{(close) => <List days={[{ day: "Today", rows: [["Created from “Monthly revenue by country”", "AI · 14:02"]] }]} close={close} />}</Stage> };
-/** State B: many days; the body is 372 px high and scrolls. */
-export const ListManyDays: Story = { render: () => <Stage>{(close) => <List days={MANY} close={close} />}</Stage> };
-/** State C: a restore runs; that button reads "Restoring…" and every other is disabled. */
-export const ListRestoring: Story = { render: () => <Stage>{(close) => <List days={MANY} restoring={2} close={close} />}</Stage> };
-/** State D: the restore failed; the error Notice is the first block of the body. */
-export const ListRestoreFailed: Story = { render: () => <Stage>{(close) => <List days={MANY} failed close={close} />}</Stage> };
-/** A phone: 375 px wide, the box is 343 px, every row keeps one line. */
-export const ListPhone: Story = {
-  render: () => (
-    <Stack>
-      <div style={{ width: 375, maxWidth: "100%" }}>
-        <Stage>{(close) => <List days={MANY} close={close} />}</Stage>
-      </div>
-    </Stack>
   ),
 };

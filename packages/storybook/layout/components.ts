@@ -43,7 +43,7 @@ try {
     // the widths of the five types (a viewport wide enough for the stage)
     const wide = await browser.newContext({ reducedMotion: "reduce", serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: theme });
     const page = await wide.newPage();
-    for (const [id, want] of [["dialog--confirm", 440], ["dialog--danger", 440], ["dialog--token", 440], ["dialog--connect", 480], ["dialog--upload", 480], ["dialog--report", 480], ["dialog--report-new", 480], ["dialog--webhook", 440], ["dialog--webhook-secret", 440], ["versionrow--list-single-version", 480], ["versionrow--list-many-days", 480]] as const) {
+    for (const [id, want] of [["dialog--confirm", 440], ["dialog--danger", 440], ["dialog--token", 440], ["dialog--connect", 480], ["dialog--upload", 480], ["dialog--report", 480], ["dialog--report-new", 480], ["dialog--webhook", 440], ["dialog--webhook-secret", 440], ["dialog--list-single-version", 480], ["dialog--list-many-days", 480]] as const) {
       await open(page, id, theme);
       const w = await page.locator(".pl-dialog").evaluate((el) => el.getBoundingClientRect().width);
       if (Math.abs(w - want) > 1) problems.push(`[${theme}] ${id} is ${Math.round(w)} px wide, it should be ${want}`);
