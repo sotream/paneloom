@@ -298,17 +298,16 @@ describe("the Ask AI panel", () => {
     await context.close();
   });
 
-  it("New dashboard: an empty dashboard is created and opened, the box is focused, the source select and up to four suggestions; a suggestion fills the box only", async () => {
+  it("New dashboard: a draft is opened (nothing stored), with one source it is chosen and the box focused, the source picker and up to four suggestions; a suggestion fills the box only", async () => {
     const { page, context, requests } = await open("#/dashboards");
-    await page.getByRole("link", { name: "New dashboard" }).click();
-    await page.waitForURL(/#\/dashboards\/[0-9a-f-]{36}$/);
+    const before = (await s.api("GET", "/api/v1/dashboards")).body;
+    await page.getByRole("link", { name: "New dashboard" }).or(page.getByRole("button", { name: "New dashboard" })).first().click();
+    await page.waitForURL(/#\/dashboards\/new$/);
     await box(page).waitFor();
     await settle(page);
     expect(await isFocused(box(page))).toBe(true);
     expect(await panel(page).getByRole("combobox").count()).toBeGreaterThan(0);
-    expect(await panel(page).getAttribute("data-state")).toBe("new");
-    const created = requests.find((r) => r.method === "POST" && r.url.endsWith("/api/v1/dashboards"))!;
-    expect(created.body.dashboard).toMatchObject({ widgets: [], title: "Untitled dashboard" });
+    expect(requests.filter((r) => r.method === "POST" && r.url.endsWith("/api/v1/dashboards"))).toHaveLength(0);
     const sugg = panel(page).getByRole("group", { name: "Suggestions" }).getByRole("button");
     await sugg.first().waitFor({ timeout: 10_000 });
     const count = await sugg.count();
@@ -319,9 +318,11 @@ describe("the Ask AI panel", () => {
     await first.click();
     expect(await box(page).inputValue()).toBe(label);
     expect(chatPosts(requests)).toHaveLength(0);
-    // left empty, it is listed
+    // left unsent, it is not listed
     await page.goto(`http://127.0.0.1:${s.port}/#/dashboards`);
-    await page.getByRole("heading", { name: "Untitled dashboard" }).first().waitFor();
+    await page.getByRole("heading", { name: "Dashboards" }).first().waitFor();
+    await settle(page);
+    expect((await s.api("GET", "/api/v1/dashboards")).body).toEqual(before);
     await context.close();
   });
 });
@@ -419,16 +420,30 @@ describe("navigation", () => {
 
   it("old addresses are replaced, not pushed: Back does not return to them", async () => {
     const d = await newDash("Old link board");
-    for (const [from, to] of [[`#/build/${d.id}`, `#/dashboards/${d.id}`], ["#/access", "#/settings/access-tokens"], ["#/settings", "#/settings/general"], ["#/build", null]] as const) {
+    for (const [from, to] of [[`#/build/${d.id}`, `#/dashboards/${d.id}`], ["#/access", "#/settings/access-tokens"], ["#/settings", "#/settings/general"], ["#/build", "#/dashboards/new"]] as const) {
       const { page, context } = await open("#/sources");
       await page.evaluate((h: string) => (location.hash = h), from);
-      if (to) await page.waitForFunction((h: string) => location.hash === h, to);
-      else await page.waitForFunction(() => /^#\/dashboards\/[0-9a-f-]{36}$/.test(location.hash));
+      await page.waitForFunction((h: string) => location.hash === h, to);
       await page.goBack();
       await page.waitForFunction(() => location.hash === "#/sources", undefined, { timeout: 5000 }).catch(() => undefined);
       expect(new URL(page.url()).hash, from).toBe("#/sources");
       await context.close();
     }
+  });
+
+  it("the first request of a draft replaces its address: Back leaves for the page before the draft", async () => {
+    s.script([json({ outcome: "message", text: "Noted." })]);
+    const { page, context } = await open("#/sources");
+    await page.evaluate(() => (location.hash = "#/build"));
+    await page.waitForFunction(() => location.hash === "#/dashboards/new");
+    await box(page).waitFor();
+    await settle(page);
+    await send(page, "hello");
+    await page.waitForFunction(() => /^#\/dashboards\/[0-9a-f-]{36}$/.test(location.hash));
+    await page.goBack();
+    await page.waitForFunction(() => location.hash === "#/sources", undefined, { timeout: 5000 }).catch(() => undefined);
+    expect(new URL(page.url()).hash).toBe("#/sources");
+    await context.close();
   });
 
   it("a dashboard card: the ⋯ button is a sibling of the link and shows on focus", async () => {
