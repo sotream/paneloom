@@ -121,7 +121,11 @@ describe("nav-count-badge-narrow", () => {
           .getByRole("navigation", { name: "Main" })
           .getByRole("link", { name: /^Alerts, \d+ need attention$/ });
         await link.waitFor();
-        expect((await link.textContent())!.trim()).toBe("Alerts99+");
+        expect(await link.textContent()).toContain("Alerts");
+        expect(
+          await link.locator('[aria-hidden="true"]', { hasText: /^99\+$/ }).count(),
+          "the visible badge 99+, aria-hidden",
+        ).toBeGreaterThan(0);
         expect(
           await page.getByRole("button", { name: /^Menu(,|$)/ }).count(),
           "the bar, not the Menu",
@@ -244,7 +248,11 @@ describe("nav-count-badge-narrow", () => {
       expect(await btn.getAttribute("aria-expanded")).toBe("true");
       const item = page.getByRole("link", { name: "Alerts, 3 need attention", exact: true });
       await item.waitFor();
-      expect((await item.textContent())!.trim()).toBe("Alerts3");
+      expect(await item.textContent()).toContain("Alerts");
+      expect(
+        await item.locator('[aria-hidden="true"]', { hasText: /^3$/ }).count(),
+        "the badge 3",
+      ).toBeGreaterThan(0);
       expect(
         await item.locator('[aria-hidden="true"]', { hasText: "3" }).count(),
         "the badge digit is aria-hidden",

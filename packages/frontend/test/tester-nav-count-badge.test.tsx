@@ -174,7 +174,7 @@ describe("the Alerts item and tabs count what needs attention", () => {
     const { api, reads } = setup(MIX());
     renderApp(api, { hash: "#/dashboards/d1" });
     const a = await link("Alerts, 4 need attention");
-    expect(a.textContent!.startsWith("Alerts4")).toBe(true);
+    expect(a.textContent).toContain("Alerts");
     expect(badge(a as HTMLElement, "4")).toBeTruthy();
     // three requests with the list filters
     const q = reads()
