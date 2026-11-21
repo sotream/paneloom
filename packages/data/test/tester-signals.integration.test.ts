@@ -52,7 +52,7 @@ const pgTarget = (): Target => {
         INSERT INTO pt_sig.big SELECT g, CASE WHEN g <= 200000 THEN g ELSE 1 END, CASE WHEN g = 5 THEN -5 ELSE g END FROM generate_series(1, ${BIG}) g;
         CREATE UNIQUE INDEX big_ref_partial ON pt_sig.big (ref) WHERE ref > 10;
         CREATE TABLE pt_sig.keys (id integer, a integer NOT NULL, b integer NOT NULL, c integer NOT NULL, d integer NOT NULL, e integer NOT NULL, PRIMARY KEY (id));
-        INSERT INTO pt_sig.keys SELECT g, g, g % 2, g, g, 1 FROM generate_series(1, 10) g;
+        INSERT INTO pt_sig.keys SELECT g, g, g % 2, g, g, g FROM generate_series(1, 10) g;
         CREATE UNIQUE INDEX keys_a ON pt_sig.keys (a);
         CREATE UNIQUE INDEX keys_bc ON pt_sig.keys (b, c);
         CREATE UNIQUE INDEX keys_partial ON pt_sig.keys (d) WHERE d > 5;
@@ -195,8 +195,8 @@ describe.each(targets)("data checks in introspection (%s)", (_name, make) => {
       expect(anyField(await T.adapter.introspect(conn, opts)), JSON.stringify(opts)).toBe(false);
     }
   });
-  it("signals must be a boolean", async () => {
-    for (const bad of ["yes", 1, null, {}]) await expect(T.adapter.introspect(conn, { signals: bad } as Any)).rejects.toMatchObject({ code: "invalid_config" });
+  it.each([["yes"], [1], [null], [{}]])("signals %j must be a boolean (invalid_config)", async (bad) => {
+    await expect(T.adapter.introspect(conn, { signals: bad } as Any)).rejects.toMatchObject({ code: "invalid_config" });
   });
   it("only counts and booleans: every new field has the right type", () => {
     for (const t of s.tables) {

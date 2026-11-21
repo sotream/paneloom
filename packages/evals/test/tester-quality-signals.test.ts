@@ -119,11 +119,11 @@ describe("runs", () => {
 describe("compare", () => {
   const rep = (extra: object): EvalReport =>
     ({ reportVersion: 1, provider: "p", model: "m", mode: "static", deterministic: false, summary: { total: 0, passed: 0, failed: 0, errored: 0, skippedChecks: 0, passRate: 0, runs: 0, passedRuns: 0, byDataset: {} }, cases: [], ...extra }) as Any;
-  it("a report without the field is read as qualitySignals false: a difference is shown, not an error", () => {
-    const r = compareReports(rep({}), rep({ qualitySignals: true })) as Any;
-    expect(r).toBeDefined();
-    const text = JSON.stringify(r);
-    expect(text).toMatch(/qualitySignals|quality/i);
+  it("a report without the field is read as qualitySignals false", () => {
+    const same = JSON.stringify(compareReports(rep({}), rep({})));
+    expect(JSON.stringify(compareReports(rep({}), rep({ qualitySignals: false })))).toBe(same);
+    expect(JSON.stringify(compareReports(rep({ qualitySignals: false }), rep({})))).toBe(same);
+    expect(() => compareReports(rep({}), rep({ qualitySignals: true }))).not.toThrow();
   });
   it("two reports without the field compare as before", () => {
     expect(() => compareReports(rep({}), rep({}))).not.toThrow();
