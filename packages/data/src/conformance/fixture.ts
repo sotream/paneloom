@@ -15,6 +15,9 @@ const events: unknown[][] = [
   [12, "signup", 12, "2026-04-01T00:00:00Z", true, null],
 ];
 
+// the tickets: `ticket_no` repeats one value (9 distinct in 10), for the data checks
+const tickets: unknown[][] = [[1, "T1"], [2, "T2"], [3, "T3"], [4, "T4"], [5, "T5"], [6, "T6"], [7, "T7"], [8, "T8"], [9, "T9"], [10, "T9"]];
+
 // the join tables: `orders` hold a key to `customers` (one NULL, one with no parent row: id 99) and two keys to `addresses`
 const customers: unknown[][] = [[1, "Ann", "EU"], [2, "Bob", "US"], [3, "Cy", "EU"]];
 const addresses: unknown[][] = [[1, "Berlin"], [2, "Austin"], [3, "Paris"]];
@@ -45,6 +48,7 @@ export const conformanceFixture = deepFreeze({
       columns: [col("id", "number"), col("email", "text")],
       rows: [[1, "a@example.com"], [2, "b@example.com"]],
     },
+    { name: "tickets", columns: [col("id", "number"), col("ticket_no", "text")], rows: tickets },
     { name: "customers", columns: [col("id", "number"), col("name", "text"), col("region", "text")], rows: customers },
     { name: "addresses", columns: [col("id", "number"), col("city", "text")], rows: addresses },
     { name: "orders", columns: [col("id", "number"), col("customer_id", "number", true), col("billing_id", "number"), col("shipping_id", "number"), col("amount", "number")], rows: orders },

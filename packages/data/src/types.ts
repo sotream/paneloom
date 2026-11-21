@@ -23,17 +23,33 @@ export type SchemaColumn = {
   /** An enum column: its labels in declaration order (`pg_enum.enumsortorder`), at most 200. Never sent to the model. */
   enumValues?: string[];
   redacted?: true;
+  /** The values of the column are all different (a unique key from the catalog, or `d = nn` over a table of at most 100 000 rows). Present only with `signals: true`; only a count is read, never a value. */
+  unique?: true;
+  /** How many non-null values repeat an earlier one (`nn − d`), for an id-like column that is nearly unique (`d ≥ 0.9 × nn`) in a table of at most 100 000 rows. Present only with `signals: true`; only a count is read, never a value. */
+  duplicates?: number;
+  /** A value below 0 was found among the first 100 000 rows of a number column. Absent, never `false`. Present only with `signals: true`; only a boolean is read, never a value. */
+  hasNegative?: true;
+  /** A value equal to 0 was found among the first 100 000 rows of a number column. Absent, never `false`. Present only with `signals: true`; only a boolean is read, never a value. */
+  hasZero?: true;
 };
 export type SchemaTable = {
   name: string;
   kind: "table" | "view" | "materialized_view";
   columns: SchemaColumn[];
+  /** The row count over at most the first 100 001 rows, capped at 100 000; exact unless `rowsMore`. Never a planner estimate. Present only with `signals: true` and never for a view; only a count is read. */
+  rows?: number;
+  /** The table has more than 100 000 rows (`rows` is then 100000). */
+  rowsMore?: true;
 };
 /** A foreign key: `from` holds the key, `to` is the referenced table; `columns` pairs the key columns in constraint order. Read from the database, never from a spec. */
 export type SchemaRelation = { name: string; from: string; to: string; columns: { from: string; to: string }[]; childIndexed: boolean };
 export type Schema = { namespace: string; tables: SchemaTable[]; truncated: boolean; relations?: SchemaRelation[] };
 
-export type IntrospectOptions = { samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[]; redactDefaults?: boolean; relations?: boolean };
+export type IntrospectOptions = {
+  samples?: number; values?: boolean; distinct?: boolean; redactColumns?: string[]; redactDefaults?: boolean; relations?: boolean;
+  /** Read row counts, id uniqueness and negative or zero flags (counts and booleans only). Default `false`. */
+  signals?: boolean;
+};
 
 /** `enumOrder`: a dimension on an enum column carries its labels in declaration order, the natural order of its values. */
 export type ResultColumn = { alias: string; kind: "dimension" | "measure"; type: LogicalType; enumOrder?: string[] };
