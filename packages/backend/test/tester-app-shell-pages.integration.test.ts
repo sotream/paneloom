@@ -397,17 +397,22 @@ describe("the app-shell pages in the browser", () => {
       await ed.context.close();
     });
 
-    it("Create dashboard on <name>: for an editor, remembers the source and creates the empty dashboard on it; a viewer has none", async () => {
+    it("Create dashboard on <name>: for an editor, opens a draft with that source chosen, sends nothing and leaves the remembered source alone; a viewer has none", async () => {
       const vw = await open("#/sources", { role: "viewer" });
       await cardOf(vw.page, "View data of CRM").waitFor();
       expect(await vw.page.getByRole("button", { name: /^Create dashboard on / }).or(vw.page.getByRole("link", { name: /^Create dashboard on / })).count()).toBe(0);
       await vw.context.close();
       const ed = await open("#/sources", { role: "editor" });
+      const remembered = () => ed.page.evaluate(() => localStorage.getItem("paneloom.chat.source"));
+      const before = await remembered();
       const btn = ed.page.getByRole("button", { name: "Create dashboard on CRM" }).or(ed.page.getByRole("link", { name: "Create dashboard on CRM" })).first();
       await btn.click();
-      await ed.page.waitForURL(/#\/dashboards\/[0-9a-f-]{36}$/, { timeout: 15_000 });
-      const post = ed.requests.find((r) => r.method === "POST" && r.url.endsWith("/api/v1/dashboards"));
-      expect(post?.body.sourceId).toBe(crmId);
+      await ed.page.waitForURL(/#\/dashboards\/new$/, { timeout: 15_000 });
+      await ed.page.getByRole("complementary", { name: "Ask AI" }).waitFor();
+      await ed.page.waitForTimeout(800);
+      expect(ed.requests.filter((r) => r.method === "POST" && r.url.endsWith("/api/v1/dashboards"))).toHaveLength(0);
+      expect(await ed.page.getByRole("complementary", { name: "Ask AI" }).innerText()).toContain("CRM");
+      expect(await remembered()).toBe(before);
       await ed.context.close();
     });
 

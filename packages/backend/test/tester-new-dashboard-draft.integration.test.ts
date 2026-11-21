@@ -93,7 +93,7 @@ const stores = (reqs: Req[]) => reqs.filter((r) => r.method === "POST" && /\/api
 const puts = (reqs: Req[]) => reqs.filter((r) => r.method === "PUT");
 const chatPosts = (reqs: Req[]) => reqs.filter((r) => r.method === "POST" && r.url.endsWith("/chat"));
 const settle = (page: Any, ms = 500) => page.waitForTimeout(ms);
-const topNew = (page: Any) => page.getByRole("navigation").first().getByRole("link", { name: "New dashboard" }).or(page.getByRole("navigation").first().getByRole("button", { name: "New dashboard" })).first();
+const topNew = (page: Any) => page.getByRole("button", { name: "New dashboard" }).or(page.getByRole("link", { name: "New dashboard" })).first();
 const navLink = (page: Any, name: string) => page.getByRole("navigation").first().getByRole("link", { name, exact: true });
 const dashboards = async (): Promise<Any[]> => {
   const b = (await svc().api("GET", "/api/v1/dashboards")).body;
@@ -451,7 +451,11 @@ describe("the source of a draft (several sources)", () => {
     await page.keyboard.press("Enter");
     expect(await box(page).inputValue()).toBe("carried message");
     expect(await disabledSend(page).count()).toBe(1);
-    const tip = (await disabledSend(page).getAttribute("title")) ?? (await disabledSend(page).getAttribute("aria-label")) ?? "";
+    await disabledSend(page).focus();
+    const tooltip = page.getByRole("tooltip").first();
+    await tooltip.waitFor();
+    const tip = ((await tooltip.textContent()) ?? "").trim();
+    expect(tip).not.toBe("");
     expect(tip).not.toMatch(/^(Send|Type a request)$/);
     await disabledSend(page).click({ force: true }).catch(() => undefined);
     await settle(page, 800);
@@ -579,17 +583,17 @@ describe("a draft with no source", () => {
     await dlg.getByRole("button", { name: "Upload", exact: true }).click();
     await page.waitForFunction(() => !document.querySelector("[role=dialog]"));
     await settle(page, 800);
-    expect((await sources()).map((x: Any) => x.name)).toContain("orders");
+    expect((await sources()).map((x: Any) => String(x.name).toLowerCase())).toContain("orders");
     expect(page.url()).toMatch(/#\/dashboards\/new$/);
-    expect(await chosen(page)).toBe("orders");
-    expect(((await panel(page).innerText()) ?? "")).toContain("orders");
+    expect((await chosen(page)).toLowerCase()).toBe("orders");
+    expect(((await panel(page).innerText()) ?? "").toLowerCase()).toContain("orders");
     expect(await boxDisabled(page)).toBe(false);
     expect(stores(requests)).toEqual([]);
     await navLink(page, "Dashboards").click();
     await page.waitForURL(/#\/dashboards$/);
     await settle(page, 600);
     expect(await dashboards()).toHaveLength(0);
-    expect((await sources()).map((x: Any) => x.name)).toContain("orders");
+    expect((await sources()).map((x: Any) => String(x.name).toLowerCase())).toContain("orders");
     await context.close();
   });
 });

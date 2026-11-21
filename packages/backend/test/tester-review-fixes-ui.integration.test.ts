@@ -417,10 +417,29 @@ describe("review fixes in the browser", () => {
   });
 
   describe("review-fixes-2", () => {
-    it("New dashboard is created once on a double click", async () => {
+    // two sources here, so a draft opened from the top bar has none chosen: this picks one in the panel's picker
+    const pickSource = async (page: Any, name: string) => {
+      const el = panel(page).getByRole("combobox").first();
+      if (await el.evaluate((e: HTMLElement) => e instanceof HTMLSelectElement)) await el.selectOption({ label: name });
+      else {
+        await el.click();
+        await page.getByRole("option", { name, exact: true }).or(page.getByRole("menuitem", { name, exact: true })).or(page.getByRole("radio", { name, exact: true })).first().click();
+      }
+    };
+
+    it("New dashboard opens one draft on a double click and stores nothing; the first send stores exactly one dashboard", async () => {
+      s.script([json({ outcome: "message", text: "ok" })]);
       const { page, context, requests } = await open("#/dashboards");
       const btn = page.getByRole("link", { name: "New dashboard" }).or(page.getByRole("button", { name: "New dashboard" })).first();
       await btn.dblclick();
+      await page.waitForURL(/#\/dashboards\/new$/);
+      await settle(page, 800);
+      expect(requests.filter((r) => r.method === "POST" && r.url.endsWith("/api/v1/dashboards"))).toHaveLength(0);
+      await pickSource(page, "CRM");
+      const box = panel(page).getByRole("textbox", { name: "Message to Ask AI" });
+      await box.fill("first");
+      await box.press("Enter");
+      await box.press("Enter");
       await page.waitForURL(/#\/dashboards\/[0-9a-f-]{36}$/);
       await settle(page, 800);
       expect(requests.filter((r) => r.method === "POST" && r.url.endsWith("/api/v1/dashboards"))).toHaveLength(1);
@@ -430,6 +449,7 @@ describe("review fixes in the browser", () => {
     it("the suggestions come from numeric columns and count no rows when the table has a measure", async () => {
       const { page, context } = await open("#/dashboards");
       await page.getByRole("link", { name: "New dashboard" }).or(page.getByRole("button", { name: "New dashboard" })).first().click();
+      await pickSource(page, "CRM");
       const sug = panel(page).getByRole("group", { name: "Suggestions" }).getByRole("button");
       await sug.first().waitFor();
       const texts = await sug.allTextContents();
