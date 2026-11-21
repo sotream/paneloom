@@ -64,5 +64,5 @@ Implementation starts only after the owner approves this change and the lead say
 ## 8. Pull request and after
 
 - [ ] 8.1 One commit per group is fine; the pull request title is `feat: node-26 (runtime and toolchain on Node 26 LTS)`. The description lists the versions and digests used, the `.trivyignore` outcome and the deprecation report of 5.3. No AI attribution.
-- [ ] 8.2 After the PR merges, the orchestrator edits `docs/spec.md` (open-items line, about line 147, "the runtime stays on Node 24" removed and the decision recorded) in the same or a following change, and archives `node-26`.
+- [x] 8.2 After the PR merges, the orchestrator edits `docs/spec.md` (open-items line, about line 147, "the runtime stays on Node 24" removed and the decision recorded) in the same or a following change, and archives `node-26`.
 - [ ] 8.3 Worktree cleanup: remove the worktree and the branch once merged.
