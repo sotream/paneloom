@@ -19,8 +19,8 @@
   transition: background-color var(--motion-duration-hover) var(--motion-ease-standard), border-color var(--motion-duration-hover) var(--motion-ease-standard),
     color var(--motion-duration-hover) var(--motion-ease-standard), box-shadow var(--motion-duration-fast) var(--motion-ease-standard);
 }
-/* The tab indicator is the selected state, not hover. */
-.pl-tabs__tab::after { transition: background-color var(--motion-duration-fast) var(--motion-ease-standard); }
+/* The tab indicator slides to the selected tab: position and width together over base. Not before the first paint (data-ready, set by Tabs.tsx). */
+.pl-tabs__indicator[data-ready="true"] { transition: transform var(--motion-duration-base) var(--motion-ease-standard), width var(--motion-duration-base) var(--motion-ease-standard); }
 
 /* The pressed state of Button and IconButton (controls.css): its transform goes over the fast token. Only without a reduced-motion preference: under it there is no transform. */
 @media (prefers-reduced-motion: no-preference) {
@@ -65,6 +65,9 @@
 .pl-shell__wash[data-phase="out"] { animation: pl-out-fade var(--motion-duration-slow) var(--motion-ease-standard) forwards; }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The tab indicator jumps to its tab; it is re-keyed per tab, so it mounts there and its colour fades in over fast. */
+  .pl-tabs__indicator[data-ready="true"] { transition: background-color var(--motion-duration-fast) var(--motion-ease-standard); }
+  @starting-style { .pl-tabs__indicator[data-ready="true"] { background-color: transparent; } }
   .pl-bar-row--moving { transition: none; }
   .pl-appear { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
   .pl-appear--fade { animation: pl-in-fade var(--motion-duration-fast) var(--motion-ease-standard) backwards; }
