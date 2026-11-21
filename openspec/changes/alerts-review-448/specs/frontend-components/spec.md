@@ -24,6 +24,11 @@ With `n` categories, `limit` the widget's `top` (no limit when unset) and `heigh
 - **WHEN** its query returns 8 categories
 - **THEN** 8 rows are shown and there is no note
 
+#### Scenario: Summable
+
+- **WHEN** a summable widget has more categories than the rows that fit its body
+- **THEN** the last row is "Other · M categories" with the rest summed, the kept categories are the rows that fit less one (at most `top`), and the note says "Top <kept> of <n> categories; the rest summed as Other" with the action "Show all"
+
 #### Scenario: Not summable
 
 - **GIVEN** the same widget, not summable
@@ -52,3 +57,8 @@ With `n` categories, `limit` the widget's `top` (no limit when unset) and `heigh
 
 - **WHEN** a summable widget with 16 categories and `top` unset renders before its body is measured
 - **THEN** 7 rows and one "Other · 9 categories" row are shown with the note "Top 7 of 16 categories; the rest summed as Other"
+
+#### Scenario: Show all
+
+- **WHEN** the user chooses "Show all"
+- **THEN** the widget switches to the table of every fetched row ("Show all switches a bar chart to a table")

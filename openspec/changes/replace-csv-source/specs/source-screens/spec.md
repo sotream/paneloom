@@ -9,10 +9,20 @@
 - **WHEN** the user picks `sales.csv` and presses "Upload"
 - **THEN** the call is `POST /api/v1/sources/csv?key=sales&name=sales` with `content-type: text/csv` and `x-paneloom-filename: sales.csv`, the form closes, and the list shows "2 rows, 3 columns" for it
 
+#### Scenario: No key field
+
+- **WHEN** the user picks `Shop orders.csv`
+- **THEN** Name is `Shop orders`, the hint under it ends with "Key: shop_orders", and there is no textbox named "Key"
+
 #### Scenario: A tab separated file
 
 - **WHEN** the user picks `sales.tsv` and presses "Upload"
 - **THEN** the call is `POST /api/v1/sources/csv?key=sales&name=sales` with `content-type: text/csv` and `x-paneloom-filename: sales.tsv`, and the hint under the zone reads "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."
+
+#### Scenario: A name from a file name
+
+- **WHEN** the user picks `ariel_product_metrics.csv`
+- **THEN** Name is "Ariel product metrics" and the hint under it ends with "Key: ariel_product_metrics"
 
 #### Scenario: No file
 
