@@ -61,7 +61,7 @@ Point `DATABASE_URL` of the running service at the new database only after these
 
 `scripts/restore-test.sh` proves the procedure on a throwaway PostgreSQL (digest-pinned, its own container names, removed in every case). It migrates a store, writes a source with a credential, a dashboard with two versions and an audit entry through the service, dumps the database, restores the dump into a new empty database, serves it with the same `SECRET_KEY` and checks that `/readyz` answers 200, that the dashboard and its versions read back equal, that the source lists and its credential decrypts, and that the audit entry is listed. It then serves the same store with another `SECRET_KEY` and checks that the credential is refused with an error and that no key, credential or token is in the answer or the log. It exits non-zero on any failed check. `scripts/test-restore-test.sh` shows that it fails on a missing, empty, truncated or invalid dump and leaves no container behind. The CI job `restore` runs both. For the sandbox it checks nothing: the roles are the operator's to create.
 
-Run it yourself with `pnpm build && bash scripts/restore-test.sh` (Docker, Node 24, `jq` and `curl` needed). It does not replace one drill on your real backup tooling and platform, with the time it took written down: that is a gate of [go-live.md](go-live.md).
+Run it yourself with `pnpm build && bash scripts/restore-test.sh` (Docker, Node 26, `jq` and `curl` needed). It does not replace one drill on your real backup tooling and platform, with the time it took written down: that is a gate of [go-live.md](go-live.md).
 
 ## Replicas
 

@@ -142,9 +142,9 @@ Where to start next session:
 6. Waiting for the designer: her `menu-button-icons` code pull request (`review-fixes-3` 4.1, then the "MySQL or MariaDB" menu item 4.2 and 4.3) and her Version history pull request (8.1), the Tabs row of `tabs-row-indicator` (spec #412, not built), the sharing screens (`per-resource-access` 3.3 to 3.5) and her answers on the app shell (`app-shell` 9.3). Also open: the hand check of `replace-csv-source` 4.3 (keyboard and VoiceOver) and `release-images` 5.6 (only at the first release).
 7. The roadmap after that: BigQuery and Snowflake, and share links. Features are written by the implementers; a separate black-box tester agent writes the tests from the specs (a found bug is an `it.fails("BUG: ...")` test).
 
-Decisions taken during the build: image size limit is 250 MB uncompressed (distroless arm64 base is about 211 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (seven workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
+Decisions taken during the build: image size limit is 350 MB of `docker image inspect` size (raised from 250 MB by the owner on 2026-11-21 for the Node 26 base on Debian 13; the exported filesystem is about 215 MB); `min` and `max` accept number, date and timestamp; new packages `@paneloom/data`, `@paneloom/model` (seven workspace packages); integration tests run through a wrapper that owns and removes its container; CI jobs `check`, `integration`, `audit`, `image`, `manifests`, `data`, `evals`.
 
-Still open for the owner: repository visibility, domains, the runtime stays on Node 24.
+Still open for the owner: repository visibility, domains. The runtime moved to Node 26 LTS (owner, 2026-11-20).
 
 ## 10. Open decisions
 

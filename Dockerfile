@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM node:24-bookworm-slim@sha256:01d566e8d94d8c619591d78652babfccd3c6992a3dffa9ed5ab39e11cf6c70e9 AS deps
+FROM node:26-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS deps
 ENV PNPM_HOME=/pnpm-store-home
 ENV PATH="${PNPM_HOME}:${PATH}"
 RUN --mount=type=cache,target=/root/.npm npm install --global pnpm@12.15.0
@@ -26,9 +26,12 @@ RUN pnpm --filter "@paneloom/backend..." build \
  && pnpm --filter @paneloom/frontend build \
  && pnpm --filter @paneloom/backend deploy --prod /out \
  && cp -r packages/frontend/dist /out/public \
+ && find /out/node_modules /out/dist /out/public \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -iname '*.md' \) -type f -delete \
+ && rm -rf /out/node_modules/.pnpm/@anthropic-ai+sdk@*/node_modules/@anthropic-ai/sdk/src \
+ && rm -rf /out/node_modules/.pnpm/@types+* && find /out/node_modules -type d -name '@types' -prune -exec rm -rf {} + \
  && chmod -R a+rX /out
 
-FROM gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a753667a74fcc96266e137e8125006b87b0c32d0a AS runtime
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1d736cf8b5716c07a245301f92717143215d248fd55771ee1936ef4b3302e531 AS runtime
 ARG VERSION=0.0.0-dev
 ARG REVISION=unknown
 ARG CREATED=1970-01-01T00:00:00Z
@@ -39,7 +42,7 @@ LABEL org.opencontainers.image.title="Paneloom" \
       org.opencontainers.image.revision="${REVISION}" \
       org.opencontainers.image.created="${CREATED}" \
       org.opencontainers.image.licenses="NOASSERTION" \
-      org.opencontainers.image.base.name="gcr.io/distroless/nodejs24-debian12:nonroot@sha256:14d42e2511532589a7c7e01a753667a74fcc96266e137e8125006b87b0c32d0a"
+      org.opencontainers.image.base.name="gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1d736cf8b5716c07a245301f92717143215d248fd55771ee1936ef4b3302e531"
 WORKDIR /app
 COPY --from=build /out/ /app/
 USER 65532:65532

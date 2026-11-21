@@ -53,7 +53,7 @@ pass "labels"
 
 # size
 size="$(docker image inspect "$image" --format '{{.Size}}')"
-{ [ "$size" -gt 0 ] && [ "$size" -le 250000000 ]; } || fail "image size $size bytes is over 250000000"
+{ [ "$size" -gt 0 ] && [ "$size" -le 350000000 ]; } || fail "image size $size bytes is over 350000000"
 pass "size $size bytes"
 
 # no shell: nothing can be started as /bin/sh
