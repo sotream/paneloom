@@ -6,7 +6,7 @@ export { createOllamaProvider, type OllamaProvider, type OllamaProviderConfig, t
 export { loadModelConfig, formatConfigErrors, modelNameOf, type ModelConfig, type OllamaConfig, type OpenAiCompatConfig, type AnthropicConfig, type ConfigIssue } from "./config.js";
 export { createAnthropicProvider, ANTHROPIC_TARGET, type AnthropicProviderConfig, type AnthropicEffort } from "./anthropic.js";
 export { createOpenAiCompatProvider, isPlainHttpToRemote, type OpenAiCompatProviderConfig } from "./openai-compat.js";
-export { buildPrompt, promptVersions, joinPromptVersions, promptLimits, type BuildPromptInput, type BuiltPrompt, type HistoryTurn } from "./prompt.js";
+export { buildPrompt, promptVersions, joinPromptVersions, signalPromptVersions, signalJoinPromptVersions, promptLimits, type BuildPromptInput, type BuiltPrompt, type HistoryTurn } from "./prompt.js";
 export { describeCatalog } from "./catalog-description.js";
 export { parseModelOutput, type ParseResult } from "./parse.js";
 export { generateDashboard, type GenerateInput } from "./generate.js";
