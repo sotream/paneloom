@@ -115,21 +115,108 @@ describe("the dashboard page header", () => {
     expect(written).toMatch(/#\/dashboards\/d1$/);
   });
 
-  it("Version history lists the versions, newest first", async () => {
-    const api = setup();
-    api.on("GET", "/api/v1/dashboards/d1/versions", { body: { versions: [{ version: 3, reason: "save", createdAt: "2026-10-02T10:00:00.000Z", widgetId: null, change: null }, { version: 1, reason: "generate", createdAt: "2026-10-01T10:00:00.000Z", widgetId: null, change: null, request: "Leads per month" }] } });
-    const { user } = renderApp(api, { hash: "#/dashboards/d1" });
+  const ENTRY = (version: number, reason: string, createdAt: string, extra: object = {}) => ({ version, reason, createdAt, widgetId: null, change: null, ...extra });
+  /** A list in the designer's order: two versions today, one yesterday, one this year, one last year. */
+  const MANY = [
+    ENTRY(7, "save", "2026-10-03T08:00:00.000Z"),
+    ENTRY(6, "edit", "2026-10-03T06:00:00.000Z", { request: "Sort by revenue" }),
+    ENTRY(5, "revert", "2026-10-02T10:00:00.000Z"),
+    ENTRY(4, "save", "2026-09-30T10:00:00.000Z", { widgetId: D.widgets[0]!.id, change: { widgetId: D.widgets[0]!.id, action: "undo", field: "title" } }),
+    ENTRY(1, "create", "2025-11-15T10:00:00.000Z"),
+  ];
+  const openHistory = async (api: ReturnType<typeof setup>, versions: object[], access?: { level: string }) => {
+    if (access) api.on("GET", "/api/v1/dashboards/d1", { body: { ...REC, access } });
+    api.on("GET", "/api/v1/dashboards/d1/versions", { body: { versions } });
+    const { user } = renderApp(api, { hash: "#/dashboards/d1", now: () => NOW });
     await open(user);
     await user.click(screen.getByRole("menuitem", { name: "Version history" }));
-    const d = await screen.findByRole("dialog", { name: "Version history" });
-    expect(within(d).getAllByRole("listitem").map((l) => l.firstChild?.textContent)).toEqual(["Version 3: Saved", 'Version 1: Created from "Leads per month"']);
-    // it asks nothing: no footer, one button named Close (in the header) that has the focus; the scrim closes it
+    return { user, d: await screen.findByRole("dialog", { name: "Version history" }) };
+  };
+  const rowsOf = (d: HTMLElement) => [...d.querySelectorAll(".pl-version-row")].map((r) => [r.querySelector(".pl-version-row__text")?.textContent, r.querySelector(".pl-version-row__end")?.textContent]);
+
+  it("state A: one version is the current row, with no Restore and no footer, and focus on Close", async () => {
+    const { d } = await openHistory(setup(), [ENTRY(1, "create", "2026-10-03T08:00:00.000Z")]);
+    expect(within(d).getByRole("heading", { level: 3 }).textContent).toBe("Today");
+    expect(rowsOf(d)).toEqual([["Created", "Current"]]);
+    expect(within(d).queryByRole("button", { name: "Restore" })).toBeNull();
     expect(within(d).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Close"]);
     expect(d.querySelector(".pl-dialog__footer")).toBeNull();
     expect(document.activeElement).toBe(within(d).getByRole("button", { name: "Close" }));
+  });
+
+  it("state B: groups by day newest first, the first row is current, the others have Restore; the scrim closes it", async () => {
+    const { user, d } = await openHistory(setup(), MANY);
+    expect(within(d).getAllByRole("heading", { level: 3 }).map((h) => h.textContent)).toEqual(["Today", "Yesterday", "Sep 30", "Nov 15, 2025"]);
+    expect(rowsOf(d)).toEqual([
+      ["Saved", "Current"],
+      ['Refined: "Sort by revenue"', "Restore"],
+      ["Restored an earlier version", "Restore"],
+      ['Undid "Title"', "Restore"],
+      ["Created", "Restore"],
+    ]);
+    expect([...d.querySelectorAll(".pl-version-row__meta")].map((m) => m.textContent)).toEqual([expect.stringMatching(/^\d\d:\d\d$/), expect.stringMatching(/^AI · \d\d:\d\d$/), expect.stringMatching(/^\d\d:\d\d$/), expect.stringMatching(/^\d\d:\d\d$/), expect.stringMatching(/^\d\d:\d\d$/)]);
     const scrim = d.parentElement as HTMLElement;
     await user.pointer([{ keys: "[MouseLeft>]", target: scrim }, { keys: "[/MouseLeft]", target: scrim }]);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("state C: Restore sends the revert at once (no confirmation); that button reads Restoring… and the others are disabled; Escape closes", async () => {
+    const api = setup();
+    let release!: () => void;
+    api.on("POST", "/api/v1/dashboards/d1/revert", () => new Promise((r) => { release = () => r({ body: { ...REC, version: 8 } }); }));
+    const { user, d } = await openHistory(api, MANY);
+    await user.click(within(d).getAllByRole("button", { name: "Restore" })[1]!);
+    expect((await api.waitForCalls("POST", "/api/v1/dashboards/d1/revert", 1))[0]?.body).toEqual({ toVersion: 5 });
+    const buttons = within(d).getAllByRole("button").filter((b) => b.closest(".pl-version-row")) as HTMLButtonElement[];
+    expect(buttons.map((b) => [b.textContent, b.disabled])).toEqual([["Restore", true], ["Restoring…", true], ["Restore", true], ["Restore", true]]);
+    expect(screen.getByRole("dialog", { name: "Version history" })).toBeTruthy();
+    release();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("a restore that works shows the new current row at the top and enables the buttons", async () => {
+    const api = setup();
+    api.on("POST", "/api/v1/dashboards/d1/revert", { body: { ...REC, version: 8 } });
+    const { user, d } = await openHistory(api, MANY);
+    api.on("GET", "/api/v1/dashboards/d1/versions", { body: { versions: [ENTRY(8, "revert", "2026-10-03T10:00:00.000Z"), ...MANY.map((e) => e)] } });
+    await user.click(within(d).getAllByRole("button", { name: "Restore" })[0]!);
+    await waitFor(() => expect(rowsOf(d)[0]).toEqual(["Restored an earlier version", "Current"]));
+    expect(within(d).queryByText("Couldn’t restore this version")).toBeNull();
+    expect((within(d).getAllByRole("button", { name: "Restore" }) as HTMLButtonElement[]).every((b) => !b.disabled)).toBe(true);
+  });
+
+  it("state D: a failed restore puts the error Notice first in the body, keeps the list usable, and the next restore removes it", async () => {
+    const api = setup();
+    api.on("POST", "/api/v1/dashboards/d1/revert", { status: 500, body: { error: "x" } });
+    const { user, d } = await openHistory(api, MANY);
+    await user.click(within(d).getAllByRole("button", { name: "Restore" })[0]!);
+    const body = d.querySelector(".pl-dialog__body")!;
+    await waitFor(() => expect(body.firstElementChild?.textContent).toContain("Couldn’t restore this version"));
+    expect(body.firstElementChild?.textContent).toContain("The dashboard wasn’t changed. Check your connection and try again.");
+    expect((within(d).getAllByRole("button", { name: "Restore" }) as HTMLButtonElement[]).every((b) => !b.disabled)).toBe(true);
+    api.on("POST", "/api/v1/dashboards/d1/revert", () => new Promise(() => {}));
+    await user.click(within(d).getAllByRole("button", { name: "Restore" })[0]!);
+    await waitFor(() => expect(within(d).queryByText("Couldn’t restore this version")).toBeNull());
+  });
+
+  it("a holder below edit sees no Restore; Current stays and every row keeps its right area", async () => {
+    const { d } = await openHistory(setup("viewer"), MANY, { level: "view" });
+    expect(within(d).queryByRole("button", { name: "Restore" })).toBeNull();
+    expect(rowsOf(d).map((r) => r[1])).toEqual(["Current", "", "", "", ""]);
+    expect(d.querySelectorAll(".pl-version-row__end")).toHaveLength(5);
+  });
+
+  it("a holder of edit has Restore", async () => {
+    const { d } = await openHistory(setup(), MANY, { level: "edit" });
+    expect(within(d).getAllByRole("button", { name: "Restore" })).toHaveLength(4);
+  });
+
+  it("a phone: a dialog of type list with one-line rows (the 375 px box is measured by the layout check)", async () => {
+    window.innerWidth = 375;
+    const { d } = await openHistory(setup(), MANY);
+    expect(d.getAttribute("data-type")).toBe("list");
+    expect(d.querySelectorAll(".pl-version-row__text")).toHaveLength(5);
   });
 
   it("Delete dashboard asks, deletes and goes to the list", async () => {

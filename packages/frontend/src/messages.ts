@@ -217,6 +217,20 @@ export function relativeTime(thenMs: number, nowMs: number): string {
   const date = `${MONTHS[then.getMonth()]} ${then.getDate()}`;
   return then.getFullYear() === now.getFullYear() ? date : `${date}, ${then.getFullYear()}`;
 }
+/** The day of a version in the viewer's time zone: "Today", "Yesterday", "Nov 15", "Nov 15, 2025" (the year when it is not this one). */
+export function dayLabel(thenMs: number, nowMs: number): string {
+  const then = new Date(thenMs);
+  const now = new Date(nowMs);
+  const days = Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(then.getFullYear(), then.getMonth(), then.getDate())) / 86_400_000);
+  if (days <= 0) return "Today";
+  if (days === 1) return "Yesterday";
+  const date = `${MONTHS[then.getMonth()]} ${then.getDate()}`;
+  return then.getFullYear() === now.getFullYear() ? date : `${date}, ${then.getFullYear()}`;
+}
+/** "14:02": 24 hours, the viewer's time zone. */
+export const clock = (ms: number): string => new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+export const RESTORE_FAILED_TITLE = "Couldn’t restore this version";
+export const RESTORE_FAILED = "The dashboard wasn’t changed. Check your connection and try again.";
 export const CHANGE_BUTTON = "Change";
 
 // ---- the Query tab's Choices

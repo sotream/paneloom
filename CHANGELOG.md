@@ -7,6 +7,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Version history list (`version-history-list`, #519)
 
 - **Added:** `Dialog` type `list` (480 px, `role="dialog"`, no footer, focus on Close, Escape and the scrim close it, `DialogBody` at most 372 px high) and `VersionRow` / `VersionGroup` (a row 44 px high with the text, the meta and a fixed 84 px area holding "Current", "Restore" or nothing); stories for both in the light and the dark theme.
+- **Changed:** Version history is a `list` dialog with day groups and `VersionRow`s. "Restore" on an older version sends the revert at once (no confirmation), shows "Restoring…", and on failure shows the error `Notice` "Couldn’t restore this version". A holder below `edit` sees no Restore. Rows show the time only and a revert reads "Restored an earlier version" until `version-history-data` lands.
 
 ### Dashboard card tilt (`dashboard-card-tilt`)
 
