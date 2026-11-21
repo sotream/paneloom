@@ -7,7 +7,7 @@ import { percent, toJson, toMarkdown } from "./report.js";
 import { runEvals, type RunOptions } from "./runner.js";
 import { scriptedProviderForCase } from "./scripted.js";
 
-const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--execute] [--no-category-values] [--debug-raw]";
+const RUN_USAGE = "usage: paneloom-eval run [--provider scripted|ollama|openai-compatible|anthropic] [--repeat <1-20>] [--out <dir>] [--case <id>]... [--execute] [--no-category-values] [--no-quality-signals] [--debug-raw]";
 const COMPARE_USAGE = "       paneloom-eval compare <before-dir> <after-dir> [--out <dir>] [--min-repeat <n>] [--require-gain] [--current] [--rerun <dir>] [--across-models]";
 const USAGE = `${RUN_USAGE}\n${COMPARE_USAGE}`;
 /** The file of `--debug-raw` in the `--out` directory; it is in .gitignore and is never part of a record. */
@@ -70,6 +70,7 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
   let execute = false;
   let repeat = 1;
   let categoryValues: boolean | undefined;
+  let qualitySignals: boolean | undefined;
   let debugRaw = false;
   const selected: string[] = [];
   for (let i = 1; i < argv.length; i++) {
@@ -86,6 +87,7 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
     }
     else if (a === "--execute") execute = true;
     else if (a === "--no-category-values") categoryValues = false;
+    else if (a === "--no-quality-signals") qualitySignals = false;
     else if (a === "--debug-raw") debugRaw = true;
     else return usage(`unknown option ${a}`);
   }
@@ -125,7 +127,7 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
     writeFileSync(file, "");
     onRaw = (record) => appendFileSync(file, `${JSON.stringify(record)}\n`);
   }
-  const report = await runEvals({ cases, provider: make, repeat, generate, ...(onRaw ? { onRaw } : {}), ...(categoryValues === false ? { categoryValues } : {}), mode: execute ? "execute" : "static", ...(execute ? { databaseUrl: databaseUrl as string } : {}) });
+  const report = await runEvals({ cases, provider: make, repeat, generate, ...(onRaw ? { onRaw } : {}), ...(categoryValues === false ? { categoryValues } : {}), ...(qualitySignals === false ? { qualitySignals } : {}), mode: execute ? "execute" : "static", ...(execute ? { databaseUrl: databaseUrl as string } : {}) });
   mkdirSync(resolve(out), { recursive: true });
   writeFileSync(resolve(out, "report.json"), toJson(report));
   writeFileSync(resolve(out, "report.md"), toMarkdown(report));

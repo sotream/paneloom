@@ -11,9 +11,9 @@ describe("the runner", () => {
     expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 43, passed: 43 }, infra: { total: 17, passed: 17 }, helpdesk: { total: 14, passed: 14 }, shop: { total: 15, passed: 15 } } });
     expect(r.summary.byCategory).toMatchObject({ kpi: { total: 14, passed: 14 }, injection: { total: 4, passed: 4 }, unanswerable: { total: 7, passed: 7 }, chat: { total: 13, passed: 13 } });
     expect(r).toMatchObject({ repeat: 1 });
-    // the cases of the three older seeds use the old prompts; the shop cases use the join prompts once the model has them
-    expect(r.promptVersions).toEqual(expect.arrayContaining(["chat@4", "generate@6"]));
-    expect((r.promptVersions ?? []).every((id) => ["chat@4", "generate@6", "chat@6", "generate@8"].includes(id))).toBe(true);
+    // every case sends the data checks, so the data-check prompts are used; the shop cases use the join versions of them
+    expect(r.promptVersions).toEqual(["chat@7", "chat@8", "generate@10", "generate@9"]);
+    expect(r.qualitySignals).toBe(true);
     for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
     for (const c of r.cases) {
