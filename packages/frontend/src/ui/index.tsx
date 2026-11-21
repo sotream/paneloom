@@ -9,6 +9,7 @@ import {
   type ComponentPropsWithRef,
   type InputHTMLAttributes,
   type ReactNode,
+  type RefObject,
 } from "react";
 import {
   Button as DsButton,
@@ -49,6 +50,7 @@ export function Screen({
   meta,
   menu,
   titleEditor,
+  titleRef,
   width,
 }: {
   title: string;
@@ -63,9 +65,12 @@ export function Screen({
   menu?: ReactNode;
   /** Takes the place of the heading while the title is being edited. */
   titleEditor?: ReactNode;
+  /** The heading ref, for a page whose heading is its own (a draft's visually hidden `h1` beside the title field): the navigation focus goes to it. */
+  titleRef?: RefObject<HTMLHeadingElement | null>;
   width?: "page" | "canvas";
 }) {
-  const h = useRef<HTMLHeadingElement>(null);
+  const own = useRef<HTMLHeadingElement>(null);
+  const h = titleRef ?? own;
   const navigated = useContext(NavigatedContext);
   useEffect(() => {
     if (navigated.current) h.current?.focus();

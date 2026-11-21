@@ -165,7 +165,7 @@ export type MessageBoxProps = {
   placeholder?: string;
   /** A turn is running: the arrow is off (`aria-disabled`, tooltip "Waiting for the answer"), the text stays editable. */
   busy?: boolean;
-  /** No source is chosen: the box takes no typing (a text already in it stays), and the arrow is off with the reason. */
+  /** No source is chosen: the box is read-only (a text already in it stays and stays reachable), `aria-disabled`, and the arrow is off with the reason. */
   noSource?: boolean;
   /** The first line under the field: "Source: <name>" (the name in `text-muted`). Not given while a source select is above the field. */
   source?: string;
@@ -205,7 +205,8 @@ export function MessageBox({ value, onChange, onSend, label, placeholder, busy, 
           aria-describedby={describedBy}
           placeholder={placeholder}
           rows={1}
-          disabled={noSource}
+          readOnly={noSource}
+          aria-disabled={noSource ? true : undefined}
           maxLength={maxLength}
           value={value}
           onChange={(e) => onChange(e.target.value)}

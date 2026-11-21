@@ -6,7 +6,7 @@ import { COLLAPSED_KEY, carried, emptyDashboard, LAST_SOURCE_KEY, PANEL_WIDTH, S
 import { AccessContext, useCan, useEnv } from "../env.js";
 import { useLoad, useMedia, useTopbarHeight } from "../hooks.js";
 import { NEUTRAL_SOURCE, errorText, sourceErrors } from "../messages.js";
-import { takeDraftSource } from "../new-dashboard.js";
+import { clearDraftSource, draftSourceFromCard } from "../new-dashboard.js";
 import { atLeast, type DashboardRecord, type RequestFilter, type SourceView } from "../types.js";
 import { Button, Notice, Screen, Skeleton } from "../ui/index.js";
 import { TITLE_MAX, useDashboardHeader } from "./dashboard-header.js";
@@ -49,10 +49,21 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
   const wide = useMedia(`(min-width: ${SHEET_BELOW}px)`);
   const topbar = useTopbarHeight();
   const moving = useRef(false);
+  // the page on screen: a draft's store that answers after the person has left must not move the address or the page
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const heading = useRef<HTMLHeadingElement>(null);
 
   const list = sources.state === "ok" ? sources.data.sources : [];
   // a draft's source: the one it was opened on, else the only source; none otherwise (the box is then disabled)
-  const draftPick = draftSource ?? (list.length === 1 ? list[0]!.id : "");
+  // a chosen source counts only while the list has it (a source that was removed or is not visible is not chosen)
+  const chosen = draftSource && list.some((s) => s.id === draftSource) ? draftSource : undefined;
+  const draftPick = chosen ?? (list.length === 1 ? list[0]!.id : "");
   // the picker lists the source last used first, not chosen
   const remembered = readStored(LAST_SOURCE_KEY);
   const ordered = [...list].sort((a, b) => Number(b.id === remembered) - Number(a.id === remembered));
@@ -67,7 +78,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     if (!id) {
       // a draft: nothing is stored; it takes the source a source card named, and the title kept in this tab
       setShown(null);
-      setDraftSource(takeDraftSource());
+      setDraftSource(draftSourceFromCard());
       setDraftTitle(carried.title);
       return;
     }
@@ -102,10 +113,13 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
     if (!sid) throw new Error("no source chosen");
     const r = await api.createDashboard(sid, emptyDashboard(draftTitle.trim() || UNTITLED));
     writeStored(LAST_SOURCE_KEY, sid);
+    clearDraftSource();
     carried.title = "";
-    setSourceId(sid);
-    setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: sid, updatedAt: new Date(now()).toISOString() });
-    replace(`#/dashboards/${encodeURIComponent(r.id)}`);
+    if (mounted.current) {
+      setSourceId(sid);
+      setShown({ id: r.id, version: r.version, dashboard: r.dashboard, title: r.title, sourceId: sid, updatedAt: new Date(now()).toISOString() });
+      replace(`#/dashboards/${encodeURIComponent(r.id)}`);
+    }
     return r;
   }
 
@@ -186,6 +200,7 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
           record={shown ? { id: shown.id, version: shown.version, dashboard: shown.dashboard } : null}
           sources={ordered}
           sourceId={id ? sourceId : draftPick}
+          sourcesLoaded={sources.state === "ok"}
           {...(!id
             ? { onSource: (sid: string) => setDraftSource(sid), onStore: store, ...(admin && { onAdded: addedSource }) }
             : editor && shown && shown.dashboard.widgets.length === 0 && !shown.sourceLocked && list.length > 0 && { onSource: (sid: string) => void changeSource(sid) })}
@@ -204,10 +219,22 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
       )}
       <Screen
         title={id ? (shown?.title ?? "Dashboard") : "New dashboard"}
+        {...(!id && editor && { titleRef: heading })}
         width="canvas"
         {...(id && { back: { label: "Dashboards", href: "#/dashboards" } })}
         {...(id && shown && { meta: header.meta, menu: header.actions, titleEditor: header.titleEditor })}
-        {...(!id && editor && { titleEditor: <h1 className="pl-page-header__title pl-t-page-title"><input className="title-input" aria-label="Dashboard title" placeholder={UNTITLED} maxLength={TITLE_MAX} value={draftTitle} onChange={(e) => typedTitle(e.target.value)} /></h1> })}
+        {...(!id &&
+          editor && {
+            // the route's heading is the visually hidden "New dashboard" (it takes the navigation focus); the title is the field beside it
+            titleEditor: (
+              <>
+                <h1 ref={heading} tabIndex={-1} className="pl-sr">
+                  New dashboard
+                </h1>
+                <input className="title-input" aria-label="Dashboard title" placeholder={UNTITLED} maxLength={TITLE_MAX} value={draftTitle} onChange={(e) => typedTitle(e.target.value)} />
+              </>
+            ),
+          })}
       >
         {id && header.overlays}
         {sources.state === "loading" && <Skeleton label="Loading sources..." />}
@@ -255,8 +282,18 @@ export function Dashboard({ id, alerts }: { id?: string; /** A deep link to a wi
             />
           </>
         ) : (
-          // copy pending #523 (what a draft without a source says on the canvas)
-          !id && editor && <p className="dash-empty">{draftPick ? "This dashboard is empty. Describe the dashboard you want in the Ask AI panel." : "Choose a source in the Ask AI panel to start."}</p>
+          // copy pending #523 (a draft's canvas line; the words for "no source" are the panel's, shown while the list is loaded)
+          !id && editor && sources.state === "ok" && (
+            <p className="dash-empty">
+              {draftPick
+                ? "This dashboard is empty. Describe the dashboard you want in the Ask AI panel."
+                : list.length === 0
+                  ? admin
+                    ? "Add a source in the Ask AI panel to start."
+                    : "Ask an admin to connect a database or upload a CSV file."
+                  : "Choose a source in the Ask AI panel to start."}
+            </p>
+          )
         )}
       </Screen>
     </div>

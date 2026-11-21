@@ -172,17 +172,7 @@ export function Sources() {
         load.state === "ok" &&
         admin &&
         sources.length > 0 && (
-          <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />}>
-            <MenuItem leadingIcon={<FileTextIcon />} onSelect={() => setDialog("csv")}>
-              CSV file
-            </MenuItem>
-            <MenuItem leadingIcon={<DatabaseIcon />} onSelect={() => setDialog("postgres")}>
-              PostgreSQL
-            </MenuItem>
-            <MenuItem leadingIcon={<DatabaseIcon />} onSelect={() => setDialog("mysql")}>
-              MySQL or MariaDB
-            </MenuItem>
-          </Menu>
+          <AddSourceMenu onChoose={setDialog} />
         )
       }
     >
@@ -304,8 +294,7 @@ export function Sources() {
           }}
         />
       )}
-      {(dialog === "postgres" || dialog === "mysql") && <ConnectForm engine={dialog} keys={sources.map((x) => x.key)} onDone={added} onCancel={() => setDialog(null)} />}
-      {dialog === "csv" && <UploadForm keys={sources.map((x) => x.key)} onDone={added} onCancel={() => setDialog(null)} />}
+      {(dialog === "postgres" || dialog === "mysql" || dialog === "csv") && <AddSourceDialog choice={dialog} keys={sources.map((x) => x.key)} onDone={added} onCancel={() => setDialog(null)} />}
       {dialog && typeof dialog === "object" && (
         <DeleteSource
           source={dialog}
@@ -349,35 +338,55 @@ const ENGINES = {
 type Engine = keyof typeof ENGINES;
 const ENGINE_OPTIONS = (Object.keys(ENGINES) as Engine[]).map((value) => ({ value, label: ENGINES[value].label }));
 
-/** "Add source" of a new dashboard with no source: the Sources page's two ways, the same dialogs; the source it adds is stored in Sources. */
+/** The three ways of "Add source" (the Sources page's menu, and the draft's). */
+export type AddChoice = "postgres" | "mysql" | "csv";
+
+/** The "Add source" menu: the Sources page's three ways, the choice goes to `onChoose`. */
+export function AddSourceMenu({ onChoose }: { onChoose: (c: AddChoice) => void }) {
+  return (
+    <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />}>
+      <MenuItem leadingIcon={<FileTextIcon />} onSelect={() => onChoose("csv")}>
+        CSV file
+      </MenuItem>
+      <MenuItem leadingIcon={<DatabaseIcon />} onSelect={() => onChoose("postgres")}>
+        PostgreSQL
+      </MenuItem>
+      <MenuItem leadingIcon={<DatabaseIcon />} onSelect={() => onChoose("mysql")}>
+        MySQL or MariaDB
+      </MenuItem>
+    </Menu>
+  );
+}
+
+/** The dialog of a chosen way: the same forms as the Sources page; a source it adds is stored in Sources by the same calls. */
+export function AddSourceDialog({ choice, keys, onDone, onCancel }: { choice: AddChoice; keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
+  return choice === "csv" ? <UploadForm keys={keys} onDone={onDone} onCancel={onCancel} /> : <ConnectForm engine={choice} keys={keys} onDone={onDone} onCancel={onCancel} />;
+}
+
+/** "Add source" of a draft with no source: the menu and its dialog, the source it adds is handed to `onAdded`. */
 export function AddSource({ keys, onAdded }: { keys: readonly string[]; onAdded: (s: SourceView) => void }) {
-  const [dialog, setDialog] = useState<Engine | "csv">();
-  const done = (s: SourceView) => {
-    setDialog(undefined);
-    onAdded(s);
-  };
+  const [choice, setChoice] = useState<AddChoice | null>(null);
   return (
     <>
-      <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />}>
-        <MenuItem leadingIcon={<FileTextIcon />} onSelect={() => setDialog("csv")}>
-          CSV file
-        </MenuItem>
-        <MenuItem leadingIcon={<DatabaseIcon />} onSelect={() => setDialog("postgres")}>
-          PostgreSQL
-        </MenuItem>
-        <MenuItem leadingIcon={<DatabaseIcon />} onSelect={() => setDialog("mysql")}>
-          MySQL or MariaDB
-        </MenuItem>
-      </Menu>
-      {(dialog === "postgres" || dialog === "mysql") && <ConnectForm engine={dialog} keys={keys} onDone={done} onCancel={() => setDialog(undefined)} />}
-      {dialog === "csv" && <UploadForm keys={keys} onDone={done} onCancel={() => setDialog(undefined)} />}
+      <AddSourceMenu onChoose={setChoice} />
+      {choice && (
+        <AddSourceDialog
+          choice={choice}
+          keys={keys}
+          onDone={(s) => {
+            setChoice(null);
+            onAdded(s);
+          }}
+          onCancel={() => setChoice(null)}
+        />
+      )}
     </>
   );
 }
 
 type Result = { tone: "success" | "warning" | "error"; title: string; text: string; extra?: string };
 
-export function ConnectForm({ engine, keys, onDone, onCancel }: { engine: Engine; keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
+function ConnectForm({ engine, keys, onDone, onCancel }: { engine: Engine; keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
   // the type the person chose in the "Add source" menu; the Type control can change it here
   const [type, setType] = useState<Engine>(engine);
@@ -541,7 +550,7 @@ export function ConnectForm({ engine, keys, onDone, onCancel }: { engine: Engine
   );
 }
 
-export function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
+function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
   const f = useFormPolicy(UPLOAD_RULES, { name: "" });
   const [file, setFile] = useState<File>();

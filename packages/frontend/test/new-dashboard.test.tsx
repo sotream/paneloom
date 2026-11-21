@@ -1,5 +1,6 @@
 import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { forgetDraftMemory } from "../src/new-dashboard.js";
 import { EMPTY_ID, fakeApi, renderApp, SRC } from "./helpers.js";
 import { viewport } from "./canvas-helpers.js";
 
@@ -7,7 +8,10 @@ beforeEach(() => {
   window.localStorage.clear();
   viewport(1440);
 });
-afterEach(() => window.localStorage.clear());
+afterEach(() => {
+  window.localStorage.clear();
+  forgetDraftMemory();
+});
 
 describe("New dashboard opens a draft and sends nothing (review item 2)", () => {
   it("a double click opens one draft and stores nothing; the button stays a link", async () => {
@@ -50,7 +54,8 @@ describe("New dashboard opens a draft and sends nothing (review item 2)", () => 
     api.on("GET", "/api/v1/sources", { body: { sources: [] } });
     const { user } = renderApp(api, { hash: "#/sources" });
     await user.click(await screen.findByRole("link", { name: "New dashboard" }));
-    expect(await screen.findByText("Ask an admin to connect a database or upload a CSV file.")).toBeTruthy();
+    // the panel and the canvas both say it
+    expect((await screen.findAllByText("Ask an admin to connect a database or upload a CSV file.")).length).toBe(2);
     expect(screen.getByRole("link", { name: "New dashboard" })).toBeTruthy();
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
   });

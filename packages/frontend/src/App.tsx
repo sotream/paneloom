@@ -17,6 +17,7 @@ import { AppNav, Logo } from "@paneloom/design-system";
 import { AccountMenu, MenuButton, NewDashboardTop, SectionLinks, ThemeToggle, sectionOf } from "./topbar.js";
 import { AttentionProvider } from "./attention.js";
 import { RouteView } from "./route-view.js";
+import { clearDraftSource, forgetDraftMemory } from "./new-dashboard.js";
 import { NavigatedContext, Screen, Skeleton } from "./ui/index.js";
 import type { Me } from "./types.js";
 
@@ -48,6 +49,7 @@ export function App(props: AppProps) {
   const fetchFn = props.fetch;
 
   const signOut = useCallback(() => {
+    forgetDraftMemory();
     storage.removeItem(TOKEN_KEY);
     setMe(undefined);
     setCookieSession(false);
@@ -189,6 +191,7 @@ export function App(props: AppProps) {
           navigated.current = true;
         }}
         onSignOut={() => {
+          forgetDraftMemory();
           if (cookieSession) {
             void endCookieSession();
             return;
@@ -218,7 +221,10 @@ function Shell({ hash, bounce, me, withToken, onSignOut, onNavigate }: { hash: s
   // a click on a link to the page that is already open reloads it and gives its heading focus; another page mounts by itself
   const navigate = (href: string) => {
     onNavigate();
-    if (href === hash) setClicks((n) => n + 1);
+    // another page than a draft forgets a card's source (the next draft starts with none unless its own card names one)
+    if (href !== "#/dashboards/new") clearDraftSource();
+    // New dashboard on a draft keeps the draft (its source and text): no reload of the page
+    if (href === hash && href !== "#/dashboards/new") setClicks((n) => n + 1);
   };
 
   return (

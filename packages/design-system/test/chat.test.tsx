@@ -116,10 +116,13 @@ describe("MessageBox", () => {
     expect(sendDisabledReason({ empty: true, noSource: true, busy: true })).toBe("Choose a source first");
   });
 
-  it("no source chosen: the box takes no typing, keeps its text, and the send button is aria-disabled", () => {
+  it("no source chosen: the box is read-only with aria-disabled, keeps its text, and the send button is aria-disabled", () => {
     render(<MessageBox label="Message to Ask AI" value="carried" onChange={() => {}} onSend={() => {}} noSource />);
-    expect((screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement).disabled).toBe(true);
-    expect((screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement).value).toBe("carried");
+    const ta = screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement;
+    expect(ta.readOnly).toBe(true);
+    expect(ta.getAttribute("aria-disabled")).toBe("true");
+    expect(ta.disabled).toBe(false);
+    expect(ta.value).toBe("carried");
     expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
   });
 

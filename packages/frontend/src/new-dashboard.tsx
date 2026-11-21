@@ -1,13 +1,23 @@
 import type { ReactNode } from "react";
+import { carried } from "./chat/model.js";
 import { LinkButton } from "./ui/index.js";
 
-// ---- the source a source card's Create dashboard opened the draft on: kept in this tab's memory until the draft takes it (the top bar's New dashboard sets none)
+// ---- the source a source card's Create dashboard opened the draft on: kept in this tab's memory. Reading does not clear it (a StrictMode effect reads twice);
+// the next New dashboard press overwrites it, and the first stored draft clears it.
 let picked: string | undefined;
-/** The source named by the button that opened the draft, once. */
-export function takeDraftSource(): string | undefined {
-  const s = picked;
+/** The source named by the last button that opened a draft, if it has not been stored yet. */
+export function draftSourceFromCard(): string | undefined {
+  return picked;
+}
+/** Forgets the card's source: the first request of its draft stored it. */
+export function clearDraftSource(): void {
   picked = undefined;
-  return s;
+}
+/** Sign-out: the tab's draft memory (the card's source, the unsent message and title) goes. */
+export function forgetDraftMemory(): void {
+  picked = undefined;
+  carried.title = "";
+  carried.text = "";
 }
 
 /**

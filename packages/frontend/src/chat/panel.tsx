@@ -3,7 +3,7 @@ import { Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSu
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_DRAFT_SAVED, CHAT_FAILED, CHAT_LOAD_FAILED, CHAT_NEW_LINE, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_UNDO_FAILED, REQUEST_VISIBLE, errorText, modelFailure } from "../messages.js";
+import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_DRAFT_SAVED, CHAT_FAILED, CHAT_LOAD_FAILED, CHAT_NEW_LINE, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_UNDO_FAILED, REQUEST_VISIBLE, errorText, modelFailure, sourceErrors } from "../messages.js";
 import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
 import { Notice, SelectInput } from "../ui/index.js";
 import { AddSource } from "../screens/Sources.js";
@@ -26,6 +26,8 @@ export interface AskAiProps {
   onStore?: () => Promise<{ id: string; version: number }>;
   /** With no source at all, an admin's Add source: the source it adds is chosen by the draft. */
   onAdded?: (s: SourceView) => void;
+  /** The sources are loaded (an empty list means none, not "not yet"): only then does a draft say there is none. */
+  sourcesLoaded: boolean;
   editor: boolean;
   /** The selected widget, which limits a message to it. */
   scope?: { id: string; title: string } | undefined;
@@ -62,8 +64,13 @@ export function AskAi(p: AskAiProps) {
   const box = useRef<HTMLTextAreaElement>(null);
   const seq = useRef(0);
   const live = useRef(true);
-  // the id change of that first request is its own: the turn in flight goes on
-  useEffect(() => () => void (live.current = false), []);
+  // StrictMode mounts, unmounts and mounts again: the flag is set on every mount, not only once
+  useEffect(() => {
+    live.current = true;
+    return () => {
+      live.current = false;
+    };
+  }, []);
   // the box holds what is typed, and on a draft the message is kept in the tab's memory for the next draft
   const typed = (t: string) => {
     setText(t);
@@ -89,6 +96,8 @@ export function AskAi(p: AskAiProps) {
   const widgets = p.record?.dashboard.widgets ?? [];
   // a draft is always new (until its first request is on screen as a turn)
   const isNew = !turn && (!id || (loaded && messages.length === 0 && widgets.length === 0));
+  // the picker stays on a draft whatever the last turn did (a failed store leaves the page a draft)
+  const pickSource = (!id || isNew) && p.editor && !!p.onSource;
   const hidden = p.sheet ? !open : p.collapsed;
   const hiddenNow = useRef(hidden);
   hiddenNow.current = hidden;
@@ -106,6 +115,10 @@ export function AskAi(p: AskAiProps) {
     box.current?.focus();
     // once per new dashboard
   }, [isNew]);
+  // a source chosen on a draft: the box is enabled now, and takes the caret
+  useEffect(() => {
+    if (!id && p.sourceId && p.editor) box.current?.focus();
+  }, [p.sourceId]);
   // "Change" on an assumption: the sentence goes in the box, with the caret at its end
   useEffect(() => {
     if (!p.draft) return;
@@ -138,14 +151,16 @@ export function AskAi(p: AskAiProps) {
       // a draft's first request stores the dashboard first; the message goes to the stored one
       let target = id ? { id, version: base } : undefined;
       if (!target) {
+        // stored even if the person has left the draft meanwhile: the message still goes to it
         target = await p.onStore!();
         stored.current = target.id;
-        carried.title = "";
-        carried.text = "";
-        setText("");
-        if (!live.current) return;
       }
       const r = await api.sendChat(target.id, { message, baseVersion: target.version, ...(t.widgetId ? { widgetId: t.widgetId } : {}) });
+      if (!id) {
+        // the first request is posted: the box and the tab's memory drop the message, unless the person has typed something else since
+        setText((cur) => (cur.trim() === message ? "" : cur));
+        if (carried.text.trim() === message) carried.text = "";
+      }
       if (!live.current) return;
       if (r.status === "failed") {
         setTurn({ ...t, status: "error", kind: "failed", message: modelFailure[r.error.code] ?? CHAT_FAILED });
@@ -159,7 +174,7 @@ export function AskAi(p: AskAiProps) {
       if (!live.current || isAbort(e)) return;
       if (e instanceof ApiError && e.code === "version_changed") setTurn({ ...t, status: "error", kind: "stale", message: CHAT_CHANGED_DETAIL });
       else if (e instanceof ApiError && e.code === "widget_not_found") setTurn({ ...t, status: "error", kind: "failed", message: "That widget no longer exists." });
-      else setTurn({ ...t, status: "error", kind: "failed", message: errorText(e) });
+      else setTurn({ ...t, status: "error", kind: "failed", message: errorText(e, id ? {} : sourceErrors) });
     }
   }
 
@@ -279,8 +294,6 @@ export function AskAi(p: AskAiProps) {
   }
 
   const state = turn ? turn.status : isNew ? "new" : "idle";
-  // the source picker (a draft, or the first state of an empty dashboard) is above the box; the chosen source is a chip in the composer
-  const pickSource = isNew && p.editor && !!p.onSource;
   const placeholder = p.scope ? "Describe a change to this widget" : isNew ? CHAT_NEW_PROMPT : "Ask for a change";
 
   return (
@@ -308,7 +321,8 @@ export function AskAi(p: AskAiProps) {
               {p.scope && <ScopeChip title={p.scope.title} onClear={p.onClearScope} />}
               {pickSource &&
                 (p.sources.length === 0 ? (
-                  p.onAdded ? (
+                  // nothing is said while the list is loading or failed (the page shows that)
+                  !p.sourcesLoaded ? null : p.onAdded ? (
                     <AddSource keys={p.sources.map((s) => s.key)} onAdded={p.onAdded} />
                   ) : (
                     <p className="help">Ask an admin to connect a database or upload a CSV file.</p>
@@ -326,6 +340,7 @@ export function AskAi(p: AskAiProps) {
                 ))}
               {source && (
                 <div className="pl-chip pl-t-label">
+                  <span className="pl-sr">Data source: </span>
                   <span className="pl-chip__title" title={source.name}>{source.name}</span>
                 </div>
               )}
@@ -336,14 +351,14 @@ export function AskAi(p: AskAiProps) {
           )
         }
       >
-        {isNew && p.editor && (
+        {p.editor && (isNew || !id) && (
           <div className="chat-intro">
             <div className="chat-intro__text">
-              <h3 className="chat-intro__prompt pl-t-heading">{CHAT_NEW_PROMPT}</h3>
-              <p className="chat-intro__line pl-t-body">{CHAT_NEW_LINE}</p>
+              {isNew && <h3 className="chat-intro__prompt pl-t-heading">{CHAT_NEW_PROMPT}</h3>}
+              {isNew && <p className="chat-intro__line pl-t-body">{CHAT_NEW_LINE}</p>}
               {!id && <p className="chat-intro__line pl-t-body">{CHAT_DRAFT_SAVED}</p>}
             </div>
-            {suggestions.state === "ok" && suggestions.data.suggestions.length > 0 && (
+            {isNew && suggestions.state === "ok" && suggestions.data.suggestions.length > 0 && (
               <div className="chat-intro__suggestions" role="group" aria-label="Suggestions">
                 {suggestions.data.suggestions.map((s) => (
                   <Button
