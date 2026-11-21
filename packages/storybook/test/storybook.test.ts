@@ -1,5 +1,7 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, resolve } from "node:path";
+import { chromium } from "playwright-core";
 import { describe, expect, it } from "vitest";
 
 const pkgDir = resolve(import.meta.dirname, "..");
@@ -199,4 +201,29 @@ describe("motion in the checks", () => {
     expect(text).toMatch(/n > 0/);
     expect(text).not.toMatch(/https?:\/\//);
   });
+});
+
+// Skipped without a built storybook-static/ and a Chromium (A11Y_BROWSER), like the browser checks of the other suites.
+const built = existsSync(join(pkgDir, "storybook-static/index.json")) && (Boolean(process.env["A11Y_BROWSER"]) || existsSync(chromium.executablePath()));
+describe.skipIf(!built)("dark pane", () => {
+  it("re-resolves alias colour tokens: the disabled primary Button has the dark background", async () => {
+    const dir = join(pkgDir, "storybook-static");
+    const server = createServer((req, res) => {
+      const file = join(dir, new URL(req.url ?? "/", "http://x").pathname.replace(/\.\.+/g, ""));
+      if (!existsSync(file) || !statSync(file).isFile()) return void res.writeHead(404).end();
+      res.writeHead(200, { "content-type": { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" }[extname(file)] ?? "application/octet-stream" }).end(readFileSync(file));
+    });
+    await new Promise<void>((done) => server.listen(0, "127.0.0.1", done));
+    const browser = await chromium.launch({ headless: true, ...(process.env["A11Y_BROWSER"] && { executablePath: process.env["A11Y_BROWSER"] }) });
+    try {
+      const page = await browser.newPage();
+      await page.goto(`http://127.0.0.1:${(server.address() as { port: number }).port}/iframe.html?id=button--disabled&viewMode=story&globals=theme:side-by-side`);
+      await page.waitForSelector('[data-theme="dark"] button:disabled');
+      const bg = await page.$eval('[data-theme="dark"] button:disabled', (el) => getComputedStyle(el).backgroundColor);
+      expect(bg).toBe("rgb(74, 75, 80)");
+    } finally {
+      await browser.close();
+      server.close();
+    }
+  }, 60_000);
 });

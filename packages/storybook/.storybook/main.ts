@@ -21,9 +21,13 @@ const tokens: Plugin = {
     const { base, dark } = groupTokenFiles(files);
     // The token CSS scopes its variables to `:root`. Widening only the selectors lets a container with its own
     // data-theme (the side-by-side view) take the light or dark values; no value changes.
-    return tokensToCss(base, dark)
+    const css = tokensToCss(base, dark);
+    // Aliases (`--x: var(--y)`) are only in the base block, so under a dark container they would keep the value resolved
+    // on `:root`. Declared again first in the dark block, they re-resolve there (later dark values still win).
+    const aliases = (/^:root \{\n([\s\S]*?)\n\}/m.exec(css)?.[1] ?? "").split("\n").filter((l) => /^\s*--[\w-]+: var\([^;]+\);$/.test(l)).join("\n");
+    return css
       .replace(/^:root \{/m, ':root, [data-theme="light"] {')
-      .replace(':root[data-theme="dark"] {', ':root[data-theme="dark"], [data-theme="dark"] {');
+      .replace(':root[data-theme="dark"] {', `:root[data-theme="dark"], [data-theme="dark"] {\n${aliases}`);
   },
 };
 

@@ -10,6 +10,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Changed:** while disabled its tooltip gives the reason instead of "Send": "Type a request" for an empty message, "Waiting for the answer" while a turn is running (`sendDisabledReason`, exported from the design system). The placeholder is unchanged.
 - **Added:** story `Chat / Send button` (enabled, hover, focus-visible, disabled, both themes).
 
+### Storybook dark pane (#549)
+
+- **Fixed:** in the side-by-side stories the dark pane now re-resolves the alias colour tokens (`surface-inverse`, `surface-inverse-hover`, `surface-inverse-disabled`, `icon-inverse`), which kept their light values; the disabled primary Button is `#4a4b50` there, as in the app. No token value and no app CSS changes.
+
 ### Narrow top bar with the count (`nav-count-badge-narrow`)
 
 - **Changed:** from 640 to 719 px the New dashboard button is the `plus` icon alone, named "New dashboard" (`aria-label` and a Tooltip); from 720 px it has its text. The 640 px breakpoint is unchanged, so the bar with the Alerts count ("99+") no longer makes the page scroll sideways at 640 px.
