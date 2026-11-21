@@ -28,10 +28,22 @@ export function Tabs({ label, items, value: chosen, onChange, children }: TabsPr
     setMoved(value);
     setMoving(true);
   }
+  const lineRef = useRef<Line | undefined>(undefined);
+  const bar = useRef<HTMLSpanElement>(null);
   const measure = () => {
     const el = refs.current[value];
-    // a tab that is not drawn (hidden, zero width) gives no line: the indicator mounts once it can be measured, without a move
-    const next = el && el.offsetWidth > 0 ? { left: el.offsetLeft, width: el.offsetWidth } : undefined;
+    // a tab that is not drawn (hidden, zero width) gives no line: the indicator stays hidden until it can be measured
+    // fractional (the tab's text width is fractional; offsetLeft and offsetWidth round)
+    const next = el && el.offsetWidth > 0 && list.current ? { left: el.getBoundingClientRect().left - list.current.getBoundingClientRect().left, width: el.getBoundingClientRect().width } : undefined;
+    // the first measure is a mount, not a move: nothing slides in from the edge
+    if (!lineRef.current && next) setMoving(false);
+    lineRef.current = next;
+    // applied to the node now as well as in state: a re-measure from the ResizeObserver (a font, a resize) lands in the frame it is seen, not a render later
+    if (bar.current && next) {
+      bar.current.style.transform = `translateX(${next.left}px)`;
+      bar.current.style.width = `${next.width}px`;
+      bar.current.style.visibility = "";
+    }
     setLine((t) => (t?.left === next?.left && t?.width === next?.width ? t : next));
   };
   useLayoutEffect(measure);
@@ -57,19 +69,19 @@ export function Tabs({ label, items, value: chosen, onChange, children }: TabsPr
   return (
     <div className="pl-tabs">
       <div ref={list} role="tablist" aria-label={label} className="pl-tabs__list" onKeyDown={onKeyDown}>
-        {line && (
-          // under reduced motion the indicator is re-keyed per tab: it does not slide, it mounts under the new tab and its colour fades in (motion.css)
-          <span
-            key={reduced ? value : "bar"}
-            className="pl-tabs__indicator"
-            aria-hidden="true"
-            data-moving={moving}
-            onTransitionEnd={(e) => {
-              if (e.target === e.currentTarget && e.propertyName === (reduced ? "background-color" : "transform")) setMoving(false);
-            }}
-            style={{ transform: `translateX(${line.left}px)`, width: line.width }}
-          />
-        )}
+        {/* always one element; without a measure it is hidden with no geometry, and it moves only with a line (data-moving) */}
+        {/* under reduced motion the indicator is re-keyed per tab: it does not slide, it mounts under the new tab and its colour fades in (motion.css) */}
+        <span
+          ref={bar}
+          key={reduced ? value : "bar"}
+          className="pl-tabs__indicator"
+          aria-hidden="true"
+          data-moving={moving && line !== undefined}
+          onTransitionEnd={(e) => {
+            if (e.target === e.currentTarget && e.propertyName === (reduced ? "background-color" : "transform")) setMoving(false);
+          }}
+          style={line ? { transform: `translateX(${line.left}px)`, width: line.width } : { visibility: "hidden" }}
+        />
         {items.map((t) => (
           <button
             key={t.id}
