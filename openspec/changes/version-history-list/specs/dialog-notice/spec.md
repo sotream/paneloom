@@ -1,0 +1,258 @@
+## MODIFIED Requirements
+
+### Requirement: Dialog shell
+
+The design system SHALL provide `Dialog` `{ type, title, onClose, dirty?, describedBy?, role?, children }`, a modal over the scrim, with one shell for all six types. The scrim SHALL fill the viewport, be `surface-scrim` (a token; light 40 % of `text-default`, dark 60 % black), stack at `--z-modal` and centre the box. The box SHALL be `surface-popover`, with a 1 px `border-strong` border, `radius-widget`, `shadow-popover` (`effect-shadow-popover`), `space-5` padding on all sides and `space-4` between its blocks (a column), `text-default` text and `--ring-offset` set to `surface-popover`. Its width SHALL be 440 px for `confirm`, `danger` and `token` and 480 px for `connect`, `upload` and `list`, never wider than the scrim's content box (the scrim has `space-4` padding, so on a phone the box is full width with 16 px margins). The box SHALL never be taller than the viewport (`max-height: 100%`) and SHALL never scroll as a whole, for every type, as the `report` dialog already does: the header and the footer stay in place and only the body between them scrolls. The body is the design-system `DialogBody`; every dialog of the app SHALL put what lies between its header and its footer (texts, fields, lists and the `Notice`s above the footer) in one `DialogBody`. The body SHALL end above the footer, `space-4` from it. While the body can scroll (its content is taller than the room it has), a 1 px `border-default` line SHALL be drawn above the footer, across the width of the box's content, and the footer's top padding SHALL be `space-4`; with nothing to scroll there is no line and the padding stays `space-1`. A dialog with no footer (Version history) scrolls its body to the bottom of the box and draws no line. The header SHALL be a row, `space-2` apart, with the title taking the free width and the close button at the right end. The title SHALL be an `h2` in the `title` text style (Medium 14/20) in `text-default`; it names the dialog (`aria-labelledby`). A `form` that is a direct child of the box SHALL be a column with the same `space-4` gap, so the body and the footer inside it are laid out like the box's own blocks, and it SHALL take the box's free height so its body can scroll. Every length, colour, radius, shadow, text style, duration and curve SHALL be a token variable; the widths 440 and 480 and the stacking number have no token and SHALL be named custom properties in `dialog.css`.
+
+#### Scenario: The box
+
+- **WHEN** a `Dialog` of type `danger` is rendered in the light theme
+- **THEN** its box is 440 px wide with the padding, gap, border, radius and shadow above, its title is an `h2` named by the dialog, and the scrim behind it is `surface-scrim`
+
+#### Scenario: Widths
+
+- **WHEN** one dialog of each type is rendered
+- **THEN** `confirm`, `danger` and `token` are 440 px wide and `connect`, `upload` and `list` 480 px
+
+#### Scenario: A phone
+
+- **WHEN** the viewport is 375 px wide
+- **THEN** the box is 343 px wide (full width with 16 px margins) and nothing scrolls horizontally
+
+#### Scenario: A tall dialog
+
+- **WHEN** the content of a `danger`, a `connect` or a `report` dialog is taller than the viewport
+- **THEN** the box is not taller than the viewport and does not scroll; its header and footer stay visible, its `DialogBody` scrolls, a 1 px `border-default` line is drawn above the footer, and the scrim does not scroll
+
+#### Scenario: A short dialog
+
+- **WHEN** the content of a dialog fits
+- **THEN** nothing scrolls and there is no line above the footer
+
+#### Scenario: A form inside
+
+- **WHEN** a `form` holding a `DialogBody` with fields and a `DialogFooter` is the child of the box
+- **THEN** the body and the footer are `space-4` apart, as the blocks of the box are
+
+### Requirement: The five types
+
+The `type` SHALL decide the role, the close rules and the initial focus, and nothing else about the shell (the six types of this table; the alert types `report`, `webhook` and `webhook-secret` belong to `alert-components`):
+
+| type | role | Escape | scrim click | initial focus |
+| --- | --- | --- | --- | --- |
+| `confirm` | `alertdialog` | closes | closes | Cancel |
+| `danger` | `alertdialog` | closes | closes | Cancel |
+| `connect` | `dialog` | closes | closes while `dirty` is false (see below) | the first field |
+| `upload` | `dialog` | closes | closes while `dirty` is false | the first field (the file control) |
+| `token` | `dialog` | does nothing | does nothing | the `Copy` button when present, else the primary button of the footer |
+| `list` | `dialog` | closes | closes | the "Close" button |
+
+All six SHALL be `aria-modal="true"` and `tabIndex={-1}`, and `aria-describedby` SHALL name the text that explains the dialog when `describedBy` is given (`confirm`, `danger` and `token` give it). An element with `data-autofocus` inside the box SHALL take the initial focus before the rule above. `onClose` SHALL be required for every type except `token`, which does not accept it. "Cancel" means the first button of the footer, which is Cancel in `confirm`, `danger`, `connect` and `upload`. `list` has no footer and no dirty state: the scrim closes it, and its initial focus is the "Close" button, the first control in the box.
+
+#### Scenario: Roles
+
+- **WHEN** a dialog of each type is rendered
+- **THEN** `confirm` and `danger` have `role="alertdialog"`, `connect`, `upload`, `token` and `list` have `role="dialog"`, and each has `aria-modal="true"` and a name
+
+#### Scenario: Focus of a destructive dialog
+
+- **WHEN** a `danger` dialog opens
+- **THEN** focus is on its Cancel button, not on the "Close" button and not on the danger button
+
+#### Scenario: Focus of a form
+
+- **WHEN** a `connect` dialog opens
+- **THEN** focus is on the first field, not on the "Close" button
+
+#### Scenario: Focus of a list
+
+- **WHEN** a `list` dialog opens
+- **THEN** focus is on its "Close" button
+
+#### Scenario: Focus of the token dialog
+
+- **WHEN** a `token` dialog with no `Copy` button opens
+- **THEN** focus is on "Done"
+
+#### Scenario: Escape
+
+- **WHEN** Escape is pressed in a `danger`, `confirm`, `connect`, `upload` or `list` dialog
+- **THEN** `onClose` is called once, and in a `token` dialog it is not closed
+
+### Requirement: The confirm dialog
+
+A `confirm` dialog SHALL be for a decision that is not destructive: a title that asks, a body paragraph in `body` text that says what follows (`aria-describedby`), "Cancel" first and the main action last as a `primary` button.
+
+#### Scenario: The privacy question
+
+- **WHEN** an admin turns "Send sample values to the model" on while the model is remote with the target "api.example.test"
+- **THEN** an alert dialog "Send sample values to api.example.test?" opens with "Sample values will be sent to api.example.test.", the footer holds "Cancel" then the `primary` button "Turn on", and Cancel has focus
+
+#### Scenario: Information only
+
+- **WHEN** a dialog only shows information (Version history)
+- **THEN** it is not a `confirm`: it is a `list` dialog (see "The list dialog"), because a `confirm` always asks a decision and has a footer
+
+### Requirement: Stories and checks
+
+`Dialog` and `Notice` SHALL have Storybook stories: `Dialog` shows every type (`confirm`, `danger`, `connect`, `upload`, `token` and `list`) both on its own and over the scrim with page content behind it, with the `list` dialog (Version history) in its states A to D (a single version, many days, restoring, restore failed) and `VersionRow` in its states (current, restorable, restoring, disabled, long name), and `Notice` shows every tone with and without a title, with a long message and inside a dialog; both in the light and the dark theme through the toolbar. `MenuItem`'s danger item is in the existing `Menu` story. The story data SHALL NOT hold a value that looks like a real secret (the token is `pnl_example0000`-like text). The `a11y` job SHALL stay green without allowlist entries for a code defect, the layout check (four widths, both themes) SHALL stay green with a dialog open at 375 px and with a notice at every width, and `storybook.test.ts` (every exported component has a story) SHALL pass.
+
+#### Scenario: Every type and tone
+
+- **WHEN** the Storybook build is listed
+- **THEN** there are stories for the six dialog types (the `list` dialog in the states A to D) and the four notice tones, each in the light and the dark theme, and the dialogs are also shown over the scrim
+
+#### Scenario: The gates
+
+- **WHEN** `pnpm check`, the `a11y` job and the layout check run
+- **THEN** they pass without a new allowlist entry for a code defect
+
+### Requirement: Every dialog and notice of the app uses them
+
+The frontend SHALL have no `Dialog`, `Notice` or `ConfirmDelete` of its own markup: `src/ui` SHALL export the design-system `Dialog`, `DialogFooter`, `TokenValue` and `Notice` (screens import only from `src/ui`), and `ConfirmDelete` as a thin wrapper that builds a `danger` dialog (the title, the paragraph, the `danger` button, the error `Notice`, Cancel first). The nine dialogs SHALL be: Connect PostgreSQL (`connect`), Upload CSV (`upload`), delete source, delete dashboard (the list and the dashboard page) and revoke token (`danger`), the privacy question of Settings (`confirm`), Version history (`list`, no footer) and token created (`token`). The old rules `.dialog`, `.backdrop`, `.dialog-list` (kept only if the source deletion list still uses it), `.notice*` and the dead `.notice li span` rule SHALL be removed from `ui.css`.
+
+The `Notice` tones SHALL be renamed: `danger` to `error`, `warn` to `warning`, `info` and `success` unchanged. Every use SHALL be `error` except these: `info` (default): "The list is cut: the source has more tables than are shown." (`role="none"`, as now); `success`: "Settings saved." (twice); `warning`: "Your request and schema are sent to <target>." on Settings (`role="none"`: it is page text present on load and was `status` before, never an alert), the "The dashboard changed in the meantime..." notes in the canvas settings and history (an `alert` now: they follow a person's action), and, inside the source deletion dialog, "The dashboards changed. Check the list and confirm again." (an `alert` now: the dialog's content changed). "Loading sources..." is a loading state, not a message: it SHALL be a `p` with `role="status"`, not a `Notice`. The roles that change are those of `warn` (was `status`, now `alert`, except where `role="none"` is stated).
+
+#### Scenario: One implementation
+
+- **WHEN** `packages/frontend/src` is searched
+- **THEN** it has no `className="backdrop"`, `className="dialog"` or `notice-` markup, and `Dialog`, `Notice` come from the design system
+
+#### Scenario: The tones
+
+- **WHEN** the frontend source is searched for `tone="danger"`, `tone="warn"` and the `warn` or `danger` members of the note types
+- **THEN** none is found, and every `Notice` has one of `info`, `success`, `warning` and `error`
+
+#### Scenario: Error text
+
+- **WHEN** a failed load shows "The sources could not be loaded."
+- **THEN** it is a `Notice` with `role="alert"` whose text content is exactly that sentence
+
+#### Scenario: The remote model
+
+- **GIVEN** `model.location` is `remote` and `allowRemote` is true
+- **THEN** Settings shows the warning "Your request and schema are sent to <target>." and the screen has no `alert`
+
+#### Scenario: The dialogs
+
+- **WHEN** each of the nine dialogs is opened in a test
+- **THEN** its role, name, buttons in order and initial focus are those of the tables above, and none has the old class names
+
+## ADDED Requirements
+
+### Requirement: The list dialog
+
+`Dialog` with `type="list"` SHALL be a dialog that shows a list the person can read and act on, used by Version history only. It SHALL be 480 px wide (the width of `connect`, never wider than the scrim's content box, so on a phone it is full width with 16 px margins), `role="dialog"`, `aria-modal="true"`, named by its title (`aria-labelledby`), with a header (the title "Version history" and the "Close" `IconButton`, the only button named "Close") and no footer. `onClose` is required. Escape and a click on the scrim SHALL close it (it has no `dirty` state), and the initial focus SHALL be on the "Close" button. Everything between the header and the bottom of the box SHALL be one `DialogBody` with a maximum height of 372 px (a named custom property in `dialog.css`: the number has no token); the body SHALL scroll when its content is taller, and the box SHALL never scroll as a whole ("Dialog shell"). Because there is no footer, no line is drawn at the end of the body.
+
+The body SHALL hold, top to bottom, `space-4` apart: an optional `Notice` (see "Restore"), then one group per day. A group SHALL be a column with `space-1` between its parts: the day label, then the rows. The day label SHALL be in the `label` text style in `text-subtle`: "Today", "Yesterday", then the date as "Nov 15" (the English short month and the day), with the year ("Nov 15, 2025") when the year is not the current one; the day is the day of the version's time in the viewer's time zone, the same zone as the time in the row's meta. The rows SHALL be on `surface-sunken` with `radius-control`, with `space-1` (4 px) padding above the first row and below the last. The groups SHALL be `space-4` apart. Days SHALL be newest first and the rows inside a day newest first. While the list loads the body SHALL show the `Skeleton`, and when it cannot be loaded the error `Notice` "The history could not be loaded." (both as today), with no rows.
+
+Restore SHALL have no confirmation step. A restore is a request that writes a new version, so the state before it stays one click away in the same list. Pressing "Restore" SHALL send the restore of that version (`POST /dashboards/:id/revert`). While it runs, the button of that row SHALL read "Restoring…" and be disabled, every other "Restore" SHALL be disabled, the dialog SHALL stay open, and Escape and the scrim SHALL still close it (the request is not cancelled by closing). When it succeeds, the dialog SHALL show the list again with the new version as the current row at the top, and the dashboard behind the dialog SHALL show the restored version. When it fails, the first block of the `DialogBody`, above the list, SHALL be an error `Notice` with the title "Couldn’t restore this version" and the message "The dashboard wasn’t changed. Check your connection and try again." (U+2019); the list and the other rows SHALL stay usable, and the `Notice` SHALL be removed when the next restore starts. A dashboard always has at least one version (`dashboard-versions`), so there is no empty state. With one version the list has only its row, the current one, and no "Restore".
+
+A person who holds less than `edit` on the dashboard (`access.level` of the dashboard view is `view`) SHALL see the list with no "Restore" button in any row; the "Current" word stays, and the right area of every row keeps its 84 px, empty where there is no "Restore". `POST /dashboards/:id/revert` needs `edit` on the dashboard (`dashboards-api`, "Versions and revert"; `resource-access`), so "edit" is the level this rule uses.
+
+In the light and the dark theme the dialog SHALL use tokens only: `surface-popover`, `surface-sunken`, `border-default`, `border-strong`, `text-default`, `text-muted`, `text-subtle`, `icon-muted`, `space-*` and `radius-*`, with no colour, length or radius literal except the named custom properties (the 372 px, the 84 px right area of a row).
+
+#### Scenario: A single version (state A)
+
+- **GIVEN** a dashboard with one version
+- **WHEN** Version history opens
+- **THEN** a `dialog` named "Version history" 480 px wide (158 px high in the designer's frame) shows one group "Today" with one row that has the word "Current" and no "Restore", there is no footer and no empty state, and focus is on "Close"
+
+#### Scenario: Many days (state B)
+
+- **GIVEN** versions on today, yesterday, Nov 15 and a day of an earlier year
+- **WHEN** Version history opens
+- **THEN** the groups are labelled "Today", "Yesterday", "Nov 15" and the date with the year, newest first, the rows inside each day newest first, `space-4` apart, the first row of the first group is the current one, every other row has "Restore", the body is 372 px high and scrolls, the box does not scroll as a whole, and no line is drawn under the body
+
+#### Scenario: Restoring (state C)
+
+- **WHEN** the person presses "Restore" on a row and the request is still running
+- **THEN** that row's button reads "Restoring…" and is disabled, every other "Restore" is disabled, the dialog is open, and Escape closes it
+
+#### Scenario: A restore that works
+
+- **WHEN** the restore succeeds
+- **THEN** no confirmation was asked, the list shows a new current row at the top whose text reads "Restored the version from <date>, <HH:mm>", the buttons are enabled again, and the dashboard behind shows the restored version
+
+#### Scenario: Restore failed (state D)
+
+- **WHEN** the restore fails
+- **THEN** the first block of the body is an error `Notice` "Couldn’t restore this version" with the message "The dashboard wasn’t changed. Check your connection and try again.", the list below it is unchanged and every "Restore" is enabled; when "Restore" is pressed again the `Notice` is gone while it runs
+
+#### Scenario: A holder below edit
+
+- **GIVEN** a person whose `access.level` on the dashboard is `view`
+- **WHEN** Version history opens
+- **THEN** the rows are listed with no "Restore" button, the current row still has "Current", and the right area of every row is still 84 px wide, so the `meta` of the current row and of the other rows ends at the same place, in one column
+
+#### Scenario: A phone
+
+- **WHEN** the viewport is 375 px wide
+- **THEN** the box is 343 px wide, nothing scrolls horizontally, and every row keeps one line
+
+#### Scenario: Both themes
+
+- **WHEN** the dialog is rendered in the light theme (states A to D: Figma nodes 575:15023, 575:15040, 575:15057, 575:15074) and in the dark theme (577:17405, 577:17474, 577:17593, 577:17676)
+- **THEN** it uses only the tokens above in both, and its stylesheets have no colour literal
+
+### Requirement: Version row
+
+The design system SHALL provide `VersionRow` `{ text, meta, current?, onRestore?, restoring?, disabled? }`, one version of a dashboard in the `list` dialog. It SHALL be a row 44 px high, `space-3` at its sides and `space-2` above and below, its parts `space-2` apart and centred vertically. A 1 px `border-default` line SHALL be drawn on top of every row except the first in its group. The parts, left to right:
+
+- the `text`, in `body` and `text-default`, taking the free width, on one line and ending with "…" when it does not fit (it SHALL NOT wrap, so the rows stay the same height). When it is cut, its full text is the tooltip, shown as `tooltip` defines it, on hover of the row and when focus is inside the row (the "Restore" button); a text that fits has no tooltip;
+- the `meta`, in `label` and `text-subtle`, never truncated;
+- at the right, a fixed-width area, the same width in every row: 84 px, the width of the Restore button (a named custom property). In it, right-aligned, there is either, when `current` is true, the word "Current" in `label` and `text-muted`, aligned to the right edge of the area with `space-2` of padding, or, when the row is not current and `onRestore` is given, a `ghost` `Button` of size `s` with the Lucide `undo-2` icon and the label "Restore", or, when the row is not current and has no `onRestore` (a holder below `edit`), nothing. The area keeps its width when it is empty, so the `meta` of every row ends at the same place, in one column, whatever the row has at the right.
+
+`restoring` SHALL make the button read "Restoring…", without the `undo-2` icon, and be disabled; the button SHALL then be 78 px wide, so it fits the 84 px right area; `disabled` SHALL disable the button. Exactly one row of a list is current: the newest. `VersionRow` SHALL use the tokens of "The list dialog" and no literal.
+
+The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewer's time zone): the actor is "AI" for a version an AI request wrote (the reasons `generate` and `edit`), "You" for a version the viewer wrote, and otherwise the actor's label; a version with no actor shows only the time. The `text` SHALL be the version's `change` or `request` text, worded as the widget's History list words it (`history` in `messages.ts`), except for these two, which say what happened: a version whose `change` has `action` "undo" (a widget's Undo) reads `Undid "<field>"`, the field named as the History list names it ("Title" for `title`, "Sort" for `sort`, "Which change is good" for `polarity`, "Which change is good, <alias>" for `polarity:<alias>`), or `Undid the AI edit` when the `change` has no `field`; and a version made by the Restore button, a `revert`, reads "Restored the version from <date>, HH:mm", the date written as the day label is ("Nov 15", with the year when it is not the current one), or "Restored an earlier version" when the list does not say which version it restored. An Undo never reads "Restored the version from …". The meta of an Undo is the actor's, like any other version's ("You · HH:mm" for the viewer's own): "AI" is only for the reasons `generate` and `edit`.
+
+#### Scenario: The parts
+
+- **WHEN** a `VersionRow` with `text` "Sorted “Revenue by country” largest first", `meta` "AI · 14:02" and `current` is rendered
+- **THEN** the row is 44 px high, shows the text, the meta and "Current" in the 84 px right area, and has no button
+
+#### Scenario: A row that can be restored
+
+- **WHEN** a `VersionRow` has `onRestore` and is not current
+- **THEN** a ghost `s` button "Restore" with the `undo-2` icon is at the right; pressing it calls `onRestore` once
+
+#### Scenario: Restoring and disabled
+
+- **WHEN** `restoring` is true, and when `disabled` is true
+- **THEN** the button reads "Restoring…" without the `undo-2` icon, is 78 px wide (inside the 84 px area) and is disabled in the first case, and is disabled with its label "Restore" in the second
+
+#### Scenario: A long name
+
+- **WHEN** the `text` is longer than the room it has
+- **THEN** it stays on one line and ends with "…", the row is still 44 px high, the `meta` is whole, and the tooltip with the full text appears on hover and when the "Restore" button of that row has focus
+
+#### Scenario: The divider
+
+- **WHEN** a group has three rows
+- **THEN** the first has no line on top and the second and third have a 1 px `border-default` line on top
+
+#### Scenario: Who and when
+
+- **WHEN** versions are shown that an AI request wrote, that the viewer saved, that "Ana" saved, and one with no actor
+- **THEN** their metas read "AI · 14:02", "You · 13:58", "Ana · 13:40" and "13:12"
+
+#### Scenario: A restored version
+
+- **WHEN** a version restores the one of Nov 15 at 14:02
+- **THEN** its text reads "Restored the version from Nov 15, 14:02"
+
+#### Scenario: An undo
+
+- **WHEN** a version has the `change` `{ widgetId: "w1", action: "undo", field: "title" }`, and another has `{ widgetId: "w1", action: "undo" }`, both saved by the viewer at 14:02
+- **THEN** their texts read `Undid "Title"` and `Undid the AI edit`, their metas read "You · 14:02", and neither reads "Restored the version from …"
+
+#### Scenario: A restore without its version
+
+- **WHEN** a `revert` version has no restored version in the list (it was written before the list said which)
+- **THEN** its text reads "Restored an earlier version"
+
+#### Scenario: A year that is not this one
+
+- **WHEN** the restored version is from the year before
+- **THEN** the text reads "Restored the version from Nov 15, 2025, 14:02"
