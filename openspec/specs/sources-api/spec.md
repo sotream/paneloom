@@ -605,6 +605,7 @@ The URL of the URL form of `POST /api/v1/sources` SHALL be refused with `400` `i
 
 - **WHEN** `postgres://u:pw@db.example.com:5433/x?sslmode=verify-full&application_name=a` is registered against a server that accepts it
 - **THEN** the status is `201`
+
 ### Requirement: The schema route does not return relations
 
 `GET /api/v1/sources/:id/schema` (a viewer may call it) SHALL introspect without `relations: true` and SHALL return exactly the keys it returned before this change; the answer SHALL NOT contain `relations`, a constraint name, a key column, or an index fact, for any role and any query parameter. The relation graph SHALL NOT be returned by any other route; it is used inside the service by the validator, the compiler and the prompt builder only.
@@ -796,3 +797,13 @@ This requirement extends "Settings". `GET /api/v1/settings` and the answer of `P
 - **GIVEN** `name` is in `redactColumns`
 - **WHEN** a viewer reads the schema of a source with `leads.name`
 - **THEN** `leads.name` is not shown as a plain column, as before
+
+### Requirement: A source lists how many dashboards use it
+
+Every source of `GET /api/v1/sources` SHALL carry `dashboardCount`, an integer: the number of dashboards whose `source_id` is the source's, `0` for none. It SHALL be computed for the whole list by one `GROUP BY source_id` query (not one query per source) and SHALL NOT be limited by the page size of `GET /api/v1/dashboards`. Every dashboard is visible to every actor, so the count has no per-actor filter. `GET /api/v1/sources/{id}` and the other answers that return a source SHALL NOT carry it.
+
+#### Scenario: More than 200 dashboards
+
+- **GIVEN** a source with 201 dashboards and another with none
+- **WHEN** `GET /api/v1/sources` is called
+- **THEN** the first has `dashboardCount: 201` and the second `dashboardCount: 0`
