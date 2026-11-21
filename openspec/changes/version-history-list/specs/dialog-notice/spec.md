@@ -153,7 +153,7 @@ The design system SHALL provide `VersionRow` `{ text, meta, current?, onRestore?
 - the `meta`, in `label` and `text-subtle`, never truncated;
 - at the right, a fixed-width area, the same width in every row: 84 px, the width of the Restore button (a named custom property). In it, right-aligned, there is either, when `current` is true, the word "Current" in `label` and `text-muted`, aligned to the right edge of the area with `space-2` of padding, or, when the row is not current and `onRestore` is given, a `ghost` `Button` of size `s` with the Lucide `undo-2` icon and the label "Restore", or, when the row is not current and has no `onRestore` (a holder below `edit`), nothing. The area keeps its width when it is empty, so the `meta` of every row ends at the same place, in one column, whatever the row has at the right. The earlier 60 px width of the "Current" slot (the designer's frame) is replaced by this area: where the two numbers differ, 84 px wins, and no 60 px width remains in the row.
 
-`restoring` SHALL make the button read "Restoring…" and be disabled; `disabled` SHALL disable the button. Exactly one row of a list is current: the newest. `VersionRow` SHALL use the tokens of "The list dialog" and no literal.
+`restoring` SHALL make the button read "Restoring…", without the `undo-2` icon, and be disabled; the button SHALL then be 78 px wide, so it fits the 84 px right area; `disabled` SHALL disable the button. Exactly one row of a list is current: the newest. `VersionRow` SHALL use the tokens of "The list dialog" and no literal.
 
 The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewer's time zone): the actor is "AI" for a version an AI request wrote (the reasons `generate` and `edit`), "You" for a version the viewer wrote, and otherwise the actor's label; a version with no actor shows only the time. The `text` SHALL be the version's `change` or `request` text, worded as the widget's History list words it (`history` in `messages.ts`), except for these two, which say what happened: a version whose `change` has `action` "undo" (a widget's Undo) reads `Undid "<field>"`, the field named as the History list names it ("Title" for `title`, "Sort" for `sort`, "Which change is good" for `polarity`, "Which change is good, <alias>" for `polarity:<alias>`), or `Undid the AI edit` when the `change` has no `field`; and a version made by the Restore button, a `revert`, reads "Restored the version from <date>, HH:mm", the date written as the day label is ("Nov 15", with the year when it is not the current one), or "Restored an earlier version" when the list does not say which version it restored. An Undo never reads "Restored the version from …". The meta of an Undo is the actor's, like any other version's ("You · HH:mm" for the viewer's own): "AI" is only for the reasons `generate` and `edit`.
 
@@ -170,7 +170,7 @@ The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewe
 #### Scenario: Restoring and disabled
 
 - **WHEN** `restoring` is true, and when `disabled` is true
-- **THEN** the button reads "Restoring…" and is disabled in the first case, and is disabled with its label "Restore" in the second
+- **THEN** the button reads "Restoring…" without the `undo-2` icon, is 78 px wide (inside the 84 px area) and is disabled in the first case, and is disabled with its label "Restore" in the second
 
 #### Scenario: A long name
 
