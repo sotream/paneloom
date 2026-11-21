@@ -435,6 +435,7 @@ The section titles of the inspector (Choices, Query details, SQL, Parameters, an
 
 - **WHEN** the Query tab is open
 - **THEN** "Choices", "Query details", "SQL" and "Parameters" are in the `heading` style
+
 ### Requirement: The Query tab names the joins
 
 This requirement extends "Query tab". For a widget with joins, "Query details" SHALL have a row "Joins" (after Filters, before Dashboard filter) whose value is the joined line of `queryDetails` ("customers, products"), and no row when there is no join. The "Source" row reads `name · PostgreSQL|CSV` as before (a MySQL label comes with its adapter). Nothing else of the tab changes for a widget with no join.
@@ -510,3 +511,12 @@ In the Query tab, the "Change" button of a choice row SHALL have the `pencil` ic
 
 - **WHEN** an editor sees a choice row, and an export is running
 - **THEN** "Change" is a ghost `s` Button with a pencil icon (its accessible name is still "Change: <row text>"), and "Cancel" is a ghost `s` Button with an x icon
+
+### Requirement: A tab can carry a count
+
+A `TabItem` of `Tabs` SHALL take an optional `count` and `countLabel`. With `count` above 0 the tab SHALL draw a `CountBadge` `space-2` after its label, and the tab's accessible name SHALL be the label, a comma and `countLabel` when it is given. The tab's height, padding, indicator, roles, keys and activation SHALL not change; without a count the tab SHALL render as before.
+
+#### Scenario: Reports with one
+
+- **WHEN** `Tabs` has `{ id: "alerts", label: "Alerts" }` and `{ id: "reports", label: "Reports", count: 1, countLabel: "1 needs attention" }`
+- **THEN** the Reports tab shows "Reports" and a badge "1", its name is "Reports, 1 needs attention", and the Alerts tab is as before
