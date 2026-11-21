@@ -112,10 +112,10 @@ describe("BarRow", () => {
     expect(screen.getByRole("tooltip").textContent).toBe("The Democratic Republic of the Congo");
   });
 
-  it("the other kind is marked and styled with the context colour and the subtle label", () => {
+  it("the other kind is marked and styled with the other colour and the subtle label", () => {
     const { container } = render(<ul><BarRow category="Other · 9 categories" value="1" ratio={0.2} kind="other" /></ul>);
     expect((container.querySelector("li") as HTMLElement).dataset.kind).toBe("other");
-    expect(rule(".pl-bar-row--other .pl-bar-row__bar")).toContain("var(--data-series-context)");
+    expect(rule(".pl-bar-row--other .pl-bar-row__bar")).toContain("var(--data-series-other)");
     expect(rule(".pl-bar-row--other .pl-bar-row__label")).toContain("var(--color-text-subtle)");
   });
 
