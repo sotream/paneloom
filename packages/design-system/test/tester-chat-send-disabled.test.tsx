@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
@@ -16,14 +16,21 @@ function Box({ onSend, busy, initial = "" }: { onSend: () => void; busy?: boolea
 const sendBtn = (c: HTMLElement) => c.querySelector(".pl-msgbox__field button") as HTMLButtonElement;
 const ta = () => screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement;
 
-function expectDisabledLook(b: HTMLButtonElement, name: string) {
+// the tooltip is the public Tooltip: role="tooltip", shown at once on keyboard focus, linked by aria-describedby; the name stays "Send"
+function expectDisabledLook(b: HTMLButtonElement, tip: string) {
   expect(b.getAttribute("aria-disabled")).toBe("true");
   expect(b.disabled).toBe(false);
   expect(b.hasAttribute("disabled")).toBe(false);
-  expect(screen.getByRole("button", { name })).toBe(b);
-  expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
-  b.focus();
+  expectNameAndTip(b, tip);
+}
+function expectNameAndTip(b: HTMLButtonElement, tip: string) {
+  expect(screen.getByRole("button", { name: "Send" })).toBe(b);
+  act(() => b.focus());
   expect(document.activeElement).toBe(b);
+  const t = screen.getByRole("tooltip");
+  expect(t.textContent).toBe(tip);
+  expect(b.getAttribute("aria-describedby")).toBe(t.id);
+  act(() => b.blur());
 }
 
 describe("send button, disabled", () => {
@@ -78,7 +85,7 @@ describe("send button, enabled", () => {
     const b = sendBtn(container);
     expect(b.hasAttribute("aria-disabled") && b.getAttribute("aria-disabled") !== "false").toBe(false);
     expect(b.disabled).toBe(false);
-    expect(screen.getByRole("button", { name: "Send" })).toBe(b);
+    expectNameAndTip(b, "Send");
     await user.click(b);
     expect(onSend).toHaveBeenCalledTimes(1);
   });
