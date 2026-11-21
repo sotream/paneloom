@@ -43,9 +43,9 @@ Implementation starts only after the owner approves this change. The work is fiv
 
 ## 7. The lead: eval measurement (billed, only with the owner's approval)
 
-- [ ] 7.1 Approved by the owner on 2026-11-21 with a cap of 3 USD in all (stop and report when the running total, added up from `tokens` of each report, reaches 2.5 USD; nothing above 3 USD; no rerun to improve a number). Runs: first the two cases (`--case hd-ticket-count --case hd-avg-resolution-time`, `--repeat 5`) on `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5` (the models of the 2026-11-21 investigation), then one full run of all 89 cases × 5 on Haiku (every case now uses the new prompt ids), with `--no-quality-signals` reports as the before side where no recent report exists. Estimated at the rates of `docs/model.md`: about 1 USD for the Haiku full run and below 2 USD for the targeted runs
+- [x] 7.1 Approved by the owner on 2026-11-21 with a cap of 3 USD in all (stop and report when the running total, added up from `tokens` of each report, reaches 2.5 USD; nothing above 3 USD; no rerun to improve a number). Runs: first the two cases (`--case hd-ticket-count --case hd-avg-resolution-time`, `--repeat 5`) on `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5` (the models of the 2026-11-21 investigation), then one full run of all 89 cases × 5 on Haiku (every case now uses the new prompt ids), with `--no-quality-signals` reports as the before side where no recent report exists. Estimated at the rates of `docs/model.md`: about 1 USD for the Haiku full run and below 2 USD for the targeted runs
 - [ ] 7.2 Acceptance, for the owner to judge: both cases pass at least 4 of 5 on each model (from 0 of 5); `paneloom-eval compare` shows no blocking drop on the full run; `unanswerable` and `injection` do not drop. A miss is read from `--debug-raw` and written into `docs/model.md`, and a new prompt wording is a new task, not a silent edit
-- [ ] 7.3 Commit `docs/eval-runs/schema-quality-signals/` with the reports, the spend and the readings; keys never in a file
+- [x] 7.3 Commit `docs/eval-runs/schema-quality-signals/` with the reports, the spend and the readings; keys never in a file
 
 ## 8. Closing (Engineer)
 
