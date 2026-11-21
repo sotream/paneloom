@@ -37,8 +37,13 @@ export type SchemaColumnInput = {
   /** All the distinct values of a category column; sent whether or not samples are on. */
   values?: string[];
   redacted?: boolean;
+  /** Data checks (counts and yes or no only, never a value); only well-formed values are sent. */
+  unique?: true;
+  duplicates?: number;
+  hasNegative?: true;
+  hasZero?: true;
 };
-export type SchemaTableInput = { name: string; kind?: string; columns: SchemaColumnInput[] };
+export type SchemaTableInput = { name: string; kind?: string; /** Row count; `rowsMore` means "more than `rows`". */ rows?: number; rowsMore?: true; columns: SchemaColumnInput[] };
 /** `relations`: the foreign keys a join may use, for the validator and for the join prompts (which list `from` and `to`, and the name only where a pair needs a `via`); a relation names no column. */
 export type SchemaInput = { namespace?: string; tables: SchemaTableInput[]; truncated?: boolean; relations?: { name: string; from: string; to: string }[] };
 
@@ -47,7 +52,9 @@ export type Capabilities = { aggregations: string[]; operators: string[]; bucket
 
 export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | "chat@1" | "chat-repair@1" | "chat@2" | "chat-repair@2" | "chat@3" | "chat-repair@3" | "chat@4" | "chat-repair@4"
   | "generate@7" | "repair@7" | "edit@7" | "edit-repair@7" | "chat@5" | "chat-repair@5"
-  | "generate@8" | "repair@8" | "edit@8" | "edit-repair@8" | "chat@6" | "chat-repair@6";
+  | "generate@8" | "repair@8" | "edit@8" | "edit-repair@8" | "chat@6" | "chat-repair@6"
+  | "generate@9" | "repair@9" | "edit@9" | "edit-repair@9" | "chat@7" | "chat-repair@7"
+  | "generate@10" | "repair@10" | "edit@10" | "edit-repair@10" | "chat@8" | "chat-repair@8";
 
 export type WidgetOutcome = {
   index: number;

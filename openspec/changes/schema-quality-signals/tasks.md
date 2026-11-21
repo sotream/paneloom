@@ -11,10 +11,10 @@ Implementation starts only after the owner approves this change. The work is fiv
 
 ## 2. Model: prompt and egress (Engineer)
 
-- [ ] 2.1 `packages/model/src/types.ts`: the new fields on `SchemaInput` tables and columns; `PromptId` gains `generate@9`… `chat-repair@7` and `generate@10`… `chat-repair@8`
-- [ ] 2.2 `prompt.ts`: `signalPromptVersions` and `signalJoinPromptVersions`; the table and column fields in the schema block in the order of `quality-signals` ("What the prompt carries"), only well-formed values, none on a redacted column; the version chosen after the budget fit; the two lines and the example of `model-prompt` in `sharedRules` only for the data-check versions; export the tables from `index.ts`
-- [ ] 2.3 `egress.ts`: `describeEgress(..., { includeSamples, categoryValues, qualitySignals })` with `categories.qualitySignals`
-- [ ] 2.4 Tests: `join-prompt.test.ts` hashes unchanged; a new `signal-prompt.test.ts` that pins the structure (the lines once, right after the Filter rule, in all six kinds; the rest of the message equal to the base version; no seed name in the text; the ids; a hidden-only data check keeps the old version; a cut table keeps the old version); `egress.test.ts` for the new category
+- [x] 2.1 `packages/model/src/types.ts`: the new fields on `SchemaInput` tables and columns; `PromptId` gains `generate@9`… `chat-repair@7` and `generate@10`… `chat-repair@8`
+- [x] 2.2 `prompt.ts`: `signalPromptVersions` and `signalJoinPromptVersions`; the table and column fields in the schema block in the order of `quality-signals` ("What the prompt carries"), only well-formed values, none on a redacted column; the version chosen after the budget fit; the two lines and the example of `model-prompt` in `sharedRules` only for the data-check versions; export the tables from `index.ts`
+- [x] 2.3 `egress.ts`: `describeEgress(..., { includeSamples, categoryValues, qualitySignals })` with `categories.qualitySignals`
+- [x] 2.4 Tests: `join-prompt.test.ts` hashes unchanged; a new `signal-prompt.test.ts` that pins the structure (the lines once, right after the Filter rule, in all six kinds; the rest of the message equal to the base version; no seed name in the text; the ids; a hidden-only data check keeps the old version; a cut table keeps the old version); `egress.test.ts` for the new category
 
 ## 3. Backend and app: setting, egress, Settings (Engineer)
 
