@@ -4,18 +4,18 @@
 
 `IntrospectOptions` SHALL accept `signals?: boolean` (default `false`; any other type is `invalid_config`). With `signals: true`, the introspection of a PostgreSQL, MySQL/MariaDB or CSV source SHALL add:
 
-- to a table of `kind` `table` or `materialized_view` (never a `view`): `rows`, the number of its rows, exact when a bounded count over at most 100 001 rows finds at most 100 000. Otherwise it is the planner's estimate (PostgreSQL `pg_class.reltuples` when at least 0, MySQL `information_schema.TABLES.TABLE_ROWS`) rounded to two significant digits, with `rowsEstimated: true`. With no estimate there is no `rows`.
-- to a column that `idLikeColumns(table, hidden)` returns: `unique: true` when its `nn` non-null values have `d = nn` distinct values; `duplicates: nn − d` when `d < nn` and `d ≥ 0.9 × nn`; nothing otherwise. This is read only for a table whose estimate is at most 100 000 rows (or that has no estimate), and kept only when the bounded count was exact.
+- to a table of `kind` `table` or `materialized_view` (never a `view`): `rows`, from a bounded count over at most 100 001 rows. When the count is at most 100 000, `rows` is that count, exact. Otherwise `rows` is `100000` with `rowsMore: true`, which means "more than 100 000". No planner estimate (`reltuples`, `TABLE_ROWS`) SHALL be read or sent for it.
+- to a column that `idLikeColumns(table, hidden)` returns: `unique: true` when its `nn` non-null values have `d = nn` distinct values; `duplicates: nn − d` when `d < nn` and `d ≥ 0.9 × nn`; nothing otherwise. Both are counted in the same bounded query and kept only when the table has at most 100 000 rows (no `rowsMore`), so a uniqueness found on a cut of a bigger table is never reported.
 - to any column that is not hidden, not matched by `PERSONAL`, and is the only column of the primary key or of a valid, non-partial unique index: `unique: true`, from the catalog, with no table read, whatever the table's size.
 - to a `number` column that is not id-like, not hidden and not matched by `PERSONAL`, at most 20 per table in schema order: `hasNegative: true` when a value below 0 is found and `hasZero: true` when a value equal to 0 is found, over at most the first 100 000 rows. A flag that is not found SHALL be absent, never `false`.
 
-Every table SHALL be read by at most one query, a bounded subquery `LIMIT 100001`, in the read-only introspection transaction. PostgreSQL runs it in its own savepoint. Each statement has a 2-second limit, the same mechanism as the distinct counts. At most 40 tables are read, in schema order, and the checks stop at 8 seconds in all. A table whose query fails or times out SHALL keep only what the catalog gives (`rows` from the estimate with `rowsEstimated`, and the `unique` of its keys), and the introspection SHALL NOT fail because of it. No value, minimum or maximum SHALL be read into the result. Only counts and booleans are read. A hidden column SHALL get no data check. Without `signals`, no query of this requirement SHALL run and no field of it SHALL be present.
+Every table SHALL be read by at most one query, a bounded subquery `LIMIT 100001`, in the read-only introspection transaction. PostgreSQL runs it in its own savepoint. Each statement has a 2-second limit, the same mechanism as the distinct counts. At most 40 tables are read, in schema order, and the checks stop at 8 seconds in all. A table whose query fails or times out SHALL keep only what the catalog gives (the `unique` of its keys, and no `rows`), and the introspection SHALL NOT fail because of it. No value, minimum or maximum SHALL be read into the result. Only counts and booleans are read. A hidden column SHALL get no data check. Without `signals`, no query of this requirement SHALL run and no field of it SHALL be present.
 
 #### Scenario: The helpdesk seed
 
 - **GIVEN** the helpdesk seed loaded (400 tickets; every 20th `ticket_no` repeats the previous one; `resolution_minutes` is `-1` on 23 rows and never 0)
 - **WHEN** it is introspected with `signals: true`
-- **THEN** `tickets` has `rows` 400 and no `rowsEstimated`, `id` has `unique: true`, `ticket_no` has `duplicates: 20`, `resolution_minutes` has `hasNegative: true` and no `hasZero`, and no column carries a value from the rows
+- **THEN** `tickets` has `rows` 400 and no `rowsMore`, `id` has `unique: true`, `ticket_no` has `duplicates: 20`, `resolution_minutes` has `hasNegative: true` and no `hasZero`, and no column carries a value from the rows
 
 #### Scenario: A reference column is not reported
 
@@ -25,9 +25,9 @@ Every table SHALL be read by at most one query, a bounded subquery `LIMIT 100001
 
 #### Scenario: A big table
 
-- **GIVEN** a table of 2 345 678 rows that has been analysed, with a primary key `id` and a number column `amount` that has a negative value among the first 100 000 rows
+- **GIVEN** a table of 2 345 678 rows, with a primary key `id`, an id-like column `ref` that is unique among the first 100 001 rows, and a number column `amount` that has a negative value among them
 - **WHEN** it is introspected with `signals: true`
-- **THEN** `rows` is 2 300 000 with `rowsEstimated: true`, `id` has `unique: true`, no id-like column has `duplicates`, `amount` has `hasNegative: true`, and no `count(DISTINCT ...)` was sent for that table
+- **THEN** `rows` is `100000` with `rowsMore: true`, no number of 2 345 678 or an estimate of it appears in the result, `id` has `unique: true` (from the catalog), `ref` has neither `unique` nor `duplicates`, `amount` has `hasNegative: true`, and neither `pg_class.reltuples` nor `TABLE_ROWS` was read for the data checks
 
 #### Scenario: Hidden, personal and views
 
@@ -43,7 +43,40 @@ Every table SHALL be read by at most one query, a bounded subquery `LIMIT 100001
 #### Scenario: Off
 
 - **WHEN** it is introspected without `signals`
-- **THEN** no table or column has `rows`, `rowsEstimated`, `unique`, `duplicates`, `hasNegative` or `hasZero`, and the queries sent are the ones sent before this change
+- **THEN** no table or column has `rows`, `rowsMore`, `unique`, `duplicates`, `hasNegative` or `hasZero`, and the queries sent are the ones sent before this change
+
+### Requirement: The data checks are cached per source
+
+The backend SHALL keep the data checks computed for a source in memory, per process, for 5 minutes. The key is the source id, together with the hidden-column list and the redaction defaults they were computed with. The cache holds only the data-check fields (`rows`, `rowsMore`, `unique`, `duplicates`, `hasNegative`, `hasZero`), never a value, and is never written to the store. A generate, edit or chat call within that time SHALL reuse them and SHALL NOT send the data-check queries again. The rest of the schema is introspected as before and the cached fields are merged onto it by table and column name; a table or column that is no longer there is dropped. The entry of a source SHALL be dropped when the source is changed (`PUT`/`PATCH /api/v1/sources/:id`), its CSV is replaced (`POST /api/v1/sources/:id/csv`), it is deleted, or its schema is read again through `GET /api/v1/sources/:id/schema` (the refresh of the source screen). Every entry SHALL be dropped when `PUT /api/v1/settings` changes `qualitySignals`, `redactColumns` or `categoryValues`. With `qualitySignals` off, nothing is read from or written to the cache. The cache SHALL hold at most 200 sources, the oldest entry dropped first.
+
+#### Scenario: A second call reuses them
+
+- **GIVEN** a dashboard was generated for a source 1 minute ago with `qualitySignals` on
+- **WHEN** a chat turn is sent for the same source
+- **THEN** no data-check query is sent to the source and the prompt carries the same data checks
+
+#### Scenario: Expiry
+
+- **GIVEN** the data checks of a source were computed 6 minutes ago
+- **WHEN** a dashboard is generated for it
+- **THEN** the data-check queries are sent again
+
+#### Scenario: Replace CSV
+
+- **GIVEN** cached data checks for a CSV source
+- **WHEN** its CSV is replaced and a dashboard is generated
+- **THEN** the data checks are computed from the new rows
+
+#### Scenario: Refresh and settings
+
+- **WHEN** the schema of the source is read through the schema route, or an admin changes the hidden columns or turns the switch off and on
+- **THEN** the next generate, edit or chat call computes the data checks again
+
+#### Scenario: A hidden column added
+
+- **GIVEN** cached data checks with `duplicates` on `ticket_no`
+- **WHEN** an admin adds `ticket_no` to the hidden columns and a dashboard is generated
+- **THEN** no prompt carries `ticket_no` or its count
 
 ### Requirement: The setting
 
@@ -96,7 +129,7 @@ This requirement extends "Where data goes", "Sample values and hidden columns", 
 
 ### Requirement: What the prompt carries
 
-The schema block of every prompt (`prompt-builder`, "The data blocks") SHALL carry, from `SchemaInput`: on a table, `"rows"` (an integer) and `"rowsEstimated": true` after `"kind"` and before `"columns"`; on a visible column, after `"nullable"` and `"distinct"` and before `"values"` or `"samples"`, `"unique": true` or `"duplicates": <integer ≥ 1>` (never both), then `"hasNegative": true`, then `"hasZero": true`. Any other value of these keys (a `false`, a non-integer, a negative count, a string) SHALL be left out of the block, not sent. A redacted column SHALL carry none. The fields SHALL count toward the character budget and SHALL be cut with their table. `SchemaInput` SHALL accept the fields, and `sourceSchemaOf` and `toSourceSchema` SHALL NOT carry them (the validator does not use them).
+The schema block of every prompt (`prompt-builder`, "The data blocks") SHALL carry, from `SchemaInput`: on a table, `"rows"` (an integer) and `"rowsMore": true` after `"kind"` and before `"columns"`; on a visible column, after `"nullable"` and `"distinct"` and before `"values"` or `"samples"`, `"unique": true` or `"duplicates": <integer ≥ 1>` (never both), then `"hasNegative": true`, then `"hasZero": true`. Any other value of these keys (a `false`, a non-integer, a negative count, a string) SHALL be left out of the block, not sent. A redacted column SHALL carry none. The fields SHALL count toward the character budget and SHALL be cut with their table. `SchemaInput` SHALL accept the fields, and `sourceSchemaOf` and `toSourceSchema` SHALL NOT carry them (the validator does not use them).
 
 #### Scenario: The helpdesk block
 
