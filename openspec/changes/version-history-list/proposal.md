@@ -22,7 +22,7 @@ Decisions are in `design.md`, each with its reason and what was rejected.
 - `dialog-notice`:
   - MODIFIED "Dialog shell" (only the width sentence, the "all six types" wording and the scenario "Widths"; the text is the one of `alerts-review-448`, see Archive order);
   - MODIFIED "The five types" (the table gets a `list` row, "five" becomes "six" in its text and scenarios, the `role="dialog"` override of `confirm` and the information-only clause are removed; the requirement keeps its name, since a rename would need a `RENAMED` entry);
-  - MODIFIED "The confirm dialog" (the information-only sentence and the scenario "Information only" are removed, the rest stays);
+  - MODIFIED "The confirm dialog" (the information-only sentence is removed; the scenario "Information only" stays under its name and now says that such a dialog is a `list`, not a `confirm`; the rest stays);
   - MODIFIED "Stories and checks" (the information-only `confirm` story becomes the `list` stories, states A to D, in light and dark; "five" becomes "six" in the scenario);
   - MODIFIED "Every dialog and notice of the app uses them" (Version history is `list`, no longer `confirm` with `role="dialog"`; the list of nine dialogs stays nine);
   - ADDED "The list dialog" and "Version row".
