@@ -14,7 +14,8 @@
 .pl-tabs__tab[aria-selected="true"]::after { background-color: var(--color-accent-fill); }
 .pl-tabs__tab:focus-visible { outline: none; z-index: 1; border-radius: var(--radius-control); box-shadow: var(--pl-ring); }
 .pl-tabs__count { margin-left: var(--space-2); }
-.pl-tabs__panel { flex: 1; min-height: 0; overflow: auto; padding-top: var(--space-4); }
+/* The 4 px inline padding keeps a full-width field's focus ring (outer size 4 px) inside the scroll box; the negative margin gives the padding back, so the content keeps its width. */
+.pl-tabs__panel { flex: 1; min-height: 0; overflow: auto; padding-top: var(--space-4); padding-inline: 4px; margin-inline: -4px; }
 
 .pl-inspector {
   --ring-offset: var(--color-surface-default);

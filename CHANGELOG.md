@@ -15,6 +15,15 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 - **Added:** `NavItem` takes `count` and `countLabel`; `Tabs` takes `count` and `countLabel` on a `TabItem`. The badge sits `space-2` after the label and the name reads "<label>, <countLabel>".
 - **Added:** the Alerts nav item and the Alerts page tabs show the number of alerts that are triggered or in error and of reports in error (enabled jobs only), read when the app opens, every 60 s while visible, when visible again, and after a pause, resume, delete or run. Editors and admins only.
 
+### Focus ring in scroll containers (#542)
+
+- **Fixed:** the focus ring of a full-width field in the inspector's Alerts tab (Name, Value, condition, Check every) is no longer clipped at the sides; `.pl-tabs__panel` has a 4 px inline inset, given back by a negative margin so the content width does not change.
+
+### Other bar token (`series-other`)
+
+- **Changed:** the Other bar of `BarChart` uses the new opaque data token `series-other` (light `#84817A`, dark `#767470`, at least 3:1 on `surface-default` and `surface-sunken`) instead of `series-context`, at rest and on hover. `series-context` is unchanged.
+- **Tests:** the contrast of both values on both surfaces in both themes is checked against the token exports.
+
 ### Node 26 SMTP (`node-26`)
 
 - **Fixed:** SMTP sends no TLS server name when the host is an IP address (Node 26 refuses an IP as a TLS server name); the certificate is checked against the address.
