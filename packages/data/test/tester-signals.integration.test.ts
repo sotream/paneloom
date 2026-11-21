@@ -195,8 +195,11 @@ describe.each(targets)("data checks in introspection (%s)", (_name, make) => {
       expect(anyField(await T.adapter.introspect(conn, opts)), JSON.stringify(opts)).toBe(false);
     }
   });
-  it.each([["yes"], [1], [null], [{}]])("signals %j must be a boolean (invalid_config)", async (bad) => {
+  it.each([["yes"], [1], [{}]])("signals %j must be a boolean (invalid_config)", async (bad) => {
     await expect(T.adapter.introspect(conn, { signals: bad } as Any)).rejects.toMatchObject({ code: "invalid_config" });
+  });
+  it("signals null is not given, as for the other options: no error, no field", async () => {
+    expect(anyField(await T.adapter.introspect(conn, { signals: null } as Any))).toBe(false);
   });
   it("only counts and booleans: every new field has the right type", () => {
     for (const t of s.tables) {
