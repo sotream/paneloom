@@ -240,7 +240,7 @@ describe("pressed state", () => {
 
   it("Button and IconButton scale to 0.98 while pressed, only when not disabled, and nothing else changes", () => {
     const block = noPref(controls);
-    expect(block).toMatch(/\.pl-button:active:not\(:disabled\), \.pl-icon-button:active:not\(:disabled\) \{ transform: scale\(0\.98\); \}/);
+    expect(block).toMatch(/\.pl-button:active:not\(:disabled, \[aria-disabled="true"\]\), \.pl-icon-button:active:not\(:disabled, \[aria-disabled="true"\]\) \{ transform: scale\(0\.98\); \}/);
     // no colour, background, border or shadow on :active, and the rule is the only :active in the file
     expect(controls.match(/:active/g)).toHaveLength(2);
     expect(block).not.toMatch(/:active[^}]*(?:background|color|border|box-shadow)/);

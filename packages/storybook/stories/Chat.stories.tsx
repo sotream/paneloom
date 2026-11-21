@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
+import { ForcedStates } from "./forced.js";
+import { Stack } from "./frame.js";
 import { ArrowUpIcon, Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSummary, CloseIcon, MessageBox, PanelCloseIcon, ScopeChip, SparklesIcon } from "@paneloom/design-system";
 
 const meta = { title: "Chat", component: ChatPanel, parameters: { design: { figma: "ChatPanel" } } } satisfies Meta<typeof ChatPanel>;
@@ -77,6 +79,32 @@ export const Icons: Story = {
       <PanelCloseIcon />
       <ArrowUpIcon />
       <CloseIcon />
+    </div>
+  ),
+};
+
+function SendBox({ value, busy }: { value: string; busy?: boolean }) {
+  return <MessageBox label="Message to Ask AI" placeholder="Describe the dashboard you want" value={value} onChange={() => {}} onSend={() => {}} busy={busy} />;
+}
+
+/**
+ * The send button of the message box in its states (shown in both themes). Enabled: filled like a primary Button. Disabled (an empty message, or a turn is running): `aria-disabled`,
+ * the pale `surface-inverse-disabled` fill and a muted arrow, a not-allowed cursor, no hover change, no press scale, no icon gesture; it stays focusable and its tooltip gives the reason
+ * ("Type a request", "Waiting for the answer"). Hover and focus are forced here with a class; the real rules are in `chat.css`.
+ */
+export const SendButton: Story = {
+  render: () => (
+    <div style={{ width: 340 }}>
+      <ForcedStates />
+      <Stack>
+        <div style={{ width: "100%" }}><SendBox value="Monthly revenue by plan" /></div>
+        <div style={{ width: "100%" }} className="force-hover"><SendBox value="Monthly revenue by plan" /></div>
+        <div style={{ width: "100%" }} className="force-focus"><SendBox value="Monthly revenue by plan" /></div>
+        <div style={{ width: "100%" }}><SendBox value="" /></div>
+        <div style={{ width: "100%" }} className="force-hover"><SendBox value="" /></div>
+        <div style={{ width: "100%" }} className="force-focus"><SendBox value="" /></div>
+        <div style={{ width: "100%" }}><SendBox value="Monthly revenue by plan" busy /></div>
+      </Stack>
     </div>
   ),
 };
