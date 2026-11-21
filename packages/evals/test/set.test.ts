@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- the tests edit scripted answers as loose JSON */
 import { describe, expect, it } from "vitest";
 import { createScriptedProvider } from "@paneloom/model";
-import { evalCases, evaluateCheck, runEvals, schemaForCase, scriptedProviderForCase } from "../src/index.js";
+import { evalCases, evaluateCheck, runEvals, schemaForCase, scriptedProviderForCase, seedSchemas, seedSignals } from "../src/index.js";
 import { read } from "./helpers.js";
 
 const answerOf = (id: string) => JSON.parse(JSON.parse(read(`scripted/${id}.json`)).responses[0] as string) as Record<string, any>;
@@ -81,6 +81,38 @@ describe("sample values for a case", () => {
   });
 });
 
+describe("the data checks of the seeds", () => {
+  const run = async (opts: { qualitySignals?: boolean }) => {
+    const c = evalCases.find((x) => x.id === "hd-ticket-count")!;
+    const provider = createScriptedProvider({ responses: [JSON.stringify(answerOf(c.id))] });
+    const report = await runEvals({ cases: [c], provider: () => provider, ...opts });
+    const user = provider.calls[0]!.messages.filter((m) => m.role === "user").map((m) => m.content).join("\n");
+    return { report, block: /<schema>([\s\S]*?)<\/schema>/.exec(user)![1]! };
+  };
+  it("by default the schema carries them, and the report says so", async () => {
+    const { report, block } = await run({});
+    expect(block).toContain('"rows":400');
+    expect(block).toContain('"duplicates":20');
+    expect(report.qualitySignals).toBe(true);
+    expect(report.promptVersions).toEqual(["generate@9"]);
+  });
+  it("qualitySignals false sends none of them (the schema before)", async () => {
+    const { report, block } = await run({ qualitySignals: false });
+    expect(block).not.toMatch(/"rows"|"unique"|"duplicates"|"hasNegative"|"hasZero"/);
+    expect(report.qualitySignals).toBe(false);
+    expect(report.promptVersions).toEqual(["generate@6"]);
+  });
+  it("seedSignals has no key without a table or column of its seed", () => {
+    for (const ds of ["crm", "infra", "helpdesk", "shop"] as const) {
+      const tables = seedSchemas[ds].tables;
+      expect(Object.keys(seedSignals[ds].rows).sort(), ds).toEqual(tables.map((t) => t.name).sort());
+      const names = tables.flatMap((t) => t.columns.map((c) => (ds === "shop" ? `${t.name}.${c.name}` : c.name)));
+      for (const k of Object.keys(seedSignals[ds].columns)) expect(names, `${ds}.${k}`).toContain(k);
+    }
+    expect(seedSignals.helpdesk).toEqual({ rows: { tickets: 400 }, columns: { id: { unique: true }, ticket_no: { duplicates: 20 }, resolution_minutes: { hasNegative: true } } });
+  });
+});
+
 describe("the assumption and polarity checks", () => {
   const widget = (over: Record<string, unknown> = {}, props: Record<string, unknown> = {}) => ({
     id: "k", component: "KpiCard", props: { title: "K", ...props },
@@ -132,7 +164,7 @@ describe("the report", () => {
     const text = JSON.parse(read("scripted/crm-total-leads.json")).responses[0] as string;
     const provider = createScriptedProvider({ responses: [{ text, model: "m", finishReason: "stop", usage: { inputTokens: 100, outputTokens: 20 } }], onExhausted: "repeat-last" });
     const r = await runEvals({ cases: [c], provider: () => provider, repeat: 5 });
-    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@6"] });
+    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@9"] });
     expect(r.cases[0]).toMatchObject({ runs: 5, passedRuns: 5, category: "kpi", tokens: { input: 500, output: 100 } });
     expect(r.summary.byCategory).toEqual({ kpi: { total: 1, passed: 1, runs: 5, passedRuns: 5 } });
     expect(JSON.stringify(r)).not.toContain(c.prompt);
@@ -165,7 +197,7 @@ describe("a chat case", () => {
     const provider = createScriptedProvider({ responses: [JSON.parse(read("scripted/chat-replace-selected.json")).responses[0] as string] });
     const r = await runEvals({ cases: [c], provider: () => provider });
     expect(r.cases[0]!.outcome).toBe("passed");
-    expect(r.promptVersions).toEqual(["chat@4"]);
+    expect(r.promptVersions).toEqual(["chat@7"]);
     const user = provider.calls[0]!.messages.find((m) => m.role === "user")!.content;
     expect(user).toContain("<widget>");
     expect(user).toContain("leads-total");

@@ -32,8 +32,16 @@
         {
           "op": "gte",
           "value": 1
+        },
+        {
+          "op": "gte",
+          "value": 0
         }
       ]
+    },
+    {
+      "type": "assumptions_include",
+      "pattern": "negative|below 0|less than 0"
     },
     {
       "type": "result_scalar",

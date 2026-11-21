@@ -19,6 +19,8 @@ export type RunOptions = {
   repeat?: number;
   /** Send the category values of the seeds, as the app does by default (default true); false measures the schema as it was before that feature. */
   categoryValues?: boolean;
+  /** `false` runs without the data checks (rows, uniqueness, negative and zero flags) in the schema; the default sends them, as the app does. */
+  qualitySignals?: boolean;
   /**
    * Debug only (`--debug-raw`): called for every attempt of a run that failed or needed a repair, with the model's own answer text.
    * The text goes nowhere else: never into the report.
@@ -154,7 +156,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
             }
           : provider;
         try {
-          const schema = schemaForCase(c, options.categoryValues === undefined ? {} : { categoryValues: options.categoryValues });
+          const schema = schemaForCase(c, { ...(options.categoryValues === undefined ? {} : { categoryValues: options.categoryValues }), ...(options.qualitySignals === undefined ? {} : { qualitySignals: options.qualitySignals }) });
           const gen: Turn = c.chat
             ? await chatCase(c, runProvider, schema, options.generate ?? {}, options.signal)
             : await generateDashboard({
@@ -223,7 +225,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
   }
   const report: EvalReport = {
     reportVersion: 1, provider: providerId, model: model ?? "unknown", mode, deterministic: deterministic ?? false, summary: summarize(cases), cases,
-    repeat, promptVersions: [...prompts].sort(), categoryValues: options.categoryValues !== false,
+    repeat, promptVersions: [...prompts].sort(), categoryValues: options.categoryValues !== false, qualitySignals: options.qualitySignals !== false,
   };
   if (aborted) report.aborted = true;
   return report;
