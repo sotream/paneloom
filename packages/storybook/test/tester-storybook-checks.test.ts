@@ -593,6 +593,8 @@ describe.skipIf(!built)("tabs-indicator-slide: the indicator slides", () => {
   it("transform/position and width transition over motion-duration-base with motion-ease-standard (both, together)", async () => {
     const { p } = await tabsStory();
     const t = await tokens(p, { ms: ["motion-duration-base"], ease: ["motion-ease-standard"] });
+    // read while it moves: the spec fixes the transition for a selection change, not at rest
+    await p.getByRole("tab").nth(1).click();
     const tr = await trans(p, "transform");
     const wd = await trans(p, "width");
     expect(tr, "a transform transition").not.toBeNull();
@@ -692,6 +694,10 @@ describe.skipIf(!built)("tabs-indicator-slide: the indicator slides", () => {
     expect(entries.length).toBeGreaterThan(0);
     const p = await open(id, "light", true);
     const t = await tokens(p, { ms: ["motion-duration-fast"] });
+    const target = await tabRect(p, 1);
+    const s = sample(p, 300);
+    await p.getByRole("tab").nth(1).click();
+    // read the transitions right after the selection change (not at rest)
     for (const prop of ["transform", "width"]) {
       const x = await trans(p, prop);
       expect(x === null || toMs(x.duration) === 0, `${prop} not transitioned`).toBe(true);
@@ -699,9 +705,6 @@ describe.skipIf(!built)("tabs-indicator-slide: the indicator slides", () => {
     const bgT = await trans(p, "background-color");
     expect(bgT, "a background-color transition").not.toBeNull();
     expect(toMs(bgT!.duration)).toBe(toMs(t["motion-duration-fast"]!));
-    const target = await tabRect(p, 1);
-    const s = sample(p, 300);
-    await p.getByRole("tab").nth(1).click();
     const frames = await s;
     const moving = frames.filter((f) => !near(f.left, frames[0]!.left, 0.5) && !near(f.left, target.left, 0.5));
     expect(moving.length, "no in-between frames").toBe(0);
