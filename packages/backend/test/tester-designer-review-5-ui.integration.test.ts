@@ -277,7 +277,7 @@ describe("designer-review-5 group 4", () => {
         it(`the account button is 28 px high with a 24 px circle on surface-sunken in text-muted (${dark ? "dark" : "light"}, ${width} px)`, async () => {
           const { page, context } = await open("#/dashboards", { dark, width });
           const btn = page.getByRole("button", { name: "Account menu", exact: true });
-          if (!(await btn.isVisible())) await page.getByRole("button", { name: "Menu", exact: true }).click(); // the narrow bar folds its links
+          if (!(await btn.isVisible())) await page.getByRole("button", { name: /^Menu(,|$)/ }).click(); // the narrow bar folds its links
           await btn.waitFor();
           expect(Math.round((await btn.boundingBox()).height)).toBe(28);
           const av = btn.locator("xpath=*[1]");
