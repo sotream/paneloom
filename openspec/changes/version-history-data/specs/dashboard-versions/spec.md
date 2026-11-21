@@ -26,7 +26,7 @@
 
 ### Requirement: A revert records the version it restored
 
-`dashboard_versions` SHALL have nullable `restored_from` (an integer, the number of the version restored) and `restored_from_at` (a timestamp, the creation time of that version), migration `0019_version_restored.sql`. `POST /api/v1/dashboards/:id/revert` SHALL write both with the new version, in the same insert, from the version named by `toVersion`; no other write SHALL set them. `GET /api/v1/dashboards/:id/versions` SHALL return `restoredFrom`: `{ version, createdAt }` for a version that has them and `null` for every other, including a `revert` version written before the migration. The time SHALL be copied when the revert is written, so it stays when the restored version is deleted by "A dashboard keeps its newest 500 versions". The body of the revert and every other route SHALL stay as they are. An upgrade fixture generation SHALL cover the migration.
+`dashboard_versions` SHALL have nullable `restored_from` (an integer, the number of the version restored) and `restored_from_at` (a timestamp, the creation time of that version), migration `0019_version_restored.sql`. `POST /api/v1/dashboards/:id/revert` SHALL write both with the new version, in the same insert, from the version named by `toVersion`; no other write SHALL set them. `GET /api/v1/dashboards/:id/versions` SHALL return `restoredFrom`: `{ version, createdAt }` for a version that has them and `null` for every other, including a `revert` version written before the migration. The time SHALL be copied when the revert is written, so it stays when the restored version is deleted by "A dashboard keeps its newest 500 versions". Every `revert` version records it, whoever asked for it (the Restore button of Version history and the chat's Undo of a turn); a widget's Undo is a `save` with a `change` of `action` `undo` and has no `restoredFrom`. The body of the revert and every other route SHALL stay as they are. An upgrade fixture generation SHALL cover the migration.
 
 #### Scenario: A revert
 
@@ -37,6 +37,11 @@
 
 - **WHEN** the list is read
 - **THEN** the versions that are not a revert, and a revert written before the migration, have `restoredFrom` `null`
+
+#### Scenario: A widget's Undo
+
+- **WHEN** a widget's Undo is saved (`PUT` with the `change` `{ widgetId: "w1", action: "undo" }`)
+- **THEN** the version has the reason `save`, and the list returns it with that `change` and `restoredFrom` `null`
 
 #### Scenario: The restored version is gone
 

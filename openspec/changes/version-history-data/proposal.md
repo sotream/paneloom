@@ -10,7 +10,7 @@ This change adds both, as additive fields. It satisfies tasks 2.1 and 2.2 of `ve
 ## What Changes
 
 - The versions list returns, per version, `actor`: `{ you, label }` or `null`, with the same rules and the same privacy as `by` in the `choices` route (no id, kind or email).
-- A revert records the version it restored: `dashboard_versions` gets a nullable `restored_from` (version number) and `restored_from_at` (that version's creation time), migration `0019_version_restored.sql`. The list returns `restoredFrom: { version, createdAt }` for a revert and `null` otherwise.
+- A revert records the version it restored (the Restore button, and the chat's Undo of a turn, which is a revert too; a widget's Undo is a save and records nothing here): `dashboard_versions` gets a nullable `restored_from` (version number) and `restored_from_at` (that version's creation time), migration `0019_version_restored.sql`. The list returns `restoredFrom: { version, createdAt }` for a revert and `null` otherwise.
 - No change to any request body. No other route changes. Nothing is written to, or read from, a data source.
 
 ## Capabilities
