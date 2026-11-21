@@ -13,7 +13,7 @@ Spec first; the code follows in its own pull requests, one commit per task. No o
 
 ## 3. Frontend
 
-- [ ] 3.1 `packages/frontend/src/api.ts` `VersionEntry` gets `actor` and `restoredFrom`; the Version history rows use them (task 4.3 of `version-history-list`)
+- [x] 3.1 `packages/frontend/src/api.ts` `VersionEntry` gets `actor` and `restoredFrom`; the Version history rows use them (task 4.3 of `version-history-list`)
 
 ## 4. Tester
 
