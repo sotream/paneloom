@@ -1029,3 +1029,176 @@ describe.skipIf(!built)("dashboard-card-tilt", () => {
     }
   });
 });
+
+/*
+ * version-history-list 5.1 (browser part). Stories are found in index.json by title and a name pattern, because they do not exist yet; ASSUMED (tasks.md 3.4):
+ * title "VersionRow" with stories named like current / restorable / restoring / disabled / long name, and title "Dialog" with stories named like
+ * "List ... A single version", "... B many days", "... C restoring", "... D restore failed" (matched by /list/ plus /single|state a|\bA\b/ etc.). A missing
+ * story fails the test with the list of titles it did find. The dialog is found as [role=dialog] named "Version history"; rows as the elements that
+ * contain a "Current" word or a button named Restore/Restoring…; the right area as the parent of the Restore button.
+ */
+type IndexEntry = { id: string; title: string; name: string; type: string };
+function findStory(title: string, name: RegExp, extra?: RegExp): string {
+  const idx = JSON.parse(readFileSync(join(root, "index.json"), "utf8")) as { entries: Record<string, IndexEntry> };
+  const all = Object.values(idx.entries).filter((e) => e.type === "story" && e.title === title);
+  const hit = all.find((e) => name.test(e.name) && (!extra || extra.test(e.name)));
+  if (!hit) throw new Error(`no story ${title} / ${name} in index.json; found: ${all.map((e) => e.name).join(", ") || "(none)"}`);
+  return hit.id;
+}
+const VH_DIALOG = (p: Page) => p.getByRole("dialog", { name: "Version history" });
+
+describe.skipIf(!built)("version-history-list: VersionRow stories", () => {
+  const ROW: Record<string, RegExp> = { current: /current/i, restorable: /restorable|restore$|default/i, restoring: /restoring/i, disabled: /disabled/i, long: /long/i };
+  for (const theme of THEMES) {
+    it(`current row: 44 px high, the 84 px right area holds Current, no button (${theme})`, async () => {
+      const p = await open(findStory("VersionRow", ROW.current!), theme);
+      const cur = p.getByText("Current", { exact: true }).first();
+      await cur.waitFor();
+      expect(await p.getByRole("button").count()).toBe(0);
+      const h = await cur.evaluate((e) => { let n: HTMLElement | null = e as HTMLElement; while (n && n.getBoundingClientRect().height < 30) n = n.parentElement; return n?.getBoundingClientRect().height; });
+      expect(h).toBe(44);
+      const colors = await cur.evaluate((e) => getComputedStyle(e).color);
+      const t = await tokens(p, { color: ["color-text-muted"] });
+      expect(colors).toBe(t["color-text-muted"]);
+      await close(p);
+    });
+
+    it(`restorable row: ghost Restore with an icon, the area is 84 px, the row 44 px (${theme})`, async () => {
+      const p = await open(findStory("VersionRow", ROW.restorable!, /^(?!.*(restoring|disabled|long|current)).*$/i), theme, true);
+      const b = p.getByRole("button", { name: "Restore", exact: true }).first();
+      await b.waitFor();
+      expect(await b.locator("svg").count()).toBe(1);
+      const r = await b.evaluate((e) => { const a = e.parentElement!.getBoundingClientRect(); const own = e.getBoundingClientRect(); return { area: a.width, btn: own.width, h: own.height }; });
+      expect(r.area).toBe(84);
+      expect(r.btn).toBeLessThanOrEqual(84);
+      expect(r.h).toBe(28);
+      await close(p);
+    });
+
+    it(`restoring: Restoring… disabled, no svg icon, 78 px wide inside the 84 px area (${theme})`, async () => {
+      const p = await open(findStory("VersionRow", ROW.restoring!), theme);
+      const b = p.getByRole("button", { name: "Restoring…", exact: true });
+      await b.waitFor();
+      expect(await b.isDisabled()).toBe(true);
+      expect(await b.locator("svg").count()).toBe(0);
+      expect(Math.round((await b.boundingBox())!.width)).toBe(78);
+      await close(p);
+    });
+
+    it(`disabled: Restore disabled with its label (${theme})`, async () => {
+      const p = await open(findStory("VersionRow", ROW.disabled!), theme);
+      const b = p.getByRole("button", { name: "Restore", exact: true }).first();
+      expect(await b.isDisabled()).toBe(true);
+      await close(p);
+    });
+
+    it(`long name: one line with an ellipsis, the row still 44 px, the meta whole, a tooltip with the full text on hover and on Restore focus (${theme})`, async () => {
+      const p = await open(findStory("VersionRow", ROW.long!), theme);
+      const li = await p.evaluate(() => {
+        const els = [...document.querySelectorAll<HTMLElement>("#storybook-root *")].filter((e) => e.children.length === 0 && e.scrollWidth > e.clientWidth + 1);
+        const t = els[0];
+        if (!t) return null;
+        const cs = getComputedStyle(t);
+        let row: HTMLElement | null = t;
+        while (row && row.getBoundingClientRect().height < 30) row = row.parentElement;
+        return { text: t.textContent, overflow: cs.textOverflow, ws: cs.whiteSpace, rowH: row?.getBoundingClientRect().height, h: t.getBoundingClientRect().height };
+      });
+      expect(li, "a cut text exists").not.toBeNull();
+      expect(li!.overflow).toBe("ellipsis");
+      expect(li!.ws).toBe("nowrap");
+      expect(li!.rowH).toBe(44);
+      const text = p.getByText(li!.text!, { exact: true }).first();
+      await text.hover();
+      const tip = p.getByRole("tooltip").first();
+      await tip.waitFor({ timeout: 3000 });
+      expect(((await tip.textContent()) ?? "").trim()).toBe(li!.text);
+      await p.mouse.move(2, 2);
+      await p.waitForTimeout(200);
+      expect(await p.getByRole("tooltip").count()).toBe(0);
+      const b = p.getByRole("button", { name: "Restore", exact: true }).first();
+      if (await b.count()) { await b.focus(); await p.getByRole("tooltip").first().waitFor({ timeout: 3000 }); }
+      await close(p);
+    });
+
+    it(`dividers: in a group of rows the first has no top border, the others a 1 px border-default (${theme})`, async () => {
+      const id = findStory("Dialog", /many days|\bB\b|scroll/i, /list|version|history/i);
+      const p = await open(id, theme, true);
+      await VH_DIALOG(p).waitFor();
+      const t = await tokens(p, { color: ["color-border-default"] });
+      const res = await p.evaluate(() => {
+        const d = document.querySelector("[role=dialog]")!;
+        const btns = [...d.querySelectorAll("button")].filter((b) => /Restore/.test(b.textContent ?? ""));
+        const rowOf = (b: Element) => { let n = b as HTMLElement; while (n.parentElement && n.getBoundingClientRect().height < 40) n = n.parentElement; return n; };
+        return btns.slice(0, 3).map((b) => { const cs = getComputedStyle(rowOf(b)); return { top: cs.borderTopWidth, color: cs.borderTopColor, first: rowOf(b).previousElementSibling === null }; });
+      });
+      expect(res.length).toBeGreaterThan(1);
+      for (const r of res) if (!r.first) { expect(r.top).toBe("1px"); expect(r.color).toBe(t["color-border-default"]); }
+      await close(p);
+    });
+  }
+});
+
+describe.skipIf(!built)("version-history-list: Dialog list, states A to D", () => {
+  const STATES: Record<string, [RegExp, RegExp?]> = { A: [/single|\bA\b|one version/i, /list|version|history/i], B: [/many|\bB\b|scroll/i, /list|version|history/i], C: [/restoring|\bC\b/i, /list|version|history/i], D: [/fail|\bD\b/i, /list|version|history/i] };
+  for (const theme of THEMES)
+    for (const k of Object.keys(STATES)) {
+      it(`state ${k}: a 480 px dialog named Version history, no footer, tokens in ${theme}`, async () => {
+        const [n, x] = STATES[k]!;
+        const p = await open(findStory("Dialog", n, x), theme, true); // reduced motion: geometry is measured at rest, not during the scale-in
+        const d = VH_DIALOG(p);
+        await d.waitFor();
+        const m = await d.evaluate((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return { w: r.width, h: r.height, bg: cs.backgroundColor, border: cs.borderTopColor, sh: e.scrollHeight - e.clientHeight, footer: !!e.querySelector("footer, [class*=footer]") }; });
+        expect(m.w).toBe(480);
+        expect(m.footer).toBe(false);
+        expect(m.sh, "the box does not scroll as a whole").toBeLessThanOrEqual(1);
+        const t = await tokens(p, { color: ["color-surface-popover", "color-border-strong"] });
+        expect(m.bg).toBe(t["color-surface-popover"]);
+        expect(m.border).toBe(t["color-border-strong"]);
+        expect(await d.getByRole("button", { name: "Close", exact: true }).count()).toBe(1);
+        if (k === "A") { expect(Math.round(m.h)).toBe(158); expect(await d.getByText("Today", { exact: true }).count()).toBe(1); expect(await d.getByText("Current", { exact: true }).count()).toBe(1); expect(await d.getByRole("button", { name: /Restor/ }).count()).toBe(0); }
+        if (k === "B") {
+          expect(m.h).toBe(458);
+          const body = await d.evaluate((e) => { const b = [...e.querySelectorAll<HTMLElement>("*")].find((n) => getComputedStyle(n).overflowY === "auto" || getComputedStyle(n).overflowY === "scroll"); return b ? { h: b.clientHeight, scrolls: b.scrollHeight > b.clientHeight, max: getComputedStyle(b).maxHeight, bb: getComputedStyle(b).borderBottomWidth } : null; });
+          expect(body, "a scrolling body").not.toBeNull();
+          expect(body!.scrolls).toBe(true);
+          expect(body!.max).toBe("372px");
+          expect(body!.bb).toBe("0px");
+          const labels = await d.getByText(/^(Today|Yesterday|[A-Z][a-z]{2} \d{1,2}(, \d{4})?)$/).allTextContents();
+          expect(labels.slice(0, 3)).toEqual(["Today", "Yesterday", labels[2]]);
+          expect(labels.some((l) => /, \d{4}$/.test(l))).toBe(true);
+        }
+        if (k === "C") {
+          expect(m.h, "story data decides the height of C (designer frame: 246)").toBeLessThanOrEqual(458);
+          const r = d.getByRole("button", { name: "Restoring…", exact: true });
+          expect(await r.isDisabled()).toBe(true);
+          for (const b of await d.getByRole("button", { name: "Restore", exact: true }).all()) expect(await b.isDisabled()).toBe(true);
+        }
+        if (k === "D") {
+          expect(m.h, "story data decides the height of D (designer frame: 338)").toBeLessThanOrEqual(458);
+          const alert = d.getByRole("alert");
+          expect(((await alert.textContent()) ?? "")).toContain("Couldn’t restore this version");
+          expect(((await alert.textContent()) ?? "")).toContain("The dashboard wasn’t changed. Check your connection and try again.");
+          const above = await d.evaluate((e) => { const a = e.querySelector("[role=alert]")!.getBoundingClientRect(); const row = [...e.querySelectorAll("button")].find((b) => /Restore/.test(b.textContent ?? "")); return row ? a.bottom <= row.getBoundingClientRect().top : true; });
+          expect(above).toBe(true);
+          for (const b of await d.getByRole("button", { name: "Restore", exact: true }).all()) expect(await b.isDisabled()).toBe(false);
+        }
+        await close(p);
+      });
+    }
+
+  for (const theme of THEMES)
+    it(`a 375 px phone: the box is 343 px, nothing scrolls horizontally, rows keep one line (${theme})`, async () => {
+      const p = await open(findStory("Dialog", /phone/i, /list/i), theme, true);
+      const d = VH_DIALOG(p);
+      await d.waitFor();
+      expect(Math.round((await d.boundingBox())!.width)).toBe(343);
+      expect(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      const rows = await d.evaluate((e) => [...e.querySelectorAll("button")].filter((b) => /Restore/.test(b.textContent ?? "")).map((b) => { let n = b as HTMLElement; while (n.parentElement && n.getBoundingClientRect().height < 40) n = n.parentElement; return n.getBoundingClientRect().height; }));
+      for (const h of rows) expect(h).toBe(44);
+      await close(p);
+    });
+
+  it("no Dialog story at all lacks a theme: the list stories exist for the four states", () => {
+    for (const k of Object.keys(STATES)) expect(() => findStory("Dialog", ...STATES[k]!)).not.toThrow();
+  });
+});
