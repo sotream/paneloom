@@ -4,10 +4,17 @@
 
 The box SHALL grow to 8 lines (160 px), then scroll. It SHALL have an arrow send button inside the field and show the source under it. The send button SHALL be filled like a primary `Button` (`surface-inverse`, arrow in `icon-inverse`, `surface-inverse-hover` on hover) while it can send. While the message is empty or only whitespace, or a turn is running, it SHALL carry `aria-disabled="true"` (not the `disabled` attribute, so it stays focusable), be filled `surface-inverse-disabled` with an arrow in `text-muted`, show `cursor: not-allowed`, and have no hover change, no press scale and no icon gesture; a click or Enter on it SHALL send nothing. Its tooltip SHALL NOT say "Send" while it is disabled: for an empty message it SHALL say "Type a request", and while a turn is running it SHALL say "Waiting for the answer" (when both hold, the empty message comes first). The reason text SHALL come from one function of the box's state, so a further reason can be added without changing the button. The placeholder SHALL stay `text-subtle`.
 
+A person who can read the conversation but not send to it (a viewer, or an editor whose access to the dashboard or its source does not allow sending) SHALL see no box: in its place the panel footer SHALL show the line "You can view this conversation but can’t send messages." (with a typographic apostrophe, U+2019, in "can’t").
+
 #### Scenario: A long message
 
 - **WHEN** the person types ten lines
 - **THEN** the box is 160 px high and scrolls, and the send button stays inside the field
+
+#### Scenario: A viewer
+
+- **WHEN** a viewer opens a dashboard that has a conversation
+- **THEN** the panel shows the log, no box named "Message to Ask AI" and the line "You can view this conversation but can’t send messages."
 
 #### Scenario: An empty box
 
