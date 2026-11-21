@@ -194,8 +194,8 @@ describe("the budget decides the tables first", () => {
     const mk = (flag: boolean) => ({ tables: Array.from({ length: 50 }, (_, i) => ({ name: `t${i}`, kind: "table", ...(flag ? { rows: 123456 } : {}), columns: Array.from({ length: 12 }, (_, c) => ({ name: `col_${c}`, type: "number", ...(flag ? { duplicates: 12, hasNegative: true, hasZero: true } : {}) })) })) }) as Any;
     const withF = buildPrompt({ kind: "generate", request: "x", schema: mk(true), source: "s" });
     const without = buildPrompt({ kind: "generate", request: "x", schema: mk(false), source: "s" });
-    expect(withF.messages[1]!.content.length).toBeGreaterThanOrEqual(without.messages[1]!.content.length - 1);
-    expect(withF.stats.tablesOmitted).toBeGreaterThanOrEqual(without.stats.tablesOmitted);
+    // the fields take room, so at least as many tables are cut with them as without
+    expect(withF.stats.tablesOmitted).toBeGreaterThan(without.stats.tablesOmitted);
   });
 });
 
