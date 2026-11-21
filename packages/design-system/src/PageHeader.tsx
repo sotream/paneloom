@@ -38,7 +38,7 @@ export function PageHeader({ level = "top", title, action, parent, menu, meta, t
       )}
       <div className="pl-page-header__row">
         {titleEditor ?? (
-          <h1 ref={titleRef} tabIndex={-1} className="pl-page-header__title pl-t-page-title">
+          <h1 ref={titleRef} tabIndex={-1} className="pl-page-header__title pl-t-page-title" title={nested && typeof title === "string" ? title : undefined}>
             {title}
           </h1>
         )}
