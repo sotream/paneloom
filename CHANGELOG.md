@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dashboard card tilt (`dashboard-card-tilt`)
+
+- **Changed:** the thumbnail of a `DashboardCard` leans toward a mouse pointer by up to 7 degrees and grows 2 %, with a 1.5 px metallic rim that follows the pointer; the text under it stays still and the 2 px lift is gone. No tilt or rim on touch, a pen, keyboard focus or with reduced motion. Based on the Designer's prototype (commit `02ab371`).
+- **Changed:** `DashboardCard` and `SourceCard` share one hover: `border-strong` and `shadow-popover`, `focus-ring-canvas` on keyboard focus. A source card takes `shadow-popover` too and never moves.
+- **Changed:** the Dashboards grid has `space-7` between columns and `space-8` between rows (the Sources grid keeps `space-6`); both list pages have `space-8` at their sides.
+
 ### Rename from the header (`header-rename-pencil`, #554)
 
 - **Added:** a pencil button named "Rename dashboard" at the right of the dashboard title, before the ⋯ button. It is always visible and shown where Rename is (an editor or admin, and `edit` or `manage` on the dashboard). It opens the same title field as the menu's Rename, with all the text selected, and it is hidden while that field is open; on a draft it focuses the draft's title field and sends nothing.

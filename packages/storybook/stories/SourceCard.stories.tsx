@@ -32,7 +32,7 @@ const postgres = (extra: Extra = {}) =>
 /**
  * The six states the designer drew, 384 px wide, at least 200 px high: `surface-default`, a 1 px `border-default`, `radius-widget`, `space-5` padding, `space-4` between the rows. The top row is the 32 px type tile (`FileTextIcon` for a CSV,
  * `DatabaseIcon` for PostgreSQL, 16 px `icon-muted` on `surface-sunken`) and the "⋯" (shown on hover and on focus within the card, always where there is no hover); then the name in `title`, two meta lines in `label` and `text-subtle`, and the Create dashboard button.
- * Hover (forced with a class): `border-strong` and the "⋯". `new`: `accent-wash` over the card, which fades over `slow` × 5 (held, then gone, with reduced motion).
+ * Hover (forced with a class): `border-strong`, `shadow-popover` and the "⋯", the same as a dashboard card; a source card never tilts. Focus: see the Focus story. `new`: `accent-wash` over the card, which fades over `slow` × 5 (held, then gone, with reduced motion).
  */
 export const States: Story = {
   render: () => (
@@ -44,6 +44,16 @@ export const States: Story = {
       <div style={width}>{postgres()}</div>
       <div style={width} className="force-hover">{postgres()}</div>
       <div style={width}>{postgres({ isNew: true })}</div>
+    </Row>
+  ),
+};
+
+/** Keyboard focus (forced): `focus-ring-canvas` on the card, like a dashboard card; the "⋯" shows. */
+export const Focus: Story = {
+  render: () => (
+    <Row>
+      <ForcedStates />
+      <div style={width} className="force-focus">{csv()}</div>
     </Row>
   ),
 };

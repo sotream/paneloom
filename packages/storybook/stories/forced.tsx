@@ -5,11 +5,14 @@
 export function ForcedStates() {
   return (
     <style>{`
-      .force-hover .pl-dcard { transform: translateY(-2px); }
       .force-hover .pl-dcard .pl-thumb { border-color: var(--color-border-strong); box-shadow: var(--effect-shadow-popover); }
       .force-focus .pl-dcard .pl-thumb { box-shadow: var(--effect-focus-ring-canvas); }
-      .force-hover .pl-scard { border-color: var(--color-border-strong); }
-      .force-hover .pl-dcard__menu .pl-menu__button, .force-focus .pl-dcard__menu .pl-menu__button, .force-hover .pl-scard__menu .pl-menu__button { color: var(--color-icon-muted); }
+      .force-hover .pl-scard { border-color: var(--color-border-strong); box-shadow: var(--effect-shadow-popover); }
+      .force-focus .pl-scard { box-shadow: var(--effect-focus-ring-canvas); }
+      .force-tilt .pl-dcard__thumb { transform: rotateX(var(--pl-tilt-x)) rotateY(var(--pl-tilt-y)) scale(var(--pl-tilt-scale)); }
+      .force-tilt .pl-dcard { perspective: var(--pl-tilt-perspective); }
+      .force-tilt .pl-dcard__thumb::before { --pl-rim: 1; }
+      .force-hover .pl-dcard__menu .pl-menu__button, .force-focus .pl-dcard__menu .pl-menu__button, .force-hover .pl-scard__menu .pl-menu__button, .force-focus .pl-scard__menu .pl-menu__button { color: var(--color-icon-muted); }
       .force-hover .pl-msgbox__send:not([aria-disabled="true"]) { background: var(--color-surface-inverse-hover); }
       .force-focus .pl-msgbox__send { box-shadow: var(--pl-ring); }
       .force-hover .pl-nav-item { color: var(--color-text-default); }

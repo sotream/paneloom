@@ -101,7 +101,7 @@ export function Dashboards() {
         (load.data.dashboards.length === 0 ? (
           <EmptyDashboards editor={editor} admin={admin} hasSources={load.data.sources > 0} />
         ) : (
-          <ul className="pl-card-grid">
+          <ul className="pl-card-grid pl-card-grid--dashboards">
             {load.data.dashboards.map((d) => (
               <li key={d.id}>
                 <DashboardCard

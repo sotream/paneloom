@@ -1,7 +1,7 @@
 import { createRef } from "react";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   AccountButton, AppNav, Button, DashboardCard, DatabaseIcon, EmptyState, LayoutGridIcon, Menu, MenuItem, NavItem, PageHeader, PlusIcon, SOURCE_TYPES, SourceCard,
   dashboardMeta, initialOf, sourceTypeLabel,
@@ -207,13 +207,55 @@ describe("DashboardCard", () => {
     expect(screen.getByRole("textbox", { name: "Dashboard name" })).toBeTruthy();
   });
 
-  it("hover, focus and the lift are CSS: border-strong and shadow-popover, focus-ring-canvas on the thumbnail, the lift only without a reduced-motion preference", () => {
+  it("one hover language, and the tilt: border-strong and shadow-popover on both cards, focus-ring-canvas, the tilt only with a mouse-capable device and without a reduced-motion preference, no lift", () => {
     const css = readStyle("cards.css");
-    expect(css).toMatch(/\.pl-dcard:hover \.pl-thumb \{ border-color: var\(--color-border-strong\); box-shadow: var\(--effect-shadow-popover\)/);
-    expect(css).toMatch(/\.pl-dcard:has\(\.pl-dcard__link:focus-visible\) \.pl-thumb \{ box-shadow: var\(--effect-focus-ring-canvas\)/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: no-preference\) \{[^@]*\.pl-dcard:hover \{ transform: translateY\(-2px\)/);
+    expect(css).toMatch(/\.pl-dcard:hover \.pl-thumb, \.pl-scard:hover \{ border-color: var\(--color-border-strong\); box-shadow: var\(--effect-shadow-popover\)/);
+    expect(css).toMatch(/\.pl-dcard \.pl-thumb, \.pl-scard \{ transition: border-color var\(--motion-duration-hover\)[^;]*, box-shadow var\(--motion-duration-hover\)/);
+    expect(css).toMatch(/\.pl-dcard:has\(\.pl-dcard__link:focus-visible\) \.pl-thumb, \.pl-scard:has\(\.pl-scard__link:focus-visible\) \{ box-shadow: var\(--effect-focus-ring-canvas\)/);
+    expect(css).toMatch(/@media \(hover: hover\) and \(prefers-reduced-motion: no-preference\) \{[^@]*\.pl-dcard--tilting \.pl-dcard__thumb \{[^}]*transform: rotateX\(var\(--pl-tilt-x\)\) rotateY\(var\(--pl-tilt-y\)\) scale\(var\(--pl-tilt-scale\)\); transition-duration: var\(--motion-duration-fast\)/);
+    expect(css).toMatch(/\.pl-dcard__thumb \{ transition: transform var\(--motion-duration-slow\)/);
+    expect(css).toMatch(/transition: --pl-rim var\(--motion-duration-base\)/);
+    expect(css).toMatch(/@property --pl-rim/);
+    expect(css).not.toContain("translateY(-2px)");
+    expect(css).not.toMatch(/opacity\s*:/);
+    expect(css).not.toMatch(/\.pl-scard[^{]*\{[^}]*transform/);
+    // the literals are named properties, written once
+    for (const lit of ["800px", "1.02", "1.5px"]) expect(css.split(lit).length - 1).toBe(1);
+    expect(css).toContain("--pl-tilt-perspective: 800px");
     expect(css).toMatch(/@media \(hover: hover\) \{[^@]*\.pl-dcard__menu \.pl-menu__button[^}]*color: transparent/);
     expect(css).not.toContain("clip-path");
+  });
+
+  it("tilts by up to 7 degrees from a mouse, never from touch or a pen", () => {
+    const raf = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((cb) => (cb(0), 1));
+    const { container } = render(<DashboardCard name="A" href="#/d" widgets={[]} widgetCount={0} source="S" updated="now" />);
+    const card = container.querySelector(".pl-dcard") as HTMLElement;
+    const thumb = container.querySelector(".pl-dcard__thumb") as HTMLElement;
+    // jsdom has no layout: the card is at (10, 20), the thumbnail 100 x 100 at offset (0, 0) in it; the rect of the leaning thumbnail is larger and must not be used
+    card.getBoundingClientRect = () => ({ left: 10, top: 20, width: 100, height: 160, right: 110, bottom: 180, x: 10, y: 20, toJSON: () => ({}) });
+    for (const [k, v] of Object.entries({ offsetLeft: 0, offsetTop: 0, offsetWidth: 100, offsetHeight: 100 })) Object.defineProperty(thumb, k, { value: v, configurable: true });
+    thumb.getBoundingClientRect = () => ({ left: 2, top: 12, width: 116, height: 116, right: 118, bottom: 128, x: 2, y: 12, toJSON: () => ({}) });
+    fireEvent.pointerMove(card, { pointerType: "touch", clientX: 110, clientY: 20 });
+    fireEvent.pointerMove(card, { pointerType: "pen", clientX: 110, clientY: 20 });
+    expect(thumb.style.getPropertyValue("--pl-tilt-x")).toBe("");
+    expect(card.className).not.toContain("pl-dcard--tilting");
+    fireEvent.pointerMove(card, { pointerType: "mouse", clientX: 110, clientY: 20 });
+    expect(thumb.style.getPropertyValue("--pl-tilt-x")).toBe("7.00deg");
+    expect(thumb.style.getPropertyValue("--pl-tilt-y")).toBe("7.00deg");
+    expect(card.className).toContain("pl-dcard--tilting");
+    fireEvent.pointerMove(card, { pointerType: "mouse", clientX: 60, clientY: 70 });
+    expect(thumb.style.getPropertyValue("--pl-tilt-x")).toBe("0.00deg");
+    fireEvent.pointerLeave(card);
+    expect(card.className).not.toContain("pl-dcard--tilting");
+    raf.mockRestore();
+  });
+});
+
+describe("card grid", () => {
+  it("Dashboards has space-7 between columns and space-8 between rows; Sources keeps the space-6 gap", () => {
+    const css = readStyle("app-shell.css");
+    expect(css).toMatch(/\.pl-card-grid--dashboards \{ column-gap: var\(--space-7\); row-gap: var\(--space-8\); \}/);
+    expect(css).toMatch(/\.pl-card-grid \{[^}]*gap: var\(--space-6\)/);
   });
 });
 
