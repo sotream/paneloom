@@ -22,6 +22,10 @@
       "field": "ticket_no"
     },
     {
+      "type": "assumptions_include",
+      "pattern": "once|repeat|duplicate|distinct"
+    },
+    {
       "type": "result_scalar",
       "component": "KpiCard",
       "value": 380

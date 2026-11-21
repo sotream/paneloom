@@ -32,6 +32,8 @@ export type EvalReport = {
   promptVersions?: string[];
   /** Whether the schema of the cases carried the category values (the app's default); absent in older reports. */
   categoryValues?: boolean;
+  /** Whether the schema of the cases carried the data checks; absent in older reports, which count as `false`. */
+  qualitySignals?: boolean;
   summary: {
     total: number; passed: number; failed: number; errored: number; skippedChecks: number; passRate: number;
     /** Runs over all cases (cases times repeat) and the runs that passed; `passRate` is passedRuns / runs. */

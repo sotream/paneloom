@@ -26,11 +26,11 @@ Implementation starts only after the owner approves this change. The work is fiv
 
 ## 4. Evals: static data checks, cases, scripted answers (Engineer)
 
-- [ ] 4.1 `packages/evals/src/schemas.ts`: `seedSignals` for the four seeds (helpdesk as in the spec; crm, infra and shop read from the loaded seeds); `schemaForCase` adds them unless `qualitySignals: false`
-- [ ] 4.2 Runner and CLI: `--no-quality-signals`, the report field `qualitySignals`, `compare` reads a missing field as `false`
-- [ ] 4.3 Cases `hd-ticket-count` and `hd-avg-resolution-time`: the `assumptions_include` checks and the `gte 0` alternative; update their scripted answers in `packages/evals/scripted` so the offline run passes all 89 cases
+- [x] 4.1 `packages/evals/src/schemas.ts`: `seedSignals` for the four seeds (helpdesk as in the spec; crm, infra and shop read from the loaded seeds); `schemaForCase` adds them unless `qualitySignals: false`
+- [x] 4.2 Runner and CLI: `--no-quality-signals`, the report field `qualitySignals`, `compare` reads a missing field as `false`
+- [x] 4.3 Cases `hd-ticket-count` and `hd-avg-resolution-time`: the `assumptions_include` checks and the `gte 0` alternative; update their scripted answers in `packages/evals/scripted` so the offline run passes all 89 cases
 - [ ] 4.4 `seeds.integration.test.ts`: "the data checks of the seeds are what introspection returns", the same form as the `seedDistinct` test; the seed files unchanged
-- [ ] 4.5 `docs/model.md`: the Egress section (the new category, default, switch), the schema block fields, the prompt versions, "Running the evals" (`seedSignals`, `--no-quality-signals`, the two cases); `pnpm check` and `pnpm --filter @paneloom/evals test:integration` through `heavy.sh`
+- [x] 4.5 `docs/model.md`: the Egress section (the new category, default, switch), the schema block fields, the prompt versions, "Running the evals" (`seedSignals`, `--no-quality-signals`, the two cases); `pnpm check` and `pnpm --filter @paneloom/evals test:integration` through `heavy.sh`
 
 ## 5. Tester (black-box, from the specs only)
 
