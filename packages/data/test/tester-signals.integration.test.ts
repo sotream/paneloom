@@ -3,7 +3,7 @@ import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createMysqlAdapter, createPostgresAdapter, type Connection } from "../src/index.js";
 import { DATA_DB, READER_URL, adminUrl } from "./env.js";
-import { servers } from "./mysql-env.js";
+import { servers, urlFor, type Server } from "./mysql-env.js";
 
 /*
  * Black-box tests of schema-quality-signals "Data checks in introspection" (quality-signals), written by the tester from the spec only.
@@ -73,14 +73,15 @@ const pgTarget = (): Target => {
 };
 
 // ---- MySQL / MariaDB ----
-const mysqlTarget = (admin: string): Target => {
+const mysqlTarget = (server: Server): Target => {
+  const admin = server.admin;
   const adapter = createMysqlAdapter();
   const A = new URL(admin);
   const root = async () => mysql.createConnection({ host: A.hostname, port: Number(A.port), user: decodeURIComponent(A.username), password: decodeURIComponent(A.password), multipleStatements: true });
   const exec = async (sql: string) => { const c = await root(); try { await c.query(sql); } finally { await c.end(); } };
   return {
     label: `mysql(${A.pathname})`, adapter,
-    open: () => adapter.connect({ url: `mysql://pt_sigr:test-only-sig@${A.hostname}:${A.port}/pt_sig?sslmode=disable` }),
+    open: () => adapter.connect({ url: urlFor(server, "pt_sigr", "test-only-sig", "pt_sig", "?sslmode=disable") }),
     exec,
     setup: async () => {
       const seq = (t: string, n: number) => `CREATE TABLE pt_sig.${t} (g int PRIMARY KEY); INSERT INTO pt_sig.${t} VALUES (1),(2),(3),(4),(5),(6),(7),(8),(9),(10);` +
@@ -112,7 +113,7 @@ const mysqlTarget = (admin: string): Target => {
   };
 };
 
-const targets: [string, () => Target][] = [["postgres", pgTarget], ...servers.map((s) => [s.label, () => mysqlTarget(s.admin)] as [string, () => Target])];
+const targets: [string, () => Target][] = [["postgres", pgTarget], ...servers.map((s) => [s.label, () => mysqlTarget(s)] as [string, () => Target])];
 const bigName = (label: string) => (label.startsWith("postgres") ? "big" : "bigt");
 
 describe.each(targets)("data checks in introspection (%s)", (_name, make) => {
