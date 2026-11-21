@@ -9,7 +9,9 @@
   --pl-type-tile: 32px; /* a source card's type tile; its icon is 16 */
   --pl-avatar: 24px; /* the account control's circle */
 }
-/* The grid of the cards, the same on the Dashboards and the Sources page: columns of at least --pl-card-min (three of 384 in the 1200 page, two at 800, one at 600) and a space-6 gap.
+/* The grid of the cards, the same columns on the Dashboards and the Sources page (the gap differs, below): columns of at least --pl-card-min (three of 384 in the 1200 page, two at 800, one at 600) and a space-6 gap.
    The min() lets one column shrink below 320 in a narrow window instead of sticking out of it. */
 .pl-card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--pl-card-min), 100%), 1fr)); gap: var(--space-6); }
 ul.pl-card-grid, ol.pl-card-grid { list-style: none; margin: 0; padding: 0; }
+/* Dashboards: space-7 between columns, space-8 between rows, because each card has its name and meta line under the thumbnail. The Sources grid keeps space-6. */
+.pl-card-grid--dashboards { column-gap: var(--space-7); row-gap: var(--space-8); }
