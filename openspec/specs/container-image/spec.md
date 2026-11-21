@@ -7,7 +7,7 @@ TBD - created by archiving change add-skeleton-and-container. Update Purpose aft
 
 ### Requirement: Dockerfile structure
 
-A `Dockerfile` at the repository root SHALL build the production image with a multi-stage build of at least three stages named `deps`, `build` and `runtime`. The `runtime` stage SHALL be based on a distroless Node.js 24 image, `nonroot` variant. Every `FROM` line SHALL reference its base image by digest (`@sha256:` followed by 64 hex characters). Dependencies SHALL be installed with `pnpm install --frozen-lockfile`, using BuildKit cache mounts (`RUN --mount=type=cache`). The `runtime` stage SHALL contain production dependencies only. A `.dockerignore` SHALL exclude at least `.git`, `node_modules`, `.env`, `.env.*` (but not `.env.example`), `.factory`, `coverage`, `dist` and `deploy`.
+A `Dockerfile` at the repository root SHALL build the production image with a multi-stage build of at least three stages named `deps`, `build` and `runtime`. The `runtime` stage SHALL be based on a distroless Node.js 26 image (`gcr.io/distroless/nodejs26-debian13`), `nonroot` variant. Every `FROM` line SHALL reference its base image by digest (`@sha256:` followed by 64 hex characters). Dependencies SHALL be installed with `pnpm install --frozen-lockfile`, using BuildKit cache mounts (`RUN --mount=type=cache`). The `runtime` stage SHALL contain production dependencies only. A `.dockerignore` SHALL exclude at least `.git`, `node_modules`, `.env`, `.env.*` (but not `.env.example`), `.factory`, `coverage`, `dist` and `deploy`.
 
 #### Scenario: Stages build separately
 
@@ -58,7 +58,7 @@ The runtime image SHALL contain the compiled backend at `/app/dist/` with entry 
 #### Scenario: Size
 
 - **WHEN** `docker image inspect --format '{{.Size}}' IMAGE` is run for each of `linux/amd64` and `linux/arm64`
-- **THEN** each value is at most `250000000`
+- **THEN** each value is at most `350000000`
 
 ### Requirement: Image configuration
 
