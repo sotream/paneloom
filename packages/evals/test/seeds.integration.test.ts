@@ -1,7 +1,7 @@
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createPostgresAdapter, toSourceSchema } from "@paneloom/data";
-import { dropSeed, helpdeskSamples, loadSeed, seedCategoryValues, seedDistinct, seedSchemas } from "../src/index.js";
+import { dropSeed, helpdeskSamples, loadSeed, seedCategoryValues, seedDistinct, seedSchemas, seedSignals } from "../src/index.js";
 import { DB, adminUrl, writerUrl } from "./env.js";
 
 const admin = new pg.Client({ connectionString: adminUrl(DB) });
@@ -155,6 +155,26 @@ describe("static schemas match the database", () => {
         if (want > 50) expect(found[name]!, `${ds}.${name}`).toBeGreaterThan(50); // 51 from the bounded count, more from statistics
         else expect(Math.abs(found[name]! - want), `${ds}.${name}`).toBeLessThanOrEqual(3); // exact, or an estimate a little off
       }
+    }
+  });
+  it("the data checks of the seeds are what introspection returns", async () => {
+    const adapter = createPostgresAdapter();
+    for (const ds of ["crm", "infra", "helpdesk", "shop"] as const) {
+      const conn = await adapter.connect({ url: writerUrl(), schema: `eval_${ds}` });
+      const real = await adapter.introspect(conn, { signals: true });
+      await conn.close();
+      const rows: Record<string, number> = {};
+      const columns: Record<string, Record<string, unknown>> = {};
+      for (const t of real.tables) {
+        expect(t.rowsMore, `${ds}.${t.name}`).toBeUndefined();
+        if (t.rows !== undefined) rows[t.name] = t.rows;
+        for (const c of t.columns) {
+          const f = Object.fromEntries(Object.entries({ unique: c.unique, duplicates: c.duplicates, hasNegative: c.hasNegative, hasZero: c.hasZero }).filter(([, v]) => v !== undefined));
+          if (Object.keys(f).length > 0) columns[ds === "shop" ? `${t.name}.${c.name}` : c.name] = f;
+        }
+      }
+      expect(rows, ds).toEqual(seedSignals[ds].rows);
+      expect(columns, ds).toEqual(seedSignals[ds].columns);
     }
   });
   it("introspection", async () => {

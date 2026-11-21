@@ -18,18 +18,18 @@ Implementation starts only after the owner approves this change. The work is fiv
 
 ## 3. Backend and app: setting, egress, Settings (Engineer)
 
-- [ ] 3.1 Store migration: `settings.quality_signals boolean NOT NULL DEFAULT true`
-- [ ] 3.2 `packages/backend/src/api/sources.ts`: `GET`/`PUT /api/v1/settings` with optional `qualitySignals` (boolean, admin only, absent = unchanged); `describeEgress` gets it; `generate.ts` and `chat.ts` (and the edit path) pass `signals: settings.qualitySignals` to `introspect`; `access.ts` `IntrospectOpts.signals`; the schema route and widget runs never pass it
-- [ ] 3.2a The data-check cache (`quality-signals` "The data checks are cached per source"): in memory, 5 minutes, at most 200 sources, key source id plus hidden-column list; merged onto each fresh introspection by name; dropped on source change, CSV replace, delete and the schema route, and wholly on a settings change of `qualitySignals`, `redactColumns` or `categoryValues`; the data layer gains a way to introspect without the checks and apply cached ones (or `signals: false` plus a merge in the backend). Tests with a fake clock: reuse, expiry, each invalidation, a hidden column added
-- [ ] 3.3 `packages/frontend` Settings → Data & privacy: the line "Row counts and data checks: sent / not sent" with its sentence for every role; the admin `Switch` "Send row counts and data checks"; every `PUT` of the screen carries `qualitySignals`; the remote confirm dialog with the texts of `quality-signals`. The texts are the Engineer's proposal: the Designer checks them in the built app after merge, and any change is a delta
-- [ ] 3.4 Tests: route tests (default, off, 403, old client body, an upgraded store gets `true`), a frontend test for the line, the switch, the dialog and the `PUT` body; the existing Settings tests updated for the extra key in `PUT` bodies
+- [x] 3.1 Store migration: `settings.quality_signals boolean NOT NULL DEFAULT true`
+- [x] 3.2 `packages/backend/src/api/sources.ts`: `GET`/`PUT /api/v1/settings` with optional `qualitySignals` (boolean, admin only, absent = unchanged); `describeEgress` gets it; `generate.ts` and `chat.ts` (and the edit path) pass `signals: settings.qualitySignals` to `introspect`; `access.ts` `IntrospectOpts.signals`; the schema route and widget runs never pass it
+- [x] 3.2a The data-check cache (`quality-signals` "The data checks are cached per source"): in memory, 5 minutes, at most 200 sources, key source id plus hidden-column list; merged onto each fresh introspection by name; dropped on source change, CSV replace, delete and the schema route, and wholly on a settings change of `qualitySignals`, `redactColumns` or `categoryValues`; the data layer gains a way to introspect without the checks and apply cached ones (or `signals: false` plus a merge in the backend). Tests with a fake clock: reuse, expiry, each invalidation, a hidden column added
+- [x] 3.3 `packages/frontend` Settings → Data & privacy: the line "Row counts and data checks: sent / not sent" with its sentence for every role; the admin `Switch` "Send row counts and data checks"; every `PUT` of the screen carries `qualitySignals`; the remote confirm dialog with the texts of `quality-signals`. The texts are the Engineer's proposal: the Designer checks them in the built app after merge, and any change is a delta
+- [x] 3.4 Tests: route tests (default, off, 403, old client body, an upgraded store gets `true`), a frontend test for the line, the switch, the dialog and the `PUT` body; the existing Settings tests updated for the extra key in `PUT` bodies
 
 ## 4. Evals: static data checks, cases, scripted answers (Engineer)
 
 - [x] 4.1 `packages/evals/src/schemas.ts`: `seedSignals` for the four seeds (helpdesk as in the spec; crm, infra and shop read from the loaded seeds); `schemaForCase` adds them unless `qualitySignals: false`
 - [x] 4.2 Runner and CLI: `--no-quality-signals`, the report field `qualitySignals`, `compare` reads a missing field as `false`
 - [x] 4.3 Cases `hd-ticket-count` and `hd-avg-resolution-time`: the `assumptions_include` checks and the `gte 0` alternative; update their scripted answers in `packages/evals/scripted` so the offline run passes all 89 cases
-- [ ] 4.4 `seeds.integration.test.ts`: "the data checks of the seeds are what introspection returns", the same form as the `seedDistinct` test; the seed files unchanged
+- [x] 4.4 `seeds.integration.test.ts`: "the data checks of the seeds are what introspection returns", the same form as the `seedDistinct` test; the seed files unchanged
 - [x] 4.5 `docs/model.md`: the Egress section (the new category, default, switch), the schema block fields, the prompt versions, "Running the evals" (`seedSignals`, `--no-quality-signals`, the two cases); `pnpm check` and `pnpm --filter @paneloom/evals test:integration` through `heavy.sh`
 
 ## 5. Tester (black-box, from the specs only)
