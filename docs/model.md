@@ -37,6 +37,17 @@ For any server that speaks `POST /chat/completions` (OpenAI's protocol), such as
 
 These variables are refused when `MODEL_PROVIDER` is not `openai-compatible`. Errors use the same codes as Ollama; a 401 or 403 is `provider_http_error` with the message "The model server refused the key." The key and the body of an error answer are never in a message, a log line or a trace. With Compose, put the key in `deploy/.env` (ignored by git) as `PANELOOM_OPENAI_COMPAT_API_KEY`, or use a secret file; never in a file of the repository.
 
+Settings for common services (the model names are examples; use one your account offers):
+
+| Service | `OPENAI_COMPAT_BASE_URL` | `OPENAI_COMPAT_MODEL` example |
+| --- | --- | --- |
+| OpenAI | `https://api.openai.com/v1` | `gpt-5-mini` |
+| Google Gemini | `https://generativelanguage.googleapis.com/v1beta/openai/` | `gemini-3.5-flash-lite` |
+| Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
+| Mistral | `https://api.mistral.ai/v1` | `mistral-small-latest` |
+
+For all of them set `MODEL_PROVIDER=openai-compatible`, `MODEL_ALLOW_REMOTE=true` and the key as `OPENAI_COMPAT_API_KEY` or `OPENAI_COMPAT_API_KEY_FILE`. Free tiers limit requests per minute: set `OPENAI_COMPAT_MIN_INTERVAL_MS` (for example `2000`) so a generation with a repair retry does not hit `429`. These services speak the same protocol; how well a model keeps the dashboard JSON depends on the model, and a smaller one fails more often (the repair retry and the parser mend part of it).
+
 What goes to a hosted model is the schema (table and column names) and the request, the distinct values of category columns (on by default, see Egress below), and sample values only when the source has `includeSamples` on.
 
 ## Claude: `anthropic`
