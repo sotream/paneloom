@@ -1,4 +1,5 @@
 import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
 import { createTransport } from "nodemailer";
 import type { JobsConfig } from "../config.js";
 import { mailFields } from "./email.js";
@@ -60,14 +61,16 @@ export async function sendEmail(smtp: SmtpConfig, o: SendMailOptions): Promise<E
     return classify(e);
   }
   const left = Math.max(1, deadline - Date.now());
+  // Node 26 refuses an IP address as a TLS server name; for an IP host the certificate is checked against the address (its IP SAN) instead.
+  const tlsName = isIP(smtp.host) === 0 ? { servername: smtp.host } : {};
   const transport = createTransport({
     host: address,
     port: smtp.port,
     secure: smtp.tls === "tls",
     requireTLS: smtp.tls === "starttls",
     ignoreTLS: smtp.tls === "none",
-    servername: smtp.host,
-    tls: { rejectUnauthorized: true, minVersion: "TLSv1.2", servername: smtp.host, ...(o.ca === undefined ? {} : { ca: o.ca }) },
+    ...tlsName,
+    tls: { rejectUnauthorized: true, minVersion: "TLSv1.2", ...tlsName, ...(o.ca === undefined ? {} : { ca: o.ca }) },
     ...(smtp.user === undefined ? {} : { auth: { user: smtp.user, pass: smtp.password ?? "" } }),
     connectionTimeout: left,
     greetingTimeout: left,

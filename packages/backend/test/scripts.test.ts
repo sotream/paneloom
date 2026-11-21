@@ -114,7 +114,7 @@ describe("scripts/check-image.sh labels", () => {
     "org.opencontainers.image.source": "https://github.com/sotream/paneloom",
     "org.opencontainers.image.licenses": "NOASSERTION",
     "org.opencontainers.image.description": "d",
-    "org.opencontainers.image.base.name": "gcr.io/distroless/nodejs24-debian12:nonroot",
+    "org.opencontainers.image.base.name": "gcr.io/distroless/nodejs26-debian13:nonroot",
     ...over,
   });
   const run = (lab: Record<string, string>, env: Record<string, string>) => {

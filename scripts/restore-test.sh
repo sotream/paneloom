@@ -9,7 +9,7 @@
 # SECRET_KEY and checks that the credential is refused without leaking anything.
 # With DUMP (a custom-format dump of a Paneloom store): only restores it, migrates it and checks /readyz.
 #
-# Needs: docker, node 24, jq, curl, and the built backend (`pnpm build`). Set PANELOOM_CLI to another cli.js to test
+# Needs: docker, node 26, jq, curl, and the built backend (`pnpm build`). Set PANELOOM_CLI to another cli.js to test
 # another build. Set RESTORE_TEST_KEEP_DUMP to a path to keep the dump it made (used by scripts/test-restore-test.sh).
 # It removes only the containers it started (names with its own unique prefix) and its temporary directory.
 set -euo pipefail

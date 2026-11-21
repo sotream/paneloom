@@ -7,7 +7,7 @@
 
 [![Licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-4a4943?style=flat-square&labelColor=17181a)](LICENSE)
 [![Status: early, private](https://img.shields.io/badge/status-early%20%C2%B7%20private-d4401a?style=flat-square&labelColor=17181a)](docs/release-checklist.md)
-[![Node.js 24](https://img.shields.io/badge/node-24-4a4943?style=flat-square&labelColor=17181a)](docs/support.md)
+[![Node.js 26](https://img.shields.io/badge/node-26-4a4943?style=flat-square&labelColor=17181a)](docs/support.md)
 [![TypeScript, strict](https://img.shields.io/badge/typescript-strict-4a4943?style=flat-square&labelColor=17181a)](docs/support.md)
 [![PostgreSQL 18](https://img.shields.io/badge/postgresql-18-4a4943?style=flat-square&labelColor=17181a)](docs/support.md)
 

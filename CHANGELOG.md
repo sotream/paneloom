@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Node 26 SMTP (`node-26`)
+
+- **Fixed:** SMTP sends no TLS server name when the host is an IP address (Node 26 refuses an IP as a TLS server name); the certificate is checked against the address.
+
 ### Add source menu (`review-fixes-3` group 4)
 
 - **Changed:** "Add source" is a menu of three typed items, each with a leading icon: "CSV file" (`file-text`, opens Upload CSV), "PostgreSQL" (`database`) and "MySQL or MariaDB" (`database`, new in the menu). The menu replaces "Upload CSV" and "Connect PostgreSQL" as the two items.
