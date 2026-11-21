@@ -46,7 +46,7 @@ Settings for common services (the model names are examples; use one your account
 | Groq | `https://api.groq.com/openai/v1` | `llama-3.3-70b-versatile` |
 | Mistral | `https://api.mistral.ai/v1` | `mistral-small-latest` |
 
-For all of them set `MODEL_PROVIDER=openai-compatible`, `MODEL_ALLOW_REMOTE=true` and the key as `OPENAI_COMPAT_API_KEY` or `OPENAI_COMPAT_API_KEY_FILE`. Free tiers limit requests per minute: set `OPENAI_COMPAT_MIN_INTERVAL_MS` (for example `2000`) so a generation with a repair retry does not hit `429`. Ollama, Claude and Gemini are covered by our evals; OpenAI, Groq and Mistral follow the same protocol but are not measured, and a smaller model keeps the dashboard JSON less reliably.
+For all of them set `MODEL_PROVIDER=openai-compatible`, `MODEL_ALLOW_REMOTE=true` and the key as `OPENAI_COMPAT_API_KEY` or `OPENAI_COMPAT_API_KEY_FILE`. Free tiers limit requests per minute: set `OPENAI_COMPAT_MIN_INTERVAL_MS` (for example `2000`) so a generation with a repair retry does not hit `429`. These services speak the same protocol; how well a model keeps the dashboard JSON depends on the model, and a smaller one fails more often (the repair retry and the parser mend part of it).
 
 What goes to a hosted model is the schema (table and column names) and the request, the distinct values of category columns (on by default, see Egress below), and sample values only when the source has `includeSamples` on.
 
