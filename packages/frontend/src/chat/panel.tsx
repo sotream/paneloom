@@ -154,13 +154,12 @@ export function AskAi(p: AskAiProps) {
         // stored even if the person has left the draft meanwhile: the message still goes to it
         target = await p.onStore!();
         stored.current = target.id;
-      }
-      const r = await api.sendChat(target.id, { message, baseVersion: target.version, ...(t.widgetId ? { widgetId: t.widgetId } : {}) });
-      if (!id) {
-        // the first request is posted: the box and the tab's memory drop the message, unless the person has typed something else since
-        setText((cur) => (cur.trim() === message ? "" : cur));
+        // the first send leaves the tab's memory at once: the message is stored with its dashboard (the answer follows; a failure shows in the chat with Retry)
         if (carried.text.trim() === message) carried.text = "";
       }
+      const r = await api.sendChat(target.id, { message, baseVersion: target.version, ...(t.widgetId ? { widgetId: t.widgetId } : {}) });
+      // the first request is posted: the box drops the message, unless the person has typed something else since
+      if (!id) setText((cur) => (cur.trim() === message ? "" : cur));
       if (!live.current) return;
       if (r.status === "failed") {
         setTurn({ ...t, status: "error", kind: "failed", message: modelFailure[r.error.code] ?? CHAT_FAILED });
