@@ -204,11 +204,11 @@ export function dashboardRoutes(_app: FastifyInstance, deps: ApiDeps, route: Rou
       if (typeof to !== "number" || !Number.isInteger(to) || to < 1) throw invalid([{ path: "/toVersion", message: "Must be a positive integer." }]);
       for (let attempt = 0; attempt < 3; attempt++) {
         const d = await findDashboard(pool, id, { actor: req.actor, need: "edit" });
-        const { rows } = await pool.query<{ document: unknown }>("SELECT document FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, to]);
+        const { rows } = await pool.query<{ document: unknown; created_at: Date }>("SELECT document, created_at FROM dashboard_versions WHERE dashboard_id = $1 AND version = $2", [id, to]);
         if (!rows[0]) throw new ApiError(404, "version_not_found", "No such version.");
         const doc = readDocument(rows[0].document); // an old document is migrated, so the new version is written as version 2
         const change = readChange(body["change"], doc);
-        if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change, actorOf(req))) break;
+        if (await addVersion(pool, id, d.current_version, doc, "revert", doc.title, undefined, change, actorOf(req), undefined, undefined, { version: to, at: rows[0].created_at })) break;
         if (attempt === 2) throw new ApiError(409, "version_conflict", "The dashboard changed during the revert.", { currentVersion: (await findDashboard(pool, id, { actor: req.actor, need: "view" })).current_version });
       }
       return dashboardView(await findDashboard(pool, id, { actor: req.actor, need: "view" }));
