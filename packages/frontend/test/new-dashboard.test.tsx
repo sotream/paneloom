@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { forgetDraftMemory } from "../src/new-dashboard.js";
 import { EMPTY_ID, fakeApi, renderApp, SRC } from "./helpers.js";
@@ -55,7 +55,7 @@ describe("New dashboard opens a draft and sends nothing (review item 2)", () => 
     const { user } = renderApp(api, { hash: "#/sources" });
     await user.click(await screen.findByRole("link", { name: "New dashboard" }));
     // the panel and the canvas both say it
-    expect((await screen.findAllByText("Ask an admin to connect a database or upload a CSV file.")).length).toBe(2);
+    await waitFor(() => expect(screen.getAllByText("Ask an admin to connect a database or upload a CSV file.")).toHaveLength(2));
     expect(screen.getByRole("link", { name: "New dashboard" })).toBeTruthy();
     expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
   });
