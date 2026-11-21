@@ -98,9 +98,9 @@ The body SHALL hold, top to bottom, `space-4` apart: an optional `Notice` (see "
 
 Restore SHALL have no confirmation step. A restore is a request that writes a new version, so the state before it stays one click away in the same list. Pressing "Restore" SHALL send the restore of that version (`POST /dashboards/:id/revert`). While it runs, the button of that row SHALL read "Restoring…" and be disabled, every other "Restore" SHALL be disabled, the dialog SHALL stay open, and Escape and the scrim SHALL still close it (the request is not cancelled by closing). When it succeeds, the dialog SHALL show the list again with the new version as the current row at the top, and the dashboard behind the dialog SHALL show the restored version. When it fails, the first block of the `DialogBody`, above the list, SHALL be an error `Notice` with the title "Couldn’t restore this version" and the message "The dashboard wasn’t changed. Check your connection and try again." (U+2019); the list and the other rows SHALL stay usable, and the `Notice` SHALL be removed when the next restore starts. A dashboard always has at least one version (`dashboard-versions`), so there is no empty state. With one version the list has only its row, the current one, and no "Restore".
 
-A person who holds less than `edit` on the dashboard (`access.level` of the dashboard view is `view`) SHALL see the list with no "Restore" button in any row; the "Current" slot stays. `POST /dashboards/:id/revert` needs `edit` on the dashboard (`dashboards-api`, "Versions and revert"; `resource-access`), so "edit" is the level this rule uses.
+A person who holds less than `edit` on the dashboard (`access.level` of the dashboard view is `view`) SHALL see the list with no "Restore" button in any row; the "Current" word stays, and the right area of every row keeps its 84 px, empty where there is no "Restore". `POST /dashboards/:id/revert` needs `edit` on the dashboard (`dashboards-api`, "Versions and revert"; `resource-access`), so "edit" is the level this rule uses.
 
-In the light and the dark theme the dialog SHALL use tokens only: `surface-popover`, `surface-sunken`, `border-default`, `border-strong`, `text-default`, `text-muted`, `text-subtle`, `icon-muted`, `space-*` and `radius-*`, with no colour, length or radius literal except the named custom properties (the 372 px, the 60 px slot).
+In the light and the dark theme the dialog SHALL use tokens only: `surface-popover`, `surface-sunken`, `border-default`, `border-strong`, `text-default`, `text-muted`, `text-subtle`, `icon-muted`, `space-*` and `radius-*`, with no colour, length or radius literal except the named custom properties (the 372 px, the 84 px right area of a row).
 
 #### Scenario: A single version (state A)
 
@@ -133,7 +133,7 @@ In the light and the dark theme the dialog SHALL use tokens only: `surface-popov
 
 - **GIVEN** a person whose `access.level` on the dashboard is `view`
 - **WHEN** Version history opens
-- **THEN** the rows are listed with no "Restore" button, and the current row still has "Current"
+- **THEN** the rows are listed with no "Restore" button, the current row still has "Current", and the right area of every row is still 84 px wide, so the `meta` of the current row and of the other rows ends at the same place, in one column
 
 #### Scenario: A phone
 
@@ -151,7 +151,7 @@ The design system SHALL provide `VersionRow` `{ text, meta, current?, onRestore?
 
 - the `text`, in `body` and `text-default`, taking the free width, on one line and ending with "…" when it does not fit (it SHALL NOT wrap, so the rows stay the same height). When it is cut, its full text is the tooltip, shown as `tooltip` defines it, on hover of the row and when focus is inside the row (the "Restore" button); a text that fits has no tooltip;
 - the `meta`, in `label` and `text-subtle`, never truncated;
-- at the right either, when `current` is true, the word "Current" in `label` and `text-muted` in a slot 60 px wide (a named custom property), aligned to its right edge with `space-2` of padding, or, when it is not and `onRestore` is given, a `ghost` `Button` of size `s` with the Lucide `undo-2` icon and the label "Restore". A row that is not current and has no `onRestore` has nothing at the right.
+- at the right, a fixed-width area, the same width in every row: 84 px, the width of the Restore button (a named custom property). In it, right-aligned, there is either, when `current` is true, the word "Current" in `label` and `text-muted`, aligned to the right edge of the area with `space-2` of padding, or, when the row is not current and `onRestore` is given, a `ghost` `Button` of size `s` with the Lucide `undo-2` icon and the label "Restore", or, when the row is not current and has no `onRestore` (a holder below `edit`), nothing. The area keeps its width when it is empty, so the `meta` of every row ends at the same place, in one column, whatever the row has at the right. The earlier 60 px width of the "Current" slot (the designer's frame) is replaced by this area: where the two numbers differ, 84 px wins, and no 60 px width remains in the row.
 
 `restoring` SHALL make the button read "Restoring…" and be disabled; `disabled` SHALL disable the button. Exactly one row of a list is current: the newest. `VersionRow` SHALL use the tokens of "The list dialog" and no literal.
 
@@ -160,7 +160,7 @@ The `meta` SHALL say who and when, "<actor> · HH:mm" (24-hour time in the viewe
 #### Scenario: The parts
 
 - **WHEN** a `VersionRow` with `text` "Sorted “Revenue by country” largest first", `meta` "AI · 14:02" and `current` is rendered
-- **THEN** the row is 44 px high, shows the text, the meta and "Current" in a 60 px slot at the right, and has no button
+- **THEN** the row is 44 px high, shows the text, the meta and "Current" in the 84 px right area, and has no button
 
 #### Scenario: A row that can be restored
 
