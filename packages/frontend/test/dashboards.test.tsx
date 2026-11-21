@@ -209,7 +209,7 @@ describe("dashboards page", () => {
     renderApp(setup(), { hash: "#/dashboards" });
     await screen.findByRole("link", { name: "CRM overview" });
     const list = screen.getByRole("list");
-    expect(list.className).toBe("pl-card-grid");
+    expect(list.className).toBe("pl-card-grid pl-card-grid--dashboards");
     expect(within(list).getAllByRole("listitem")).toHaveLength(2);
     expect(within(list).getAllByRole("link").map((l) => l.textContent)).toEqual(["CRM overview", "Pipeline"]);
     expect(screen.getByRole("main").className).toContain("screen--page");

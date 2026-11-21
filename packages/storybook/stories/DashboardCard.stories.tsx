@@ -26,7 +26,7 @@ const card = (extra: Partial<React.ComponentProps<typeof DashboardCard>> = {}) =
 
 /**
  * The three states the designer drew, 384 px wide at three columns. The card is its thumbnail: no frame, no padding, no fill; under it, 12 px below, the name row (28 px, the title in `title`, one line with an ellipsis, the "⋯" at the right) and one meta line in `label` and `text-subtle`.
- * Default has no "⋯" where there is a pointer. Hover (forced here with a class): the thumbnail takes `border-strong` and `shadow-popover`, the card lifts 2 px (not with reduced motion) and the "⋯" shows. Focus (forced): `focus-ring-canvas` on the thumbnail; the "⋯" shows.
+ * Default has no "⋯" where there is a pointer. Hover (forced here with a class): the thumbnail takes `border-strong` and `shadow-popover`, the "⋯" shows (with a mouse the thumbnail also tilts, see Tilt). Focus (forced): `focus-ring-canvas` on the thumbnail; the "⋯" shows.
  */
 export const States: Story = {
   render: () => (
@@ -35,6 +35,18 @@ export const States: Story = {
       <div style={width}>{card()}</div>
       <div style={width} className="force-hover">{card()}</div>
       <div style={width} className="force-focus">{card()}</div>
+    </Row>
+  ),
+};
+
+/** The tilt, forced for the picture at the top right corner (7 degrees on both axes, 2 % growth) with the metallic rim; the text under the thumbnail stays still. Live, it follows a mouse only and is off for touch, a pen, keyboard focus and reduced motion. */
+export const Tilt: Story = {
+  render: () => (
+    <Row>
+      <ForcedStates />
+      <div style={{ ...width, "--pl-tilt-x": "7deg", "--pl-tilt-y": "7deg", "--pl-rim-angle": "45deg" } as React.CSSProperties} className="force-hover force-tilt">
+        {card()}
+      </div>
     </Row>
   ),
 };
@@ -56,11 +68,11 @@ export const LongTitleAndRename: Story = {
   ),
 };
 
-/** In the page's grid: columns of at least 320 px, a `space-6` gap, three of 384 px in a 1200 page. */
+/** In the page's grid: columns of at least 320 px, `space-7` between columns and `space-8` between rows (`pl-card-grid--dashboards`), three of about 379 px in a 1200 page. */
 export const InTheGrid: Story = {
   render: () => (
     <div style={{ width: "var(--layout-max-page)", maxWidth: "100%" }}>
-      <div className="pl-card-grid">
+      <div className="pl-card-grid pl-card-grid--dashboards">
         {["Sales pipeline", "Customer health", "Support load", "Revenue by region", "Churn"].map((name, i) => (
           <div key={name}>{card({ name, href: `#/dashboards/d${i}`, menu: menu(name), widgets: i === 4 ? [] : mixed, widgetCount: i === 4 ? 0 : 4 })}</div>
         ))}
