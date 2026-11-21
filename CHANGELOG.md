@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Other bar token (`series-other`)
+
+- **Changed:** the Other bar of `BarChart` uses the new opaque data token `series-other` (light `#84817A`, dark `#767470`, at least 3:1 on `surface-default` and `surface-sunken`) instead of `series-context`, at rest and on hover. `series-context` is unchanged.
+- **Tests:** the contrast of both values on both surfaces in both themes is checked against the token exports.
+
 ### Node 26 SMTP (`node-26`)
 
 - **Fixed:** SMTP sends no TLS server name when the host is an IP address (Node 26 refuses an IP as a TLS server name); the certificate is checked against the address.
