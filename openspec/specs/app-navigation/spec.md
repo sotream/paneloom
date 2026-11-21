@@ -108,7 +108,7 @@ Settings SHALL be one screen with the tabs General, Data & privacy and Access to
 
 ### Requirement: Dashboards page
 
-The Dashboards page SHALL show a page header (top level, title "Dashboards", no page action) and, `space-6` under it, a grid of dashboard cards (the grid of "Page frame and grid"). A card SHALL be its layout thumbnail with no frame around it, and under it, `space-3` below, a name row 28 px high with the title in `title` (one line, an ellipsis when it is long) and, at the right, the ⋯ menu button, then one meta line in `label` and `text-subtle`: the source's name, the widget count and the update time ("Shop orders · 4 widgets · Updated 1 h ago"); a dashboard with no widget says "No widgets yet" in place of the count. The card SHALL link to the dashboard (the title is the link, stretched over the thumbnail and the text). The thumbnail SHALL be the `LayoutThumbnail` of "Layout thumbnail": 16:10, the layout drawn as a schematic, no title, query or data, hidden from assistive technology. On hover the thumbnail SHALL take the `border-strong` border and `shadow-popover` and the card SHALL lift 2 px (no lift with reduced motion). On keyboard focus (`:focus-visible`) the thumbnail SHALL show `focus-ring-canvas`. The card's ⋯ menu button SHALL show on hover and on focus within the card (always where there is no hover) and SHALL be a sibling of the link, not inside it. The list endpoint SHALL return each dashboard's `layout` and `widgetCount`. A page with no dashboards SHALL show the `EmptyState` of "Empty pages": for an editor and an admin "Build your first dashboard" with a primary New dashboard button, or, with no source, "Add your data" with a button to Sources.
+The Dashboards page SHALL show a page header (top level, title "Dashboards", no page action) and, `space-6` under it, a grid of dashboard cards (the grid of "Page frame and grid"). A card SHALL be its layout thumbnail with no frame around it, and under it, `space-3` below, a name row 28 px high with the title in `title` (one line, an ellipsis when it is long) and, at the right, the ⋯ menu button, then one meta line in `label` and `text-subtle`: the source's name, the widget count and the update time ("Shop orders · 4 widgets · Updated 1 h ago"); a dashboard with no widget says "No widgets yet" in place of the count. The card SHALL link to the dashboard (the title is the link, stretched over the thumbnail and the text). The thumbnail SHALL be the `LayoutThumbnail` of "Layout thumbnail": 16:10, the layout drawn as a schematic, no title, query or data, hidden from assistive technology. On hover and on keyboard focus the card SHALL behave as "One hover language for cards" says, and with a mouse its thumbnail SHALL tilt as "Dashboard card tilt" says; the card SHALL NOT lift. The card's ⋯ menu button SHALL show on hover and on focus within the card (always where there is no hover) and SHALL be a sibling of the link, not inside it. The list endpoint SHALL return each dashboard's `layout` and `widgetCount`. Rename and Delete dashboard in a card's ⋯ menu SHALL be present only for the roles that may use them (`editor`, `admin`) and, when the row carries `level`, only when it is `edit` or `manage`; a row with no `level` (an older server) follows the role alone. Duplicate follows the role alone: a person who has `use` on the source and the editor role may duplicate a dashboard they only `view`, which creates their own new dashboard from data they can already see. A page with no dashboards SHALL show the `EmptyState` of "Empty pages": for an editor and an admin "Build your first dashboard" with a primary New dashboard button, or, with no source, "Add your data" with a button to Sources.
 
 #### Scenario: A card
 
@@ -123,7 +123,7 @@ The Dashboards page SHALL show a page header (top level, title "Dashboards", no 
 #### Scenario: Hover and focus
 
 - **WHEN** the pointer is over a card, and when a card's link has keyboard focus
-- **THEN** the thumbnail has `border-strong` and `shadow-popover` (and the card lifts 2 px) on hover, and `focus-ring-canvas` on focus, and the ⋯ button is visible in both
+- **THEN** the thumbnail has `border-strong` and `shadow-popover` on hover, and `focus-ring-canvas` on focus, and the ⋯ button is visible in both; the card does not move up
 
 #### Scenario: Menu on a card
 
@@ -149,6 +149,12 @@ The Dashboards page SHALL show a page header (top level, title "Dashboards", no 
 
 - **WHEN** there are no dashboards and the person is a `viewer`
 - **THEN** the page says there are none and offers no button
+
+#### Scenario: A card of a view-only row
+
+- **GIVEN** an editor and a row whose `level` is `view`
+- **WHEN** the editor opens that card's menu
+- **THEN** it holds Duplicate and Copy link and no Rename, divider or Delete dashboard
 
 ### Requirement: Dashboard page header
 
@@ -313,7 +319,7 @@ The `LayoutThumbnail` SHALL be a 16:10 frame (384 × 240 at three columns in a 1
 
 ### Requirement: Empty pages
 
-An empty Dashboards or Sources page SHALL show an `EmptyState` under the page header: a 48 px tile (`surface-sunken`, `radius-widget`, a 24 px `icon-muted` icon: `layout-grid` for Dashboards, `database` for Sources), 16 px below it the heading in `heading` (16/24, weight 500; pending the token export), 4 px under it one line in `body` and `text-muted`, and 16 px below those the action buttons; it SHALL be at most 440 px wide, at the left of the page, `space-8` under the header. For Dashboards it SHALL read "Build your first dashboard" and "Describe what you want to see. Paneloom picks the widgets and shows the query behind every number." with a primary "New dashboard" button for an editor and an admin; with no source it SHALL read "Add your data" with the Sources text of "The empty Sources page" and a primary "Add your data" button to `#/sources`. A person who cannot act SHALL see the heading and a line and no button.
+An empty Dashboards or Sources page SHALL show an `EmptyState` under the page header: a 48 px tile (`surface-sunken`, `radius-widget`, a 24 px `icon-muted` icon: `layout-grid` for Dashboards; the Sources page has no tile, see "The empty Sources page"), 16 px below it the heading in `heading` (16/24, weight 500; pending the token export), 4 px under it one line in `body` and `text-muted`, and 16 px below those the action buttons; it SHALL be at most 440 px wide, at the left of the page, `space-8` under the header. For Dashboards it SHALL read "Build your first dashboard" and "Describe what you want to see. Paneloom picks the widgets and shows the query behind every number." with a primary "New dashboard" button for an editor and an admin; with no source it SHALL read "Add your data" with the Sources text of "The empty Sources page" and a primary "Add your data" button to `#/sources`. A person who cannot act SHALL see the heading and a line and no button: on Dashboards a viewer reads "No dashboards yet" and "Dashboards your team creates will appear here."; on Sources a person who is not an admin reads "No sources yet" and "Ask an admin to connect a database or upload a CSV file." ("The empty Sources page").
 
 #### Scenario: Dashboards
 
@@ -323,7 +329,7 @@ An empty Dashboards or Sources page SHALL show an `EmptyState` under the page he
 #### Scenario: No button without the role
 
 - **WHEN** a viewer opens an empty Dashboards page
-- **THEN** the heading and a line show and there is no button
+- **THEN** the heading "No dashboards yet", the line "Dashboards your team creates will appear here." and no button show
 
 #### Scenario: Left-aligned
 
@@ -348,3 +354,73 @@ Below 640 px, when the attention count (the sum the Alerts item carries) is abov
 
 - **WHEN** the count is 0, or a `viewer` is signed in
 - **THEN** the Menu button is named "Menu" and has no dot
+
+### Requirement: Relative time
+
+A time shown as "ago" (a dashboard's update time, a source's "Uploaded" and "Connected", a version and a History entry) SHALL be written by one function, from the person's local time zone: under 1 minute "now"; under 1 hour "<n> min ago" (n whole minutes, 1 to 59); at least 1 hour and on the same calendar day "<n> h ago" (n whole hours); on the day before "Yesterday"; 2 to 7 calendar days before "<n> days ago"; earlier a date as "Nov 12" (the English month abbreviation and the day, without a leading zero; the year is added, "Nov 12, 2025", when it is not the current year). A time in the future (a clock that differs from the server's) SHALL read "now". The full date and time SHALL stay in the `title` of the element where it already is.
+
+#### Scenario: Minutes and hours
+
+- **GIVEN** it is 14:30 on 18 Nov
+- **WHEN** the times are 14:10, 11:45 and 09:00 on 18 Nov
+- **THEN** they read "20 min ago", "2 h ago" and "5 h ago"
+
+#### Scenario: Across midnight
+
+- **GIVEN** it is 00:30 on 18 Nov
+- **WHEN** the times are 00:05 and 23:50 on 17 Nov and 22:00 on 17 Nov
+- **THEN** they read "25 min ago", "40 min ago" and "Yesterday"
+
+#### Scenario: Days and dates
+
+- **GIVEN** it is 18 Nov 2026
+- **WHEN** the times are 16 Nov, 11 Nov, 10 Nov 2026 and 10 Nov 2025
+- **THEN** they read "2 days ago", "7 days ago", "Nov 10" and "Nov 10, 2025"
+
+#### Scenario: The future
+
+- **WHEN** a time is 3 minutes after the browser's clock
+- **THEN** it reads "now"
+
+### Requirement: One hover language for cards
+
+`DashboardCard` and `SourceCard` SHALL share one hover language. The framed part of the card (the thumbnail of a `DashboardCard`, the whole card of a `SourceCard`) SHALL take the `border-strong` border and `shadow-popover` while the pointer is over the card (the name row and meta line of a `DashboardCard` included), changing over `--motion-duration-hover` with `--motion-ease-standard`; the ⋯ menu button SHALL show on hover and on focus within the card (always where there is no hover); and on keyboard focus (`:focus-visible` on the card's link) the framed part SHALL show `focus-ring-canvas`. Only the thumbnail of a `DashboardCard` SHALL tilt; a `SourceCard` SHALL NOT tilt.
+
+#### Scenario: A source card hovers like a dashboard card
+
+- **WHEN** the pointer is over a source card, and over a dashboard card
+- **THEN** the source card has `border-strong` and `shadow-popover`, the dashboard card's thumbnail has the same two, and the ⋯ button is visible on both
+
+#### Scenario: A source card does not tilt
+
+- **WHEN** a mouse moves over a source card
+- **THEN** the card has no `transform` and no `--pl-tilt-x`, `--pl-tilt-y` or `--pl-rim-angle`
+
+#### Scenario: Keyboard focus
+
+- **WHEN** the link of a dashboard card, and the link of a source card, take focus with the keyboard
+- **THEN** the dashboard card's thumbnail and the source card show `focus-ring-canvas`
+
+### Requirement: Dashboard card tilt
+
+With a mouse (a `pointerType` of `mouse`, on a device with `hover: hover`) and without a reduced-motion preference, the thumbnail of a `DashboardCard` SHALL lean toward the pointer by up to 7 degrees at its edge (`rotateX` from the vertical and `rotateY` from the horizontal position of the pointer against the thumbnail, held at the thumbnail's edge when the pointer is on the name row or the meta line) and SHALL grow by 2 % while it leans; the text under the thumbnail SHALL stay still. A metallic rim, a 1.5 px ring that runs round the thumbnail's edge, SHALL fade in on hover and out on leave and SHALL follow the pointer's angle; there SHALL be no glare on the thumbnail's surface, so nothing shines over the data. The rim SHALL be drawn from existing colour tokens only (`text-default` and `surface-default`, mixed; the light end in the dark theme is `text-default`). The tilt SHALL move over `--motion-duration-fast` while the pointer moves and return over `--motion-duration-slow`, the rim SHALL fade over `--motion-duration-base`, all with `--motion-ease-standard`. On touch, and with a reduced-motion preference, the thumbnail SHALL NOT tilt, scale or show the rim and the hover SHALL be the border and shadow of "One hover language for cards" only.
+
+#### Scenario: Leaning toward the pointer
+
+- **WHEN** a mouse is at the top right corner of a card's thumbnail
+- **THEN** the lean reaches 7 degrees on both axes, and with the pointer at the centre of the thumbnail the thumbnail does not lean
+
+#### Scenario: The pointer leaves
+
+- **WHEN** the pointer leaves the card
+- **THEN** the thumbnail returns to flat and the rim fades out
+
+#### Scenario: The text stays
+
+- **WHEN** the thumbnail leans
+- **THEN** the name row and the meta line have no transform
+
+#### Scenario: Touch and reduced motion
+
+- **WHEN** the person uses a touch screen, or has a reduced-motion preference
+- **THEN** the thumbnail has no transform and no rim, and the hover shows `border-strong` and `shadow-popover`
