@@ -349,9 +349,35 @@ const ENGINES = {
 type Engine = keyof typeof ENGINES;
 const ENGINE_OPTIONS = (Object.keys(ENGINES) as Engine[]).map((value) => ({ value, label: ENGINES[value].label }));
 
+/** "Add source" of a new dashboard with no source: the Sources page's two ways, the same dialogs; the source it adds is stored in Sources. */
+export function AddSource({ keys, onAdded }: { keys: readonly string[]; onAdded: (s: SourceView) => void }) {
+  const [dialog, setDialog] = useState<Engine | "csv">();
+  const done = (s: SourceView) => {
+    setDialog(undefined);
+    onAdded(s);
+  };
+  return (
+    <>
+      <Menu label="Add source" trigger="button" text="Add source" icon={<PlusIcon />}>
+        <MenuItem leadingIcon={<FileTextIcon />} onSelect={() => setDialog("csv")}>
+          CSV file
+        </MenuItem>
+        <MenuItem leadingIcon={<DatabaseIcon />} onSelect={() => setDialog("postgres")}>
+          PostgreSQL
+        </MenuItem>
+        <MenuItem leadingIcon={<DatabaseIcon />} onSelect={() => setDialog("mysql")}>
+          MySQL or MariaDB
+        </MenuItem>
+      </Menu>
+      {(dialog === "postgres" || dialog === "mysql") && <ConnectForm engine={dialog} keys={keys} onDone={done} onCancel={() => setDialog(undefined)} />}
+      {dialog === "csv" && <UploadForm keys={keys} onDone={done} onCancel={() => setDialog(undefined)} />}
+    </>
+  );
+}
+
 type Result = { tone: "success" | "warning" | "error"; title: string; text: string; extra?: string };
 
-function ConnectForm({ engine, keys, onDone, onCancel }: { engine: Engine; keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
+export function ConnectForm({ engine, keys, onDone, onCancel }: { engine: Engine; keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
   // the type the person chose in the "Add source" menu; the Type control can change it here
   const [type, setType] = useState<Engine>(engine);
@@ -515,7 +541,7 @@ function ConnectForm({ engine, keys, onDone, onCancel }: { engine: Engine; keys:
   );
 }
 
-function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
+export function UploadForm({ keys, onDone, onCancel }: { keys: readonly string[]; onDone: (s: SourceView) => void; onCancel: () => void }) {
   const { api } = useEnv();
   const f = useFormPolicy(UPLOAD_RULES, { name: "" });
   const [file, setFile] = useState<File>();

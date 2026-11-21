@@ -22,6 +22,12 @@ export function writeStored(key: string, value: string | null): void {
   }
 }
 
+/**
+ * A draft's typed title and unsent message, kept in this tab's memory only: a module variable, so nothing reaches browser storage, the URL or the server, and a
+ * reload empties it. The next draft takes them; the first request stored clears them.
+ */
+export const carried = { title: "", text: "" };
+
 /** A dashboard with no widget: what `#/dashboards/new` stores. The catalog's version, which the frontend may not import as a value (a test keeps them equal). */
 export const emptyDashboard = (title: string): Dashboard => ({ version: 2, title, widgets: [] });
 

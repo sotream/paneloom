@@ -161,17 +161,19 @@ describe("sources list", () => {
     }
   });
 
-  it("each source has Create dashboard for an editor: it remembers the source and goes to the new dashboard (decision H)", async () => {
+  it("each source has Create dashboard for an editor: it opens a draft on that source, stores nothing and remembers nothing", async () => {
     window.localStorage.clear();
     const api = setup([SRC, SALES]);
-    api.on("POST", "/api/v1/dashboards", { status: 500, body: { error: "x" } });
+    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
     const { user } = renderApp(api, { hash: "#/sources" });
     await screen.findByText("CRM");
     expect(screen.getAllByRole("link", { name: /^Create dashboard on / }).map((a) => a.textContent)).toEqual(["Create dashboard", "Create dashboard"]);
     await user.click(screen.getByRole("link", { name: "Create dashboard on Sales" }));
     expect(window.location.hash).toBe("#/dashboards/new");
-    expect(window.localStorage.getItem("paneloom.chat.source")).toBe("s2");
-    expect((await api.waitForCalls("POST", "/api/v1/dashboards", 1))[0]?.body).toMatchObject({ sourceId: "s2" });
+    expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
+    expect(((await screen.findByLabelText("Data source")) as HTMLSelectElement).value).toBe("s2");
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
+    expect(window.localStorage.getItem("paneloom.chat.source")).toBeNull();
     window.localStorage.clear();
   });
 

@@ -144,10 +144,12 @@ const LINE_PX = 20;
 export const MAX_LINES = 8;
 
 /**
- * Why the send button cannot send now, as the tooltip's text, or `undefined` when it can. One place for every reason: an empty message wins over a running turn,
- * and a further reason (no source chosen) is one more line here.
+ * Why the send button cannot send now, as the tooltip's text, or `undefined` when it can. One place for every reason: no source chosen comes first, then an empty
+ * message, then a running turn.
  */
-export function sendDisabledReason({ empty, busy }: { empty: boolean; busy?: boolean }): string | undefined {
+export function sendDisabledReason({ empty, busy, noSource }: { empty: boolean; busy?: boolean; noSource?: boolean }): string | undefined {
+  // copy pending #523 (the Designer's words for the no-source reason)
+  if (noSource) return "Choose a source first";
   if (empty) return "Type a request";
   if (busy) return "Waiting for the answer";
   return undefined;
@@ -163,6 +165,8 @@ export type MessageBoxProps = {
   placeholder?: string;
   /** A turn is running: the arrow is off (`aria-disabled`, tooltip "Waiting for the answer"), the text stays editable. */
   busy?: boolean;
+  /** No source is chosen: the box takes no typing (a text already in it stays), and the arrow is off with the reason. */
+  noSource?: boolean;
   /** The first line under the field: "Source: <name>" (the name in `text-muted`). Not given while a source select is above the field. */
   source?: string;
   /** The second line under the field: who can read the messages. */
@@ -173,11 +177,11 @@ export type MessageBoxProps = {
 };
 
 /** A labelled textarea, 72 px high when empty, that grows to 8 lines (160 px), then scrolls. Enter sends, Shift+Enter adds a line; an arrow button sits inside the field. */
-export function MessageBox({ value, onChange, onSend, label, placeholder, busy, source, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
+export function MessageBox({ value, onChange, onSend, label, placeholder, busy, noSource, source, caption, textareaRef, maxLength, describedBy }: MessageBoxProps) {
   const own = useRef<HTMLTextAreaElement>(null);
   const ref = textareaRef ?? own;
   const empty = value.trim() === "";
-  const reason = sendDisabledReason({ empty, busy });
+  const reason = sendDisabledReason({ empty, busy, noSource });
   // grow with the text up to MAX_LINES; the box is its own scroll beyond that
   useLayoutEffect(() => {
     const el = ref.current;
@@ -201,6 +205,7 @@ export function MessageBox({ value, onChange, onSend, label, placeholder, busy, 
           aria-describedby={describedBy}
           placeholder={placeholder}
           rows={1}
+          disabled={noSource}
           maxLength={maxLength}
           value={value}
           onChange={(e) => onChange(e.target.value)}

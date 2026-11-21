@@ -13,7 +13,6 @@ import { SignIn, type SignInMode } from "./screens/SignIn.js";
 import { SESSION_ENDED } from "./screens/sign-in/notices.js";
 import { SourceOverview } from "./screens/SourceOverview.js";
 import { Sources } from "./screens/Sources.js";
-import { setCreating } from "./new-dashboard.js";
 import { AppNav, Logo } from "@paneloom/design-system";
 import { AccountMenu, MenuButton, NewDashboardTop, SectionLinks, ThemeToggle, sectionOf } from "./topbar.js";
 import { AttentionProvider } from "./attention.js";
@@ -212,10 +211,6 @@ function Shell({ hash, bounce, me, withToken, onSignOut, onNavigate }: { hash: s
     if (old) replace(old);
   }, [old, replace]);
   const route = parseHash(old ?? hash);
-  // a dashboard is on screen or the person went elsewhere: the New dashboard buttons are free again
-  useEffect(() => {
-    if (route.name !== "new") setCreating(false);
-  }, [route.name]);
   const narrow = useMedia("(max-width: 639px)");
   const [open, setOpen] = useState(false);
   const [clicks, setClicks] = useState(0);

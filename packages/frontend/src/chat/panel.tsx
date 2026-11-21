@@ -3,22 +3,29 @@ import { Button, ChatLog, ChatMessage, ChatOptions, ChatPanel, ChatSteps, ChatSu
 import { ApiError, isAbort } from "../api.js";
 import { useEnv } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_FAILED, CHAT_LOAD_FAILED, CHAT_NEW_LINE, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_UNDO_FAILED, REQUEST_VISIBLE, errorText, modelFailure } from "../messages.js";
+import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_DRAFT_SAVED, CHAT_FAILED, CHAT_LOAD_FAILED, CHAT_NEW_LINE, CHAT_NEW_PROMPT, CHAT_REMOVE_FAILED, CHAT_UNDO_FAILED, REQUEST_VISIBLE, errorText, modelFailure } from "../messages.js";
 import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
 import { Notice, SelectInput } from "../ui/index.js";
-import { removalApplied, restoredLines, stepsOf, summaryRows, withoutWidgets } from "./model.js";
+import { AddSource } from "../screens/Sources.js";
+import { carried, removalApplied, restoredLines, stepsOf, summaryRows, withoutWidgets } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
 /** The turn in flight or failed: the person's message and the assistant's slot, which become stored messages (same keys) when the answer arrives. */
 type Turn = { userKey: string; asKey: string; text: string; widgetId?: string; status: "thinking" } | { userKey: string; asKey: string; text: string; widgetId?: string; status: "error"; kind: "stale" | "failed"; message: string };
 
 export interface AskAiProps {
-  /** The dashboard; null while the empty dashboard of `#/dashboards/new` is being created. */
+  /** The stored dashboard; null on a draft (`#/dashboards/new`), which is stored by its first request (`onStore`). */
   record: { id: string; version: number; dashboard: Dashboard } | null;
+  /** The sources the picker lists, the remembered one first. */
   sources: SourceView[];
+  /** The chosen source; "" while none is chosen (a draft): the box is then disabled. */
   sourceId: string;
-  /** Present while the source may still be chosen (an empty dashboard this visit created): the select changes it. */
+  /** Present while the source may still be chosen (a draft, or an empty dashboard): the picker changes it. */
   onSource?: (id: string) => void;
+  /** A draft's first request: stores the dashboard (the draft's title, its source) and resolves with it. */
+  onStore?: () => Promise<{ id: string; version: number }>;
+  /** With no source at all, an admin's Add source: the source it adds is chosen by the draft. */
+  onAdded?: (s: SourceView) => void;
   editor: boolean;
   /** The selected widget, which limits a message to it. */
   scope?: { id: string; title: string } | undefined;
@@ -41,7 +48,9 @@ export function AskAi(p: AskAiProps) {
   const { api } = useEnv();
   const id = p.record?.id;
   const version = p.record?.version ?? 1;
-  const [chat, reloadChat] = useLoad((s) => (id ? api.getChat(id, s) : Promise.resolve(undefined)), [id]);
+  // the dashboard this panel's first request just stored has no conversation to load: its thread is the turns this panel adds, so a load cannot answer over them
+  const stored = useRef<string | undefined>(undefined);
+  const [chat, reloadChat] = useLoad((s) => (!id || stored.current === id ? Promise.resolve(undefined) : api.getChat(id, s)), [id]);
   const [messages, setMessages] = useState<Item[]>([]);
   const [turn, setTurn] = useState<Turn>();
   const [text, setText] = useState("");
@@ -53,21 +62,33 @@ export function AskAi(p: AskAiProps) {
   const box = useRef<HTMLTextAreaElement>(null);
   const seq = useRef(0);
   const live = useRef(true);
+  // the id change of that first request is its own: the turn in flight goes on
   useEffect(() => () => void (live.current = false), []);
+  // the box holds what is typed, and on a draft the message is kept in the tab's memory for the next draft
+  const typed = (t: string) => {
+    setText(t);
+    if (!id) carried.text = t;
+  };
 
   // the stored conversation: a reload, or another person's turns, show the same thread
   useEffect(() => {
     if (chat.state === "ok" && chat.data) setMessages(chat.data.messages.map((m) => ({ key: m.id, m, fresh: false })));
   }, [chat]);
   useEffect(() => {
+    if (id && stored.current === id) {
+      stored.current = undefined;
+      return;
+    }
     setMessages([]);
     setTurn(undefined);
     setNote(undefined);
+    if (!id) setText(carried.text);
   }, [id]);
 
   const loaded = chat.state === "ok";
   const widgets = p.record?.dashboard.widgets ?? [];
-  const isNew = !!id && loaded && messages.length === 0 && widgets.length === 0 && !turn;
+  // a draft is always new (until its first request is on screen as a turn)
+  const isNew = !turn && (!id || (loaded && messages.length === 0 && widgets.length === 0));
   const hidden = p.sheet ? !open : p.collapsed;
   const hiddenNow = useRef(hidden);
   hiddenNow.current = hidden;
@@ -107,14 +128,24 @@ export function AskAi(p: AskAiProps) {
   const [suggestions] = useLoad((s) => (suggestionsOn ? api.suggestions(p.sourceId, s).catch((e: unknown) => (isAbort(e) ? Promise.reject(e) : { suggestions: [] as string[] })) : Promise.resolve({ suggestions: [] as string[] })), [p.sourceId, suggestionsOn]);
 
   async function send(message: string, base: number, again?: Turn) {
-    if (!id || turn?.status === "thinking") return;
+    if (turn?.status === "thinking" || (!id && !p.onStore)) return;
     const n = seq.current++;
     const t: Turn = { userKey: again?.userKey ?? `u${n}`, asKey: again?.asKey ?? `a${n}`, text: message, ...(again ? (again.widgetId ? { widgetId: again.widgetId } : {}) : p.scope ? { widgetId: p.scope.id } : {}), status: "thinking" };
     setTurn(t);
     setNote(undefined);
     if (p.sheet) setOpen(false);
     try {
-      const r = await api.sendChat(id, { message, baseVersion: base, ...(t.widgetId ? { widgetId: t.widgetId } : {}) });
+      // a draft's first request stores the dashboard first; the message goes to the stored one
+      let target = id ? { id, version: base } : undefined;
+      if (!target) {
+        target = await p.onStore!();
+        stored.current = target.id;
+        carried.title = "";
+        carried.text = "";
+        setText("");
+        if (!live.current) return;
+      }
+      const r = await api.sendChat(target.id, { message, baseVersion: target.version, ...(t.widgetId ? { widgetId: t.widgetId } : {}) });
       if (!live.current) return;
       if (r.status === "failed") {
         setTurn({ ...t, status: "error", kind: "failed", message: modelFailure[r.error.code] ?? CHAT_FAILED });
@@ -122,7 +153,7 @@ export function AskAi(p: AskAiProps) {
       }
       setMessages((ms) => [...ms, { key: t.userKey, m: r.user, fresh: true }, { key: t.asKey, m: r.assistant, fresh: true }]);
       setTurn(undefined);
-      if (r.outcome === "changes" && r.dashboard) p.onRecord({ id, version: r.version, dashboard: r.dashboard }, r.assistant.detail?.changes?.map((c) => c.id) ?? []);
+      if (r.outcome === "changes" && r.dashboard) p.onRecord({ id: target.id, version: r.version, dashboard: r.dashboard }, r.assistant.detail?.changes?.map((c) => c.id) ?? []);
       if (hiddenNow.current) setUnread(true);
     } catch (e) {
       if (!live.current || isAbort(e)) return;
@@ -134,8 +165,9 @@ export function AskAi(p: AskAiProps) {
 
   const submit = () => {
     const message = text.trim();
-    if (!message || !p.editor) return;
-    setText("");
+    // no send without a source (`sourceId` is required); a draft keeps its text until the store has answered
+    if (!message || !p.editor || (!id && !p.sourceId)) return;
+    if (id) setText("");
     void send(message, version);
   };
 
@@ -175,7 +207,7 @@ export function AskAi(p: AskAiProps) {
   }
 
   const last = messages[messages.length - 1];
-  const busy = !id || !loaded || turn?.status === "thinking";
+  const busy = (!!id && !loaded) || turn?.status === "thinking";
 
   function answer({ key, m, fresh }: Item): ReactNode {
     const lines = m.outcome === "changes" ? restoredLines(m, titleOf) : [];
@@ -247,7 +279,7 @@ export function AskAi(p: AskAiProps) {
   }
 
   const state = turn ? turn.status : isNew ? "new" : "idle";
-  // the source select (the first state of an empty dashboard) is the source; otherwise "Source: <name>" is said under the box
+  // the source picker (a draft, or the first state of an empty dashboard) is above the box; the chosen source is a chip in the composer
   const pickSource = isNew && p.editor && !!p.onSource;
   const placeholder = p.scope ? "Describe a change to this widget" : isNew ? CHAT_NEW_PROMPT : "Ask for a change";
 
@@ -274,16 +306,30 @@ export function AskAi(p: AskAiProps) {
             <>
               {note && <Notice tone="error">{note}</Notice>}
               {p.scope && <ScopeChip title={p.scope.title} onClear={p.onClearScope} />}
-              {pickSource && (
-                <SelectInput label="Data source" value={p.sourceId} disabled={!p.record || working} onChange={(e) => p.onSource?.(e.target.value)}>
-                  {p.sources.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </SelectInput>
+              {pickSource &&
+                (p.sources.length === 0 ? (
+                  p.onAdded ? (
+                    <AddSource keys={p.sources.map((s) => s.key)} onAdded={p.onAdded} />
+                  ) : (
+                    <p className="help">Ask an admin to connect a database or upload a CSV file.</p>
+                  )
+                ) : (
+                  <SelectInput label="Data source" value={p.sourceId} disabled={!p.onSource || working} onChange={(e) => p.onSource?.(e.target.value)}>
+                    {/* copy pending #523 (the picker's placeholder while none is chosen) */}
+                    {!p.sourceId && <option value="" disabled>Choose a source</option>}
+                    {p.sources.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </SelectInput>
+                ))}
+              {source && (
+                <div className="pl-chip pl-t-label">
+                  <span className="pl-chip__title" title={source.name}>{source.name}</span>
+                </div>
               )}
-              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={setText} onSend={submit} busy={busy} {...(!pickSource && source ? { source: source.name } : {})} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
+              <MessageBox label="Message to Ask AI" placeholder={placeholder} value={text} onChange={typed} onSend={submit} busy={busy} noSource={!p.sourceId} caption={REQUEST_VISIBLE} textareaRef={box} maxLength={2000} />
             </>
           ) : (
             <p className="help">You can view this conversation but can’t send messages.</p>
@@ -295,6 +341,7 @@ export function AskAi(p: AskAiProps) {
             <div className="chat-intro__text">
               <h3 className="chat-intro__prompt pl-t-heading">{CHAT_NEW_PROMPT}</h3>
               <p className="chat-intro__line pl-t-body">{CHAT_NEW_LINE}</p>
+              {!id && <p className="chat-intro__line pl-t-body">{CHAT_DRAFT_SAVED}</p>}
             </div>
             {suggestions.state === "ok" && suggestions.data.suggestions.length > 0 && (
               <div className="chat-intro__suggestions" role="group" aria-label="Suggestions">
@@ -303,7 +350,7 @@ export function AskAi(p: AskAiProps) {
                     key={s}
                     size="s"
                     onClick={() => {
-                      setText(s);
+                      typed(s);
                       box.current?.focus();
                     }}
                   >

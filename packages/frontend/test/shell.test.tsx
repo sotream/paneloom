@@ -120,9 +120,9 @@ describe("layout and routing", () => {
     expect(b.className).toContain("pl-button--primary");
     expect(b.closest(".pl-appnav__actions")).not.toBeNull();
     await user.click(b);
-    expect(await screen.findByRole("heading", { name: "New dashboard" })).toBeTruthy();
+    expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
     expect(window.location.hash).toBe("#/dashboards/new");
-    // the button is busy while the dashboard is being created, then a link again (here the creation fails: the fake API has no such route)
+    // a draft sends nothing, so the button is a link still
     expect(await screen.findByRole("link", { name: "New dashboard" })).toBeTruthy();
   });
 

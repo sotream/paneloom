@@ -111,6 +111,18 @@ describe("MessageBox", () => {
     expect(sendDisabledReason({ empty: false })).toBeUndefined();
   });
 
+  it("sendDisabledReason: no source chosen comes first, then the empty message", () => {
+    expect(sendDisabledReason({ empty: false, noSource: true })).toBe("Choose a source first");
+    expect(sendDisabledReason({ empty: true, noSource: true, busy: true })).toBe("Choose a source first");
+  });
+
+  it("no source chosen: the box takes no typing, keeps its text, and the send button is aria-disabled", () => {
+    render(<MessageBox label="Message to Ask AI" value="carried" onChange={() => {}} onSend={() => {}} noSource />);
+    expect((screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement).disabled).toBe(true);
+    expect((screen.getByLabelText("Message to Ask AI") as HTMLTextAreaElement).value).toBe("carried");
+    expect(screen.getByRole("button", { name: "Send" }).getAttribute("aria-disabled")).toBe("true");
+  });
+
   it("an empty or whitespace-only box: the button is aria-disabled, focusable, sends nothing, and its tooltip gives the reason, not Send", async () => {
     const onSend = vi.fn();
     const user = userEvent.setup();

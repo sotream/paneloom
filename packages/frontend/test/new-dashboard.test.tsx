@@ -1,7 +1,7 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { EMPTY_ID, emptyDashboardApi, fakeApi, renderApp, SRC, type Answer } from "./helpers.js";
-import { answerAll, viewport } from "./canvas-helpers.js";
+import { EMPTY_ID, fakeApi, renderApp, SRC } from "./helpers.js";
+import { viewport } from "./canvas-helpers.js";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -9,68 +9,49 @@ beforeEach(() => {
 });
 afterEach(() => window.localStorage.clear());
 
-/** A POST that answers when `release` is called, as a slow server does. */
-function slowCreate() {
-  const api = fakeApi();
-  api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
-  api.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
-  emptyDashboardApi(api);
-  answerAll(api, EMPTY_ID);
-  let release: () => void = () => {};
-  const gate = new Promise<void>((r) => (release = r));
-  const answer: Answer = { body: { id: EMPTY_ID, sourceId: SRC.id, title: "Untitled dashboard", version: 1, updatedAt: "2026-11-16T10:00:00.000Z", dashboard: { version: 2, title: "Untitled dashboard", widgets: [] } } };
-  api.on("POST", "/api/v1/dashboards", async () => {
-    await gate;
-    return { ...answer, status: 201 };
-  });
-  return { api, release };
-}
-
-describe("New dashboard is created once (review item 2)", () => {
-  it("a double click makes one dashboard: the button is disabled with a spinner until it is on screen", async () => {
-    const { api, release } = slowCreate();
-    const { user } = renderApp(api, { hash: "#/sources" });
-    await user.click(await screen.findByRole("link", { name: "New dashboard" }));
-    const busy = await screen.findByRole("button", { name: "New dashboard" });
-    expect((busy as HTMLButtonElement).disabled).toBe(true);
-    expect(busy.getAttribute("aria-busy")).toBe("true");
-    expect(busy.querySelector(".spinner")).not.toBeNull();
-    // the second press of a double click
-    await user.click(busy);
-    await api.waitForCalls("POST", "/api/v1/dashboards", 1);
-    release();
-    await waitFor(() => expect(window.location.hash).toBe(`#/dashboards/${EMPTY_ID}`));
-    // free again once the dashboard is shown
-    expect(await screen.findByRole("link", { name: "New dashboard" })).toBeTruthy();
-    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(1);
-  });
-
-  it("a failed create frees the button", async () => {
+describe("New dashboard opens a draft and sends nothing (review item 2)", () => {
+  it("a double click opens one draft and stores nothing; the button stays a link", async () => {
     const api = fakeApi();
     api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
-    api.on("POST", "/api/v1/dashboards", { status: 500, body: { error: "x" } });
     const { user } = renderApp(api, { hash: "#/sources" });
     await user.click(await screen.findByRole("link", { name: "New dashboard" }));
-    await screen.findByRole("alert");
-    expect(screen.getByRole("link", { name: "New dashboard" })).toBeTruthy();
+    await user.click(screen.getAllByRole("link", { name: "New dashboard" })[0]!);
+    expect(window.location.hash).toBe("#/dashboards/new");
+    expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "New dashboard" }).getAttribute("aria-busy")).toBeNull();
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
   });
 
-  it("with no source the button is free again at once", async () => {
+  it("New dashboard on a draft keeps the draft with its typed title", async () => {
     const api = fakeApi();
-    api.on("GET", "/api/v1/sources", { body: { sources: [] } });
-    const { user } = renderApp(api, { hash: "#/sources" });
-    await user.click(await screen.findByRole("link", { name: "New dashboard" }));
-    await screen.findByText(/Connect a data source first\./);
-    expect(screen.getByRole("link", { name: "New dashboard" })).toBeTruthy();
+    api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
+    const { user } = renderApp(api, { hash: "#/dashboards/new" });
+    await user.type(await screen.findByLabelText("Dashboard title"), "Sales");
+    await user.click(screen.getAllByRole("link", { name: "New dashboard" })[0]!);
+    expect((screen.getByLabelText("Dashboard title") as HTMLInputElement).value).toBe("Sales");
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
   });
 
-  it("the button of the empty Dashboards page is the same button", async () => {
-    const { api, release } = slowCreate();
+  it("the button of the empty Dashboards page opens the draft and sends nothing", async () => {
+    const api = fakeApi();
+    api.on("GET", "/api/v1/sources", { body: { sources: [SRC] } });
+    api.on("GET", "/api/v1/dashboards", { body: { dashboards: [] } });
     const { user } = renderApp(api, { hash: "#/dashboards" });
     await screen.findByRole("heading", { name: "Build your first dashboard" });
     await user.click(screen.getAllByRole("link", { name: "New dashboard" })[1]!);
-    expect(((await screen.findAllByRole("button", { name: "New dashboard" }))[0] as HTMLButtonElement).disabled).toBe(true);
-    release();
-    await waitFor(() => expect(window.location.hash).toBe(`#/dashboards/${EMPTY_ID}`));
+    expect(await screen.findByLabelText("Dashboard title")).toBeTruthy();
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
+    expect(api.callsTo("GET", `/api/v1/dashboards/${EMPTY_ID}`)).toHaveLength(0);
+  });
+
+  it("with no source the draft opens at once and says to ask an admin (an editor)", async () => {
+    const api = fakeApi();
+    api.on("GET", "/api/v1/session", { body: { ok: true, version: "1", actor: { kind: "user", role: "editor", label: "Ada" }, csrf: "csrf-1" } });
+    api.on("GET", "/api/v1/sources", { body: { sources: [] } });
+    const { user } = renderApp(api, { hash: "#/sources" });
+    await user.click(await screen.findByRole("link", { name: "New dashboard" }));
+    expect(await screen.findByText("Ask an admin to connect a database or upload a CSV file.")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "New dashboard" })).toBeTruthy();
+    expect(api.callsTo("POST", "/api/v1/dashboards")).toHaveLength(0);
   });
 });
