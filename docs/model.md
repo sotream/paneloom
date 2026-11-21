@@ -48,11 +48,11 @@ Settings for common services (the model names are examples; use one your account
 
 For all of them set `MODEL_PROVIDER=openai-compatible`, `MODEL_ALLOW_REMOTE=true` and the key as `OPENAI_COMPAT_API_KEY` or `OPENAI_COMPAT_API_KEY_FILE`. Free tiers limit requests per minute: set `OPENAI_COMPAT_MIN_INTERVAL_MS` (for example `2000`) so a generation with a repair retry does not hit `429`. These services speak the same protocol; how well a model keeps the dashboard JSON depends on the model, and a smaller one fails more often (the repair retry and the parser mend part of it).
 
-What goes to a hosted model is the schema (table and column names) and the request, the distinct values of category columns (on by default, see Egress below), and sample values only when the source has `includeSamples` on.
+What goes to a hosted model is the schema (table and column names) and the request, the distinct values of category columns (on by default, see Egress below), row counts and data checks (counts and yes or no only, on by default, switch "Send row counts and data checks"), and sample values only when "Send sample values" is on in Settings.
 
 ## Claude: `anthropic`
 
-For Claude through the Anthropic Messages API (`@anthropic-ai/sdk`, pinned to an exact version), set `MODEL_PROVIDER=anthropic`. It is always a remote provider (`api.anthropic.com`), so `MODEL_ALLOW_REMOTE=true` is needed, and Settings and `describeEgress` show it as remote. The schema and your request go out; sample values only when the source has `includeSamples` on. Use it instead of `openai-compatible` for Claude: Anthropic's OpenAI-compatible endpoint answers 400 to `response_format` `json_object` and to a `temperature` below 1 on Claude 5 models, cannot configure thinking (so `max_tokens: 3072` truncates answers) and has no prompt caching.
+For Claude through the Anthropic Messages API (`@anthropic-ai/sdk`, pinned to an exact version), set `MODEL_PROVIDER=anthropic`. It is always a remote provider (`api.anthropic.com`), so `MODEL_ALLOW_REMOTE=true` is needed, and Settings and `describeEgress` show it as remote. The schema, your request, category values and row counts and data checks (each with its Settings switch) go out; sample values only when "Send sample values" is on in Settings. Use it instead of `openai-compatible` for Claude: Anthropic's OpenAI-compatible endpoint answers 400 to `response_format` `json_object` and to a `temperature` below 1 on Claude 5 models, cannot configure thinking (so `max_tokens: 3072` truncates answers) and has no prompt caching.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
