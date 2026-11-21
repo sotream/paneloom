@@ -28,6 +28,7 @@ RUN pnpm --filter "@paneloom/backend..." build \
  && cp -r packages/frontend/dist /out/public \
  && find /out/node_modules /out/dist /out/public \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -iname '*.md' \) -type f -delete \
  && rm -rf /out/node_modules/.pnpm/@anthropic-ai+sdk@*/node_modules/@anthropic-ai/sdk/src \
+ && rm -rf /out/node_modules/.pnpm/@types+* && find /out/node_modules -type d -name '@types' -prune -exec rm -rf {} + \
  && chmod -R a+rX /out
 
 FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:1d736cf8b5716c07a245301f92717143215d248fd55771ee1936ef4b3302e531 AS runtime
