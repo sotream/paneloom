@@ -154,6 +154,10 @@ export function exportFailure(e: unknown): string {
 }
 export const COPY_LOAD_FAILED = "Could not get the text. Try again.";
 
+/** What row counts and data checks are, under "Where your data goes" and as the help of the admin switch. */
+export const QUALITY_SIGNALS_HELP =
+  "How many rows each table has, whether an id column repeats, and whether a number column has negative or zero values. Counts and yes or no only, never a value. Never from hidden columns or columns that look personal.";
+
 /** What category values are, under "Where your data goes" and as the help of the admin switch. */
 export const CATEGORY_VALUES_HELP = "The distinct values of columns that hold at most 20 short values, such as a status. Never from hidden columns or columns that look personal.";
 

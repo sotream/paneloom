@@ -22,7 +22,7 @@ function setup(role: string, { triggered = 0, error = 0, reports = 0 } = {}) {
   });
   api.on("GET", "/api/v1/reports", (call) => ({ body: { reports: Array.from({ length: call.query.get("state") === "error" ? reports : 0 }, (_, i) => ({ id: `r${i}` })), next: null } }));
   api.on("GET", "/api/v1/webhooks", { body: { webhooks: [] } });
-  api.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: [], categoryValues: false, model: { provider: "ollama", location: "local", target: "x", categories: {}, allowRemote: false, model: "m" }, jobs: JOBS } });
+  api.on("GET", "/api/v1/settings", { body: { includeSamples: false, redactColumns: [], categoryValues: false, qualitySignals: true, model: { provider: "ollama", location: "local", target: "x", categories: {}, allowRemote: false, model: "m" }, jobs: JOBS } });
   return api;
 }
 

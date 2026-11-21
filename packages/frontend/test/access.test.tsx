@@ -108,7 +108,7 @@ describe("sign-in with an identity provider", () => {
   });
 });
 
-const SETTINGS = { body: { includeSamples: false, redactColumns: ["email"], categoryValues: true, model: { provider: "ollama", location: "local", target: "x", categories: { schema: true, request: true, samples: false, categoryValues: true }, allowRemote: false, model: "m" } } };
+const SETTINGS = { body: { includeSamples: false, redactColumns: ["email"], categoryValues: true, qualitySignals: true, model: { provider: "ollama", location: "local", target: "x", categories: { schema: true, request: true, samples: false, categoryValues: true }, allowRemote: false, model: "m" } } };
 
 /** Opens the account menu (the avatar button named "Account menu") and chooses Settings. */
 async function toSettings(user: ReturnType<typeof renderApp>["user"]) {

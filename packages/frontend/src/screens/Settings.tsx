@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
 import { ApiError } from "../api.js";
-import { CATEGORY_VALUES_HELP, errorText, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
+import { CATEGORY_VALUES_HELP, QUALITY_SIGNALS_HELP, errorText, SETTING_NOT_SAVED, SETTINGS_INVALID } from "../messages.js";
 import type { SettingsView } from "../types.js";
 import type { SettingsTab } from "../router.js";
 import { modelLabel } from "../model-name.js";
@@ -85,7 +85,7 @@ function General({ model }: { model: SettingsView["model"] | undefined }) {
   );
 }
 
-type SwitchKey = "includeSamples" | "categoryValues";
+type SwitchKey = "includeSamples" | "categoryValues" | "qualitySignals";
 
 const SWITCHES: Record<SwitchKey, { label: string; help: string; what: string }> = {
   includeSamples: {
@@ -94,6 +94,7 @@ const SWITCHES: Record<SwitchKey, { label: string; help: string; what: string }>
     what: "Sample values",
   },
   categoryValues: { label: "Send category values", help: CATEGORY_VALUES_HELP, what: "Category values" },
+  qualitySignals: { label: "Send row counts and data checks", help: QUALITY_SIGNALS_HELP, what: "Row counts and data checks" },
 };
 
 /** The question before a privacy switch is turned on with a remote model. Focus starts on Cancel; Escape, the scrim and Cancel close it. */
@@ -127,7 +128,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const hideForm = useRef<HTMLFormElement>(null);
-  const refs: Record<SwitchKey, RefObject<HTMLInputElement | null>> = { includeSamples: useRef<HTMLInputElement>(null), categoryValues: useRef<HTMLInputElement>(null) };
+  const refs: Record<SwitchKey, RefObject<HTMLInputElement | null>> = { includeSamples: useRef<HTMLInputElement>(null), categoryValues: useRef<HTMLInputElement>(null), qualitySignals: useRef<HTMLInputElement>(null) };
   const m = shown.model;
 
   // focus returns to the switch when the question closes
@@ -144,7 +145,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
     setHideStatus(undefined);
     setPending({ key, value });
     try {
-      setShown(await api.putSettings({ includeSamples: shown.includeSamples, redactColumns: shown.redactColumns ?? [], categoryValues: shown.categoryValues, [key]: value }));
+      setShown(await api.putSettings({ includeSamples: shown.includeSamples, redactColumns: shown.redactColumns ?? [], categoryValues: shown.categoryValues, qualitySignals: shown.qualitySignals, [key]: value }));
       setSwitchStatus("saved");
     } catch (err) {
       setSwitchStatus(err instanceof ApiError && err.status === 400 ? SETTINGS_INVALID : SETTING_NOT_SAVED);
@@ -171,7 +172,7 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
     setProblem(undefined);
     setBusy(true);
     try {
-      setShown(await api.putSettings({ includeSamples: shown.includeSamples, redactColumns: lines, categoryValues: shown.categoryValues }));
+      setShown(await api.putSettings({ includeSamples: shown.includeSamples, redactColumns: lines, categoryValues: shown.categoryValues, qualitySignals: shown.qualitySignals }));
       setHideStatus("saved");
     } catch (err) {
       setHideStatus(errorText(err, { "400": SETTINGS_INVALID }));
@@ -189,8 +190,10 @@ function SettingsBody({ initial }: { initial: SettingsView }) {
           <li>{`Table and column names: ${m.categories.schema ? "sent" : "not sent"}`}</li>
           <li>{`Sample values: ${m.categories.samples ? "sent" : "not sent"}`}</li>
           <li>{`Category values: ${m.categories.categoryValues ? "sent" : "not sent"}`}</li>
+          <li>{`Row counts and data checks: ${m.categories.qualitySignals ? "sent" : "not sent"}`}</li>
         </ul>
         <p>{CATEGORY_VALUES_HELP}</p>
+        <p>{QUALITY_SIGNALS_HELP}</p>
         <p>Query results are never sent to the model.</p>
         {m.location === "remote" &&
           (m.allowRemote ? (
