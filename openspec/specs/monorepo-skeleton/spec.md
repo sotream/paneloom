@@ -7,7 +7,7 @@ TBD - created by archiving change add-skeleton-and-container. Update Purpose aft
 
 ### Requirement: Workspace layout
 
-The repository root SHALL be a pnpm workspace: `pnpm-workspace.yaml` lists `packages/*`, the root `package.json` is `private`, has `packageManager` set to an exact `pnpm@<major>.<minor>.<patch>` (optionally with a hash suffix), `engines.node` equal to `>=24`, and `.nvmrc` contains `24`. `pnpm-lock.yaml` SHALL be committed. Exactly these directories SHALL exist under `packages/`: `catalog`, `design-system`, `backend`, `frontend`, `evals`. Each SHALL have a `package.json` with `name` `@paneloom/<directory>`, `"private": true` and `"type": "module"`.
+The repository root SHALL be a pnpm workspace: `pnpm-workspace.yaml` lists `packages/*`, the root `package.json` is `private`, has `packageManager` set to an exact `pnpm@<major>.<minor>.<patch>` (optionally with a hash suffix), `engines.node` equal to `>=26`, and `.nvmrc` contains `26`. `pnpm-lock.yaml` SHALL be committed. Exactly these directories SHALL exist under `packages/`: `catalog`, `design-system`, `backend`, `frontend`, `evals`. Each SHALL have a `package.json` with `name` `@paneloom/<directory>`, `"private": true` and `"type": "module"`.
 
 #### Scenario: Packages
 
