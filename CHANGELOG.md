@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Dashboard card tilt (`dashboard-card-tilt`)
+
+- **Changed:** the thumbnail of a `DashboardCard` leans toward a mouse pointer by up to 7 degrees and grows 2 %, with a 1.5 px metallic rim that follows the pointer; the text under it stays still and the 2 px lift is gone. No tilt or rim on touch, a pen, keyboard focus or with reduced motion. Based on the Designer's prototype (commit `02ab371`).
+- **Changed:** `DashboardCard` and `SourceCard` share one hover: `border-strong` and `shadow-popover`, `focus-ring-canvas` on keyboard focus. A source card takes `shadow-popover` too and never moves.
+- **Changed:** the Dashboards grid has `space-7` between columns and `space-8` between rows (the Sources grid keeps `space-6`); both list pages have `space-8` at their sides.
+
 ### Tabs indicator slides (`tabs-indicator-slide`)
 
 - **Changed:** the selected indicator of `Tabs` is one 2 px `accent-fill` bar for the whole row, not a mark on each tab. It slides to the new tab and takes its width; position and width animate together over `motion-duration-base` with `motion-ease-standard`. A new selection while it moves (repeated arrow keys) retargets from where it is. Width changes that are not a selection (a resize, a late font, a count) apply at once, and nothing animates on first render.

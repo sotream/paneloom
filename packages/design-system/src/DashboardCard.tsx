@@ -1,4 +1,4 @@
-import type { AnchorHTMLAttributes, ReactNode } from "react";
+import { useRef, type AnchorHTMLAttributes, type PointerEvent, type ReactNode } from "react";
 import { LayoutThumbnail, type ThumbnailWidget } from "./LayoutThumbnail.js";
 
 /** The meta line: "<source> · <n> widgets · Updated <time>"; a dashboard with no widget says "No widgets yet" in place of the count. */
@@ -31,13 +31,43 @@ export type DashboardCardProps = {
 /**
  * A dashboard on the Dashboards page. The card is its thumbnail: no frame, no padding, no fill. Under the thumbnail, `space-3` below, the name row (28 px: the title in `title`,
  * one line with an ellipsis, the "⋯" at the right) and one meta line in `label` and `text-subtle`. The title is the link, stretched over the whole card. Hover: the thumbnail takes
- * `border-strong` and `shadow-popover` and the card lifts 2 px (not with reduced motion). Keyboard focus: `focus-ring-canvas` on the thumbnail. The "⋯" shows on hover and on
+ * `border-strong` and `shadow-popover`; with a mouse (not touch, a pen or reduced motion) the thumbnail also tilts toward the pointer by up to 7 degrees with a metallic rim, and the text stays put (cards.css). Keyboard focus: `focus-ring-canvas` on the thumbnail. The "⋯" shows on hover and on
  * focus within the card, always where there is no hover.
  */
+/** The largest lean of the thumbnail, in degrees, at its edge (no token carries it; see cards.css). */
+const TILT_MAX = 7;
+const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+
 export function DashboardCard({ name, href, onClick, widgets, widgetCount, source, updated, menu, renaming }: DashboardCardProps) {
+  const thumbRef = useRef<HTMLDivElement>(null);
+  const frame = useRef(0);
+  // The mouse over the card (the name and meta line too) tilts the thumbnail; its position is read against the thumbnail and held at its edge. Touch and pen do nothing.
+  const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const card = e.currentTarget;
+    const { clientX, clientY } = e;
+    cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      const thumb = thumbRef.current;
+      if (!thumb) return;
+      const r = thumb.getBoundingClientRect();
+      const x = clamp01((clientX - r.left) / r.width);
+      const y = clamp01((clientY - r.top) / r.height);
+      thumb.style.setProperty("--pl-tilt-x", `${((0.5 - y) * 2 * TILT_MAX).toFixed(2)}deg`);
+      thumb.style.setProperty("--pl-tilt-y", `${((x - 0.5) * 2 * TILT_MAX).toFixed(2)}deg`);
+      thumb.style.setProperty("--pl-rim-angle", `${((Math.atan2(y - 0.5, x - 0.5) * 180) / Math.PI + 90).toFixed(1)}deg`);
+      card.classList.add("pl-dcard--tilting");
+    });
+  };
+  const onPointerLeave = (e: PointerEvent<HTMLDivElement>) => {
+    cancelAnimationFrame(frame.current);
+    e.currentTarget.classList.remove("pl-dcard--tilting");
+    thumbRef.current?.style.setProperty("--pl-tilt-x", "0deg");
+    thumbRef.current?.style.setProperty("--pl-tilt-y", "0deg");
+  };
   return (
-    <div className="pl-dcard">
-      <div className="pl-dcard__thumb">
+    <div className="pl-dcard" onPointerMove={onPointerMove} onPointerLeave={onPointerLeave}>
+      <div className="pl-dcard__thumb" ref={thumbRef}>
         <LayoutThumbnail widgets={widgets} empty={widgetCount === 0} />
       </div>
       <div className="pl-dcard__text">
