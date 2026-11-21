@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Tabs indicator slides (`tabs-indicator-slide`)
+
+- **Changed:** the selected indicator of `Tabs` is one 2 px `accent-fill` bar for the whole row, not a mark on each tab. It slides to the new tab and takes its width; position and width animate together over `motion-duration-base` with `motion-ease-standard`. A new selection while it moves (repeated arrow keys) retargets from where it is. Width changes that are not a selection (a resize, a late font, a count) apply at once, and nothing animates on first render.
+- **Changed:** under `prefers-reduced-motion` the indicator does not slide: it jumps under the new tab and its colour fades over `motion-duration-fast`.
+- **Changed:** the `Tabs` story labels its second tab "Edit with AI", so the three tabs have different widths and the slide shows.
+
 ### New dashboard is a draft (`new-dashboard-draft`, #541)
 
 - **Changed:** `#/dashboards/new` is a draft held in the page: nothing is stored on open, and a draft is not listed. The first request stores it once (`POST /api/v1/dashboards` on the chosen source with the typed title, "Untitled dashboard" when empty), sends the message to the stored dashboard and replaces the address with `#/dashboards/<id>`. A failed store keeps the draft, the title and the message. New dashboard on a draft keeps it. The send button is disabled from the first send until the store answers.

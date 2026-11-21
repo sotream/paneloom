@@ -1,0 +1,30 @@
+## MODIFIED Requirements
+
+### Requirement: Page frame and grid
+
+The two list pages, Dashboards and Sources, SHALL be capped at 1200 px of content with `space-8` (48 px) at their sides and `space-7` above the page header, and the grid of their cards SHALL start `space-6` under the header. The cards SHALL sit in a grid whose columns are at least 320 px wide, the same columns on both pages; the gap differs. The gap between the cards of the Dashboards page SHALL be `space-7` (32 px) between columns and `space-8` (48 px) between rows, because each card has its name and meta line under the thumbnail (three columns of about 378.7 px at 1200 px, two at 800, one at 600); the gap between the cards of the Sources page SHALL stay `space-6` (24 px), because its cards have no text under them. The page SHALL be centred in a window wider than 1200 px. Below 640 px the side padding SHALL be `space-4`. The dashboard page and View data SHALL keep their widths; the dashboard canvas SHALL have `space-6` around it. The 1200 px and the 320 px are the designer's measures, written once as named custom properties with a comment that no token carries them.
+
+#### Scenario: Three columns on Dashboards
+
+- **WHEN** Dashboards is shown in a 1440 px window with six cards
+- **THEN** the cards are laid out in three columns with a 32 px gap between columns and a 48 px gap between the two rows, and the page has 48 px at its sides
+
+#### Scenario: Three columns on Sources
+
+- **WHEN** Sources is shown in a 1440 px window with six cards
+- **THEN** the cards are laid out in three columns of 384 px with a 24 px gap, in two rows, and the page has 48 px at its sides
+
+#### Scenario: Narrower
+
+- **WHEN** the window is 800 px wide
+- **THEN** the grid has two columns, and at 600 px one, on both pages
+
+#### Scenario: The cap
+
+- **WHEN** the window is 1920 px wide
+- **THEN** the content is 1200 px wide, between 48 px of padding on each side, and centred
+
+#### Scenario: One measure
+
+- **WHEN** the stylesheets of the design system and the frontend are searched for `1200px`
+- **THEN** it appears once, as the named property, with the comment
