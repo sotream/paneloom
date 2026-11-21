@@ -2,7 +2,7 @@
 
 ### Requirement: Message box
 
-The box SHALL grow to 8 lines (160 px), then scroll. It SHALL have an arrow send button inside the field and show the source under it. The send button SHALL be filled like a primary `Button` (`surface-inverse`, arrow in `icon-inverse`, `surface-inverse-hover` on hover) while it can send. While the message is empty or only whitespace, or a turn is running, it SHALL carry `aria-disabled="true"` (not the `disabled` attribute, so it stays focusable), be filled `surface-inverse-disabled` with an arrow in `text-muted`, show `cursor: not-allowed`, and have no hover change, no press scale and no icon gesture; a click or Enter on it SHALL send nothing. Its tooltip SHALL NOT say "Send" while it is disabled: for an empty message it SHALL say "Type a request". The reason text SHALL come from one function of the box's state, so a further reason can be added without changing the button. The placeholder SHALL stay `text-subtle`.
+The box SHALL grow to 8 lines (160 px), then scroll. It SHALL have an arrow send button inside the field and show the source under it. The send button SHALL be filled like a primary `Button` (`surface-inverse`, arrow in `icon-inverse`, `surface-inverse-hover` on hover) while it can send. While the message is empty or only whitespace, or a turn is running, it SHALL carry `aria-disabled="true"` (not the `disabled` attribute, so it stays focusable), be filled `surface-inverse-disabled` with an arrow in `text-muted`, show `cursor: not-allowed`, and have no hover change, no press scale and no icon gesture; a click or Enter on it SHALL send nothing. Its tooltip SHALL NOT say "Send" while it is disabled: for an empty message it SHALL say "Type a request", and while a turn is running it SHALL say "Waiting for the answer" (when both hold, the empty message comes first). The reason text SHALL come from one function of the box's state, so a further reason can be added without changing the button. The placeholder SHALL stay `text-subtle`.
 
 #### Scenario: A long message
 
@@ -13,6 +13,11 @@ The box SHALL grow to 8 lines (160 px), then scroll. It SHALL have an arrow send
 
 - **WHEN** the message box is empty, or holds only spaces and line breaks
 - **THEN** the send button has `aria-disabled="true"`, its fill is `surface-inverse-disabled`, its tooltip says "Type a request", and clicking it or pressing Enter in the box calls nothing
+
+#### Scenario: A turn is running
+
+- **WHEN** a turn is running and the box holds a message
+- **THEN** the send button has `aria-disabled="true"`, looks disabled, its tooltip says "Waiting for the answer", and clicking it or pressing Enter sends nothing; the text stays editable
 
 #### Scenario: Focus reaches the disabled button
 
