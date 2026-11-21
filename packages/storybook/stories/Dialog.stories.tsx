@@ -343,13 +343,14 @@ export const ListManyDays: Story = { render: () => <Stage make={(close) => <List
 export const ListRestoring: Story = { render: () => <Stage make={(close) => <List days={MANY} restoring={2} close={close} />} /> };
 /** State D: the restore failed; the error Notice is the first block of the body. */
 export const ListRestoreFailed: Story = { render: () => <Stage make={(close) => <List days={MANY} failed close={close} />} /> };
-/** A phone: 375 px wide, the box is 343 px, every row keeps one line. */
-export const ListPhone: Story = {
-  render: () => (
-    <Stack>
-      <div style={{ width: 375, maxWidth: "100%" }}>
-        <Stage make={(close) => <List days={MANY} close={close} />} />
-      </div>
-    </Stack>
-  ),
-};
+/** A phone: the scrim fills the viewport (no stage), so a 375 px viewport gives a 343 px box and every row keeps one line. */
+function PhonePage() {
+  const [open, setOpen] = useState(true);
+  return (
+    <>
+      {!open && <Button onClick={() => setOpen(true)}>Open the dialog</Button>}
+      {open && <List days={MANY} close={() => setOpen(false)} />}
+    </>
+  );
+}
+export const ListPhoneViewport: Story = { render: () => <PhonePage /> };

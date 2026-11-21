@@ -10,6 +10,8 @@
 .pl-version-row__text { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--color-text-default); }
 .pl-version-row__meta { flex: none; white-space: nowrap; color: var(--color-text-subtle); }
 .pl-version-row__end { flex: none; box-sizing: border-box; display: flex; justify-content: flex-end; align-items: center; width: var(--pl-version-row-end); }
+/* The ghost `s` button gives up 1 px of inline padding on each side (7/8 of space-2), so "Restore" with its icon fits the 84 px area and "Restoring…" is 78 px. */
+.pl-version-row .pl-button--s { padding: 0 calc(var(--space-2) * 7 / 8); }
 .pl-version-row__current { padding-right: var(--space-2); color: var(--color-text-muted); }
 
 /* The rows of one day (the `list` dialog's group): on `surface-sunken`, 4 px above the first row and below the last. */

@@ -105,6 +105,9 @@ describe("VersionRow", () => {
     expect(css).toMatch(/:not\(:first-child\)[^{]*\{\s*border-top:\s*1px solid var\(--color-border-default\);/);
     expect(css).toMatch(/text-overflow:\s*ellipsis/);
   });
+  it("the button inside a row has 7/8 of space-2 of inline padding, scoped to the row, from tokens", () => {
+    expect(readStyle("version-row.css")).toMatch(/\.pl-version-row \.pl-button--s\s*\{\s*padding:\s*0 calc\(var\(--space-2\) \* 7 \/ 8\);\s*\}/);
+  });
   it("a group has a day label and its rows", () => {
     render(
       <VersionGroup day="Today">
