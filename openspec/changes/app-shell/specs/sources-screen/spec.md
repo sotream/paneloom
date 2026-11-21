@@ -14,6 +14,11 @@ The add-source form (PostgreSQL and CSV) SHALL have an optional select labelled 
 - **WHEN** an admin chooses Currency in a card's menu, selects "EUR · Euro" and presses Save
 - **THEN** one `PATCH` carries `{ currency: "EUR" }`, the dialog closes and the card's first meta line shows EUR
 
+#### Scenario: Change at once
+
+- **WHEN** an admin changes the select in the Currency dialog from "None" to "EUR · Euro"
+- **THEN** no request is sent until the admin presses Save, and Save sends one `PATCH` with `{ currency: "EUR" }`
+
 #### Scenario: Cancel
 
 - **WHEN** the admin cancels the dialog

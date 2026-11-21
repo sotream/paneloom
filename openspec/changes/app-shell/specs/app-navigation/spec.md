@@ -87,7 +87,7 @@ The Dashboards page SHALL show a page header (top level, title "Dashboards", no 
 - **WHEN** there are no dashboards and a source exists and the person is an editor
 - **THEN** the page shows "Build your first dashboard" with the New dashboard button
 
-#### Scenario: Empty for a viewer
+#### Scenario: Empty
 
 - **WHEN** there are no dashboards and the person is a `viewer`
 - **THEN** the page says there are none and offers no button
