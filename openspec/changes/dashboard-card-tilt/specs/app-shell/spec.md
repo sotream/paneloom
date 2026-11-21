@@ -4,6 +4,11 @@
 
 The two list pages, Dashboards and Sources, SHALL be capped at 1200 px of content with `space-8` (48 px) at their sides and `space-7` above the page header, and the grid of their cards SHALL start `space-6` under the header. The cards SHALL sit in a grid whose columns are at least 320 px wide, the same columns on both pages; the gap differs. The gap between the cards of the Dashboards page SHALL be `space-7` (32 px) between columns and `space-8` (48 px) between rows, because each card has its name and meta line under the thumbnail (three columns of about 378.7 px at 1200 px, two at 800, one at 600); the gap between the cards of the Sources page SHALL stay `space-6` (24 px), because its cards have no text under them. The page SHALL be centred in a window wider than 1200 px. Below 640 px the side padding SHALL be `space-4`. The dashboard page and View data SHALL keep their widths; the dashboard canvas SHALL have `space-6` around it. The 1200 px and the 320 px are the designer's measures, written once as named custom properties with a comment that no token carries them.
 
+#### Scenario: Three columns
+
+- **WHEN** Dashboards and Sources are each shown in a 1440 px window with six cards
+- **THEN** both lay their cards out in the same three columns, in two rows, with the gap of each page: 32 px between columns and 48 px between rows on Dashboards, 24 px on Sources
+
 #### Scenario: Three columns on Dashboards
 
 - **WHEN** Dashboards is shown in a 1440 px window with six cards

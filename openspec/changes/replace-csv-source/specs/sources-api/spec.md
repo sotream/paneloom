@@ -10,6 +10,12 @@
 - **WHEN** `POST /api/v1/sources/csv?key=sales&name=Sales` is sent with `Content-Type: text/csv`
 - **THEN** the status is `201`, `type` is `"csv"`, `dataset.rowCount` is `2`, `dataset.columns` are `[{ name: "id", type: "number" }, { name: "name", type: "text" }, { name: "amount", type: "number" }]`, and `GET /api/v1/sources/<id>/schema` lists one table with those columns
 
+#### Scenario: Upload without a key
+
+- **GIVEN** the sandbox configured and the body of the first scenario
+- **WHEN** `POST /api/v1/sources/csv?name=Shop%20orders` is sent, and then sent again
+- **THEN** both are `201`, the first source has `key` `"shop_orders"` and the second `"shop_orders_2"`
+
 #### Scenario: Tab separated
 
 - **GIVEN** the sandbox configured and the body `id\tname\n1\ta\n2\tb\n`
