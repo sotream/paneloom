@@ -349,8 +349,10 @@ describe("designer-review-5 group 4", () => {
       await dlg.getByText("Loading").waitFor({ state: "detached", timeout: 15_000 }).catch(() => undefined);
       await page.waitForTimeout(500);
       const dt = await text(dlg);
-      expect(dt, dt).toMatch(/(just now|\d+ min ago|\d+ h ago|Yesterday|\d+ days ago)/);
-      expect(dt).not.toMatch(/\bnow\b(?<!just now)|\b\d+ d ago/);
+      // version-history-list: day groups and clock times (HH:mm) in the meta, never relative times
+      expect(dt, dt).toContain("Today");
+      expect(dt, dt).toMatch(/([01]\d|2[0-3]):[0-5]\d/);
+      expect(dt).not.toMatch(/just now|\d+ (min|h|d) ago|\d+ days ago|\bnow\b/);
       await dlg.getByRole("button", { name: "Close", exact: true }).click();
       await page.getByRole("button", { name: "Edit Leads", exact: true }).click();
       await page.getByRole("button", { name: "Pin Title" }).click();
