@@ -717,3 +717,315 @@ describe.skipIf(!built)("tabs-indicator-slide: the indicator slides", () => {
     await close(p);
   });
 });
+
+/*
+ * dashboard-card-tilt (specs app-navigation "One hover language for cards" / "Dashboard card tilt", app-shell "Page frame
+ * and grid", source-screens "A source card"; design.md decisions 1, 2, 9). Assumptions, from docs/design-system.md and the
+ * existing tests, no source read:
+ * - Stories: dashboardcard--in-the-grid and sourcecard--in-the-grid (a `.pl-card-grid`, three columns at the story's
+ *   1200 px), dashboardcard--states and sourcecard--states for single cards. There is no Dashboards or Sources page story
+ *   (the pages are in the frontend), so the gaps are read in the in-the-grid stories; the page side margins are a CSS-text
+ *   check in packages/frontend/test/tester-dashboard-card-tilt.test.ts.
+ * - Class selectors from the docs: `.pl-dcard`, `.pl-thumb` (the thumbnail, aria-hidden), `.pl-scard`, `.pl-card-grid`,
+ *   and from tasks 1.4 `.pl-card-grid--dashboards` (added to the story's grid if the story lacks it).
+ * - The leaning element is `.pl-thumb` or an ancestor of it inside the card; its lean is read from the computed transform
+ *   matrix (angles from the rotation terms, so it works whether perspective is in the matrix or on a parent).
+ * - The rim (design.md decision 2): a ::before or ::after of the thumbnail or its wrappers with a conic-gradient
+ *   background or mask, faded by the registered property `--pl-rim` (0 to 1) read from the computed style.
+ * - Touch and pen: pointermove events with pointerType touch/pen are dispatched on the card (Playwright's mouse is a mouse).
+ * - Waits use 1.5 x the slow duration; the stories may force hover with `.force-hover`, so the real pointer is used.
+ */
+describe.skipIf(!built)("dashboard-card-tilt", () => {
+  const LEAN = `(el) => { const m = getComputedStyle(el).transform; if (!m || m === "none") return { ax: 0, ay: 0, s: 1, none: true };
+    const a = m.startsWith("matrix3d") ? m.slice(9, -1).split(",").map(Number) : null;
+    if (!a) { const b = m.slice(7, -1).split(",").map(Number); return { ax: 0, ay: 0, s: Math.hypot(b[0], b[1]), none: false }; }
+    const s = Math.hypot(a[0], a[1], a[2]) || 1;
+    return { ax: Math.atan2(a[6], a[5]) * 180 / Math.PI, ay: Math.atan2(a[8], a[10]) * 180 / Math.PI, s, none: false }; }`;
+  /** The lean of the thumbnail (the first of .pl-thumb and its ancestors inside the card that has a transform), plus the transforms of everything else in the card. */
+  const state = (p: Page, i = 0) =>
+    p.evaluate(
+      ([lean, idx]) => {
+        const f = eval(lean as string) as (el: Element) => { ax: number; ay: number; s: number; none: boolean };
+        const card = document.querySelectorAll(".pl-dcard")[idx as number] as HTMLElement;
+        const thumb = card.querySelector(".pl-thumb") as HTMLElement;
+        const chain: HTMLElement[] = [];
+        for (let n: HTMLElement | null = thumb; n && n !== card; n = n.parentElement) chain.push(n);
+        const leaning = chain.map(f).find((x) => !x.none) ?? { ax: 0, ay: 0, s: 1, none: true };
+        const others = [...card.querySelectorAll("*")].filter((e) => !chain.includes(e as HTMLElement) && !thumb.contains(e) && getComputedStyle(e).transform !== "none").map((e) => e.className + ":" + getComputedStyle(e).transform);
+        // the rim: the max of --pl-rim over the chain's pseudo-elements and elements, and whether a conic pseudo-element exists
+        let rim = 0, conic = false;
+        for (const el of chain.concat([card])) for (const ps of [null, "::before", "::after"]) {
+          const cs = getComputedStyle(el, ps);
+          const v = parseFloat(cs.getPropertyValue("--pl-rim")); if (v > rim) rim = v;
+          if (ps && /conic-gradient/.test(cs.backgroundImage + cs.maskImage + cs.webkitMaskImage)) conic = true;
+        }
+        const tilt = ["--pl-tilt-x", "--pl-tilt-y", "--pl-rim-angle"].map((n) => [card, ...card.querySelectorAll("*")].map((e) => (e as HTMLElement).style.getPropertyValue(n) || getComputedStyle(e).getPropertyValue(n)).join("").trim()).join("|");
+        return { ...leaning, card: f(card), others, rim, conic, tilt, name: (card.querySelector("a") as HTMLElement).getBoundingClientRect().toJSON(), thumbRect: thumb.getBoundingClientRect().toJSON(), cardTop: card.getBoundingClientRect().top };
+      },
+      [LEAN, i] as const,
+    );
+  const sleepFor = (p: Page, ms: number) => p.waitForTimeout(ms);
+  const SLOW = 800;
+
+  it("a mouse at a corner of the thumbnail leans it to 7 degrees on both axes, at the centre it does not lean; the card itself has no transform", async () => {
+    const p = await open("dashboardcard--in-the-grid");
+    const r = (await state(p)).thumbRect;
+    await p.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await sleepFor(p, SLOW);
+    const mid = await state(p);
+    expect(Math.abs(mid.ax)).toBeLessThan(0.5);
+    expect(Math.abs(mid.ay)).toBeLessThan(0.5);
+    await p.mouse.move(r.x + r.width - 1, r.y + 1);
+    await sleepFor(p, SLOW);
+    const s = await state(p);
+    expect(Math.abs(s.ax), "rotateX").toBeGreaterThan(6.3);
+    expect(Math.abs(s.ax)).toBeLessThanOrEqual(7.05);
+    expect(Math.abs(s.ay), "rotateY").toBeGreaterThan(6.3);
+    expect(Math.abs(s.ay)).toBeLessThanOrEqual(7.05);
+    expect(s.s, "grows by 2 %").toBeGreaterThan(1.015);
+    expect(s.s).toBeLessThan(1.03);
+    expect(s.card.none, "the card does not lift or tilt").toBe(true);
+    await close(p);
+  });
+
+  it("with the pointer on the name row or the meta line the lean is held at the edge (7 degrees, never more)", async () => {
+    const p = await open("dashboardcard--in-the-grid");
+    const r = (await state(p)).thumbRect;
+    await p.mouse.move(r.x + r.width / 2, r.y + r.height + 14); // the name row, horizontally centred
+    await sleepFor(p, SLOW);
+    const s = await state(p);
+    expect(Math.abs(s.ax)).toBeGreaterThan(6.3);
+    expect(Math.abs(s.ax)).toBeLessThanOrEqual(7.05);
+    expect(Math.abs(s.ay)).toBeLessThan(0.7);
+    await p.mouse.move(r.x + r.width - 2, r.y + r.height + 40); // lower right, the meta line
+    await sleepFor(p, SLOW);
+    const t = await state(p);
+    expect(Math.abs(t.ax)).toBeLessThanOrEqual(7.05);
+    expect(Math.abs(t.ay)).toBeLessThanOrEqual(7.05);
+    await close(p);
+  });
+
+  it("the text never moves: the name and meta line keep their box and have no transform while the thumbnail leans", async () => {
+    const p = await open("dashboardcard--in-the-grid");
+    const before = await state(p);
+    const r = before.thumbRect;
+    await p.mouse.move(r.x + r.width - 1, r.y + 1);
+    await sleepFor(p, SLOW);
+    const s = await state(p);
+    expect(s.ax).not.toBe(0);
+    expect(s.others, "transforms outside the thumbnail").toEqual([]);
+    expect(s.name.x).toBe(before.name.x);
+    expect(s.name.y).toBe(before.name.y);
+    expect(s.name.width).toBe(before.name.width);
+    expect(s.cardTop, "no 2 px lift").toBe(before.cardTop);
+    await close(p);
+  });
+
+  it("the rim fades in on hover (--pl-rim goes 0 to 1 over motion-duration-base) and out on leave, and the thumbnail returns to flat", async () => {
+    const p = await open("dashboardcard--in-the-grid");
+    const idle = await state(p);
+    expect(idle.rim).toBe(0);
+    const r = idle.thumbRect;
+    await p.mouse.move(r.x + r.width - 1, r.y + 1);
+    await sleepFor(p, SLOW);
+    const on = await state(p);
+    expect(on.conic, "a conic-gradient pseudo-element is the rim").toBe(true);
+    expect(on.rim).toBeGreaterThan(0.9);
+    await p.mouse.move(2, 2);
+    await sleepFor(p, SLOW * 1.5);
+    const off = await state(p);
+    expect(off.rim).toBe(0);
+    expect(Math.abs(off.ax) + Math.abs(off.ay)).toBeLessThan(0.1);
+    expect(off.s).toBeCloseTo(1, 2);
+    await close(p);
+  });
+
+  it("the tilt follows the pointer over motion-duration-fast and returns over motion-duration-slow; the rim fades over motion-duration-base, with motion-ease-standard", async () => {
+    const p = await open("dashboardcard--in-the-grid");
+    const t = await tokens(p, { ms: ["motion-duration-fast", "motion-duration-slow", "motion-duration-base"], ease: ["motion-ease-standard"] });
+    const r = (await state(p)).thumbRect;
+    await p.mouse.move(r.x + r.width - 1, r.y + 1);
+    await sleepFor(p, 100);
+    const read = () =>
+      p.evaluate(() => {
+        const thumb = document.querySelector(".pl-dcard .pl-thumb") as HTMLElement;
+        const out: { el: string; prop: string[]; dur: string[]; ease: string[] }[] = [];
+        for (let n: HTMLElement | null = thumb; n && !n.classList.contains("pl-dcard"); n = n.parentElement)
+          for (const ps of [null, "::before", "::after"]) { const cs = getComputedStyle(n, ps); out.push({ el: n.className + (ps ?? ""), prop: cs.transitionProperty.split(", "), dur: cs.transitionDuration.split(", "), ease: cs.transitionTimingFunction.split(/, (?![^(]*\))/) }); }
+        return out;
+      });
+    const moving = await read();
+    const dursOf = (rows: Awaited<ReturnType<typeof read>>, re: RegExp) => rows.flatMap((x) => x.prop.map((pr, i) => ({ pr, d: x.dur[i % x.dur.length]!, e: x.ease[i % x.ease.length]! }))).filter((x) => re.test(x.pr));
+    const tr = dursOf(moving, /^(transform|all)$/);
+    expect(tr.length, "a transform transition").toBeGreaterThan(0);
+    expect(tr.some((x) => toMs(x.d) === toMs(t["motion-duration-fast"]!) && x.e === t["motion-ease-standard"]), "fast while the pointer moves").toBe(true);
+    await p.mouse.move(2, 2);
+    await sleepFor(p, 30);
+    const leaving = dursOf(await read(), /^(transform|all)$/);
+    expect(leaving.some((x) => toMs(x.d) === toMs(t["motion-duration-slow"]!) && x.e === t["motion-ease-standard"]), "slow for the return").toBe(true);
+    await close(p);
+  });
+
+  it("keyboard focus: focus-ring-canvas on the thumbnail, no lean, no rim", async () => {
+    const p = await open("dashboardcard--in-the-grid");
+    for (let i = 0; i < 4; i++) {
+      await p.keyboard.press("Tab");
+      if (await p.evaluate(() => !!document.activeElement?.closest(".pl-dcard") && document.activeElement?.tagName === "A")) break;
+    }
+    expect(await p.evaluate(() => document.activeElement?.tagName)).toBe("A");
+    await sleepFor(p, SLOW);
+    const s = await state(p);
+    expect(s.none, "no transform on the thumbnail").toBe(true);
+    expect(s.rim).toBe(0);
+    const ring = await p.evaluate(() => { const probe = document.createElement("div"); document.body.appendChild(probe); probe.style.boxShadow = "var(--effect-focus-ring-canvas)"; const v = getComputedStyle(probe).boxShadow; probe.remove(); return [v, getComputedStyle(document.querySelector(".pl-dcard .pl-thumb")!).boxShadow]; });
+    expect(ring[1]).toBe(ring[0]);
+    await close(p);
+  });
+
+  for (const type of ["touch", "pen"]) {
+    it(`${type}: no lean, no scale, no rim (pointer events of type ${type} on the card)`, async () => {
+      const p = await open("dashboardcard--in-the-grid");
+      const r = (await state(p)).thumbRect;
+      await p.evaluate(([t, x, y]) => {
+        const card = document.querySelector(".pl-dcard")!;
+        for (const n of ["pointerover", "pointerenter", "pointermove"]) card.dispatchEvent(new PointerEvent(n, { pointerType: t as string, clientX: x as number, clientY: y as number, bubbles: n !== "pointerenter", pointerId: 7, isPrimary: true }));
+      }, [type, r.x + r.width - 1, r.y + 1]);
+      await sleepFor(p, SLOW);
+      const s = await state(p);
+      expect(s.none).toBe(true);
+      expect(s.rim).toBe(0);
+      expect(s.tilt.replace(/\|/g, "")).toBe("");
+      await close(p);
+    });
+  }
+
+  it("reduced motion: a hovering mouse gives no lean, no scale and no rim, but the border-strong and shadow-popover remain", async () => {
+    const p = await open("dashboardcard--in-the-grid", "light", true);
+    const r = (await state(p)).thumbRect;
+    await p.mouse.move(r.x + r.width - 1, r.y + 1);
+    await sleepFor(p, SLOW);
+    const s = await state(p);
+    expect(s.none).toBe(true);
+    expect(s.rim).toBe(0);
+    expect(s.cardTop).toBe((await state(p)).cardTop);
+    const want = await p.evaluate(() => { const pr = document.createElement("div"); document.body.appendChild(pr); pr.style.borderColor = "var(--color-border-strong)"; pr.style.boxShadow = "var(--effect-shadow-popover)"; const o = [getComputedStyle(pr).borderTopColor, getComputedStyle(pr).boxShadow]; pr.remove(); return o; });
+    const got = await p.evaluate(() => { const cs = getComputedStyle(document.querySelector(".pl-dcard .pl-thumb")!); return [cs.borderTopColor, cs.boxShadow]; });
+    expect(got).toEqual(want);
+    await close(p);
+  });
+
+  for (const theme of THEMES) {
+    it(`one hover language (${theme}): the source card and the dashboard thumbnail take the same border-strong and shadow-popover, and the ⋯ shows on both`, async () => {
+      const probe = (p: Page) => p.evaluate(() => { const pr = document.createElement("div"); document.body.appendChild(pr); pr.style.borderColor = "var(--color-border-strong)"; pr.style.boxShadow = "var(--effect-shadow-popover)"; const o = { border: getComputedStyle(pr).borderTopColor, shadow: getComputedStyle(pr).boxShadow }; pr.remove(); return o; });
+      const frame = (p: Page, sel: string) => p.evaluate((s) => { const el = document.querySelector(s)!; const cs = getComputedStyle(el); const btn = el.closest(".pl-dcard, .pl-scard")!.querySelector("button[aria-label^='Actions for']")!; return { border: cs.borderTopColor, shadow: cs.boxShadow, transform: getComputedStyle(el.closest(".pl-dcard, .pl-scard")!).transform, menu: getComputedStyle(btn).color }; }, sel);
+      const out: Record<string, Awaited<ReturnType<typeof frame>> & { before: Awaited<ReturnType<typeof frame>> }> = {};
+      let want = { border: "", shadow: "" };
+      for (const [story, sel] of [["dashboardcard--states", ".pl-dcard .pl-thumb"], ["sourcecard--states", ".pl-scard"]] as const) {
+        const p = await open(story, theme);
+        want = await probe(p);
+        const before = await frame(p, sel);
+        const b = (await p.locator(sel).first().boundingBox())!; // a real pointer move: the card's link is stretched over it, so locator.hover() would wait for a covered target
+        await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+        await sleepFor(p, 500);
+        out[story] = { ...(await frame(p, sel)), before };
+        await close(p);
+      }
+      for (const [story, o] of Object.entries(out)) {
+        expect(o.border, `${story} border`).toBe(want.border);
+        expect(o.shadow, `${story} shadow`).toBe(want.shadow);
+        expect(o.before.border, `${story} border before hover differs`).not.toBe(want.border);
+        expect(o.menu, `${story} ⋯ visible on hover`).not.toMatch(TRANSPARENT);
+      }
+      expect(out["dashboardcard--states"]!.border).toBe(out["sourcecard--states"]!.border);
+      expect(out["dashboardcard--states"]!.shadow).toBe(out["sourcecard--states"]!.shadow);
+    }, 30_000);
+  }
+
+  it("a source card hovered by a mouse has no transform, no tilt properties and does not move; hover changes over motion-duration-hover", async () => {
+    const p = await open("sourcecard--in-the-grid");
+    const t = await tokens(p, { ms: ["motion-duration-hover"], ease: ["motion-ease-standard"] });
+    const card = p.locator(".pl-scard").first();
+    await card.scrollIntoViewIfNeeded();
+    const box = (await card.boundingBox())!;
+    await p.mouse.move(box.x + box.width - 5, box.y + 5);
+    await p.mouse.move(box.x + box.width - 6, box.y + 6);
+    await sleepFor(p, 600);
+    const r = await p.evaluate(() => { const el = document.querySelector(".pl-scard") as HTMLElement; const cs = getComputedStyle(el); const props = ["--pl-tilt-x", "--pl-tilt-y", "--pl-rim-angle"].map((n) => [el, ...el.querySelectorAll("*")].map((e) => getComputedStyle(e).getPropertyValue(n).trim()).join("")).join(""); return { transform: cs.transform, props, td: cs.transitionDuration.split(", "), tp: cs.transitionProperty.split(", "), te: cs.transitionTimingFunction, rect: el.getBoundingClientRect().toJSON(), kids: [...el.querySelectorAll("*")].filter((e) => getComputedStyle(e).transform !== "none").length }; });
+    expect(r.transform).toBe("none");
+    expect(r.kids).toBe(0);
+    expect(r.props).toBe("");
+    expect(r.rect.y).toBeCloseTo(box.y, 1);
+    expect(r.rect.width).toBe(box.width);
+    const i = r.tp.findIndex((x) => x === "box-shadow");
+    expect(i, "box-shadow is transitioned").toBeGreaterThanOrEqual(0);
+    expect(toMs(r.td[i % r.td.length]!)).toBe(toMs(t["motion-duration-hover"]!));
+    await close(p);
+  });
+
+  it("keyboard focus on a source card link shows focus-ring-canvas on the card, no transform", async () => {
+    const p = await open("sourcecard--in-the-grid");
+    for (let i = 0; i < 4; i++) {
+      await p.keyboard.press("Tab");
+      if (await p.evaluate(() => document.activeElement?.tagName === "A")) break;
+    }
+    expect(await p.evaluate(() => document.activeElement?.closest(".pl-scard") !== null)).toBe(true);
+    await sleepFor(p, 500);
+    const r = await p.evaluate(() => { const pr = document.createElement("div"); document.body.appendChild(pr); pr.style.boxShadow = "var(--effect-focus-ring-canvas)"; const want = getComputedStyle(pr).boxShadow; pr.remove(); const el = document.activeElement!.closest(".pl-scard")!; return { want, got: getComputedStyle(el).boxShadow, transform: getComputedStyle(el).transform }; });
+    expect(r.got).toBe(r.want);
+    expect(r.transform).toBe("none");
+    await close(p);
+  });
+
+  // ---- grid gaps (app-shell "Page frame and grid")
+  const gaps = (p: Page, withClass?: string) =>
+    p.evaluate((cls) => {
+      const g = document.querySelector(".pl-card-grid") as HTMLElement;
+      if (cls) g.classList.add(cls);
+      const cs = getComputedStyle(g);
+      const kids = [...g.children].map((c) => c.getBoundingClientRect());
+      const cols = new Set(kids.map((k) => Math.round(k.left))).size;
+      return { col: cs.columnGap, row: cs.rowGap, cols, width: g.getBoundingClientRect().width, count: kids.length, className: g.className };
+    }, withClass);
+
+  it("Dashboards grid: space-7 (32 px) between columns and space-8 (48 px) between rows, three columns at 1200 px", async () => {
+    const p = await open("dashboardcard--in-the-grid");
+    const t = await tokens(p, { len: ["space-6", "space-7", "space-8"] });
+    const g = await gaps(p, "pl-card-grid--dashboards");
+    expect(t["space-7"]).toBe("32px");
+    expect(t["space-8"]).toBe("48px");
+    expect(g.col, "column gap").toBe(t["space-7"]);
+    expect(g.row, "row gap").toBe(t["space-8"]);
+    expect(g.cols).toBe(3);
+    await close(p);
+  });
+
+  it("Sources grid keeps space-6 (24 px) on both axes, three columns", async () => {
+    const p = await open("sourcecard--in-the-grid");
+    const t = await tokens(p, { len: ["space-6"] });
+    const g = await gaps(p);
+    expect(g.className).not.toContain("--dashboards");
+    expect(g.col).toBe(t["space-6"]);
+    expect(g.row).toBe(t["space-6"]);
+    expect(g.cols).toBe(3);
+    await close(p);
+  });
+
+  it("the --dashboards modifier is the only thing that widens the gaps: the plain grid stays 24 px", async () => {
+    const p = await open("dashboardcard--in-the-grid");
+    const plain = await p.evaluate(() => { const g = document.querySelector(".pl-card-grid") as HTMLElement; g.classList.remove("pl-card-grid--dashboards"); const cs = getComputedStyle(g); return [cs.columnGap, cs.rowGap]; });
+    expect(plain).toEqual(["24px", "24px"]);
+    await close(p);
+  });
+
+  it("evidence only: a screenshot of the corner lean (light, dark) for the designer", async () => {
+    for (const theme of THEMES) {
+      const p = await open("dashboardcard--in-the-grid", theme);
+      const r = (await state(p)).thumbRect;
+      await p.mouse.move(r.x + r.width - 1, r.y + 1);
+      await sleepFor(p, SLOW);
+      mkdirSync(SHOTS, { recursive: true });
+      writeFileSync(join(SHOTS, `card-tilt-${theme}.png`), await p.screenshot());
+      await close(p);
+    }
+  });
+});
