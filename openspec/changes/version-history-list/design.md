@@ -45,6 +45,5 @@ So decision 5 and the restored text depend on two additions to `dashboard-versio
 ## Risks and open points
 
 - **API gaps (owner decides):** the actor is not in the versions list, and a revert does not record the version it restored. Without them the meta falls back to the time only and the text to "Restored an earlier version", which is not what the designer drew. Options: a small `dashboard-versions` change that adds `actor: { you, label }` to the list and the restored version to a revert; or the designer accepts the fallbacks. Not decided here.
-- **Stale text in two other requirements of `dialog-notice`**, left as they are because this change modifies only the requirements named for it: "Every dialog and notice of the app uses them" still calls Version history "`confirm`, `role="dialog"`, no footer" (and counts nine dialogs), and "Stories and checks" still lists "the information-only `confirm`". They contradict decision 1 until they are modified; the owner decides whether this change should carry them.
 - **The `role` prop** of `Dialog` (`role?` in "Dialog shell", for `confirm` only) is no longer used by any type once this lands; its removal is left to the engineer.
 - The tooltip limit above (24 px, 240 px) for long names.

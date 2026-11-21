@@ -88,6 +88,51 @@ A `confirm` dialog SHALL be for a decision that is not destructive: a title that
 - **WHEN** an admin turns "Send sample values to the model" on while the model is remote with the target "api.example.test"
 - **THEN** an alert dialog "Send sample values to api.example.test?" opens with "Sample values will be sent to api.example.test.", the footer holds "Cancel" then the `primary` button "Turn on", and Cancel has focus
 
+### Requirement: Stories and checks
+
+`Dialog` and `Notice` SHALL have Storybook stories: `Dialog` shows every type (`confirm`, `danger`, `connect`, `upload`, `token` and `list`) both on its own and over the scrim with page content behind it, with the `list` dialog (Version history) in its states A to D (a single version, many days, restoring, restore failed) and `VersionRow` in its states (current, restorable, restoring, disabled, long name), and `Notice` shows every tone with and without a title, with a long message and inside a dialog; both in the light and the dark theme through the toolbar. `MenuItem`'s danger item is in the existing `Menu` story. The story data SHALL NOT hold a value that looks like a real secret (the token is `pnl_example0000`-like text). The `a11y` job SHALL stay green without allowlist entries for a code defect, the layout check (four widths, both themes) SHALL stay green with a dialog open at 375 px and with a notice at every width, and `storybook.test.ts` (every exported component has a story) SHALL pass.
+
+#### Scenario: Every type and tone
+
+- **WHEN** the Storybook build is listed
+- **THEN** there are stories for the six dialog types (the `list` dialog in the states A to D) and the four notice tones, each in the light and the dark theme, and the dialogs are also shown over the scrim
+
+#### Scenario: The gates
+
+- **WHEN** `pnpm check`, the `a11y` job and the layout check run
+- **THEN** they pass without a new allowlist entry for a code defect
+
+### Requirement: Every dialog and notice of the app uses them
+
+The frontend SHALL have no `Dialog`, `Notice` or `ConfirmDelete` of its own markup: `src/ui` SHALL export the design-system `Dialog`, `DialogFooter`, `TokenValue` and `Notice` (screens import only from `src/ui`), and `ConfirmDelete` as a thin wrapper that builds a `danger` dialog (the title, the paragraph, the `danger` button, the error `Notice`, Cancel first). The nine dialogs SHALL be: Connect PostgreSQL (`connect`), Upload CSV (`upload`), delete source, delete dashboard (the list and the dashboard page) and revoke token (`danger`), the privacy question of Settings (`confirm`), Version history (`list`, no footer) and token created (`token`). The old rules `.dialog`, `.backdrop`, `.dialog-list` (kept only if the source deletion list still uses it), `.notice*` and the dead `.notice li span` rule SHALL be removed from `ui.css`.
+
+The `Notice` tones SHALL be renamed: `danger` to `error`, `warn` to `warning`, `info` and `success` unchanged. Every use SHALL be `error` except these: `info` (default): "The list is cut: the source has more tables than are shown." (`role="none"`, as now); `success`: "Settings saved." (twice); `warning`: "Your request and schema are sent to <target>." on Settings (`role="none"`: it is page text present on load and was `status` before, never an alert), the "The dashboard changed in the meantime..." notes in the canvas settings and history (an `alert` now: they follow a person's action), and, inside the source deletion dialog, "The dashboards changed. Check the list and confirm again." (an `alert` now: the dialog's content changed). "Loading sources..." is a loading state, not a message: it SHALL be a `p` with `role="status"`, not a `Notice`. The roles that change are those of `warn` (was `status`, now `alert`, except where `role="none"` is stated).
+
+#### Scenario: One implementation
+
+- **WHEN** `packages/frontend/src` is searched
+- **THEN** it has no `className="backdrop"`, `className="dialog"` or `notice-` markup, and `Dialog`, `Notice` come from the design system
+
+#### Scenario: The tones
+
+- **WHEN** the frontend source is searched for `tone="danger"`, `tone="warn"` and the `warn` or `danger` members of the note types
+- **THEN** none is found, and every `Notice` has one of `info`, `success`, `warning` and `error`
+
+#### Scenario: Error text
+
+- **WHEN** a failed load shows "The sources could not be loaded."
+- **THEN** it is a `Notice` with `role="alert"` whose text content is exactly that sentence
+
+#### Scenario: The remote model
+
+- **GIVEN** `model.location` is `remote` and `allowRemote` is true
+- **THEN** Settings shows the warning "Your request and schema are sent to <target>." and the screen has no `alert`
+
+#### Scenario: The dialogs
+
+- **WHEN** each of the nine dialogs is opened in a test
+- **THEN** its role, name, buttons in order and initial focus are those of the tables above, and none has the old class names
+
 ## ADDED Requirements
 
 ### Requirement: The list dialog
