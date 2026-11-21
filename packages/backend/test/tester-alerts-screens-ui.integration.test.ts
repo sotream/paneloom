@@ -191,12 +191,18 @@ describe("alerts-ui screens", () => {
       const { page, context } = await open("/alerts/reports", "E");
       await page.getByRole("tab", { name: "Reports", selected: true }).waitFor();
       const nav = page.getByRole("navigation", { name: "Main" });
-      expect((await nav.getByRole("link").allTextContents()).map((t: string) => t.trim())).toEqual(["Dashboards", "Sources", "Alerts"]);
-      expect(await nav.getByRole("link", { name: "Alerts" }).getAttribute("aria-current")).toBe("page");
+      // nav-count-badge: the Alerts name may be "Alerts, <n> need(s) attention" (the badge digit is aria-hidden), so match the accessible name, in bar order
+      const links = nav.getByRole("link");
+      expect(await links.count()).toBe(3);
+      expect((await links.allTextContents()).map((t: string) => /^(Dashboards|Sources|Alerts)/.exec(t.trim())?.[1])).toEqual(["Dashboards", "Sources", "Alerts"]);
+      expect(await nav.getByRole("link", { name: /^Alerts(, (1 needs|\d+ need) attention)?$/ }).count()).toBe(1);
+      expect(await nav.getByRole("link", { name: "Dashboards", exact: true }).count()).toBe(1);
+      expect(await nav.getByRole("link", { name: "Sources", exact: true }).count()).toBe(1);
+      expect(await nav.getByRole("link", { name: /^Alerts/ }).getAttribute("aria-current")).toBe("page");
       expect(await page.getByRole("heading", { level: 1 }).textContent()).toBe("Alerts");
       await page.getByRole("tab", { name: "Alerts" }).click();
       await page.waitForURL(/#\/alerts$/);
-      expect(await nav.getByRole("link", { name: "Alerts" }).getAttribute("aria-current"), "current on #/alerts too").toBe("page");
+      expect(await nav.getByRole("link", { name: /^Alerts/ }).getAttribute("aria-current"), "current on #/alerts too").toBe("page");
       await context.close();
     });
 
