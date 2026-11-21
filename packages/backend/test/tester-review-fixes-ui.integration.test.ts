@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createFixtures, D, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
+import { createFixtures, D, json, SRC_URL, startService, TOKEN, type Service } from "./api-harness.js";
 
 /*
  * Black-box tests of the designer's review fixes, written by the tester from openspec/changes/archive/2026-11-18-review-fixes-1,
