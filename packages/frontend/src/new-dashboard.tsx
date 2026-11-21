@@ -24,11 +24,11 @@ export const useCreating = (): boolean =>
  * A button that goes to `#/dashboards/new`. While a dashboard is being created it is a disabled button with a spinner (a second click on the link would make a second
  * dashboard). With `sourceId` the new dashboard starts on that source (the choice the chat panel remembers).
  */
-export function NewDashboardButton({ children, variant = "primary", size = "m", icon, sourceId, label, onNavigate }: { children: string; variant?: "primary" | "secondary"; size?: "m" | "s"; icon?: ReactNode; sourceId?: string; label?: string; onNavigate?: (href: string) => void }) {
+export function NewDashboardButton({ children, variant = "primary", size = "m", icon, sourceId, label, onNavigate, "aria-describedby": describedBy }: { children: string; variant?: "primary" | "secondary"; size?: "m" | "s"; icon?: ReactNode; sourceId?: string; label?: string; onNavigate?: (href: string) => void; "aria-describedby"?: string }) {
   const creating = useCreating();
   if (creating)
     return (
-      <Button variant={variant} size={size} disabled aria-busy="true" {...(label && { "aria-label": label })} icon={<span className="spinner" aria-hidden="true" />}>
+      <Button variant={variant} size={size} disabled aria-busy="true" {...(label && { "aria-label": label })} {...(describedBy && { "aria-describedby": describedBy })} icon={<span className="spinner" aria-hidden="true" />}>
         {children}
       </Button>
     );
@@ -39,6 +39,7 @@ export function NewDashboardButton({ children, variant = "primary", size = "m", 
       icon={icon}
       href="#/dashboards/new"
       {...(label && { "aria-label": label })}
+      {...(describedBy && { "aria-describedby": describedBy })}
       onClick={() => {
         if (sourceId) writeStored(LAST_SOURCE_KEY, sourceId);
         setCreating(true);

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { AccountButton, IconButton, MoonIcon, NavItem, SunIcon } from "@paneloom/design-system";
+import { AccountButton, IconButton, MoonIcon, NavItem, PlusIcon, SunIcon, Tooltip } from "@paneloom/design-system";
 import { useCan, useJobs } from "./env.js";
-import { needLabel, useAttention } from "./attention.js";
+import { attentionOf, needLabel, useAttention } from "./attention.js";
 import { useTheme } from "./theme.js";
 import type { Route } from "./router.js";
 import { NewDashboardButton } from "./new-dashboard.js";
-import { MenuItem } from "./ui/index.js";
+import { useMedia } from "./hooks.js";
+import { Button, MenuItem } from "./ui/index.js";
 import type { Me, Role } from "./types.js";
 
 /** The sections of the bar. `Settings` is not one: it is in the account menu and has no line. */
@@ -28,7 +29,7 @@ export function SectionLinks({ active, onNavigate }: { active: string | undefine
   const showAlerts = useJobs();
   const { counts } = useAttention();
   // the Alerts item counts the alerts and the reports that need attention
-  const attention = (counts?.alerts ?? 0) + (counts?.reports ?? 0);
+  const attention = attentionOf(counts);
   return (
     <>
       {SECTIONS.filter(([, , name]) => name !== "alerts" || showAlerts).map(([label, href, name]) => (
@@ -42,7 +43,27 @@ export function SectionLinks({ active, onNavigate }: { active: string | undefine
 
 export function NewDashboardTop({ onNavigate }: { onNavigate: (href: string) => void }) {
   const editor = useCan("editor");
-  return editor ? <NewDashboardButton onNavigate={onNavigate}>New dashboard</NewDashboardButton> : null;
+  // 640 to 719 px: the plus icon alone, named by its aria-label and a Tooltip (nav-count-badge-narrow); the one button either way
+  const iconOnly = useMedia("(min-width: 640px) and (max-width: 719px)");
+  if (!editor) return null;
+  const button = (
+    <NewDashboardButton onNavigate={onNavigate} icon={<PlusIcon />} label="New dashboard">
+      {iconOnly ? "" : "New dashboard"}
+    </NewDashboardButton>
+  );
+  return iconOnly ? <Tooltip text="New dashboard">{button}</Tooltip> : button;
+}
+
+/** The Menu button below 640 px. With attention above 0 it shows the dot and is named "Menu, <countLabel>" (the count the Alerts item carries). */
+export function MenuButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
+  const { counts } = useAttention();
+  const attention = attentionOf(counts);
+  return (
+    <Button className="pl-appnav__menu" aria-expanded={open} aria-controls="main-nav" aria-label={attention > 0 ? `Menu, ${needLabel(attention)}` : undefined} onClick={onToggle}>
+      Menu
+      {attention > 0 && <span className="pl-appnav__dot" aria-hidden="true" />}
+    </Button>
+  );
 }
 
 export function ThemeToggle() {

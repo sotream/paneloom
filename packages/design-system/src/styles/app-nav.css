@@ -26,3 +26,7 @@
 .pl-account:focus-visible { outline: none; box-shadow: var(--effect-focus-ring-surface); color: var(--color-icon-default); }
 .pl-account[aria-expanded="true"] { background: var(--color-accent-wash); color: var(--color-icon-default); }
 .pl-account__avatar { display: inline-flex; align-items: center; justify-content: center; width: var(--pl-avatar); height: var(--pl-avatar); border-radius: 50%; background: var(--color-surface-sunken); color: var(--color-text-muted); }
+
+/* the Menu button below 640 px (nav-count-badge-narrow): the attention dot is the chat strip's unread dot, centred on the button's top-right corner, aria-hidden */
+.pl-appnav__menu { position: relative; }
+.pl-appnav__dot { position: absolute; top: -4px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-accent-fill); box-shadow: 0 0 0 2px var(--color-surface-default); pointer-events: none; }

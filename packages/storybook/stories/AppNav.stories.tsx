@@ -107,3 +107,18 @@ export const Account: Story = {
     </div>
   ),
 };
+
+/** The Menu button below 640 px (nav-count-badge-narrow): with attention above 0 an 8 px `accent-fill` dot with a 2 px `surface-default` ring on its top-right corner, `aria-hidden`; without, plain. Both themes follow the app's. */
+export const MenuDot: Story = {
+  render: () => (
+    <Stack>
+      <div style={{ display: "flex", gap: "var(--space-4)", alignItems: "center" }}>
+        <Button className="pl-appnav__menu" aria-expanded={false}>Menu</Button>
+        <Button className="pl-appnav__menu" aria-expanded={false} aria-label="Menu, 3 need attention">
+          Menu
+          <span className="pl-appnav__dot" aria-hidden="true" />
+        </Button>
+      </div>
+    </Stack>
+  ),
+};

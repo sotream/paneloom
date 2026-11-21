@@ -11,6 +11,9 @@ const AttentionContext = createContext<Ctx>({ refresh: () => {} });
 /** The label a count is read with: "1 needs attention", "<n> need attention" (nav-count-badge). */
 export const needLabel = (n: number): string => (n === 1 ? "1 needs attention" : `${n} need attention`);
 
+/** The one attention count: what the Alerts item and the Menu button show. */
+export const attentionOf = (c?: Attention): number => (c?.alerts ?? 0) + (c?.reports ?? 0);
+
 const EVERY_MS = 60_000;
 
 /**
