@@ -7,18 +7,18 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 ### Requirement: Sources list and first run
 
-`#/sources` SHALL show the heading "Sources" and, while loading `GET /api/v1/sources`, an element `role="status"` with "Loading sources...". With no source it SHALL show the first-run text "No data source yet. Connect a PostgreSQL database or upload a CSV file to start." and the two actions "Connect PostgreSQL" and "Upload CSV". With sources it SHALL show a list; each item shows the name, a badge "PostgreSQL" or "CSV", the link "View data" (`#/sources/<id>`) with the accessible name "View data of <name>", and the button "Delete" with the accessible name "Delete <name>". A failed load SHALL show `role="alert"` "The sources could not be loaded." with the button "Try again".
+`#/sources` SHALL show the page header "Sources" (see "Page header" of `app-navigation`) and, while loading `GET /api/v1/sources`, an element `role="status"` with "Loading sources...". With sources it SHALL show a grid of source cards ("A source card"; the grid of "Page frame and grid") and, for an admin, the page action "Add source" at the right of the header. With no source it SHALL show the empty state of "The empty Sources page" and no page action. A failed load SHALL show `role="alert"` "The sources could not be loaded." with the button "Try again".
 
 #### Scenario: First run
 
 - **GIVEN** `GET /api/v1/sources` answers `{ "sources": [] }`
 - **WHEN** `go("#/sources")`
-- **THEN** "Loading sources..." is shown first, then the first-run text and both actions
+- **THEN** "Loading sources..." is shown first, then the empty state with its two actions for an admin
 
 #### Scenario: List
 
 - **GIVEN** the answer holds `SRC` and a csv source `{ id: "s2", key: "sales", name: "Sales", type: "csv", dataset: { table: "sales", rowCount: 2, columns: [] } }`
-- **THEN** the items show "CRM" with "PostgreSQL" and "Sales" with "CSV", and the links "View data of CRM" and "View data of Sales" point to `#/sources/s1` and `#/sources/s2`
+- **THEN** two cards show "CRM" with the label "PostgreSQL" and "Sales" with the label "CSV", and the links "View data of CRM" and "View data of Sales" point to `#/sources/s1` and `#/sources/s2`
 
 #### Scenario: Load fails
 
@@ -94,7 +94,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 ### Requirement: Upload a CSV
 
-"Upload CSV" SHALL open a form (`role="dialog"`, name "Upload CSV") with the file drop zone `FileDrop` labelled "CSV file" (`accept=".csv,text/csv"`, required, hint "One .csv file, up to 50 MB, 1,000,000 rows and 200 columns."), "Name" (required, prefilled with a human name made from the file name: the extension is dropped, runs of `_`, `-` and `.` become one space and the first letter is a capital, so `ariel_product_metrics.csv` is "Ariel product metrics"; with the hint of "Name" in "Connect PostgreSQL", the key shown as there), the currency select (labelled "Show money values in", see "An admin sets a source's currency"), an `info` `Notice` "The file is stored in this server's sandbox database. Formulas are not run." and the buttons "Upload" and "Cancel". "Upload" SHALL NOT be disabled by missing values, only while a request is in flight; on submit with no file the zone shows "Choose a CSV file to upload." and focus goes to it, with an empty Name shown as in "Connect PostgreSQL". There SHALL be no "Key" field. Submitting SHALL call `POST /api/v1/sources/csv?name=<name>` (value URL-encoded; `currency` only when chosen; no `key`, so the server derives it) with `Content-Type: text/csv`, the header `x-paneloom-filename` (the file name) and the file as the body, put the zone in its uploading state (the file name, an indeterminate progress bar and a button "Cancel" that aborts the request), and on `201` close the form and add the source with the line "<n> rows, <m> columns" in its list item. A failure SHALL be shown with the message and the advice of the table in the design of `form-components` (what is wrong and how to fix it, never a code): a problem of the file is the error of the zone; a `400` that names `/name` is the error of Name; a problem of the server is a `role="alert"` `Notice` at the top of the form.
+"Upload CSV" SHALL open a form (`role="dialog"`, name "Upload CSV") with the file drop zone `FileDrop` labelled "CSV file" (`accept=".csv,.tsv,text/csv,text/tab-separated-values"`, required, hint "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."), "Name" (required, prefilled with a human name made from the file name: the extension is dropped, runs of `_`, `-` and `.` become one space and the first letter is a capital, so `ariel_product_metrics.csv` is "Ariel product metrics"; with the hint of "Name" in "Connect PostgreSQL", the key shown as there), the currency select (labelled "Show money values in", see "An admin sets a source's currency"), an `info` `Notice` "The file is stored in this server's sandbox database. Formulas are not run." and the buttons "Upload" and "Cancel". "Upload" SHALL NOT be disabled by missing values, only while a request is in flight; on submit with no file the zone shows "Choose a CSV file to upload." and focus goes to it, with an empty Name shown as in "Connect PostgreSQL". There SHALL be no "Key" field. Submitting SHALL call `POST /api/v1/sources/csv?name=<name>` (value URL-encoded; `currency` only when chosen; no `key`, so the server derives it) with `Content-Type: text/csv`, the header `x-paneloom-filename` (the file name; also for a `.tsv` file, the server finds the separator itself) and the file as the body, put the zone in its uploading state (the file name, an indeterminate progress bar and a button "Cancel" that aborts the request), and on `201` close the form and add the source with the line "<n> rows, <m> columns" in its list item. A failure SHALL be shown with the message and the advice of the table in the design of `form-components` (what is wrong and how to fix it, never a code): a problem of the file is the error of the zone; a `400` that names `/name` is the error of Name; a problem of the server is a `role="alert"` `Notice` at the top of the form.
 
 #### Scenario: Upload
 
@@ -105,6 +105,11 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 - **WHEN** the user picks `Shop orders.csv`
 - **THEN** Name is `Shop orders`, the hint under it ends with "Key: shop_orders", and there is no textbox named "Key"
+
+#### Scenario: A tab separated file
+
+- **WHEN** the user picks `sales.tsv` and presses "Upload"
+- **THEN** the call is `POST /api/v1/sources/csv?name=Sales` with `content-type: text/csv` and `x-paneloom-filename: sales.tsv`, and the hint under the zone reads "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."
 
 #### Scenario: A name from a file name
 
@@ -125,7 +130,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 #### Scenario: Failures
 
 - **GIVEN** `API` answers `413`, `415`, `422` (`reason` `csv_empty`), `503` in turn
-- **THEN** the zone shows "That file is larger than 50 MB. ...", "Only CSV files can be uploaded. ...", "The file is empty. ..." and a `Notice` with "CSV upload is not set up on this server. Ask an admin to check the sandbox database settings."
+- **THEN** the zone shows "That file is larger than 50 MB. ...", "Only CSV or TSV files can be uploaded. Choose a file that ends in .csv or .tsv.", "The file is empty. ..." and a `Notice` with "CSV upload is not set up on this server. Ask an admin to check the sandbox database settings."
 
 ### Requirement: Delete a source
 
@@ -333,7 +338,7 @@ When a source has just been added, its row SHALL take focus and SHALL be washed 
 
 ### Requirement: Create dashboard from a source
 
-A source's item on the Sources page SHALL have a secondary "Create dashboard" button, named `Create dashboard on <name>`, for the roles `editor` and `admin` (a viewer has none). It SHALL remember the source as the one the next new dashboard starts on (the same stored choice the chat panel keeps) and go to `#/dashboards/new`; the page SHALL have no primary button of its own. A source just added SHALL show the button in its item at once and the app SHALL NOT navigate after adding: the person stays on Sources. While a dashboard is being created the button SHALL be disabled with a spinner, as in `app-navigation`.
+A source card SHALL have a secondary `s` (28 px) button with the `plus` icon labelled "Create dashboard", with the accessible name "Create dashboard on <name>", for the roles `editor` and `admin` (a viewer has none), at the bottom of the card. Pressing it SHALL store the source as the one the next new dashboard starts on (the stored choice of the Ask AI panel) and go to `#/dashboards/new`; the page SHALL have no primary button of its own. A source just added SHALL show the button in its card at once and the app SHALL NOT navigate after adding: the person stays on Sources. While a dashboard is being created the button SHALL be disabled with a spinner, as `app-navigation` says of every New dashboard button. This requirement replaces the one of the same behaviour in `review-fixes-2`.
 
 #### Scenario: A source card
 
@@ -344,16 +349,16 @@ A source's item on the Sources page SHALL have a secondary "Create dashboard" bu
 #### Scenario: Right after adding
 
 - **WHEN** a source is connected or a CSV is uploaded
-- **THEN** the dialog closes, the person is still on Sources, and the new item shows "Create dashboard"
+- **THEN** the dialog closes, the person is still on Sources, and the new card, washed with `accent-wash` once, shows "Create dashboard"
 
 #### Scenario: A viewer
 
 - **WHEN** a viewer opens Sources
-- **THEN** no item has "Create dashboard"
+- **THEN** no card has "Create dashboard"
 
 ### Requirement: The Connect dialog offers a database type
 
-The Connect dialog (`role="dialog"`, built from the `Dialog` of the design system and the form components) SHALL offer the type of the database as its first control, a `SegmentedControl` named "Database type" with the options "PostgreSQL" and "MySQL or MariaDB", the first selected. The dialog's title SHALL follow the choice ("Connect PostgreSQL", "Connect MySQL or MariaDB") and the choice SHALL change nothing that the person has typed. With "MySQL or MariaDB" the dialog SHALL have the same fields and buttons as with PostgreSQL (Name with the key hint, Host and Port, Database, User, Password, the collapsed "Advanced" section with SSL mode, CA certificate and Currency, "Test connection", "Cancel", "Connect"), except: the Port field holds `3306` instead of `5432` (as long as the person has not typed a port; a typed port is kept when the type changes); there is no Schema field, and the Database field's hint reads "The database Paneloom reads. Its tables are the data source."; the SSL mode, the CA certificate, the reasons and their sentences, the Notice of a test and the focus rules are the same component with the same text. The request SHALL carry `type: "mysql"` and the fields, with no `schema` key. The dialog SHALL never show the server's text, the host or the URL, and the password field SHALL be cleared after a failed submit.
+The Connect dialog (`role="dialog"`, built from the `Dialog` of the design system and the form components) SHALL offer the type of the database as its first control, a `SegmentedControl` with the visible label "Type" (its accessible name, so it starts with its visible text) and the options "PostgreSQL" and "MySQL or MariaDB", the first selected. The dialog's title SHALL follow the choice ("Connect PostgreSQL", "Connect MySQL or MariaDB") and the choice SHALL change nothing that the person has typed. With "MySQL or MariaDB" the dialog SHALL have the same fields and buttons as with PostgreSQL (Name with the key hint, Host and Port, Database, User, Password, the collapsed "Advanced" section with SSL mode, CA certificate and Currency, "Test connection", "Cancel", "Connect"), except: the Port field holds `3306` instead of `5432` (as long as the person has not typed a port; a typed port is kept when the type changes); there is no Schema field, and the Database field's hint reads "The database Paneloom reads. Its tables are the data source."; the SSL mode, the CA certificate, the reasons and their sentences, the Notice of a test and the focus rules are the same component with the same text. The request SHALL carry `type: "mysql"` and the fields, with no `schema` key. The dialog SHALL never show the server's text, the host or the URL, and the password field SHALL be cleared after a failed submit.
 
 This requirement builds on the Connect dialog that is merged (`connect-postgres`, 2 of 2). If the designer decides on a second button instead of a control, the same content and requests SHALL hold under the title the button opens.
 
@@ -404,13 +409,13 @@ This requirement builds on the Connect dialog that is merged (`connect-postgres`
 
 ### Requirement: The sources list names the type
 
-A row of the sources list SHALL show a badge with "PostgreSQL", "MySQL" or "MariaDB" (the flavor for a `mysql` source), "CSV" for a CSV source. The first-run text SHALL read "No data source yet. Connect a database or upload a CSV file to start." and the page action "Connect database" (it opens the dialog above). A warning of the source (`role_can_create`) SHALL read "This role can create tables in <database>. Use a role that can only read." for a MySQL source, as for PostgreSQL with its schema name.
+The engine of a source SHALL be named in the first meta line of its row, not by a badge: "PostgreSQL", "MySQL" or "MariaDB" (the flavor for a `mysql` source) or "CSV", then the other segments of that line (for a CSV its rows and columns, then the currency when one is set; for a database the currency when one is set), joined by " · ". The row SHALL have no engine badge. The first-run page of "The empty Sources page" is not changed by this requirement: it shows two actions, "Connect database" and "Upload CSV file" for an admin, and "No sources yet" with the line "Ask an admin to connect a database or upload a CSV file." and no button for a person who is not an admin. A warning of the source (`role_can_create`) SHALL read "This role can create tables in <database>. Use a role that can only read." for a MySQL source, as for PostgreSQL with its schema name.
 
 #### Scenario: The list
 
 - **GIVEN** `GET /api/v1/sources` answers a PostgreSQL source, a MySQL source with `flavor` `mysql`, a MySQL source with `flavor` `mariadb` and a CSV source
 - **WHEN** `#/sources` is opened
-- **THEN** the badges read "PostgreSQL", "MySQL", "MariaDB" and "CSV"
+- **THEN** the first meta lines start with "PostgreSQL", "MySQL", "MariaDB" and "CSV", and no row has a badge
 
 #### Scenario: A warning
 
@@ -421,8 +426,8 @@ A row of the sources list SHALL show a badge with "PostgreSQL", "MySQL" or "Mari
 #### Scenario: First run
 
 - **GIVEN** `GET /api/v1/sources` answers `{ "sources": [] }`
-- **WHEN** `#/sources` is opened
-- **THEN** the first-run text and the actions "Connect database" and "Upload CSV" are shown (an admin) and the first sentence names no database product
+- **WHEN** `#/sources` is opened by an admin, and by an editor
+- **THEN** the admin sees "Connect database" and "Upload CSV file" side by side (and no "Add source" in the header), and the editor sees "No sources yet" and no button
 
 ### Requirement: The list says when the cost guard is not available for a source
 
@@ -433,3 +438,167 @@ A row of the sources list SHALL NOT show a note about the query cost guard, what
 - **GIVEN** `GET /api/v1/sources` answers a source with `capabilities: { estimate: false }`
 - **WHEN** `#/sources` is opened
 - **THEN** its card shows no Notice and the page has no text "The query cost guard is not available for this source."
+
+### Requirement: A source card
+
+Each source SHALL be a card with `surface-default`, a 1 px `border-default`, `radius-widget`, `space-5` padding and `space-4` between its rows, at least 200 px high. Its top row SHALL show a 32 px type tile (`surface-sunken`, `radius-control`, a 16 px `icon-muted` icon of the source's type: `file-text` for a CSV, `database` for PostgreSQL) in place of a text badge, and at the right the ⋯ menu button, visible on hover and on focus within the card (always where there is no hover). The tile's icon and the type's label ("CSV", "PostgreSQL") SHALL come from one map from the source type, so that a new type is one entry. Under the row it SHALL show the name in `title` (one line, an ellipsis) and two lines in `label` and `text-subtle`: for a CSV "CSV · <rows> rows · <columns> columns · <currency>" (thousands separated by a comma; the currency segment only when one is set) and for a database "<type> · <currency>" with no table count; then "Uploaded <time>" for a CSV or "Connected <time>" for a database, followed by " · Used in <n> dashboards" ("Used in 1 dashboard"; "Not used yet" for none), the count being the source's `dashboardCount` from `GET /api/v1/sources` (the number of dashboards whose `sourceId` is the source's, however many there are); the page makes no request to `GET /api/v1/dashboards`. On hover the border SHALL be `border-strong`. The name SHALL be a link to `#/sources/<id>` with the accessible name "View data of <name>", stretched over the card so that a click anywhere that is not a control opens View data; there SHALL be no separate "View data" link. The ⋯ menu SHALL be present for an admin only, named "Actions for <name>", and hold, in order, "Currency", "Replace file" (a CSV only), a divider and "Delete source" (danger tone). A warning of the connection (`role_can_create`) SHALL stay in the card as a `warning` Notice under the meta lines. The card SHALL carry no Create dashboard button of its own except as "Create dashboard from a source" says.
+
+#### Scenario: A CSV card
+
+- **GIVEN** a CSV source "Shop orders" with 3808 rows, 15 columns, currency UAH, uploaded today, used by 2 dashboards
+- **THEN** the card shows the file tile, "Shop orders", "CSV · 3,808 rows · 15 columns · UAH" and "Uploaded now · Used in 2 dashboards"
+
+#### Scenario: A database card
+
+- **GIVEN** a PostgreSQL source "Sales CRM", currency USD, connected 3 days ago, used by 1 dashboard
+- **THEN** the card shows the database tile, "PostgreSQL · USD" and "Connected 3 d ago · Used in 1 dashboard", and no table count
+
+#### Scenario: More than a page of dashboards
+
+- **GIVEN** a source whose `dashboardCount` is 201
+- **THEN** its second line ends with "Used in 201 dashboards"
+
+#### Scenario: Not used
+
+- **GIVEN** a source no dashboard uses
+- **THEN** its second line ends with "Not used yet"
+
+#### Scenario: A click
+
+- **WHEN** the person clicks the card outside its buttons
+- **THEN** the app goes to `#/sources/<id>`; clicking the ⋯ or Create dashboard does not
+
+#### Scenario: The menu
+
+- **WHEN** an admin opens "Actions for Shop orders" of a CSV source
+- **THEN** it holds Currency, Replace file, a divider and Delete source; for a PostgreSQL source it holds Currency, a divider and Delete source; a non-admin has no ⋯
+
+#### Scenario: A new type
+
+- **WHEN** the type map gets one more entry
+- **THEN** a source of that type shows its tile and label without another change to the card
+
+### Requirement: Add source
+
+For an admin the Sources page SHALL show one page action, a secondary `m` button "Add source" with the `plus` icon, while there is at least one source. It SHALL open a menu with "Upload CSV" and "Connect PostgreSQL", which open the same forms as the buttons of the first-run state. Neither an editor nor a viewer SHALL see the action.
+
+#### Scenario: Add a CSV
+
+- **WHEN** an admin presses "Add source" and chooses "Upload CSV"
+- **THEN** the Upload CSV form opens
+
+#### Scenario: Not an admin
+
+- **WHEN** an editor opens Sources
+- **THEN** there is no "Add source"
+
+### Requirement: The empty Sources page
+
+With no source the Sources page SHALL show the animated logo of "First-run logo" and the `EmptyState` of "Empty pages": the `database` tile, the heading "Add your data", the line "Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database." and, for an admin, a primary "Upload CSV" button and a secondary "Connect PostgreSQL" button; the page action "Add source" is not shown. A person who is not an admin SHALL see the heading "No data source yet" and the line "Ask an admin to connect one." and no button.
+
+#### Scenario: An admin
+
+- **GIVEN** no source and an admin
+- **THEN** the state shows "Add your data", the line, "Upload CSV" and "Connect PostgreSQL", and no "Add source" in the header
+
+#### Scenario: Not an admin
+
+- **GIVEN** no source and an editor
+- **THEN** the state shows "No data source yet", "Ask an admin to connect one." and no button
+
+### Requirement: Replace the file of a CSV source
+
+"Replace file" in the ⋯ menu of a CSV source (admin only, see `source-delete-cascade`, "Source row menu") SHALL start a flow of two dialogs, both the `Dialog` of the design system (`dialog-notice`) in the type the designer drew (Figma `PTD-Components`, Dialog `383:4235`): step 1 `type="upload"` (383:4180, a `dialog`, 480 px) and step 2 `type="confirm"` (383:4080, an `alertdialog`, 440 px). Each has the "Close" button in its header and a `DialogFooter` (Cancel first, the main action last, on the right). This requirement says what the dialogs hold; their frame, spacing, motion, colours, close rules and initial focus are those of the Dialog component (Escape closes both; a click on the scrim closes the confirm, and closes the upload dialog while no file is chosen, its `dirty` being "a file is chosen").
+
+**Step 1, choose the file.** The title SHALL read `Replace the file of “<source name>”` (curly quotes) and the body SHALL be one `FileDrop` in a `FormField` labelled "CSV file" with the hint of "Upload CSV" ("Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."), accepting `.csv`, `.tsv`, `text/csv` and `text/tab-separated-values`, with the same client checks and messages as the upload (one file, a `.csv` or `.tsv` name or a CSV or TSV type, not empty, at most 52428800 bytes). The only button is "Cancel". Focus SHALL start on the file button. Choosing or dropping an accepted file SHALL call `POST /api/v1/sources/<id>/csv/preview` at once (`Content-Type: text/csv`, `x-paneloom-filename` the file name, the file as the body) and put the zone in its `uploading` state (its Cancel aborts the request and returns the zone to `selected`, status "Upload cancelled."). A failure of the file (`413`, `415`, `422`) SHALL be the error of the zone with the messages of the upload's table, and a failure of the server (`503`, `403`, `429`, no answer, another status) an `error` `Notice` in the dialog, with the file kept so the person can choose another or try again; no message holds a code. A `404` SHALL close the flow and remove the source from the list (it is gone).
+
+**Step 2, confirm.** When the preview succeeds the first dialog SHALL close and the second SHALL open, titled `Replace the file of “<source name>”?`, with the buttons "Cancel" (secondary) and "Replace file" (primary), no other button. Its body SHALL be, in this order, inside the dialog's description:
+
+1. One paragraph: for N dashboards on the source, "No dashboard uses this source yet." (N is 0), "The dashboard on this source will read the new file." (1), "Both dashboards on this source will read the new file." (2) or "All N dashboards on this source will read the new file." (3 or more), and, when N is above 0, followed in the same paragraph by "Widgets keep working if the columns they use have the same names." (the designer's sentence, verbatim).
+2. For N above 0, the titles of the dashboards as the dialog list, one bold row (`strong`) per title (as the deletion dialog's list: six rows show, then it scrolls and takes keyboard focus; at most 100 titles, then "and M more"; `aria-label` "Dashboards on this source"). The list comes from `dashboards` of the preview.
+3. One line in the help style: "The new file has <rows> rows and <columns> columns" with, in brackets, the non-zero ones of "<a> new", "<r> not in the file", "<t> with another type" (no brackets when none), ending in a full stop.
+4. When `affected` is above 0: "Widgets that use a column the new file lacks, or has with another type, will show an error until you edit them:" followed by a list grouped by dashboard: the dashboard title in bold and, under it, one row per affected widget: the widget title, a colon, and for each of its columns "<column> is missing" or "<column> is now <type>" (`number`, `text`, `boolean`, `date` or `timestamp`), separated by semicolons. At most 100 widget rows show, then "and M more"; the count is exact. This list SHALL be shown before the person can confirm (it is part of the dialog when it opens) and SHALL be read as part of the dialog's description.
+
+Focus SHALL start on "Cancel". "Replace file" SHALL call `PUT /api/v1/sources/<id>/csv?affected=<N>` where N is the `affected` of the preview, with `Content-Type: text/csv`, the header `x-paneloom-filename` and the same file as the body. While the request runs, "Replace file" and "Cancel" SHALL be disabled, the Close button, Escape and the scrim SHALL do nothing (the screen's `onClose` ignores them while the request runs), and a visually hidden `role="status"` region SHALL say "Replacing the file." On `200` the dialog SHALL close, the list item SHALL show the new "<n> rows, <m> columns", focus SHALL return to the ⋯ button of the row and a `role="status"` line on the page (a paragraph, not a `Notice`) SHALL say "Replaced the file of <source name>. <n> rows, <m> columns." On `409` `widgets_affected` the dialog SHALL show the `preview` of the answer in place of the old one with a `warning` `Notice` above the footer "The affected widgets changed. Check the list and confirm again." and nothing is replaced. On `409` `source_changed` the flow SHALL go back to step 1 with an `error` `Notice` "The file of this source was replaced while you were reading this. Choose the file again." On `413`, `415` and `422` it SHALL go back to step 1 with the error of the zone (the file may have changed on disk). On `404` it SHALL close and remove the source from the list. On any other failure an `error` `Notice` in the dialog SHALL say what happened in plain words ("Only an admin can replace a file." for `403`; the upload's texts for `429`, `503` and no answer), and the dialog stays so the person can try again or cancel. Cancel, Close, Escape and the scrim (when no request is running) SHALL end the flow with no further request and return focus to the ⋯ button.
+
+#### Scenario: Open the flow
+
+- **GIVEN** a CSV source "paneloom_shop_orders" and an admin
+- **WHEN** the admin opens its ⋯ menu and chooses "Replace file"
+- **THEN** a dialog named `Replace the file of “paneloom_shop_orders”` opens with the file zone labelled "CSV file", the hint "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns.", one button "Cancel" and a Close button, and focus is on the zone's "Choose file" button
+
+#### Scenario: Analysing
+
+- **WHEN** `orders.tsv` is chosen
+- **THEN** `POST /api/v1/sources/<id>/csv/preview` is called with `content-type: text/csv`, `x-paneloom-filename: orders.tsv` and the file, the zone shows "Uploading orders.tsv" with its Cancel, and no `PUT` is made
+
+#### Scenario: The confirm dialog with two dashboards
+
+- **GIVEN** the source has the dashboards "Shop sales" and "Delivery time by city" and the preview answers `affected` `0`
+- **WHEN** the preview succeeds
+- **THEN** an alert dialog named `Replace the file of “paneloom_shop_orders”?` is open with the text "Both dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names.", a list of the two titles, the line "The new file has 1200 rows and 8 columns." (with the counts of the preview), no list of widgets, the buttons "Cancel" then "Replace file", a Close button, and focus is on "Cancel"
+
+#### Scenario: One dashboard
+
+- **GIVEN** the source has one dashboard, "Shop sales"
+- **WHEN** the preview succeeds
+- **THEN** the paragraph reads "The dashboard on this source will read the new file. Widgets keep working if the columns they use have the same names." and the list shows the one title
+
+#### Scenario: More than two dashboards
+
+- **GIVEN** the source has five dashboards
+- **WHEN** the preview succeeds
+- **THEN** the paragraph reads "All 5 dashboards on this source will read the new file. Widgets keep working if the columns they use have the same names." and the list shows the five titles
+
+#### Scenario: No dashboard
+
+- **GIVEN** the source has no dashboard
+- **WHEN** the preview succeeds
+- **THEN** the paragraph reads "No dashboard uses this source yet." with neither the designer's second sentence nor a list, and the button is still "Replace file"
+
+#### Scenario: Affected widgets are named before the confirm
+
+- **GIVEN** the preview answers 2 affected widgets: "Revenue by region" of "Shop sales" with `amount` missing, and "Orders by status" of "Shop sales" with `status` retyped to `text`
+- **WHEN** the confirm dialog opens
+- **THEN** it says "Widgets that use a column the new file lacks, or has with another type, will show an error until you edit them:" and lists "Shop sales" with the rows "Revenue by region: amount is missing" and "Orders by status: status is now text", the button still reads "Replace file", and the list is in the dialog's description
+
+#### Scenario: Confirm
+
+- **GIVEN** the preview answered `affected` `2`
+- **WHEN** the person presses "Replace file"
+- **THEN** the call is `PUT /api/v1/sources/<id>/csv?affected=2` with `content-type: text/csv`, the file name header and the file, both buttons are disabled, Escape does nothing, and on `200` the dialog closes, the row shows the new counts, the page says "Replaced the file of paneloom_shop_orders. 1200 rows, 8 columns." and focus is on the ⋯ button of the row
+
+#### Scenario: The affected widgets changed
+
+- **GIVEN** the `PUT` answers `409` `widgets_affected` with a `preview` of 3 affected widgets
+- **THEN** the dialog shows the 3 widgets and a `warning` `Notice` "The affected widgets changed. Check the list and confirm again.", and the data is not replaced
+
+#### Scenario: A failure of the file at the second step
+
+- **GIVEN** the `PUT` answers `422` `csv_invalid` with `reason` `csv_malformed` and `row` 5
+- **THEN** the flow is back at step 1 with the zone showing the message for row 5, and no code is shown
+
+#### Scenario: Cancel
+
+- **WHEN** the person presses "Cancel", Close, or Escape in either dialog while no request runs
+- **THEN** the flow ends, no `PUT` was made, and focus is on the ⋯ button of that row
+
+#### Scenario: A file the checks refuse
+
+- **WHEN** `report.pdf` is dropped in step 1
+- **THEN** the zone shows "That is not a CSV or TSV file. Choose a file that ends in .csv or .tsv. In a spreadsheet, use Save as and pick CSV." and no request is made
+
+#### Scenario: Not for everyone and not for PostgreSQL
+
+- **WHEN** an editor views the sources, and an admin opens the menu of a PostgreSQL source
+- **THEN** the editor sees no ⋯ menu and the PostgreSQL source's menu has no "Replace file"
+
+#### Scenario: Accessibility
+
+- **WHEN** both dialogs are read by role and checked by the `a11y` job
+- **THEN** the first is a `dialog` and the second an `alertdialog`, each named by its title, the Close button is named "Close", the lists are named and take keyboard focus when they scroll, the status of the request is announced, Tab stays inside the dialog, and the page has no violation in either theme
+
+#### Scenario: Layout
+
+- **WHEN** the confirm dialog with 130 dashboards and 130 affected widgets is shown at 360 px and at 1280 px, in both themes
+- **THEN** it has no horizontal scroll, the buttons stay visible without scrolling the page, the lists scroll inside the dialog, and on a phone the dialog is full width with 16 px margins
