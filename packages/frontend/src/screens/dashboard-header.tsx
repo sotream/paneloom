@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { IconButton, PencilIcon, TrashIcon } from "@paneloom/design-system";
+import { IconButton, PencilIcon, TrashIcon, VersionGroup, VersionRow } from "@paneloom/design-system";
 import { ApiError } from "../api.js";
 import { useCopy, useCopyLink } from "../copy.js";
 import { useCan, useEnv, useJobs } from "../env.js";
 import { useLoad } from "../hooks.js";
-import { SETTINGS_CONFLICT, errorText, history, quoted, relativeTime } from "../messages.js";
+import { RESTORE_FAILED, RESTORE_FAILED_TITLE, SETTINGS_CONFLICT, clock, dateLabel, dayLabel, errorText, quoted, relativeTime } from "../messages.js";
+import { entryText } from "../canvas/history.js";
 import { titleOf } from "../canvas/index.js";
 import { atLeast, type Dashboard, type DashboardAccess, type RequestFilter, type VersionEntry } from "../types.js";
 import { chosenFilterTexts, dashboardText, type WidgetCopy } from "./dashboard-copy.js";
@@ -166,7 +167,7 @@ export function useDashboardHeader(p: {
   const overlays = (
     <>
       {error && dialog !== "delete" && <Notice tone="error">{error}</Notice>}
-      {dialog === "history" && record && <VersionHistory id={record.id} onClose={() => setDialog(undefined)} />}
+      {dialog === "history" && record && <VersionHistory id={record.id} dashboard={record.dashboard} canRestore={atLeast(record.access, "edit")} onRecord={p.onRecord} onClose={() => setDialog(undefined)} />}
       {dialog === "report" && record && <ReportDialog dashboardId={record.id} onClose={() => setDialog(undefined)} onSaved={() => setDialog(undefined)} />}
       {dialog === "delete" && record && (
         <ConfirmDelete
@@ -255,30 +256,74 @@ function RenameField({ title, busy, onSave, onCancel }: { title: string; busy: b
   );
 }
 
-const reasonText = (e: VersionEntry): string =>
-  e.reason === "generate" ? history.created(e.request ?? "") : e.reason === "edit" ? history.aiEdit(e.request ?? "") : e.reason === "create" ? "Created" : e.reason === "revert" ? "Restored an earlier version" : "Saved";
+/** What a version did, as its row says it ("Restored an earlier version" until the list says which version a revert restored). */
+function versionText(e: VersionEntry, dashboard: Dashboard, nowMs: number): string {
+  if (e.reason === "revert") {
+    if (!e.restoredFrom) return "Restored an earlier version";
+    const at = new Date(e.restoredFrom.createdAt).getTime();
+    return `Restored the version from ${dateLabel(at, nowMs)}, ${clock(at)}`;
+  }
+  if (e.reason === "create") return "Created";
+  if (e.reason === "save" && !e.change) return "Saved";
+  return entryText(e, dashboard.widgets.find((w) => w.id === e.widgetId)).text;
+}
 
-/** The dashboard's versions, newest first, read-only (a widget's own History in its inspector can undo). */
-function VersionHistory({ id, onClose }: { id: string; onClose: () => void }) {
+/** The dashboard's versions in groups by day, newest first; the current one has no Restore, an older one restores through `api.revert` with no confirmation (a holder below `edit` has none). */
+function VersionHistory({ id, dashboard, canRestore, onRecord, onClose }: { id: string; dashboard: Dashboard; canRestore: boolean; onRecord: (r: { id: string; version: number; dashboard: Dashboard }) => void; onClose: () => void }) {
   const { api, now } = useEnv();
-  const [load] = useLoad((s) => api.listVersions(id, undefined, s), [id]);
+  const [load, reload, set] = useLoad((s) => api.listVersions(id, undefined, s), [id]);
+  const [restoring, setRestoring] = useState<number>();
+  const [failed, setFailed] = useState(false);
+  async function restore(version: number) {
+    setRestoring(version);
+    setFailed(false);
+    try {
+      const r = await api.revert(id, version);
+      onRecord({ id: r.id, version: r.version, dashboard: r.dashboard });
+      await api.listVersions(id).then(set, reload);
+    } catch {
+      setFailed(true);
+    }
+    setRestoring(undefined);
+  }
+  const groups: { day: string; rows: VersionEntry[] }[] = [];
+  if (load.state === "ok") {
+    for (const v of load.data.versions) {
+      const day = dayLabel(new Date(v.createdAt).getTime(), now());
+      if (groups[groups.length - 1]?.day === day) groups[groups.length - 1]?.rows.push(v);
+      else groups.push({ day, rows: [v] });
+    }
+  }
+  const newest = load.state === "ok" ? load.data.versions[0]?.version : undefined;
   return (
-    <Dialog type="confirm" role="dialog" title="Version history" onClose={onClose}>
+    <Dialog type="list" title="Version history" onClose={onClose}>
       <DialogBody>
+        {failed && (
+          <Notice tone="error" title={RESTORE_FAILED_TITLE}>
+            {RESTORE_FAILED}
+          </Notice>
+        )}
         {load.state === "loading" && <Skeleton />}
         {load.state === "error" && <Notice tone="error">The history could not be loaded.</Notice>}
-        {load.state === "ok" && (
-          <ul className="history__list">
-            {load.data.versions.map((v) => (
-              <li key={v.version}>
-                <span>{`Version ${v.version}: ${reasonText(v)}`}</span>
-                <span className="help" title={new Date(v.createdAt).toLocaleString("en-US")}>
-                  {relativeTime(new Date(v.createdAt).getTime(), now())}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+        {groups.map((g) => (
+          <VersionGroup key={g.day} day={g.day}>
+            {g.rows.map((v) => {
+              const current = v.version === newest;
+              const who = v.reason === "generate" || v.reason === "edit" ? "AI · " : v.actor ? `${v.actor.you ? "You" : v.actor.label} · ` : "";
+              return (
+                <VersionRow
+                  key={v.version}
+                  text={versionText(v, dashboard, now())}
+                  meta={`${who}${clock(new Date(v.createdAt).getTime())}`}
+                  current={current}
+                  onRestore={canRestore && !current ? () => void restore(v.version) : undefined}
+                  restoring={restoring === v.version}
+                  disabled={restoring !== undefined}
+                />
+              );
+            })}
+          </VersionGroup>
+        ))}
       </DialogBody>
     </Dialog>
   );
