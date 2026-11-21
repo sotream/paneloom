@@ -1,6 +1,6 @@
 import {
   CATEGORY_CHARS, CATEGORY_COLUMN_MS, CATEGORY_MAX, CATEGORY_ROWS, CATEGORY_TOTAL_MS, DISTINCT_BAND, DISTINCT_COLUMN_MS, DISTINCT_EXACT_LIMIT,
-  DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS,
+  DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, SIGNAL_MAX_TABLES, SIGNAL_ROWS, signalBudget, applySignals, markCatalogUnique, signalPlan, type ColumnRead, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS,
   isHidden, resolveOptions, type Resolved,
 } from "../introspect-shared.js";
 import { filterRelations, type RawRelation } from "../relations.js";
@@ -100,6 +100,7 @@ export async function introspect(conn: MysqlConnection, options?: IntrospectOpti
     if (opts.samples > 0) await sample(r, database, out, opts);
     if (opts.values) await categoryValues(r, database, out, opts);
     if (opts.distinct) await distinctCounts(r, database, out, opts);
+    if (opts.signals) await qualitySignals(r, database, out, opts);
     return { namespace: database, tables: out, truncated, ...(relations && { relations }) };
   });
 }
@@ -242,5 +243,56 @@ async function distinctCounts(r: Reader, database: string, tables: SchemaTable[]
     );
     const n = Number(rows?.[0]?.["n"]);
     if (Number.isFinite(n)) c.distinct = n >= DISTINCT_EXACT_LIMIT ? Math.max(n, c.distinct ?? 0) : n;
+  }
+}
+
+/**
+ * The data checks (`quality-signals`). First the unique keys from `STATISTICS` (`NON_UNIQUE = 0`, one column, no prefix, no expression), no table read. Then,
+ * for each base table (never a view, at most 40, 8 s in all), one bounded query under a 2 s statement time: `count(*)`, and for the id-like columns `count(c)`
+ * and `count(DISTINCT c)`, for the other number columns `max(c < 0)` and `max(c = 0)`, all over `LIMIT 100001`. A table that fails or times out keeps what the
+ * catalog gave. `TABLE_ROWS` is never read; only counts and booleans leave the table.
+ */
+async function qualitySignals(r: Reader, database: string, tables: SchemaTable[], opts: Resolved): Promise<void> {
+  const stats = await tolerate(() =>
+    r.run(
+      `SELECT TABLE_NAME AS t, INDEX_NAME AS i, SEQ_IN_INDEX AS s, COLUMN_NAME AS c, SUB_PART AS sp, INDEX_TYPE AS ty
+       FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = ? AND NON_UNIQUE = 0
+       ORDER BY CAST(TABLE_NAME AS BINARY), CAST(INDEX_NAME AS BINARY), SEQ_IN_INDEX LIMIT 100000`,
+      [database],
+    ),
+  );
+  const parts = new Map<string, { table: string; cols: (string | null)[]; plain: boolean }>();
+  for (const x of stats ?? []) {
+    const key = `${text(x["t"])}\0${text(x["i"])}`;
+    const p = parts.get(key) ?? { table: text(x["t"]), cols: [], plain: ["BTREE", "HASH"].includes(text(x["ty"]).toUpperCase()) };
+    p.cols.push(x["c"] === null || x["sp"] !== null ? null : text(x["c"]));
+    parts.set(key, p);
+  }
+  const keys = new Map<string, string[]>();
+  for (const p of parts.values()) {
+    const only = p.cols[0];
+    if (p.plain && p.cols.length === 1 && only) keys.set(p.table, [...(keys.get(p.table) ?? []), only]);
+  }
+  for (const t of tables) markCatalogUnique(t, keys.get(t.name) ?? [], opts);
+  const started = Date.now();
+  let read = 0;
+  for (const t of tables) {
+    if (t.kind === "view") continue;
+    const ms = signalBudget(started);
+    if (read >= SIGNAL_MAX_TABLES || ms <= 0) return;
+    read++;
+    if (!(await r.statementTime(ms).then(() => true, () => false))) continue;
+    const { ids, numbers } = signalPlan(t, opts);
+    const picks = ["count(*) AS n"];
+    ids.forEach((c, i) => picks.push(`count(${quote(c)}) AS nn${i}`, `count(DISTINCT ${quote(c)}) AS d${i}`));
+    numbers.forEach((c, i) => picks.push(`max(${quote(c)} < 0) AS neg${i}`, `max(${quote(c)} = 0) AS zero${i}`));
+    const inner = [...ids, ...numbers].map(quote).join(", ") || "1";
+    const rows = await tolerate(() => r.run(`SELECT ${picks.join(", ")} FROM (SELECT ${inner} FROM ${quote(database)}.${quote(t.name)} LIMIT ${SIGNAL_ROWS + 1}) AS s`));
+    const row = rows?.[0];
+    if (!row) continue;
+    const reads = new Map<string, ColumnRead>();
+    ids.forEach((c, i) => reads.set(c, { nn: Number(row[`nn${i}`]), d: Number(row[`d${i}`]) }));
+    numbers.forEach((c, i) => reads.set(c, { negative: Number(row[`neg${i}`]) === 1, zero: Number(row[`zero${i}`]) === 1 }));
+    applySignals(t, Number(row["n"]), reads);
   }
 }

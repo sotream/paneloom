@@ -2,12 +2,12 @@ Implementation starts only after the owner approves this change. The work is fiv
 
 ## 1. Data: data checks in introspection (Engineer)
 
-- [ ] 1.1 `packages/data/src/types.ts`: `IntrospectOptions.signals?: boolean`; `SchemaTable.rows?: number`, `rowsMore?: true`; `SchemaColumn.unique?: true`, `duplicates?: number`, `hasNegative?: true`, `hasZero?: true`, each with a doc comment that says only counts and booleans are read
-- [ ] 1.2 `introspect-shared.ts`: `resolveOptions` accepts `signals` (boolean, else `invalid_config`); constants `SIGNAL_ROWS = 100000`, `SIGNAL_TABLE_MS = 2000`, `SIGNAL_TOTAL_MS = 8000`, `SIGNAL_MAX_TABLES = 40`, `SIGNAL_MAX_NUMBER_COLUMNS = 20`, `NEAR_UNIQUE = 0.9`; one shared helper that turns `n`, `nn`, `d` and the flags into the fields (`rows: 100000, rowsMore: true` above the bound; uniqueness only at or below it), used by both adapters
-- [ ] 1.3 `postgres/introspect.ts`: `qualitySignals(...)` after `distinctCounts`: the unique keys from `pg_index` (`indisunique`, `indisvalid`, `indpred IS NULL`, one key column, no expression), then one bounded query per table in its own savepoint under the statement timeout (`count(*)`, `count(c)` and `count(DISTINCT c)` for `idLikeColumns`, `bool_or(c < 0)`, `bool_or(c = 0)`, all over `LIMIT 100001`), skipping views, hidden and `PERSONAL` columns; no planner estimate is read. CSV sources go through the same code
-- [ ] 1.4 `mysql/introspect.ts`: the same through `Reader` and `statementTime`, with `max(c < 0)` and `max(c = 0)`, unique keys from `STATISTICS.NON_UNIQUE = 0` with one column; `TABLE_ROWS` is never read
-- [ ] 1.5 Conformance (`packages/data/src/conformance/run.ts`): one check that a fixture table gets `rows`, `unique`, `duplicates`, `hasNegative` and `hasZero` on every adapter, and none of them without `signals`
-- [ ] 1.6 Unit tests for the helper (the 90 % edge, rounding, a `false` never set) and an integration test on Postgres and MySQL: a slow table (a `pg_sleep`/`SLEEP` view-backed materialized table or a lowered timeout) does not fail the introspection
+- [x] 1.1 `packages/data/src/types.ts`: `IntrospectOptions.signals?: boolean`; `SchemaTable.rows?: number`, `rowsMore?: true`; `SchemaColumn.unique?: true`, `duplicates?: number`, `hasNegative?: true`, `hasZero?: true`, each with a doc comment that says only counts and booleans are read
+- [x] 1.2 `introspect-shared.ts`: `resolveOptions` accepts `signals` (boolean, else `invalid_config`); constants `SIGNAL_ROWS = 100000`, `SIGNAL_TABLE_MS = 2000`, `SIGNAL_TOTAL_MS = 8000`, `SIGNAL_MAX_TABLES = 40`, `SIGNAL_MAX_NUMBER_COLUMNS = 20`, `NEAR_UNIQUE = 0.9`; one shared helper that turns `n`, `nn`, `d` and the flags into the fields (`rows: 100000, rowsMore: true` above the bound; uniqueness only at or below it), used by both adapters
+- [x] 1.3 `postgres/introspect.ts`: `qualitySignals(...)` after `distinctCounts`: the unique keys from `pg_index` (`indisunique`, `indisvalid`, `indpred IS NULL`, one key column, no expression), then one bounded query per table in its own savepoint under the statement timeout (`count(*)`, `count(c)` and `count(DISTINCT c)` for `idLikeColumns`, `bool_or(c < 0)`, `bool_or(c = 0)`, all over `LIMIT 100001`), skipping views, hidden and `PERSONAL` columns; no planner estimate is read. CSV sources go through the same code
+- [x] 1.4 `mysql/introspect.ts`: the same through `Reader` and `statementTime`, with `max(c < 0)` and `max(c = 0)`, unique keys from `STATISTICS.NON_UNIQUE = 0` with one column; `TABLE_ROWS` is never read
+- [x] 1.5 Conformance (`packages/data/src/conformance/run.ts`): one check that a fixture table gets `rows`, `unique`, `duplicates`, `hasNegative` and `hasZero` on every adapter, and none of them without `signals`
+- [x] 1.6 Unit tests for the helper (the 90 % edge, rounding, a `false` never set) and an integration test on Postgres and MySQL: a slow table (a `pg_sleep`/`SLEEP` view-backed materialized table or a lowered timeout) does not fail the introspection
 
 ## 2. Model: prompt and egress (Engineer)
 
@@ -26,11 +26,11 @@ Implementation starts only after the owner approves this change. The work is fiv
 
 ## 4. Evals: static data checks, cases, scripted answers (Engineer)
 
-- [ ] 4.1 `packages/evals/src/schemas.ts`: `seedSignals` for the four seeds (helpdesk as in the spec; crm, infra and shop read from the loaded seeds); `schemaForCase` adds them unless `qualitySignals: false`
-- [ ] 4.2 Runner and CLI: `--no-quality-signals`, the report field `qualitySignals`, `compare` reads a missing field as `false`
-- [ ] 4.3 Cases `hd-ticket-count` and `hd-avg-resolution-time`: the `assumptions_include` checks and the `gte 0` alternative; update their scripted answers in `packages/evals/scripted` so the offline run passes all 89 cases
+- [x] 4.1 `packages/evals/src/schemas.ts`: `seedSignals` for the four seeds (helpdesk as in the spec; crm, infra and shop read from the loaded seeds); `schemaForCase` adds them unless `qualitySignals: false`
+- [x] 4.2 Runner and CLI: `--no-quality-signals`, the report field `qualitySignals`, `compare` reads a missing field as `false`
+- [x] 4.3 Cases `hd-ticket-count` and `hd-avg-resolution-time`: the `assumptions_include` checks and the `gte 0` alternative; update their scripted answers in `packages/evals/scripted` so the offline run passes all 89 cases
 - [ ] 4.4 `seeds.integration.test.ts`: "the data checks of the seeds are what introspection returns", the same form as the `seedDistinct` test; the seed files unchanged
-- [ ] 4.5 `docs/model.md`: the Egress section (the new category, default, switch), the schema block fields, the prompt versions, "Running the evals" (`seedSignals`, `--no-quality-signals`, the two cases); `pnpm check` and `pnpm --filter @paneloom/evals test:integration` through `heavy.sh`
+- [x] 4.5 `docs/model.md`: the Egress section (the new category, default, switch), the schema block fields, the prompt versions, "Running the evals" (`seedSignals`, `--no-quality-signals`, the two cases); `pnpm check` and `pnpm --filter @paneloom/evals test:integration` through `heavy.sh`
 
 ## 5. Tester (black-box, from the specs only)
 

@@ -201,22 +201,49 @@ export const seedDistinct: Record<DatasetName, Record<string, number>> = {
   },
 };
 
+type SignalColumn = { unique?: true; duplicates?: number; hasNegative?: true; hasZero?: true };
+
+/**
+ * The data checks of the seeds: what `introspect(conn, { signals: true })` returns for each dataset with the default redaction. The seeds are below
+ * 100 000 rows, so every count is exact (no `rowsMore`). `rows` is keyed by table; `columns` by column name, or by `table.column` for `shop`.
+ * `seeds.integration.test.ts` checks this table against the loaded seeds, so it cannot drift from the data.
+ */
+export const seedSignals: Record<DatasetName, { rows: Record<string, number>; columns: Record<string, SignalColumn> }> = {
+  crm: { rows: { leads: 200 }, columns: { id: { unique: true } } },
+  infra: { rows: { metrics: 853 }, columns: { id: { unique: true } } },
+  helpdesk: {
+    rows: { tickets: 400 },
+    // every 20th ticket_no repeats the one before; resolution_minutes is -1 on 23 rows and never 0
+    columns: { id: { unique: true }, ticket_no: { duplicates: 20 }, resolution_minutes: { hasNegative: true } },
+  },
+  shop: {
+    rows: { addresses: 30, audit_events: 50, cards: 5, categories: 5, customers: 60, employees: 12, order_items: 600, orders: 300, products: 20, regions: 4, shipments: 200, warehouses: 4 },
+    columns: Object.fromEntries([
+      ...["addresses", "audit_events", "cards", "categories", "customers", "employees", "order_items", "orders", "products", "regions", "shipments", "warehouses"].map((t) => [`${t}.id`, { unique: true }]),
+      ["shipments.order_id", { unique: true }],
+    ]),
+  },
+};
+
 /**
  * The schema given to the model for a case: the plain schema, plus the category values the way the app sends them (on by default;
- * `categoryValues: false` is the schema before that feature), plus sample values when the case asks for them. A column with values has no samples.
+ * `categoryValues: false` is the schema before that feature), plus the data checks (on by default; `qualitySignals: false` is the schema before that feature), plus sample values when the case asks for them. A column with values has no samples.
  */
-export function schemaForCase(c: { dataset: DatasetName; includeSamples?: boolean }, options: { categoryValues?: boolean } = {}): SchemaInput {
+export function schemaForCase(c: { dataset: DatasetName; includeSamples?: boolean }, options: { categoryValues?: boolean; qualitySignals?: boolean } = {}): SchemaInput {
   const base = seedSchemas[c.dataset];
   const values = options.categoryValues === false ? {} : seedCategoryValues[c.dataset];
   const samples = c.includeSamples && c.dataset === "helpdesk" ? helpdeskSamples : {};
   const distinct = seedDistinct[c.dataset];
+  const signals = options.qualitySignals === false ? undefined : seedSignals[c.dataset];
   return {
     ...base,
     tables: base.tables.map((t) => ({
       ...t,
+      ...(signals?.rows[t.name] !== undefined && { rows: signals.rows[t.name]! }),
       columns: t.columns.map((col) => {
         const key = c.dataset === "shop" ? `${t.name}.${col.name}` : col.name;
-        const withCount = distinct[key] !== undefined ? { ...col, distinct: distinct[key]! } : col;
+        const counted = distinct[key] !== undefined ? { ...col, distinct: distinct[key]! } : col;
+        const withCount = signals?.columns[key] ? { ...counted, ...signals.columns[key]! } : counted;
         return values[key] ? { ...withCount, values: values[key]! } : samples[col.name] ? { ...withCount, samples: samples[col.name]! } : withCount;
       }),
     })),
