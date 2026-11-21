@@ -1,5 +1,8 @@
-import { useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { CountBadge } from "./CountBadge.js";
+import { useReducedMotion } from "./presence.js";
+
+type Line = { left: number; width: number };
 
 /** `count` and `countLabel` as on `NavItem`: a badge after the label when above 0, and ", <countLabel>" in the tab's name. */
 export type TabItem = { id: string; label: string; count?: number; countLabel?: string };
@@ -12,6 +15,45 @@ export function Tabs({ label, items, value: chosen, onChange, children }: TabsPr
   const uid = useId();
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const tabId = (id: string) => `${uid}-tab-${id}`;
+
+  // one indicator for the row, under the selected tab; measured after every render (selection, items, counts)
+  const list = useRef<HTMLDivElement>(null);
+  const [line, setLine] = useState<Line>();
+  const reduced = useReducedMotion();
+  // only a change of selection moves the indicator: `moving` is set in the render that changes `value` (so a re-keyed indicator is created already
+  // moving, for the reduced fade) and cleared when its transition ends. Other re-measures (resize, a font, a count) apply at once.
+  const [moved, setMoved] = useState(value);
+  const [moving, setMoving] = useState(false);
+  if (value !== moved) {
+    setMoved(value);
+    setMoving(true);
+  }
+  const lineRef = useRef<Line | undefined>(undefined);
+  const bar = useRef<HTMLSpanElement>(null);
+  const measure = () => {
+    const el = refs.current[value];
+    // a tab that is not drawn (hidden, zero width) gives no line: the indicator stays hidden until it can be measured
+    // fractional (the tab's text width is fractional; offsetLeft and offsetWidth round)
+    const next = el && el.offsetWidth > 0 && list.current ? { left: el.getBoundingClientRect().left - list.current.getBoundingClientRect().left, width: el.getBoundingClientRect().width } : undefined;
+    // the first measure is a mount, not a move: nothing slides in from the edge
+    if (!lineRef.current && next) setMoving(false);
+    lineRef.current = next;
+    // applied to the node now as well as in state: a re-measure from the ResizeObserver (a font, a resize) lands in the frame it is seen, not a render later
+    if (bar.current && next) {
+      bar.current.style.transform = `translateX(${next.left}px)`;
+      bar.current.style.width = `${next.width}px`;
+      bar.current.style.visibility = "";
+    }
+    setLine((t) => (t?.left === next?.left && t?.width === next?.width ? t : next));
+  };
+  useLayoutEffect(measure);
+  // a tab's width changes with the window, a web font, or a count appearing: observe the tabs themselves
+  const itemsKey = items.map((t) => t.id).join();
+  useLayoutEffect(() => {
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(measure) : undefined;
+    Object.values(refs.current).forEach((el) => el && ro?.observe(el));
+    return () => ro?.disconnect();
+  }, [itemsKey, value]);
 
   function onKeyDown(e: KeyboardEvent) {
     const i = items.findIndex((t) => t.id === value);
@@ -26,7 +68,20 @@ export function Tabs({ label, items, value: chosen, onChange, children }: TabsPr
 
   return (
     <div className="pl-tabs">
-      <div role="tablist" aria-label={label} className="pl-tabs__list" onKeyDown={onKeyDown}>
+      <div ref={list} role="tablist" aria-label={label} className="pl-tabs__list" onKeyDown={onKeyDown}>
+        {/* always one element; without a measure it is hidden with no geometry, and it moves only with a line (data-moving) */}
+        {/* under reduced motion the indicator is re-keyed per tab: it does not slide, it mounts under the new tab and its colour fades in (motion.css) */}
+        <span
+          ref={bar}
+          key={reduced ? value : "bar"}
+          className="pl-tabs__indicator"
+          aria-hidden="true"
+          data-moving={moving && line !== undefined}
+          onTransitionEnd={(e) => {
+            if (e.target === e.currentTarget && e.propertyName === (reduced ? "background-color" : "transform")) setMoving(false);
+          }}
+          style={line ? { transform: `translateX(${line.left}px)`, width: line.width } : { visibility: "hidden" }}
+        />
         {items.map((t) => (
           <button
             key={t.id}

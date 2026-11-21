@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Tabs indicator slides (`tabs-indicator-slide`)
+
+- **Changed:** the selected indicator of `Tabs` is one 2 px `accent-fill` bar for the whole row, not a mark on each tab. It slides to the new tab and takes its width; position and width animate together over `motion-duration-base` with `motion-ease-standard`. A new selection while it moves (repeated arrow keys) retargets from where it is. Width changes that are not a selection (a resize, a late font, a count) apply at once, and nothing animates on first render.
+- **Changed:** under `prefers-reduced-motion` the indicator does not slide: it jumps under the new tab and its colour fades over `motion-duration-fast`.
+- **Changed:** the `Tabs` story labels its second tab "Edit with AI", so the three tabs have different widths and the slide shows.
+
 ### Chat send button disabled look (`chat-send-disabled`)
 
 - **Changed:** the send button of `MessageBox` is filled like a primary `Button` (`surface-inverse`, `icon-inverse` arrow, `surface-inverse-hover` on hover). While the message is empty or whitespace only, or a turn is running, it is `aria-disabled="true"` (focusable, no longer the `disabled` attribute) with a `surface-inverse-disabled` fill and a `text-muted` arrow, a not-allowed cursor, no hover change, no press scale and no icon gesture. The press scale of `Button` and `IconButton` now also skips `aria-disabled`.

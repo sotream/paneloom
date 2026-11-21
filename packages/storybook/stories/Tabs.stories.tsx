@@ -6,7 +6,7 @@ const meta = { title: "Tabs", component: Tabs, parameters: { design: { figma: "T
 export default meta;
 type Story = StoryObj;
 
-const items = [{ id: "query", label: "Query" }, { id: "edit", label: "Edit" }, { id: "alerts", label: "Alerts", count: 2, countLabel: "2 need attention" }];
+const items = [{ id: "query", label: "Query" }, { id: "edit", label: "Edit with AI" }, { id: "alerts", label: "Alerts", count: 2, countLabel: "2 need attention" }];
 
 function Demo() {
   const [value, setValue] = useState("query");
@@ -19,5 +19,5 @@ function Demo() {
   );
 }
 
-/** The Alerts tab carries a count: the badge after its label, the name "Alerts, 2 need attention". */
+/** The Alerts tab carries a count: the badge after its label, the name "Alerts, 2 need attention". The one indicator slides under each tab, tabs of different widths: use the arrow keys or click (the theme is switched in the toolbar). */
 export const Default: Story = { render: () => <Demo /> };
