@@ -47,7 +47,7 @@ export function NewDashboardTop({ onNavigate }: { onNavigate: (href: string) => 
   const iconOnly = useMedia("(min-width: 640px) and (max-width: 719px)");
   if (!editor) return null;
   const button = (
-    <NewDashboardButton onNavigate={onNavigate} icon={<PlusIcon />} label="New dashboard">
+    <NewDashboardButton onNavigate={onNavigate} {...(iconOnly && { icon: <PlusIcon /> })} label="New dashboard">
       {iconOnly ? "" : "New dashboard"}
     </NewDashboardButton>
   );

@@ -22,9 +22,8 @@ export function NavItem({ selected = false, indicator = false, count = 0, countL
   const counted = count > 0;
   return (
     <a {...rest} className={["pl-nav-item", "pl-t-body-strong", className].filter(Boolean).join(" ")} aria-current={selected ? "page" : undefined}>
-      {children}
+      <span data-need={counted ? countLabel : undefined}>{children}</span>
       {counted && <CountBadge count={count} className="pl-nav-item__count" />}
-      {counted && countLabel !== undefined && <span className="pl-sr">{`, ${countLabel}`}</span>}
       {indicator && selected && <span className="pl-nav-item__line" aria-hidden="true" />}
     </a>
   );

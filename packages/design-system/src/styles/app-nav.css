@@ -9,6 +9,8 @@
 .pl-nav-item { position: relative; display: flex; min-height: var(--pl-topbar); align-items: center; justify-content: center; box-sizing: border-box; flex: none; padding: 0 var(--space-3); border-radius: var(--radius-control); text-decoration: none; white-space: nowrap; color: var(--color-text-muted); transition: color var(--motion-duration-hover) var(--motion-ease-standard); }
 .pl-nav-item:hover, .pl-nav-item[aria-current="page"] { color: var(--color-text-default); }
 .pl-nav-item:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--color-text-default); }
+/* The count's words are in the name only: generated content, so the link's text stays "Alerts2" (no label-content-name-mismatch) and no `.pl-sr` span, which Chrome sets off with a space ("Alerts , 2 need attention"). */
+.pl-nav-item [data-need]::after { content: ", " attr(data-need); font-size: 0; }
 .pl-nav-item__count { margin-left: var(--space-2); }
 .pl-nav-item__line { position: absolute; left: 0; right: 0; bottom: 0; height: var(--border-width-emphasis); background: var(--color-accent-fill); pointer-events: none; }
 /* the one line under the current link: an element that moves between the links (with reduced motion it does not slide: it fades out, and in again at its new place (the keyframes are in motion.css), see AppNav.tsx) */
