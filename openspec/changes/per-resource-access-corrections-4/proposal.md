@@ -5,14 +5,14 @@ The Dashboards page cannot tell which cards the caller may change: a list row ca
 ## What Changes
 
 - `dashboards-api` (`MODIFIED`, whole requirement): each `GET /dashboards` row carries `level`, the caller's own level, exactly as `access.level` of the view. It is computed in the same query with the visibility predicates, never the grants or groups; paging and the visible rows do not change.
-- `app-navigation` (`MODIFIED`, whole requirement "Dashboards page"): a card's Rename and Delete dashboard need the role and, when the row has `level`, `edit` or above. No `level` (an older server) follows the role alone.
+- The card rule (Rename and Delete dashboard need the role and, when the row has `level`, `edit` or above; no `level` follows the role alone) is carried by `dashboard-card-tilt`'s "Dashboards page", which builds on `app-shell`'s text. This change's own `app-navigation` delta was removed so that archiving it cannot overwrite `app-shell`'s text.
 - Code: `api/dashboards.ts` list handler, the OpenAPI text, `docs/api.md`, `types.ts`, `screens/Dashboards.tsx`, tests.
 
 ## Capabilities
 
 ### Modified Capabilities
 
-- `dashboards-api` and `app-navigation`: the requirements named above, whole (from `per-resource-access` and the living spec).
+- `dashboards-api`: the requirement named above, whole (from `per-resource-access` and the living spec).
 
 ## Accepted, stated here
 
