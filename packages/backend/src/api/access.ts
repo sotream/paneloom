@@ -82,11 +82,12 @@ export type IntrospectOpts = { samples?: number; values?: boolean; distinct?: bo
 export async function introspect(deps: ApiDeps, source: SourceRow, opts: IntrospectOpts = {}, onUnreachable?: Unreachable): Promise<Schema> {
   // the data checks are cached per source (3.2a): a miss reads them with the schema and keeps them, a hit reads the schema without them and merges the kept ones
   const key = SignalCache.key(opts.redactColumns);
-  const fresh = opts.signals === true && !signalCache.has(source.id, key);
-  const schema = await readSchema(deps, source, { ...opts, signals: fresh }, onUnreachable);
+  const snap = opts.signals === true ? signalCache.take(source.id, key) : undefined;
+  const stamp = signalCache.stamp(source.id);
+  const schema = await readSchema(deps, source, { ...opts, signals: opts.signals === true && !snap }, onUnreachable);
   if (opts.signals === true) {
-    if (fresh) signalCache.store(source.id, key, schema);
-    else signalCache.apply(source.id, key, schema);
+    if (snap) signalCache.apply(snap, schema);
+    else signalCache.store(source.id, key, schema, stamp);
   }
   return schema;
 }

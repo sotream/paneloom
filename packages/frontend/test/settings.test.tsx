@@ -389,6 +389,7 @@ describe("Data & privacy by role (settings-redact-role)", () => {
       expect(await screen.findByRole("heading", { name: "Where your data goes" })).toBeTruthy();
       expect(screen.getByText("Sample values: not sent")).toBeTruthy();
       expect(screen.getByText("Category values: sent")).toBeTruthy();
+      expect(screen.getByText("Row counts and data checks: sent")).toBeTruthy();
       expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual(["Where your data goes"]);
       expect(screen.queryByText(/Hidden columns/)).toBeNull();
       expect(screen.queryByRole("switch")).toBeNull();

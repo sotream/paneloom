@@ -638,6 +638,9 @@ describe("generate and edit", () => {
     try {
       const unescape = (t: string) => t.replaceAll('\\"', '"');
       expect(unescape(await ask({ qualitySignals: false }))).not.toContain('"rows"');
+      const hidden = unescape(await ask({ qualitySignals: true, redactColumns: ["id"] }));
+      expect(hidden).toContain('"rows":30'); // the table keeps its count
+      expect(hidden).not.toContain('"unique":true'); // the primary key id is hidden: no data check for it
       expect(unescape(await ask({ qualitySignals: true }))).toContain('"rows":30'); // the leads table; last, so that the newest generate of the audit test below carries the data checks
       const schema = (await api("GET", `/api/v1/sources/${srcId}/schema`)).body.tables.find((t: { name: string }) => t.name === "leads");
       expect(schema).not.toHaveProperty("rows");

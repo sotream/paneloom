@@ -26,11 +26,11 @@ describe("the data-check cache", () => {
     advance(4 * MIN);
     expect(cache.has("a", K)).toBe(true);
     const s = bare();
-    expect(cache.apply("a", K, s)).toBe(true);
+    cache.apply(cache.take("a", K)!, s);
     expect(s.tables[0]).toMatchObject({ rows: 400, columns: [{ duplicates: 20 }, { hasNegative: true }] });
     expect(s.tables[1]).not.toHaveProperty("rows"); // a table the cache does not know
     const gone = { ...bare(), tables: [{ name: "tickets", kind: "table", columns: [{ name: "other", type: "text", nullable: false }] }] } as unknown as Schema;
-    cache.apply("a", K, gone);
+    cache.apply(cache.take("a", K)!, gone);
     expect(gone.tables[0]!.columns[0]).toEqual({ name: "other", type: "text", nullable: false }); // a dropped column takes nothing
   });
 
@@ -39,7 +39,7 @@ describe("the data-check cache", () => {
     cache.store("a", K, withChecks());
     advance(5 * MIN);
     expect(cache.has("a", K)).toBe(false);
-    expect(cache.apply("a", K, bare())).toBe(false);
+    expect(cache.take("a", K)).toBeUndefined();
     expect(cache.size).toBe(0);
   });
 
@@ -69,5 +69,34 @@ describe("the data-check cache", () => {
     expect(cache.has("s0", K)).toBe(false);
     expect(cache.has("s1", K)).toBe(true);
     expect(cache.has("s200", K)).toBe(true);
+  });
+
+  it("a drop or a clear during an in-flight miss leaves no entry", () => {
+    const { cache } = setup();
+    const stamp = cache.stamp("a");
+    cache.drop("a");
+    cache.store("a", K, withChecks(), stamp);
+    expect(cache.size).toBe(0);
+    const s2 = cache.stamp("a");
+    cache.clear();
+    cache.store("a", K, withChecks(), s2);
+    expect(cache.size).toBe(0);
+    cache.store("a", K, withChecks(), cache.stamp("a"));
+    expect(cache.size).toBe(1);
+    cache.drop("b"); // another source does not disturb it
+    const s3 = cache.stamp("a");
+    cache.drop("b");
+    cache.store("a", K, withChecks(), s3);
+    expect(cache.size).toBe(1);
+  });
+
+  it("a taken entry still applies after it expired mid-read", () => {
+    const { cache, advance } = setup();
+    cache.store("a", K, withChecks());
+    const e = cache.take("a", K)!;
+    advance(6 * MIN);
+    const s = bare();
+    cache.apply(e, s);
+    expect(s.tables[0]).toMatchObject({ rows: 400 });
   });
 });

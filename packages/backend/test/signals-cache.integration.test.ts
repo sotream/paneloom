@@ -44,4 +44,38 @@ describe("the data-check cache through the API", () => {
     await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["nope"], qualitySignals: true });
     expect(await rowsInPrompt()).toBe(5);
   });
+
+  it("drops on a change of categoryValues", async () => {
+    const before = await rowsInPrompt();
+    await insert();
+    expect(await rowsInPrompt()).toBe(before); // reused
+    await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["nope"], categoryValues: false });
+    expect(await rowsInPrompt()).toBe(before! + 1);
+    await insert();
+    await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: ["nope"], categoryValues: true });
+    expect(await rowsInPrompt()).toBe(before! + 2);
+  });
+
+  it("drops when the CSV of a source is replaced", async () => {
+    const up = await svc.api("POST", "/api/v1/sources/csv?key=sqs&name=Sqs", undefined, { raw: "id,n\n1,1\n2,2\n", headers: { "content-type": "text/csv" } });
+    expect(up.status).toBe(201);
+    const csvRows = async (): Promise<number | undefined> => {
+      svc.fake.requests.length = 0;
+      svc.script([json(D)]);
+      await svc.api("POST", "/api/v1/generate", { sourceId: up.body.id, request: "Show n" });
+      const m = new RegExp(`"name":"${up.body.dataset.table}","kind":"table","rows":(\\d+)`).exec(JSON.stringify(svc.fake.requests.map((r) => r.body)).replaceAll('\\"', '"'));
+      return m ? Number(m[1]) : undefined;
+    };
+    expect(await csvRows()).toBe(2);
+    const put = await svc.api("PUT", `/api/v1/sources/${up.body.id}/csv`, undefined, { raw: "id,n\n1,1\n2,2\n3,3\n", headers: { "content-type": "text/csv" } });
+    expect(put.status, JSON.stringify(put.body)).toBe(200);
+    expect(await csvRows()).toBe(3);
+  });
+
+  it("an editor cannot change qualitySignals", async () => {
+    const editor = (await svc.api("POST", "/api/v1/tokens", { name: "ed", role: "editor" })).body.token as string;
+    const r = await svc.api("PUT", "/api/v1/settings", { includeSamples: false, redactColumns: [], qualitySignals: false }, { token: editor });
+    expect(r.status).toBe(403);
+    expect((await svc.api("GET", "/api/v1/settings")).body.qualitySignals).toBe(true);
+  });
 });
