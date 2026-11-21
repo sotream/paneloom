@@ -24,8 +24,6 @@ An empty Dashboards or Sources page SHALL show an `EmptyState` under the page he
 - **WHEN** the empty page is shown in a 1440 px window
 - **THEN** the state starts at the page's left edge and is at most 440 px wide
 
-## ADDED Requirements
-
 ### Requirement: Relative time
 
 A time shown as "ago" (a dashboard's update time, a source's "Uploaded" and "Connected", a version and a History entry) SHALL be written by one function, from the person's local time zone: under 1 minute "just now"; under 1 hour "<n> min ago" (n whole minutes, 1 to 59); at least 1 hour and on the same calendar day "<n> h ago" (n whole hours); on the day before "Yesterday" (the boundary is midnight in the person's zone, not 24 hours: 2 hours before can already be "Yesterday"); 2 to 7 calendar days before "<n> days ago"; earlier a date as "Nov 12" (the English month abbreviation and the day, without a leading zero; the year is added, "Nov 12, 2025", when it is not the current year). A time in the future (a clock that differs from the server's) SHALL read "just now". The full date and time SHALL stay in the `title` of the element where it already is.
