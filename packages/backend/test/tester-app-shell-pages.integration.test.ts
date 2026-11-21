@@ -163,7 +163,7 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("hover lifts the card 2 px with border-strong and a shadow on the thumbnail; keyboard focus draws a ring", async () => {
+    it("hover gives the thumbnail border-strong and shadow-popover and does not lift the card (dashboard-card-tilt); keyboard focus draws a ring", async () => {
       const title = `Hover ${++n}`;
       await dash(title);
       const { page, context } = await open("#/dashboards");
@@ -173,7 +173,7 @@ describe("the app-shell pages in the browser", () => {
         card.evaluate((li: HTMLElement) => {
           const t = Array.from(li.querySelectorAll("[aria-hidden=true]")).find((x) => x.getBoundingClientRect().width > 200) as HTMLElement;
           const c = getComputedStyle(t);
-          return { border: c.borderTopColor, shadow: c.boxShadow, outline: c.outlineStyle, top: t.getBoundingClientRect().top };
+          return { border: c.borderTopColor, shadow: c.boxShadow, outline: c.outlineStyle, top: li.getBoundingClientRect().top, cardTransform: getComputedStyle(li).transform };
         });
       await page.mouse.move(5, 5);
       await page.waitForTimeout(300);
@@ -183,7 +183,8 @@ describe("the app-shell pages in the browser", () => {
       const hover = await thumbStyle();
       expect(hover.border).not.toBe(rest.border);
       expect(hover.shadow).not.toBe("none");
-      expect(Math.round(rest.top - hover.top)).toBe(2);
+      expect(rest.top - hover.top, "the card does not lift").toBe(0);
+      expect(hover.cardTransform).toBe("none");
       expect(await card.getByRole("button", { name: `Actions for ${title}` }).isVisible()).toBe(true);
       await page.mouse.move(5, 5);
       await page.waitForTimeout(300);
@@ -200,7 +201,7 @@ describe("the app-shell pages in the browser", () => {
       await context.close();
     });
 
-    it("the grid: three columns of 384 px with a 24 px gap at 1440; two at 800; one at 600; the page is 1200 wide and centred at 1920", async () => {
+    it("the grid: three columns of about 378.7 px with a 32 px column gap and a 48 px row gap at 1440; two at 800; one at 600; the page is 1200 wide and centred at 1920", async () => {
       for (let i = 0; i < 6; i++) await dash(`Grid ${++n}`);
       const measure = async (width: number) => {
         const { page, context } = await open("#/dashboards", { width });
@@ -209,19 +210,21 @@ describe("the app-shell pages in the browser", () => {
           const items = Array.from(ul.children).map((x) => x.getBoundingClientRect());
           const lefts = [...new Set(items.map((r) => Math.round(r.left)))].sort((a, b) => a - b);
           const h1 = document.querySelector("main h1")!.getBoundingClientRect();
-          return { cols: lefts.length, width: Math.round(items[0]!.width), gap: lefts.length > 1 ? lefts[1]! - lefts[0]! - Math.round(items[0]!.width) : 0, gridLeft: Math.round(ul.getBoundingClientRect().left), gridWidth: Math.round(ul.getBoundingClientRect().width), h1Left: Math.round(h1.left), vw: window.innerWidth, scroll: document.documentElement.scrollWidth > window.innerWidth };
+          return { cols: lefts.length, width: Math.round(items[0]!.width), colGap: getComputedStyle(ul).columnGap, rowGap: getComputedStyle(ul).rowGap, gridLeft: Math.round(ul.getBoundingClientRect().left), gridWidth: Math.round(ul.getBoundingClientRect().width), h1Left: Math.round(h1.left), vw: window.innerWidth, scroll: document.documentElement.scrollWidth > window.innerWidth };
         });
         await context.close();
         return m;
       };
       const w1440 = await measure(1440);
-      expect([w1440.cols, w1440.width, w1440.gap]).toEqual([3, 384, 24]);
+      expect([w1440.cols, w1440.width, w1440.colGap, w1440.rowGap]).toEqual([3, Math.round((1200 - 2 * 32) / 3), "32px", "48px"]);
       const w800 = await measure(800);
       expect(w800.cols).toBe(2);
+      expect(w800.gridLeft, "48 px page side margin").toBe(48);
+      expect(800 - w800.gridLeft - w800.gridWidth).toBe(48);
       const w600 = await measure(600);
       expect(w600.cols).toBe(1);
       const w1920 = await measure(1920);
-      // three columns of 384 with two gaps of 24 are the 1200 of the cap; the space-6 sides are outside it
+      // the cap is 1200 of content; the 48 px sides (space-8) are outside it
       expect(w1920.gridWidth).toBe(1200);
       expect(Math.abs(w1920.gridLeft - (1920 - 1200) / 2)).toBeLessThanOrEqual(1);
       expect(w1920.h1Left).toBe(w1920.gridLeft);
