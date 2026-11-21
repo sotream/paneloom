@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveOptions, applySignals, type ColumnRead } from "../src/introspect-shared.js";
+import { resolveOptions, applySignals, signalBudget, type ColumnRead } from "../src/introspect-shared.js";
 import type { SchemaTable } from "../src/types.js";
 
 const table = (): SchemaTable => ({
@@ -51,5 +51,14 @@ describe("resolveOptions signals", () => {
     expect(resolveOptions({}).signals).toBe(false);
     expect(resolveOptions({ signals: true }).signals).toBe(true);
     for (const bad of ["yes", 1]) expect(() => resolveOptions({ signals: bad })).toThrow(/not valid/);
+  });
+});
+
+describe("signalBudget", () => {
+  it("is the table limit, cut to what is left of the 8 s, and stops at 0", () => {
+    expect(signalBudget(0, 0)).toBe(2000);
+    expect(signalBudget(0, 6000)).toBe(2000);
+    expect(signalBudget(0, 7900)).toBe(100);
+    expect(signalBudget(0, 8000)).toBeLessThanOrEqual(0);
   });
 });

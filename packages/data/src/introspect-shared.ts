@@ -117,3 +117,6 @@ export function applySignals(t: SchemaTable, n: number, reads: ReadonlyMap<strin
     if (r.zero === true) c.hasZero = true;
   }
 }
+
+/** The statement time of the next data-check read: the table limit, cut to what is left of the 8 s in all; 0 or less means the budget is spent and the checks stop. */
+export const signalBudget = (started: number, now = Date.now()): number => Math.min(SIGNAL_TABLE_MS, SIGNAL_TOTAL_MS - (now - started));

@@ -1,6 +1,6 @@
 import {
   CATEGORY_CHARS, CATEGORY_COLUMN_MS, CATEGORY_MAX, CATEGORY_ROWS, CATEGORY_TOTAL_MS, DISTINCT_BAND, DISTINCT_COLUMN_MS, DISTINCT_EXACT_LIMIT,
-  DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, SIGNAL_MAX_TABLES, SIGNAL_ROWS, SIGNAL_TABLE_MS, SIGNAL_TOTAL_MS, applySignals, markCatalogUnique, signalPlan, type ColumnRead, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS,
+  DISTINCT_MAX_COLUMNS, DISTINCT_TOTAL_MS, MAX_COLUMNS, SIGNAL_MAX_TABLES, SIGNAL_ROWS, signalBudget, applySignals, markCatalogUnique, signalPlan, type ColumnRead, MAX_ENUM_LABELS, MAX_TABLES, PERSONAL, SAMPLE_CHARS, SAMPLE_ROWS,
   isHidden, resolveOptions, type Resolved,
 } from "../introspect-shared.js";
 import { filterRelations, type RawRelation } from "../relations.js";
@@ -275,12 +275,13 @@ async function qualitySignals(r: Reader, database: string, tables: SchemaTable[]
   }
   for (const t of tables) markCatalogUnique(t, keys.get(t.name) ?? [], opts);
   const started = Date.now();
-  await r.statementTime(SIGNAL_TABLE_MS);
   let read = 0;
   for (const t of tables) {
     if (t.kind === "view") continue;
-    if (read >= SIGNAL_MAX_TABLES || Date.now() - started > SIGNAL_TOTAL_MS) return;
+    const ms = signalBudget(started);
+    if (read >= SIGNAL_MAX_TABLES || ms <= 0) return;
     read++;
+    if (!(await r.statementTime(ms).then(() => true, () => false))) continue;
     const { ids, numbers } = signalPlan(t, opts);
     const picks = ["count(*) AS n"];
     ids.forEach((c, i) => picks.push(`count(${quote(c)}) AS nn${i}`, `count(DISTINCT ${quote(c)}) AS d${i}`));
