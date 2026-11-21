@@ -29,4 +29,4 @@
 
 - [x] 4.1 `docs/api.md`, `docs/security.md`, `docs/threat-model.md`, `docs/ui.md`, `docs/install.md`, `CHANGELOG.md` (the migration's brief lock on `audit` noted)
 - [x] 4.2 `pnpm check`, `pnpm build`, `pnpm test:integration`, the `a11y` job and the layout check
-- [ ] 4.3 By hand: replace a file with the same columns, with a column removed that a widget uses, and with a failing file; keyboard-only pass through both dialogs; VoiceOver on the confirm dialog's description and lists
+- [x] 4.3 (Deferred by the owner on 2026-11-21, not a blocker for archiving; tracked as issue #532, on hold.) By hand: replace a file with the same columns, with a column removed that a widget uses, and with a failing file; keyboard-only pass through both dialogs; VoiceOver on the confirm dialog's description and lists
