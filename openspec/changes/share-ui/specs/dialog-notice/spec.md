@@ -154,12 +154,12 @@ The body SHALL hold, top to bottom, `space-4` apart:
 
 1. An optional error `Notice` (a change that failed; see `access-screens`), the first block when present.
 2. The mode: a `fieldset` whose `legend` is the heading ("Who can open it" for a dashboard, "Who can use it" for a source; `label` text style, `text-muted`) and two `RadioOption`s, "Everyone in Paneloom" and "Only people on the list", each with its description, `space-3` apart.
-3. While the mode is "Only people on the list": the heading "Add people or groups" (`label`, `text-muted`) and under it, `space-2` apart, a row with the `Combobox` (the free width) and, for a dashboard only, the level select for new grants (136 px, the native select of `form-components` with "Can view", "Can edit" and "Can manage", "Can view" chosen first), `space-2` between them.
+3. While the mode is "Only people on the list": the heading "Add people or groups" (`label`, `text-muted`) and under it, `space-2` apart, a row with the `Combobox` (the free width) and, for a dashboard only, the `LevelSelect` of `form-components` for new grants (named "Level for new people and groups", "Can view" chosen first), `space-2` between them.
 4. The list: a heading (`label`, `text-muted`; "People with access" in the restricted mode, "Can also manage access" in the open mode), then the rows, `GrantRow`s on `surface-sunken` with `radius-control`, each row after the first with a 1 px `border-default` line on top; under the list, `space-2` below, one line in `label` and `text-muted` (see `access-screens` for the texts). With no row (a source with no grant, an open dashboard with no grant) the list SHALL be left out with its heading.
 
 The footer SHALL hold, for a dashboard, the `secondary` button "Copy link" (the design-system `CopyButton`, with the `copy` icon before its text) at the left and the `primary` `Button` "Done" at the right; for a source only "Done" at the right. "Done" SHALL close the dialog. The footer has no Cancel: nothing is pending.
 
-Every colour, length, radius and text style SHALL be a token (`surface-popover`, `surface-sunken`, `border-default`, `border-strong`, `text-default`, `text-muted`, `text-subtle`, `icon-muted`, `space-*`, `radius-*`); the 136 px of the level select and the 480 px of the box are named custom properties in `dialog.css`.
+Every colour, length, radius and text style SHALL be a token (`surface-popover`, `surface-sunken`, `border-default`, `border-strong`, `text-default`, `text-muted`, `text-subtle`, `icon-muted`, `space-*`, `radius-*`); the 480 px of the box is a named custom property in `dialog.css`.
 
 #### Scenario: Restricted (Figma 512:14135 light, 512:14244 dark)
 
@@ -194,10 +194,10 @@ The design system SHALL provide `GrantRow` `{ kind, name, caption?, variant, lev
 - a column with the name in `body` and `text-default` (one line, an ellipsis, the full name in a tooltip when cut) and, when given, the caption under it in `label` and `text-muted` (one line, an ellipsis);
 - at the right, by `variant`:
   - `owner`: the word "Owner" in `label` and `text-muted`; no select, no revoke;
-  - `grant`: the level select (136 px, the native select of `form-components`, accessible name "Level for <name>") and, `space-2` after it, an `IconButton` with the `x` icon (`CloseIcon`) named and tooltipped "Remove <name>"; on a source, where there is one level, there is no select and the `IconButton` alone;
-  - `self`: the level as text ("Can view", "Can edit", "Can manage") in `label` and `text-muted`; no select, no revoke.
+  - `grant`: the `LevelSelect` of `form-components` (named "Level for <name>") and, `space-2` after it, an `IconButton` with the `x` icon (`CloseIcon`) named and tooltipped "Remove <name>"; on a source, where there is one level, there is no select and the `IconButton` alone;
+  - `self`: the caller's own grant (`self: true` in the grants answer, `resource-access`): the level as text ("Can view", "Can edit", "Can manage"; nothing on a source) in `label` and `text-muted`; no select, no revoke. The API refuses a change of one's own grant, so the row offers none.
 
-The options of the level select SHALL be "Can view", "Can edit" and "Can manage" (values `view`, `edit`, `manage`); the option "Can manage" SHALL carry the title "Can edit and share" (the browser's tooltip of an option). While `busy` (a change of this row is being sent) the select and the `IconButton` SHALL be disabled. `GrantRow` SHALL be a `div` in a list (`role="listitem"` inside a `role="list"` named by the list heading), not a table row.
+While `busy` (a change of this row is being sent) the select and the `IconButton` SHALL be disabled. `GrantRow` SHALL be a `div` in a list (`role="listitem"` inside a `role="list"` named by the list heading), not a table row.
 
 #### Scenario: The three variants (Figma 512:13947)
 

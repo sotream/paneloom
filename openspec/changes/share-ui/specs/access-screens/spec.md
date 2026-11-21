@@ -8,7 +8,7 @@ The mode SHALL be the answer's `mode`: "Everyone in Paneloom" with the descripti
 
 In the restricted mode the body SHALL show the add row ("Adding people and groups"), then "People with access" with, first, the owner (`GrantRow` `owner`, from `owner` of the answer; no row when `owner` is `null`), then one `GrantRow` `grant` per grant in the answer's order, and under the list the line "Only people on this list and admins can open the link." In the open mode it SHALL show no add row and no owner row, and the grants (every level, so that none is hidden while it waits for the restricted mode) under "Can also manage access", with the line "Anyone can view an open dashboard. Can view here keeps the grant for when only people on the list can open it." under them; with no grant the list, its heading and the line are left out.
 
-A row's name SHALL be the principal's `label`, or its `id` when the label is empty (a person who has not signed in yet). Its caption SHALL follow "Role captions". Changing a row's level SHALL send `POST /api/v1/dashboards/:id/grants` with the same principal and the new level (the API changes the existing row, `200`), and the row SHALL show the answer's `level`, `effectiveLevel` and `limit`. "Remove <name>" SHALL send `DELETE /api/v1/dashboards/:id/grants/:grantId` with no confirmation (giving it back is one step in the same dialog) and remove the row on `204`. While a row's change is sent, that row is `busy`. A grant to an API token SHALL show its level as text (as the `self` variant does) for a caller who is not an `admin`, because only an admin may grant to a token, and keep "Remove". Copy link SHALL copy the dashboard's address, as Copy link of the ⋯ menu does, and show the copied state of `CopyButton`.
+A row's name SHALL be the principal's `label`, or its `id` when the label is empty (a person who has not signed in yet). Its caption SHALL follow "Role captions". Changing a row's level SHALL send `POST /api/v1/dashboards/:id/grants` with the same principal and the new level (the API changes the existing row, `200`), and the row SHALL show the answer's `level`, `effectiveLevel` and `limit`. "Remove <name>" SHALL send `DELETE /api/v1/dashboards/:id/grants/:grantId` with no confirmation (giving it back is one step in the same dialog) and remove the row on `204`. While a row's change is sent, that row is `busy`. A grant with `self: true` (the caller's own, or a group the caller is in; `resource-access`) SHALL be a `GrantRow` `self`: its level as text and no "Remove", because the API refuses a change of one's own grant. The owner row stays `owner` when it is the caller. A grant to an API token SHALL show its level as text (as the `self` variant does) for a caller who is not an `admin`, because only an admin may grant to a token, and keep "Remove". Copy link SHALL copy the dashboard's address, as Copy link of the ⋯ menu does, and show the copied state of `CopyButton`.
 
 #### Scenario: Restricted (Figma 512:14135, 512:14244)
 
@@ -42,6 +42,12 @@ A row's name SHALL be the principal's `label`, or its `id` when the label is emp
 - **WHEN** an editor who owns the dashboard opens Share… and the list holds a grant to the token "CI exports"
 - **THEN** its row shows "Can view" as text with no select, and "Remove CI exports"
 
+#### Scenario: The caller's own grant
+
+- **GIVEN** a restricted dashboard where the caller holds `manage` through the group "finance" (`self: true` on that grant)
+- **WHEN** the caller opens Share…
+- **THEN** the "finance" row shows "Can manage" as text, with no level select and no "Remove finance"
+
 #### Scenario: Copy link
 
 - **WHEN** the person presses "Copy link"
@@ -55,7 +61,7 @@ In the restricted mode of the Share dialog and in the source access dialog, the 
 - The menu SHALL then hold a `MenuSection` "People" with the people of the answer (at most 20; each with the `user` icon and its label, or its id when the label is empty), and a `MenuSection` "Groups" with the group names of this dashboard's or source's grants that contain `q` (case-insensitive; `users` icon), followed by the option "Add group “<q>”" (`plus` icon) unless one of those names is exactly `q`. Groups are not listed by the server: a group is the exact value of the group claim, which the person types. "Add group" SHALL be left out when `q` is longer than 100 characters or holds a control, format or line-separator character (the API answers `400` for it).
 - With no person, the "People" section SHALL be replaced by the `MenuMessage` `empty` "No people match “<q>”." (Figma 510:13861). When `GET /people` fails, it SHALL be replaced by the `MenuMessage` `empty` "People could not be loaded." (Engineer's text, for the Designer to check), and the "Groups" section stays.
 - Choosing a person or a group SHALL send `POST .../grants` with `{ principal: { kind: "user" | "group", id }, level }` (`level` from the level select on a dashboard, `use` on a source). On `201` the row SHALL be added at the end of the list; on `200` (the principal already had a grant) its row SHALL show the new level. The field SHALL then be empty, the menu closed and focus in the field. A failure follows "A failed change"; the field keeps its text.
-- The picker SHALL NOT offer API tokens: a token grant is shown and can be changed or removed, but it is added through the API only (see design, open point).
+- The picker SHALL NOT offer API tokens (the owner's decision): a token grant is shown and can be changed or removed, but it is added through the API only.
 
 #### Scenario: Picking a person (Figma 512:14587)
 
@@ -134,8 +140,8 @@ The control that was changed SHALL show its value before the change. The `Notice
 
 #### Scenario: Forbidden
 
-- **WHEN** a `manage` grantee changes their own row and the server answers `403 forbidden`
-- **THEN** the `Notice` reads "Couldn’t change access" / "Nothing was changed. You can’t make this change." and the row shows its level before
+- **WHEN** a manager picks, in the picker, a group they are in that has no grant yet, and the server answers `403 forbidden`
+- **THEN** the `Notice` reads "Couldn’t change access" / "Nothing was changed. You can’t make this change." and no row is added
 
 #### Scenario: The next change
 
