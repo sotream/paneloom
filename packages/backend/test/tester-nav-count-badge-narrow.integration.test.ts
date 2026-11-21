@@ -261,9 +261,9 @@ describe("nav-count-badge-narrow", () => {
       await context.close();
     });
 
-    it("count 100: 'Menu, 99+ need attention' at 639 px, no scroll", async () => {
+    it("count 100: 'Menu, 100 need attention' at 639 px, no scroll", async () => {
       const { page, context } = await open("editor", 639, 100);
-      const btn = page.getByRole("button", { name: /^Menu, 99\+ need attention$/ });
+      const btn = page.getByRole("button", { name: /^Menu, 100 need attention$/ });
       await btn.waitFor();
       expect(await dots(btn)).toBe(1);
       expect(await noScroll(page)).toBe(true);
@@ -298,7 +298,7 @@ describe("nav-count-badge-narrow", () => {
 
     it("320 px with a count: no horizontal scroll", async () => {
       const { page, context } = await open("editor", 320, 100);
-      await page.getByRole("button", { name: /^Menu, 99\+/ }).waitFor();
+      await page.getByRole("button", { name: /^Menu, 100 need attention$/ }).waitFor();
       expect(await noScroll(page)).toBe(true);
       await context.close();
     });
