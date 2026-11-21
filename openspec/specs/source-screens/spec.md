@@ -94,12 +94,12 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 
 ### Requirement: Upload a CSV
 
-"Upload CSV" SHALL open a form (`role="dialog"`, name "Upload CSV") with the file drop zone `FileDrop` labelled "CSV file" (`accept=".csv,.tsv,text/csv,text/tab-separated-values"`, required, hint "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."), "Key" and "Name" (prefilled from the file name without extension, lowercased for the key where valid), the currency select, the buttons "Upload" and "Cancel", and the text "The file is stored in this server's sandbox database. Formulas are not run." "Upload" SHALL NOT be disabled by missing values, only while a request is in flight; on submit with no file the zone shows "Choose a CSV file to upload." and focus goes to it, with an invalid or empty Key or Name shown as in "Connect PostgreSQL". Submitting SHALL call `POST /api/v1/sources/csv?key=<key>&name=<name>` (values URL-encoded) with `Content-Type: text/csv` (also for a `.tsv` file: the server finds the separator itself), the header `x-paneloom-filename` (the file name) and the file as the body, put the zone in its uploading state (the file name, an indeterminate progress bar and a button "Cancel" that aborts the request), and on `201` close the form and add the source with the line "<n> rows, <m> columns" in its list item. A failure SHALL be shown with the message and the advice of the table in the design of `form-components` (what is wrong and how to fix it, never a code): a problem of the file is the error of the zone; `409` is the error of Key; a problem of the server is a `role="alert"` `Notice` at the top of the form.
+"Upload CSV" SHALL open a form (`role="dialog"`, name "Upload CSV") with the file drop zone `FileDrop` labelled "CSV file" (`accept=".csv,.tsv,text/csv,text/tab-separated-values"`, required, hint "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."), "Name" (required, prefilled with a human name made from the file name: the extension is dropped, runs of `_`, `-` and `.` become one space and the first letter is a capital, so `ariel_product_metrics.csv` is "Ariel product metrics"; with the hint of "Name" in "Connect PostgreSQL", the key shown as there), the currency select (labelled "Show money values in", see "An admin sets a source's currency"), an `info` `Notice` "The file is stored in this server's sandbox database. Formulas are not run." and the buttons "Upload" and "Cancel". "Upload" SHALL NOT be disabled by missing values, only while a request is in flight; on submit with no file the zone shows "Choose a CSV file to upload." and focus goes to it, with an empty Name shown as in "Connect PostgreSQL". There SHALL be no "Key" field. Submitting SHALL call `POST /api/v1/sources/csv?name=<name>` (value URL-encoded; `currency` only when chosen; no `key`, so the server derives it) with `Content-Type: text/csv`, the header `x-paneloom-filename` (the file name; also for a `.tsv` file, the server finds the separator itself) and the file as the body, put the zone in its uploading state (the file name, an indeterminate progress bar and a button "Cancel" that aborts the request), and on `201` close the form and add the source with the line "<n> rows, <m> columns" in its list item. A failure SHALL be shown with the message and the advice of the table in the design of `form-components` (what is wrong and how to fix it, never a code): a problem of the file is the error of the zone; a `400` that names `/name` is the error of Name; a problem of the server is a `role="alert"` `Notice` at the top of the form.
 
 #### Scenario: Upload
 
 - **WHEN** the user picks `sales.csv` and presses "Upload"
-- **THEN** the call is `POST /api/v1/sources/csv?key=sales&name=sales` with `content-type: text/csv` and `x-paneloom-filename: sales.csv`, the form closes, and the list shows "2 rows, 3 columns" for it
+- **THEN** the call is `POST /api/v1/sources/csv?name=Sales` with `content-type: text/csv` and `x-paneloom-filename: sales.csv`, the form closes, and the list shows "2 rows, 3 columns" for it
 
 #### Scenario: No key field
 
@@ -109,7 +109,7 @@ TBD - created by archiving change add-app-frontend. Update Purpose after archive
 #### Scenario: A tab separated file
 
 - **WHEN** the user picks `sales.tsv` and presses "Upload"
-- **THEN** the call is `POST /api/v1/sources/csv?key=sales&name=sales` with `content-type: text/csv` and `x-paneloom-filename: sales.tsv`, and the hint under the zone reads "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."
+- **THEN** the call is `POST /api/v1/sources/csv?name=Sales` with `content-type: text/csv` and `x-paneloom-filename: sales.tsv`, and the hint under the zone reads "Comma, semicolon or tab separated. Up to 50 MB, 1,000,000 rows and 200 columns."
 
 #### Scenario: A name from a file name
 
@@ -358,7 +358,7 @@ A source card SHALL have a secondary `s` (28 px) button with the `plus` icon lab
 
 ### Requirement: The Connect dialog offers a database type
 
-The Connect dialog (`role="dialog"`, built from the `Dialog` of the design system and the form components) SHALL offer the type of the database as its first control, a `SegmentedControl` named "Database type" with the options "PostgreSQL" and "MySQL or MariaDB", the first selected. The dialog's title SHALL follow the choice ("Connect PostgreSQL", "Connect MySQL or MariaDB") and the choice SHALL change nothing that the person has typed. With "MySQL or MariaDB" the dialog SHALL have the same fields and buttons as with PostgreSQL (Name with the key hint, Host and Port, Database, User, Password, the collapsed "Advanced" section with SSL mode, CA certificate and Currency, "Test connection", "Cancel", "Connect"), except: the Port field holds `3306` instead of `5432` (as long as the person has not typed a port; a typed port is kept when the type changes); there is no Schema field, and the Database field's hint reads "The database Paneloom reads. Its tables are the data source."; the SSL mode, the CA certificate, the reasons and their sentences, the Notice of a test and the focus rules are the same component with the same text. The request SHALL carry `type: "mysql"` and the fields, with no `schema` key. The dialog SHALL never show the server's text, the host or the URL, and the password field SHALL be cleared after a failed submit.
+The Connect dialog (`role="dialog"`, built from the `Dialog` of the design system and the form components) SHALL offer the type of the database as its first control, a `SegmentedControl` with the visible label "Type" (its accessible name, so it starts with its visible text) and the options "PostgreSQL" and "MySQL or MariaDB", the first selected. The dialog's title SHALL follow the choice ("Connect PostgreSQL", "Connect MySQL or MariaDB") and the choice SHALL change nothing that the person has typed. With "MySQL or MariaDB" the dialog SHALL have the same fields and buttons as with PostgreSQL (Name with the key hint, Host and Port, Database, User, Password, the collapsed "Advanced" section with SSL mode, CA certificate and Currency, "Test connection", "Cancel", "Connect"), except: the Port field holds `3306` instead of `5432` (as long as the person has not typed a port; a typed port is kept when the type changes); there is no Schema field, and the Database field's hint reads "The database Paneloom reads. Its tables are the data source."; the SSL mode, the CA certificate, the reasons and their sentences, the Notice of a test and the focus rules are the same component with the same text. The request SHALL carry `type: "mysql"` and the fields, with no `schema` key. The dialog SHALL never show the server's text, the host or the URL, and the password field SHALL be cleared after a failed submit.
 
 This requirement builds on the Connect dialog that is merged (`connect-postgres`, 2 of 2). If the designer decides on a second button instead of a control, the same content and requests SHALL hold under the title the button opens.
 
@@ -409,13 +409,13 @@ This requirement builds on the Connect dialog that is merged (`connect-postgres`
 
 ### Requirement: The sources list names the type
 
-A row of the sources list SHALL show a badge with "PostgreSQL", "MySQL" or "MariaDB" (the flavor for a `mysql` source), "CSV" for a CSV source. The first-run text SHALL read "No data source yet. Connect a database or upload a CSV file to start." and the page action "Connect database" (it opens the dialog above). A warning of the source (`role_can_create`) SHALL read "This role can create tables in <database>. Use a role that can only read." for a MySQL source, as for PostgreSQL with its schema name.
+The engine of a source SHALL be named in the first meta line of its row, not by a badge: "PostgreSQL", "MySQL" or "MariaDB" (the flavor for a `mysql` source) or "CSV", then the other segments of that line (for a CSV its rows and columns, then the currency when one is set; for a database the currency when one is set), joined by " · ". The row SHALL have no engine badge. The first-run page of "The empty Sources page" is not changed by this requirement: it shows two actions, "Connect database" and "Upload CSV file" for an admin, and "No sources yet" with the line "Ask an admin to connect a database or upload a CSV file." and no button for a person who is not an admin. A warning of the source (`role_can_create`) SHALL read "This role can create tables in <database>. Use a role that can only read." for a MySQL source, as for PostgreSQL with its schema name.
 
 #### Scenario: The list
 
 - **GIVEN** `GET /api/v1/sources` answers a PostgreSQL source, a MySQL source with `flavor` `mysql`, a MySQL source with `flavor` `mariadb` and a CSV source
 - **WHEN** `#/sources` is opened
-- **THEN** the badges read "PostgreSQL", "MySQL", "MariaDB" and "CSV"
+- **THEN** the first meta lines start with "PostgreSQL", "MySQL", "MariaDB" and "CSV", and no row has a badge
 
 #### Scenario: A warning
 
@@ -426,8 +426,8 @@ A row of the sources list SHALL show a badge with "PostgreSQL", "MySQL" or "Mari
 #### Scenario: First run
 
 - **GIVEN** `GET /api/v1/sources` answers `{ "sources": [] }`
-- **WHEN** `#/sources` is opened
-- **THEN** the first-run text and the actions "Connect database" and "Upload CSV" are shown (an admin) and the first sentence names no database product
+- **WHEN** `#/sources` is opened by an admin, and by an editor
+- **THEN** the admin sees "Connect database" and "Upload CSV file" side by side (and no "Add source" in the header), and the editor sees "No sources yet" and no button
 
 ### Requirement: The list says when the cost guard is not available for a source
 
