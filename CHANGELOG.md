@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Version history list (`version-history-list`, #519)
+
+- **Added:** `Dialog` type `list` (480 px, `role="dialog"`, no footer, focus on Close, Escape and the scrim close it, `DialogBody` at most 372 px high) and `VersionRow` / `VersionGroup` (a row 44 px high with the text, the meta and a fixed 84 px area holding "Current", "Restore" or nothing); stories for both in the light and the dark theme.
+
 ### Dashboard card tilt (`dashboard-card-tilt`)
 
 - **Changed:** the thumbnail of a `DashboardCard` leans toward a mouse pointer by up to 7 degrees and grows 2 %, with a 1.5 px metallic rim that follows the pointer; the text under it stays still and the 2 px lift is gone. No tilt or rim on touch, a pen, keyboard focus or with reduced motion. Based on the Designer's prototype (commit `02ab371`).

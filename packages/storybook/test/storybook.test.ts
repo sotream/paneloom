@@ -102,6 +102,7 @@ const SHOWN_IN: Record<string, string> = {
   WebhookRow: "AlertRow",
   JobTable: "AlertRow",
   DialogBody: "Dialog",
+  VersionGroup: "VersionRow",
 };
 
 describe("stories", () => {
