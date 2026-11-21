@@ -4,6 +4,12 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Chat send button (`chat-send-disabled`)
+
+- **Changed:** the send button of the message box is drawn like a primary `Button` (`surface-inverse` fill, `icon-inverse` arrow, `surface-inverse-hover` on hover). While the message is empty or only whitespace, or a turn is running, it is `surface-inverse-disabled` with a `text-muted` arrow and `cursor: not-allowed`, with no hover, press or icon gesture.
+- **Changed:** the disabled send button has `aria-disabled="true"` instead of `disabled`, so it stays focusable and its tooltip is read by keyboard. Its tooltip is the reason, never "Send": "Type a request" (empty, wins when both hold) or "Waiting for the answer" (busy). A click or Enter sends nothing. The text stays editable while busy.
+- **Tests:** the reasons, the click and Enter, the focus ring, and the absence of gestures on an `aria-disabled` control are checked in the design system's tests; the story "Chat / MessageBox send button" shows the enabled, hover, focus-visible and disabled states.
+
 ### Narrow top bar with the count (`nav-count-badge-narrow`)
 
 - **Changed:** from 640 to 719 px the New dashboard button is the `plus` icon alone, named "New dashboard" (`aria-label` and a Tooltip); from 720 px it has its text. The 640 px breakpoint is unchanged, so the bar with the Alerts count ("99+") no longer makes the page scroll sideways at 640 px.
