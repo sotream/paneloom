@@ -54,7 +54,7 @@ TBD - created by archiving change add-app-backend. Update Purpose after archive.
 
 ### Requirement: Upload a CSV
 
-`POST /api/v1/sources/csv?name=<name>&key=<key>` (`key` optional, see "The key of a source is derived from its name") with `Content-Type: text/csv` (a charset parameter is allowed) and the file as the raw body SHALL load the file into the sandbox database through `loadCsv` of `@paneloom/data` (default limits, a new dataset id derived from a random value, `grantTo` the user name of `SANDBOX_READER_URL`), register a `csv` source (with the `key` that was sent, or the one derived from the name), and answer `201` with the source view including `dataset`. The optional header `x-paneloom-filename` is passed as the file name. Failure answers: `503` `csv_disabled` when the sandbox variables are not set; `415` `unsupported_media_type` for another content type; `400` `invalid_request` for a missing `name`, or an invalid `name` or `key` (same rules as above); `409` `source_key_taken` (only for a `key` that was sent); `413` `payload_too_large` above the byte limit (the body SHALL NOT be buffered beyond the limit); `422` `csv_invalid` when `loadCsv` rejects the file (the message carries the `DataError` code, for example `csv_too_many_rows`, never file content); and if registering fails after loading, the dataset SHALL be dropped. The `422` body SHALL also carry `reason`, the `DataError` code as a string (for example `csv_malformed`), and, when the error has one, `row`, the 1-based record number of `details.row` (the header being 1); it SHALL carry no other part of the file. `reason` and `row` are additive: the status, `error` and `message` are unchanged. The reader role of the sandbox SHALL be the connection used for queries on the source. A csv source SHALL never receive a writable connection.
+`POST /api/v1/sources/csv?name=<name>&key=<key>` (`key` optional, see "The key of a source is derived from its name") with `Content-Type: text/csv` or `text/tab-separated-values` (a charset parameter is allowed) and the file as the raw body SHALL load the file into the sandbox database through `loadCsv` of `@paneloom/data` (default limits, a new dataset id derived from a random value, `grantTo` the user name of `SANDBOX_READER_URL`), register a `csv` source (with the `key` that was sent, or the one derived from the name), and answer `201` with the source view including `dataset`. The optional header `x-paneloom-filename` is passed as the file name. Failure answers: `503` `csv_disabled` when the sandbox variables are not set; `415` `unsupported_media_type` for another content type (neither the content type nor the file name is checked beyond that: the delimiter, a comma, semicolon, tab or pipe, is detected from the file by the loader); `400` `invalid_request` for a missing `name`, or an invalid `name` or `key` (same rules as above); `409` `source_key_taken` (only for a `key` that was sent); `413` `payload_too_large` above the byte limit (the body SHALL NOT be buffered beyond the limit); `422` `csv_invalid` when `loadCsv` rejects the file (the message carries the `DataError` code, for example `csv_too_many_rows`, never file content); and if registering fails after loading, the dataset SHALL be dropped. The `422` body SHALL also carry `reason`, the `DataError` code as a string (for example `csv_malformed`), and, when the error has one, `row`, the 1-based record number of `details.row` (the header being 1); it SHALL carry no other part of the file. `reason` and `row` are additive: the status, `error` and `message` are unchanged. The reader role of the sandbox SHALL be the connection used for queries on the source. A csv source SHALL never receive a writable connection.
 
 #### Scenario: Upload
 
@@ -67,6 +67,12 @@ TBD - created by archiving change add-app-backend. Update Purpose after archive.
 - **GIVEN** the sandbox configured and the body of the first scenario
 - **WHEN** `POST /api/v1/sources/csv?name=Shop%20orders` is sent, and then sent again
 - **THEN** both are `201`, the first source has `key` `"shop_orders"` and the second `"shop_orders_2"`
+
+#### Scenario: Tab separated
+
+- **GIVEN** the sandbox configured and the body `id\tname\n1\ta\n2\tb\n`
+- **WHEN** `POST /api/v1/sources/csv?name=Tsv` is sent with `Content-Type: text/tab-separated-values` and `x-paneloom-filename: data.tsv`, and again with `Content-Type: text/csv` and the same body
+- **THEN** both answers are `201` with `dataset.columns` `id` and `name` and `dataset.rowCount` `2`
 
 #### Scenario: Disabled
 
@@ -605,6 +611,7 @@ The URL of the URL form of `POST /api/v1/sources` SHALL be refused with `400` `i
 
 - **WHEN** `postgres://u:pw@db.example.com:5433/x?sslmode=verify-full&application_name=a` is registered against a server that accepts it
 - **THEN** the status is `201`
+
 ### Requirement: The schema route does not return relations
 
 `GET /api/v1/sources/:id/schema` (a viewer may call it) SHALL introspect without `relations: true` and SHALL return exactly the keys it returned before this change; the answer SHALL NOT contain `relations`, a constraint name, a key column, or an index fact, for any role and any query parameter. The relation graph SHALL NOT be returned by any other route; it is used inside the service by the validator, the compiler and the prompt builder only.
@@ -796,3 +803,13 @@ This requirement extends "Settings". `GET /api/v1/settings` and the answer of `P
 - **GIVEN** `name` is in `redactColumns`
 - **WHEN** a viewer reads the schema of a source with `leads.name`
 - **THEN** `leads.name` is not shown as a plain column, as before
+
+### Requirement: A source lists how many dashboards use it
+
+Every source of `GET /api/v1/sources` SHALL carry `dashboardCount`, an integer: the number of dashboards whose `source_id` is the source's, `0` for none. It SHALL be computed for the whole list by one `GROUP BY source_id` query (not one query per source) and SHALL NOT be limited by the page size of `GET /api/v1/dashboards`. Every dashboard is visible to every actor, so the count has no per-actor filter. `GET /api/v1/sources/{id}` and the other answers that return a source SHALL NOT carry it.
+
+#### Scenario: More than 200 dashboards
+
+- **GIVEN** a source with 201 dashboards and another with none
+- **WHEN** `GET /api/v1/sources` is called
+- **THEN** the first has `dashboardCount: 201` and the second `dashboardCount: 0`
