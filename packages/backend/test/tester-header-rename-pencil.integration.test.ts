@@ -8,7 +8,7 @@ import { createFixtures, json, SRC_URL, startService, TOKEN, type Service } from
  * Black-box browser tests of the change header-rename-pencil (task group 3.1), written by the tester from its specs only
  * (app-navigation "Dashboard page header" and "The dashboard card's menu", built on new-dashboard-draft). The real backend
  * serves the built app. The role is faked through GET /api/v1/session; a view-only level is faked by adding level: "view"
- * to the dashboard view (GET /api/v1/dashboards/:id) and to the list rows. Selectors: pencil = button "Rename dashboard";
+ * as access.level to the dashboard view (GET /api/v1/dashboards/:id) and as level to the list rows. Selectors: pencil = button "Rename dashboard";
  * field = textbox "Dashboard title" (a draft's field is found by its placeholder); title = heading level 1; card = button
  * "Actions for <title>" and the link <title>. Skipped without a build of the app or a browser.
  */
@@ -96,7 +96,12 @@ async function open(hash: string, opts: { role?: string; level?: string; width?:
         const body = await res.json();
         if (Array.isArray(body.dashboards))
           body.dashboards = body.dashboards.map((d: Any) => ({ ...d, level: opts.level }));
-        else body.level = opts.level;
+        else
+          body.access = {
+            ...body.access,
+            mode: body.access?.mode ?? "restricted",
+            level: opts.level,
+          };
         await route.fulfill({ response: res, json: body });
       },
     );
