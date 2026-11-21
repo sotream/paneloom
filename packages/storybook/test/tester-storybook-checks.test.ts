@@ -78,7 +78,7 @@ async function tokens(p: Page, wanted: { color?: string[]; len?: string[]; ms?: 
 }
 const toMs = (s: string) => (s.endsWith("ms") ? parseFloat(s) : parseFloat(s) * 1000);
 const T = {
-  color: ["color-surface-sunken", "color-surface-default", "color-text-default", "color-text-muted", "color-text-subtle", "data-series-1", "data-series-context"],
+  color: ["color-surface-sunken", "color-surface-default", "color-text-default", "color-text-muted", "color-text-subtle", "data-series-1", "data-series-other"],
   len: ["radius-control", "layout-row-unit", "layout-gutter"],
   ms: ["motion-duration-hover", "motion-duration-fast", "motion-duration-base"],
   ease: ["motion-ease-standard", "motion-ease-enter", "motion-ease-exit"],
@@ -457,6 +457,32 @@ describe.skipIf(!built)("Storybook checks", () => {
       await p.screenshot({ path: join(SHOTS, `other-hover-${theme}.png`), clip: { x: Math.max(0, box.x - 24), y: Math.max(0, box.y - 28), width: box.width + 48, height: box.height + 56 } });
       writeFileSync(join(SHOTS, `other-hover-${theme}.json`), JSON.stringify(nums, null, 2));
       console.log(`8.1 ${theme}: Other bar ${nums.fillCss} vs hover ${nums.hoverCss} = ${nums.vsHover.toFixed(2)}:1, vs normal ${nums.normalCss} = ${nums.vsNormal.toFixed(2)}:1`);
+      await close(p);
+    });
+  // ---- series-other: the Other bar token, opaque, 3:1 to the row background at rest and on hover
+  const OTHER_RGB: Record<Theme, string> = { light: "rgb(132, 129, 122)", dark: "rgb(118, 116, 112)" };
+  for (const theme of THEMES)
+    it(`series-other: the Other bar is data-series-other (${OTHER_RGB[theme]}), at least 3:1 to the row background at rest and on hover (${theme})`, async () => {
+      const p = await open("barchart--folded", theme);
+      const t = await tokens(p, { color: ["data-series-other", "color-surface-default", "color-surface-sunken"] });
+      expect(t["data-series-other"]).toBe(OTHER_RGB[theme]);
+      const row = p.locator("li[data-kind='other']").first();
+      const read = () => row.evaluate((li) => {
+        const lum = ([r, g, b]: number[]) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(b!); };
+        const rgb = (css: string) => (css.match(/[\d.]+/g) ?? []).map(Number);
+        const bar = getComputedStyle(li.querySelector("[class*='__bar']") as HTMLElement).backgroundColor;
+        return { bar, lum: lum(rgb(bar)), barRgb: rgb(bar) };
+      });
+      const ratio = (a: string, b: string) => { const lum = ([r, g, bl]: number[]) => { const f = (v: number) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r!) + 0.7152 * f(g!) + 0.0722 * f(bl!); }; const rgb = (c: string) => (c.match(/[\d.]+/g) ?? []).map(Number); const [x, y] = [lum(rgb(a)), lum(rgb(b))]; return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+      const rest = await read();
+      expect(rest.bar, "bar at rest").toBe(t["data-series-other"]);
+      expect(ratio(rest.bar, t["color-surface-default"]!), "vs surface-default at rest").toBeGreaterThanOrEqual(3);
+      await row.hover();
+      await p.waitForTimeout(500);
+      const hover = await read();
+      expect(await row.evaluate((li) => getComputedStyle(li).backgroundColor)).toBe(t["color-surface-sunken"]);
+      expect(hover.bar, "bar on hover").toBe(t["data-series-other"]);
+      expect(ratio(hover.bar, t["color-surface-sunken"]!), "vs surface-sunken on hover").toBeGreaterThanOrEqual(3);
       await close(p);
     });
 });
