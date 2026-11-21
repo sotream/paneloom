@@ -13,7 +13,7 @@ Every route under `/api/v1` SHALL require the minimum role in this table, enforc
 | --- | --- |
 | `GET /session`, `GET /sources`, `GET /sources/{id}`, `GET /sources/{id}/schema`, `GET /settings`, `GET /dashboards`, `GET /dashboards/{id}`, `GET /dashboards/{id}/versions`, `GET /dashboards/{id}/versions/{version}`, `POST /dashboards/{id}/widgets/{widgetId}/run` | `viewer` |
 | `POST /dashboards`, `PUT /dashboards/{id}`, `DELETE /dashboards/{id}`, `POST /dashboards/{id}/revert`, `POST /dashboards/{id}/widgets/{widgetId}/edit`, `POST /generate` | `editor` |
-| `POST /sources`, `POST /sources/test`, `POST /sources/csv`, `DELETE /sources/{id}`, `PUT /settings`, `GET /runs`, `GET/POST/DELETE /tokens` | `admin` |
+| `POST /sources`, `POST /sources/csv`, `PUT /sources/{id}/csv`, `POST /sources/{id}/csv/preview`, `DELETE /sources/{id}`, `PUT /settings`, `GET /runs`, `GET/POST/DELETE /tokens` | `admin` |
 
 A test SHALL enumerate every registered route and fail if one is missing from the table, so a new route cannot ship unguarded. `token` mode (the static token is `admin`) SHALL behave exactly as before. A `403` SHALL happen before the body is read, so a `viewer` posting an invalid body to `POST /generate` gets `403`, not `400`.
 
@@ -24,8 +24,13 @@ A test SHALL enumerate every registered route and fail if one is missing from th
 
 #### Scenario: Editor cannot connect
 
-- **WHEN** an `editor` calls `POST /sources`, `POST /sources/test` and `DELETE /sources/{id}`
-- **THEN** all three are `403`; the same `editor` can generate and delete a dashboard
+- **WHEN** an `editor` calls `POST /sources` and `DELETE /sources/{id}`
+- **THEN** both are `403`; the same `editor` can generate and delete a dashboard
+
+#### Scenario: Editor cannot replace a file
+
+- **WHEN** an `editor` calls `PUT /sources/{id}/csv` and `POST /sources/{id}/csv/preview` with a CSV body
+- **THEN** both are `403`, before the body is read, and nothing is loaded
 
 #### Scenario: Table is complete
 
