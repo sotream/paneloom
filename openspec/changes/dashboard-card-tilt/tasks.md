@@ -5,6 +5,7 @@
 - [ ] 1.3 `cards.css`: `SourceCard` takes `border-strong` and `shadow-popover` on hover and `focus-ring-canvas` on keyboard focus, with no transform; one shared rule or one comment for the hover language of both cards
 - [ ] 1.4 `app-shell.css`: `.pl-card-grid--dashboards` with `space-7` between columns and `space-8` between rows; the Sources grid is unchanged
 - [ ] 1.5 Stories: `DashboardCard` hover with the tilt and the rim (forced states), `SourceCard` hover and focus, in both themes; the accessibility check passes
+- [ ] 1.6 `cards.css` and `DashboardCard.tsx` (`TILT_MAX`): the literals with no token (7° maximum, 800 px perspective, 2 % growth, 1.5 px rim, gradient stops and mix percentages) become named custom properties, each written once with a comment that no token carries it, like the 1200 px and 320 px; no export tokens, no Figma tokens
 
 ## 2. Frontend
 
@@ -13,7 +14,7 @@
 
 ## 3. Tests and docs
 
-- [ ] 3.1 Tests: the `cards.css` rules of "One hover language for cards" and "Dashboard card tilt" (including no `translateY(-2px)`), the tilt values from a mouse pointer and none from touch or pen, the `SourceCard` hover with no transform, the grid gaps and the page margins (design-system `shell-components`, `helpers.ts` fixture with `space-8`; frontend `dashboards`, `page-transition`, `review-css`)
+- [ ] 3.1 Tests: the `cards.css` rules of "One hover language for cards" and "Dashboard card tilt" (including no `translateY(-2px)`), the tilt values from a mouse pointer and none from touch or pen, the `SourceCard` hover with no transform, the literals written once as named properties with the comment, the grid gaps and the page margins (design-system `shell-components`, `helpers.ts` fixture with `space-8`; frontend `dashboards`, `page-transition`, `review-css`)
 - [ ] 3.2 Browser checks (with `A11Y_BROWSER`): at 1440 px Dashboards has three columns with 32 px and 48 px gaps and 48 px at its sides, Sources has 24 px gaps and 48 px at its sides; at 639 px `space-4` at the sides; the tilt reaches 7° at a corner and none under reduced motion
 - [ ] 3.3 `docs/design-system.md` (`DashboardCard`, `SourceCard` rows), `docs/ui.md` (Dashboards and Sources pages), `CHANGELOG.md`
 - [ ] 3.4 `pnpm check`
