@@ -22,7 +22,11 @@ export function NavItem({ selected = false, indicator = false, count = 0, countL
   const counted = count > 0;
   return (
     <a {...rest} className={["pl-nav-item", "pl-t-body-strong", className].filter(Boolean).join(" ")} aria-current={selected ? "page" : undefined}>
-      <span data-need={counted ? countLabel : undefined}>{children}</span>
+      {/* label and count words in one span (one flex item), so Chrome sets no space between them; the badge after it is aria-hidden */}
+      <span>
+        {children}
+        {counted && countLabel !== undefined && <span className="pl-nav-item__need">{`, ${countLabel}`}</span>}
+      </span>
       {counted && <CountBadge count={count} className="pl-nav-item__count" />}
       {indicator && selected && <span className="pl-nav-item__line" aria-hidden="true" />}
     </a>

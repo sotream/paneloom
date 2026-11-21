@@ -34,11 +34,9 @@ describe("CountBadge (nav-count-badge)", () => {
 
 describe("NavItem count and Tabs count (nav-count-badge)", () => {
   it("NavItem with count 3 names the link 'Alerts, 3 need attention' and draws the badge", () => {
-    // the count's words are generated content in the real browser (app-nav.css reads data-need); jsdom has no pseudo-elements
-    const { container } = render(<NavItem href="#/alerts" count={3} countLabel="3 need attention">Alerts</NavItem>);
-    expect(container.querySelector("[data-need]")?.getAttribute("data-need")).toBe("3 need attention");
-    expect(container.querySelector(".pl-count-badge")?.textContent).toBe("3");
-    expect(container.querySelector(".pl-count-badge")?.getAttribute("aria-hidden")).toBe("true");
+    render(<NavItem href="#/alerts" count={3} countLabel="3 need attention">Alerts</NavItem>);
+    const link = screen.getByRole("link", { name: "Alerts, 3 need attention" });
+    expect(link.querySelector(".pl-count-badge")?.textContent).toBe("3");
   });
 
   it("NavItem without a count keeps the markup and the name of the label alone", () => {

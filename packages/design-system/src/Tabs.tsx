@@ -40,9 +40,11 @@ export function Tabs({ label, items, value: chosen, onChange, children }: TabsPr
             className="pl-tabs__tab pl-t-control"
             onClick={() => onChange(t.id)}
           >
-            {t.label}
+            <span>
+              {t.label}
+              {(t.count ?? 0) > 0 && t.countLabel !== undefined && <span className="pl-tabs__need">{`, ${t.countLabel}`}</span>}
+            </span>
             {(t.count ?? 0) > 0 && <CountBadge count={t.count ?? 0} className="pl-tabs__count" />}
-            {(t.count ?? 0) > 0 && t.countLabel !== undefined && <span className="pl-sr">{`, ${t.countLabel}`}</span>}
           </button>
         ))}
       </div>

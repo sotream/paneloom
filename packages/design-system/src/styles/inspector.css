@@ -32,3 +32,4 @@
 .pl-copy { display: inline-flex; align-items: center; gap: var(--space-2); }
 .pl-copy__status { color: var(--color-text-muted); }
 /* The close button sits at the top edge: its tooltip opens below it, not above, so it stays on screen. */
+.pl-tabs__need { font-size: 0; }
