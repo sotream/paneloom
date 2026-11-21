@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Focus ring in scroll containers (#542)
+
+- **Fixed:** the focus ring of a full-width field in the inspector's Alerts tab (Name, Value, condition, Check every) is no longer clipped at the sides; `.pl-tabs__panel` has a 4 px inline inset, given back by a negative margin so the content width does not change.
+
 ### Other bar token (`series-other`)
 
 - **Changed:** the Other bar of `BarChart` uses the new opaque data token `series-other` (light `#84817A`, dark `#767470`, at least 3:1 on `surface-default` and `surface-sunken`) instead of `series-context`, at rest and on hover. `series-context` is unchanged.

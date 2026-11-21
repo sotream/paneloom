@@ -70,6 +70,13 @@ describe("Tabs row and indicator (tabs-row-indicator)", () => {
     expect(group![2]).not.toMatch(/transform|width|height|padding|left|right|top|bottom|clip-path/);
   });
 
+  it("insets the panel 4 px on each side so a full-width field's focus ring is not clipped, and the negative margin keeps the content width", () => {
+    const panel = rule(".pl-tabs__panel");
+    expect(panel).toContain("padding-inline: 4px");
+    expect(panel).toContain("margin-inline: -4px");
+    expect(panel).toContain("overflow: auto");
+  });
+
   it("has no literal colour and no opacity in the block", () => {
     expect(block).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/);
     expect(block).not.toMatch(/\bopacity\s*:/);
