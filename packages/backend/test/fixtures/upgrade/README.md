@@ -65,6 +65,10 @@ The source URL in the dump points at a throwaway database that no longer exists.
 
 `store-0017-v2.sql` is the store written by the code before migration `0018` (`people.role`, the role of a person at the last sign-in): migrations up to `0017_resource_access`, the same rows as `0016-v2`, dashboards at version 2. It was made from the code of commit `ffe236cdc12927bb3532ded2467f7684ed89acf0` (migration `0017` unchanged): restoring `store-0016-v2.sql` into a throwaway PostgreSQL 18.6 database, applying `0017_resource_access.sql` in one transaction and recording it in `schema_migrations` with the file's SHA-256, the checksum `migrate` writes, then dumping it with the same `pg_dump` options and clean-up (the psql-only `\restrict` lines and `SET transaction_timeout` removed; no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0017.integration.test.ts`.
 
+## Generation `0018-v2`
+
+`store-0018-v2.sql` is the store written by the code before migration `0019` (`dashboard_versions.restored_from` and `restored_from_at`): migrations up to `0018_people_role`, the same rows as `0017-v2`, dashboards at version 2. It was made from the code of commit `6cf8bf95` (migration `0018` unchanged): restoring `store-0017-v2.sql` into a throwaway PostgreSQL 18.6 database, applying `0018_people_role.sql` in one transaction and recording it in `schema_migrations` with the file's SHA-256, the checksum `migrate` writes, then dumping it with the same `pg_dump` options and clean-up (the psql-only `\restrict` lines and `SET transaction_timeout` removed; no row was written through the API). Test values only. It is restored by `packages/backend/test/upgrade-0018.integration.test.ts`.
+
 ## Make it again
 
 ```sh
