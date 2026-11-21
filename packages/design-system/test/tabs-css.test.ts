@@ -39,13 +39,36 @@ describe("Tabs row and indicator (tabs-row-indicator)", () => {
     expect(tab).not.toMatch(/border-bottom\s*:/);
   });
 
-  it("draws the selected indicator as a 2 px accent-fill ::after over the full width", () => {
-    const after = rule(".pl-tabs__tab::after");
-    expect(after).toContain("height: 2px");
-    expect(after).toContain("left: 0");
-    expect(after).toContain("right: 0");
-    expect(after).toContain("bottom: -1px");
-    expect(rule('.pl-tabs__tab[aria-selected="true"]::after')).toContain("var(--color-accent-fill)");
+  it("draws one 2 px accent-fill indicator on the row's line, bottom edge on the line's bottom edge; no ::after per tab", () => {
+    const bar = rule(".pl-tabs__indicator");
+    expect(bar).toContain("height: 2px");
+    expect(bar).toContain("bottom: -1px");
+    expect(bar).toContain("background-color: var(--color-accent-fill)");
+    expect(css).not.toContain("::after");
+  });
+
+  it("moves the indicator with transform and width over motion-duration-base and motion-ease-standard, only while it moves (a selection change)", () => {
+    const slide = motion.match(/([^{}]*\.pl-tabs__indicator\[data-moving="true"\][^{}]*)\{([^{}]*)\}/);
+    expect(slide).not.toBeNull();
+    expect(slide![2]).toContain("transform var(--motion-duration-base) var(--motion-ease-standard)");
+    expect(slide![2]).toContain("width var(--motion-duration-base) var(--motion-ease-standard)");
+    // at rest the indicator has no transition, so a resize, a font or a count applies at once
+    const rest = [...motion.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => /\.pl-tabs__indicator/.test(m[1]!) && !/data-moving="true"/.test(m[1]!));
+    expect(rest.filter((m) => /transition/.test(m[2]!))).toHaveLength(0);
+    expect(rule(".pl-tabs__indicator")).not.toMatch(/transition/);
+  });
+
+  it("under reduced motion the moving indicator does not slide: background-color over motion-duration-fast only, no literal colour or opacity", () => {
+    const reduced = motion.slice(motion.indexOf("@media (prefers-reduced-motion: reduce)"));
+    const moving = reduced.match(/\.pl-tabs__indicator\[data-moving="true"\]\s*\{([^{}]*)\}/);
+    expect(moving).not.toBeNull();
+    expect(moving![1]).toContain("background-color var(--motion-duration-fast)");
+    expect(moving![1]).not.toMatch(/transform|width/);
+    expect(moving![1]).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(|\bopacity\s*:/);
+  });
+
+  it("keeps the z-index of the indicator above the focused tab (1), so a hovered selected tab keeps it", () => {
+    expect(rule(".pl-tabs__indicator")).toMatch(/z-index:\s*2\b/);
   });
 
   it("uses text-muted for the label and text-default when selected or hovered; hover fills surface-sunken", () => {
@@ -62,12 +85,6 @@ describe("Tabs row and indicator (tabs-row-indicator)", () => {
     expect(focus).toContain("border-radius: var(--radius-control)");
     expect(focus).toContain("box-shadow: var(--pl-ring)");
     expect(focus).toContain("z-index: 1");
-  });
-
-  it("puts the ::after in the fast transition group, which moves nothing", () => {
-    const group = motion.match(/([^{}]*\.pl-tabs__tab::after[^{}]*)\{([^{}]*)\}/);
-    expect(group).not.toBeNull();
-    expect(group![2]).not.toMatch(/transform|width|height|padding|left|right|top|bottom|clip-path/);
   });
 
   it("insets the panel 4 px on each side so a full-width field's focus ring is not clipped, and the negative margin keeps the content width", () => {
