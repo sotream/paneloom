@@ -486,3 +486,60 @@ describe.skipIf(!built)("Storybook checks", () => {
       await close(p);
     });
 });
+
+/*
+ * chat-send-disabled: computed styles of the MessageBox send button (chat-panel "Message box"). The story is found in
+ * index.json by title /chat/ and "send" in title or name; one story holds all states (enabled, hover, focus-visible,
+ * disabled), so enabled/disabled buttons are picked by aria-disabled; the button is `.pl-msgbox__send`.
+ */
+describe.skipIf(!built)("chat-send-disabled: send button styles", () => {
+  const idOf = (re: RegExp) => {
+    const entries = Object.values(JSON.parse(readFileSync(join(root, "index.json"), "utf8")).entries) as { id: string; title: string; name: string; type: string }[];
+    const e = entries.find((x) => x.type === "story" && /chat/i.test(x.title) && /send/i.test(x.title + " " + x.name));
+    expect(e, `a Chat send button story (${re})`).toBeTruthy();
+    return e!.id;
+  };
+  const sendOf = (p: Page, which: "enabled" | "disabled") => p.locator(which === "enabled" ? ".pl-msgbox__send:not([aria-disabled='true'])" : ".pl-msgbox__send[aria-disabled='true']").first();
+  const css = (l: ReturnType<typeof sendOf>) => l.evaluate((e) => { const c = getComputedStyle(e); return { bg: c.backgroundColor, color: c.color, cursor: c.cursor, outlineStyle: c.outlineStyle, outlineWidth: c.outlineWidth, boxShadow: c.boxShadow, transform: c.transform }; });
+  const NAMES = ["color-surface-inverse", "color-surface-inverse-hover", "color-surface-inverse-disabled", "color-icon-inverse", "color-text-muted"];
+  for (const theme of THEMES) {
+    it(`enabled: fill surface-inverse, arrow icon-inverse; hover surface-inverse-hover (${theme})`, async () => {
+      const p = await open(idOf(/enabled|default/i), theme);
+      const t = await tokens(p, { color: NAMES });
+      const b = sendOf(p, "enabled");
+      const rest = await css(b);
+      expect(rest.bg).toBe(t["color-surface-inverse"]);
+      expect(rest.color).toBe(t["color-icon-inverse"]);
+      await b.hover();
+      await p.waitForTimeout(400);
+      expect((await css(b)).bg).toBe(t["color-surface-inverse-hover"]);
+      await close(p);
+    });
+    it(`disabled: fill surface-inverse-disabled, arrow text-muted, not-allowed, no change on hover or press, focus ring visible (${theme})`, async () => {
+      const p = await open(idOf(/disabled/i), theme);
+      const t = await tokens(p, { color: NAMES });
+      const b = sendOf(p, "disabled");
+      const rest = await css(b);
+      expect(rest.bg).toBe(t["color-surface-inverse-disabled"]);
+      expect(rest.color).toBe(t["color-text-muted"]);
+      expect(rest.cursor).toBe("not-allowed");
+      await b.hover();
+      await p.waitForTimeout(400);
+      expect((await css(b)).bg, "hover").toBe(rest.bg);
+      await p.mouse.down();
+      await p.waitForTimeout(300);
+      const pressed = await css(b);
+      expect(pressed.bg, "pressed").toBe(rest.bg);
+      expect(pressed.transform, "no press scale").toBe(rest.transform);
+      await p.mouse.up();
+      await p.mouse.move(0, 0);
+      await b.focus();
+      await p.keyboard.press("Shift+Tab");
+      await p.keyboard.press("Tab");
+      expect(await b.evaluate((e) => e === document.activeElement), "focused by keyboard").toBe(true);
+      const f = await css(b);
+      expect(f.outlineStyle !== "none" && parseFloat(f.outlineWidth) > 0 || f.boxShadow !== "none", `focus ring ${JSON.stringify(f)}`).toBe(true);
+      await close(p);
+    });
+  }
+});
