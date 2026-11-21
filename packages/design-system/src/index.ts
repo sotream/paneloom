@@ -55,7 +55,7 @@ export { PageHeader, type PageHeaderProps } from "./PageHeader.js";
 export { EmptyState, type EmptyStateProps } from "./EmptyState.js";
 export { DashboardCard, dashboardMeta, type DashboardCardProps } from "./DashboardCard.js";
 export { SourceCard, SOURCE_TYPES, sourceTypeLabel, type SourceCardProps, type SourceTypeEntry } from "./SourceCard.js";
-export { ChatPanel, ChatLog, ChatMessage, ChatSteps, ChatSummary, ChatOptions, ScopeChip, MessageBox, MAX_LINES, type ChatPanelProps, type ChatStep, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
+export { ChatPanel, ChatLog, ChatMessage, ChatSteps, ChatSummary, ChatOptions, ScopeChip, MessageBox, sendDisabledReason, MAX_LINES, type ChatPanelProps, type ChatStep, type ChatChangeRow, type MessageBoxProps } from "./Chat.js";
 export { JobState, JOB_STATE_WORDS, type JobStateKind, type JobStateProps } from "./JobState.js";
 export { AlertBell, type AlertBellProps } from "./AlertBell.js";
 export { Disclosure, type DisclosureProps } from "./Disclosure.js";

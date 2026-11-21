@@ -143,6 +143,16 @@ export function ScopeChip({ title, onClear }: { title: string; onClear(): void }
 const LINE_PX = 20;
 export const MAX_LINES = 8;
 
+/**
+ * Why the send button cannot send now, as the tooltip's text, or `undefined` when it can. One place for every reason: an empty message wins over a running turn,
+ * and a further reason (no source chosen) is one more line here.
+ */
+export function sendDisabledReason({ empty, busy }: { empty: boolean; busy?: boolean }): string | undefined {
+  if (empty) return "Type a request";
+  if (busy) return "Waiting for the answer";
+  return undefined;
+}
+
 export type MessageBoxProps = {
   value: string;
   onChange(value: string): void;
@@ -151,7 +161,7 @@ export type MessageBoxProps = {
   /** The accessible name of the box. */
   label: string;
   placeholder?: string;
-  /** A turn is running: the arrow is off, the text stays editable. */
+  /** A turn is running: the arrow is off (`aria-disabled`, tooltip "Waiting for the answer"), the text stays editable. */
   busy?: boolean;
   /** The first line under the field: "Source: <name>" (the name in `text-muted`). Not given while a source select is above the field. */
   source?: string;
@@ -167,6 +177,7 @@ export function MessageBox({ value, onChange, onSend, label, placeholder, busy, 
   const own = useRef<HTMLTextAreaElement>(null);
   const ref = textareaRef ?? own;
   const empty = value.trim() === "";
+  const reason = sendDisabledReason({ empty, busy });
   // grow with the text up to MAX_LINES; the box is its own scroll beyond that
   useLayoutEffect(() => {
     const el = ref.current;
@@ -178,7 +189,7 @@ export function MessageBox({ value, onChange, onSend, label, placeholder, busy, 
     // Enter sends; Shift+Enter is a new line; Enter that confirms an IME composition is neither
     if (e.key !== "Enter" || e.shiftKey || e.nativeEvent.isComposing) return;
     e.preventDefault();
-    if (!empty && !busy) onSend();
+    if (!reason) onSend();
   };
   return (
     <div className="pl-msgbox">
@@ -195,7 +206,7 @@ export function MessageBox({ value, onChange, onSend, label, placeholder, busy, 
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={keyDown}
         />
-        <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" disabled={empty || busy} onClick={onSend} />
+        <IconButton className="pl-msgbox__send" icon={<ArrowUpIcon />} aria-label="Send" aria-disabled={reason ? true : undefined} tooltip={reason} onClick={() => { if (!reason) onSend(); }} />
       </div>
       {(source || caption) && (
         <div className="pl-msgbox__lines pl-t-label">

@@ -64,6 +64,13 @@
 /* the two lines under the box, 8 apart: the source (its name in text-muted) and the note */
 .pl-msgbox__lines { display: flex; flex-direction: column; gap: var(--space-2); color: var(--color-text-subtle); }
 .pl-msgbox__lines p { margin: 0; }
+/* The send button: filled like a primary Button while it can send; `aria-disabled` (not `disabled`, so it stays focusable and its tooltip can be read) when it cannot.
+   Disabled has the colours of .pl-button--primary:disabled, a not-allowed cursor, no hover change, no press scale (controls.css and the gesture rules skip aria-disabled).
+   The selectors are as specific as the IconButton's own hover and focus rules in controls.css, so the order of the files does not matter. */
+.pl-icon-button.pl-msgbox__send { background: var(--color-surface-inverse); color: var(--color-icon-inverse); }
+.pl-icon-button.pl-msgbox__send:hover:not([aria-disabled="true"]), .pl-icon-button.pl-msgbox__send:focus-visible:not([aria-disabled="true"]) { background: var(--color-surface-inverse); color: var(--color-icon-inverse); }
+.pl-icon-button.pl-msgbox__send:hover:not([aria-disabled="true"]) { background: var(--color-surface-inverse-hover); }
+.pl-icon-button.pl-msgbox__send[aria-disabled="true"], .pl-icon-button.pl-msgbox__send[aria-disabled="true"]:hover, .pl-icon-button.pl-msgbox__send[aria-disabled="true"]:focus-visible { background: var(--color-surface-inverse-disabled); color: var(--color-text-muted); cursor: not-allowed; }
 .pl-msgbox__source-name { color: var(--color-text-muted); }
 
 @media (prefers-reduced-motion: reduce) {

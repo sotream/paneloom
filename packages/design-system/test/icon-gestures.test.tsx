@@ -21,6 +21,12 @@ describe("icon gestures, second set", () => {
     expect(stilled).toEqual(played);
   });
 
+  it("no gesture plays on a disabled or aria-disabled control (the message box's send button is aria-disabled)", () => {
+    const hover = css.split("\n").filter((l) => l.includes(":is(:hover, :focus-visible)") && l.includes("animation:"));
+    expect(hover.length).toBeGreaterThan(0);
+    for (const l of hover) expect(l).toContain(':not(:disabled, [aria-disabled="true"])');
+  });
+
   it("the icons carry their gesture class", () => {
     const { container } = render(<>{[<BellIcon key="1" />, <BellRingIcon key="2" />, <PinIcon key="3" />, <UndoIcon key="4" />, <PlusIcon key="5" />, <SendIcon key="6" />, <PanelCloseIcon key="7" />]}</>);
     const classes = [...container.querySelectorAll("svg")].map((s) => s.getAttribute("class"));
