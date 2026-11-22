@@ -11,7 +11,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests",
     "test:integration": "node scripts/run-integration.mjs",
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "gen:seeds": "node scripts/gen-seeds.mjs"
   },
   "dependencies": {
     "@paneloom/catalog": "workspace:*",
