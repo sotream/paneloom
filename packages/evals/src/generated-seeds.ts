@@ -140,6 +140,14 @@ function model(name: GeneratedSeedName) {
     table("purchase_order_lines", "id:i! purchase_order_id:i line_no:i item_code:t quantity:i unit_price:n line_total:n", {
       fk: { purchase_order_id: "purchase_orders" }, n: 100, fill: () => { const q = int(1, 40); const p = money(2, 300); return { purchase_order_id: int(1, 40), line_no: int(1, 5), item_code: `ITM-${pad3(int(1, 60))}`, quantity: q, unit_price: p, line_total: Math.round(q * p * 100) / 100 }; },
     });
+    // one truth for spend: an order's total is the sum of its lines (the draw above is kept, so the other seed data does not move)
+    {
+      const po = tables.find((t) => t.name === "purchase_orders")!, pol = tables.find((t) => t.name === "purchase_order_lines")!;
+      pol.rows.slice(0, po.rows.length).forEach((r, i) => (r[col(pol, "purchase_order_id")] = i + 1)); // every order has at least one line
+      const sums = new Map<number, number>();
+      for (const r of pol.rows) sums.set(r[col(pol, "purchase_order_id")] as number, (sums.get(r[col(pol, "purchase_order_id")] as number) ?? 0) + (r[col(pol, "line_total")] as number));
+      for (const r of po.rows) r[col(po, "total_amount")] = Math.round((sums.get(r[col(po, "id")] as number) ?? 0) * 100) / 100;
+    }
     table("warehouses", "id:i! name:t city:t country:t capacity_units:i", { n: 6, fill: (i) => ({ name: `Warehouse ${i}`, city: ["Hamburg", "Gdansk", "Valencia", "Milan", "Porto", "Lyon"][i - 1]!, country: pick(countries), capacity_units: int(1000, 9000) }) });
     table("stock_levels", "id:i! warehouse_id:i item_code:t quantity_on_hand:i reorder_level:i", {
       fk: { warehouse_id: "warehouses" }, n: 40, fill: () => ({ warehouse_id: int(1, 6), item_code: `ITM-${pad3(int(1, 60))}`, quantity_on_hand: int(1, 900), reorder_level: int(5, 100) }),

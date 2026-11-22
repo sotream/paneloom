@@ -47,6 +47,18 @@ describe("the medium and heavy tiers, offline", () => {
   });
 });
 
+describe("offlineOnly", () => {
+  it("is skipped, not failed, with a provider that is not scripted, and listed in the report", async () => {
+    const cases = evalCases.filter((c) => c.dataset === "erp" || c.dataset === "enterprise");
+    const live = (c: (typeof cases)[number]) => ({ ...scriptedProviderForCase(c), id: "live" });
+    const r = await runEvals({ cases, provider: live });
+    expect(r.skipped).toEqual(["erp-fallback-filter", "ent-fallback-timeout"]);
+    expect(r.cases.map((c) => c.id)).not.toContain("erp-fallback-filter");
+    expect(r.summary.total).toBe(11);
+    expect(evalCases.filter((c) => c.offlineOnly).map((c) => c.id).sort()).toEqual(["ent-fallback-timeout", "erp-fallback-filter"]);
+  });
+});
+
 describe("--dataset", () => {
   it("is repeatable and combines with --case", async () => {
     const run = async (...args: string[]) => {

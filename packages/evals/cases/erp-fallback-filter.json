@@ -4,6 +4,7 @@
   "category": "comparison",
   "title": "Fallback: the selection answer names no table of the schema, the filter finds work_orders",
   "prompt": "Open work orders by priority.",
+  "offlineOnly": true,
   "checks": [
     {
       "type": "status",

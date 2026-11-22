@@ -84,25 +84,34 @@ This requirement extends "Cases" and "Scripted answers". The cases SHALL grow by
 | Id | Kind | Prompt (idea) | Must use, and the key checks |
 | --- | --- | --- | --- |
 | `erp-open-work-orders` | deep table | how many work orders are open | `work_orders` with a filter on its status; `selection_includes` `work_orders`; `result_scalar` |
-| `erp-spend-by-supplier-country` | join | purchase spend by supplier country | base `purchase_order_lines`, joins `purchase_orders` and `suppliers`; `result_values` |
+| `erp-spend-by-supplier-country` | join | purchase spend by supplier country | either base `purchase_order_lines` with joins `purchase_orders` and `suppliers`, or base `purchase_orders` with join `suppliers` (`any_of`; in the seed an order's `total_amount` is the sum of its lines' `line_total`, so both give the same numbers); `result_values` |
 | `erp-stock-by-warehouse` | join, two deep tables | stock on hand by warehouse city | base `stock_levels`, join `warehouses`; `result_values` |
 | `erp-chat-add-work-orders` | chat | on a dashboard with one widget on `ar_invoices`: "add open work orders per week" | `chat_outcome` `changes`, `widgets_added` 1, the `ar_invoices` widget unchanged; `selection_includes` `ar_invoices` and `work_orders` |
 | `erp-unanswerable-satisfaction` | unanswerable | employee satisfaction scores per team | `status_in` `clarification` or `failed` |
-| `erp-fallback-filter` | fallback | open work orders by priority | the selection answer is `{"tables":["no_such_table"]}`; `selection_via` `filter`; `selection_includes` `work_orders`; uses `work_orders` |
+| `erp-fallback-filter` | fallback | open work orders by priority | `offlineOnly`; the selection answer is `{"tables":["no_such_table"]}`; `selection_via` `filter`; `selection_includes` `work_orders`; uses `work_orders` |
 | `ent-web-orders-per-month` | deep table, distractors | web shop orders per month | `web_orders` and no other `*orders*` table; `result_values` |
 | `ent-shipments-by-carrier` | join | shipments by carrier | base `wh_shipments`, join `wh_carriers`; `result_values` |
-| `ent-overtime-by-department` | wide column | average overtime hours by department | `hr_employee_snapshot`, `overtime_hours` with `avg`, grouped by `department`; `result_values` |
+| `ent-overtime-by-department` | wide column | average overtime hours by department | `overtime_hours` with `avg`, grouped by `department`, from `hr_employee_snapshot` or from the view `rpt_employee_overtime` over it (`any_of` for `uses_table`, `uses_column` and `selection_includes`; both give the same numbers, and a model prefers the view); `result_values` |
 | `ent-chat-add-tickets-by-priority` | chat | on a dashboard on `crm_accounts`: "add support tickets by priority" | `chat_outcome` `changes`; `added_groups_by` `priority`; `selection_includes` `crm_accounts` and `sup_tickets` |
 | `ent-view-account-revenue` | the view is the answer | revenue by account segment | `uses_table` `rpt_account_revenue` (the view), no join; `selection_includes` `rpt_account_revenue`; `result_values` |
 | `ent-unanswerable-carbon` | unanswerable | carbon footprint per flight | `status_in` `clarification` or `failed` |
-| `ent-fallback-timeout` | fallback | shipments by carrier | the selection entry is `{"selectionTimeout": true}`; `selection_via` `filter`; same checks as `ent-shipments-by-carrier` |
+| `ent-fallback-timeout` | fallback | shipments by carrier | `offlineOnly`; the selection entry is `{"selectionTimeout": true}`; `selection_via` `filter`; same checks as `ent-shipments-by-carrier`, and `selection_includes` `wh_shipments` and `wh_carriers` |
 
 The scripted provider of a case SHALL be able to express a selection timeout. An entry `{"selectionTimeout": true}` in `responses` SHALL make the call wait until it is aborted, so that the selection call's own time limit fires. The offline run SHALL use a lowered selection time limit for that case, so it does not wait 30 seconds.
+
+A case MAY have `"offlineOnly": true`: it tests a failure that only the scripted provider can make (an invalid selection answer, a timeout), which a real model does not produce. The runner SHALL skip such a case, without failing it, when the provider of the run is not `scripted`; it SHALL not count it in `cases` or `summary`, SHALL list its id in `report.skipped` (absent when none) and `toMarkdown` SHALL list it under "Skipped (offline only)". The two fallback cases are `offlineOnly`.
+
+The `erp` generator SHALL make every `purchase_orders.total_amount` equal to the sum of the `line_total` of the order's lines, and every order SHALL have at least one line, so that spend has one truth.
 
 #### Scenario: Offline run
 
 - **WHEN** `paneloom-eval run` runs with the scripted provider
 - **THEN** all 102 cases pass, every new case's trace starts with `select@1`, and the two fallback cases have `selection.via` `"filter"`
+
+#### Scenario: Offline-only cases with a real provider
+
+- **WHEN** the cases run with a provider whose id is not `scripted`
+- **THEN** `erp-fallback-filter` and `ent-fallback-timeout` are not run, `report.skipped` is `["erp-fallback-filter", "ent-fallback-timeout"]`, and `summary.total` does not count them
 
 #### Scenario: Execute-mode truth
 
