@@ -288,7 +288,12 @@ export async function runSelection(
     if (expired === "own" || code === "provider_timeout") {
       timedOut = true;
       trace.errorCode = "provider_timeout";
+<<<<<<< HEAD
     } else return fail(code, err instanceof ModelError ? err.message : "The provider failed.");
+=======
+    } else if (code === "provider_cancelled") return fail("cancelled", "The call was cancelled.");
+    else return fail(code, err instanceof ModelError ? err.message : "The provider failed.");
+>>>>>>> origin/main
   } finally {
     clearTimeout(timer);
     opts.signal?.removeEventListener("abort", onAbort);

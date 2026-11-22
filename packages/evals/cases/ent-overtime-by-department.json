@@ -1,0 +1,76 @@
+{
+  "id": "ent-overtime-by-department",
+  "dataset": "enterprise",
+  "category": "comparison",
+  "title": "Wide column: overtime_hours is column 110 of a 150-column table",
+  "prompt": "Average overtime hours by department.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "uses_table",
+      "table": "hr_employee_snapshot"
+    },
+    {
+      "type": "uses_column",
+      "table": "hr_employee_snapshot",
+      "column": "overtime_hours"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "avg"
+    },
+    {
+      "type": "uses_column",
+      "column": "department"
+    },
+    {
+      "type": "selection_includes",
+      "tables": [
+        "hr_employee_snapshot"
+      ]
+    },
+    {
+      "type": "result_values",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "tolerance": 0.0001,
+      "values": [
+        [
+          "engineering",
+          13.730769
+        ],
+        [
+          "finance",
+          10.3
+        ],
+        [
+          "operations",
+          14.791667
+        ],
+        [
+          "sales",
+          13.461538
+        ],
+        [
+          "support",
+          15.583333
+        ]
+      ]
+    }
+  ]
+}

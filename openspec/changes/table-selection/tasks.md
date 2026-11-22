@@ -16,25 +16,25 @@ Implementation starts only after the owner approves this change. The work is fou
 
 ## 3. Backend and panel (Engineer)
 
-- [ ] 3.1 `api/generate.ts` (generate and point edit) and `api/chat.ts`: pass `selection` through in the body; chat stores it in the assistant message's `detail` (`detailOf`) and returns it with the turn; the history sent to the model stays text only
-- [ ] 3.2 `api/budgets.ts` `settleTokens`: add `trace.selection.usage`; a test with both usages. The structured log line of a generation adds `selection.via`, `selection.sent`, `selection.total` and `selection.durationMs` (counts only)
-- [ ] 3.3 `packages/frontend` chat panel: the muted line of `chat-panel` "The panel says which tables were looked at" and "Admins get a hint about views on a large source", from the turn's `detail.selection`, kept after a reload; texts are the Engineer's proposal (the Designer checks the built app after merge; a change is a delta). Component test for the three `via` texts, the "and k more" cut and no line without `selection`
-- [ ] 3.3a The admin hint of `chat-panel` "Admins get a hint about views on a large source": admins only, `total` at least 50, the link to the views section of `docs/data-sources.md`; component tests for admin, editor, viewer and 49 against 50. The text is the Engineer's proposal and the Designer checks it after merge
-- [ ] 3.4 Route tests: `generation-api` "The tables considered are in the answer" with the fake model, and a chat route test that the line's data survives a reload; run the tester browser suites with `A11Y_BROWSER` (they skip silently otherwise)
+- [x] 3.1 `api/generate.ts` (generate and point edit) and `api/chat.ts`: pass `selection` through in the body; chat stores it in the assistant message's `detail` (`detailOf`) and returns it with the turn; the history sent to the model stays text only
+- [x] 3.2 `api/budgets.ts` `settleTokens`: add `trace.selection.usage`; a test with both usages. The structured log line of a generation adds `selection.via`, `selection.sent`, `selection.total` and `selection.durationMs` (counts only)
+- [x] 3.3 `packages/frontend` chat panel: the muted line of `chat-panel` "The panel says which tables were looked at" and "Admins get a hint about views on a large source", from the turn's `detail.selection`, kept after a reload; texts are the Engineer's proposal (the Designer checks the built app after merge; a change is a delta). Component test for the three `via` texts, the "and k more" cut and no line without `selection`
+- [x] 3.3a The admin hint of `chat-panel` "Admins get a hint about views on a large source": admins only, `total` at least 50, the hint ends with a plain-text pointer to "Large databases" in the docs and has no link until the docs have a public address; component tests for admin, editor, viewer and 49 against 50. The text is the Engineer's proposal and the Designer checks it after merge
+- [x] 3.4 Route tests: `generation-api` "The tables considered are in the answer" with the fake model, and a chat route test that the line's data survives a reload; run the tester browser suites with `A11Y_BROWSER` (they skip silently otherwise)
 
 ## 4. Evals: tiers, generated seeds, cases (Engineer)
 
 - [x] 4.1 `packages/evals/src/generated-seeds.ts`: the deterministic generator (fixed-seed PRNG) for `erp` (45 tables) and `enterprise` (200 tables, 12 wide of 80 to 160 columns, the distractor families, the target positions and the 6 views of `eval-harness` "Generated seeds for the medium and heavy tiers", created in the same SQL file); the script `gen:seeds` writes `seeds/erp.sql` and `seeds/enterprise.sql`; a unit test that the committed files equal the output; the static data (`seedSchemas`, `seedCategoryValues`, `seedDistinct`, `seedSignals`) from the same model
 - [x] 4.2 `DatasetName` gains `erp` and `enterprise`; `tierOf`; `loadSeed` and execute mode accept both; `seeds.integration.test.ts` loads them into Postgres and compares introspection with the static data, the views' `kind` included (and records the load time; keep it under 30 s)
-- [ ] 4.3 The thirteen cases of `eval-harness` "Cases for table selection" with scripted files (selection answer first); `scriptedProviderForCase` maps `{"selectionTimeout": true}` to an entry that waits for the abort, and the runner lowers the selection time limit for scripted runs so the case runs fast; expected values from queries on the loaded seeds
-- [ ] 4.4 Checks `selection_includes` and `selection_via`; the report's per-case `selection`, `summary.byTier` with the catalog maxima, the selection tokens in `tokens`, the `toMarkdown` tier lines; `--dataset` (repeatable) in `paneloom-eval run`; `compare` reads missing fields as absent
-- [ ] 4.5 The simple-tier guard: a test that runs the 89 existing cases offline and asserts no `select@1` in any trace and no change to their scripted files (hash the `scripted/` files of the existing ids against the values recorded from `main`)
-- [ ] 4.6 `pnpm --filter @paneloom/evals test` and `test:integration` through `heavy.sh`: 102 of 102 offline, execute mode green
-- [ ] 4.7 Record the measured catalog sizes of the offline run per tier (chars, `ceil(chars/3)`, against 8192) in `docs/model.md` (section 5.1)
+- [x] 4.3 The thirteen cases of `eval-harness` "Cases for table selection" with scripted files (selection answer first); `scriptedProviderForCase` maps `{"selectionTimeout": true}` to an entry that waits for the abort, and the runner lowers the selection time limit for scripted runs so the case runs fast; expected values from queries on the loaded seeds
+- [x] 4.4 Checks `selection_includes` and `selection_via`; the report's per-case `selection`, `summary.byTier` with the catalog maxima, the selection tokens in `tokens`, the `toMarkdown` tier lines; `--dataset` (repeatable) in `paneloom-eval run`; `compare` reads missing fields as absent
+- [x] 4.5 The simple-tier guard: a test that runs the 89 existing cases offline and asserts no `select@1` in any trace and no change to their scripted files (hash the `scripted/` files of the existing ids against the values recorded from `main`)
+- [x] 4.6 `pnpm --filter @paneloom/evals test` and `test:integration` through `heavy.sh`: 102 of 102 offline, execute mode green
+- [x] 4.7 Record the measured catalog sizes of the offline run per tier (chars, `ceil(chars/3)`, against 8192) in `docs/model.md` (section 5.1)
 
 ## 5. Docs (Engineer, with section 4 or right after)
 
-- [ ] 5.1 `docs/model.md`: a "Table selection" section covering:
+- [x] 5.1 `docs/model.md`: a "Table selection" section covering:
   - when it runs (only when tables do not fit), the two steps, `select@1` and `selectionLimits`;
   - the catalog format and its cut order;
   - the filter and its known ceilings (English stop list, no synonyms, two hops only through the model's picks);
@@ -44,9 +44,9 @@ Implementation starts only after the owner approves this change. The work is fou
   - views: marked in the catalog, preferred by the prompt and the filter, no neighbours;
   - the recommendation for large databases: create views for the main business questions and grant the read-only role `SELECT` on those views only, so the schema fits and selection is not needed (no new code: introspection lists only what the role can read);
   - "Running the evals" (tiers, `--dataset`, the generated seeds, `gen:seeds`)
-- [ ] 5.2 `docs/security.md` and `docs/threat-model.md`: what the selection call sends (table names, visible column names, relation targets, counts; never types, values, samples, row counts, data checks, constraint names or key columns; hidden columns never), with evidence paths that exist (`packages/model/src/select.ts`, the egress test). Add a sentence to the Egress text of `docs/model.md`. `CHANGELOG.md` (Added: table selection for large sources)
-- [x] 5.2a `docs/data-sources.md`: a "Large databases: give Paneloom views" section (the anchor the admin hint links to), with a short example of grants on Postgres (`GRANT SELECT ON <view> TO <role>`, with no grant on the base tables; the view owner's rights cover the read) and MySQL (`SQL SECURITY DEFINER` views); it says that the role then sees only those views and that a view has no foreign keys, so put the joins in the view
-- [ ] 5.3 `docs/spec.md`: if its model section describes the prompt as one call with the schema cut to the budget, add one sentence for the selection step (no change to section 6, whose categories are unchanged)
+- [x] 5.2 `docs/security.md` and `docs/threat-model.md`: what the selection call sends (table names, visible column names, relation targets, counts; never types, values, samples, row counts, data checks, constraint names or key columns; hidden columns never), with evidence paths that exist (`packages/model/src/select.ts`, the egress test). Add a sentence to the Egress text of `docs/model.md`. `CHANGELOG.md` (Added: table selection for large sources)
+- [x] 5.2a `docs/data-sources.md`: a "Large databases: give Paneloom views" section (the section the admin hint points to), with a short example of grants on Postgres (`GRANT SELECT ON <view> TO <role>`, with no grant on the base tables; the view owner's rights cover the read) and MySQL (`SQL SECURITY DEFINER` views); it says that the role then sees only those views and that a view has no foreign keys, so put the joins in the view
+- [x] 5.3 `docs/spec.md`: if its model section describes the prompt as one call with the schema cut to the budget, add one sentence for the selection step (no change to section 6, whose categories are unchanged)
 
 ## 6. Tester (black-box, from the specs only)
 

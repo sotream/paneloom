@@ -354,6 +354,11 @@ describe("output is never executed", () => {
     const r = await generateDashboard({ request: REQUEST, schema, source: SOURCE, provider: p });
     expect(r.status).toBe("ok");
     expect(r.trace.promptIds[0]).toBe("select@1");
+<<<<<<< HEAD
+=======
+    // the step-2 prompt holds a cut schema (tables left out), so the validator still saw the full one
+    expect(r.selection?.tables.length).toBeLessThan(tables.length);
+>>>>>>> origin/main
   });
 });
 

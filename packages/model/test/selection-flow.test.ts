@@ -240,3 +240,10 @@ describe("selection in chatTurn", () => {
     expect(blockOf(p.calls[1]!, "schema")).toBe(blockOf(p.calls[2]!, "schema"));
   });
 });
+
+describe("selection errors", () => {
+  it("a provider_cancelled during selection is cancelled", async () => {
+    const r = await generateDashboard({ request: REQUEST, schema: BIG, source: SOURCE, provider: scripted(new ModelError("provider_cancelled", "x")) });
+    expect(r.status === "failed" && r.error.code).toBe("cancelled");
+  });
+});

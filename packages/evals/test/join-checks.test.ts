@@ -110,7 +110,7 @@ describe("a check that names a table", () => {
 describe("the old cases", () => {
   it("none of the 74 cases of the older seeds names a table or a join", () => {
     const flat = (cs: { type: string; [k: string]: unknown }[]): { type: string; [k: string]: unknown }[] => cs.flatMap((k) => (k.type === "any_of" ? flat((k["of"] as (typeof cs)[]).flat()) : [k]));
-    for (const c of evalCases.filter((x) => x.dataset !== "shop"))
+    for (const c of evalCases.filter((x) => ["crm", "infra", "helpdesk"].includes(x.dataset)))
       for (const k of flat(c.checks)) {
         expect(["uses_join", "not_uses_join", "join_via"], c.id).not.toContain(k.type);
         if (k.type !== "uses_table") expect(k, c.id).not.toHaveProperty("table");

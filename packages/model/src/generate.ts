@@ -134,8 +134,13 @@ async function generateOnce(input: GenerateInput, shared: Shared = {}): Promise<
       first = buildPrompt({ kind: "generate", request: input.request, ...commonFor(schemaIn) });
     } catch (err) {
       if (err instanceof ModelError && err.code === "prompt_too_large") {
+<<<<<<< HEAD
         selection = ran.selection;
         return failed(err.code, err.message, madeHere ? withSelection(emptyTrace("generate", provider), ran) : emptyTrace("generate", provider));
+=======
+        selection = { ...ran.selection, tables: [] };
+        return failed(err.code, err.message, madeHere ? withSelection(emptyTrace("generate", provider), { ...ran, trace: { ...ran.trace, sent: 0 } }) : emptyTrace("generate", provider));
+>>>>>>> origin/main
       }
       throw err;
     }

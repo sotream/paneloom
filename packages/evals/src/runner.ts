@@ -3,7 +3,7 @@ import { chatTurn, generateDashboard, type GenerationResult, type ModelProvider,
 import { evaluateCheck, type CheckResult, type ChecksContext, type EvalOutcome } from "./checks.js";
 import { categories, checkTables, datasets, type EvalCase } from "./cases.js";
 import { EvalError } from "./errors.js";
-import { summarize, type CaseResult, type EvalReport } from "./report.js";
+import { summarize, type CaseResult, type CaseSelection, type EvalReport } from "./report.js";
 import { schemaForCase } from "./schemas.js";
 import { loadSeed } from "./seed.js";
 
@@ -55,19 +55,21 @@ type Turn = GenerationResult & { chat?: NonNullable<EvalOutcome["chat"]> };
 /** One turn of a chat case, in the shape of a generation, so that the run and its checks are the same code. */
 async function chatCase(c: EvalCase, provider: ModelProvider, schema: ReturnType<typeof schemaForCase>, generate: Record<string, unknown>, signal: AbortSignal | undefined): Promise<Turn> {
   const setup = c.chat!;
-  const { attempts: _attempts, ...options } = generate;
+  const { attempts: _attempts, ...rest } = generate;
+  const options = { ...(provider.id === "scripted" ? { callTimeoutMs: 300 } : {}), ...rest };
   void _attempts;
   const r = await chatTurn({
     message: c.prompt, history: setup.history ?? [], dashboard: setup.dashboard, ...(setup.widgetId ? { widgetId: setup.widgetId } : {}), schema, source: c.dataset, provider,
     options: { ...options, ...(c.includeSamples ? { includeSamples: true } : {}), ...(signal ? { signal } : {}) },
   });
-  if (r.status === "failed") return { status: "failed", error: r.error, trace: r.trace as Trace };
+  const selection = r.selection ? { selection: r.selection } : {};
+  if (r.status === "failed") return { status: "failed", error: r.error, trace: r.trace as Trace, ...selection };
   const before = setup.dashboard;
   const kept = (d: typeof before) => d.widgets.map((w, index) => ({ index, id: w.id, component: w.component, status: "ok" as const }));
-  if (r.outcome === "clarify") return { status: "clarification", clarification: r.clarification, trace: r.trace, chat: { outcome: "clarify", changes: [], widgetIds: [], before } };
+  if (r.outcome === "clarify") return { status: "clarification", clarification: r.clarification, trace: r.trace, chat: { outcome: "clarify", changes: [], widgetIds: [], before }, ...selection };
   const after = r.outcome === "changes" ? r.dashboard : before;
   return {
-    status: "ok", dashboard: after, widgets: kept(after), trace: r.trace,
+    status: "ok", dashboard: after, widgets: kept(after), trace: r.trace, ...selection,
     chat: { outcome: r.outcome, changes: r.outcome === "changes" ? r.changes : [], widgetIds: r.outcome === "propose_remove" ? r.widgetIds : [], before },
   };
 }
@@ -116,6 +118,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
       const runsOf: CaseResult[] = [];
       const issueCodes: Record<string, number> = {};
       const tokens: { input: number; output: number; cacheRead?: number } = { input: 0, output: 0 };
+      const selRuns: { sel: NonNullable<Trace["selection"]>; step2: number }[] = [];
       const count = (code: string) => {
         issueCodes[code] = (issueCodes[code] ?? 0) + 1;
       };
@@ -155,13 +158,15 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
               },
             }
           : provider;
+        // a scripted run lowers the call limit, so a case whose selection call never answers (`selectionTimeout`) does not wait 30 s; scripted calls are instant
+        const scriptedLimits = provider.id === "scripted" ? { callTimeoutMs: 300 } : {};
         try {
           const schema = schemaForCase(c, { ...(options.categoryValues === undefined ? {} : { categoryValues: options.categoryValues }), ...(options.qualitySignals === undefined ? {} : { qualitySignals: options.qualitySignals }) });
           const gen: Turn = c.chat
             ? await chatCase(c, runProvider, schema, options.generate ?? {}, options.signal)
             : await generateDashboard({
                 request: c.prompt, schema, source: c.dataset, provider: runProvider,
-                options: { ...(options.generate ?? {}), ...(c.includeSamples ? { includeSamples: true } : {}), ...(options.signal ? { signal: options.signal } : {}) },
+                options: { ...scriptedLimits, ...(options.generate ?? {}), ...(c.includeSamples ? { includeSamples: true } : {}), ...(options.signal ? { signal: options.signal } : {}) },
               });
           model ??= gen.trace.model;
           for (const id of gen.trace.promptIds) prompts.add(id);
@@ -170,9 +175,16 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
             tokens.output += a.usage?.outputTokens ?? 0;
             if (a.usage?.cacheReadTokens) tokens.cacheRead = (tokens.cacheRead ?? 0) + a.usage.cacheReadTokens;
           }
+          const ts = gen.trace.selection;
+          if (ts) {
+            selRuns.push({ sel: ts, step2: Math.max(0, ...gen.trace.attempts.map((a) => a.promptChars)) });
+            tokens.input += ts.usage?.inputTokens ?? 0;
+            tokens.output += ts.usage?.outputTokens ?? 0;
+            if (ts.usage?.cacheReadTokens) tokens.cacheRead = (tokens.cacheRead ?? 0) + ts.usage.cacheReadTokens;
+          }
           // a partial answer with every widget in error is a failure, whatever the generator calls it
           const status = gen.status === "partial" && gen.widgets.every((w) => w.status === "error") ? "failed" : gen.status;
-          const outcome: EvalOutcome = { status };
+          const outcome: EvalOutcome = { status, ...(gen.selection ? { selection: gen.selection } : {}) };
           if (gen.status === "ok" || gen.status === "partial") {
             outcome.dashboard = gen.dashboard;
             outcome.widgets = gen.widgets;
@@ -218,6 +230,23 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
       const worst = runsOf.find((r) => r.outcome === "error") ?? runsOf.find((r) => r.outcome === "failed") ?? (runsOf[runsOf.length - 1] as CaseResult);
       const result: CaseResult = { ...worst, runs: runsOf.length, passedRuns: runsOf.reduce((a, r) => a + r.passedRuns, 0), issueCodes, tokens };
       if (!deterministic) result.durationMs = Math.max(0, now() - started);
+      if (selRuns.length > 0) {
+        const sel: CaseSelection = {
+          runs: selRuns.length,
+          via: { model: 0, filter: 0, order: 0, clarification: 0 },
+          catalogChars: Math.max(...selRuns.map((r) => r.sel.promptChars)),
+          catalogTokensEst: Math.ceil(Math.max(...selRuns.map((r) => r.sel.promptChars)) / 3),
+          step2Chars: Math.max(...selRuns.map((r) => r.step2)),
+          selectionTokens: selRuns.reduce((a, r) => a + (r.sel.usage?.inputTokens ?? 0) + (r.sel.usage?.outputTokens ?? 0), 0),
+        };
+        for (const r of selRuns) sel.via[r.sel.outcome === "clarification" ? "clarification" : r.sel.via]++;
+        if (!deterministic) {
+          const d = selRuns.map((r) => r.sel.durationMs).sort((a, b) => a - b);
+          sel.medianSelectionMs = d[Math.floor((d.length - 1) / 2)]!;
+          sel.maxSelectionMs = d[d.length - 1]!;
+        }
+        result.selection = sel;
+      }
       cases.push(result);
     }
   } finally {

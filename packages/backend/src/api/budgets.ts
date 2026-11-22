@@ -62,6 +62,14 @@ export async function settleTokens(deps: ApiDeps, reservation: Reservation, trac
     input += a.usage?.inputTokens ?? 0;
     output += a.usage?.outputTokens ?? 0;
   }
+  const sel = trace?.selection;
+  if (sel) {
+    if (sel.usage) reported = true;
+    input += sel.usage?.inputTokens ?? 0;
+    output += sel.usage?.outputTokens ?? 0;
+    // counts only: no table name
+    deps.log.info({ selection: { via: sel.via, sent: sel.sent, total: sel.total, durationMs: sel.durationMs } }, "table selection");
+  }
   if (trace && !reported && trace.attempts.length > 0 && !warned.has(trace.model)) {
     warned.add(trace.model);
     deps.log.info({ model: trace.model }, "the model provider reports no token usage; tokens are not counted");
