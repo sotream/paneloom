@@ -1,5 +1,6 @@
 {
   "responses": [
+    "{\"tables\":[\"order_items\",\"products\",\"categories\"]}",
     "{\"version\":2,\"title\":\"Revenue by category\",\"widgets\":[{\"id\":\"revenue-by-category\",\"component\":\"BarChart\",\"props\":{\"title\":\"Revenue by product category\"},\"query\":{\"source\":\"shop\",\"table\":\"order_items\",\"joins\":[{\"table\":\"products\"},{\"table\":\"categories\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"line_total\",\"alias\":\"revenue\"}],\"dimensions\":[{\"table\":\"categories\",\"field\":\"name\",\"alias\":\"category\"}],\"filters\":[],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order lines, by the category of the product.\",\"Products with no category are in a group with no name.\"]}]}"
   ]
 }

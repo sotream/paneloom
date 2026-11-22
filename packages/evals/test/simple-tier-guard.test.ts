@@ -1,9 +1,9 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { evalCases, runEvals, scriptedProviderForCase, tierOf } from "../src/index.js";
+import { evalCases, runEvals, scriptedProviderForCase } from "../src/index.js";
 
-/** sha256 (first 16 hex digits) of the scripted files of the 89 cases of the simple tier, recorded from main before table selection. They must never change. */
+/** sha256 (first 16 hex digits) of the scripted files of the 89 cases of the simple tier, recorded from main before table selection. The crm, infra and helpdesk ones must never change; the shop ones that select keep them after their selection answer. */
 const SIMPLE_HASHES: Record<string, string> = {
   "crm-total-leads": "bed719df052fe206",
   "crm-won-amount": "966c35c7b89d008f",
@@ -96,19 +96,68 @@ const SIMPLE_HASHES: Record<string, string> = {
   "chat-join-replace-selected": "b5659f5bf05ac8a6",
 };
 
-describe("the simple tier is unchanged by table selection", () => {
-  /** Simple-tier cases added after the hashes were recorded (eval-and-parse-fixes); they are not part of the guarded 89. */
-  const ADDED_LATER = ["chat-join-add-by-market"];
-  const simple = evalCases.filter((c) => tierOf(c.dataset) === "simple" && !ADDED_LATER.includes(c.id));
-  it("the 89 existing cases keep their scripted files byte for byte", () => {
-    expect(evalCases.filter((c) => tierOf(c.dataset) === "simple").map((c) => c.id).sort()).toEqual([...Object.keys(SIMPLE_HASHES), ...ADDED_LATER].sort());
-    for (const c of simple) expect(createHash("sha256").update(readFileSync(new URL(`../scripted/${c.id}.json`, import.meta.url))).digest("hex").slice(0, 16), c.id).toBe(SIMPLE_HASHES[c.id]);
+/**
+ * prompt-rules-mixed-value-and-entities: with its rules the shop schema no longer fits the budget, so these shop cases run table selection. Each of their
+ * scripted files gained a selection answer as its first response; the rest of the file is unchanged. A change of this list is a change of the guard.
+ */
+const SHOP_SELECTS = [
+  "shop-revenue-by-region", "shop-top-customers-table", "shop-revenue-by-category", "shop-avg-customer-age-by-status", "shop-orders-by-city-ambiguous",
+  "shop-headcount-per-manager", "shop-customer-order-totals", "shop-revenue-by-card-brand", "shop-orders-per-audit-kind", "shop-eu-revenue-filter",
+  "shop-segment-category-matrix", "shop-relation-name-injection", "shop-order-count-no-join",
+];
+const SHOP_CLARIFIES: Record<string, string[]> = {
+  "shop-orders-by-city-ambiguous": ["orders", "addresses"],
+  "shop-revenue-by-card-brand": ["orders", "cards"],
+  "shop-orders-per-audit-kind": ["orders", "audit_events"],
+};
+const sha16 = (b: Buffer | string): string => createHash("sha256").update(b).digest("hex").slice(0, 16);
+const file = (id: string): Buffer => readFileSync(new URL(`../scripted/${id}.json`, import.meta.url));
+
+describe("the seeds that fit are unchanged by table selection: crm, infra and helpdesk", () => {
+  /** Cases of these seeds added after the hashes were recorded (prompt-rules-mixed-value-and-entities); they are not part of the guarded 74. */
+  const ADDED_LATER = ["chat-average-value-asks", "crm-won-amount-per-customer"];
+  const fits = (d: string) => d === "crm" || d === "infra" || d === "helpdesk";
+  const cases = evalCases.filter((c) => fits(c.dataset));
+  const older = cases.filter((c) => !ADDED_LATER.includes(c.id));
+  it("the 74 older cases keep their scripted files byte for byte", () => {
+    expect(older).toHaveLength(74);
+    expect(older.map((c) => c.id).sort()).toEqual(Object.keys(SIMPLE_HASHES).filter((id) => fits(evalCases.find((c) => c.id === id)!.dataset)).sort());
+    for (const c of older) expect(sha16(file(c.id)), c.id).toBe(SIMPLE_HASHES[c.id]);
   });
   it("the offline run passes them with no select@1 and no selection in any case", async () => {
-    const r = await runEvals({ cases: simple, provider: scriptedProviderForCase });
-    expect(r.summary).toMatchObject({ total: 89, passed: 89 });
+    const r = await runEvals({ cases, provider: scriptedProviderForCase });
+    expect(r.summary).toMatchObject({ total: 76, passed: 76 });
     expect(r.promptVersions).not.toContain("select@1");
     for (const c of r.cases) expect(c, c.id).not.toHaveProperty("selection");
-    expect(r.summary.byTier).toEqual({ simple: { total: 89, passed: 89 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
+  });
+});
+
+describe("the shop selects where its schema no longer fits", () => {
+  const shop = evalCases.filter((c) => c.dataset === "shop");
+  it("the list: the shop cases that are not chat turns; the chat turns fit the chat budget and keep their files", () => {
+    expect(shop.filter((c) => !c.chat).map((c) => c.id).sort()).toEqual([...SHOP_SELECTS].sort());
+    for (const c of shop.filter((x) => x.chat && SIMPLE_HASHES[x.id])) expect(sha16(file(c.id)), c.id).toBe(SIMPLE_HASHES[c.id]);
+  });
+  it("each file gained only a selection answer of tables, first; the rest is byte for byte the recorded file", () => {
+    for (const id of SHOP_SELECTS) {
+      const text = file(id).toString();
+      const lines = text.split("\n");
+      const selection = JSON.parse(JSON.parse(lines[2]!.trim().replace(/,$/, "")) as string) as { tables: string[] };
+      expect(Object.keys(selection), id).toEqual(["tables"]);
+      if (SHOP_CLARIFIES[id]) expect(selection.tables, id).toEqual(SHOP_CLARIFIES[id]);
+      expect(sha16([...lines.slice(0, 2), ...lines.slice(3)].join("\n")), id).toBe(SIMPLE_HASHES[id]);
+    }
+  });
+  it("the offline run passes every shop case; the list selects by the model, the others do not select", async () => {
+    const r = await runEvals({ cases: shop, provider: scriptedProviderForCase });
+    expect(r.summary).toMatchObject({ total: 16, passed: 16 });
+    expect(r.promptVersions).toContain("select@1");
+    for (const c of r.cases) {
+      if (!SHOP_SELECTS.includes(c.id)) { expect(c, c.id).not.toHaveProperty("selection"); continue; }
+      const s = (c as unknown as { selection: { runs: number; via: Record<string, number> } }).selection;
+      expect(s.via["model"], c.id).toBe(s.runs);
+    }
+    // the cases scripted as a clarification ask in step 2, with the tables of the request in its schema
+    for (const id of Object.keys(SHOP_CLARIFIES)) expect(r.cases.find((c) => c.id === id)!.result, id).toBe("clarification");
   });
 });

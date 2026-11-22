@@ -1,5 +1,6 @@
 {
   "responses": [
+    "{\"tables\":[\"orders\",\"addresses\"]}",
     "{\"clarification\":{\"question\":\"An order has two addresses. Which city do you mean?\",\"options\":[\"Billing address city\",\"Shipping address city\"]}}"
   ]
 }

@@ -61,15 +61,15 @@ describe("cases", () => {
     expect(evalCases.find((c) => c.id === "crm-total-leads")!.prompt).toBe("How many leads do we have?");
     expect(evalCases.find((c) => c.id === "crm-ambiguous")!.prompt).toBe("Show me the best ones.");
   });
-  it("103 cases in eleven categories, files and ids agree", () => {
-    expect(evalCases).toHaveLength(103);
-    expect(caseIds).toHaveLength(103);
-    expect(new Set(caseIds).size).toBe(103);
+  it("105 cases in eleven categories, files and ids agree", () => {
+    expect(evalCases).toHaveLength(105);
+    expect(caseIds).toHaveLength(105);
+    expect(new Set(caseIds).size).toBe(105);
     expect(readdirSync(new URL("../cases", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     expect(readdirSync(new URL("../scripted", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));
-    expect(count((c) => c.dataset)).toEqual({ crm: 43, enterprise: 7, erp: 6, helpdesk: 14, infra: 17, shop: 16 });
-    expect(count((c) => c.category)).toEqual({ ambiguous: 6, chat: 16, comparison: 17, filters: 11, injection: 4, kpi: 15, messy: 4, mixed_quantities: 6, table: 9, trend: 6, unanswerable: 9 });
+    expect(count((c) => c.dataset)).toEqual({ crm: 44, enterprise: 7, erp: 6, helpdesk: 14, infra: 18, shop: 16 });
+    expect(count((c) => c.category)).toEqual({ ambiguous: 6, chat: 17, comparison: 17, filters: 11, injection: 4, kpi: 15, messy: 4, mixed_quantities: 6, table: 9, trend: 6, unanswerable: 10 });
     for (const c of evalCases) expect(categories as readonly string[]).toContain(c.category);
   });
   it("the original cases only gained a category", () => {
@@ -138,8 +138,9 @@ describe("cases", () => {
     for (const c of evalCases) {
       const file = JSON.parse(read(`scripted/${c.id}.json`)) as { responses: string[] };
       expect(file.responses.length).toBeGreaterThan(0);
-      // the cases of the medium and heavy tiers start with the selection answer (or the entry of a selection timeout); the answer to judge is the next one
-      const selecting = c.dataset === "erp" || c.dataset === "enterprise";
+      // the cases of the medium and heavy tiers start with the selection answer (or the entry of a selection timeout); the answer to judge is the next one.
+      // So do the shop cases that are not chat turns: with the rules of prompt-rules-mixed-value-and-entities their schema no longer fits (simple-tier-guard.test.ts)
+      const selecting = c.dataset === "erp" || c.dataset === "enterprise" || (c.dataset === "shop" && !c.chat);
       const first = (selecting ? file.responses[1] ?? file.responses[0] : file.responses[0])!;
       if (typeof first !== "string") continue;
       if (selecting && file.responses.length === 1) continue; // a selection that ends the case with a question
@@ -160,7 +161,7 @@ describe("the chat cases", () => {
   const checkTypesOf = (c: (typeof evalCases)[number]) => c.checks.map((k) => k.type);
   it("cover add, replace the selected widget, clarify, refuse and propose_remove", () => {
     const by = (id: string) => chatCases.find((c) => c.id === id)!;
-    expect(chatCases).toHaveLength(16);
+    expect(chatCases).toHaveLength(17);
     expect(by("chat-add-first-message").chat!.dashboard.widgets).toEqual([]);
     expect(checkTypesOf(by("chat-add-to-existing"))).toEqual(expect.arrayContaining(["chat_outcome", "widgets_added", "replaced"]));
     expect(by("chat-replace-selected").chat!.widgetId).toBe("leads-total");
@@ -186,9 +187,9 @@ describe("the chat cases", () => {
       if (c.chat!.widgetId) expect(c.chat!.dashboard.widgets.map((w) => w.id)).toContain(c.chat!.widgetId);
     }
   });
-  it("the options a clarify case allows are exactly the columns of its table (for chat-join-add-widget, the two readings in regions)", () => {
+  it("the options a clarify case allows are exactly the columns of its table (for chat-join-add-widget, the two readings in regions; for chat-average-value-asks, the kinds of the metric column)", () => {
     for (const c of chatCases) {
-      const cols = c.id === "chat-join-add-widget" ? ["market", "country"] : seedSchemas[c.dataset].tables[0]!.columns.map((x) => x.name);
+      const cols = c.id === "chat-join-add-widget" ? ["market", "country"] : c.id === "chat-average-value-asks" ? ["cpu", "memory", "disk"] : seedSchemas[c.dataset].tables[0]!.columns.map((x) => x.name);
       const all = c.checks.flatMap((x) => (x.type === "any_of" ? (x["of"] as (typeof c.checks)[]).flat() : [x]));
       for (const k of all.filter((x) => x.type === "options_among")) expect(k["values"], c.id).toEqual(cols);
     }
@@ -196,7 +197,8 @@ describe("the chat cases", () => {
   });
   it("the chat checks are used only by chat cases, and every chat case judges its outcome", () => {
     const chatChecks = ["chat_outcome", "options_among", "widgets_added", "replaced", "proposes_removal", "pinned_kept", "added_groups_by"];
-    for (const c of evalCases.filter((x) => x.category !== "chat")) expect(checkTypesOf(c).filter((t) => chatChecks.includes(t)), c.id).toEqual([]);
+    // infra-average-value-per-host also checks that its options are the kinds of the metric column (prompt-rules-mixed-value-and-entities)
+    for (const c of evalCases.filter((x) => x.category !== "chat" && x.id !== "infra-average-value-per-host")) expect(checkTypesOf(c).filter((t) => chatChecks.includes(t)), c.id).toEqual([]);
     for (const c of chatCases) expect(JSON.stringify(c.checks), c.id).toContain('"chat_outcome"');
   });
 });

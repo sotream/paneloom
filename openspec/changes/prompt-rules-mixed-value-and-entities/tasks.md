@@ -25,15 +25,15 @@ Implementation starts only after the owner approves this change. The work is thr
 
 ## 2. Evals: cases and scripted answers (Engineer)
 
-- [ ] 2.1 `cases/infra-average-value-per-host.json`: add `options_among` `["cpu", "memory", "disk"]` after the existing checks; its scripted answer already passes
-- [ ] 2.2 New `cases/chat-average-value-asks.json` and `cases/crm-won-amount-per-customer.json` with the checks of `eval-harness` "Cases for mixed quantities and things the schema does not record", and their `scripted/<id>.json`
+- [x] 2.1 `cases/infra-average-value-per-host.json`: add `options_among` `["cpu", "memory", "disk"]` after the existing checks; its scripted answer already passes
+- [x] 2.2 New `cases/chat-average-value-asks.json` and `cases/crm-won-amount-per-customer.json` with the checks of `eval-harness` "Cases for mixed quantities and things the schema does not record", and their `scripted/<id>.json`
 - [ ] 2.3 `test/cases.test.ts`: two cases more than `main` (105 with `eval-and-parse-fixes`, 92 in the simple tier; categories unchanged). Any evals test that pins a prompt id or the case count gets the new value. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass all cases
-- [ ] 2.4 The shop selects (`table-selection` task 10.1; `eval-harness` "Three schema tiers"):
+- [x] 2.4 The shop selects (`table-selection` task 10.1; `eval-harness` "Three schema tiers"):
   - run the `shop` cases offline and list those whose prompt no longer fits (`stats.tablesOmitted > 0`);
   - each of their scripted files gains, as its first response, the selection answer of a good model, always `{"tables": [...]}` (`via` `"model"`): the base table and the joined tables of its scripted answer, or, for the three cases scripted as a clarification, the tables of `eval-harness` "Three schema tiers" (`orders` with `addresses`, `cards` or `audit_events`);
   - the rest of each file is unchanged;
   - record the list on the pull request and in the guard test
-- [ ] 2.5 The simple-tier guard of `table-selection` 4.5 moves to `crm`, `infra` and `helpdesk`: no `select@1` in their traces, and their 74 older scripted files byte for byte unchanged (`tester-main-hashes.json` keeps their hashes). If a case of those seeds stops fitting, stop and ask the lead; do not move the guard further
+- [x] 2.5 The simple-tier guard of `table-selection` 4.5 moves to `crm`, `infra` and `helpdesk`: no `select@1` in their traces, and their 74 older scripted files byte for byte unchanged (`tester-main-hashes.json` keeps their hashes). If a case of those seeds stops fitting, stop and ask the lead; do not move the guard further
 
 ## 3. Tester (black-box, from the specs only)
 

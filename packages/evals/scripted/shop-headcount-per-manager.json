@@ -1,5 +1,6 @@
 {
   "responses": [
+    "{\"tables\":[\"employees\"]}",
     "{\"version\":2,\"title\":\"Headcount per manager\",\"widgets\":[{\"id\":\"headcount\",\"component\":\"BarChart\",\"props\":{\"title\":\"Headcount per manager\"},\"query\":{\"source\":\"shop\",\"table\":\"employees\",\"joins\":[{\"table\":\"employees\",\"as\":\"manager\"}],\"measures\":[{\"agg\":\"count\",\"alias\":\"headcount\"}],\"dimensions\":[{\"table\":\"manager\",\"field\":\"name\",\"alias\":\"manager\"}],\"filters\":[],\"orderBy\":[{\"by\":\"headcount\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Each employee is counted under the name of their manager.\",\"An employee with no manager is counted in a group with no name.\"]}]}"
   ]
 }
