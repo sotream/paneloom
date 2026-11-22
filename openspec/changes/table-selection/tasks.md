@@ -82,15 +82,15 @@ Implementation starts only after the owner approves this change. The work is fou
   - **simple**: the full 89 cases on `claude-haiku-5-5` (the guard; the prompt ids are unchanged, so it shows the selection did not leak in), and a 20-case guard subset (all `shop-*`, all `chat-*` except two, `crm-customer-lifetime-value`) on `claude-sonnet-5-5` and `claude-opus-5-5`;
   - **medium** and **heavy**: the 13 new cases on all three models.
 
-  Estimated at the rates of `docs/model.md` (Haiku 1 / 5 / 0.1, Sonnet 3 / 15 / 0.3, Opus 5 / 25 / 0.5 USD per million input / output / cache-read tokens; check current prices; adaptive thinking adds output), with about 11 000 input tokens per new-tier run (selection plus step 2):
+  Estimated at the lead's rates in `docs/eval-runs/schema-quality-signals/README.md`, from the Anthropic pricing reference (Haiku 5.5 0.10 / 0.50 / 0.01, Sonnet 5.5 2 / 10 / 0.10, Opus 5.5 4 / 20 / 0.20 USD per million input / output / cache-read tokens; check current prices; adaptive thinking adds output), with about 11 000 input tokens per new-tier run (selection plus step 2). Corrected by `prompt-rules-mixed-value-and-entities` on 2026-11-22: the earlier text cited `docs/model.md`, which gives no prices, and used other rates.
 
   | Run | Cost |
   | --- | --- |
-  | Haiku simple | about 1.6 USD |
-  | Haiku new tiers | about 0.7 USD |
-  | Sonnet guard and new tiers | about 5 to 7 USD |
-  | Opus guard and new tiers | about 8 to 12 USD |
-  | **Total** | **about 15 to 22 USD** |
+  | Haiku simple | about 0.25 USD |
+  | Haiku new tiers | about 0.1 USD |
+  | Sonnet guard and new tiers | about 2 to 3 USD |
+  | Opus guard and new tiers | about 4 to 6 USD |
+  | **Total** | **about 6.5 to 9.5 USD** |
 - [ ] 9.2 Acceptance, for the owner to judge:
   - simple tier: no blocking drop in `paneloom-eval compare` against the latest Haiku report, and no `select@1` in any report;
   - medium and heavy: each new case passes at least 4 of 5 on each model, the unanswerable cases do not build from a distractor, and the fallback cases are 5 of 5;
