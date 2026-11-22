@@ -1,8 +1,8 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { buildPrompt, chatTurn, createScriptedProvider, editWidget, generateDashboard, joinPromptVersions, promptLimits, type BuildPromptInput, type SchemaInput } from "../src/index.js";
-import { withoutChange } from "./change-lines.js";
 import { EXAMPLE_DASHBOARD as D, SCHEMA as CRM, clone } from "./helpers.js";
+import { CHAT_NULLS_PLAIN, JOIN_LINES } from "./prompt-lines.js";
 
 /** Every schema here has no relation the prompt may list, so the prompts must be the ones of the version before the join prompts (fk-joins, group 5). */
 const wide = (n: number): SchemaInput["tables"] =>
@@ -50,100 +50,101 @@ const hash = (b: ReturnType<typeof buildPrompt>): string =>
 const build = (schema: string, kind: string, prior: number, samples: boolean): ReturnType<typeof buildPrompt> =>
   buildPrompt({ ...KINDS[kind]!, schema: SCHEMAS[schema]!, source: "crm", priorClarifications: prior, includeSamples: samples } as BuildPromptInput);
 
-/** Recorded from `main` before the join prompts. The old ids (`generate@6`, `chat@4`) stay for a schema with no usable relation. */
+/** Recorded from the texts of prompt-diet: a schema with no usable relation gets the plain ids (`generate@31`, `chat@29`; with 2 earlier clarifications `generate@27`, `chat@25`). */
 const RECORDED: Record<string, string> = {
-  "leads/generate/prior0/samplesfalse": "ab927dc142bde3cf",
-  "leads/generate/prior0/samplestrue": "086f67dcc61db50b",
-  "leads/generate/prior2/samplesfalse": "034a186eedc56e60",
-  "leads/generate/prior2/samplestrue": "5a979d532e0c5ab2",
-  "leads/repair/prior0/samplesfalse": "c33034a53780e565",
-  "leads/repair/prior0/samplestrue": "4e6a276a7acf492b",
-  "leads/repair/prior2/samplesfalse": "86510506296e9243",
-  "leads/repair/prior2/samplestrue": "dc45590666149837",
-  "leads/edit/prior0/samplesfalse": "4ee4e7f925b72791",
-  "leads/edit/prior0/samplestrue": "9ff3bbb1238df1fc",
-  "leads/edit/prior2/samplesfalse": "b3ba4cf7b571ac80",
-  "leads/edit/prior2/samplestrue": "f809ad6e75677181",
-  "leads/edit-repair/prior0/samplesfalse": "0ae28a9534d81cfa",
-  "leads/edit-repair/prior0/samplestrue": "e893a344e73fb331",
-  "leads/edit-repair/prior2/samplesfalse": "b2f6776aaadc7da4",
-  "leads/edit-repair/prior2/samplestrue": "521e517ac77d8699",
-  "leads/chat/prior0/samplesfalse": "1edcc70f99de8046",
-  "leads/chat/prior0/samplestrue": "bc46e40af883829c",
-  "leads/chat/prior2/samplesfalse": "5104d93785114e6c",
-  "leads/chat/prior2/samplestrue": "541f9d4f9f8332e8",
-  "leads/chat-scoped/prior0/samplesfalse": "420635477c82d9b0",
-  "leads/chat-scoped/prior0/samplestrue": "71275efd0b35ec2f",
-  "leads/chat-scoped/prior2/samplesfalse": "2b9d72db46cf9b35",
-  "leads/chat-scoped/prior2/samplestrue": "babbe8a0186544f5",
-  "leads/chat-repair/prior0/samplesfalse": "8d5cd2046bcfc8c2",
-  "leads/chat-repair/prior0/samplestrue": "dcbd9a4bf8441b89",
-  "leads/chat-repair/prior2/samplesfalse": "e03d4abe1a9feb13",
-  "leads/chat-repair/prior2/samplestrue": "f264cfc588902ee1",
-  "relations-empty/generate/prior0/samplesfalse": "ab927dc142bde3cf",
-  "relations-empty/generate/prior0/samplestrue": "086f67dcc61db50b",
-  "relations-empty/generate/prior2/samplesfalse": "034a186eedc56e60",
-  "relations-empty/generate/prior2/samplestrue": "5a979d532e0c5ab2",
-  "relations-empty/repair/prior0/samplesfalse": "c33034a53780e565",
-  "relations-empty/repair/prior0/samplestrue": "4e6a276a7acf492b",
-  "relations-empty/repair/prior2/samplesfalse": "86510506296e9243",
-  "relations-empty/repair/prior2/samplestrue": "dc45590666149837",
-  "relations-empty/edit/prior0/samplesfalse": "4ee4e7f925b72791",
-  "relations-empty/edit/prior0/samplestrue": "9ff3bbb1238df1fc",
-  "relations-empty/edit/prior2/samplesfalse": "b3ba4cf7b571ac80",
-  "relations-empty/edit/prior2/samplestrue": "f809ad6e75677181",
-  "relations-empty/edit-repair/prior0/samplesfalse": "0ae28a9534d81cfa",
-  "relations-empty/edit-repair/prior0/samplestrue": "e893a344e73fb331",
-  "relations-empty/edit-repair/prior2/samplesfalse": "b2f6776aaadc7da4",
-  "relations-empty/edit-repair/prior2/samplestrue": "521e517ac77d8699",
-  "relations-empty/chat/prior0/samplesfalse": "1edcc70f99de8046",
-  "relations-empty/chat/prior0/samplestrue": "bc46e40af883829c",
-  "relations-empty/chat/prior2/samplesfalse": "5104d93785114e6c",
-  "relations-empty/chat/prior2/samplestrue": "541f9d4f9f8332e8",
-  "relations-empty/chat-scoped/prior0/samplesfalse": "420635477c82d9b0",
-  "relations-empty/chat-scoped/prior0/samplestrue": "71275efd0b35ec2f",
-  "relations-empty/chat-scoped/prior2/samplesfalse": "2b9d72db46cf9b35",
-  "relations-empty/chat-scoped/prior2/samplestrue": "babbe8a0186544f5",
-  "relations-empty/chat-repair/prior0/samplesfalse": "8d5cd2046bcfc8c2",
-  "relations-empty/chat-repair/prior0/samplestrue": "dcbd9a4bf8441b89",
-  "relations-empty/chat-repair/prior2/samplesfalse": "e03d4abe1a9feb13",
-  "relations-empty/chat-repair/prior2/samplestrue": "f264cfc588902ee1",
-  "relation-cut/generate/prior0/samplesfalse": "54c701d0bc295814",
-  "relation-cut/generate/prior0/samplestrue": "54c701d0bc295814",
-  "relation-cut/generate/prior2/samplesfalse": "8542eb8e0ff56e12",
-  "relation-cut/generate/prior2/samplestrue": "8542eb8e0ff56e12",
-  "relation-cut/repair/prior0/samplesfalse": "8c5967496a98ae69",
-  "relation-cut/repair/prior0/samplestrue": "8c5967496a98ae69",
-  "relation-cut/repair/prior2/samplesfalse": "6335f335b92f6f1c",
-  "relation-cut/repair/prior2/samplestrue": "6335f335b92f6f1c",
-  "relation-cut/edit/prior0/samplesfalse": "3ec1d9c5c2a7b32a",
-  "relation-cut/edit/prior0/samplestrue": "3ec1d9c5c2a7b32a",
-  "relation-cut/edit/prior2/samplesfalse": "e665e9731ea1ca3a",
-  "relation-cut/edit/prior2/samplestrue": "e665e9731ea1ca3a",
-  "relation-cut/edit-repair/prior0/samplesfalse": "22225a35f179ab97",
-  "relation-cut/edit-repair/prior0/samplestrue": "22225a35f179ab97",
-  "relation-cut/edit-repair/prior2/samplesfalse": "5e29ca0c6f62459f",
-  "relation-cut/edit-repair/prior2/samplestrue": "5e29ca0c6f62459f",
-  "relation-cut/chat/prior0/samplesfalse": "45f872846021a535",
-  "relation-cut/chat/prior0/samplestrue": "45f872846021a535",
-  "relation-cut/chat/prior2/samplesfalse": "b8ffd820e14adf0b",
-  "relation-cut/chat/prior2/samplestrue": "b8ffd820e14adf0b",
-  "relation-cut/chat-scoped/prior0/samplesfalse": "74269ffde73e9b6a",
-  "relation-cut/chat-scoped/prior0/samplestrue": "74269ffde73e9b6a",
-  "relation-cut/chat-scoped/prior2/samplesfalse": "b3e0a3b2287658bf",
-  "relation-cut/chat-scoped/prior2/samplestrue": "b3e0a3b2287658bf",
-  "relation-cut/chat-repair/prior0/samplesfalse": "13606d833a6f0116",
-  "relation-cut/chat-repair/prior0/samplestrue": "13606d833a6f0116",
-  "relation-cut/chat-repair/prior2/samplesfalse": "68bcec786d75cab9",
-  "relation-cut/chat-repair/prior2/samplestrue": "68bcec786d75cab9",
+  "leads/generate/prior0/samplesfalse": "fc4628d866b45c9c",
+  "leads/generate/prior0/samplestrue": "0d32648ade22d9a6",
+  "leads/generate/prior2/samplesfalse": "064e725f6733e47a",
+  "leads/generate/prior2/samplestrue": "399ab8fa73b0e9d5",
+  "leads/repair/prior0/samplesfalse": "73ce59ece46ab3f1",
+  "leads/repair/prior0/samplestrue": "71c8ead109a44015",
+  "leads/repair/prior2/samplesfalse": "ffb2787d96eb996b",
+  "leads/repair/prior2/samplestrue": "950b0f286869df3a",
+  "leads/edit/prior0/samplesfalse": "93ce30b8c8219fe9",
+  "leads/edit/prior0/samplestrue": "ae64311e65575471",
+  "leads/edit/prior2/samplesfalse": "07d87b4488083539",
+  "leads/edit/prior2/samplestrue": "e7d5d5dcffb57101",
+  "leads/edit-repair/prior0/samplesfalse": "7593f7da7f2af949",
+  "leads/edit-repair/prior0/samplestrue": "835ce0386fb84191",
+  "leads/edit-repair/prior2/samplesfalse": "ffa3d96f1af457c3",
+  "leads/edit-repair/prior2/samplestrue": "7c38349eae45cf84",
+  "leads/chat/prior0/samplesfalse": "573d56ab22184a9f",
+  "leads/chat/prior0/samplestrue": "c5d5085f0dac3cbe",
+  "leads/chat/prior2/samplesfalse": "0603d4af1dddb928",
+  "leads/chat/prior2/samplestrue": "c04da6fc10a0ee24",
+  "leads/chat-scoped/prior0/samplesfalse": "b4017bf677121c4e",
+  "leads/chat-scoped/prior0/samplestrue": "764f28f006d0145e",
+  "leads/chat-scoped/prior2/samplesfalse": "436d6aa353d068e0",
+  "leads/chat-scoped/prior2/samplestrue": "93c337350b05ec21",
+  "leads/chat-repair/prior0/samplesfalse": "53a39ff11c533a17",
+  "leads/chat-repair/prior0/samplestrue": "13eda00868741e12",
+  "leads/chat-repair/prior2/samplesfalse": "fe063aecbf9157c8",
+  "leads/chat-repair/prior2/samplestrue": "84b1e404d5c1e0bd",
+  "relations-empty/generate/prior0/samplesfalse": "fc4628d866b45c9c",
+  "relations-empty/generate/prior0/samplestrue": "0d32648ade22d9a6",
+  "relations-empty/generate/prior2/samplesfalse": "064e725f6733e47a",
+  "relations-empty/generate/prior2/samplestrue": "399ab8fa73b0e9d5",
+  "relations-empty/repair/prior0/samplesfalse": "73ce59ece46ab3f1",
+  "relations-empty/repair/prior0/samplestrue": "71c8ead109a44015",
+  "relations-empty/repair/prior2/samplesfalse": "ffb2787d96eb996b",
+  "relations-empty/repair/prior2/samplestrue": "950b0f286869df3a",
+  "relations-empty/edit/prior0/samplesfalse": "93ce30b8c8219fe9",
+  "relations-empty/edit/prior0/samplestrue": "ae64311e65575471",
+  "relations-empty/edit/prior2/samplesfalse": "07d87b4488083539",
+  "relations-empty/edit/prior2/samplestrue": "e7d5d5dcffb57101",
+  "relations-empty/edit-repair/prior0/samplesfalse": "7593f7da7f2af949",
+  "relations-empty/edit-repair/prior0/samplestrue": "835ce0386fb84191",
+  "relations-empty/edit-repair/prior2/samplesfalse": "ffa3d96f1af457c3",
+  "relations-empty/edit-repair/prior2/samplestrue": "7c38349eae45cf84",
+  "relations-empty/chat/prior0/samplesfalse": "573d56ab22184a9f",
+  "relations-empty/chat/prior0/samplestrue": "c5d5085f0dac3cbe",
+  "relations-empty/chat/prior2/samplesfalse": "0603d4af1dddb928",
+  "relations-empty/chat/prior2/samplestrue": "c04da6fc10a0ee24",
+  "relations-empty/chat-scoped/prior0/samplesfalse": "b4017bf677121c4e",
+  "relations-empty/chat-scoped/prior0/samplestrue": "764f28f006d0145e",
+  "relations-empty/chat-scoped/prior2/samplesfalse": "436d6aa353d068e0",
+  "relations-empty/chat-scoped/prior2/samplestrue": "93c337350b05ec21",
+  "relations-empty/chat-repair/prior0/samplesfalse": "53a39ff11c533a17",
+  "relations-empty/chat-repair/prior0/samplestrue": "13eda00868741e12",
+  "relations-empty/chat-repair/prior2/samplesfalse": "fe063aecbf9157c8",
+  "relations-empty/chat-repair/prior2/samplestrue": "84b1e404d5c1e0bd",
+  "relation-cut/generate/prior0/samplesfalse": "06f118673458886b",
+  "relation-cut/generate/prior0/samplestrue": "06f118673458886b",
+  "relation-cut/generate/prior2/samplesfalse": "95fdbb6f504f5380",
+  "relation-cut/generate/prior2/samplestrue": "95fdbb6f504f5380",
+  "relation-cut/repair/prior0/samplesfalse": "0d89f6aa89ba95f0",
+  "relation-cut/repair/prior0/samplestrue": "0d89f6aa89ba95f0",
+  "relation-cut/repair/prior2/samplesfalse": "0b55cb4715e70847",
+  "relation-cut/repair/prior2/samplestrue": "0b55cb4715e70847",
+  "relation-cut/edit/prior0/samplesfalse": "814e70776d84147f",
+  "relation-cut/edit/prior0/samplestrue": "814e70776d84147f",
+  "relation-cut/edit/prior2/samplesfalse": "366942556a831324",
+  "relation-cut/edit/prior2/samplestrue": "366942556a831324",
+  "relation-cut/edit-repair/prior0/samplesfalse": "d6b1f4d2a683180a",
+  "relation-cut/edit-repair/prior0/samplestrue": "d6b1f4d2a683180a",
+  "relation-cut/edit-repair/prior2/samplesfalse": "b26c6abfab99f3ae",
+  "relation-cut/edit-repair/prior2/samplestrue": "b26c6abfab99f3ae",
+  "relation-cut/chat/prior0/samplesfalse": "5814b09a246deb40",
+  "relation-cut/chat/prior0/samplestrue": "5814b09a246deb40",
+  "relation-cut/chat/prior2/samplesfalse": "c971a6722b971c65",
+  "relation-cut/chat/prior2/samplestrue": "c971a6722b971c65",
+  "relation-cut/chat-scoped/prior0/samplesfalse": "c948a491690557f1",
+  "relation-cut/chat-scoped/prior0/samplestrue": "c948a491690557f1",
+  "relation-cut/chat-scoped/prior2/samplesfalse": "83fe058703b4eaa2",
+  "relation-cut/chat-scoped/prior2/samplestrue": "83fe058703b4eaa2",
+  "relation-cut/chat-repair/prior0/samplesfalse": "e3344c5a610d409d",
+  "relation-cut/chat-repair/prior0/samplestrue": "e3344c5a610d409d",
+  "relation-cut/chat-repair/prior2/samplesfalse": "4659b425256dc8c6",
+  "relation-cut/chat-repair/prior2/samplestrue": "4659b425256dc8c6",
 };
 
-describe("the prompts of the schemas with no relation are unchanged", () => {
+describe("the prompts of the schemas with no relation", () => {
   const rows = Object.keys(SCHEMAS).flatMap((s) => Object.keys(KINDS).flatMap((k) => [0, 2].flatMap((p) => [false, true].map((x) => `${s}/${k}/prior${p}/samples${x}`))));
   it.each(rows)("%s", (row) => {
     const [s, k, p, x] = row.split("/") as [string, string, string, string];
-    // prompt-rules-mixed-value-and-entities: its lines removed and the ids mapped back
-    expect(hash(withoutChange(build(s, k, Number(p.slice(5)), x === "samplestrue")))).toBe(RECORDED[row]);
+    const h = hash(build(s, k, Number(p.slice(5)), x === "samplestrue"));
+    if (process.env["RECORD"]) console.log(`RECORD ${JSON.stringify(row)}: ${JSON.stringify(h)},`);
+    else expect(h).toBe(RECORDED[row]);
   });
   it("the table of recorded hashes is complete", () => {
     expect(Object.keys(RECORDED).sort()).toEqual([...rows].sort());
@@ -180,15 +181,15 @@ const relationsOf = (b: ReturnType<typeof buildPrompt>): unknown => (JSON.parse(
 describe("ids", () => {
   it("the six kinds on a schema with one relation", () => {
     const ids = Object.keys(KINDS).map((k) => withKind(k, ONE).id);
-    expect(ids).toEqual(["generate@24", "repair@24", "edit@24", "edit-repair@24", "chat@22", "chat@22", "chat-repair@22"]);
-    expect(joinPromptVersions).toEqual({ generate: 16, repair: 16, edit: 16, "edit-repair": 16, chat: 14, "chat-repair": 14 });
+    expect(ids).toEqual(["generate@32", "repair@32", "edit@32", "edit-repair@32", "chat@30", "chat@30", "chat-repair@30"]);
+    expect(joinPromptVersions).toEqual({ generate: 28, repair: 28, edit: 28, "edit-repair": 28, chat: 26, "chat-repair": 26 });
     expect(Object.keys(KINDS).map((k) => withKind(k, ONE).messages.map((m) => m.role).join(","))).toEqual([
       "system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user", "system,user", "system,user", "system,user,assistant,user",
     ]);
   });
   it("no relation keeps the old ids, also with relations: [] and a cut relation", () => {
     for (const s of ["leads", "relations-empty", "relation-cut"]) {
-      expect(Object.keys(KINDS).map((k) => build(s, k, 0, false).id)).toEqual(["generate@23", "repair@23", "edit@23", "edit-repair@23", "chat@21", "chat@21", "chat-repair@21"]);
+      expect(Object.keys(KINDS).map((k) => build(s, k, 0, false).id)).toEqual(["generate@31", "repair@31", "edit@31", "edit-repair@31", "chat@29", "chat@29", "chat-repair@29"]);
     }
   });
   it("a relation that the budget cuts leaves the old prompt, byte for byte", () => {
@@ -312,16 +313,15 @@ describe("the join rules", () => {
   const sys = (k: string, schema: SchemaInput = ONE): string => withKind(k, schema).messages[0]!.content;
   it("are in all six, once, with the example once", () => {
     for (const k of Object.keys(KINDS)) {
-      expect(count(sys(k), "- A query may also carry \"joins\""), k).toBe(1);
+      for (const l of JOIN_LINES) expect(count(sys(k), l), k).toBe(1);
       expect(count(sys(k), "a library, loans by member city"), k).toBe(1);
-      expect(count(sys(k), 'Leave "joins" out when there is none'), k).toBe(1);
     }
   });
   it("come after the query rule and before the assumptions rules", () => {
     for (const k of Object.keys(KINDS)) {
       const text = sys(k);
       const query = text.indexOf("- A query is {");
-      const joins = text.indexOf("- A query may also carry");
+      const joins = text.indexOf(JOIN_LINES[0]!);
       const assumptions = text.indexOf('carries "assumptions"');
       expect(query, k).toBeGreaterThan(-1);
       expect(joins, k).toBeGreaterThan(query);
@@ -331,33 +331,34 @@ describe("the join rules", () => {
   });
   it("say what the delta says, and name no database", () => {
     const text = sys("generate");
-    for (const part of ["relations", "never contains a join condition", "the \"many\" side", "many-to-many", "copied from it", "\"as\" is needed", "carries \"table\"", "A Filter has no joins", "at most 4"]) expect(text, part).toContain(part);
+    for (const part of ["relations", "never write a join condition", "the \"many\" side", "many-to-many", "copied from it", "\"as\" is needed", "carries \"table\"", "A Filter has no joins", "at most 4"]) expect(text, part).toContain(part);
     for (const db of ["postgres", "mysql", "mariadb", "sql", "sqlite", "oracle", "dialect"]) expect(text.toLowerCase(), db).not.toContain(db);
   });
   it("the chain rule and its example are in every join prompt, once, between the base rule and the via rule", () => {
     for (const k of Object.keys(KINDS)) {
       const text = sys(k);
-      for (const part of ["may reach a table through a table that is already joined (a chain)", "in any order", "still one query", "loans by book genre", '"joins": [ { "table": "copies" }, { "table": "books" } ]']) expect(count(text, part), `${k}: ${part}`).toBe(1);
+      for (const part of ["through a table already joined (a chain)", "in any order", "still one query", "loans by book genre joins copies, then books"]) expect(count(text, part), `${k}: ${part}`).toBe(1);
       expect(text.indexOf("(a chain)"), k).toBeGreaterThan(text.indexOf("the \"many\" side"));
-      expect(text.indexOf("(a chain)"), k).toBeLessThan(text.indexOf('- "via" is written only'));
+      expect(text.indexOf("(a chain)"), k).toBeLessThan(text.indexOf('- Write "via" only'));
     }
   });
-  it("the ids of the join prompts are the 24 and 22 ones with a question allowed, and the earlier join ids are gone", () => {
+  it("the ids of the join prompts are the 32 and 30 ones with a question allowed, and the earlier join ids are gone", () => {
     for (const k of Object.keys(KINDS)) {
       const b = withKind(k, ONE);
-      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@22$/ : /@24$/);
+      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@30$/ : /@32$/);
       expect(everything(b), k).not.toMatch(/(generate|repair|edit|edit-repair)@7|chat(-repair)?@5/);
     }
-    expect(Object.values(joinPromptVersions)).toEqual([16, 16, 16, 16, 14, 14]);
+    expect(Object.values(joinPromptVersions)).toEqual([28, 28, 28, 28, 26, 26]);
   });
   it("the chat prompts add the nulls line, the others do not", () => {
-    for (const k of ["chat", "chat-scoped", "chat-repair"]) expect(sys(k)).toContain('Never write "table": null or "joins": []');
+    for (const k of ["chat", "chat-scoped", "chat-repair"]) expect(sys(k)).toContain('- Never write "bucket": null, "table": null or "joins": []: leave the key out.');
     for (const k of ["generate", "repair", "edit", "edit-repair"]) expect(sys(k)).not.toContain('"joins": []:');
   });
   it("the system message is the old one with the join rules in it and nothing else changed", () => {
     for (const k of Object.keys(KINDS)) {
       const joined = sys(k).split("\n");
-      const old = sys(k, { ...ONE, relations: [] }).split("\n");
+      // chat: the nulls line of the relation families replaces the plain one
+      const old = sys(k, { ...ONE, relations: [] }).split("\n").filter((l) => l !== CHAT_NULLS_PLAIN);
       const added = joined.filter((l) => !old.includes(l));
       expect(joined.filter((l) => old.includes(l)), k).toEqual(old);
       expect(added.every((l) => /joins|"table"|"via"|"as"|Example from another domain: in a library, loans by member city/.test(l)), k).toBe(true);
@@ -379,7 +380,7 @@ describe("the repair issues of the validator", () => {
     const b = withKind("repair", SHOP, { previousOutput: JSON.stringify(w), issues: [issue] });
     expect(b.messages[3]!.content).toContain("orders_billing_fk");
     expect(b.messages[3]!.content).toContain("orders_shipping_fk");
-    expect(b.id).toBe("repair@24");
+    expect(b.id).toBe("repair@32");
   });
   it("join_fan_out names the table to start from", async () => {
     const { validateDashboard } = await import("@paneloom/catalog");

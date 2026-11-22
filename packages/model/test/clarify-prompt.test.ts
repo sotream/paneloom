@@ -4,9 +4,9 @@ import {
   buildPrompt, buildSelectionPrompt, clarifyJoinPromptVersions, clarifyPromptVersions, clarifySignalJoinPromptVersions, clarifySignalPromptVersions, describeCatalog,
   joinPromptVersions, parseModelOutput, promptVersions, signalJoinPromptVersions, signalPromptVersions, type BuildPromptInput, type SchemaInput,
 } from "../src/index.js";
-import { ASK_LINES, CHAT_FILTER_LINE, CHAT_FILTER_LINE_OLD, FILTER_LINE, FILTER_LINE_OLD, SIZE_LINE, TABLE_LINES, VIEW_LINE, withoutChange } from "./change-lines.js";
+import { ASK_LINES, CHAT_CLARIFY_LINE, CHAT_FILTER_ONLY_LINE, CHAT_FORECAST_LINE, CHAT_MISSING, CLARIFY_LINE, FILTER_LINE, FILTER_ONLY_LINE, FORECAST_LINE, SIGNAL_LINES, TABLE_LINES, VIEW_LINE } from "./prompt-lines.js";
 
-/** prompt-rules-mixed-value-and-entities: the question lines, the size line, and the view and DataTable lines, with their ids. */
+/** The question lines (with the size of a question in the clarification shape), and the view and DataTable lines, with their ids (prompt-diet texts). */
 const widget = { id: "w1", component: "BarChart", props: {}, query: { source: "s", table: "t", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10 } };
 const repair = { previousOutput: "{}", issues: [{ code: "x", path: "/", message: "m" }] };
 const KINDS: Record<string, Partial<BuildPromptInput>> = {
@@ -21,11 +21,11 @@ const T = [{ name: "t", kind: "table", columns: [{ name: "a", type: "number" as 
 const REL = [{ name: "t_u_fk", from: "t", to: "u" }];
 const SIG = [{ ...T[0]!, rows: 5 }, T[1]!];
 type Table = Record<string, number>;
-const FAMILIES: [string, SchemaInput, Table, Table, { generate: number; chat: number }][] = [
-  ["plain", { tables: T }, promptVersions, clarifyPromptVersions, { generate: 6, chat: 4 }],
-  ["relations", { tables: T, relations: REL }, joinPromptVersions, clarifyJoinPromptVersions, { generate: 8, chat: 6 }],
-  ["data checks", { tables: SIG }, signalPromptVersions, clarifySignalPromptVersions, { generate: 9, chat: 7 }],
-  ["both", { tables: SIG, relations: REL }, signalJoinPromptVersions, clarifySignalJoinPromptVersions, { generate: 10, chat: 8 }],
+const FAMILIES: [string, SchemaInput, Table, Table][] = [
+  ["plain", { tables: T }, promptVersions, clarifyPromptVersions],
+  ["relations", { tables: T, relations: REL }, joinPromptVersions, clarifyJoinPromptVersions],
+  ["data checks", { tables: SIG }, signalPromptVersions, clarifySignalPromptVersions],
+  ["both", { tables: SIG, relations: REL }, signalJoinPromptVersions, clarifySignalJoinPromptVersions],
 ];
 const build = (kind: string, schema: SchemaInput, prior: number) => buildPrompt({ ...KINDS[kind]!, schema, source: "s", priorClarifications: prior } as BuildPromptInput);
 const sys = (b: ReturnType<typeof build>): string => b.messages[0]!.content;
@@ -39,14 +39,14 @@ const hash = (v: unknown): string => createHash("sha256").update(JSON.stringify(
 
 describe("the version tables", () => {
   it("are those of prompt-builder", () => {
-    expect(promptVersions).toEqual({ generate: 15, repair: 15, edit: 15, "edit-repair": 15, chat: 13, "chat-repair": 13 });
-    expect(joinPromptVersions).toEqual({ generate: 16, repair: 16, edit: 16, "edit-repair": 16, chat: 14, "chat-repair": 14 });
-    expect(signalPromptVersions).toEqual({ generate: 17, repair: 17, edit: 17, "edit-repair": 17, chat: 15, "chat-repair": 15 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 18, repair: 18, edit: 18, "edit-repair": 18, chat: 16, "chat-repair": 16 });
-    expect(clarifyPromptVersions).toEqual({ generate: 23, repair: 23, edit: 23, "edit-repair": 23, chat: 21, "chat-repair": 21 });
-    expect(clarifyJoinPromptVersions).toEqual({ generate: 24, repair: 24, edit: 24, "edit-repair": 24, chat: 22, "chat-repair": 22 });
-    expect(clarifySignalPromptVersions).toEqual({ generate: 25, repair: 25, edit: 25, "edit-repair": 25, chat: 23, "chat-repair": 23 });
-    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 26, repair: 26, edit: 26, "edit-repair": 26, chat: 24, "chat-repair": 24 });
+    expect(promptVersions).toEqual({ generate: 27, repair: 27, edit: 27, "edit-repair": 27, chat: 25, "chat-repair": 25 });
+    expect(joinPromptVersions).toEqual({ generate: 28, repair: 28, edit: 28, "edit-repair": 28, chat: 26, "chat-repair": 26 });
+    expect(signalPromptVersions).toEqual({ generate: 29, repair: 29, edit: 29, "edit-repair": 29, chat: 27, "chat-repair": 27 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 30, repair: 30, edit: 30, "edit-repair": 30, chat: 28, "chat-repair": 28 });
+    expect(clarifyPromptVersions).toEqual({ generate: 31, repair: 31, edit: 31, "edit-repair": 31, chat: 29, "chat-repair": 29 });
+    expect(clarifyJoinPromptVersions).toEqual({ generate: 32, repair: 32, edit: 32, "edit-repair": 32, chat: 30, "chat-repair": 30 });
+    expect(clarifySignalPromptVersions).toEqual({ generate: 33, repair: 33, edit: 33, "edit-repair": 33, chat: 31, "chat-repair": 31 });
+    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 34, repair: 34, edit: 34, "edit-repair": 34, chat: 32, "chat-repair": 32 });
   });
   it("skip 11 to 14 (chat 9 to 12)", () => {
     for (const [, , a, b] of FAMILIES)
@@ -54,8 +54,8 @@ describe("the version tables", () => {
   });
 });
 
-describe.each(FAMILIES)("%s", (_name, schema, noAsk, ask, old) => {
-  it.each(Object.keys(KINDS))("%s: ids, every line once in its place, the old text with the lines removed", (kind) => {
+describe.each(FAMILIES)("%s", (_name, schema, noAsk, ask) => {
+  it.each(Object.keys(KINDS))("%s: ids, every line once in its place", (kind) => {
     const chat = kind.startsWith("chat");
     const repair = kind.endsWith("repair");
     for (const prior of [0, 1, 2]) {
@@ -66,38 +66,32 @@ describe.each(FAMILIES)("%s", (_name, schema, noAsk, ask, old) => {
       const s = sys(b);
       // the shared lines, with and without a question
       expect(count(s, VIEW_LINE)).toBe(1);
-      expect(lineBefore(s, VIEW_LINE)).toBe("- Every array of a query is required, also when empty.");
+      expect(lineBefore(s, VIEW_LINE).startsWith("- A query is {")).toBe(true);
       expect(s).toContain(TABLE_LINES.join("\n"));
       for (const l of TABLE_LINES) expect(count(s, l)).toBe(1);
-      expect(lineBefore(s, TABLE_LINES[0]!).startsWith('- A Filter with "control"')).toBe(true);
-      if (schema.tables[0]!.rows !== undefined) expect(s.indexOf(TABLE_LINES[2]!)).toBeLessThan(s.indexOf('- A table may list "rows"'));
+      expect(lineBefore(s, TABLE_LINES[0]!)).toBe(FILTER_LINE);
+      if (schema.tables[0]!.rows !== undefined) expect(lineBefore(s, SIGNAL_LINES[0]!)).toBe(TABLE_LINES[2]);
       // the question lines only where a question is allowed
       if (allowed) {
-        expect(count(s, SIZE_LINE)).toBe(1);
-        expect(lineBefore(s, SIZE_LINE).startsWith(chat ? "- If the request cannot be done without a choice from the person" : "- If the answer cannot be given without a choice from the user")).toBe(true);
+        expect(count(s, chat ? CHAT_CLARIFY_LINE : CLARIFY_LINE)).toBe(1);
         if (repair) for (const l of ASK_LINES) expect(s).not.toContain(l); // a repair fixes a given answer: no question lines
         else {
           for (const l of ASK_LINES) expect(count(s, l)).toBe(1);
           expect(s).toContain(ASK_LINES.join("\n"));
-          if (!chat) expect(lineBefore(s, ASK_LINES[0]!)).toBe(SIZE_LINE);
-          else expect(lineBefore(s, ASK_LINES[0]!).startsWith("- Ask when the request names a column, a table or a measure that the schema does not have")).toBe(true);
+          expect(lineBefore(s, ASK_LINES[0]!)).toBe(chat ? CHAT_MISSING : CLARIFY_LINE);
         }
       } else {
-        expect(s).not.toContain(SIZE_LINE);
+        expect(s).not.toContain(CLARIFY_LINE);
+        expect(s).not.toContain(CHAT_CLARIFY_LINE);
         for (const l of ASK_LINES) expect(s).not.toContain(l);
         expect(s.toLowerCase()).not.toContain("clarification");
       }
-      // filter-rule-and-case-fixes: the filter-only line, in the place of the old one (after the forecast line), only where a question is allowed
-      const filter = chat ? CHAT_FILTER_LINE : FILTER_LINE;
-      expect(s).not.toContain(chat ? CHAT_FILTER_LINE_OLD : FILTER_LINE_OLD);
+      // the filter-only line, right after the forecast line, only where a question is allowed
+      const filter = chat ? CHAT_FILTER_ONLY_LINE : FILTER_ONLY_LINE;
       if (allowed) {
         expect(count(s, filter)).toBe(1);
-        expect(lineBefore(s, filter).startsWith("- When the request asks to forecast, predict or project values")).toBe(true);
+        expect(lineBefore(s, filter)).toBe(chat ? CHAT_FORECAST_LINE : FORECAST_LINE);
       } else expect(s).not.toContain(filter);
-      // with the lines removed: the id of the family before this change and no line of it left
-      const w = withoutChange(b);
-      expect(w.id).toBe(`${kind}@${old[chat ? "chat" : "generate"]}`);
-      for (const l of [SIZE_LINE, ...ASK_LINES, VIEW_LINE, ...TABLE_LINES]) expect(sys(w)).not.toContain(l);
     }
   });
 });
@@ -107,24 +101,24 @@ describe("the lines", () => {
     const ask = ["metric", "host", "cpu", "memory", "disk", "lead", "customer", "lifetime", "stage", "infra", "crm", "helpdesk"];
     for (const l of ASK_LINES) for (const w of ask) expect(l.toLowerCase(), w).not.toContain(w);
     const shared = ["lead", "stage", "created_at", "amount", "recent", "carrier", "shipment", "rpt_", "web_orders", "crm", "erp", "enterprise", "shop"];
-    for (const l of [VIEW_LINE, ...TABLE_LINES, SIZE_LINE]) for (const w of shared) expect(l.toLowerCase(), w).not.toContain(w);
+    for (const l of [VIEW_LINE, ...TABLE_LINES, CLARIFY_LINE, CHAT_CLARIFY_LINE]) for (const w of shared) expect(l.toLowerCase(), w).not.toContain(w);
     for (const l of [VIEW_LINE, ...TABLE_LINES]) expect(l.toLowerCase()).not.toContain("clarification");
   });
 
-  it("the size line gives the parser's limits", () => {
-    expect(SIZE_LINE).toContain("at most 200 characters and each option at most 80");
+  it("the clarification shape gives the parser's limits", () => {
+    for (const l of [CLARIFY_LINE, CHAT_CLARIFY_LINE]) expect(l).toMatch(/"question": <at most 200 characters>, "options": \[<.* strings of at most 80 characters, each one choice in a few words>\]/);
     const c = (question: string, options: string[]) => parseModelOutput(JSON.stringify({ clarification: { question, options } }));
     expect(c("q".repeat(200), ["o".repeat(80), "p".repeat(80)])).toMatchObject({ ok: true, kind: "clarification" });
     expect(c("q".repeat(201), ["a", "b"])).toMatchObject({ ok: false, error: { code: "invalid_clarification" } });
     expect(c("q", ["o".repeat(81), "b"])).toMatchObject({ ok: false, error: { code: "invalid_clarification" } });
   });
 
-  it("the selection prompt and the catalog text are unchanged", () => {
-    // recorded from main at a5dc93eb (select@2 of selection-answer-fixes; this change does not touch the selection prompt or @paneloom/catalog)
+  it("the selection prompt is unchanged, the catalog text is the one of prompt-diet", () => {
+    // select@2 recorded from main at a5dc93eb (selection-answer-fixes); the catalog text recorded from prompt-diet
     const sel = buildSelectionPrompt({ request: "Leads per stage", schema: { tables: T, relations: REL }, source: "crm" });
     expect(sel.id).toBe("select@2");
     expect(hash(sel.messages)).toBe("f9fdb6a43fec015e");
-    expect(hash(describeCatalog())).toBe("c32823ab2ed9077a");
+    expect(hash(describeCatalog())).toBe("6cbcb9856aedd1a6");
   });
 
   it("a table cut by the longer text: omitted and said so, the family chosen from the tables that fit", () => {
@@ -137,7 +131,7 @@ describe("the lines", () => {
     expect(a.stats.tablesOmitted).toBe(0);
     expect(b.stats.tablesOmitted).toBeGreaterThan(0);
     expect(b.stats.truncated).toBe(true);
-    expect(b.id).toBe("generate@23");
+    expect(b.id).toBe("generate@31");
     expect(JSON.parse(b.messages[1]!.content.split("<schema>\n")[1]!.split("\n</schema>")[0]!).omittedTables).toBe(b.stats.tablesOmitted);
   });
 });

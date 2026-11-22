@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildPrompt, clarifySignalJoinPromptVersions, clarifySignalPromptVersions, signalJoinPromptVersions, signalPromptVersions, type BuildPromptInput, type SchemaInput } from "../src/index.js";
-import { withoutChange } from "./change-lines.js";
+import { SIGNAL_LINES, TABLE_LINES } from "./prompt-lines.js";
 
 const HELPDESK: SchemaInput = {
   tables: [
@@ -32,34 +32,27 @@ const KINDS: Record<string, Partial<BuildPromptInput>> = {
   "chat-repair": { kind: "chat-repair", request: "r", history: [], dashboardTitle: "D", widgets: [widget], ...repair },
 };
 const build = (kind: string, schema: SchemaInput) => buildPrompt({ ...KINDS[kind]!, schema, source: "s" } as BuildPromptInput);
-const LINE1 = '- A table may list "rows"';
-const FILTER = '- A Filter with "control"';
 
 describe("prompt versions with data checks", () => {
   it("exports the version tables", () => {
-    expect(signalPromptVersions).toEqual({ generate: 17, repair: 17, edit: 17, "edit-repair": 17, chat: 15, "chat-repair": 15 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 18, repair: 18, edit: 18, "edit-repair": 18, chat: 16, "chat-repair": 16 });
+    expect(signalPromptVersions).toEqual({ generate: 29, repair: 29, edit: 29, "edit-repair": 29, chat: 27, "chat-repair": 27 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 30, repair: 30, edit: 30, "edit-repair": 30, chat: 28, "chat-repair": 28 });
   });
 
-  it.each(Object.keys(KINDS))("%s: ids, lines once after the Filter rule, the rest equal to the base version", (kind) => {
+  it.each(Object.keys(KINDS))("%s: ids, lines once after the table example, the rest equal to the base version", (kind) => {
     for (const rel of [false, true]) {
       const withR = (s: SchemaInput): SchemaInput => (rel ? { ...s, relations: REL } : s);
-      // prompt-rules-mixed-value-and-entities: the structure is that of the text with its lines removed
       const raw = build(kind, withR(HELPDESK));
-      const sig = withoutChange(raw);
-      const base = withoutChange(build(kind, withR(plain(HELPDESK))));
+      const base = build(kind, withR(plain(HELPDESK)));
       const table = rel ? clarifySignalJoinPromptVersions : clarifySignalPromptVersions;
       expect(raw.id).toBe(`${kind}@${table[kind as keyof typeof table]}`);
-      const s = sig.messages[0]!.content;
-      expect(s.split(LINE1).length).toBe(2);
-      expect(s.split("with loan_ref listing").length).toBe(2);
-      const i = s.indexOf(FILTER);
-      const lineStart = s.indexOf(LINE1);
-      expect(lineStart).toBeGreaterThan(i);
-      // directly after the Filter rule: nothing between its end and the new lines but a newline
-      expect(s.slice(i, lineStart).split("\n").length).toBe(2);
+      const s = raw.messages[0]!.content;
+      const added = SIGNAL_LINES.join("\n");
+      expect(s.split(added).length).toBe(2);
+      for (const l of SIGNAL_LINES) expect(s.split(l).length).toBe(2);
+      // directly after the table example
+      expect(s).toContain(`${TABLE_LINES[2]}\n${added}\n`);
       // remove the three added lines: the rest is the base system message
-      const added = s.slice(lineStart, s.indexOf("\n", s.indexOf("with loan_ref listing")));
       expect(s.replace(`${added}\n`, "")).toBe(base.messages[0]!.content);
       for (const word of ["ticket", "resolution", "helpdesk", "shop", "crm", "infra"]) expect(added.toLowerCase()).not.toContain(word);
     }
@@ -85,7 +78,7 @@ describe("prompt versions with data checks", () => {
   it("bad values are not sent and keep the old version", () => {
     const bad = { tables: [{ name: "t", rows: 1.5, columns: [{ name: "a", type: "number", hasNegative: false, duplicates: -3, unique: "yes" }] }] } as unknown as SchemaInput;
     const b = build("generate", bad);
-    expect(b.id).toBe("generate@23");
+    expect(b.id).toBe("generate@31");
     expect(b.messages).toEqual(build("generate", plain(bad)).messages);
     expect(b.messages[1]!.content).not.toMatch(/rows|hasNegative|duplicates|unique/);
   });
@@ -93,7 +86,7 @@ describe("prompt versions with data checks", () => {
   it("a data check only on a hidden column keeps the old version and the same messages", () => {
     const s: SchemaInput = { tables: [{ name: "t", columns: [{ name: "a", type: "text" }, { name: "b", type: "text", redacted: true, duplicates: 5, unique: true }] }] };
     const b = build("generate", s);
-    expect(b.id).toBe("generate@23");
+    expect(b.id).toBe("generate@31");
     expect(b).toEqual(build("generate", plain(s)));
   });
 
@@ -102,7 +95,7 @@ describe("prompt versions with data checks", () => {
     tables[50] = { ...tables[50]!, rows: 7 } as (typeof tables)[number];
     const s: SchemaInput = { tables };
     const b = build("generate", s);
-    expect(b.id).toBe("generate@23");
+    expect(b.id).toBe("generate@31");
     expect(b).toEqual(build("generate", plain(s)));
     expect(b.messages[1]!.content).not.toContain('"rows"');
   });
