@@ -29,9 +29,10 @@ export const isSelection = (c: { maxOutputTokens?: number }) => c.maxOutputToken
 export const withHang = (...entries: unknown[]): ModelProvider & { calls: { messages: { content: string }[]; maxOutputTokens?: number }[] } => {
   const queue = [...entries];
   const calls: { messages: { content: string }[]; maxOutputTokens?: number }[] = [];
-  const inner = createScriptedProvider({ responses: [] as never });
   return {
-    ...inner,
+    id: "hand",
+    capabilities: { streaming: false, jsonMode: true },
+    egress: { location: "local", target: "hand" },
     calls,
     chat: async (req: never) => {
       calls.push(req);
@@ -41,7 +42,6 @@ export const withHang = (...entries: unknown[]): ModelProvider & { calls: { mess
       const text = typeof e === "string" ? e : json(e);
       return { text, model: "scripted-model", finishReason: "stop" } as ChatResponse;
     },
-    chatStream: undefined,
   } as never;
 };
 

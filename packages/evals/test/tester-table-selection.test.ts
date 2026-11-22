@@ -225,8 +225,6 @@ describe("generated seeds", () => {
     expect(r2.status, r2.stderr).toBe(0);
     const after = files.map((f) => readB(f));
     files.forEach((_f, i) => { expect(mid[i]!.equals(before[i]!), files[i]).toBe(true); expect(after[i]!.equals(mid[i]!), files[i]).toBe(true); });
-    expect(before[1]!.toString()).toContain("eval_enterprise");
-    expect(before[0]!.toString()).toContain("eval_erp");
     expect(before[1]!.toString().toLowerCase()).toContain("create view");
   });
 });

@@ -162,10 +162,10 @@ describe("selection prompt: the fit", () => {
     expect(checked).toBeGreaterThan(0);
   });
   it("the request ranks tables: a name match gets its column list before an earlier table", () => {
-    const tables = Array.from({ length: 400 }, (_, i) => t(i === 399 ? "warehouses" : `tbl_${String(i).padStart(4, "0")}_filler`, ["id", "name", "kind"]));
+    const filler = Array.from({ length: 900 }, (_, i) => t(`tbl_${String(i).padStart(4, "0")}_filler`, ["id", "name", "kind"]));
     let found = false;
-    for (let n = 150; n <= 400 && !found; n += 5) {
-      const s = { tables: [...tables.slice(0, n - 1), tables[399]!] } as SchemaInput;
+    for (let n = 100; n <= 900 && !found; n += 1) {
+      const s = { tables: [...filler.slice(0, n - 1), t("warehouses", ["id", "name", "kind"])] } as SchemaInput;
       const l = lines(sel("warehouses", s));
       const listed = l.filter((x) => x[1].length > 0);
       if (listed.length > 0 && listed.length < l.length) { expect(l[l.length - 1]![1].length).toBeGreaterThan(0); found = true; }

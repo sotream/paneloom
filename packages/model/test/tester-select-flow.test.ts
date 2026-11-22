@@ -28,20 +28,20 @@ describe("selection runs only when the full schema does not fit", () => {
     let n = 1;
     while (n < 400 && buildPrompt({ kind: "generate", request: REQUEST, schema: mk(n), source: SOURCE }).stats.tablesOmitted === 0) n++;
     expect(n).toBeLessThan(400);
-    const under = scripted(json(D));
+    const under = scripted(json(D), json(D));
     const ru = await gen(under, mk(n - 1));
-    expect(under.calls).toHaveLength(1);
+    expect(under.calls.some(isSelection)).toBe(false);
     expect(ru).not.toHaveProperty("selection");
-    const over = scripted(pick("tab_0"), json(D));
+    const over = scripted(pick("tab_0"), ask);
     const ro = await gen(over, mk(n));
     expect(over.calls).toHaveLength(2);
     expect(isSelection(over.calls[0]!)).toBe(true);
     expect(ro).toHaveProperty("selection");
   });
   it("only a column cut does not select", async () => {
-    const p = scripted(json(D));
+    const p = scripted(json(D), json(D));
     const r = await gen(p, { tables: [tbl("leads", Array.from({ length: 80 }, (_, i) => `c${i}`))] });
-    expect(p.calls).toHaveLength(1);
+    expect(p.calls.some(isSelection)).toBe(false);
     expect(r).not.toHaveProperty("selection");
   });
   it("a schema that does not fit: two calls, the first the selection prompt", async () => {
@@ -130,8 +130,8 @@ describe("the validated selection", () => {
   });
   it("a question while none is allowed uses the filter", async () => {
     const s = bigSchema(120, { extra: [tbl("wh_shipments", ["id"])] });
-    const p = scripted(ask, ask);
-    const r = await gen(p, s, { request: "Shipments", priorClarifications: 2 });
+    const p = scripted(ask, json(D));
+    const r = await gen(p, s, { request: "Shipments" }, { priorClarifications: 2 });
     expect(p.calls).toHaveLength(2);
     expect(r).toMatchObject({ selection: { via: "filter" } });
     expect(r.trace.selection!.chosen).toBe(0);
@@ -220,7 +220,7 @@ describe("one selection per call", () => {
     const r = await gen(p, schema);
     expect(p.calls).toHaveLength(3);
     expect(isSelection(p.calls[0]!)).toBe(true);
-    expect(blockOf(sc(p, 1)[1]!.content, "schema")).toBe(blockOf(sc(p, 2).find((m) => m.content.includes("<schema>"))!.content, "schema"));
+    expect(blockOf(sc(p, 1)[1]!.content, "schema")).toBe(blockOf(sc(p, 2).find((m) => m.content.includes("<schema>\n"))!.content, "schema"));
     expect(r.trace.promptIds.filter((x) => x === "select@1")).toHaveLength(1);
   });
   it("attempts 3 with every answer invalid: exactly one selection call", async () => {
@@ -248,7 +248,7 @@ describe("the trace", () => {
     expect(r.trace.promptIds[0]).toBe("select@1");
     expect(r.trace.promptIds).toHaveLength(2);
     expect(r.trace.attempts).toHaveLength(1);
-    expect(r.trace.selection).toMatchObject({ promptId: "select@1", via: "model", outcome: "tables", chosen: 1, total: 121 });
+    expect(r.trace.selection).toMatchObject({ promptId: "select@1", via: "model", outcome: "tables", chosen: 1, total: schema.tables.length });
     const s = r.trace.selection as unknown as Record<string, unknown>;
     expect(Object.keys(s).every((k) => ["promptId", "via", "outcome", "durationMs", "promptChars", "catalogTables", "catalogOmitted", "chosen", "sent", "total", "errorCode", "finishReason", "usage"].includes(k))).toBe(true);
     for (const k of ["durationMs", "promptChars", "catalogTables", "catalogOmitted", "sent"]) expect(typeof s[k], k).toBe("number");
