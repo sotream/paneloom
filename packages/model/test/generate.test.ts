@@ -349,10 +349,13 @@ describe("output is never executed", () => {
   it("validation uses the full schema", async () => {
     const tables = Array.from({ length: 80 }, (_, i) => ({ name: `filler_${i}`, columns: Array.from({ length: 40 }, (_, c) => ({ name: `column_number_${c}`, type: "text" as const })) }));
     const schema: SchemaInput = { tables: [...tables, ...SCHEMA.tables] };
-    const p = scripted(json(D));
+    // the schema does not fit, so the first answer is the table selection (table-selection)
+    const p = scripted(json({ tables: ["leads"] }), json(D));
     const r = await generateDashboard({ request: REQUEST, schema, source: SOURCE, provider: p });
     expect(r.status).toBe("ok");
-    expect(r.trace.promptTruncated).toBe(true);
+    expect(r.trace.promptIds[0]).toBe("select@1");
+    // the step-2 prompt holds a cut schema (tables left out), so the validator still saw the full one
+    expect(r.selection?.tables.length).toBeLessThan(tables.length);
   });
 });
 

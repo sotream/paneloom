@@ -54,7 +54,8 @@ export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | 
   | "generate@7" | "repair@7" | "edit@7" | "edit-repair@7" | "chat@5" | "chat-repair@5"
   | "generate@8" | "repair@8" | "edit@8" | "edit-repair@8" | "chat@6" | "chat-repair@6"
   | "generate@9" | "repair@9" | "edit@9" | "edit-repair@9" | "chat@7" | "chat-repair@7"
-  | "generate@10" | "repair@10" | "edit@10" | "edit-repair@10" | "chat@8" | "chat-repair@8";
+  | "generate@10" | "repair@10" | "edit@10" | "edit-repair@10" | "chat@8" | "chat-repair@8"
+  | "select@1";
 
 export type WidgetOutcome = {
   index: number;
@@ -74,6 +75,24 @@ export type TraceAttempt = {
   finishReason?: FinishReason;
   usage?: Usage;
 };
+/** How the tables of step 2 were chosen: `model` (the selection call), `filter` (the fallback) or `order` (nothing scored; the schema in its own order). */
+export type Selection = { via: "model" | "filter" | "order"; tables: string[]; total: number };
+/** Counts, codes, durations and usage only; never a name. */
+export type TraceSelection = {
+  promptId: "select@1";
+  via: Selection["via"];
+  outcome: "tables" | "clarification" | "invalid" | "empty" | "timeout" | "provider_error";
+  durationMs: number;
+  promptChars: number;
+  catalogTables: number;
+  catalogOmitted: number;
+  chosen: number;
+  sent: number;
+  total: number;
+  errorCode?: string;
+  finishReason?: FinishReason;
+  usage?: Usage;
+};
 export type Trace = {
   flow: "generate" | "edit" | "chat";
   provider: string;
@@ -82,6 +101,7 @@ export type Trace = {
   attempts: TraceAttempt[];
   totalMs: number;
   promptTruncated: boolean;
+  selection?: TraceSelection;
 };
 export type GenerationEvent =
   | { type: "attempt_started"; n: number; promptId: PromptId }
@@ -91,12 +111,13 @@ export type GenerationEvent =
   | { type: "done"; status: string };
 
 export type FailureError = { code: string; message: string; issues?: ValidationIssue[] };
+/** `selection` is present only when table selection ran (the schema did not fit the prompt). */
 export type GenerationResult =
-  | { status: "ok"; dashboard: Dashboard; widgets: WidgetOutcome[]; trace: Trace }
-  | { status: "partial"; dashboard: Dashboard; widgets: WidgetOutcome[]; trace: Trace }
-  | { status: "clarification"; clarification: Clarification; trace: Trace }
-  | { status: "failed"; error: FailureError; trace: Trace };
+  | { status: "ok"; dashboard: Dashboard; widgets: WidgetOutcome[]; trace: Trace; selection?: Selection }
+  | { status: "partial"; dashboard: Dashboard; widgets: WidgetOutcome[]; trace: Trace; selection?: Selection }
+  | { status: "clarification"; clarification: Clarification; trace: Trace; selection?: Selection }
+  | { status: "failed"; error: FailureError; trace: Trace; selection?: Selection };
 export type EditResult =
-  | { status: "ok"; widget: Dashboard["widgets"][number]; dashboard: Dashboard; restored: string[]; trace: Trace }
-  | { status: "clarification"; clarification: Clarification; trace: Trace }
-  | { status: "failed"; error: FailureError; trace: Trace };
+  | { status: "ok"; widget: Dashboard["widgets"][number]; dashboard: Dashboard; restored: string[]; trace: Trace; selection?: Selection }
+  | { status: "clarification"; clarification: Clarification; trace: Trace; selection?: Selection }
+  | { status: "failed"; error: FailureError; trace: Trace; selection?: Selection };
