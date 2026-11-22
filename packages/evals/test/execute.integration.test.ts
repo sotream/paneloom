@@ -45,6 +45,17 @@ describe("the cost guard and the seeds", () => {
   });
 });
 
+describe("execute mode: the cases of the medium and heavy tiers (generated seeds)", () => {
+  it("every case passes and every result check was run", async () => {
+    const cases = evalCases.filter((c) => c.dataset === "erp" || c.dataset === "enterprise");
+    const r = await runEvals({ cases, provider: scriptedProviderForCase, mode: "execute", databaseUrl: writerUrl() });
+    expect(r.cases.filter((c) => c.outcome !== "passed").map((c) => [c.id, c.checks.filter((k) => k.status === "failed")])).toEqual([]);
+    expect(r.summary).toMatchObject({ total: 13, passed: 13, skippedChecks: 0 });
+    const withResult = r.cases.filter((c) => c.checks.some((k) => k.type.startsWith("result_")));
+    expect(withResult).toHaveLength(8);
+  });
+});
+
 describe("execute mode: the shop cases, offline (scripted answers, no model) against a real database", () => {
   const shop = evalCases.filter((c) => c.dataset === "shop");
   it("every shop case passes, and every result check of a joined query was run", async () => {

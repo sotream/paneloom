@@ -1,0 +1,69 @@
+{
+  "id": "ent-web-orders-per-month",
+  "dataset": "enterprise",
+  "category": "trend",
+  "title": "Distractors: five tables have orders in their name, the web shop ones are in web_orders",
+  "prompt": "Web shop orders per month.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "LineChart"
+    },
+    {
+      "type": "uses_table",
+      "table": "web_orders"
+    },
+    {
+      "type": "not_uses_join",
+      "any": true
+    },
+    {
+      "type": "uses_bucket",
+      "bucket": "month",
+      "field": "ordered_at"
+    },
+    {
+      "type": "selection_includes",
+      "tables": [
+        "web_orders"
+      ]
+    },
+    {
+      "type": "result_values",
+      "component": "LineChart",
+      "values": [
+        [
+          "2026-01-01T00:00:00.000Z",
+          13
+        ],
+        [
+          "2026-02-01T00:00:00.000Z",
+          9
+        ],
+        [
+          "2026-03-01T00:00:00.000Z",
+          13
+        ],
+        [
+          "2026-04-01T00:00:00.000Z",
+          10
+        ],
+        [
+          "2026-05-01T00:00:00.000Z",
+          10
+        ],
+        [
+          "2026-06-01T00:00:00.000Z",
+          15
+        ]
+      ]
+    }
+  ]
+}

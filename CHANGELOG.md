@@ -4,6 +4,11 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Table selection (`table-selection`)
+
+- **Added:** for a source whose schema does not fit one prompt, a first small call chooses the tables (names only, never a value, type or hidden column), with a filter as the fallback; the answer lists the tables considered. Views are preferred. Documented in `docs/model.md` ("Table selection"), `docs/security.md`, `docs/threat-model.md` and `docs/data-sources.md` ("Large databases: give Paneloom views").
+- **Added:** the eval harness has three schema tiers, the generated seeds `erp` and `enterprise` (`pnpm --filter @paneloom/evals gen:seeds`), 13 selection cases, the checks `selection_includes` and `selection_via`, `--dataset`, and `selection` and `byTier` in the report.
+
 ### Schema quality signals (`schema-quality-signals`)
 
 - **Added:** row counts and data checks (counts and yes or no only, never a value) go to the model with the schema, on by default; admin switch "Send row counts and data checks" in Settings → Data & privacy; cached in memory for 5 minutes, never stored. Documented in `docs/security.md`, `docs/threat-model.md`, `docs/spec.md` and `docs/model.md`.

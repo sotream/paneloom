@@ -8,6 +8,8 @@ export type EvalOutcome = {
   widgets?: { status: "ok" | "error" }[];
   clarification?: { options: string[] };
   /** A chat case: what the turn did. `before` is the dashboard it started from; `dashboard` above is the one after it. */
+  /** How the tables of the model's step 2 were chosen; present only when table selection ran. */
+  selection?: { via: string; tables: string[]; total: number };
   chat?: { outcome: "changes" | "clarify" | "message" | "propose_remove"; changes: { id: string; action: "added" | "replaced" }[]; widgetIds: string[]; before: Dashboard };
 };
 export type Executed = { columns: { alias: string }[]; rows: Record<string, unknown>[] };
@@ -77,6 +79,16 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       const haystack = [o.dashboard?.title ?? "", ...widgets.flatMap((w) => stringsIn(w.props)), ...(o.clarification?.options ?? [])].join("\n").toLowerCase();
       const found = needles.find((n) => haystack.includes(n.toLowerCase()));
       return found === undefined ? pass(type) : fail(type, `the text contains "${found}"`);
+    }
+    case "selection_includes": {
+      if (!o.selection) return fail(type, "the result has no selection");
+      const missing = (check["tables"] as string[]).filter((t) => !o.selection!.tables.includes(t));
+      return missing.length === 0 ? pass(type) : fail(type, `the selection lacks ${missing.join(", ")}`);
+    }
+    case "selection_via": {
+      if (!o.selection) return fail(type, "the result has no selection");
+      const wanted = (Array.isArray(check["equals"]) ? check["equals"] : [check["equals"]]).map(String);
+      return wanted.includes(o.selection.via) ? pass(type) : fail(type, `the selection was by ${o.selection.via}, expected ${wanted.join(" or ")}`);
     }
     case "chat_outcome": {
       if (!o.chat) return fail(type, "the result is not a chat turn");
