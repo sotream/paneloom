@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"clarification\":{\"question\":\"Which metric do you mean?\",\"options\":[\"CPU\",\"Memory\",\"Disk\"]}}"
+  ]
+}

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { buildPrompt, chatTurn, createScriptedProvider, editWidget, generateDashboard, joinPromptVersions, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { buildPrompt, chatTurn, createScriptedProvider, editWidget, generateDashboard, joinPromptVersions, promptLimits, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { withoutChange } from "./change-lines.js";
 import { EXAMPLE_DASHBOARD as D, SCHEMA as CRM, clone } from "./helpers.js";
 
 /** Every schema here has no relation the prompt may list, so the prompts must be the ones of the version before the join prompts (fk-joins, group 5). */
@@ -141,7 +142,8 @@ describe("the prompts of the schemas with no relation are unchanged", () => {
   const rows = Object.keys(SCHEMAS).flatMap((s) => Object.keys(KINDS).flatMap((k) => [0, 2].flatMap((p) => [false, true].map((x) => `${s}/${k}/prior${p}/samples${x}`))));
   it.each(rows)("%s", (row) => {
     const [s, k, p, x] = row.split("/") as [string, string, string, string];
-    expect(hash(build(s, k, Number(p.slice(5)), x === "samplestrue"))).toBe(RECORDED[row]);
+    // prompt-rules-mixed-value-and-entities: its lines removed and the ids mapped back
+    expect(hash(withoutChange(build(s, k, Number(p.slice(5)), x === "samplestrue")))).toBe(RECORDED[row]);
   });
   it("the table of recorded hashes is complete", () => {
     expect(Object.keys(RECORDED).sort()).toEqual([...rows].sort());
@@ -178,15 +180,15 @@ const relationsOf = (b: ReturnType<typeof buildPrompt>): unknown => (JSON.parse(
 describe("ids", () => {
   it("the six kinds on a schema with one relation", () => {
     const ids = Object.keys(KINDS).map((k) => withKind(k, ONE).id);
-    expect(ids).toEqual(["generate@8", "repair@8", "edit@8", "edit-repair@8", "chat@6", "chat@6", "chat-repair@6"]);
-    expect(joinPromptVersions).toEqual({ generate: 8, repair: 8, edit: 8, "edit-repair": 8, chat: 6, "chat-repair": 6 });
+    expect(ids).toEqual(["generate@20", "repair@20", "edit@20", "edit-repair@20", "chat@18", "chat@18", "chat-repair@18"]);
+    expect(joinPromptVersions).toEqual({ generate: 16, repair: 16, edit: 16, "edit-repair": 16, chat: 14, "chat-repair": 14 });
     expect(Object.keys(KINDS).map((k) => withKind(k, ONE).messages.map((m) => m.role).join(","))).toEqual([
       "system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user", "system,user", "system,user", "system,user,assistant,user",
     ]);
   });
   it("no relation keeps the old ids, also with relations: [] and a cut relation", () => {
     for (const s of ["leads", "relations-empty", "relation-cut"]) {
-      expect(Object.keys(KINDS).map((k) => build(s, k, 0, false).id)).toEqual(["generate@6", "repair@6", "edit@6", "edit-repair@6", "chat@4", "chat@4", "chat-repair@4"]);
+      expect(Object.keys(KINDS).map((k) => build(s, k, 0, false).id)).toEqual(["generate@19", "repair@19", "edit@19", "edit-repair@19", "chat@17", "chat@17", "chat-repair@17"]);
     }
   });
   it("a relation that the budget cuts leaves the old prompt, byte for byte", () => {
@@ -229,11 +231,11 @@ describe("the relations block", () => {
     const relations = Array.from({ length: 49 }, (_, i) => ({ name: `fk_${i}`, from: `table_${i}`, to: `table_${i + 1}` }));
     const withRel = buildPrompt({ kind: "generate", request: "x", source: "s", schema: { tables, relations } });
     const without = buildPrompt({ kind: "generate", request: "x", source: "s", schema: { tables } });
-    expect(withRel.stats.chars).toBeLessThanOrEqual(18000);
-    expect(without.stats.chars).toBeLessThanOrEqual(18000);
+    expect(withRel.stats.chars).toBeLessThanOrEqual(promptLimits.budgetChars);
+    expect(without.stats.chars).toBeLessThanOrEqual(promptLimits.budgetChars);
     expect(withRel.stats.tablesIncluded).toBeLessThanOrEqual(without.stats.tablesIncluded);
     // one table less would have fit: the block did not leave more than one table's room unused
-    const spare = 18000 - withRel.stats.chars;
+    const spare = promptLimits.budgetChars - withRel.stats.chars;
     const next = JSON.stringify({ name: `table_${withRel.stats.tablesIncluded}`, kind: "table", columns: Array.from({ length: 12 }, (_, c) => ({ name: `col_${c}`, type: "text", nullable: true })) }).length;
     expect(spare).toBeLessThan(next + 80);
   });
@@ -340,13 +342,13 @@ describe("the join rules", () => {
       expect(text.indexOf("(a chain)"), k).toBeLessThan(text.indexOf('- "via" is written only'));
     }
   });
-  it("the ids of the join prompts are the 8 and 6 ones, and the earlier join ids are gone", () => {
+  it("the ids of the join prompts are the 20 and 18 ones with a question allowed, and the earlier join ids are gone", () => {
     for (const k of Object.keys(KINDS)) {
       const b = withKind(k, ONE);
-      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@6$/ : /@8$/);
+      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@18$/ : /@20$/);
       expect(everything(b), k).not.toMatch(/(generate|repair|edit|edit-repair)@7|chat(-repair)?@5/);
     }
-    expect(Object.values(joinPromptVersions)).toEqual([8, 8, 8, 8, 6, 6]);
+    expect(Object.values(joinPromptVersions)).toEqual([16, 16, 16, 16, 14, 14]);
   });
   it("the chat prompts add the nulls line, the others do not", () => {
     for (const k of ["chat", "chat-scoped", "chat-repair"]) expect(sys(k)).toContain('Never write "table": null or "joins": []');
@@ -377,7 +379,7 @@ describe("the repair issues of the validator", () => {
     const b = withKind("repair", SHOP, { previousOutput: JSON.stringify(w), issues: [issue] });
     expect(b.messages[3]!.content).toContain("orders_billing_fk");
     expect(b.messages[3]!.content).toContain("orders_shipping_fk");
-    expect(b.id).toBe("repair@8");
+    expect(b.id).toBe("repair@20");
   });
   it("join_fan_out names the table to start from", async () => {
     const { validateDashboard } = await import("@paneloom/catalog");

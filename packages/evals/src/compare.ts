@@ -56,8 +56,9 @@ function checkRuns(label: string, r: EvalReport, minRepeat: number): string | un
 function checkCurrent(r: EvalReport, current: NonNullable<CompareOptions["current"]>, label: string): string | undefined {
   const named = r.promptVersions;
   if (!named || named.length === 0) return `The ${label} report does not name its prompt versions, so it cannot be tied to this code (--current).`;
-  const generate = current.promptVersions.find((v) => v.startsWith("generate@"));
-  if (generate && !named.includes(generate)) return `The ${label} report lists ${named.join(", ")} but the code is at ${current.promptVersions.join(", ")} (--current).`;
+  // the report must have used at least one generate prompt the code builds (one run uses several families)
+  const generate = current.promptVersions.filter((v) => v.startsWith("generate@"));
+  if (generate.length > 0 && !named.some((v) => generate.includes(v))) return `The ${label} report lists ${named.join(", ")} but the code is at ${current.promptVersions.join(", ")} (--current).`;
   const stale = named.filter((v) => !current.promptVersions.includes(v));
   if (stale.length > 0) return `The ${label} report lists ${stale.join(", ")}, which the code does not have (--current).`;
   const have = new Set(r.cases.map((c) => c.id));

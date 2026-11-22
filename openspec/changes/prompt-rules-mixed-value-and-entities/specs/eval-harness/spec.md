@@ -63,7 +63,7 @@ This requirement extends "Dataset names", "The runner", "Report fields" and "The
 
 | Tier | Datasets | Size |
 | --- | --- | --- |
-| `simple` | `crm`, `infra`, `helpdesk`, `shop` | today's seeds; the `crm`, `infra` and `helpdesk` cases fit the budget; the `shop` schema no longer fits it with the rules of `prompt-rules-mixed-value-and-entities`, so a `shop` case whose prompt does not fit runs table selection |
+| `simple` | `crm`, `infra`, `helpdesk`, `shop` | today's seeds; every case fits the budget (with the rules of `prompt-rules-mixed-value-and-entities`, because the budget is 24 000 characters) |
 | `medium` | `erp` | 45 tables |
 | `heavy` | `enterprise` | 200 tables and 6 views |
 
@@ -74,17 +74,12 @@ This requirement extends "Dataset names", "The runner", "Report fields" and "The
 - `paneloom-eval run --dataset <name>` (repeatable; combinable with `--case`, a case runs when it matches either) SHALL run only the cases of those datasets.
 - `compare` SHALL read a report without `byTier` as having none.
 
-For `crm`, `infra` and `helpdesk`, the offline run SHALL show that table selection never runs: no case's trace holds `select@1`, the scripted files of their cases that existed before `table-selection` (74 of the 89) are byte for byte unchanged, and the prompt hash test of `prompt-builder` passes (after the lines of `prompt-rules-mixed-value-and-entities` are removed). A `shop` case whose full schema does not fit SHALL run selection: its scripted file SHALL gain, as its first response, the selection answer of a good model, a `{"tables": [...]}` answer (never a clarification) so that `selection.via` is `"model"`: for a case scripted as a dashboard or a chat change, the base table and the joined tables of its scripted answer; for a case scripted as a clarification, the tables the request is about, so that step 2 asks its question with them in the schema: `shop-orders-by-city-ambiguous` `["orders", "addresses"]`, `shop-revenue-by-card-brand` `["orders", "cards"]` and `shop-orders-per-audit-kind` `["orders", "audit_events"]`. The rest of the file SHALL be unchanged. For those files this replaces the sentence of "Cases for table selection" that the existing scripted files do not change. The guard test SHALL list the `shop` cases that select, so a change of that list is seen.
+For the `simple` tier, the offline run SHALL show that table selection never runs: no case's trace holds `select@2`, the scripted files of the existing cases are byte for byte unchanged, and the prompt hash test of `prompt-builder` passes with its recorded hashes (after the lines of `prompt-rules-mixed-value-and-entities` are removed, as "Prompt versions of the question and widget rules" says). The cases that `prompt-rules-mixed-value-and-entities` adds to the tier (`chat-average-value-asks`, `crm-won-amount-per-customer`) do not select either.
 
-#### Scenario: The seeds that fit are unchanged
+#### Scenario: Simple tier unchanged
 
-- **WHEN** `paneloom-eval run --dataset crm --dataset infra --dataset helpdesk` runs with the scripted provider
-- **THEN** every case passes, no report case has a `selection` key, and `promptVersions` holds no `select@1`
-
-#### Scenario: The shop selects
-
-- **WHEN** `paneloom-eval run --dataset shop` runs with the scripted provider
-- **THEN** every `shop` case passes, every case of the guard test's list has a trace that starts with `select@1` and `selection.via` `"model"`, and the cases scripted as a clarification (those of the list among `shop-orders-by-city-ambiguous`, `shop-revenue-by-card-brand` and `shop-orders-per-audit-kind`) end with the clarification of step 2, not of the selection
+- **WHEN** `paneloom-eval run --dataset crm --dataset infra --dataset helpdesk --dataset shop` runs with the scripted provider
+- **THEN** every one of the existing 89 cases passes, no report case has a `selection` key, and `promptVersions` holds no `select@2`
 
 #### Scenario: One tier
 

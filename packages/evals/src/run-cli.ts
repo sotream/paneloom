@@ -1,6 +1,6 @@
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { createOllamaProvider, createProviderFromConfig, formatConfigErrors, loadModelConfig, promptVersions, type ModelProvider } from "@paneloom/model";
+import { createOllamaProvider, createProviderFromConfig, formatConfigErrors, loadModelConfig, promptVersions, joinPromptVersions, signalPromptVersions, signalJoinPromptVersions, clarifyPromptVersions, clarifyJoinPromptVersions, clarifySignalPromptVersions, clarifySignalJoinPromptVersions, selectionPromptVersions, type ModelProvider } from "@paneloom/model";
 import { caseIds, datasets, evalCases, type EvalCase } from "./cases.js";
 import { compareReports, readReport, type CompareOptions } from "./compare.js";
 import { percent, toJson, toMarkdown } from "./report.js";
@@ -39,7 +39,12 @@ function compareCommand(argv: string[], io: CliIo, usage: (message: string) => n
   }
   if (dirs.length !== 2) return usage("compare needs a before directory and an after directory");
   if (options.acrossModels && (options.requireGain || rerunDir !== undefined || options.current)) return usage("--across-models cannot be combined with --require-gain, --rerun or --current");
-  if (options.current) options.current = { promptVersions: (Object.entries(promptVersions) as [string, number][]).map(([k, v]) => `${k}@${v}`), caseIds: [...caseIds] };
+  if (options.current) {
+    // every id the code can build: the eight version tables of the six kinds and the selection prompt
+    const tables = [promptVersions, joinPromptVersions, signalPromptVersions, signalJoinPromptVersions, clarifyPromptVersions, clarifyJoinPromptVersions, clarifySignalPromptVersions, clarifySignalJoinPromptVersions, selectionPromptVersions];
+    const ids = [...new Set(tables.flatMap((t) => (Object.entries(t) as [string, number][]).map(([k, v]) => `${k}@${v}`)))];
+    options.current = { promptVersions: ids, caseIds: [...caseIds] };
+  }
   try {
     const before = readReport(dirs[0]!);
     const after = readReport(dirs[1]!);

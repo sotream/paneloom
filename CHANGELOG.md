@@ -4,6 +4,14 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Question and widget rules (`prompt-rules-mixed-value-and-entities`)
+
+- **Changed:** the model asks which kind is meant when a number column mixes kinds of quantity (CPU, memory, disk in one column) and the request names none, and asks instead of letting other rows stand in for a thing the data does not record; a repair does not get these lines.
+- **Changed:** the prompt gives the size limits of a question (200 characters, options of 80), says what a view is so that step 2 uses a curated view that holds the request, shows each column once (a delta column shows only the change), and shows a list of records without a period bucket. New prompt ids `generate@15` to `@22` and `chat@13` to `@20` (`docs/model.md`, "Prompt versions").
+- **Changed:** the prompt budget is 24 000 characters for every kind (it was 18 000 outside the chat), and the default Ollama context `OLLAMA_NUM_CTX` is 16384 (it was 8192).
+- **Changed:** after table selection, the prompt never leaves out a chosen or pinned table while cutting columns can keep it.
+- **Added:** the eval cases `chat-average-value-asks` and `crm-won-amount-per-customer`; `infra-average-value-per-host` checks that the options are the kinds.
+
 ### Table selection (`table-selection`)
 
 - **Added:** for a source whose schema does not fit one prompt, a first small call chooses the tables (names only, never a value, type or hidden column), with a filter as the fallback; the answer lists the tables considered. Views are preferred. Documented in `docs/model.md` ("Table selection"), `docs/security.md`, `docs/threat-model.md` and `docs/data-sources.md` ("Large databases: give Paneloom views").

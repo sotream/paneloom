@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { buildPrompt, describeCatalog, promptLimits, promptVersions, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { withoutAsk } from "./change-lines.js";
 import { BS, ch, clone } from "./helpers.js";
 
 const SCHEMA: SchemaInput = {
@@ -43,8 +44,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@6", "repair@6", "edit@6", "edit-repair@6"]);
-    expect(promptVersions).toEqual({ generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 4, "chat-repair": 4 });
+    expect(results.map((r) => r.id)).toEqual(["generate@19", "repair@19", "edit@19", "edit-repair@19"]);
+    expect(promptVersions).toEqual({ generate: 15, repair: 15, edit: 15, "edit-repair": 15, chat: 13, "chat-repair": 13 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -73,8 +74,9 @@ describe("the catalog description", () => {
       expect(x).toContain("is answered as before");
       expect(x).toContain('in a library, "how many books will be borrowed next month?"');
     }
-    expect(systems[1]).toBe(systems[0]);
-    expect(systems[3]).toBe(systems[2]);
+    // a repair has the same text without the three question lines (prompt-rules-mixed-value-and-entities)
+    expect(systems[1]).toBe(withoutAsk(systems[0]!));
+    expect(systems[3]).toBe(withoutAsk(systems[2]!));
     // where a question is not allowed the system text has no rule and no word about clarifications, as before
     const done = buildPrompt(gen({ priorClarifications: 2 } as never)).messages[0]!.content;
     expect(done).not.toContain("forecast");
@@ -97,9 +99,9 @@ describe("the catalog description", () => {
       expect(x).not.toContain("and the direction");
       expect(x).toContain('The direction is shown to the reader from "polarity", so do not write it in "assumptions"');
     }
-    expect(systems[1]).toBe(g);
+    expect(systems[1]).toBe(withoutAsk(g)); // a repair has no question lines (prompt-rules-mixed-value-and-entities)
     expect(systems[2]).toContain("The replacement widget carries \"assumptions\"");
-    expect(systems[3]).toBe(systems[2]);
+    expect(systems[3]).toBe(withoutAsk(systems[2]!));
     // the example comes from a domain no eval case uses
     for (const word of ["CRM", "lead", "helpdesk", "ticket", "cluster", "host"]) expect(g.slice(g.indexOf("Example from another domain"), g.indexOf("Example from another domain") + 220).toLowerCase()).not.toContain(word.toLowerCase());
   });
@@ -230,7 +232,9 @@ describe("the data blocks", () => {
     const r = buildPrompt({ ...base, kind: "repair", previousOutput: "y".repeat(10000), issues });
     expect(r.messages[2]!.content).toBe("y".repeat(6000) + "[cut]");
     expect(JSON.parse(block(r.messages[3]!.content, "issues"))).toHaveLength(50);
-    expect(r.messages.slice(0, 2)).toEqual(g.messages);
+    // the same user message; the system text without the three question lines (prompt-rules-mixed-value-and-entities)
+    expect(r.messages[1]).toEqual(g.messages[1]);
+    expect(r.messages[0]!.content).toBe(withoutAsk(g.messages[0]!.content));
     expect(buildPrompt({ ...base, kind: "repair", previousOutput: "short", issues: [] }).messages[2]!.content).toBe("short");
   });
   it("edit blocks", () => {
@@ -304,7 +308,8 @@ describe("prompt details, more cases", () => {
   it("edit-repair messages start with the edit messages", () => {
     const e = buildPrompt(edit());
     const r = buildPrompt(edit({ kind: "edit-repair", previousOutput: "x".repeat(7000), issues: [{ code: "a", path: "/", message: "m" }, { code: "b", path: "/", message: "m" }] }));
-    expect(r.messages.slice(0, 2)).toEqual(e.messages);
+    expect(r.messages[1]).toEqual(e.messages[1]); // the system text without the three question lines (prompt-rules-mixed-value-and-entities)
+    expect(r.messages[0]!.content).toBe(withoutAsk(e.messages[0]!.content));
     expect(r.messages[2]!.content).toBe("x".repeat(6000) + "[cut]");
     expect(JSON.parse(block(String(r.messages[3]!.content), "issues"))).toHaveLength(2);
   });
@@ -353,7 +358,7 @@ describe("limits and input checks", () => {
   });
 
   it("limits", () => {
-    expect(promptLimits).toEqual({ requestChars: 2000, instructionChars: 1000, budgetChars: 18000, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, valuesPerColumn: 20, valueChars: 64, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50, chatBudgetChars: 24000, historyTurns: 12, historyTextChars: 400, dashboardChars: 6000 });
+    expect(promptLimits).toEqual({ requestChars: 2000, instructionChars: 1000, budgetChars: 24000, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, valuesPerColumn: 20, valueChars: 64, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50, chatBudgetChars: 24000, historyTurns: 12, historyTextChars: 400, dashboardChars: 6000 });
   });
   it("long requests", () => {
     expect(() => buildPrompt(gen({ request: "a".repeat(2000) }))).not.toThrow();
@@ -377,7 +382,7 @@ describe("limits and input checks", () => {
   it("big schemas are cut", () => {
     const tables = Array.from({ length: 80 }, (_, t) => ({ name: `t${t}`, columns: Array.from({ length: 70 }, (_, c) => ({ name: `column_number_${c}`, type: "text" as const })) }));
     const b = buildPrompt(gen({ schema: { tables } }));
-    expect(b.stats.chars).toBeLessThanOrEqual(18000);
+    expect(b.stats.chars).toBeLessThanOrEqual(24000);
     expect(b.stats.tablesIncluded + b.stats.tablesOmitted).toBe(80);
     expect(b.stats.tablesIncluded).toBeLessThanOrEqual(50);
     expect(b.stats.truncated).toBe(true);
@@ -393,7 +398,7 @@ describe("limits and input checks", () => {
     const tables = Array.from({ length: 50 }, (_, t) => ({ name: `t${t}`, columns: [{ name: "c", type: "text" as const }] }));
     const issues = Array.from({ length: 50 }, (_, i) => ({ code: "x", path: `/${i}`, message: "m".repeat(300) }));
     const b = buildPrompt({ kind: "repair", request: "r".repeat(2000), schema: { tables }, source: "crm", previousOutput: "p".repeat(6000), issues });
-    expect(b.stats.chars).toBeLessThanOrEqual(18000);
+    expect(b.stats.chars).toBeLessThanOrEqual(24000);
     expect(b.stats.truncated).toBe(true);
     const n = (JSON.parse(block(b.messages[3]!.content, "issues")) as unknown[]).length;
     expect(b.stats.tablesOmitted > 0 || n < 50).toBe(true);
