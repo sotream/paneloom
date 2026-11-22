@@ -189,6 +189,13 @@ export interface Trace {
   promptIds: string[];
 }
 
+/** How the tables of a turn were chosen on a source that does not fit the prompt. */
+export interface Selection {
+  via: "model" | "filter" | "order";
+  tables: string[];
+  total: number;
+}
+
 export type ChatOutcome = "changes" | "clarify" | "message" | "propose_remove";
 
 /** A message of the conversation as `GET /dashboards/{id}/chat` gives it. */
@@ -207,6 +214,8 @@ export interface ChatMessageView {
     restored?: { widgetId: string; paths: string[] }[];
     options?: string[];
     widgets?: { id: string; title: string }[];
+    /** The tables the model looked at on a large source (`table-selection`). */
+    selection?: Selection;
   };
   /** A user message: who wrote it (`you`, and a label with no id). */
   actor?: { you: boolean; label: string };
