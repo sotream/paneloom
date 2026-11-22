@@ -1,0 +1,72 @@
+{
+  "id": "erp-spend-by-supplier-country",
+  "dataset": "erp",
+  "category": "comparison",
+  "title": "Join: purchase spend by supplier country, three tables found by the selection",
+  "prompt": "Purchase spend by supplier country.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "uses_table",
+      "table": "purchase_order_lines"
+    },
+    {
+      "type": "uses_join",
+      "table": "purchase_orders"
+    },
+    {
+      "type": "uses_join",
+      "table": "suppliers"
+    },
+    {
+      "type": "selection_includes",
+      "tables": [
+        "purchase_order_lines",
+        "purchase_orders",
+        "suppliers"
+      ]
+    },
+    {
+      "type": "result_values",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "values": [
+        [
+          "Germany",
+          17124.23
+        ],
+        [
+          "Italy",
+          56263.69
+        ],
+        [
+          "Poland",
+          68514.18
+        ],
+        [
+          "Portugal",
+          84218.94
+        ],
+        [
+          "Spain",
+          31849.8
+        ]
+      ]
+    }
+  ]
+}
