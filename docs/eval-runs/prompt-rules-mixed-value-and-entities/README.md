@@ -63,3 +63,7 @@ History: the first plan's targeted run on the old branch, before the amendment (
 - `compare` of the full Haiku run against the before side accepts it (`compare-haiku.md`).
 - Views reading (the runs that built on a curated view for `ent-shipments-by-carrier`, `ent-web-orders-per-month`, `ent-chat-add-tickets-by-priority`): **not available**. `--debug-raw` only holds failed or repaired attempts, and `h-new`, `s-e` and `o-e` have 0 such records (all 15 runs per model passed at the first attempt); `report.json` records no table list of the generated widgets. All three cases passed 5 of 5 on every model, and their checks accept both paths, so this is not a gate.
 - No miss exists, so there is nothing to read from `--debug-raw`. The debug-raw files of `h-simple` (10 records), `s-t` (6) and `o-t` (2) hold attempts that were repaired or invalid and then passed in the same run (all runs passed).
+
+## Follow-up note (CI eval-gate)
+
+The `--current` step of the `eval-gate` job cannot pass for a run split into a static simple tier and an execute new tier: the after report must hold every case id of the checkout, and `erp-fallback-filter` and `ent-fallback-timeout` are offline-only and skipped in execute mode. This record passes the ticked-line, added-record and `compare` (without `--current`) checks. Follow-up, no code change here.
