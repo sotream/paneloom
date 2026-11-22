@@ -21,7 +21,7 @@ export const SENSITIVE = /pass(word)?|passwd|secret|token|api[_-]?key|ssn|card|c
 export const PERSONAL = new RegExp(
   [
     "e[-_]?mail|phone|mobile|address|street|postal|birth|passport|licen[sc]e|account[-_]?(no|number)|salary|income",
-    "(first|last|middle|full|sur|user|display|customer|contact|requester|author)[-_]?name",
+    "(first|last|middle|full|sur|user|display|customer|contact|requester|author|reviewer)[-_]?name",
     "(^|[^a-z])(tel|telephone|fax|name|ip|dob|lat|lon|lng|zip|city|geo)($|[^a-z])",
     "(^|[^a-z])(subject|body|description|comments?|notes?|message|text|title|summary|content)($|[^a-z])",
     "(^|[^a-z])(owner|assignee|agent|manager|rep|author|reviewer|approver|created_by|updated_by|sales_rep)($|[^a-z])",
