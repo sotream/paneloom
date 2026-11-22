@@ -24,4 +24,4 @@ One pull request: this change as its first commit, then the code commits. No bil
 
 ## 5. Measurement (the lead, with the owner's approval)
 
-- [ ] 5.1 A targeted billed eval on Sonnet and Opus; the record under `docs/eval-runs/filter-rule-and-case-fixes/`; the owner accepts it before merge.
+- [x] 5.1 A targeted billed eval on Sonnet and Opus; the record under `docs/eval-runs/filter-rule-and-case-fixes/`; the owner accepts it before merge. (Run 2026-11-22 on Haiku, Sonnet and Opus, 55/55 each, 1.10 USD; accepted by the owner 2026-11-22.)
