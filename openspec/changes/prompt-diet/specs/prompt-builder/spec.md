@@ -83,7 +83,7 @@ Each is one line of 20 to 400 characters. What the earlier usage notes said and 
 #### Scenario: All components and the layout line
 
 - **WHEN** `describeCatalog()` is called
-- **THEN** it starts with `Layout: 12 columns, rows 0..199, sizes are columns x rows, widgets must not overlap, at most 24 widgets.`, the `Component ` lines appear in the order `KpiCard`, `LineChart`, `BarChart`, `DataTable`, `Filter`, every `usage` and the size limits of `catalog.v2.json` appear, every variant appears in its component's `variant` prop, and no line starts with `  variants:` or `  data:`
+- **THEN** it starts with `Layout: 12 columns, rows 0..199, sizes are columns x rows, widgets must not overlap, at most 24 widgets.`, the `Component ` lines appear in the order `KpiCard`, `LineChart`, `BarChart`, `DataTable`, `Filter`, every `usage` and the size limits of `catalog.v2.json` appear, every variant of a component that has a `variant` prop appears in that prop (BarChart has no `variant` prop; its only variant is `default`), and no line starts with `  variants:` or `  data:`
 
 #### Scenario: Matches the generated file
 
