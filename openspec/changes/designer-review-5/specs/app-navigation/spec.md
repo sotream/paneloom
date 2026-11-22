@@ -13,7 +13,7 @@ The state SHALL be at most 440 px wide, at the left of the page, `space-8` under
 
 For Dashboards it SHALL read "Build your first dashboard" and "Describe what you want to see. Paneloom picks the widgets and shows the query behind every number." with a primary "New dashboard" button for an editor and an admin. With no source:
 
-- an admin SHALL read "Add your data", with the Sources text of "The empty Sources page" and a primary "Add your data" button to `#/sources`;
+- an admin SHALL read "Add your data", with the Sources text of "The empty Sources page" ("Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database.") and a primary "Add your data" button to `#/sources`;
 - an editor who is not an admin SHALL see the `database` tile, "No data yet" and "Ask an admin to connect a database or upload a CSV file. Then you can create dashboards here." with no button, because only an admin can add a source.
 
 A person who cannot act SHALL see the heading and a line and no button. On Dashboards a viewer sees the `layout-grid` tile, "No dashboards yet" and "Dashboards your team creates will appear here.". On Sources a person who is not an admin sees the `database` tile, "No sources yet" and only the first sentence, "Ask an admin to connect a database or upload a CSV file." ("The empty Sources page").
@@ -29,6 +29,11 @@ The design-system `EmptyState` SHALL keep one shape (an optional `icon`, `headin
 
 - **WHEN** a viewer opens an empty Dashboards page
 - **THEN** the `layout-grid` tile, the heading "No dashboards yet", the line "Dashboards your team creates will appear here." and no button show
+
+#### Scenario: An admin with no source
+
+- **WHEN** an admin opens an empty Dashboards page and there is no source
+- **THEN** the heading "Add your data", the line "Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database." and a primary "Add your data" button to `#/sources` show
 
 #### Scenario: An editor with no source
 
@@ -47,7 +52,7 @@ The account menu SHALL be a menu button 28 px high (`size-control-s`). It SHALL 
 - the person's initial in a 24 px circle on `surface-sunken`: the first letter of the name, upper case, in `control` and `text-muted`;
 - a 16 px chevron-down.
 
-The button's accessible name SHALL be "Account menu", with a tooltip that gives the name. The menu SHALL show the name, the role, in token mode the line "Signed in with an access token", then Settings and Sign out as menu items (no framed button). It SHALL NOT use "static token" as a name. It SHALL open with Enter, Space or ArrowDown, move with the arrow keys, Home and End, close with Escape and return focus to its button.
+The button's accessible name SHALL be "Account menu", with a tooltip that gives the name. The menu SHALL show the name, the role, in token mode the line "Signed in with an access token", then Settings and Sign out as menu items (no framed button). With a cookie session, Sign out SHALL send `POST /auth/logout` with the session's CSRF value in `x-paneloom-csrf` and then load `/`; it SHALL NOT navigate to or link to `/auth/logout`. In token mode it SHALL remove the stored token and make no request. It SHALL NOT use "static token" as a name. It SHALL open with Enter, Space or ArrowDown, move with the arrow keys, Home and End, close with Escape and return focus to its button.
 
 #### Scenario: The initial
 
@@ -62,7 +67,7 @@ The button's accessible name SHALL be "Account menu", with a tooltip that gives 
 #### Scenario: Sign out
 
 - **WHEN** the person chooses Sign out
-- **THEN** they are signed out as the Sign out button does today (a cookie session goes to `/auth/logout`)
+- **THEN** they are signed out: with a cookie session the app sends one `POST /auth/logout` carrying `x-paneloom-csrf` (see `oidc-login`, "Sign-out is POST only"), sends no `GET` to `/auth/logout`, then loads `/` and shows the sign-in screen; in token mode the stored token is removed, the sign-in screen shows, and no request goes to `/auth/logout`
 
 #### Scenario: Escape
 
