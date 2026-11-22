@@ -69,10 +69,48 @@
       "field": "priority"
     },
     {
-      "type": "selection_includes",
-      "tables": [
-        "crm_accounts",
-        "sup_tickets"
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "added_groups_by",
+            "table": "sup_tickets",
+            "field": "priority"
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "crm_accounts",
+              "sup_tickets"
+            ]
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "sup_tickets"
+            ]
+          }
+        ],
+        [
+          {
+            "type": "added_groups_by",
+            "table": "rpt_ticket_priority",
+            "field": "priority"
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "crm_accounts",
+              "rpt_ticket_priority"
+            ]
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "rpt_ticket_priority"
+            ]
+          }
+        ]
       ]
     }
   ]

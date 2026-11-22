@@ -33,6 +33,12 @@
       ]
     },
     {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "work_orders"
+      ]
+    },
+    {
       "type": "result_scalar",
       "component": "KpiCard",
       "value": 19

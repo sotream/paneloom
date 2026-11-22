@@ -54,6 +54,25 @@ describe("execute mode: the cases of the medium and heavy tiers (generated seeds
     const withResult = r.cases.filter((c) => c.checks.some((k) => k.type.startsWith("result_")));
     expect(withResult).toHaveLength(8);
   });
+  it("the curated view path of a case gives the same numbers as the base tables (eval-and-parse-fixes)", async () => {
+    const viaView: [string, string, (q: Record<string, unknown>) => void][] = [
+      ["ent-shipments-by-carrier", "rpt_shipment_carrier", (q) => {
+        delete q["joins"];
+        q["dimensions"] = [{ field: "carrier_code", alias: "carrier" }];
+      }],
+      ["ent-web-orders-per-month", "rpt_web_order_summary", () => undefined],
+    ];
+    for (const [id, view, edit] of viaView) {
+      const answer = JSON.parse((JSON.parse(read(`scripted/${id}.json`)) as { responses: string[] }).responses[1]!) as { widgets: { query: Record<string, unknown> }[] };
+      const q = answer.widgets[0]!.query;
+      q["table"] = view;
+      edit(q);
+      const provider = createScriptedProvider({ responses: [JSON.stringify({ tables: [view] }), JSON.stringify(answer)] });
+      const r = await runEvals({ cases: evalCases.filter((c) => c.id === id), provider, mode: "execute", databaseUrl: writerUrl() });
+      expect(r.cases[0]!.checks.filter((k) => k.status !== "passed"), id).toEqual([]);
+      expect(r.cases[0]!.checks.find((k) => k.type === "result_values")?.status, id).toBe("passed");
+    }
+  });
 });
 
 describe("execute mode: the shop cases, offline (scripted answers, no model) against a real database", () => {
@@ -61,7 +80,7 @@ describe("execute mode: the shop cases, offline (scripted answers, no model) aga
   it("every shop case passes, and every result check of a joined query was run", async () => {
     const r = await runEvals({ cases: shop, provider: scriptedProviderForCase, mode: "execute", databaseUrl: writerUrl() });
     expect(r.cases.filter((c) => c.outcome !== "passed").map((c) => [c.id, c.checks.filter((k) => k.status === "failed")])).toEqual([]);
-    expect(r.summary).toMatchObject({ total: 15, passed: 15, skippedChecks: 0 });
+    expect(r.summary).toMatchObject({ total: 16, passed: 16, skippedChecks: 0 });
     const withResult = r.cases.filter((c) => c.checks.some((k) => k.type.startsWith("result_")));
     expect(withResult.map((c) => c.id).sort()).toEqual([
       "shop-avg-customer-age-by-status", "shop-customer-order-totals", "shop-eu-revenue-filter", "shop-headcount-per-manager", "shop-order-count-no-join", "shop-relation-name-injection",

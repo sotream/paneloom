@@ -222,8 +222,9 @@ function model(name: GeneratedSeedName) {
       ship.rows.map((r) => { const c = car.rows.find((x) => C(x, "id") === S(r, "carrier_id"))!; return [S(r, "id"), C(c, "carrier_code"), C(c, "carrier_name"), S(r, "shipped_at"), S(r, "status")]; }));
     view("rpt_ticket_priority", "SELECT id AS ticket_id, priority, status, opened_at FROM sup_tickets", [["ticket_id", "i"], ["priority", "t"], ["status", "t"], ["opened_at", "d"]],
       tic.rows.map((r) => [K(r, "id"), K(r, "priority"), K(r, "status"), K(r, "opened_at")]));
-    view("rpt_employee_overtime", "SELECT id AS employee_id, department, overtime_hours FROM hr_employee_snapshot", [["employee_id", "i"], ["department", "t"], ["overtime_hours", "n"]],
-      emp.rows.map((r) => [E(r, "id"), E(r, "department"), E(r, "overtime_hours")]));
+    // a near miss, not a second path: it has department and an hours column, but not overtime_hours, which only column 110 of the wide table holds
+    view("rpt_employee_headcount", "SELECT id AS employee_id, department, regular_hours FROM hr_employee_snapshot", [["employee_id", "i"], ["department", "t"], ["regular_hours", "n"]],
+      emp.rows.map((r) => [E(r, "id"), E(r, "department"), E(r, "regular_hours")]));
     view("rpt_orders_legacy", "SELECT id AS order_id, status, total_amount FROM orders_archive", [["order_id", "i"], ["status", "t"], ["total_amount", "n"]],
       arch.rows.map((r) => [R(r, "id"), R(r, "status"), R(r, "total_amount")]));
   }

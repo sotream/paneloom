@@ -80,6 +80,12 @@
         "ar_invoices",
         "work_orders"
       ]
+    },
+    {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "work_orders"
+      ]
     }
   ]
 }

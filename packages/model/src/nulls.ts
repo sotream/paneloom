@@ -7,11 +7,11 @@ const omit = (o: Obj, key: string): Obj => {
 };
 
 /**
- * What a model writes for "nothing" is read as no key: `"table": null` on a measure, a dimension or a condition, and `"joins": []` or
- * `"joins": null` on a query; with `bucket`, also `"bucket": null` on a dimension (a chat answer, where the prompt has always said so).
- * Any other value is left for the validator. A copy is returned when something changed, the same value otherwise.
+ * What a model writes for "nothing" is read as no key: `"table": null` on a measure, a dimension or a condition, `"bucket": null` on a
+ * dimension, `"field": null` on a measure, `"value": null` on an `is_null` or `is_not_null` condition, and `"joins": []` or
+ * `"joins": null` on a query. Any other value is left for the validator. A copy is returned when something changed, the same value otherwise.
  */
-export function nullsOut<T>(widget: T, opts: { bucket?: boolean } = {}): T {
+export function nullsOut<T>(widget: T): T {
   const q = isObj(widget) ? widget["query"] : undefined;
   if (!isObj(q)) return widget;
   let query = q;
@@ -23,7 +23,9 @@ export function nullsOut<T>(widget: T, opts: { bucket?: boolean } = {}): T {
       if (!isObj(item)) return item;
       let out = item;
       if (out["table"] === null) out = omit(out, "table");
-      if (opts.bucket === true && key === "dimensions" && out["bucket"] === null) out = omit(out, "bucket");
+      if (key === "dimensions" && out["bucket"] === null) out = omit(out, "bucket");
+      if (key === "measures" && out["field"] === null) out = omit(out, "field");
+      if (key === "filters" && out["value"] === null && (out["op"] === "is_null" || out["op"] === "is_not_null")) out = omit(out, "value");
       return out;
     });
     if (next.some((x, i) => x !== list[i])) query = { ...query, [key]: next };

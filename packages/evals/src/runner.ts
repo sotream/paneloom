@@ -1,7 +1,7 @@
 import { createPostgresAdapter, defaultLimits, type Connection, type Schema } from "@paneloom/data";
-import { chatTurn, generateDashboard, type GenerationResult, type ModelProvider, type Trace } from "@paneloom/model";
+import { chatTurn, generateDashboard, parseSelection, type ChatResponse, type GenerationResult, type ModelProvider, type Trace } from "@paneloom/model";
 import { evaluateCheck, type CheckResult, type ChecksContext, type EvalOutcome } from "./checks.js";
-import { categories, checkTables, datasets, type EvalCase } from "./cases.js";
+import { categories, checkTables, datasets, tierOf, type EvalCase } from "./cases.js";
 import { EvalError } from "./errors.js";
 import { summarize, type CaseResult, type CaseSelection, type EvalReport } from "./report.js";
 import { schemaForCase } from "./schemas.js";
@@ -34,12 +34,12 @@ export type RawRecord = {
   case: string;
   /** The run of the case, from 0. */
   run: number;
-  /** The call of the run, from 1 (2 is the repair call, or a later attempt). */
+  /** The call of the run: 0 is the table selection (`select@1`, only when it ran), then the attempts from 1 (2 is the repair call, or a later attempt). */
   attempt: number;
   promptId: string | null;
   /** The outcome of the run: `passed` (after a repair), `failed` or `error`. */
   runOutcome: "passed" | "failed";
-  /** The attempt as the flow saw it: valid, invalid, parse_error, clarification, provider_error. */
+  /** The attempt as the flow saw it: valid, invalid, parse_error, clarification, provider_error; for the selection its outcome (tables, invalid, empty, timeout, ...). */
   attemptOutcome: string | null;
   /** The parse error code of the attempt, or the number of validation issues. */
   errorCode: string | null;
@@ -50,6 +50,7 @@ export type RawRecord = {
   text: string | null;
 };
 
+type FinishReason = ChatResponse["finishReason"];
 type Turn = GenerationResult & { chat?: NonNullable<EvalOutcome["chat"]> };
 
 /** One turn of a chat case, in the shape of a generation, so that the run and its checks are the same code. */
@@ -146,23 +147,18 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           count(code);
           runCodes.push(code);
         };
-        // --debug-raw: the answers of this run, one entry per call (null when the call failed)
-        const texts: (string | null)[] = [];
-        const runProvider: ModelProvider = options.onRaw
-          ? {
-              ...provider,
-              chat: async (request, call) => {
-                try {
-                  const r = await provider.chat(request, call);
-                  texts.push(r.text);
-                  return r;
-                } catch (err) {
-                  texts.push(null);
-                  throw err;
-                }
-              },
-            }
-          : provider;
+        // the answers of this run, one entry per call in the order the calls start (null until the call answers, and when it fails):
+        // the table selection's answer, when it ran, is the first; --debug-raw writes them, and selection_chosen_includes reads the first
+        const calls: { text: string | null; finishReason?: FinishReason }[] = [];
+        const runProvider: ModelProvider = {
+          ...provider,
+          chat: async (request, call) => {
+            const k = calls.push({ text: null }) - 1;
+            const r = await provider.chat(request, call);
+            calls[k] = { text: r.text, ...(r.finishReason === undefined ? {} : { finishReason: r.finishReason }) };
+            return r;
+          },
+        };
         // a scripted run lowers the call limit, so a case whose selection call never answers (`selectionTimeout`) does not wait 30 s; scripted calls are instant
         const scriptedLimits = provider.id === "scripted" ? { callTimeoutMs: 300 } : {};
         try {
@@ -189,7 +185,14 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           }
           // a partial answer with every widget in error is a failure, whatever the generator calls it
           const status = gen.status === "partial" && gen.widgets.every((w) => w.status === "error") ? "failed" : gen.status;
-          const outcome: EvalOutcome = { status, ...(gen.selection ? { selection: gen.selection } : {}) };
+          // the tables the model itself named in its selection answer (not the neighbours, bridges or pinned tables the code adds); the trace keeps counts only
+          const chosenOf = (): string[] => {
+            const first = calls[0];
+            if (ts?.outcome !== "tables" || !first?.text) return [];
+            const parsed = parseSelection(first.text, first.finishReason, schema.tables.map((t) => t.name), true);
+            return parsed.kind === "tables" ? parsed.chosen : [];
+          };
+          const outcome: EvalOutcome = { status, ...(gen.selection ? { selection: { ...gen.selection, chosen: chosenOf() } } : {}) };
           if (gen.status === "ok" || gen.status === "partial") {
             outcome.dashboard = gen.dashboard;
             outcome.widgets = gen.widgets;
@@ -214,16 +217,27 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           }
           if (options.onRaw && (failedRun || gen.trace.attempts.length > 1)) {
             const failing = [...new Set([...runCodes, ...gen.trace.attempts.flatMap((a) => (a.errorCode ? [a.errorCode] : []))])];
+            const runOutcome = failedRun ? "failed" : "passed";
+            // the selection call is a call of its own, so the attempts start at the second answer
+            const shift = ts ? 1 : 0;
+            if (ts)
+              options.onRaw({
+                case: c.id, run, attempt: 0, promptId: ts.promptId, runOutcome, attemptOutcome: ts.outcome, errorCode: ts.errorCode ?? null, issueCount: null, failing, text: calls[0]?.text ?? null,
+              });
             gen.trace.attempts.forEach((a, i) =>
               options.onRaw?.({
-                case: c.id, run, attempt: i + 1, promptId: a.promptId, runOutcome: failedRun ? "failed" : "passed", attemptOutcome: a.outcome,
-                errorCode: a.errorCode ?? null, issueCount: a.issueCount ?? null, failing, text: texts[i] ?? null,
+                case: c.id, run, attempt: i + 1, promptId: a.promptId, runOutcome, attemptOutcome: a.outcome,
+                errorCode: a.errorCode ?? null, issueCount: a.issueCount ?? null, failing, text: calls[i + shift]?.text ?? null,
               }),
             );
           }
         } catch (err) {
-          texts.forEach((text, i) =>
-            options.onRaw?.({ case: c.id, run, attempt: i + 1, promptId: null, runOutcome: "failed", attemptOutcome: null, errorCode: "run_failed", issueCount: null, failing: ["run_failed"], text }),
+          // no trace here: the medium and heavy tiers always select (their schemas do not fit), so their first call is the selection
+          const selected = tierOf(c.dataset) !== "simple";
+          calls.forEach(({ text }, i) =>
+            options.onRaw?.({
+              case: c.id, run, attempt: selected ? i : i + 1, promptId: selected && i === 0 ? "select@1" : null, runOutcome: "failed", attemptOutcome: null, errorCode: "run_failed", issueCount: null, failing: ["run_failed"], text,
+            }),
           );
           one = { id: c.id, dataset: c.dataset, category: c.category, outcome: "error", result: null, attempts: 0, checks: [], runs: 1, passedRuns: 0, issueCodes: {}, error: { code: "run_failed", message: err instanceof Error ? err.message.slice(0, 200) : "The case could not run." } };
           count("run_failed");

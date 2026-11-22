@@ -28,7 +28,7 @@ describe("generated seeds", () => {
   it("enterprise: 200 tables and 6 views, 12 wide, overtime_hours at column 110 of 150, targets after position 150", () => {
     const t = seedSchemas.enterprise.tables;
     expect(t.filter((x) => x.kind === "table")).toHaveLength(200);
-    expect(t.filter((x) => x.kind === "view").map((x) => x.name)).toEqual(["rpt_account_revenue", "rpt_employee_overtime", "rpt_orders_legacy", "rpt_shipment_carrier", "rpt_ticket_priority", "rpt_web_order_summary"]);
+    expect(t.filter((x) => x.kind === "view").map((x) => x.name)).toEqual(["rpt_account_revenue", "rpt_employee_headcount", "rpt_orders_legacy", "rpt_shipment_carrier", "rpt_ticket_priority", "rpt_web_order_summary"]);
     expect(t.filter((x) => x.columns.length >= 80 && x.columns.length <= 160)).toHaveLength(12);
     const snap = t.find((x) => x.name === "hr_employee_snapshot")!;
     expect(snap.columns).toHaveLength(150);

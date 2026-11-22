@@ -20,18 +20,53 @@
       ]
     },
     {
-      "type": "uses_table",
-      "table": "wh_shipments"
-    },
-    {
-      "type": "uses_join",
-      "table": "wh_carriers"
-    },
-    {
-      "type": "selection_includes",
-      "tables": [
-        "wh_shipments",
-        "wh_carriers"
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "uses_table",
+            "table": "wh_shipments"
+          },
+          {
+            "type": "uses_join",
+            "table": "wh_carriers"
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "wh_shipments",
+              "wh_carriers"
+            ]
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "wh_shipments"
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "rpt_shipment_carrier"
+          },
+          {
+            "type": "not_uses_join",
+            "any": true
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "rpt_shipment_carrier"
+            ]
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "rpt_shipment_carrier"
+            ]
+          }
+        ]
       ]
     },
     {

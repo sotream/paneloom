@@ -20,42 +20,24 @@
       ]
     },
     {
-      "type": "any_of",
-      "of": [
-        [
-          {
-            "type": "uses_table",
-            "table": "hr_employee_snapshot"
-          },
-          {
-            "type": "uses_column",
-            "table": "hr_employee_snapshot",
-            "column": "overtime_hours"
-          },
-          {
-            "type": "selection_includes",
-            "tables": [
-              "hr_employee_snapshot"
-            ]
-          }
-        ],
-        [
-          {
-            "type": "uses_table",
-            "table": "rpt_employee_overtime"
-          },
-          {
-            "type": "uses_column",
-            "table": "rpt_employee_overtime",
-            "column": "overtime_hours"
-          },
-          {
-            "type": "selection_includes",
-            "tables": [
-              "rpt_employee_overtime"
-            ]
-          }
-        ]
+      "type": "uses_table",
+      "table": "hr_employee_snapshot"
+    },
+    {
+      "type": "uses_column",
+      "table": "hr_employee_snapshot",
+      "column": "overtime_hours"
+    },
+    {
+      "type": "selection_includes",
+      "tables": [
+        "hr_employee_snapshot"
+      ]
+    },
+    {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "hr_employee_snapshot"
       ]
     },
     {

@@ -430,6 +430,33 @@ describe("nulls read as absent", () => {
     const r2 = await editWidget({ dashboard: D, widgetId: target.id, instruction: "Same", schema: CRM, source: "crm", provider: scripted(answer(bad)), options: { maxAttempts: 1 } as never });
     expect(r2.status).toBe("failed");
   });
+  /** Every null a model writes for "nothing": a bucket, a count's field and the value of an is_not_null condition (the condition is added to `recent-leads`). */
+  const withMore = (w: (typeof D.widgets)[number]): Record<string, unknown> => {
+    const q = clone(w.query) as unknown as Record<string, Record<string, unknown>[]>;
+    q["measures"] = q["measures"]!.map((m) => ({ ...m, field: m["field"] ?? null }));
+    q["dimensions"] = q["dimensions"]!.map((d) => ({ ...d, bucket: d["bucket"] ?? null }));
+    if (w.id === "recent-leads") q["filters"] = [{ field: "name", op: "is_not_null", value: null }];
+    return { ...clone(w), query: q };
+  };
+  const expected = clone(D);
+  expected.widgets[3]!.query.filters = [{ field: "name", op: "is_not_null" }] as never;
+  it("generate: a null bucket, a null field of a count and a null value of is_not_null are absent", async () => {
+    const r = await generateDashboard({ request: "Show leads", schema: CRM, source: "crm", provider: scripted(JSON.stringify({ ...D, widgets: D.widgets.map(withMore) })), options: { maxAttempts: 1 } as never });
+    expect(r.status).toBe("ok");
+    if (r.status === "ok") expect(r.dashboard).toEqual(expected);
+  });
+  it("edit: the same nulls are absent", async () => {
+    const target = D.widgets[3]!;
+    const r = await editWidget({ dashboard: D, widgetId: target.id, instruction: "Same", schema: CRM, source: "crm", provider: scripted(answer(withMore(target))), options: { maxAttempts: 1 } as never });
+    expect(r.status).toBe("ok");
+    if (r.status === "ok") expect(r.widget).toEqual(expected.widgets[3]);
+  });
+  it("a null value of any other operator is the validator's", async () => {
+    const target = D.widgets[2]!;
+    const bad = { ...clone(target), query: { ...clone(target.query), filters: [{ field: "stage", op: "eq", value: null }] } };
+    const r = await editWidget({ dashboard: D, widgetId: target.id, instruction: "Same", schema: CRM, source: "crm", provider: scripted(answer(bad)), options: { maxAttempts: 1 } as never });
+    expect(r.status).toBe("failed");
+  });
   it("a widget with no query (a Filter) is left as it is", async () => {
     const { nullsOut } = await import("../src/nulls.js");
     const f = { id: "f", component: "Filter", props: {} };

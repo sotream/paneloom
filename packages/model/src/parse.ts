@@ -87,12 +87,16 @@ function mendBrackets(s: string): string {
 /**
  * The slips that a model makes most in a long answer, mended where the strict parse has failed: a comma before a closing bracket,
  * a double quote inside a string that is not escaped (a closing quote is one that a comma, a colon or a closing bracket follows),
- * a line break inside a string and closing brackets that are too many, too few or in the wrong order. Text outside strings that is
- * not a bracket is left as it is, so prose and a second value still fail.
+ * a line break inside a string, a stray quote after the last value (`"text":"Done.","}`: the quote and its comma are dropped) and closing
+ * brackets that are too many, too few or in the wrong order. Text outside strings that is not a bracket is left as it is, so prose and
+ * a second value still fail.
  */
 export function mendJson(s: string): string {
   let out = "";
   let inString = false;
+  // the end of the last value: only closing brackets and spaces follow it
+  let tail = s.length;
+  while (tail > 0 && /[\s}\]]/.test(s[tail - 1]!)) tail--;
   const nextSignificant = (from: number): string | undefined => {
     let j = from;
     while (j < s.length && /\s/.test(s[j]!)) j++;
@@ -102,6 +106,10 @@ export function mendJson(s: string): string {
     const c = s[i]!;
     if (!inString) {
       if (c === "," && (nextSignificant(i + 1) === "}" || nextSignificant(i + 1) === "]")) continue;
+      if (c === '"' && i === tail - 1) {
+        out = out.replace(/,\s*$/, "");
+        continue;
+      }
       if (c === '"') inString = true;
       out += c;
     } else if (c === "\\") {
@@ -150,25 +158,33 @@ function balancedEnd(text: string, start: number): number {
   return -1;
 }
 
+/** An invalid clarification names its cause (a count or a place, never a piece of the text), so the repair can fix it. */
 function clarificationOf(obj: Record<string, unknown>): ParseResult | undefined {
   const keys = Object.keys(obj);
   if (keys.length !== 1 || keys[0] !== "clarification") return undefined;
   const c = obj["clarification"];
-  const bad = fail("invalid_clarification");
-  if (!isObject(c)) return bad;
+  const bad = (why: string) => fail("invalid_clarification", why);
+  if (!isObject(c)) return bad("clarification is not an object");
   const ck = Object.keys(c);
-  if (ck.length !== 2 || !ck.includes("question") || !ck.includes("options")) return bad;
+  if (ck.length !== 2 || !ck.includes("question") || !ck.includes("options")) return bad("it needs exactly the keys question and options");
   const q = c["question"];
   const o = c["options"];
-  if (typeof q !== "string" || !Array.isArray(o)) return bad;
+  if (typeof q !== "string") return bad("the question is not a string");
+  if (!Array.isArray(o)) return bad("options is not a list");
   const question = q.trim();
-  if (question.length < 1 || question.length > 200 || BAD_TEXT.test(question)) return bad;
-  if (o.length < 2 || o.length > 4) return bad;
+  if (question.length < 1) return bad("the question is empty");
+  if (question.length > 200) return bad(`the question has ${question.length} characters; at most 200`);
+  if (BAD_TEXT.test(question)) return bad("the question has a control or invisible character");
+  if (o.length < 2 || o.length > 4) return bad(`it has ${o.length} option${o.length === 1 ? "" : "s"}; give 2 to 4`);
   const options: string[] = [];
-  for (const x of o) {
-    if (typeof x !== "string") return bad;
+  for (const [k, x] of o.entries()) {
+    const n = k + 1;
+    if (typeof x !== "string") return bad(`option ${n} is not a string`);
     const t = x.trim();
-    if (t.length < 1 || t.length > 80 || BAD_TEXT.test(t) || options.includes(t)) return bad;
+    if (t.length < 1) return bad(`option ${n} is empty`);
+    if (t.length > 80) return bad(`option ${n} has ${t.length} characters; at most 80`);
+    if (BAD_TEXT.test(t)) return bad(`option ${n} has a control or invisible character`);
+    if (options.includes(t)) return bad(`option ${n} repeats an earlier option`);
     options.push(t);
   }
   return { ok: true, kind: "clarification", clarification: { question, options } };

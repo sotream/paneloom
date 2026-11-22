@@ -173,7 +173,7 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     list.forEach((given, i) => {
       const at = (p: string) => `${single ? "/widget" : `/widgets/${i}`}${p}`;
       // with a selection the widget is known: one that leaves out its id is the selected one
-      const item = nullsOut(target && isObject(given) && given["id"] === undefined ? { ...given, id: target.id } : given, { bucket: true });
+      const item = nullsOut(target && isObject(given) && given["id"] === undefined ? { ...given, id: target.id } : given);
       if (!isObject(item) || typeof item["id"] !== "string") {
         issues.push(bad("invalid_type", at(""), "A widget is an object with an id."));
         return;

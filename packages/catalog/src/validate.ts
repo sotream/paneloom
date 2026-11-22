@@ -181,7 +181,7 @@ function semantic(w: Widget, env: Env): ValidationIssue[] {
     p.columns.forEach((c, k) => {
       const rel = `/props/columns/${k}`;
       if (!seen.has(c.field)) add("unknown_alias", `${rel}/field`, `"${c.field}" is not an alias of this query.`, { allowed: aliases, received: c.field });
-      if (fields.has(c.field)) add("duplicate_value", `${rel}/field`, `"${c.field}" is listed twice.`, { received: c.field });
+      if (fields.has(c.field)) add("duplicate_value", `${rel}/field`, `"${c.field}" is listed twice; each column shows a different alias, so remove one of them.`, { received: c.field });
       fields.add(c.field);
       if (c.type === "delta") {
         if (c.previous === undefined) add("required", `${rel}/previous`, "A delta column needs previous, the alias of the measure it is compared with.", { allowed: [...measureAliases] });
