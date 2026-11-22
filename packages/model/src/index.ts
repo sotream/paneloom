@@ -7,6 +7,8 @@ export { loadModelConfig, formatConfigErrors, modelNameOf, type ModelConfig, typ
 export { createAnthropicProvider, ANTHROPIC_TARGET, type AnthropicProviderConfig, type AnthropicEffort } from "./anthropic.js";
 export { createOpenAiCompatProvider, isPlainHttpToRemote, type OpenAiCompatProviderConfig } from "./openai-compat.js";
 export { buildPrompt, promptVersions, joinPromptVersions, signalPromptVersions, signalJoinPromptVersions, promptLimits, type BuildPromptInput, type BuiltPrompt, type HistoryTurn } from "./prompt.js";
+export { buildSelectionPrompt, selectionLimits, selectionPromptVersions, scoreTables, filterTables, orderColumns, stepTwoSchema, parseSelection, tablesOfWidget, type SelectionPromptInput, type ParsedSelection } from "./select.js";
+export { runSelection, type SelectionRun } from "./flow.js";
 export { describeCatalog } from "./catalog-description.js";
 export { parseModelOutput, type ParseResult } from "./parse.js";
 export { generateDashboard, type GenerateInput } from "./generate.js";
@@ -15,5 +17,5 @@ export { chatTurn, type ChatInput, type ChatResult, type ChatChange, type ChatRe
 export { suggestPrompts } from "./suggestions.js";
 export type {
   ChatMessage, ChatRequest, ChatResponse, StreamEvent, CallOptions, ProviderCapabilities, Egress, ModelProvider, SchemaInput, Clarification,
-  PromptId, GenerationResult, EditResult, WidgetOutcome, Trace, TraceAttempt, GenerationEvent, Capabilities,
+  PromptId, Selection, TraceSelection, GenerationResult, EditResult, WidgetOutcome, Trace, TraceAttempt, GenerationEvent, Capabilities,
 } from "./types.js";
