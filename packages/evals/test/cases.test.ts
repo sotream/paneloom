@@ -116,7 +116,8 @@ describe("cases", () => {
     expect(cols("crm-total-leads").find((c) => c.name === "name")).toMatchObject({ distinct: 51 }); // more than 50
     expect(cols("crm-total-leads").find((c) => c.name === "stage")).not.toHaveProperty("distinct"); // 6 values: the values list says it
     expect(cols("hd-ticket-count").find((c) => c.name === "requester")).toMatchObject({ distinct: 40 });
-    for (const [ds, counts] of Object.entries(seedDistinct)) for (const n of Object.values(counts)) expect(n, ds).toBeGreaterThan(20);
+    // adventureworks keeps what its introspection reports: every column the statistics count, also those with 20 values or fewer
+    for (const [ds, counts] of Object.entries(seedDistinct)) if (ds !== "adventureworks") for (const n of Object.values(counts)) expect(n, ds).toBeGreaterThan(20);
   });
   it("the cases of the 50-value rule are in the set", () => {
     expect(byId("crm-filter-by-lead-name").checks.map((k) => k.type)).toEqual(expect.arrayContaining(["no_filter_widget_on", "assumptions_include"]));
@@ -129,7 +130,7 @@ describe("cases", () => {
       expect(c.id).toMatch(/^[a-z][a-z0-9-]{0,63}$/);
       expect(seen.has(c.id)).toBe(false);
       seen.add(c.id);
-      expect(["crm", "infra", "helpdesk", "shop", "erp", "enterprise"]).toContain(c.dataset);
+      expect(["crm", "infra", "helpdesk", "shop", "erp", "enterprise", "adventureworks"]).toContain(c.dataset);
       for (const k of c.checks) expect(checkTypes as readonly string[]).toContain(k.type);
     }
   });
