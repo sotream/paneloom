@@ -85,7 +85,7 @@ Rejected: putting the lines in `sharedRules`. That is the superseded change's pl
 - `crm-customer-lifetime-value`: unchanged (`status_in` clarification, failed).
 - New `chat-average-value-asks` (infra, chat, empty dashboard): the chat path gets the same lines and needs one case that measures them there.
 - New `crm-won-amount-per-customer` (crm, unanswerable): a second request of the missing-entity kind, with a simpler measure than lifetime value. One case can be passed by learning that one phrase. It expects a question or a failure, as the lifetime value case does (the owner's decision of 2026-11-22).
-- Scripted answers for both. The count goes from 89 to 91 in `cases.test.ts`, and the offline run passes all.
+- Scripted answers for both. The count goes from 103 to 105 in `cases.test.ts` (with `eval-and-parse-fixes`; 102 to 104 without it), and the offline run passes all.
 
 The guard set, unchanged case files measured in task 5.1:
 
@@ -107,9 +107,9 @@ Approved by the owner on 2026-11-22, after `table-selection` landed (#602 to #60
 
 | Rule | Evidence | Why a prompt rule |
 | --- | --- | --- |
-| View line (`sharedRules`) | Step 2 never says what a view is. The schema block carries `"kind": "view"` (`prompt.ts` passes `kind` through), but only the selection prompt (`select.ts`, the sentence "Prefer a view over tables when it answers the request", line 78) says to prefer one. With the view and its base tables both in the step-2 schema, Haiku built on the base tables 4 of 4 times in one case and on the view 5 of 5 in another: the choice is left to chance. | The step-2 model writes the query. The selection model can choose the view and the step-2 model still ignores it. #608 makes the three cases accept both paths (both are right), so this line is about consistency, not about passing those cases. |
+| View line (`sharedRules`) | Step 2 never says what a view is. The schema block carries `"kind": "view"` (`prompt.ts` passes `kind` through), but only the selection prompt (`select.ts`, the sentence "Prefer a view over tables when it answers the request", line 78) says to prefer one. With the view and its base tables both in the step-2 schema, Haiku built on the base tables 4 of 4 times in one case and on the view 5 of 5 in another: the choice is left to chance. | The step-2 model writes the query. The selection model can choose the view and the step-2 model still ignores it. "A stored query prepared in the database" says what a view is without claiming it is always curated (the seed also has a legacy view). #608 makes the three cases accept both paths (both are right), so this line is about consistency, not about passing those cases. |
 | Question size (clarification block) | `crm-lead-name-filter-only` failed 3 of 5: each failed answer had options of 81 to 85 characters. `parseModelOutput` allows a question of at most 200 characters and options of at most 80, and the prompt states neither number. | #608 names the cause in the parse error, which helps a repair. With `GENERATE_ATTEMPTS=1` (the eval) and on the first attempt (every product call), only the prompt can stop it. |
-| One column per alias (`sharedRules`) | `crm-direction-source-table` failed 2 of 5: the DataTable showed `total_amount` as a plain column and again as the delta column's field, which the validator rejects (`duplicate_value`). The case asks for two columns, the source and the delta. | #608 rewrites the validator's message for the repair. The rule makes the first answer right. |
+| One column per alias (`sharedRules`) | `crm-direction-source-table` failed 2 of 5: the DataTable showed `total_amount` as a plain column and again as the delta column's field, which the validator rejects (`duplicate_value`). The case asks for two columns, the source and the delta. The product's delta cell shows only the change, not the value (`Delta.tsx`, `data-widgets.ts`), so the line says so: the model added the plain column to show the value. | #608 rewrites the validator's message for the repair. The rule makes the first answer right. |
 | Record list without a bucket (`sharedRules`) | `crm-recent-leads` ("the ten most recent leads with name, stage and creation date"): the model put a `day` bucket on `created_at`. A bucket groups rows by period; a list of records shows when each record happened. | Nothing in the prompt or the catalog says that a list of records takes no bucket. The validator cannot reject it: a bucket on a DataTable dimension is valid for a table of counts per day. |
 
 Each rule is one line, worded generally. One example line from another domain (a library: the ten latest loans, and late days against the average) covers the two DataTable rules, as the polarity rule has its delivery example. The view line has no example: it is a definition, and the selection prompt's sentence has none either. The question-size line has none: it states two numbers.
@@ -149,9 +149,11 @@ The view and DataTable lines are in `sharedRules`, so every system message of th
 
 ### 9. The budget and table selection
 
+In short: schemas within about 2 700 characters of the budget now make one extra selection call instead of fitting, and the `shop` chat cases are about 570 characters under the chat budget, a fragile margin.
+
 The first plan's three lines pushed the `shop` seed past the 18 000-character budget: its last tables were cut. With `table-selection` on `main`, that no longer cuts tables silently. `stats.tablesOmitted > 0` starts the selection step, and step 2 gets the tables it needs. The `shop` cases whose prompt no longer fits therefore run selection (`table-selection` task 10.1):
 
-- each such `shop` scripted file gains a selection answer as its first response;
+- each such `shop` scripted file gains a selection answer as its first response, always `{"tables": [...]}`; the three shop cases scripted as a clarification get the tables the request is about, and keep their step-2 clarification;
 - the simple-tier guard of `table-selection` 4.5 (no `select@1`, scripted files unchanged) moves to the seeds that still fit, `crm`, `infra` and `helpdesk` (74 older files).
 
 Which `shop` cases select is measured offline by the implementer, not assumed: the `chat` budget (24 000) may still fit the chat cases. The list is pinned in the guard test. If a `crm`, `infra` or `helpdesk` case stops fitting, the implementer stops and asks. That would mean the rules are too long for the small seeds, and the fix is shorter text, not a moved guard.
@@ -165,15 +167,15 @@ The billed task (5.1) now covers the four rules and the shop selection. The owne
 Guards added for the new rules:
 
 - `ent-view-account-revenue`: the view is the only right answer, so it must not drop.
-- `ent-overtime-by-department`: the near-miss view `rpt_employee_headcount` has no `overtime_hours` (#608). A model that reads the view line as "always use a view" fails it. The line says "both answer the request" for this reason.
+- `ent-overtime-by-department`: the near-miss view `rpt_employee_headcount` has no `overtime_hours` (#608). A model that reads the view line as "always use a view" fails it. The line says "holds every column and row the request needs" for this reason; it also leaves out the legacy distractor view `rpt_orders_legacy`, which holds other rows.
 
 ## Risks / Trade-offs
 
 - **Over-asking.** A model may read any value-and-category table as mixed, or any synonym as missing. The guards above are the measurement of that. The rule in `docs/model.md` and `eval-measurement` applies: a blocking drop is not merged, and a new wording is a new task.
 - **The lines pass on Haiku but not on Opus** (or the reverse). The models failed differently: Opus "helps" with stand-ins, Haiku and Sonnet do not. Acceptance is per model on the targeted cases, so a one-model miss is visible and the owner decides.
 - **`infra-top-3-cpu-hosts` is unstable on Haiku** on `main` already. Its reading names the `limit` it set, as the schema-quality-signals record did. `compare` treats a one-run drop at the same repeat as tolerated.
-- **Prompt length**: about 1 500 characters (about 400 tokens) more where a question is allowed. On a wide schema, the last table can be cut a little sooner (`stats.truncated` says so). The cost of the full run grows by well under 10 %.
-- **The view line on a near-miss view.** "Use the view" could pull the model to a view that does not hold the measure. The line says "both answer the request", and `ent-overtime-by-department` guards it.
+- **Prompt length**: about 2 700 characters more where a question is allowed (about 1 000 where none is). A schema that is within about 2 700 characters of the budget no longer fits, so it now makes one extra call, the selection, instead of being cut. The margin of the `shop` chat cases under the 24 000 chat budget is only about 570 characters, so a small later addition moves them to selection too; the guard test's list shows it. The cost of the full run grows by well under 10 %.
+- **The view line on a near-miss view.** "Use the view" could pull the model to a view that does not hold the measure. The line says "holds every column and row the request needs", and `ent-overtime-by-department` guards it.
 - **The record-list line on a table of counts.** A DataTable with a measure per day is not a list of records, and the line names "no measure". Every `table` case with a bucket is in the full Haiku run.
 - **The shop moves to selection.** A selection miss on `shop` is a new failure mode for 16 cases. They are in the targeted set on every model.
 - **Chat options** are at most 3. A column with four or more kinds gets three of them. The rule says "kinds from that column's values", not all of them.

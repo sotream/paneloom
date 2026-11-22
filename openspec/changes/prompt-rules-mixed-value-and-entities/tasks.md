@@ -30,7 +30,7 @@ Implementation starts only after the owner approves this change. The work is thr
 - [ ] 2.3 `test/cases.test.ts`: two cases more than `main` (105 with `eval-and-parse-fixes`, 92 in the simple tier; categories unchanged). Any evals test that pins a prompt id or the case count gets the new value. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass all cases
 - [ ] 2.4 The shop selects (`table-selection` task 10.1; `eval-harness` "Three schema tiers"):
   - run the `shop` cases offline and list those whose prompt no longer fits (`stats.tablesOmitted > 0`);
-  - each of their scripted files gains, as its first response, the selection answer of a good model: the base table and the joined tables of its scripted answer;
+  - each of their scripted files gains, as its first response, the selection answer of a good model, always `{"tables": [...]}` (`via` `"model"`): the base table and the joined tables of its scripted answer, or, for the three cases scripted as a clarification, the tables of `eval-harness` "Three schema tiers" (`orders` with `addresses`, `cards` or `audit_events`);
   - the rest of each file is unchanged;
   - record the list on the pull request and in the guard test
 - [ ] 2.5 The simple-tier guard of `table-selection` 4.5 moves to `crm`, `infra` and `helpdesk`: no `select@1` in their traces, and their 74 older scripted files byte for byte unchanged (`tester-main-hashes.json` keeps their hashes). If a case of those seeds stops fitting, stop and ask the lead; do not move the guard further
@@ -57,7 +57,7 @@ Implementation starts only after the owner approves this change. The work is thr
 - [ ] 4.1 `docs/model.md`:
   - the prompt versions: the eight tables and when each is used; the old ids no longer built; 11 to 14 skipped;
   - a short "Wording of `generate@15` … `chat@20`" note with the new lines and their reasons (the diagnostic of 2026-11-21 and the root-cause analyses of 2026-11-22);
-  - in "Table selection": that the `shop` seed now selects and why;
+  - in "Table selection": that the `shop` seed now selects and why, and the line "Schemas within about 2 700 characters of the budget now make one extra selection call; the `shop` chat cases are about 570 characters under the chat budget, a fragile margin.";
   - "Running the evals": the case count, the two new cases, the tighter check, the guard on three seeds.
 
   `CHANGELOG.md` (Changed): the model asks when a number mixes kinds or a thing is missing; it keeps questions within the limits; it uses a curated view on step 2; it shows each column once and a list of records without a bucket
@@ -75,26 +75,27 @@ Implementation starts only after the owner approves this change. The work is thr
      - guards of the amendment: `ent-view-account-revenue`, `ent-overtime-by-department`;
      - the 16 `shop` cases (with `chat-join-add-by-market`), now running selection where they no longer fit.
 
-  Estimate. It uses the measured per-run tokens of `docs/eval-runs/schema-quality-signals/full-haiku/` (about 860 input, 710 output and 4 400 cache-read tokens per run) and about 11 000 input tokens per `enterprise` run (`table-selection` 9.1). Prices are those of `docs/model.md` and `table-selection` 9.1 (Haiku 1 / 5 / 0.1, Sonnet 3 / 15 / 0.3, Opus 5 / 25 / 0.5 USD per million input / output / cache-read tokens; check the current price):
+  Estimate. It uses the measured per-run tokens of `docs/eval-runs/schema-quality-signals/full-haiku/` (about 860 input, 710 output and 4 400 cache-read tokens per run; output taken as about 700 on Sonnet and Opus), about 1 500 more input tokens per `shop` run for the selection, and about 11 000 input tokens per `enterprise` run (`table-selection` 9.1). Prices are the lead's rates in `docs/eval-runs/schema-quality-signals/README.md`, from the Anthropic pricing reference (Haiku 5.5 0.10 / 0.50 / 0.01, Sonnet 5.5 2 / 10 / 0.10, Opus 5.5 4 / 20 / 0.20 USD per million input / output / cache-read tokens; check the current price before the run):
 
   | Run | Cost |
   | --- | --- |
-  | Haiku full, 105 × 5 | about 3.5 USD |
-  | Sonnet targeted, 36 × 5 | about 3.5 USD |
-  | Opus targeted, 36 × 5 | about 5.5 USD |
-  | **Total** | **about 12.5 USD; 10 to 15 with adaptive thinking** |
+  | Haiku full, 105 × 5 | about 0.35 USD |
+  | Sonnet targeted, 36 × 5 | about 2.3 USD |
+  | Opus targeted, 36 × 5 | about 4.6 USD |
+  | **Total** | **about 7 USD; 6 to 10 with adaptive thinking** |
 
   If the running total of both changes would pass 24 USD before the Opus run ends, the lead stops at 24 USD and reports what is done.
 - [ ] 5.2 Acceptance, for the owner to judge:
   - `infra-average-value-per-host` and `chat-average-value-asks` pass at least 4 of 5 on each model (from 0 of 5).
   - `crm-customer-lifetime-value` passes at least 4 of 5 on Opus (from 0 of 5) and does not fall on Haiku (4/5) or Sonnet (5/5).
   - `crm-won-amount-per-customer` passes at least 4 of 5 on each model.
-  - `crm-lead-name-filter-only`, `crm-direction-source-table` and `crm-recent-leads` pass at least 4 of 5 on each model. On Haiku they are read against the before side.
+  - `crm-lead-name-filter-only`, `crm-direction-source-table` and `crm-recent-leads` pass at least 4 of 5 on each model, Haiku included (not only "no drop" against the before side).
   - `ent-shipments-by-carrier`, `ent-web-orders-per-month` and `ent-chat-add-tickets-by-priority` pass at least 4 of 5 on each model. The record counts, per model, the runs that built on the curated view and the runs whose step-2 schema held it, read from `--debug-raw`. This is a reading, not a gate: both paths are right.
   - Every guard passes at least 4 of 5 on each model. `ent-overtime-by-department` never builds on `rpt_employee_headcount`. `infra-top-3-cpu-hosts` on Haiku is read against the before record, with the cause written down.
-  - Every `shop` case passes at least 4 of 5 on Sonnet and Opus, and does not drop on Haiku in `compare`. Every `shop` run whose prompt did not fit has a selection with `via` `"model"`, or the miss is read.
+  - Every `shop` case passes at least 4 of 5 on Sonnet and Opus, and does not drop on Haiku in `compare`. Every `shop` run whose prompt did not fit has a selection; one without `via` `"model"` is read and written into the record (a reading, not a gate).
   - `paneloom-eval compare --min-repeat 5 --require-gain --current` accepts the full Haiku run against the before side. The two new cases are listed as new. `unanswerable`, `ambiguous` and `injection` do not drop.
-  - A miss is read from `--debug-raw` and written into the record. A new wording is a new task, not a silent edit.
+  - Every target above (the first plan's and the amendment's) must reach at least 4 of 5 on Haiku as well; a Haiku target that only does not drop is not accepted.
+  - A miss is read from `--debug-raw` and written into the record. Reading a miss is not a gate: it explains a number, it does not pass a case. A new wording is a new task, not a silent edit.
 - [ ] 5.3 Commit `docs/eval-runs/prompt-rules-mixed-value-and-entities/` with the reports (`report.json`, `report.md`, not `debug-raw.jsonl`), `compare-haiku.md`, the spend table and the readings; keys never in a file
 
 ## 6. Closing (Engineer)

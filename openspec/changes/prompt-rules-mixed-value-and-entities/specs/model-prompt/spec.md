@@ -57,12 +57,12 @@ The two numbers SHALL be the limits that `parseModelOutput` applies to a clarifi
 
 In all six kinds and all four families, with or without a question allowed, the shared rules (`sharedRules`) SHALL gain four lines. The first SHALL come directly after the line "- Every array of a query is required, also when empty.", and the other three directly after the line that begins "- A Filter with "control"", before the lines of the data checks. The lines SHALL be, word for word:
 
-1. `- A table whose "kind" is "view" is a view: a prepared, curated table made by the owner of the database. When a view and other tables of the schema both answer the request, build the query on the view.`
-2. `- In a DataTable every column shows a different alias. A delta column already shows its field, as the change against "previous", so that alias gets no second, plain column, and the measure named in "previous" needs no column of its own.`
+1. `- A table whose "kind" is "view" is a view: a stored query prepared in the database. When a view holds every column and row the request needs, build the query on the view rather than on its base tables.`
+2. `- A delta column shows the change of its field against "previous", not the value. Each alias is one column, so the delta's alias gets no second, plain column. The measure named in "previous" needs no column of its own.`
 3. `- A list of records (a DataTable with no measure) shows a date or time column as it is stored: its dimension has no "bucket". A bucket groups rows by period, for counts and totals over time; it is not for showing when one record happened.`
-4. `- Example from another domain: in a library, "the ten latest loans with title and date" is a DataTable whose dimensions are title and loaned_at with no bucket, ordered by loaned_at desc with limit 10; "late days against the average late days, per branch" has one delta column with the field late_days and "previous" avg_late_days, and no other column of late_days.`
+4. `- Example from another domain: in a library, "the ten latest loans with title and date" is a DataTable whose dimensions are title and loaned_at with no bucket, ordered by loaned_at desc with limit 10; "late days against the average late days, per branch" has one delta column with the field late_days and "previous" avg_late_days, and no second column with the alias late_days.`
 
-The view line restates, for the schema block of step 2, the sentence of the selection prompt (`prompt-builder` "The table selection prompt"); the schema block already carries `"kind"` for every table. The lines SHALL name no table, column, value or dataset of a seed, no database and no dialect, and SHALL NOT contain the word `clarification`. The catalog text (`describeCatalog`, `@paneloom/catalog`) SHALL NOT change.
+The view line gives step 2 the preference that the selection prompt (`prompt-builder` "The table selection prompt") gives step 1, in words that also leave out a view that lacks a needed column or row (a near miss, or a legacy view over other rows); the schema block already carries `"kind"` for every table. The lines SHALL name no table, column, value or dataset of a seed, no database and no dialect, and SHALL NOT contain the word `clarification`. The catalog text (`describeCatalog`, `@paneloom/catalog`) SHALL NOT change.
 
 #### Scenario: In all kinds and families
 
