@@ -137,7 +137,7 @@ describe("the offline run", () => {
       expect(typeof s["runs"]).toBe("number");
       expect(s["catalogTokensEst"]).toBe(Math.ceil((s["catalogChars"] as number) / 3));
       expect(s["catalogChars"] as number).toBeGreaterThan(0);
-      expect(s["step2Chars"] as number).toBeGreaterThan(0);
+      expect(s["step2Chars"] as number).toBeGreaterThanOrEqual(0); // 0 when the selection ended the call
       expect(s["selectionTokens"]).toBeDefined();
       expect(Object.values(s.via).reduce((x, y) => x + y, 0)).toBe(s["runs"]);
     }
@@ -158,9 +158,9 @@ describe("the offline run", () => {
       cases: evalCases.filter((c) => c.id === "ent-shipments-by-carrier"),
       provider: (c) => { const p = scriptedProviderForCase(c); return { ...p, chat: async (q, o) => ({ ...(await p.chat(q, o)), usage: { inputTokens: 100, outputTokens: 10 } }) }; },
     })) as unknown as Rep;
-    const c = r.cases[0]! as unknown as { tokens: { input: number; output: number }; selection: { selectionTokens: { input: number; output: number } } };
+    const c = r.cases[0]! as unknown as { tokens: { input: number; output: number }; selection: { selectionTokens: number } };
     expect(c.tokens).toEqual({ input: 200, output: 20 });
-    expect(c.selection.selectionTokens).toEqual({ input: 100, output: 10 });
+    expect(c.selection.selectionTokens).toBe(110); // "input and output summed over the runs"
   });
   it("the CLI takes --dataset (repeatable) and --case together", async () => {
     const run = async (args: string[]) => { const dir = mkdtempSync(join(tmpdir(), "pa-ts-")); const code = await runCli(["run", "--out", dir, ...args], {}, { out: () => undefined, err: () => undefined }); return { code, report: JSON.parse(readFileSync(join(dir, "report.json"), "utf8")) as Rep }; };

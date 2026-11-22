@@ -11,7 +11,6 @@ afterEach(() => { cleanup(); window.localStorage.clear(); });
 
 const at = "2026-11-16T10:00:00.000Z";
 const SEVEN = ["orders", "customers", "regions", "addresses", "cards", "products", "categories"];
-const HINT = "Tip for admins: on a database this size, create views for the main questions and give Paneloom's read-only user access to those views only. Fewer, clearer tables give better answers.";
 const line = (via: "model" | "filter" | "order", tables: string[], total: number) => ({ via, tables, total });
 
 function setup(role: string, selection?: { via: string; tables: string[]; total: number }, extra: Record<string, unknown> = {}) {
@@ -68,17 +67,18 @@ describe("the line under the answer", () => {
 });
 
 describe("the admin hint", () => {
-  it("admin, 184 tables: the line, the hint right after it, and the link to the data-sources guide", async () => {
+  it("admin, 184 tables: the line and the hint right after it, no link", async () => {
     const p = await open("admin", line("model", SEVEN, 184));
     expect(within(p).getByText(/Looked at 7 of 184 tables/)).toBeTruthy();
-    const hint = within(p).getByText((_c, el) => el?.textContent === HINT || (el?.textContent ?? "").startsWith("Tip for admins:"));
+    const hint = within(p).getByText(/Tip for admins/);
     expect(hint.textContent).toContain("Tip for admins: on a database this size, create views for the main questions and give Paneloom's read-only user access to those views only.");
     expect(hint.textContent).toContain("Fewer, clearer tables give better answers.");
-    const root = hint.closest("p, div, li, span") as HTMLElement;
-    expect(links(root).concat(links(p)).some((h) => h.includes("data-sources"))).toBe(true);
+    expect(hint.textContent).toContain("See \u201CLarge databases\u201D in the Paneloom docs."); // owner decision: no link
+    expect(links(p)).toEqual([]);
     // the hint comes after the line in the document
-    const lineEl = within(p).getByText(/Looked at 7 of 184 tables/);
-    expect(lineEl.compareDocumentPosition(hint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const all = p.textContent ?? "";
+    expect(all.indexOf("Looked at 7 of 184")).toBeGreaterThanOrEqual(0);
+    expect(all.indexOf("Tip for admins")).toBeGreaterThan(all.indexOf("Looked at 7 of 184"));
   });
   it("the threshold is 50: 50 shows the hint, 49 does not", async () => {
     const p50 = await open("admin", line("filter", ["a_table", "b_table"], 50));

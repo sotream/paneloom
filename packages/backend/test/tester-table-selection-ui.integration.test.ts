@@ -70,8 +70,7 @@ describe("the panel line in the browser", () => {
       let text = await panelText(page);
       expect(text).toMatch(/Looked at \d+ of 120 tables: t_097, t_001.*To use another table, name it in your message\./s);
       expect(text).toContain(HINT_START);
-      const href = await page.getByRole("complementary", { name: "Ask AI" }).locator("a", { hasText: /./ }).evaluateAll((as: HTMLAnchorElement[]) => as.map((a) => a.getAttribute("href")));
-      expect(href.some((h: string | null) => (h ?? "").includes("data-sources"))).toBe(true);
+      expect(text).toContain("Large databases"); // owner decision: no link in the hint
       await page.reload();
       await page.getByText(/Looked at \d+ of 120 tables/).first().waitFor({ timeout: 15000 });
       text = await panelText(page);
