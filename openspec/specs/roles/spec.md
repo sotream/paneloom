@@ -13,9 +13,9 @@ Every route under `/api/v1` SHALL require the minimum role in this table, enforc
 | --- | --- |
 | `GET /session`, `GET /sources`, `GET /sources/{id}`, `GET /sources/{id}/schema`, `GET /settings`, `GET /dashboards`, `GET /dashboards/{id}`, `GET /dashboards/{id}/versions`, `GET /dashboards/{id}/versions/{version}`, `POST /dashboards/{id}/widgets/{widgetId}/run` | `viewer` |
 | `POST /dashboards`, `PUT /dashboards/{id}`, `DELETE /dashboards/{id}`, `POST /dashboards/{id}/revert`, `POST /dashboards/{id}/widgets/{widgetId}/edit`, `POST /generate` | `editor` |
-| `POST /sources`, `POST /sources/csv`, `PUT /sources/{id}/csv`, `POST /sources/{id}/csv/preview`, `DELETE /sources/{id}`, `PUT /settings`, `GET /runs`, `GET/POST/DELETE /tokens` | `admin` |
+| `POST /sources`, `POST /sources/test`, `POST /sources/csv`, `PUT /sources/{id}/csv`, `POST /sources/{id}/csv/preview`, `DELETE /sources/{id}`, `PUT /settings`, `GET /runs`, `GET/POST/DELETE /tokens` | `admin` |
 
-A test SHALL enumerate every registered route and fail if one is missing from the table, so a new route cannot ship unguarded. `token` mode (the static token is `admin`) SHALL behave exactly as before. A `403` SHALL happen before the body is read, so a `viewer` posting an invalid body to `POST /generate` gets `403`, not `400`.
+A test SHALL enumerate every registered route and fail if one is missing from the table, so a new route cannot ship unguarded. `token` mode (the static token is `admin`) SHALL behave exactly as before. The role is the ceiling and the first check: access grants (`resource-access`) only narrow which dashboards and sources a role applies to, so a viewer's `GET /sources/{id}` can still be `404` for a source with no grant for them. A `403` SHALL happen before the body is read, so a `viewer` posting an invalid body to `POST /generate` gets `403`, not `400`.
 
 #### Scenario: Viewer is read-only
 
@@ -24,8 +24,8 @@ A test SHALL enumerate every registered route and fail if one is missing from th
 
 #### Scenario: Editor cannot connect
 
-- **WHEN** an `editor` calls `POST /sources` and `DELETE /sources/{id}`
-- **THEN** both are `403`; the same `editor` can generate and delete a dashboard
+- **WHEN** an `editor` calls `POST /sources`, `POST /sources/test` and `DELETE /sources/{id}`
+- **THEN** all three are `403`; the same `editor` can generate and delete a dashboard
 
 #### Scenario: Editor cannot replace a file
 
@@ -67,13 +67,13 @@ The app SHALL read the role from `GET /api/v1/session` and not show controls the
 
 ### Requirement: No role means no access
 
-A signed-in account SHALL hold the role `none` when no group of its ID token maps to a role through `OIDC_ROLE_MAP` and `OIDC_DEFAULT_ROLE` is `none` (its default). The sign-in SHALL succeed and set a session with the role `none`. Every route under `/api/v1`, `GET /session` included, SHALL answer `403` `{"error":"no_access"}` to a session or a bearer JWT with the role `none`, before any rate limit, CSRF or role check, whatever the method. `none` SHALL NOT be a role of an API token. The app SHALL show a screen with the heading "No access", the text "Your account is signed in, but it has no role in Paneloom. Ask an administrator to give you access." and a "Sign out" link to `/auth/logout`, and SHALL NOT show the sign-in button or any other screen.
+A signed-in account SHALL hold the role `none` when no group of its ID token maps to a role through `OIDC_ROLE_MAP` and `OIDC_DEFAULT_ROLE` is `none` (its default). The sign-in SHALL succeed and set a session with the role `none`. Every route under `/api/v1`, `GET /session` included, SHALL answer `403` `{"error":"no_access","actor":{"label":"<label>"}}` to a session or a bearer JWT with the role `none`, before any rate limit, CSRF or role check, whatever the method. The label is the public display label of the account, cut at `@`. To a cookie session the answer SHALL also carry `"csrf"`, the session's CSRF value (the same value `GET /session` returns to a cookie session with a role), so that the person can sign out (see `oidc-login`, "Sign-out is POST only"). A bearer JWT gets no `csrf`. `none` SHALL NOT be a role of an API token. The app SHALL show the No access screen of `sign-in-page` ("The No access screen"), whose "Sign out" signs out with `POST /auth/logout`, and SHALL NOT show the sign-in button or any other screen.
 
 #### Scenario: Default role none
 
 - **GIVEN** `AUTH_MODE=oidc`, `OIDC_ROLE_MAP=viewer=eng` and no `OIDC_DEFAULT_ROLE`
 - **WHEN** a person in the group `other` signs in and calls `GET /session`, `GET /dashboards` and `DELETE /dashboards/{id}`
-- **THEN** the sign-in redirects to `/` with a session cookie and each call is `403` `{"error":"no_access"}`; a person in `eng` is a `viewer`
+- **THEN** the sign-in redirects to `/` with a session cookie and each call is `403` with `"error":"no_access"`; a person in `eng` is a `viewer`
 
 #### Scenario: Bearer JWT
 
@@ -89,7 +89,13 @@ A signed-in account SHALL hold the role `none` when no group of its ID token map
 #### Scenario: The screen
 
 - **WHEN** the app starts with a cookie session whose `GET /session` answers `403` `no_access`
-- **THEN** the heading "No access" and the "Sign out" link are shown and the sign-in button is not
+- **THEN** the heading "No access" and the "Sign out" button are shown and the sign-in button is not
+
+#### Scenario: The CSRF value of a cookie session with no role
+
+- **GIVEN** a cookie session with the role `none`
+- **WHEN** it calls `GET /session`
+- **THEN** the answer is `403` with `"error":"no_access"` and a non-empty `csrf`, that value signs the person out with `POST /auth/logout`, and the same request with a bearer JWT of a person with no role carries no `csrf`
 
 ### Requirement: Exporting a widget's data needs viewer
 
