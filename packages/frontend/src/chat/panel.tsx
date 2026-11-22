@@ -7,7 +7,7 @@ import { CHAT_CHANGED, CHAT_CHANGED_DETAIL, CHAT_DRAFT_SAVED, CHAT_FAILED, CHAT_
 import type { ChatMessageView, Dashboard, SourceView } from "../types.js";
 import { Notice, SelectInput } from "../ui/index.js";
 import { AddSource } from "../screens/Sources.js";
-import { VIEWS_DOC, VIEWS_HINT, VIEWS_HINT_FROM, carried, removalApplied, restoredLines, selectionLine, stepsOf, summaryRows, withoutWidgets } from "./model.js";
+import { VIEWS_HINT, VIEWS_HINT_FROM, carried, removalApplied, restoredLines, selectionLine, stepsOf, summaryRows, withoutWidgets } from "./model.js";
 
 type Item = { key: string; m: ChatMessageView; fresh: boolean };
 /** The turn in flight or failed: the person's message and the assistant's slot, which become stored messages (same keys) when the answer arrives. */
@@ -237,8 +237,7 @@ export function AskAi(p: AskAiProps) {
             {looked}
             {admin && m.detail!.selection!.total >= VIEWS_HINT_FROM && (
               <>
-                {" "}{VIEWS_HINT}{" "}
-                <a href={VIEWS_DOC} target="_blank" rel="noreferrer">Read about views</a>
+                {" "}{VIEWS_HINT}
               </>
             )}
           </p>

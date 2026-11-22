@@ -104,8 +104,7 @@ export function withoutWidgets(dashboard: Dashboard, ids: readonly string[]): Da
 // ---- the tables looked at (chat-panel "The panel says which tables were looked at")
 /** From this many tables an admin gets the hint about views. */
 export const VIEWS_HINT_FROM = 50;
-export const VIEWS_DOC = "https://github.com/sotream/paneloom/blob/main/docs/data-sources.md#large-databases-give-paneloom-views";
-export const VIEWS_HINT = "Tip for admins: on a database this size, create views for the main questions and give Paneloom\u2019s read-only user access to those views only. Fewer, clearer tables give better answers.";
+export const VIEWS_HINT = "Tip for admins: on a database this size, create views for the main questions and give Paneloom's read-only user access to those views only. Fewer, clearer tables give better answers. See “Large databases” in the Paneloom docs.";
 
 /** The muted line under an answer, or null: no `selection`, or no table in it (a failed selection or a question). */
 export function selectionLine(s: Selection | undefined): string | null {

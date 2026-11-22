@@ -66,3 +66,51 @@ describe("the tables considered are in the answer", () => {
     expect(sent).not.toContain('\\"via\\"');
   });
 });
+
+const ask = { clarification: { question: "Which data?", options: ["Orders", "Tickets"] } };
+
+describe("selection on every status and route", () => {
+  it("generate: a question from the selection step carries selection with no table", async () => {
+    svc.script([json(ask)]);
+    const r = await svc.api("POST", "/api/v1/generate", { sourceId: bigId, request: "Show me the numbers" });
+    expect([r.status, r.body.status]).toEqual([200, "clarification"]);
+    expect(r.body.selection).toEqual({ via: "model", tables: [], total: 120 });
+  });
+
+  it("generate: a failed selection call is failed and carries selection with no table", async () => {
+    svc.script([{ status: 500, body: {} }]);
+    const r = await svc.api("POST", "/api/v1/generate", { sourceId: bigId, request: "Rows of t_001" });
+    expect([r.status, r.body.status]).toEqual([200, "failed"]);
+    expect(r.body.selection).toEqual({ via: "model", tables: [], total: 120 });
+  });
+
+  it("point edit returns selection", async () => {
+    svc.script([json({ tables: ["t_097"] }), json(kpi("t_097"))]);
+    const g = await svc.api("POST", "/api/v1/generate", { sourceId: bigId, request: "Rows of t_097" });
+    expect(g.body.selection).toBeDefined();
+    const w = g.body.dashboard.widgets[0];
+    svc.script([json({ tables: ["t_097"] }), json({ ...w, props: { title: "Row count", format: "number" } })]);
+    const e = await svc.api("POST", `/api/v1/dashboards/${g.body.dashboardId}/widgets/n/edit`, { instruction: "Rename it to Row count" });
+    expect([e.status, e.body.status]).toEqual([200, "ok"]);
+    expect(e.body.selection).toMatchObject({ via: "model", total: 120 });
+  });
+
+  it("chat: a question from the selection step is stored with a selection of no table", async () => {
+    const id = await empty();
+    svc.script([json(ask)]);
+    const r = await svc.api("POST", `/api/v1/dashboards/${id}/chat`, { message: "Show me the numbers", baseVersion: 1 });
+    expect([r.status, r.body.outcome]).toEqual([200, "clarify"]);
+    expect(r.body.selection).toEqual({ via: "model", tables: [], total: 120 });
+    const t = (await svc.api("GET", `/api/v1/dashboards/${id}/chat`)).body;
+    expect(t.messages[1].detail).toMatchObject({ options: ["Orders", "Tickets"], selection: { tables: [], total: 120 } });
+  });
+
+  it("chat: a failed selection call stores nothing", async () => {
+    const id = await empty();
+    svc.script([{ status: 500, body: {} }]);
+    const r = await svc.api("POST", `/api/v1/dashboards/${id}/chat`, { message: "What is in t_097?", baseVersion: 1 });
+    expect(r.body.status).toBe("failed");
+    expect(r.body.selection).toEqual({ via: "model", tables: [], total: 120 });
+    expect((await svc.api("GET", `/api/v1/dashboards/${id}/chat`)).body.messages).toEqual([]);
+  });
+});
