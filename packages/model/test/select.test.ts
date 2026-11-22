@@ -285,8 +285,6 @@ describe("the validated selection", () => {
     expect(parseSelection(c, "stop", names, false)).toEqual({ kind: "invalid", errorCode: "clarification_not_allowed" });
   });
 });
-<<<<<<< HEAD
-=======
 
 describe("the size bound", () => {
   it("stats.chars is at most 20000 over varied name and request lengths", () => {
@@ -298,4 +296,3 @@ describe("the size bound", () => {
     }
   });
 });
->>>>>>> origin/main

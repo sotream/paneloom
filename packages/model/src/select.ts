@@ -99,11 +99,7 @@ export function buildSelectionPrompt(input: SelectionPromptInput): BuiltPrompt {
   const n = tables.length;
   const budget = selectionLimits.budgetChars;
   const system = selectionSystem(allowed);
-<<<<<<< HEAD
-  const fixed = system.length + "<catalog>".length + "\n</catalog>\n<request>\n".length + escapeJson(request).length + "\n</request>".length;
-=======
   const fixed = system.length + "<catalog>\n".length + "\n</catalog>\n<request>\n".length + escapeJson(request).length + "\n</request>".length;
->>>>>>> origin/main
   const header = (omitted: number): number => escapeJson({ source: input.source, tables: n, ...(omitted > 0 ? { omittedTables: omitted } : {}) }).length;
   if (fixed + 1 + header(n) > budget) throw new ModelError("prompt_too_large", "The selection prompt without a catalog does not fit the budget.");
 
