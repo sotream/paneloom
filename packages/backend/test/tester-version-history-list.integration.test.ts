@@ -132,12 +132,23 @@ async function open(id: string, opts: Opts = {}) {
 }
 const dlgOf = (page: Any) => page.getByRole("dialog", { name: "Version history" });
 async function openHistory(page: Any) {
-  // keyboard: on a phone a new dashboard opens its chat sheet over the page, which would take a pointer click
-  await page.getByRole("button", { name: "Dashboard actions" }).focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("menuitem", { name: /history/i }).waitFor();
-  await page.waitForTimeout(300);
-  await page.getByRole("menuitem", { name: /history/i }).focus();
+  // keyboard: on a phone a new dashboard opens its chat sheet over the page, which would take a pointer click.
+  // A new dashboard also focuses its chat box once it has loaded, which can take the focus from the button between focus() and Enter,
+  // so Enter is pressed only while the button has the focus, until the menu reports itself open.
+  const btn = page.getByRole("button", { name: "Dashboard actions" });
+  const item = page.getByRole("menuitem", { name: /history/i });
+  const focused = (l: Any) => l.evaluate((e: HTMLElement) => e === document.activeElement);
+  for (let i = 0; i < 50 && (await btn.getAttribute("aria-expanded")) !== "true"; i++) {
+    await btn.focus();
+    if (await focused(btn)) await page.keyboard.press("Enter");
+    await page.waitForTimeout(100);
+  }
+  await item.waitFor();
+  // the menu moves the focus to its first item when it opens; take it to the history item once that has happened
+  for (let i = 0; i < 50 && !(await focused(item)); i++) {
+    await item.focus();
+    await page.waitForTimeout(50);
+  }
   await page.keyboard.press("Enter");
   const d = dlgOf(page);
   await d.waitFor();
