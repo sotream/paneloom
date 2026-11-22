@@ -6,8 +6,11 @@ import { seedSchemas } from "./schemas.js";
 export type Check = { type: string; [key: string]: unknown };
 export const categories = ["kpi", "trend", "comparison", "table", "filters", "mixed_quantities", "ambiguous", "unanswerable", "messy", "injection", "chat"] as const;
 export type Category = (typeof categories)[number];
-export const datasets = ["crm", "infra", "helpdesk", "shop"] as const;
+export const datasets = ["crm", "infra", "helpdesk", "shop", "erp", "enterprise"] as const;
 export type Dataset = (typeof datasets)[number];
+export type Tier = "simple" | "medium" | "heavy";
+/** The schema tier of a dataset: `simple` fits the prompt budget, `medium` and `heavy` run table selection. */
+export const tierOf = (dataset: Dataset): Tier => (dataset === "erp" ? "medium" : dataset === "enterprise" ? "heavy" : "simple");
 /**
  * A chat case is one turn of the assistant panel: the `prompt` is the message, `chat.dashboard` the dashboard it is sent on (the source is the
  * case's dataset), `chat.widgetId` the selected widget and `chat.history` the earlier turns. Its outcome is judged by the chat checks.

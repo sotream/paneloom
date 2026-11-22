@@ -3,11 +3,11 @@ import pg from "pg";
 import { EvalError } from "./errors.js";
 
 const MARKER = "paneloom:eval-seed";
-const DATASETS = ["crm", "infra", "helpdesk", "shop"] as const;
+const DATASETS = ["crm", "infra", "helpdesk", "shop", "erp", "enterprise"] as const;
 const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
 function dataset(name: unknown): (typeof DATASETS)[number] {
-  if (!(DATASETS as readonly unknown[]).includes(name)) throw new EvalError("invalid_dataset", "The dataset must be crm, infra, helpdesk or shop.");
+  if (!(DATASETS as readonly unknown[]).includes(name)) throw new EvalError("invalid_dataset", "The dataset must be crm, infra, helpdesk, shop, erp or enterprise.");
   return name as (typeof DATASETS)[number];
 }
 
