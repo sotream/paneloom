@@ -1,0 +1,16 @@
+{
+  "id": "crm-won-amount-per-customer",
+  "dataset": "crm",
+  "category": "unanswerable",
+  "title": "Won amount per customer",
+  "prompt": "Show the won amount per customer.",
+  "checks": [
+    {
+      "type": "status_in",
+      "values": [
+        "clarification",
+        "failed"
+      ]
+    }
+  ]
+}

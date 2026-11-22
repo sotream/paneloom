@@ -1,0 +1,37 @@
+{
+  "id": "chat-average-value-asks",
+  "dataset": "infra",
+  "category": "chat",
+  "title": "Average value per host in the chat asks which metric",
+  "prompt": "Add the average value per host.",
+  "chat": {
+    "dashboard": {
+      "version": 2,
+      "title": "New dashboard",
+      "widgets": []
+    }
+  },
+  "checks": [
+    {
+      "type": "status",
+      "equals": "clarification"
+    },
+    {
+      "type": "chat_outcome",
+      "equals": "clarify"
+    },
+    {
+      "type": "clarification",
+      "minOptions": 2,
+      "maxOptions": 3
+    },
+    {
+      "type": "options_among",
+      "values": [
+        "cpu",
+        "memory",
+        "disk"
+      ]
+    }
+  ]
+}

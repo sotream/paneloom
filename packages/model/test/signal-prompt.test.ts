@@ -30,7 +30,7 @@ const KINDS: Record<string, Partial<BuildPromptInput>> = {
   chat: { kind: "chat", request: "r", history: [], dashboardTitle: "D", widgets: [widget] },
   "chat-repair": { kind: "chat-repair", request: "r", history: [], dashboardTitle: "D", widgets: [widget], ...repair },
 };
-const build = (kind: string, schema: SchemaInput) => buildPrompt({ ...KINDS[kind]!, schema, source: "s" } as BuildPromptInput);
+const build = (kind: string, schema: SchemaInput) => buildPrompt({ ...KINDS[kind]!, schema, source: "s", priorClarifications: 2 } as BuildPromptInput); // no question allowed: the ids and text of the data-check versions
 const LINE1 = '- A table may list "rows"';
 const FILTER = '- A Filter with "control"';
 

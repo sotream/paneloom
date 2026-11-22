@@ -43,7 +43,7 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@6", "repair@6", "edit@6", "edit-repair@6"]);
+    expect(results.map((r) => r.id)).toEqual(["generate@11", "repair@11", "edit@11", "edit-repair@11"]);
     expect(promptVersions).toEqual({ generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 4, "chat-repair": 4 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
@@ -224,7 +224,7 @@ describe("the data blocks", () => {
     expect(JSON.parse(block(u, "request"))).toBe(request);
   });
   it("repair messages", () => {
-    const base = gen();
+    const base = { ...gen(), priorClarifications: 2 }; // no question allowed: the budget is that of the text without the question lines
     const g = buildPrompt(base);
     const issues = Array.from({ length: 80 }, (_, i) => ({ code: "x", path: `/${i}`, message: "m" }));
     const r = buildPrompt({ ...base, kind: "repair", previousOutput: "y".repeat(10000), issues });
@@ -392,7 +392,7 @@ describe("limits and input checks", () => {
   it("repair prompts shrink the schema and the issues first", () => {
     const tables = Array.from({ length: 50 }, (_, t) => ({ name: `t${t}`, columns: [{ name: "c", type: "text" as const }] }));
     const issues = Array.from({ length: 50 }, (_, i) => ({ code: "x", path: `/${i}`, message: "m".repeat(300) }));
-    const b = buildPrompt({ kind: "repair", request: "r".repeat(2000), schema: { tables }, source: "crm", previousOutput: "p".repeat(6000), issues });
+    const b = buildPrompt({ kind: "repair", request: "r".repeat(2000), schema: { tables }, source: "crm", previousOutput: "p".repeat(6000), issues, priorClarifications: 2 });
     expect(b.stats.chars).toBeLessThanOrEqual(18000);
     expect(b.stats.truncated).toBe(true);
     const n = (JSON.parse(block(b.messages[3]!.content, "issues")) as unknown[]).length;

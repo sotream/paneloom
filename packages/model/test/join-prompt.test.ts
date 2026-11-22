@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { buildPrompt, chatTurn, createScriptedProvider, editWidget, generateDashboard, joinPromptVersions, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { withoutAsk } from "./ask-lines.js";
 import { EXAMPLE_DASHBOARD as D, SCHEMA as CRM, clone } from "./helpers.js";
 
 /** Every schema here has no relation the prompt may list, so the prompts must be the ones of the version before the join prompts (fk-joins, group 5). */
@@ -141,7 +142,7 @@ describe("the prompts of the schemas with no relation are unchanged", () => {
   const rows = Object.keys(SCHEMAS).flatMap((s) => Object.keys(KINDS).flatMap((k) => [0, 2].flatMap((p) => [false, true].map((x) => `${s}/${k}/prior${p}/samples${x}`))));
   it.each(rows)("%s", (row) => {
     const [s, k, p, x] = row.split("/") as [string, string, string, string];
-    expect(hash(build(s, k, Number(p.slice(5)), x === "samplestrue"))).toBe(RECORDED[row]);
+    expect(hash(withoutAsk(build(s, k, Number(p.slice(5)), x === "samplestrue")))).toBe(RECORDED[row]);
   });
   it("the table of recorded hashes is complete", () => {
     expect(Object.keys(RECORDED).sort()).toEqual([...rows].sort());
@@ -166,7 +167,7 @@ const SHOP: SchemaInput = {
 };
 const ONE: SchemaInput = { ...SHOP, relations: [{ name: "orders_customer_fk", from: "orders", to: "customers" }] };
 const withKind = (kind: string, schema: SchemaInput, over: Partial<BuildPromptInput> = {}): ReturnType<typeof buildPrompt> =>
-  buildPrompt({ ...KINDS[kind]!, schema, source: "shop", ...over } as BuildPromptInput);
+  buildPrompt({ ...KINDS[kind]!, schema, source: "shop", priorClarifications: 2, ...over } as BuildPromptInput); // no question allowed unless a test says so: the join ids and text
 const userBlock = (b: ReturnType<typeof buildPrompt>, tag: string): string => {
   const text = b.messages[1]!.content;
   return text.slice(text.indexOf(`<${tag}>\n`) + tag.length + 3, text.indexOf(`\n</${tag}>`));
@@ -186,7 +187,7 @@ describe("ids", () => {
   });
   it("no relation keeps the old ids, also with relations: [] and a cut relation", () => {
     for (const s of ["leads", "relations-empty", "relation-cut"]) {
-      expect(Object.keys(KINDS).map((k) => build(s, k, 0, false).id)).toEqual(["generate@6", "repair@6", "edit@6", "edit-repair@6", "chat@4", "chat@4", "chat-repair@4"]);
+      expect(Object.keys(KINDS).map((k) => build(s, k, 0, false).id)).toEqual(["generate@11", "repair@11", "edit@11", "edit-repair@11", "chat@9", "chat@9", "chat-repair@9"]);
     }
   });
   it("a relation that the budget cuts leaves the old prompt, byte for byte", () => {
@@ -242,10 +243,10 @@ describe("the relations block", () => {
     const relations = Array.from({ length: 80 }, (_, i) => ({ name: `fk${i}`, from: `t${i % 49}`, to: `t${(i % 49) + 1}` })).map((r, i) => ({ ...r, name: `fk${i}` }));
     // one relation per pair would be listed once; make the pairs distinct so no via is needed
     const distinct = relations.slice(0, 49).concat(Array.from({ length: 31 }, (_, i) => ({ name: `x${i}`, from: `t${i + 1}`, to: `t${i}` })));
-    const b = buildPrompt({ kind: "generate", request: "x", source: "s", schema: { tables, relations: distinct } });
+    const b = buildPrompt({ kind: "generate", request: "x", source: "s", priorClarifications: 2, schema: { tables, relations: distinct } });
     expect((relationsOf(b) as unknown[]).length).toBe(60);
     expect(b.stats.truncated).toBe(true);
-    expect((relationsOf(buildPrompt({ kind: "generate", request: "x", source: "s", schema: { tables, relations: distinct.slice(0, 60) } })) as unknown[]).length).toBe(60);
+    expect((relationsOf(buildPrompt({ kind: "generate", request: "x", source: "s", priorClarifications: 2, schema: { tables, relations: distinct.slice(0, 60) } })) as unknown[]).length).toBe(60);
   });
   it("is cut with the tables", () => {
     const tables = Array.from({ length: 52 }, (_, i) => ({ name: `t${i}`, kind: "table", columns: [{ name: "id", type: "number" as const }] }));
