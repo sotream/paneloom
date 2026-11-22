@@ -23,16 +23,16 @@ The last three rows are the same 10 cases taken out of the three 89-case runs (`
 | Date | Model | Scope | Result |
 | --- | --- | --- | --- |
 | 21 Nov | Haiku / Sonnet / Opus | 89 cases x 3, `GENERATE_ATTEMPTS=2` | see above |
-| 22 Nov, after the fixes (main `f3e2aeb2`) | Haiku 5.5 | `table-selection` rerun, `prompt-rules-mixed-value-and-entities`, `filter-rule-and-case-fixes` records | 100 % on all cases of those records (for example 460 / 460 static and 55 / 55 execute in `prompt-rules-mixed-value-and-entities`; `table-selection` rerun was 444 / 450 on 90 cases, the two misses fixed by later records) |
+| 22 Nov, after the fixes (main `f3e2aeb2`) | Haiku 5.5 | `table-selection` rerun, `prompt-rules-mixed-value-and-entities`, `filter-rule-and-case-fixes` records | 100 % on all cases of those records (for example 460 / 460 static and 55 / 55 execute in `prompt-rules-mixed-value-and-entities`; `table-selection` rerun was 444 / 450 on 90 cases) |
 | 22 Nov | Sonnet 5.5 | 63 static cases x 5 plus 6 execute cases x 5 (`../2026-11-22-sonnet-opus-full`) | 340 / 345 (98.6 %); the only miss is `crm-filter-by-lead-name` 0 / 5 |
 | 22 Nov | Opus 5.5 | same 69 cases | 334 / 345 (96.8 %); misses `hd-the-urgent-ones` 0 / 5, `crm-direction-average-deal` 0 / 5, `infra-direction-peak-cpu` 4 / 5 |
 | 22 Nov | Sonnet and Opus | targeted cases in the three committed records | 100 % |
 
-The 22 November Sonnet and Opus misses were measured before #616 (`filter-rule-and-case-fixes`), which fixed the cases and rules behind them; the committed record of #616 shows 100 % on the targeted cases. Cost of the 22 November runs from the report tokens: Sonnet 1.43 (static) + 0.44 (execute) = 1.87 USD, Opus 3.06 + 0.88 = 3.93 USD.
+The 22 November Sonnet and Opus runs were made before #616 (`filter-rule-and-case-fixes`), which addressed the full-run misses; its committed record shows 100 % on the targeted cases. Cost of the 22 November runs from the report tokens: Sonnet 1.43 (static) + 0.44 (execute) = 1.87 USD, Opus 3.06 + 0.88 = 3.93 USD.
 
 ## Misses on the 21 November full runs
 
-- All three models miss `infra-average-value-per-host`, `hd-avg-resolution-time` and `hd-ticket-count` (0 / 3): these are case or data problems that were later fixed, not model differences.
+- All three models miss `infra-average-value-per-host`, `hd-avg-resolution-time` and `hd-ticket-count` (0 / 3): a failure shared by all three models points at the case or the prompt, not at the model.
 - Haiku also: `chat-refuse-scoped-add` 1 / 3, `chat-join-add-widget` 2 / 3.
 - Sonnet also: `crm-filter-by-lead-name` 1 / 3.
 - Opus also: `hd-the-urgent-ones` 0 / 3, `crm-customer-lifetime-value` 0 / 3, `crm-direction-average-deal` 2 / 3.
@@ -47,9 +47,9 @@ From `cases[].tokens` (input, output, cache read) summed over the report, at USD
 
 - Different days and prompts. The 21 November runs used the prompts of that day (`generate@6/8`, `chat@4/6`, `repair@6/8`, see `promptVersions` in each report); the 22 November runs use `chat@19/20`, `generate@21`, `repair@21`. Numbers across the two days are not comparable.
 - Repeats and attempts differ: 21 November is `--repeat 3` with `GENERATE_ATTEMPTS=2`; the 22 November records use `--repeat 5` and `GENERATE_ATTEMPTS=1`. Two attempts lift the pass rate; the case sets also grew (89, then 90 to 92 cases).
-- Groq is only 10 cases x 3 runs (30 runs), through the `openai-compatible` provider with a minimum interval between calls. One run is 3.3 points; the three Groq models are not distinguishable from each other, and not from each other's repeat.
-- `gpt-oss-120b` is the slow rerun (`OPENAI_COMPAT_MIN_INTERVAL` raised). It completed (30 runs) and scored below `gpt-oss-20b`; the failures are mostly `clarification` or `failed` statuses on `crm-created-in-month`, `chat-add-first-message` and `shop-customer-order-totals`, and rate limits are part of that noise.
-- An earlier Groq run (`eval-groq-10x3`, model recorded as `unknown`) scored 0 / 30 because of a configuration error, not the model; it is not committed.
+- Groq is only 10 cases x 3 runs (30 runs), through the `openai-compatible` provider with a minimum interval between calls. One run is 3.3 points, so the Groq models are only roughly ordered.
+- `gpt-oss-120b` is the slow rerun (`OPENAI_COMPAT_MIN_INTERVAL` raised). It completed (30 runs) and scored below `gpt-oss-20b`; its misses are on `crm-funnel-by-stage`, `crm-top-5-deals`, `infra-top-3-cpu-hosts`, `crm-created-in-month`, `chat-add-first-message` and `shop-customer-order-totals`. The causes (model or rate limit) were not separated.
+- An earlier Groq run (`eval-groq-10x3`, model recorded as `unknown`) scored 0 / 30 with the model recorded as `unknown` (the run did not reach a model); it says nothing about the model and is not committed.
 - Local Ollama is not in this comparison.
 
 ## Files
