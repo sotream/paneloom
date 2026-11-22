@@ -2,7 +2,7 @@
 
 ### Requirement: Selection runs only when the full schema does not fit
 
-`generateDashboard`, `editWidget` and `chatTurn` SHALL first build their prompt with `buildPrompt` on the full schema, as before this change. When its `stats.tablesOmitted` is `0`, the flow SHALL use that prompt and make no selection call: the calls, their messages, the prompt ids, the trace and the result SHALL be exactly what they were before this change (the result has no `selection` key, `trace` has no `selection` key and `promptIds` holds no `select@1`). When `stats.tablesOmitted` is above `0`, the flow SHALL run table selection (the requirements below) once and build every prompt of that call, the first and the repair, on the selected schema. A cut of columns, samples or category values alone SHALL NOT start selection.
+`generateDashboard`, `editWidget` and `chatTurn` SHALL first build their prompt with `buildPrompt` on the full schema, as before this change. When its `stats.tablesOmitted` is `0`, the flow SHALL use that prompt and make no selection call: the calls, their messages, the prompt ids, the trace and the result SHALL be exactly what they were before this change (the result has no `selection` key, `trace` has no `selection` key and `promptIds` holds no `select@2`). When `stats.tablesOmitted` is above `0`, the flow SHALL run table selection (the requirements below) once and build every prompt of that call, the first and the repair, on the selected schema. A cut of columns, samples or category values alone SHALL NOT start selection.
 
 #### Scenario: A schema that fits
 
@@ -14,7 +14,7 @@
 
 - **GIVEN** a schema of 120 tables of 15 columns each and a scripted provider whose first answer is `{"tables":["t_097"]}` and whose second is a valid dashboard on `t_097`
 - **WHEN** `generateDashboard` is called
-- **THEN** the provider was called twice, the first request's `maxOutputTokens` is `256` and its messages are those of `buildSelectionPrompt`, the second request's `<schema>` block holds `t_097`, `trace.promptIds` starts with `select@1`, and the result has `selection.via` `"model"` and `selection.tables` starting with `"t_097"`
+- **THEN** the provider was called twice, the first request's `maxOutputTokens` is `256` and its messages are those of `buildSelectionPrompt`, the second request's `<schema>` block holds `t_097`, `trace.promptIds` starts with `select@2`, and the result has `selection.via` `"model"` and `selection.tables` starting with `"t_097"`
 
 #### Scenario: Only a column cut
 
@@ -24,13 +24,19 @@
 
 ### Requirement: The validated selection
 
-The answer of the selection call SHALL be read with the JSON extraction of `parseModelOutput` and SHALL be accepted only as `{"tables": [<string>, ...]}` or as a clarification under the rules of `dashboard-generation` "Clarification". From `tables`, the flow SHALL keep the names that equal a table name of the schema exactly, drop repeats, and keep at most `selectionLimits.chosenMax` (8), in the given order. The selection SHALL fall back to the filter (next requirement) when the answer does not parse, has another shape, keeps no name, is a clarification while `clarificationAllowed` of the selection prompt is `false`, or when the selection call exceeds `selectionLimits.timeoutMs` (30 000 ms, or the call limit `callTimeoutMs` when that is lower) or fails with `provider_timeout` before the total time limit is reached. A clarification that is allowed SHALL end the call with the clarification result of the flow (`status: "clarification"` for generate and edit, `outcome: "clarify"` for chat), and no step-2 call is made. Every other provider error, a cancel and the total time limit SHALL end the call as they do today, with no step-2 call. No selection answer SHALL be repaired.
+The answer of the selection call SHALL be read with the JSON extraction of `parseModelOutput`, with one difference: when that extraction finds exactly one JSON object (or one fenced block) with other text around it, which `parseModelOutput` reports as `prose_around_json`, the selection SHALL use that object. Two or more objects, or none that parses, stay invalid. Step 2 and every other call SHALL keep `prose_around_json` as a parse error. The answer SHALL be accepted only as `{"tables": [<string>, ...]}` or as a clarification under the rules of `dashboard-generation` "Clarification". From `tables`, the flow SHALL keep the names that equal a table name of the schema exactly, drop repeats, and keep at most `selectionLimits.chosenMax` (8), in the given order. The selection SHALL fall back to the filter (next requirement) when the answer does not parse, has another shape, keeps no name, is a clarification while `clarificationAllowed` of the selection prompt is `false`, or when the selection call exceeds `selectionLimits.timeoutMs` (30 000 ms, or the call limit `callTimeoutMs` when that is lower) or fails with `provider_timeout` before the total time limit is reached. A clarification that is allowed SHALL end the call with the clarification result of the flow (`status: "clarification"` for generate and edit, `outcome: "clarify"` for chat), and no step-2 call is made. Every other provider error, a cancel and the total time limit SHALL end the call as they do today, with no step-2 call. No selection answer SHALL be repaired.
 
 #### Scenario: Unknown names are dropped
 
 - **GIVEN** a selection answer `{"tables":["orders","Orders","nope","orders","customers"]}` on a schema with `orders` and `customers`
 - **WHEN** the selection is validated
 - **THEN** the chosen list is `["orders", "customers"]`
+
+#### Scenario: Prose around the one JSON object
+
+- **GIVEN** the recorded selection answer `The view rpt_employee_headcount has department but no overtime hours. hr_employee_snapshot has both department and overtime_hours, so it is the table that answers the request.\n\n{"tables": ["hr_employee_snapshot"]}` on a schema with both tables
+- **WHEN** the selection is validated
+- **THEN** the chosen list is `["hr_employee_snapshot"]` and `trace.selection` has `via` `"model"` and `outcome` `"tables"`; `First {"tables":["a"]} or {"tables":["b"]}` stays `invalid` (`multiple_json`), and `parseModelOutput` of the recorded text still gives `prose_around_json`
 
 #### Scenario: Too many
 
@@ -147,7 +153,7 @@ A repair prompt SHALL be built on the same schema of step 2 as the first prompt.
 #### Scenario: Attempts reuse it
 
 - **WHEN** the same runs with `attempts` `3` and every dashboard answer invalid
-- **THEN** exactly one request has `maxOutputTokens` `256` (the selection) and `trace.promptIds` holds `select@1` once
+- **THEN** exactly one request has `maxOutputTokens` `256` (the selection) and `trace.promptIds` holds `select@2` once
 
 ### Requirement: The result says which tables were considered
 

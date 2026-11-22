@@ -4,10 +4,10 @@
 
 Every result SHALL carry `trace`: `{ flow: "generate", provider: <provider.id>, model: <model name of the last response, or "unknown" when no response came>, promptIds: <ids of the prompts used, in order>, attempts, totalMs, promptTruncated, selection? }`. Each attempt SHALL be `{ n, promptId, durationMs, promptChars, outcome, errorCode?, issueCount?, finishReason?, usage? }` with `outcome` `"valid"` (the answer was a dashboard without issues), `"invalid"` (parsed, with issues; `issueCount` is the number of issues), `"parse_error"` (`errorCode` is the parser's code, or `clarification_not_allowed`), `"clarification"`, `"provider_error"` (`errorCode` is the error code); `promptChars` is `stats.chars`; `finishReason` and `usage` are those of the response when there was one. `promptTruncated` is `true` if any prompt had `stats.truncated`. `durationMs` and `totalMs` come from `options.now` (differences of two calls) and are non-negative numbers. The trace SHALL NOT contain prompt text, model output, sample values, schema names, request text or widget content: only ids, codes, counts, numbers and the provider and model names.
 
-When table selection ran (`table-selection`), and only then, `promptIds` SHALL start with `select@1` and the trace SHALL carry `selection`:
+When table selection ran (`table-selection`), and only then, `promptIds` SHALL start with `select@2` and the trace SHALL carry `selection`:
 
 ```
-{ promptId: "select@1", via: "model" | "filter" | "order",
+{ promptId: "select@2", via: "model" | "filter" | "order",
   outcome: "tables" | "clarification" | "invalid" | "empty" | "timeout" | "provider_error",
   durationMs, promptChars, catalogTables, catalogOmitted, chosen, sent, total,
   errorCode?, finishReason?, usage? }
@@ -18,7 +18,7 @@ When table selection ran (`table-selection`), and only then, `promptIds` SHALL s
 - `sent` is the number of tables `buildPrompt` included in step 2.
 - `total` is the number of tables of the schema.
 
-The selection call SHALL NOT be an entry of `attempts`: attempts are numbered from 1 for the dashboard calls as before. A selection prompt with `stats.truncated` does not set `promptTruncated`. The same `selection` key and `select@1` rule SHALL apply to the traces of `editWidget` (`flow: "edit"`) and `chatTurn` (`flow: "chat"`). When `generateDashboard` makes several attempts, the merged trace SHALL hold the one `selection` and `select@1` once.
+The selection call SHALL NOT be an entry of `attempts`: attempts are numbered from 1 for the dashboard calls as before. A selection prompt with `stats.truncated` does not set `promptTruncated`. The same `selection` key and `select@2` rule SHALL apply to the traces of `editWidget` (`flow: "edit"`) and `chatTurn` (`flow: "chat"`). When `generateDashboard` makes several attempts, the merged trace SHALL hold the one `selection` and `select@2` once.
 
 #### Scenario: Attempts
 
@@ -42,9 +42,9 @@ The selection call SHALL NOT be an entry of `attempts`: attempts are numbered fr
 
 - **GIVEN** a schema of 120 tables that does not fit, one named `CANARY-t9`, and the answers `{"tables":["CANARY-t9"]}` and a valid dashboard
 - **WHEN** `generateDashboard` is called
-- **THEN** `trace.promptIds` is `["select@1", <the step-2 id>]`, `trace.attempts` has one entry with `n` `1`, `trace.selection` has `via` `"model"`, `outcome` `"tables"`, `chosen` `1`, `total` `120`, and `JSON.stringify(result.trace)` does not contain `CANARY-t9`
+- **THEN** `trace.promptIds` is `["select@2", <the step-2 id>]`, `trace.attempts` has one entry with `n` `1`, `trace.selection` has `via` `"model"`, `outcome` `"tables"`, `chosen` `1`, `total` `120`, and `JSON.stringify(result.trace)` does not contain `CANARY-t9`
 
 #### Scenario: No selection, no key
 
 - **WHEN** the schema fits
-- **THEN** the trace has no `selection` key and no `select@1`
+- **THEN** the trace has no `selection` key and no `select@2`
