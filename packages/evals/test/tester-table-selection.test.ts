@@ -23,8 +23,8 @@ const NEW = [
   "erp-open-work-orders", "erp-spend-by-supplier-country", "erp-stock-by-warehouse", "erp-chat-add-work-orders", "erp-unanswerable-satisfaction", "erp-fallback-filter",
   "ent-web-orders-per-month", "ent-shipments-by-carrier", "ent-overtime-by-department", "ent-chat-add-tickets-by-priority", "ent-view-account-revenue", "ent-unanswerable-carbon", "ent-fallback-timeout",
 ];
-/** prompt-rules-mixed-value-and-entities changes this case file (options_among), and adds two simple-tier cases. */
-const CHANGED_CASES = ["infra-average-value-per-host"];
+/** prompt-rules-mixed-value-and-entities changes this case file (options_among cpu|memory|disk), and adds two simple-tier cases: its new hash. */
+const CHANGED_CASES: Record<string, string> = { "infra-average-value-per-host": "24cb6d4ebc64eea63a089f3284e3268d1111feeedd46c8b70ee517cb05aaf727" };
 const dsOf = (id: string) => (id.startsWith("erp-") ? "erp" : "enterprise");
 const checksOf = (id: string) => (evalCases.find((c) => c.id === id)!.checks as { type: string; [k: string]: unknown }[]);
 const NAMES = ["work_orders", "wh_shipments", "wh_carriers", "web_orders", "hr_employee_snapshot", "rpt_account_revenue", "sup_tickets", "crm_accounts", "purchase_orders", "ar_invoices", "no_such_table"];
@@ -47,7 +47,7 @@ describe("tiers", () => {
   it("the 89 existing cases, scripted files and older seeds are byte for byte unchanged (hashes recorded from main)", () => {
     expect(Object.keys(MAIN.scripted)).toHaveLength(89);
     for (const [id, h] of Object.entries(MAIN.scripted)) expect(sha(readB(`scripted/${id}.json`)), `scripted/${id}`).toBe(h);
-    for (const [id, h] of Object.entries(MAIN.cases)) if (!CHANGED_CASES.includes(id)) expect(sha(readB(`cases/${id}.json`)), `cases/${id}`).toBe(h);
+    for (const [id, h] of Object.entries(MAIN.cases)) expect(sha(readB(`cases/${id}.json`)), `cases/${id}`).toBe(CHANGED_CASES[id] ?? h);
     for (const [s, h] of Object.entries(MAIN.seeds)) expect(sha(readB(`seeds/${s}.sql`)), `seeds/${s}.sql`).toBe(h);
   });
   it("the new cases have scripted files whose first response is the selection answer or its stand-in", () => {
@@ -152,8 +152,8 @@ describe("the offline run", () => {
       expect(t["maxCatalogTokensEst"]).toBe(Math.ceil(t["maxCatalogChars"]! / 3));
     }
     const md = toMarkdown(a as never);
-    expect(md).toMatch(/Tier medium: 6\/6, catalog up to \d+ chars \(~\d+ tokens of 8192\)/);
-    expect(md).toMatch(/Tier heavy: 7\/7, catalog up to \d+ chars \(~\d+ tokens of 8192\)/);
+    expect(md).toMatch(/Tier medium: 6\/6, catalog up to \d+ chars \(~\d+ tokens of 8192, the smallest local context the selection prompt must fit\)/);
+    expect(md).toMatch(/Tier heavy: 7\/7, catalog up to \d+ chars \(~\d+ tokens of 8192, the smallest local context the selection prompt must fit\)/);
     expect(md).toMatch(/Tier simple: 92\/92/);
     for (const n of NAMES) { expect(JSON.stringify(a), n).not.toContain(n); expect(md, n).not.toContain(n); }
   });

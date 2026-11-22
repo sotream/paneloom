@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { promptLimits, type ChatRequest } from "@paneloom/model";
 import { evalCases, runEvals, scriptedProviderForCase, tierOf } from "../src/index.js";
 
 /** sha256 (first 16 hex digits) of the scripted files of the 89 cases of the simple tier, recorded from main before table selection. They must never change. */
@@ -110,5 +111,18 @@ describe("the simple tier is unchanged by table selection", () => {
     expect(r.promptVersions).not.toContain("select@2");
     for (const c of r.cases) expect(c, c.id).not.toHaveProperty("selection");
     expect(r.summary.byTier).toEqual({ simple: { total: 89, passed: 89 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
+  });
+  it("every simple-tier case fits its budget whole, with at least 100 characters to spare", async () => {
+    // the first prompt each case really sends (the runner builds it with schemaForCase); a later addition that eats the margin shows here first
+    const all = evalCases.filter((c) => tierOf(c.dataset) === "simple");
+    const first = new Map<string, ChatRequest>();
+    await runEvals({ cases: all, provider: (c) => { const p = scriptedProviderForCase(c); const chat = p.chat.bind(p); return { ...p, chat: (q, o) => { if (!first.has(c.id)) first.set(c.id, q); return chat(q, o); } }; } });
+    for (const c of all) {
+      const q = first.get(c.id)!;
+      const chars = q.messages.reduce((a, m) => a + m.content.length, 0);
+      const budget = c.chat ? promptLimits.chatBudgetChars : promptLimits.budgetChars;
+      expect(q.messages[1]!.content, `${c.id}: tables omitted`).not.toContain('"omittedTables"');
+      expect(budget - chars, `${c.id}: ${budget - chars} characters under the budget`).toBeGreaterThanOrEqual(100);
+    }
   });
 });

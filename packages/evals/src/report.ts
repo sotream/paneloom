@@ -113,7 +113,7 @@ export function toMarkdown(report: EvalReport): string {
     `Pass rate: ${percent(s.passRate)}% (${s.runs === s.total ? `${s.passed}/${s.total}` : `${s.passedRuns}/${s.runs} runs`})`,
     ...(["simple", "medium", "heavy"] as const).flatMap((t) => {
       const r = s.byTier?.[t];
-      return r && r.total > 0 ? [`Tier ${t}: ${r.passed}/${r.total}${r.maxCatalogChars === undefined ? "" : `, catalog up to ${r.maxCatalogChars} chars (~${r.maxCatalogTokensEst} tokens of 8192)`}`] : [];
+      return r && r.total > 0 ? [`Tier ${t}: ${r.passed}/${r.total}${r.maxCatalogChars === undefined ? "" : `, catalog up to ${r.maxCatalogChars} chars (~${r.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)`}`] : [];
     }),
     "",
   ];

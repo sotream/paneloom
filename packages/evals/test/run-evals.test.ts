@@ -101,7 +101,7 @@ describe("the Markdown report", () => {
   it("a passing report", async () => {
     const r = await scriptedRun();
     const md = toMarkdown(r);
-    expect(md.startsWith(`# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (${evalCases.length}/${evalCases.length})\nTier simple: 92/92\nTier medium: 6/6, catalog up to ${r.summary.byTier!.medium.maxCatalogChars} chars (~${r.summary.byTier!.medium.maxCatalogTokensEst} tokens of 8192)\nTier heavy: 7/7, catalog up to ${r.summary.byTier!.heavy.maxCatalogChars} chars (~${r.summary.byTier!.heavy.maxCatalogTokensEst} tokens of 8192)\n\n| Case | Category | Dataset | Result | Attempts | Checks |`)).toBe(true);
+    expect(md.startsWith(`# Paneloom eval report\n\nProvider: scripted (scripted-model)\nMode: static\nPass rate: 100.0% (${evalCases.length}/${evalCases.length})\nTier simple: 92/92\nTier medium: 6/6, catalog up to ${r.summary.byTier!.medium.maxCatalogChars} chars (~${r.summary.byTier!.medium.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)\nTier heavy: 7/7, catalog up to ${r.summary.byTier!.heavy.maxCatalogChars} chars (~${r.summary.byTier!.heavy.maxCatalogTokensEst} tokens of 8192, the smallest local context the selection prompt must fit)\n\n| Case | Category | Dataset | Result | Attempts | Checks |`)).toBe(true);
     expect(md.split("\n").filter((l) => l.startsWith("| crm-") || l.startsWith("| infra-") || l.startsWith("| hd-") || l.startsWith("| chat-") || l.startsWith("| shop-") || l.startsWith("| erp-") || l.startsWith("| ent-"))).toHaveLength(evalCases.length);
     expect(md).toContain("| crm-total-leads | kpi | crm | passed | 1 | 5/5 (+1 skipped) |");
     expect(md).not.toContain("## Failures");

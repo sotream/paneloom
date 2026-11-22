@@ -1,7 +1,7 @@
 import type { ValidationIssue } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
 import { parseModelOutput } from "./parse.js";
-import type { BuiltPrompt } from "./prompt.js";
+import { promptLimits, type BuiltPrompt } from "./prompt.js";
 import { buildSelectionPrompt, filterTables, matchesRequest, parseSelection, selectionLimits, stepTwoSchema } from "./select.js";
 import { isValidProvider } from "./provider-check.js";
 import type {
@@ -354,22 +354,32 @@ const isKey = (name: string): boolean => name === "id" || /_id$/i.test(name) || 
 export function fitStepTwo(run: Extract<SelectionRun, { type: "schema" }>, request: string, build: (schema: SchemaInput) => BuiltPrompt): { schema: SchemaInput; prompt: BuiltPrompt } {
   const prompt = build(run.schema);
   if (prompt.stats.tablesIncluded >= run.core) return { schema: run.schema, prompt };
-  const head = run.schema.tables.slice(0, run.core);
-  const widest = Math.max(...head.map((t) => t.columns.length));
-  let last = { schema: run.schema, prompt };
-  // ponytail: a linear search over the number of optional columns kept (at most 60 builds of arithmetic); a binary search if it is ever slow
-  for (let k = widest - 1; k >= 0; k--) {
+  /** The schema with at most `k` optional columns per pinned or chosen table; a hidden column is never in a prompt, so it takes no place in `k`. */
+  const cut = (k: number): { schema: SchemaInput; prompt: BuiltPrompt } => {
     const tables = run.schema.tables.map((t, i) => {
       if (i >= run.core) return t;
       let extra = 0;
-      return { ...t, columns: t.columns.filter((c) => matchesRequest(c.name, request) || isKey(c.name) || extra++ < k) };
+      return { ...t, columns: t.columns.filter((c) => c.redacted === true || matchesRequest(c.name, request) || isKey(c.name) || extra++ < k) };
     });
     const schema = { ...run.schema, tables };
     const p = build(schema);
-    last = { schema, prompt: { ...p, stats: { ...p.stats, truncated: true } } }; // columns were left out
-    if (p.stats.tablesIncluded >= run.core) return last;
+    return { schema, prompt: { ...p, stats: { ...p.stats, truncated: true } } }; // columns were left out
+  };
+  // a table shows at most columnsPerTableMax visible columns, so k at that number is the uncut prompt; fewer columns never fit fewer tables,
+  // so a binary search finds the largest k that fits every pinned and chosen table (at most 7 builds)
+  let lo = 0;
+  let hi = promptLimits.columnsPerTableMax - 1;
+  let best = cut(0);
+  if (best.prompt.stats.tablesIncluded < run.core) return best;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    const c = cut(mid);
+    if (c.prompt.stats.tablesIncluded >= run.core) {
+      lo = mid;
+      best = c;
+    } else hi = mid - 1;
   }
-  return last;
+  return best;
 }
 
 /** The result's `selection` and the trace's, cut to the tables that the step-2 prompt included. */

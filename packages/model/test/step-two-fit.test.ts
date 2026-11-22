@@ -51,6 +51,27 @@ describe("fitStepTwo", () => {
   });
 });
 
+describe("fitStepTwo, size and hidden columns", () => {
+  it("200 tables of 150 columns with 12 chosen: a binary search, at most 9 builds", () => {
+    const tables = Array.from({ length: 200 }, (_, i) => wide(`t${i}`, 148));
+    let builds = 0;
+    const f = fitStepTwo(run(tables, 12), REQUEST, (s) => (builds++, build(s)));
+    expect(builds).toBeLessThanOrEqual(9);
+    expect(f.prompt.stats.tablesIncluded).toBe(12);
+  });
+
+  it("hidden columns take no place: a table with 30 hidden columns gives the prompt of the same table without them", () => {
+    const base = [wide("orders", 60), wide("customers", 60), wide("regions", 60)];
+    const hidden = base.map((t) => ({ ...t, columns: t.columns.flatMap((c, i) => (i % 2 === 0 && i < 60 ? [c, { name: `secret_${i}`, type: "text" as const, redacted: true }] : [c])) }));
+    expect(hidden[0]!.columns.filter((c) => c.redacted).length).toBe(30);
+    const a = fitStepTwo(run(base, 3), REQUEST, build);
+    const b = fitStepTwo(run(hidden, 3), REQUEST, build);
+    expect(a.prompt.stats.tablesIncluded).toBe(3);
+    expect(b.prompt.messages).toEqual(a.prompt.messages);
+    expect(JSON.stringify(b.prompt.messages)).not.toContain("secret_");
+  });
+});
+
 describe("in a flow", () => {
   it("the selection's chosen tables all reach step 2 of generateDashboard", async () => {
     const fillers = Array.from({ length: 40 }, (_, i) => wide(`filler_${i}`, 10));
