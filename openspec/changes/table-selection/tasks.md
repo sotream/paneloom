@@ -78,7 +78,7 @@ Implementation starts only after the owner approves this change. The work is fou
 
 ## 9. The lead: eval measurement (billed, only with the owner's approval)
 
-- [ ] 9.1 Approved by the owner on 2026-11-22 with a cap of 25 USD in all (stop and report when the running total, added up from `tokens` of each report, reaches 20 USD; nothing above 25 USD; no rerun to improve a number). Runs, `GENERATE_ATTEMPTS=1`, `--repeat 5`, Haiku first; Sonnet and Opus only if no Haiku tier is below 80 %:
+- [x] 9.1 Approved by the owner on 2026-11-22 with a cap of 25 USD in all (stop and report when the running total, added up from `tokens` of each report, reaches 20 USD; nothing above 25 USD; no rerun to improve a number). Runs, `GENERATE_ATTEMPTS=1`, `--repeat 5`, Haiku first; Sonnet and Opus only if no Haiku tier is below 80 %:
   - **simple**: the full 89 cases on `claude-haiku-5-5` (the guard; the prompt ids are unchanged, so it shows the selection did not leak in), and a 20-case guard subset (all `shop-*`, all `chat-*` except two, `crm-customer-lifetime-value`) on `claude-sonnet-5-5` and `claude-opus-5-5`;
   - **medium** and **heavy**: the 13 new cases on all three models.
 
@@ -91,14 +91,14 @@ Implementation starts only after the owner approves this change. The work is fou
   | Sonnet guard and new tiers | about 2 to 3 USD |
   | Opus guard and new tiers | about 4 to 6 USD |
   | **Total** | **about 6.5 to 9.5 USD** |
-- [ ] 9.2 Acceptance, for the owner to judge:
+- [x] 9.2 Acceptance, for the owner to judge (accepted by the owner 2026-11-22, with the reading in docs/eval-runs/table-selection/README.md):
   - simple tier: no blocking drop in `paneloom-eval compare` against the latest Haiku report, and no `select@2` in any report;
   - medium and heavy: each new case passes at least 4 of 5 on each model, the unanswerable cases do not build from a distractor, and the fallback cases are 5 of 5;
   - latency: median selection at most 2.5 s on Haiku, 4 s on Sonnet and 6 s on Opus;
   - `maxCatalogTokensEst + 256` at most 8192 in every tier.
 
   A miss is read from `--debug-raw` and written into `docs/model.md`. A wording change of the selection prompt is a new task with `select@2`, not a silent edit
-- [ ] 9.3 Commit `docs/eval-runs/table-selection/` with the reports, the spend, the per-tier sizes and latencies, and the readings; keys never in a file
+- [x] 9.3 Commit `docs/eval-runs/table-selection/` with the reports, the spend, the per-tier sizes and latencies, and the readings; keys never in a file
 
 ## 10. Hand-off to #600
 

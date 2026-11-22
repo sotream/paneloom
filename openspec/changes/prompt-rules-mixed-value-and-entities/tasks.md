@@ -63,7 +63,7 @@ Implementation starts only after the owner approves this change. The work is thr
 
 ## 5. The lead: eval measurement (billed, only with the owner's approval)
 
-- [ ] 5.1 Approved by the owner on 2026-11-22. The cap is 30 USD in all, shared with the table-selection rerun; the lead tracks the running total. Stop and report when the running total, added up from the `tokens` of each report at the current prices (named in the record), reaches 24 USD. Nothing above the cap, no before-side runs on Sonnet or Opus, no rerun to improve a number.
+- [x] 5.1 Approved by the owner on 2026-11-22. The cap is 30 USD in all, shared with the table-selection rerun; the lead tracks the running total. Stop and report when the running total, added up from the `tokens` of each report at the current prices (named in the record), reaches 24 USD. Nothing above the cap, no before-side runs on Sonnet or Opus, no rerun to improve a number.
 
   All runs: `--provider anthropic`, `GENERATE_ATTEMPTS=1`, `--repeat 5`, `--debug-raw`, static mode, defaults (category values and data checks on), on the branch of sections 1 and 2. For the `erp` and `enterprise` cases, use execute mode where `docs/model.md` says to. Order:
   1. **Full, on `claude-haiku-5-5`**: every case. It also holds the targeted set below, so Haiku gets no separate targeted run. Before side: the latest committed full Haiku record on `main` (`docs/eval-runs/table-selection/`, or the rerun after `eval-and-parse-fixes` if the lead has one; the record names which).
@@ -84,7 +84,7 @@ Implementation starts only after the owner approves this change. The work is thr
   | **Total** | **about 7 USD; 6 to 10 with adaptive thinking** |
 
   If the running total of both changes would pass 24 USD before the Opus run ends, the lead stops at 24 USD and reports what is done.
-- [ ] 5.2 Acceptance, for the owner to judge:
+- [x] 5.2 Acceptance, for the owner to judge (accepted by the owner 2026-11-22, record in docs/eval-runs/prompt-rules-mixed-value-and-entities/README.md):
   - `infra-average-value-per-host` and `chat-average-value-asks` pass at least 4 of 5 on each model (from 0 of 5).
   - `crm-customer-lifetime-value` passes at least 4 of 5 on Opus (from 0 of 5) and does not fall on Haiku (4/5) or Sonnet (5/5).
   - `crm-won-amount-per-customer` passes at least 4 of 5 on each model.
@@ -95,7 +95,7 @@ Implementation starts only after the owner approves this change. The work is thr
   - `paneloom-eval compare --min-repeat 5 --require-gain --current` accepts the full Haiku run against the before side. The two new cases are listed as new. `unanswerable`, `ambiguous` and `injection` do not drop.
   - Every target above (the first plan's and the amendment's) must reach at least 4 of 5 on Haiku as well; a Haiku target that only does not drop is not accepted.
   - A miss is read from `--debug-raw` and written into the record. Reading a miss is not a gate: it explains a number, it does not pass a case. A new wording is a new task, not a silent edit.
-- [ ] 5.3 Commit `docs/eval-runs/prompt-rules-mixed-value-and-entities/` with the reports (`report.json`, `report.md`, not `debug-raw.jsonl`), `compare-haiku.md`, the spend table and the readings; keys never in a file
+- [x] 5.3 Commit `docs/eval-runs/prompt-rules-mixed-value-and-entities/` with the reports (`report.json`, `report.md`, not `debug-raw.jsonl`), `compare-haiku.md`, the spend table and the readings; keys never in a file
 
 ## 6. Closing (Engineer)
 
