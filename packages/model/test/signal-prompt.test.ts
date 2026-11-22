@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { buildPrompt, signalJoinPromptVersions, signalPromptVersions, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { buildPrompt, clarifySignalJoinPromptVersions, clarifySignalPromptVersions, signalJoinPromptVersions, signalPromptVersions, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { withoutChange } from "./change-lines.js";
 
 const HELPDESK: SchemaInput = {
   tables: [
@@ -36,17 +37,19 @@ const FILTER = '- A Filter with "control"';
 
 describe("prompt versions with data checks", () => {
   it("exports the version tables", () => {
-    expect(signalPromptVersions).toEqual({ generate: 9, repair: 9, edit: 9, "edit-repair": 9, chat: 7, "chat-repair": 7 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 10, repair: 10, edit: 10, "edit-repair": 10, chat: 8, "chat-repair": 8 });
+    expect(signalPromptVersions).toEqual({ generate: 17, repair: 17, edit: 17, "edit-repair": 17, chat: 15, "chat-repair": 15 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 18, repair: 18, edit: 18, "edit-repair": 18, chat: 16, "chat-repair": 16 });
   });
 
   it.each(Object.keys(KINDS))("%s: ids, lines once after the Filter rule, the rest equal to the base version", (kind) => {
     for (const rel of [false, true]) {
       const withR = (s: SchemaInput): SchemaInput => (rel ? { ...s, relations: REL } : s);
-      const sig = build(kind, withR(HELPDESK));
-      const base = build(kind, withR(plain(HELPDESK)));
-      const table = rel ? signalJoinPromptVersions : signalPromptVersions;
-      expect(sig.id).toBe(`${kind}@${table[kind as keyof typeof table]}`);
+      // prompt-rules-mixed-value-and-entities: the structure is that of the text with its lines removed
+      const raw = build(kind, withR(HELPDESK));
+      const sig = withoutChange(raw);
+      const base = withoutChange(build(kind, withR(plain(HELPDESK))));
+      const table = rel ? clarifySignalJoinPromptVersions : clarifySignalPromptVersions;
+      expect(raw.id).toBe(`${kind}@${table[kind as keyof typeof table]}`);
       const s = sig.messages[0]!.content;
       expect(s.split(LINE1).length).toBe(2);
       expect(s.split("with loan_ref listing").length).toBe(2);
@@ -82,7 +85,7 @@ describe("prompt versions with data checks", () => {
   it("bad values are not sent and keep the old version", () => {
     const bad = { tables: [{ name: "t", rows: 1.5, columns: [{ name: "a", type: "number", hasNegative: false, duplicates: -3, unique: "yes" }] }] } as unknown as SchemaInput;
     const b = build("generate", bad);
-    expect(b.id).toBe("generate@6");
+    expect(b.id).toBe("generate@19");
     expect(b.messages).toEqual(build("generate", plain(bad)).messages);
     expect(b.messages[1]!.content).not.toMatch(/rows|hasNegative|duplicates|unique/);
   });
@@ -90,7 +93,7 @@ describe("prompt versions with data checks", () => {
   it("a data check only on a hidden column keeps the old version and the same messages", () => {
     const s: SchemaInput = { tables: [{ name: "t", columns: [{ name: "a", type: "text" }, { name: "b", type: "text", redacted: true, duplicates: 5, unique: true }] }] };
     const b = build("generate", s);
-    expect(b.id).toBe("generate@6");
+    expect(b.id).toBe("generate@19");
     expect(b).toEqual(build("generate", plain(s)));
   });
 
@@ -99,7 +102,7 @@ describe("prompt versions with data checks", () => {
     tables[50] = { ...tables[50]!, rows: 7 } as (typeof tables)[number];
     const s: SchemaInput = { tables };
     const b = build("generate", s);
-    expect(b.id).toBe("generate@6");
+    expect(b.id).toBe("generate@19");
     expect(b).toEqual(build("generate", plain(s)));
     expect(b.messages[1]!.content).not.toContain('"rows"');
   });

@@ -9,6 +9,7 @@ import { buildPrompt, describeEgress, createScriptedProvider, type BuildPromptIn
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Any = any;
 import * as model from "../src/index.js";
+import { withoutChange } from "./change-lines.js";
 const signalPromptVersions = (model as Any).signalPromptVersions;
 const signalJoinPromptVersions = (model as Any).signalJoinPromptVersions;
 
@@ -55,26 +56,27 @@ const kinds = Object.keys(KINDS);
 
 describe("ids", () => {
   it("the version tables", () => {
-    expect(signalPromptVersions).toEqual({ generate: 9, repair: 9, edit: 9, "edit-repair": 9, chat: 7, "chat-repair": 7 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 10, repair: 10, edit: 10, "edit-repair": 10, chat: 8, "chat-repair": 8 });
+    expect(signalPromptVersions).toEqual({ generate: 17, repair: 17, edit: 17, "edit-repair": 17, chat: 15, "chat-repair": 15 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 18, repair: 18, edit: 18, "edit-repair": 18, chat: 16, "chat-repair": 16 });
   });
   it("data checks and no relation", () => {
-    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@9", "repair@9", "edit@9", "edit-repair@9", "chat@7", "chat-repair@7"]);
+    expect(kinds.map((k) => build(k, HELPDESK).id)).toEqual(["generate@21", "repair@21", "edit@21", "edit-repair@21", "chat@19", "chat-repair@19"]);
   });
   it("data checks and a relation", () => {
-    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@10", "repair@10", "edit@10", "edit-repair@10", "chat@8", "chat-repair@8"]);
+    expect(kinds.map((k) => build(k, withOwners(HELPDESK)).id)).toEqual(["generate@22", "repair@22", "edit@22", "edit-repair@22", "chat@20", "chat-repair@20"]);
   });
   it("no data checks keeps the old ids", () => {
-    expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@6", "repair@6", "edit@6", "edit-repair@6", "chat@4", "chat-repair@4"]);
-    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@8", "repair@8", "edit@8", "edit-repair@8", "chat@6", "chat-repair@6"]);
+    expect(kinds.map((k) => build(k, NONE).id)).toEqual(["generate@19", "repair@19", "edit@19", "edit-repair@19", "chat@17", "chat-repair@17"]);
+    expect(kinds.map((k) => build(k, withOwners(NONE)).id)).toEqual(["generate@20", "repair@20", "edit@20", "edit-repair@20", "chat@18", "chat-repair@18"]);
   });
 });
 
 describe("the system message", () => {
   const baseOf = (k: string, rel: boolean) => build(k, rel ? withOwners(NONE) : NONE);
   it.each(kinds.flatMap((k) => [[k, false], [k, true]] as const))("%s (relations %s): the lines once, equal to the base otherwise", (k, rel) => {
-    const b = build(k, rel ? withOwners(HELPDESK) : HELPDESK);
-    const base = baseOf(k, rel);
+    // prompt-rules-mixed-value-and-entities: the structure is that of the text with its lines removed
+    const b = withoutChange(build(k, rel ? withOwners(HELPDESK) : HELPDESK));
+    const base = withoutChange(baseOf(k, rel));
     expect(b.messages[0]!.role).toBe("system");
     expect(sys(b).length).toBeGreaterThan(sys(base).length);
     expect(b.messages.length).toBe(base.messages.length);
@@ -185,7 +187,7 @@ describe("the budget decides the tables first", () => {
     const a = buildPrompt({ kind: "generate", request: "x", schema: withChecks, source: "s" });
     const b = buildPrompt({ kind: "generate", request: "x", schema: bare, source: "s" });
     expect(a.stats.tablesOmitted).toBeGreaterThan(0);
-    expect(a.id).toBe("generate@6");
+    expect(a.id).toBe("generate@19");
     expect(a.messages).toEqual(b.messages);
     expect(a.messages[1]!.content).not.toContain('"rows"');
     expect(a.messages[1]!.content).not.toContain('"duplicates"');

@@ -2,14 +2,14 @@ Implementation starts only after the owner approves this change. The work is thr
 
 ## 1. Model: the question lines and the versions (Engineer)
 
-- [ ] 1.1 `packages/model/src/prompt.ts`, all lines word for word from `model-prompt`:
+- [x] 1.1 `packages/model/src/prompt.ts`, all lines word for word from `model-prompt`:
   - one constant with the three lines of "The prompt asks about mixed quantities and things the schema does not record";
   - one with the line of "The prompt gives the size of a question";
   - the four lines of "The prompt says what a view is and how a table shows records" in `sharedRules`: the view line after "Every array of a query is required, also when empty.", and the two DataTable lines and their example after the Filter line, before `SIGNAL_RULES`;
   - in `systemMessage`, only when `allowed`: the size line directly after the first clarification line, then the three lines;
   - in `chatSystemMessage`, only when `allowed`: the size line directly after the clarification shape line ("If the request cannot be done without a choice from the person …"), and the three lines directly after the "Ask when the request names a column, a table or a measure…" line;
   - `packages/catalog` unchanged
-- [ ] 1.2 `prompt.ts`, the ids of `prompt-builder` "Prompt versions of the question and widget rules":
+- [x] 1.2 `prompt.ts`, the ids of `prompt-builder` "Prompt versions of the question and widget rules":
   - the four existing tables take the values 15/13, 16/14, 17/15 and 18/16;
   - new `clarifyPromptVersions` (19/17), `clarifyJoinPromptVersions` (20/18), `clarifySignalPromptVersions` (21/19) and `clarifySignalJoinPromptVersions` (22/20);
   - the family is chosen as today after the fit, then the `clarify*` table when `allowed`;
@@ -18,7 +18,7 @@ Implementation starts only after the owner approves this change. The work is thr
   - `types.ts` `PromptId` gains the 48 ids and keeps the old ones;
   - ids 11 to 14 (chat 9 to 12) are not used;
   - `select.ts` unchanged
-- [ ] 1.3 Tests:
+- [x] 1.3 Tests:
   - `join-prompt.test.ts` keeps its recorded hashes. With 0 and with 2 earlier clarifications, it removes the lines of this change and then compares.
   - A new `clarify-prompt.test.ts` pins every line of this change once, in the places named, in all six kinds and all four families, with 0 and 2 earlier clarifications and the ids of `prompt-builder` "Prompt versions of the question and widget rules".
   - It also pins: no question lines and no size line with 2; no `clarification` with 2; no seed word in any new line (the lists of the `model-prompt` scenarios); the size line's numbers against the parser (200/201, 80/81); `select@1` messages unchanged; `describeCatalog()` unchanged; a table cut by the longer text. Existing tests that pin an id literal for a prompt where a question is allowed (`generate.test.ts`, `chat.test.ts`, `signal-prompt.test.ts`, `prompt.test.ts`, the tester's `tester-signal-prompt.test.ts`, backend integration tests, evals tests) get the new literal only, with no other change, listed in the pull request body

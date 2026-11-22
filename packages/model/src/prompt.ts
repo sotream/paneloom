@@ -2,12 +2,17 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-export const promptVersions = { generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 4, "chat-repair": 4 } as const;
+export const promptVersions = { generate: 15, repair: 15, edit: 15, "edit-repair": 15, chat: 13, "chat-repair": 13 } as const;
 /** The versions used instead when the schema lists at least one relation the model may use (fk-joins); every other schema keeps `promptVersions`, so the older prompts and their measurements stay valid. */
-export const joinPromptVersions = { generate: 8, repair: 8, edit: 8, "edit-repair": 8, chat: 6, "chat-repair": 6 } as const;
+export const joinPromptVersions = { generate: 16, repair: 16, edit: 16, "edit-repair": 16, chat: 14, "chat-repair": 14 } as const;
 /** The versions used when the schema block carries at least one data check (row counts, unique or repeated identifiers, negative or zero values), without and with relations. */
-export const signalPromptVersions = { generate: 9, repair: 9, edit: 9, "edit-repair": 9, chat: 7, "chat-repair": 7 } as const;
-export const signalJoinPromptVersions = { generate: 10, repair: 10, edit: 10, "edit-repair": 10, chat: 8, "chat-repair": 8 } as const;
+export const signalPromptVersions = { generate: 17, repair: 17, edit: 17, "edit-repair": 17, chat: 15, "chat-repair": 15 } as const;
+export const signalJoinPromptVersions = { generate: 18, repair: 18, edit: 18, "edit-repair": 18, chat: 16, "chat-repair": 16 } as const;
+/** The versions used instead of the four above when a question is allowed (`priorClarifications` below 2): the same text plus `SIZE_RULE` and `ASK_RULES`. Ids 11 to 14 (chat 9 to 12) are skipped: an unmerged first plan built them with another text. */
+export const clarifyPromptVersions = { generate: 19, repair: 19, edit: 19, "edit-repair": 19, chat: 17, "chat-repair": 17 } as const;
+export const clarifyJoinPromptVersions = { generate: 20, repair: 20, edit: 20, "edit-repair": 20, chat: 18, "chat-repair": 18 } as const;
+export const clarifySignalPromptVersions = { generate: 21, repair: 21, edit: 21, "edit-repair": 21, chat: 19, "chat-repair": 19 } as const;
+export const clarifySignalJoinPromptVersions = { generate: 22, repair: 22, edit: 22, "edit-repair": 22, chat: 20, "chat-repair": 20 } as const;
 /** At most this many relations are listed in a prompt. */
 const RELATIONS_MAX = 60;
 /** A constraint name the model may be told (as `via`): letters, digits, "_", "$" and "-" only, so a name cannot carry words that read as an order. */
@@ -121,12 +126,30 @@ const SIGNAL_RULES = [
   '- Example from another domain: in a library, "how many loans?" with loan_ref listing "duplicates": 12 is { "agg": "count_distinct", "field": "loan_ref" } with the assumption "A loan reference that appears twice is counted once."; "average days late" with days_late listing "hasNegative" filters days_late gte 0 and says "Negative days late are left out as placeholders."',
 ];
 
+/** The three question lines (mixed quantities, things the schema does not record, one example); only where a question is allowed, never in `sharedRules`. */
+const ASK_RULES = [
+  "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names none of those kinds. The question asks which kind; the options are kinds from that column's values. Never add or average different kinds together and never pick one yourself. A request that names a kind is answered, and counting rows is not affected. A column that only gives the unit of one quantity (grams or kilograms) is not such a column: answer, and show the unit.",
+  "- Also ask when the request is per or about a kind of thing that no table of the schema records and no column identifies. Never let the rows of another table, the rows with one status, or a name column stand in for that thing. The question says what the data does not hold; the options are what it can show instead. A thing the schema has under another name, or a column that plainly means it, is answered.",
+  '- Example from another domain: in a weather table where "figure" holds temperature, rainfall or wind speed, told apart by "kind", "average figure per station" is a question "Which figure?" with the options "Temperature", "Rainfall" and "Wind speed", while "average rainfall per station" is answered. In a clinic with only an appointments table and no patient column, "cost per patient" is a question that says there is no patient in the data and offers cost per doctor or per month; finished appointments are not patients.',
+];
+/** The size of a question: the limits `parseModelOutput` applies to a clarification. Only where a question is allowed. */
+const SIZE_RULE = "- A question is at most 200 characters and each option at most 80: an option names one choice in a few words and does not explain it.";
+/** What a view is (after the "Every array" line of `sharedRules`). */
+const VIEW_RULE = '- A table whose "kind" is "view" is a view: a stored query prepared in the database. When a view holds every column and row the request needs, build the query on the view rather than on its base tables.';
+/** One column per alias and a list of records without a bucket, with one example (after the Filter line of `sharedRules`). */
+const TABLE_RULES = [
+  '- A delta column shows the change of its field against "previous", not the value. Each alias is one column, so the delta\'s alias gets no second, plain column. The measure named in "previous" needs no column of its own.',
+  '- A list of records (a DataTable with no measure) shows a date or time column as it is stored: its dimension has no "bucket". A bucket groups rows by period, for counts and totals over time; it is not for showing when one record happened.',
+  '- Example from another domain: in a library, "the ten latest loans with title and date" is a DataTable whose dimensions are title and loaned_at with no bucket, ordered by loaned_at desc with limit 10; "late days against the average late days, per branch" has one delta column with the field late_days and "previous" avg_late_days, and no second column with the alias late_days.',
+];
+
 /** The rules about a widget, one text for generate, edit and chat (a change here is a prompt change). */
 function sharedRules(edit: boolean, join: boolean, sig: boolean): string[] {
   return [
     '- A widget id is lowercase letters, digits, "_" or "-". "component" is one of the components below, "props" follows that component, "layout" is { "col", "row", "w", "h" } with integers, "confidence" is a number from 0 to 1.',
     '- A query is { "source", "table", "measures": [ { "agg", "field", "alias" } ], "dimensions": [ { "field", "alias", "bucket" } ], "filters": [ { "field", "op", "value" } ], "orderBy": [ { "by", "dir" } ], "limit": <integer 1..10000> }. Use the "source" value of the data block and only tables and columns listed in the schema. "agg" without "field" is only allowed for count. An alias is lowercase letters, digits and "_", starting with a letter. "by" names an alias. "dir" is asc or desc. A bucket makes a dimension a time dimension.',
     "- Every array of a query is required, also when empty.",
+    VIEW_RULE,
     ...(join ? JOIN_RULES : []),
     "",
     edit
@@ -136,6 +159,7 @@ function sharedRules(edit: boolean, join: boolean, sig: boolean): string[] {
     '- A KpiCard and every delta column of a DataTable carries "polarity": "higher_is_better" when a rise is good, "lower_is_better" when a rise is bad. Set one of these only when the request or the column name gives a clear reason. When it does not, set "neutral". The direction is shown to the reader from "polarity", so do not write it in "assumptions". Never choose a direction only to look decisive.',
     '- Example from another domain: in a delivery business "average delivery time" is lower_is_better, "orders shipped" is higher_is_better, and "average parcel weight" is neutral.',
     '- A Filter with "control" "select" or "multiselect" only on a column with at most 50 distinct values; a column that lists "distinct" above 50 has more. For a column with more, build no Filter on it: say in the "assumptions" of a widget it would have controlled that the column has more than 50 values and that one value can be asked for in a chat message, for example "No filter by book title: it has more than 50 values. Ask to show only one."',
+    ...TABLE_RULES,
     ...(sig ? SIGNAL_RULES : []),
   ];
 }
@@ -162,6 +186,8 @@ function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities,
   if (allowed) {
     lines.push(
       '- If the answer cannot be given without a choice from the user, reply instead with { "clarification": { "question": <string>, "options": [<2 to 4 strings>] } }. Ask when the request names no measure or criterion that the schema can answer (for example "the best ones" without saying best by what); otherwise do not ask.',
+      SIZE_RULE,
+      ...ASK_RULES,
     '- When the request asks to forecast, predict or project values of a period that has not happened, or anything else that the stored rows cannot contain, do not build a dashboard of past values as if it answered. Reply with one clarification that says the data holds only what has happened and offers what it can show instead, such as the same measure over past periods. A request about the past or the present, or one that uses a future period only as a filter on stored rows, is answered as before.',
     '- When the request is only for a filter on a column with more than 50 distinct values, reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune".',
     '- Example from another domain: in a library, "how many books will be borrowed next month?" asks for the future, so the reply is a question that offers the loans per month so far.',
@@ -209,7 +235,9 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
     lines.push(
       '- Decide in this order. (1) The request can be done with what the schema has: reply with changes. (2) It can be done in more than one sensible way, or it names something unclear or missing that has near candidates in the schema (a vague word such as "best" or "top", or a name the schema does not have): reply with a question. (3) Only when it is a question about the dashboard, or no data could answer it (a forecast, a kind of data with no candidates at all): reply with words.',
       '- If the request cannot be done without a choice from the person, reply instead with { "clarification": { "question": <string>, "options": [<2 or 3 strings>] } } and nothing else. The chosen option comes back as the next message.',
+      SIZE_RULE,
       '- Ask when the request names a column, a table or a measure that the schema does not have (check the names in <schema> before you answer), or names no measure that the schema can answer. That is a question, never words and never a guess with another column. The question says what is missing; the options are 2 or 3 columns that the schema does have. Do not ask when the schema has the name or a column that plainly means it.',
+      ...ASK_RULES,
       '- A question is the whole answer and has exactly this form. Example from another domain: in a library with no genre column, "show the loans by genre" is answered with { "clarification": { "question": "There is no genre column. Which one do you want?", "options": ["Language", "Branch"] } }. Another: "show the top ones" does not say what top means, so the answer is { "clarification": { "question": "Top by which measure?", "options": ["Loans", "Late days", "Copies"] } }, with options built from real columns of the schema.',
       '- An answer that lists alternatives for the person to choose from MUST be a "clarification". An "outcome": "message" never offers alternatives to choose from, also not in a sentence such as "you can split by language or branch instead". A message never ends with suggestions of what to ask or try; if you would suggest, it is a clarification.',
       '- Words: { "outcome": "message", "text": <string, at most 400 characters> }, only for a question about the dashboard or for what no data could answer. Say plainly what you cannot do.',
@@ -431,7 +459,9 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
   if (join && relations.filter((r) => r.at < n).length > RELATIONS_MAX) truncated = true;
   const final = messages(system, n, k, join, sig);
   const samplesTotal = tableObjs.slice(0, n).reduce((a, t) => a + t.samples, 0);
-  const versions = sig ? (join ? signalJoinPromptVersions : signalPromptVersions) : join ? joinPromptVersions : promptVersions;
+  const versions = allowed
+    ? sig ? (join ? clarifySignalJoinPromptVersions : clarifySignalPromptVersions) : join ? clarifyJoinPromptVersions : clarifyPromptVersions
+    : sig ? (join ? signalJoinPromptVersions : signalPromptVersions) : join ? joinPromptVersions : promptVersions;
   const id = `${kind}@${versions[kind]}` as PromptId;
   return {
     id,

@@ -43,8 +43,8 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@6", "repair@6", "edit@6", "edit-repair@6"]);
-    expect(promptVersions).toEqual({ generate: 6, repair: 6, edit: 6, "edit-repair": 6, chat: 4, "chat-repair": 4 });
+    expect(results.map((r) => r.id)).toEqual(["generate@19", "repair@19", "edit@19", "edit-repair@19"]);
+    expect(promptVersions).toEqual({ generate: 15, repair: 15, edit: 15, "edit-repair": 15, chat: 13, "chat-repair": 13 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
   it("deterministic and pure", () => {
@@ -224,7 +224,7 @@ describe("the data blocks", () => {
     expect(JSON.parse(block(u, "request"))).toBe(request);
   });
   it("repair messages", () => {
-    const base = gen();
+    const base = gen({ priorClarifications: 2 }); // prompt-rules-mixed-value-and-entities: with a question allowed, 6000 characters of previous output leave no room for 50 issues
     const g = buildPrompt(base);
     const issues = Array.from({ length: 80 }, (_, i) => ({ code: "x", path: `/${i}`, message: "m" }));
     const r = buildPrompt({ ...base, kind: "repair", previousOutput: "y".repeat(10000), issues });
@@ -302,8 +302,8 @@ describe("prompt details, more cases", () => {
     expect(JSON.parse(block(last, "issues"))).toEqual(issues);
   });
   it("edit-repair messages start with the edit messages", () => {
-    const e = buildPrompt(edit());
-    const r = buildPrompt(edit({ kind: "edit-repair", previousOutput: "x".repeat(7000), issues: [{ code: "a", path: "/", message: "m" }, { code: "b", path: "/", message: "m" }] }));
+    const e = buildPrompt(edit({ priorClarifications: 2 })); // prompt-rules-mixed-value-and-entities: with a question allowed, 6000 characters of previous output cut the schema of the repair
+    const r = buildPrompt(edit({ kind: "edit-repair", priorClarifications: 2, previousOutput: "x".repeat(7000), issues: [{ code: "a", path: "/", message: "m" }, { code: "b", path: "/", message: "m" }] }));
     expect(r.messages.slice(0, 2)).toEqual(e.messages);
     expect(r.messages[2]!.content).toBe("x".repeat(6000) + "[cut]");
     expect(JSON.parse(block(String(r.messages[3]!.content), "issues"))).toHaveLength(2);
@@ -392,7 +392,7 @@ describe("limits and input checks", () => {
   it("repair prompts shrink the schema and the issues first", () => {
     const tables = Array.from({ length: 50 }, (_, t) => ({ name: `t${t}`, columns: [{ name: "c", type: "text" as const }] }));
     const issues = Array.from({ length: 50 }, (_, i) => ({ code: "x", path: `/${i}`, message: "m".repeat(300) }));
-    const b = buildPrompt({ kind: "repair", request: "r".repeat(2000), schema: { tables }, source: "crm", previousOutput: "p".repeat(6000), issues });
+    const b = buildPrompt({ kind: "repair", request: "r".repeat(2000), schema: { tables }, source: "crm", previousOutput: "p".repeat(6000), issues, priorClarifications: 2 }); // prompt-rules-mixed-value-and-entities: with a question allowed these never-cut parts no longer fit
     expect(b.stats.chars).toBeLessThanOrEqual(18000);
     expect(b.stats.truncated).toBe(true);
     const n = (JSON.parse(block(b.messages[3]!.content, "issues")) as unknown[]).length;
