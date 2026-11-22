@@ -118,7 +118,7 @@ describe("the cache", () => {
     }
     await put({ includeSamples: false, redactColumns: [] });
     await addRow();
-    const c = rowsIn(await prompt())!;
+    await prompt();
     await addRow();
     expect((await put({ qualitySignals: false })).status).toBe(200);
     await prompt();
@@ -130,7 +130,7 @@ describe("the cache", () => {
     await prompt();
     await addRow();
     await put({ qualitySignals: true }); // clears
-    const c = rowsIn(await prompt())!;
+    await prompt();
     await put({ qualitySignals: false });
     await addRow();
     // turning it back on must not find a stale entry from the off period

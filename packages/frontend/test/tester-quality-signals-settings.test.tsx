@@ -37,7 +37,8 @@ describe("the line and the switch", () => {
     expect(sw(SW).checked).toBe(false);
   });
   it.each(["viewer", "editor"])("a %s sees the line and no switch", async (role) => {
-    const { redactColumns: _r, ...below } = body(true);
+    const { redactColumns, ...below } = body(true);
+    void redactColumns;
     renderApp(setup(below, role), at);
     expect(await screen.findByText("Row counts and data checks: sent")).toBeTruthy();
     expect(screen.getAllByText(SENTENCE).length).toBeGreaterThanOrEqual(1);
