@@ -34,7 +34,7 @@ Implementation starts only after the owner approves this change. The work is fiv
 
 ## 5. Tester (black-box, from the specs only)
 
-- [ ] 5.1 The tester agent writes black-box tests from `quality-signals`, `model-prompt`, `prompt-builder`, `model-provider` "Egress" and `eval-harness` "Static data checks of the seeds", without reading the implementation: introspection on Postgres and MySQL fixtures (exact, more than 100 000 with no estimate, reference column, hidden, personal, view, timeout, off), the cache (reuse within 5 minutes, expiry, each invalidation), the settings route, the Settings screen (with `A11Y_BROWSER` for the browser suites), the prompt ids and the byte-for-byte promise, and that no data value appears in any prompt. After every run, check for orphaned `cli.js serve` processes under the worktree
+- [x] 5.1 The tester agent writes black-box tests from `quality-signals`, `model-prompt`, `prompt-builder`, `model-provider` "Egress" and `eval-harness` "Static data checks of the seeds", without reading the implementation: introspection on Postgres and MySQL fixtures (exact, more than 100 000 with no estimate, reference column, hidden, personal, view, timeout, off), the cache (reuse within 5 minutes, expiry, each invalidation), the settings route, the Settings screen (with `A11Y_BROWSER` for the browser suites), the prompt ids and the byte-for-byte promise, and that no data value appears in any prompt. After every run, check for orphaned `cli.js serve` processes under the worktree (done in #589; cache expiry, the 200-source cap and CSV replace are covered by the implementer's fake-clock and integration tests of #593, not by the tester)
 
 ## 6. Docs (Engineer)
 
@@ -44,11 +44,11 @@ Implementation starts only after the owner approves this change. The work is fiv
 ## 7. The lead: eval measurement (billed, only with the owner's approval)
 
 - [x] 7.1 Approved by the owner on 2026-11-21 with a cap of 3 USD in all (stop and report when the running total, added up from `tokens` of each report, reaches 2.5 USD; nothing above 3 USD; no rerun to improve a number). Runs: first the two cases (`--case hd-ticket-count --case hd-avg-resolution-time`, `--repeat 5`) on `claude-haiku-5-5`, `claude-sonnet-5-5` and `claude-opus-5-5` (the models of the 2026-11-21 investigation), then one full run of all 89 cases × 5 on Haiku (every case now uses the new prompt ids), with `--no-quality-signals` reports as the before side where no recent report exists. Estimated at the rates of `docs/model.md`: about 1 USD for the Haiku full run and below 2 USD for the targeted runs
-- [ ] 7.2 Acceptance, for the owner to judge: both cases pass at least 4 of 5 on each model (from 0 of 5); `paneloom-eval compare` shows no blocking drop on the full run; `unanswerable` and `injection` do not drop. A miss is read from `--debug-raw` and written into `docs/model.md`, and a new prompt wording is a new task, not a silent edit
+- [x] 7.2 Acceptance, for the owner to judge: both cases pass at least 4 of 5 on each model (from 0 of 5); `paneloom-eval compare` shows no blocking drop on the full run; `unanswerable` and `injection` do not drop. A miss is read from `--debug-raw` and written into `docs/model.md`, and a new prompt wording is a new task, not a silent edit (accepted by the owner on 2026-11-22; readings in `docs/eval-runs/schema-quality-signals/README.md`)
 - [x] 7.3 Commit `docs/eval-runs/schema-quality-signals/` with the reports, the spend and the readings; keys never in a file
 
 ## 8. Closing (Engineer)
 
-- [ ] 8.1 `pnpm check`, `pnpm build`, `pnpm test:integration`, `pnpm --filter @paneloom/data test:integration`, `pnpm --filter @paneloom/evals test:integration` through `heavy.sh`; the full suite once on `main` after the group lands
-- [ ] 8.2 Archive the change (`openspec archive schema-quality-signals`). No open change modifies the requirements this change modifies, so the archive order is free; the MODIFIED texts were built on `main` at `3afcd1cc`
-- [ ] 8.3 Remove the worktrees and branches of this change once merged
+- [x] 8.1 `pnpm check`, `pnpm build`, `pnpm test:integration`, `pnpm --filter @paneloom/data test:integration`, `pnpm --filter @paneloom/evals test:integration` through `heavy.sh`; the full suite once on `main` after the group lands (run on 2026-11-22 at 92d06947: check, build, a11y, layout, backend and evals integration green except the MySQL-server suites, which had no server in that run; the MySQL and MariaDB data suites ran green in #591 and #589; three lint errors in tester tests fixed in #596)
+- [x] 8.2 Archive the change (`openspec archive schema-quality-signals`). No open change modifies the requirements this change modifies, so the archive order is free; the MODIFIED texts were built on `main` at `3afcd1cc`
+- [x] 8.3 Remove the worktrees and branches of this change once merged
