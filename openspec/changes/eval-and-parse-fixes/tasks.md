@@ -14,7 +14,7 @@
 
 ## 4. Eval harness
 
-- [x] 4.1 Runner: record every call in start order; the selection record (`attempt` 0, `select@1`) and attempts mapped after it; test
+- [x] 4.1 Runner: record every call in start order; the selection record (`attempt` 0, `select@2`) and attempts mapped after it; test
 - [x] 4.2 `selection_chosen_includes` (names from the selection answer, read with `parseSelection` in the runner); unit and runner tests
 - [x] 4.3 `limit_at_most` and `result_values` with a BarChart's `top`; tests
 - [x] 4.4 Cases: the view paths (`any_of`) of `ent-shipments-by-carrier`, `ent-web-orders-per-month` and `ent-chat-add-tickets-by-priority`, verified in execute mode; `selection_chosen_includes` on the model-selected cases

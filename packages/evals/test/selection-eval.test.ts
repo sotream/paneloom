@@ -33,7 +33,7 @@ describe("selection checks", () => {
 
 describe("the medium and heavy tiers, offline", () => {
   const cases = evalCases.filter((c) => c.dataset === "erp" || c.dataset === "enterprise");
-  it("13 cases pass, start with select@1, the fallback cases use the filter, and the report holds counts only", async () => {
+  it("13 cases pass, start with select@2, the fallback cases use the filter, and the report holds counts only", async () => {
     const r = await runEvals({ cases, provider: scriptedProviderForCase });
     expect(r.summary).toMatchObject({ total: 13, passed: 13 });
     expect(r.summary.byTier!.simple).toEqual({ total: 0, passed: 0 });

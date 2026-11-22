@@ -20,7 +20,7 @@ Measured causes:
 - `eval-harness`:
   - MODIFIED, whole "Checks": `limit_at_most` counts `min(query.limit, props.top)` for a BarChart (the owner decided that `top` is how many bars to show). `result_values` compares the bars a chart with `top` shows.
   - MODIFIED, whole "Fifteen join cases with scripted answers": `chat-join-add-widget` also accepts a question whose options are `market` and `country`.
-  - ADDED: the sibling case `chat-join-add-by-market`, and the `--debug-raw` record of the selection call (`attempt` 0, `select@1`).
+  - ADDED: the sibling case `chat-join-add-by-market`, and the `--debug-raw` record of the selection call (`attempt` 0, `select@2`).
 - `table-selection`'s own eval-harness delta (not archived yet), edited in place:
   - the check `selection_chosen_includes`, read by the eval runner from the selection answer (the product trace keeps counts only);
   - the curated view paths of three cases;

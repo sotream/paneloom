@@ -55,7 +55,7 @@ export type PromptId = "generate@1" | "repair@1" | "edit@1" | "edit-repair@1" | 
   | "generate@8" | "repair@8" | "edit@8" | "edit-repair@8" | "chat@6" | "chat-repair@6"
   | "generate@9" | "repair@9" | "edit@9" | "edit-repair@9" | "chat@7" | "chat-repair@7"
   | "generate@10" | "repair@10" | "edit@10" | "edit-repair@10" | "chat@8" | "chat-repair@8"
-  | "select@1";
+  | "select@1" | "select@2";
 
 export type WidgetOutcome = {
   index: number;
@@ -79,7 +79,7 @@ export type TraceAttempt = {
 export type Selection = { via: "model" | "filter" | "order"; tables: string[]; total: number };
 /** Counts, codes, durations and usage only; never a name. */
 export type TraceSelection = {
-  promptId: "select@1";
+  promptId: "select@1" | "select@2";
   via: Selection["via"];
   outcome: "tables" | "clarification" | "invalid" | "empty" | "timeout" | "provider_error";
   durationMs: number;
