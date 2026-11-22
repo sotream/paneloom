@@ -16,11 +16,11 @@ Implementation starts only after the owner approves this change. The work is fou
 
 ## 3. Backend and panel (Engineer)
 
-- [ ] 3.1 `api/generate.ts` (generate and point edit) and `api/chat.ts`: pass `selection` through in the body; chat stores it in the assistant message's `detail` (`detailOf`) and returns it with the turn; the history sent to the model stays text only
-- [ ] 3.2 `api/budgets.ts` `settleTokens`: add `trace.selection.usage`; a test with both usages. The structured log line of a generation adds `selection.via`, `selection.sent`, `selection.total` and `selection.durationMs` (counts only)
-- [ ] 3.3 `packages/frontend` chat panel: the muted line of `chat-panel` "The panel says which tables were looked at" and "Admins get a hint about views on a large source", from the turn's `detail.selection`, kept after a reload; texts are the Engineer's proposal (the Designer checks the built app after merge; a change is a delta). Component test for the three `via` texts, the "and k more" cut and no line without `selection`
-- [ ] 3.3a The admin hint of `chat-panel` "Admins get a hint about views on a large source": admins only, `total` at least 50, the link to the views section of `docs/data-sources.md`; component tests for admin, editor, viewer and 49 against 50. The text is the Engineer's proposal and the Designer checks it after merge
-- [ ] 3.4 Route tests: `generation-api` "The tables considered are in the answer" with the fake model, and a chat route test that the line's data survives a reload; run the tester browser suites with `A11Y_BROWSER` (they skip silently otherwise)
+- [x] 3.1 `api/generate.ts` (generate and point edit) and `api/chat.ts`: pass `selection` through in the body; chat stores it in the assistant message's `detail` (`detailOf`) and returns it with the turn; the history sent to the model stays text only
+- [x] 3.2 `api/budgets.ts` `settleTokens`: add `trace.selection.usage`; a test with both usages. The structured log line of a generation adds `selection.via`, `selection.sent`, `selection.total` and `selection.durationMs` (counts only)
+- [x] 3.3 `packages/frontend` chat panel: the muted line of `chat-panel` "The panel says which tables were looked at" and "Admins get a hint about views on a large source", from the turn's `detail.selection`, kept after a reload; texts are the Engineer's proposal (the Designer checks the built app after merge; a change is a delta). Component test for the three `via` texts, the "and k more" cut and no line without `selection`
+- [x] 3.3a The admin hint of `chat-panel` "Admins get a hint about views on a large source": admins only, `total` at least 50, the link to the views section of `docs/data-sources.md`; component tests for admin, editor, viewer and 49 against 50. The text is the Engineer's proposal and the Designer checks it after merge
+- [x] 3.4 Route tests: `generation-api` "The tables considered are in the answer" with the fake model, and a chat route test that the line's data survives a reload; run the tester browser suites with `A11Y_BROWSER` (they skip silently otherwise)
 
 ## 4. Evals: tiers, generated seeds, cases (Engineer)
 

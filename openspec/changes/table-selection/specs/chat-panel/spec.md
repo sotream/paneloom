@@ -8,7 +8,7 @@ When a chat turn's result carries `selection` (`table-selection`), the chat rout
 - `via` `filter`: "Looked at {n} of {total} tables, matched by name: {…}{ and {k} more}. To use another table, name it in your message."
 - `via` `order`: "Looked at the first {n} of {total} tables. Name the table you mean in your message."
 
-Here `n` is the length of `tables`. A turn without `selection` shows no line. A turn that is a question from the selection step shows the question as any question, with no line. The texts are the Engineer's proposal: the Designer checks them in the built app after merge, and a change is a delta.
+Here `n` is the length of `tables`. A turn without `selection`, or with a `selection` whose `tables` is empty (a failed selection), shows no line and no hint. A turn that is a question from the selection step shows the question as any question, with no line. The texts are the Engineer's proposal: the Designer checks them in the built app after merge, and a change is a delta.
 
 #### Scenario: A turn on a large source
 
