@@ -17,7 +17,7 @@ Implementation starts only after the owner approves this change. The work is the
   - new `packages/model/test/prompt-texts.test.ts`: the 56 hashes of the system messages (7 shapes × 4 families × 0 or 2 earlier clarifications) from fixed fixtures, and the scenarios of `model-prompt` "The shortened system text" (word for word, rules present, no question allowed, seed words) and the 25 % scenario with the lengths before this change written into the test as numbers;
   - `select.test.ts` passes unchanged
 - [x] 1.6 The other tests that pin the old text, an old id or the old catalog text, brought to the new text with the smallest change (new line constants, new ids, the undo removed), each listed in the pull request body: `prompt.test.ts`, `clarify-prompt.test.ts`, `signal-prompt.test.ts`, `chat.test.ts`, `generate.test.ts`, `generate-retries.test.ts`, `selection-flow.test.ts`, and the tester's `tester-clarify-prompt.test.ts`, `tester-filter-rule.test.ts`, `tester-signal-prompt.test.ts` (their coverage is the tester's to extend in section 3). On the prototype 233 model tests failed, all in these files
-- [ ] 1.7 `pnpm --filter @paneloom/model test` and `pnpm --filter @paneloom/catalog test` pass; the offline measurement of the 25 % scenario is pasted into the pull request body (the table of design "Context", recomputed)
+- [x] 1.7 `pnpm --filter @paneloom/model test` and `pnpm --filter @paneloom/catalog test` pass; the offline measurement of the 25 % scenario is pasted into the pull request body (the table of design "Context", recomputed)
 
 ## 2. Evals (Engineer)
 
@@ -31,7 +31,7 @@ Implementation starts only after the owner approves this change. The work is the
 
 ## 4. Docs (Engineer)
 
-- [ ] 4.1 `docs/model.md`:
+- [x] 4.1 `docs/model.md`:
   - "Prompt versions": the eight tables with the new ids, the old ids never built again;
   - a short "Wording of `generate@27` … `chat@32`" note: the owner rule of 2026-11-22, the methods, the sizes before and after, what is not cut;
   - "The budget": the new system message sizes and the margins (24 500 unchanged);
