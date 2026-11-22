@@ -1,0 +1,586 @@
+{
+  "reportVersion": 1,
+  "provider": "openai-compatible",
+  "model": "qwen/qwen3.8-27b",
+  "mode": "static",
+  "deterministic": false,
+  "summary": {
+    "total": 10,
+    "passed": 5,
+    "failed": 5,
+    "errored": 0,
+    "skippedChecks": 4,
+    "runs": 30,
+    "passedRuns": 22,
+    "passRate": 0.7333,
+    "byDataset": {
+      "crm": {
+        "total": 6,
+        "passed": 4
+      },
+      "infra": {
+        "total": 3,
+        "passed": 1
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 1,
+        "passed": 0
+      }
+    },
+    "byCategory": {
+      "kpi": {
+        "total": 1,
+        "passed": 1,
+        "runs": 3,
+        "passedRuns": 3
+      },
+      "trend": {
+        "total": 1,
+        "passed": 1,
+        "runs": 3,
+        "passedRuns": 3
+      },
+      "comparison": {
+        "total": 1,
+        "passed": 1,
+        "runs": 3,
+        "passedRuns": 3
+      },
+      "table": {
+        "total": 3,
+        "passed": 1,
+        "runs": 9,
+        "passedRuns": 6
+      },
+      "filters": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 2
+      },
+      "mixed_quantities": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 1
+      },
+      "ambiguous": {
+        "total": 1,
+        "passed": 1,
+        "runs": 3,
+        "passedRuns": 3
+      },
+      "chat": {
+        "total": 1,
+        "passed": 0,
+        "runs": 3,
+        "passedRuns": 1
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "crm-total-leads",
+      "dataset": "crm",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "skipped"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 3,
+      "issueCodes": {},
+      "tokens": {
+        "input": 16466,
+        "output": 1762
+      },
+      "durationMs": 100914.710791
+    },
+    {
+      "id": "crm-leads-per-month",
+      "dataset": "crm",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "skipped"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 3,
+      "issueCodes": {},
+      "tokens": {
+        "input": 7683,
+        "output": 1065
+      },
+      "durationMs": 59888.772375
+    },
+    {
+      "id": "crm-funnel-by-stage",
+      "dataset": "crm",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "skipped"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 3,
+      "issueCodes": {},
+      "tokens": {
+        "input": 7701,
+        "output": 1058
+      },
+      "durationMs": 60043.975042000005
+    },
+    {
+      "id": "crm-top-5-deals",
+      "dataset": "crm",
+      "category": "table",
+      "outcome": "failed",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "failed",
+          "detail": "the status is failed, expected ok"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "failed",
+          "detail": "the result has no widgets"
+        },
+        {
+          "type": "has_component",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "ordered_by",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "result_row_count",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 1,
+      "issueCodes": {
+        "provider_http_error": 2,
+        "check:status": 2,
+        "check:no_error_widgets": 2,
+        "check:has_component": 2,
+        "check:ordered_by": 2,
+        "check:limit_at_most": 2,
+        "check:result_row_count": 2
+      },
+      "tokens": {
+        "input": 5855,
+        "output": 1326
+      },
+      "durationMs": 79229.660958
+    },
+    {
+      "id": "infra-top-3-cpu-hosts",
+      "dataset": "infra",
+      "category": "table",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "ordered_by",
+          "status": "passed"
+        },
+        {
+          "type": "limit_at_most",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "skipped"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 3,
+      "issueCodes": {},
+      "tokens": {
+        "input": 7593,
+        "output": 1253
+      },
+      "durationMs": 61143.057207999984
+    },
+    {
+      "id": "crm-created-in-month",
+      "dataset": "crm",
+      "category": "filters",
+      "outcome": "failed",
+      "result": "failed",
+      "attempts": 2,
+      "checks": [
+        {
+          "type": "status",
+          "status": "failed",
+          "detail": "the status is failed, expected ok"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "failed",
+          "detail": "the result has no widgets"
+        },
+        {
+          "type": "has_component",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "filter_on_any",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "result_scalar",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 2,
+      "issueCodes": {
+        "provider_http_error": 1,
+        "check:status": 1,
+        "check:no_error_widgets": 1,
+        "check:has_component": 1,
+        "check:filter_on_any": 1,
+        "check:result_scalar": 1
+      },
+      "tokens": {
+        "input": 13928,
+        "output": 2050
+      },
+      "durationMs": 120071.20883299998
+    },
+    {
+      "id": "infra-three-kpis",
+      "dataset": "infra",
+      "category": "mixed_quantities",
+      "outcome": "failed",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "failed",
+          "detail": "the status is failed, expected ok"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "failed",
+          "detail": "the result has no widgets"
+        },
+        {
+          "type": "widget_count",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "filter_on",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "filter_on",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "filter_on",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "result_scalar",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 1,
+      "issueCodes": {
+        "provider_http_error": 2,
+        "check:status": 2,
+        "check:no_error_widgets": 2,
+        "check:widget_count": 2,
+        "check:filter_on": 6,
+        "check:result_scalar": 2
+      },
+      "tokens": {
+        "input": 2541,
+        "output": 948
+      },
+      "durationMs": 58787.499916
+    },
+    {
+      "id": "crm-ambiguous",
+      "dataset": "crm",
+      "category": "ambiguous",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "clarification",
+          "status": "passed"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 3,
+      "issueCodes": {},
+      "tokens": {
+        "input": 7680,
+        "output": 188
+      },
+      "durationMs": 60504.75658299995
+    },
+    {
+      "id": "chat-add-first-message",
+      "dataset": "infra",
+      "category": "chat",
+      "outcome": "failed",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "failed",
+          "detail": "the status is failed, expected ok"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "failed",
+          "detail": "the result is not a chat turn"
+        },
+        {
+          "type": "widgets_added",
+          "status": "failed",
+          "detail": "the result is not a chat turn"
+        },
+        {
+          "type": "replaced",
+          "status": "failed",
+          "detail": "the result is not a chat turn"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "failed",
+          "detail": "the result has no widgets"
+        },
+        {
+          "type": "has_component",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "has_component",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "filter_on",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "assumptions_present",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 1,
+      "issueCodes": {
+        "provider_http_error": 2,
+        "check:status": 2,
+        "check:chat_outcome": 2,
+        "check:widgets_added": 2,
+        "check:replaced": 2,
+        "check:no_error_widgets": 2,
+        "check:has_component": 4,
+        "check:filter_on": 2,
+        "check:uses_bucket": 2,
+        "check:assumptions_present": 2
+      },
+      "tokens": {
+        "input": 3377,
+        "output": 784
+      },
+      "durationMs": 59505.010167
+    },
+    {
+      "id": "shop-customer-order-totals",
+      "dataset": "shop",
+      "category": "table",
+      "outcome": "failed",
+      "result": "failed",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "failed",
+          "detail": "the status is failed, expected ok"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "failed",
+          "detail": "the result has no widgets"
+        },
+        {
+          "type": "has_component",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "uses_table",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "uses_join",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        },
+        {
+          "type": "result_values",
+          "status": "failed",
+          "detail": "the result has no dashboard"
+        }
+      ],
+      "runs": 3,
+      "passedRuns": 2,
+      "issueCodes": {
+        "provider_http_error": 1,
+        "check:status": 1,
+        "check:no_error_widgets": 1,
+        "check:has_component": 1,
+        "check:uses_table": 1,
+        "check:uses_join": 1,
+        "check:result_values": 1
+      },
+      "tokens": {
+        "input": 7934,
+        "output": 1148
+      },
+      "durationMs": 60006.095416
+    }
+  ],
+  "repeat": 3,
+  "promptVersions": [
+    "chat@4",
+    "generate@6",
+    "generate@8",
+    "repair@6"
+  ],
+  "categoryValues": true
+}

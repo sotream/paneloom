@@ -261,3 +261,22 @@ The aim is to choose the default model for one catalog and prompt, on the same c
 5. `paneloom-eval compare --across-models docs/eval-runs/models/<date>/a docs/eval-runs/models/<date>/b`. The reports must come from different models on the same case ids; the output lists both pass counts per case, the pass rate per category and the failing codes, and exits `0` with no verdict. Read the categories first: a model that wins overall but fails `unanswerable` or `injection` is not a better default.
 6. State the result as counts ("a 171 of 250, b 143 of 250") and the categories, not as "a is better". At 250 runs per model a difference under about 8 points is inside the noise of a model that is not deterministic; say so.
 7. Local and hosted models send different amounts of data out. The record repeats `describeEgress` for each, as the hosted run needs `MODEL_ALLOW_REMOTE=true`. The two injection cases that set `includeSamples` send fixture support text (no real names) to a hosted model.
+
+## Which model to use
+
+Measured on our eval (`docs/eval-runs/2026-11-21-models/README.md`; read its comparability section, the runs are from different days, prompts, repeats and attempts):
+
+| Model | Pass rate | Cost of 89 cases x 3 |
+| --- | --- | --- |
+| Haiku 5.5 | 95.5 % (255 / 267) | about 0.13 USD |
+| Sonnet 5.5 | 95.9 % (256 / 267) | about 1.3 USD |
+| Opus 5.5 | 94.0 % (251 / 267) | about 3.1 USD |
+| gpt-oss-20b, Groq free tier | 80 % (24 / 30, 10 cases) | 0 |
+| qwen3.8-27b, Groq free tier | 73.3 % (22 / 30, 10 cases) | 0 |
+| gpt-oss-120b, Groq free tier | 60 % (18 / 30, 10 cases) | 0 |
+
+On the same 10 cases all three Anthropic models passed 30 of 30. On 22 November, after the fixes, Haiku passes 100 % of the cases in the committed records; Sonnet 340 of 345 and Opus 334 of 345 on the remaining cases (`docs/eval-runs/2026-11-22-sonnet-opus-full`).
+
+- Hosted use: Haiku 5.5 is the best value. Sonnet and Opus gave no quality gain on our eval at 10 to 25 times the cost.
+- Groq free tier works through `openai-compatible` if `OPENAI_COMPAT_MIN_INTERVAL` is set (20 to 45 s between calls was needed), but the quality is lower and the rate limits make a full run slow.
+- Local Ollama is untested at `numCtx` 16384; no run exists, so no claim is made.
