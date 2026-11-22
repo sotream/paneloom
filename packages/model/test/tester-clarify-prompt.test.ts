@@ -82,7 +82,9 @@ describe.each(FAMILIES)("$name family", (f) => {
     });
     it("2 earlier clarifications: no lines, old id, no question", () => {
       const b = build(k, f.schema, 2);
-      expect(b.messages.map((m) => m.content).join("\n")).not.toMatch(/kinds of quantity|Example from another domain|no table of the schema records/);
+      const all = b.messages.map((m) => m.content).join("\n");
+      for (const l of LINES) expect(all).not.toContain(l);
+      expect(all).not.toContain("in a weather table where");
       expect(b.id).toBe(idOf(k, f.old as never));
       expect(b.clarificationAllowed).toBe(false);
     });
@@ -119,7 +121,7 @@ describe("no seed word in the lines", () => {
     for (const l of lines.slice(at, at + 3)) expect(l.toLowerCase()).not.toContain(w);
   });
   it("the lines are not in the shared rules: the same text is absent when no question is allowed", () => {
-    for (const k of Object.keys(KINDS)) expect(sys(build(k, PLAIN, 2))).not.toContain("kinds of quantity");
+    for (const k of Object.keys(KINDS)) expect(sys(build(k, PLAIN, 2))).not.toContain(L1);
   });
   it("the lines do not say how to filter a named kind", () => {
     for (const l of LINES) expect(l).not.toMatch(/filter/i);
@@ -142,7 +144,7 @@ describe("a table cut by the longer text", () => {
     expect(cut.id).toBe("generate@11");
     const user = cut.messages[1]!.content;
     expect(user).toContain("omittedTables");
-    expect(user).toContain("big");
+    expect(user).toMatch(/"omittedTables":\s*(\d+|\[)/);
     const fits = build("generate", { tables: [tbl("small"), big(found - 1)] }, 0);
     expect(fits.stats.tablesOmitted).toBe(0);
   });
