@@ -15,12 +15,12 @@ A check is evaluated against the result of `generateDashboard` for the case (`st
 | `uses_bucket` | `bucket`, `field?` | some widget has a dimension with that `bucket` (and `field`) |
 | `filter_on` | `field`, `op?`, `value?` | some widget's `query.filters` has a condition on `field` (with that `op` and a `value` deeply equal, when given) |
 | `has_filter_widget_on` | `field` | some `Filter` widget's first dimension has that `field` |
-| `limit_at_most` | `component`, `n` | there is a widget of that component and every such widget shows at most `n` rows: `query.limit`, and for a `BarChart` with `props.top` the smaller of `query.limit` and `top` (`top` is how many bars the chart shows; the owner decided this on 2026-11-22) |
+| `limit_at_most` | `component`, `n` | there is a widget of that component and every such widget shows at most `n` rows: `query.limit`, and for a `BarChart` with `props.top` whose `categoryOrder` is not `natural` the smaller of `query.limit` and `top` (the rows the user sees: `top` is how many bars such a chart shows, and a chart in natural order ignores `top` and shows every row; the owner decided this on 2026-11-22) |
 | `ordered_by` | `field`, `dir` | some widget has an `orderBy` entry with `dir` whose `by` is the alias of a dimension or measure on `field` |
 | `no_error_widgets` | none | the result has `widgets` and none has status `error` |
 | `clarification` | `minOptions` (2), `maxOptions` (4) | the result is a clarification with a number of options within the bounds |
 | `result_scalar` | `component`, `value`, `tolerance` (1e-6) | execute mode only: the first widget of that component, executed, has a first row whose first measure column equals `value` within `tolerance` |
-| `result_values` | `component`, `values`, `tolerance` (1e-6) | execute mode only: the first widget of that component, executed, returns rows that, as arrays of cell values in the result column order, equal `values` as a multiset (the order of rows is ignored; numbers within `tolerance`, other values equal); for a `BarChart` with `props.top` and more rows than `top`, only the bars it shows are compared: the `top` rows with the largest value (the last result column), or the first `top` rows when `categoryOrder` is `natural` |
+| `result_values` | `component`, `values`, `tolerance` (1e-6) | execute mode only: the first widget of that component, executed, returns rows that, as arrays of cell values in the result column order, equal `values` as a multiset (the order of rows is ignored; numbers within `tolerance`, other values equal); for a `BarChart` with `props.top` whose `categoryOrder` is not `natural` and more rows than `top`, only the bars it shows are compared: the `top` rows with the largest value (the last result column), an empty value sorting last as in the chart; a chart in natural order is compared on every row |
 
 A `CheckResult` is `{ type, status: "passed" | "failed" | "skipped", detail? }`; `detail` is a single line of at most 200 characters without data values. Execute-only checks are `skipped` in static mode. A check on a result without a dashboard fails (except `status` and `clarification`).
 
@@ -33,8 +33,8 @@ A `CheckResult` is `{ type, status: "passed" | "failed" | "skipped", detail? }`;
 #### Scenario: A BarChart's top
 
 - **GIVEN** a BarChart with `query.limit` 50
-- **WHEN** `limit_at_most` `{ component: "BarChart", n: 3 }` is evaluated without `top`, with `top` 3, with `top` 4, and with `top` 4 and `query.limit` 2
-- **THEN** it fails, passes, fails and passes; and in execute mode `result_values` of a chart with `top` 3 over four rows compares the three largest
+- **WHEN** `limit_at_most` `{ component: "BarChart", n: 3 }` is evaluated without `top`, with `top` 3, with `top` 4, with `top` 4 and `query.limit` 2, and with `top` 3 and `categoryOrder` `natural`
+- **THEN** it passes only for the second and the fourth; and in execute mode `result_values` of a chart with `top` 3 over four rows and one empty value compares the three largest, and in natural order every row
 
 #### Scenario: Status, clarification and failures
 
@@ -108,7 +108,7 @@ The cases SHALL gain `chat-join-add-by-market` (chat, `shop`): the dashboard of 
 
 ### Requirement: The raw answers of a run with table selection
 
-`--debug-raw` (the runner's `onRaw`) SHALL write, for a run where table selection ran, the selection call as its own record before the attempts: `attempt` 0, `promptId` `select@1`, `attemptOutcome` the selection outcome (`tables`, `clarification`, `invalid`, `empty`, `timeout`, `provider_error`) and `text` the selection answer; each attempt `n` SHALL carry the answer of the `n`-th call after the selection call, so that the last attempt carries the last answer. A run without selection is recorded as before. The answers are recorded in the order the calls start, so a call that never answers (a timeout) holds its place with `null`.
+`--debug-raw` (the runner's `onRaw`) SHALL write, for a run where table selection ran, the selection call as its own record before the attempts: `attempt` 0, `promptId` `select@1`, `attemptOutcome` the selection outcome (`tables`, `clarification`, `invalid`, `empty`, `timeout`, `provider_error`) and `text` the selection answer; each attempt `n` SHALL carry the answer of the `n`-th call after the selection call, so that the last attempt carries the last answer. A run without selection is recorded as before. A run that fails as a whole (`run_failed`, no trace) of the `medium` or `heavy` tier, where selection always runs, SHALL also write its first call as `attempt` 0 with `select@1`. The answers are recorded in the order the calls start, so a call that never answers (a timeout) holds its place with `null`.
 
 #### Scenario: No shift
 

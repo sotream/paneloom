@@ -132,8 +132,18 @@ describe("a check can name several components (any of them)", () => {
     const ctx = { execute: async () => ({ columns: [{ alias: "k" }, { alias: "v" }], rows }) };
     expect(await run({ type: "result_values", component: "BarChart", values: [["b", 4], ["c", 3], ["d", 2]] }, ok(d), ctx)).toBe("passed");
     expect(await run({ type: "result_values", component: "BarChart", values: [["a", 1], ["b", 4], ["c", 3], ["d", 2]] }, ok(d), ctx)).toBe("failed");
+    const withNull = { execute: async () => ({ columns: [{ alias: "k" }, { alias: "v" }], rows: [{ k: "n", v: null }, ...rows] }) };
+    expect(await run({ type: "result_values", component: "BarChart", values: [["b", 4], ["c", 3], ["d", 2]] }, ok(d), withNull)).toBe("passed"); // an empty value sorts last, not as 0
     (bar.props as { categoryOrder?: string }).categoryOrder = "natural";
-    expect(await run({ type: "result_values", component: "BarChart", values: [["a", 1], ["b", 4], ["c", 3]] }, ok(d), ctx)).toBe("passed");
+    // the chart ignores top in natural order and shows every row
+    expect(await run({ type: "result_values", component: "BarChart", values: [["a", 1], ["b", 4], ["c", 3], ["d", 2]] }, ok(d), ctx)).toBe("passed");
+  });
+  it("limit_at_most: a BarChart in natural order ignores top, as the chart does", async () => {
+    const d = clone(EXAMPLE_DASHBOARD);
+    const bar = d.widgets.find((w) => w.component === "BarChart")!;
+    bar.query.limit = 50;
+    Object.assign(bar.props, { top: 3, categoryOrder: "natural" });
+    expect(await run({ type: "limit_at_most", component: "BarChart", n: 3 }, ok(d))).toBe("failed");
   });
   it("selection_chosen_includes reads the model's own choice, not the step-2 schema", async () => {
     const o = (selection: unknown): EvalOutcome => ({ ...ok(), selection }) as never;

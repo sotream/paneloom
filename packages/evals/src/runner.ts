@@ -1,7 +1,7 @@
 import { createPostgresAdapter, defaultLimits, type Connection, type Schema } from "@paneloom/data";
 import { chatTurn, generateDashboard, parseSelection, type ChatResponse, type GenerationResult, type ModelProvider, type Trace } from "@paneloom/model";
 import { evaluateCheck, type CheckResult, type ChecksContext, type EvalOutcome } from "./checks.js";
-import { categories, checkTables, datasets, type EvalCase } from "./cases.js";
+import { categories, checkTables, datasets, tierOf, type EvalCase } from "./cases.js";
 import { EvalError } from "./errors.js";
 import { summarize, type CaseResult, type CaseSelection, type EvalReport } from "./report.js";
 import { schemaForCase } from "./schemas.js";
@@ -232,8 +232,12 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
             );
           }
         } catch (err) {
+          // no trace here: the medium and heavy tiers always select (their schemas do not fit), so their first call is the selection
+          const selected = tierOf(c.dataset) !== "simple";
           calls.forEach(({ text }, i) =>
-            options.onRaw?.({ case: c.id, run, attempt: i + 1, promptId: null, runOutcome: "failed", attemptOutcome: null, errorCode: "run_failed", issueCount: null, failing: ["run_failed"], text }),
+            options.onRaw?.({
+              case: c.id, run, attempt: selected ? i : i + 1, promptId: selected && i === 0 ? "select@1" : null, runOutcome: "failed", attemptOutcome: null, errorCode: "run_failed", issueCount: null, failing: ["run_failed"], text,
+            }),
           );
           one = { id: c.id, dataset: c.dataset, category: c.category, outcome: "error", result: null, attempts: 0, checks: [], runs: 1, passedRuns: 0, issueCodes: {}, error: { code: "run_failed", message: err instanceof Error ? err.message.slice(0, 200) : "The case could not run." } };
           count("run_failed");

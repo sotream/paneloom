@@ -25,8 +25,12 @@ function near(a: unknown, b: unknown, tolerance: number): boolean {
 }
 
 type W = Dashboard["widgets"][number];
-/** A BarChart's `top` is how many bars it shows (owner, 2026-11-22), so it shows min(query.limit, top) rows; any other widget shows query.limit. */
-const barTop = (w: W): number | undefined => (w.component === "BarChart" ? (w.props as { top?: number }).top : undefined);
+/**
+ * A BarChart's `top` is how many bars it shows (owner, 2026-11-22), so it shows min(query.limit, top) rows; any other widget shows query.limit.
+ * Like the chart, a BarChart in natural order ignores `top` (it shows every row the height allows).
+ */
+const barTop = (w: W): number | undefined =>
+  w.component === "BarChart" && (w.props as { categoryOrder?: string }).categoryOrder !== "natural" ? (w.props as { top?: number }).top : undefined;
 const shownRows = (w: W): number => Math.min(w.query.limit, barTop(w) ?? Infinity);
 const joinsOf = (w: W) => w.query.joins ?? [];
 /** The columns a query reads as (table, field): `table` is the name a reference carries (a join's name), or the base table when it carries none. */
@@ -275,14 +279,17 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
         const cell = res.rows[0]?.[widget.query.dimensions.length === 0 ? (res.columns[0]?.alias ?? "") : (res.columns[widget.query.dimensions.length]?.alias ?? "")];
         return near(cell, check["value"], tolerance) ? pass(type) : fail(type, `the first value is ${String(cell)}, expected ${String(check["value"])}`);
       }
-      // a BarChart with `top` shows only the top rows, the largest by value unless its order is natural
+      // a BarChart with `top` (and not in natural order) shows only the `top` largest values; an empty value sorts last, as in the chart
       // ponytail: the folded "Other" bar of a summable chart is not modelled; add it when a case needs it
       const top = barTop(widget);
       let rows = res.rows;
       if (top !== undefined && rows.length > top) {
         const value = res.columns[res.columns.length - 1]?.alias ?? "";
-        const natural = (widget.props as { categoryOrder?: string }).categoryOrder === "natural";
-        rows = (natural ? rows : [...rows].sort((a, b) => Number(b[value]) - Number(a[value]))).slice(0, top);
+        const num = (r: Record<string, unknown>) => (r[value] === null || r[value] === undefined ? null : Number(r[value]));
+        rows = [...rows].sort((a, b) => {
+          const [x, y] = [num(a), num(b)];
+          return x === null ? (y === null ? 0 : 1) : y === null ? -1 : y - x;
+        }).slice(0, top);
       }
       const actual = rows.map((r) => res.columns.map((c) => r[c.alias]));
       const expected = check["values"] as unknown[][];
