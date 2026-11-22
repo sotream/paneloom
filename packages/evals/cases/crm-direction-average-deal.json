@@ -23,7 +23,8 @@
       "type": "polarity_set"
     },
     {
-      "type": "polarity_neutral_when_unclear"
+      "type": "polarity_not_inverted",
+      "direction": "higher_is_better"
     }
   ]
 }

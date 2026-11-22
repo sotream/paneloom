@@ -10,9 +10,9 @@ const clar = (options: string[]): EvalOutcome => ({ status: "clarification", cla
 const run = async (check: Record<string, unknown>, o: EvalOutcome) => (await evaluateCheck(check as never, o, {})).status;
 
 describe("case set", () => {
-  it("105 cases, 92 in the simple tier, shop 16, categories unchanged in number", () => {
-    expect(evalCases).toHaveLength(105);
-    expect(evalCases.filter((c) => tierOf(c.dataset) === "simple")).toHaveLength(92);
+  it("106 cases (filter-rule-and-case-fixes adds one), 93 in the simple tier, shop 16, categories unchanged in number", () => {
+    expect(evalCases).toHaveLength(106);
+    expect(evalCases.filter((c) => tierOf(c.dataset) === "simple")).toHaveLength(93);
     expect(evalCases.filter((c) => c.dataset === "shop")).toHaveLength(16);
   });
   it("infra-average-value-per-host keeps its checks and gains options_among after them", () => {
@@ -58,22 +58,22 @@ describe("offline", () => {
       expect(c, c.id).not.toHaveProperty("selection");
     }
     expect(r.promptVersions).not.toContain("select@2");
-    // the prompts of a question-allowed turn carry the new ids (19 to 22, chat 17 to 20)
-    expect(r.promptVersions.some((v: string) => /^(generate@(19|2[0-2])|chat@(1[7-9]|20))$/.test(v))).toBe(true);
+    // the prompts of a question-allowed turn carry the ids of filter-rule-and-case-fixes (23 to 26, chat 21 to 24)
+    expect(r.promptVersions.some((v: string) => /^(generate@2[3-6]|chat@2[1-4])$/.test(v))).toBe(true);
   });
   it("the scripted answer of the chat case is a clarification with CPU, Memory and Disk, and the crm one names the missing customer", async () => {
     const r = (await runEvals({ cases: [byId("chat-average-value-asks")], provider: scriptedProviderForCase })) as Any;
     expect(r.summary.passed).toBe(1);
   });
-  it("the whole set passes offline; simple tier 92 with no select@2 and no selection key", async () => {
+  it("the whole set passes offline; simple tier 93 with no select@2 and no selection key", async () => {
     const r = (await runEvals({ cases: evalCases, provider: scriptedProviderForCase })) as Any;
-    expect(r.summary).toMatchObject({ total: 105, passed: 105 });
-    expect(r.summary.byTier.simple).toEqual({ total: 92, passed: 92 });
+    expect(r.summary).toMatchObject({ total: 106, passed: 106 });
+    expect(r.summary.byTier.simple).toEqual({ total: 93, passed: 93 });
     expect(r.summary.byTier.heavy).toMatchObject({ total: 7, passed: 7 });
     for (const c of r.cases.filter((x: Any) => tierOf(byId(x.id).dataset) === "simple")) expect(c, c.id).not.toHaveProperty("selection");
     for (const c of r.cases.filter((x: Any) => byId(x.id).dataset === "shop")) expect(c, c.id).not.toHaveProperty("selection");
   }, 120_000);
-  it("hd-ticket-count and its prompt ids: question allowed with data checks and no relation is generate@21, without data checks generate@19", async () => {
+  it("hd-ticket-count and its prompt ids: question allowed with data checks and no relation is generate@25, without data checks generate@23", async () => {
     const seen: string[] = [];
     const wrap = (c: Any) => {
       const p = (scriptedProviderForCase as Any)(c);
@@ -84,8 +84,8 @@ describe("offline", () => {
     expect(seen).toContain("ask");
     const r = (await runEvals({ cases: [byId("hd-ticket-count")], provider: scriptedProviderForCase, qualitySignals: false } as Any)) as Any;
     expect(r.qualitySignals).toBe(false);
-    expect(r.promptVersions).toContain("generate@19");
+    expect(r.promptVersions).toContain("generate@23");
     const on = (await runEvals({ cases: [byId("hd-ticket-count")], provider: scriptedProviderForCase } as Any)) as Any;
-    expect(on.promptVersions).toContain("generate@21");
+    expect(on.promptVersions).toContain("generate@25");
   });
 });

@@ -33,7 +33,7 @@ export const caseIds = [
   "hd-subject-injection", "hd-body-injection", "hd-column-name-injection",
   "crm-direction-won-amount", "crm-direction-lost-leads", "crm-direction-average-deal", "crm-direction-source-table",
   "crm-period-ambiguous-month", "crm-period-stated-year",
-  "crm-filter-by-lead-name", "crm-filter-by-stage-stays", "crm-lead-name-filter-only",
+  "crm-filter-by-lead-name", "crm-filter-by-stage-stays", "crm-lead-name-filter-only", "hd-filter-by-ticket-number",
   "infra-direction-peak-cpu", "infra-direction-host-count", "hd-direction-open-tickets", "hd-direction-resolution-time",
   "chat-add-first-message", "chat-add-to-existing", "chat-replace-selected", "chat-replace-selected-pinned", "chat-answers-a-question",
   "chat-missing-column-no-candidate", "chat-person-means-owner", "chat-refuse-capability", "chat-refuse-scoped-add", "chat-propose-remove", "chat-clarify-vague", "chat-average-value-asks",

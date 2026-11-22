@@ -180,7 +180,7 @@ const relationsOf = (b: ReturnType<typeof buildPrompt>): unknown => (JSON.parse(
 describe("ids", () => {
   it("the six kinds on a schema with one relation", () => {
     const ids = Object.keys(KINDS).map((k) => withKind(k, ONE).id);
-    expect(ids).toEqual(["generate@20", "repair@20", "edit@20", "edit-repair@20", "chat@18", "chat@18", "chat-repair@18"]);
+    expect(ids).toEqual(["generate@24", "repair@24", "edit@24", "edit-repair@24", "chat@22", "chat@22", "chat-repair@22"]);
     expect(joinPromptVersions).toEqual({ generate: 16, repair: 16, edit: 16, "edit-repair": 16, chat: 14, "chat-repair": 14 });
     expect(Object.keys(KINDS).map((k) => withKind(k, ONE).messages.map((m) => m.role).join(","))).toEqual([
       "system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user", "system,user", "system,user", "system,user,assistant,user",
@@ -188,7 +188,7 @@ describe("ids", () => {
   });
   it("no relation keeps the old ids, also with relations: [] and a cut relation", () => {
     for (const s of ["leads", "relations-empty", "relation-cut"]) {
-      expect(Object.keys(KINDS).map((k) => build(s, k, 0, false).id)).toEqual(["generate@19", "repair@19", "edit@19", "edit-repair@19", "chat@17", "chat@17", "chat-repair@17"]);
+      expect(Object.keys(KINDS).map((k) => build(s, k, 0, false).id)).toEqual(["generate@23", "repair@23", "edit@23", "edit-repair@23", "chat@21", "chat@21", "chat-repair@21"]);
     }
   });
   it("a relation that the budget cuts leaves the old prompt, byte for byte", () => {
@@ -342,10 +342,10 @@ describe("the join rules", () => {
       expect(text.indexOf("(a chain)"), k).toBeLessThan(text.indexOf('- "via" is written only'));
     }
   });
-  it("the ids of the join prompts are the 20 and 18 ones with a question allowed, and the earlier join ids are gone", () => {
+  it("the ids of the join prompts are the 24 and 22 ones with a question allowed, and the earlier join ids are gone", () => {
     for (const k of Object.keys(KINDS)) {
       const b = withKind(k, ONE);
-      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@18$/ : /@20$/);
+      expect(b.id, k).toMatch(k.startsWith("chat") ? /^chat(-repair)?@22$/ : /@24$/);
       expect(everything(b), k).not.toMatch(/(generate|repair|edit|edit-repair)@7|chat(-repair)?@5/);
     }
     expect(Object.values(joinPromptVersions)).toEqual([16, 16, 16, 16, 14, 14]);
@@ -379,7 +379,7 @@ describe("the repair issues of the validator", () => {
     const b = withKind("repair", SHOP, { previousOutput: JSON.stringify(w), issues: [issue] });
     expect(b.messages[3]!.content).toContain("orders_billing_fk");
     expect(b.messages[3]!.content).toContain("orders_shipping_fk");
-    expect(b.id).toBe("repair@20");
+    expect(b.id).toBe("repair@24");
   });
   it("join_fan_out names the table to start from", async () => {
     const { validateDashboard } = await import("@paneloom/catalog");

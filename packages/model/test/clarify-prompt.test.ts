@@ -4,7 +4,7 @@ import {
   buildPrompt, buildSelectionPrompt, clarifyJoinPromptVersions, clarifyPromptVersions, clarifySignalJoinPromptVersions, clarifySignalPromptVersions, describeCatalog,
   joinPromptVersions, parseModelOutput, promptVersions, signalJoinPromptVersions, signalPromptVersions, type BuildPromptInput, type SchemaInput,
 } from "../src/index.js";
-import { ASK_LINES, SIZE_LINE, TABLE_LINES, VIEW_LINE, withoutChange } from "./change-lines.js";
+import { ASK_LINES, CHAT_FILTER_LINE, CHAT_FILTER_LINE_OLD, FILTER_LINE, FILTER_LINE_OLD, SIZE_LINE, TABLE_LINES, VIEW_LINE, withoutChange } from "./change-lines.js";
 
 /** prompt-rules-mixed-value-and-entities: the question lines, the size line, and the view and DataTable lines, with their ids. */
 const widget = { id: "w1", component: "BarChart", props: {}, query: { source: "s", table: "t", measures: [], dimensions: [], filters: [], orderBy: [], limit: 10 } };
@@ -43,10 +43,10 @@ describe("the version tables", () => {
     expect(joinPromptVersions).toEqual({ generate: 16, repair: 16, edit: 16, "edit-repair": 16, chat: 14, "chat-repair": 14 });
     expect(signalPromptVersions).toEqual({ generate: 17, repair: 17, edit: 17, "edit-repair": 17, chat: 15, "chat-repair": 15 });
     expect(signalJoinPromptVersions).toEqual({ generate: 18, repair: 18, edit: 18, "edit-repair": 18, chat: 16, "chat-repair": 16 });
-    expect(clarifyPromptVersions).toEqual({ generate: 19, repair: 19, edit: 19, "edit-repair": 19, chat: 17, "chat-repair": 17 });
-    expect(clarifyJoinPromptVersions).toEqual({ generate: 20, repair: 20, edit: 20, "edit-repair": 20, chat: 18, "chat-repair": 18 });
-    expect(clarifySignalPromptVersions).toEqual({ generate: 21, repair: 21, edit: 21, "edit-repair": 21, chat: 19, "chat-repair": 19 });
-    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 22, repair: 22, edit: 22, "edit-repair": 22, chat: 20, "chat-repair": 20 });
+    expect(clarifyPromptVersions).toEqual({ generate: 23, repair: 23, edit: 23, "edit-repair": 23, chat: 21, "chat-repair": 21 });
+    expect(clarifyJoinPromptVersions).toEqual({ generate: 24, repair: 24, edit: 24, "edit-repair": 24, chat: 22, "chat-repair": 22 });
+    expect(clarifySignalPromptVersions).toEqual({ generate: 25, repair: 25, edit: 25, "edit-repair": 25, chat: 23, "chat-repair": 23 });
+    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 26, repair: 26, edit: 26, "edit-repair": 26, chat: 24, "chat-repair": 24 });
   });
   it("skip 11 to 14 (chat 9 to 12)", () => {
     for (const [, , a, b] of FAMILIES)
@@ -87,6 +87,13 @@ describe.each(FAMILIES)("%s", (_name, schema, noAsk, ask, old) => {
         for (const l of ASK_LINES) expect(s).not.toContain(l);
         expect(s.toLowerCase()).not.toContain("clarification");
       }
+      // filter-rule-and-case-fixes: the filter-only line, in the place of the old one (after the forecast line), only where a question is allowed
+      const filter = chat ? CHAT_FILTER_LINE : FILTER_LINE;
+      expect(s).not.toContain(chat ? CHAT_FILTER_LINE_OLD : FILTER_LINE_OLD);
+      if (allowed) {
+        expect(count(s, filter)).toBe(1);
+        expect(lineBefore(s, filter).startsWith("- When the request asks to forecast, predict or project values")).toBe(true);
+      } else expect(s).not.toContain(filter);
       // with the lines removed: the id of the family before this change and no line of it left
       const w = withoutChange(b);
       expect(w.id).toBe(`${kind}@${old[chat ? "chat" : "generate"]}`);
@@ -130,7 +137,7 @@ describe("the lines", () => {
     expect(a.stats.tablesOmitted).toBe(0);
     expect(b.stats.tablesOmitted).toBeGreaterThan(0);
     expect(b.stats.truncated).toBe(true);
-    expect(b.id).toBe("generate@19");
+    expect(b.id).toBe("generate@23");
     expect(JSON.parse(b.messages[1]!.content.split("<schema>\n")[1]!.split("\n</schema>")[0]!).omittedTables).toBe(b.stats.tablesOmitted);
   });
 });

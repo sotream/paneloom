@@ -98,8 +98,8 @@ const SIMPLE_HASHES: Record<string, string> = {
 };
 
 describe("the simple tier is unchanged by table selection", () => {
-  /** Simple-tier cases added after the hashes were recorded (eval-and-parse-fixes, prompt-rules-mixed-value-and-entities); they are not part of the guarded 89. */
-  const ADDED_LATER = ["chat-join-add-by-market", "chat-average-value-asks", "crm-won-amount-per-customer"]; // the last two: prompt-rules-mixed-value-and-entities
+  /** Simple-tier cases added after the hashes were recorded (eval-and-parse-fixes, prompt-rules-mixed-value-and-entities, filter-rule-and-case-fixes); they are not part of the guarded 89. */
+  const ADDED_LATER = ["chat-join-add-by-market", "chat-average-value-asks", "crm-won-amount-per-customer", "hd-filter-by-ticket-number"]; // two of prompt-rules-mixed-value-and-entities, the last of filter-rule-and-case-fixes
   const simple = evalCases.filter((c) => tierOf(c.dataset) === "simple" && !ADDED_LATER.includes(c.id));
   it("the 89 existing cases keep their scripted files byte for byte", () => {
     expect(evalCases.filter((c) => tierOf(c.dataset) === "simple").map((c) => c.id).sort()).toEqual([...Object.keys(SIMPLE_HASHES), ...ADDED_LATER].sort());
