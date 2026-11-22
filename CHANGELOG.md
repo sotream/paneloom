@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### A real-schema eval tier (`real-schema-adventureworks`)
+
+- **Added:** the eval tier `real` with the dataset `adventureworks` (AdventureWorks for PostgreSQL, 89 relations) and 12 `aw-*` cases. The data is not committed: `packages/evals/scripts/adventureworks.mjs` downloads it pinned by sha256 into a throwaway container; offline the cases read `seeds/adventureworks.schema.json`. `pnpm --filter @paneloom/evals test:aw` checks the file and the expected numbers before a release; it is not part of the pull-request CI.
+
 ### Filter rule and case fixes (`filter-rule-and-case-fixes`)
 
 - **Changed:** a request that asks for a measure or a widget together with a filter on a column of more than 50 values is built (no Filter, an assumption says why); only a request for nothing but such a filter gets a question. New prompt ids where a question is allowed: `generate@23` to `@26`, `chat@21` to `@24`.
