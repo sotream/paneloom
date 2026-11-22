@@ -16,7 +16,7 @@ TBD - created by archiving change add-model-layer. Update Purpose after archive.
 | `OLLAMA_HOST` | `http://127.0.0.1:11434` | an `http` or `https` URL without user name, password, query or fragment; a path is allowed; one trailing `/` is removed |
 | `OLLAMA_MODEL` | `llama3.1:8b` | 1 to 200 characters, no whitespace, no control characters |
 | `OLLAMA_TIMEOUT` | `120` | integer seconds from 1 to 1800, decimal digits only; `timeoutMs` is that times 1000 |
-| `OLLAMA_NUM_CTX` | `8192` | integer from 1024 to 131072, decimal digits only |
+| `OLLAMA_NUM_CTX` | `16384` | integer from 1024 to 131072, decimal digits only |
 | `OLLAMA_API_KEY` (secret) | none | 1 to 4096 characters, no whitespace |
 
 A variable set to the empty string SHALL count as unset. Unknown variables SHALL be ignored. `OLLAMA_API_KEY` SHALL also be accepted as `OLLAMA_API_KEY_FILE`, the path of a file whose contents (surrounding whitespace removed) are the value; setting both non-empty, or a file that is missing, unreadable, a directory or empty, SHALL be an error naming `OLLAMA_API_KEY` (and the path, never the contents). All problems SHALL be reported in one result. No error message SHALL contain the value of the secret or the contents of its file. `formatConfigErrors(errors)` SHALL return the text `paneloom: invalid configuration` followed by one line `  <variable>: <message>` per error, joined with line feeds, without a trailing line feed.
@@ -24,7 +24,7 @@ A variable set to the empty string SHALL count as unset. Unknown variables SHALL
 #### Scenario: Defaults
 
 - **WHEN** `loadModelConfig({})` is called
-- **THEN** the result is `{ ok: true, config: { provider: "ollama", allowRemote: false, ollama: { host: "http://127.0.0.1:11434", model: "llama3.1:8b", timeoutMs: 120000, numCtx: 8192 } } }` (no `apiKey` key)
+- **THEN** the result is `{ ok: true, config: { provider: "ollama", allowRemote: false, ollama: { host: "http://127.0.0.1:11434", model: "llama3.1:8b", timeoutMs: 120000, numCtx: 16384 } } }` (no `apiKey` key)
 
 #### Scenario: Values
 
@@ -70,7 +70,7 @@ A variable set to the empty string SHALL count as unset. Unknown variables SHALL
 
 ### Requirement: Creating the provider
 
-`createOllamaProvider(config)` SHALL accept `{ host, model, timeoutMs?, numCtx?, apiKey? }` (`timeoutMs` default 120000, `numCtx` default 8192) validated like the environment (host as above, model, `timeoutMs` an integer from 1000 to 1800000, `numCtx` from 1024 to 131072, `apiKey`), and SHALL throw a `ModelError` of code `invalid_config` for anything else, including unknown keys. It SHALL make no network connection until `chat`, `chatStream` or `checkHealth` is called. Its `egress.target` is `host:port` of the URL (the default port of the scheme when none is given), and `egress.location` is `"local"` if the host name is `localhost`, an IPv4 address in `127.0.0.0/8`, `::1`, or a single label without dots; otherwise `"remote"`.
+`createOllamaProvider(config)` SHALL accept `{ host, model, timeoutMs?, numCtx?, apiKey? }` (`timeoutMs` default 120000, `numCtx` default 16384) validated like the environment (host as above, model, `timeoutMs` an integer from 1000 to 1800000, `numCtx` from 1024 to 131072, `apiKey`), and SHALL throw a `ModelError` of code `invalid_config` for anything else, including unknown keys. It SHALL make no network connection until `chat`, `chatStream` or `checkHealth` is called. Its `egress.target` is `host:port` of the URL (the default port of the scheme when none is given), and `egress.location` is `"local"` if the host name is `localhost`, an IPv4 address in `127.0.0.0/8`, `::1`, or a single label without dots; otherwise `"remote"`.
 
 #### Scenario: Invalid configuration
 
@@ -100,7 +100,7 @@ A variable set to the empty string SHALL count as unset. Unknown variables SHALL
 #### Scenario: Minimal request
 
 - **WHEN** `chat({ messages: [...], format: "text" })` is called on a provider without API key
-- **THEN** the body has no `format` key and `options` is `{ num_ctx: 8192 }`; and there is no `authorization` header
+- **THEN** the body has no `format` key and `options` is `{ num_ctx: 16384 }`; and there is no `authorization` header
 
 #### Scenario: Path prefix
 

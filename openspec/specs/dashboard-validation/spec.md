@@ -268,7 +268,7 @@ With `options.schema`, for each structurally valid widget the validator SHALL ch
 - A dimension with a `bucket` needs `date` or `timestamp`. Path: `<query>/dimensions/<k>/field`; `allowed` `["date", "timestamp"]`; `received` the column type.
 - A `Filter` widget with `props.control` `date_range` needs its dimension to be `date` or `timestamp`. Same path and `allowed`.
 - A condition's `op` must fit the column type: `number`: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `not_in`, `between`; `text`: `eq`, `neq`, `in`, `not_in`, `contains`, `starts_with`; `boolean`: `eq`, `neq`, `in`, `not_in`; `date` and `timestamp`: `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `in`, `not_in`, `between`; `other`: none. `is_null` and `is_not_null` fit every type. A misfit gives `type_mismatch` at `<query>/filters/<k>/op` with `allowed` the column types that support that `op` (in the order `number`, `text`, `boolean`, `date`, `timestamp`) and `received` the column type; the value of that condition is then not checked.
-- Each condition value (each element for `in`, `not_in`, `between`) must fit the column type: `number` a number, `text` a string, `boolean` a boolean, `date` or `timestamp` a string that is an ISO 8601 date or date-time (`YYYY-MM-DD`, optionally `THH:MM`, `:SS`, `.fraction`, and `Z` or `+HH:MM`/`-HH:MM`) denoting a real calendar date. A misfit gives `type_mismatch` at `<query>/filters/<k>/value` (or `/value/<i>`) with `expected` the column type and `received` the JSON type name of the value.
+- Each condition value (each element for `in`, `not_in`, `between`) must fit the column type: `number` a number, `text` a string, `boolean` a boolean, `date` or `timestamp` a string that is an ISO 8601 date or date-time (`YYYY-MM-DD`, optionally `THH:MM`, `:SS`, `.fraction`, and `Z` or `+HH:MM`/`-HH:MM`) denoting a real calendar date. A misfit gives `type_mismatch` at `<query>/filters/<k>/value` (or `/value/<i>`) with `expected` the column type and `received` the JSON type name of the value. Its message SHALL be "The value does not fit a <type> column."; for a `date` column it SHALL add " Write it as ISO 8601: 2025-02-01." and for a `timestamp` column " Write it as ISO 8601: 2025-02-01 or 2025-02-01T00:00:00Z.", so that the repair call knows the format (the message is repair feedback; no prompt id changes).
 
 #### Scenario: Unknown source
 
@@ -329,6 +329,12 @@ With `options.schema`, for each structurally valid widget the validator SHALL ch
 - **GIVEN** `/widgets/2/query/filters` set to one condition `{ "field": "created_at", "op": "gte", "value": V }`
 - **WHEN** `validateDashboard(..., { schema: EXAMPLE_SCHEMA })` is called for each `V` in `"2026-01-31"`, `"2026-01-31T10:30:00Z"`, `"2026-01-31T10:30:00.123+02:00"`, `"2026-02-30"`, `"yesterday"`, `"2026-1-1"`
 - **THEN** the first three give `ok`; the last three each give one `type_mismatch` at `/widgets/2/query/filters/0/value` with `expected` `"timestamp"` and `received` `"string"`
+
+#### Scenario: A date value names the format
+
+- **GIVEN** `/widgets/2/query/filters` set to one condition `{ "field": "created_at", "op": "gte", "value": "yesterday" }`, and a schema where `leads` also has a `date` column `due_on`
+- **WHEN** `validateDashboard(..., { schema })` is called, and again with the condition on `due_on` and the value `"next week"`, and with the condition `{ "field": "amount", "op": "gt", "value": "x" }`
+- **THEN** the messages are "The value does not fit a timestamp column. Write it as ISO 8601: 2025-02-01 or 2025-02-01T00:00:00Z.", "The value does not fit a date column. Write it as ISO 8601: 2025-02-01." and "The value does not fit a number column."
 
 #### Scenario: List and range values
 
@@ -439,6 +445,7 @@ With `options.schema`, for each structurally valid widget the validator SHALL ch
 
 - **WHEN** `validateDashboard` or `validateWidget` is called without `requireReason`
 - **THEN** the result is the same as before this change
+
 ### Requirement: Six join issue codes and per-table schema-aware checks
 
 This requirement extends "Validator API and result shapes" and "Schema-aware checks". `issueCodes` SHALL gain `join_no_relation`, `join_ambiguous`, `join_fan_out`, `join_limit`, `join_alias` and `join_disabled`, each with the meaning of the same-named `resolveJoins` issue of `query-joins`, `path` pointing to the offending `/joins/<k>` (or `/joins` for the count), `allowed` where `resolveJoins` gives it (the relation names of `join_ambiguous`; for `join_no_relation` and `join_fan_out` the names of the tables that are related by an allowed relation to an attached table, at most 50) and no `expected` or `received`. Each message SHALL be a plain sentence that tells the model what to do ("orders has many order_items: start from order_items and join orders", "There are two relations from orders to addresses: say which with via"), and SHALL NOT name a hidden column, a relation that is not in `schema`, or a table that is not in `schema`.
@@ -483,3 +490,22 @@ With `options.schema`, for a widget whose `query.source` and `query.table` are f
 
 - **WHEN** every widget of the existing tests is validated
 - **THEN** the results are equal to before this change
+
+### Requirement: Messages that point the repair the right way
+
+The `message` of two issues SHALL say what to do, because the repair prompt passes it to the model:
+
+- an `invalid_value` on a dimension's `bucket` whose value is `null` SHALL read "Leave bucket out for a dimension that is not grouped by time; a time bucket is one of: hour, day, week, month, quarter, year." (the list is the allowed buckets); any other invalid bucket keeps "Must be one of: ...". The issue's `code`, `path`, `allowed` and `received` are unchanged. (A billed Haiku run answered "Must be one of" by giving a text column a time bucket.)
+- a `duplicate_value` on a DataTable column's `field` SHALL read "\"<alias>\" is listed twice; each column shows a different alias, so remove one of them." The code and path are unchanged. (A billed Haiku run answered an `unknown_alias` on a delta column by pointing it at an alias that another column already showed.)
+
+The model layer already reads `"bucket": null` as absent (`model-prompt`), so the first message is for an answer that reaches the validator by another way (a saved or an imported dashboard).
+
+#### Scenario: A null bucket
+
+- **WHEN** a dashboard has `"bucket": null` on the dimension of its BarChart, and then `"bucket": "fortnight"`
+- **THEN** the first issue is `invalid_value` with `received` `null` and the message above, and the second has the message "Must be one of: hour, day, week, month, quarter, year."
+
+#### Scenario: A repeated column
+
+- **WHEN** a DataTable lists the alias `name` twice
+- **THEN** the issue is `duplicate_value` at the second column with the message above
