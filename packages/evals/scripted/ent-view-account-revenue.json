@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[\"rpt_account_revenue\"]}",
+    "{\"version\":2,\"title\":\"Revenue by account segment\",\"widgets\":[{\"id\":\"revenue-by-segment\",\"component\":\"BarChart\",\"props\":{\"title\":\"Revenue by account segment\"},\"query\":{\"source\":\"enterprise\",\"table\":\"rpt_account_revenue\",\"measures\":[{\"agg\":\"sum\",\"field\":\"revenue\",\"alias\":\"revenue\"}],\"dimensions\":[{\"field\":\"segment\",\"alias\":\"segment\"}],\"filters\":[],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Uses the view of account revenue, which already joins accounts and invoices.\"]}]}"
+  ]
+}

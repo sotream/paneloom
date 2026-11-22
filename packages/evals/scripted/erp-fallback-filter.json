@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[\"no_such_table\"]}",
+    "{\"version\":2,\"title\":\"Open work orders by priority\",\"widgets\":[{\"id\":\"open-by-priority\",\"component\":\"BarChart\",\"props\":{\"title\":\"Open work orders by priority\"},\"query\":{\"source\":\"erp\",\"table\":\"work_orders\",\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"field\":\"priority\",\"alias\":\"priority\"}],\"filters\":[{\"field\":\"status\",\"op\":\"eq\",\"value\":\"open\"}],\"orderBy\":[{\"by\":\"n\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9}]}"
+  ]
+}

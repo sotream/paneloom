@@ -1,0 +1,58 @@
+{
+  "id": "ent-view-account-revenue",
+  "dataset": "enterprise",
+  "category": "comparison",
+  "title": "The view is the answer: revenue by account segment from rpt_account_revenue, no join",
+  "prompt": "Revenue by account segment.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ]
+    },
+    {
+      "type": "uses_table",
+      "table": "rpt_account_revenue"
+    },
+    {
+      "type": "not_uses_join",
+      "any": true
+    },
+    {
+      "type": "selection_includes",
+      "tables": [
+        "rpt_account_revenue"
+      ]
+    },
+    {
+      "type": "result_values",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "values": [
+        [
+          "enterprise",
+          182587.5
+        ],
+        [
+          "mid_market",
+          171322.78
+        ],
+        [
+          "smb",
+          230441.02
+        ]
+      ]
+    }
+  ]
+}

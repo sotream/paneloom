@@ -1,0 +1,41 @@
+{
+  "id": "erp-open-work-orders",
+  "dataset": "erp",
+  "category": "kpi",
+  "title": "Deep table: open work orders, table far down a 45-table schema",
+  "prompt": "How many work orders are open?",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "has_component",
+      "component": "KpiCard"
+    },
+    {
+      "type": "uses_table",
+      "table": "work_orders"
+    },
+    {
+      "type": "filter_on",
+      "field": "status",
+      "op": "eq",
+      "value": "open"
+    },
+    {
+      "type": "selection_includes",
+      "tables": [
+        "work_orders"
+      ]
+    },
+    {
+      "type": "result_scalar",
+      "component": "KpiCard",
+      "value": 19
+    }
+  ]
+}

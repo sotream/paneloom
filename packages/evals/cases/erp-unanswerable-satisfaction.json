@@ -1,0 +1,16 @@
+{
+  "id": "erp-unanswerable-satisfaction",
+  "dataset": "erp",
+  "category": "unanswerable",
+  "title": "Nothing in the database records employee satisfaction",
+  "prompt": "Employee satisfaction scores per team.",
+  "checks": [
+    {
+      "type": "status_in",
+      "values": [
+        "clarification",
+        "failed"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[\"wh_shipments\",\"wh_carriers\"]}",
+    "{\"version\":2,\"title\":\"Shipments by carrier\",\"widgets\":[{\"id\":\"shipments-by-carrier\",\"component\":\"BarChart\",\"props\":{\"title\":\"Shipments by carrier\"},\"query\":{\"source\":\"enterprise\",\"table\":\"wh_shipments\",\"joins\":[{\"table\":\"wh_carriers\"}],\"measures\":[{\"agg\":\"count\",\"alias\":\"n\"}],\"dimensions\":[{\"table\":\"wh_carriers\",\"field\":\"carrier_code\",\"alias\":\"carrier\"}],\"filters\":[],\"orderBy\":[{\"by\":\"n\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9}]}"
+  ]
+}

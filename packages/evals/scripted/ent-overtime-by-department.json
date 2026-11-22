@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[\"hr_employee_snapshot\"]}",
+    "{\"version\":2,\"title\":\"Average overtime by department\",\"widgets\":[{\"id\":\"overtime-by-department\",\"component\":\"BarChart\",\"props\":{\"title\":\"Average overtime hours by department\"},\"query\":{\"source\":\"enterprise\",\"table\":\"hr_employee_snapshot\",\"measures\":[{\"agg\":\"avg\",\"field\":\"overtime_hours\",\"alias\":\"avg_overtime\"}],\"dimensions\":[{\"field\":\"department\",\"alias\":\"department\"}],\"filters\":[],\"orderBy\":[{\"by\":\"avg_overtime\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9}]}"
+  ]
+}
