@@ -17,11 +17,11 @@ export const DENY_V6 = [
 ] as const;
 export const METADATA = ["169.254.169.254", "fd00:ec2::254", "100.100.100.200"] as const;
 /** The only ranges `WEBHOOK_ALLOWED_NETWORKS` may open (an entry must lie wholly inside one). */
-const PRIVATE = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"] as const;
-const LOOPBACK = ["127.0.0.0/8", "::1/128"] as const;
+export const PRIVATE = ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"] as const;
+export const LOOPBACK = ["127.0.0.0/8", "::1/128"] as const;
 
 type Bytes = number[];
-type Cidr = { bytes: Bytes; bits: number };
+export type Cidr = { bytes: Bytes; bits: number };
 
 /** 4 or 16 bytes, or undefined when the text is not an address. */
 export function parseAddress(text: string): Bytes | undefined {
@@ -44,14 +44,23 @@ export function parseAddress(text: string): Bytes | undefined {
   return [...a, ...new Array<number>(fill).fill(0), ...b].flatMap((g) => [g >> 8, g & 255]);
 }
 
-function cidr(text: string): Cidr {
-  const [addr = "", prefix = ""] = text.split("/");
+/** A CIDR range or a single address (`/32` or `/128`); undefined when it is not one. The one parser of every network list. */
+export function parseCidr(text: string): Cidr | undefined {
+  const [addr = "", prefix, extra] = text.trim().split("/");
   const bytes = parseAddress(addr);
-  if (bytes === undefined) throw new Error(`bad cidr ${text}`);
-  return { bytes, bits: Number(prefix) };
+  const max = bytes?.length === 4 ? 32 : 128;
+  const bits = prefix === undefined ? max : /^[0-9]{1,3}$/.test(prefix) ? Number(prefix) : -1;
+  if (bytes === undefined || extra !== undefined || bits < 0 || bits > max) return undefined;
+  return { bytes, bits };
 }
 
-function within(b: Bytes, c: Cidr): boolean {
+function cidr(text: string): Cidr {
+  const c = parseCidr(text);
+  if (c === undefined) throw new Error(`bad cidr ${text}`);
+  return c;
+}
+
+export function within(b: Bytes, c: Cidr): boolean {
   if (b.length !== c.bytes.length) return false;
   for (let i = 0; i * 8 < c.bits; i++) {
     const left = c.bits - i * 8;
@@ -93,12 +102,9 @@ export type Networks = Cidr[];
 export function parseNetworks(raw: string): { ok: true; networks: Networks } | { ok: false; message: string } {
   const networks: Networks = [];
   for (const e of raw.split(",").map((x) => x.trim()).filter((x) => x !== "")) {
-    const [addr = "", prefix, extra] = e.split("/");
-    const bytes = parseAddress(addr);
-    const max = bytes?.length === 4 ? 32 : 128;
-    const bits = prefix === undefined ? max : /^[0-9]{1,3}$/.test(prefix) ? Number(prefix) : -1;
-    if (bytes === undefined || extra !== undefined || bits < 0 || bits > max) return { ok: false, message: `${e} is not a CIDR range or an address` };
-    const c: Cidr = { bytes, bits };
+    const c = parseCidr(e);
+    if (c === undefined) return { ok: false, message: `${e} is not a CIDR range or an address` };
+    const { bytes, bits } = c;
     // the first and the last address of the network must both lie in one allowed range
     const lastBytes = bytes.map((x, i) => {
       const covered = Math.max(0, Math.min(8, bits - i * 8));
