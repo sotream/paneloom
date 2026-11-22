@@ -353,7 +353,7 @@ describe("output is never executed", () => {
     const p = scripted(json({ tables: ["leads"] }), json(D));
     const r = await generateDashboard({ request: REQUEST, schema, source: SOURCE, provider: p });
     expect(r.status).toBe("ok");
-    expect(r.trace.promptIds[0]).toBe("select@1");
+    expect(r.trace.promptIds[0]).toBe("select@2");
     // the step-2 prompt holds a cut schema (tables left out), so the validator still saw the full one
     expect(r.selection?.tables.length).toBeLessThan(tables.length);
   });

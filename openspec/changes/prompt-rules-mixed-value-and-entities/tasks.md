@@ -21,7 +21,7 @@ Implementation starts only after the owner approves this change. The work is thr
 - [x] 1.3 Tests:
   - `join-prompt.test.ts` keeps its recorded hashes. With 0 and with 2 earlier clarifications, it removes the lines of this change and then compares.
   - A new `clarify-prompt.test.ts` pins every line of this change once, in the places named, in all six kinds and all four families, with 0 and 2 earlier clarifications and the ids of `prompt-builder` "Prompt versions of the question and widget rules".
-  - It also pins: no question lines and no size line with 2; no `clarification` with 2; no seed word in any new line (the lists of the `model-prompt` scenarios); the size line's numbers against the parser (200/201, 80/81); `select@1` messages unchanged; `describeCatalog()` unchanged; a table cut by the longer text. Existing tests that pin an id literal for a prompt where a question is allowed (`generate.test.ts`, `chat.test.ts`, `signal-prompt.test.ts`, `prompt.test.ts`, the tester's `tester-signal-prompt.test.ts`, backend integration tests, evals tests) get the new literal only, with no other change, listed in the pull request body
+  - It also pins: no question lines and no size line with 2; no `clarification` with 2; no seed word in any new line (the lists of the `model-prompt` scenarios); the size line's numbers against the parser (200/201, 80/81); `select@2` messages unchanged; `describeCatalog()` unchanged; a table cut by the longer text. Existing tests that pin an id literal for a prompt where a question is allowed (`generate.test.ts`, `chat.test.ts`, `signal-prompt.test.ts`, `prompt.test.ts`, the tester's `tester-signal-prompt.test.ts`, backend integration tests, evals tests) get the new literal only, with no other change, listed in the pull request body
 
 ## 2. Evals: cases and scripted answers (Engineer)
 
@@ -29,7 +29,7 @@ Implementation starts only after the owner approves this change. The work is thr
 - [x] 2.2 New `cases/chat-average-value-asks.json` and `cases/crm-won-amount-per-customer.json` with the checks of `eval-harness` "Cases for mixed quantities and things the schema does not record", and their `scripted/<id>.json`
 - [x] 2.3 `test/cases.test.ts`: two cases more than `main` (105 with `eval-and-parse-fixes`, 92 in the simple tier; categories unchanged). Any evals test that pins a prompt id or the case count gets the new value. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass all cases
 - [x] 2.4 *(Superseded by the owner's decision of 2026-11-22, budget and repair: with the budget of 24 000 the `shop` seed fits again and does not select.)* Measure offline that no `crm`, `infra`, `helpdesk` or `shop` case selects, and record the margins under the budgets on the pull request
-- [x] 2.5 The simple-tier guard of `table-selection` 4.5 stays on all four simple seeds: no `select@1`, the 89 older scripted files byte for byte unchanged; the two new cases are listed as added later
+- [x] 2.5 The simple-tier guard of `table-selection` 4.5 stays on all four simple seeds: no `select@2`, the 89 older scripted files byte for byte unchanged; the two new cases are listed as added later
 - [x] 2.6 Budget and context (owner, 2026-11-22): `promptLimits.budgetChars` 24 000 (`prompt-builder` "Limits and input checks"); the Ollama default `numCtx` 16384 (`ollama-client`, `packages/model/src/ollama.ts`, `config.ts`, the `OLLAMA_NUM_CTX` row and text of `docs/model.md`). `selectionLimits.budgetChars` stays 20 000
 - [x] 2.7 Repairs carry no question lines (`model-prompt`): `repair`, `edit-repair` and `chat-repair` hold the size line where a question is allowed but not the three lines; the ids stay per kind (`prompt-builder` "Prompt versions of the question and widget rules"). The budget tests that used `priorClarifications: 2` as a workaround use the original inputs again
 - [x] 2.8 Step 2 never leaves out a pinned or chosen table (`table-selection` "The schema of step 2"): `fitStepTwo` in `packages/model/src/flow.ts` cuts columns of the pinned and chosen tables before one is left out, for the first prompt and every repair; tests on a wide schema and on `erp-spend-by-supplier-country`
@@ -47,7 +47,7 @@ Implementation starts only after the owner approves this change. The work is thr
   - byte-for-byte equality with the lines removed;
   - no seed word in the lines;
   - the size line against the parser;
-  - `select@1` unchanged;
+  - `select@2` unchanged;
   - the case count and the `options_among` pass and fail;
   - the shop cases that select, and the guard on the other three seeds. After every run, check for orphaned `cli.js serve` processes under the worktree
 

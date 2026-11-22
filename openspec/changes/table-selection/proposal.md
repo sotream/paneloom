@@ -9,7 +9,7 @@ On 2026-11-22 the owner approved the direction: build table selection now, as a 
 ## What Changes
 
 - **Table selection, only when the full schema does not fit.** The flow first builds today's prompt on the full schema. That step is pure and costs no call. When the prompt leaves no table out, nothing changes: the same messages, the same prompt ids, the same hashes, one call. When it leaves tables out, selection runs:
-  1. **Step 1, the selection call (`select@1`).** The model gets a compact catalog and the request. The catalog is one JSON line per table: the table name, its visible column names (no types, no values) and the tables it holds a key to. The model answers strict JSON: `{"tables": [...]}`, at most 8 names, most relevant first. When no table can answer and a question is still allowed, it may answer with a clarification instead. The answer is validated: only names that exist in the catalog are kept, duplicates are dropped, and the list is capped at 8.
+  1. **Step 1, the selection call (`select@2`).** The model gets a compact catalog and the request. The catalog is one JSON line per table: the table name, its visible column names (no types, no values) and the tables it holds a key to. The model answers strict JSON: `{"tables": [...]}`, at most 8 names, most relevant first. When no table can answer and a question is still allowed, it may answer with a clarification instead. The answer is validated: only names that exist in the catalog are kept, duplicates are dropped, and the list is capped at 8.
   2. **Step 2, today's prompt on the chosen tables.** The schema given to `buildPrompt` is the chosen tables plus their join neighbours (the tables one relation away; tables that connect two chosen tables come first), at most 12 in all, and the relations among them. The prompt ids and the text of step 2 are unchanged (`generate@6` … `@10`, `chat@4` … `@8`), so the step-2 prompt is exactly what `buildPrompt` gives for that smaller schema.
 - **A deterministic filter as the safety net.** It matches the words of the request against table and column names: lowercased, split at `_`, camel case and digits, plurals reduced, a short stop list, no synonym table. It then adds foreign-key neighbours, with a fixed order. The filter is used when step 1 fails: an invalid answer, no valid name, a timeout of the selection call, or a question that is no longer allowed. The same scoring also orders the catalog when the catalog itself is too large to list in full.
 - **Chat and edit.** The tables the dashboard already uses are always included: for a scoped turn and for an edit, the tables of the selected widget come first. A repair reuses the selection. `GENERATE_ATTEMPTS` reuses it too. There is never a second selection call.
@@ -23,9 +23,9 @@ On 2026-11-22 the owner approved the direction: build table selection now, as a 
 - **What the person sees.** The answer of a turn notes the tables that were used, for example "Looked at 7 of 184 tables: orders, customers, regions and 4 more. To use another table, name it in your message." The note appears in the chat panel under the assistant's answer and in the `selection` field of the generate, edit and chat responses.
 - **Admin hint.** On a source of 50 or more tables, admins (only) also see a short muted hint next to that note. It suggests views and links to the guide; editors and viewers see only the note.
 - **Egress.** The catalog carries only names that step 2 would send anyway: table and column names of visible columns, and relation targets. It carries no type, sample, category value, row count, data check or key column. `describeEgress` is unchanged, and the Egress requirement, `docs/security.md` and `docs/model.md` say so.
-- **Trace, budgets and reports.** The trace gains `selection` (only counts, codes, durations and usage, never a name), and `promptIds` starts with `select@1` when it ran. Token budgets count the selection call. Eval reports record the selection per case.
+- **Trace, budgets and reports.** The trace gains `selection` (only counts, codes, durations and usage, never a name), and `promptIds` starts with `select@2` when it ran. Token budgets count the selection call. Eval reports record the selection per case.
 - **Evals in three tiers** (the owner's requirement of 2026-11-22):
-  - **simple**: today's seeds, which fit the budget. Their 89 cases must stay byte for byte unchanged: no `select@1`, the same prompt hashes.
+  - **simple**: today's seeds, which fit the budget. Their 89 cases must stay byte for byte unchanged: no `select@2`, the same prompt hashes.
   - **medium**: a generated `erp` seed of 45 tables of 10 to 20 columns.
   - **heavy**: a generated `enterprise` seed of 200 tables and 6 views, with 12 wide tables of 80 to 160 columns, distractor tables with similar names, the target tables deep in the catalog order, and a case where a view is the right answer.
 
@@ -46,9 +46,9 @@ Out of scope:
 
 ### Modified Capabilities
 
-- `prompt-builder`: the selection prompt and its catalog (ADDED, `select@1`, `selectionLimits`). No existing requirement changes, and the step-2 prompts keep their ids and text.
+- `prompt-builder`: the selection prompt and its catalog (ADDED, `select@2`, `selectionLimits`). No existing requirement changes, and the step-2 prompts keep their ids and text.
 - `model-provider`: "Egress" (MODIFIED: it says what the selection call carries; `describeEgress` is unchanged).
-- `dashboard-generation`: "The trace" (MODIFIED: `selection` and `select@1`).
+- `dashboard-generation`: "The trace" (MODIFIED: `selection` and `select@2`).
 - `generation-api`: the `selection` field of the generate and edit responses (ADDED).
 - `chat-panel`: the note on the tables that were looked at (ADDED).
 - `eval-harness`: the three tiers, the generated seeds, the new cases, two checks and the report fields (ADDED).

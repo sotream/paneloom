@@ -2,7 +2,7 @@ Implementation starts only after the owner approves this change. The work is fou
 
 ## 1. Model: catalog, selection prompt and filter (Engineer)
 
-- [x] 1.1 `packages/model/src/types.ts`: `PromptId` gains `select@1`; `Trace.selection?` with the shape of `dashboard-generation` "The trace"; `Selection = { via, tables, total }`; `selection?` on `GenerationResult`, `EditResult` and `ChatResult` (every variant)
+- [x] 1.1 `packages/model/src/types.ts`: `PromptId` gains `select@1` (then `select@2`, `selection-answer-fixes`); `Trace.selection?` with the shape of `dashboard-generation` "The trace"; `Selection = { via, tables, total }`; `selection?` on `GenerationResult`, `EditResult` and `ChatResult` (every variant)
 - [x] 1.2 New `packages/model/src/select.ts` (one file): `scoreTables` (tokenizer, the stop list as one constant, plurals, prefix match, scores, the view bonus of 2), `orderColumns(table, request)`, `buildSelectionPrompt`, `selectionLimits`, `selectionPromptVersions`, and `stepTwoSchema(schema, chosen, pinned, request)` (pinned, chosen, bridges, neighbours, cap 12, column order; views add no neighbours and are never dropped for that). Reuse `escapeJson`, the input checks of `prompt.ts` (export the helpers rather than copy them) and `relationCandidates`' filters for refs. Export from `index.ts`
 - [x] 1.3 Selection answer validation: `parseModelOutput`'s JSON extraction, the `{"tables"}` shape, exact names, dedupe, cap 8, clarification under `clarificationAllowed`
 - [x] 1.4 Unit tests: the scenarios of `prompt-builder` "The table selection prompt" and of `table-selection` "The fallback filter" and "The schema of step 2", including the view marking and the view preference sentence, the 200 × 150 and 2000-table fits, hostile names, the `ceil(chars/3) + 256 <= 8192` bound over a generated sweep of sizes, and no sample, value or data-check key in any catalog. `join-prompt.test.ts` and `signal-prompt.test.ts` unchanged and green
@@ -10,7 +10,7 @@ Implementation starts only after the owner approves this change. The work is fou
 ## 2. Model: the flows (Engineer)
 
 - [x] 2.1 `flow.ts`: `runSelection(provider, opts, input)`. It makes one call with `maxOutputTokens` 256, its own time limit (`min(selectionLimits.timeoutMs, callTimeoutMs)`, always within the total limit), the same abort and traceparent wiring as `runEngine`, the outcome mapping of `table-selection` "The validated selection", and the filter fallback. It returns the step-2 schema, `selection` and `trace.selection`. Provider errors other than a timeout end the flow as today
-- [x] 2.2 `generate.ts`: build `generate` on the full schema; when `stats.tablesOmitted > 0`, run the selection once in `generateDashboard` (before the attempts loop, also for `attempts` 1) and pass the step-2 schema to `generateOnce` for both `generate` and `repair`; a selection clarification ends the call as `status: "clarification"`; `mergeTraces` keeps the one `selection` and puts `select@1` first in `promptIds`; `selection` on every result. The validator keeps the full schema
+- [x] 2.2 `generate.ts`: build `generate` on the full schema; when `stats.tablesOmitted > 0`, run the selection once in `generateDashboard` (before the attempts loop, also for `attempts` 1) and pass the step-2 schema to `generateOnce` for both `generate` and `repair`; a selection clarification ends the call as `status: "clarification"`; `mergeTraces` keeps the one `selection` and puts `select@2` first in `promptIds`; `selection` on every result. The validator keeps the full schema
 - [x] 2.3 `edit.ts` and `chat.ts`: the same, with the pinned tables of `table-selection` "The schema of step 2" (the widget's base table and joins; scoped chat first; unscoped chat after the chosen ones); a chat selection clarification is `outcome: "clarify"` with at most 3 options, as the chat keeps
 - [x] 2.4 Tests with the scripted provider: every scenario of `table-selection` and of `dashboard-generation` "The trace"; that a fitting schema gives the same `provider.calls` as before (record from `main` first, like the hash test); one selection per call over `attempts` 3 and a repair
 
@@ -28,7 +28,7 @@ Implementation starts only after the owner approves this change. The work is fou
 - [x] 4.2 `DatasetName` gains `erp` and `enterprise`; `tierOf`; `loadSeed` and execute mode accept both; `seeds.integration.test.ts` loads them into Postgres and compares introspection with the static data, the views' `kind` included (and records the load time; keep it under 30 s)
 - [x] 4.3 The thirteen cases of `eval-harness` "Cases for table selection" with scripted files (selection answer first); `scriptedProviderForCase` maps `{"selectionTimeout": true}` to an entry that waits for the abort, and the runner lowers the selection time limit for scripted runs so the case runs fast; expected values from queries on the loaded seeds
 - [x] 4.4 Checks `selection_includes` and `selection_via`; the report's per-case `selection`, `summary.byTier` with the catalog maxima, the selection tokens in `tokens`, the `toMarkdown` tier lines; `--dataset` (repeatable) in `paneloom-eval run`; `compare` reads missing fields as absent
-- [x] 4.5 The simple-tier guard: a test that runs the 89 existing cases offline and asserts no `select@1` in any trace and no change to their scripted files (hash the `scripted/` files of the existing ids against the values recorded from `main`)
+- [x] 4.5 The simple-tier guard: a test that runs the 89 existing cases offline and asserts no `select@2` in any trace and no change to their scripted files (hash the `scripted/` files of the existing ids against the values recorded from `main`)
 - [x] 4.6 `pnpm --filter @paneloom/evals test` and `test:integration` through `heavy.sh`: 102 of 102 offline, execute mode green
 - [x] 4.7 Record the measured catalog sizes of the offline run per tier (chars, `ceil(chars/3)`, against 8192) in `docs/model.md` (section 5.1)
 - [x] 4.8 Fix of three case-design bugs found by the first billed Haiku run (approved by the owner on 2026-11-22): `ent-overtime-by-department` accepts the view `rpt_employee_overtime` or the table; the `erp` generator makes `purchase_orders.total_amount` the sum of its lines (every order has a line), `erp-spend-by-supplier-country` accepts both paths with values from the reloaded seed; `offlineOnly` cases (`erp-fallback-filter`, `ent-fallback-timeout`) are skipped, listed in `report.skipped`, with a real provider; `ent-fallback-timeout` gains `selection_includes`
@@ -37,7 +37,7 @@ Implementation starts only after the owner approves this change. The work is fou
 ## 5. Docs (Engineer, with section 4 or right after)
 
 - [x] 5.1 `docs/model.md`: a "Table selection" section covering:
-  - when it runs (only when tables do not fit), the two steps, `select@1` and `selectionLimits`;
+  - when it runs (only when tables do not fit), the two steps, `select@2` and `selectionLimits`;
   - the catalog format and its cut order;
   - the filter and its known ceilings (English stop list, no synonyms, two hops only through the model's picks);
   - join neighbours and pinning, wide tables and the 60-column limit, the note the person sees, the trace and report fields;
@@ -92,7 +92,7 @@ Implementation starts only after the owner approves this change. The work is fou
   | Opus guard and new tiers | about 4 to 6 USD |
   | **Total** | **about 6.5 to 9.5 USD** |
 - [ ] 9.2 Acceptance, for the owner to judge:
-  - simple tier: no blocking drop in `paneloom-eval compare` against the latest Haiku report, and no `select@1` in any report;
+  - simple tier: no blocking drop in `paneloom-eval compare` against the latest Haiku report, and no `select@2` in any report;
   - medium and heavy: each new case passes at least 4 of 5 on each model, the unanswerable cases do not build from a distractor, and the fallback cases are 5 of 5;
   - latency: median selection at most 2.5 s on Haiku, 4 s on Sonnet and 6 s on Opus;
   - `maxCatalogTokensEst + 256` at most 8192 in every tier.

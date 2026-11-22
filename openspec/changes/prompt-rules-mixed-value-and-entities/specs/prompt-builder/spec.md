@@ -17,7 +17,7 @@ This requirement extends "Prompt ids and shapes", "Prompt versions for sources w
 
 `PromptId` SHALL gain those forty-eight ids. The earlier ids `@6`/`@4`, `@8`/`@6`, `@9`/`@7` and `@10`/`@8` stay in `PromptId` for the traces and reports that recorded them and are never built again. The numbers 11 to 14 (and 9 to 12 for chat) were this change's first plan and were built only on an unmerged branch; they are not used and not added to `PromptId`, so no id names two texts.
 
-The family (plain, relations, data checks, both) SHALL be chosen as today, after the budget fit; then the table of that family with or without a question allowed gives the id. Without a question allowed, the system message is that of the earlier version of the family plus the four lines of `model-prompt` "The prompt says what a view is and how a table shows records". With a question allowed, it is that plus the line of "The prompt gives the size of a question" and, for `generate`, `edit` and `chat` only, the three lines of "The prompt asks about mixed quantities and things the schema does not record". A repair kind therefore no longer has the system text of the kind it repairs; its id is its own (`repair@19` and `generate@19` are two ids, as every id names its kind), so an id still names exactly one text. The lines count toward the character budget like the rest of the system message. A trace and a report SHALL record the id that was used. `buildSelectionPrompt` and `selectionPromptVersions` (`select@1`) SHALL be unchanged.
+The family (plain, relations, data checks, both) SHALL be chosen as today, after the budget fit; then the table of that family with or without a question allowed gives the id. Without a question allowed, the system message is that of the earlier version of the family plus the four lines of `model-prompt` "The prompt says what a view is and how a table shows records". With a question allowed, it is that plus the line of "The prompt gives the size of a question" and, for `generate`, `edit` and `chat` only, the three lines of "The prompt asks about mixed quantities and things the schema does not record". A repair kind therefore no longer has the system text of the kind it repairs; its id is its own (`repair@19` and `generate@19` are two ids, as every id names its kind), so an id still names exactly one text. The lines count toward the character budget like the rest of the system message. A trace and a report SHALL record the id that was used. `buildSelectionPrompt` and `selectionPromptVersions` (`select@2`) SHALL be unchanged.
 
 #### Scenario: Ids with a question allowed
 
@@ -37,7 +37,7 @@ The family (plain, relations, data checks, both) SHALL be chosen as today, after
 #### Scenario: The selection prompt is unchanged
 
 - **WHEN** `buildSelectionPrompt` is built for the inputs of its existing tests
-- **THEN** the id is `select@1` and the messages equal those before this change
+- **THEN** the id is `select@2` and the messages equal those before this change
 
 #### Scenario: A table cut by the larger text
 

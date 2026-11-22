@@ -103,11 +103,11 @@ describe("checks", () => {
 });
 
 describe("the offline run", () => {
-  it("simple tier: nothing selects, no selection key, no select@1", async () => {
+  it("simple tier: nothing selects, no selection key, no select@2", async () => {
     const r = await scriptedRun(evalCases.filter((c) => tierOf(c.dataset) === "simple"));
     expect(r.summary).toMatchObject({ total: 92, passed: 92 }); // the 89, chat-join-add-by-market and the two of prompt-rules-mixed-value-and-entities
     for (const c of r.cases) expect(c, c.id).not.toHaveProperty("selection");
-    expect(r.promptVersions).not.toContain("select@1");
+    expect(r.promptVersions).not.toContain("select@2");
     expect(r.summary.byTier).toMatchObject({ simple: { total: 92, passed: 92 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
   });
   it("all 105 cases pass; the new ones selected; the fallback ones used the filter; fast", async () => {
@@ -116,7 +116,7 @@ describe("the offline run", () => {
     expect(Date.now() - t0).toBeLessThan(25_000); // the timeout case does not wait 30 s
     expect(r.summary).toMatchObject({ total: 105, passed: 105, failed: 0, errored: 0 });
     expect(r.summary.byTier).toMatchObject({ simple: { total: 92, passed: 92 }, medium: { total: 6, passed: 6 }, heavy: { total: 7, passed: 7 } });
-    expect(r.promptVersions).toContain("select@1");
+    expect(r.promptVersions).toContain("select@2");
     for (const c of r.cases) {
       if (NEW.includes(c.id)) expect(c.selection, c.id).toBeDefined();
       else expect(c, c.id).not.toHaveProperty("selection");

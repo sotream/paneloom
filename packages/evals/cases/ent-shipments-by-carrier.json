@@ -70,35 +70,77 @@
       ]
     },
     {
-      "type": "result_values",
-      "component": [
-        "BarChart",
-        "DataTable"
-      ],
-      "values": [
+      "type": "any_of",
+      "of": [
         [
-          "DHL",
-          12
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "DHL",
+                12
+              ],
+              [
+                "DPD",
+                13
+              ],
+              [
+                "FEDEX",
+                8
+              ],
+              [
+                "GLS",
+                10
+              ],
+              [
+                "TNT",
+                4
+              ],
+              [
+                "UPS",
+                13
+              ]
+            ]
+          }
         ],
         [
-          "DPD",
-          13
-        ],
-        [
-          "FEDEX",
-          8
-        ],
-        [
-          "GLS",
-          10
-        ],
-        [
-          "TNT",
-          4
-        ],
-        [
-          "UPS",
-          13
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "DHL Express",
+                12
+              ],
+              [
+                "DPD",
+                13
+              ],
+              [
+                "FedEx",
+                8
+              ],
+              [
+                "GLS",
+                10
+              ],
+              [
+                "TNT",
+                4
+              ],
+              [
+                "UPS",
+                13
+              ]
+            ]
+          }
         ]
       ]
     }

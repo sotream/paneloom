@@ -41,7 +41,7 @@ Where a question is allowed (`priorClarifications` below 2), the clarification r
 
 `- A question is at most 200 characters and each option at most 80: an option names one choice in a few words and does not explain it.`
 
-The two numbers SHALL be the limits that `parseModelOutput` applies to a clarification (`output-parsing`), so a question the line allows is never rejected for its length. Where no question is allowed, no message holds the line. The selection prompt (`select@1`) does not get it.
+The two numbers SHALL be the limits that `parseModelOutput` applies to a clarification (`output-parsing`), so a question the line allows is never rejected for its length. Where no question is allowed, no message holds the line. The selection prompt (`select@2`) does not get it.
 
 #### Scenario: In the six kinds, once
 

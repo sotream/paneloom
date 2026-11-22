@@ -74,12 +74,12 @@ This requirement extends "Dataset names", "The runner", "Report fields" and "The
 - `paneloom-eval run --dataset <name>` (repeatable; combinable with `--case`, a case runs when it matches either) SHALL run only the cases of those datasets.
 - `compare` SHALL read a report without `byTier` as having none.
 
-For the `simple` tier, the offline run SHALL show that table selection never runs: no case's trace holds `select@1`, the scripted files of the existing cases are byte for byte unchanged, and the prompt hash test of `prompt-builder` passes with its recorded hashes (after the lines of `prompt-rules-mixed-value-and-entities` are removed, as "Prompt versions of the question and widget rules" says). The cases that `prompt-rules-mixed-value-and-entities` adds to the tier (`chat-average-value-asks`, `crm-won-amount-per-customer`) do not select either.
+For the `simple` tier, the offline run SHALL show that table selection never runs: no case's trace holds `select@2`, the scripted files of the existing cases are byte for byte unchanged, and the prompt hash test of `prompt-builder` passes with its recorded hashes (after the lines of `prompt-rules-mixed-value-and-entities` are removed, as "Prompt versions of the question and widget rules" says). The cases that `prompt-rules-mixed-value-and-entities` adds to the tier (`chat-average-value-asks`, `crm-won-amount-per-customer`) do not select either.
 
 #### Scenario: Simple tier unchanged
 
 - **WHEN** `paneloom-eval run --dataset crm --dataset infra --dataset helpdesk --dataset shop` runs with the scripted provider
-- **THEN** every one of the existing 89 cases passes, no report case has a `selection` key, and `promptVersions` holds no `select@1`
+- **THEN** every one of the existing 89 cases passes, no report case has a `selection` key, and `promptVersions` holds no `select@2`
 
 #### Scenario: One tier
 

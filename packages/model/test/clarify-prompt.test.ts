@@ -113,10 +113,10 @@ describe("the lines", () => {
   });
 
   it("the selection prompt and the catalog text are unchanged", () => {
-    // recorded before this change (select.ts and @paneloom/catalog are not touched by it)
+    // recorded from main at a5dc93eb (select@2 of selection-answer-fixes; this change does not touch the selection prompt or @paneloom/catalog)
     const sel = buildSelectionPrompt({ request: "Leads per stage", schema: { tables: T, relations: REL }, source: "crm" });
-    expect(sel.id).toBe("select@1");
-    expect(hash(sel.messages)).toBe("d045b0d57804226d");
+    expect(sel.id).toBe("select@2");
+    expect(hash(sel.messages)).toBe("f9fdb6a43fec015e");
     expect(hash(describeCatalog())).toBe("c32823ab2ed9077a");
   });
 

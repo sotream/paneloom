@@ -144,7 +144,7 @@ The view and DataTable lines are in `sharedRules`, so every system message of th
 - The four existing tables take the new values in place (`promptVersions` 6 to 15, and so on). The old ids stay in `PromptId` for old traces and reports and are never built again, as `generate@7` was handled.
 - The four `clarify*` tables of the first plan stay, with new numbers.
 - 11 to 14 (9 to 12 for chat) are skipped. The paused #600 built those ids with the first plan's text, in its tests and pull request body. Reusing them for another text would make an id name two texts for anyone reading that branch.
-- The only kind that gets no line is `select`: `select@1` and its messages are unchanged. A change there is `select@2` and a new task (`table-selection` 9.2).
+- The only kind that gets no line is `select`: the selection prompt and its messages are unchanged by this change (`select@2` since `selection-answer-fixes`, #611, which added a line against prose; before it `select@1`).
 - The hash test keeps its recorded hashes: it removes the lines of this change (all eight, as they apply) and compares.
 
 ### 9. The budget and table selection (superseded by section 11)
@@ -154,7 +154,7 @@ In short: schemas within about 2 700 characters of the budget now make one extra
 The first plan's three lines pushed the `shop` seed past the 18 000-character budget: its last tables were cut. With `table-selection` on `main`, that no longer cuts tables silently. `stats.tablesOmitted > 0` starts the selection step, and step 2 gets the tables it needs. The `shop` cases whose prompt no longer fits therefore run selection (`table-selection` task 10.1):
 
 - each such `shop` scripted file gains a selection answer as its first response, always `{"tables": [...]}`; the three shop cases scripted as a clarification get the tables the request is about, and keep their step-2 clarification;
-- the simple-tier guard of `table-selection` 4.5 (no `select@1`, scripted files unchanged) moves to the seeds that still fit, `crm`, `infra` and `helpdesk` (74 older files).
+- the simple-tier guard of `table-selection` 4.5 (no selection prompt id, scripted files unchanged) moves to the seeds that still fit, `crm`, `infra` and `helpdesk` (74 older files).
 
 Which `shop` cases select is measured offline by the implementer, not assumed: the `chat` budget (24 000) may still fit the chat cases. The list is pinned in the guard test. If a `crm`, `infra` or `helpdesk` case stops fitting, the implementer stops and asks. That would mean the rules are too long for the small seeds, and the fix is shorter text, not a moved guard.
 

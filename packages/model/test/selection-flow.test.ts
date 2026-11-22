@@ -31,13 +31,22 @@ describe("selection in generateDashboard", () => {
     expect(schemaNames(p.calls[1]!)).toContain("leads");
     expect(schemaNames(p.calls[1]!)).not.toContain("t_000");
     expect(r.trace.promptIds).toHaveLength(2);
-    expect(r.trace.promptIds[0]).toBe("select@1");
+    expect(r.trace.promptIds[0]).toBe("select@2");
     expect(r.trace.attempts.map((a) => a.n)).toEqual([1]);
     expect(r.selection?.via).toBe("model");
     expect(r.selection?.tables[0]).toBe("leads");
     expect(r.selection?.total).toBe(120 + SCHEMA.tables.length);
-    expect(r.trace.selection).toMatchObject({ promptId: "select@1", via: "model", outcome: "tables", chosen: 1, total: 120 + SCHEMA.tables.length });
+    expect(r.trace.selection).toMatchObject({ promptId: "select@2", via: "model", outcome: "tables", chosen: 1, total: 120 + SCHEMA.tables.length });
     expect(r.trace.selection!.sent).toBe(r.selection!.tables.length);
+  });
+
+  it("a selection answer with prose around its one JSON object is used, not the filter", async () => {
+    const p = scripted('The table leads holds the stages.\n\n{"tables": ["leads"]}', json(D));
+    const r = await gen(p);
+    expect(r.status).toBe("ok");
+    expect(p.calls).toHaveLength(2);
+    expect(r.selection?.via).toBe("model");
+    expect(r.trace.selection).toMatchObject({ via: "model", outcome: "tables", chosen: 1 });
   });
 
   it("only a column cut does not start selection", async () => {
@@ -93,7 +102,7 @@ describe("selection in generateDashboard", () => {
     expect(r.status).toBe("clarification");
     expect(p.calls).toHaveLength(1);
     expect(r.selection).toEqual({ via: "model", tables: [], total: 120 + SCHEMA.tables.length });
-    expect(r.trace.promptIds).toEqual(["select@1"]);
+    expect(r.trace.promptIds).toEqual(["select@2"]);
     expect(r.trace.attempts).toEqual([]);
     // not allowed any more: the filter
     const q = scripted(json(c), json(D));
@@ -126,15 +135,15 @@ describe("selection in generateDashboard", () => {
     expect(p.calls).toHaveLength(3);
     expect(isSelection(p.calls[0]!)).toBe(true);
     expect(blockOf(p.calls[1]!, "schema")).toBe(blockOf(p.calls[2]!, "schema"));
-    expect(r.trace.promptIds[0]).toBe("select@1");
+    expect(r.trace.promptIds[0]).toBe("select@2");
   });
 
-  it("attempts reuse it: one selection call, select@1 once", async () => {
+  it("attempts reuse it: one selection call, select@2 once", async () => {
     const bad = json(BAD_COLUMN(D));
     const p = scripted(SEL, bad, bad, bad, bad, bad, bad);
     const r = await gen(p, { attempts: 3 });
     expect(p.calls.filter(isSelection)).toHaveLength(1);
-    expect(r.trace.promptIds.filter((x) => x === "select@1")).toHaveLength(1);
+    expect(r.trace.promptIds.filter((x) => x === "select@2")).toHaveLength(1);
     expect(r.trace.attempts.map((a) => a.n)).toEqual([1, 2, 3, 4, 5, 6]);
     expect(r.selection?.via).toBe("model");
     expect(r.trace.selection?.outcome).toBe("tables");
@@ -194,7 +203,7 @@ describe("selection in editWidget", () => {
     expect(names[0]).toBe("leads");
     expect(names).toContain("t_005");
     expect(r.selection?.via).toBe("model");
-    expect(r.trace.promptIds[0]).toBe("select@1");
+    expect(r.trace.promptIds[0]).toBe("select@2");
   });
 
   it("a question ends the edit", async () => {
@@ -215,7 +224,7 @@ describe("selection in chatTurn", () => {
     const names = schemaNames(p.calls[1]!);
     expect(names.slice(0, 2)).toEqual(["t_005", "leads"]);
     expect(r.selection?.via).toBe("model");
-    expect(r.trace.promptIds[0]).toBe("select@1");
+    expect(r.trace.promptIds[0]).toBe("select@2");
   });
 
   it("a scoped turn puts the selected widget's table first", async () => {

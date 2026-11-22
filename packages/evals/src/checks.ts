@@ -119,12 +119,13 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     }
     case "any_of": {
       // `of` is a list of alternatives, each a list of checks; the check passes when every check of one alternative passes
+      // (it is skipped when that alternative only holds because its result checks were skipped: no database)
       const alts = Array.isArray(check["of"]) ? (check["of"] as Check[][]) : [];
       const failed: string[] = [];
       for (const alt of alts) {
         const rs = await Promise.all(alt.map((c) => evaluateCheck(c, o, ctx)));
         const bad = rs.find((r) => r.status === "failed");
-        if (!bad) return pass(type);
+        if (!bad) return rs.some((r) => r.status === "skipped") ? { type, status: "skipped" } : pass(type);
         failed.push(`${bad.type}: ${bad.detail ?? ""}`);
       }
       return fail(type, `no alternative holds (${failed.join("; ")})`);
