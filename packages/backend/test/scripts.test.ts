@@ -2,7 +2,10 @@ import { spawnSync } from "node:child_process";
 import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
+
+// every test here spawns bash, node or git; under a parallel full run that can take longer than the 5 s default (check-image.sh timed out so), alone it is far below
+vi.setConfig({ testTimeout: 20_000 });
 
 const root = resolve(import.meta.dirname, "../../..");
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
