@@ -57,7 +57,7 @@ const ASKING = ["generate", "edit", "chat"];
 describe("ids and version tables", () => {
   const T: [string, number[]][] = [
     ["promptVersions", [15, 13]], ["joinPromptVersions", [16, 14]], ["signalPromptVersions", [17, 15]], ["signalJoinPromptVersions", [18, 16]],
-    ["clarifyPromptVersions", [19, 17]], ["clarifyJoinPromptVersions", [20, 18]], ["clarifySignalPromptVersions", [21, 19]], ["clarifySignalJoinPromptVersions", [22, 20]],
+    ["clarifyPromptVersions", [23, 21]], ["clarifyJoinPromptVersions", [24, 22]], ["clarifySignalPromptVersions", [25, 23]], ["clarifySignalJoinPromptVersions", [26, 24]],
   ];
   it.each(T)("%s", (name, [g, c]) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -65,7 +65,7 @@ describe("ids and version tables", () => {
   it.each(FAMILIES)("%s family: ids with 0, 1 and 2 earlier clarifications", (_n, schema, fam) => {
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(k, schema, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${19 + fam - (isChat(k) ? 2 : 0)}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${23 + fam - (isChat(k) ? 2 : 0)}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(k, schema, 2));
@@ -187,15 +187,15 @@ describe("the size line against the parser", () => {
 
 describe("budget and limits", () => {
   it("promptLimits", () => {
-    expect(promptLimits).toMatchObject({ requestChars: 2000, instructionChars: 1000, budgetChars: 24000, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50 });
+    expect(promptLimits).toMatchObject({ requestChars: 2000, instructionChars: 1000, budgetChars: 24500, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50 });
   });
   it("selectionLimits keeps its budget of 20000", () => {
     expect(M.selectionLimits.budgetChars).toBe(20000);
   });
-  it("big schemas are cut at 24000", () => {
+  it("big schemas are cut at 24500", () => {
     const schema: SchemaInput = { tables: Array.from({ length: 80 }, (_, i) => tbl(`t${i}`, Array.from({ length: 70 }, (_, c) => `col_${c}`))) } as Any;
     const b = build("generate", schema, 0);
-    expect(b.stats.chars).toBeLessThanOrEqual(24000);
+    expect(b.stats.chars).toBeLessThanOrEqual(24500);
     expect(b.stats.chars).toBeGreaterThan(20000);
     expect(b.stats.tablesIncluded + b.stats.tablesOmitted).toBe(80);
     expect(b.stats.truncated).toBe(true);
