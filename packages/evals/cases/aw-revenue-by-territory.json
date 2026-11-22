@@ -1,0 +1,139 @@
+{
+  "id": "aw-revenue-by-territory",
+  "dataset": "adventureworks",
+  "category": "comparison",
+  "title": "One-hop join: revenue by sales territory (subtotal or totaldue)",
+  "prompt": "Revenue by sales territory.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_table",
+      "table": "salesorderheader"
+    },
+    {
+      "type": "uses_join",
+      "table": "salesterritory"
+    },
+    {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "salesorderheader"
+      ]
+    },
+    {
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Southwest",
+                24184609.6011
+              ],
+              [
+                "Canada",
+                16355770.4553
+              ],
+              [
+                "Northwest",
+                16084942.5482
+              ],
+              [
+                "Australia",
+                10655335.9598
+              ],
+              [
+                "Central",
+                7909009.0062
+              ],
+              [
+                "Southeast",
+                7879655.0731
+              ],
+              [
+                "United Kingdom",
+                7670721.0356
+              ],
+              [
+                "France",
+                7251555.6473
+              ],
+              [
+                "Northeast",
+                6939374.4813
+              ],
+              [
+                "Germany",
+                4915407.596
+              ]
+            ],
+            "tolerance": 0.01
+          }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Southwest",
+                27150594.59
+              ],
+              [
+                "Canada",
+                18398929.19
+              ],
+              [
+                "Northwest",
+                18061660.37
+              ],
+              [
+                "Australia",
+                11814376.1
+              ],
+              [
+                "Central",
+                8913299.25
+              ],
+              [
+                "Southeast",
+                8884099.37
+              ],
+              [
+                "United Kingdom",
+                8574048.71
+              ],
+              [
+                "France",
+                8119749.35
+              ],
+              [
+                "Northeast",
+                7820209.63
+              ],
+              [
+                "Germany",
+                5479819.58
+              ]
+            ],
+            "tolerance": 0.01
+          }
+        ]
+      ]
+    }
+  ]
+}

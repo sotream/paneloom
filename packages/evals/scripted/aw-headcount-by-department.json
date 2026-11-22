@@ -1,0 +1,6 @@
+{
+  "responses": [
+    "{\"tables\":[\"vemployeedepartment\"]}",
+    "{\"version\":2,\"title\":\"Headcount by department\",\"widgets\":[{\"id\":\"headcount-by-department\",\"component\":\"BarChart\",\"props\":{\"title\":\"Headcount by department\"},\"query\":{\"source\":\"adventureworks\",\"table\":\"vemployeedepartment\",\"measures\":[{\"agg\":\"count\",\"alias\":\"employees\"}],\"dimensions\":[{\"field\":\"department\",\"alias\":\"department\"}],\"filters\":[],\"orderBy\":[{\"by\":\"employees\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Counts the employees in their current department.\"]}]}"
+  ]
+}

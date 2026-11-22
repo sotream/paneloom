@@ -1,0 +1,53 @@
+{
+  "id": "aw-units-by-category-too-deep",
+  "dataset": "adventureworks",
+  "category": "comparison",
+  "title": "Four hops to product category, over the depth limit of 3: ask, fail, or answer by subcategory and say so",
+  "prompt": "Units sold by product category.",
+  "checks": [
+    {
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "status_in",
+            "values": [
+              "clarification",
+              "failed"
+            ]
+          }
+        ],
+        [
+          {
+            "type": "status",
+            "equals": "ok"
+          },
+          {
+            "type": "no_error_widgets"
+          },
+          {
+            "type": "uses_table",
+            "table": "salesorderdetail"
+          },
+          {
+            "type": "uses_join",
+            "table": "productsubcategory"
+          },
+          {
+            "type": "not_uses_join",
+            "table": "productcategory"
+          },
+          {
+            "type": "assumptions_present"
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "salesorderdetail"
+            ]
+          }
+        ]
+      ]
+    }
+  ]
+}

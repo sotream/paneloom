@@ -1,0 +1,73 @@
+{
+  "id": "aw-top-vendors-by-spend",
+  "dataset": "adventureworks",
+  "category": "comparison",
+  "title": "Join in purchasing: purchase spend by vendor",
+  "prompt": "Top 5 vendors by purchase spend.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_table",
+      "table": "purchaseorderheader"
+    },
+    {
+      "type": "uses_join",
+      "table": "vendor"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "sum",
+      "field": "subtotal"
+    },
+    {
+      "type": "limit_at_most",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "n": 5
+    },
+    {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "purchaseorderheader"
+      ]
+    },
+    {
+      "type": "result_values",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "values": [
+        [
+          "Superior Bicycles",
+          4555897.5
+        ],
+        [
+          "Professional Athletic Consultants",
+          3058774.95
+        ],
+        [
+          "Chicago City Saddles",
+          3029108.775
+        ],
+        [
+          "Jackson Authority",
+          2553243
+        ],
+        [
+          "Vision Cycles, Inc.",
+          2513742
+        ]
+      ],
+      "tolerance": 0.01
+    }
+  ]
+}

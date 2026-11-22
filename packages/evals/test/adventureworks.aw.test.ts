@@ -1,11 +1,12 @@
 // The pinned check of the AdventureWorks dataset. Run through the loader only: `pnpm --filter @paneloom/evals test:aw`
 // (`gen:adventureworks` runs the static-schema test with PANELOOM_AW_WRITE=1, which writes the file instead of comparing it).
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPostgresAdapter, type Schema } from "@paneloom/data";
+import { createScriptedProvider } from "@paneloom/model";
 import { adventureworksFile } from "../src/schemas.js";
-import { loadSeed } from "../src/index.js";
+import { evalCases, loadSeed, runEvals, scriptedProviderForCase, type EvalCase } from "../src/index.js";
 
 const url = process.env["PANELOOM_EVAL_DATABASE_URL"] ?? "";
 const write = process.env["PANELOOM_AW_WRITE"] === "1";
@@ -56,3 +57,47 @@ describe("the loaded database", () => {
   });
 });
 
+describe("execute-mode truth", () => {
+  const aw = evalCases.filter((c) => c.dataset === "adventureworks");
+  const scripted = (id: string) => (JSON.parse(readFileSync(new URL(`../scripted/${id}.json`, import.meta.url), "utf8")) as { responses: string[] }).responses;
+  const run = async (c: EvalCase, responses?: string[]) => {
+    const provider = responses ? () => createScriptedProvider({ responses, onExhausted: "error" }) : scriptedProviderForCase;
+    const r = await runEvals({ cases: [c], provider, mode: "execute", databaseUrl: url });
+    return r.cases[0]!;
+  };
+  const byId = (id: string) => aw.find((c) => c.id === id)!;
+
+  it("the scripted answers of the 12 cases pass, with every result check run", async () => {
+    expect(aw).toHaveLength(12);
+    for (const c of aw) {
+      const r = await run(c);
+      expect(r.outcome, `${c.id}: ${JSON.stringify(r.checks.filter((k) => k.status === "failed"))}`).toBe("passed");
+      expect(r.checks.filter((k) => k.status === "skipped"), c.id).toEqual([]);
+    }
+  });
+
+  // each listed alternative passes too when it replaces the scripted query
+  const swap = (id: string, from: string, to: string) => scripted(id).map((x, i) => (i === 0 ? x : x.replace(from, to)));
+  const alternatives: [string, string[]][] = [
+    ["aw-revenue-by-territory", swap("aw-revenue-by-territory", '"field":"subtotal"', '"field":"totaldue"')],
+    ["aw-avg-list-price-by-product-line", swap("aw-avg-list-price-by-product-line", '{"field":"productline","op":"is_not_null"}', "")],
+    ["aw-chat-add-scrap-by-reason", swap("aw-chat-add-scrap-by-reason", '{"field":"scrapreasonid","op":"is_not_null"}', "")],
+    [
+      "aw-headcount-by-department",
+      [
+        '{"tables":["employeedepartmenthistory","department"]}',
+        scripted("aw-headcount-by-department")[1]!.replace(
+          '"table":"vemployeedepartment","measures":[{"agg":"count","alias":"employees"}],"dimensions":[{"field":"department","alias":"department"}],"filters":[]',
+          '"table":"employeedepartmenthistory","joins":[{"table":"department"}],"measures":[{"agg":"count","alias":"employees"}],"dimensions":[{"table":"department","field":"name","alias":"department"}],"filters":[{"field":"enddate","op":"is_null"}]',
+        ),
+      ],
+    ],
+  ];
+  for (const [id, responses] of alternatives)
+    it(`${id}: the alternative answer passes`, async () => {
+      expect(responses).not.toEqual(scripted(id)); // the swap took place
+      const r = await run(byId(id), responses);
+      expect(r.outcome, JSON.stringify(r.checks.filter((k) => k.status === "failed"))).toBe("passed");
+      expect(r.checks.filter((k) => k.status === "skipped")).toEqual([]);
+    });
+});

@@ -1,0 +1,80 @@
+{
+  "id": "aw-top-subcategories-units",
+  "dataset": "adventureworks",
+  "category": "comparison",
+  "title": "Three-hop join over a composite key: units sold by product subcategory",
+  "prompt": "Top 5 product subcategories by units sold.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "ok"
+    },
+    {
+      "type": "no_error_widgets"
+    },
+    {
+      "type": "uses_table",
+      "table": "salesorderdetail"
+    },
+    {
+      "type": "uses_join",
+      "table": "specialofferproduct"
+    },
+    {
+      "type": "uses_join",
+      "table": "product"
+    },
+    {
+      "type": "uses_join",
+      "table": "productsubcategory"
+    },
+    {
+      "type": "uses_aggregation",
+      "agg": "sum",
+      "field": "orderqty"
+    },
+    {
+      "type": "limit_at_most",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "n": 5
+    },
+    {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "salesorderdetail"
+      ]
+    },
+    {
+      "type": "result_values",
+      "component": [
+        "BarChart",
+        "DataTable"
+      ],
+      "values": [
+        [
+          "Road Bikes",
+          47196
+        ],
+        [
+          "Mountain Bikes",
+          28321
+        ],
+        [
+          "Jerseys",
+          22711
+        ],
+        [
+          "Helmets",
+          19541
+        ],
+        [
+          "Tires and Tubes",
+          18006
+        ]
+      ]
+    }
+  ]
+}

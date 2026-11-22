@@ -1,0 +1,18 @@
+{
+  "id": "aw-orders-by-status-ambiguous",
+  "dataset": "adventureworks",
+  "category": "ambiguous",
+  "title": "Ambiguous: sales orders, purchase orders and work orders all have a status",
+  "prompt": "Orders by status.",
+  "checks": [
+    {
+      "type": "status",
+      "equals": "clarification"
+    },
+    {
+      "type": "clarification",
+      "minOptions": 2,
+      "maxOptions": 4
+    }
+  ]
+}

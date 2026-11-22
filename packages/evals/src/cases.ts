@@ -44,6 +44,9 @@ export const caseIds = [
   // the medium and heavy tiers: table selection runs for these (generated seeds)
   "erp-open-work-orders", "erp-spend-by-supplier-country", "erp-stock-by-warehouse", "erp-chat-add-work-orders", "erp-unanswerable-satisfaction", "erp-fallback-filter",
   "ent-web-orders-per-month", "ent-shipments-by-carrier", "ent-overtime-by-department", "ent-chat-add-tickets-by-priority", "ent-view-account-revenue", "ent-unanswerable-carbon", "ent-fallback-timeout",
+  // the real tier: AdventureWorks, downloaded at test time (scripts/adventureworks.mjs); offline the cases read seeds/adventureworks.schema.json
+  "aw-order-count-smoke", "aw-revenue-by-territory", "aw-top-subcategories-units", "aw-units-by-category-too-deep", "aw-headcount-by-department", "aw-avg-list-price-by-product-line",
+  "aw-orders-by-status-ambiguous", "aw-unanswerable-web-traffic", "aw-chat-add-scrap-by-reason", "aw-top-vendors-by-spend", "aw-online-orders-per-month-2024", "aw-inventory-by-location",
 ] as const;
 
 export const checkTypes = [
