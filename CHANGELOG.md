@@ -4,6 +4,13 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Filter rule and case fixes (`filter-rule-and-case-fixes`)
+
+- **Changed:** a request that asks for a measure or a widget together with a filter on a column of more than 50 values is built (no Filter, an assumption says why); only a request for nothing but such a filter gets a question. New prompt ids where a question is allowed: `generate@23` to `@26`, `chat@21` to `@24`.
+- **Changed:** the prompt budget is 24 500 characters for every kind (it was 24 000).
+- **Fixed:** the eval check `assumptions_present` no longer reads the bounds of a percentage scale ("0 to 100") as data; `hd-the-urgent-ones` also accepts a dashboard filtered on priority that says what urgent means, and `crm-direction-average-deal` accepts `higher_is_better`.
+- **Added:** the eval case `hd-filter-by-ticket-number`.
+
 ### Question and widget rules (`prompt-rules-mixed-value-and-entities`)
 
 - **Changed:** the model asks which kind is meant when a number column mixes kinds of quantity (CPU, memory, disk in one column) and the request names none, and asks instead of letting other rows stand in for a thing the data does not record; a repair does not get these lines.
