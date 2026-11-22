@@ -14,13 +14,20 @@ On 2026-11-22 the owner approved the direction: build table selection now, as a 
 - **A deterministic filter as the safety net.** It matches the words of the request against table and column names: lowercased, split at `_`, camel case and digits, plurals reduced, a short stop list, no synonym table. It then adds foreign-key neighbours, with a fixed order. The filter is used when step 1 fails: an invalid answer, no valid name, a timeout of the selection call, or a question that is no longer allowed. The same scoring also orders the catalog when the catalog itself is too large to list in full.
 - **Chat and edit.** The tables the dashboard already uses are always included: for a scoped turn and for an edit, the tables of the selected widget come first. A repair reuses the selection. `GENERATE_ATTEMPTS` reuses it too. There is never a second selection call.
 - **Wide tables.** When selection runs, the columns of a table whose names match the request move to the front before the existing 60-column cut. A column at position 110 that the request names is then seen. The catalog lists at most 40 columns per table, matching ones first, plus a count of the rest.
+- **Views (owner's addition of 2026-11-22).**
+  - The catalog marks a view or materialized view (`{"view": true}`), and the selection prompt says that a view is a prepared, curated table, preferred when it answers the request.
+  - The filter gives a matching view a fixed bonus of 2.
+  - Views have no foreign keys, so they bring no neighbours and are never dropped for lacking them.
+  - Step 2 keeps today's view handling (`kind`).
+  - The docs recommend that the admin of a large database create views for the main questions and grant the read-only role access to those views only. The schema then fits, with no new code.
 - **What the person sees.** The answer of a turn notes the tables that were used, for example "Looked at 7 of 184 tables: orders, customers, regions and 4 more. To use another table, name it in your message." The note appears in the chat panel under the assistant's answer and in the `selection` field of the generate, edit and chat responses.
+- **Admin hint.** On a source of 50 or more tables, admins (only) also see a short muted hint next to that note. It suggests views and links to the guide; editors and viewers see only the note.
 - **Egress.** The catalog carries only names that step 2 would send anyway: table and column names of visible columns, and relation targets. It carries no type, sample, category value, row count, data check or key column. `describeEgress` is unchanged, and the Egress requirement, `docs/security.md` and `docs/model.md` say so.
 - **Trace, budgets and reports.** The trace gains `selection` (only counts, codes, durations and usage, never a name), and `promptIds` starts with `select@1` when it ran. Token budgets count the selection call. Eval reports record the selection per case.
 - **Evals in three tiers** (the owner's requirement of 2026-11-22):
   - **simple**: today's seeds, which fit the budget. Their 89 cases must stay byte for byte unchanged: no `select@1`, the same prompt hashes.
   - **medium**: a generated `erp` seed of 45 tables of 10 to 20 columns.
-  - **heavy**: a generated `enterprise` seed of 200 tables, with 12 wide tables of 80 to 160 columns, distractor tables with similar names, and the target tables deep in the catalog order.
+  - **heavy**: a generated `enterprise` seed of 200 tables and 6 views, with 12 wide tables of 80 to 160 columns, distractor tables with similar names, the target tables deep in the catalog order, and a case where a view is the right answer.
 
   Each new tier gets cases that need tables far down the catalog, a join across chosen tables, a chat case on an existing dashboard, an unanswerable case and a fallback case, with offline scripted answers that include the selection answer. A generator script, not hand-written SQL, builds the seeds deterministically, and they load into Postgres for the "static schema equals introspection" test. Per-tier limits (catalog size in characters and estimated tokens against `num_ctx` 8192, and the selection latency) are measured and reported.
 - **A billed measurement for the lead only**: all three tiers on Haiku, Sonnet and Opus. The estimate is in `tasks.md` and the cap is the owner's to set.
@@ -47,6 +54,16 @@ Out of scope:
 - `eval-harness`: the three tiers, the generated seeds, the new cases, two checks and the report fields (ADDED).
 
 Archive order: the open change `prompt-rules-mixed-value-and-entities` modifies `prompt-builder` "Prompt versions for sources with relations" and "… data checks" and `eval-harness` "Static data checks of the seeds". This change modifies none of those, so the two changes can be archived in either order. The MODIFIED texts are built on `main` at `e7ad70b0`. When #600 resumes after this change, the shop seed no longer fits with its rules, so its 13 shop cases (and every case on a seed that stops fitting) need a selection answer first in their scripted files. Task 10.1 records that hand-off.
+
+## Decisions of the owner (2026-11-22)
+
+The owner approved the change with these answers to the open questions below:
+1. The selection step may ask a question when no table fits: yes.
+2. The caps (8 chosen, 12 in all, 40 catalog columns, 20 000 characters) are accepted for v1.
+3. Columns of wide tables that the request names move ahead of the 60-column cut, only when selection runs: yes.
+4. The billed cap is 25 USD in all; stop and report at 20 USD. Haiku runs first; Sonnet and Opus run only if no Haiku tier is below 80 %.
+
+The owner also added views (marking, preference, filter bonus, neighbour rule, docs, the admin hint, eval views). They are in this change.
 
 ## Open questions for the owner
 

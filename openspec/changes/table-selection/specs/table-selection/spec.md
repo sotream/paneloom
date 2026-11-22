@@ -62,6 +62,7 @@ The answer of the selection call SHALL be read with the JSON extraction of `pars
 - Plurals SHALL be reduced on both sides: a final `ies` becomes `y`; a final `es` after `s`, `x`, `z`, `ch` or `sh` is removed; a final `s` not after `s` is removed.
 - Two tokens SHALL match when they are equal, or when both have at least 4 characters and one is a prefix of the other.
 - A table SHALL score 3 for each request token that matches a token of its name, and 1 for each request token that matches a token of any of its visible columns, counted once per token. A hidden column SHALL never count.
+- A view (`kind` `view` or `materialized_view`) whose score is above 0 SHALL get 2 more. A view that does not score gets no bonus.
 - There SHALL be no synonym list.
 
 The filter's choice SHALL be the tables with a score above 0, ordered by score and then by schema order, at most `selectionLimits.chosenMax`. When no table scores and there is no pinned table, step 2 SHALL get the full schema in its own order (`selection.via` `"order"`).
@@ -71,6 +72,12 @@ The filter's choice SHALL be the tables with a score above 0, ordered by score a
 - **GIVEN** the tables `wh_shipments (id, carrier_id, shipped_at)`, `wh_carriers (id, carrier_code)` and `orders (id, amount)`
 - **WHEN** `scoreTables("Shipments by carrier", schema)` is called
 - **THEN** `wh_shipments` scores 3 + 1 = 4 (`shipment` in the name, `carrier` in `carrier_id`), `wh_carriers` scores 3 + 1 = 4, `orders` scores 0, and the choice is `["wh_shipments", "wh_carriers"]`
+
+#### Scenario: A view is preferred
+
+- **GIVEN** the table `crm_accounts (id, segment)`, the table `fin_invoices (id, account_id, amount)` and the view `rpt_account_revenue (segment, revenue)`
+- **WHEN** `scoreTables("Revenue by account segment", schema)` is called
+- **THEN** `rpt_account_revenue` scores 6 + 2 + 2 = 10 (`revenue` and `account` in the name, 3 each; `revenue` and `segment` in the columns, 1 each; the view bonus 2), `crm_accounts` scores 3 + 1 = 4, `fin_invoices` scores 1, and the choice is `["rpt_account_revenue", "crm_accounts", "fin_invoices"]`
 
 #### Scenario: Hidden columns do not count
 
@@ -91,13 +98,19 @@ The schema given to `buildPrompt` after selection SHALL hold these tables, each 
 3. the tables that have a relation to or from at least two tables of 1 and 2 (bridges), in schema order;
 4. the tables one relation away from any table of 1 and 2, in schema order.
 
-It SHALL carry the `relations` of the full schema unchanged (the prompt builder lists only those whose two tables are included), and the `namespace` and `truncated` of the full schema. In every table of it, the visible columns SHALL be ordered with the columns whose name tokens match a request token (the rules of the filter) first, in their order, then the others in their order. The flow SHALL validate answers against the full schema, as before. The pinned tables are the base table and the joined tables of the query of: for `editWidget`, the edited widget; for `chatTurn` with a `widgetId`, the selected widget, then every other widget of the dashboard; for `chatTurn` without one, every widget of the dashboard, which then come after the chosen tables (2 before 1).
+A view has no relation (introspection lists foreign keys between tables only), so it adds no bridge and no neighbour. A chosen or pinned view SHALL be kept like a table and SHALL NOT be dropped for having no relation. Its `kind` reaches step 2 as before. It SHALL carry the `relations` of the full schema unchanged (the prompt builder lists only those whose two tables are included), and the `namespace` and `truncated` of the full schema. In every table of it, the visible columns SHALL be ordered with the columns whose name tokens match a request token (the rules of the filter) first, in their order, then the others in their order. The flow SHALL validate answers against the full schema, as before. The pinned tables are the base table and the joined tables of the query of: for `editWidget`, the edited widget; for `chatTurn` with a `widgetId`, the selected widget, then every other widget of the dashboard; for `chatTurn` without one, every widget of the dashboard, which then come after the chosen tables (2 before 1).
 
 #### Scenario: Bridges first
 
 - **GIVEN** a chosen list `["orders", "products"]` and the relations `order_items → orders`, `order_items → products`, `orders → customers`
 - **WHEN** the schema of step 2 is built
 - **THEN** its tables are `orders`, `products`, `order_items`, `customers`
+
+#### Scenario: A view has no neighbours
+
+- **GIVEN** the chosen list `["rpt_account_revenue"]` (a view) and relations among the other tables only
+- **WHEN** the schema of step 2 is built
+- **THEN** its only table is `rpt_account_revenue`, with `kind` `"view"`
 
 #### Scenario: Relations stay consistent
 

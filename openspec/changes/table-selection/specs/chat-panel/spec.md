@@ -25,3 +25,23 @@ Here `n` is the length of `tables`. A turn without `selection` shows no line. A 
 
 - **WHEN** the next turn is sent
 - **THEN** the `<history>` block of the prompt holds the assistant's text without the line
+
+### Requirement: Admins get a hint about views on a large source
+
+When the line above is shown, `total` is at least 50, and the signed-in person is an `admin`, the panel SHALL show one more short sentence in the same muted style right after the line: "Tip for admins: on a database this size, create views for the main questions and give Paneloom's read-only user access to those views only. Fewer, clearer tables give better answers." It SHALL carry a link to the views section of the data-sources guide. An editor or a viewer SHALL see only the line. The hint SHALL be shown wherever the line is shown, including the first message of a new dashboard (the build of a dashboard is a chat turn). The panel decides this from the stored `selection.total` and the role of the session, and the server sends nothing extra. The text is the Engineer's proposal: the Designer checks it in the built app after merge, and a change is a delta.
+
+#### Scenario: An admin on a large source
+
+- **GIVEN** a turn with `selection.total` `184`
+- **WHEN** an admin views the panel
+- **THEN** the "Looked at" line and the hint are shown, and the hint has the link
+
+#### Scenario: Not for others
+
+- **WHEN** an editor or a viewer views the same turn
+- **THEN** only the "Looked at" line is shown
+
+#### Scenario: A smaller source
+
+- **WHEN** an admin views a turn with `selection.total` `49`
+- **THEN** only the "Looked at" line is shown

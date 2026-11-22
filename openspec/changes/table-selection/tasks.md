@@ -3,9 +3,9 @@ Implementation starts only after the owner approves this change. The work is fou
 ## 1. Model: catalog, selection prompt and filter (Engineer)
 
 - [ ] 1.1 `packages/model/src/types.ts`: `PromptId` gains `select@1`; `Trace.selection?` with the shape of `dashboard-generation` "The trace"; `Selection = { via, tables, total }`; `selection?` on `GenerationResult`, `EditResult` and `ChatResult` (every variant)
-- [ ] 1.2 New `packages/model/src/select.ts` (one file): `scoreTables` (tokenizer, the stop list as one constant, plurals, prefix match, scores), `orderColumns(table, request)`, `buildSelectionPrompt`, `selectionLimits`, `selectionPromptVersions`, and `stepTwoSchema(schema, chosen, pinned, request)` (pinned, chosen, bridges, neighbours, cap 12, column order). Reuse `escapeJson`, the input checks of `prompt.ts` (export the helpers rather than copy them) and `relationCandidates`' filters for refs. Export from `index.ts`
+- [ ] 1.2 New `packages/model/src/select.ts` (one file): `scoreTables` (tokenizer, the stop list as one constant, plurals, prefix match, scores, the view bonus of 2), `orderColumns(table, request)`, `buildSelectionPrompt`, `selectionLimits`, `selectionPromptVersions`, and `stepTwoSchema(schema, chosen, pinned, request)` (pinned, chosen, bridges, neighbours, cap 12, column order; views add no neighbours and are never dropped for that). Reuse `escapeJson`, the input checks of `prompt.ts` (export the helpers rather than copy them) and `relationCandidates`' filters for refs. Export from `index.ts`
 - [ ] 1.3 Selection answer validation: `parseModelOutput`'s JSON extraction, the `{"tables"}` shape, exact names, dedupe, cap 8, clarification under `clarificationAllowed`
-- [ ] 1.4 Unit tests: the scenarios of `prompt-builder` "The table selection prompt" and of `table-selection` "The fallback filter" and "The schema of step 2", including the 200 × 150 and 2000-table fits, hostile names, the `ceil(chars/3) + 256 <= 8192` bound over a generated sweep of sizes, and no sample, value or data-check key in any catalog. `join-prompt.test.ts` and `signal-prompt.test.ts` unchanged and green
+- [ ] 1.4 Unit tests: the scenarios of `prompt-builder` "The table selection prompt" and of `table-selection` "The fallback filter" and "The schema of step 2", including the view marking and the view preference sentence, the 200 × 150 and 2000-table fits, hostile names, the `ceil(chars/3) + 256 <= 8192` bound over a generated sweep of sizes, and no sample, value or data-check key in any catalog. `join-prompt.test.ts` and `signal-prompt.test.ts` unchanged and green
 
 ## 2. Model: the flows (Engineer)
 
@@ -18,17 +18,18 @@ Implementation starts only after the owner approves this change. The work is fou
 
 - [ ] 3.1 `api/generate.ts` (generate and point edit) and `api/chat.ts`: pass `selection` through in the body; chat stores it in the assistant message's `detail` (`detailOf`) and returns it with the turn; the history sent to the model stays text only
 - [ ] 3.2 `api/budgets.ts` `settleTokens`: add `trace.selection.usage`; a test with both usages. The structured log line of a generation adds `selection.via`, `selection.sent`, `selection.total` and `selection.durationMs` (counts only)
-- [ ] 3.3 `packages/frontend` chat panel: the muted line of `chat-panel` "The panel says which tables were looked at", from the turn's `detail.selection`, kept after a reload; texts are the Engineer's proposal (the Designer checks the built app after merge; a change is a delta). Component test for the three `via` texts, the "and k more" cut and no line without `selection`
+- [ ] 3.3 `packages/frontend` chat panel: the muted line of `chat-panel` "The panel says which tables were looked at" and "Admins get a hint about views on a large source", from the turn's `detail.selection`, kept after a reload; texts are the Engineer's proposal (the Designer checks the built app after merge; a change is a delta). Component test for the three `via` texts, the "and k more" cut and no line without `selection`
+- [ ] 3.3a The admin hint of `chat-panel` "Admins get a hint about views on a large source": admins only, `total` at least 50, the link to the views section of `docs/data-sources.md`; component tests for admin, editor, viewer and 49 against 50. The text is the Engineer's proposal and the Designer checks it after merge
 - [ ] 3.4 Route tests: `generation-api` "The tables considered are in the answer" with the fake model, and a chat route test that the line's data survives a reload; run the tester browser suites with `A11Y_BROWSER` (they skip silently otherwise)
 
 ## 4. Evals: tiers, generated seeds, cases (Engineer)
 
-- [ ] 4.1 `packages/evals/src/generated-seeds.ts`: the deterministic generator (fixed-seed PRNG) for `erp` (45 tables) and `enterprise` (200 tables, 12 wide of 80 to 160 columns, the distractor families, the target positions of `eval-harness` "Generated seeds for the medium and heavy tiers"); the script `gen:seeds` writes `seeds/erp.sql` and `seeds/enterprise.sql`; a unit test that the committed files equal the output; the static data (`seedSchemas`, `seedCategoryValues`, `seedDistinct`, `seedSignals`) from the same model
-- [ ] 4.2 `DatasetName` gains `erp` and `enterprise`; `tierOf`; `loadSeed` and execute mode accept both; `seeds.integration.test.ts` loads them into Postgres and compares introspection with the static data (and records the load time; keep it under 30 s)
-- [ ] 4.3 The twelve cases of `eval-harness` "Cases for table selection" with scripted files (selection answer first); `scriptedProviderForCase` maps `{"selectionTimeout": true}` to an entry that waits for the abort, and the runner lowers the selection time limit for scripted runs so the case runs fast; expected values from queries on the loaded seeds
+- [ ] 4.1 `packages/evals/src/generated-seeds.ts`: the deterministic generator (fixed-seed PRNG) for `erp` (45 tables) and `enterprise` (200 tables, 12 wide of 80 to 160 columns, the distractor families, the target positions and the 6 views of `eval-harness` "Generated seeds for the medium and heavy tiers", created in the same SQL file); the script `gen:seeds` writes `seeds/erp.sql` and `seeds/enterprise.sql`; a unit test that the committed files equal the output; the static data (`seedSchemas`, `seedCategoryValues`, `seedDistinct`, `seedSignals`) from the same model
+- [ ] 4.2 `DatasetName` gains `erp` and `enterprise`; `tierOf`; `loadSeed` and execute mode accept both; `seeds.integration.test.ts` loads them into Postgres and compares introspection with the static data, the views' `kind` included (and records the load time; keep it under 30 s)
+- [ ] 4.3 The thirteen cases of `eval-harness` "Cases for table selection" with scripted files (selection answer first); `scriptedProviderForCase` maps `{"selectionTimeout": true}` to an entry that waits for the abort, and the runner lowers the selection time limit for scripted runs so the case runs fast; expected values from queries on the loaded seeds
 - [ ] 4.4 Checks `selection_includes` and `selection_via`; the report's per-case `selection`, `summary.byTier` with the catalog maxima, the selection tokens in `tokens`, the `toMarkdown` tier lines; `--dataset` (repeatable) in `paneloom-eval run`; `compare` reads missing fields as absent
 - [ ] 4.5 The simple-tier guard: a test that runs the 89 existing cases offline and asserts no `select@1` in any trace and no change to their scripted files (hash the `scripted/` files of the existing ids against the values recorded from `main`)
-- [ ] 4.6 `pnpm --filter @paneloom/evals test` and `test:integration` through `heavy.sh`: 101 of 101 offline, execute mode green
+- [ ] 4.6 `pnpm --filter @paneloom/evals test` and `test:integration` through `heavy.sh`: 102 of 102 offline, execute mode green
 - [ ] 4.7 Record the measured catalog sizes of the offline run per tier (chars, `ceil(chars/3)`, against 8192) in `docs/model.md` (section 5.1)
 
 ## 5. Docs (Engineer, with section 4 or right after)
@@ -40,8 +41,11 @@ Implementation starts only after the owner approves this change. The work is fou
   - join neighbours and pinning, wide tables and the 60-column limit, the note the person sees, the trace and report fields;
   - the per-tier size table (from 4.7);
   - `num_ctx` (the selection prompt fits 8192 with 256 output tokens; the step-2 prompt is unchanged), the 30 s fallback for slow local models, and embeddings as the later option;
+  - views: marked in the catalog, preferred by the prompt and the filter, no neighbours;
+  - the recommendation for large databases: create views for the main business questions and grant the read-only role `SELECT` on those views only, so the schema fits and selection is not needed (no new code: introspection lists only what the role can read);
   - "Running the evals" (tiers, `--dataset`, the generated seeds, `gen:seeds`)
 - [ ] 5.2 `docs/security.md` and `docs/threat-model.md`: what the selection call sends (table names, visible column names, relation targets, counts; never types, values, samples, row counts, data checks, constraint names or key columns; hidden columns never), with evidence paths that exist (`packages/model/src/select.ts`, the egress test). Add a sentence to the Egress text of `docs/model.md`. `CHANGELOG.md` (Added: table selection for large sources)
+- [ ] 5.2a `docs/data-sources.md`: a "Large databases: give Paneloom views" section (the anchor the admin hint links to), with a short example of grants on Postgres (`GRANT SELECT ON <view> TO <role>`, with no grant on the base tables; the view owner's rights cover the read) and MySQL (`SQL SECURITY DEFINER` views); it says that the role then sees only those views and that a view has no foreign keys, so put the joins in the view
 - [ ] 5.3 `docs/spec.md`: if its model section describes the prompt as one call with the schema cut to the budget, add one sentence for the selection step (no change to section 6, whose categories are unchanged)
 
 ## 6. Tester (black-box, from the specs only)
@@ -51,6 +55,7 @@ Implementation starts only after the owner approves this change. The work is fou
   - byte-for-byte calls for fitting schemas;
   - every fallback trigger, and one selection per call over repair and attempts;
   - chat and edit pinning, bridges, relations within the chosen set, and the wide-column order;
+  - views: the catalog mark, the filter bonus, no neighbours, and the admin hint by role and threshold;
   - no data value, hidden column or data-check key in any selection request, using canaries;
   - no names in traces and reports;
   - the token settlement;
@@ -71,9 +76,9 @@ Implementation starts only after the owner approves this change. The work is fou
 
 ## 9. The lead: eval measurement (billed, only with the owner's approval)
 
-- [ ] 9.1 The cap is set by the owner: ______ USD in all (stop and report at ______ USD; no rerun to improve a number). Runs, `GENERATE_ATTEMPTS=1`, `--repeat 5`, Haiku first; Sonnet and Opus only if no Haiku tier is below 80 %:
+- [ ] 9.1 Approved by the owner on 2026-11-22 with a cap of 25 USD in all (stop and report when the running total, added up from `tokens` of each report, reaches 20 USD; nothing above 25 USD; no rerun to improve a number). Runs, `GENERATE_ATTEMPTS=1`, `--repeat 5`, Haiku first; Sonnet and Opus only if no Haiku tier is below 80 %:
   - **simple**: the full 89 cases on `claude-haiku-5-5` (the guard; the prompt ids are unchanged, so it shows the selection did not leak in), and a 20-case guard subset (all `shop-*`, all `chat-*` except two, `crm-customer-lifetime-value`) on `claude-sonnet-5-5` and `claude-opus-5-5`;
-  - **medium** and **heavy**: the 12 new cases on all three models.
+  - **medium** and **heavy**: the 13 new cases on all three models.
 
   Estimated at the rates of `docs/model.md` (Haiku 1 / 5 / 0.1, Sonnet 3 / 15 / 0.3, Opus 5 / 25 / 0.5 USD per million input / output / cache-read tokens; check current prices; adaptive thinking adds output), with about 11 000 input tokens per new-tier run (selection plus step 2):
 

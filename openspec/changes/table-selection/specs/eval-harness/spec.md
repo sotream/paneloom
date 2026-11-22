@@ -8,7 +8,7 @@ This requirement extends "Dataset names", "The runner", "Report fields" and "The
 | --- | --- | --- |
 | `simple` | `crm`, `infra`, `helpdesk`, `shop` | today's seeds; every case fits the budget |
 | `medium` | `erp` | 45 tables |
-| `heavy` | `enterprise` | 200 tables |
+| `heavy` | `enterprise` | 200 tables and 6 views |
 
 `dataset` SHALL be one of `crm`, `infra`, `helpdesk`, `shop`, `erp`, `enterprise`, and the runner SHALL reject any other name with `invalid_case` as before. The runner and CLI behaviour SHALL be:
 
@@ -27,7 +27,7 @@ For the `simple` tier, the offline run SHALL show that table selection never run
 #### Scenario: One tier
 
 - **WHEN** `paneloom-eval run --dataset enterprise` runs
-- **THEN** only the `ent-*` cases run and `summary.byTier` is `{ simple: { total: 0, passed: 0 }, medium: { total: 0, passed: 0 }, heavy: { total: 6, passed: 6 } }`
+- **THEN** only the `ent-*` cases run and `summary.byTier` is `{ simple: { total: 0, passed: 0 }, medium: { total: 0, passed: 0 }, heavy: { total: 7, passed: 7 } }`
 
 ### Requirement: Generated seeds for the medium and heavy tiers
 
@@ -51,7 +51,8 @@ A unit test SHALL check that the committed SQL equals the generator's output. Th
 - 12 tables have 80 to 160 columns, among them `hr_employee_snapshot` with 150 columns whose column 110 is `overtime_hours`;
 - five tables have names with `orders` (`orders`, `orders_archive`, `orders_staging`, `sales_orders`, `web_orders`);
 - the target tables `web_orders`, `wh_shipments`, `wh_carriers` and `sup_tickets` come after position 150 of the introspection order;
-- `crm_accounts` comes in the first 40.
+- `crm_accounts` comes in the first 40;
+- it also has 6 views, made by the generator in the same SQL file: five curated views over target tables (`rpt_account_revenue (account_id, segment, revenue)` over `crm_accounts` and `fin_invoices`, `rpt_web_order_summary`, `rpt_shipment_carrier`, `rpt_ticket_priority`, `rpt_employee_overtime`) and one distractor view (`rpt_orders_legacy` over `orders_archive`); introspection gives them `kind` `"view"`, and they have no relation.
 
 No column that a case groups or filters on SHALL be named by a word of the personal-data pattern (the rule of the shop seed). Tables that no case reads hold 0 to 3 rows. The rows behind every expected value are in the target tables, and the expected values are fixed by a query on the loaded seed. `loadSeed` and execute mode SHALL accept both.
 
@@ -64,12 +65,12 @@ No column that a case groups or filters on SHALL be named by a word of the perso
 
 - **GIVEN** `erp` and `enterprise` loaded into Postgres and introspected with `relations: true`, `signals: true`, category values and the default redaction
 - **WHEN** the result is compared with `seedSchemas`, `seedCategoryValues`, `seedDistinct` and `seedSignals`
-- **THEN** they are equal (names, logical and native types, nullability, relations by `name`, `from` and `to`, hidden flags, values and checks)
+- **THEN** they are equal (names, `kind` including the 6 views, logical and native types, nullability, relations by `name`, `from` and `to`, hidden flags, values and checks)
 
 #### Scenario: Sizes
 
 - **WHEN** the static schemas are read
-- **THEN** `erp` has 45 tables with 10 to 20 columns each, `enterprise` has 200 tables of which 12 have 80 or more columns, and each target table is at the position given above
+- **THEN** `erp` has 45 tables with 10 to 20 columns each, `enterprise` has 200 tables of which 12 have 80 or more columns, plus the 6 views with `kind` `"view"`, and each target table is at the position given above
 
 #### Scenario: They do not fit
 
@@ -78,7 +79,7 @@ No column that a case groups or filters on SHALL be named by a word of the perso
 
 ### Requirement: Cases for table selection
 
-This requirement extends "Cases" and "Scripted answers". The cases SHALL grow by these twelve, each with a scripted file whose `responses` holds the selection answer first (a good model's `{"tables": [...]}`, or the entry named below), then the dashboard or chat answer. Each scripted dashboard answer SHALL be valid against the full static schema of its seed and satisfy every check, including the execute-only ones. The 89 existing cases and their scripted files SHALL NOT change. The cases are:
+This requirement extends "Cases" and "Scripted answers". The cases SHALL grow by these thirteen, each with a scripted file whose `responses` holds the selection answer first (a good model's `{"tables": [...]}`, or the entry named below), then the dashboard or chat answer. Each scripted dashboard answer SHALL be valid against the full static schema of its seed and satisfy every check, including the execute-only ones. The 89 existing cases and their scripted files SHALL NOT change. The cases are:
 
 | Id | Kind | Prompt (idea) | Must use, and the key checks |
 | --- | --- | --- | --- |
@@ -92,6 +93,7 @@ This requirement extends "Cases" and "Scripted answers". The cases SHALL grow by
 | `ent-shipments-by-carrier` | join | shipments by carrier | base `wh_shipments`, join `wh_carriers`; `result_values` |
 | `ent-overtime-by-department` | wide column | average overtime hours by department | `hr_employee_snapshot`, `overtime_hours` with `avg`, grouped by `department`; `result_values` |
 | `ent-chat-add-tickets-by-priority` | chat | on a dashboard on `crm_accounts`: "add support tickets by priority" | `chat_outcome` `changes`; `added_groups_by` `priority`; `selection_includes` `crm_accounts` and `sup_tickets` |
+| `ent-view-account-revenue` | the view is the answer | revenue by account segment | `uses_table` `rpt_account_revenue` (the view), no join; `selection_includes` `rpt_account_revenue`; `result_values` |
 | `ent-unanswerable-carbon` | unanswerable | carbon footprint per flight | `status_in` `clarification` or `failed` |
 | `ent-fallback-timeout` | fallback | shipments by carrier | the selection entry is `{"selectionTimeout": true}`; `selection_via` `filter`; same checks as `ent-shipments-by-carrier` |
 
@@ -100,7 +102,7 @@ The scripted provider of a case SHALL be able to express a selection timeout. An
 #### Scenario: Offline run
 
 - **WHEN** `paneloom-eval run` runs with the scripted provider
-- **THEN** all 101 cases pass, every new case's trace starts with `select@1`, and the two fallback cases have `selection.via` `"filter"`
+- **THEN** all 102 cases pass, every new case's trace starts with `select@1`, and the two fallback cases have `selection.via` `"filter"`
 
 #### Scenario: Execute-mode truth
 
