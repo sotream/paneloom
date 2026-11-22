@@ -338,13 +338,13 @@ When a source has just been added, its row SHALL take focus and SHALL be washed 
 
 ### Requirement: Create dashboard from a source
 
-A source card SHALL have a secondary `s` (28 px) button with the `plus` icon labelled "Create dashboard", with the accessible name "Create dashboard on <name>", for the roles `editor` and `admin` (a viewer has none), at the bottom of the card. Pressing it SHALL store the source as the one the next new dashboard starts on (the stored choice of the Ask AI panel) and go to `#/dashboards/new`; the page SHALL have no primary button of its own. A source just added SHALL show the button in its card at once and the app SHALL NOT navigate after adding: the person stays on Sources. While a dashboard is being created the button SHALL be disabled with a spinner, as `app-navigation` says of every New dashboard button. This requirement replaces the one of the same behaviour in `review-fixes-2`.
+A source card SHALL have a secondary `s` (28 px) button with the `plus` icon labelled "Create dashboard", with the accessible name "Create dashboard on <name>", for the roles `editor` and `admin` (a viewer has none), at the bottom of the card. Pressing it SHALL go to `#/dashboards/new` and open a draft with this source chosen (`chat-panel`, "The source of a draft"); it SHALL store nothing and SHALL NOT change the remembered last used source. The page SHALL have no primary button of its own. A source just added SHALL show the button in its card at once and the app SHALL NOT navigate after adding: the person stays on Sources. Pressing the button sends no request, so it SHALL have no busy state or spinner (`app-navigation`, "New dashboard is created once").
 
 #### Scenario: A source card
 
 - **GIVEN** an editor and a source "CRM"
 - **WHEN** the editor presses "Create dashboard on CRM"
-- **THEN** the app goes to `#/dashboards/new` and the empty dashboard is created on "CRM"
+- **THEN** the app goes to `#/dashboards/new`, the draft has "CRM" chosen, and no `POST /api/v1/dashboards` is sent
 
 #### Scenario: Right after adding
 
@@ -514,12 +514,20 @@ For an admin the Sources page SHALL show one page action, a secondary `m` button
 
 ### Requirement: The empty Sources page
 
-With no source the Sources page SHALL show the animated logo of "First-run logo" and the `EmptyState` of "Empty pages" without its tile (`EmptyState` takes an optional `icon`; the Sources page passes none, so the animated P is the only picture and the two are never shown together): the heading "Add your data", the line "Upload a CSV or connect PostgreSQL. Paneloom only reads it: nothing is changed in your database." and, for an admin, two visible buttons side by side, not a menu: a primary "Connect database", which opens the Connect dialog with PostgreSQL chosen, and next to it a secondary "Upload CSV file", which opens the Upload CSV form (the dialog titles stay "Connect PostgreSQL" and "Upload CSV"); the page action "Add source" is not shown. The Type control inside the Connect dialog waits for `mysql-adapter` task 3.5. A person who is not an admin (an editor or a viewer) SHALL see the logo, the heading "No sources yet" and the line "Ask an admin to connect a database or upload a CSV file." and no button.
+With no source, an admin's Sources page SHALL show the animated logo of "First-run logo" and the `EmptyState` of "Empty pages" without its tile. `EmptyState` takes an optional `icon`, and this page passes none, so the animated P is the only picture and the two are never shown together. The state SHALL have:
+
+- the heading "Add your data";
+- the line "Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database.";
+- two visible buttons side by side, not a menu: a primary "Connect database", which opens the Connect dialog with PostgreSQL chosen, and next to it a secondary "Upload CSV file", which opens the Upload CSV form. The dialog titles stay "Connect PostgreSQL" and "Upload CSV".
+
+The page action "Add source" is not shown. The Type control inside the Connect dialog waits for `mysql-adapter` task 3.5.
+
+A person who is not an admin (an editor or a viewer) SHALL see no animated logo. They SHALL see the `EmptyState` with its 48 px tile and a 24 px `icon-muted` `database` icon, the heading "No sources yet", the line "Ask an admin to connect a database or upload a CSV file." and no button.
 
 #### Scenario: An admin
 
 - **GIVEN** no source and an admin
-- **THEN** the state shows the animated logo, "Add your data", the line, "Connect database" and "Upload CSV file" side by side, no tile and no "Add source" in the header
+- **THEN** the state shows the animated logo, "Add your data", the line "Upload a CSV or connect a database. Paneloom only reads it: nothing is changed in your database.", "Connect database" and "Upload CSV file" side by side, no tile and no "Add source" in the header
 
 #### Scenario: The two actions
 
@@ -529,7 +537,7 @@ With no source the Sources page SHALL show the animated logo of "First-run logo"
 #### Scenario: Not an admin
 
 - **GIVEN** no source and an editor
-- **THEN** the state shows the animated logo, "No sources yet", "Ask an admin to connect a database or upload a CSV file." and no button
+- **THEN** the state shows the `database` tile, "No sources yet", "Ask an admin to connect a database or upload a CSV file." and no button, and the page has no animated logo
 
 ### Requirement: Replace the file of a CSV source
 
