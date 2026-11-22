@@ -23,8 +23,7 @@ const NEW = [
   "erp-open-work-orders", "erp-spend-by-supplier-country", "erp-stock-by-warehouse", "erp-chat-add-work-orders", "erp-unanswerable-satisfaction", "erp-fallback-filter",
   "ent-web-orders-per-month", "ent-shipments-by-carrier", "ent-overtime-by-department", "ent-chat-add-tickets-by-priority", "ent-view-account-revenue", "ent-unanswerable-carbon", "ent-fallback-timeout",
 ];
-/** prompt-rules-mixed-value-and-entities: the shop cases that now select (their scripted files gained a selection answer first) and the case file it changed. */
-const SHOP_SELECTS = evalCases.filter((c) => c.dataset === "shop" && !c.chat).map((c) => c.id);
+/** prompt-rules-mixed-value-and-entities changes this case file (options_among), and adds two simple-tier cases. */
 const CHANGED_CASES = ["infra-average-value-per-host"];
 const dsOf = (id: string) => (id.startsWith("erp-") ? "erp" : "enterprise");
 const checksOf = (id: string) => (evalCases.find((c) => c.id === id)!.checks as { type: string; [k: string]: unknown }[]);
@@ -47,7 +46,7 @@ describe("tiers", () => {
   });
   it("the 89 existing cases, scripted files and older seeds are byte for byte unchanged (hashes recorded from main)", () => {
     expect(Object.keys(MAIN.scripted)).toHaveLength(89);
-    for (const [id, h] of Object.entries(MAIN.scripted)) if (!SHOP_SELECTS.includes(id)) expect(sha(readB(`scripted/${id}.json`)), `scripted/${id}`).toBe(h);
+    for (const [id, h] of Object.entries(MAIN.scripted)) expect(sha(readB(`scripted/${id}.json`)), `scripted/${id}`).toBe(h);
     for (const [id, h] of Object.entries(MAIN.cases)) if (!CHANGED_CASES.includes(id)) expect(sha(readB(`cases/${id}.json`)), `cases/${id}`).toBe(h);
     for (const [s, h] of Object.entries(MAIN.seeds)) expect(sha(readB(`seeds/${s}.sql`)), `seeds/${s}.sql`).toBe(h);
   });
@@ -104,12 +103,12 @@ describe("checks", () => {
 });
 
 describe("the offline run", () => {
-  it("simple tier: nothing selects, no selection key, no select@1 (but the shop cases that select)", async () => {
-    const r = await scriptedRun(evalCases.filter((c) => tierOf(c.dataset) === "simple" && !SHOP_SELECTS.includes(c.id)));
-    expect(r.summary).toMatchObject({ total: 79, passed: 79 }); // the 89, chat-join-add-by-market and two new cases, less the 13 shop cases that select
+  it("simple tier: nothing selects, no selection key, no select@1", async () => {
+    const r = await scriptedRun(evalCases.filter((c) => tierOf(c.dataset) === "simple"));
+    expect(r.summary).toMatchObject({ total: 92, passed: 92 }); // the 89, chat-join-add-by-market and the two of prompt-rules-mixed-value-and-entities
     for (const c of r.cases) expect(c, c.id).not.toHaveProperty("selection");
     expect(r.promptVersions).not.toContain("select@1");
-    expect(r.summary.byTier).toMatchObject({ simple: { total: 79, passed: 79 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
+    expect(r.summary.byTier).toMatchObject({ simple: { total: 92, passed: 92 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
   });
   it("all 105 cases pass; the new ones selected; the fallback ones used the filter; fast", async () => {
     const t0 = Date.now();
@@ -119,7 +118,7 @@ describe("the offline run", () => {
     expect(r.summary.byTier).toMatchObject({ simple: { total: 92, passed: 92 }, medium: { total: 6, passed: 6 }, heavy: { total: 7, passed: 7 } });
     expect(r.promptVersions).toContain("select@1");
     for (const c of r.cases) {
-      if (NEW.includes(c.id) || SHOP_SELECTS.includes(c.id)) expect(c.selection, c.id).toBeDefined();
+      if (NEW.includes(c.id)) expect(c.selection, c.id).toBeDefined();
       else expect(c, c.id).not.toHaveProperty("selection");
     }
     for (const id of ["erp-fallback-filter", "ent-fallback-timeout"]) {

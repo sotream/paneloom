@@ -8,7 +8,7 @@ export { createAnthropicProvider, ANTHROPIC_TARGET, type AnthropicProviderConfig
 export { createOpenAiCompatProvider, isPlainHttpToRemote, type OpenAiCompatProviderConfig } from "./openai-compat.js";
 export { buildPrompt, promptVersions, joinPromptVersions, signalPromptVersions, signalJoinPromptVersions, clarifyPromptVersions, clarifyJoinPromptVersions, clarifySignalPromptVersions, clarifySignalJoinPromptVersions, promptLimits, type BuildPromptInput, type BuiltPrompt, type HistoryTurn } from "./prompt.js";
 export { buildSelectionPrompt, selectionLimits, selectionPromptVersions, scoreTables, filterTables, orderColumns, stepTwoSchema, parseSelection, tablesOfWidget, type SelectionPromptInput, type ParsedSelection } from "./select.js";
-export { runSelection, type SelectionRun } from "./flow.js";
+export { runSelection, fitStepTwo, type SelectionRun } from "./flow.js";
 export { describeCatalog } from "./catalog-description.js";
 export { parseModelOutput, type ParseResult } from "./parse.js";
 export { generateDashboard, type GenerateInput } from "./generate.js";

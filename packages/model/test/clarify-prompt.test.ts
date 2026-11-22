@@ -57,6 +57,7 @@ describe("the version tables", () => {
 describe.each(FAMILIES)("%s", (_name, schema, noAsk, ask, old) => {
   it.each(Object.keys(KINDS))("%s: ids, every line once in its place, the old text with the lines removed", (kind) => {
     const chat = kind.startsWith("chat");
+    const repair = kind.endsWith("repair");
     for (const prior of [0, 1, 2]) {
       const b = build(kind, schema, prior);
       const allowed = prior < 2;
@@ -73,14 +74,13 @@ describe.each(FAMILIES)("%s", (_name, schema, noAsk, ask, old) => {
       // the question lines only where a question is allowed
       if (allowed) {
         expect(count(s, SIZE_LINE)).toBe(1);
-        for (const l of ASK_LINES) expect(count(s, l)).toBe(1);
-        expect(s).toContain(ASK_LINES.join("\n"));
-        if (chat) {
-          expect(lineBefore(s, SIZE_LINE).startsWith("- If the request cannot be done without a choice from the person")).toBe(true);
-          expect(lineBefore(s, ASK_LINES[0]!).startsWith("- Ask when the request names a column, a table or a measure that the schema does not have")).toBe(true);
-        } else {
-          expect(lineBefore(s, SIZE_LINE).endsWith("otherwise do not ask.")).toBe(true);
-          expect(lineBefore(s, ASK_LINES[0]!)).toBe(SIZE_LINE);
+        expect(lineBefore(s, SIZE_LINE).startsWith(chat ? "- If the request cannot be done without a choice from the person" : "- If the answer cannot be given without a choice from the user")).toBe(true);
+        if (repair) for (const l of ASK_LINES) expect(s).not.toContain(l); // a repair fixes a given answer: no question lines
+        else {
+          for (const l of ASK_LINES) expect(count(s, l)).toBe(1);
+          expect(s).toContain(ASK_LINES.join("\n"));
+          if (!chat) expect(lineBefore(s, ASK_LINES[0]!)).toBe(SIZE_LINE);
+          else expect(lineBefore(s, ASK_LINES[0]!).startsWith("- Ask when the request names a column, a table or a measure that the schema does not have")).toBe(true);
         }
       } else {
         expect(s).not.toContain(SIZE_LINE);

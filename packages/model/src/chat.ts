@@ -1,6 +1,6 @@
 import { validateDashboard, validateWidget, type Dashboard, type ValidationIssue, type Widget } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
-import { afterSelection, checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
+import { afterSelection, checkProvider, emptyTrace, fitStepTwo, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
 import { nullsOut } from "./nulls.js";
 import { restorePinned, stripPinned } from "./pinned.js";
 import { buildPrompt, promptLimits, type BuiltPrompt, type HistoryTurn } from "./prompt.js";
@@ -114,9 +114,8 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
       return tag({ status: "failed", error: run.error, trace });
     }
     ran = run;
-    schemaIn = run.schema;
     try {
-      first = buildPrompt({ kind: "chat", ...commonFor(schemaIn) });
+      ({ schema: schemaIn, prompt: first } = fitStepTwo(run, input.message, (s) => buildPrompt({ kind: "chat", ...commonFor(s) })));
     } catch (err) {
       if (err instanceof ModelError && err.code === "prompt_too_large") {
         emit({ type: "done", status: "failed" });
@@ -129,7 +128,6 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     selection = settled.selection;
     selTrace = settled.trace;
   }
-  const common = commonFor(schemaIn);
 
   const schema = sourceSchemaOf(input.schema, input.source);
   // problems that the dashboard already has are not the model's to fix
@@ -214,7 +212,11 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
 
   const engine = await runEngine<Success>({
     flow: "chat", provider, opts: ran ? afterSelection(opts, ran) : opts, first, emit,
-    repair: (previousOutput, issues) => buildPrompt({ kind: "chat-repair", ...common, previousOutput, issues }),
+    repair: (previousOutput, issues) => {
+      // a repair has less room (the previous answer): it is fitted on the selection's schema again, so it leaves out no chosen table either
+      const build = (s: SchemaInput) => buildPrompt({ kind: "chat-repair", ...commonFor(s), previousOutput, issues });
+      return ran ? fitStepTwo(ran, input.message, build).prompt : build(schemaIn);
+    },
     evaluate,
   });
   const ended = engine.ended;

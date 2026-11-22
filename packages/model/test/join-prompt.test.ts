@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { buildPrompt, chatTurn, createScriptedProvider, editWidget, generateDashboard, joinPromptVersions, type BuildPromptInput, type SchemaInput } from "../src/index.js";
+import { buildPrompt, chatTurn, createScriptedProvider, editWidget, generateDashboard, joinPromptVersions, promptLimits, type BuildPromptInput, type SchemaInput } from "../src/index.js";
 import { withoutChange } from "./change-lines.js";
 import { EXAMPLE_DASHBOARD as D, SCHEMA as CRM, clone } from "./helpers.js";
 
@@ -143,14 +143,7 @@ describe("the prompts of the schemas with no relation are unchanged", () => {
   it.each(rows)("%s", (row) => {
     const [s, k, p, x] = row.split("/") as [string, string, string, string];
     // prompt-rules-mixed-value-and-entities: its lines removed and the ids mapped back
-    const b = build(s, k, Number(p.slice(5)), x === "samplestrue");
-    if (s === "relation-cut" && p === "prior0" && !k.startsWith("chat")) {
-      // with a question allowed the longer text makes the budget cut tables of the 51 (prompt-builder "A table cut by the larger text"), so the recorded
-      // hash of 50 tables cannot hold; the system text, the lines removed, is the one of "leads" (whose hash is checked), and the cut is reported
-      expect(b.stats.tablesOmitted).toBeGreaterThan(1);
-      expect(b.stats.truncated).toBe(true);
-      expect(withoutChange(b).messages[0]).toEqual(withoutChange(build("leads", k, 0, x === "samplestrue")).messages[0]);
-    } else expect(hash(withoutChange(b))).toBe(RECORDED[row]);
+    expect(hash(withoutChange(build(s, k, Number(p.slice(5)), x === "samplestrue")))).toBe(RECORDED[row]);
   });
   it("the table of recorded hashes is complete", () => {
     expect(Object.keys(RECORDED).sort()).toEqual([...rows].sort());
@@ -238,11 +231,11 @@ describe("the relations block", () => {
     const relations = Array.from({ length: 49 }, (_, i) => ({ name: `fk_${i}`, from: `table_${i}`, to: `table_${i + 1}` }));
     const withRel = buildPrompt({ kind: "generate", request: "x", source: "s", schema: { tables, relations } });
     const without = buildPrompt({ kind: "generate", request: "x", source: "s", schema: { tables } });
-    expect(withRel.stats.chars).toBeLessThanOrEqual(18000);
-    expect(without.stats.chars).toBeLessThanOrEqual(18000);
+    expect(withRel.stats.chars).toBeLessThanOrEqual(promptLimits.budgetChars);
+    expect(without.stats.chars).toBeLessThanOrEqual(promptLimits.budgetChars);
     expect(withRel.stats.tablesIncluded).toBeLessThanOrEqual(without.stats.tablesIncluded);
     // one table less would have fit: the block did not leave more than one table's room unused
-    const spare = 18000 - withRel.stats.chars;
+    const spare = promptLimits.budgetChars - withRel.stats.chars;
     const next = JSON.stringify({ name: `table_${withRel.stats.tablesIncluded}`, kind: "table", columns: Array.from({ length: 12 }, (_, c) => ({ name: `col_${c}`, type: "text", nullable: true })) }).length;
     expect(spare).toBeLessThan(next + 80);
   });
@@ -251,10 +244,10 @@ describe("the relations block", () => {
     const relations = Array.from({ length: 80 }, (_, i) => ({ name: `fk${i}`, from: `t${i % 49}`, to: `t${(i % 49) + 1}` })).map((r, i) => ({ ...r, name: `fk${i}` }));
     // one relation per pair would be listed once; make the pairs distinct so no via is needed
     const distinct = relations.slice(0, 49).concat(Array.from({ length: 31 }, (_, i) => ({ name: `x${i}`, from: `t${i + 1}`, to: `t${i}` })));
-    const b = buildPrompt({ kind: "generate", request: "x", source: "s", priorClarifications: 2, schema: { tables, relations: distinct } }); // no question allowed: the 50 tables fit
+    const b = buildPrompt({ kind: "generate", request: "x", source: "s", schema: { tables, relations: distinct } });
     expect((relationsOf(b) as unknown[]).length).toBe(60);
     expect(b.stats.truncated).toBe(true);
-    expect((relationsOf(buildPrompt({ kind: "generate", request: "x", source: "s", priorClarifications: 2, schema: { tables, relations: distinct.slice(0, 60) } })) as unknown[]).length).toBe(60);
+    expect((relationsOf(buildPrompt({ kind: "generate", request: "x", source: "s", schema: { tables, relations: distinct.slice(0, 60) } })) as unknown[]).length).toBe(60);
   });
   it("is cut with the tables", () => {
     const tables = Array.from({ length: 52 }, (_, i) => ({ name: `t${i}`, kind: "table", columns: [{ name: "id", type: "number" as const }] }));

@@ -25,6 +25,8 @@ export const oldId = (id: string): string => {
   const old = (kind.startsWith("chat") ? OLD_CHAT : kind === "select" ? {} : OLD)[Number(v)];
   return old === undefined ? id : `${kind}@${old}`;
 };
+/** A generate, edit or chat system text without the three question lines: the system text of its repair prompt. */
+export const withoutAsk = (text: string): string => ASK_LINES.reduce((t, l) => t.split(l + "\n").join(""), text);
 const strip = (text: string): string => CHANGE_LINES.reduce((t, l) => t.split(l + "\n").join(""), text);
 
 /** Back to the text, id and stats that the same input had before this change (the recorded hashes are of that text). */

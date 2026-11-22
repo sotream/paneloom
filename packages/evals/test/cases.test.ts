@@ -138,9 +138,8 @@ describe("cases", () => {
     for (const c of evalCases) {
       const file = JSON.parse(read(`scripted/${c.id}.json`)) as { responses: string[] };
       expect(file.responses.length).toBeGreaterThan(0);
-      // the cases of the medium and heavy tiers start with the selection answer (or the entry of a selection timeout); the answer to judge is the next one.
-      // So do the shop cases that are not chat turns: with the rules of prompt-rules-mixed-value-and-entities their schema no longer fits (simple-tier-guard.test.ts)
-      const selecting = c.dataset === "erp" || c.dataset === "enterprise" || (c.dataset === "shop" && !c.chat);
+      // the cases of the medium and heavy tiers start with the selection answer (or the entry of a selection timeout); the answer to judge is the next one
+      const selecting = c.dataset === "erp" || c.dataset === "enterprise";
       const first = (selecting ? file.responses[1] ?? file.responses[0] : file.responses[0])!;
       if (typeof first !== "string") continue;
       if (selecting && file.responses.length === 1) continue; // a selection that ends the case with a question

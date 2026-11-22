@@ -27,13 +27,12 @@ Implementation starts only after the owner approves this change. The work is thr
 
 - [x] 2.1 `cases/infra-average-value-per-host.json`: add `options_among` `["cpu", "memory", "disk"]` after the existing checks; its scripted answer already passes
 - [x] 2.2 New `cases/chat-average-value-asks.json` and `cases/crm-won-amount-per-customer.json` with the checks of `eval-harness` "Cases for mixed quantities and things the schema does not record", and their `scripted/<id>.json`
-- [ ] 2.3 `test/cases.test.ts`: two cases more than `main` (105 with `eval-and-parse-fixes`, 92 in the simple tier; categories unchanged). Any evals test that pins a prompt id or the case count gets the new value. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass all cases
-- [x] 2.4 The shop selects (`table-selection` task 10.1; `eval-harness` "Three schema tiers"):
-  - run the `shop` cases offline and list those whose prompt no longer fits (`stats.tablesOmitted > 0`);
-  - each of their scripted files gains, as its first response, the selection answer of a good model, always `{"tables": [...]}` (`via` `"model"`): the base table and the joined tables of its scripted answer, or, for the three cases scripted as a clarification, the tables of `eval-harness` "Three schema tiers" (`orders` with `addresses`, `cards` or `audit_events`);
-  - the rest of each file is unchanged;
-  - record the list on the pull request and in the guard test
-- [x] 2.5 The simple-tier guard of `table-selection` 4.5 moves to `crm`, `infra` and `helpdesk`: no `select@1` in their traces, and their 74 older scripted files byte for byte unchanged (`tester-main-hashes.json` keeps their hashes). If a case of those seeds stops fitting, stop and ask the lead; do not move the guard further
+- [x] 2.3 `test/cases.test.ts`: two cases more than `main` (105 with `eval-and-parse-fixes`, 92 in the simple tier; categories unchanged). Any evals test that pins a prompt id or the case count gets the new value. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass all cases
+- [x] 2.4 *(Superseded by the owner's decision of 2026-11-22, budget and repair: with the budget of 24 000 the `shop` seed fits again and does not select.)* Measure offline that no `crm`, `infra`, `helpdesk` or `shop` case selects, and record the margins under the budgets on the pull request
+- [x] 2.5 The simple-tier guard of `table-selection` 4.5 stays on all four simple seeds: no `select@1`, the 89 older scripted files byte for byte unchanged; the two new cases are listed as added later
+- [x] 2.6 Budget and context (owner, 2026-11-22): `promptLimits.budgetChars` 24 000 (`prompt-builder` "Limits and input checks"); the Ollama default `numCtx` 16384 (`ollama-client`, `packages/model/src/ollama.ts`, `config.ts`, the `OLLAMA_NUM_CTX` row and text of `docs/model.md`). `selectionLimits.budgetChars` stays 20 000
+- [x] 2.7 Repairs carry no question lines (`model-prompt`): `repair`, `edit-repair` and `chat-repair` hold the size line where a question is allowed but not the three lines; the ids stay per kind (`prompt-builder` "Prompt versions of the question and widget rules"). The budget tests that used `priorClarifications: 2` as a workaround use the original inputs again
+- [x] 2.8 Step 2 never leaves out a pinned or chosen table (`table-selection` "The schema of step 2"): `fitStepTwo` in `packages/model/src/flow.ts` cuts columns of the pinned and chosen tables before one is left out, for the first prompt and every repair; tests on a wide schema and on `erp-spend-by-supplier-country`
 
 ## 3. Tester (black-box, from the specs only)
 
@@ -54,13 +53,13 @@ Implementation starts only after the owner approves this change. The work is thr
 
 ## 4. Docs (Engineer)
 
-- [ ] 4.1 `docs/model.md`:
+- [x] 4.1 `docs/model.md`:
   - the prompt versions: the eight tables and when each is used; the old ids no longer built; 11 to 14 skipped;
   - a short "Wording of `generate@15` … `chat@20`" note with the new lines and their reasons (the diagnostic of 2026-11-21 and the root-cause analyses of 2026-11-22);
-  - in "Table selection": that the `shop` seed now selects and why, and the line "Schemas within about 2 700 characters of the budget now make one extra selection call; the `shop` chat cases are about 570 characters under the chat budget, a fragile margin.";
-  - "Running the evals": the case count, the two new cases, the tighter check, the guard on three seeds.
+  - the budget of 24 000 and the Ollama context of 16384, and in "Table selection" that step 2 cuts columns of the pinned and chosen tables before it leaves one out, with the measured margins of the simple seeds (the `shop` chat cases are about 160 characters under the chat budget, a fragile margin);
+  - "Running the evals": the case count, the two new cases, the tighter check, the guard on the four simple seeds.
 
-  `CHANGELOG.md` (Changed): the model asks when a number mixes kinds or a thing is missing; it keeps questions within the limits; it uses a curated view on step 2; it shows each column once and a list of records without a bucket
+  `CHANGELOG.md` (Changed): the model asks when a number mixes kinds or a thing is missing; it keeps questions within the limits; it uses a curated view on step 2; it shows each column once and a list of records without a bucket; the prompt budget is 24 000 characters and the Ollama default context 16384 tokens; step 2 keeps every chosen table
 
 ## 5. The lead: eval measurement (billed, only with the owner's approval)
 

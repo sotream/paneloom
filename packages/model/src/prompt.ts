@@ -20,7 +20,7 @@ const VIA_NAME = /^[\p{L}\p{N}_$-]{1,63}$/u;
 export const promptLimits = {
   requestChars: 2000,
   instructionChars: 1000,
-  budgetChars: 18000,
+  budgetChars: 24000,
   tablesMax: 50,
   columnsPerTableMax: 60,
   samplesPerColumn: 5,
@@ -126,7 +126,7 @@ const SIGNAL_RULES = [
   '- Example from another domain: in a library, "how many loans?" with loan_ref listing "duplicates": 12 is { "agg": "count_distinct", "field": "loan_ref" } with the assumption "A loan reference that appears twice is counted once."; "average days late" with days_late listing "hasNegative" filters days_late gte 0 and says "Negative days late are left out as placeholders."',
 ];
 
-/** The three question lines (mixed quantities, things the schema does not record, one example); only where a question is allowed, never in `sharedRules`. */
+/** The three question lines (mixed quantities, things the schema does not record, one example); only where a question is allowed and never in a repair (it fixes a given answer), never in `sharedRules`. */
 const ASK_RULES = [
   "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names none of those kinds. The question asks which kind; the options are kinds from that column's values. Never add or average different kinds together and never pick one yourself. A request that names a kind is answered, and counting rows is not affected. A column that only gives the unit of one quantity (grams or kilograms) is not such a column: answer, and show the unit.",
   "- Also ask when the request is per or about a kind of thing that no table of the schema records and no column identifies. Never let the rows of another table, the rows with one status, or a name column stand in for that thing. The question says what the data does not hold; the options are what it can show instead. A thing the schema has under another name, or a column that plainly means it, is answered.",
@@ -166,7 +166,7 @@ function sharedRules(edit: boolean, join: boolean, sig: boolean): string[] {
 
 function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities, join: boolean, sig: boolean): string {
   const edit = kind === "edit" || kind === "edit-repair";
-  // the same text for a prompt and its repair prompt, so a repair only adds messages
+  // the same text for a prompt and its repair prompt (a repair only adds messages), except that a repair has no ASK_RULES
   const tags = edit ? ["<schema>", "<widget>", "<others>", "<instruction>", "<issues>"] : ["<schema>", "<request>", "<issues>"];
   const lines = [
     edit
@@ -187,7 +187,7 @@ function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities,
     lines.push(
       '- If the answer cannot be given without a choice from the user, reply instead with { "clarification": { "question": <string>, "options": [<2 to 4 strings>] } }. Ask when the request names no measure or criterion that the schema can answer (for example "the best ones" without saying best by what); otherwise do not ask.',
       SIZE_RULE,
-      ...ASK_RULES,
+      ...(kind === "repair" || kind === "edit-repair" ? [] : ASK_RULES),
     '- When the request asks to forecast, predict or project values of a period that has not happened, or anything else that the stored rows cannot contain, do not build a dashboard of past values as if it answered. Reply with one clarification that says the data holds only what has happened and offers what it can show instead, such as the same measure over past periods. A request about the past or the present, or one that uses a future period only as a filter on stored rows, is answered as before.',
     '- When the request is only for a filter on a column with more than 50 distinct values, reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune".',
     '- Example from another domain: in a library, "how many books will be borrowed next month?" asks for the future, so the reply is a question that offers the loans per month so far.',
@@ -200,8 +200,8 @@ function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities,
   return lines.join("\n");
 }
 
-/** The system text of a chat turn: one conversation that builds and changes one dashboard. The same text for the prompt and its repair prompt. */
-function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capabilities, join: boolean, sig: boolean): string {
+/** The system text of a chat turn: one conversation that builds and changes one dashboard. The same text for the prompt and its repair prompt, except that a repair has no ASK_RULES. */
+function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capabilities, join: boolean, sig: boolean, repair: boolean): string {
   const tags = scoped
     ? ["<schema>", "<widget>", "<others>", "<history>", "<request>", "<issues>"]
     : ["<schema>", "<dashboard>", "<history>", "<request>", "<issues>"];
@@ -237,7 +237,7 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
       '- If the request cannot be done without a choice from the person, reply instead with { "clarification": { "question": <string>, "options": [<2 or 3 strings>] } } and nothing else. The chosen option comes back as the next message.',
       SIZE_RULE,
       '- Ask when the request names a column, a table or a measure that the schema does not have (check the names in <schema> before you answer), or names no measure that the schema can answer. That is a question, never words and never a guess with another column. The question says what is missing; the options are 2 or 3 columns that the schema does have. Do not ask when the schema has the name or a column that plainly means it.',
-      ...ASK_RULES,
+      ...(repair ? [] : ASK_RULES),
       '- A question is the whole answer and has exactly this form. Example from another domain: in a library with no genre column, "show the loans by genre" is answered with { "clarification": { "question": "There is no genre column. Which one do you want?", "options": ["Language", "Branch"] } }. Another: "show the top ones" does not say what top means, so the answer is { "clarification": { "question": "Top by which measure?", "options": ["Loans", "Late days", "Copies"] } }, with options built from real columns of the schema.',
       '- An answer that lists alternatives for the person to choose from MUST be a "clarification". An "outcome": "message" never offers alternatives to choose from, also not in a sentence such as "you can split by language or branch instead". A message never ends with suggestions of what to ask or try; if you would suggest, it is a clarification.',
       '- Words: { "outcome": "message", "text": <string, at most 400 characters> }, only for a question about the dashboard or for what no data could answer. Say plainly what you cannot do.',
@@ -329,7 +329,7 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
   };
   if (repair) issues = issues.map(cleanIssue);
   const systemOf = (join: boolean, sig: boolean): string =>
-    chat ? chatSystemMessage(scoped, allowed, capabilities, join, sig) : systemMessage(kind as Exclude<Kind, "chat" | "chat-repair">, allowed, capabilities, join, sig);
+    chat ? chatSystemMessage(scoped, allowed, capabilities, join, sig, repair) : systemMessage(kind as Exclude<Kind, "chat" | "chat-repair">, allowed, capabilities, join, sig);
 
   // the schema block: tables are added while the budget allows
   let truncated = issuesCut;

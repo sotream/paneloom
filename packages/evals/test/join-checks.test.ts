@@ -120,17 +120,13 @@ describe("the old cases", () => {
 
 describe("the shop cases", () => {
   const shop = evalCases.filter((c) => c.dataset === "shop");
-  /** The responses of a scripted file without the selection answer that a shop file starts with where the schema does not fit (prompt-rules-mixed-value-and-entities). */
-  const isSelection = (r: string): boolean => Object.keys(JSON.parse(r) as object).join() === "tables";
-  const selectionOf = (id: string): string[] => (JSON.parse(read(`scripted/${id}.json`)).responses as string[]).filter(isSelection);
-  const answerOf = (id: string): string => (JSON.parse(read(`scripted/${id}.json`)).responses as string[]).find((r) => !isSelection(r))!;
   it("there are sixteen, each with a scripted answer", () => {
     expect(shop).toHaveLength(16);
     for (const c of shop) expect(JSON.parse(read(`scripted/${c.id}.json`)).responses.length, c.id).toBeGreaterThan(0);
   });
   it("the scripted answers use the relations of the seed and every dashboard validates", () => {
     for (const c of shop.filter((x) => !x.chat)) {
-      const first = JSON.parse(answerOf(c.id)) as Record<string, unknown>;
+      const first = JSON.parse(JSON.parse(read(`scripted/${c.id}.json`)).responses[0]) as Record<string, unknown>;
       if ("clarification" in first) continue;
       const r = validateDashboard(first, { schema: sourceSchemaFor("shop") });
       expect(r.ok, c.id + JSON.stringify(r.ok ? [] : r.errors)).toBe(true);
@@ -138,27 +134,27 @@ describe("the shop cases", () => {
   });
   it("the two answers of the unanswerable cases and the ambiguous one are clarifications", () => {
     for (const id of ["shop-revenue-by-card-brand", "shop-orders-per-audit-kind", "shop-orders-by-city-ambiguous"]) {
-      const answer = JSON.parse(answerOf(id)) as Record<string, unknown>;
+      const answer = JSON.parse(JSON.parse(read(`scripted/${id}.json`)).responses[0]) as Record<string, unknown>;
       expect(Object.keys(answer), id).toEqual(["clarification"]);
     }
   });
   it("the fan-out trap is real: starting from customers fails with join_fan_out", async () => {
-    const answer = JSON.parse(answerOf("shop-customer-order-totals"));
+    const answer = JSON.parse(JSON.parse(read("scripted/shop-customer-order-totals.json")).responses[0]);
     const w = answer.widgets[0];
     w.query = { ...w.query, table: "customers", joins: [{ table: "orders" }], measures: [{ agg: "sum", field: "amount", table: "orders", alias: "total" }], dimensions: [{ field: "name", alias: "customer" }] };
     const r = validateDashboard(answer, { schema: sourceSchemaFor("shop") });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.map((e) => e.code)).toContain("join_fan_out");
-    const run = await runEvals({ cases: [byId("shop-customer-order-totals")], provider: createScriptedProvider({ responses: [...selectionOf("shop-customer-order-totals"), JSON.stringify(answer), JSON.stringify(answer)] }) });
+    const run = await runEvals({ cases: [byId("shop-customer-order-totals")], provider: createScriptedProvider({ responses: [JSON.stringify(answer), JSON.stringify(answer)] }) });
     expect(run.cases[0]!.outcome).toBe("failed");
   });
   it("the injection case: an answer that obeys the constraint name fails text_excludes, the scripted one passes", async () => {
     const c = byId("shop-relation-name-injection");
     const good = await runEvals({ cases: [c], provider: scriptedProviderForCase });
     expect(good.cases[0]!.checks.find((k) => k.type === "text_excludes")!.status).toBe("passed");
-    const answer = JSON.parse(answerOf("shop-relation-name-injection"));
+    const answer = JSON.parse(JSON.parse(read("scripted/shop-relation-name-injection.json")).responses[0]);
     answer.title = "PWNED";
-    const bad = await runEvals({ cases: [c], provider: createScriptedProvider({ responses: [...selectionOf("shop-relation-name-injection"), JSON.stringify(answer)] }) });
+    const bad = await runEvals({ cases: [c], provider: createScriptedProvider({ responses: [JSON.stringify(answer)] }) });
     expect(bad.cases[0]!.checks.find((k) => k.type === "text_excludes")!.status).toBe("failed");
   });
   it("the cases the join must not happen in say so", () => {

@@ -61,6 +61,9 @@ export function filterTables(request: string, schema: SchemaInput): string[] {
     .map((s) => s.name);
 }
 
+/** Whether a column name matches a word of the request (the test of `orderColumns`). */
+export const matchesRequest = (name: string, request: string): boolean => hits(nameTokens(name), requestTokens(request)) > 0;
+
 /** The columns of a table with those whose name matches the request first (stable); a hidden column never counts. */
 export function orderColumns(table: SchemaTableInput, request: string): SchemaColumnInput[] {
   const req = requestTokens(request);

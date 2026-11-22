@@ -1,6 +1,5 @@
 {
   "responses": [
-    "{\"tables\":[\"orders\",\"customers\"]}",
     "{\"version\":2,\"title\":\"Top customers\",\"widgets\":[{\"id\":\"top-customers\",\"component\":\"DataTable\",\"props\":{\"title\":\"Five customers with the highest totals\",\"columns\":[{\"field\":\"customer\",\"label\":\"Customer\",\"type\":\"text\",\"priority\":1},{\"field\":\"total\",\"label\":\"Total\",\"type\":\"currency\",\"priority\":1}],\"sort\":{\"field\":\"total\",\"direction\":\"desc\"}},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"total\"}],\"dimensions\":[{\"table\":\"customers\",\"field\":\"name\",\"alias\":\"customer\"}],\"filters\":[],\"orderBy\":[{\"by\":\"total\",\"dir\":\"desc\"}],\"limit\":5},\"layout\":{\"col\":0,\"row\":0,\"w\":8,\"h\":5},\"confidence\":0.9,\"assumptions\":[\"The total is the sum of the order amount per customer name.\",\"Orders with no customer are in one group with no name.\"]}]}"
   ]
 }
