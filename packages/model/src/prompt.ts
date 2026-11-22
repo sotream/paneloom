@@ -8,11 +8,11 @@ export const joinPromptVersions = { generate: 16, repair: 16, edit: 16, "edit-re
 /** The versions used when the schema block carries at least one data check (row counts, unique or repeated identifiers, negative or zero values), without and with relations. */
 export const signalPromptVersions = { generate: 17, repair: 17, edit: 17, "edit-repair": 17, chat: 15, "chat-repair": 15 } as const;
 export const signalJoinPromptVersions = { generate: 18, repair: 18, edit: 18, "edit-repair": 18, chat: 16, "chat-repair": 16 } as const;
-/** The versions used instead of the four above when a question is allowed (`priorClarifications` below 2): the same text plus `SIZE_RULE` and `ASK_RULES`. Ids 11 to 14 (chat 9 to 12) are skipped: an unmerged first plan built them with another text. */
-export const clarifyPromptVersions = { generate: 19, repair: 19, edit: 19, "edit-repair": 19, chat: 17, "chat-repair": 17 } as const;
-export const clarifyJoinPromptVersions = { generate: 20, repair: 20, edit: 20, "edit-repair": 20, chat: 18, "chat-repair": 18 } as const;
-export const clarifySignalPromptVersions = { generate: 21, repair: 21, edit: 21, "edit-repair": 21, chat: 19, "chat-repair": 19 } as const;
-export const clarifySignalJoinPromptVersions = { generate: 22, repair: 22, edit: 22, "edit-repair": 22, chat: 20, "chat-repair": 20 } as const;
+/** The versions used instead of the four above when a question is allowed (`priorClarifications` below 2): the same text plus `SIZE_RULE` and `ASK_RULES`. Ids 11 to 14 (chat 9 to 12) are skipped: an unmerged first plan built them with another text. 19 to 22 (chat 17 to 20) had the filter-only line before filter-rule-and-case-fixes. */
+export const clarifyPromptVersions = { generate: 23, repair: 23, edit: 23, "edit-repair": 23, chat: 21, "chat-repair": 21 } as const;
+export const clarifyJoinPromptVersions = { generate: 24, repair: 24, edit: 24, "edit-repair": 24, chat: 22, "chat-repair": 22 } as const;
+export const clarifySignalPromptVersions = { generate: 25, repair: 25, edit: 25, "edit-repair": 25, chat: 23, "chat-repair": 23 } as const;
+export const clarifySignalJoinPromptVersions = { generate: 26, repair: 26, edit: 26, "edit-repair": 26, chat: 24, "chat-repair": 24 } as const;
 /** At most this many relations are listed in a prompt. */
 const RELATIONS_MAX = 60;
 /** A constraint name the model may be told (as `via`): letters, digits, "_", "$" and "-" only, so a name cannot carry words that read as an order. */
@@ -20,7 +20,7 @@ const VIA_NAME = /^[\p{L}\p{N}_$-]{1,63}$/u;
 export const promptLimits = {
   requestChars: 2000,
   instructionChars: 1000,
-  budgetChars: 24000,
+  budgetChars: 24500,
   tablesMax: 50,
   columnsPerTableMax: 60,
   samplesPerColumn: 5,
@@ -30,7 +30,7 @@ export const promptLimits = {
   previousOutputChars: 6000,
   issuesMax: 50,
   /** The chat turn: its own budget (the dashboard and the history come on top of the schema), the turns of history the model sees, and their size. */
-  chatBudgetChars: 24000,
+  chatBudgetChars: 24500,
   historyTurns: 12,
   historyTextChars: 400,
   dashboardChars: 6000,
@@ -189,7 +189,7 @@ function systemMessage(kind: Kind, allowed: boolean, capabilities: Capabilities,
       SIZE_RULE,
       ...(kind === "repair" || kind === "edit-repair" ? [] : ASK_RULES),
     '- When the request asks to forecast, predict or project values of a period that has not happened, or anything else that the stored rows cannot contain, do not build a dashboard of past values as if it answered. Reply with one clarification that says the data holds only what has happened and offers what it can show instead, such as the same measure over past periods. A request about the past or the present, or one that uses a future period only as a filter on stored rows, is answered as before.',
-    '- When the request is only for a filter on a column with more than 50 distinct values, reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune".',
+    '- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one clarification that says the column has more than 50 values and offers asking for one value in a chat message, such as "show only Dune". When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.',
     '- Example from another domain: in a library, "how many books will be borrowed next month?" asks for the future, so the reply is a question that offers the loans per month so far.',
       "",
     );
@@ -243,7 +243,7 @@ function chatSystemMessage(scoped: boolean, allowed: boolean, capabilities: Capa
       '- Words: { "outcome": "message", "text": <string, at most 400 characters> }, only for a question about the dashboard or for what no data could answer. Say plainly what you cannot do.',
       '- When the last turn of <history> is a question of yours, the request is the answer to it (one of your options, or a few words): carry out what the person first asked, with that answer, and reply with changes. Ask no second question about the same thing. Example from another domain: after that question about genre, the request "Language" builds the widget of loans by language.',
       '- When the request asks to forecast, predict or project values of a period that has not happened, or anything else that the stored rows cannot contain, do not build a widget of past values as if it answered: reply in words, or with one question that offers what the data can show.',
-      '- When the request is only for a filter on a column with more than 50 distinct values, reply with one question that says the column has more than 50 values and offers asking for one value in a chat message.',
+      '- When the request asks for nothing but a filter on a column with more than 50 distinct values (no measure and no other widget), reply with one question that says the column has more than 50 values and offers asking for one value in a chat message. When it also asks for a measure or a widget, build that and follow the Filter rule above: no Filter, and an assumption says the column has more than 50 values.',
       "",
     );
   } else {

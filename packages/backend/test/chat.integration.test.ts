@@ -209,7 +209,7 @@ describe("roles, audit and the cap", () => {
     svc.script([json({ outcome: "message", text: "CANARY-ANSWER" })]);
     await chat(id, { message: "CANARY-QUESTION", baseVersion: 1, widgetId: dash.widgets[0].id });
     const rows = await withClient(async (c) => (await c.query("SELECT status, text, widget_id, model, prompt_ids, actor_kind FROM audit WHERE kind = 'chat' AND dashboard_id = $1", [id])).rows);
-    expect(rows).toEqual([{ status: "ok", text: "CANARY-QUESTION", widget_id: dash.widgets[0].id, model: "m", prompt_ids: ["chat@19"], actor_kind: "static" }]);
+    expect(rows).toEqual([{ status: "ok", text: "CANARY-QUESTION", widget_id: dash.widgets[0].id, model: "m", prompt_ids: ["chat@23"], actor_kind: "static" }]);
     expect(JSON.stringify(rows)).not.toContain("CANARY-ANSWER");
     expect((await svc.api("GET", "/api/v1/runs?kind=chat")).body.runs.length).toBeGreaterThan(0);
     // a failed turn is audited too
@@ -260,7 +260,7 @@ describe("roles, audit and the cap", () => {
     svc.script([json(D)]);
     const g = await svc.api("POST", "/api/v1/generate", { sourceId, request: "overview" });
     expect([g.body.status, g.body.version]).toEqual(["ok", 1]);
-    expect(g.body.trace.promptIds).toEqual(["generate@21"]);
+    expect(g.body.trace.promptIds).toEqual(["generate@25"]);
   });
 });
 

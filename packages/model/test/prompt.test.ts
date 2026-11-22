@@ -44,7 +44,7 @@ describe("ids and shapes", () => {
       buildPrompt(edit()),
       buildPrompt(edit({ kind: "edit-repair", previousOutput: "x", issues: [] })),
     ];
-    expect(results.map((r) => r.id)).toEqual(["generate@19", "repair@19", "edit@19", "edit-repair@19"]);
+    expect(results.map((r) => r.id)).toEqual(["generate@23", "repair@23", "edit@23", "edit-repair@23"]);
     expect(promptVersions).toEqual({ generate: 15, repair: 15, edit: 15, "edit-repair": 15, chat: 13, "chat-repair": 13 });
     expect(results.map((r) => r.messages.map((m) => m.role).join(","))).toEqual(["system,user", "system,user,assistant,user", "system,user", "system,user,assistant,user"]);
   });
@@ -358,7 +358,7 @@ describe("limits and input checks", () => {
   });
 
   it("limits", () => {
-    expect(promptLimits).toEqual({ requestChars: 2000, instructionChars: 1000, budgetChars: 24000, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, valuesPerColumn: 20, valueChars: 64, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50, chatBudgetChars: 24000, historyTurns: 12, historyTextChars: 400, dashboardChars: 6000 });
+    expect(promptLimits).toEqual({ requestChars: 2000, instructionChars: 1000, budgetChars: 24500, tablesMax: 50, columnsPerTableMax: 60, samplesPerColumn: 5, valuesPerColumn: 20, valueChars: 64, sampleChars: 60, previousOutputChars: 6000, issuesMax: 50, chatBudgetChars: 24500, historyTurns: 12, historyTextChars: 400, dashboardChars: 6000 });
   });
   it("long requests", () => {
     expect(() => buildPrompt(gen({ request: "a".repeat(2000) }))).not.toThrow();
@@ -382,7 +382,7 @@ describe("limits and input checks", () => {
   it("big schemas are cut", () => {
     const tables = Array.from({ length: 80 }, (_, t) => ({ name: `t${t}`, columns: Array.from({ length: 70 }, (_, c) => ({ name: `column_number_${c}`, type: "text" as const })) }));
     const b = buildPrompt(gen({ schema: { tables } }));
-    expect(b.stats.chars).toBeLessThanOrEqual(24000);
+    expect(b.stats.chars).toBeLessThanOrEqual(24500);
     expect(b.stats.tablesIncluded + b.stats.tablesOmitted).toBe(80);
     expect(b.stats.tablesIncluded).toBeLessThanOrEqual(50);
     expect(b.stats.truncated).toBe(true);
@@ -398,7 +398,7 @@ describe("limits and input checks", () => {
     const tables = Array.from({ length: 50 }, (_, t) => ({ name: `t${t}`, columns: [{ name: "c", type: "text" as const }] }));
     const issues = Array.from({ length: 50 }, (_, i) => ({ code: "x", path: `/${i}`, message: "m".repeat(300) }));
     const b = buildPrompt({ kind: "repair", request: "r".repeat(2000), schema: { tables }, source: "crm", previousOutput: "p".repeat(6000), issues });
-    expect(b.stats.chars).toBeLessThanOrEqual(24000);
+    expect(b.stats.chars).toBeLessThanOrEqual(24500);
     expect(b.stats.truncated).toBe(true);
     const n = (JSON.parse(block(b.messages[3]!.content, "issues")) as unknown[]).length;
     expect(b.stats.tablesOmitted > 0 || n < 50).toBe(true);
