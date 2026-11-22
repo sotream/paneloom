@@ -2,15 +2,15 @@ Implementation starts only after the owner approves this change. The work is thr
 
 ## 1. Model: the question lines and the versions (Engineer)
 
-- [ ] 1.1 `packages/model/src/prompt.ts`: one constant with the three lines of `model-prompt` "The prompt asks about mixed quantities and things the schema does not record", word for word; spliced into `systemMessage` directly after the first clarification line and into `chatSystemMessage` directly after the "Ask when the request names a column, a table or a measure…" line, only when `allowed`; nothing in `sharedRules`
-- [ ] 1.2 `prompt.ts`: `clarifyPromptVersions` (11/9), `clarifyJoinPromptVersions` (12/10), `clarifySignalPromptVersions` (13/11), `clarifySignalJoinPromptVersions` (14/12); the family chosen as today after the fit, then the `clarify*` table when `allowed`; the lines count in the budget fit (`systemOf` already measures the system text); export the tables from `index.ts`; `types.ts` `PromptId` gains the 24 ids
-- [ ] 1.3 Tests: `join-prompt.test.ts` keeps its recorded hashes. With 2 earlier clarifications they pass as they are. With 0, the test removes the three lines and then compares. A new `clarify-prompt.test.ts` pins the lines once in all six kinds and in all four families, in the places named, with the ids of `prompt-builder` "Prompt versions with the question rules". It also pins no lines and the old ids with 2 earlier clarifications, no seed word in the lines (the list of the `model-prompt` scenario), and a table cut by the longer text. Existing tests that pin an id literal for a prompt where a question is allowed (`generate.test.ts`, `chat.test.ts`, `signal-prompt.test.ts`, `prompt.test.ts`, the tester's `tester-signal-prompt.test.ts`, backend integration tests, evals tests) get the new literal only, with no other change, listed in the pull request body
+- [x] 1.1 `packages/model/src/prompt.ts`: one constant with the three lines of `model-prompt` "The prompt asks about mixed quantities and things the schema does not record", word for word; spliced into `systemMessage` directly after the first clarification line and into `chatSystemMessage` directly after the "Ask when the request names a column, a table or a measure…" line, only when `allowed`; nothing in `sharedRules`
+- [x] 1.2 `prompt.ts`: `clarifyPromptVersions` (11/9), `clarifyJoinPromptVersions` (12/10), `clarifySignalPromptVersions` (13/11), `clarifySignalJoinPromptVersions` (14/12); the family chosen as today after the fit, then the `clarify*` table when `allowed`; the lines count in the budget fit (`systemOf` already measures the system text); export the tables from `index.ts`; `types.ts` `PromptId` gains the 24 ids
+- [x] 1.3 Tests: `join-prompt.test.ts` keeps its recorded hashes. With 2 earlier clarifications they pass as they are. With 0, the test removes the three lines and then compares. A new `clarify-prompt.test.ts` pins the lines once in all six kinds and in all four families, in the places named, with the ids of `prompt-builder` "Prompt versions with the question rules". It also pins no lines and the old ids with 2 earlier clarifications, no seed word in the lines (the list of the `model-prompt` scenario), and a table cut by the longer text. Existing tests that pin an id literal for a prompt where a question is allowed (`generate.test.ts`, `chat.test.ts`, `signal-prompt.test.ts`, `prompt.test.ts`, the tester's `tester-signal-prompt.test.ts`, backend integration tests, evals tests) get the new literal only, with no other change, listed in the pull request body
 
 ## 2. Evals: cases and scripted answers (Engineer)
 
-- [ ] 2.1 `cases/infra-average-value-per-host.json`: add `options_among` `["cpu", "memory", "disk"]` after the existing checks; its scripted answer already passes
-- [ ] 2.2 New `cases/chat-average-value-asks.json` and `cases/crm-won-amount-per-customer.json` with the checks of `eval-harness` "Cases for mixed quantities and things the schema does not record", and their `scripted/<id>.json`
-- [ ] 2.3 `test/cases.test.ts`: 91 cases (categories unchanged). Any evals test that pins a prompt id or the case count gets the new value. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass all 91
+- [x] 2.1 `cases/infra-average-value-per-host.json`: add `options_among` `["cpu", "memory", "disk"]` after the existing checks; its scripted answer already passes
+- [x] 2.2 New `cases/chat-average-value-asks.json` and `cases/crm-won-amount-per-customer.json` with the checks of `eval-harness` "Cases for mixed quantities and things the schema does not record", and their `scripted/<id>.json`
+- [x] 2.3 `test/cases.test.ts`: 91 cases (categories unchanged). Any evals test that pins a prompt id or the case count gets the new value. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass all 91
 
 ## 3. Tester (black-box, from the specs only)
 
@@ -18,7 +18,7 @@ Implementation starts only after the owner approves this change. The work is thr
 
 ## 4. Docs (Engineer)
 
-- [ ] 4.1 `docs/model.md`: the prompt versions (the four `clarify*` tables and when they are used; the old ids with no question allowed), a short "Wording of `generate@11` … `chat@12`" note with the three lines and the reason (the diagnostic of 2026-11-21), and "Running the evals" (91 cases, the two new ones, the tighter check); `CHANGELOG.md` (Changed: the model asks when a number mixes kinds or a thing is missing)
+- [x] 4.1 `docs/model.md`: the prompt versions (the four `clarify*` tables and when they are used; the old ids with no question allowed), a short "Wording of `generate@11` … `chat@12`" note with the three lines and the reason (the diagnostic of 2026-11-21), and "Running the evals" (91 cases, the two new ones, the tighter check); `CHANGELOG.md` (Changed: the model asks when a number mixes kinds or a thing is missing)
 
 ## 5. The lead: eval measurement (billed, only with the owner's approval)
 

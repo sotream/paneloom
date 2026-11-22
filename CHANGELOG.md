@@ -4,6 +4,10 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Questions for mixed quantities and missing things (`prompt-rules-mixed-value-and-entities`)
+
+- **Changed:** the model asks, where a question is allowed, when a widget would add up or average a number column that holds different kinds of quantity and the request names none (it offers the kinds), and when the request is about a kind of thing the schema does not record (it offers what the data can show). New prompt ids `generate@11` to `generate@14` and `chat@9` to `chat@12`; with 2 or more earlier clarifications the old ids and text are unchanged. Evals: 91 cases (two new, `infra-average-value-per-host` checks its options).
+
 ### Schema quality signals (`schema-quality-signals`)
 
 - **Added:** row counts and data checks (counts and yes or no only, never a value) go to the model with the schema, on by default; admin switch "Send row counts and data checks" in Settings → Data & privacy; cached in memory for 5 minutes, never stored. Documented in `docs/security.md`, `docs/threat-model.md`, `docs/spec.md` and `docs/model.md`.

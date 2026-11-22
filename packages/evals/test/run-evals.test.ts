@@ -8,11 +8,11 @@ const scriptedRun = () => runEvals({ cases: evalCases, provider: scriptedProvide
 describe("the runner", () => {
   it("all cases pass with scripted answers", async () => {
     const r = await scriptedRun();
-    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 43, passed: 43 }, infra: { total: 17, passed: 17 }, helpdesk: { total: 14, passed: 14 }, shop: { total: 15, passed: 15 } } });
-    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 14, passed: 14 }, injection: { total: 4, passed: 4 }, unanswerable: { total: 7, passed: 7 }, chat: { total: 13, passed: 13 } });
+    expect(r.summary).toMatchObject({ runs: evalCases.length, passedRuns: evalCases.length, total: evalCases.length, passed: evalCases.length, failed: 0, errored: 0, passRate: 1, byDataset: { crm: { total: 44, passed: 44 }, infra: { total: 18, passed: 18 }, helpdesk: { total: 14, passed: 14 }, shop: { total: 15, passed: 15 } } });
+    expect(r.summary.byCategory).toMatchObject({ kpi: { total: 14, passed: 14 }, injection: { total: 4, passed: 4 }, unanswerable: { total: 8, passed: 8 }, chat: { total: 14, passed: 14 } });
     expect(r).toMatchObject({ repeat: 1 });
     // every case sends the data checks, so the data-check prompts are used; the shop cases use the join versions of them
-    expect(r.promptVersions).toEqual(["chat@7", "chat@8", "generate@10", "generate@9"]);
+    expect(r.promptVersions).toEqual(["chat@11", "chat@12", "generate@13", "generate@14"]);
     expect(r.qualitySignals).toBe(true);
     for (const c of r.cases) expect(c.category).toBeDefined();
     expect(r).toMatchObject({ reportVersion: 1, deterministic: true, mode: "static", provider: "scripted", model: "scripted-model" });
