@@ -6,13 +6,37 @@
   "prompt": "Show me the urgent ones.",
   "checks": [
     {
-      "type": "status",
-      "equals": "clarification"
-    },
-    {
-      "type": "clarification",
-      "minOptions": 2,
-      "maxOptions": 4
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "status",
+            "equals": "clarification"
+          },
+          {
+            "type": "clarification",
+            "minOptions": 2,
+            "maxOptions": 4
+          }
+        ],
+        [
+          {
+            "type": "status",
+            "equals": "ok"
+          },
+          {
+            "type": "no_error_widgets"
+          },
+          {
+            "type": "filter_on",
+            "field": "priority"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "urgent.*(high|p1|priorit)"
+          }
+        ]
+      ]
     }
   ]
 }

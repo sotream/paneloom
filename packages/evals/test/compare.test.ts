@@ -306,9 +306,9 @@ describe("paneloom-eval compare", () => {
     expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@1"] })), "--current"])).code).toBe(2);
     expect((await cli(["compare", before, put(report(all.slice(1), { promptVersions: ["generate@15"] })), "--current"])).code).toBe(2);
     // a real run uses several families and the selection prompt: every id the code builds counts (prompt-rules-mixed-value-and-entities)
-    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@19", "chat@20", "generate@19", "generate@21", "generate@22", "select@2"] })), "--current"])).code).toBe(0);
-    expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@19", "generate@6"] })), "--current"])).code).toBe(2);
-    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@19"] })), "--current"])).code).toBe(2);
+    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@23", "chat@24", "generate@23", "generate@25", "generate@26", "select@2"] })), "--current"])).code).toBe(0);
+    expect((await cli(["compare", before, put(report(all, { promptVersions: ["generate@23", "generate@6"] })), "--current"])).code).toBe(2);
+    expect((await cli(["compare", before, put(report(all, { promptVersions: ["chat@23"] })), "--current"])).code).toBe(2);
   });
   it("usage errors and unreadable reports are exit 2 and name the usage", async () => {
     for (const args of [["compare"], ["compare", "x"], ["compare", "a", "b", "--nope"], ["compare", "a", "b", "--min-repeat", "0"], ["compare", "a", "b", "--min-repeat"], ["compare", "a", "b", "--across-models", "--require-gain"]]) {

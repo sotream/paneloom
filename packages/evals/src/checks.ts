@@ -62,6 +62,9 @@ export const componentsOf = (check: Record<string, unknown>): string[] => (Array
 const componentsText = (check: Record<string, unknown>): string => componentsOf(check).join(" or ");
 
 const DATA_NUMBER = /\d[\d,. ]*\d{2}|\d{3,}/;
+/** The bounds of a percentage scale ("from 0 to 100", "0-100", "100 %") are a definition, not data: removed before DATA_NUMBER is tested. */
+const SCALE_BOUNDS = /\b0\s*(?:to|-|–)\s*100\b|\b100\s*%/gi;
+const holdsDataNumber = (x: string): boolean => DATA_NUMBER.test(x.replace(SCALE_BOUNDS, " "));
 
 export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksContext): Promise<CheckResult> {
   const type = String(check.type);
@@ -175,7 +178,7 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
         const a = w.assumptions ?? [];
         if (a.length < 1 || a.length > 6) return fail(type, `a ${w.component} has ${a.length} assumptions, expected 1 to 6`);
         if (a.some((x) => x.trim() === "")) return fail(type, `a ${w.component} has an empty assumption`);
-        if (a.some((x) => DATA_NUMBER.test(x))) return fail(type, `an assumption of a ${w.component} holds a number that looks like data`);
+        if (a.some(holdsDataNumber)) return fail(type, `an assumption of a ${w.component} holds a number that looks like data`);
       }
       return pass(type);
     }

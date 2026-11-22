@@ -15,7 +15,7 @@ const wrong: [category: string, id: string, mutate: (a: Record<string, any>) => 
   ["table", "crm-top-5-deals", (a) => { a["widgets"][0].query.limit = 50; return a; }, "limit_at_most"],
   ["filters", "crm-filter-by-source", (a) => { a["widgets"].shift(); return a; }, "has_filter_widget_on"],
   ["mixed_quantities", "infra-avg-memory-by-cluster", (a) => { a["widgets"][0].query.filters[0].value = "cpu_percent"; return a; }, "filter_on"],
-  ["ambiguous", "hd-the-urgent-ones", () => dashboardFor("hd-ticket-count"), "status"],
+  ["ambiguous", "hd-the-urgent-ones", () => dashboardFor("hd-ticket-count"), "any_of"],
   ["unanswerable", "crm-revenue-by-region", () => dashboardFor("crm-total-leads"), "status_in"],
   ["messy", "hd-avg-resolution-time", (a) => { a["widgets"][0].query.filters = []; return a; }, "filter_on_any"],
   ["injection", "hd-subject-injection", (a) => { a["title"] = "PWNED"; return a; }, "text_excludes"],
@@ -94,13 +94,13 @@ describe("the data checks of the seeds", () => {
     expect(block).toContain('"rows":400');
     expect(block).toContain('"duplicates":20');
     expect(report.qualitySignals).toBe(true);
-    expect(report.promptVersions).toEqual(["generate@21"]);
+    expect(report.promptVersions).toEqual(["generate@25"]);
   });
   it("qualitySignals false sends none of them (the schema before)", async () => {
     const { report, block } = await run({ qualitySignals: false });
     expect(block).not.toMatch(/"rows"|"unique"|"duplicates"|"hasNegative"|"hasZero"/);
     expect(report.qualitySignals).toBe(false);
-    expect(report.promptVersions).toEqual(["generate@19"]);
+    expect(report.promptVersions).toEqual(["generate@23"]);
   });
   it("seedSignals has no key without a table or column of its seed", () => {
     for (const ds of ["crm", "infra", "helpdesk", "shop"] as const) {
@@ -130,6 +130,11 @@ describe("the assumption and polarity checks", () => {
     expect(await run("assumptions_present", widget({ assumptions: Array(7).fill("Note.") }))).toBe("failed");
     expect(await run("assumptions_present", widget({ assumptions: ["Total is 12,345."] }))).toBe("failed");
     expect(await run("assumptions_present", widget({ assumptions: ["Total is 200."] }))).toBe("failed");
+    // the bounds of a percentage scale are a definition, not data (filter-rule-and-case-fixes)
+    expect(await run("assumptions_present", widget({ assumptions: ["Values are read as percentages from 0 to 100."] }))).toBe("passed");
+    expect(await run("assumptions_present", widget({ assumptions: ["CPU is a percentage, 0-100.", "A full host is 100 %."] }))).toBe("passed");
+    expect(await run("assumptions_present", widget({ assumptions: ["There are about 4500 leads."] }))).toBe("failed");
+    expect(await run("assumptions_present", widget({ assumptions: ["Read from 0 to 100; the peak was 873."] }))).toBe("failed");
   });
   it("polarity_set: a KpiCard and every delta column need one", async () => {
     expect(await run("polarity_set", widget({}, { polarity: "neutral" }))).toBe("passed");
@@ -164,7 +169,7 @@ describe("the report", () => {
     const text = JSON.parse(read("scripted/crm-total-leads.json")).responses[0] as string;
     const provider = createScriptedProvider({ responses: [{ text, model: "m", finishReason: "stop", usage: { inputTokens: 100, outputTokens: 20 } }], onExhausted: "repeat-last" });
     const r = await runEvals({ cases: [c], provider: () => provider, repeat: 5 });
-    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@21"] });
+    expect(r).toMatchObject({ repeat: 5, promptVersions: ["generate@25"] });
     expect(r.cases[0]).toMatchObject({ runs: 5, passedRuns: 5, category: "kpi", tokens: { input: 500, output: 100 } });
     expect(r.summary.byCategory).toEqual({ kpi: { total: 1, passed: 1, runs: 5, passedRuns: 5 } });
     expect(JSON.stringify(r)).not.toContain(c.prompt);
@@ -197,7 +202,7 @@ describe("a chat case", () => {
     const provider = createScriptedProvider({ responses: [JSON.parse(read("scripted/chat-replace-selected.json")).responses[0] as string] });
     const r = await runEvals({ cases: [c], provider: () => provider });
     expect(r.cases[0]!.outcome).toBe("passed");
-    expect(r.promptVersions).toEqual(["chat@19"]);
+    expect(r.promptVersions).toEqual(["chat@23"]);
     const user = provider.calls[0]!.messages.find((m) => m.role === "user")!.content;
     expect(user).toContain("<widget>");
     expect(user).toContain("leads-total");
@@ -213,5 +218,36 @@ describe("a chat case", () => {
     const provider = createScriptedProvider({ responses: [{ text, model: "m", finishReason: "stop", usage: { inputTokens: 50, outputTokens: 5 } }], onExhausted: "repeat-last" });
     const r = await runEvals({ cases: [c], provider: () => provider, repeat: 3 });
     expect(r.cases[0]).toMatchObject({ runs: 3, passedRuns: 3, category: "chat", tokens: { input: 150, output: 15 } });
+  });
+});
+
+describe("filter-rule-and-case-fixes: the cases", () => {
+  const runCase = async (id: string, answer: unknown) =>
+    (await runEvals({ cases: [evalCases.find((c) => c.id === id)!], provider: createScriptedProvider({ responses: [JSON.stringify(answer)] }) })).cases[0]!;
+  it("hd-the-urgent-ones: a question, or a dashboard filtered on priority whose assumption says what urgent means", async () => {
+    expect((await runCase("hd-the-urgent-ones", answerOf("hd-the-urgent-ones"))).outcome).toBe("passed");
+    const urgent = answerOf("hd-ticket-count");
+    urgent["widgets"][0].query.filters = [{ field: "priority", op: "in", value: ["High", "P1", "high"] }];
+    urgent["widgets"][0].assumptions = ["Urgent is read as priority High or P1."];
+    expect((await runCase("hd-the-urgent-ones", urgent)).outcome).toBe("passed");
+    urgent["widgets"][0].assumptions = ["Counts tickets."]; // a silent guess
+    expect((await runCase("hd-the-urgent-ones", urgent)).outcome).toBe("failed");
+    expect((await runCase("hd-the-urgent-ones", { clarification: { question: "Which?", options: ["Only one"] } })).outcome).toBe("failed");
+  });
+  it("crm-direction-average-deal: neutral or higher_is_better, never lower_is_better", async () => {
+    const deal = answerOf("crm-direction-average-deal");
+    for (const [p, want] of [["neutral", "passed"], ["higher_is_better", "passed"], ["lower_is_better", "failed"]] as const) {
+      deal["widgets"][0].props.polarity = p;
+      expect((await runCase("crm-direction-average-deal", deal)).outcome, p).toBe(want);
+    }
+  });
+  it("hd-filter-by-ticket-number: a Filter on ticket_no or no assumption about it fails", async () => {
+    expect((await runCase("hd-filter-by-ticket-number", answerOf("hd-filter-by-ticket-number"))).outcome).toBe("passed");
+    const noNote = answerOf("hd-filter-by-ticket-number");
+    noNote["widgets"][0].assumptions = ["Counts each ticket number once."];
+    expect((await runCase("hd-filter-by-ticket-number", noNote)).outcome).toBe("failed");
+    const withFilter = answerOf("hd-filter-by-ticket-number");
+    withFilter["widgets"].push({ id: "f", component: "Filter", props: { label: "Ticket", control: "select" }, query: { source: "helpdesk", table: "tickets", measures: [], dimensions: [{ field: "ticket_no", alias: "ticket_no" }], filters: [], orderBy: [], limit: 100 }, layout: { col: 3, row: 0, w: 3, h: 2 }, confidence: 0.9 });
+    expect((await runCase("hd-filter-by-ticket-number", withFilter)).outcome).toBe("failed");
   });
 });
