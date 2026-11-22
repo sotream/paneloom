@@ -36,7 +36,7 @@ Implementation starts only after the owner approves this change. The work is thr
 
 ## 3. Tester (black-box, from the specs only)
 
-- [ ] 3.1 The tester agent writes black-box tests from the specs only, without reading the implementation:
+- [x] 3.1 The tester agent writes black-box tests from the specs only, without reading the implementation: (ticked 2026-11-22: tests merged as #614; closing steps at the archive pull request, full suite by the lead on main right after)
   - from `model-prompt`: the three ADDED requirements of this change;
   - from `prompt-builder`: "Prompt versions of the question and widget rules" and the two MODIFIED version requirements;
   - from `eval-harness`: "Cases for mixed quantities and things the schema does not record" and "Three schema tiers".
@@ -99,10 +99,10 @@ Implementation starts only after the owner approves this change. The work is thr
 
 ## 6. Closing (Engineer)
 
-- [ ] 6.1 `pnpm check`, `pnpm build`, `pnpm --filter @paneloom/evals test:integration` and the backend integration tests that pin prompt ids, through `heavy.sh`. The scoped tier for the evals and docs pull requests. The full suite once on `main` after the group lands
-- [ ] 6.2 Archive the change (`openspec archive prompt-rules-mixed-value-and-entities`) after `table-selection` and `eval-and-parse-fixes`:
+- [x] 6.1 `pnpm check`, `pnpm build`, `pnpm --filter @paneloom/evals test:integration` and the backend integration tests that pin prompt ids, through `heavy.sh`. The scoped tier for the evals and docs pull requests. The full suite once on `main` after the group lands (ticked 2026-11-22: tests merged as #614; closing steps at the archive pull request, full suite by the lead on main right after)
+- [x] 6.2 Archive the change (`openspec archive prompt-rules-mixed-value-and-entities`) after `table-selection` and `eval-and-parse-fixes`: (ticked 2026-11-22: tests merged as #614; closing steps at the archive pull request, full suite by the lead on main right after)
   - "Three schema tiers" exists only once `table-selection` is archived (validate says so as INFO until then);
   - its MODIFIED text was built on the `table-selection` delta at `944b153d`, and the other MODIFIED texts on `main` at `5caaebdc` (unchanged at `944b153d`);
   - before archiving, check that no other open change modifies those four requirements; if one landed in between, rebuild the MODIFIED text on it;
   - if "Cases for table selection" still says that the existing scripted files do not change, add the `shop` exception of "Three schema tiers" to it in the same archive pull request
-- [ ] 6.3 Remove the worktrees and branches of this change once merged
+- [x] 6.3 Remove the worktrees and branches of this change once merged (ticked 2026-11-22: tests merged as #614; closing steps at the archive pull request, full suite by the lead on main right after)

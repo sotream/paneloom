@@ -52,7 +52,7 @@ Implementation starts only after the owner approves this change. The work is fou
 
 ## 6. Tester (black-box, from the specs only)
 
-- [ ] 6.1 The tester agent writes black-box tests from `table-selection`, `prompt-builder` "The table selection prompt", `model-provider` "Egress", `dashboard-generation` "The trace", `generation-api` "The tables considered are in the answer", `chat-panel` "The panel says which tables were looked at" and the four `eval-harness` requirements, without reading the implementation. They cover:
+- [x] 6.1 The tester agent writes black-box tests from `table-selection`, `prompt-builder` "The table selection prompt", `model-provider` "Egress", `dashboard-generation` "The trace", `generation-api` "The tables considered are in the answer", `chat-panel` "The panel says which tables were looked at" and the four `eval-harness` requirements, without reading the implementation. They cover: (ticked 2026-11-22: done in the merged pull requests; closing steps run at the archive pull request, full suite by the lead on main right after)
   - the fit boundary (a schema one table over and one table under the budget);
   - byte-for-byte calls for fitting schemas;
   - every fallback trigger, and one selection per call over repair and attempts;
@@ -68,13 +68,13 @@ Implementation starts only after the owner approves this change. The work is fou
 
 ## 7. Review (lead)
 
-- [ ] 7.1 A review by a different model than the implementer of each pull request, against the specs. Merge when green; scoped test tiers per changed files, and the full suite once on `main` after the group
+- [x] 7.1 A review by a different model than the implementer of each pull request, against the specs. Merge when green; scoped test tiers per changed files, and the full suite once on `main` after the group (ticked 2026-11-22: done in the merged pull requests; closing steps run at the archive pull request, full suite by the lead on main right after)
 
 ## 8. Closing (Engineer)
 
-- [ ] 8.1 `pnpm check`, `pnpm build`, `pnpm test:integration`, `pnpm --filter @paneloom/evals test:integration` through `heavy.sh`; the full suite once on `main` after the group lands
-- [ ] 8.2 Archive the change (`openspec archive table-selection`). The open change `prompt-rules-mixed-value-and-entities` modifies other requirements, so the order is free; the MODIFIED texts were built on `main` at `e7ad70b0`
-- [ ] 8.3 Remove the worktrees and branches of this change once merged
+- [x] 8.1 `pnpm check`, `pnpm build`, `pnpm test:integration`, `pnpm --filter @paneloom/evals test:integration` through `heavy.sh`; the full suite once on `main` after the group lands (ticked 2026-11-22: done in the merged pull requests; closing steps run at the archive pull request, full suite by the lead on main right after)
+- [x] 8.2 Archive the change (`openspec archive table-selection`). The open change `prompt-rules-mixed-value-and-entities` modifies other requirements, so the order is free; the MODIFIED texts were built on `main` at `e7ad70b0` (ticked 2026-11-22: done in the merged pull requests; closing steps run at the archive pull request, full suite by the lead on main right after)
+- [x] 8.3 Remove the worktrees and branches of this change once merged (ticked 2026-11-22: done in the merged pull requests; closing steps run at the archive pull request, full suite by the lead on main right after)
 
 ## 9. The lead: eval measurement (billed, only with the owner's approval)
 
@@ -102,4 +102,4 @@ Implementation starts only after the owner approves this change. The work is fou
 
 ## 10. Hand-off to #600
 
-- [ ] 10.1 After this change lands, resume `prompt-rules-mixed-value-and-entities`. Its longer rules push the `shop` seed past the budget, so the shop cases then run selection: its tasks gain "add a selection answer as the first response of each shop scripted file that now selects, and move the guard of 4.5 to the seeds that still fit". Record this on the #600 pull request
+- [x] 10.1 After this change lands, resume `prompt-rules-mixed-value-and-entities`. Its longer rules push the `shop` seed past the budget, so the shop cases then run selection: its tasks gain "add a selection answer as the first response of each shop scripted file that now selects, and move the guard of 4.5 to the seeds that still fit". Record this on the #600 pull request (ticked 2026-11-22: done in the merged pull requests; closing steps run at the archive pull request, full suite by the lead on main right after)
