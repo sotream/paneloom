@@ -40,6 +40,12 @@
       ]
     },
     {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "stock_levels"
+      ]
+    },
+    {
       "type": "result_values",
       "component": [
         "BarChart",

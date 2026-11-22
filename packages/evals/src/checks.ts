@@ -9,7 +9,7 @@ export type EvalOutcome = {
   clarification?: { options: string[] };
   /** A chat case: what the turn did. `before` is the dashboard it started from; `dashboard` above is the one after it. */
   /** How the tables of the model's step 2 were chosen; present only when table selection ran. */
-  selection?: { via: string; tables: string[]; total: number };
+  selection?: { via: string; tables: string[]; total: number; chosen?: string[] };
   chat?: { outcome: "changes" | "clarify" | "message" | "propose_remove"; changes: { id: string; action: "added" | "replaced" }[]; widgetIds: string[]; before: Dashboard };
 };
 export type Executed = { columns: { alias: string }[]; rows: Record<string, unknown>[] };
@@ -25,6 +25,9 @@ function near(a: unknown, b: unknown, tolerance: number): boolean {
 }
 
 type W = Dashboard["widgets"][number];
+/** A BarChart's `top` is how many bars it shows (owner, 2026-11-22), so it shows min(query.limit, top) rows; any other widget shows query.limit. */
+const barTop = (w: W): number | undefined => (w.component === "BarChart" ? (w.props as { top?: number }).top : undefined);
+const shownRows = (w: W): number => Math.min(w.query.limit, barTop(w) ?? Infinity);
 const joinsOf = (w: W) => w.query.joins ?? [];
 /** The columns a query reads as (table, field): `table` is the name a reference carries (a join's name), or the base table when it carries none. */
 const queryFields = (w: W): { table: string; field: string }[] => [
@@ -84,6 +87,12 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
       if (!o.selection) return fail(type, "the result has no selection");
       const missing = (check["tables"] as string[]).filter((t) => !o.selection!.tables.includes(t));
       return missing.length === 0 ? pass(type) : fail(type, `the selection lacks ${missing.join(", ")}`);
+    }
+    case "selection_chosen_includes": {
+      // the names the model itself gave in its selection answer; the step-2 schema (`selection_includes`) adds neighbours and bridges
+      if (!o.selection) return fail(type, "the result has no selection");
+      const missing = (check["tables"] as string[]).filter((t) => !(o.selection!.chosen ?? []).includes(t));
+      return missing.length === 0 ? pass(type) : fail(type, `the model did not choose ${missing.join(", ")} (selection by ${o.selection.via})`);
     }
     case "selection_via": {
       if (!o.selection) return fail(type, "the result has no selection");
@@ -237,7 +246,7 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
     case "limit_at_most": {
       const ws = widgets.filter((w) => componentsOf(check).includes(w.component));
       const n = check["n"] as number;
-      return ws.length > 0 && ws.every((w) => w.query.limit <= n) ? pass(type) : fail(type, `a ${componentsText(check)} is missing or has a limit above ${n}`);
+      return ws.length > 0 && ws.every((w) => shownRows(w) <= n) ? pass(type) : fail(type, `a ${componentsText(check)} is missing or shows more than ${n} rows`);
     }
     case "ordered_by":
       return widgets.some((w) =>
@@ -266,7 +275,16 @@ export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksCon
         const cell = res.rows[0]?.[widget.query.dimensions.length === 0 ? (res.columns[0]?.alias ?? "") : (res.columns[widget.query.dimensions.length]?.alias ?? "")];
         return near(cell, check["value"], tolerance) ? pass(type) : fail(type, `the first value is ${String(cell)}, expected ${String(check["value"])}`);
       }
-      const actual = res.rows.map((r) => res.columns.map((c) => r[c.alias]));
+      // a BarChart with `top` shows only the top rows, the largest by value unless its order is natural
+      // ponytail: the folded "Other" bar of a summable chart is not modelled; add it when a case needs it
+      const top = barTop(widget);
+      let rows = res.rows;
+      if (top !== undefined && rows.length > top) {
+        const value = res.columns[res.columns.length - 1]?.alias ?? "";
+        const natural = (widget.props as { categoryOrder?: string }).categoryOrder === "natural";
+        rows = (natural ? rows : [...rows].sort((a, b) => Number(b[value]) - Number(a[value]))).slice(0, top);
+      }
+      const actual = rows.map((r) => res.columns.map((c) => r[c.alias]));
       const expected = check["values"] as unknown[][];
       if (actual.length !== expected.length) return fail(type, `${actual.length} rows, expected ${expected.length}`);
       const left = [...expected];

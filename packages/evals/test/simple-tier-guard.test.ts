@@ -97,9 +97,11 @@ const SIMPLE_HASHES: Record<string, string> = {
 };
 
 describe("the simple tier is unchanged by table selection", () => {
-  const simple = evalCases.filter((c) => tierOf(c.dataset) === "simple");
+  /** Simple-tier cases added after the hashes were recorded (eval-and-parse-fixes); they are not part of the guarded 89. */
+  const ADDED_LATER = ["chat-join-add-by-market"];
+  const simple = evalCases.filter((c) => tierOf(c.dataset) === "simple" && !ADDED_LATER.includes(c.id));
   it("the 89 existing cases keep their scripted files byte for byte", () => {
-    expect(simple.map((c) => c.id).sort()).toEqual(Object.keys(SIMPLE_HASHES).sort());
+    expect(evalCases.filter((c) => tierOf(c.dataset) === "simple").map((c) => c.id).sort()).toEqual([...Object.keys(SIMPLE_HASHES), ...ADDED_LATER].sort());
     for (const c of simple) expect(createHash("sha256").update(readFileSync(new URL(`../scripted/${c.id}.json`, import.meta.url))).digest("hex").slice(0, 16), c.id).toBe(SIMPLE_HASHES[c.id]);
   });
   it("the offline run passes them with no select@1 and no selection in any case", async () => {

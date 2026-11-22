@@ -53,7 +53,20 @@ describe("--debug-raw", () => {
     expect(records[0]!.failing).toContain("not_json");
   });
 
-  it("without onRaw nothing is wrapped: the provider object is the one given", async () => {
+  it("with table selection the selection answer is its own record (attempt 0, select@1) and each attempt has its own answer", async () => {
+    const [sel, good] = stored("ent-shipments-by-carrier") as [string, string];
+    const records: RawRecord[] = [];
+    const bad = `${MARK} nope`;
+    const report = await runEvals({ cases: only("ent-shipments-by-carrier"), provider: createScriptedProvider({ responses: [sel, bad, good] as never }), onRaw: (r) => records.push(r) });
+    expect(report.summary.passed).toBe(1);
+    expect(records.map((r) => [r.attempt, r.promptId, r.attemptOutcome, r.text])).toEqual([
+      [0, "select@1", "tables", sel],
+      [1, expect.stringMatching(/^generate@/), "parse_error", bad],
+      [2, expect.stringMatching(/^repair@/), "valid", good],
+    ]);
+  });
+
+  it("the provider given is called once per call, with or without onRaw", async () => {
     const provider = createScriptedProvider({ responses: stored("chat-propose-remove") as never });
     const report = await runEvals({ cases: only("chat-propose-remove"), provider });
     expect(report.summary.passed).toBe(1);

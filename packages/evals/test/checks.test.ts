@@ -112,6 +112,38 @@ describe("a check can name several components (any of them)", () => {
     expect(await run({ type: "result_values", component: ["Filter", "BarChart"], values: [["db-1", 41]] }, ok(), ctx)).toBe("failed");
     expect(await run({ type: "result_values", component: ["Filter"], values: [] }, ok(), ctx)).toBe("failed");
   });
+  it("limit_at_most: a BarChart's top is how many bars it shows, so it counts min(query.limit, top)", async () => {
+    const d = clone(EXAMPLE_DASHBOARD);
+    const bar = d.widgets.find((w) => w.component === "BarChart")!;
+    bar.query.limit = 50;
+    expect(await run({ type: "limit_at_most", component: "BarChart", n: 3 }, ok(d))).toBe("failed");
+    (bar.props as { top?: number }).top = 3;
+    expect(await run({ type: "limit_at_most", component: "BarChart", n: 3 }, ok(d))).toBe("passed");
+    (bar.props as { top?: number }).top = 4;
+    expect(await run({ type: "limit_at_most", component: "BarChart", n: 3 }, ok(d))).toBe("failed");
+    bar.query.limit = 2;
+    expect(await run({ type: "limit_at_most", component: "BarChart", n: 3 }, ok(d))).toBe("passed");
+  });
+  it("result_values: a BarChart with top is compared on the bars it shows, the largest unless its order is natural", async () => {
+    const d = clone(EXAMPLE_DASHBOARD);
+    const bar = d.widgets.find((w) => w.component === "BarChart")!;
+    (bar.props as { top?: number }).top = 3;
+    const rows = [{ k: "a", v: 1 }, { k: "b", v: 4 }, { k: "c", v: 3 }, { k: "d", v: 2 }];
+    const ctx = { execute: async () => ({ columns: [{ alias: "k" }, { alias: "v" }], rows }) };
+    expect(await run({ type: "result_values", component: "BarChart", values: [["b", 4], ["c", 3], ["d", 2]] }, ok(d), ctx)).toBe("passed");
+    expect(await run({ type: "result_values", component: "BarChart", values: [["a", 1], ["b", 4], ["c", 3], ["d", 2]] }, ok(d), ctx)).toBe("failed");
+    (bar.props as { categoryOrder?: string }).categoryOrder = "natural";
+    expect(await run({ type: "result_values", component: "BarChart", values: [["a", 1], ["b", 4], ["c", 3]] }, ok(d), ctx)).toBe("passed");
+  });
+  it("selection_chosen_includes reads the model's own choice, not the step-2 schema", async () => {
+    const o = (selection: unknown): EvalOutcome => ({ ...ok(), selection }) as never;
+    const sel = { via: "model", tables: ["rpt_shipment_carrier", "wh_shipments", "wh_carriers"], total: 206, chosen: ["rpt_shipment_carrier"] };
+    expect(await run({ type: "selection_includes", tables: ["wh_shipments"] }, o(sel))).toBe("passed");
+    expect(await run({ type: "selection_chosen_includes", tables: ["wh_shipments"] }, o(sel))).toBe("failed");
+    expect(await run({ type: "selection_chosen_includes", tables: ["rpt_shipment_carrier"] }, o(sel))).toBe("passed");
+    expect(await run({ type: "selection_chosen_includes", tables: ["wh_shipments"] }, o({ via: "filter", tables: ["wh_shipments"], total: 206, chosen: [] }))).toBe("failed");
+    expect(await run({ type: "selection_chosen_includes", tables: ["a"] }, ok())).toBe("failed");
+  });
   it("a failure names the components it looked for", async () => {
     const r = await evaluateCheck({ type: "has_component", component: ["Filter", "DataTable", "BarChart"], min: 5 } as never, ok(), {});
     expect(r.status).toBe("failed");

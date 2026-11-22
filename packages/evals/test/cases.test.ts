@@ -61,15 +61,15 @@ describe("cases", () => {
     expect(evalCases.find((c) => c.id === "crm-total-leads")!.prompt).toBe("How many leads do we have?");
     expect(evalCases.find((c) => c.id === "crm-ambiguous")!.prompt).toBe("Show me the best ones.");
   });
-  it("102 cases in eleven categories, files and ids agree", () => {
-    expect(evalCases).toHaveLength(102);
-    expect(caseIds).toHaveLength(102);
-    expect(new Set(caseIds).size).toBe(102);
+  it("103 cases in eleven categories, files and ids agree", () => {
+    expect(evalCases).toHaveLength(103);
+    expect(caseIds).toHaveLength(103);
+    expect(new Set(caseIds).size).toBe(103);
     expect(readdirSync(new URL("../cases", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     expect(readdirSync(new URL("../scripted", import.meta.url)).sort()).toEqual([...caseIds].map((i) => `${i}.json`).sort());
     const count = (f: (c: (typeof evalCases)[number]) => string) => Object.fromEntries([...new Set(evalCases.map(f))].sort().map((k) => [k, evalCases.filter((c) => f(c) === k).length]));
-    expect(count((c) => c.dataset)).toEqual({ crm: 43, enterprise: 7, erp: 6, helpdesk: 14, infra: 17, shop: 15 });
-    expect(count((c) => c.category)).toEqual({ ambiguous: 6, chat: 15, comparison: 17, filters: 11, injection: 4, kpi: 15, messy: 4, mixed_quantities: 6, table: 9, trend: 6, unanswerable: 9 });
+    expect(count((c) => c.dataset)).toEqual({ crm: 43, enterprise: 7, erp: 6, helpdesk: 14, infra: 17, shop: 16 });
+    expect(count((c) => c.category)).toEqual({ ambiguous: 6, chat: 16, comparison: 17, filters: 11, injection: 4, kpi: 15, messy: 4, mixed_quantities: 6, table: 9, trend: 6, unanswerable: 9 });
     for (const c of evalCases) expect(categories as readonly string[]).toContain(c.category);
   });
   it("the original cases only gained a category", () => {
@@ -160,7 +160,7 @@ describe("the chat cases", () => {
   const checkTypesOf = (c: (typeof evalCases)[number]) => c.checks.map((k) => k.type);
   it("cover add, replace the selected widget, clarify, refuse and propose_remove", () => {
     const by = (id: string) => chatCases.find((c) => c.id === id)!;
-    expect(chatCases).toHaveLength(15);
+    expect(chatCases).toHaveLength(16);
     expect(by("chat-add-first-message").chat!.dashboard.widgets).toEqual([]);
     expect(checkTypesOf(by("chat-add-to-existing"))).toEqual(expect.arrayContaining(["chat_outcome", "widgets_added", "replaced"]));
     expect(by("chat-replace-selected").chat!.widgetId).toBe("leads-total");
@@ -176,6 +176,7 @@ describe("the chat cases", () => {
     expect(by("chat-answers-a-question").chat!.history).toHaveLength(2);
     expect(by("chat-join-add-widget").chat!.dashboard.widgets).toHaveLength(1);
     expect(by("chat-join-replace-selected").chat!.widgetId).toBe("revenue-by-month");
+    expect(by("chat-join-add-by-market").prompt).toBe("Add revenue by customer market.");
   });
   it("start from a dashboard that is valid on the seed of the case, and select a widget that is in it", async () => {
     const { validateDashboard } = await import("@paneloom/catalog");
@@ -185,12 +186,13 @@ describe("the chat cases", () => {
       if (c.chat!.widgetId) expect(c.chat!.dashboard.widgets.map((w) => w.id)).toContain(c.chat!.widgetId);
     }
   });
-  it("the options a clarify case allows are exactly the columns of its table", () => {
+  it("the options a clarify case allows are exactly the columns of its table (for chat-join-add-widget, the two readings in regions)", () => {
     for (const c of chatCases) {
-      const cols = seedSchemas[c.dataset].tables[0]!.columns.map((x) => x.name);
+      const cols = c.id === "chat-join-add-widget" ? ["market", "country"] : seedSchemas[c.dataset].tables[0]!.columns.map((x) => x.name);
       const all = c.checks.flatMap((x) => (x.type === "any_of" ? (x["of"] as (typeof c.checks)[]).flat() : [x]));
       for (const k of all.filter((x) => x.type === "options_among")) expect(k["values"], c.id).toEqual(cols);
     }
+    expect(seedSchemas.shop.tables.find((t) => t.name === "regions")!.columns.map((x) => x.name)).toEqual(["id", "market", "country"]);
   });
   it("the chat checks are used only by chat cases, and every chat case judges its outcome", () => {
     const chatChecks = ["chat_outcome", "options_among", "widgets_added", "replaced", "proposes_removal", "pinned_kept", "added_groups_by"];

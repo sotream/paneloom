@@ -34,6 +34,12 @@
       ]
     },
     {
+      "type": "selection_chosen_includes",
+      "tables": [
+        "rpt_account_revenue"
+      ]
+    },
+    {
       "type": "result_values",
       "component": [
         "BarChart",
