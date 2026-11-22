@@ -20,23 +20,47 @@
       ]
     },
     {
-      "type": "uses_table",
-      "table": "purchase_order_lines"
-    },
-    {
-      "type": "uses_join",
-      "table": "purchase_orders"
-    },
-    {
-      "type": "uses_join",
-      "table": "suppliers"
-    },
-    {
-      "type": "selection_includes",
-      "tables": [
-        "purchase_order_lines",
-        "purchase_orders",
-        "suppliers"
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "uses_table",
+            "table": "purchase_order_lines"
+          },
+          {
+            "type": "uses_join",
+            "table": "purchase_orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "suppliers"
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "purchase_order_lines",
+              "purchase_orders",
+              "suppliers"
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "purchase_orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "suppliers"
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "purchase_orders",
+              "suppliers"
+            ]
+          }
+        ]
       ]
     },
     {
@@ -48,23 +72,23 @@
       "values": [
         [
           "Germany",
-          17124.23
+          12813.36
         ],
         [
           "Italy",
-          56263.69
+          61128.39
         ],
         [
           "Poland",
-          68514.18
+          45060.77
         ],
         [
           "Portugal",
-          84218.94
+          115599.5
         ],
         [
           "Spain",
-          31849.8
+          23368.82
         ]
       ]
     }

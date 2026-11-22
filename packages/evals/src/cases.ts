@@ -16,7 +16,9 @@ export const tierOf = (dataset: Dataset): Tier => (dataset === "erp" ? "medium" 
  * case's dataset), `chat.widgetId` the selected widget and `chat.history` the earlier turns. Its outcome is judged by the chat checks.
  */
 export type ChatSetup = { dashboard: Dashboard; widgetId?: string; history?: { role: "user" | "assistant"; text: string }[] };
-export type EvalCase = { id: string; dataset: Dataset; category: Category; title: string; prompt: string; includeSamples?: boolean; chat?: ChatSetup; checks: Check[] };
+export type EvalCase = { id: string; dataset: Dataset; category: Category; title: string; prompt: string; includeSamples?: boolean;
+  /** The case tests a scripted failure (an invalid selection answer, a timeout) that a real model does not make: a run with another provider skips it. */
+  offlineOnly?: boolean; chat?: ChatSetup; checks: Check[] };
 
 export const caseIds = [
   "crm-total-leads", "crm-won-amount", "crm-avg-won-amount", "crm-lost-leads-count", "crm-largest-deal", "crm-won-leads-count",
