@@ -52,7 +52,7 @@ A unit test SHALL check that the committed SQL equals the generator's output. Th
 - five tables have names with `orders` (`orders`, `orders_archive`, `orders_staging`, `sales_orders`, `web_orders`);
 - the target tables `web_orders`, `wh_shipments`, `wh_carriers` and `sup_tickets` come after position 150 of the introspection order;
 - `crm_accounts` comes in the first 40;
-- it also has 6 views, made by the generator in the same SQL file: five curated views over target tables (`rpt_account_revenue (account_id, segment, revenue)` over `crm_accounts` and `fin_invoices`, `rpt_web_order_summary`, `rpt_shipment_carrier`, `rpt_ticket_priority`, `rpt_employee_overtime`) and one distractor view (`rpt_orders_legacy` over `orders_archive`); introspection gives them `kind` `"view"`, and they have no relation.
+- it also has 6 views, made by the generator in the same SQL file: five curated views over target tables (`rpt_account_revenue (account_id, segment, revenue)` over `crm_accounts` and `fin_invoices`, `rpt_web_order_summary`, `rpt_shipment_carrier`, `rpt_ticket_priority`, and `rpt_employee_headcount (employee_id, department, regular_hours)` over `hr_employee_snapshot`, a near miss that has the department and an hours column but not `overtime_hours`, so the wide-column case has one path) and one distractor view (`rpt_orders_legacy` over `orders_archive`); introspection gives them `kind` `"view"`, and they have no relation.
 
 No column that a case groups or filters on SHALL be named by a word of the personal-data pattern (the rule of the shop seed). Tables that no case reads hold 0 to 3 rows. The rows behind every expected value are in the target tables, and the expected values are fixed by a query on the loaded seed. `loadSeed` and execute mode SHALL accept both.
 
@@ -83,17 +83,17 @@ This requirement extends "Cases" and "Scripted answers". The cases SHALL grow by
 
 | Id | Kind | Prompt (idea) | Must use, and the key checks |
 | --- | --- | --- | --- |
-| `erp-open-work-orders` | deep table | how many work orders are open | `work_orders` with a filter on its status; `selection_includes` `work_orders`; `result_scalar` |
-| `erp-spend-by-supplier-country` | join | purchase spend by supplier country | either base `purchase_order_lines` with joins `purchase_orders` and `suppliers`, or base `purchase_orders` with join `suppliers` (`any_of`; in the seed an order's `total_amount` is the sum of its lines' `line_total`, so both give the same numbers); `result_values` |
-| `erp-stock-by-warehouse` | join, two deep tables | stock on hand by warehouse city | base `stock_levels`, join `warehouses`; `result_values` |
-| `erp-chat-add-work-orders` | chat | on a dashboard with one widget on `ar_invoices`: "add open work orders per week" | `chat_outcome` `changes`, `widgets_added` 1, the `ar_invoices` widget unchanged; `selection_includes` `ar_invoices` and `work_orders` |
+| `erp-open-work-orders` | deep table | how many work orders are open | `work_orders` with a filter on its status; `selection_includes` and `selection_chosen_includes` `work_orders`; `result_scalar` |
+| `erp-spend-by-supplier-country` | join | purchase spend by supplier country | either base `purchase_order_lines` with joins `purchase_orders` and `suppliers`, or base `purchase_orders` with join `suppliers` (`any_of`, each with `selection_chosen_includes` its base table; in the seed an order's `total_amount` is the sum of its lines' `line_total`, so both give the same numbers); `result_values` |
+| `erp-stock-by-warehouse` | join, two deep tables | stock on hand by warehouse city | base `stock_levels`, join `warehouses`; `selection_chosen_includes` `stock_levels`; `result_values` |
+| `erp-chat-add-work-orders` | chat | on a dashboard with one widget on `ar_invoices`: "add open work orders per week" | `chat_outcome` `changes`, `widgets_added` 1, the `ar_invoices` widget unchanged; `selection_includes` `ar_invoices` and `work_orders`; `selection_chosen_includes` `work_orders` |
 | `erp-unanswerable-satisfaction` | unanswerable | employee satisfaction scores per team | `status_in` `clarification` or `failed` |
 | `erp-fallback-filter` | fallback | open work orders by priority | `offlineOnly`; the selection answer is `{"tables":["no_such_table"]}`; `selection_via` `filter`; `selection_includes` `work_orders`; uses `work_orders` |
-| `ent-web-orders-per-month` | deep table, distractors | web shop orders per month | `web_orders` and no other `*orders*` table; `result_values` |
-| `ent-shipments-by-carrier` | join | shipments by carrier | base `wh_shipments`, join `wh_carriers`; `result_values` |
-| `ent-overtime-by-department` | wide column | average overtime hours by department | `overtime_hours` with `avg`, grouped by `department`, from `hr_employee_snapshot` or from the view `rpt_employee_overtime` over it (`any_of` for `uses_table`, `uses_column` and `selection_includes`; both give the same numbers, and a model prefers the view); `result_values` |
-| `ent-chat-add-tickets-by-priority` | chat | on a dashboard on `crm_accounts`: "add support tickets by priority" | `chat_outcome` `changes`; `added_groups_by` `priority`; `selection_includes` `crm_accounts` and `sup_tickets` |
-| `ent-view-account-revenue` | the view is the answer | revenue by account segment | `uses_table` `rpt_account_revenue` (the view), no join; `selection_includes` `rpt_account_revenue`; `result_values` |
+| `ent-web-orders-per-month` | deep table, distractors | web shop orders per month | `web_orders` and no other `*orders*` table, or the curated view `rpt_web_order_summary` over it (`any_of` for `uses_table`, `selection_includes` and `selection_chosen_includes`; the view holds every row, so the numbers are the same); `result_values` |
+| `ent-shipments-by-carrier` | join | shipments by carrier | base `wh_shipments`, join `wh_carriers`, `selection_chosen_includes` `wh_shipments`; or the curated view `rpt_shipment_carrier` with no join, `selection_chosen_includes` the view (`any_of`; same numbers, checked in execute mode); `result_values` |
+| `ent-overtime-by-department` | wide column | average overtime hours by department | `overtime_hours` of `hr_employee_snapshot` (column 110) with `avg`, grouped by `department`; `selection_includes` and `selection_chosen_includes` `hr_employee_snapshot`; no view holds `overtime_hours`, so there is one path; `result_values` |
+| `ent-chat-add-tickets-by-priority` | chat | on a dashboard on `crm_accounts`: "add support tickets by priority" | `chat_outcome` `changes`; `added_groups_by` `priority`; `any_of`: `added_groups_by` `priority` of `sup_tickets`, `selection_includes` `crm_accounts` and `sup_tickets` and `selection_chosen_includes` `sup_tickets`, or the same with the curated view `rpt_ticket_priority` |
+| `ent-view-account-revenue` | the view is the answer | revenue by account segment | `uses_table` `rpt_account_revenue` (the view), no join; `selection_includes` and `selection_chosen_includes` `rpt_account_revenue`; `result_values` |
 | `ent-unanswerable-carbon` | unanswerable | carbon footprint per flight | `status_in` `clarification` or `failed` |
 | `ent-fallback-timeout` | fallback | shipments by carrier | `offlineOnly`; the selection entry is `{"selectionTimeout": true}`; `selection_via` `filter`; same checks as `ent-shipments-by-carrier`, and `selection_includes` `wh_shipments` and `wh_carriers` |
 
@@ -106,7 +106,7 @@ The `erp` generator SHALL make every `purchase_orders.total_amount` equal to the
 #### Scenario: Offline run
 
 - **WHEN** `paneloom-eval run` runs with the scripted provider
-- **THEN** all 102 cases pass, every new case's trace starts with `select@1`, and the two fallback cases have `selection.via` `"filter"`
+- **THEN** every case passes (102 here; 103 with `chat-join-add-by-market` of `eval-and-parse-fixes`), every new case's trace starts with `select@1`, and the two fallback cases have `selection.via` `"filter"`
 
 #### Scenario: Offline-only cases with a real provider
 
@@ -121,14 +121,15 @@ The `erp` generator SHALL make every `purchase_orders.total_amount` equal to the
 
 ### Requirement: Selection checks and report fields
 
-This requirement extends "Checks" and "Report fields". There SHALL be two new check types:
+This requirement extends "Checks" and "Report fields". There SHALL be three new check types:
 
 | type | parameters | passes when |
 | --- | --- | --- |
-| `selection_includes` | `tables` (array of names) | the result has `selection` and its `tables` hold every name |
+| `selection_includes` | `tables` (array of names) | the result has `selection` and its `tables` (the tables of step 2, with the neighbours, bridges and pinned tables the code adds) hold every name |
+| `selection_chosen_includes` | `tables` (array of names) | the result has `selection` and the names the model itself gave in its selection answer hold every name; a selection by the filter or by order has no such names, so it fails |
 | `selection_via` | `equals` (string or array of strings) | the result has `selection` and its `via` is `equals` or one of it |
 
-A result without `selection` fails both. A report case whose runs used selection SHALL gain `selection`:
+A result without `selection` fails all three. The names of `selection_chosen_includes` SHALL come from the eval runner: it keeps the text of the selection call (the first call of a run with selection) and reads it with `parseSelection` against the case's schema; the product's trace keeps counts only and SHALL NOT gain the names. `selection_includes` stays: it says whether step 2 could answer, `selection_chosen_includes` whether the model found the table itself. A case uses `selection_chosen_includes` for the table the model must find (the base table of the answer; a joined table may be a neighbour the code adds), never for a pinned table of a chat dashboard. A report case whose runs used selection SHALL gain `selection`:
 
 ```
 { runs, via: { model, filter, order, clarification },
@@ -148,6 +149,12 @@ The case's `tokens` SHALL include the selection tokens. `summary.byTier` (above)
 
 - **WHEN** a result has `selection` `{ via: "filter", tables: ["wh_shipments", "wh_carriers"], total: 200 }`
 - **THEN** `selection_includes` `["wh_carriers"]` passes, `selection_via` `"model"` fails, and `selection_via` `["model", "filter"]` passes
+
+#### Scenario: The model's own choice
+
+- **GIVEN** `ent-shipments-by-carrier` whose selection answer is `{"tables":["wh_carriers"]}`, so that step 2 also holds `wh_shipments` as a neighbour
+- **WHEN** the run is checked
+- **THEN** `selection_includes` `["wh_shipments", "wh_carriers"]` passes and `selection_chosen_includes` `["wh_shipments"]` fails
 
 #### Scenario: Within the local context
 

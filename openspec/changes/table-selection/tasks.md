@@ -32,6 +32,7 @@ Implementation starts only after the owner approves this change. The work is fou
 - [x] 4.6 `pnpm --filter @paneloom/evals test` and `test:integration` through `heavy.sh`: 102 of 102 offline, execute mode green
 - [x] 4.7 Record the measured catalog sizes of the offline run per tier (chars, `ceil(chars/3)`, against 8192) in `docs/model.md` (section 5.1)
 - [x] 4.8 Fix of three case-design bugs found by the first billed Haiku run (approved by the owner on 2026-11-22): `ent-overtime-by-department` accepts the view `rpt_employee_overtime` or the table; the `erp` generator makes `purchase_orders.total_amount` the sum of its lines (every order has a line), `erp-spend-by-supplier-country` accepts both paths with values from the reloaded seed; `offlineOnly` cases (`erp-fallback-filter`, `ent-fallback-timeout`) are skipped, listed in `report.skipped`, with a real provider; `ent-fallback-timeout` gains `selection_includes`
+- [x] 4.9 Edited by `eval-and-parse-fixes` (owner, 2026-11-22; that change's tasks): the view `rpt_employee_overtime` becomes `rpt_employee_headcount` without `overtime_hours`, so `ent-overtime-by-department` is back to the table only; `ent-web-orders-per-month`, `ent-shipments-by-carrier` and `ent-chat-add-tickets-by-priority` accept their curated view; the check `selection_chosen_includes`
 
 ## 5. Docs (Engineer, with section 4 or right after)
 
