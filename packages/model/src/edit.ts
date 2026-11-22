@@ -1,6 +1,6 @@
 import { validateDashboard, validateWidget, type Dashboard, type ValidationIssue, type Widget } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
-import { afterSelection, checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
+import { afterSelection, checkProvider, emptyTrace, fitStepTwo, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
 import { buildPrompt, type BuiltPrompt } from "./prompt.js";
 import { nullsOut } from "./nulls.js";
 import { restorePinned } from "./pinned.js";
@@ -71,9 +71,8 @@ export async function editWidget(input: EditInput): Promise<EditResult> {
       return tag({ status: "failed", error: run.error, trace });
     }
     ran = run;
-    schemaIn = run.schema;
     try {
-      first = buildPrompt({ kind: "edit", ...commonFor(schemaIn) });
+      ({ schema: schemaIn, prompt: first } = fitStepTwo(run, input.instruction, (s) => buildPrompt({ kind: "edit", ...commonFor(s) })));
     } catch (err) {
       if (err instanceof ModelError && err.code === "prompt_too_large") {
         emit({ type: "done", status: "failed" });
@@ -86,13 +85,16 @@ export async function editWidget(input: EditInput): Promise<EditResult> {
     selection = settled.selection;
     selTrace = settled.trace;
   }
-  const common = commonFor(schemaIn);
 
   const schema = sourceSchemaOf(input.schema, input.source);
   let restored: string[] = [];
   const engine = await runEngine({
     flow: "edit", provider, opts: ran ? afterSelection(opts, ran) : opts, first, emit,
-    repair: (previousOutput, issues) => buildPrompt({ kind: "edit-repair", ...common, previousOutput, issues }),
+    repair: (previousOutput, issues) => {
+      // a repair has less room (the previous answer): it is fitted on the selection's schema again, so it leaves out no chosen table either
+      const build = (s: SchemaInput) => buildPrompt({ kind: "edit-repair", ...commonFor(s), previousOutput, issues });
+      return ran ? fitStepTwo(ran, input.instruction, build).prompt : build(schemaIn);
+    },
     evaluate: (raw) => {
       // pinned fields go back to their old values before anything is validated
       const put = restorePinned(target, nullsOut(raw));

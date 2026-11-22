@@ -23,8 +23,8 @@ describe("--debug-raw", () => {
     const report = await runEvals({ cases: only("chat-propose-remove"), provider: createScriptedProvider({ responses: [bad, bad] as never }), onRaw: (r) => records.push(r) });
     expect(report.summary.failed).toBe(1);
     expect(records.map((r) => [r.case, r.run, r.attempt, r.promptId, r.runOutcome, r.attemptOutcome, r.text])).toEqual([
-      ["chat-propose-remove", 0, 1, "chat@7", "failed", "parse_error", bad],
-      ["chat-propose-remove", 0, 2, "chat-repair@7", "failed", "parse_error", bad],
+      ["chat-propose-remove", 0, 1, "chat@19", "failed", "parse_error", bad],
+      ["chat-propose-remove", 0, 2, "chat-repair@19", "failed", "parse_error", bad],
     ]);
     expect(records[0]!.failing).toEqual(expect.arrayContaining(["invalid_json", "check:status", "check:chat_outcome"]));
     expect(records[0]!.errorCode).toBe("invalid_json");
@@ -49,7 +49,7 @@ describe("--debug-raw", () => {
     const provider = createScriptedProvider({ responses: [good, `${MARK} nope`, `${MARK} nope`] as never });
     const report = await runEvals({ cases: only("crm-total-leads"), provider, repeat: 2, onRaw: (r) => records.push(r) });
     expect(report.summary.runs).toBe(2);
-    expect(records.map((r) => [r.run, r.attempt, r.promptId])).toEqual([[1, 1, "generate@9"], [1, 2, "repair@9"]]);
+    expect(records.map((r) => [r.run, r.attempt, r.promptId])).toEqual([[1, 1, "generate@21"], [1, 2, "repair@21"]]);
     expect(records[0]!.failing).toContain("not_json");
   });
 

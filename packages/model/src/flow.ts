@@ -1,8 +1,8 @@
 import type { ValidationIssue } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
 import { parseModelOutput } from "./parse.js";
-import type { BuiltPrompt } from "./prompt.js";
-import { buildSelectionPrompt, filterTables, parseSelection, selectionLimits, stepTwoSchema } from "./select.js";
+import { promptLimits, type BuiltPrompt } from "./prompt.js";
+import { buildSelectionPrompt, filterTables, matchesRequest, parseSelection, selectionLimits, stepTwoSchema } from "./select.js";
 import { isValidProvider } from "./provider-check.js";
 import type {
   Capabilities, ChatResponse, Clarification, FailureError, GenerationEvent, ModelProvider, SchemaInput, Selection, Trace, TraceAttempt, TraceSelection,
@@ -223,7 +223,8 @@ export async function runEngine<T>(cfg: EngineConfig<T>): Promise<{ ended: Ended
 }
 
 export type SelectionRun =
-  | { type: "schema"; schema: SchemaInput; selection: Selection; trace: TraceSelection; model: string; elapsedMs: number; spentMs: number }
+  /** `core`: how many tables at the start of `schema` are pinned or chosen (by the model or the filter); step 2 never leaves them out (`fitStepTwo`). */
+  | { type: "schema"; schema: SchemaInput; core: number; selection: Selection; trace: TraceSelection; model: string; elapsedMs: number; spentMs: number }
   | { type: "clarification"; clarification: Clarification; selection: Selection; trace: TraceSelection; model: string; elapsedMs: number; spentMs: number }
   | { type: "failed"; error: FailureError; selection: Selection; trace: TraceSelection; model: string; elapsedMs: number; spentMs: number };
 
@@ -320,12 +321,17 @@ export async function runSelection(
   const pinnedAfter = input.pinnedAfter === true;
   let via: Selection["via"] = "model";
   let schema: SchemaInput;
-  if (trace.outcome === "tables") schema = stepTwoSchema(input.schema, chosen, pinned, input.request, { pinnedAfter });
-  else {
+  let core = 0;
+  const coreOf = (picks: string[]): number => new Set([...pinned, ...picks.filter((p) => names.includes(p))]).size;
+  if (trace.outcome === "tables") {
+    schema = stepTwoSchema(input.schema, chosen, pinned, input.request, { pinnedAfter });
+    core = coreOf(chosen);
+  } else {
     const picks = filterTables(input.request, input.schema);
     if (picks.length > 0 || pinned.length > 0) {
       via = "filter";
       schema = stepTwoSchema(input.schema, picks, pinned, input.request, { pinnedAfter });
+      core = coreOf(picks);
     } else {
       via = "order";
       schema = input.schema;
@@ -333,7 +339,47 @@ export async function runSelection(
   }
   trace.via = via;
   trace.sent = schema.tables.length;
-  return { type: "schema", schema, selection: { via, tables: schema.tables.map((t) => t.name), total }, trace, model, elapsedMs: end(), spentMs: performance.now() - r0 };
+  return { type: "schema", schema, core: Math.min(core, schema.tables.length), selection: { via, tables: schema.tables.map((t) => t.name), total }, trace, model, elapsedMs: end(), spentMs: performance.now() - r0 };
+}
+
+/** A key column by its name: `id`, or ending in `_id` or `Id`. */
+const isKey = (name: string): boolean => name === "id" || /_id$/i.test(name) || /[a-z]Id$/.test(name);
+
+/**
+ * The step-2 prompt on the selection's schema, built so that no pinned or chosen table (the first `run.core`) is left out while another way exists.
+ * When they do not all fit, the bridges and neighbours after them are left out first (the budget cuts from the end), and then the columns of the
+ * pinned and chosen tables are cut: a column that matches the request and a key column always stay, of the others the fewest are dropped, from the end
+ * of the request order. Only when even that does not fit is a chosen table left out. `build` may throw `prompt_too_large` as `buildPrompt` does.
+ */
+export function fitStepTwo(run: Extract<SelectionRun, { type: "schema" }>, request: string, build: (schema: SchemaInput) => BuiltPrompt): { schema: SchemaInput; prompt: BuiltPrompt } {
+  const prompt = build(run.schema);
+  if (prompt.stats.tablesIncluded >= run.core) return { schema: run.schema, prompt };
+  /** The schema with at most `k` optional columns per pinned or chosen table; a hidden column is never in a prompt, so it takes no place in `k`. */
+  const cut = (k: number): { schema: SchemaInput; prompt: BuiltPrompt } => {
+    const tables = run.schema.tables.map((t, i) => {
+      if (i >= run.core) return t;
+      let extra = 0;
+      return { ...t, columns: t.columns.filter((c) => c.redacted === true || matchesRequest(c.name, request) || isKey(c.name) || extra++ < k) };
+    });
+    const schema = { ...run.schema, tables };
+    const p = build(schema);
+    return { schema, prompt: { ...p, stats: { ...p.stats, truncated: true } } }; // columns were left out
+  };
+  // a table shows at most columnsPerTableMax visible columns, so k at that number is the uncut prompt; fewer columns never fit fewer tables,
+  // so a binary search finds the largest k that fits every pinned and chosen table (at most 7 builds)
+  let lo = 0;
+  let hi = promptLimits.columnsPerTableMax - 1;
+  let best = cut(0);
+  if (best.prompt.stats.tablesIncluded < run.core) return best;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    const c = cut(mid);
+    if (c.prompt.stats.tablesIncluded >= run.core) {
+      lo = mid;
+      best = c;
+    } else hi = mid - 1;
+  }
+  return best;
 }
 
 /** The result's `selection` and the trace's, cut to the tables that the step-2 prompt included. */

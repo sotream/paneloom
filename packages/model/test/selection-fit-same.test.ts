@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { chatTurn, createScriptedProvider, editWidget, generateDashboard, type ModelProvider } from "../src/index.js";
+import { undoChange } from "./change-lines.js";
 import { BAD_COLUMN, EXAMPLE_DASHBOARD as D, REQUEST, SCHEMA, SOURCE, json } from "./helpers.js";
 
 /** table-selection 2.4: a schema that fits behaves byte for byte as before the change. Hashes recorded from `main` at 91355056, before selection existed. */
@@ -8,7 +9,8 @@ const hash = (v: unknown): string => createHash("sha256").update(JSON.stringify(
 const scripted = (...responses: unknown[]) => createScriptedProvider({ responses: responses as never });
 const W = D.widgets[0]!;
 const summary = (p: ModelProvider & { calls: unknown[] }, r: { status: string; trace: { promptIds: unknown; attempts: unknown } } & Record<string, unknown>) =>
-  hash({ calls: p.calls, status: r.status, keys: Object.keys(r).sort(), promptIds: r.trace.promptIds, attempts: (r.trace.attempts as unknown[]).length });
+  // prompt-rules-mixed-value-and-entities: its lines removed and the ids mapped back
+  hash(undoChange({ calls: p.calls, status: r.status, keys: Object.keys(r).sort(), promptIds: r.trace.promptIds, attempts: (r.trace.attempts as unknown[]).length }));
 
 const RECORDED: Record<string, string> = {
   "generate ok": "5de43ae872cf02a9",

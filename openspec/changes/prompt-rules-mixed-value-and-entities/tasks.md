@@ -2,14 +2,14 @@ Implementation starts only after the owner approves this change. The work is thr
 
 ## 1. Model: the question lines and the versions (Engineer)
 
-- [ ] 1.1 `packages/model/src/prompt.ts`, all lines word for word from `model-prompt`:
+- [x] 1.1 `packages/model/src/prompt.ts`, all lines word for word from `model-prompt`:
   - one constant with the three lines of "The prompt asks about mixed quantities and things the schema does not record";
   - one with the line of "The prompt gives the size of a question";
   - the four lines of "The prompt says what a view is and how a table shows records" in `sharedRules`: the view line after "Every array of a query is required, also when empty.", and the two DataTable lines and their example after the Filter line, before `SIGNAL_RULES`;
   - in `systemMessage`, only when `allowed`: the size line directly after the first clarification line, then the three lines;
   - in `chatSystemMessage`, only when `allowed`: the size line directly after the clarification shape line ("If the request cannot be done without a choice from the person …"), and the three lines directly after the "Ask when the request names a column, a table or a measure…" line;
   - `packages/catalog` unchanged
-- [ ] 1.2 `prompt.ts`, the ids of `prompt-builder` "Prompt versions of the question and widget rules":
+- [x] 1.2 `prompt.ts`, the ids of `prompt-builder` "Prompt versions of the question and widget rules":
   - the four existing tables take the values 15/13, 16/14, 17/15 and 18/16;
   - new `clarifyPromptVersions` (19/17), `clarifyJoinPromptVersions` (20/18), `clarifySignalPromptVersions` (21/19) and `clarifySignalJoinPromptVersions` (22/20);
   - the family is chosen as today after the fit, then the `clarify*` table when `allowed`;
@@ -18,22 +18,21 @@ Implementation starts only after the owner approves this change. The work is thr
   - `types.ts` `PromptId` gains the 48 ids and keeps the old ones;
   - ids 11 to 14 (chat 9 to 12) are not used;
   - `select.ts` unchanged
-- [ ] 1.3 Tests:
+- [x] 1.3 Tests:
   - `join-prompt.test.ts` keeps its recorded hashes. With 0 and with 2 earlier clarifications, it removes the lines of this change and then compares.
   - A new `clarify-prompt.test.ts` pins every line of this change once, in the places named, in all six kinds and all four families, with 0 and 2 earlier clarifications and the ids of `prompt-builder` "Prompt versions of the question and widget rules".
-  - It also pins: no question lines and no size line with 2; no `clarification` with 2; no seed word in any new line (the lists of the `model-prompt` scenarios); the size line's numbers against the parser (200/201, 80/81); `select@1` messages unchanged; `describeCatalog()` unchanged; a table cut by the longer text. Existing tests that pin an id literal for a prompt where a question is allowed (`generate.test.ts`, `chat.test.ts`, `signal-prompt.test.ts`, `prompt.test.ts`, the tester's `tester-signal-prompt.test.ts`, backend integration tests, evals tests) get the new literal only, with no other change, listed in the pull request body
+  - It also pins: no question lines and no size line with 2; no `clarification` with 2; no seed word in any new line (the lists of the `model-prompt` scenarios); the size line's numbers against the parser (200/201, 80/81); `select@2` messages unchanged; `describeCatalog()` unchanged; a table cut by the longer text. Existing tests that pin an id literal for a prompt where a question is allowed (`generate.test.ts`, `chat.test.ts`, `signal-prompt.test.ts`, `prompt.test.ts`, the tester's `tester-signal-prompt.test.ts`, backend integration tests, evals tests) get the new literal only, with no other change, listed in the pull request body
 
 ## 2. Evals: cases and scripted answers (Engineer)
 
-- [ ] 2.1 `cases/infra-average-value-per-host.json`: add `options_among` `["cpu", "memory", "disk"]` after the existing checks; its scripted answer already passes
-- [ ] 2.2 New `cases/chat-average-value-asks.json` and `cases/crm-won-amount-per-customer.json` with the checks of `eval-harness` "Cases for mixed quantities and things the schema does not record", and their `scripted/<id>.json`
-- [ ] 2.3 `test/cases.test.ts`: two cases more than `main` (105 with `eval-and-parse-fixes`, 92 in the simple tier; categories unchanged). Any evals test that pins a prompt id or the case count gets the new value. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass all cases
-- [ ] 2.4 The shop selects (`table-selection` task 10.1; `eval-harness` "Three schema tiers"):
-  - run the `shop` cases offline and list those whose prompt no longer fits (`stats.tablesOmitted > 0`);
-  - each of their scripted files gains, as its first response, the selection answer of a good model, always `{"tables": [...]}` (`via` `"model"`): the base table and the joined tables of its scripted answer, or, for the three cases scripted as a clarification, the tables of `eval-harness` "Three schema tiers" (`orders` with `addresses`, `cards` or `audit_events`);
-  - the rest of each file is unchanged;
-  - record the list on the pull request and in the guard test
-- [ ] 2.5 The simple-tier guard of `table-selection` 4.5 moves to `crm`, `infra` and `helpdesk`: no `select@1` in their traces, and their 74 older scripted files byte for byte unchanged (`tester-main-hashes.json` keeps their hashes). If a case of those seeds stops fitting, stop and ask the lead; do not move the guard further
+- [x] 2.1 `cases/infra-average-value-per-host.json`: add `options_among` `["cpu", "memory", "disk"]` after the existing checks; its scripted answer already passes
+- [x] 2.2 New `cases/chat-average-value-asks.json` and `cases/crm-won-amount-per-customer.json` with the checks of `eval-harness` "Cases for mixed quantities and things the schema does not record", and their `scripted/<id>.json`
+- [x] 2.3 `test/cases.test.ts`: two cases more than `main` (105 with `eval-and-parse-fixes`, 92 in the simple tier; categories unchanged). Any evals test that pins a prompt id or the case count gets the new value. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass all cases
+- [x] 2.4 *(Superseded by the owner's decision of 2026-11-22, budget and repair: with the budget of 24 000 the `shop` seed fits again and does not select.)* Measure offline that no `crm`, `infra`, `helpdesk` or `shop` case selects, and record the margins under the budgets on the pull request
+- [x] 2.5 The simple-tier guard of `table-selection` 4.5 stays on all four simple seeds: no `select@2`, the 89 older scripted files byte for byte unchanged; the two new cases are listed as added later
+- [x] 2.6 Budget and context (owner, 2026-11-22): `promptLimits.budgetChars` 24 000 (`prompt-builder` "Limits and input checks"); the Ollama default `numCtx` 16384 (`ollama-client`, `packages/model/src/ollama.ts`, `config.ts`, the `OLLAMA_NUM_CTX` row and text of `docs/model.md`). `selectionLimits.budgetChars` stays 20 000
+- [x] 2.7 Repairs carry no question lines (`model-prompt`): `repair`, `edit-repair` and `chat-repair` hold the size line where a question is allowed but not the three lines; the ids stay per kind (`prompt-builder` "Prompt versions of the question and widget rules"). The budget tests that used `priorClarifications: 2` as a workaround use the original inputs again
+- [x] 2.8 Step 2 never leaves out a pinned or chosen table (`table-selection` "The schema of step 2"): `fitStepTwo` in `packages/model/src/flow.ts` cuts columns of the pinned and chosen tables before one is left out, for the first prompt and every repair; tests on a wide schema and on `erp-spend-by-supplier-country`
 
 ## 3. Tester (black-box, from the specs only)
 
@@ -48,23 +47,23 @@ Implementation starts only after the owner approves this change. The work is thr
   - byte-for-byte equality with the lines removed;
   - no seed word in the lines;
   - the size line against the parser;
-  - `select@1` unchanged;
+  - `select@2` unchanged;
   - the case count and the `options_among` pass and fail;
   - the shop cases that select, and the guard on the other three seeds. After every run, check for orphaned `cli.js serve` processes under the worktree
 
 ## 4. Docs (Engineer)
 
-- [ ] 4.1 `docs/model.md`:
+- [x] 4.1 `docs/model.md`:
   - the prompt versions: the eight tables and when each is used; the old ids no longer built; 11 to 14 skipped;
   - a short "Wording of `generate@15` … `chat@20`" note with the new lines and their reasons (the diagnostic of 2026-11-21 and the root-cause analyses of 2026-11-22);
-  - in "Table selection": that the `shop` seed now selects and why, and the line "Schemas within about 2 700 characters of the budget now make one extra selection call; the `shop` chat cases are about 570 characters under the chat budget, a fragile margin.";
-  - "Running the evals": the case count, the two new cases, the tighter check, the guard on three seeds.
+  - the budget of 24 000 and the Ollama context of 16384, and in "Table selection" that step 2 cuts columns of the pinned and chosen tables before it leaves one out, with the measured margins of the simple seeds (the `shop` chat cases are about 160 characters under the chat budget, a fragile margin);
+  - "Running the evals": the case count, the two new cases, the tighter check, the guard on the four simple seeds.
 
-  `CHANGELOG.md` (Changed): the model asks when a number mixes kinds or a thing is missing; it keeps questions within the limits; it uses a curated view on step 2; it shows each column once and a list of records without a bucket
+  `CHANGELOG.md` (Changed): the model asks when a number mixes kinds or a thing is missing; it keeps questions within the limits; it uses a curated view on step 2; it shows each column once and a list of records without a bucket; the prompt budget is 24 000 characters and the Ollama default context 16384 tokens; step 2 keeps every chosen table
 
 ## 5. The lead: eval measurement (billed, only with the owner's approval)
 
-- [ ] 5.1 Approved by the owner on 2026-11-22. The cap is 30 USD in all, shared with the table-selection rerun; the lead tracks the running total. Stop and report when the running total, added up from the `tokens` of each report at the current prices (named in the record), reaches 24 USD. Nothing above the cap, no before-side runs on Sonnet or Opus, no rerun to improve a number.
+- [x] 5.1 Approved by the owner on 2026-11-22. The cap is 30 USD in all, shared with the table-selection rerun; the lead tracks the running total. Stop and report when the running total, added up from the `tokens` of each report at the current prices (named in the record), reaches 24 USD. Nothing above the cap, no before-side runs on Sonnet or Opus, no rerun to improve a number.
 
   All runs: `--provider anthropic`, `GENERATE_ATTEMPTS=1`, `--repeat 5`, `--debug-raw`, static mode, defaults (category values and data checks on), on the branch of sections 1 and 2. For the `erp` and `enterprise` cases, use execute mode where `docs/model.md` says to. Order:
   1. **Full, on `claude-haiku-5-5`**: every case. It also holds the targeted set below, so Haiku gets no separate targeted run. Before side: the latest committed full Haiku record on `main` (`docs/eval-runs/table-selection/`, or the rerun after `eval-and-parse-fixes` if the lead has one; the record names which).
@@ -85,7 +84,7 @@ Implementation starts only after the owner approves this change. The work is thr
   | **Total** | **about 7 USD; 6 to 10 with adaptive thinking** |
 
   If the running total of both changes would pass 24 USD before the Opus run ends, the lead stops at 24 USD and reports what is done.
-- [ ] 5.2 Acceptance, for the owner to judge:
+- [x] 5.2 Acceptance, for the owner to judge (accepted by the owner 2026-11-22, record in docs/eval-runs/prompt-rules-mixed-value-and-entities/README.md):
   - `infra-average-value-per-host` and `chat-average-value-asks` pass at least 4 of 5 on each model (from 0 of 5).
   - `crm-customer-lifetime-value` passes at least 4 of 5 on Opus (from 0 of 5) and does not fall on Haiku (4/5) or Sonnet (5/5).
   - `crm-won-amount-per-customer` passes at least 4 of 5 on each model.
@@ -96,7 +95,7 @@ Implementation starts only after the owner approves this change. The work is thr
   - `paneloom-eval compare --min-repeat 5 --require-gain --current` accepts the full Haiku run against the before side. The two new cases are listed as new. `unanswerable`, `ambiguous` and `injection` do not drop.
   - Every target above (the first plan's and the amendment's) must reach at least 4 of 5 on Haiku as well; a Haiku target that only does not drop is not accepted.
   - A miss is read from `--debug-raw` and written into the record. Reading a miss is not a gate: it explains a number, it does not pass a case. A new wording is a new task, not a silent edit.
-- [ ] 5.3 Commit `docs/eval-runs/prompt-rules-mixed-value-and-entities/` with the reports (`report.json`, `report.md`, not `debug-raw.jsonl`), `compare-haiku.md`, the spend table and the readings; keys never in a file
+- [x] 5.3 Commit `docs/eval-runs/prompt-rules-mixed-value-and-entities/` with the reports (`report.json`, `report.md`, not `debug-raw.jsonl`), `compare-haiku.md`, the spend table and the readings; keys never in a file
 
 ## 6. Closing (Engineer)
 

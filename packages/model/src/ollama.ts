@@ -42,7 +42,7 @@ export function createOllamaProvider(config: OllamaProviderConfig): OllamaProvid
   if (typeof config.model !== "string" || !MODEL_NAME.test(config.model)) throw invalidConfig("The model name is not valid.");
   const timeoutMs = config.timeoutMs ?? 120_000;
   if (!intInRange(timeoutMs, 1000, 1_800_000)) throw invalidConfig("timeoutMs must be an integer from 1000 to 1800000.");
-  const numCtx = config.numCtx ?? 8192;
+  const numCtx = config.numCtx ?? 16384;
   if (!intInRange(numCtx, 1024, 131_072)) throw invalidConfig("numCtx must be an integer from 1024 to 131072.");
   if (config.apiKey !== undefined && (typeof config.apiKey !== "string" || !API_KEY.test(config.apiKey))) throw invalidConfig("The API key is not valid.");
   if (config.apiKey !== undefined && isPlainHttpToRemote(host)) throw invalidConfig("The host must use https when an API key is set, unless the host is local.");

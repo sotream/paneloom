@@ -144,17 +144,17 @@ The view and DataTable lines are in `sharedRules`, so every system message of th
 - The four existing tables take the new values in place (`promptVersions` 6 to 15, and so on). The old ids stay in `PromptId` for old traces and reports and are never built again, as `generate@7` was handled.
 - The four `clarify*` tables of the first plan stay, with new numbers.
 - 11 to 14 (9 to 12 for chat) are skipped. The paused #600 built those ids with the first plan's text, in its tests and pull request body. Reusing them for another text would make an id name two texts for anyone reading that branch.
-- The only kind that gets no line is `select`: `select@1` and its messages are unchanged. A change there is `select@2` and a new task (`table-selection` 9.2).
+- The only kind that gets no line is `select`: the selection prompt and its messages are unchanged by this change (`select@2` since `selection-answer-fixes`, #611, which added a line against prose; before it `select@1`).
 - The hash test keeps its recorded hashes: it removes the lines of this change (all eight, as they apply) and compares.
 
-### 9. The budget and table selection
+### 9. The budget and table selection (superseded by section 11)
 
 In short: schemas within about 2 700 characters of the budget now make one extra selection call instead of fitting, and the `shop` chat cases are about 570 characters under the chat budget, a fragile margin.
 
 The first plan's three lines pushed the `shop` seed past the 18 000-character budget: its last tables were cut. With `table-selection` on `main`, that no longer cuts tables silently. `stats.tablesOmitted > 0` starts the selection step, and step 2 gets the tables it needs. The `shop` cases whose prompt no longer fits therefore run selection (`table-selection` task 10.1):
 
 - each such `shop` scripted file gains a selection answer as its first response, always `{"tables": [...]}`; the three shop cases scripted as a clarification get the tables the request is about, and keep their step-2 clarification;
-- the simple-tier guard of `table-selection` 4.5 (no `select@1`, scripted files unchanged) moves to the seeds that still fit, `crm`, `infra` and `helpdesk` (74 older files).
+- the simple-tier guard of `table-selection` 4.5 (no selection prompt id, scripted files unchanged) moves to the seeds that still fit, `crm`, `infra` and `helpdesk` (74 older files).
 
 Which `shop` cases select is measured offline by the implementer, not assumed: the `chat` budget (24 000) may still fit the chat cases. The list is pinned in the guard test. If a `crm`, `infra` or `helpdesk` case stops fitting, the implementer stops and asks. That would mean the rules are too long for the small seeds, and the fix is shorter text, not a moved guard.
 
@@ -168,6 +168,25 @@ Guards added for the new rules:
 
 - `ent-view-account-revenue`: the view is the only right answer, so it must not drop.
 - `ent-overtime-by-department`: the near-miss view `rpt_employee_headcount` has no `overtime_hours` (#608). A model that reads the view line as "always use a view" fails it. The line says "holds every column and row the request needs" for this reason; it also leaves out the legacy distractor view `rpt_orders_legacy`, which holds other rows.
+
+### 11. Budget, step 2 and repairs (owner, 2026-11-22)
+
+Measured offline on the implementation at the 18 000 budget:
+
+| Family, question allowed | `generate` system | `repair` system (with the three lines) |
+| --- | --- | --- |
+| plain | 11 541 | 11 541 |
+| relations | 13 716 | 13 716 |
+| data checks | 13 244 | 13 244 |
+| both | 15 419 | 15 419 |
+
+Step 2 of `erp-spend-by-supplier-country` (both family) kept 2 of its 6 tables and left out the chosen `suppliers`, so the case failed offline. A repair with a previous answer of 6 000 characters did not fit at all (`prompt_too_large`), in every family.
+
+Decisions, all three together:
+
+- **Budget 24 000, Ollama context 16384.** 24 000 characters are about 8 000 tokens at three characters a token; with up to 3 072 output tokens that needs a context above 8192, so the default `numCtx` goes to 16384. The selection prompt keeps its own budget of 20 000 and still fits 8192 with its 256 output tokens.
+- **Step 2 keeps the chosen tables.** The budget fit cuts tables from the end, so bridges and neighbours go first. When a pinned or chosen table would still be left out, the flow cuts the columns of the pinned and chosen tables: a key column and a column that matches the request stay, of the others each table keeps the largest common number that fits. A neighbour is left out, never cut. Each repair is fitted the same way on the step-2 schema, because it has less room.
+- **No question lines in a repair.** A repair answers the listed issues of a given answer; the reasons to ask belong to the first answer. The repair keeps the size line: where a question is allowed, the flow accepts a clarification from a repair too. The id stays per kind (`repair@19` names the repair text, `generate@19` the generate text), so no id names two texts and no number changes.
 
 ## Risks / Trade-offs
 

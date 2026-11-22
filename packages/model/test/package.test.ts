@@ -222,7 +222,7 @@ describe("documentation", () => {
     for (const v of ["MODEL_PROVIDER", "MODEL_ALLOW_REMOTE", "OLLAMA_HOST", "OLLAMA_MODEL", "OLLAMA_TIMEOUT", "OLLAMA_NUM_CTX", "OLLAMA_API_KEY"]) expect(doc, v).toContain(v);
     expect(doc).toContain("allowRemote");
     expect(doc).toContain("paneloom-eval");
-    for (const w of ["llama3.1:8b", "127.0.0.1:11434", "8192", "120", "ModelProvider", "chat"]) expect(doc, w).toContain(w);
+    for (const w of ["llama3.1:8b", "127.0.0.1:11434", "16384", "120", "ModelProvider", "chat"]) expect(doc, w).toContain(w);
     expect(doc).toMatch(/egress/i);
     expect(doc).toMatch(/injection/i);
   });

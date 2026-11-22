@@ -71,7 +71,7 @@ export function loadModelConfig(
     else model = rawModel;
   }
   const timeoutS = digits("OLLAMA_TIMEOUT", 1, 1800, 120);
-  const numCtx = digits("OLLAMA_NUM_CTX", 1024, 131072, 8192);
+  const numCtx = digits("OLLAMA_NUM_CTX", 1024, 131072, 16384);
 
   /** A key from NAME or NAME_FILE (not both), checked like the Ollama key; never printed. */
   const readKey = (name: string): string | undefined => {

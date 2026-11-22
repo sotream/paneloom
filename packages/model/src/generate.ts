@@ -2,7 +2,7 @@ import {
   componentNames, validateDashboard, type Dashboard, type ValidationIssue,
 } from "@paneloom/catalog";
 import { ModelError } from "./errors.js";
-import { afterSelection, checkProvider, emptyTrace, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
+import { afterSelection, checkProvider, emptyTrace, fitStepTwo, makeEmit, normalizeOptions, runEngine, runSelection, settleSelection, withSelection, type FlowOptions, type SelectionRun } from "./flow.js";
 import { buildPrompt, type BuiltPrompt } from "./prompt.js";
 import { nullsOut } from "./nulls.js";
 import { stripPinned } from "./pinned.js";
@@ -129,9 +129,8 @@ async function generateOnce(input: GenerateInput, shared: Shared = {}): Promise<
   const ran = shared.run;
   let selTrace: TraceSelection | undefined = shared.trace;
   if (ran) {
-    schemaIn = ran.schema;
     try {
-      first = buildPrompt({ kind: "generate", request: input.request, ...commonFor(schemaIn) });
+      ({ schema: schemaIn, prompt: first } = fitStepTwo(ran, input.request, (s) => buildPrompt({ kind: "generate", request: input.request, ...commonFor(s) })));
     } catch (err) {
       if (err instanceof ModelError && err.code === "prompt_too_large") {
         selection = { ...ran.selection, tables: [] };
@@ -147,12 +146,15 @@ async function generateOnce(input: GenerateInput, shared: Shared = {}): Promise<
     selection = shared.selection;
     selTrace = shared.trace;
   }
-  const common = commonFor(schemaIn);
 
   const schema = sourceSchemaOf(input.schema, input.source);
   const engine = await runEngine({
     flow: "generate", provider, opts: madeHere && ran ? afterSelection(opts, ran) : opts, first, emit,
-    repair: (previousOutput, issues) => buildPrompt({ kind: "repair", request: input.request, ...common, previousOutput, issues }),
+    repair: (previousOutput, issues) => {
+      // a repair has less room (the previous answer): it is fitted on the selection's schema again, so it leaves out no chosen table either
+      const build = (s: SchemaInput) => buildPrompt({ kind: "repair", request: input.request, ...commonFor(s), previousOutput, issues });
+      return ran ? fitStepTwo(ran, input.request, build).prompt : build(schemaIn);
+    },
     evaluate: (value) => {
       // only people pin fields; strip in place so the per-widget judgement after a failed repair sees the same widgets
       if (Array.isArray(value["widgets"])) value["widgets"] = value["widgets"].map((w) => nullsOut(stripPinned(w)));

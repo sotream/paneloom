@@ -38,7 +38,7 @@ describe("the chat request", () => {
   it("minimal", async () => {
     const f = await fake();
     await provider(f.url).chat({ messages: req.messages, format: "text" });
-    expect(f.requests[0]!.body).toEqual({ model: "m", messages: req.messages, stream: false, options: { num_ctx: 8192 } });
+    expect(f.requests[0]!.body).toEqual({ model: "m", messages: req.messages, stream: false, options: { num_ctx: 16384 } });
     expect(f.requests[0]!.headers["authorization"]).toBeUndefined();
   });
   it("sends a traceparent only when given", async () => {
