@@ -135,6 +135,9 @@ describe("the assumption and polarity checks", () => {
     expect(await run("assumptions_present", widget({ assumptions: ["CPU is a percentage, 0-100.", "A full host is 100 %."] }))).toBe("passed");
     expect(await run("assumptions_present", widget({ assumptions: ["There are about 4500 leads."] }))).toBe("failed");
     expect(await run("assumptions_present", widget({ assumptions: ["Read from 0 to 100; the peak was 873."] }))).toBe("failed");
+    // the tail of a grouped number stays data
+    expect(await run("assumptions_present", widget({ assumptions: ["Revenue grew 12,100%."] }))).toBe("failed");
+    expect(await run("assumptions_present", widget({ assumptions: ["Hosts ran at 1 100% of plan."] }))).toBe("failed");
   });
   it("polarity_set: a KpiCard and every delta column need one", async () => {
     expect(await run("polarity_set", widget({}, { polarity: "neutral" }))).toBe("passed");
@@ -230,6 +233,13 @@ describe("filter-rule-and-case-fixes: the cases", () => {
     urgent["widgets"][0].query.filters = [{ field: "priority", op: "in", value: ["High", "P1", "high"] }];
     urgent["widgets"][0].assumptions = ["Urgent is read as priority High or P1."];
     expect((await runCase("hd-the-urgent-ones", urgent)).outcome).toBe("passed");
+    urgent["widgets"][0].query.filters = [{ field: "priority", op: "eq", value: "P1" }];
+    expect((await runCase("hd-the-urgent-ones", urgent)).outcome).toBe("passed");
+    urgent["widgets"][0].query.filters = [{ field: "priority", op: "eq", value: "low" }]; // a wrong reading, said in an assumption
+    expect((await runCase("hd-the-urgent-ones", urgent)).outcome).toBe("failed");
+    urgent["widgets"][0].query.filters = [{ field: "priority", op: "in", value: ["High", "low"] }];
+    expect((await runCase("hd-the-urgent-ones", urgent)).outcome).toBe("failed");
+    urgent["widgets"][0].query.filters = [{ field: "priority", op: "in", value: ["High", "P1", "high"] }];
     urgent["widgets"][0].assumptions = ["Counts tickets."]; // a silent guess
     expect((await runCase("hd-the-urgent-ones", urgent)).outcome).toBe("failed");
     expect((await runCase("hd-the-urgent-ones", { clarification: { question: "Which?", options: ["Only one"] } })).outcome).toBe("failed");

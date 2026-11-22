@@ -62,8 +62,8 @@ export const componentsOf = (check: Record<string, unknown>): string[] => (Array
 const componentsText = (check: Record<string, unknown>): string => componentsOf(check).join(" or ");
 
 const DATA_NUMBER = /\d[\d,. ]*\d{2}|\d{3,}/;
-/** The bounds of a percentage scale ("from 0 to 100", "0-100", "100 %") are a definition, not data: removed before DATA_NUMBER is tested. */
-const SCALE_BOUNDS = /\b0\s*(?:to|-|–)\s*100\b|\b100\s*%/gi;
+/** The bounds of a percentage scale ("from 0 to 100", "0-100", "100 %") are a definition, not data: removed before DATA_NUMBER is tested, unless they end a grouped number. */
+const SCALE_BOUNDS = /(?<!\d[.,\s]?)\b0\s*(?:to|-|–)\s*100\b|(?<!\d[.,\s]?)\b100\s*%/gi; // not the tail of a grouped number ("12,100%", "1 100%")
 const holdsDataNumber = (x: string): boolean => DATA_NUMBER.test(x.replace(SCALE_BOUNDS, " "));
 
 export async function evaluateCheck(check: Check, o: EvalOutcome, ctx: ChecksContext): Promise<CheckResult> {

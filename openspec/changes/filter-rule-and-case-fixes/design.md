@@ -23,8 +23,8 @@ A shorter wording saves at most about 40 characters and drops part of what the o
 
 ### The harness and the cases
 
-- `SCALE_BOUNDS` (`\b0\s*(?:to|-|–)\s*100\b` and `\b100\s*%`, case-insensitive) is removed from an assumption before `DATA_NUMBER` is tested; "about 4500 leads" still fails.
-- `hd-the-urgent-ones`: `any_of` [question with 2 to 4 options] or [ok, no error widget, `filter_on` `priority`, `assumptions_include` `urgent.*(high|p1|priorit)`]. `assumptions_include` matches case-insensitively, as for every case. The scripted answer (a question) is unchanged.
+- `SCALE_BOUNDS` (`\b0\s*(?:to|-|–)\s*100\b` and `\b100\s*%`, case-insensitive, each behind `(?<!\d[.,\s]?)` so the tail of "12,100%" or "1 100%" stays) is removed from an assumption before `DATA_NUMBER` is tested; "about 4500 leads" still fails.
+- `hd-the-urgent-ones`: `any_of` [question with 2 to 4 options] or [ok, no error widget, `filter_on_any` on `priority` with the seed's urgent values `High`, `high`, `P1` (`eq` one, or `in` any non-empty ordered list of them, since `filter_on_any` compares values exactly), `assumptions_include` `urgent.*(high|p1|priorit)`]. A filter on `low` with the same assumption fails. `assumptions_include` matches case-insensitively, as for every case. The scripted answer (a question) is unchanged.
 - `crm-direction-average-deal`: `polarity_not_inverted` `higher_is_better`. Neutral when unclear stays covered by `infra-direction-host-count` and `crm-direction-source-table`.
 - `hd-filter-by-ticket-number`: `ticket_no` has more than 50 values in the helpdesk seed; the answer must be a KpiCard, no Filter on `ticket_no`, and a "more than 50" assumption. It is a filter case on another domain than CRM, so a fix fitted to the lead-name wording shows.
 - Guard hashes: the scripted files of the two changed cases do not change, so `simple-tier-guard.test.ts` keeps its hashes and lists the new case as added later; the tester's `tester-main-hashes.json` gets the new hashes of the two case files.
