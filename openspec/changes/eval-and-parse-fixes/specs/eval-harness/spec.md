@@ -108,10 +108,10 @@ The cases SHALL gain `chat-join-add-by-market` (chat, `shop`): the dashboard of 
 
 ### Requirement: The raw answers of a run with table selection
 
-`--debug-raw` (the runner's `onRaw`) SHALL write, for a run where table selection ran, the selection call as its own record before the attempts: `attempt` 0, `promptId` `select@1`, `attemptOutcome` the selection outcome (`tables`, `clarification`, `invalid`, `empty`, `timeout`, `provider_error`) and `text` the selection answer; each attempt `n` SHALL carry the answer of the `n`-th call after the selection call, so that the last attempt carries the last answer. A run without selection is recorded as before. A run that fails as a whole (`run_failed`, no trace) of the `medium` or `heavy` tier, where selection always runs, SHALL also write its first call as `attempt` 0 with `select@1`. The answers are recorded in the order the calls start, so a call that never answers (a timeout) holds its place with `null`.
+`--debug-raw` (the runner's `onRaw`) SHALL write, for a run where table selection ran, the selection call as its own record before the attempts: `attempt` 0, `promptId` `select@2`, `attemptOutcome` the selection outcome (`tables`, `clarification`, `invalid`, `empty`, `timeout`, `provider_error`) and `text` the selection answer; each attempt `n` SHALL carry the answer of the `n`-th call after the selection call, so that the last attempt carries the last answer. A run without selection is recorded as before. A run that fails as a whole (`run_failed`, no trace) of the `medium` or `heavy` tier, where selection always runs, SHALL also write its first call as `attempt` 0 with `select@2`. The answers are recorded in the order the calls start, so a call that never answers (a timeout) holds its place with `null`.
 
 #### Scenario: No shift
 
 - **GIVEN** `ent-shipments-by-carrier` with the answers selection, an answer that does not parse, then a valid dashboard
 - **WHEN** it runs with `onRaw`
-- **THEN** the records are `[0, "select@1", "tables", <selection>]`, `[1, generate, "parse_error", <bad answer>]` and `[2, repair, "valid", <dashboard>]`
+- **THEN** the records are `[0, "select@2", "tables", <selection>]`, `[1, generate, "parse_error", <bad answer>]` and `[2, repair, "valid", <dashboard>]`

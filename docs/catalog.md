@@ -93,7 +93,7 @@ An issue is `{ code, path, message, widgetIndex?, widgetId?, expected?, received
 | `unknown_source` | the source is not in the supplied schema |
 | `unknown_table` | the table is not in that source |
 | `unknown_column` | a field is not a column of the table |
-| `type_mismatch` | a column type that does not fit an aggregation, bucket, operator or value |
+| `type_mismatch` | a column type that does not fit an aggregation, bucket, operator or value (a value for a `date` or `timestamp` column that is not ISO 8601 gets a message that names the format: "Write it as ISO 8601: 2025-02-01." or "... 2025-02-01 or 2025-02-01T00:00:00Z.") |
 | `data_requirement` | the query does not fit the component (measure or dimension count, bucket) |
 | `invalid_target` | a Filter target that is unknown, itself, or another Filter |
 | `layout_out_of_bounds` | the widget leaves the grid |

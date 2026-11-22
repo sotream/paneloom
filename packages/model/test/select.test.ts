@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
-  buildPrompt, buildSelectionPrompt, filterTables, orderColumns, parseSelection, scoreTables, selectionLimits, selectionPromptVersions, stepTwoSchema,
+  buildPrompt, buildSelectionPrompt, filterTables, orderColumns, parseModelOutput, parseSelection, scoreTables, selectionLimits, selectionPromptVersions, stepTwoSchema,
   type SchemaInput,
 } from "../src/index.js";
 
@@ -18,12 +19,24 @@ describe("the selection prompt", () => {
   it("ids and shape", () => {
     const schema: SchemaInput = { tables: [tbl("leads", ["id"])] };
     const p = buildSelectionPrompt({ request: "Leads per stage", schema, source: "crm" });
-    expect(p.id).toBe("select@1");
+    expect(p.id).toBe("select@2");
     expect(p.messages.map((m) => m.role)).toEqual(["system", "user"]);
     expect(p.format).toBe("json");
     expect(p.clarificationAllowed).toBe(true);
-    expect(selectionPromptVersions).toEqual({ select: 1 });
+    expect(selectionPromptVersions).toEqual({ select: 2 });
     expect(selectionLimits).toEqual({ budgetChars: 20000, catalogColumnsPerTable: 40, chosenMax: 8, totalMax: 12, maxOutputTokens: 256, timeoutMs: 30000 });
+  });
+
+  it("select@2 is select@1 with one line against prose: removing it gives the recorded select@1 system messages", () => {
+    const line = "Reply with exactly one JSON value and nothing else: no prose, no markdown, no code fences.";
+    const schema: SchemaInput = { tables: [tbl("a", ["b"])] };
+    const hashes = [0, 2].map((prior) => {
+      const s = buildSelectionPrompt({ request: "x", schema, source: "s", priorClarifications: prior }).messages[0]!.content;
+      expect(s).toContain(`\n${line}\n`);
+      return createHash("sha256").update(s.replace(`${line}\n`, "")).digest("hex").slice(0, 16);
+    });
+    // recorded from main at af86b650 (select@1), clarification allowed and not allowed
+    expect(hashes).toEqual(["30f876376a061dbe", "d458abc1eff263aa"]);
   });
 
   it("the lines: matching columns first, hidden columns and unknown relation targets are not named", () => {
@@ -278,6 +291,25 @@ describe("the validated selection", () => {
     expect(parseSelection('{"tables":["nope"]}', "stop", names, true).kind).toBe("empty");
     expect(parseSelection('{"tables":[]}', "stop", names, true).kind).toBe("empty");
     expect(parseSelection('```json\n{"tables":["a"]}\n```', "stop", names, true).kind).toBe("tables");
+  });
+  it("one JSON object with prose around it is read (a recorded answer of the billed rerun)", () => {
+    const recorded = "The view rpt_employee_headcount has department but no overtime hours. hr_employee_snapshot has both department and overtime_hours, so it is the table that answers the request.\n\n{\"tables\": [\"hr_employee_snapshot\"]}";
+    expect(parseSelection(recorded, "stop", ["rpt_employee_headcount", "hr_employee_snapshot"], true)).toEqual({ kind: "tables", chosen: ["hr_employee_snapshot"] });
+    expect(parseSelection('Here: {"tables":["a","nope"]} done.', "stop", names, true)).toEqual({ kind: "tables", chosen: ["a"] });
+    expect(parseSelection('The tables:\n```json\n{"tables":["b"]}\n```\nThat is all.', "stop", names, true)).toEqual({ kind: "tables", chosen: ["b"] });
+    expect(parseSelection('Let me ask: {"clarification":{"question":"Which data?","options":["Orders","Tickets"]}}', "stop", names, true)).toMatchObject({ kind: "clarification" });
+  });
+  it("prose with two objects, or with no object that parses, is still invalid", () => {
+    expect(parseSelection('First {"tables":["a"]} or {"tables":["b"]}', "stop", names, true)).toEqual({ kind: "invalid", errorCode: "multiple_json" });
+    expect(parseSelection('Maybe {"tables":["a"]}, or:\n```json\n{"tables":["b"]}\n```', "stop", names, true)).toEqual({ kind: "invalid", errorCode: "multiple_json" });
+    expect(parseSelection('```json\n{"tables":["b"]}\n```\nor {"tables":["a"]}', "stop", names, true)).toEqual({ kind: "invalid", errorCode: "multiple_json" });
+    expect(parseSelection('Here {not json} and:\n```json\n{"tables":["b"]}\n```', "stop", names, true)).toEqual({ kind: "tables", chosen: ["b"] });
+    expect(parseSelection("The table is orders.", "stop", names, true)).toEqual({ kind: "invalid", errorCode: "not_json" });
+    expect(parseSelection('Here: {"tables": [orders]} done.', "stop", names, true).kind).toBe("invalid");
+  });
+  it("step 2 is unchanged: the parser alone still refuses prose around the JSON", () => {
+    expect(parseModelOutput('Here: {"tables":["a"]} done.')).toMatchObject({ ok: false, error: { code: "prose_around_json" } });
+    expect(parseModelOutput('Here:\n```json\n{"a":1}\n```\nok')).toMatchObject({ ok: false, error: { code: "prose_around_json" } });
   });
   it("a clarification only when allowed", () => {
     const c = '{"clarification":{"question":"Which data?","options":["Orders","Tickets"]}}';

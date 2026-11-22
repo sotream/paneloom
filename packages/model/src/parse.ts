@@ -158,6 +158,27 @@ function balancedEnd(text: string, start: number): number {
   return -1;
 }
 
+/** The balanced objects of the text that parse (a `{` inside a string is not counted), and why the first one that did not failed. */
+function objectsIn(text: string, mend: boolean): { objects: unknown[]; sawBrace: boolean; detail?: string } {
+  const objects: unknown[] = [];
+  let sawBrace = false;
+  let detail: string | undefined;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] !== "{") continue;
+    sawBrace = true;
+    const end = balancedEnd(text, i);
+    if (end < 0) {
+      detail ??= "a bracket or a quote is not closed";
+      break;
+    }
+    const one = tryParse(text.slice(i, end), mend);
+    if (one.ok) objects.push(one.value);
+    else detail ??= near(one);
+    i = end - 1;
+  }
+  return { objects, sawBrace, detail };
+}
+
 /** An invalid clarification names its cause (a count or a place, never a piece of the text), so the repair can fix it. */
 function clarificationOf(obj: Record<string, unknown>): ParseResult | undefined {
   const keys = Object.keys(obj);
@@ -198,15 +219,16 @@ function classify(value: unknown, from: "plain" | "fence"): ParseResult {
 /**
  * Takes the answer of a model and returns one JSON object (or a clarification). Never throws. `truncated` is true when the provider
  * said the token limit cut the answer: nothing is mended then (a shorter list closed by brackets would pass as a smaller dashboard),
- * the strict parse still reads an answer that is complete, and any other failure is `answer_cut_off`.
+ * the strict parse still reads an answer that is complete, and any other failure is `answer_cut_off`. `proseAround` (the selection
+ * call only) takes the one JSON object of an answer that would fail with `prose_around_json`.
  */
-export function parseModelOutput(input: unknown, opts: { truncated?: boolean } = {}): ParseResult {
-  const r = parseText(input, opts.truncated !== true);
+export function parseModelOutput(input: unknown, opts: { truncated?: boolean; proseAround?: boolean } = {}): ParseResult {
+  const r = parseText(input, opts.truncated !== true, opts.proseAround === true);
   const cut = new Set<string>(["invalid_json", "not_json", "prose_around_json"]);
   return opts.truncated && !r.ok && cut.has(r.error.code) ? fail("answer_cut_off") : r;
 }
 
-function parseText(input: unknown, mend: boolean): ParseResult {
+function parseText(input: unknown, mend: boolean, proseAround: boolean): ParseResult {
   try {
     if (typeof input !== "string") return fail("empty_output");
     const text = input.replace(BOM, "").trim();
@@ -223,28 +245,16 @@ function parseText(input: unknown, mend: boolean): ParseResult {
       const f = fences[0]!;
       const inner = tryParse(f[1] ?? "", mend);
       if (f[0].length === text.length) return inner.ok ? classify(inner.value, "fence") : fail("invalid_json", near(inner));
-      return inner.ok ? fail("prose_around_json") : fail("invalid_json", near(inner));
+      if (!inner.ok) return fail("invalid_json", near(inner));
+      if (!proseAround) return fail("prose_around_json");
+      // a fence and one more object outside it are two values
+      return objectsIn(text.replace(f[0], " "), mend).objects.length > 0 ? fail("multiple_json") : classify(inner.value, "fence");
     }
 
-    const objects: { start: number; end: number }[] = [];
-    let sawBrace = false;
-    let detail: string | undefined;
-    for (let i = 0; i < text.length; i++) {
-      if (text[i] !== "{") continue;
-      sawBrace = true;
-      const end = balancedEnd(text, i);
-      if (end < 0) {
-        detail ??= "a bracket or a quote is not closed";
-        break;
-      }
-      const one = tryParse(text.slice(i, end), mend);
-      if (one.ok) objects.push({ start: i, end });
-      else detail ??= near(one);
-      i = end - 1;
-    }
+    const { objects, sawBrace, detail } = objectsIn(text, mend);
     if (objects.length === 0) return sawBrace ? fail("invalid_json", detail) : fail("not_json");
     if (objects.length >= 2) return fail("multiple_json");
-    return fail("prose_around_json");
+    return proseAround ? classify(objects[0], "plain") : fail("prose_around_json");
   } catch {
     return fail("invalid_json");
   }

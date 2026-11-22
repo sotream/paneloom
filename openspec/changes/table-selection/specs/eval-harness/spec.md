@@ -17,12 +17,12 @@ This requirement extends "Dataset names", "The runner", "Report fields" and "The
 - `paneloom-eval run --dataset <name>` (repeatable; combinable with `--case`, a case runs when it matches either) SHALL run only the cases of those datasets.
 - `compare` SHALL read a report without `byTier` as having none.
 
-For the `simple` tier, the offline run SHALL show that table selection never runs: no case's trace holds `select@1`, the scripted files of the existing cases are byte for byte unchanged, and the prompt hash test of `prompt-builder` passes unchanged.
+For the `simple` tier, the offline run SHALL show that table selection never runs: no case's trace holds `select@2`, the scripted files of the existing cases are byte for byte unchanged, and the prompt hash test of `prompt-builder` passes unchanged.
 
 #### Scenario: Simple tier unchanged
 
 - **WHEN** `paneloom-eval run --dataset crm --dataset infra --dataset helpdesk --dataset shop` runs with the scripted provider
-- **THEN** every one of the existing 89 cases passes, no report case has a `selection` key, and `promptVersions` holds no `select@1`
+- **THEN** every one of the existing 89 cases passes, no report case has a `selection` key, and `promptVersions` holds no `select@2`
 
 #### Scenario: One tier
 
@@ -90,12 +90,14 @@ This requirement extends "Cases" and "Scripted answers". The cases SHALL grow by
 | `erp-unanswerable-satisfaction` | unanswerable | employee satisfaction scores per team | `status_in` `clarification` or `failed` |
 | `erp-fallback-filter` | fallback | open work orders by priority | `offlineOnly`; the selection answer is `{"tables":["no_such_table"]}`; `selection_via` `filter`; `selection_includes` `work_orders`; uses `work_orders` |
 | `ent-web-orders-per-month` | deep table, distractors | web shop orders per month | `web_orders` and no other `*orders*` table, or the curated view `rpt_web_order_summary` over it (`any_of` for `uses_table`, `selection_includes` and `selection_chosen_includes`; the view holds every row, so the numbers are the same); `result_values` |
-| `ent-shipments-by-carrier` | join | shipments by carrier | base `wh_shipments`, join `wh_carriers`, `selection_chosen_includes` `wh_shipments`; or the curated view `rpt_shipment_carrier` with no join, `selection_chosen_includes` the view (`any_of`; same numbers, checked in execute mode); `result_values` |
+| `ent-shipments-by-carrier` | join | shipments by carrier | base `wh_shipments`, join `wh_carriers`, `selection_chosen_includes` `wh_shipments`; or the curated view `rpt_shipment_carrier` with no join, `selection_chosen_includes` the view (`any_of`; same numbers, checked in execute mode); `result_values` in an `any_of`, on either path: grouped by `carrier_code` (DHL 12, UPS 13, FEDEX 8, DPD 13, GLS 10, TNT 4) or by `carrier_name` (DHL Express 12, UPS 13, FedEx 8, DPD 13, GLS 10, TNT 4) |
 | `ent-overtime-by-department` | wide column | average overtime hours by department | `overtime_hours` of `hr_employee_snapshot` (column 110) with `avg`, grouped by `department`; `selection_includes` and `selection_chosen_includes` `hr_employee_snapshot`; no view holds `overtime_hours`, so there is one path; `result_values` |
 | `ent-chat-add-tickets-by-priority` | chat | on a dashboard on `crm_accounts`: "add support tickets by priority" | `chat_outcome` `changes`; `added_groups_by` `priority`; `any_of`: `added_groups_by` `priority` of `sup_tickets`, `selection_includes` `crm_accounts` and `sup_tickets` and `selection_chosen_includes` `sup_tickets`, or the same with the curated view `rpt_ticket_priority` |
 | `ent-view-account-revenue` | the view is the answer | revenue by account segment | `uses_table` `rpt_account_revenue` (the view), no join; `selection_includes` and `selection_chosen_includes` `rpt_account_revenue`; `result_values` |
 | `ent-unanswerable-carbon` | unanswerable | carbon footprint per flight | `status_in` `clarification` or `failed` |
 | `ent-fallback-timeout` | fallback | shipments by carrier | `offlineOnly`; the selection entry is `{"selectionTimeout": true}`; `selection_via` `filter`; same checks as `ent-shipments-by-carrier`, and `selection_includes` `wh_shipments` and `wh_carriers` |
+
+An `any_of` SHALL be `skipped`, not `passed`, when the first alternative without a failed check holds a `skipped` check (a result check in static mode), so a result check inside it is counted as skipped as before.
 
 The scripted provider of a case SHALL be able to express a selection timeout. An entry `{"selectionTimeout": true}` in `responses` SHALL make the call wait until it is aborted, so that the selection call's own time limit fires. The offline run SHALL use a lowered selection time limit for that case, so it does not wait 30 seconds.
 
@@ -106,7 +108,7 @@ The `erp` generator SHALL make every `purchase_orders.total_amount` equal to the
 #### Scenario: Offline run
 
 - **WHEN** `paneloom-eval run` runs with the scripted provider
-- **THEN** every case passes (102 here; 103 with `chat-join-add-by-market` of `eval-and-parse-fixes`), every new case's trace starts with `select@1`, and the two fallback cases have `selection.via` `"filter"`
+- **THEN** every case passes (102 here; 103 with `chat-join-add-by-market` of `eval-and-parse-fixes`), every new case's trace starts with `select@2`, and the two fallback cases have `selection.via` `"filter"`
 
 #### Scenario: Offline-only cases with a real provider
 
@@ -117,7 +119,7 @@ The `erp` generator SHALL make every `purchase_orders.total_amount` equal to the
 
 - **GIVEN** `erp` and `enterprise` loaded
 - **WHEN** the scripted run is done in execute mode
-- **THEN** every `result_scalar` and `result_values` check of the new cases passes
+- **THEN** every `result_scalar` and `result_values` check of the new cases passes, and an `ent-shipments-by-carrier` answer grouped by `carrier_name` instead of `carrier_code` passes too, on the base tables and on the view
 
 ### Requirement: Selection checks and report fields
 

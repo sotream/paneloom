@@ -104,10 +104,10 @@ describe("the simple tier is unchanged by table selection", () => {
     expect(evalCases.filter((c) => tierOf(c.dataset) === "simple").map((c) => c.id).sort()).toEqual([...Object.keys(SIMPLE_HASHES), ...ADDED_LATER].sort());
     for (const c of simple) expect(createHash("sha256").update(readFileSync(new URL(`../scripted/${c.id}.json`, import.meta.url))).digest("hex").slice(0, 16), c.id).toBe(SIMPLE_HASHES[c.id]);
   });
-  it("the offline run passes them with no select@1 and no selection in any case", async () => {
+  it("the offline run passes them with no select@2 and no selection in any case", async () => {
     const r = await runEvals({ cases: simple, provider: scriptedProviderForCase });
     expect(r.summary).toMatchObject({ total: 89, passed: 89 });
-    expect(r.promptVersions).not.toContain("select@1");
+    expect(r.promptVersions).not.toContain("select@2");
     for (const c of r.cases) expect(c, c.id).not.toHaveProperty("selection");
     expect(r.summary.byTier).toEqual({ simple: { total: 89, passed: 89 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
   });

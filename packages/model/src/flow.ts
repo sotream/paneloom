@@ -242,7 +242,7 @@ export async function runSelection(
   const t0 = opts.now();
   const r0 = performance.now();
   const trace: TraceSelection = {
-    promptId: "select@1", via: "model", outcome: "provider_error", durationMs: 0, promptChars: prompt.stats.chars,
+    promptId: "select@2", via: "model", outcome: "provider_error", durationMs: 0, promptChars: prompt.stats.chars,
     catalogTables: prompt.stats.tablesIncluded, catalogOmitted: prompt.stats.tablesOmitted, chosen: 0, sent: 0, total,
   };
   let model = "unknown";
@@ -341,12 +341,12 @@ export function settleSelection(run: Extract<SelectionRun, { type: "schema" }>, 
   return { selection: { ...run.selection, tables: run.selection.tables.slice(0, tablesIncluded) }, trace: { ...run.trace, sent: Math.min(run.trace.sent, tablesIncluded) } };
 }
 
-/** A trace with the selection call put first (`select@1` leads `promptIds`; the call is not an attempt). */
+/** A trace with the selection call put first (`select@2` leads `promptIds`; the call is not an attempt). */
 export function withSelection(trace: Trace, run: { trace: TraceSelection; model: string; elapsedMs: number; spentMs: number }): Trace {
   return {
     ...trace,
     model: trace.model === "unknown" ? run.model : trace.model,
-    promptIds: ["select@1", ...trace.promptIds],
+    promptIds: ["select@2", ...trace.promptIds],
     totalMs: trace.totalMs + run.elapsedMs,
     selection: run.trace,
   };

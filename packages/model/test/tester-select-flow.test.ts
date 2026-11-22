@@ -21,7 +21,7 @@ describe("selection runs only when the full schema does not fit", () => {
     expect(r).not.toHaveProperty("selection");
     expect(r.trace).not.toHaveProperty("selection");
     expect(r.trace.promptIds).toEqual([full.id]);
-    expect(r.trace.promptIds).not.toContain("select@1");
+    expect(r.trace.promptIds).not.toContain("select@2");
   });
   it("one table under and one table over the fit: selection starts only at the first omitted table", async () => {
     const mk = (n: number): SchemaInput => ({ tables: Array.from({ length: n }, (_, i) => ({ ...tbl(`tab_${i}`, Array.from({ length: 12 }, (_, c) => `column_${c}`)) })) }) as SchemaInput;
@@ -52,7 +52,7 @@ describe("selection runs only when the full schema does not fit", () => {
     expect(p.calls[0]!.maxOutputTokens).toBe(256);
     expect(p.calls[0]!.messages).toEqual(buildSelectionPrompt({ request: REQUEST, schema, source: SOURCE } as never).messages);
     expect(tablesOf(sc(p, 1))).toContain("leads");
-    expect(r.trace.promptIds[0]).toBe("select@1");
+    expect(r.trace.promptIds[0]).toBe("select@2");
     expect(r.status).toBe("ok");
     expect(r).toMatchObject({ selection: { via: "model", total: schema.tables.length } });
     expect(r.selection!.tables[0]).toBe("leads");
@@ -221,15 +221,15 @@ describe("one selection per call", () => {
     expect(p.calls).toHaveLength(3);
     expect(isSelection(p.calls[0]!)).toBe(true);
     expect(blockOf(sc(p, 1)[1]!.content, "schema")).toBe(blockOf(sc(p, 2).find((m) => m.content.includes("<schema>\n"))!.content, "schema"));
-    expect(r.trace.promptIds.filter((x) => x === "select@1")).toHaveLength(1);
+    expect(r.trace.promptIds.filter((x) => x === "select@2")).toHaveLength(1);
   });
   it("attempts 3 with every answer invalid: exactly one selection call", async () => {
     const bad = json(BAD_COLUMN(D));
     const p = scripted(pick("leads"), bad, bad, bad, bad, bad, bad, bad);
     const r = await gen(p, schema, {}, { attempts: 3 });
     expect(p.calls.filter((c) => isSelection(c))).toHaveLength(1);
-    expect(r.trace.promptIds.filter((x) => x === "select@1")).toHaveLength(1);
-    expect(r.trace.promptIds[0]).toBe("select@1");
+    expect(r.trace.promptIds.filter((x) => x === "select@2")).toHaveLength(1);
+    expect(r.trace.promptIds[0]).toBe("select@2");
     expect(r.trace.attempts.map((a) => a.n)).toEqual(r.trace.attempts.map((_, i) => i + 1));
     expect(r.trace.attempts.length).toBeGreaterThan(1);
   });
@@ -245,10 +245,10 @@ describe("the trace", () => {
     const schema = bigSchema(120, { extra: [tbl("CANARY-t9", ["id"])] });
     const p = withHang({ tables: ["CANARY-t9"] }, D);
     const r = await gen(p, schema);
-    expect(r.trace.promptIds[0]).toBe("select@1");
+    expect(r.trace.promptIds[0]).toBe("select@2");
     expect(r.trace.promptIds).toHaveLength(2);
     expect(r.trace.attempts).toHaveLength(1);
-    expect(r.trace.selection).toMatchObject({ promptId: "select@1", via: "model", outcome: "tables", chosen: 1, total: schema.tables.length });
+    expect(r.trace.selection).toMatchObject({ promptId: "select@2", via: "model", outcome: "tables", chosen: 1, total: schema.tables.length });
     const s = r.trace.selection as unknown as Record<string, unknown>;
     expect(Object.keys(s).every((k) => ["promptId", "via", "outcome", "durationMs", "promptChars", "catalogTables", "catalogOmitted", "chosen", "sent", "total", "errorCode", "finishReason", "usage"].includes(k))).toBe(true);
     for (const k of ["durationMs", "promptChars", "catalogTables", "catalogOmitted", "sent"]) expect(typeof s[k], k).toBe("number");
@@ -318,7 +318,7 @@ describe("edit and chat pin the tables of the dashboard", () => {
     expect(r).toMatchObject({ selection: { via: "model", total: erp.tables.length } });
     expect(r.status).toBe("clarification");
     expect(r.trace.flow).toBe("edit");
-    expect(r.trace.promptIds[0]).toBe("select@1");
+    expect(r.trace.promptIds[0]).toBe("select@2");
   });
   it("edit: a fitting schema has no selection", async () => {
     const p = scripted(json({ ...clone(D.widgets[0]!) }));

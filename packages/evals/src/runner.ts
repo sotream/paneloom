@@ -34,7 +34,7 @@ export type RawRecord = {
   case: string;
   /** The run of the case, from 0. */
   run: number;
-  /** The call of the run: 0 is the table selection (`select@1`, only when it ran), then the attempts from 1 (2 is the repair call, or a later attempt). */
+  /** The call of the run: 0 is the table selection (`select@2`, only when it ran), then the attempts from 1 (2 is the repair call, or a later attempt). */
   attempt: number;
   promptId: string | null;
   /** The outcome of the run: `passed` (after a repair), `failed` or `error`. */
@@ -236,7 +236,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
           const selected = tierOf(c.dataset) !== "simple";
           calls.forEach(({ text }, i) =>
             options.onRaw?.({
-              case: c.id, run, attempt: selected ? i : i + 1, promptId: selected && i === 0 ? "select@1" : null, runOutcome: "failed", attemptOutcome: null, errorCode: "run_failed", issueCount: null, failing: ["run_failed"], text,
+              case: c.id, run, attempt: selected ? i : i + 1, promptId: selected && i === 0 ? "select@2" : null, runOutcome: "failed", attemptOutcome: null, errorCode: "run_failed", issueCount: null, failing: ["run_failed"], text,
             }),
           );
           one = { id: c.id, dataset: c.dataset, category: c.category, outcome: "error", result: null, attempts: 0, checks: [], runs: 1, passedRuns: 0, issueCodes: {}, error: { code: "run_failed", message: err instanceof Error ? err.message.slice(0, 200) : "The case could not run." } };
