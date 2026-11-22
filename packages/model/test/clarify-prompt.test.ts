@@ -106,7 +106,7 @@ describe("the lines", () => {
   });
 
   it("the clarification shape gives the parser's limits", () => {
-    for (const l of [CLARIFY_LINE, CHAT_CLARIFY_LINE]) expect(l).toMatch(/"question": <at most 200 characters>, "options": \[<.* strings of at most 80 characters, each one choice in a few words>\]/);
+    for (const l of [CLARIFY_LINE, CHAT_CLARIFY_LINE]) expect(l).toMatch(/"question": <at most 200 characters>, "options": \[<.* strings of at most 80 characters, each one choice in a few words that does not explain it>\]/);
     const c = (question: string, options: string[]) => parseModelOutput(JSON.stringify({ clarification: { question, options } }));
     expect(c("q".repeat(200), ["o".repeat(80), "p".repeat(80)])).toMatchObject({ ok: true, kind: "clarification" });
     expect(c("q".repeat(201), ["a", "b"])).toMatchObject({ ok: false, error: { code: "invalid_clarification" } });

@@ -6,24 +6,24 @@ Measured offline (a script outside the repository builds the six kinds, the scop
 
 | Kind | Question | plain | relations | data checks | both |
 | --- | --- | ---: | ---: | ---: | ---: |
-| `generate` | allowed | 11 743 → 8 626 (−26.5 %) | 13 918 → 10 230 (−26.5 %) | 13 446 → 9 922 (−26.2 %) | 15 621 → 11 526 (−26.2 %) |
-| `generate` | none | 8 725 → 6 334 (−27.4 %) | 10 900 → 7 938 (−27.2 %) | 10 428 → 7 630 (−26.8 %) | 12 603 → 9 234 (−26.7 %) |
-| `repair` | allowed | 10 238 → 7 466 (−27.1 %) | 12 413 → 9 070 (−26.9 %) | 11 941 → 8 762 (−26.6 %) | 14 116 → 10 366 (−26.6 %) |
-| `repair` | none | 8 725 → 6 334 (−27.4 %) | 10 900 → 7 938 (−27.2 %) | 10 428 → 7 630 (−26.8 %) | 12 603 → 9 234 (−26.7 %) |
-| `edit` | allowed | 11 741 → 8 624 (−26.5 %) | 13 916 → 10 228 (−26.5 %) | 13 444 → 9 920 (−26.2 %) | 15 619 → 11 524 (−26.2 %) |
-| `edit` | none | 8 732 → 6 341 (−27.4 %) | 10 907 → 7 945 (−27.2 %) | 10 435 → 7 637 (−26.8 %) | 12 610 → 9 241 (−26.7 %) |
-| `edit-repair` | allowed | 10 236 → 7 464 (−27.1 %) | 12 411 → 9 068 (−26.9 %) | 11 939 → 8 760 (−26.6 %) | 14 114 → 10 364 (−26.6 %) |
-| `edit-repair` | none | 8 732 → 6 341 (−27.4 %) | 10 907 → 7 945 (−27.2 %) | 10 435 → 7 637 (−26.8 %) | 12 610 → 9 241 (−26.7 %) |
-| `chat` | allowed | 15 136 → 11 123 (−26.5 %) | 17 374 → 12 757 (−26.6 %) | 16 839 → 12 419 (−26.2 %) | 19 077 → 14 053 (−26.3 %) |
-| `chat` | none | 10 520 → 7 710 (−26.7 %) | 12 758 → 9 344 (−26.8 %) | 12 223 → 9 006 (−26.3 %) | 14 461 → 10 640 (−26.4 %) |
-| `chat` scoped | allowed | 14 855 → 10 926 (−26.4 %) | 17 093 → 12 560 (−26.5 %) | 16 558 → 12 222 (−26.2 %) | 18 796 → 13 856 (−26.3 %) |
-| `chat` scoped | none | 10 239 → 7 513 (−26.6 %) | 12 477 → 9 147 (−26.7 %) | 11 942 → 8 809 (−26.2 %) | 14 180 → 10 443 (−26.4 %) |
-| `chat-repair` | allowed | 13 631 → 9 963 (−26.9 %) | 15 869 → 11 597 (−26.9 %) | 15 334 → 11 259 (−26.6 %) | 17 572 → 12 893 (−26.6 %) |
-| `chat-repair` | none | 10 520 → 7 710 (−26.7 %) | 12 758 → 9 344 (−26.8 %) | 12 223 → 9 006 (−26.3 %) | 14 461 → 10 640 (−26.4 %) |
+| `generate` | allowed | 11 743 → 8 746 (−25.5 %) | 13 918 → 10 410 (−25.2 %) | 13 446 → 10 042 (−25.3 %) | 15 621 → 11 706 (−25.1 %) |
+| `generate` | none | 8 725 → 6 366 (−27.0 %) | 10 900 → 8 030 (−26.3 %) | 10 428 → 7 662 (−26.5 %) | 12 603 → 9 326 (−26.0 %) |
+| `repair` | allowed | 10 238 → 7 488 (−26.9 %) | 12 413 → 9 152 (−26.3 %) | 11 941 → 8 784 (−26.4 %) | 14 116 → 10 448 (−26.0 %) |
+| `repair` | none | 8 725 → 6 366 (−27.0 %) | 10 900 → 8 030 (−26.3 %) | 10 428 → 7 662 (−26.5 %) | 12 603 → 9 326 (−26.0 %) |
+| `edit` | allowed | 11 741 → 8 744 (−25.5 %) | 13 916 → 10 408 (−25.2 %) | 13 444 → 10 040 (−25.3 %) | 15 619 → 11 704 (−25.1 %) |
+| `edit` | none | 8 732 → 6 373 (−27.0 %) | 10 907 → 8 037 (−26.3 %) | 10 435 → 7 669 (−26.5 %) | 12 610 → 9 333 (−26.0 %) |
+| `edit-repair` | allowed | 10 236 → 7 486 (−26.9 %) | 12 411 → 9 150 (−26.3 %) | 11 939 → 8 782 (−26.4 %) | 14 114 → 10 446 (−26.0 %) |
+| `edit-repair` | none | 8 732 → 6 373 (−27.0 %) | 10 907 → 8 037 (−26.3 %) | 10 435 → 7 669 (−26.5 %) | 12 610 → 9 333 (−26.0 %) |
+| `chat` | allowed | 15 136 → 11 304 (−25.3 %) | 17 374 → 12 998 (−25.2 %) | 16 839 → 12 600 (−25.2 %) | 19 077 → 14 294 (−25.1 %) |
+| `chat` | none | 10 520 → 7 742 (−26.4 %) | 12 758 → 9 436 (−26.0 %) | 12 223 → 9 038 (−26.1 %) | 14 461 → 10 732 (−25.8 %) |
+| `chat` scoped | allowed | 14 855 → 11 107 (−25.2 %) | 17 093 → 12 801 (−25.1 %) | 16 558 → 12 403 (−25.1 %) | 18 796 → 14 097 (−25.0 %) |
+| `chat` scoped | none | 10 239 → 7 545 (−26.3 %) | 12 477 → 9 239 (−26.0 %) | 11 942 → 8 841 (−26.0 %) | 14 180 → 10 535 (−25.7 %) |
+| `chat-repair` | allowed | 13 631 → 10 046 (−26.3 %) | 15 869 → 11 740 (−26.0 %) | 15 334 → 11 342 (−26.0 %) | 17 572 → 13 036 (−25.8 %) |
+| `chat-repair` | none | 10 520 → 7 742 (−26.4 %) | 12 758 → 9 436 (−26.0 %) | 12 223 → 9 038 (−26.1 %) | 14 461 → 10 732 (−25.8 %) |
 
 The "after" side is a prototype of the texts in the specs of this change, built in a scratch worktree and reverted; it is not committed. On it, the offline eval run (scripted) passes 106 of 106, the catalog tests pass (686), and 233 model tests and one evals test fail, all of them tests that pin a line, an id or a hash of the old text (task 1.4).
 
-Per case (largest prompt of the offline run, 24 500 budget): the `simple` tier's largest is `chat-join-replace-selected`, 24 041 → 19 101 characters (5 399 to spare, from 459); `chat-join-add-widget` and `chat-join-add-by-market` 23 995 → 18 971. The `erp` and `enterprise` cases fill the budget with tables as before (their spare is what the fit leaves), with about 4 000 more characters of schema in each step-2 prompt.
+Per case (largest prompt of the offline run, 24 500 budget): the `simple` tier's largest is `chat-join-replace-selected`, 24 041 → 19 342 characters (5 158 to spare, from 459); `chat-join-add-widget` and `chat-join-add-by-market` 23 995 → 19 212. The `erp` and `enterprise` cases fill the budget with tables as before (their spare is what the fit leaves), with about 4 000 more characters of schema in each step-2 prompt.
 
 ## Goals / Non-Goals
 
@@ -103,6 +103,8 @@ Characters per line (without the line feed). "Guards" are the eval cases that me
 
 The biggest cuts: the catalog text (−1 667, of which the DataTable block −935), the chain line (−373, its example joined to the other join example), the data-check lines (−407), the ask lines and example (−345), the merged polarity line (−162), the merged forecast line (−206), and in chat the merged words and MUST lines (−190) and the question examples (−168).
 
+**Restored after review (2026-11-22).** The review of the implementation put back wording whose cut risked a guarded case, and the sizes above are measured with it: the mixed-quantities line keeps "told apart by another column whose values name what each row measures" (the grouping guards `infra-readings-per-cluster`, `infra-avg-cpu-by-host`, `hd-sla-by-priority-unit`) and ": answer, and show the unit" (`hd-sla-by-priority-unit`, `uses_column` `sla_unit`); the not-recorded line keeps "A thing the schema has under another name", its clinic example "no patient column" and "is a question that says there is no patient"; both clarification shapes keep "does not explain it" (options of 81 to 85 characters, `crm-lead-name-filter-only`); the Filter line and both filter-only lines say literally "the column has more than 50 values"; the `as` line gives its format ("lowercase letters, digits and "_", starting with a letter"). To stay at 25 % or more in every kind, "(grams or kilograms)", "kinds from those values" (now "those kinds"), "such as the same measure over past periods" in the `generate` forecast line, "without saying by what" after "the best ones" and "that the schema has" (now "of the schema") in the chat missing-name line were cut. The per-line "After" numbers of the table above are those of the first text.
+
 ### 3. What is not cut, and why
 
 - **The injection line**, word for word: the injection posture (`prompt-builder` "The prompt-injection posture") and the four injection cases.
@@ -133,14 +135,14 @@ The old texts stay readable in git history and are named by the ids in the eval 
 
 ### 6. The budget: keep 24 500
 
-The saving is 2 391 (`generate`, plain, no question) to 5 024 (`chat`, both, question) characters per prompt. What a lower budget would leave for the schema (and the request, history, dashboard and previous answer), with the largest system message of each flow:
+The saving is 2 359 (`generate`, plain, no question) to 4 783 (`chat`, both, question) characters per prompt. What a lower budget would leave for the schema (and the request, history, dashboard and previous answer), with the largest system message of each flow:
 
-| Budget | `generate` both, question (11 526) | `chat` both, question (14 053) | Largest `simple` case (19 101) |
+| Budget | `generate` both, question (11 706) | `chat` both, question (14 294) | Largest `simple` case (19 342) |
 | --- | ---: | ---: | ---: |
 | 24 500 today, old text | 8 879 | 5 423 | 459 spare |
-| 24 500, new text | 12 974 (+46 %) | 10 447 (+93 %) | 5 399 spare |
-| 22 000, new text | 10 474 (+18 %) | 7 947 (+47 %) | 2 899 spare |
-| 20 000, new text | 8 474 (−5 %) | 5 947 (+10 %) | 899 spare |
+| 24 500, new text | 12 794 (+44 %) | 10 206 (+88 %) | 5 158 spare |
+| 22 000, new text | 10 294 (+16 %) | 7 706 (+42 %) | 2 658 spare |
+| 20 000, new text | 8 294 (−7 %) | 5 706 (+5 %) | 658 spare |
 
 Recommendation: keep 24 500. At 20 000 the room for a `generate` schema is smaller than today, a real chat with 12 turns of history (up to 4 800 characters) would push a mid-sized schema into table selection sooner, and the table-selection tests that pin which tables fit would move together with the prompt change, so a pass-rate change could not be told apart from a fit change. 24 500 characters are about 8 200 tokens, inside the Ollama default context of 16 384 with 3 072 output tokens. A lower budget is a separate decision with its own offline fit run, if the owner wants it for cost on large schemas.
 
@@ -170,4 +172,4 @@ Acceptance (`eval-measurement` "Accepting a prompt that only gets shorter"): no 
 - **No chat case for the chat forecast and filter-only lines.** Both are measured on `generate` only. No new case is added here (no new scope); this is a known gap, not a new one.
 - **Haiku's known unstable cases** (`infra-top-3-cpu-hosts`, `crm-period-ambiguous-month`) may miss one run without a cause in the text. Rule 1 applies anyway: they were 5 of 5 in the latest record, so a miss needs an RCA, which may read "known instability, no cause in the text" and then the owner decides.
 - **The public catalog** (`catalog.v2.json`) carries shorter usage notes. It is meant for models; a person reading it gets less prose about DataTable columns, which the props schema in the same file still describes.
-- **Budget pressure later.** With 5 400 characters spare on the tightest simple case, the next rules fit without raising the budget; the owner rule still asks for a diet before the next raise.
+- **Budget pressure later.** With about 5 150 characters spare on the tightest simple case, the next rules fit without raising the budget; the owner rule still asks for a diet before the next raise.

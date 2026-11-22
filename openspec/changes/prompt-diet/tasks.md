@@ -23,7 +23,7 @@ Implementation starts only after the owner approves this change. The work is the
 
 - [x] 2.1 `packages/evals/test/step-two-fit.test.ts` ("a repair with a long previous answer cuts columns, not a chosen table"): the shorter text leaves room, so the test no longer cuts columns. Give it a longer previous answer or a wider fixture so that it cuts columns again, and keep its assertion
 - [x] 2.2 Tests that pin a prompt id literal (`compare.test.ts`, `run-evals.test.ts`, `set.test.ts`, `debug-raw.test.ts`, `tester-prompt-rules-mixed.test.ts`, and the backend `api.integration.test.ts` and `chat.integration.test.ts`) get the new literal where the id is the one of a prompt built now, and only that; ids read from committed reports stay
-- [x] 2.3 No case, scripted answer or seed changes; `tester-main-hashes.json` and the simple-tier guard pass unchanged. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass 106 of 106; the offline margins of the `shop` chat cases (about 5 400 characters) go into the pull request body
+- [x] 2.3 No case, scripted answer or seed changes; `tester-main-hashes.json` and the simple-tier guard pass unchanged. `pnpm --filter @paneloom/evals test` and the offline run (`paneloom-eval run`, scripted) pass 106 of 106; the offline margins of the `shop` chat cases (about 5 150 characters) go into the pull request body
 
 ## 3. Tester (black-box, from the specs only)
 

@@ -6,7 +6,7 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 
 ### Prompt diet (`prompt-diet`)
 
-- **Changed:** the system prompts of every kind are about a quarter shorter (26 % to 27 %) with the same rules: repeated rules said once, overlapping lines merged, examples shortened. The prompt budget stays 24 500 characters, so the schema gets more room (the tightest `shop` chat case has about 5 400 characters to spare instead of 460).
+- **Changed:** the system prompts of every kind are about a quarter shorter (25 % to 27 %) with the same rules: repeated rules said once, overlapping lines merged, examples shortened. The prompt budget stays 24 500 characters, so the schema gets more room (the tightest `shop` chat case has about 5 150 characters to spare instead of 460).
 - **Changed:** the catalog text sent to the model is more compact (2 896 characters instead of 4 563): no `variants:` line, size and data on one line, enums as `a|b|c`, shorter usage notes, also in `catalog.v2.json`.
 - **Changed:** new prompt ids `generate@27` to `@34` and `chat@25` to `@32` (`docs/model.md`, "Prompt versions"); older ids are never built again.
 

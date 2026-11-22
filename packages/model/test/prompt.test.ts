@@ -448,8 +448,8 @@ describe("the Filter rule (at most 50 distinct values)", () => {
       expect(sys).toContain("For more, no Filter");
       expect(sys).toContain("one value can be asked for in the chat");
     }
-    expect(buildPrompt(gen()).messages[0]!.content).toContain("gets one clarification that says so and offers asking for one value in the chat");
-    expect(buildPrompt(gen({ priorClarifications: 2 })).messages[0]!.content).not.toContain("gets one clarification that says so");
+    expect(buildPrompt(gen()).messages[0]!.content).toContain("gets one clarification that says the column has more than 50 values and offers asking for one value in the chat");
+    expect(buildPrompt(gen({ priorClarifications: 2 })).messages[0]!.content).not.toContain("gets one clarification that says the column has more than 50 values");
   });
 });
 
