@@ -36,7 +36,7 @@ describe("tiers", () => {
     expect(tierOf("enterprise" as never)).toBe("heavy");
   });
   it("the set grows by exactly the thirteen cases and keeps the 89", () => {
-    expect(evalCases).toHaveLength(102);
+    expect(evalCases).toHaveLength(103); // 102, and chat-join-add-by-market (eval-and-parse-fixes)
     const ids = new Set(evalCases.map((c) => c.id));
     for (const id of NEW) { expect(ids.has(id), id).toBe(true); expect(evalCases.find((c) => c.id === id)!.dataset).toBe(dsOf(id)); }
     expect(evalCases.filter((c) => c.dataset === "erp")).toHaveLength(6);
@@ -60,7 +60,9 @@ describe("tiers", () => {
     expect(JSON.parse(JSON.parse(readB("scripted/erp-fallback-filter.json").toString()).responses[0])).toEqual({ tables: ["no_such_table"] });
   });
   it("the key checks of the cases", () => {
-    const has = (id: string, type: string, pick?: (c: Record<string, unknown>) => boolean) => checksOf(id).some((c) => c.type === type && (!pick || pick(c)));
+    // a check inside an any_of alternative counts too (eval-and-parse-fixes accepts the curated view path)
+    const flat = (cs: { type: string; [k: string]: unknown }[]): { type: string; [k: string]: unknown }[] => cs.flatMap((c) => (c.type === "any_of" ? [c, ...flat((c["of"] as (typeof cs)[]).flat())] : [c]));
+    const has = (id: string, type: string, pick?: (c: Record<string, unknown>) => boolean) => flat(checksOf(id)).some((c) => c.type === type && (!pick || pick(c)));
     expect(has("erp-open-work-orders", "selection_includes", (c) => (c["tables"] as string[]).includes("work_orders"))).toBe(true);
     expect(has("erp-open-work-orders", "result_scalar")).toBe(true);
     for (const id of ["erp-spend-by-supplier-country", "erp-stock-by-warehouse", "ent-web-orders-per-month", "ent-shipments-by-carrier", "ent-overtime-by-department", "ent-view-account-revenue"]) expect(has(id, "result_values"), id).toBe(true);
@@ -101,17 +103,17 @@ describe("checks", () => {
 describe("the offline run", () => {
   it("simple tier: nothing selects, no selection key, no select@1", async () => {
     const r = await scriptedRun(evalCases.filter((c) => tierOf(c.dataset) === "simple"));
-    expect(r.summary).toMatchObject({ total: 89, passed: 89 });
+    expect(r.summary).toMatchObject({ total: 90, passed: 90 }); // the 89 and chat-join-add-by-market
     for (const c of r.cases) expect(c, c.id).not.toHaveProperty("selection");
     expect(r.promptVersions).not.toContain("select@1");
-    expect(r.summary.byTier).toMatchObject({ simple: { total: 89, passed: 89 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
+    expect(r.summary.byTier).toMatchObject({ simple: { total: 90, passed: 90 }, medium: { total: 0, passed: 0 }, heavy: { total: 0, passed: 0 } });
   });
-  it("all 102 cases pass; the new ones selected; the fallback ones used the filter; fast", async () => {
+  it("all 103 cases pass; the new ones selected; the fallback ones used the filter; fast", async () => {
     const t0 = Date.now();
     const r = await scriptedRun();
     expect(Date.now() - t0).toBeLessThan(25_000); // the timeout case does not wait 30 s
-    expect(r.summary).toMatchObject({ total: 102, passed: 102, failed: 0, errored: 0 });
-    expect(r.summary.byTier).toMatchObject({ simple: { total: 89, passed: 89 }, medium: { total: 6, passed: 6 }, heavy: { total: 7, passed: 7 } });
+    expect(r.summary).toMatchObject({ total: 103, passed: 103, failed: 0, errored: 0 });
+    expect(r.summary.byTier).toMatchObject({ simple: { total: 90, passed: 90 }, medium: { total: 6, passed: 6 }, heavy: { total: 7, passed: 7 } });
     expect(r.promptVersions).toContain("select@1");
     for (const c of r.cases) {
       if (NEW.includes(c.id)) expect(c.selection, c.id).toBeDefined();
@@ -150,7 +152,7 @@ describe("the offline run", () => {
     const md = toMarkdown(a as never);
     expect(md).toMatch(/Tier medium: 6\/6, catalog up to \d+ chars \(~\d+ tokens of 8192\)/);
     expect(md).toMatch(/Tier heavy: 7\/7, catalog up to \d+ chars \(~\d+ tokens of 8192\)/);
-    expect(md).toMatch(/Tier simple: 89\/89/);
+    expect(md).toMatch(/Tier simple: 90\/90/);
     for (const n of NAMES) { expect(JSON.stringify(a), n).not.toContain(n); expect(md, n).not.toContain(n); }
   });
   it("selection tokens are in the case's tokens", async () => {
@@ -192,7 +194,7 @@ describe("generated seeds", () => {
     const tables = s.tables.filter((t) => (t.kind ?? "table") === "table");
     const views = s.tables.filter((t) => t.kind === "view");
     expect(tables).toHaveLength(200);
-    expect(views.map((v) => v.name).sort()).toEqual(["rpt_account_revenue", "rpt_employee_overtime", "rpt_orders_legacy", "rpt_shipment_carrier", "rpt_ticket_priority", "rpt_web_order_summary"]);
+    expect(views.map((v) => v.name).sort()).toEqual(["rpt_account_revenue", "rpt_employee_headcount", "rpt_orders_legacy", "rpt_shipment_carrier", "rpt_ticket_priority", "rpt_web_order_summary"]);
     expect(tables.filter((t) => t.columns.length >= 80 && t.columns.length <= 160)).toHaveLength(12);
     const snap = tables.find((t) => t.name === "hr_employee_snapshot")!;
     expect(snap.columns).toHaveLength(150);

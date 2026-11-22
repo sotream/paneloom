@@ -5168,7 +5168,7 @@ ALTER TABLE web_cart_items ADD CONSTRAINT web_cart_items_cart_id_fk FOREIGN KEY 
 ALTER TABLE wh_picks ADD CONSTRAINT wh_picks_shipment_id_fk FOREIGN KEY (shipment_id) REFERENCES wh_shipments (id);
 ALTER TABLE wh_shipments ADD CONSTRAINT wh_shipments_carrier_id_fk FOREIGN KEY (carrier_id) REFERENCES wh_carriers (id);
 CREATE VIEW rpt_account_revenue AS SELECT a.id AS account_id, a.segment, i.amount AS revenue FROM crm_accounts a JOIN fin_invoices i ON i.account_id = a.id;
-CREATE VIEW rpt_employee_overtime AS SELECT id AS employee_id, department, overtime_hours FROM hr_employee_snapshot;
+CREATE VIEW rpt_employee_headcount AS SELECT id AS employee_id, department, regular_hours FROM hr_employee_snapshot;
 CREATE VIEW rpt_orders_legacy AS SELECT id AS order_id, status, total_amount FROM orders_archive;
 CREATE VIEW rpt_shipment_carrier AS SELECT s.id AS shipment_id, c.carrier_code, c.carrier_name, s.shipped_at, s.status FROM wh_shipments s JOIN wh_carriers c ON c.id = s.carrier_id;
 CREATE VIEW rpt_ticket_priority AS SELECT id AS ticket_id, priority, status, opened_at FROM sup_tickets;

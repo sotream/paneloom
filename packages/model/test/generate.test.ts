@@ -192,7 +192,7 @@ describe("clarification", () => {
     const p = scripted(json({ clarification: { question: "Which?", options: ["only one"] } }), json(D));
     const r = await run(p);
     const issues = JSON.parse(blockOf(p.calls[1]!.messages[3]!.content, "issues")) as { code: string; path: string }[];
-    expect(issues).toEqual([expect.objectContaining({ code: "invalid_clarification", path: "" })]);
+    expect(issues).toEqual([expect.objectContaining({ code: "invalid_clarification", path: "", message: "The clarification does not have the required shape (it has 1 option; give 2 to 4)." })]);
     expect(r.status).toBe("ok");
   });
   it("no more questions", async () => {

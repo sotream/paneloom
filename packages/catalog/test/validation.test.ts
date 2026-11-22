@@ -665,6 +665,17 @@ describe("DataTable columns", () => {
   });
   it("duplicate fields", () => {
     expect(errs(table((p) => p.columns.push(col("name"))))).toContainEqual(expect.objectContaining({ code: "duplicate_value", path: "/widgets/3/props/columns/2/field" }));
+    // the message says what to do, so a repair does not move the repeat to another column
+    expect(errs(table((p) => p.columns.push(col("name")))).find((e) => e.code === "duplicate_value")?.message).toBe('"name" is listed twice; each column shows a different alias, so remove one of them.');
+  });
+  it("a null bucket says to leave the key out, not to pick a bucket", () => {
+    const doc = clone(EXAMPLE) as Any;
+    doc.widgets[2].query.dimensions[0].bucket = null;
+    const e = errs(doc).find((x) => x.path === "/widgets/2/query/dimensions/0/bucket")!;
+    expect(e).toMatchObject({ code: "invalid_value", received: null });
+    expect(e.message).toMatch(/^Leave bucket out for a dimension that is not grouped by time; a time bucket is one of: hour, day, week, month, quarter, year\.$/);
+    doc.widgets[2].query.dimensions[0].bucket = "fortnight";
+    expect(errs(doc).find((x) => x.path === "/widgets/2/query/dimensions/0/bucket")!.message).toMatch(/^Must be one of: /);
   });
   it("a delta without previous, with an unknown or own previous", () => {
     expect(errs(table((p) => delete p.columns[1].previous))).toContainEqual(expect.objectContaining({ code: "required", path: "/widgets/3/props/columns/1/previous" }));

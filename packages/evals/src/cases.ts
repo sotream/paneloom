@@ -39,7 +39,7 @@ export const caseIds = [
   "chat-missing-column-no-candidate", "chat-person-means-owner", "chat-refuse-capability", "chat-refuse-scoped-add", "chat-propose-remove", "chat-clarify-vague",
   "shop-revenue-by-region", "shop-top-customers-table", "shop-revenue-by-category", "shop-avg-customer-age-by-status", "shop-orders-by-city-ambiguous",
   "shop-headcount-per-manager", "shop-customer-order-totals", "shop-revenue-by-card-brand", "shop-orders-per-audit-kind", "shop-eu-revenue-filter",
-  "shop-segment-category-matrix", "shop-relation-name-injection", "shop-order-count-no-join", "chat-join-add-widget", "chat-join-replace-selected",
+  "shop-segment-category-matrix", "shop-relation-name-injection", "shop-order-count-no-join", "chat-join-add-widget", "chat-join-replace-selected", "chat-join-add-by-market",
   // the medium and heavy tiers: table selection runs for these (generated seeds)
   "erp-open-work-orders", "erp-spend-by-supplier-country", "erp-stock-by-warehouse", "erp-chat-add-work-orders", "erp-unanswerable-satisfaction", "erp-fallback-filter",
   "ent-web-orders-per-month", "ent-shipments-by-carrier", "ent-overtime-by-department", "ent-chat-add-tickets-by-priority", "ent-view-account-revenue", "ent-unanswerable-carbon", "ent-fallback-timeout",
@@ -52,7 +52,7 @@ export const checkTypes = [
   "assumptions_present", "polarity_set", "polarity_neutral_when_unclear", "polarity_not_inverted",
   "period_reading_set", "period_reading_absent", "no_filter_widget_on", "assumptions_include",
   "chat_outcome", "options_among", "widgets_added", "replaced", "proposes_removal", "pinned_kept", "any_of", "added_groups_by",
-  "uses_join", "not_uses_join", "join_via", "selection_includes", "selection_via",
+  "uses_join", "not_uses_join", "join_via", "selection_includes", "selection_via", "selection_chosen_includes",
 ] as const;
 
 /** The checks whose `component` may be a list (any of them matches); every other check names one component. */

@@ -15,6 +15,17 @@ describe("selection checks", () => {
     expect((await evaluateCheck({ type: "selection_via", equals: "model" }, ok, {})).status).toBe("failed");
     expect((await evaluateCheck({ type: "selection_via", equals: ["model", "filter"] }, ok, {})).status).toBe("passed");
   });
+  it("the runner gives selection_chosen_includes the names of the model's own answer: a table the code added as a neighbour is not one", async () => {
+    const { createScriptedProvider } = await import("@paneloom/model");
+    const c = evalCases.find((x) => x.id === "ent-shipments-by-carrier")!;
+    const answer = (JSON.parse(readFileSync(new URL("../scripted/ent-shipments-by-carrier.json", import.meta.url), "utf8")) as { responses: string[] }).responses[1]!;
+    const check = (tables: string[]) => ({ ...c, id: c.id, checks: [{ type: "selection_includes", tables: ["wh_shipments", "wh_carriers"] }, { type: "selection_chosen_includes", tables }] });
+    const run = (tables: string[]) => runEvals({ cases: [check(tables)], provider: createScriptedProvider({ responses: ['{"tables":["wh_carriers"]}', answer] }) });
+    const missing = await run(["wh_shipments"]);
+    expect(missing.cases[0]!.checks.map((k) => k.status)).toEqual(["passed", "failed"]);
+    const chosen = await run(["wh_carriers"]);
+    expect(chosen.cases[0]!.checks.map((k) => k.status)).toEqual(["passed", "passed"]);
+  });
   it("a result without selection fails both", async () => {
     for (const check of [{ type: "selection_includes", tables: ["a"] }, { type: "selection_via", equals: "model" }]) expect((await evaluateCheck(check, { status: "ok" }, {})).status).toBe("failed");
   });

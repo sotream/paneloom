@@ -1,0 +1,5 @@
+{
+  "responses": [
+    "{\"outcome\":\"changes\",\"text\":\"Added revenue by customer market.\",\"widgets\":[{\"id\":\"revenue-by-market\",\"component\":\"BarChart\",\"props\":{\"title\":\"Revenue by customer market\"},\"query\":{\"source\":\"shop\",\"table\":\"orders\",\"joins\":[{\"table\":\"customers\"},{\"table\":\"regions\"}],\"measures\":[{\"agg\":\"sum\",\"field\":\"amount\",\"alias\":\"revenue\"}],\"dimensions\":[{\"table\":\"regions\",\"field\":\"market\",\"alias\":\"market\"}],\"filters\":[],\"orderBy\":[{\"by\":\"revenue\",\"dir\":\"desc\"}],\"limit\":20},\"layout\":{\"col\":3,\"row\":0,\"w\":8,\"h\":4},\"confidence\":0.9,\"assumptions\":[\"Revenue is the sum of the order amount, by the market of the customer's region.\"]}]}"
+  ]
+}

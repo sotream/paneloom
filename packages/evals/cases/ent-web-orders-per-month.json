@@ -17,10 +17,6 @@
       "component": "LineChart"
     },
     {
-      "type": "uses_table",
-      "table": "web_orders"
-    },
-    {
       "type": "not_uses_join",
       "any": true
     },
@@ -30,9 +26,44 @@
       "field": "ordered_at"
     },
     {
-      "type": "selection_includes",
-      "tables": [
-        "web_orders"
+      "type": "any_of",
+      "of": [
+        [
+          {
+            "type": "uses_table",
+            "table": "web_orders"
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "web_orders"
+            ]
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "web_orders"
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "rpt_web_order_summary"
+          },
+          {
+            "type": "selection_includes",
+            "tables": [
+              "rpt_web_order_summary"
+            ]
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "rpt_web_order_summary"
+            ]
+          }
+        ]
       ]
     },
     {
