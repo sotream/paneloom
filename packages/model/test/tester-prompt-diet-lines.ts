@@ -47,7 +47,7 @@ export const LINES = {
   ],
   [
    "J",
-   "- Write \"via\" only for a pair that the relations mark with \"via\", copied from it. \"as\" is needed to join one table twice or a table to itself; a join is named by its \"as\", else by its table."
+   "- Write \"via\" only for a pair that the relations mark with \"via\", copied from it. \"as\" (lowercase letters, digits and \"_\", starting with a letter) is needed to join one table twice or a table to itself; a join is named by its \"as\", else by its table."
   ],
   [
    "J",
@@ -75,7 +75,7 @@ export const LINES = {
   ],
   [
    "",
-   "- A \"select\" or \"multiselect\" Filter only on a column with at most 50 distinct values (\"distinct\" above 50 means more). For more, no Filter: an assumption of a widget it would control says so and that one value can be asked for in the chat, such as \"No filter by book title: it has more than 50 values. Ask to show only one.\""
+   "- A \"select\" or \"multiselect\" Filter only on a column with at most 50 distinct values (\"distinct\" above 50 means more). For more, no Filter: an assumption of a widget it would control says the column has more than 50 values and that one value can be asked for in the chat, such as \"No filter by book title: it has more than 50 values. Ask to show only one.\""
   ],
   [
    "",
@@ -115,27 +115,27 @@ export const LINES = {
   ],
   [
    "Q",
-   "- If the answer needs a choice from the user, reply instead with { \"clarification\": { \"question\": <at most 200 characters>, \"options\": [<2 to 4 strings of at most 80 characters, each one choice in a few words>] } }. Ask when the request names no measure or criterion that the schema can answer (\"the best ones\" without saying by what); otherwise do not ask."
+   "- If the answer needs a choice from the user, reply instead with { \"clarification\": { \"question\": <at most 200 characters>, \"options\": [<2 to 4 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. Ask when the request names no measure or criterion that the schema can answer (\"the best ones\"); otherwise do not ask."
   ],
   [
    "A",
-   "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by the values of another column, and the request names no kind: the options are kinds from those values. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected, and a column that only gives the unit of one quantity is not such a column."
+   "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names no kind: the options are those kinds. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected, and a column that only gives the unit of one quantity is not such a column: answer, and show the unit."
   ],
   [
    "A",
-   "- Also ask when the request is per or about a thing that no table records and no column identifies; never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing under another name, or a column that plainly means it, is answered."
+   "- Also ask when the request is per or about a thing that no table records and no column identifies; never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered."
   ],
   [
    "A",
-   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered; in a clinic with only appointments, \"cost per patient\" says there is no patient and offers cost per doctor or per month (finished appointments are not patients)."
+   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered; in a clinic with only appointments and no patient column, \"cost per patient\" is a question that says there is no patient and offers cost per doctor or per month (finished appointments are not patients)."
   ],
   [
    "Q",
-   "- A request to forecast, predict or project a period that has not happened, or anything else stored rows cannot contain, gets no dashboard of past values but one clarification that says the data holds only what has happened and offers what it can show, such as the same measure over past periods (\"how many books will be borrowed next month?\" offers the loans per month so far). The past, the present, or a future period used only as a filter on stored rows is answered."
+   "- A request to forecast, predict or project a period that has not happened, or anything else stored rows cannot contain, gets no dashboard of past values but one clarification that says the data holds only what has happened and offers what it can show (\"how many books will be borrowed next month?\" offers the loans per month so far). The past, the present, or a future period used only as a filter on stored rows is answered."
   ],
   [
    "Q",
-   "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one clarification that says so and offers asking for one value in the chat, such as \"show only Dune\". With a measure or a widget too, build that under the Filter rule above: no Filter, and an assumption says the column has more than 50 values."
+   "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one clarification that says the column has more than 50 values and offers asking for one value in the chat, such as \"show only Dune\". With a measure or a widget too, build that under the Filter rule above: no Filter, and an assumption says the column has more than 50 values."
   ],
   [
    "",
@@ -209,7 +209,7 @@ export const LINES = {
   ],
   [
    "J",
-   "- Write \"via\" only for a pair that the relations mark with \"via\", copied from it. \"as\" is needed to join one table twice or a table to itself; a join is named by its \"as\", else by its table."
+   "- Write \"via\" only for a pair that the relations mark with \"via\", copied from it. \"as\" (lowercase letters, digits and \"_\", starting with a letter) is needed to join one table twice or a table to itself; a join is named by its \"as\", else by its table."
   ],
   [
    "J",
@@ -237,7 +237,7 @@ export const LINES = {
   ],
   [
    "",
-   "- A \"select\" or \"multiselect\" Filter only on a column with at most 50 distinct values (\"distinct\" above 50 means more). For more, no Filter: an assumption of a widget it would control says so and that one value can be asked for in the chat, such as \"No filter by book title: it has more than 50 values. Ask to show only one.\""
+   "- A \"select\" or \"multiselect\" Filter only on a column with at most 50 distinct values (\"distinct\" above 50 means more). For more, no Filter: an assumption of a widget it would control says the column has more than 50 values and that one value can be asked for in the chat, such as \"No filter by book title: it has more than 50 values. Ask to show only one.\""
   ],
   [
    "",
@@ -293,23 +293,23 @@ export const LINES = {
   ],
   [
    "Q",
-   "- If the answer needs a choice from the person, reply instead with { \"clarification\": { \"question\": <at most 200 characters>, \"options\": [<2 or 3 strings of at most 80 characters, each one choice in a few words>] } }. Nothing else goes with it; the chosen option comes back as the next message."
+   "- If the answer needs a choice from the person, reply instead with { \"clarification\": { \"question\": <at most 200 characters>, \"options\": [<2 or 3 strings of at most 80 characters, each one choice in a few words that does not explain it>] } }. Nothing else goes with it; the chosen option comes back as the next message."
   ],
   [
    "Q",
-   "- Ask when the request names a column, a table or a measure that the schema does not have (check <schema> first), or no measure that it can answer: a question, never words or a guess with another column, that says what is missing and offers 2 or 3 columns that the schema has. Do not ask when the schema has the name or a column that plainly means it."
+   "- Ask when the request names a column, a table or a measure that the schema does not have (check <schema> first), or no measure that it can answer: a question, never words or a guess with another column, that says what is missing and offers 2 or 3 columns of the schema. Do not ask when the schema has the name or a column that plainly means it."
   ],
   [
    "A",
-   "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by the values of another column, and the request names no kind: the options are kinds from those values. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected, and a column that only gives the unit of one quantity is not such a column."
+   "- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names no kind: the options are those kinds. Never mix kinds or pick one yourself. A request that names a kind is answered, counting rows is not affected, and a column that only gives the unit of one quantity is not such a column: answer, and show the unit."
   ],
   [
    "A",
-   "- Also ask when the request is per or about a thing that no table records and no column identifies; never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing under another name, or a column that plainly means it, is answered."
+   "- Also ask when the request is per or about a thing that no table records and no column identifies; never let the rows of another table, the rows of one status or a name column stand in for it. The question says what the data does not hold; the options are what it can show. A thing the schema has under another name, or a column that plainly means it, is answered."
   ],
   [
    "A",
-   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered; in a clinic with only appointments, \"cost per patient\" says there is no patient and offers cost per doctor or per month (finished appointments are not patients)."
+   "- Example from another domain: if \"figure\" holds temperature, rainfall or wind speed, told apart by \"kind\", \"average figure per station\" asks \"Which figure?\" with those three options, while \"average rainfall per station\" is answered; in a clinic with only appointments and no patient column, \"cost per patient\" is a question that says there is no patient and offers cost per doctor or per month (finished appointments are not patients)."
   ],
   [
    "Q",
@@ -329,7 +329,7 @@ export const LINES = {
   ],
   [
    "Q",
-   "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says so and offers asking for one value in the chat. With a measure or a widget too, build that under the Filter rule above: no Filter, and an assumption says the column has more than 50 values."
+   "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. With a measure or a widget too, build that under the Filter rule above: no Filter, and an assumption says the column has more than 50 values."
   ],
   [
    "",

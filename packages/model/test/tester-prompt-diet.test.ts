@@ -212,8 +212,8 @@ describe("every system message is at least 25 % shorter", () => {
     expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual(0.75 * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([8626, 10230, 9922, 11526]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([11123, 12757, 12419, 14053]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([8746, 10410, 10042, 11706]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([11304, 12998, 12600, 14294]);
   });
 });
 

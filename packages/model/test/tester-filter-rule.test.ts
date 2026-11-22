@@ -11,9 +11,9 @@ type Any = any;
 const M = model as Any;
 
 const GEN =
-  '- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one clarification that says so and offers asking for one value in the chat, such as "show only Dune". With a measure or a widget too, build that under the Filter rule above: no Filter, and an assumption says the column has more than 50 values.';
+  '- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one clarification that says the column has more than 50 values and offers asking for one value in the chat, such as "show only Dune". With a measure or a widget too, build that under the Filter rule above: no Filter, and an assumption says the column has more than 50 values.';
 const CHAT =
-  "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says so and offers asking for one value in the chat. With a measure or a widget too, build that under the Filter rule above: no Filter, and an assumption says the column has more than 50 values.";
+  "- A request for nothing but a filter on a column with more than 50 distinct values (no measure, no other widget) gets one question that says the column has more than 50 values and offers asking for one value in the chat. With a measure or a widget too, build that under the Filter rule above: no Filter, and an assumption says the column has more than 50 values.";
 
 const PLAIN = SCHEMA;
 const REL: SchemaInput = { ...SCHEMA, tables: [...SCHEMA.tables, { name: "owners", kind: "table", columns: [{ name: "id", type: "number" }] }], relations: [{ name: "l_o_fk", from: "leads", to: "owners" }] } as Any;
