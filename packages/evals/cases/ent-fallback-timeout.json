@@ -4,6 +4,7 @@
   "category": "comparison",
   "title": "Fallback: the selection call times out, the filter finds the shipment tables",
   "prompt": "Shipments by carrier.",
+  "offlineOnly": true,
   "checks": [
     {
       "type": "status",
@@ -30,6 +31,13 @@
     {
       "type": "selection_via",
       "equals": "filter"
+    },
+    {
+      "type": "selection_includes",
+      "tables": [
+        "wh_shipments",
+        "wh_carriers"
+      ]
     },
     {
       "type": "result_values",

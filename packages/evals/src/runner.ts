@@ -105,6 +105,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
   let model = options.model;
   let deterministic = options.deterministic;
   let aborted = false;
+  const skipped: string[] = [];
   const prompts = new Set<string>();
   try {
     for (const c of options.cases) {
@@ -113,6 +114,10 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
         break;
       }
       const provider = providerFor(c);
+      if (c.offlineOnly && provider.id !== "scripted") {
+        skipped.push(c.id);
+        continue;
+      }
       providerId = provider.id;
       deterministic ??= provider.id === "scripted";
       const runsOf: CaseResult[] = [];
@@ -256,6 +261,7 @@ export async function runEvals(options: RunOptions): Promise<EvalReport> {
     reportVersion: 1, provider: providerId, model: model ?? "unknown", mode, deterministic: deterministic ?? false, summary: summarize(cases), cases,
     repeat, promptVersions: [...prompts].sort(), categoryValues: options.categoryValues !== false, qualitySignals: options.qualitySignals !== false,
   };
+  if (skipped.length > 0) report.skipped = skipped;
   if (aborted) report.aborted = true;
   return report;
 }

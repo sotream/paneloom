@@ -61,6 +61,8 @@ export type EvalReport = {
     byCategory?: Partial<Record<Category, { total: number; passed: number; runs: number; passedRuns: number }>>;
   };
   cases: CaseResult[];
+  /** Ids of the `offlineOnly` cases that were not run because the provider is not scripted; absent when none. They are not in `cases` or the summary. */
+  skipped?: string[];
   aborted?: true;
 };
 
@@ -128,6 +130,7 @@ export function toMarkdown(report: EvalReport): string {
     if (c.outcome === "error") problems.push(`- \`${c.id}\`: error: ${c.error?.message ?? "unknown"}`);
     for (const k of c.checks) if (k.status === "failed") problems.push(`- \`${c.id}\`: ${k.type} failed: ${k.detail ?? ""}`);
   }
+  if (report.skipped?.length) lines.push("", "## Skipped (offline only)", "", ...report.skipped.map((id) => `- \`${id}\``));
   if (problems.length > 0) lines.push("", "## Failures", "", ...problems);
   const codes = new Map<string, number>();
   for (const c of report.cases) for (const [code, n] of Object.entries(c.issueCodes)) codes.set(code, (codes.get(code) ?? 0) + n);
