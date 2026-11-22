@@ -84,13 +84,25 @@ export function escapeJson(value: unknown): string {
 const invalid = (message: string) => new ModelError("invalid_input", message);
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-function text(value: unknown, field: string, max: number): string {
+export function text(value: unknown, field: string, max: number): string {
   if (typeof value !== "string") throw invalid(`${field} must be a string.`);
   const t = value.trim();
   if (t === "") throw invalid(`${field} must not be empty.`);
   if (t.length > max) throw invalid(`${field} is longer than ${max} characters.`);
   if (FORBIDDEN.test(t)) throw invalid(`${field} contains a forbidden character.`);
   return t;
+}
+
+/** The checks of the schema and the source that every prompt builder makes; returns the schema. */
+export function checkSchemaAndSource(rawSchema: unknown, source: unknown): SchemaInput {
+  const schema = rawSchema as SchemaInput | undefined;
+  if (!isObject(schema) || !Array.isArray(schema.tables) || schema.tables.length === 0) throw invalid("schema needs a non-empty tables array.");
+  for (const t of schema.tables) {
+    if (!isObject(t) || typeof t.name !== "string" || !Array.isArray(t.columns)) throw invalid("Every table needs a name and a columns array.");
+    for (const c of t.columns) if (!isObject(c) || typeof c.name !== "string" || typeof c.type !== "string") throw invalid("Every column needs a name and a type.");
+  }
+  if (typeof source !== "string" || source.length < 1 || source.length > 128) throw invalid("source must be a string of 1 to 128 characters.");
+  return schema;
 }
 
 /** The join rules (the six prompts with the join versions only); the code builds the join from the foreign key, the model never writes a condition. */
@@ -225,13 +237,7 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
 
   const request = edit ? undefined : text(input.request, "request", promptLimits.requestChars);
   const instruction = edit ? text(input.instruction, "instruction", promptLimits.instructionChars) : undefined;
-  const schema = input.schema as SchemaInput | undefined;
-  if (!isObject(schema) || !Array.isArray(schema.tables) || schema.tables.length === 0) throw invalid("schema needs a non-empty tables array.");
-  for (const t of schema.tables) {
-    if (!isObject(t) || typeof t.name !== "string" || !Array.isArray(t.columns)) throw invalid("Every table needs a name and a columns array.");
-    for (const c of t.columns) if (!isObject(c) || typeof c.name !== "string" || typeof c.type !== "string") throw invalid("Every column needs a name and a type.");
-  }
-  if (typeof input.source !== "string" || input.source.length < 1 || input.source.length > 128) throw invalid("source must be a string of 1 to 128 characters.");
+  const schema = checkSchemaAndSource(input.schema, input.source);
   const prior = input.priorClarifications ?? 0;
   if (typeof prior !== "number" || !Number.isInteger(prior) || prior < 0) throw invalid("priorClarifications must be a non-negative integer.");
   const includeSamples = input.includeSamples ?? false;
@@ -441,7 +447,7 @@ export function buildPrompt(input: BuildPromptInput): BuiltPrompt {
  * A pair joined by two or more relations lists each with its constraint name as `via`, and only when every name of the pair is one that can be written
  * back as a `via`; otherwise the pair is not offered at all. No key column is ever read: a relation is a name and two tables.
  */
-function relationCandidates(raw: unknown, tables: string[]): { at: number; doc: { from: string; to: string; via?: string } }[] {
+export function relationCandidates(raw: unknown, tables: string[]): { at: number; doc: { from: string; to: string; via?: string } }[] {
   if (!Array.isArray(raw)) return [];
   const index = new Map(tables.map((t, i) => [t, i]));
   const rels = raw.filter((r): r is { name: string; from: string; to: string } => isObject(r) && typeof r["name"] === "string" && typeof r["from"] === "string" && typeof r["to"] === "string" && index.has(r["from"]) && index.has(r["to"]));
