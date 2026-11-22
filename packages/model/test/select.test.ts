@@ -301,6 +301,9 @@ describe("the validated selection", () => {
   });
   it("prose with two objects, or with no object that parses, is still invalid", () => {
     expect(parseSelection('First {"tables":["a"]} or {"tables":["b"]}', "stop", names, true)).toEqual({ kind: "invalid", errorCode: "multiple_json" });
+    expect(parseSelection('Maybe {"tables":["a"]}, or:\n```json\n{"tables":["b"]}\n```', "stop", names, true)).toEqual({ kind: "invalid", errorCode: "multiple_json" });
+    expect(parseSelection('```json\n{"tables":["b"]}\n```\nor {"tables":["a"]}', "stop", names, true)).toEqual({ kind: "invalid", errorCode: "multiple_json" });
+    expect(parseSelection('Here {not json} and:\n```json\n{"tables":["b"]}\n```', "stop", names, true)).toEqual({ kind: "tables", chosen: ["b"] });
     expect(parseSelection("The table is orders.", "stop", names, true)).toEqual({ kind: "invalid", errorCode: "not_json" });
     expect(parseSelection('Here: {"tables": [orders]} done.', "stop", names, true).kind).toBe("invalid");
   });

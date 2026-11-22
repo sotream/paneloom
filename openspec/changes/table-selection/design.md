@@ -22,7 +22,7 @@ The flow builds the step-2 prompt on the full schema first, as today. It is a pu
 
 - *Why not always?* An always-on selection adds a call to every request. It changes the prompt sequence of all 89 cases, so the recorded hashes and the scripted files would all change, and it gains nothing when every table already fits.
 - *Why `tablesOmitted` and not `truncated`?* `truncated` is also set by a column cut beyond 60, by a sample cut or by a cut list of category values. Selection cannot fix those, and they occur on small schemas.
-- The test: the hash test of `join-prompt.test.ts` stays unchanged, and every case of the simple tier runs without `select@1`, with the same scripted files.
+- The test: the hash test of `join-prompt.test.ts` stays unchanged, and every case of the simple tier runs without `select@2`, with the same scripted files.
 
 When #600 resumes, the shop seed (12 tables) will no longer fit with its longer rules, so selection will run for the shop cases. That is the intended behaviour. #600's tasks then add a selection answer to those scripted files (tasks 10.1).
 
@@ -60,9 +60,11 @@ Rough sizes per tier (measured by task 4.7 and recorded in `docs/model.md`):
 
 At 2 000 tables the filter rank acts as a pre-filter: a table that neither scores nor makes the cut is not offered. That is the documented ceiling where embeddings become worth it.
 
-### 3. The selection prompt (`select@1`)
+### 3. The selection prompt (`select@2`)
 
-`buildSelectionPrompt({ request, schema, source, priorClarifications?, pinned? })` is pure and deterministic. It returns a `BuiltPrompt` with `id` `select@1` and `selectionPromptVersions` `{ select: 1 }`. Its messages are `[system, user]` and `format` is `json`. The system message is fixed apart from the clarification sentence:
+The first wording was `select@1`; `selection-answer-fixes` added the step-2 line against prose and made it `select@2`. `select@1` stays in `PromptId` for old traces only.
+
+`buildSelectionPrompt({ request, schema, source, priorClarifications?, pinned? })` is pure and deterministic. It returns a `BuiltPrompt` with `id` `select@2` and `selectionPromptVersions` `{ select: 2 }`. Its messages are `[system, user]` and `format` is `json`. The system message is fixed apart from the clarification sentence:
 
 - Role: pick the tables of the catalog that a dashboard for the request needs, and nothing else.
 - The line format.
@@ -173,23 +175,23 @@ The selection tokens are in `trace.selection.usage`. `settleTokens` adds them, s
 
 ### 12. Trace
 
-`trace.selection?: { promptId: "select@1", via, outcome, durationMs, promptChars, catalogTables, catalogOmitted, chosen, sent, total, errorCode?, finishReason?, usage? }`:
+`trace.selection?: { promptId: "select@2" (or "select@1" in an old trace), via, outcome, durationMs, promptChars, catalogTables, catalogOmitted, chosen, sent, total, errorCode?, finishReason?, usage? }`:
 
 - `outcome` is one of `tables`, `clarification`, `invalid`, `empty`, `timeout` or `provider_error`;
 - `chosen` is the number of valid names step 1 gave (0 for the filter);
 - `sent` is the number of tables given to step 2.
 
-`trace.promptIds` starts with `select@1` when selection ran. `attempts` stays as today, numbered from 1 for step 2, so the existing traces, events and UI keep their meaning. The selection is not an attempt and cannot be repaired. The trace carries no names, as before.
+`trace.promptIds` starts with `select@2` when selection ran. `attempts` stays as today, numbered from 1 for step 2, so the existing traces, events and UI keep their meaning. The selection is not an attempt and cannot be repaired. The trace carries no names, as before.
 
 ### 13. Prompt ids
 
-The new id is `select@1` (`PromptId` gains it, and `selectionPromptVersions` is exported). The step-2 ids stay those of the family `buildPrompt` chooses for the subset. The step-2 system text does not change, and the user message is `buildPrompt`'s own for a smaller schema, so the ids keep describing the text the model saw. A report tells runs with selection apart by `select@1` in `promptVersions`.
+The new id is `select@2` (`PromptId` gains it and the first wording `select@1`, kept for old traces, and `selectionPromptVersions` is exported). The step-2 ids stay those of the family `buildPrompt` chooses for the subset. The step-2 system text does not change, and the user message is `buildPrompt`'s own for a smaller schema, so the ids keep describing the text the model saw. A report tells runs with selection apart by `select@2` in `promptVersions`.
 
 ### 14. Evals: three tiers
 
 The tiers are the owner's requirement of 2026-11-22.
 
-- **simple**: `crm`, `infra`, `helpdesk`, `shop` (today's 89 cases). Every case still passes offline, `select@1` is in no trace, the scripted files are unchanged and the hash test is unchanged. The tier already has cases far down its small catalogs (`shop-orders-per-audit-kind`), joins (the shop cases), chat (`chat-*`) and unanswerable cases (`crm-customer-lifetime-value`, `crm-forecast-next-quarter`).
+- **simple**: `crm`, `infra`, `helpdesk`, `shop` (today's 89 cases). Every case still passes offline, `select@2` is in no trace, the scripted files are unchanged and the hash test is unchanged. The tier already has cases far down its small catalogs (`shop-orders-per-audit-kind`), joins (the shop cases), chat (`chat-*`) and unanswerable cases (`crm-customer-lifetime-value`, `crm-forecast-next-quarter`).
 - **medium**: `erp`, 45 tables of 10 to 20 columns, with relations. The target tables come after position 30 in introspection order, and there are distractors such as `order_templates`, `orders_archive` and `purchase_order_drafts`.
 - **heavy**: `enterprise`, 200 tables in ten prefixes (`crm_`, `fin_`, `hr_`, `mkt_`, `ops_`, `prj_`, `sup_`, `web_`, `wh_`, `zz_legacy_`). 12 wide tables have 80 to 160 columns, distractor families have near-identical names (`orders`, `orders_archive`, `orders_staging`, `sales_orders`, `web_orders`), and the targets come after position 150.
 

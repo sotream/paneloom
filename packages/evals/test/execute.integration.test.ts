@@ -51,8 +51,10 @@ describe("execute mode: the cases of the medium and heavy tiers (generated seeds
     const r = await runEvals({ cases, provider: scriptedProviderForCase, mode: "execute", databaseUrl: writerUrl() });
     expect(r.cases.filter((c) => c.outcome !== "passed").map((c) => [c.id, c.checks.filter((k) => k.status === "failed")])).toEqual([]);
     expect(r.summary).toMatchObject({ total: 13, passed: 13, skippedChecks: 0 });
-    const withResult = r.cases.filter((c) => c.checks.some((k) => k.type.startsWith("result_")) || ["ent-shipments-by-carrier", "ent-fallback-timeout"].includes(c.id));
-    expect(withResult).toHaveLength(8);
+    // a result check counts inside an any_of alternative too
+    type Def = { type: string; of?: Def[][] };
+    const hasResult = (cs: Def[]): boolean => cs.some((k) => k.type.startsWith("result_") || (k.type === "any_of" && hasResult((k.of ?? []).flat())));
+    expect(cases.filter((c) => hasResult(c.checks as Def[]))).toHaveLength(8);
   });
   it("the curated view path of a case gives the same numbers as the base tables (eval-and-parse-fixes)", async () => {
     const viaView: [string, string, (q: Record<string, unknown>) => void][] = [
