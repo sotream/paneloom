@@ -18,7 +18,7 @@ In both cases the model saw the problem and wrote it into an assumption, then an
 
 ## Goals / Non-Goals
 
-Goals: the model asks instead of averaging different quantities together, and asks instead of letting other rows stand in for a missing thing. Every case that names a kind, or names a thing the schema has under another name, is answered as it is today. Where no question is allowed, the prompt stays byte for byte what it is today.
+Goals: the model asks instead of averaging different quantities together, and asks instead of letting other rows stand in for a missing thing. Every case that names a kind, or names a thing the schema has under another name, is answered as it is today. (The first plan also kept the prompt byte for byte where no question is allowed; the amendment of 2026-11-22 below adds widget rules to every prompt, so that holds only with the new lines removed.)
 
 Non-goals: no rule on how to filter a kind the request names. No change to `hd-the-urgent-ones`. No validator check (the validator cannot know what was asked). No schema-block field, no new data from the database.
 
@@ -67,9 +67,9 @@ The `eval-measurement` rule "no table or column name, number or wording taken fr
 - `generate`/`repair`/`edit`/`edit-repair`: directly after the first clarification line, before the forecast line.
 - `chat`/`chat-repair`: directly after "Ask when the request names a column, a table or a measure that the schema does not have …", before the library example of a question.
 
-One constant (for example `ASK_RULES`) holds the three lines and is spliced into both blocks. Nothing goes into `sharedRules`, so the prompts with no question allowed are untouched.
+One constant (for example `ASK_RULES`) holds the three lines and is spliced into both blocks. The three lines do not go into `sharedRules`. (The amendment puts four other lines there; see below.)
 
-### 3. Versions
+### 3. Versions (superseded by the amendment's id plan, below)
 
 Four new tables, `clarifyPromptVersions` (11/9), `clarifyJoinPromptVersions` (12/10), `clarifySignalPromptVersions` (13/11) and `clarifySignalJoinPromptVersions` (14/12). The family is chosen exactly as today, and then `allowed ? clarify<family> : <family>`. 11 is the first number above the highest one in use (10).
 
@@ -99,14 +99,85 @@ The guard set, unchanged case files measured in task 5.1:
 
 Every other case is covered by the full Haiku run and `compare`.
 
+## Amendment of 2026-11-22: views on step 2, question size, one column per alias, record lists
+
+Approved by the owner on 2026-11-22, after `table-selection` landed (#602 to #607). The root-cause analyses of the billed Haiku runs on `main` (the simple tier ×5 and the `erp`/`enterprise` tiers ×5, `GENERATE_ATTEMPTS=1`, `--debug-raw`) found four misses that the prompt causes or allows. `eval-and-parse-fixes` (#608) fixes what the code, the harness and the cases cause; it changes no prompt text. These four are prompt rules, so they belong here.
+
+### 5. The four rules and their evidence
+
+| Rule | Evidence | Why a prompt rule |
+| --- | --- | --- |
+| View line (`sharedRules`) | Step 2 never says what a view is. The schema block carries `"kind": "view"` (`prompt.ts` passes `kind` through), but only the selection prompt (`select.ts`, the sentence "Prefer a view over tables when it answers the request", line 78) says to prefer one. With the view and its base tables both in the step-2 schema, Haiku built on the base tables 4 of 4 times in one case and on the view 5 of 5 in another: the choice is left to chance. | The step-2 model writes the query. The selection model can choose the view and the step-2 model still ignores it. #608 makes the three cases accept both paths (both are right), so this line is about consistency, not about passing those cases. |
+| Question size (clarification block) | `crm-lead-name-filter-only` failed 3 of 5: each failed answer had options of 81 to 85 characters. `parseModelOutput` allows a question of at most 200 characters and options of at most 80, and the prompt states neither number. | #608 names the cause in the parse error, which helps a repair. With `GENERATE_ATTEMPTS=1` (the eval) and on the first attempt (every product call), only the prompt can stop it. |
+| One column per alias (`sharedRules`) | `crm-direction-source-table` failed 2 of 5: the DataTable showed `total_amount` as a plain column and again as the delta column's field, which the validator rejects (`duplicate_value`). The case asks for two columns, the source and the delta. | #608 rewrites the validator's message for the repair. The rule makes the first answer right. |
+| Record list without a bucket (`sharedRules`) | `crm-recent-leads` ("the ten most recent leads with name, stage and creation date"): the model put a `day` bucket on `created_at`. A bucket groups rows by period; a list of records shows when each record happened. | Nothing in the prompt or the catalog says that a list of records takes no bucket. The validator cannot reject it: a bucket on a DataTable dimension is valid for a table of counts per day. |
+
+Each rule is one line, worded generally. One example line from another domain (a library: the ten latest loans, and late days against the average) covers the two DataTable rules, as the polarity rule has its delivery example. The view line has no example: it is a definition, and the selection prompt's sentence has none either. The question-size line has none: it states two numbers.
+
+### 6. Catalog text or prompt rules (rule 3 and rule 4)
+
+Both rules are about the DataTable, whose catalog `usage` (`packages/catalog/src/catalog.ts`) already says "A list of records has a dimension for every text, date or id column and no measure" and "A delta column shows the change of field against another measure". The rules could go there. They go into `sharedRules` instead:
+
+- The DataTable `usage` is 1 199 characters, and the catalog test allows at most 1 200. Room would have to be made by cutting other text the model reads.
+- The catalog text is also the generated `catalog.v2.json` and its JSON Schema export, which people and other tools read. A prompt rule changes the prompt only.
+- Both reach the same six kinds, so neither is cheaper in the budget, and both need new prompt ids.
+
+### 7. Placement
+
+- View line: in `sharedRules`, directly after "Every array of a query is required, also when empty.", next to the query rule that says to use only tables listed in the schema. It is before the join rules, so the structure test of the join prompts (join rules after the query rule, before the assumptions rules) still holds.
+- The two DataTable rules and their example: in `sharedRules`, directly after the Filter line, before the data-check lines.
+- Question-size line: only where a question is allowed. In `generate`, `repair`, `edit` and `edit-repair` directly after the first clarification line, which gives the shape, and before the three question lines. In `chat` and `chat-repair` directly after the line that gives the clarification shape.
+
+Every new line is a whole line, so the hash test can still remove the lines of this change and compare the rest with the hashes recorded before. The view line goes in every prompt, also for schemas with no view. A line used only when a view is in the block would double the families (16 tables instead of 8) to save about 200 characters. Rejected.
+
+### 8. Ids
+
+The view and DataTable lines are in `sharedRules`, so every system message of the six kinds changes, with or without a question allowed. The first plan's promise (with 2 or more earlier clarifications, today's ids and messages) no longer holds. Every family therefore gets a new id in both cases:
+
+| Family | No question allowed | Question allowed |
+| --- | --- | --- |
+| plain | `generate@15` / `chat@13` | `generate@19` / `chat@17` |
+| relations | `@16` / `@14` | `@20` / `@18` |
+| data checks | `@17` / `@15` | `@21` / `@19` |
+| both | `@18` / `@16` | `@22` / `@20` |
+
+- The four existing tables take the new values in place (`promptVersions` 6 to 15, and so on). The old ids stay in `PromptId` for old traces and reports and are never built again, as `generate@7` was handled.
+- The four `clarify*` tables of the first plan stay, with new numbers.
+- 11 to 14 (9 to 12 for chat) are skipped. The paused #600 built those ids with the first plan's text, in its tests and pull request body. Reusing them for another text would make an id name two texts for anyone reading that branch.
+- The only kind that gets no line is `select`: `select@1` and its messages are unchanged. A change there is `select@2` and a new task (`table-selection` 9.2).
+- The hash test keeps its recorded hashes: it removes the lines of this change (all eight, as they apply) and compares.
+
+### 9. The budget and table selection
+
+The first plan's three lines pushed the `shop` seed past the 18 000-character budget: its last tables were cut. With `table-selection` on `main`, that no longer cuts tables silently. `stats.tablesOmitted > 0` starts the selection step, and step 2 gets the tables it needs. The `shop` cases whose prompt no longer fits therefore run selection (`table-selection` task 10.1):
+
+- each such `shop` scripted file gains a selection answer as its first response;
+- the simple-tier guard of `table-selection` 4.5 (no `select@1`, scripted files unchanged) moves to the seeds that still fit, `crm`, `infra` and `helpdesk` (74 older files).
+
+Which `shop` cases select is measured offline by the implementer, not assumed: the `chat` budget (24 000) may still fit the chat cases. The list is pinned in the guard test. If a `crm`, `infra` or `helpdesk` case stops fitting, the implementer stops and asks. That would mean the rules are too long for the small seeds, and the fix is shorter text, not a moved guard.
+
+The amendment adds about 1 000 characters to every prompt and about 150 more where a question is allowed, on top of the first plan's 1 500.
+
+### 10. Measurement
+
+The billed task (5.1) now covers the four rules and the shop selection. The owner set the cap to 30 USD in all on 2026-11-22. It is shared with the `table-selection` billed rerun, and the lead tracks the running total. The order (Haiku full, then Sonnet, then Opus) puts the cheapest complete evidence first, so a stop at 24 USD leaves a usable record.
+
+Guards added for the new rules:
+
+- `ent-view-account-revenue`: the view is the only right answer, so it must not drop.
+- `ent-overtime-by-department`: the near-miss view `rpt_employee_headcount` has no `overtime_hours` (#608). A model that reads the view line as "always use a view" fails it. The line says "both answer the request" for this reason.
+
 ## Risks / Trade-offs
 
 - **Over-asking.** A model may read any value-and-category table as mixed, or any synonym as missing. The guards above are the measurement of that. The rule in `docs/model.md` and `eval-measurement` applies: a blocking drop is not merged, and a new wording is a new task.
 - **The lines pass on Haiku but not on Opus** (or the reverse). The models failed differently: Opus "helps" with stand-ins, Haiku and Sonnet do not. Acceptance is per model on the targeted cases, so a one-model miss is visible and the owner decides.
 - **`infra-top-3-cpu-hosts` is unstable on Haiku** on `main` already. Its reading names the `limit` it set, as the schema-quality-signals record did. `compare` treats a one-run drop at the same repeat as tolerated.
 - **Prompt length**: about 1 500 characters (about 400 tokens) more where a question is allowed. On a wide schema, the last table can be cut a little sooner (`stats.truncated` says so). The cost of the full run grows by well under 10 %.
+- **The view line on a near-miss view.** "Use the view" could pull the model to a view that does not hold the measure. The line says "both answer the request", and `ent-overtime-by-department` guards it.
+- **The record-list line on a table of counts.** A DataTable with a measure per day is not a list of records, and the line names "no measure". Every `table` case with a bucket is in the full Haiku run.
+- **The shop moves to selection.** A selection miss on `shop` is a new failure mode for 16 cases. They are in the targeted set on every model.
 - **Chat options** are at most 3. A column with four or more kinds gets three of them. The rule says "kinds from that column's values", not all of them.
 
 ## Migration
 
-None. The old ids stay in `PromptId` and are still built where no question is allowed. Rollback is a revert of the model commit.
+None. The old ids stay in `PromptId` for old traces and reports and are no longer built. Rollback is a revert of the model commit (and of the shop scripted files).
