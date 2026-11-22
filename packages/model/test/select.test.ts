@@ -285,3 +285,14 @@ describe("the validated selection", () => {
     expect(parseSelection(c, "stop", names, false)).toEqual({ kind: "invalid", errorCode: "clarification_not_allowed" });
   });
 });
+
+describe("the size bound", () => {
+  it("stats.chars is at most 20000 over varied name and request lengths", () => {
+    for (const tables of [300, 800, 1200, 1500, 1800, 2500]) for (const len of [6, 11, 17, 23, 31]) for (const req of ["a", "tab", "table name here ".repeat(20)]) {
+      const schema: SchemaInput = { tables: Array.from({ length: tables }, (_, i) => tbl(`${"n".repeat(len)}${i}`, ["id", "x"])) };
+      const p = buildSelectionPrompt({ request: req, schema, source: "s" });
+      expect(p.stats.chars).toBeLessThanOrEqual(20000);
+      expect(p.stats.chars).toBe(p.messages.reduce((a, m) => a + m.content.length, 0));
+    }
+  });
+});

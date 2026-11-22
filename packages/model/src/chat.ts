@@ -120,7 +120,8 @@ export async function chatTurn(input: ChatInput): Promise<ChatResult> {
     } catch (err) {
       if (err instanceof ModelError && err.code === "prompt_too_large") {
         emit({ type: "done", status: "failed" });
-        return tag({ status: "failed", error: { code: err.code, message: err.message }, trace: withSelection(emptyTrace("chat", provider), run) });
+        selection = { ...run.selection, tables: [] };
+        return tag({ status: "failed", error: { code: err.code, message: err.message }, trace: withSelection(emptyTrace("chat", provider), { ...run, trace: { ...run.trace, sent: 0 } }) });
       }
       throw err;
     }
