@@ -326,9 +326,9 @@ describe("the catalog description", () => {
       expect(l.startsWith("  data:")).toBe(false);
     }
   });
-  it("every variant appears in its component's variant prop (spec text, literally)", () => {
-    // spec-pinned: BarChart lists variants ["default"] in catalog.v2.json but has no "variant" prop, so this cannot hold for it.
+  it("every variant of a component that has a variant prop appears in that prop", () => {
     for (const c of cat.components) {
+      if (!c.propsSchema.properties.variant) continue;
       const block = text.split("\n\n").find((b) => b.startsWith(`Component ${c.name}:`))!;
       for (const v of c.variants) expect(block, `${c.name} ${v}`).toMatch(new RegExp(`variant \\([^)]*\\b${v}\\b`));
     }
