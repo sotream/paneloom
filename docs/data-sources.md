@@ -33,6 +33,32 @@ MariaDB names `REPLICATION CLIENT` `BINLOG MONITOR` (and `REPLICATION SLAVE ADMI
 
 Text comparison follows the collation of the column on MySQL and MariaDB: under the usual case-insensitive collations (`utf8mb4_0900_ai_ci`, `utf8mb4_general_ci`) `eq`, `in` and `not_in` treat `Paid` and `paid` as one value, `count_distinct`, `GROUP BY` and the distinct counts of the schema count them once, and under an accent-insensitive collation `é` and `e` are one, where PostgreSQL compares exactly. The category-values profile (`values: true`) is the exception: it folds case variants into one value on every collation, a binary one included. `contains` and `starts_with` ignore case on both. A `DATETIME` column has no time zone and is read as UTC (the session time zone is `+00:00`, so a `TIMESTAMP` is read in UTC too); a database that stores local time is bucketed by its local clock. A `tinyint(1)` column is a boolean, with any non-zero value true. A number filter is sent as a double, so an equality on a `DECIMAL` with more than 15 significant digits can miss.
 
+## Large databases: give Paneloom views
+
+When a source has more tables than fit in one prompt, Paneloom first picks the tables that look relevant to the question (see "Table selection" in `docs/model.md`). That works, but the better setup is a short list of views: create one view for each main business question and give the read-only role access to those views only. The role then sees only the views, so the whole schema fits and no selection is needed, and each view has clear column names and the joins already written. A view has no foreign keys, so put the joins in the view.
+
+PostgreSQL: the view runs with the rights of its owner (the default, `security_invoker` off), so the read-only role needs `SELECT` on the view and no grant at all on the base tables. Put the views in their own schema and use that schema as the source's schema; do not run the schema-wide `GRANT SELECT ON ALL TABLES` of the section above for the base schema.
+
+```sql
+CREATE SCHEMA paneloom_views;
+CREATE VIEW paneloom_views.account_revenue AS
+  SELECT a.id AS account_id, a.segment, i.amount AS revenue
+  FROM crm_accounts a JOIN fin_invoices i ON i.account_id = a.id;
+GRANT USAGE ON SCHEMA paneloom_views TO paneloom_ro;
+GRANT SELECT ON paneloom_views.account_revenue TO paneloom_ro;
+```
+
+MySQL and MariaDB: create the view with `SQL SECURITY DEFINER` (the default), so it reads the base tables with its definer's rights, and grant the account `SELECT` on the view only, with no grant on the base tables:
+
+```sql
+CREATE SQL SECURITY DEFINER VIEW `<database>`.`account_revenue` AS
+  SELECT a.id AS account_id, a.segment, i.amount AS revenue
+  FROM `<database>`.`crm_accounts` a JOIN `<database>`.`fin_invoices` i ON i.account_id = a.id;
+GRANT SELECT ON `<database>`.`account_revenue` TO 'paneloom_ro'@'%';
+```
+
+Keep the role read-only as before: the rights that read the base tables belong to the view's owner, never to the Paneloom role. Introspection lists only what the role can read, so a table without a grant does not appear in Paneloom at all.
+
 ## Read-only enforcement
 
 Five layers, each tested on its own:
