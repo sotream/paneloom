@@ -2,7 +2,7 @@
 
 ### Requirement: The prompt asks about mixed quantities and things the schema does not record
 
-Where a question is allowed (`priorClarifications` below 2), the clarification rules of the system message SHALL gain three lines, the same text in all six kinds: in `generate`, `repair`, `edit` and `edit-repair` directly after the line of "The prompt gives the size of a question" (which follows the first clarification line, the one that ends "otherwise do not ask."), and in `chat` and `chat-repair` directly after the line that begins "Ask when the request names a column, a table or a measure that the schema does not have". The lines SHALL be, word for word:
+Where a question is allowed (`priorClarifications` below 2), the clarification rules of the system message SHALL gain three lines, the same text in the three kinds that answer a request: in `generate` and `edit` directly after the line of "The prompt gives the size of a question" (which follows the first clarification line, the one that ends "otherwise do not ask."), and in `chat` directly after the line that begins "Ask when the request names a column, a table or a measure that the schema does not have". The repair kinds (`repair`, `edit-repair`, `chat-repair`) SHALL NOT hold them: a repair fixes a given answer against the listed issues and is not the place for a new reason to ask (it keeps the line of "The prompt gives the size of a question", because a repair where a question is allowed may still answer with one, and the flow accepts it). The lines SHALL be, word for word:
 
 1. `- Also ask when a widget would add up, average or rank a number column that holds different kinds of quantity, told apart by another column whose values name what each row measures, and the request names none of those kinds. The question asks which kind; the options are kinds from that column's values. Never add or average different kinds together and never pick one yourself. A request that names a kind is answered, and counting rows is not affected. A column that only gives the unit of one quantity (grams or kilograms) is not such a column: answer, and show the unit.`
 2. `- Also ask when the request is per or about a kind of thing that no table of the schema records and no column identifies. Never let the rows of another table, the rows with one status, or a name column stand in for that thing. The question says what the data does not hold; the options are what it can show instead. A thing the schema has under another name, or a column that plainly means it, is answered.`
@@ -10,10 +10,10 @@ Where a question is allowed (`priorClarifications` below 2), the clarification r
 
 Where no question is allowed, the system message SHALL hold none of the three lines. With the three lines, the line of "The prompt gives the size of a question" and the four lines of "The prompt says what a view is and how a table shows records" removed, every system message, with or without a question allowed, SHALL equal, byte for byte, that of the same input before this change. The lines SHALL name no table, column, value or dataset of a seed, no database and no dialect, and their examples SHALL come from domains that no eval case uses (weather, a clinic). The lines SHALL NOT be in `sharedRules`, and SHALL NOT say how to filter a kind that the request names: a request that names one is answered under the rules that exist.
 
-#### Scenario: The lines are in all six kinds
+#### Scenario: The lines are in the three kinds that answer a request
 
 - **WHEN** the six kinds are built with `priorClarifications` 0, for a schema with no relation and no data checks, with a relation, with data checks, and with both
-- **THEN** each system message holds the three lines once, in the place named above, and removing them and the lines of the other two requirements of this change gives the system message of the same input before this change
+- **THEN** the system messages of `generate`, `edit` and `chat` hold the three lines once, in the place named above; those of `repair`, `edit-repair` and `chat-repair` hold none of them and hold the line of "The prompt gives the size of a question"; and removing the lines of this change gives the system message of the same input before this change
 
 #### Scenario: No question allowed, no lines
 

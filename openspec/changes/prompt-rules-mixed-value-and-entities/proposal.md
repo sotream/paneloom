@@ -22,7 +22,7 @@ Opus also answered `hd-the-urgent-ones` with urgent = High/P1 (0 of 5). The owne
   3. One example from another domain for each (a weather table, a clinic).
 - **Four lines in the shared rules** of all six kinds, with or without a question allowed (amendment): what a view is and that it is used when it holds every column and row the request needs; one column per alias, since a delta column shows only the change of its field; a list of records shows its date or time column without a bucket; one library example for the two DataTable rules. **One line in the clarification rules** where a question is allowed: a question is at most 200 characters, an option at most 80. The texts are in `specs/model-prompt`. The catalog text does not change (`design.md`, section 6).
 - **New prompt ids** for every family, with and without a question allowed: `generate@15`/`chat@13` to `@18`/`@16` without, `@19`/`@17` to `@22`/`@20` with (`design.md`, section 8). The old ids are no longer built. `select@1` is unchanged.
-- **The shop seed runs table selection.** With the longer text its schema no longer fits the 18 000-character budget, so its cases go through `table-selection`. Each shop scripted file that now selects gains a selection answer first. The simple-tier guard moves to `crm`, `infra` and `helpdesk`.
+- **The shop seed runs table selection.** *(Superseded by decision 7: with the budget of 24 000 the shop fits and does not select.)* With the longer text its schema no longer fits the 18 000-character budget, so its cases go through `table-selection`.
 - **Evals**: `infra-average-value-per-host` gains `options_among` `cpu|memory|disk`, a tighter check. Two new cases: `chat-average-value-asks` (the same question in the chat) and `crm-won-amount-per-customer` (a second missing-entity request), with scripted answers. The count grows by two (105 with `eval-and-parse-fixes`, 92 in the simple tier). No check of any case is removed or loosened.
 - **A billed measurement by the lead**, with the owner's approval: the full set ×5 on Haiku, then the target and guard cases (now also those of the amendment and the `shop` cases) ×5 on Sonnet and Opus. Estimated at about 7 USD (6 to 10 with adaptive thinking), within a cap of 30 USD that is shared with the `table-selection` rerun.
 
@@ -64,3 +64,16 @@ The owner approved this change on 2026-11-22 with these answers to its open ques
 
 5. The four rules of the amendment are added to this change, now that table selection has landed.
 6. The billed measurement has a cap of 30 USD in all, shared with the `table-selection` billed rerun; the lead tracks the running total and stops and reports at 24 USD. No rerun to improve a number.
+
+## Decisions of the owner (2026-11-22, budget and repair)
+
+The implementation found two problems with the text above (`design.md`, section 11):
+
+- With the longer text, step 2 of `erp-spend-by-supplier-country` left out the chosen table `suppliers`: a schema with relations and data checks, where a question is allowed, had a system message of 15 419 of the 18 000 characters.
+- With a question allowed, the never-cut parts of a repair (system message, request, previous answer of up to 6 000 characters) no longer fit 18 000, so `prompt_too_large` ended the call instead of a repair.
+
+The owner decided all three of these together:
+
+7. `promptLimits.budgetChars` goes from 18 000 to 24 000 for `generate`, `repair`, `edit` and `edit-repair` (the chat budget is 24 000 already), and the Ollama default `numCtx` from 8192 to 16384. The selection budget stays 20 000. With it the `shop` seed fits again and does not select; its scripted files stay as they are.
+8. Step 2 never leaves out a pinned or chosen table while cutting columns can keep it (`table-selection` "The schema of step 2").
+9. The repair kinds carry no question lines: a repair fixes a given answer. They keep the size line, because a repair where a question is allowed may answer with one.

@@ -147,7 +147,7 @@ The view and DataTable lines are in `sharedRules`, so every system message of th
 - The only kind that gets no line is `select`: `select@1` and its messages are unchanged. A change there is `select@2` and a new task (`table-selection` 9.2).
 - The hash test keeps its recorded hashes: it removes the lines of this change (all eight, as they apply) and compares.
 
-### 9. The budget and table selection
+### 9. The budget and table selection (superseded by section 11)
 
 In short: schemas within about 2 700 characters of the budget now make one extra selection call instead of fitting, and the `shop` chat cases are about 570 characters under the chat budget, a fragile margin.
 
@@ -168,6 +168,25 @@ Guards added for the new rules:
 
 - `ent-view-account-revenue`: the view is the only right answer, so it must not drop.
 - `ent-overtime-by-department`: the near-miss view `rpt_employee_headcount` has no `overtime_hours` (#608). A model that reads the view line as "always use a view" fails it. The line says "holds every column and row the request needs" for this reason; it also leaves out the legacy distractor view `rpt_orders_legacy`, which holds other rows.
+
+### 11. Budget, step 2 and repairs (owner, 2026-11-22)
+
+Measured offline on the implementation at the 18 000 budget:
+
+| Family, question allowed | `generate` system | `repair` system (with the three lines) |
+| --- | --- | --- |
+| plain | 11 541 | 11 541 |
+| relations | 13 716 | 13 716 |
+| data checks | 13 244 | 13 244 |
+| both | 15 419 | 15 419 |
+
+Step 2 of `erp-spend-by-supplier-country` (both family) kept 2 of its 6 tables and left out the chosen `suppliers`, so the case failed offline. A repair with a previous answer of 6 000 characters did not fit at all (`prompt_too_large`), in every family.
+
+Decisions, all three together:
+
+- **Budget 24 000, Ollama context 16384.** 24 000 characters are about 8 000 tokens at three characters a token; with up to 3 072 output tokens that needs a context above 8192, so the default `numCtx` goes to 16384. The selection prompt keeps its own budget of 20 000 and still fits 8192 with its 256 output tokens.
+- **Step 2 keeps the chosen tables.** The budget fit cuts tables from the end, so bridges and neighbours go first. When a pinned or chosen table would still be left out, the flow cuts the columns of the pinned and chosen tables: a key column and a column that matches the request stay, of the others each table keeps the largest common number that fits. A neighbour is left out, never cut. Each repair is fitted the same way on the step-2 schema, because it has less room.
+- **No question lines in a repair.** A repair answers the listed issues of a given answer; the reasons to ask belong to the first answer. The repair keeps the size line: where a question is allowed, the flow accepts a clarification from a repair too. The id stays per kind (`repair@19` names the repair text, `generate@19` the generate text), so no id names two texts and no number changes.
 
 ## Risks / Trade-offs
 
