@@ -84,7 +84,7 @@ Rejected: putting the lines in `sharedRules`. That is the superseded change's pl
 - `infra-average-value-per-host` gains `options_among` `["cpu", "memory", "disk"]`. An option matches when it contains the word: "CPU", "CPU percent" and "cpu_percent" pass, "All metrics" fails. The scripted answer (CPU, Memory, Disk) already passes.
 - `crm-customer-lifetime-value`: unchanged (`status_in` clarification, failed).
 - New `chat-average-value-asks` (infra, chat, empty dashboard): the chat path gets the same lines and needs one case that measures them there.
-- New `crm-won-amount-per-customer` (crm, unanswerable): a second request of the missing-entity kind, with a simpler measure than lifetime value. One case can be passed by learning that one phrase. Open question 1 asks the owner to confirm what it expects.
+- New `crm-won-amount-per-customer` (crm, unanswerable): a second request of the missing-entity kind, with a simpler measure than lifetime value. One case can be passed by learning that one phrase. It expects a question or a failure, as the lifetime value case does (the owner's decision of 2026-11-22).
 - Scripted answers for both. The count goes from 89 to 91 in `cases.test.ts`, and the offline run passes all.
 
 The guard set, unchanged case files measured in task 5.1:

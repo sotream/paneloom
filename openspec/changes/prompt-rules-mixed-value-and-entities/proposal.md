@@ -42,9 +42,11 @@ None.
 - A rule for how to filter a kind that the request names. That was the superseded `prompt-filter-mixed-metrics` (see `design.md`). The cases that name a kind already pass on `main`.
 - A seed with a second mixed-quantity table, or a seed where a negative measure is legitimate.
 
-## Open questions for the owner
+## Decisions of the owner (2026-11-22)
 
-1. **Should `crm-won-amount-per-customer` expect a question or a failure, like the lifetime value case?** The alternative is to accept grouping by lead `name`. Recommendation: expect a question or a failure. A lead name names a prospect, not a customer with repeat purchases, which is the same reading the lifetime value case already makes.
-2. **Should the lines also go into `edit` and `edit-repair`?** They share one clarification block with `generate` today. No eval case uses `edit`, so the lines would be unmeasured there. Recommendation: yes. One text for all kinds is the repository's pattern, and splitting the block would cost more than it saves.
-3. **Before-side runs on Sonnet and Opus for the guard cases.** No report of them exists at the current prompts. Recommendation: no before runs. The guards are judged absolutely (at least 4 of 5 each), and Haiku is judged by `compare` against `docs/eval-runs/schema-quality-signals/full-haiku/`. A before run would roughly double the targeted cost (about +1 USD).
-4. **Spend cap for task 5.1.** The estimate is about 1.6 USD in all. Cap: ______ USD (left blank for the owner).
+The owner approved this change on 2026-11-22 with these answers to its open questions:
+
+1. `crm-won-amount-per-customer` expects a question or a failure (`status_in` clarification, failed), as `crm-customer-lifetime-value` does.
+2. The lines go into `edit` and `edit-repair` too: one text for all six kinds.
+3. No before-side runs on Sonnet or Opus. On those models every target and guard case must pass at least 4 of 5. Haiku is judged by `paneloom-eval compare` against `docs/eval-runs/schema-quality-signals/full-haiku/`.
+4. The billed measurement (task 5.1) has a cap of 10 USD in all. The lead stops and reports at 80 % (8 USD). No rerun to improve a number.
