@@ -51,7 +51,7 @@ describe("execute mode: the cases of the medium and heavy tiers (generated seeds
     const r = await runEvals({ cases, provider: scriptedProviderForCase, mode: "execute", databaseUrl: writerUrl() });
     expect(r.cases.filter((c) => c.outcome !== "passed").map((c) => [c.id, c.checks.filter((k) => k.status === "failed")])).toEqual([]);
     expect(r.summary).toMatchObject({ total: 13, passed: 13, skippedChecks: 0 });
-    const withResult = r.cases.filter((c) => c.checks.some((k) => k.type.startsWith("result_")));
+    const withResult = r.cases.filter((c) => c.checks.some((k) => k.type.startsWith("result_")) || ["ent-shipments-by-carrier", "ent-fallback-timeout"].includes(c.id));
     expect(withResult).toHaveLength(8);
   });
   it("the curated view path of a case gives the same numbers as the base tables (eval-and-parse-fixes)", async () => {
@@ -59,6 +59,11 @@ describe("execute mode: the cases of the medium and heavy tiers (generated seeds
       ["ent-shipments-by-carrier", "rpt_shipment_carrier", (q) => {
         delete q["joins"];
         q["dimensions"] = [{ field: "carrier_code", alias: "carrier" }];
+      }],
+      // grouped by the carrier's name instead of its code: the same counts (selection-answer-fixes)
+      ["ent-shipments-by-carrier", "rpt_shipment_carrier", (q) => {
+        delete q["joins"];
+        q["dimensions"] = [{ field: "carrier_name", alias: "carrier" }];
       }],
       ["ent-web-orders-per-month", "rpt_web_order_summary", () => undefined],
     ];
@@ -70,8 +75,23 @@ describe("execute mode: the cases of the medium and heavy tiers (generated seeds
       const provider = createScriptedProvider({ responses: [JSON.stringify({ tables: [view] }), JSON.stringify(answer)] });
       const r = await runEvals({ cases: evalCases.filter((c) => c.id === id), provider, mode: "execute", databaseUrl: writerUrl() });
       expect(r.cases[0]!.checks.filter((k) => k.status !== "passed"), id).toEqual([]);
-      expect(r.cases[0]!.checks.find((k) => k.type === "result_values")?.status, id).toBe("passed");
     }
+  });
+  it("ent-shipments-by-carrier on the base tables passes grouped by carrier name too, and fails on wrong counts (selection-answer-fixes)", async () => {
+    const id = "ent-shipments-by-carrier";
+    const [sel, raw] = (JSON.parse(read(`scripted/${id}.json`)) as { responses: string[] }).responses as [string, string];
+    const answer = JSON.parse(raw) as { widgets: { query: { dimensions: { field: string; table?: string }[] } }[] };
+    const dim = answer.widgets[0]!.query.dimensions[0]!;
+    expect(dim.field).toBe("carrier_code");
+    dim.field = "carrier_name";
+    const run = (cases: typeof evalCases) => runEvals({ cases, provider: createScriptedProvider({ responses: [sel, JSON.stringify(answer)] }), mode: "execute", databaseUrl: writerUrl() });
+    const ok = await run(evalCases.filter((c) => c.id === id));
+    expect(ok.cases[0]!.checks.filter((k) => k.status !== "passed")).toEqual([]);
+    const wrong = structuredClone(evalCases.filter((c) => c.id === id));
+    const alt = wrong[0]!.checks.find((k) => k.type === "any_of" && JSON.stringify(k).includes("result_values"))!;
+    ((alt["of"] as { values: unknown[][] }[][])[1]![0]!.values[0]!)[1] = 99;
+    const bad = await run(wrong);
+    expect(bad.cases[0]!.outcome).toBe("failed");
   });
 });
 

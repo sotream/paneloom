@@ -347,7 +347,8 @@ function schemaAware(w: Widget, env: Env): ValidationIssue[] {
         : t === "text" ? typeof v === "string"
         : t === "boolean" ? typeof v === "boolean"
         : typeof v === "string" && isIsoDate(v);
-      if (!ok) add("type_mismatch", rel, `The value does not fit a ${t} column.`, { expected: t, received: jsonType(v) });
+      const format = t === "date" ? " Write it as ISO 8601: 2025-02-01." : t === "timestamp" ? " Write it as ISO 8601: 2025-02-01 or 2025-02-01T00:00:00Z." : "";
+      if (!ok) add("type_mismatch", rel, `The value does not fit a ${t} column.${format}`, { expected: t, received: jsonType(v) });
     };
     const base = `/query/filters/${k}/value`;
     if (!("value" in f)) return;

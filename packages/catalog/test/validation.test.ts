@@ -316,7 +316,16 @@ describe("schema-aware checks", () => {
     const doc = mutate(["/widgets/2/query/filters", [{ field: "created_at", op: "gte", value }]]);
     const r = validateDashboard(doc, { schema: SCHEMA });
     expect(r.ok).toBe(ok);
-    if (!r.ok) expect(r.errors).toMatchObject([{ code: "type_mismatch", path: "/widgets/2/query/filters/0/value", expected: "timestamp", received: "string" }]);
+    if (!r.ok) expect(r.errors).toMatchObject([{ code: "type_mismatch", path: "/widgets/2/query/filters/0/value", expected: "timestamp", received: "string",
+      message: "The value does not fit a timestamp column. Write it as ISO 8601: 2025-02-01 or 2025-02-01T00:00:00Z." }]);
+  });
+  it("a date column names its format; other types do not", () => {
+    const schema = clone(SCHEMA) as Any;
+    schema.sources.crm.tables[0].columns.push({ name: "due_on", type: "date" });
+    const date = errs(mutate(["/widgets/2/query/filters", [{ field: "due_on", op: "gte", value: "next week" }]]), schema);
+    expect(date).toMatchObject([{ code: "type_mismatch", expected: "date", message: "The value does not fit a date column. Write it as ISO 8601: 2025-02-01." }]);
+    const num = errs(mutate(["/widgets/2/query/filters", [{ field: "amount", op: "gt", value: "x" }]]), SCHEMA);
+    expect(num).toMatchObject([{ code: "type_mismatch", message: "The value does not fit a number column." }]);
   });
   it("list and range values", () => {
     expect(errs(mutate(["/widgets/2/query/filters", [{ field: "amount", op: "between", value: [1, "x"] }]]), SCHEMA)).toMatchObject([
