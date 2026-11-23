@@ -122,7 +122,7 @@ export function mapZodIssue(z0: z.core.$ZodIssue, root: unknown, base: readonly 
       const received = typeof at === "string" || Array.isArray(at) ? at.length : at;
       const word = z0.code === "too_small" ? "at least" : "at most";
       // a string limit counts characters; say so, or the repair reads the bare number as words
-      const unit = z0.origin === "string" ? " characters" : "";
+      const unit = z0.origin === "string" ? (limit === 1 ? " character" : " characters") : "";
       return [issue(z0.code, path, `Must be ${word} ${limit}${unit}.`, { expected: limit, received })];
     }
     case "invalid_value": {

@@ -690,7 +690,7 @@ describe("DataTable columns", () => {
     const long = table((p) => (p.columns[0].label = "x".repeat(27)));
     expect(errs(long)).toContainEqual(expect.objectContaining({ code: "too_big", path: "/widgets/3/props/columns/0/label", message: "Must be at most 24 characters." }));
     const short = table((p) => (p.columns[0].label = ""));
-    expect(errs(short)).toContainEqual(expect.objectContaining({ code: "too_small", path: "/widgets/3/props/columns/0/label", message: "Must be at least 1 characters." }));
+    expect(errs(short)).toContainEqual(expect.objectContaining({ code: "too_small", path: "/widgets/3/props/columns/0/label", message: "Must be at least 1 character." }));
   });
   it("a delta without previous, with an unknown or own previous", () => {
     expect(errs(table((p) => delete p.columns[1].previous))).toContainEqual(expect.objectContaining({ code: "required", path: "/widgets/3/props/columns/1/previous" }));
