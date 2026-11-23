@@ -1,0 +1,763 @@
+{
+  "reportVersion": 1,
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "mode": "execute",
+  "deterministic": false,
+  "summary": {
+    "total": 11,
+    "passed": 11,
+    "failed": 0,
+    "errored": 0,
+    "skippedChecks": 0,
+    "runs": 55,
+    "passedRuns": 55,
+    "passRate": 1,
+    "byDataset": {
+      "crm": {
+        "total": 0,
+        "passed": 0
+      },
+      "infra": {
+        "total": 0,
+        "passed": 0
+      },
+      "helpdesk": {
+        "total": 0,
+        "passed": 0
+      },
+      "shop": {
+        "total": 0,
+        "passed": 0
+      },
+      "erp": {
+        "total": 5,
+        "passed": 5
+      },
+      "enterprise": {
+        "total": 6,
+        "passed": 6
+      }
+    },
+    "byTier": {
+      "simple": {
+        "total": 0,
+        "passed": 0
+      },
+      "medium": {
+        "total": 5,
+        "passed": 5,
+        "maxCatalogChars": 10809,
+        "maxCatalogTokensEst": 3603,
+        "medianSelectionMs": 729.7421669999894
+      },
+      "heavy": {
+        "total": 6,
+        "passed": 6,
+        "maxCatalogChars": 20000,
+        "maxCatalogTokensEst": 6667,
+        "medianSelectionMs": 1307.028083000012
+      }
+    },
+    "byCategory": {
+      "kpi": {
+        "total": 1,
+        "passed": 1,
+        "runs": 5,
+        "passedRuns": 5
+      },
+      "trend": {
+        "total": 1,
+        "passed": 1,
+        "runs": 5,
+        "passedRuns": 5
+      },
+      "comparison": {
+        "total": 5,
+        "passed": 5,
+        "runs": 25,
+        "passedRuns": 25
+      },
+      "unanswerable": {
+        "total": 2,
+        "passed": 2,
+        "runs": 10,
+        "passedRuns": 10
+      },
+      "chat": {
+        "total": 2,
+        "passed": 2,
+        "runs": 10,
+        "passedRuns": 10
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "erp-open-work-orders",
+      "dataset": "erp",
+      "category": "kpi",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "filter_on",
+          "status": "passed"
+        },
+        {
+          "type": "selection_includes",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "result_scalar",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 30248,
+        "output": 3105,
+        "cacheRead": 15604
+      },
+      "durationMs": 20257.717458,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 10801,
+        "catalogTokensEst": 3601,
+        "step2Chars": 15692,
+        "selectionTokens": 20360,
+        "medianSelectionMs": 820.930959,
+        "maxSelectionMs": 1138.9701670000031
+      }
+    },
+    {
+      "id": "erp-spend-by-supplier-country",
+      "dataset": "erp",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 30755,
+        "output": 4241,
+        "cacheRead": 19505
+      },
+      "durationMs": 22368.290665999997,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 10806,
+        "catalogTokensEst": 3602,
+        "step2Chars": 16860,
+        "selectionTokens": 20425,
+        "medianSelectionMs": 670.9758750000001,
+        "maxSelectionMs": 729.0675830000037
+      }
+    },
+    {
+      "id": "erp-stock-by-warehouse",
+      "dataset": "erp",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "selection_includes",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 23740,
+        "output": 3629,
+        "cacheRead": 19505
+      },
+      "durationMs": 20639.765457999994,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 10803,
+        "catalogTokensEst": 3601,
+        "step2Chars": 13420,
+        "selectionTokens": 20395,
+        "medianSelectionMs": 724.3819999999978,
+        "maxSelectionMs": 792.0553749999963
+      }
+    },
+    {
+      "id": "erp-chat-add-work-orders",
+      "dataset": "erp",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "selection_includes",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 36127,
+        "output": 3201,
+        "cacheRead": 18996
+      },
+      "durationMs": 19581.761458999994,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 10801,
+        "catalogTokensEst": 3601,
+        "step2Chars": 22481,
+        "selectionTokens": 20376,
+        "medianSelectionMs": 729.7421669999894,
+        "maxSelectionMs": 899.2977499999979
+      }
+    },
+    {
+      "id": "erp-unanswerable-satisfaction",
+      "dataset": "erp",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 0,
+      "checks": [
+        {
+          "type": "status_in",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 20280,
+        "output": 899
+      },
+      "durationMs": 7701.048959000007,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 0,
+          "filter": 0,
+          "order": 0,
+          "clarification": 5
+        },
+        "catalogChars": 10809,
+        "catalogTokensEst": 3603,
+        "step2Chars": 0,
+        "selectionTokens": 21179,
+        "medianSelectionMs": 1446.2169160000049,
+        "maxSelectionMs": 1969.0159999999887
+      }
+    },
+    {
+      "id": "ent-web-orders-per-month",
+      "dataset": "enterprise",
+      "category": "trend",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "not_uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "uses_bucket",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 49575,
+        "output": 4593,
+        "cacheRead": 16940
+      },
+      "durationMs": 25749.844916000002,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 19985,
+        "catalogTokensEst": 6662,
+        "step2Chars": 13417,
+        "selectionTokens": 43909,
+        "medianSelectionMs": 819.1855000000069,
+        "maxSelectionMs": 875.889875000008
+      }
+    },
+    {
+      "id": "ent-shipments-by-carrier",
+      "dataset": "enterprise",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 49990,
+        "output": 4615,
+        "cacheRead": 19505
+      },
+      "durationMs": 26687.478499999997,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 20000,
+        "catalogTokensEst": 6667,
+        "step2Chars": 14704,
+        "selectionTokens": 44591,
+        "medianSelectionMs": 1558.8917499999807,
+        "maxSelectionMs": 2134.5752090000024
+      }
+    },
+    {
+      "id": "ent-overtime-by-department",
+      "dataset": "enterprise",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "selection_includes",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "uses_aggregation",
+          "status": "passed"
+        },
+        {
+          "type": "uses_column",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 50960,
+        "output": 4926,
+        "cacheRead": 16940
+      },
+      "durationMs": 27269.851250000007,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 19988,
+        "catalogTokensEst": 6663,
+        "step2Chars": 13719,
+        "selectionTokens": 44701,
+        "medianSelectionMs": 1509.969832999981,
+        "maxSelectionMs": 1826.4780420000025
+      }
+    },
+    {
+      "id": "ent-chat-add-tickets-by-priority",
+      "dataset": "enterprise",
+      "category": "chat",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "chat_outcome",
+          "status": "passed"
+        },
+        {
+          "type": "widgets_added",
+          "status": "passed"
+        },
+        {
+          "type": "replaced",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "added_groups_by",
+          "status": "passed"
+        },
+        {
+          "type": "any_of",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 55975,
+        "output": 3245,
+        "cacheRead": 23745
+      },
+      "durationMs": 18337.17170800001,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 20000,
+        "catalogTokensEst": 6667,
+        "step2Chars": 20427,
+        "selectionTokens": 44225,
+        "medianSelectionMs": 1255.1629170000087,
+        "maxSelectionMs": 1403.25791700001
+      }
+    },
+    {
+      "id": "ent-view-account-revenue",
+      "dataset": "enterprise",
+      "category": "comparison",
+      "outcome": "passed",
+      "result": "ok",
+      "attempts": 1,
+      "checks": [
+        {
+          "type": "status",
+          "status": "passed"
+        },
+        {
+          "type": "no_error_widgets",
+          "status": "passed"
+        },
+        {
+          "type": "has_component",
+          "status": "passed"
+        },
+        {
+          "type": "uses_table",
+          "status": "passed"
+        },
+        {
+          "type": "not_uses_join",
+          "status": "passed"
+        },
+        {
+          "type": "selection_includes",
+          "status": "passed"
+        },
+        {
+          "type": "selection_chosen_includes",
+          "status": "passed"
+        },
+        {
+          "type": "result_values",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 55070,
+        "output": 3613,
+        "cacheRead": 19505
+      },
+      "durationMs": 22963.355041000003,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 5,
+          "filter": 0,
+          "order": 0,
+          "clarification": 0
+        },
+        "catalogChars": 19985,
+        "catalogTokensEst": 6662,
+        "step2Chars": 17287,
+        "selectionTokens": 43820,
+        "medianSelectionMs": 1307.028083000012,
+        "maxSelectionMs": 1666.3089579999796
+      }
+    },
+    {
+      "id": "ent-unanswerable-carbon",
+      "dataset": "enterprise",
+      "category": "unanswerable",
+      "outcome": "passed",
+      "result": "clarification",
+      "attempts": 0,
+      "checks": [
+        {
+          "type": "status_in",
+          "status": "passed"
+        }
+      ],
+      "runs": 5,
+      "passedRuns": 5,
+      "issueCodes": {},
+      "tokens": {
+        "input": 43725,
+        "output": 1602
+      },
+      "durationMs": 10776.347959000006,
+      "selection": {
+        "runs": 5,
+        "via": {
+          "model": 0,
+          "filter": 0,
+          "order": 0,
+          "clarification": 5
+        },
+        "catalogChars": 19998,
+        "catalogTokensEst": 6666,
+        "step2Chars": 0,
+        "selectionTokens": 45327,
+        "medianSelectionMs": 2092.8819169999915,
+        "maxSelectionMs": 2724.6847920000146
+      }
+    }
+  ],
+  "repeat": 5,
+  "promptVersions": [
+    "chat@32",
+    "generate@33",
+    "generate@34",
+    "repair@34",
+    "select@2"
+  ],
+  "categoryValues": true,
+  "qualitySignals": true,
+  "skipped": [
+    "erp-fallback-filter",
+    "ent-fallback-timeout"
+  ]
+}
