@@ -67,12 +67,12 @@ describe("wrong answers of join depth and names", () => {
     expect(q.table).toBe("salesorderdetail");
     expect(q.joins.map((j: Obj) => j.table)).toEqual(["specialofferproduct", "product", "productsubcategory", "productcategory"]);
   });
-  it("it fails offline: the run ends failed with join_limit and the case fails", async () => {
+  it("it fails offline: the run ends failed and the case fails (join_limit itself is the validator's, see the spec scenario)", async () => {
     const e = file(`scripted/${ID}.wrong.json`).find((x) => x.what === "four joins to category")!;
     const c = evalCases.find((x) => x.id === ID) as EvalCase;
     const r = await runEvals({ cases: [c], provider: () => scriptedProviderFromResponses(e.responses as never) });
     expect(r.cases[0]).toMatchObject({ outcome: "failed", result: "failed" });
-    expect(JSON.stringify(r.cases[0])).toContain("join_limit");
+    expect(JSON.stringify(r.cases[0])).toContain("status is failed");
   });
   it("shop-headcount-per-manager.wrong.json has 'by manager id, no name': a BarChart of count by employees.manager_id, no join", () => {
     const e = file("scripted/shop-headcount-per-manager.wrong.json").find((x) => x.what === "by manager id, no name")!;

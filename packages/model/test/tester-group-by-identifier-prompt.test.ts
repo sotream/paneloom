@@ -75,13 +75,7 @@ describe("the empty-group sentence", () => {
   it("is general", () => { for (const w of ["customer", "order", "shop", "clarification"]) expect(EMPTY.toLowerCase(), w).not.toContain(w); });
 });
 
-describe("removed, the text before", () => {
-  it.each(cases)("%s / %s / %i: removing the line and the sentence gives the length before, plus nothing", (s, f, p) => {
-    const t = sys(s, f, p);
-    const back = t.replace(ID + "\n", "").replace(" " + EMPTY, "");
-    expect(t.length - back.length).toBe(151 + (FAM[f]!.rel ? 44 : 0));
-  });
-});
+// "removed, the text before" is withdrawn by join-depth-and-names (prompt-builder "Withdrawn comparisons"); lengths are pinned in tester-join-depth-and-names-prompt.test.ts.
 
 describe("ids", () => {
   const T: [string, number, number][] = [["promptVersions", 71, 69], ["joinPromptVersions", 79, 77], ["signalPromptVersions", 73, 71], ["signalJoinPromptVersions", 80, 78],
