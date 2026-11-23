@@ -196,7 +196,7 @@ describe("only the identifier line and the empty-group sentence changed: each sy
     const [s, f, p] = key.split("/") as [Shape, string, string];
     const t = system(s, f, Number(p));
     const rel = f === "relations" || f === "both";
-    expect(t.length).toBe(before + 151 + (rel ? 45 : 0));
+    expect(t.length).toBe(before + 151 + (rel ? 44 : 0));
     expect(ID.length + 1).toBe(151);
     expect(count(t, ID)).toBe(1);
     expect(count(t, EMPTY)).toBe(rel ? 1 : 0);
@@ -300,15 +300,15 @@ describe("every system message is shorter, by kind", () => {
     expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual((s.startsWith("chat") ? 0.81 : 0.78) * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9146, 10855, 10470, 12179]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12174, 13913, 13498, 15237]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([9146, 10854, 10470, 12178]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12174, 13912, 13498, 15236]);
   });
 });
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
-    ["promptVersions", 71, 69], ["joinPromptVersions", 72, 70], ["signalPromptVersions", 73, 71], ["signalJoinPromptVersions", 74, 72],
-    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 76, 74], ["clarifySignalPromptVersions", 77, 75], ["clarifySignalJoinPromptVersions", 78, 76],
+    ["promptVersions", 71, 69], ["joinPromptVersions", 79, 77], ["signalPromptVersions", 73, 71], ["signalJoinPromptVersions", 80, 78],
+    ["clarifyPromptVersions", 75, 73], ["clarifyJoinPromptVersions", 81, 79], ["clarifySignalPromptVersions", 77, 75], ["clarifySignalJoinPromptVersions", 82, 80],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -319,11 +319,11 @@ describe("ids", () => {
     const o = FAMILIES[f]!.idOffset;
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 73 : 75) + o}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [75, 81, 77, 82][o]!}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
-    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 69 : 71) + o}`));
+    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? -2 : 0) + [71, 79, 73, 80][o]!}`));
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("the scoped chat turn has the id of the unscoped one", () => {
@@ -334,20 +334,20 @@ describe("ids", () => {
     expect(build("generate", "plain", 0).id).toBe("generate@75");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is 71 to 78 (chat 69 to 76)", () => {
+  it("no older id is built: every id is one of 71, 73, 75, 77, 79 to 82 (chat 69, 71, 73, 75, 77 to 80)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
       const m = isChat(k as Shape) ? n + 2 : n;
-      expect(m >= 71 && m <= 78, `${k}@${v}`).toBe(true);
+      expect([71, 73, 75, 77, 79, 80, 81, 82].includes(m), `${k}@${v}`).toBe(true);
     }
   });
-  it("select@2 is unchanged", () => {
+  it("select@3 is the id now", () => {
     for (const prior of [0, 2]) {
       const sel = buildSelectionPrompt({ request: REQUEST, schema: SCHEMA, source: SOURCE, priorClarifications: prior } as never);
-      expect(sel.id).toBe("select@2");
+      expect(sel.id).toBe("select@3");
     }
-    expect(M.selectionPromptVersions).toEqual({ select: 2 });
+    expect(M.selectionPromptVersions).toEqual({ select: 3 });
   });
   it("the budget is unchanged", () => {
     expect(promptLimits.budgetChars).toBe(24500);

@@ -39,15 +39,15 @@ export const LINES = {
   ],
   [
    "J",
-   "- The base (\"table\") is the table that holds the key, the \"many\" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the \"many\" side per row of the \"one\" side (each customer with the total of their orders), start from the \"many\" side and group by a column of the \"one\" side. Unmatched base rows stay as one empty group."
+   "- The base (\"table\") is the table that holds the key, the \"many\" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the \"many\" side per row of the \"one\" side (each customer with the total of their orders), start from the \"many\" side and group by a column of the \"one\" side, joined even when it is the base table (members per referrer). Unmatched base rows stay as one empty group."
   ],
   [
    "J",
-   "- A join may go through a table already joined (a chain) to a table that the base or a joined table holds a key to, by the relations; joins may be listed in any order, and columns reached by several chains are still one query."
+   "- A join may go through a table already joined (a chain of at most 3 joins from the base) to a table it holds a key to; joins may be listed in any order, and columns reached by several chains are still one query."
   ],
   [
    "J",
-   "- Write \"via\" only for a pair that the relations mark with \"via\", copied from it. \"as\" (lowercase letters, digits and \"_\", starting with a letter) is needed to join one table twice or a table to itself; a join is named by its \"as\", else by its table."
+   "- Write \"via\" only for a pair that the relations mark with \"via\", copied from it. \"as\" (an alias) is needed to join one table twice or a table to itself; a join is named by its \"as\", else by its table."
   ],
   [
    "J",
@@ -205,15 +205,15 @@ export const LINES = {
   ],
   [
    "J",
-   "- The base (\"table\") is the table that holds the key, the \"many\" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the \"many\" side per row of the \"one\" side (each customer with the total of their orders), start from the \"many\" side and group by a column of the \"one\" side. Unmatched base rows stay as one empty group."
+   "- The base (\"table\") is the table that holds the key, the \"many\" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the \"many\" side per row of the \"one\" side (each customer with the total of their orders), start from the \"many\" side and group by a column of the \"one\" side, joined even when it is the base table (members per referrer). Unmatched base rows stay as one empty group."
   ],
   [
    "J",
-   "- A join may go through a table already joined (a chain) to a table that the base or a joined table holds a key to, by the relations; joins may be listed in any order, and columns reached by several chains are still one query."
+   "- A join may go through a table already joined (a chain of at most 3 joins from the base) to a table it holds a key to; joins may be listed in any order, and columns reached by several chains are still one query."
   ],
   [
    "J",
-   "- Write \"via\" only for a pair that the relations mark with \"via\", copied from it. \"as\" (lowercase letters, digits and \"_\", starting with a letter) is needed to join one table twice or a table to itself; a join is named by its \"as\", else by its table."
+   "- Write \"via\" only for a pair that the relations mark with \"via\", copied from it. \"as\" (an alias) is needed to join one table twice or a table to itself; a join is named by its \"as\", else by its table."
   ],
   [
    "J",

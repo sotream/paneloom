@@ -10,9 +10,8 @@ const byId = (id: string): EvalCase => structuredClone(evalCases.find((c) => c.i
 const mut = (id: string, f: (c: Obj) => void, newId = id): EvalCase => { const c = byId(id) as unknown as Obj; c.id = newId; f(c); return c as EvalCase; };
 const oneLine = (xs: string[]) => { expect(xs.every((x) => !x.includes("\n"))).toBe(true); return xs; };
 
-// The three entries that the spec's scenario "The allowlist" names.
+// The two entries that the spec's scenario "The allowlist" names.
 const ALLOW: LintAllow[] = [
-  { case: "aw-units-by-category-too-deep", lint: "no-failed", reason: "the prompt does not state the depth limit of 3; JOIN_RULES says at most 4 joins" },
   { case: "hd-direction-resolution-time", lint: "category-word", reason: "minutes is the unit of resolution_minutes, not a value of sla_unit" },
   { case: "chat-refuse-scoped-add", lint: "category-word", reason: "new means a new chart, not the stage new" },
 ];
@@ -76,9 +75,9 @@ describe("checkRules", () => {
     expect(checkRules([byId("shop-orders-by-city-ambiguous"), byId("shop-revenue-by-card-brand"), byId("infra-average-value-per-host")])).toEqual([]);
   });
   it("every question case of the scenario 'The rules' has a rule, with the listed gap flags", () => {
-    const gap = ["aw-orders-by-status-ambiguous", "shop-orders-by-city-ambiguous", "aw-units-by-category-too-deep", "chat-missing-column-no-candidate", "chat-refuse-capability"];
+    const gap = ["aw-orders-by-status-ambiguous", "shop-orders-by-city-ambiguous", "chat-missing-column-no-candidate", "chat-refuse-capability"];
     for (const id of gap) expect((byId(id) as unknown as Obj).rule.gap, id).toBe(true);
-    const noGap = ["chat-person-means-owner", "crm-ambiguous", "crm-lead-name-filter-only", "chat-join-add-widget", "chat-refuse-scoped-add", "crm-forecast-next-quarter"];
+    const noGap = ["aw-units-by-category-too-deep", "chat-person-means-owner", "crm-ambiguous", "crm-lead-name-filter-only", "chat-join-add-widget", "chat-refuse-scoped-add", "crm-forecast-next-quarter"];
     for (const id of noGap) { const r = (byId(id) as unknown as Obj).rule; expect(r, id).toBeDefined(); expect(r.gap, id).not.toBe(true); }
     expect((byId("chat-person-means-owner") as unknown as Obj).rule.absent).toEqual(["person"]);
     expect((byId("infra-average-value-per-host") as unknown as Obj).rule.names).toEqual(["metrics.metric"]);
@@ -90,11 +89,11 @@ describe("lintCases", () => {
   const base = (): EvalCase => ({ id: "ecf-lint", dataset: "crm", category: "table", title: "t", prompt: "Show the leads.", checks: [{ type: "status", equals: "ok" }] }) as never;
   const withChecks = (checks: unknown[], prompt = "Show the leads."): EvalCase => ({ ...base(), prompt, checks }) as never;
 
-  it("the committed cases with the spec's three allowlist entries give no finding", () => { expect(lint(evalCases, ALLOW)).toEqual([]); });
-  it("without the allowlist exactly those three are found", () => {
+  it("the committed cases with the spec's two allowlist entries give no finding", () => { expect(lint(evalCases, ALLOW)).toEqual([]); });
+  it("without the allowlist exactly those two are found", () => {
     const f = lint(evalCases);
-    expect(f).toHaveLength(3);
-    for (const [id, lintName] of [["aw-units-by-category-too-deep", "no-failed"], ["hd-direction-resolution-time", "category-word"], ["chat-refuse-scoped-add", "category-word"]]) {
+    expect(f).toHaveLength(2);
+    for (const [id, lintName] of [["hd-direction-resolution-time", "category-word"], ["chat-refuse-scoped-add", "category-word"]]) {
       expect(f.filter((x) => x.includes(id!) && x.includes(lintName!)), id).toHaveLength(1);
     }
   });

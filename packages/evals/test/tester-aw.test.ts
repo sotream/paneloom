@@ -57,13 +57,13 @@ describe("the 12 aw-* cases", () => {
       expect("tables" in v || "clarification" in v, id).toBe(true);
     }
   });
-  it("The real tier offline: 12 cases, all pass, result checks skipped, trace starts with select@2, via model or clarification", async () => {
+  it("The real tier offline: 12 cases, all pass, result checks skipped, trace starts with select@3, via model or clarification", async () => {
     const r = await run(aw);
     expect(r.cases).toHaveLength(12);
     expect(r.summary.byTier.real).toMatchObject({ total: 12, passed: 12 });
     expect(r.summary.byTier.heavy).toMatchObject({ total: 0, passed: 0 });
     expect(r.summary.byDataset["adventureworks"]).toMatchObject({ total: 12, passed: 12 });
-    expect(r.promptVersions).toContain("select@2");
+    expect(r.promptVersions).toContain("select@3");
     for (const c of r.cases) {
       expect(c.outcome, c.id).toBe("passed");
       const want = c.id === "aw-orders-by-status-ambiguous" || c.id === "aw-unanswerable-web-traffic" ? "clarification" : "model";
