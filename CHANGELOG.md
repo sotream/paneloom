@@ -7,7 +7,8 @@ All notable changes are listed here, in the layout of [Keep a Changelog](https:/
 ### Group by identifier (`group-by-identifier`)
 
 - **Changed:** a table per person or item is grouped by its id with the name beside it (one new line in every system message; charts are left out); the join line says that unmatched base rows stay as one empty group.
-- **Changed:** new prompt ids `generate@63` to `@70` and `chat@61` to `@68` (`docs/model.md`, "Prompt versions"); older ids are never built again. The size bounds move from 77 % to 78 % (`generate`, `repair`, `edit`, `edit-repair`) and from 80 % to 81 % (chat).
+- **Changed:** after the measurement the line reads "A table per recorded person or item ... loans per member has member_id and name" (the first example, "cost per patient", is the question of the ASK line); +8 characters, new prompt ids `generate@71` to `@78` and `chat@69` to `@76` (`@63` to `@70`, chat `@61` to `@68`, are no longer built). `shop-relation-name-injection` also accepts the city beside the name.
+- **Changed:** first wording: new prompt ids `generate@63` to `@70` and `chat@61` to `@68` (`docs/model.md`, "Prompt versions"); older ids are never built again. The size bounds move from 77 % to 78 % (`generate`, `repair`, `edit`, `edit-repair`) and from 80 % to 81 % (chat).
 - **Changed:** eight eval cases also accept the id beside the name, each with a hand-written SQL and a known answer.
 
 ### A real-schema eval tier (`real-schema-adventureworks`)

@@ -9,8 +9,8 @@ A side finding from the same runs: several answers say "orders without a custome
 ## What Changes
 
 - **A prompt rule** in every kind (`generate`, `edit`, `chat` and their repairs) and family, directly after the records line, word for word:
-  `- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name.`
-  It has 142 characters, and its example comes from a clinic, a domain no case uses. It covers a table (a list or a ranking), not a chart: a `BarChart` has one dimension (`model-prompt`, ADDED "The prompt groups a table per person or item by its id"; MODIFIED "The shortened system text").
+  `- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.`
+  It has 150 characters, and its example comes from a library, a domain no case uses ("recorded" keeps it apart from the ASK question about a thing that no table records). It covers a table (a list or a ranking), not a chart: a `BarChart` has one dimension (`model-prompt`, ADDED "The prompt groups a table per person or item by its id"; MODIFIED "The shortened system text").
 - **One sentence on joins**, at the end of the second join line, in the relation families only: `Unmatched base rows stay as one empty group.` (45 characters). This fixes the false assumption.
 - **No new data check.** A `duplicates` signal on name columns is not part of this change. The design (decision 4) gives the reasons: the rule must hold whatever the data holds today; every such column is `PERSONAL`; and the signal would cost prompt room it does not earn.
 - **The size bounds move.** The rule does not fit the `prompt-diet` bounds: there are 34 characters to spare on `generate` and `edit`, and 58 on chat. No cut of an existing line is safe (design, decision 3). The bounds go from at most 77 % to 78 % (`generate`, `edit` and their repairs), and from 80 % to 81 % (chat). The tightest messages become:

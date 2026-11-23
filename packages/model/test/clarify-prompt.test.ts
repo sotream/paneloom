@@ -39,14 +39,14 @@ const hash = (v: unknown): string => createHash("sha256").update(JSON.stringify(
 
 describe("the version tables", () => {
   it("are those of prompt-builder", () => {
-    expect(promptVersions).toEqual({ generate: 63, repair: 63, edit: 63, "edit-repair": 63, chat: 61, "chat-repair": 61 });
-    expect(joinPromptVersions).toEqual({ generate: 64, repair: 64, edit: 64, "edit-repair": 64, chat: 62, "chat-repair": 62 });
-    expect(signalPromptVersions).toEqual({ generate: 65, repair: 65, edit: 65, "edit-repair": 65, chat: 63, "chat-repair": 63 });
-    expect(signalJoinPromptVersions).toEqual({ generate: 66, repair: 66, edit: 66, "edit-repair": 66, chat: 64, "chat-repair": 64 });
-    expect(clarifyPromptVersions).toEqual({ generate: 67, repair: 67, edit: 67, "edit-repair": 67, chat: 65, "chat-repair": 65 });
-    expect(clarifyJoinPromptVersions).toEqual({ generate: 68, repair: 68, edit: 68, "edit-repair": 68, chat: 66, "chat-repair": 66 });
-    expect(clarifySignalPromptVersions).toEqual({ generate: 69, repair: 69, edit: 69, "edit-repair": 69, chat: 67, "chat-repair": 67 });
-    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 70, repair: 70, edit: 70, "edit-repair": 70, chat: 68, "chat-repair": 68 });
+    expect(promptVersions).toEqual({ generate: 71, repair: 71, edit: 71, "edit-repair": 71, chat: 69, "chat-repair": 69 });
+    expect(joinPromptVersions).toEqual({ generate: 72, repair: 72, edit: 72, "edit-repair": 72, chat: 70, "chat-repair": 70 });
+    expect(signalPromptVersions).toEqual({ generate: 73, repair: 73, edit: 73, "edit-repair": 73, chat: 71, "chat-repair": 71 });
+    expect(signalJoinPromptVersions).toEqual({ generate: 74, repair: 74, edit: 74, "edit-repair": 74, chat: 72, "chat-repair": 72 });
+    expect(clarifyPromptVersions).toEqual({ generate: 75, repair: 75, edit: 75, "edit-repair": 75, chat: 73, "chat-repair": 73 });
+    expect(clarifyJoinPromptVersions).toEqual({ generate: 76, repair: 76, edit: 76, "edit-repair": 76, chat: 74, "chat-repair": 74 });
+    expect(clarifySignalPromptVersions).toEqual({ generate: 77, repair: 77, edit: 77, "edit-repair": 77, chat: 75, "chat-repair": 75 });
+    expect(clarifySignalJoinPromptVersions).toEqual({ generate: 78, repair: 78, edit: 78, "edit-repair": 78, chat: 76, "chat-repair": 76 });
   });
   it("skip 11 to 14 (chat 9 to 12)", () => {
     for (const [, , a, b] of FAMILIES)
@@ -132,7 +132,7 @@ describe("the lines", () => {
     expect(a.stats.tablesOmitted).toBe(0);
     expect(b.stats.tablesOmitted).toBeGreaterThan(0);
     expect(b.stats.truncated).toBe(true);
-    expect(b.id).toBe("generate@67");
+    expect(b.id).toBe("generate@75");
     expect(JSON.parse(b.messages[1]!.content.split("<schema>\n")[1]!.split("\n</schema>")[0]!).omittedTables).toBe(b.stats.tablesOmitted);
   });
 });

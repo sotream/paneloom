@@ -2,18 +2,18 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-/** The versions of group-by-identifier (the shortened text with the top rule and the identifier rule, every kind and family). generate 55 to 62 and chat 53 to 60 (catalog-top-when-asked) and generate 47 to 54 and chat 45 to 52 (prompt-diet) are no longer built. Every older id (generate 1 to 46, chat 1 to 44; 27 to 46 and chat 25 to 44 named texts measured in the billed runs of prompt-diet before the final wording) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
-export const promptVersions = { generate: 63, repair: 63, edit: 63, "edit-repair": 63, chat: 61, "chat-repair": 61 } as const;
+/** The versions of group-by-identifier after its measurement (the wording "recorded person or item" with a library example; generate 63 to 70 and chat 61 to 68 are the first wording, no longer built) (the shortened text with the top rule and the identifier rule, every kind and family). generate 55 to 62 and chat 53 to 60 (catalog-top-when-asked) and generate 47 to 54 and chat 45 to 52 (prompt-diet) are no longer built. Every older id (generate 1 to 46, chat 1 to 44; 27 to 46 and chat 25 to 44 named texts measured in the billed runs of prompt-diet before the final wording) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
+export const promptVersions = { generate: 71, repair: 71, edit: 71, "edit-repair": 71, chat: 69, "chat-repair": 69 } as const;
 /** The versions used instead when the schema lists at least one relation the model may use (the join lines). */
-export const joinPromptVersions = { generate: 64, repair: 64, edit: 64, "edit-repair": 64, chat: 62, "chat-repair": 62 } as const;
+export const joinPromptVersions = { generate: 72, repair: 72, edit: 72, "edit-repair": 72, chat: 70, "chat-repair": 70 } as const;
 /** The versions used when the schema block carries at least one data check (row counts, unique or repeated identifiers, negative or zero values), without and with relations. */
-export const signalPromptVersions = { generate: 65, repair: 65, edit: 65, "edit-repair": 65, chat: 63, "chat-repair": 63 } as const;
-export const signalJoinPromptVersions = { generate: 66, repair: 66, edit: 66, "edit-repair": 66, chat: 64, "chat-repair": 64 } as const;
+export const signalPromptVersions = { generate: 73, repair: 73, edit: 73, "edit-repair": 73, chat: 71, "chat-repair": 71 } as const;
+export const signalJoinPromptVersions = { generate: 74, repair: 74, edit: 74, "edit-repair": 74, chat: 72, "chat-repair": 72 } as const;
 /** The versions used instead of the four above when a question is allowed (`priorClarifications` below 2): the same text with the question lines instead of the "Do not ask" line. */
-export const clarifyPromptVersions = { generate: 67, repair: 67, edit: 67, "edit-repair": 67, chat: 65, "chat-repair": 65 } as const;
-export const clarifyJoinPromptVersions = { generate: 68, repair: 68, edit: 68, "edit-repair": 68, chat: 66, "chat-repair": 66 } as const;
-export const clarifySignalPromptVersions = { generate: 69, repair: 69, edit: 69, "edit-repair": 69, chat: 67, "chat-repair": 67 } as const;
-export const clarifySignalJoinPromptVersions = { generate: 70, repair: 70, edit: 70, "edit-repair": 70, chat: 68, "chat-repair": 68 } as const;
+export const clarifyPromptVersions = { generate: 75, repair: 75, edit: 75, "edit-repair": 75, chat: 73, "chat-repair": 73 } as const;
+export const clarifyJoinPromptVersions = { generate: 76, repair: 76, edit: 76, "edit-repair": 76, chat: 74, "chat-repair": 74 } as const;
+export const clarifySignalPromptVersions = { generate: 77, repair: 77, edit: 77, "edit-repair": 77, chat: 75, "chat-repair": 75 } as const;
+export const clarifySignalJoinPromptVersions = { generate: 78, repair: 78, edit: 78, "edit-repair": 78, chat: 76, "chat-repair": 76 } as const;
 /** At most this many relations are listed in a prompt. */
 const RELATIONS_MAX = 60;
 /** A constraint name the model may be told (as `via`): letters, digits, "_", "$" and "-" only, so a name cannot carry words that read as an order. */
@@ -142,7 +142,7 @@ const VIEW_RULE = '- A table of "kind" "view" is a stored query: when a view hol
 const TABLE_RULES = [
   '- A delta column shows the change of its field against "previous" (an alias that needs no column of its own), not the value; its alias gets no second, plain column.',
   '- A list of records (a DataTable with no measure, a dimension per column) shows a date as stored, with no "bucket": a bucket groups rows by period for counts and totals, not to show when one record happened.',
-  '- A table per person or item groups by its id and shows its name beside it, as two can share a name: cost per patient has patient_id and name.',
+  '- A table per recorded person or item groups by its id and shows its name beside it, as two can share a name: loans per member has member_id and name.',
   '- Example from another domain: "the ten latest loans with title and date" has the dimensions title and loaned_at (no bucket), ordered by loaned_at desc, limit 10; "late days against the average late days, per branch" has one delta column (field late_days, "previous" avg_late_days) and no other column late_days.',
 ];
 
