@@ -63,7 +63,11 @@ export function withoutId(rs: string[], idField: string): string[] {
   return rs.map((r, i) => {
     if (i !== rs.length - 1) return r;
     const d = JSON.parse(r) as Obj;
-    for (const w of d.widgets) w.query.dimensions = (w.query.dimensions as Obj[]).filter((x) => x.field !== idField);
+    for (const w of d.widgets) {
+      const gone = (w.query.dimensions as Obj[]).filter((x) => x.field === idField).map((x) => x.alias);
+      w.query.dimensions = (w.query.dimensions as Obj[]).filter((x) => x.field !== idField);
+      if (w.props.columns) w.props.columns = (w.props.columns as Obj[]).filter((c) => !gone.includes(c.field));
+    }
     return JSON.stringify(d);
   });
 }
