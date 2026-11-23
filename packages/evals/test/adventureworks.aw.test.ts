@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createPostgresAdapter, type Schema } from "@paneloom/data";
+import { createPostgresAdapter, defaultLimits, type Schema } from "@paneloom/data";
 import { createScriptedProvider } from "@paneloom/model";
 import { adventureworksFile } from "../src/schemas.js";
 import { evalCases, loadSeed, runEvals, scriptedProviderForCase, type EvalCase } from "../src/index.js";
@@ -78,26 +78,50 @@ describe("execute-mode truth", () => {
 
   // each listed alternative passes too when it replaces the scripted query
   const swap = (id: string, from: string, to: string) => scripted(id).map((x, i) => (i === 0 ? x : x.replace(from, to)));
-  const alternatives: [string, string[]][] = [
-    ["aw-revenue-by-territory", swap("aw-revenue-by-territory", '"field":"subtotal"', '"field":"totaldue"')],
-    ["aw-avg-list-price-by-product-line", swap("aw-avg-list-price-by-product-line", '{"field":"productline","op":"is_not_null"}', "")],
-    ["aw-chat-add-scrap-by-reason", swap("aw-chat-add-scrap-by-reason", '{"field":"scrapreasonid","op":"is_not_null"}', "")],
+  const headcount = (selection: string, query: string) => [
+    selection,
+    scripted("aw-headcount-by-department")[1]!.replace('"table":"vemployeedepartment","measures":[{"agg":"count","alias":"employees"}],"dimensions":[{"field":"department","alias":"department"}],"filters":[]', query),
+  ];
+  const alternatives: [id: string, what: string, responses: string[]][] = [
+    ["aw-revenue-by-territory", "totaldue", swap("aw-revenue-by-territory", '"field":"subtotal"', '"field":"totaldue"')],
+    ["aw-avg-list-price-by-product-line", "the null group kept", swap("aw-avg-list-price-by-product-line", '{"field":"productline","op":"is_not_null"}', "")],
+    ["aw-avg-list-price-by-product-line", "list price above 0, null group kept", swap("aw-avg-list-price-by-product-line", '{"field":"productline","op":"is_not_null"}', '{"field":"listprice","op":"gt","value":0}')],
+    ["aw-chat-add-scrap-by-reason", "the null group kept", swap("aw-chat-add-scrap-by-reason", '{"field":"scrapreasonid","op":"is_not_null"}', "")],
     [
-      "aw-headcount-by-department",
-      [
-        '{"tables":["employeedepartmenthistory","department"]}',
-        scripted("aw-headcount-by-department")[1]!.replace(
-          '"table":"vemployeedepartment","measures":[{"agg":"count","alias":"employees"}],"dimensions":[{"field":"department","alias":"department"}],"filters":[]',
-          '"table":"employeedepartmenthistory","joins":[{"table":"department"}],"measures":[{"agg":"count","alias":"employees"}],"dimensions":[{"table":"department","field":"name","alias":"department"}],"filters":[{"field":"enddate","op":"is_null"}]',
-        ),
-      ],
+      "aw-headcount-by-department", "the history table and department",
+      headcount('{"tables":["employeedepartmenthistory","department"]}', '"table":"employeedepartmenthistory","joins":[{"table":"department"}],"measures":[{"agg":"count","alias":"employees"}],"dimensions":[{"table":"department","field":"name","alias":"department"}],"filters":[{"field":"enddate","op":"is_null"}]'),
+    ],
+    [
+      "aw-headcount-by-department", "the history view with open rows",
+      headcount('{"tables":["vemployeedepartmenthistory"]}', '"table":"vemployeedepartmenthistory","measures":[{"agg":"count","alias":"employees"}],"dimensions":[{"field":"department","alias":"department"}],"filters":[{"field":"enddate","op":"is_null"}]'),
     ],
   ];
-  for (const [id, responses] of alternatives)
-    it(`${id}: the alternative answer passes`, async () => {
+  for (const [id, what, responses] of alternatives)
+    it(`${id}: the alternative answer (${what}) passes`, async () => {
       expect(responses).not.toEqual(scripted(id)); // the swap took place
       const r = await run(byId(id), responses);
       expect(r.outcome, JSON.stringify(r.checks.filter((k) => k.status === "failed"))).toBe("passed");
       expect(r.checks.filter((k) => k.status === "skipped")).toEqual([]);
     });
+
+  it("every scripted query passes the default EXPLAIN guard", async () => {
+    const adapter = createPostgresAdapter();
+    const guard = { maxCost: 1_000_000, maxRows: 5_000_000, explainTimeoutMs: 3000 };
+    const conn = await adapter.connect({ url, schema: "eval_adventureworks" });
+    const live = await adapter.introspect(conn, { relations: true });
+    let ran = 0;
+    try {
+      for (const c of aw)
+        for (const text of scripted(c.id)) {
+          const widgets = ((JSON.parse(text) as { widgets?: { component: string; query: unknown }[] }).widgets ?? []);
+          for (const w of widgets) {
+            await adapter.execute(conn, adapter.compile(w.query as never, live, { distinct: w.component === "Filter" }), { ...defaultLimits, guard });
+            ran++;
+          }
+        }
+    } finally {
+      await conn.close();
+    }
+    expect(ran).toBe(10); // the ten answers with a widget (the two that ask have none)
+  });
 });

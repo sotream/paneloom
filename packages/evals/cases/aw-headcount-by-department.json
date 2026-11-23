@@ -51,6 +51,27 @@
               "employeedepartmenthistory"
             ]
           }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "vemployeedepartmenthistory"
+          },
+          {
+            "type": "filter_on",
+            "field": "enddate",
+            "op": "is_null"
+          },
+          {
+            "type": "not_uses_join",
+            "any": true
+          },
+          {
+            "type": "selection_chosen_includes",
+            "tables": [
+              "vemployeedepartmenthistory"
+            ]
+          }
         ]
       ]
     },

@@ -17,7 +17,7 @@ import { TextDecoder } from "node:util";
 import { crc32, inflateRawSync } from "node:zlib";
 import pg from "pg";
 import { convertCsv } from "./aw-csv.mjs";
-import { docker, removeContainer, runChild, startPostgres } from "./pg-container.mjs";
+import { docker, installExitHandlers, removeContainer, runChild, startPostgres } from "./pg-container.mjs";
 
 /** The two downloads. A new pin is the owner's decision; then `gen:adventureworks` writes the static schema again. */
 export const PINS = [
@@ -62,9 +62,9 @@ export async function pinnedFile(pin, dir, fetchImpl = globalThis.fetch) {
   if (existsSync(path)) {
     const buf = readFileSync(path);
     const got = sha256(buf);
-    if (got === pin.sha256) return buf;
+    if (got === pin.sha256 && buf.length === pin.bytes) return buf;
     rmSync(path, { force: true });
-    throw new LoaderError("download_changed", `the cached ${pin.file} does not match its pin (expected sha256 ${pin.sha256}, received ${got}); it was removed`);
+    throw new LoaderError("download_changed", `the cached ${pin.file} does not match its pin (expected sha256 ${pin.sha256} and ${pin.bytes} bytes, received ${got} and ${buf.length} bytes); it was removed`);
   }
   const res = await fetchImpl(pin.url, { redirect: "follow" });
   if (!res.ok || !res.body) throw new LoaderError("download_failed", `${pin.file}: HTTP ${res.status}`);
@@ -79,9 +79,9 @@ export async function pinnedFile(pin, dir, fetchImpl = globalThis.fetch) {
   const tmp = `${path}.part-${randomBytes(4).toString("hex")}`;
   writeFileSync(tmp, buf);
   const got = sha256(buf);
-  if (got !== pin.sha256) {
+  if (got !== pin.sha256 || buf.length !== pin.bytes) {
     rmSync(tmp, { force: true });
-    throw new LoaderError("download_changed", `${pin.file} does not match its pin (expected sha256 ${pin.sha256}, received ${got})`);
+    throw new LoaderError("download_changed", `${pin.file} does not match its pin (expected sha256 ${pin.sha256} and ${pin.bytes} bytes, received ${got} and ${buf.length} bytes)`);
   }
   renameSync(tmp, path);
   return buf;
@@ -190,6 +190,7 @@ async function flatten(admin, readerPassword) {
   await admin.query("ANALYZE");
   // the views run with their owner's rights, so the reader needs nothing outside the schema
   await admin.query(`CREATE ROLE aw_reader LOGIN PASSWORD '${readerPassword}'`);
+  await admin.query("REVOKE TEMP ON DATABASE paneloom_aw FROM PUBLIC");
   await admin.query(`GRANT CONNECT ON DATABASE paneloom_aw TO aw_reader`);
   await admin.query(`GRANT USAGE ON SCHEMA ${quote(SCHEMA)} TO aw_reader`);
   await admin.query(`GRANT SELECT ON ALL TABLES IN SCHEMA ${quote(SCHEMA)} TO aw_reader`);
@@ -198,7 +199,11 @@ async function flatten(admin, readerPassword) {
 /** Loads the database and runs `command`; resolves with its exit code. The container is removed before it resolves. */
 export async function main({ command, pins = PINS, cache = cacheDir(), fetchImpl = globalThis.fetch, env = process.env }) {
   if (!command || command.length === 0) throw new LoaderError("usage", "node scripts/adventureworks.mjs -- <command> [args...]");
+  installExitHandlers(); // before the download, so a signal at any point removes the container and the work directory
   const work = mkdtempSync(join(tmpdir(), "pa-evals-aw-"));
+  process.on("exit", () => rmSync(work, { recursive: true, force: true }));
+  const deadline = Date.now() + LIMIT_MS;
+  const remaining = () => Math.max(1000, deadline - Date.now());
   const limit = setTimeout(() => {
     console.error("adventureworks: loading took longer than 5 minutes");
     rmSync(work, { recursive: true, force: true });
@@ -215,9 +220,9 @@ export async function main({ command, pins = PINS, cache = cacheDir(), fetchImpl
       const r = docker(list, options);
       if (!r.ok) throw new LoaderError("load_failed", `${what}: ${r.out.replaceAll(password, "***").slice(-2000)}`);
     };
-    step("createdb", ["exec", name, "createdb", "-U", "postgres", "paneloom_aw"]);
-    step("docker cp", ["cp", `${work}/.`, `${name}:/aw`]);
-    step("install.sql", ["exec", "-w", "/aw", name, "psql", "-U", "postgres", "-d", "paneloom_aw", "-v", "ON_ERROR_STOP=1", "-q", "-f", "install.sql"], { timeout: LIMIT_MS });
+    step("createdb", ["exec", name, "createdb", "-U", "postgres", "paneloom_aw"], { timeout: remaining() });
+    step("docker cp", ["cp", `${work}/.`, `${name}:/aw`], { timeout: remaining() });
+    step("install.sql", ["exec", "-w", "/aw", name, "psql", "-U", "postgres", "-d", "paneloom_aw", "-v", "ON_ERROR_STOP=1", "-q", "-f", "install.sql"], { timeout: remaining() });
     rmSync(work, { recursive: true, force: true });
 
     const readerPassword = randomBytes(16).toString("hex");

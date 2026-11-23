@@ -26,6 +26,15 @@ function stop(signal, code) {
   process.exit(code);
 }
 
+let handlers = false;
+/** Removes the container on exit and on SIGINT, SIGTERM or SIGHUP; idempotent. A caller may install them early (before a download). */
+export function installExitHandlers() {
+  if (handlers) return;
+  handlers = true;
+  for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) process.on(signal, () => stop(signal, code));
+  process.on("exit", removeContainer);
+}
+
 export function docker(list, options = {}) {
   const r = spawnSync("docker", list, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024, ...options });
   if (r.error) throw new Error(`docker is not available: ${r.error.message}`);
@@ -42,8 +51,7 @@ export async function startPostgres(prefix) {
   const name = `${prefix}-${randomBytes(4).toString("hex")}`;
   const password = randomBytes(16).toString("hex");
   container = name; // set before the container exists, so every exit path removes it
-  for (const [signal, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) process.on(signal, () => stop(signal, code));
-  process.on("exit", removeContainer);
+  installExitHandlers();
   const run = docker(["run", "-d", "--rm", "--name", name, "-e", `POSTGRES_PASSWORD=${password}`, "-p", "127.0.0.1::5432", image]);
   if (!run.ok) throw new Error(`docker run failed: ${run.out.replaceAll(password, "***")}`);
   const port = /:(\d+)\s*$/m.exec(docker(["port", name, "5432/tcp"]).out)?.[1];

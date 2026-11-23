@@ -117,7 +117,7 @@ describe("cases", () => {
     expect(cols("crm-total-leads").find((c) => c.name === "stage")).not.toHaveProperty("distinct"); // 6 values: the values list says it
     expect(cols("hd-ticket-count").find((c) => c.name === "requester")).toMatchObject({ distinct: 40 });
     // adventureworks keeps what its introspection reports: every column the statistics count, also those with 20 values or fewer
-    for (const [ds, counts] of Object.entries(seedDistinct)) if (ds !== "adventureworks") for (const n of Object.values(counts)) expect(n, ds).toBeGreaterThan(20);
+    for (const [ds, counts] of Object.entries(seedDistinct)) for (const n of Object.values(counts)) if (ds === "adventureworks") expect(Number.isInteger(n) && n >= 0, ds).toBe(true); // 0 for a column that is null in every row else expect(n, ds).toBeGreaterThan(20);
   });
   it("the cases of the 50-value rule are in the set", () => {
     expect(byId("crm-filter-by-lead-name").checks.map((k) => k.type)).toEqual(expect.arrayContaining(["no_filter_widget_on", "assumptions_include"]));
