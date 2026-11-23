@@ -247,6 +247,241 @@
               ]
             ]
           }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                null,
+                null,
+                5280
+              ],
+              [
+                4,
+                "Kitchen",
+                12237.5
+              ],
+              [
+                2,
+                "Games",
+                8517.5
+              ],
+              [
+                5,
+                "Toys",
+                11625
+              ],
+              [
+                1,
+                "Books",
+                8467.5
+              ],
+              [
+                3,
+                "Garden",
+                10372.5
+              ]
+            ],
+            "anyColumnOrder": true
+          }
+        ],
+        [
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                4,
+                "Kitchen",
+                12237.5
+              ],
+              [
+                2,
+                "Games",
+                8517.5
+              ],
+              [
+                5,
+                "Toys",
+                11625
+              ],
+              [
+                1,
+                "Books",
+                8467.5
+              ],
+              [
+                3,
+                "Garden",
+                10372.5
+              ]
+            ],
+            "anyColumnOrder": true
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                null,
+                null,
+                4125
+              ],
+              [
+                4,
+                "Kitchen",
+                9725
+              ],
+              [
+                2,
+                "Games",
+                6450
+              ],
+              [
+                5,
+                "Toys",
+                8977.5
+              ],
+              [
+                1,
+                "Books",
+                6570
+              ],
+              [
+                3,
+                "Garden",
+                8472.5
+              ]
+            ],
+            "anyColumnOrder": true
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                4,
+                "Kitchen",
+                9725
+              ],
+              [
+                2,
+                "Games",
+                6450
+              ],
+              [
+                5,
+                "Toys",
+                8977.5
+              ],
+              [
+                1,
+                "Books",
+                6570
+              ],
+              [
+                3,
+                "Garden",
+                8472.5
+              ]
+            ],
+            "anyColumnOrder": true
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "pending"
+          },
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                null,
+                null,
+                2640
+              ],
+              [
+                1,
+                "Books",
+                5267.5
+              ],
+              [
+                2,
+                "Games",
+                4652.5
+              ],
+              [
+                3,
+                "Garden",
+                5820
+              ],
+              [
+                4,
+                "Kitchen",
+                7175
+              ],
+              [
+                5,
+                "Toys",
+                6500
+              ]
+            ],
+            "anyColumnOrder": true
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "pending"
+          },
+          {
+            "type": "result_values",
+            "component": "DataTable",
+            "values": [
+              [
+                1,
+                "Books",
+                5267.5
+              ],
+              [
+                2,
+                "Games",
+                4652.5
+              ],
+              [
+                3,
+                "Garden",
+                5820
+              ],
+              [
+                4,
+                "Kitchen",
+                7175
+              ],
+              [
+                5,
+                "Toys",
+                6500
+              ]
+            ],
+            "anyColumnOrder": true
+          }
         ]
       ]
     }

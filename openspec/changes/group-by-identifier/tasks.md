@@ -13,37 +13,37 @@ Rules for every part:
 
 ## 1. Prompt and ids (implementer)
 
-- [ ] 1.1 `packages/model/src/prompt.ts`, in `TABLE_RULES`, directly after the records line, add the identifier line of `model-prompt` "The prompt groups a table per person or item by its id", word for word (142 characters).
-- [ ] 1.2 In `JOIN_RULES`, at the end of the second line (after `group by a column of the "one" side.`), add a space and `Unmatched base rows stay as one empty group.`, word for word ("The join line says that unmatched rows stay").
-- [ ] 1.3 Set the eight version tables to the values of `prompt-builder` "Prompt versions of the identifier rule" (`generate` 63 to 70, chat 61 to 68). In `packages/model/src/types.ts`, `PromptId` gains the 48 ids and keeps every old one. The comments over the tables say that 55 to 62 (chat 53 to 60) are no longer built. `select.ts`, `flow.ts`, `parse.ts`, `promptLimits`, `selectionLimits` and the catalog stay unchanged.
-- [ ] 1.4 Record the hashes again from the new texts, with no undo and no old text rebuilt:
+- [x] 1.1 `packages/model/src/prompt.ts`, in `TABLE_RULES`, directly after the records line, add the identifier line of `model-prompt` "The prompt groups a table per person or item by its id", word for word (142 characters).
+- [x] 1.2 In `JOIN_RULES`, at the end of the second line (after `group by a column of the "one" side.`), add a space and `Unmatched base rows stay as one empty group.`, word for word ("The join line says that unmatched rows stay").
+- [x] 1.3 Set the eight version tables to the values of `prompt-builder` "Prompt versions of the identifier rule" (`generate` 63 to 70, chat 61 to 68). In `packages/model/src/types.ts`, `PromptId` gains the 48 ids and keeps every old one. The comments over the tables say that 55 to 62 (chat 53 to 60) are no longer built. `select.ts`, `flow.ts`, `parse.ts`, `promptLimits`, `selectionLimits` and the catalog stay unchanged.
+- [x] 1.4 Record the hashes again from the new texts, with no undo and no old text rebuilt:
   - the 56 hashes of `packages/model/test/prompt-texts.test.ts`;
   - `join-prompt.test.ts`;
   - `selection-fit-same.test.ts`.
 
   `select.test.ts` must pass unchanged.
-- [ ] 1.5 Bring the tests that pin a system text, a system-message length, a size bound (77 % or 80 %) or a prompt id of a prompt built now to the new values, with the smallest change, and list each one in the pull request body:
+- [x] 1.5 Bring the tests that pin a system text, a system-message length, a size bound (77 % or 80 %) or a prompt id of a prompt built now to the new values, with the smallest change, and list each one in the pull request body:
   - `packages/model/test/prompt-lines.ts`: the two template line lists gain the identifier line and the longer join line;
   - `packages/model/test`: `prompt.test.ts`, `clarify-prompt.test.ts`, `chat.test.ts`, `generate.test.ts`, `selection-flow.test.ts`, `prompt-texts.test.ts`, `signal-prompt.test.ts`, `step-two-fit.test.ts`;
   - `packages/evals/test`: `compare.test.ts`, `run-evals.test.ts`, `set.test.ts`, `debug-raw.test.ts`;
   - `packages/backend/test`: `api.integration.test.ts`, `chat.integration.test.ts`.
 
   Ids read from committed reports stay. The `tester-*` files are the tester's (section 4), except where a test fails only on an id, a length or a bound. In that case, change the literal and name it in the body.
-- [ ] 1.6 Paste into the pull request body the 56 system-message lengths against the new bounds (78 %, chat 81 %), with the tightest margins. Expected: `generate` relations 10 847 against 10 856; chat scoped plain 11 969 against 12 032. Also paste the largest `shop` chat prompt (at most 20 300) and the smallest `simple`-tier spare (at least 4 200).
+- [x] 1.6 Paste into the pull request body the 56 system-message lengths against the new bounds (78 %, chat 81 %), with the tightest margins. Expected: `generate` relations 10 847 against 10 856; chat scoped plain 11 969 against 12 032. Also paste the largest `shop` chat prompt (at most 20 300) and the smallest `simple`-tier spare (at least 4 200).
 
 ## 2. Cases (implementer)
 
-- [ ] 2.1 For each case of `eval-harness` "Cases accept the id beside the name", add the id reading:
+- [x] 2.1 For each case of `eval-harness` "Cases accept the id beside the name", add the id reading:
   - wrap a top-level `result_values` in `any_of` with its existing form kept as the first alternative;
   - add the `[id, name, value]` rows as a `DataTable` `result_values` with `anyColumnOrder`;
   - add the empty group as `[null, null, value]` where the existing reading has `[null, value]`, with and without it.
-- [ ] 2.2 For each new check, add one hand-written `SELECT` to `cases/<id>.sql`, in check order (depth-first through `any_of`), that gives the ids. It must not be the compiled scripted query.
-- [ ] 2.3 For each new alternative, add a known answer to `scripted/<id>.alternatives.json`: a `DataTable` grouped by the id and the name. For `aw-top-vendors-by-spend`, also add a wrong answer to `scripted/<id>.wrong.json`: the same table with the id of another vendor on one row. The scripted files themselves do not change, and the hash guards keep their hashes.
-- [ ] 2.4 Run `lintCases`, `checkKnownAnswers` and `checkExpectedSql` (evals `test:integration`, with a throwaway PostgreSQL bound to 127.0.0.1, and the AdventureWorks config). They must report no finding, with the allowlist unchanged. The offline eval run (`paneloom-eval run`, scripted) passes every case.
+- [x] 2.2 For each new check, add one hand-written `SELECT` to `cases/<id>.sql`, in check order (depth-first through `any_of`), that gives the ids. It must not be the compiled scripted query.
+- [x] 2.3 For each new alternative, add a known answer to `scripted/<id>.alternatives.json`: a `DataTable` grouped by the id and the name. For `aw-top-vendors-by-spend`, also add a wrong answer to `scripted/<id>.wrong.json`: the same table with the id of another vendor on one row. The scripted files themselves do not change, and the hash guards keep their hashes.
+- [x] 2.4 Run `lintCases`, `checkKnownAnswers` and `checkExpectedSql` (evals `test:integration`, with a throwaway PostgreSQL bound to 127.0.0.1, and the AdventureWorks config). They must report no finding, with the allowlist unchanged. The offline eval run (`paneloom-eval run`, scripted) passes every case.
 
 ## 3. Docs (implementer)
 
-- [ ] 3.1 `docs/model.md`:
+- [x] 3.1 `docs/model.md`:
   - "Prompt versions": the eight tables with the new ids, and the new bounds (78 %, chat 81 %) with the reason;
   - a short note "Wording of `generate@63` … `chat@68`": why a table per person or item groups by its id; why charts are left out; the empty-group sentence; +143 and +45 characters.
 
