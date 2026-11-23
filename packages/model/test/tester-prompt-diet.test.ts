@@ -129,6 +129,77 @@ describe("every system message is the template, word for word", () => {
   });
 });
 
+describe("only the BarChart line changed: each system message is its earlier length plus 19", () => {
+  // Lengths of the same inputs before catalog-top-when-asked, written in as numbers (shape/family/earlier clarifications).
+  const BEFORE: Record<string, number> = {
+  "generate/plain/0": 8976,
+  "generate/plain/2": 6414,
+  "generate/relations/0": 10640,
+  "generate/relations/2": 8078,
+  "generate/checks/0": 10300,
+  "generate/checks/2": 7738,
+  "generate/both/0": 11964,
+  "generate/both/2": 9402,
+  "repair/plain/0": 7640,
+  "repair/plain/2": 6414,
+  "repair/relations/0": 9304,
+  "repair/relations/2": 8078,
+  "repair/checks/0": 8964,
+  "repair/checks/2": 7738,
+  "repair/both/0": 10628,
+  "repair/both/2": 9402,
+  "edit/plain/0": 8974,
+  "edit/plain/2": 6421,
+  "edit/relations/0": 10638,
+  "edit/relations/2": 8085,
+  "edit/checks/0": 10298,
+  "edit/checks/2": 7745,
+  "edit/both/0": 11962,
+  "edit/both/2": 9409,
+  "edit-repair/plain/0": 7638,
+  "edit-repair/plain/2": 6421,
+  "edit-repair/relations/0": 9302,
+  "edit-repair/relations/2": 8085,
+  "edit-repair/checks/0": 8962,
+  "edit-repair/checks/2": 7745,
+  "edit-repair/both/0": 10626,
+  "edit-repair/both/2": 9409,
+  "chat/plain/0": 12004,
+  "chat/plain/2": 7790,
+  "chat/relations/0": 13698,
+  "chat/relations/2": 9484,
+  "chat/checks/0": 13328,
+  "chat/checks/2": 9114,
+  "chat/both/0": 15022,
+  "chat/both/2": 10808,
+  "chat-scoped/plain/0": 11807,
+  "chat-scoped/plain/2": 7593,
+  "chat-scoped/relations/0": 13501,
+  "chat-scoped/relations/2": 9287,
+  "chat-scoped/checks/0": 13131,
+  "chat-scoped/checks/2": 8917,
+  "chat-scoped/both/0": 14825,
+  "chat-scoped/both/2": 10611,
+  "chat-repair/plain/0": 10668,
+  "chat-repair/plain/2": 7790,
+  "chat-repair/relations/0": 12362,
+  "chat-repair/relations/2": 9484,
+  "chat-repair/checks/0": 11992,
+  "chat-repair/checks/2": 9114,
+  "chat-repair/both/0": 13686,
+  "chat-repair/both/2": 10808,
+  };
+  const NEW = "top, set only when the request names how many, is how many bars show before Other.";
+  it("56 rows", () => expect(Object.keys(BEFORE).length).toBe(56));
+  it.each(Object.entries(BEFORE))("%s", (key, before) => {
+    const [s, f, p] = key.split("/") as [Shape, string, string];
+    const t = system(s, f, Number(p));
+    expect(t.length).toBe(before + 19);
+    expect(count(t, NEW)).toBe(1);
+    expect(t).not.toContain("top is how many bars show before the rest is folded into Other.");
+  });
+});
+
 describe("no question allowed", () => {
   it.each(SHAPES.flatMap((s) => Object.keys(FAMILIES).map((f) => [s, f] as const)))("%s / %s", (s, f) => {
     const t = system(s, f, 2);
@@ -212,15 +283,15 @@ describe("every system message is shorter, by kind", () => {
     expect(system(s, f, q === "allowed" ? 0 : 2).length).toBeLessThanOrEqual((s.startsWith("chat") ? 0.8 : 0.77) * before!);
   });
   it("the measured lengths of the spec: generate and chat unscoped with a question allowed", () => {
-    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([8976, 10640, 10300, 11964]);
-    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12004, 13698, 13328, 15022]);
+    expect(fam.map((f) => system("generate", f, 0).length)).toEqual([8995, 10659, 10319, 11983]);
+    expect(fam.map((f) => system("chat", f, 0).length)).toEqual([12023, 13717, 13347, 15041]);
   });
 });
 
 describe("ids", () => {
   const TABLES: [string, number, number][] = [
-    ["promptVersions", 47, 45], ["joinPromptVersions", 48, 46], ["signalPromptVersions", 49, 47], ["signalJoinPromptVersions", 50, 48],
-    ["clarifyPromptVersions", 51, 49], ["clarifyJoinPromptVersions", 52, 50], ["clarifySignalPromptVersions", 53, 51], ["clarifySignalJoinPromptVersions", 54, 52],
+    ["promptVersions", 55, 53], ["joinPromptVersions", 56, 54], ["signalPromptVersions", 57, 55], ["signalJoinPromptVersions", 58, 56],
+    ["clarifyPromptVersions", 59, 57], ["clarifyJoinPromptVersions", 60, 58], ["clarifySignalPromptVersions", 61, 59], ["clarifySignalJoinPromptVersions", 62, 60],
   ];
   it.each(TABLES)("%s", (name, g, c) => {
     expect(M[name]).toEqual({ generate: g, repair: g, edit: g, "edit-repair": g, chat: c, "chat-repair": c });
@@ -231,27 +302,27 @@ describe("ids", () => {
     const o = FAMILIES[f]!.idOffset;
     for (const prior of [0, 1]) {
       const b = kinds.map((k) => build(shapeOf(k), f, prior));
-      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 49 : 51) + o}`));
+      expect(b.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 57 : 59) + o}`));
       expect(b.every((x) => x.clarificationAllowed === true)).toBe(true);
     }
     const none = kinds.map((k) => build(shapeOf(k), f, 2));
-    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 45 : 47) + o}`));
+    expect(none.map((x) => x.id)).toEqual(kinds.map((k) => `${k}@${(k.startsWith("chat") ? 53 : 55) + o}`));
     expect(none.every((x) => x.clarificationAllowed === false)).toBe(true);
   });
   it("the scoped chat turn has the id of the unscoped one", () => {
     for (const f of Object.keys(FAMILIES)) for (const p of [0, 2]) expect(build("chat-scoped", f, p).id).toBe(build("chat", f, p).id);
   });
   it("an id still names one kind", () => {
-    expect(build("repair", "plain", 0).id).toBe("repair@51");
-    expect(build("generate", "plain", 0).id).toBe("generate@51");
+    expect(build("repair", "plain", 0).id).toBe("repair@59");
+    expect(build("generate", "plain", 0).id).toBe("generate@59");
     expect(system("repair", "plain", 0)).not.toBe(system("generate", "plain", 0));
   });
-  it("no older id is built: every id is 47 to 54 (chat 45 to 52)", () => {
+  it("no older id is built: every id is 55 to 62 (chat 53 to 60)", () => {
     for (const s of SHAPES) for (const f of Object.keys(FAMILIES)) for (const p of [0, 1, 2, 3]) {
       const [k, v] = build(s, f, p).id.split("@");
       const n = Number(v);
       const m = isChat(k as Shape) ? n + 2 : n;
-      expect(m >= 47 && m <= 54, `${k}@${v}`).toBe(true);
+      expect(m >= 55 && m <= 62, `${k}@${v}`).toBe(true);
     }
   });
   it("select@2 is unchanged", () => {
@@ -275,7 +346,7 @@ describe("the catalog description", () => {
   const USAGE: Record<string, string> = {
     KpiCard: "One headline number, such as a total or an average; one time dimension only to show a trend next to it.",
     LineChart: "A trend of 1 to 4 measures over one time dimension with a bucket, such as per day or per month; with several measures the layout is at least 4 rows high.",
-    BarChart: "One measure over one dimension without a bucket (a trend over time is a LineChart) and at most 50 categories, so a query limit of 50 or less. Bars sort largest first; categoryOrder natural keeps the query order; top is how many bars show before the rest is folded into Other. summable only for a count or a total, never an average, a ratio or a percentage, nor when unsure.",
+    BarChart: "One measure over one dimension without a bucket (a trend over time is a LineChart) and at most 50 categories, so a query limit of 50 or less. Bars sort largest first; categoryOrder natural keeps the query order; top, set only when the request names how many, is how many bars show before Other. summable only for a count or a total, never an average, a ratio or a percentage, nor when unsure.",
     DataTable: 'Records or many fields at once. Rows and their order come from the query (orderBy and limit for a ranking or the latest records); sort only marks the sorted column. A measure only aggregates a number. field is a query alias; label is the header text, 1 to 24 characters, readable, with the unit after a comma ("Amount, $"), never the raw field name; priority 1 always shows, 2 or 3 drop first.',
     Filter: "A control that narrows other widgets by the values of one plain column; place it above the widgets it controls.",
   };
@@ -342,7 +413,14 @@ describe("the catalog description", () => {
       expect(m[1]!.split("|").sort()).toEqual([...c.variants].sort());
     }
   });
-  it("is shorter: 2 922 characters", () => expect(text.length).toBe(2922));
+  it("is 2 941 characters (2 922 before catalog-top-when-asked)", () => expect(text.length).toBe(2941));
+  it("the BarChart note: 392 characters, the old clause nowhere, the new one once", () => {
+    const c = cat.components.find((x: Any) => x.name === "BarChart");
+    expect(c.usage.length).toBe(392);
+    expect(text).not.toContain("top is how many bars show before the rest is folded into Other.");
+    expect(JSON.stringify(cat)).not.toContain("folded into Other");
+    expect(count(text, "top, set only when the request names how many, is how many bars show before Other.")).toBe(1);
+  });
   it("vocabulary", () => {
     expect(text.endsWith("\n\nAggregations: count, count_distinct, sum, avg, min, max.\nOperators: eq, neq, gt, gte, lt, lte, contains, starts_with, in, not_in, between, is_null, is_not_null.\nBuckets: hour, day, week, month, quarter, year.")).toBe(true);
     expect(describeCatalog({ aggregations: ["count"], operators: ["eq", "in"], buckets: ["day"] } as Any).endsWith("\n\nAggregations: count.\nOperators: eq, in.\nBuckets: day.")).toBe(true);
