@@ -369,6 +369,382 @@
               ]
             ]
           }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "customers"
+          },
+          {
+            "type": "uses_join",
+            "table": "regions"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                null,
+                112.5
+              ],
+              [
+                "APAC",
+                9620
+              ],
+              [
+                "EU",
+                7907.5
+              ],
+              [
+                "LATAM",
+                9860
+              ],
+              [
+                "US",
+                9257.5
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "customers"
+          },
+          {
+            "type": "uses_join",
+            "table": "regions"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "APAC",
+                9620
+              ],
+              [
+                "EU",
+                7907.5
+              ],
+              [
+                "LATAM",
+                9860
+              ],
+              [
+                "US",
+                9257.5
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "customers"
+          },
+          {
+            "type": "uses_join",
+            "table": "regions"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                null,
+                112.5
+              ],
+              [
+                "Brazil",
+                9860
+              ],
+              [
+                "Germany",
+                7907.5
+              ],
+              [
+                "Japan",
+                9620
+              ],
+              [
+                "United States",
+                9257.5
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "customers"
+          },
+          {
+            "type": "uses_join",
+            "table": "regions"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Brazil",
+                9860
+              ],
+              [
+                "Germany",
+                7907.5
+              ],
+              [
+                "Japan",
+                9620
+              ],
+              [
+                "United States",
+                9257.5
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "order_items"
+          },
+          {
+            "type": "uses_join",
+            "table": "orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "customers"
+          },
+          {
+            "type": "uses_join",
+            "table": "regions"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                null,
+                1685
+              ],
+              [
+                "APAC",
+                10892.5
+              ],
+              [
+                "EU",
+                9350
+              ],
+              [
+                "LATAM",
+                11612.5
+              ],
+              [
+                "US",
+                10780
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "order_items"
+          },
+          {
+            "type": "uses_join",
+            "table": "orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "customers"
+          },
+          {
+            "type": "uses_join",
+            "table": "regions"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "APAC",
+                10892.5
+              ],
+              [
+                "EU",
+                9350
+              ],
+              [
+                "LATAM",
+                11612.5
+              ],
+              [
+                "US",
+                10780
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "order_items"
+          },
+          {
+            "type": "uses_join",
+            "table": "orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "customers"
+          },
+          {
+            "type": "uses_join",
+            "table": "regions"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                null,
+                1685
+              ],
+              [
+                "Brazil",
+                11612.5
+              ],
+              [
+                "Germany",
+                9350
+              ],
+              [
+                "Japan",
+                10892.5
+              ],
+              [
+                "United States",
+                10780
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "uses_table",
+            "table": "order_items"
+          },
+          {
+            "type": "uses_join",
+            "table": "orders"
+          },
+          {
+            "type": "uses_join",
+            "table": "customers"
+          },
+          {
+            "type": "uses_join",
+            "table": "regions"
+          },
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Brazil",
+                11612.5
+              ],
+              [
+                "Germany",
+                9350
+              ],
+              [
+                "Japan",
+                10892.5
+              ],
+              [
+                "United States",
+                10780
+              ]
+            ]
+          }
         ]
       ]
     }
