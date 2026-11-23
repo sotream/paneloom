@@ -18,7 +18,7 @@ describe("the AdventureWorks static schema", () => {
   });
   it("does not fit the generate prompt, so selection runs", () => {
     const p = buildPrompt({ kind: "generate", request: "How many sales orders do we have?", schema: schemaForCase({ dataset: "adventureworks" }), source: "adventureworks" });
-    expect(p.stats.tablesOmitted).toBeGreaterThan(0); // 72 of 89 when measured
+    expect(p.stats.tablesOmitted).toBeGreaterThan(0); // 72 of 89 when measured, 65 after prompt-diet
   });
   it("its catalog fits: every selection prompt lists all 89 relations within 8192 estimated tokens, 256 to spare", () => {
     expect(aw).toHaveLength(12);
