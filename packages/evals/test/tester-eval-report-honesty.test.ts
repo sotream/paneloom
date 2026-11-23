@@ -80,10 +80,11 @@ describe("A provider failure is an error", () => {
   });
 
   it("not_json and invalid_json are the codes of their texts", async () => {
-    for (const [text, code] of [["nope nope", "not_json"], ['{"version": 2, "widgets": [', "invalid_json"]] as const) {
+    for (const [text, code] of [["nope nope", "not_json"], ['{version: 2}', "invalid_json"]] as const) {
       const records: RawRecord[] = [];
       await runEvals({ cases: only("crm-total-leads"), provider: scripted([text]), onRaw: (x) => records.push(x) });
       expect(records.length).toBeGreaterThan(0);
+      expect(records.flatMap((x) => x.failing ?? [])).toContain(code);
       expect(records.every((x) => x.runOutcome === "failed")).toBe(true);
     }
   });
