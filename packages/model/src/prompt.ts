@@ -2,18 +2,18 @@ import { DEFAULT_CAPABILITIES, describeCatalog } from "./catalog-description.js"
 import { ModelError } from "./errors.js";
 import type { Capabilities, ChatMessage, PromptId, SchemaInput } from "./types.js";
 
-/** The versions of group-by-identifier after its measurement (the wording "recorded person or item" with a library example; generate 63 to 70 and chat 61 to 68 are the first wording, no longer built) (the shortened text with the top rule and the identifier rule, every kind and family). generate 55 to 62 and chat 53 to 60 (catalog-top-when-asked) and generate 47 to 54 and chat 45 to 52 (prompt-diet) are no longer built. Every older id (generate 1 to 46, chat 1 to 44; 27 to 46 and chat 25 to 44 named texts measured in the billed runs of prompt-diet before the final wording) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
+/** The versions of join-depth-and-names: the relation families' join and signal-join tables move to generate 79 to 82 and chat 77 to 80, and generate 72, 74, 76, 78 and chat 70, 72, 74, 76 are no longer built. The versions of group-by-identifier after its measurement (the wording "recorded person or item" with a library example; generate 63 to 70 and chat 61 to 68 are the first wording, no longer built) (the shortened text with the top rule and the identifier rule, every kind and family). generate 55 to 62 and chat 53 to 60 (catalog-top-when-asked) and generate 47 to 54 and chat 45 to 52 (prompt-diet) are no longer built. Every older id (generate 1 to 46, chat 1 to 44; 27 to 46 and chat 25 to 44 named texts measured in the billed runs of prompt-diet before the final wording) stays in `PromptId` for traces and reports and is never built again; 11 to 14 (chat 9 to 12) are skipped (an unmerged first plan built them with another text). */
 export const promptVersions = { generate: 71, repair: 71, edit: 71, "edit-repair": 71, chat: 69, "chat-repair": 69 } as const;
 /** The versions used instead when the schema lists at least one relation the model may use (the join lines). */
-export const joinPromptVersions = { generate: 72, repair: 72, edit: 72, "edit-repair": 72, chat: 70, "chat-repair": 70 } as const;
+export const joinPromptVersions = { generate: 79, repair: 79, edit: 79, "edit-repair": 79, chat: 77, "chat-repair": 77 } as const;
 /** The versions used when the schema block carries at least one data check (row counts, unique or repeated identifiers, negative or zero values), without and with relations. */
 export const signalPromptVersions = { generate: 73, repair: 73, edit: 73, "edit-repair": 73, chat: 71, "chat-repair": 71 } as const;
-export const signalJoinPromptVersions = { generate: 74, repair: 74, edit: 74, "edit-repair": 74, chat: 72, "chat-repair": 72 } as const;
+export const signalJoinPromptVersions = { generate: 80, repair: 80, edit: 80, "edit-repair": 80, chat: 78, "chat-repair": 78 } as const;
 /** The versions used instead of the four above when a question is allowed (`priorClarifications` below 2): the same text with the question lines instead of the "Do not ask" line. */
 export const clarifyPromptVersions = { generate: 75, repair: 75, edit: 75, "edit-repair": 75, chat: 73, "chat-repair": 73 } as const;
-export const clarifyJoinPromptVersions = { generate: 76, repair: 76, edit: 76, "edit-repair": 76, chat: 74, "chat-repair": 74 } as const;
+export const clarifyJoinPromptVersions = { generate: 81, repair: 81, edit: 81, "edit-repair": 81, chat: 79, "chat-repair": 79 } as const;
 export const clarifySignalPromptVersions = { generate: 77, repair: 77, edit: 77, "edit-repair": 77, chat: 75, "chat-repair": 75 } as const;
-export const clarifySignalJoinPromptVersions = { generate: 78, repair: 78, edit: 78, "edit-repair": 78, chat: 76, "chat-repair": 76 } as const;
+export const clarifySignalJoinPromptVersions = { generate: 82, repair: 82, edit: 82, "edit-repair": 82, chat: 80, "chat-repair": 80 } as const;
 /** At most this many relations are listed in a prompt. */
 const RELATIONS_MAX = 60;
 /** A constraint name the model may be told (as `via`): letters, digits, "_", "$" and "-" only, so a name cannot carry words that read as an order. */
@@ -114,9 +114,9 @@ export function checkSchemaAndSource(rawSchema: unknown, source: unknown): Schem
 /** The join rules (the join families only); the code builds the join from the foreign key, the model never writes a condition. */
 const JOIN_RULES = [
   '- A query may carry "joins": [ { "table", "as", "via" } ], at most 4, only when the request needs a column of another table that the "relations" of the schema connect: { "from", "to" } means "from" holds a key to "to"; no other relation exists. The code builds the join, so never write a join condition, a join type or a key column.',
-  '- The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side. Unmatched base rows stay as one empty group.',
-  '- A join may go through a table already joined (a chain) to a table that the base or a joined table holds a key to, by the relations; joins may be listed in any order, and columns reached by several chains are still one query.',
-  '- Write "via" only for a pair that the relations mark with "via", copied from it. "as" (lowercase letters, digits and "_", starting with a letter) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.',
+  '- The base ("table") is the table that holds the key, the "many" side: orders by customer region has the base orders and joins customers, never the reverse; for many-to-many the base holds both keys. To total or count the "many" side per row of the "one" side (each customer with the total of their orders), start from the "many" side and group by a column of the "one" side, joined even when it is the base table (members per referrer). Unmatched base rows stay as one empty group.',
+  '- A join may go through a table already joined (a chain of at most 3 joins from the base) to a table it holds a key to; joins may be listed in any order, and columns reached by several chains are still one query.',
+  '- Write "via" only for a pair that the relations mark with "via", copied from it. "as" (an alias) is needed to join one table twice or a table to itself; a join is named by its "as", else by its table.',
   '- A column of a joined table carries "table": the name of the join, in a measure, a dimension or a filter; a column of the base has none. A Filter has no joins. Leave "joins" out when there is none.',
   '- Example from another domain: in a library, loans by member city has the base "loans", "joins": [ { "table": "members" } ] and the dimension { "table": "members", "field": "city", "alias": "city" }; loans by book genre joins copies, then books (copies holds the key to books).',
 ];

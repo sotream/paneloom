@@ -34,60 +34,60 @@ const key = (s: string, f: string, p: number) => `${s}/${f}/prior${p}`;
 const RECORDED: Record<string, string> = {
   "generate/plain/prior0": "72bfc9ca281f333f",
   "generate/plain/prior2": "af5dc006e3b03b33",
-  "generate/relations/prior0": "934f71361e2ef8d3",
-  "generate/relations/prior2": "f698ff697b319e0e",
+  "generate/relations/prior0": "41e83a12cdefd5ed",
+  "generate/relations/prior2": "326a766d32405390",
   "generate/checks/prior0": "47a1cc56e090868a",
   "generate/checks/prior2": "a59e9dda71ccf7f7",
-  "generate/both/prior0": "af900960bae1724a",
-  "generate/both/prior2": "45b897adb04cc45b",
+  "generate/both/prior0": "f9a96676f87c9402",
+  "generate/both/prior2": "c711f6585d886f6a",
   "repair/plain/prior0": "0fe05247c2f2b280",
   "repair/plain/prior2": "af5dc006e3b03b33",
-  "repair/relations/prior0": "a478aadf15d0f10c",
-  "repair/relations/prior2": "f698ff697b319e0e",
+  "repair/relations/prior0": "04273f5f21990cc1",
+  "repair/relations/prior2": "326a766d32405390",
   "repair/checks/prior0": "4a633139167b07a3",
   "repair/checks/prior2": "a59e9dda71ccf7f7",
-  "repair/both/prior0": "51837cec706f32c1",
-  "repair/both/prior2": "45b897adb04cc45b",
+  "repair/both/prior0": "c27a7ae632f5ba73",
+  "repair/both/prior2": "c711f6585d886f6a",
   "edit/plain/prior0": "fec592b167cec944",
   "edit/plain/prior2": "df25196687437b19",
-  "edit/relations/prior0": "f7e48bcf37701330",
-  "edit/relations/prior2": "c3f0d96d0eb0a6ec",
+  "edit/relations/prior0": "19a30aff373e80bd",
+  "edit/relations/prior2": "84e29d64c590c536",
   "edit/checks/prior0": "698d2d84435f6ac4",
   "edit/checks/prior2": "a12f075da978b199",
-  "edit/both/prior0": "1e4a31b802d8b780",
-  "edit/both/prior2": "f4de0412c04d6545",
+  "edit/both/prior0": "6264056c95b95778",
+  "edit/both/prior2": "da335c129e0560d2",
   "edit-repair/plain/prior0": "34cc3c678b6753e4",
   "edit-repair/plain/prior2": "df25196687437b19",
-  "edit-repair/relations/prior0": "8d34242f7e4aa889",
-  "edit-repair/relations/prior2": "c3f0d96d0eb0a6ec",
+  "edit-repair/relations/prior0": "4bbb5823985e8600",
+  "edit-repair/relations/prior2": "84e29d64c590c536",
   "edit-repair/checks/prior0": "55b6979936ba8310",
   "edit-repair/checks/prior2": "a12f075da978b199",
-  "edit-repair/both/prior0": "937e331189d03f72",
-  "edit-repair/both/prior2": "f4de0412c04d6545",
+  "edit-repair/both/prior0": "448a32b47c35316b",
+  "edit-repair/both/prior2": "da335c129e0560d2",
   "chat/plain/prior0": "14c18fea0b443a22",
   "chat/plain/prior2": "5d2e28255e06b653",
-  "chat/relations/prior0": "68fda6dc43b3f158",
-  "chat/relations/prior2": "a39ae4f4db2f79ca",
+  "chat/relations/prior0": "6642034a6c664e9e",
+  "chat/relations/prior2": "20cf714f6689149c",
   "chat/checks/prior0": "62698f697e64f5ed",
   "chat/checks/prior2": "5544d661f527d0d8",
-  "chat/both/prior0": "74067de4e70e631b",
-  "chat/both/prior2": "8393ba37ae6216c3",
+  "chat/both/prior0": "592e316d98e00719",
+  "chat/both/prior2": "b834a1c7ba76d271",
   "chat-scoped/plain/prior0": "8fb8b06ad3922de2",
   "chat-scoped/plain/prior2": "73ff7c6de09d552a",
-  "chat-scoped/relations/prior0": "c3e464c03610d67b",
-  "chat-scoped/relations/prior2": "e6769b4b88200e4d",
+  "chat-scoped/relations/prior0": "8a792898701a8e24",
+  "chat-scoped/relations/prior2": "664d7abf3709abee",
   "chat-scoped/checks/prior0": "5c67208775ceebf7",
   "chat-scoped/checks/prior2": "7ed16596c4986908",
-  "chat-scoped/both/prior0": "23dd93c8df0adee3",
-  "chat-scoped/both/prior2": "7fbcc66cbace4b50",
+  "chat-scoped/both/prior0": "3b1635fde31730da",
+  "chat-scoped/both/prior2": "abfd206d374798e0",
   "chat-repair/plain/prior0": "ddd3c10c8bd05122",
   "chat-repair/plain/prior2": "5d2e28255e06b653",
-  "chat-repair/relations/prior0": "fc5322ee6b01cb00",
-  "chat-repair/relations/prior2": "a39ae4f4db2f79ca",
+  "chat-repair/relations/prior0": "a6d933635592186b",
+  "chat-repair/relations/prior2": "20cf714f6689149c",
   "chat-repair/checks/prior0": "32e3ec8569831548",
   "chat-repair/checks/prior2": "5544d661f527d0d8",
-  "chat-repair/both/prior0": "2984b84662da3ac6",
-  "chat-repair/both/prior2": "8393ba37ae6216c3",
+  "chat-repair/both/prior0": "2720932e93de69dc",
+  "chat-repair/both/prior2": "b834a1c7ba76d271",
 };
 
 describe("the system messages (model-prompt, The shortened system text)", () => {
@@ -171,8 +171,8 @@ describe("every system message is shorter: generate, edit and their repairs at l
     expect(system(s, f, p).length).toBeLessThanOrEqual(before * (s.startsWith("chat") ? 0.81 : 0.78));
   });
   it("the measured lengths of generate and chat with a question allowed", () => {
-    expect(Object.keys(FAMILIES).map((f) => system("generate", f, 0).length)).toEqual([9146, 10855, 10470, 12179]);
-    expect(Object.keys(FAMILIES).map((f) => system("chat", f, 0).length)).toEqual([12174, 13913, 13498, 15237]);
+    expect(Object.keys(FAMILIES).map((f) => system("generate", f, 0).length)).toEqual([9146, 10854, 10470, 12178]);
+    expect(Object.keys(FAMILIES).map((f) => system("chat", f, 0).length)).toEqual([12174, 13912, 13498, 15236]);
   });
 });
 
@@ -182,13 +182,13 @@ describe("ids (prompt-builder, Prompt versions of the shortened text)", () => {
   it("with a question allowed (0 and 1 earlier clarifications)", () => {
     for (const prior of [0, 1]) {
       const got = ids(prior);
-      expect(got.map((r) => r.map((b) => b.id))).toEqual([75, 76, 77, 78].map((v) => KINDS.map((k) => `${k}@${k.startsWith("chat") ? v - 2 : v}`)));
+      expect(got.map((r) => r.map((b) => b.id))).toEqual([75, 81, 77, 82].map((v) => KINDS.map((k) => `${k}@${k.startsWith("chat") ? v - 2 : v}`)));
       expect(got.flat().every((b) => b.clarificationAllowed)).toBe(true);
     }
   });
   it("with no question allowed", () => {
     const got = ids(2);
-    expect(got.map((r) => r.map((b) => b.id))).toEqual([71, 72, 73, 74].map((v) => KINDS.map((k) => `${k}@${k.startsWith("chat") ? v - 2 : v}`)));
+    expect(got.map((r) => r.map((b) => b.id))).toEqual([71, 79, 73, 80].map((v) => KINDS.map((k) => `${k}@${k.startsWith("chat") ? v - 2 : v}`)));
     expect(got.flat().some((b) => b.clarificationAllowed)).toBe(false);
   });
 });
