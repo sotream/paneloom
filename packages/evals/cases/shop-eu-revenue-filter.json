@@ -51,6 +51,28 @@
             "component": "KpiCard",
             "value": 13717.5
           }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 7907.5
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_scalar",
+            "component": "KpiCard",
+            "value": 9350
+          }
         ]
       ]
     }

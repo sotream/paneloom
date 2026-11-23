@@ -99,6 +99,80 @@
               ]
             ]
           }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                null,
+                4125
+              ],
+              [
+                "Kitchen",
+                9725
+              ],
+              [
+                "Games",
+                6450
+              ],
+              [
+                "Toys",
+                8977.5
+              ],
+              [
+                "Books",
+                6570
+              ],
+              [
+                "Garden",
+                8472.5
+              ]
+            ]
+          }
+        ],
+        [
+          {
+            "type": "assumptions_include",
+            "pattern": "cancel"
+          },
+          {
+            "type": "result_values",
+            "component": [
+              "BarChart",
+              "DataTable"
+            ],
+            "values": [
+              [
+                "Kitchen",
+                9725
+              ],
+              [
+                "Games",
+                6450
+              ],
+              [
+                "Toys",
+                8977.5
+              ],
+              [
+                "Books",
+                6570
+              ],
+              [
+                "Garden",
+                8472.5
+              ]
+            ]
+          }
         ]
       ]
     }

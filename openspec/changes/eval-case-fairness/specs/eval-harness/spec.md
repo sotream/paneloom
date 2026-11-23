@@ -1,5 +1,14 @@
 ## ADDED Requirements
 
+### Requirement: The shop seed gives every market every status
+
+`seeds/shop.sql` SHALL give an order the status `Paid` when `g % 7 = 0`, else `(ARRAY['paid', 'shipped', 'pending', 'cancelled'])[1 + (g + g / 60) % 4]`, so that the status does not follow the region (`customer_id` and `region_id` also derive from `g % 4` and `g % 60`). Amounts are unchanged.
+
+#### Scenario: The shop seed
+
+- **WHEN** the seed is loaded
+- **THEN** every market has orders in all five statuses, every customer has a non-cancelled order, and `shop-avg-customer-age-by-status` is Paid 40.6053, cancelled 42.2456, paid 41, pending 41.1379, shipped 40.9123
+
 ### Requirement: Customer totals count each customer once
 
 `shop-customer-order-totals` SHALL group by customer id. Its `result_values` (DataTable, `anyColumnOrder`) SHALL expect `[id, name, total]`: 61 rows with the empty group `[null, null, 150]`, or 60 without it (`any_of`). Ids 21 and 51 are both "Dana Smith", with 412.5 and 555. Its scripted answer SHALL group by `customers.id` and `customers.name`.
@@ -53,7 +62,13 @@ For these cases, this replaces the rule that cases do not change and no check is
   - `shop-eu-revenue-filter`: 12282.5 on `orders.amount`, or 13717.5 on `order_items.line_total` joined to `orders`;
   - `shop-segment-category-matrix`: `anyColumnOrder`; the 21 rows of today, or the 15 without a `null` key. Its `category` becomes `comparison`;
   - `shop-headcount-per-manager`: with or without `[null, 1]`;
-  - `shop-revenue-by-category`: with or without `[null, 5280]`
+  - `shop-revenue-by-category`: with or without `[null, 5280]`;
+  - cancelled orders left out, each alternative with `assumptions_include` `cancel`, on the fixed shop seed (see "The shop seed"):
+    - `shop-revenue-by-region`: the 8 readings above, each with `status` `<>` `cancelled`; on `orders.amount` by market with the empty group: APAC 9620, EU 7907.5, LATAM 9860, US 9257.5, empty 112.5;
+    - `shop-eu-revenue-filter`: 7907.5 on `orders.amount`, or the order lines with cancelled left out;
+    - `shop-segment-category-matrix` and `shop-revenue-by-category`: each of their readings with cancelled left out;
+    - `shop-top-customers-table`: the result check is an `any_of` over `[name, total]`, `[id, name, total]` (`anyColumnOrder`), and both of these with cancelled left out (27 987.5, 17 950, 50 885, 7 880, 39 845);
+    - `shop-revenue-by-card-brand` has no dashboard branch, so it gets none
 
 #### Scenario: The crm and infra readings
 

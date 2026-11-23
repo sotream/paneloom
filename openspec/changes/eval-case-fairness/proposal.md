@@ -22,6 +22,11 @@ Every expected number the audit recomputed matches the seed. The causes are in h
 
 The owner approved fixing all of it, together with four guards that keep it from coming back. `aw-orders-by-status-ambiguous` and the schema-name guard are already done in #628 (`real-schema-adventureworks`). This change builds on them.
 
+**The Haiku execute baseline (on 99c697a6)** found a seed bug and a case bug, fixed in the same change before Sonnet and Opus run:
+
+- The status of a shop order used `g % 4`, as the region did, so all EU orders were cancelled and all APAC orders shipped. The seed now mixes the statuses, and a model that leaves cancelled orders out (a reasonable reading of revenue) is accepted by `shop-revenue-by-region`, `shop-eu-revenue-filter`, `shop-segment-category-matrix`, `shop-revenue-by-category` and `shop-top-customers-table`, if it says so.
+- `shop-top-customers-table` grouped only by name; grouping by id and name is correct, so both are accepted.
+
 ## What Changes
 
 All of it is in `packages/evals`: cases, two scripted answers, checks, tests and harness. No product package changes. The spec delta lists every case, value, rule and lint.

@@ -12,7 +12,7 @@ const WRONG = [
   "ent-web-orders-per-month", "erp-spend-by-supplier-country", "aw-units-by-category-too-deep", "hd-avg-resolution-time",
   "aw-online-orders-per-month-2024", "crm-direction-won-amount", "crm-owner-leaderboard", "crm-period-ambiguous-month", "crm-created-in-month", "erp-chat-add-work-orders", "hd-direction-open-tickets", "infra-direction-peak-cpu",
   "crm-filter-by-source", "crm-filter-by-stage-stays", "crm-recent-leads", "crm-source-filtered-trend", "infra-direction-host-count", "infra-memory-over-time", "hd-sla-by-priority-unit", "hd-tickets-by-channel", "shop-orders-by-city-ambiguous",
-  "shop-revenue-by-card-brand", "chat-missing-column-no-candidate", "chat-person-means-owner", "aw-orders-by-status-ambiguous",
+  "shop-top-customers-table", "shop-revenue-by-card-brand", "chat-missing-column-no-candidate", "chat-person-means-owner", "aw-orders-by-status-ambiguous",
   "aw-unanswerable-web-traffic", "erp-unanswerable-satisfaction", "ent-unanswerable-carbon", "crm-revenue-by-region", "crm-customer-lifetime-value", "crm-won-amount-per-customer", "crm-forecast-next-quarter", "infra-cost-per-host", "hd-satisfaction-score", "shop-orders-per-audit-kind",
 ];
 const ONLY_RULE = ["crm-ambiguous", "crm-how-are-we-doing", "infra-what-changed", "hd-the-urgent-ones", "chat-clarify-vague", "infra-average-value-per-host", "chat-average-value-asks", "crm-lead-name-filter-only", "chat-join-add-widget", "chat-refuse-scoped-add", "chat-refuse-capability"];
